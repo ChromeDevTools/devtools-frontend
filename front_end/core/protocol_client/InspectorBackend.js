@@ -15,7 +15,6 @@ export const qualifyName = (domain, name) => {
 export class InspectorBackend {
     agentPrototypes = new Map();
     #eventParameterNamesForDomain = new Map();
-    typeMap = new Map();
     enumMap = new Map();
     constructor() {
         // Create the global here because registering commands will involve putting
@@ -52,9 +51,9 @@ export class InspectorBackend {
         }
         return prototype;
     }
-    registerCommand(method, parameters, replyArgs, description) {
+    registerCommand(method) {
         const [domain, command] = splitQualifiedName(method);
-        this.#agentPrototype(domain).registerCommand(command, parameters, replyArgs, description);
+        this.#agentPrototype(domain).registerCommand(command);
     }
     registerEnum(type, values) {
         const [domain, name] = splitQualifiedName(type);
@@ -66,9 +65,6 @@ export class InspectorBackend {
         // @ts-expect-error globalThis global namespace pollution
         globalThis.Protocol[domain][name] = values;
         this.enumMap.set(type, values);
-    }
-    registerType(method, parameters) {
-        this.typeMap.set(method, parameters);
     }
     registerEvent(eventName, params) {
         const domain = eventName.split('.')[0];
@@ -475,16 +471,13 @@ const IGNORED_ERRORS = new Set([
  */
 export class AgentPrototype {
     description = '';
-    metadata;
     domain;
     target;
     constructor(domain) {
         this.domain = domain;
-        this.metadata = {};
     }
-    registerCommand(methodName, parameters, replyArgs, description) {
+    registerCommand(methodName) {
         const domainAndMethod = qualifyName(this.domain, methodName);
-        this.metadata[domainAndMethod] = { parameters, description, replyArgs };
         function invoke(request = {}) {
             return invokeCommand(this.target, domainAndMethod, request);
         }

@@ -53,6 +53,8 @@ export declare class TimelineMiniMap extends TimelineMiniMapBase {
     #private;
     breadcrumbs: TimelineComponents.Breadcrumbs.Breadcrumbs | null;
     constructor(view?: View);
+    constructor(element?: HTMLElement, view?: View);
+    set data(data: OverviewData | null);
     performUpdate(): void;
     addBreadcrumb({ startTime, endTime }: PerfUI.TimelineOverviewPane.OverviewPaneBreadcrumbAddedEvent): void;
     highlightBounds(bounds: Trace.Types.Timing.TraceWindowMicro, withBracket?: boolean): void;

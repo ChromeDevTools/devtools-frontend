@@ -1,7 +1,5 @@
-import '../../ui/components/tooltips/tooltips.js';
 import '../../ui/kit/kit.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
-import type * as Tooltips from '../../ui/components/tooltips/tooltips.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { ConsoleViewMessage } from './ConsoleViewMessage.js';
 declare const enum State {
@@ -28,13 +26,30 @@ interface ViewInput {
     isForWarning: boolean;
 }
 interface ViewOutput {
-    tooltip?: Tooltips.Tooltip.Tooltip;
+    showTooltip?: () => void;
 }
 export declare const DEFAULT_VIEW: (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
 export type View = typeof DEFAULT_VIEW;
+export interface ConsoleInsightTeaserContext {
+    isForWarning: boolean;
+    getHeaderText: () => string;
+    buildPrompt: () => Promise<{
+        prompt: string;
+    }>;
+    executeAction: () => void;
+}
 export declare class ConsoleInsightTeaser extends UI.Widget.Widget {
     #private;
+    constructor(element?: HTMLElement, view?: View, builtInAi?: AiAssistanceModel.BuiltInAi.BuiltInAi);
     constructor(uuid: string, consoleViewMessage: ConsoleViewMessage, element?: HTMLElement, view?: View, builtInAi?: AiAssistanceModel.BuiltInAi.BuiltInAi);
+    get uuid(): string;
+    set uuid(uuid: string);
+    get consoleViewMessage(): ConsoleViewMessage | undefined;
+    set consoleViewMessage(consoleViewMessage: ConsoleViewMessage | undefined);
+    get teaserContext(): ConsoleInsightTeaserContext | undefined;
+    set teaserContext(context: ConsoleInsightTeaserContext | undefined);
+    get inactive(): boolean;
+    set inactive(isInactive: boolean);
     maybeGenerateTeaser(): void;
     abortTeaserGeneration(): {
         okToRemove: boolean;

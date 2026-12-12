@@ -47,35 +47,13 @@ export type IDBDataViewView = (input: IndexedDBDataViewInput, output: undefined,
 export declare const IDB_DATA_VIEW_DEFAULT_VIEW: IDBDataViewView;
 export declare class IDBDataView extends UI.View.SimpleView {
     #private;
-    private readonly model;
-    private readonly databaseId;
-    private isIndex;
-    private readonly refreshObjectStoreCallback;
-    private clearingObjectStore;
-    private pageSize;
-    private skipCount;
     protected entries: Entry[];
-    private objectStore;
-    private index;
-    private lastPageSize;
-    private lastSkipCount;
-    private lastKey?;
     constructor(model: IndexedDBModel, databaseId: DatabaseId, objectStore: ObjectStore, index: Index | null, refreshObjectStoreCallback: () => void, view?: IDBDataViewView);
-    private pageBackButtonClicked;
-    private pageForwardButtonClicked;
     refreshData(): void;
     update(objectStore?: ObjectStore | null, index?: Index | null): void;
-    private parseKey;
-    private updateData;
     private updatedDataForTests;
-    private refreshButtonClicked;
-    private clearButtonClicked;
     markNeedsRefresh(): void;
-    private resolveArrayKey;
-    private deleteButtonClicked;
-    private deleteEntry;
     clear(): void;
-    private onRowSelected;
     performUpdate(): void;
 }
 interface ObjectPropertiesSectionWidgetInput {

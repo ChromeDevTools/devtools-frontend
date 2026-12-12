@@ -7,6 +7,7 @@ import { StateKind, } from '../State.js';
 const TRACKED_SETTINGS = new Map([
     [StateKind.CACHE_DISABLED, SDK.SDKSettings.cacheDisabledSettingDescriptor],
     [StateKind.JAVASCRIPT_DISABLED, SDK.SDKSettings.javaScriptDisabledSettingDescriptor],
+    [StateKind.AUTO_DARK_MODE, SDK.SDKSettings.emulateAutoDarkModeSettingDescriptor],
     [StateKind.PREFERS_COLOR_SCHEME, SDK.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor],
     [StateKind.FORCED_COLORS, SDK.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor],
     [StateKind.PREFERS_CONTRAST, SDK.SDKSettings.emulatedCSSMediaFeaturePrefersContrastSettingDescriptor],

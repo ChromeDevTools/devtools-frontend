@@ -26,17 +26,9 @@ export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) =
 export declare const DEFAULT_VIEW: View;
 export declare class BinaryResourceView extends UI.Widget.VBox {
     #private;
-    private activePositionPercentage;
-    private readonly binaryResourceViewFactory;
-    private readonly streamingContent;
-    private readonly contentUrl;
-    private readonly resourceType;
-    private readonly binaryViewObjects;
-    private binaryViewTypeSetting;
     constructor(content: TextUtils.StreamingContentData.StreamingContentData, contentUrl: Platform.DevToolsPath.UrlString, resourceType: Common.ResourceType.ResourceType, element?: HTMLElement, view?: View);
     wasShown(): void;
     willHide(): void;
-    private getCurrentViewObject;
     copySelectedViewToClipboard(): void;
     performUpdate(): void;
     binaryViewTypeChanged(event: Event): void;

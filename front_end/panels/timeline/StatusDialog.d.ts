@@ -19,18 +19,32 @@ export interface ViewInput {
 }
 export type View = (input: ViewInput, output: undefined, target: DocumentFragment) => void;
 export declare const DEFAULT_VIEW: View;
+export interface StatusDialogOptions {
+    hideStopButton: boolean;
+    showTimer?: boolean;
+    showProgress?: boolean;
+    description?: string;
+    buttonText?: string;
+}
+export interface StatusDialogConfig extends StatusDialogOptions {
+    mode?: 'opaque' | 'tinted';
+    statusText: string;
+    timerRunning?: boolean;
+    progressActivity?: string;
+    progressPercent?: number;
+    focusStopButton?: boolean;
+    rawEvents?: Trace.Types.Events.Event[];
+    onButtonClick: () => Promise<void> | void;
+}
 /**
  * This is the dialog shown whilst a trace is being recorded/imported.
  */
 export declare class StatusDialog extends UI.Widget.VBox<ShadowRoot> {
     #private;
-    constructor(options: {
-        hideStopButton: boolean;
-        showTimer?: boolean;
-        showProgress?: boolean;
-        description?: string;
-        buttonText?: string;
-    }, onButtonClickCallback: () => (Promise<void> | void), view?: View);
+    constructor(element?: HTMLElement, view?: View);
+    constructor(options: StatusDialogOptions, onButtonClickCallback: () => (Promise<void> | void), view?: View);
+    set config(config: StatusDialogConfig);
+    onDetach(): void;
     finish(): void;
     enableDownloadOfEvents(rawEvents: Trace.Types.Events.Event[]): void;
     remove(): void;

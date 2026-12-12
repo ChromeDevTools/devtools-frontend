@@ -13,7 +13,7 @@ export declare class FilterBar extends FilterBarBase {
     private filters;
     private alwaysShowFilters?;
     private showingWidget?;
-    constructor(name: string, visibleByDefault?: boolean);
+    constructor(name: string, visibleByDefault?: boolean, element?: HTMLElement);
     filterButton(): ToolbarButton;
     addDivider(): void;
     addFilter(filter: FilterUI): void;

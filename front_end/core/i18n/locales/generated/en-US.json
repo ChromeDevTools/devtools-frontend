@@ -6950,6 +6950,9 @@
   "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
     "message": "Emulate CSS media feature {PH1}"
   },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Enable automatic dark mode"
+  },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Enable cache"
   },
@@ -18709,6 +18712,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Show ignore-listed frames"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Stack trace"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Auto"

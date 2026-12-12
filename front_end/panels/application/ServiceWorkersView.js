@@ -267,10 +267,10 @@ export const setThrottleDisabledForDebugging = (enable) => {
     throttleDisabledForDebugging = enable;
 };
 export class ServiceWorkersView extends UI.Widget.VBox {
-    sections;
-    manager;
-    securityOriginManager;
-    eventListeners;
+    #sections;
+    #manager;
+    #securityOriginManager;
+    #eventListeners;
     #output = undefined;
     #view;
     constructor(view = DEFAULT_VIEW) {
@@ -278,10 +278,10 @@ export class ServiceWorkersView extends UI.Widget.VBox {
             useShadowDom: true,
         });
         this.#view = view;
-        this.sections = new Map();
-        this.manager = null;
-        this.securityOriginManager = null;
-        this.eventListeners = new Map();
+        this.#sections = new Map();
+        this.#manager = null;
+        this.#securityOriginManager = null;
+        this.#eventListeners = new Map();
         SDK.TargetManager.TargetManager.instance().observeModels(SDK.ServiceWorkerManager.ServiceWorkerManager, this);
     }
     wasShown() {
@@ -289,20 +289,20 @@ export class ServiceWorkersView extends UI.Widget.VBox {
         this.requestUpdate();
     }
     async performUpdate() {
-        if (this.manager) {
-            for (const registration of this.manager.registrations().values()) {
-                const isCurrent = this.isOriginCurrent(registration.securityOrigin);
-                if (isCurrent && !this.sections.has(registration)) {
-                    this.sections.set(registration, { manager: this.manager, registration });
+        if (this.#manager) {
+            for (const registration of this.#manager.registrations().values()) {
+                const isCurrent = this.#isOriginCurrent(registration.securityOrigin);
+                if (isCurrent && !this.#sections.has(registration)) {
+                    this.#sections.set(registration, { manager: this.#manager, registration });
                 }
-                else if (!isCurrent && this.sections.has(registration)) {
-                    this.sections.delete(registration);
+                else if (!isCurrent && this.#sections.has(registration)) {
+                    this.#sections.delete(registration);
                 }
             }
         }
         const input = {
-            canManageServiceWorkers: this.manager !== null,
-            sections: Array.from(this.sections.values()).map(data => ({ ...data })),
+            canManageServiceWorkers: this.#manager !== null,
+            sections: Array.from(this.#sections.values()).map(data => ({ ...data })),
         };
         this.#view(input, this.#output, this.contentElement);
     }
@@ -310,40 +310,40 @@ export class ServiceWorkersView extends UI.Widget.VBox {
         if (serviceWorkerManager.target() !== SDK.TargetManager.TargetManager.instance().primaryPageTarget()) {
             return;
         }
-        this.manager = serviceWorkerManager;
-        this.securityOriginManager =
+        this.#manager = serviceWorkerManager;
+        this.#securityOriginManager =
             serviceWorkerManager.target().model(SDK.SecurityOriginManager.SecurityOriginManager);
-        for (const registration of this.manager.registrations().values()) {
-            this.updateRegistration(registration);
+        for (const registration of this.#manager.registrations().values()) {
+            this.#updateRegistration(registration);
         }
-        this.eventListeners.set(serviceWorkerManager, [
-            this.manager.addEventListener("RegistrationUpdated" /* SDK.ServiceWorkerManager.Events.REGISTRATION_UPDATED */, this.registrationUpdated, this),
-            this.manager.addEventListener("RegistrationDeleted" /* SDK.ServiceWorkerManager.Events.REGISTRATION_DELETED */, this.registrationDeleted, this),
-            this.securityOriginManager.addEventListener(SDK.SecurityOriginManager.Events.SecurityOriginAdded, this.requestUpdate, this),
-            this.securityOriginManager.addEventListener(SDK.SecurityOriginManager.Events.SecurityOriginRemoved, this.requestUpdate, this),
+        this.#eventListeners.set(serviceWorkerManager, [
+            this.#manager.addEventListener("RegistrationUpdated" /* SDK.ServiceWorkerManager.Events.REGISTRATION_UPDATED */, this.#registrationUpdated, this),
+            this.#manager.addEventListener("RegistrationDeleted" /* SDK.ServiceWorkerManager.Events.REGISTRATION_DELETED */, this.#registrationDeleted, this),
+            this.#securityOriginManager.addEventListener(SDK.SecurityOriginManager.Events.SecurityOriginAdded, this.requestUpdate, this),
+            this.#securityOriginManager.addEventListener(SDK.SecurityOriginManager.Events.SecurityOriginRemoved, this.requestUpdate, this),
         ]);
     }
     modelRemoved(serviceWorkerManager) {
-        if (!this.manager || this.manager !== serviceWorkerManager) {
+        if (!this.#manager || this.#manager !== serviceWorkerManager) {
             return;
         }
-        Common.EventTarget.removeEventListeners(this.eventListeners.get(serviceWorkerManager) || []);
-        this.eventListeners.delete(serviceWorkerManager);
-        this.manager = null;
-        this.securityOriginManager = null;
+        Common.EventTarget.removeEventListeners(this.#eventListeners.get(serviceWorkerManager) || []);
+        this.#eventListeners.delete(serviceWorkerManager);
+        this.#manager = null;
+        this.#securityOriginManager = null;
     }
-    registrationUpdated(event) {
-        this.updateRegistration(event.data);
-        this.gcRegistrations();
+    #registrationUpdated(event) {
+        this.#updateRegistration(event.data);
+        this.#gcRegistrations();
     }
-    gcRegistrations() {
-        if (!this.manager || !this.securityOriginManager) {
+    #gcRegistrations() {
+        if (!this.#manager || !this.#securityOriginManager) {
             return;
         }
         let hasNonDeletedRegistrations = false;
-        const securityOrigins = new Set(this.securityOriginManager.securityOrigins());
-        for (const registration of this.manager.registrations().values()) {
-            if (!securityOrigins.has(registration.securityOrigin) && !this.isRegistrationVisible(registration)) {
+        const securityOrigins = new Set(this.#securityOriginManager.securityOrigins());
+        for (const registration of this.#manager.registrations().values()) {
+            if (!securityOrigins.has(registration.securityOrigin) && !this.#isRegistrationVisible(registration)) {
                 continue;
             }
             if (!registration.canBeRemoved()) {
@@ -354,48 +354,48 @@ export class ServiceWorkersView extends UI.Widget.VBox {
         if (!hasNonDeletedRegistrations) {
             return;
         }
-        for (const registration of this.manager.registrations().values()) {
-            const visible = securityOrigins.has(registration.securityOrigin) || this.isRegistrationVisible(registration);
+        for (const registration of this.#manager.registrations().values()) {
+            const visible = securityOrigins.has(registration.securityOrigin) || this.#isRegistrationVisible(registration);
             if (!visible && registration.canBeRemoved()) {
-                this.removeRegistrationFromList(registration);
+                this.#removeRegistrationFromList(registration);
             }
         }
     }
-    isOriginCurrent(origin) {
-        if (this.securityOriginManager &&
-            (this.securityOriginManager.securityOrigins().includes(origin) ||
-                this.securityOriginManager.unreachableMainSecurityOrigin() === origin)) {
+    #isOriginCurrent(origin) {
+        if (this.#securityOriginManager &&
+            (this.#securityOriginManager.securityOrigins().includes(origin) ||
+                this.#securityOriginManager.unreachableMainSecurityOrigin() === origin)) {
             return true;
         }
         return false;
     }
-    updateRegistration(registration, skipUpdate) {
-        if (!this.manager) {
+    #updateRegistration(registration, skipUpdate) {
+        if (!this.#manager) {
             return;
         }
-        let sectionData = this.sections.get(registration);
+        let sectionData = this.#sections.get(registration);
         if (!sectionData) {
-            if (!this.isOriginCurrent(registration.securityOrigin)) {
+            if (!this.#isOriginCurrent(registration.securityOrigin)) {
                 return;
             }
-            sectionData = { manager: this.manager, registration };
-            this.sections.set(registration, sectionData);
+            sectionData = { manager: this.#manager, registration };
+            this.#sections.set(registration, sectionData);
         }
         if (skipUpdate) {
             return;
         }
         this.requestUpdate();
     }
-    registrationDeleted(event) {
-        this.removeRegistrationFromList(event.data);
+    #registrationDeleted(event) {
+        this.#removeRegistrationFromList(event.data);
     }
-    removeRegistrationFromList(registration, skipVisibilityUpdate = false) {
-        this.sections.delete(registration);
+    #removeRegistrationFromList(registration, skipVisibilityUpdate = false) {
+        this.#sections.delete(registration);
         if (!skipVisibilityUpdate) {
             this.requestUpdate();
         }
     }
-    isRegistrationVisible(registration) {
+    #isRegistrationVisible(registration) {
         if (!registration.scopeURL) {
             return true;
         }
@@ -632,41 +632,41 @@ export const DEFAULT_SECTION_VIEW = (input, _output, target) => {
     // clang-format on
 };
 export class Section extends UI.Widget.VBox {
-    manager;
+    #manager;
     registration;
-    sectionInternal;
-    fingerprint;
-    pushNotificationDataSetting;
-    syncTagNameSetting;
-    periodicSyncTagNameSetting;
-    clientInfoCache;
-    throttler;
+    #sectionInternal;
+    #fingerprint;
+    #pushNotificationDataSetting;
+    #syncTagNameSetting;
+    #periodicSyncTagNameSetting;
+    #clientInfoCache;
+    #throttler;
     #view;
     constructor(element, view = DEFAULT_SECTION_VIEW) {
         super(element);
-        this.fingerprint = null;
-        this.clientInfoCache = new Map();
-        this.throttler = new Common.Throttler.Throttler(500);
+        this.#fingerprint = null;
+        this.#clientInfoCache = new Map();
+        this.#throttler = new Common.Throttler.Throttler(500);
         this.#view = view;
     }
     set section(data) {
         const registrationChanged = !this.registration || this.registration !== data.registration;
-        this.sectionInternal = data;
-        this.manager = data.manager;
+        this.#sectionInternal = data;
+        this.#manager = data.manager;
         this.registration = data.registration;
-        if (!this.pushNotificationDataSetting) {
-            this.pushNotificationDataSetting = Common.Settings.Settings.instance().createLocalSetting('push-data', i18nString(UIStrings.testPushMessageFromDevtools));
-            this.syncTagNameSetting =
+        if (!this.#pushNotificationDataSetting) {
+            this.#pushNotificationDataSetting = Common.Settings.Settings.instance().createLocalSetting('push-data', i18nString(UIStrings.testPushMessageFromDevtools));
+            this.#syncTagNameSetting =
                 Common.Settings.Settings.instance().createLocalSetting('sync-tag-name', 'test-tag-from-devtools');
-            this.periodicSyncTagNameSetting =
+            this.#periodicSyncTagNameSetting =
                 Common.Settings.Settings.instance().createLocalSetting('periodic-sync-tag-name', 'test-tag-from-devtools');
         }
         if (registrationChanged) {
-            this.clientInfoCache.clear();
+            this.#clientInfoCache.clear();
         }
     }
     get section() {
-        return this.sectionInternal;
+        return this.#sectionInternal;
     }
     getTitle() {
         const scopeURL = this.registration.scopeURL;
@@ -677,17 +677,17 @@ export class Section extends UI.Widget.VBox {
             super.requestUpdate();
             return;
         }
-        void this.throttler.schedule(() => {
+        void this.#throttler.schedule(() => {
             super.requestUpdate();
             return Promise.resolve();
         });
     }
     performUpdate() {
         const fingerprint = this.registration.fingerprint();
-        if (fingerprint === this.fingerprint) {
+        if (fingerprint === this.#fingerprint) {
             return Promise.resolve();
         }
-        this.fingerprint = fingerprint;
+        this.#fingerprint = fingerprint;
         const versions = this.registration.versionsByMode();
         const active = versions.get("active" /* SDK.ServiceWorkerManager.ServiceWorkerVersion.Modes.ACTIVE */);
         const waiting = versions.get("waiting" /* SDK.ServiceWorkerManager.ServiceWorkerVersion.Modes.WAITING */);
@@ -698,35 +698,35 @@ export class Section extends UI.Widget.VBox {
             title,
             isDeleted: this.registration.isDeleted,
             errorsLength: this.registration.errors?.length ?? 0,
-            pushData: this.pushNotificationDataSetting.get(),
-            syncTag: this.syncTagNameSetting.get(),
-            periodicSyncTag: this.periodicSyncTagNameSetting.get(),
+            pushData: this.#pushNotificationDataSetting.get(),
+            syncTag: this.#syncTagNameSetting.get(),
+            periodicSyncTag: this.#periodicSyncTagNameSetting.get(),
             registration: this.registration,
             activeVersion: active,
             waitingVersion: waiting,
             installingVersion: installing,
             redundantVersion: redundant,
-            renderClientInfo: this.renderClientInfo.bind(this),
-            onNetworkRequests: this.networkRequestsClicked.bind(this),
-            onUpdate: this.updateButtonClicked.bind(this),
-            onUnregister: this.unregisterButtonClicked.bind(this),
-            onPush: this.push.bind(this),
-            onSync: this.sync.bind(this),
-            onPeriodicSync: this.periodicSync.bind(this),
-            onStop: this.stopButtonClicked.bind(this),
-            onStart: this.startButtonClicked.bind(this),
-            onSkipWaiting: this.skipButtonClicked.bind(this),
+            renderClientInfo: this.#renderClientInfo.bind(this),
+            onNetworkRequests: this.#networkRequestsClicked.bind(this),
+            onUpdate: this.#updateButtonClicked.bind(this),
+            onUnregister: this.#unregisterButtonClicked.bind(this),
+            onPush: this.#push.bind(this),
+            onSync: this.#sync.bind(this),
+            onPeriodicSync: this.#periodicSync.bind(this),
+            onStop: this.#stopButtonClicked.bind(this),
+            onStart: this.#startButtonClicked.bind(this),
+            onSkipWaiting: this.#skipButtonClicked.bind(this),
         };
         this.#view(input, undefined, this.contentElement);
         return Promise.resolve();
     }
-    unregisterButtonClicked() {
-        this.manager.deleteRegistration(this.registration.id);
+    #unregisterButtonClicked() {
+        this.#manager.deleteRegistration(this.registration.id);
     }
-    updateButtonClicked() {
-        void this.manager.updateRegistration(this.registration.id);
+    #updateButtonClicked() {
+        void this.#manager.updateRegistration(this.registration.id);
     }
-    networkRequestsClicked() {
+    #networkRequestsClicked() {
         void Common.Revealer.reveal(NetworkForward.UIFilter.UIRequestFilter.filters([
             {
                 filterType: NetworkForward.UIFilter.FilterType.Is,
@@ -735,27 +735,27 @@ export class Section extends UI.Widget.VBox {
         ]));
         Host.userMetrics.actionTaken(Host.UserMetrics.Action.ServiceWorkerNetworkRequestClicked);
     }
-    push(data) {
-        this.pushNotificationDataSetting.set(data);
-        void this.manager.deliverPushMessage(this.registration.id, data);
+    #push(data) {
+        this.#pushNotificationDataSetting.set(data);
+        void this.#manager.deliverPushMessage(this.registration.id, data);
     }
-    sync(tag) {
-        this.syncTagNameSetting.set(tag);
-        void this.manager.dispatchSyncEvent(this.registration.id, tag, true);
+    #sync(tag) {
+        this.#syncTagNameSetting.set(tag);
+        void this.#manager.dispatchSyncEvent(this.registration.id, tag, true);
     }
-    periodicSync(tag) {
-        this.periodicSyncTagNameSetting.set(tag);
-        void this.manager.dispatchPeriodicSyncEvent(this.registration.id, tag);
+    #periodicSync(tag) {
+        this.#periodicSyncTagNameSetting.set(tag);
+        void this.#manager.dispatchPeriodicSyncEvent(this.registration.id, tag);
     }
-    async renderClientInfo(clientId) {
-        let targetInfo = this.clientInfoCache.get(clientId);
+    async #renderClientInfo(clientId) {
+        let targetInfo = this.#clientInfoCache.get(clientId);
         if (!targetInfo) {
-            const response = await this.manager.target().targetAgent().invoke_getTargetInfo({ targetId: clientId });
+            const response = await this.#manager.target().targetAgent().invoke_getTargetInfo({ targetId: clientId });
             if (!response.targetInfo) {
                 return nothing;
             }
             targetInfo = response.targetInfo;
-            this.clientInfoCache.set(clientId, targetInfo);
+            this.#clientInfoCache.set(clientId, targetInfo);
         }
         if (targetInfo.type !== 'page' && targetInfo.type !== 'iframe') {
             // clang-format off
@@ -776,21 +776,21 @@ export class Section extends UI.Widget.VBox {
             jslogContext: 'client-focus',
         }}
         class="service-worker-client-focus-link"
-        @click=${this.activateTarget.bind(this, targetInfo.targetId)}
+        @click=${this.#activateTarget.bind(this, targetInfo.targetId)}
       ></devtools-button>`;
         // clang-format on
     }
-    activateTarget(targetId) {
-        void this.manager.target().targetAgent().invoke_activateTarget({ targetId });
+    #activateTarget(targetId) {
+        void this.#manager.target().targetAgent().invoke_activateTarget({ targetId });
     }
-    startButtonClicked() {
-        void this.manager.startWorker(this.registration.scopeURL);
+    #startButtonClicked() {
+        void this.#manager.startWorker(this.registration.scopeURL);
     }
-    skipButtonClicked() {
-        void this.manager.skipWaiting(this.registration.scopeURL);
+    #skipButtonClicked() {
+        void this.#manager.skipWaiting(this.registration.scopeURL);
     }
-    stopButtonClicked(versionId) {
-        void this.manager.stopWorker(versionId);
+    #stopButtonClicked(versionId) {
+        void this.#manager.stopWorker(versionId);
     }
 }
 //# sourceMappingURL=ServiceWorkersView.js.map

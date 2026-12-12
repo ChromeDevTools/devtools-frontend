@@ -4883,12 +4883,29 @@ var FilmStripView = class _FilmStripView extends FilmStripViewBase {
   statusLabel;
   zeroTime = Trace2.Types.Timing.Milli(0);
   #filmStrip = null;
-  constructor() {
-    super({ useShadowDom: true });
+  constructor(element) {
+    super(element, { useShadowDom: true });
     this.registerRequiredCSS(filmStripView_css_default);
     this.contentElement.classList.add("film-strip-view");
     this.statusLabel = this.contentElement.createChild("div", "gray-info-message");
     this.reset();
+  }
+  set model(filmStrip) {
+    if (this.#filmStrip === filmStrip) {
+      return;
+    }
+    if (filmStrip) {
+      this.setModel(filmStrip);
+    } else {
+      this.#filmStrip = null;
+      this.reset();
+    }
+  }
+  set statusText(text) {
+    if (this.statusLabel.textContent === text) {
+      return;
+    }
+    this.setStatusText(text);
   }
   static setImageData(imageElement, dataUri) {
     if (dataUri) {
@@ -9071,7 +9088,7 @@ var PieChart = class extends HTMLElement {
           <div class="pie-chart-foreground">
             <div class="pie-chart-total ${this.totalSelected ? "selected" : ""}" @click=${this.selectTotal}
                 jslog=${VisualLogging4.pieChartTotal("select-total").track({ click: true })}
-                tabIndex=${this.totalSelected && !this.showLegend ? "1" : "-1"}>
+                tabIndex=${this.totalSelected && !this.showLegend ? "0" : "-1"}>
               ${this.total ? this.formatter(this.total) : ""}
             </div>
           </div>
@@ -9451,9 +9468,9 @@ var TimelineOverviewPane = class extends TimelineOverviewPaneBase {
   #onPointerUpBound = this.#onPointerUp.bind(this);
   #onCursorMoveBound = this.#onCursorMove.bind(this);
   #onCursorLeaveBound = this.hideCursor.bind(this);
-  constructor(prefixOrElement = "timeline", view = DEFAULT_VIEW2) {
+  constructor(prefixOrElement = "timeline", view = DEFAULT_VIEW2, explicitPrefix = "timeline") {
     super(prefixOrElement instanceof HTMLElement ? prefixOrElement : void 0);
-    this.#prefix = typeof prefixOrElement === "string" ? prefixOrElement : "timeline";
+    this.#prefix = typeof prefixOrElement === "string" ? prefixOrElement : explicitPrefix;
     this.#view = view;
     this.overviewCalculator = new TimelineOverviewCalculator();
     this.overviewGrid = new OverviewGrid(this.#prefix, this.overviewCalculator);

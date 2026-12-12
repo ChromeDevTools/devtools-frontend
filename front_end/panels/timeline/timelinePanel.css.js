@@ -39,7 +39,7 @@ export default `/*
   background-color: var(--sys-color-cdt-base-container);
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
 
-  & > :first-child {
+  & .timeline-main-toolbar {
     flex: 1 1 auto;
   }
 }
@@ -237,7 +237,7 @@ button.timeline-filmstrip-preview {
   background-color: var(--sys-color-surface1);
 }
 
-.timeline.panel .status-pane-container > div {
+.timeline.panel .status-pane-container > :is(div, devtools-widget) {
   pointer-events: auto;
 }
 

@@ -17,22 +17,11 @@ export declare const DEFAULT_VIEW: View;
 export declare const setThrottleDisabledForDebugging: (enable: boolean) => void;
 export declare class ServiceWorkersView extends UI.Widget.VBox implements SDK.TargetManager.SDKModelObserver<SDK.ServiceWorkerManager.ServiceWorkerManager> {
     #private;
-    private readonly sections;
-    private manager;
-    private securityOriginManager;
-    private readonly eventListeners;
     constructor(view?: View);
     wasShown(): void;
     performUpdate(): Promise<void>;
     modelAdded(serviceWorkerManager: SDK.ServiceWorkerManager.ServiceWorkerManager): void;
     modelRemoved(serviceWorkerManager: SDK.ServiceWorkerManager.ServiceWorkerManager): void;
-    private registrationUpdated;
-    private gcRegistrations;
-    private isOriginCurrent;
-    private updateRegistration;
-    private registrationDeleted;
-    private removeRegistrationFromList;
-    private isRegistrationVisible;
 }
 export interface SectionViewInput {
     title: string;
@@ -61,31 +50,12 @@ type SectionView = (input: SectionViewInput, _output: undefined, target: HTMLEle
 export declare const DEFAULT_SECTION_VIEW: SectionView;
 export declare class Section extends UI.Widget.VBox {
     #private;
-    private manager;
     registration: SDK.ServiceWorkerManager.ServiceWorkerRegistration;
-    private sectionInternal;
-    private fingerprint;
-    private pushNotificationDataSetting;
-    private syncTagNameSetting;
-    private periodicSyncTagNameSetting;
-    private readonly clientInfoCache;
-    private readonly throttler;
     constructor(element: HTMLElement, view?: SectionView);
     set section(data: SectionData);
     get section(): SectionData;
     getTitle(): string;
     requestUpdate(): void;
     performUpdate(): Promise<void>;
-    private unregisterButtonClicked;
-    private updateButtonClicked;
-    private networkRequestsClicked;
-    private push;
-    private sync;
-    private periodicSync;
-    private renderClientInfo;
-    private activateTarget;
-    private startButtonClicked;
-    private skipButtonClicked;
-    private stopButtonClicked;
 }
 export {};

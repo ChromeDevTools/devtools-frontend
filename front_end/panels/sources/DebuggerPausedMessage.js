@@ -198,7 +198,6 @@ export const DEFAULT_VIEW = (input, _output, target) => {
     // clang-format on
 };
 export class DebuggerPausedMessage extends UI.Widget.Widget {
-    view;
     static INJECT = [
         SDK.EventBreakpointsModel.EventBreakpointsManager,
         Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding,
@@ -209,15 +208,16 @@ export class DebuggerPausedMessage extends UI.Widget.Widget {
     #renderGeneration = 0;
     #eventBreakpointsManager;
     #recurringPauseDetector;
+    #view;
     constructor(element, [eventBreakpointsManager, debuggerWorkspaceBinding, breakpointManager, settings], view = DEFAULT_VIEW) {
         super(element, {
             useShadowDom: 'pure',
         });
-        this.view = view;
+        this.#view = view;
         this.#eventBreakpointsManager = eventBreakpointsManager;
         this.#recurringPauseDetector = new Breakpoints.RecurringPauseDetector.RecurringPauseDetector(debuggerWorkspaceBinding, breakpointManager, settings);
     }
-    static descriptionWithoutStack(description) {
+    static #descriptionWithoutStack(description) {
         const firstCallFrame = /^\s+at\s/m.exec(description);
         if (firstCallFrame) {
             return description.substring(0, firstCallFrame.index - 1);
@@ -225,7 +225,7 @@ export class DebuggerPausedMessage extends UI.Widget.Widget {
         const lastNewline = description.lastIndexOf('\n');
         return lastNewline !== -1 ? description.substring(0, lastNewline) : description;
     }
-    static async createDOMBreakpointHitMessageDetails(details) {
+    static async #createDOMBreakpointHitMessageDetails(details) {
         const domDebuggerModel = details.debuggerModel.target().model(SDK.DOMDebuggerModel.DOMDebuggerModel);
         if (!details.auxData || !domDebuggerModel) {
             return null;
@@ -284,7 +284,7 @@ export class DebuggerPausedMessage extends UI.Widget.Widget {
             details.reason === "OOM" /* Protocol.Debugger.PausedEventReason.OOM */;
         let viewInput = null;
         if (details.reason === "DOM" /* Protocol.Debugger.PausedEventReason.DOM */) {
-            viewInput = await DebuggerPausedMessage.createDOMBreakpointHitMessageDetails(details);
+            viewInput = await DebuggerPausedMessage.#createDOMBreakpointHitMessageDetails(details);
         }
         else if (details.reason === "EventListener" /* Protocol.Debugger.PausedEventReason.EventListener */) {
             const eventNameForUI = this.#findEventNameForUi(details.auxData);
@@ -297,7 +297,7 @@ export class DebuggerPausedMessage extends UI.Widget.Widget {
         else if (details.reason === "exception" /* Protocol.Debugger.PausedEventReason.Exception */) {
             const auxData = details.auxData;
             const description = auxData.description || auxData.value || '';
-            const descriptionWithoutStack = DebuggerPausedMessage.descriptionWithoutStack(description);
+            const descriptionWithoutStack = DebuggerPausedMessage.#descriptionWithoutStack(description);
             viewInput = {
                 mainText: i18nString(UIStrings.pausedOnException),
                 subText: descriptionWithoutStack,
@@ -308,7 +308,7 @@ export class DebuggerPausedMessage extends UI.Widget.Widget {
         else if (details.reason === "promiseRejection" /* Protocol.Debugger.PausedEventReason.PromiseRejection */) {
             const auxData = details.auxData;
             const description = auxData.description || auxData.value || '';
-            const descriptionWithoutStack = DebuggerPausedMessage.descriptionWithoutStack(description);
+            const descriptionWithoutStack = DebuggerPausedMessage.#descriptionWithoutStack(description);
             viewInput = {
                 mainText: i18nString(UIStrings.pausedOnPromiseRejection),
                 subText: descriptionWithoutStack,
@@ -366,7 +366,7 @@ export class DebuggerPausedMessage extends UI.Widget.Widget {
         this.requestUpdate();
     }
     performUpdate() {
-        this.view(this.#viewInput, undefined, this.contentElement);
+        this.#view(this.#viewInput, undefined, this.contentElement);
     }
 }
 export const BreakpointTypeNouns = new Map([

@@ -11,9 +11,12 @@ import type * as Dialogs from '../../ui/components/dialogs/dialogs.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as TimelineComponents from './components/components.js';
 import { type IsolateOption } from './IsolateSelector.js';
+import * as Overlays from './overlays/overlays.js';
+import { type StatusDialogConfig } from './StatusDialog.js';
 import { type Client } from './TimelineController.js';
 import { TimelineFlameChartView } from './TimelineFlameChartView.js';
 import { type HistoryButtonState } from './TimelineHistoryManager.js';
+import { type OverviewData } from './TimelineMiniMap.js';
 import { type TimelineSelection } from './TimelineSelection.js';
 import type * as Utils from './utils/utils.js';
 declare const TimelinePanelBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI.Panel.Panel>;
@@ -98,6 +101,50 @@ export interface SettingsPaneViewOutput {
 }
 export type SettingsPaneView = (input: SettingsPaneViewInput, output: SettingsPaneViewOutput, target: HTMLElement) => void;
 export declare const DEFAULT_SETTINGS_PANE_VIEW: SettingsPaneView;
+export interface SplitPaneViewInput {
+    flameChartDelegate: TimelineModeViewDelegate;
+    commentManager: CommentManager.CommentManager.CommentManager;
+    showMemoryGraph: boolean;
+    minimapData: OverviewData | null;
+    parsedTrace: Trace.TraceModel.ParsedTrace | null;
+    annotationsData: {
+        annotations: Trace.Types.File.Annotation[];
+        annotationEntryToColorMap: Map<Trace.Types.Events.Event, string>;
+    };
+    showLandingPage: boolean;
+    statusDialog: StatusDialogConfig | null;
+    onOverviewMouseMove: (timeInMicroSeconds: Trace.Types.Timing.Micro) => void;
+    onOverviewMouseLeave: () => void;
+    onMainEntryHovered: (entryIndex: number) => void;
+    onEntryLabelAnnotationClicked: (entry: Trace.Types.Events.Event) => void;
+    onTimeRangeBoundsHovered: (bounds: Trace.Types.Timing.TraceWindowMicro | null) => void;
+    onInsightDeactivated: () => void;
+    onInsightActivated: (model: Trace.Insights.Types.InsightModel, insightSetKey: string) => void;
+    onInsightProvideOverlays: (overlays: Trace.Types.Overlays.Overlay[], options: Overlays.Overlays.TimelineOverlaySetOptions) => void;
+    onEventReferenceClick: (event: Trace.Types.Events.Event) => void;
+    onRemoveAnnotation: (annotation: Trace.Types.File.Annotation) => void;
+    onRevealAnnotation: (annotation: Trace.Types.File.Annotation) => void;
+    onHoverAnnotation: (annotation: Trace.Types.File.Annotation) => void;
+    onAnnotationHoverOut: () => void;
+    onInsightSetHovered: (bounds?: Trace.Types.Timing.TraceWindowMicro) => void;
+    onInsightSetZoom: (bounds: Trace.Types.Timing.TraceWindowMicro) => void;
+    onSidebarShowModeChanged: (showMode: UI.SplitWidget.ShowMode) => void;
+}
+export type SplitPaneView = (input: SplitPaneViewInput, output: undefined, target: HTMLElement) => void;
+export declare const DEFAULT_SPLIT_PANE_VIEW: SplitPaneView;
+export interface ViewInput extends MainToolbarViewInput, RightToolbarViewInput, SettingsPaneViewInput, SplitPaneViewInput {
+    canOpenContextMenu: boolean;
+    isFlameChartEntryAt: (offsetX: number, offsetY: number) => boolean;
+    onPopulateContextMenu: (contextMenu: UI.ContextMenu.ContextMenu) => void;
+    onTogglePopover: (detail: {
+        event: Trace.Types.Events.Event;
+        show: boolean;
+    }) => void;
+}
+export interface ViewOutput extends SettingsPaneViewOutput {
+}
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+export declare const DEFAULT_VIEW: View;
 export declare class TimelinePanel extends TimelinePanelBase implements Client, TimelineModeViewDelegate {
     #private;
     private readonly dropTarget;
@@ -111,24 +158,20 @@ export declare class TimelinePanel extends TimelinePanelBase implements Client, 
     private readonly screenshotCaptureModeSetting;
     private showScreenshotsSetting;
     private showMemorySetting;
-    private readonly timelinePane;
-    private readonly statusPaneContainer;
-    private readonly flameChart;
     private showSettingsPaneSetting;
     private controller;
     private cpuProfiler;
-    private statusDialog;
-    private landingPage;
     private loader?;
     private selection;
     private traceLoadStart;
-    constructor(resourceLoader: SDK.PageResourceLoader.ResourceLoader, targetManager: SDK.TargetManager.TargetManager, isolateManager: SDK.IsolateManager.IsolateManager, commentManager: CommentManager.CommentManager.CommentManager, traceModel?: Trace.TraceModel.Model, rightToolbarView?: RightToolbarView, mainToolbarView?: MainToolbarView, settingsPaneView?: SettingsPaneView);
+    constructor(resourceLoader: SDK.PageResourceLoader.ResourceLoader, targetManager: SDK.TargetManager.TargetManager, isolateManager: SDK.IsolateManager.IsolateManager, commentManager: CommentManager.CommentManager.CommentManager, traceModel?: Trace.TraceModel.Model, view?: View);
     get panelToolbar(): HTMLElement | null;
     get panelRightToolbar(): HTMLElement | null;
     get showSettingsPaneButton(): {
         element: HTMLElement;
     } | null;
     get settingsPane(): HTMLElement | null;
+    get flameChart(): TimelineFlameChartView;
     performUpdate(): void;
     zoomEvent(event: Trace.Types.Events.Event): void;
     /**
@@ -143,10 +186,12 @@ export declare class TimelinePanel extends TimelinePanelBase implements Client, 
         isolateManager: SDK.IsolateManager.IsolateManager;
         commentManager: CommentManager.CommentManager.CommentManager;
         traceModel?: Trace.TraceModel.Model;
+        view?: View;
     } | undefined): TimelinePanel;
     static removeInstance(): void;
     static extensionDataVisibilitySetting(): Common.Settings.Setting<boolean>;
     searchableView(): UI.SearchableView.SearchableView | null;
+    show(parentElement: Element | DocumentFragment, insertBefore?: Node | null, suppressOrphanWidgetError?: boolean): void;
     wasShown(): void;
     willHide(): void;
     loadFromEvents(events: Trace.Types.Events.Event[]): void;
@@ -176,7 +221,6 @@ export declare class TimelinePanel extends TimelinePanelBase implements Client, 
     private canRecord;
     private createSettingsPane;
     private prepareToLoadTimeline;
-    private contextMenu;
     saveToFile(config: {
         includeResourceContent: boolean;
         includeSourceMaps: boolean;

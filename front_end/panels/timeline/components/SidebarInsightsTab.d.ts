@@ -2,7 +2,7 @@ import * as Trace from '../../../models/trace/trace.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 import type { ActiveInsight } from './Sidebar.js';
 interface ViewInput {
-    parsedTrace: Trace.TraceModel.ParsedTrace;
+    parsedTrace: Trace.TraceModel.ParsedTrace | null;
     labels: string[];
     activeInsightSet: Trace.Insights.Types.InsightSet | null;
     activeInsight: ActiveInsight | null;

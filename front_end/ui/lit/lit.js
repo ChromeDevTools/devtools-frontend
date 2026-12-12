@@ -125,6 +125,21 @@ function i18nTemplate(registeredStrings, stringId, placeholders) {
 
 // ../../front_end/ui/lit/render.ts
 import * as Lit3 from "../../third_party/lit/lit.js";
+function normalizeClasses(classes) {
+  const result = /* @__PURE__ */ new Set();
+  if (Array.isArray(classes)) {
+    for (const cls of classes) {
+      result.add(cls);
+    }
+  } else if (classes) {
+    for (const [cls, enabled] of Object.entries(classes)) {
+      if (enabled) {
+        result.add(cls);
+      }
+    }
+  }
+  return result;
+}
 var renderOptions = /* @__PURE__ */ new WeakMap();
 var containerListeners = /* @__PURE__ */ new WeakMap();
 function render2(template, container, options) {
@@ -153,20 +168,16 @@ function render2(template, container, options) {
         }
       }
     }
-    const oldClasses = renderOptions.get(container)?.container?.classes;
-    const newClasses = options?.container?.classes;
-    if (oldClasses) {
-      for (const cls of oldClasses) {
-        if (!newClasses?.includes(cls)) {
-          host.classList.remove(cls);
-        }
+    const oldClasses = normalizeClasses(renderOptions.get(container)?.container?.classes);
+    const newClasses = normalizeClasses(options?.container?.classes);
+    for (const cls of oldClasses) {
+      if (!newClasses.has(cls)) {
+        host.classList.remove(cls);
       }
     }
-    if (newClasses) {
-      for (const cls of newClasses) {
-        if (!oldClasses?.includes(cls)) {
-          host.classList.add(cls);
-        }
+    for (const cls of newClasses) {
+      if (!oldClasses.has(cls)) {
+        host.classList.add(cls);
       }
     }
   }

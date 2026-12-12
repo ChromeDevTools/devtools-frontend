@@ -100,8 +100,8 @@ export const DEFAULT_VIEW = (input, _output, target) => {
 };
 export class EventSourceMessagesView extends UI.Widget.VBox {
     #request;
-    messageFilterSetting;
-    filterRegex = null;
+    #messageFilterSetting;
+    #filterRegex = null;
     #view;
     constructor(request, view = DEFAULT_VIEW) {
         super(request instanceof HTMLElement ? request : undefined);
@@ -109,10 +109,10 @@ export class EventSourceMessagesView extends UI.Widget.VBox {
         if (request && !(request instanceof HTMLElement)) {
             this.#request = request;
         }
-        this.messageFilterSetting =
+        this.#messageFilterSetting =
             Common.Settings.Settings.instance().createSetting('network-event-source-message-filter', '');
-        const filter = this.messageFilterSetting.get();
-        this.setFilter(filter);
+        const filter = this.#messageFilterSetting.get();
+        this.#setFilter(filter);
     }
     get request() {
         return this.#request;
@@ -122,8 +122,8 @@ export class EventSourceMessagesView extends UI.Widget.VBox {
             return;
         }
         if (this.isShowing()) {
-            this.#request?.removeEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.messageAdded, this);
-            request.addEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.messageAdded, this);
+            this.#request?.removeEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.#messageAdded, this);
+            request.addEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.#messageAdded, this);
         }
         this.#request = request;
         if (this.isShowing()) {
@@ -132,48 +132,48 @@ export class EventSourceMessagesView extends UI.Widget.VBox {
     }
     wasShown() {
         super.wasShown();
-        this.#request?.addEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.messageAdded, this);
+        this.#request?.addEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.#messageAdded, this);
         this.requestUpdate();
     }
     willHide() {
         super.willHide();
-        this.#request?.removeEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.messageAdded, this);
+        this.#request?.removeEventListener(SDK.NetworkRequest.Events.EVENT_SOURCE_MESSAGE_ADDED, this.#messageAdded, this);
     }
-    messageAdded(event) {
+    #messageAdded(event) {
         const message = event.data;
-        if (!this.messageFilter(message)) {
+        if (!this.#messageFilter(message)) {
             return;
         }
         this.requestUpdate();
     }
-    messageFilter(message) {
-        return !this.filterRegex || this.filterRegex.test(message.eventName) || this.filterRegex.test(message.eventId) ||
-            this.filterRegex.test(message.data);
+    #messageFilter(message) {
+        return !this.#filterRegex || this.#filterRegex.test(message.eventName) || this.#filterRegex.test(message.eventId) ||
+            this.#filterRegex.test(message.data);
     }
-    clearMessages() {
+    #clearMessages() {
         clearMessageOffsets.set(this.request, this.request.eventSourceMessages().length);
         this.requestUpdate();
     }
-    onFilterChanged(event) {
+    #onFilterChanged(event) {
         const inputElement = event.target;
         const text = inputElement.value;
-        this.messageFilterSetting.set(text);
-        this.setFilter(text);
+        this.#messageFilterSetting.set(text);
+        this.#setFilter(text);
         this.requestUpdate();
     }
-    setFilter(text) {
-        this.filterRegex = null;
+    #setFilter(text) {
+        this.#filterRegex = null;
         if (text) {
             try {
-                this.filterRegex = new RegExp(text, 'i');
+                this.#filterRegex = new RegExp(text, 'i');
             }
             catch {
                 // this regex will never match any input
-                this.filterRegex = new RegExp('(?!)', 'i');
+                this.#filterRegex = new RegExp('(?!)', 'i');
             }
         }
     }
-    onRowContextMenu(message, event) {
+    #onRowContextMenu(message, event) {
         const contextMenu = new UI.ContextMenu.ContextMenu(event);
         contextMenu.clipboardSection().appendItem(i18nString(UIStrings.copyMessage), Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText.bind(Host.InspectorFrontendHost.InspectorFrontendHostInstance, message.data), { jslogContext: 'copy' });
         void contextMenu.show();
@@ -185,13 +185,13 @@ export class EventSourceMessagesView extends UI.Widget.VBox {
         let messages = this.request.eventSourceMessages();
         const offset = clearMessageOffsets.get(this.request) || 0;
         messages = messages.slice(offset);
-        messages = messages.filter(this.messageFilter.bind(this));
+        messages = messages.filter(this.#messageFilter.bind(this));
         const input = {
             messages,
-            filterSetting: this.messageFilterSetting,
-            onClear: this.clearMessages.bind(this),
-            onFilterChanged: this.onFilterChanged.bind(this),
-            onRowContextMenu: this.onRowContextMenu.bind(this),
+            filterSetting: this.#messageFilterSetting,
+            onClear: this.#clearMessages.bind(this),
+            onFilterChanged: this.#onFilterChanged.bind(this),
+            onRowContextMenu: this.#onRowContextMenu.bind(this),
         };
         this.#view(input, undefined, this.contentElement);
     }

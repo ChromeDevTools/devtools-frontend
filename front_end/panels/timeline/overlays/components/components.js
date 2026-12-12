@@ -406,7 +406,6 @@ import * as Root from "../../../../core/root/root.js";
 import * as AiAssistanceModels from "../../../../models/ai_assistance/ai_assistance.js";
 import * as Buttons from "../../../../ui/components/buttons/buttons.js";
 import * as Dialogs from "../../../../ui/components/dialogs/dialogs.js";
-import * as ComponentHelpers from "../../../../ui/components/helpers/helpers.js";
 import * as UIHelpers from "../../../../ui/helpers/helpers.js";
 import * as UI2 from "../../../../ui/legacy/legacy.js";
 import * as ThemeSupport3 from "../../../../ui/legacy/theme_support/theme_support.js";
@@ -846,7 +845,7 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
   }
   set entryLabelVisibleHeight(entryLabelVisibleHeight) {
     this.#entryLabelVisibleHeight = entryLabelVisibleHeight;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
     if (this.#isLabelEditable) {
       this.#focusInputBox();
     }
@@ -979,7 +978,6 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
         UI2.ARIAUtils.LiveAnnouncer.alert(UIStringsNotTranslate.generatingLabel);
         this.#render();
         this.#focusInputBox();
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
         this.#label = await this.#performanceAnnotations.generateAIEntryLabel(this.#callTree);
         this.dispatchEvent(new EntryLabelChangeEvent(this.#label));
         this.#inputField.innerText = this.#label;
@@ -988,7 +986,7 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
         this.#render();
       } catch {
         this.#currAIButtonState = "generation_failed" /* GENERATION_FAILED */;
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+        this.#render();
       }
     } else {
       this.#inAIConsentDialogFlow = true;

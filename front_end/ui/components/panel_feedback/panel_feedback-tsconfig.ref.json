@@ -38,9 +38,6 @@
     },
     {
       "path": "../buttons/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "../helpers/bundle-tsconfig.ref.json"
     }
   ]
 }

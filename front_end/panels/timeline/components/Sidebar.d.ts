@@ -55,6 +55,12 @@ export declare const DEFAULT_VIEW: View;
 export declare class SidebarWidget extends UI.Widget.VBox {
     #private;
     constructor(view?: View);
+    constructor(element?: HTMLElement, view?: View);
+    set parsedTrace(parsedTrace: Trace.TraceModel.ParsedTrace | null);
+    set annotationsData(data: {
+        annotations: Trace.Types.File.Annotation[];
+        annotationEntryToColorMap: Map<Trace.Types.Events.Event, string>;
+    });
     performUpdate(): void;
     wasShown(): void;
     willHide(): void;

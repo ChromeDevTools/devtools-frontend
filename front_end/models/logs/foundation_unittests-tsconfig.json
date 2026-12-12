@@ -47,6 +47,7 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
+    "../../../../../../front_end/models/logs/LogManager.test.ts",
     "../../../../../../front_end/models/logs/NetworkLog.test.ts",
     "../../../../../../front_end/models/logs/RequestResolver.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",

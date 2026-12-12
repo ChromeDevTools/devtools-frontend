@@ -50,6 +50,7 @@
   "files": [
     "../../../../../../test/e2e/snippets/breakpoint.test.ts",
     "../../../../../../test/e2e/snippets/name.test.ts",
+    "../../../../../../test/e2e/snippets/script-snippet-model.test.ts",
     "../../../../../../test/e2e/snippets/snippets.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",

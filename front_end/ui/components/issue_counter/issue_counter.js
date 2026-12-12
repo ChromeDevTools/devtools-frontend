@@ -225,7 +225,6 @@ import "../../kit/kit.js";
 import * as Common2 from "../../../core/common/common.js";
 import * as i18n3 from "../../../core/i18n/i18n.js";
 import * as IssuesManager3 from "../../../models/issues_manager/issues_manager.js";
-import * as RenderCoordinator from "../render_coordinator/render_coordinator.js";
 import * as Lit from "../../lit/lit.js";
 import * as VisualLogging from "../../visual_logging/visual_logging.js";
 
@@ -337,7 +336,7 @@ var IssueLinkIcon = class extends HTMLElement {
       this.#reveal = data.revealOverride;
     }
     void this.#fetchIssueData();
-    void this.#render();
+    this.#render();
   }
   async #fetchIssueData() {
     if (!this.#issue && this.#issueId) {
@@ -354,7 +353,7 @@ var IssueLinkIcon = class extends HTMLElement {
         this.#issueTitle = title;
       }
     }
-    await this.#render();
+    this.#render();
   }
   get data() {
     return {
@@ -392,20 +391,18 @@ var IssueLinkIcon = class extends HTMLElement {
     return iconName;
   }
   #render() {
-    return RenderCoordinator.write(() => {
-      Lit.render(
-        html2`
-      <style>${issueLinkIcon_css_default}</style>
-      <button class=${Lit.Directives.classMap({ link: Boolean(this.#issue) })}
-              title=${this.#getTooltip()}
-              jslog=${VisualLogging.link("issue").track({ click: true })}
-              @click=${this.handleClick}>
-        <devtools-icon name=${this.#getIconName()}></devtools-icon>
-      </button>`,
-        this.#shadow,
-        { host: this }
-      );
-    });
+    Lit.render(
+      html2`
+    <style>${issueLinkIcon_css_default}</style>
+    <button class=${Lit.Directives.classMap({ link: Boolean(this.#issue) })}
+            title=${this.#getTooltip()}
+            jslog=${VisualLogging.link("issue").track({ click: true })}
+            @click=${this.handleClick}>
+      <devtools-icon name=${this.#getIconName()}></devtools-icon>
+    </button>`,
+      this.#shadow,
+      { host: this }
+    );
   }
 };
 customElements.define("devtools-issue-link-icon", IssueLinkIcon);

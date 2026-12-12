@@ -62,6 +62,7 @@
     "../../../../../../front_end/models/ai_assistance/tools/GetTraceMainThreadSummary.test.ts",
     "../../../../../../front_end/models/ai_assistance/tools/GetTraceNetworkSummary.test.ts",
     "../../../../../../front_end/models/ai_assistance/tools/GetTraceResourceContent.test.ts",
+    "../../../../../../front_end/models/ai_assistance/tools/GetWebMcpToolDetails.test.ts",
     "../../../../../../front_end/models/ai_assistance/tools/ListCookies.test.ts",
     "../../../../../../front_end/models/ai_assistance/tools/ListNetworkRequests.test.ts",
     "../../../../../../front_end/models/ai_assistance/tools/ListPageOrigins.test.ts",

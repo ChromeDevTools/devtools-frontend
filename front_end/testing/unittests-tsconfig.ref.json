@@ -13,6 +13,7 @@
     "skipLibCheck": true
   },
   "files": [
+    "../../../../../front_end/testing/AxeHelpers.test.ts",
     "../../../../../front_end/testing/ConsoleHelpers.test.ts",
     "../../../../../front_end/testing/DOMHelpers.test.ts",
     "../../../../../front_end/testing/GlobalUniverseHelpers.test.ts",

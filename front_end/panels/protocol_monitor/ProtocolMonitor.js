@@ -9,6 +9,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as ProtocolClient from '../../core/protocol_client/protocol_client.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
+import * as InspectorBackendMetadata from '../../generated/InspectorBackendMetadata.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
@@ -114,19 +115,20 @@ const UIStrings = {
 };
 const str_ = i18n.i18n.registerUIStrings('panels/protocol_monitor/ProtocolMonitor.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
-export const buildProtocolMetadata = (domains) => {
-    const metadataByCommand = new Map();
-    for (const domain of domains) {
-        for (const command of Object.keys(domain.metadata)) {
-            metadataByCommand.set(command, domain.metadata[command]);
-        }
+let protocolMetadata;
+function getProtocolMetadata() {
+    if (!protocolMetadata) {
+        const { commands, types } = InspectorBackendMetadata.getProtocolMetadata();
+        protocolMetadata = {
+            metadataByCommand: commands,
+            typesByName: types,
+        };
     }
-    return metadataByCommand;
-};
-const metadataByCommand = buildProtocolMetadata(ProtocolClient.InspectorBackend.inspectorBackend.agentPrototypes.values());
-const typesByName = ProtocolClient.InspectorBackend.inspectorBackend.typeMap;
+    return protocolMetadata;
+}
 const enumsByName = ProtocolClient.InspectorBackend.inspectorBackend.enumMap;
 export const DEFAULT_VIEW = (input, output, target) => {
+    const { metadataByCommand, typesByName } = getProtocolMetadata();
     // clang-format off
     render(html `
         <style>${UI.inspectorCommonStyles}</style>
@@ -543,7 +545,7 @@ export class CommandAutocompleteSuggestionProvider {
     }
     allSuggestions() {
         const newestToOldest = [...this.#commandHistory].reverse();
-        newestToOldest.push(...metadataByCommand.keys());
+        newestToOldest.push(...getProtocolMetadata().metadataByCommand.keys());
         return newestToOldest;
     }
     buildTextPromptCompletions = async (expression, prefix, force) => {

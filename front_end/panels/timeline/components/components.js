@@ -10133,22 +10133,22 @@ function renderTutorial() {
   return html16`<div class="annotation-tutorial-container">
     ${i18nString16(UIStrings17.annotationGetStarted)}
       <div class="tutorial-card">
-        <div class="tutorial-image"><img src=${entryLabelImageUrl}></div>
+        <div class="tutorial-image"><img src=${entryLabelImageUrl} alt=""></div>
         <div class="tutorial-title">${i18nString16(UIStrings17.entryLabelTutorialTitle)}</div>
         <div class="tutorial-description">${i18nString16(UIStrings17.entryLabelTutorialDescription)}</div>
       </div>
       <div class="tutorial-card">
-        <div class="tutorial-image"><img src=${diagramImageUrl}></div>
+        <div class="tutorial-image"><img src=${diagramImageUrl} alt=""></div>
         <div class="tutorial-title">${i18nString16(UIStrings17.entryLinkTutorialTitle)}</div>
         <div class="tutorial-description">${i18nString16(UIStrings17.entryLinkTutorialDescription)}</div>
       </div>
       <div class="tutorial-card">
-        <div class="tutorial-image"><img src=${timeRangeImageUrl}></div>
+        <div class="tutorial-image"><img src=${timeRangeImageUrl} alt=""></div>
         <div class="tutorial-title">${i18nString16(UIStrings17.timeRangeTutorialTitle)}</div>
         <div class="tutorial-description">${i18nString16(UIStrings17.timeRangeTutorialDescription)}</div>
       </div>
       <div class="tutorial-card">
-        <div class="tutorial-image"><img src=${deleteAnnotationImageUrl}></div>
+        <div class="tutorial-image"><img src=${deleteAnnotationImageUrl} alt=""></div>
         <div class="tutorial-title">${i18nString16(UIStrings17.deleteAnnotationTutorialTitle)}</div>
         <div class="tutorial-description">${i18nString16(UIStrings17.deleteAnnotationTutorialDescription)}</div>
       </div>
@@ -10521,8 +10521,9 @@ var DEFAULT_VIEW15 = (input, output, target) => {
     onInsightSetUnhovered,
     onZoomClick
   } = input;
-  const insights = parsedTrace.insights;
-  if (!insights) {
+  const insights = parsedTrace?.insights;
+  if (!parsedTrace || !insights) {
+    Lit15.render(Lit15.nothing, target);
     return;
   }
   const hasMultipleInsightSets = insights.size > 1;
@@ -10620,13 +10621,15 @@ var SidebarInsightsTab = class _SidebarInsightsTab extends UI17.Widget.Widget {
     super(element, { useShadowDom: true });
     this.#view = view;
   }
-  // TODO(paulirish): add back a disconnectedCallback() to avoid memory leaks that doesn't cause b/372943062
   set parsedTrace(data) {
     if (data === this.#parsedTrace) {
       return;
     }
     this.#parsedTrace = data;
     this.#selectedInsightSet = null;
+    if (!data) {
+      this.#activeInsight = null;
+    }
     if (this.#parsedTrace?.insights) {
       this.#selectedInsightSet = [...this.#parsedTrace.insights.values()].at(0) ?? null;
     }
@@ -10683,10 +10686,7 @@ var SidebarInsightsTab = class _SidebarInsightsTab extends UI17.Widget.Widget {
     void set?.getWidget()?.highlightActiveInsight();
   }
   performUpdate() {
-    if (!this.#parsedTrace?.insights) {
-      return;
-    }
-    const insightSets = [...this.#parsedTrace.insights.values()];
+    const insightSets = this.#parsedTrace?.insights ? [...this.#parsedTrace.insights.values()] : [];
     const input = {
       parsedTrace: this.#parsedTrace,
       labels: Utils.Helpers.createUrlLabels(insightSets.map(({ url }) => url)),
@@ -10830,10 +10830,18 @@ var SidebarWidget = class extends UI18.Widget.VBox {
    * closed).
    */
   #hasOpenedOnce = Common6.Settings.Settings.instance().createSetting("timeline-sidebar-opened-at-least-once", false);
-  constructor(view = DEFAULT_VIEW16) {
-    super();
-    this.#view = view;
+  constructor(elementOrView, view = DEFAULT_VIEW16) {
+    const element = elementOrView instanceof HTMLElement ? elementOrView : void 0;
+    const resolvedView = typeof elementOrView === "function" ? elementOrView : view;
+    super(element);
+    this.#view = resolvedView;
     this.setMinimumSize(MIN_SIDEBAR_WIDTH_PX, 0);
+  }
+  set parsedTrace(parsedTrace) {
+    this.setParsedTrace(parsedTrace);
+  }
+  set annotationsData(data) {
+    this.setAnnotations(data.annotations, data.annotationEntryToColorMap);
   }
   #hasInsights() {
     return Boolean(this.#parsedTrace?.insights && this.#parsedTrace.insights.size > 0);
@@ -10856,7 +10864,9 @@ var SidebarWidget = class extends UI18.Widget.VBox {
   }
   wasShown() {
     super.wasShown();
-    this.#hasOpenedOnce.set(true);
+    if (this.#parsedTrace) {
+      this.#hasOpenedOnce.set(true);
+    }
     if (this.#insightToRestoreOnOpen) {
       this.element.dispatchEvent(new Insights9.SidebarInsight.InsightActivated(
         this.#insightToRestoreOnOpen.model,
@@ -10864,7 +10874,7 @@ var SidebarWidget = class extends UI18.Widget.VBox {
       ));
       this.#insightToRestoreOnOpen = null;
     }
-    if (this.#selectedTabId === "insights" /* INSIGHTS */ && !this.#hasInsights()) {
+    if (this.#parsedTrace && this.#selectedTabId === "insights" /* INSIGHTS */ && !this.#hasInsights()) {
       this.#selectedTabId = "annotations" /* ANNOTATIONS */;
     }
     this.requestUpdate();
@@ -10892,6 +10902,13 @@ var SidebarWidget = class extends UI18.Widget.VBox {
       return;
     }
     this.#parsedTrace = parsedTrace;
+    this.#insightToRestoreOnOpen = null;
+    if (!parsedTrace) {
+      this.#activeInsight = null;
+      this.#annotations = [];
+      this.#annotationEntryToColorMap = /* @__PURE__ */ new Map();
+      this.#annotationsBadge = null;
+    }
     this.requestUpdate();
   }
   setActiveInsight(activeInsight, opts) {

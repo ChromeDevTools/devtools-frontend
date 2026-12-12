@@ -44,15 +44,10 @@ export declare class AffectedCountWidget extends UI.Widget.Widget {
 }
 export declare class RequestConditionsDrawer extends UI.Widget.VBox {
     #private;
-    private manager;
-    private blockedCountForUrl;
     constructor(target?: HTMLElement, view?: View);
     performUpdate(): void;
     addPattern(): void;
     removeAllPatterns(): void;
-    private toggleEnabled;
-    private onNetworkLogReset;
-    private onRequestFinished;
     wasShown(): void;
     willHide(): void;
     static reveal(appliedConditions: SDK.NetworkManager.AppliedNetworkConditions): Promise<void>;

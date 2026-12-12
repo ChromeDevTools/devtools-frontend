@@ -2179,7 +2179,7 @@ export class MultitargetNetworkManager extends Common.ObjectWrapper.ObjectWrappe
             return;
         }
         const settings = this.#targetManager.settings;
-        if (!settings.resolve(cacheDisabledSettingDescriptor).get()) {
+        if (this.isIntercepting() && !settings.resolve(cacheDisabledSettingDescriptor).get()) {
             settings.resolve(cacheDisabledSettingDescriptor).set(true);
         }
         const promises = [];

@@ -3114,7 +3114,7 @@ __export(PropertyRenderer_exports, {
   BinOpRenderer: () => BinOpRenderer,
   CSSPropertyValueWidget: () => CSSPropertyValueWidget,
   DEFAULT_CSS_PROPERTY_VALUE_VIEW: () => DEFAULT_CSS_PROPERTY_VALUE_VIEW,
-  DEFAULT_VIEW: () => DEFAULT_VIEW6,
+  DEFAULT_VIEW: () => DEFAULT_VIEW7,
   EditableContent: () => EditableContent,
   Highlighting: () => Highlighting,
   Renderer: () => Renderer,
@@ -3195,7 +3195,7 @@ __export(StylesSidebarPane_exports, {
   ActionDelegate: () => ActionDelegate,
   ButtonProvider: () => ButtonProvider2,
   CSSPropertyPrompt: () => CSSPropertyPrompt,
-  DEFAULT_VIEW: () => DEFAULT_VIEW5,
+  DEFAULT_VIEW: () => DEFAULT_VIEW6,
   Events: () => Events,
   FUNCTION_SECTION_NAME: () => FUNCTION_SECTION_NAME,
   REGISTERED_PROPERTY_SECTION_NAME: () => REGISTERED_PROPERTY_SECTION_NAME,
@@ -8665,15 +8665,14 @@ var StylePropertiesSection_exports = {};
 __export(StylePropertiesSection_exports, {
   AtRuleSection: () => AtRuleSection,
   BlankStylePropertiesSection: () => BlankStylePropertiesSection,
+  DEFAULT_VIEW: () => DEFAULT_VIEW5,
   FUNCTION_CONDITION_VIEW: () => FUNCTION_CONDITION_VIEW,
   FunctionRuleSection: () => FunctionRuleSection,
   HighlightPseudoStylePropertiesSection: () => HighlightPseudoStylePropertiesSection,
   KeyframePropertiesSection: () => KeyframePropertiesSection,
   PositionTryRuleSection: () => PositionTryRuleSection,
   RegisteredPropertiesSection: () => RegisteredPropertiesSection,
-  StylePropertiesSection: () => StylePropertiesSection,
-  renderSelectors: () => renderSelectors,
-  renderSpecificityTooltips: () => renderSpecificityTooltips
+  StylePropertiesSection: () => StylePropertiesSection
 });
 import "../../ui/components/tooltips/tooltips.js";
 import "../../ui/kit/kit.js";
@@ -8986,7 +8985,21 @@ var renderNewRuleToolbarContent = (showNewRuleButton, onNewRule) => showNewRuleB
   onNewRule();
 }}></devtools-button>
       </devtools-toolbar>` : nothing4;
-var renderSectionBody = (input, output, target) => {
+var DEFAULT_VIEW5 = (input, output, target) => {
+  const classes = ["styles-section", "matched-styles", "monospace"];
+  for (const [className, enabled] of Object.entries({
+    navigable: input.navigable,
+    "read-only": !input.editable,
+    "styles-section-inactive": input.inactive,
+    "styles-panel-hovered": input.hovered,
+    collapsible: input.collapsible,
+    collapsed: input.collapsed,
+    "blank-section": input.blank
+  })) {
+    if (enabled) {
+      classes.push(className);
+    }
+  }
   render6(html9`
     <div class="styles-section-subtitle">${input.ruleOrigin}</div>
     <div class="ancestor-rule-list">${renderAncestorListContent(
@@ -9034,7 +9047,9 @@ var renderSectionBody = (input, output, target) => {
   })}
            ?hidden=${input.collapsed}
            ${ref5((element) => {
-    output.createPropertiesTreeOutline = element instanceof HTMLElement ? () => new UI9.TreeOutline.TreeOutlineInShadow(void 0, element) : void 0;
+    output.createPropertiesTreeOutline = element instanceof HTMLElement ? () => {
+      return new UI9.TreeOutline.TreeOutlineInShadow(void 0, element);
+    } : void 0;
   })}></div>
       <devtools-button class="styles-show-all" ?hidden=${input.showAllText === null}
           .variant=${Buttons.Button.Variant.OUTLINED} .jslogContext=${"elements.show-all-style-properties"}
@@ -9057,14 +9072,81 @@ var renderSectionBody = (input, output, target) => {
   )}</div>
     ${renderNewRuleToolbarContent(input.showNewRuleButton, input.onNewRule)}`, target, {
     container: {
-      classes: ["styles-section", "matched-styles", "monospace"],
+      classes,
       attributes: {
         jslog: `${VisualLogging5.section("style-properties").track({
           keydown: "ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Space"
         })}`,
         "aria-label": input.ariaLabel,
         role: "listitem",
-        tabindex: "-1"
+        tabindex: "-1",
+        hidden: !input.visible
+      },
+      listeners: {
+        keydown: (event) => {
+          const keyboardEvent = event;
+          if (keyboardEvent.altKey || keyboardEvent.ctrlKey || keyboardEvent.metaKey || keyboardEvent.isComposing) {
+            return;
+          }
+          if (input.onKeyDown(keyboardEvent.key, keyboardEvent.shiftKey, keyboardEvent.target === target)) {
+            keyboardEvent.consume(true);
+          }
+        },
+        contextmenu: (event) => {
+          if (!event.target) {
+            return;
+          }
+          const contextMenu = new UI9.ContextMenu.ContextMenu(event);
+          contextMenu.clipboardSection().appendItem(
+            i18nString6(UIStrings6.copySelector),
+            input.onCopySelector,
+            { jslogContext: "copy-selector" }
+          );
+          contextMenu.clipboardSection().appendItem(
+            i18nString6(UIStrings6.copyRule),
+            input.onCopyRule,
+            { jslogContext: "copy-rule" }
+          );
+          contextMenu.clipboardSection().appendItem(
+            i18nString6(UIStrings6.copyAllDeclarations),
+            input.onCopyAllDeclarations,
+            { jslogContext: "copy-all-declarations" }
+          );
+          void contextMenu.show();
+        },
+        mousedown: input.onMouseDown,
+        click: (event) => {
+          const clickTarget = event.target instanceof Element ? event.target : null;
+          let sectionClickTarget;
+          if (clickTarget && (clickTarget.classList.contains("header") || clickTarget.enclosingNodeOrSelfWithClass("ancestor-rule-list"))) {
+            sectionClickTarget = { type: "header" };
+          } else {
+            const deepTarget = UI9.UIUtils.deepElementFromEvent(event);
+            const treeElement = deepTarget && UI9.TreeOutline.TreeElement.getTreeElementBylistItemNode(deepTarget);
+            if (treeElement instanceof StylePropertyTreeElement) {
+              sectionClickTarget = { type: "after-property", propertyIndex: treeElement.property.index };
+            } else if (clickTarget && (clickTarget.classList.contains("selector-container") || clickTarget.classList.contains("styles-section-subtitle"))) {
+              sectionClickTarget = { type: "before-properties" };
+            } else {
+              sectionClickTarget = { type: "empty-space" };
+            }
+          }
+          const action4 = input.onSectionClick(sectionClickTarget);
+          if (action4 === "consume-prevent-default") {
+            event.consume(true);
+          } else if (action4 === "consume") {
+            event.consume();
+          }
+        },
+        mousemove: (event) => {
+          const mouseEvent = event;
+          input.onMouseMove(
+            UI9.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(mouseEvent),
+            mouseEvent.pageX,
+            mouseEvent.pageY
+          );
+        },
+        mouseleave: () => input.onMouseLeave()
       }
     }
   });
@@ -9090,12 +9172,11 @@ var StylePropertiesSection = class _StylePropertiesSection {
   willCauseCancelEditing = false;
   forceShowAll = false;
   originalPropertiesCount;
-  element;
+  element = document.createElement("div");
   propertiesTreeOutline;
   selectedSinceMouseDown;
   navigable;
   hoverableSelectorsMode;
-  #isHidden;
   #isCollapsed;
   customPopulateCallback;
   nestingLevel = 0;
@@ -9112,6 +9193,7 @@ var StylePropertiesSection = class _StylePropertiesSection {
   #manuallyCollapsed = false;
   #lastInheritedNode = null;
   #selectorEditor = null;
+  #view;
   #viewOutput = {};
   #isConstructing = true;
   #propertiesId = UI9.ARIAUtils.nextId("style-properties");
@@ -9123,9 +9205,11 @@ var StylePropertiesSection = class _StylePropertiesSection {
   #selectors = null;
   #editingSelectorText = null;
   #selectorKey = 0;
+  #isCollapsible = false;
+  #visible = true;
   #noAffect = false;
   #showAllText = null;
-  constructor(stylesContainer, matchedStyles, style, sectionIdx, computedStyles, parentsComputedStyles, computedStyleExtraFields, customHeaderText) {
+  constructor(stylesContainer, matchedStyles, style, sectionIdx, computedStyles, parentsComputedStyles, computedStyleExtraFields, customHeaderText, view = DEFAULT_VIEW5) {
     this.#customHeaderText = customHeaderText;
     this.stylesContainer = stylesContainer;
     this.sectionIdx = sectionIdx;
@@ -9138,14 +9222,8 @@ var StylePropertiesSection = class _StylePropertiesSection {
     this.editable = Boolean(style.styleSheetId && style.range);
     this.originalPropertiesCount = style.leadingProperties().length;
     this.customPopulateCallback = () => this.populateStyle(this.styleInternal, this.propertiesTreeOutline);
+    this.#view = view;
     const rule = style.parentRule;
-    this.element = document.createElement("div");
-    this.element.addEventListener("keydown", this.onKeyDown.bind(this), false);
-    this.element.addEventListener("contextmenu", this.handleContextMenuEvent.bind(this), false);
-    this.element.addEventListener("mousedown", this.handleEmptySpaceMouseDown.bind(this), false);
-    this.element.addEventListener("click", this.handleEmptySpaceClick.bind(this), false);
-    this.element.addEventListener("mousemove", this.onMouseMove.bind(this), false);
-    this.element.addEventListener("mouseleave", this.onMouseLeave.bind(this), false);
     stylesContainer.sectionByElement.set(this.element, this);
     this.selectedSinceMouseDown = false;
     if (rule) {
@@ -9155,18 +9233,12 @@ var StylePropertiesSection = class _StylePropertiesSection {
         this.navigable = !rule.header.isAnonymousInlineStyleSheet();
       }
     }
-    if (this.navigable) {
-      this.element.classList.add("navigable");
-    }
-    if (!this.editable) {
-      this.element.classList.add("read-only");
-    }
     this.hoverableSelectorsMode = false;
-    this.#isHidden = false;
     this.#isCollapsed = false;
     this.updateAncestorRuleList();
     this.#performRender();
-    this.propertiesTreeOutline = this.#viewOutput.createPropertiesTreeOutline?.() ?? new UI9.TreeOutline.TreeOutlineInShadow();
+    this.propertiesTreeOutline = // eslint-disable-next-line @devtools/no-imperative-dom-api
+    this.#viewOutput.createPropertiesTreeOutline?.() ?? new UI9.TreeOutline.TreeOutlineInShadow();
     this.propertiesTreeOutline.setFocusable(false);
     this.propertiesTreeOutline.registerRequiredCSS(stylePropertiesTreeOutline_css_default);
     this.updateRuleOrigin();
@@ -9184,15 +9256,29 @@ var StylePropertiesSection = class _StylePropertiesSection {
   #performRender() {
     const rule = this.styleInternal.parentRule;
     const headerText = this.headerText();
-    const ancestorRules = this.#ancestorRules.map((ancestorRule) => ancestorRule.type === "parent-rule" ? { ...ancestorRule, selectors: this.#withFilterMatches(ancestorRule.selectors) } : ancestorRule);
-    const selectors = this.#editingSelectorText === null && this.#selectors ? this.#withFilterMatches(this.#selectors) : null;
-    renderSectionBody(
+    this.#view(
       {
         ariaLabel: `${headerText}, css selector`,
+        navigable: Boolean(this.navigable),
+        editable: this.editable,
+        inactive: this.#isInactive,
+        hovered: this.hoverableSelectorsMode,
+        collapsible: this.#isCollapsible,
+        collapsed: this.#isCollapsed,
+        visible: this.#visible,
+        blank: this.isBlankSection(),
+        onKeyDown: this.#onKeyDown,
+        onCopySelector: this.#onCopySelector,
+        onCopyRule: this.#onCopyRule,
+        onCopyAllDeclarations: this.#onCopyAllDeclarations,
+        onMouseDown: this.#onMouseDown,
+        onSectionClick: this.#onSectionClick,
+        onMouseMove: this.#onMouseMove,
+        onMouseLeave: this.#onMouseLeave,
         ruleOrigin: this.#ruleOrigin,
         ancestorRulesKey: this.#ancestorRulesKey,
         queryContainers: this.#queryContainers,
-        ancestorRules,
+        ancestorRules: this.#ancestorRules.map((ancestorRule) => ancestorRule.type === "parent-rule" ? { ...ancestorRule, selectors: this.#withFilterMatches(ancestorRule.selectors) } : ancestorRule),
         indent: Common2.Settings.Settings.instance().resolve(SDK5.SDKSettings.textEditorIndentSettingDescriptor).get(),
         nestingLevel: this.#styleRuleNestingLevel,
         hasHeaderText: headerText.length > 0,
@@ -9201,30 +9287,48 @@ var StylePropertiesSection = class _StylePropertiesSection {
         selectorClass: this.selectorClassName(),
         selectorKey: this.#selectorKey,
         selectorText: this.#editingSelectorText ?? headerText,
-        selectors,
+        selectors: this.#editingSelectorText === null && this.#selectors ? this.#withFilterMatches(this.#selectors) : null,
         propertiesId: this.#propertiesId,
-        editable: this.editable,
-        inactive: this.#isInactive,
-        hovered: this.hoverableSelectorsMode,
-        collapsed: this.#isCollapsed,
         noAffect: this.#noAffect,
         showAllText: this.#showAllText,
         showNewRuleButton: rule instanceof SDK5.CSSRule.CSSStyleRule,
-        onToggleCollapsed: () => this.#toggleCollapsed(),
-        onSelectorMouseEnter: () => {
-          if (this.styleInternal.parentRule instanceof SDK5.CSSRule.CSSStyleRule) {
-            this.onMouseEnterSelector(this.styleInternal.parentRule);
-          }
-        },
-        onSelectorMouseLeave: () => this.onMouseOutSelector(),
-        onSelectorClick: (navigateSelectorIndex) => this.handleSelectorClick(navigateSelectorIndex),
-        onShowAll: () => this.showAllItems(),
-        onNewRule: () => this.#handleNewRule()
+        onToggleCollapsed: this.#onToggleCollapsed,
+        onSelectorMouseEnter: this.#onSelectorMouseEnter,
+        onSelectorMouseLeave: this.#onSelectorMouseLeave,
+        onSelectorClick: this.#onSelectorClick,
+        onShowAll: this.#onShowAll,
+        onNewRule: this.#onNewRule
       },
       this.#viewOutput,
       this.element
     );
   }
+  #onKeyDown = (key2, shiftKey, onSection) => this.onKeyDown(key2, shiftKey, onSection);
+  #onCopySelector = () => {
+    Host2.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(this.headerText());
+  };
+  #onCopyRule = () => {
+    Host2.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(this.formatLeadingProperties().ruleText);
+  };
+  #onCopyAllDeclarations = () => {
+    Host2.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(
+      this.formatLeadingProperties().allDeclarationText
+    );
+  };
+  #onMouseDown = () => this.handleEmptySpaceMouseDown();
+  #onSectionClick = (target) => this.handleSectionClick(target);
+  #onMouseMove = (hasCtrlOrMeta, pageX, pageY) => this.onMouseMove(hasCtrlOrMeta, pageX, pageY);
+  #onMouseLeave = () => this.onMouseLeave();
+  #onShowAll = () => this.showAllItems();
+  #onNewRule = () => this.#handleNewRule();
+  #onSelectorClick = (navigateSelectorIndex) => this.handleSelectorClick(navigateSelectorIndex);
+  #onSelectorMouseLeave = () => this.onMouseOutSelector();
+  #onToggleCollapsed = () => this.#toggleCollapsed();
+  #onSelectorMouseEnter = () => {
+    if (this.styleInternal.parentRule instanceof SDK5.CSSRule.CSSStyleRule) {
+      this.onMouseEnterSelector(this.styleInternal.parentRule);
+    }
+  };
   get selectorElement() {
     return this.element.querySelector(`.styles-section-title .${this.selectorClassName()}`);
   }
@@ -9233,6 +9337,13 @@ var StylePropertiesSection = class _StylePropertiesSection {
   }
   selectorClassName() {
     return "selector";
+  }
+  isBlankSection() {
+    return false;
+  }
+  setVisible(visible) {
+    this.#visible = visible;
+    this.#render();
   }
   setRuleOrigin(ruleOrigin) {
     this.#ruleOrigin = ruleOrigin;
@@ -9272,7 +9383,6 @@ var StylePropertiesSection = class _StylePropertiesSection {
   setInactive(inactive) {
     const wasInactive = this.#isInactive;
     this.#isInactive = inactive;
-    this.element.classList.toggle("styles-section-inactive", inactive);
     this.markSelectorMatches();
     if (wasInactive !== inactive) {
       this.updateCollapsedState();
@@ -9414,74 +9524,73 @@ var StylePropertiesSection = class _StylePropertiesSection {
       element.tabIndex = 0;
     }
   }
-  ruleNavigation(keyboardEvent) {
-    if (keyboardEvent.altKey || keyboardEvent.ctrlKey || keyboardEvent.metaKey || keyboardEvent.shiftKey) {
-      return;
+  /**
+   * Moves focus between focusable elements inside this rule and returns true
+   * when the key event was handled and should be consumed.
+   */
+  ruleNavigation(key2, shiftKey) {
+    if (shiftKey) {
+      return false;
     }
     const focused = this.getFocused();
     let focusNext = null;
     const focusable = Array.from(this.propertiesTreeOutline.shadowRoot.querySelectorAll("[tabindex]")).filter((e) => e.checkVisibility());
     if (focusable.length === 0) {
-      return;
+      return false;
     }
     const focusedIndex = focused ? focusable.indexOf(focused) : -1;
-    if (keyboardEvent.key === "ArrowLeft") {
+    if (key2 === "ArrowLeft") {
       focusNext = focusable[focusedIndex - 1] || this.element;
-    } else if (keyboardEvent.key === "ArrowRight") {
+    } else if (key2 === "ArrowRight") {
       focusNext = focusable[focusedIndex + 1] || this.element;
-    } else if (keyboardEvent.key === "ArrowUp" || keyboardEvent.key === "ArrowDown") {
+    } else if (key2 === "ArrowUp" || key2 === "ArrowDown") {
       this.focusNext(this.element);
-      return;
+      return false;
     }
     if (focusNext) {
       this.focusNext(focusNext);
-      keyboardEvent.consume(true);
+      return true;
     }
+    return false;
   }
-  onKeyDown(event) {
-    const keyboardEvent = event;
-    if (UI9.UIUtils.isEditing() || !this.editable || keyboardEvent.altKey || keyboardEvent.ctrlKey || keyboardEvent.metaKey) {
-      return;
+  onKeyDown(key2, shiftKey, onSection) {
+    if (UI9.UIUtils.isEditing() || !this.editable) {
+      return false;
     }
-    const isSectionLevelShortcut = keyboardEvent.target === this.element;
-    switch (keyboardEvent.key) {
+    switch (key2) {
       case "Enter":
       case " ":
-        if (!isSectionLevelShortcut) {
-          return;
+        if (!onSection) {
+          return false;
         }
         this.startEditingAtFirstPosition();
-        keyboardEvent.consume(true);
-        break;
+        return true;
       case "ArrowLeft":
       case "ArrowRight":
       case "ArrowUp":
       case "ArrowDown":
-        this.ruleNavigation(keyboardEvent);
-        break;
+        return this.ruleNavigation(key2, shiftKey);
       default:
-        if (isSectionLevelShortcut && keyboardEvent.key.length === 1) {
+        if (onSection && key2.length === 1) {
           this.addNewBlankProperty(0).startEditingName();
         }
-        break;
+        return false;
     }
   }
   setSectionHovered(isHovered) {
-    this.element.classList.toggle("styles-panel-hovered", isHovered);
     if (this.hoverableSelectorsMode !== isHovered) {
       this.hoverableSelectorsMode = isHovered;
       this.markSelectorMatches();
       this.#render();
     }
   }
-  onMouseLeave(_event) {
+  onMouseLeave() {
     this.setSectionHovered(false);
     this.stylesContainer.setActiveProperty(null);
   }
-  onMouseMove(event) {
-    const hasCtrlOrMeta = UI9.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event);
+  onMouseMove(hasCtrlOrMeta, pageX, pageY) {
     this.setSectionHovered(hasCtrlOrMeta);
-    const treeElement = this.propertiesTreeOutline.treeElementFromEvent(event);
+    const treeElement = this.propertiesTreeOutline.treeElementFromPoint(pageX, pageY);
     if (treeElement instanceof StylePropertyTreeElement) {
       this.stylesContainer.setActiveProperty(treeElement);
     } else {
@@ -10125,15 +10234,15 @@ var StylePropertiesSection = class _StylePropertiesSection {
     }
     const regex = this.stylesContainer.filterRegex();
     const hideRule = !hasMatchingChild && regex !== null && !regex.test(Components2.Linkifier.Linkifier.untruncatedTextContent(this.element));
-    this.#isHidden = hideRule;
-    this.element.classList.toggle("hidden", hideRule);
+    this.#visible = !hideRule;
+    this.#render();
     if (!hideRule && this.styleInternal.parentRule) {
       this.markSelectorHighlights();
     }
     return !hideRule;
   }
   isHidden() {
-    return this.#isHidden;
+    return !this.#visible;
   }
   /**
    * Checks whether the section should be collapsed because it does not
@@ -10171,12 +10280,11 @@ var StylePropertiesSection = class _StylePropertiesSection {
       return;
     }
     const shouldCollapse = this.#shouldCollapse();
-    this.element.classList.toggle("collapsible", shouldCollapse || this.#isInactive);
+    this.#isCollapsible = shouldCollapse || this.#isInactive;
     this.#setCollapsed(shouldCollapse);
   }
   #setCollapsed(collapsed) {
     this.#isCollapsed = collapsed;
-    this.element.classList.toggle("collapsed", collapsed);
     this.#render();
   }
   #toggleCollapsed() {
@@ -10259,30 +10367,25 @@ var StylePropertiesSection = class _StylePropertiesSection {
     this.willCauseCancelEditing = this.stylesContainer.isEditingStyle;
     this.selectedSinceMouseDown = false;
   }
-  handleEmptySpaceClick(event) {
+  handleSectionClick(target) {
     if (this.#isCollapsed) {
       this.#toggleCollapsed();
-      event.consume(true);
-      return;
+      return "consume-prevent-default";
     }
     if (!this.editable || this.element.hasSelection() || this.willCauseCancelEditing || this.selectedSinceMouseDown) {
-      return;
+      return "none";
     }
-    const target = event.target;
-    if (target.classList.contains("header") || this.element.classList.contains("read-only") || target.enclosingNodeOrSelfWithClass("ancestor-rule-list")) {
-      event.consume();
-      return;
+    if (target.type === "header") {
+      return "consume";
     }
-    const deepTarget = UI9.UIUtils.deepElementFromEvent(event);
-    const treeElement = deepTarget && UI9.TreeOutline.TreeElement.getTreeElementBylistItemNode(deepTarget);
-    if (treeElement && treeElement instanceof StylePropertyTreeElement) {
-      this.addNewBlankProperty(treeElement.property.index + 1).startEditingName();
-    } else if (target.classList.contains("selector-container") || target.classList.contains("styles-section-subtitle")) {
+    if (target.type === "after-property") {
+      this.addNewBlankProperty(target.propertyIndex + 1).startEditingName();
+    } else if (target.type === "before-properties") {
       this.addNewBlankProperty(0).startEditingName();
     } else {
       this.addNewBlankProperty().startEditingName();
     }
-    event.consume(true);
+    return "consume-prevent-default";
   }
   handleQueryRuleClick(query, event) {
     const element = event.currentTarget;
@@ -10411,26 +10514,6 @@ var StylePropertiesSection = class _StylePropertiesSection {
     }
     this.startEditingAtFirstPosition();
     return true;
-  }
-  handleContextMenuEvent(event) {
-    const target = event.target;
-    if (!target) {
-      return;
-    }
-    const contextMenu = new UI9.ContextMenu.ContextMenu(event);
-    contextMenu.clipboardSection().appendItem(i18nString6(UIStrings6.copySelector), () => {
-      const selectorText = this.headerText();
-      Host2.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(selectorText);
-    }, { jslogContext: "copy-selector" });
-    contextMenu.clipboardSection().appendItem(i18nString6(UIStrings6.copyRule), () => {
-      const ruleText = this.formatLeadingProperties().ruleText;
-      Host2.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(ruleText);
-    }, { jslogContext: "copy-rule" });
-    contextMenu.clipboardSection().appendItem(i18nString6(UIStrings6.copyAllDeclarations), () => {
-      const allDeclarationText = this.formatLeadingProperties().allDeclarationText;
-      Host2.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(allDeclarationText);
-    }, { jslogContext: "copy-all-declarations" });
-    void contextMenu.show();
   }
   formatLeadingProperties() {
     const selectorText = this.headerText();
@@ -10650,7 +10733,6 @@ var BlankStylePropertiesSection = class extends StylePropertiesSection {
     );
     this.setRuleOrigin(html9`${locationNode}`);
     this.maybeCreateAncestorRules(insertAfterStyle);
-    this.element.classList.add("blank-section");
   }
   actualRuleLocation() {
     const prefix = this.rulePrefix();
@@ -10664,6 +10746,9 @@ var BlankStylePropertiesSection = class extends StylePropertiesSection {
   }
   get isBlank() {
     return !this.normal;
+  }
+  isBlankSection() {
+    return this.isBlank;
   }
   editingSelectorCommitted(element, newContent, oldContent, context, moveDirection) {
     if (!this.isBlank) {
@@ -10718,7 +10803,6 @@ var BlankStylePropertiesSection = class extends StylePropertiesSection {
     this.stylesContainer.removeSection(this);
   }
   makeNormal(newRule) {
-    this.element.classList.remove("blank-section");
     this.styleInternal = newRule.style;
     this.normal = true;
   }
@@ -10727,7 +10811,7 @@ var RegisteredPropertiesSection = class extends StylePropertiesSection {
   constructor(stylesContainer, matchedStyles, style, sectionIdx, propertyName, expandedByDefault) {
     super(stylesContainer, matchedStyles, style, sectionIdx, null, null, null, propertyName);
     if (!expandedByDefault) {
-      this.element.classList.add("hidden");
+      this.setVisible(false);
     }
   }
   selectorClassName() {
@@ -10765,7 +10849,7 @@ var FunctionRuleSection = class extends StylePropertiesSection {
     super(stylesContainer, matchedStyles, style, sectionIdx, null, null, null, functionName);
     this.#conditionView = conditionView;
     if (!expandedByDefault) {
-      this.element.classList.add("hidden");
+      this.setVisible(false);
     }
     this.customPopulateCallback = () => this.addChildren(children, this.propertiesTreeOutline);
     this.onpopulate();
@@ -10846,7 +10930,7 @@ var AtRuleSection = class extends StylePropertiesSection {
   constructor(stylesContainer, matchedStyles, style, sectionIdx, expandedByDefault) {
     super(stylesContainer, matchedStyles, style, sectionIdx, null, null, null);
     if (!expandedByDefault) {
-      this.element.classList.add("hidden");
+      this.setVisible(false);
     }
   }
   selectorClassName() {
@@ -11909,7 +11993,7 @@ function renderSectionBlockTitle(block, onToggleSectionBlock, onRevealLayer, onR
   `;
 }
 var blockTitleElements = /* @__PURE__ */ new WeakMap();
-var DEFAULT_VIEW5 = (input, output, target) => {
+var DEFAULT_VIEW6 = (input, output, target) => {
   output.highlightSectionBlock = (blockKey) => {
     const el = blockTitleElements.get(blockKey);
     if (el) {
@@ -12020,7 +12104,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   #elementsForSyncViewportCheck = [];
   #updateId = 0;
   #changeTracker;
-  constructor(computedStyleModel, changeTracker, view = DEFAULT_VIEW5) {
+  constructor(computedStyleModel, changeTracker, view = DEFAULT_VIEW6) {
     super(computedStyleModel, { delegatesFocus: true, useShadowDom: "pure" });
     this.#changeTracker = changeTracker;
     this.#view = view;
@@ -13497,7 +13581,7 @@ var SectionBlock = class _SectionBlock {
       return;
     }
     this.#expanded = expand2;
-    this.sections.forEach((section5) => section5.element.classList.toggle("hidden", !expand2));
+    this.sections.forEach((section5) => section5.setVisible(expand2));
     this.onExpandedChanged?.();
   }
   static createPseudoTypeBlock(pseudoType, pseudoArgument) {
@@ -14726,7 +14810,7 @@ var ValueEditEvent = class _ValueEditEvent extends CustomEvent {
     super(_ValueEditEvent.eventName, { bubbles: true, detail: value5 });
   }
 };
-var DEFAULT_VIEW6 = (input, _output, target) => {
+var DEFAULT_VIEW7 = (input, _output, target) => {
   const onValueEdit = (event) => {
     event.stopPropagation();
     input.onValueEdit(event.detail);
@@ -14736,7 +14820,7 @@ var DEFAULT_VIEW6 = (input, _output, target) => {
 var EditableContent = class extends UI11.Widget.Widget {
   #editedValue = null;
   #view;
-  constructor(element, view = DEFAULT_VIEW6) {
+  constructor(element, view = DEFAULT_VIEW7) {
     super(element, { useShadowDom: "pure" });
     this.element.classList.remove("widget");
     this.#view = view;
@@ -15464,7 +15548,7 @@ import * as ElementsComponents8 from "./components/components.js";
 var ComputedStyleWidget_exports = {};
 __export(ComputedStyleWidget_exports, {
   ComputedStyleWidget: () => ComputedStyleWidget,
-  DEFAULT_VIEW: () => DEFAULT_VIEW7
+  DEFAULT_VIEW: () => DEFAULT_VIEW8
 });
 import "../../ui/legacy/components/inline_editor/inline_editor.js";
 import "../../ui/legacy/legacy.js";
@@ -15867,7 +15951,7 @@ function getBoundNavigateToSource(fn, property) {
   }
   return callback;
 }
-var DEFAULT_VIEW7 = (input, output, target) => {
+var DEFAULT_VIEW8 = (input, output, target) => {
   render9(html12`
     <style>${computedStyleWidget_css_default}</style>
     ${input.includeToolbar ? html12`
@@ -15961,7 +16045,7 @@ var ComputedStyleWidget = class extends UI13.Widget.VBox {
   #filterText = "";
   #filterIsRegex = false;
   #allowUserControl = true;
-  constructor(element, view = DEFAULT_VIEW7) {
+  constructor(element, view = DEFAULT_VIEW8) {
     super(element, { useShadowDom: true });
     this.#view = view;
     this.#showInheritedComputedStylePropertiesSetting = Common7.Settings.Settings.instance().createSetting("show-inherited-computed-style-properties", false);
@@ -16396,7 +16480,7 @@ var maxLinkLength = 30;
 // ../../front_end/panels/elements/DOMTreeWidget.ts
 var DOMTreeWidget_exports = {};
 __export(DOMTreeWidget_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW10,
+  DEFAULT_VIEW: () => DEFAULT_VIEW11,
   DOMTreeWidget: () => DOMTreeWidget,
   domTreeWidgetStyles: () => domTreeWidget_css_default
 });
@@ -16946,7 +17030,7 @@ import * as Emulation2 from "../emulation/emulation.js";
 // ../../front_end/panels/elements/DOMTreeElementWidget.ts
 var DOMTreeElementWidget_exports = {};
 __export(DOMTreeElementWidget_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW9,
+  DEFAULT_VIEW: () => DEFAULT_VIEW10,
   DOMTreeElementWidget: () => DOMTreeElementWidget,
   EditTagBlocklist: () => EditTagBlocklist,
   ForbiddenClosingTagElements: () => ForbiddenClosingTagElements,
@@ -17165,7 +17249,7 @@ function getTooltipFromElementAccessibilityIssue(reason) {
 var ElementStatePaneWidget_exports = {};
 __export(ElementStatePaneWidget_exports, {
   ButtonProvider: () => ButtonProvider3,
-  DEFAULT_VIEW: () => DEFAULT_VIEW8,
+  DEFAULT_VIEW: () => DEFAULT_VIEW9,
   ElementStatePaneWidget: () => ElementStatePaneWidget
 });
 import * as Common8 from "../../core/common/common.js";
@@ -17267,7 +17351,7 @@ var UIStrings12 = {
 };
 var str_12 = i18n24.i18n.registerUIStrings("panels/elements/ElementStatePaneWidget.ts", UIStrings12);
 var i18nString12 = i18n24.i18n.getLocalizedString.bind(void 0, str_12);
-var DEFAULT_VIEW8 = (input, _output, target) => {
+var DEFAULT_VIEW9 = (input, _output, target) => {
   const createElementStateCheckbox = (state) => {
     return html14`
         <div id=${state.state}>
@@ -17316,7 +17400,7 @@ var ElementStatePaneWidget = class extends UI15.Widget.Widget {
   #cssModel;
   #states = /* @__PURE__ */ new Map();
   #view;
-  constructor(view = DEFAULT_VIEW8) {
+  constructor(view = DEFAULT_VIEW9) {
     super({ useShadowDom: true });
     this.#view = view;
     this.#duals = /* @__PURE__ */ new Map();
@@ -18376,7 +18460,7 @@ function maybeRenderAdAdorner(input) {
     </devtools-tooltip>
   `;
 }
-var DEFAULT_VIEW9 = (input, output, target) => {
+var DEFAULT_VIEW10 = (input, output, target) => {
   const hasAdorners = !!input.adProvenance || input.showContainerAdorner || input.showFlexAdorner || input.showGridAdorner || input.showGridLanesAdorner || input.showMediaAdorner || input.showPopoverAdorner || input.showInterestAdorner || input.showTopLayerAdorner || input.showViewSourceAdorner || input.showScrollAdorner || input.showScrollSnapAdorner || input.showSlotAdorner || input.showStartingStyleAdorner || input.showCustomElementAdorner;
   const gutterContainerClasses = {
     "has-decorations": input.decorations.length || input.descendantDecorations.length,
@@ -18852,7 +18936,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
     this.#changeTracker ??= UI16.Widget.lookupUniverseForElement(this.contentElement)?.get(ChangeTracker3.ChangeTracker.ChangeTracker);
     return this.#changeTracker;
   }
-  constructor(element, [domIssuesManager, changeTracker] = [], view = DEFAULT_VIEW9) {
+  constructor(element, [domIssuesManager, changeTracker] = [], view = DEFAULT_VIEW10) {
     super(element);
     this.#domIssuesManager = domIssuesManager;
     this.#changeTracker = changeTracker;
@@ -21092,7 +21176,7 @@ function findVisibleSibling(node, visibleChildren) {
 function computeLeftIndent(depth, isExpandable) {
   return 12 * (depth - 1) + (isExpandable ? 1 : 12);
 }
-var DEFAULT_VIEW10 = (input, _output, target) => {
+var DEFAULT_VIEW11 = (input, _output, target) => {
   let allRootNodes = [];
   let rootNodes = [];
   const rootDOMNode = input.rootDOMNode;
@@ -21816,7 +21900,7 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
     this.#changeTracker ??= UI18.Widget.lookupUniverseForElement(this.contentElement)?.get(ChangeTracker5.ChangeTracker.ChangeTracker);
     return this.#changeTracker;
   }
-  constructor(element, [changeTracker] = [], view = DEFAULT_VIEW10) {
+  constructor(element, [changeTracker] = [], view = DEFAULT_VIEW11) {
     super(element, {
       useShadowDom: false,
       delegatesFocus: false
@@ -23727,7 +23811,7 @@ function isBooleanSetting(setting) {
   return setting.type === Common12.Settings.SettingType.BOOLEAN;
 }
 var layoutPaneInstance;
-var DEFAULT_VIEW11 = (input, output, target) => {
+var DEFAULT_VIEW12 = (input, output, target) => {
   const onColorLabelKeyUp = (event) => {
     if (event.key !== "Enter" && event.key !== " ") {
       return;
@@ -23864,7 +23948,7 @@ var LayoutPane = class _LayoutPane extends UI19.Widget.Widget {
   #uaShadowDOMSetting;
   #domModels;
   #view;
-  constructor(element, view = DEFAULT_VIEW11) {
+  constructor(element, view = DEFAULT_VIEW12) {
     super(element);
     const settings = Common12.Settings.Settings.instance();
     this.#settings = [
@@ -24243,7 +24327,7 @@ visible. */
 
 // ../../front_end/panels/elements/MetricsSidebarPane.ts
 var { live } = Directives8;
-var DEFAULT_VIEW12 = (input, output, target) => {
+var DEFAULT_VIEW13 = (input, output, target) => {
   const { style, highlightedMode, node, contentWidth, contentHeight, onHighlightNode, onStartEditing } = input;
   function createBoxPartElement(style2, name, side, suffix) {
     const propertyName = (name !== "position" ? name + "-" : "") + side + suffix;
@@ -24375,7 +24459,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
   boxModelInternal = null;
   isEditingMetrics;
   view;
-  constructor(computedStyleModel, view = DEFAULT_VIEW12) {
+  constructor(computedStyleModel, view = DEFAULT_VIEW13) {
     super(computedStyleModel, { useShadowDom: "pure" });
     this.originalPropertyData = null;
     this.previousPropertyDataCandidate = null;
@@ -24700,7 +24784,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
 // ../../front_end/panels/elements/PlatformFontsWidget.ts
 var PlatformFontsWidget_exports = {};
 __export(PlatformFontsWidget_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW13,
+  DEFAULT_VIEW: () => DEFAULT_VIEW14,
   PlatformFontsWidget: () => PlatformFontsWidget
 });
 import * as i18n36 from "../../core/i18n/i18n.js";
@@ -24790,7 +24874,7 @@ var UIStrings18 = {
 };
 var str_18 = i18n36.i18n.registerUIStrings("panels/elements/PlatformFontsWidget.ts", UIStrings18);
 var i18nString17 = i18n36.i18n.getLocalizedString.bind(void 0, str_18);
-var DEFAULT_VIEW13 = (input, _output, target) => {
+var DEFAULT_VIEW14 = (input, _output, target) => {
   const isEmptySection = !input.platformFonts?.length;
   render16(
     html20`
@@ -24819,7 +24903,7 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
 var PlatformFontsWidget = class extends UI21.Widget.VBox {
   #view;
   #sharedModel = null;
-  constructor(element, view = DEFAULT_VIEW13) {
+  constructor(element, view = DEFAULT_VIEW14) {
     super(element, { useShadowDom: true });
     this.#view = view;
   }
@@ -26195,7 +26279,7 @@ var ToggleSearchActionDelegate = class {
 var EventListenersWidget_exports = {};
 __export(EventListenersWidget_exports, {
   ActionDelegate: () => ActionDelegate2,
-  DEFAULT_VIEW: () => DEFAULT_VIEW14,
+  DEFAULT_VIEW: () => DEFAULT_VIEW15,
   DispatchFilterBy: () => DispatchFilterBy,
   EventListenersWidget: () => EventListenersWidget
 });
@@ -26246,7 +26330,7 @@ var str_20 = i18n40.i18n.registerUIStrings("panels/elements/EventListenersWidget
 var i18nString19 = i18n40.i18n.getLocalizedString.bind(void 0, str_20);
 var { widget: widget8 } = UI24.Widget;
 var eventListenersWidgetInstance;
-var DEFAULT_VIEW14 = (input, _output, target) => {
+var DEFAULT_VIEW15 = (input, _output, target) => {
   render17(html21`
     <div jslog=${VisualLogging16.pane("elements.event-listeners").track({ resize: true })}>
       <devtools-toolbar class="event-listener-toolbar" role="presentation">
@@ -26282,7 +26366,7 @@ var EventListenersWidget = class _EventListenersWidget extends UI24.Widget.VBox 
   showFrameworkListenersSetting;
   lastRequestedNode;
   #view;
-  constructor(view = DEFAULT_VIEW14) {
+  constructor(view = DEFAULT_VIEW15) {
     super();
     this.#view = view;
     this.showForAncestorsSetting = Common16.Settings.Settings.instance().resolve(
@@ -26412,7 +26496,7 @@ var ActionDelegate2 = class {
 // ../../front_end/panels/elements/PropertiesWidget.ts
 var PropertiesWidget_exports = {};
 __export(PropertiesWidget_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW15,
+  DEFAULT_VIEW: () => DEFAULT_VIEW16,
   PropertiesWidget: () => PropertiesWidget
 });
 import "../../ui/legacy/legacy.js";
@@ -26469,7 +26553,7 @@ var UIStrings21 = {
 };
 var str_21 = i18n42.i18n.registerUIStrings("panels/elements/PropertiesWidget.ts", UIStrings21);
 var i18nString20 = i18n42.i18n.getLocalizedString.bind(void 0, str_21);
-var DEFAULT_VIEW15 = (input, _output, target) => {
+var DEFAULT_VIEW16 = (input, _output, target) => {
   render18(html22`
     <style>${propertiesWidget_css_default}</style>
     <div jslog=${VisualLogging17.pane("element-properties").track({ resize: true })}>
@@ -26541,7 +26625,7 @@ var PropertiesWidget = class extends UI25.Widget.VBox {
       this
     );
   }
-  constructor(view = DEFAULT_VIEW15) {
+  constructor(view = DEFAULT_VIEW16) {
     super({ useShadowDom: true });
     this.showAllPropertiesSetting = getShowAllPropertiesSetting();
     this.showAllPropertiesSetting.addChangeListener(this.onFilterChanged.bind(this));
@@ -26683,7 +26767,7 @@ __export(ClassesPaneWidget_exports, {
   ButtonProvider: () => ButtonProvider4,
   ClassNamePrompt: () => ClassNamePrompt,
   ClassesPaneWidget: () => ClassesPaneWidget,
-  DEFAULT_VIEW: () => DEFAULT_VIEW16
+  DEFAULT_VIEW: () => DEFAULT_VIEW17
 });
 import * as Common18 from "../../core/common/common.js";
 import * as i18n44 from "../../core/i18n/i18n.js";
@@ -26761,7 +26845,7 @@ var UIStrings22 = {
 var str_22 = i18n44.i18n.registerUIStrings("panels/elements/ClassesPaneWidget.ts", UIStrings22);
 var i18nString21 = i18n44.i18n.getLocalizedString.bind(void 0, str_22);
 var { ref: ref10, repeat: repeat6 } = Directives9;
-var DEFAULT_VIEW16 = (input, output, target) => {
+var DEFAULT_VIEW17 = (input, output, target) => {
   const onKeyDown = (event) => {
     if (event.key === Platform12.KeyboardUtilities.ENTER_KEY && !event.isComposing) {
       event.consume();
@@ -26798,7 +26882,7 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
   #pendingNodeClasses;
   #updateNodeThrottler;
   #previousTarget;
-  constructor(element, view = DEFAULT_VIEW16) {
+  constructor(element, view = DEFAULT_VIEW17) {
     super(element, {
       useShadowDom: true
     });
@@ -27072,7 +27156,7 @@ var ClassNamePrompt = class extends UI26.TextPrompt.TextPrompt {
 // ../../front_end/panels/elements/StandaloneStylesContainer.ts
 var StandaloneStylesContainer_exports = {};
 __export(StandaloneStylesContainer_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW17,
+  DEFAULT_VIEW: () => DEFAULT_VIEW18,
   Events: () => Events2,
   StandaloneStylesContainer: () => StandaloneStylesContainer
 });
@@ -27084,7 +27168,7 @@ import * as UI27 from "../../ui/legacy/legacy.js";
 import { html as html24, render as render20 } from "../../ui/lit/lit.js";
 import * as SettingsUI10 from "../../ui/settings/settings.js";
 import * as VisualLogging19 from "../../ui/visual_logging/visual_logging.js";
-var DEFAULT_VIEW17 = (input, _output, target) => {
+var DEFAULT_VIEW18 = (input, _output, target) => {
   render20(
     html24`
     <style>${stylesSidebarPane_css_default}</style>
@@ -27120,7 +27204,7 @@ var StandaloneStylesContainer = class extends StandaloneStylesContainerBase {
   #view;
   #filter = null;
   #rebuildThrottler = new Common19.Throttler.Throttler(200);
-  constructor(element, view = DEFAULT_VIEW17) {
+  constructor(element, view = DEFAULT_VIEW18) {
     super(element, { useShadowDom: true });
     this.#view = view;
   }

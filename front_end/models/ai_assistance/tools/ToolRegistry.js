@@ -17,6 +17,7 @@ import { GetTraceFunctionCodeTool } from './GetTraceFunctionCode.js';
 import { GetTraceMainThreadSummaryTool } from './GetTraceMainThreadSummary.js';
 import { GetTraceNetworkSummaryTool } from './GetTraceNetworkSummary.js';
 import { GetTraceResourceContentTool } from './GetTraceResourceContent.js';
+import { GetWebMcpToolDetailsTool } from './GetWebMcpToolDetails.js';
 import { ListCookiesTool } from './ListCookies.js';
 import { ListNetworkRequestsTool } from './ListNetworkRequests.js';
 import { ListPageOriginsTool } from './ListPageOrigins.js';
@@ -61,6 +62,7 @@ export const TOOLS = {
     ["getStorageBreakdown" /* ToolName.GET_STORAGE_BREAKDOWN */]: new GetStorageBreakdownTool(),
     ["setElementStyles" /* ToolName.SET_ELEMENT_STYLES */]: new SetElementStylesTool(),
     ["listWebMcpTools" /* ToolName.LIST_WEBMCP_TOOLS */]: new ListWebMcpToolsTool(),
+    ["getWebMcpToolDetails" /* ToolName.GET_WEBMCP_TOOL_DETAILS */]: new GetWebMcpToolDetailsTool(),
 };
 /**
  * Registry class for registering and querying AI Assistance Tools.

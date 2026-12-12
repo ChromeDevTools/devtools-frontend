@@ -4,12 +4,7 @@ import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
-import { JSONEditor, type Parameter } from './JSONEditor.js';
-export declare const buildProtocolMetadata: (domains: Iterable<ProtocolDomain>) => Map<string, {
-    parameters: Parameter[];
-    description: string;
-    replyArgs: string[];
-}>;
+import { JSONEditor } from './JSONEditor.js';
 export interface Message {
     id?: number;
     method: string;
@@ -27,14 +22,6 @@ export interface LogMessage {
     method: string;
     params: Object;
     type: 'send' | 'recv';
-}
-export interface ProtocolDomain {
-    readonly domain: string;
-    readonly metadata: Record<string, {
-        parameters: Parameter[];
-        description: string;
-        replyArgs: string[];
-    }>;
 }
 export interface ViewInput {
     messages: Message[];

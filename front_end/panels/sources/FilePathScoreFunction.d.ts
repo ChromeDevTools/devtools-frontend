@@ -1,10 +1,5 @@
 export declare class FilePathScoreFunction {
-    private query;
-    private readonly queryUpperCase;
-    private score;
-    private sequence;
-    private dataUpperCase;
-    private fileNameIndex;
+    #private;
     constructor(query: string);
     /**
      * Calculates the score of a given data string against the query string.
@@ -26,9 +21,4 @@ export declare class FilePathScoreFunction {
      * @returns The score of the data string.
      */
     calculateScore(data: string, matchIndexes: number[] | null): number;
-    private testWordStart;
-    private restoreMatchIndexes;
-    private singleCharScore;
-    private sequenceCharScore;
-    private match;
 }

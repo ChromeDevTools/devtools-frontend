@@ -34,20 +34,17 @@ export declare const splitQualifiedName: (string: QualifiedName) => [string, Unq
 export declare const qualifyName: (domain: string, name: UnqualifiedName) => QualifiedName;
 type EventParameterNames = Map<QualifiedName, string[]>;
 type ReadonlyEventParameterNames = ReadonlyMap<QualifiedName, string[]>;
-type CommandParameter = InspectorBackendCommands.CommandParameter;
 export declare class InspectorBackend implements InspectorBackendCommands.InspectorBackendAPI {
     #private;
     readonly agentPrototypes: Map<ProtocolDomainName, AgentPrototype>;
-    readonly typeMap: Map<QualifiedName, CommandParameter[]>;
     readonly enumMap: Map<QualifiedName, Record<string, string>>;
     constructor();
     getOrCreateEventParameterNamesForDomainForTesting(domain: ProtocolDomainName): EventParameterNames;
     getEventParameterNames(): ReadonlyMap<ProtocolDomainName, ReadonlyEventParameterNames>;
     static reportProtocolError(error: string, messageObject: Object): void;
     static reportProtocolWarning(error: string, messageObject: Object): void;
-    registerCommand(method: QualifiedName, parameters: CommandParameter[], replyArgs: string[], description: string): void;
+    registerCommand(method: QualifiedName): void;
     registerEnum(type: QualifiedName, values: Record<string, string>): void;
-    registerType(method: QualifiedName, parameters: CommandParameter[]): void;
     registerEvent(eventName: QualifiedName, params: string[]): void;
 }
 type SendRawMessageCallback = (...args: unknown[]) => void;
@@ -191,15 +188,10 @@ export declare class TargetBase {
  */
 export declare class AgentPrototype {
     description: string;
-    metadata: Record<string, {
-        parameters: CommandParameter[];
-        description: string;
-        replyArgs: string[];
-    }>;
     readonly domain: string;
     target: TargetBase;
     constructor(domain: string);
-    registerCommand(methodName: UnqualifiedName, parameters: CommandParameter[], replyArgs: string[], description: string): void;
+    registerCommand(methodName: UnqualifiedName): void;
 }
 export declare const inspectorBackend: InspectorBackend;
 export {};

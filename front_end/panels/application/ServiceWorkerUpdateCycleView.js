@@ -97,15 +97,15 @@ export const DEFAULT_VIEW = (input, _output, target) => {
 };
 export class ServiceWorkerUpdateCycleView extends UI.Widget.Widget {
     #registration;
-    rows;
-    selectedRowIndex;
-    expandedRows = new Set();
+    #rows;
+    #selectedRowIndex;
+    #expandedRows = new Set();
     #view;
     constructor(element, view = DEFAULT_VIEW) {
         super(element);
         this.#view = view;
-        this.rows = [];
-        this.selectedRowIndex = -1;
+        this.#rows = [];
+        this.#selectedRowIndex = -1;
     }
     set registration(registration) {
         this.#registration = registration;
@@ -199,28 +199,28 @@ export class ServiceWorkerUpdateCycleView extends UI.Widget.Widget {
         const timeRanges = this.calculateServiceWorkerUpdateRanges();
         const input = {
             timeRanges,
-            expandedRows: this.expandedRows,
-            onFocus: this.onFocus.bind(this),
-            onKeydown: this.onKeydown.bind(this),
-            onClick: this.onClick.bind(this),
+            expandedRows: this.#expandedRows,
+            onFocus: this.#onFocus.bind(this),
+            onKeydown: this.#onKeydown.bind(this),
+            onClick: this.#onClick.bind(this),
         };
         this.#view(input, this, this.contentElement);
-        this.rows =
+        this.#rows =
             Array.from(this.contentElement.querySelectorAll('.service-worker-update-timeline'));
-        if (this.selectedRowIndex >= this.rows.length) {
-            this.selectedRowIndex = -1;
+        if (this.#selectedRowIndex >= this.#rows.length) {
+            this.#selectedRowIndex = -1;
         }
     }
-    toggle(key, expanded) {
+    #toggle(key, expanded) {
         if (expanded) {
-            this.expandedRows.delete(key);
+            this.#expandedRows.delete(key);
         }
         else {
-            this.expandedRows.add(key);
+            this.#expandedRows.add(key);
         }
         this.requestUpdate();
     }
-    onFocus(event) {
+    #onFocus(event) {
         const target = event.target;
         if (!target) {
             return;
@@ -229,90 +229,90 @@ export class ServiceWorkerUpdateCycleView extends UI.Widget.Widget {
         if (!tr) {
             return;
         }
-        this.selectedRowIndex = this.rows.indexOf(tr);
+        this.#selectedRowIndex = this.#rows.indexOf(tr);
     }
-    onKeydown(event, key) {
+    #onKeydown(event, key) {
         if (!event.target) {
             return;
         }
         const keyboardEvent = event;
-        const expanded = this.expandedRows.has(key);
+        const expanded = this.#expandedRows.has(key);
         if (keyboardEvent.key === 'Enter' || keyboardEvent.key === ' ') {
-            this.toggle(key, expanded);
+            this.#toggle(key, expanded);
             event.preventDefault();
             return;
         }
         if ((!expanded && keyboardEvent.key === 'ArrowRight') || (expanded && keyboardEvent.key === 'ArrowLeft')) {
-            this.toggle(key, expanded);
+            this.#toggle(key, expanded);
             event.preventDefault();
             return;
         }
         if (keyboardEvent.key === 'ArrowDown') {
-            if (this.selectedRowIndex >= 0) {
-                this.selectNextRow();
+            if (this.#selectedRowIndex >= 0) {
+                this.#selectNextRow();
             }
             else {
-                this.selectFirstRow();
+                this.#selectFirstRow();
             }
             event.preventDefault();
         }
         if (keyboardEvent.key === 'ArrowUp') {
-            if (this.selectedRowIndex >= 0) {
-                this.selectPreviousRow();
+            if (this.#selectedRowIndex >= 0) {
+                this.#selectPreviousRow();
             }
             else {
-                this.selectLastRow();
+                this.#selectLastRow();
             }
             event.preventDefault();
         }
     }
-    focusRow(row) {
+    #focusRow(row) {
         row.cells[0].focus();
     }
-    blurRow(row) {
+    #blurRow(row) {
         row.cells[0].blur();
     }
-    selectFirstRow() {
-        if (this.rows.length === 0) {
+    #selectFirstRow() {
+        if (this.#rows.length === 0) {
             return;
         }
-        this.selectedRowIndex = 0;
-        this.focusRow(this.rows[0]);
+        this.#selectedRowIndex = 0;
+        this.#focusRow(this.#rows[0]);
     }
-    selectLastRow() {
-        if (this.rows.length === 0) {
+    #selectLastRow() {
+        if (this.#rows.length === 0) {
             return;
         }
-        this.selectedRowIndex = this.rows.length - 1;
-        this.focusRow(this.rows[this.selectedRowIndex]);
+        this.#selectedRowIndex = this.#rows.length - 1;
+        this.#focusRow(this.#rows[this.#selectedRowIndex]);
     }
-    selectNextRow() {
-        if (this.rows.length === 0) {
+    #selectNextRow() {
+        if (this.#rows.length === 0) {
             return;
         }
-        const previousRowIndex = this.selectedRowIndex;
-        this.selectedRowIndex++;
-        if (this.selectedRowIndex >= this.rows.length) {
-            this.selectedRowIndex = 0;
+        const previousRowIndex = this.#selectedRowIndex;
+        this.#selectedRowIndex++;
+        if (this.#selectedRowIndex >= this.#rows.length) {
+            this.#selectedRowIndex = 0;
         }
-        this.blurRow(this.rows[previousRowIndex]);
-        this.focusRow(this.rows[this.selectedRowIndex]);
+        this.#blurRow(this.#rows[previousRowIndex]);
+        this.#focusRow(this.#rows[this.#selectedRowIndex]);
     }
-    selectPreviousRow() {
-        if (this.rows.length === 0) {
+    #selectPreviousRow() {
+        if (this.#rows.length === 0) {
             return;
         }
-        const previousRowIndex = this.selectedRowIndex;
-        this.selectedRowIndex--;
-        if (this.selectedRowIndex < 0) {
-            this.selectedRowIndex = this.rows.length - 1;
+        const previousRowIndex = this.#selectedRowIndex;
+        this.#selectedRowIndex--;
+        if (this.#selectedRowIndex < 0) {
+            this.#selectedRowIndex = this.#rows.length - 1;
         }
-        this.blurRow(this.rows[previousRowIndex]);
-        this.focusRow(this.rows[this.selectedRowIndex]);
+        this.#blurRow(this.#rows[previousRowIndex]);
+        this.#focusRow(this.#rows[this.#selectedRowIndex]);
     }
-    onClick(event, key) {
-        const expanded = this.expandedRows.has(key);
-        this.toggle(key, expanded);
+    #onClick(event, key) {
+        const expanded = this.#expandedRows.has(key);
+        this.#toggle(key, expanded);
         event.preventDefault();
     }
 }

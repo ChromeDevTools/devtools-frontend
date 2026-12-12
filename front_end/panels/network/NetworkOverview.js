@@ -9,67 +9,67 @@ import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
 import { NetworkLogView } from './NetworkLogView.js';
 export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOverviewBase {
-    selectedFilmStripTime;
-    numBands;
-    highlightedRequest;
-    loadEvents;
-    domContentLoadedEvents;
-    nextBand;
-    bandMap;
-    requestsList;
-    requestsSet;
-    span;
-    lastBoundary;
+    #selectedFilmStripTime;
+    #numBands;
+    #highlightedRequest;
+    #loadEvents;
+    #domContentLoadedEvents;
+    #nextBand;
+    #bandMap;
+    #requestsList;
+    #requestsSet;
+    #span;
+    #lastBoundary;
     constructor(element) {
         super(element, { classes: ['network-overview'] });
-        this.selectedFilmStripTime = -1;
-        this.numBands = 1;
-        this.highlightedRequest = null;
-        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.Load, this.loadEventFired, this, { scoped: true });
-        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.DOMContentLoaded, this.domContentLoadedEventFired, this, { scoped: true });
+        this.#selectedFilmStripTime = -1;
+        this.#numBands = 1;
+        this.#highlightedRequest = null;
+        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.Load, this.#loadEventFired, this, { scoped: true });
+        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.DOMContentLoaded, this.#domContentLoadedEventFired, this, { scoped: true });
         this.reset();
     }
     setHighlightedRequest(request) {
-        this.highlightedRequest = request;
+        this.#highlightedRequest = request;
         this.scheduleUpdate();
     }
     selectFilmStripFrame(time) {
-        this.selectedFilmStripTime = time;
+        this.#selectedFilmStripTime = time;
         this.scheduleUpdate();
     }
     clearFilmStripFrame() {
-        this.selectedFilmStripTime = -1;
+        this.#selectedFilmStripTime = -1;
         this.scheduleUpdate();
     }
-    loadEventFired(event) {
+    #loadEventFired(event) {
         const time = event.data.loadTime;
         if (time) {
-            this.loadEvents.push(time * 1000);
+            this.#loadEvents.push(time * 1000);
         }
         this.scheduleUpdate();
     }
-    domContentLoadedEventFired(event) {
+    #domContentLoadedEventFired(event) {
         const { data } = event;
         if (data) {
-            this.domContentLoadedEvents.push(data * 1000);
+            this.#domContentLoadedEvents.push(data * 1000);
         }
         this.scheduleUpdate();
     }
-    bandId(connectionId) {
+    #bandId(connectionId) {
         if (!connectionId || connectionId === '0') {
             return -1;
         }
-        if (this.bandMap.has(connectionId)) {
-            return this.bandMap.get(connectionId);
+        if (this.#bandMap.has(connectionId)) {
+            return this.#bandMap.get(connectionId);
         }
-        const result = this.nextBand++;
-        this.bandMap.set(connectionId, result);
+        const result = this.#nextBand++;
+        this.#bandMap.set(connectionId, result);
         return result;
     }
     updateRequest(request) {
-        if (!this.requestsSet.has(request)) {
-            this.requestsSet.add(request);
-            this.requestsList.push(request);
+        if (!this.#requestsSet.has(request)) {
+            this.#requestsSet.add(request);
+            this.#requestsList.push(request);
         }
         this.scheduleUpdate();
     }
@@ -86,18 +86,18 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
         this.calculator().setDisplayWidth(width);
         this.resetCanvas();
         const numBands = (((height - PADDING - 1) / BAND_HEIGHT) - 1) | 0;
-        this.numBands = (numBands > 0) ? numBands : 1;
+        this.#numBands = (numBands > 0) ? numBands : 1;
         this.scheduleUpdate();
     }
     reset() {
-        this.span = 1;
-        this.lastBoundary = null;
-        this.nextBand = 0;
-        this.bandMap = new Map();
-        this.requestsList = [];
-        this.requestsSet = new Set();
-        this.loadEvents = [];
-        this.domContentLoadedEvents = [];
+        this.#span = 1;
+        this.#lastBoundary = null;
+        this.#nextBand = 0;
+        this.#bandMap = new Map();
+        this.#requestsList = [];
+        this.#requestsSet = new Set();
+        this.#loadEvents = [];
+        this.#domContentLoadedEvents = [];
         // Clear screen.
         this.resetCanvas();
     }
@@ -110,13 +110,13 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
     update() {
         const calculator = this.calculator();
         const newBoundary = new NetworkTimeCalculator.NetworkTimeBoundary(calculator.minimumBoundary(), calculator.maximumBoundary());
-        if (!this.lastBoundary || !newBoundary.equals(this.lastBoundary)) {
+        if (!this.#lastBoundary || !newBoundary.equals(this.#lastBoundary)) {
             const span = calculator.boundarySpan();
-            while (this.span < span) {
-                this.span *= 1.25;
+            while (this.#span < span) {
+                this.#span *= 1.25;
             }
-            calculator.setBounds(calculator.minimumBoundary(), Trace.Types.Timing.Milli(calculator.minimumBoundary() + this.span));
-            this.lastBoundary =
+            calculator.setBounds(calculator.minimumBoundary(), Trace.Types.Timing.Milli(calculator.minimumBoundary() + this.#span));
+            this.#lastBoundary =
                 new NetworkTimeCalculator.NetworkTimeBoundary(calculator.minimumBoundary(), calculator.maximumBoundary());
         }
         const context = this.context();
@@ -153,12 +153,12 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
             }
             lines.push(y, start, end);
         }
-        const requests = this.requestsList;
+        const requests = this.#requestsList;
         const n = requests.length;
         for (let i = 0; i < n; ++i) {
             const request = requests[i];
-            const band = this.bandId(request.connectionId);
-            const y = (band === -1) ? 0 : (band % this.numBands + 1);
+            const band = this.#bandId(request.connectionId);
+            const y = (band === -1) ? 0 : (band % this.#numBands + 1);
             const timeRanges = NetworkTimeCalculator.calculateRequestTimeRanges(request, this.calculator().minimumBoundary());
             for (let j = 0; j < timeRanges.length; ++j) {
                 const type = timeRanges[j].name;
@@ -187,12 +187,12 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
         drawLines("waiting" /* NetworkTimeCalculator.RequestTimeRangeNames.WAITING */);
         drawLines("receiving" /* NetworkTimeCalculator.RequestTimeRangeNames.RECEIVING */);
         drawLines("receiving-push" /* NetworkTimeCalculator.RequestTimeRangeNames.RECEIVING_PUSH */);
-        if (this.highlightedRequest) {
+        if (this.#highlightedRequest) {
             const size = 5;
             const borderSize = 2;
-            const request = this.highlightedRequest;
-            const band = this.bandId(request.connectionId);
-            const y = ((band === -1) ? 0 : (band % this.numBands + 1)) * BAND_HEIGHT + paddingTop;
+            const request = this.#highlightedRequest;
+            const band = this.#bandId(request.connectionId);
+            const y = ((band === -1) ? 0 : (band % this.#numBands + 1)) * BAND_HEIGHT + paddingTop;
             const timeRanges = NetworkTimeCalculator.calculateRequestTimeRanges(request, this.calculator().minimumBoundary());
             context.fillStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--sys-color-tonal-container');
             // The network overview works in seconds, but the calcululator deals in
@@ -219,8 +219,8 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
         context.lineWidth = 1;
         context.beginPath();
         context.strokeStyle = ThemeSupport.ThemeSupport.instance().getComputedValue(NetworkLogView.getDCLEventColor());
-        for (let i = this.domContentLoadedEvents.length - 1; i >= 0; --i) {
-            const position = calculator.computePosition(Trace.Types.Timing.Milli(this.domContentLoadedEvents[i]));
+        for (let i = this.#domContentLoadedEvents.length - 1; i >= 0; --i) {
+            const position = calculator.computePosition(Trace.Types.Timing.Milli(this.#domContentLoadedEvents[i]));
             const x = Math.round(position) + 0.5;
             context.moveTo(x, 0);
             context.lineTo(x, height);
@@ -228,18 +228,18 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
         context.stroke();
         context.beginPath();
         context.strokeStyle = ThemeSupport.ThemeSupport.instance().getComputedValue(NetworkLogView.getLoadEventColor());
-        for (let i = this.loadEvents.length - 1; i >= 0; --i) {
-            const position = calculator.computePosition(Trace.Types.Timing.Milli(this.loadEvents[i]));
+        for (let i = this.#loadEvents.length - 1; i >= 0; --i) {
+            const position = calculator.computePosition(Trace.Types.Timing.Milli(this.#loadEvents[i]));
             const x = Math.round(position) + 0.5;
             context.moveTo(x, 0);
             context.lineTo(x, height);
         }
         context.stroke();
-        if (this.selectedFilmStripTime !== -1) {
+        if (this.#selectedFilmStripTime !== -1) {
             context.lineWidth = 2;
             context.beginPath();
             context.strokeStyle = ThemeSupport.ThemeSupport.instance().getComputedValue('--network-frame-divider-color');
-            const timeInMilliseconds = Trace.Types.Timing.Milli(this.selectedFilmStripTime);
+            const timeInMilliseconds = Trace.Types.Timing.Milli(this.#selectedFilmStripTime);
             const x = Math.round(calculator.computePosition(timeInMilliseconds));
             context.moveTo(x, 0);
             context.lineTo(x, height);

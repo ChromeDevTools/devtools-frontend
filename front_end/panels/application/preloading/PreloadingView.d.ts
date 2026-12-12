@@ -25,15 +25,11 @@ interface RuleSetViewInput {
 type RuleSetView = (input: RuleSetViewInput, output: undefined, target: HTMLElement) => void;
 export declare class PreloadingRuleSetView extends UI.Widget.VBox {
     #private;
-    private model;
-    private focusedRuleSetId;
-    private shouldPrettyPrint;
     constructor(model: SDK.PreloadingModel.PreloadingModel, view?: RuleSetView);
     wasShown(): void;
     willHide(): void;
     onScopeChange(): void;
     revealRuleSet(revealInfo: PreloadingHelper.PreloadingForward.RuleSetView): void;
-    private getRuleSet;
     performUpdate(): void;
 }
 /**
@@ -61,14 +57,11 @@ interface AttemptViewOutput {
 type AttemptView = (input: AttemptViewInput, output: AttemptViewOutput, target: HTMLElement) => void;
 export declare class PreloadingAttemptView extends UI.Widget.VBox {
     #private;
-    private model;
-    private focusedPreloadingAttemptId;
     constructor(model: SDK.PreloadingModel.PreloadingModel, view?: AttemptView);
     wasShown(): void;
     willHide(): void;
     onScopeChange(): void;
     setFilter(filter: PreloadingHelper.PreloadingForward.AttemptViewWithFilter): void;
-    private getPreloadingDetailsData;
     performUpdate(): void;
     getRuleSetSelectorToolbarItemForTest(): UI.Toolbar.ToolbarItem;
     selectRuleSetOnFilterForTest(id: Protocol.Preload.RuleSetId | null): void;
@@ -80,7 +73,6 @@ interface SummaryViewInput {
 type SummaryView = (input: SummaryViewInput, output: undefined, target: HTMLElement) => void;
 export declare class PreloadingSummaryView extends UI.Widget.VBox {
     #private;
-    private model;
     constructor(model: SDK.PreloadingModel.PreloadingModel, view?: SummaryView);
     wasShown(): void;
     willHide(): void;

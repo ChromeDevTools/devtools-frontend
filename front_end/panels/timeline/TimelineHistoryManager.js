@@ -87,12 +87,12 @@ export class TimelineHistoryManager extends Common.ObjectWrapper.ObjectWrapper {
     #totalHeight;
     #enabled;
     #lastActiveTrace = null;
-    #minimapComponent;
+    #minimapProvider;
     #landingPageTitle;
     constructor(minimapComponent, isNode) {
         super();
         this.#recordings = [];
-        this.#minimapComponent = minimapComponent;
+        this.#minimapProvider = typeof minimapComponent === 'function' ? minimapComponent : () => minimapComponent;
         this.#action = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.show-history');
         this.#nextNumberByDomain = new Map();
         this.#action.addEventListener("Enabled" /* UI.ActionRegistration.Events.ENABLED */, () => this.dispatchEventToListeners("ButtonStateChanged" /* Events.BUTTON_STATE_CHANGED */));
@@ -104,14 +104,15 @@ export class TimelineHistoryManager extends Common.ObjectWrapper.ObjectWrapper {
         this.#allOverviews = [
             {
                 constructor: parsedTrace => {
-                    const responsivenessOverviewFromMinimap = this.#minimapComponent?.getControls().find(control => control instanceof TimelineEventOverviewResponsiveness);
+                    const responsivenessOverviewFromMinimap = this.#minimapProvider?.()?.getControls().find(control => control instanceof
+                        TimelineEventOverviewResponsiveness);
                     return responsivenessOverviewFromMinimap || new TimelineEventOverviewResponsiveness(parsedTrace);
                 },
                 height: 3,
             },
             {
                 constructor: parsedTrace => {
-                    const cpuOverviewFromMinimap = this.#minimapComponent?.getControls().find(control => control instanceof TimelineEventOverviewCPUActivity);
+                    const cpuOverviewFromMinimap = this.#minimapProvider?.()?.getControls().find(control => control instanceof TimelineEventOverviewCPUActivity);
                     if (cpuOverviewFromMinimap) {
                         return cpuOverviewFromMinimap;
                     }
@@ -121,7 +122,7 @@ export class TimelineHistoryManager extends Common.ObjectWrapper.ObjectWrapper {
             },
             {
                 constructor: parsedTrace => {
-                    const networkOverviewFromMinimap = this.#minimapComponent?.getControls().find(control => control instanceof TimelineEventOverviewNetwork);
+                    const networkOverviewFromMinimap = this.#minimapProvider?.()?.getControls().find(control => control instanceof TimelineEventOverviewNetwork);
                     return networkOverviewFromMinimap || new TimelineEventOverviewNetwork(parsedTrace);
                 },
                 height: 8,
@@ -323,7 +324,7 @@ const thumbnailAspectRatio = 3 / 2;
 function renderScreenshotThumbnail(screenshotEvent, height) {
     return html `
     <div class="screenshot-thumb" style=${styleMap({ width: `${height * thumbnailAspectRatio}px`, height: `${height}px` })}>
-      ${screenshotEvent ? html `<img src=${Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshotEvent)}>` : nothing}
+      ${screenshotEvent ? html `<img src=${Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshotEvent)} alt="">` : nothing}
     </div>
   `;
 }

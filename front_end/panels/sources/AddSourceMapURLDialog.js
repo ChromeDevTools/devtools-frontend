@@ -43,21 +43,21 @@ export const DEFAULT_VIEW = (input, _output, target) => {
     // clang-format on
 };
 export class AddDebugInfoURLDialog extends UI.Widget.HBox {
-    url = '';
-    dialog;
-    callback;
+    #url = '';
+    #dialog;
+    #callback;
     constructor(label, jslogContext, callback, view = DEFAULT_VIEW) {
         super({ useShadowDom: true });
         const viewInput = {
             label,
-            onEnter: this.onEnter.bind(this),
-            onInputChange: this.onInputChange.bind(this),
-            apply: this.apply.bind(this),
+            onEnter: this.#onEnter.bind(this),
+            onInputChange: this.#onInputChange.bind(this),
+            apply: this.#apply.bind(this),
         };
         view(viewInput, undefined, this.contentElement);
-        this.dialog = new UI.Dialog.Dialog(jslogContext);
-        this.dialog.setSizeBehavior("MeasureContent" /* UI.GlassPane.SizeBehavior.MEASURE_CONTENT */);
-        this.callback = callback;
+        this.#dialog = new UI.Dialog.Dialog(jslogContext);
+        this.#dialog.setSizeBehavior("MeasureContent" /* UI.GlassPane.SizeBehavior.MEASURE_CONTENT */);
+        this.#callback = callback;
     }
     static createAddSourceMapURLDialog(callback) {
         return new AddDebugInfoURLDialog(i18nString(UIStrings.sourceMapUrl), 'add-source-map-url', callback);
@@ -66,22 +66,22 @@ export class AddDebugInfoURLDialog extends UI.Widget.HBox {
         return new AddDebugInfoURLDialog(i18nString(UIStrings.debugInfoUrl), 'add-debug-info-url', callback);
     }
     show() {
-        super.show(this.dialog.contentElement);
-        this.dialog.show();
+        super.show(this.#dialog.contentElement);
+        this.#dialog.show();
     }
-    done(value) {
-        this.dialog.hide();
-        this.callback(value);
+    #done(value) {
+        this.#dialog.hide();
+        this.#callback(value);
     }
-    onInputChange(value) {
-        this.url = value;
+    #onInputChange(value) {
+        this.#url = value;
     }
-    apply() {
-        this.done(this.url);
+    #apply() {
+        this.#done(this.#url);
     }
-    onEnter(value) {
-        this.url = value;
-        this.apply();
+    #onEnter(value) {
+        this.#url = value;
+        this.#apply();
     }
 }
 //# sourceMappingURL=AddSourceMapURLDialog.js.map

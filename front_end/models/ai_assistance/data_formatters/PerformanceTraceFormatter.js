@@ -229,6 +229,11 @@ export class PerformanceTraceFormatter {
             if (cruxParts?.length) {
                 parts.push(...cruxParts);
             }
+            else if (!traceMetadata.cruxFieldData?.length) {
+                // No CrUX lookup ran (e.g. field data disabled, offline, or no URLs to
+                // query), so do not claim that CrUX has no data for this page.
+                parts.push('Metrics (field / real users): n/a – field data not fetched');
+            }
             else {
                 parts.push('Metrics (field / real users): n/a – no data for this page in CrUX');
             }

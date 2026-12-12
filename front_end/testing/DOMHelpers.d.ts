@@ -1,6 +1,7 @@
 import type * as Platform from '../core/platform/platform.js';
 import type * as NodeText from '../ui/components/node_text/node_text.js';
 import * as UI from '../ui/legacy/legacy.js';
+import { type A11yAuditOptions } from './AxeHelpers.js';
 export declare const TEST_CONTAINER_ID = "__devtools-test-container-id";
 export { setTestUniverseForWidgets } from './DOMHooks.js';
 interface RenderOptions {
@@ -24,11 +25,22 @@ interface RenderOptions {
      * Sets the height of the test DOM container.
      */
     height?: string | number;
+    /**
+     * Audits the test DOM with axe before teardown, after the test passes, even when
+     * `./dt test --audit-a11y` is not set. Pass options to enable or disable extra axe rules.
+     */
+    auditA11y?: boolean | A11yAuditOptions;
 }
 /**
  * Renders a given element into the DOM. By default it will error if it finds an element already rendered but this can be controlled via the options.
  **/
 export declare function renderElementIntoDOM<E extends Node | UI.Widget.AnyWidget>(element: E, renderOptions?: RenderOptions): E;
+/**
+ * Runs axe on the test container and on any open glass panes (dialogs, popovers) and throws if
+ * it finds violations. The root `afterEach` hook calls this before teardown for
+ * `./dt test --audit-a11y` and for `renderElementIntoDOM(el, {auditA11y: true})`.
+ */
+export declare function assertTestDOMIsAccessible(options?: A11yAuditOptions): Promise<void>;
 export declare function removeChildren(node: Node): void;
 /**
  * Asserts that all elements of `nodeList` are at least of type `T`.
@@ -128,5 +140,7 @@ export declare function waitForImages(root: Element): Promise<void>;
  * Currently, it only asserts screenshots match goldens on Linux.
  * The function relies on the bindings exposed via the karma config.
  */
-export declare function assertScreenshot(filename: string): Promise<void>;
+export declare function assertScreenshot(filename: string, options?: {
+    auditA11y?: boolean | A11yAuditOptions;
+}): Promise<void>;
 export declare function setColorScheme(scheme: 'dark' | 'light'): void;

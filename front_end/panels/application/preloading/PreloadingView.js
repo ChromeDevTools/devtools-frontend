@@ -232,19 +232,19 @@ const RULE_SET_DEFAULT_VIEW = (input, _output, target) => {
     // clang-format on
 };
 export class PreloadingRuleSetView extends UI.Widget.VBox {
-    model;
-    focusedRuleSetId = null;
+    #model;
+    #focusedRuleSetId = null;
     #view;
     #warnings;
-    shouldPrettyPrint = Common.Settings.Settings.instance()
+    #shouldPrettyPrint = Common.Settings.Settings.instance()
         .resolve(SettingsUI.SourcesSettings.autoPrettyPrintMinifiedSettingDescriptor)
         .get();
     #onRuleSetSelected = (id) => {
-        this.focusedRuleSetId = id;
+        this.#focusedRuleSetId = id;
         this.requestUpdate();
     };
     #onPrettyPrintToggle = () => {
-        this.shouldPrettyPrint = !this.shouldPrettyPrint;
+        this.#shouldPrettyPrint = !this.#shouldPrettyPrint;
         this.requestUpdate();
     };
     #onWarningsUpdated = (event) => {
@@ -254,7 +254,7 @@ export class PreloadingRuleSetView extends UI.Widget.VBox {
     constructor(model, view = RULE_SET_DEFAULT_VIEW) {
         super({ useShadowDom: true });
         this.#view = view;
-        this.model = model;
+        this.#model = model;
         SDK.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
     }
     wasShown() {
@@ -271,20 +271,20 @@ export class PreloadingRuleSetView extends UI.Widget.VBox {
     onScopeChange() {
         const model = SDK.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK.PreloadingModel.PreloadingModel);
         assertNotNullOrUndefined(model);
-        this.model = model;
+        this.#model = model;
         this.requestUpdate();
     }
     revealRuleSet(revealInfo) {
-        this.focusedRuleSetId = revealInfo.ruleSetId;
+        this.#focusedRuleSetId = revealInfo.ruleSetId;
         this.requestUpdate();
     }
-    getRuleSet() {
-        const id = this.focusedRuleSetId;
-        return id === null ? null : this.model.getRuleSetById(id);
+    #getRuleSet() {
+        const id = this.#focusedRuleSetId;
+        return id === null ? null : this.#model.getRuleSetById(id);
     }
     performUpdate() {
-        const countsByRuleSetId = this.model.getPreloadCountsByRuleSetId();
-        const rows = this.model.getAllRuleSets().map(({ id, value }) => {
+        const countsByRuleSetId = this.#model.getPreloadCountsByRuleSetId();
+        const rows = this.#model.getAllRuleSets().map(({ id, value }) => {
             const countsByStatus = countsByRuleSetId.get(id) || new Map();
             return {
                 ruleSet: value,
@@ -295,8 +295,8 @@ export class PreloadingRuleSetView extends UI.Widget.VBox {
             warnings: this.#warnings,
             rows,
             pageURL: pageURL(),
-            ruleSet: this.getRuleSet(),
-            shouldPrettyPrint: this.shouldPrettyPrint,
+            ruleSet: this.#getRuleSet(),
+            shouldPrettyPrint: this.#shouldPrettyPrint,
             onRuleSetSelected: this.#onRuleSetSelected,
             onPrettyPrintToggle: this.#onPrettyPrintToggle,
         };
@@ -425,10 +425,10 @@ const ATTEMPT_DEFAULT_VIEW = (input, output, target) => {
     // clang-format on
 };
 export class PreloadingAttemptView extends UI.Widget.VBox {
-    model;
+    #model;
     // Note that we use id of (representative) preloading attempt while we show pipelines in grid.
     // This is because `NOT_TRIGGERED` preloading attempts don't have pipeline id and we can use it.
-    focusedPreloadingAttemptId = null;
+    #focusedPreloadingAttemptId = null;
     #view;
     #viewOutput = {};
     #ruleSetSelector;
@@ -449,7 +449,7 @@ export class PreloadingAttemptView extends UI.Widget.VBox {
         this.requestUpdate();
     };
     #onAttemptSelected = ({ rowId }) => {
-        this.focusedPreloadingAttemptId = rowId;
+        this.#focusedPreloadingAttemptId = rowId;
         this.requestUpdate();
     };
     #onWarningsUpdated = (event) => {
@@ -461,7 +461,7 @@ export class PreloadingAttemptView extends UI.Widget.VBox {
             useShadowDom: true,
         });
         this.#view = view;
-        this.model = model;
+        this.#model = model;
         SDK.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
         this.#ruleSetSelector = new PreloadingRuleSetSelector(() => this.requestUpdate());
     }
@@ -479,12 +479,12 @@ export class PreloadingAttemptView extends UI.Widget.VBox {
     onScopeChange() {
         const model = SDK.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK.PreloadingModel.PreloadingModel);
         assertNotNullOrUndefined(model);
-        this.model = model;
+        this.#model = model;
         this.requestUpdate();
     }
     setFilter(filter) {
         let id = filter.ruleSetId;
-        if (id !== null && this.model.getRuleSetById(id) === undefined) {
+        if (id !== null && this.#model.getRuleSetById(id) === undefined) {
             id = null;
         }
         this.#ruleSetSelector.select(id);
@@ -492,14 +492,14 @@ export class PreloadingAttemptView extends UI.Widget.VBox {
         this.#filterText = '';
         this.requestUpdate();
     }
-    getPreloadingDetailsData() {
-        const id = this.focusedPreloadingAttemptId;
-        const preloadingAttempt = id === null ? null : this.model.getPreloadingAttemptById(id);
+    #getPreloadingDetailsData() {
+        const id = this.#focusedPreloadingAttemptId;
+        const preloadingAttempt = id === null ? null : this.#model.getPreloadingAttemptById(id);
         if (preloadingAttempt === null) {
             return null;
         }
-        const pipeline = this.model.getPipeline(preloadingAttempt);
-        const ruleSets = preloadingAttempt.ruleSetIds.map(id => this.model.getRuleSetById(id)).filter(x => x !== null);
+        const pipeline = this.#model.getPipeline(preloadingAttempt);
+        const ruleSets = preloadingAttempt.ruleSetIds.map(id => this.#model.getRuleSetById(id)).filter(x => x !== null);
         return {
             pipeline,
             ruleSets,
@@ -509,11 +509,11 @@ export class PreloadingAttemptView extends UI.Widget.VBox {
     performUpdate() {
         // Update preloading grid
         const filteringRuleSetId = this.#ruleSetSelector.getSelected();
-        const rows = this.model.getRepresentativePreloadingAttempts(filteringRuleSetId).map(({ id, value }) => {
+        const rows = this.#model.getRepresentativePreloadingAttempts(filteringRuleSetId).map(({ id, value }) => {
             const attempt = value;
-            const pipeline = this.model.getPipeline(attempt);
+            const pipeline = this.#model.getPipeline(attempt);
             const ruleSets = attempt.ruleSetIds.flatMap(id => {
-                const ruleSet = this.model.getRuleSetById(id);
+                const ruleSet = this.#model.getRuleSetById(id);
                 return ruleSet === null ? [] : [ruleSet];
             });
             // Lookup status code from the network log for display in the grid.
@@ -532,7 +532,7 @@ export class PreloadingAttemptView extends UI.Widget.VBox {
             rows: applyFilterText(this.#filterText, rows),
             isEmpty,
             pageURL: pageURL(),
-            details: this.getPreloadingDetailsData(),
+            details: this.#getPreloadingDetailsData(),
             ruleSetSelectorToolbarItem: this.#ruleSetSelector.item(),
             filterText: this.#filterText,
             onFilterChanged: this.#onFilterChanged,
@@ -562,7 +562,7 @@ const SUMMARY_DEFAULT_VIEW = (input, _output, target) => {
     // clang-format on
 };
 export class PreloadingSummaryView extends UI.Widget.VBox {
-    model;
+    #model;
     #view;
     #warnings;
     #onWarningsUpdated = (event) => {
@@ -574,7 +574,7 @@ export class PreloadingSummaryView extends UI.Widget.VBox {
             useShadowDom: true,
         });
         this.#view = view;
-        this.model = model;
+        this.#model = model;
         SDK.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
     }
     wasShown() {
@@ -591,7 +591,7 @@ export class PreloadingSummaryView extends UI.Widget.VBox {
     onScopeChange() {
         const model = SDK.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK.PreloadingModel.PreloadingModel);
         assertNotNullOrUndefined(model);
-        this.model = model;
+        this.#model = model;
         this.requestUpdate();
     }
     performUpdate() {
@@ -599,100 +599,100 @@ export class PreloadingSummaryView extends UI.Widget.VBox {
             warnings: this.#warnings,
             usedPreloading: {
                 pageURL: pageURL(),
-                previousAttempts: this.model.getRepresentativePreloadingAttemptsOfPreviousPage().map(({ value }) => value),
-                currentAttempts: this.model.getRepresentativePreloadingAttempts(null).map(({ value }) => value),
+                previousAttempts: this.#model.getRepresentativePreloadingAttemptsOfPreviousPage().map(({ value }) => value),
+                currentAttempts: this.#model.getRepresentativePreloadingAttempts(null).map(({ value }) => value),
             },
         };
         this.#view(input, /* output= */ undefined, this.contentElement);
     }
 }
 class PreloadingRuleSetSelector {
-    model;
-    onSelectionChanged = () => { };
-    toolbarItem;
-    listModel;
-    dropDown;
+    #model;
+    #onSelectionChanged = () => { };
+    #toolbarItem;
+    #listModel;
+    #dropDown;
     constructor(onSelectionChanged) {
         const model = SDK.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK.PreloadingModel.PreloadingModel);
         assertNotNullOrUndefined(model);
-        this.model = model;
-        SDK.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
-        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.PreloadingModel.PreloadingModel, "ModelUpdated" /* SDK.PreloadingModel.Events.MODEL_UPDATED */, this.onModelUpdated, this, { scoped: true });
-        this.listModel = new UI.ListModel.ListModel();
-        this.dropDown = new UI.SoftDropDown.SoftDropDown(this.listModel, this);
-        this.dropDown.setRowHeight(36);
-        this.dropDown.setPlaceholderText(i18nString(UIStrings.filterAllPreloads));
-        this.toolbarItem = new UI.Toolbar.ToolbarItem(this.dropDown.element);
-        this.toolbarItem.setTitle(i18nString(UIStrings.filterFilterByRuleSet));
-        this.toolbarItem.element.classList.add('toolbar-has-dropdown');
-        this.toolbarItem.element.setAttribute('jslog', `${VisualLogging.action('filter-by-rule-set').track({ click: true })}`);
+        this.#model = model;
+        SDK.TargetManager.TargetManager.instance().addScopeChangeListener(this.#onScopeChange.bind(this));
+        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.PreloadingModel.PreloadingModel, "ModelUpdated" /* SDK.PreloadingModel.Events.MODEL_UPDATED */, this.#onModelUpdated, this, { scoped: true });
+        this.#listModel = new UI.ListModel.ListModel();
+        this.#dropDown = new UI.SoftDropDown.SoftDropDown(this.#listModel, this);
+        this.#dropDown.setRowHeight(36);
+        this.#dropDown.setPlaceholderText(i18nString(UIStrings.filterAllPreloads));
+        this.#toolbarItem = new UI.Toolbar.ToolbarItem(this.#dropDown.element);
+        this.#toolbarItem.setTitle(i18nString(UIStrings.filterFilterByRuleSet));
+        this.#toolbarItem.element.classList.add('toolbar-has-dropdown');
+        this.#toolbarItem.element.setAttribute('jslog', `${VisualLogging.action('filter-by-rule-set').track({ click: true })}`);
         // Initializes `listModel` and `dropDown` using data of the model.
-        this.onModelUpdated();
+        this.#onModelUpdated();
         // Prevents emitting onSelectionChanged on the first call of `this.onModelUpdated()` for initialization.
-        this.onSelectionChanged = onSelectionChanged;
+        this.#onSelectionChanged = onSelectionChanged;
     }
-    onScopeChange() {
+    #onScopeChange() {
         const model = SDK.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK.PreloadingModel.PreloadingModel);
         assertNotNullOrUndefined(model);
-        this.model = model;
-        this.onModelUpdated();
+        this.#model = model;
+        this.#onModelUpdated();
     }
-    onModelUpdated() {
-        const ids = this.model.getAllRuleSets().map(({ id }) => id);
+    #onModelUpdated() {
+        const ids = this.#model.getAllRuleSets().map(({ id }) => id);
         const items = [AllRuleSetRootId, ...ids];
-        const selected = this.dropDown.getSelectedItem();
+        const selected = this.#dropDown.getSelectedItem();
         // Use `AllRuleSetRootId` by default. For example, `selected` is null or has gone.
         const newSelected = (selected === null || !items.includes(selected)) ? AllRuleSetRootId : selected;
-        this.listModel.replaceAll(items);
-        this.dropDown.selectItem(newSelected);
-        this.updateWidth(items);
+        this.#listModel.replaceAll(items);
+        this.#dropDown.selectItem(newSelected);
+        this.#updateWidth(items);
     }
     // Updates the width for the DropDown element.
-    updateWidth(items) {
+    #updateWidth(items) {
         // Width set by `UI.SoftDropDown`.
         const DEFAULT_WIDTH = 315;
         const urlLengths = items.map(x => this.titleFor(x).length);
         const maxLength = Math.max(...urlLengths);
         const width = Math.min(maxLength * 6 + 16, DEFAULT_WIDTH);
-        this.dropDown.setWidth(width);
+        this.#dropDown.setWidth(width);
     }
     // AllRuleSetRootId is used within the selector to indicate the root item. When interacting with PreloadingModel,
     // it should be translated to null.
-    translateItemIdToRuleSetId(id) {
+    #translateItemIdToRuleSetId(id) {
         if (id === AllRuleSetRootId) {
             return null;
         }
         return id;
     }
     getSelected() {
-        const selectItem = this.dropDown.getSelectedItem();
+        const selectItem = this.#dropDown.getSelectedItem();
         if (selectItem === null) {
             return null;
         }
-        return this.translateItemIdToRuleSetId(selectItem);
+        return this.#translateItemIdToRuleSetId(selectItem);
     }
     select(id) {
-        this.dropDown.selectItem(id);
+        this.#dropDown.selectItem(id);
     }
     // Method for UI.Toolbar.Provider
     item() {
-        return this.toolbarItem;
+        return this.#toolbarItem;
     }
     // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
     titleFor(id) {
-        const convertedId = this.translateItemIdToRuleSetId(id);
+        const convertedId = this.#translateItemIdToRuleSetId(id);
         if (convertedId === null) {
             return i18nString(UIStrings.filterAllPreloads);
         }
-        const ruleSet = this.model.getRuleSetById(convertedId);
+        const ruleSet = this.#model.getRuleSetById(convertedId);
         if (ruleSet === null) {
             return i18n.i18n.lockedString('Internal error');
         }
         return PreloadingComponents.PreloadingString.ruleSetTagOrLocationShort(ruleSet, pageURL());
     }
     subtitleFor(id) {
-        const convertedId = this.translateItemIdToRuleSetId(id);
-        const countsByStatus = this.model.getPreloadCountsByRuleSetId().get(convertedId) ||
+        const convertedId = this.#translateItemIdToRuleSetId(id);
+        const countsByStatus = this.#model.getPreloadCountsByRuleSetId().get(convertedId) ||
             new Map();
         return PreloadingUIUtils.preloadsStatusSummary(countsByStatus) || `(${i18nString(UIStrings.noRuleSets)})`;
     }
@@ -707,7 +707,7 @@ class PreloadingRuleSetSelector {
     }
     // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
     itemSelected(_id) {
-        this.onSelectionChanged();
+        this.#onSelectionChanged();
     }
     // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
     highlightedItemChanged(_from, _to, _fromElement, _toElement) {

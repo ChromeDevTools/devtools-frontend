@@ -25,7 +25,6 @@ export declare const DEFAULT_VIEW: (input: ViewInput | null, _output: undefined,
 export type View = typeof DEFAULT_VIEW;
 export declare class DebuggerPausedMessage extends UI.Widget.Widget<ShadowRoot> {
     #private;
-    private readonly view;
     static readonly INJECT: readonly [
         typeof SDK.EventBreakpointsModel.EventBreakpointsManager,
         typeof Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding,
@@ -33,8 +32,6 @@ export declare class DebuggerPausedMessage extends UI.Widget.Widget<ShadowRoot> 
         typeof Common.Settings.Settings
     ];
     constructor(element: HTMLElement | undefined, [eventBreakpointsManager, debuggerWorkspaceBinding, breakpointManager, settings]: UI.Widget.WidgetDependencies<typeof DebuggerPausedMessage>, view?: View);
-    private static descriptionWithoutStack;
-    private static createDOMBreakpointHitMessageDetails;
     render(details: SDK.DebuggerModel.DebuggerPausedDetails | null, debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding, breakpointManager: Breakpoints.BreakpointManager.BreakpointManager): Promise<void>;
     performUpdate(): void;
 }

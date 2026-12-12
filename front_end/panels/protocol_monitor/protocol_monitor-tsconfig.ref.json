@@ -43,6 +43,9 @@
       "path": "../../core/text_utils/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../generated/inspector_backend_metadata-tsconfig.ref.json"
+    },
+    {
       "path": "../../models/bindings/bundle-tsconfig.ref.json"
     },
     {

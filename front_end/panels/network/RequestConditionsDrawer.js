@@ -362,8 +362,8 @@ function learnMore() {
       </devtools-link>`;
 }
 export class RequestConditionsDrawer extends UI.Widget.VBox {
-    manager;
-    blockedCountForUrl;
+    #manager;
+    #blockedCountForUrl;
     #throttledCount = new Map();
     #view;
     #viewOutput = { itemRefs: new Map() };
@@ -373,23 +373,23 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
             useShadowDom: true,
         });
         this.#view = view;
-        this.manager = SDK.NetworkManager.MultitargetNetworkManager.instance();
-        this.manager.addEventListener("BlockedPatternsChanged" /* SDK.NetworkManager.MultitargetNetworkManager.Events.BLOCKED_PATTERNS_CHANGED */, this.requestUpdate, this);
-        this.blockedCountForUrl = new Map();
-        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.NetworkManager.NetworkManager, SDK.NetworkManager.Events.RequestFinished, this.onRequestFinished, this, { scoped: true });
+        this.#manager = SDK.NetworkManager.MultitargetNetworkManager.instance();
+        this.#manager.addEventListener("BlockedPatternsChanged" /* SDK.NetworkManager.MultitargetNetworkManager.Events.BLOCKED_PATTERNS_CHANGED */, this.requestUpdate, this);
+        this.#blockedCountForUrl = new Map();
+        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.NetworkManager.NetworkManager, SDK.NetworkManager.Events.RequestFinished, this.#onRequestFinished, this, { scoped: true });
         this.requestUpdate();
-        Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.Reset, this.onNetworkLogReset, this);
+        Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.Reset, this.#onNetworkLogReset, this);
     }
     performUpdate() {
         this.#viewOutput.itemRefs.clear();
-        const enabled = this.manager.requestConditions.conditionsEnabled;
-        const conditions = Array.from(this.manager.requestConditions.conditions);
+        const enabled = this.#manager.requestConditions.conditionsEnabled;
+        const conditions = Array.from(this.#manager.requestConditions.conditions);
         if (this.#editingCondition && !conditions.includes(this.#editingCondition)) {
             conditions.unshift(this.#editingCondition);
         }
         const input = {
             addPattern: this.addPattern.bind(this),
-            toggleEnabled: this.toggleEnabled.bind(this),
+            toggleEnabled: this.#toggleEnabled.bind(this),
             enabled,
             conditions,
             editingCondition: this.#editingCondition,
@@ -406,13 +406,13 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
             onIncreasePriority: (condition) => {
                 if (enabled) {
                     UI.ARIAUtils.LiveAnnouncer.status(i18nString(UIStrings.patternMovedUp));
-                    this.manager.requestConditions.increasePriority(condition);
+                    this.#manager.requestConditions.increasePriority(condition);
                 }
             },
             onDecreasePriority: (condition) => {
                 if (enabled) {
                     UI.ARIAUtils.LiveAnnouncer.status(i18nString(UIStrings.patternMovedDown));
-                    this.manager.requestConditions.decreasePriority(condition);
+                    this.#manager.requestConditions.decreasePriority(condition);
                 }
             },
             onBeginEdit: (condition) => {
@@ -423,7 +423,7 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
                 this.requestUpdate();
             },
             onRemove: (condition) => {
-                this.manager.requestConditions.delete(condition);
+                this.#manager.requestConditions.delete(condition);
                 UI.ARIAUtils.LiveAnnouncer.alert(UIStrings.itemDeleted);
             },
             onCommit: this.#commitEdit.bind(this),
@@ -434,7 +434,7 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
         this.#view(input, this.#viewOutput, this.contentElement);
     }
     addPattern() {
-        this.manager.requestConditions.conditionsEnabled = true;
+        this.#manager.requestConditions.conditionsEnabled = true;
         if (this.#editingCondition) {
             this.#cancelEdit(this.#editingCondition);
         }
@@ -443,7 +443,7 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
         this.requestUpdate();
     }
     removeAllPatterns() {
-        this.manager.requestConditions.clear();
+        this.#manager.requestConditions.clear();
     }
     #validator(condition, value) {
         if (!value) {
@@ -451,7 +451,7 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
         }
         const parsedPattern = SDK.NetworkManager.RequestURLPattern.create(value);
         const stringToCheck = parsedPattern ? parsedPattern.constructorString : value;
-        const existingCondition = this.manager.requestConditions.findCondition(stringToCheck);
+        const existingCondition = this.#manager.requestConditions.findCondition(stringToCheck);
         if (existingCondition && existingCondition !== condition) {
             return i18nString(UIStrings.patternAlreadyExists);
         }
@@ -464,8 +464,8 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
         }
         return null;
     }
-    toggleEnabled() {
-        this.manager.requestConditions.conditionsEnabled = !this.manager.requestConditions.conditionsEnabled;
+    #toggleEnabled() {
+        this.#manager.requestConditions.conditionsEnabled = !this.#manager.requestConditions.conditionsEnabled;
         this.requestUpdate();
     }
     #commitEdit(condition, value) {
@@ -473,7 +473,7 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
             return;
         }
         if (condition.constructorStringOrWildcardURL === value &&
-            Array.from(this.manager.requestConditions.conditions).includes(condition)) {
+            Array.from(this.#manager.requestConditions.conditions).includes(condition)) {
             this.#editingCondition = undefined;
             this.requestUpdate();
             return;
@@ -485,8 +485,8 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
         }
         condition.pattern = pattern;
         // If it's a new item, it isn't in the manager yet. Add it.
-        if (!Array.from(this.manager.requestConditions.conditions).includes(condition)) {
-            this.manager.requestConditions.add(condition);
+        if (!Array.from(this.#manager.requestConditions.conditions).includes(condition)) {
+            this.#manager.requestConditions.add(condition);
         }
         this.#editingCondition = undefined;
         this.requestUpdate();
@@ -500,9 +500,9 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
     #getRequestCount(condition) {
         if (condition.isBlocking) {
             let result = 0;
-            for (const blockedUrl of this.blockedCountForUrl.keys()) {
+            for (const blockedUrl of this.#blockedCountForUrl.keys()) {
                 if (matchesUrl(condition, blockedUrl)) {
-                    result += this.blockedCountForUrl.get(blockedUrl);
+                    result += this.#blockedCountForUrl.get(blockedUrl);
                 }
             }
             return result;
@@ -513,19 +513,19 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
         }
         return result;
     }
-    onNetworkLogReset(_event) {
-        this.blockedCountForUrl.clear();
+    #onNetworkLogReset(_event) {
+        this.#blockedCountForUrl.clear();
         this.#throttledCount.clear();
     }
-    onRequestFinished(event) {
+    #onRequestFinished(event) {
         const request = event.data;
         if (request.appliedNetworkConditionsId) {
             const count = this.#throttledCount.get(request.appliedNetworkConditionsId) ?? 0;
             this.#throttledCount.set(request.appliedNetworkConditionsId, count + 1);
         }
         if (request.wasBlocked()) {
-            const count = this.blockedCountForUrl.get(request.url()) || 0;
-            this.blockedCountForUrl.set(request.url(), count + 1);
+            const count = this.#blockedCountForUrl.get(request.url()) || 0;
+            this.#blockedCountForUrl.set(request.url(), count + 1);
         }
     }
     wasShown() {
@@ -543,7 +543,7 @@ export class RequestConditionsDrawer extends UI.Widget.VBox {
             console.assert(!!drawer, 'Drawer not initialized');
             return;
         }
-        const condition = drawer.manager.requestConditions.conditions.find(condition => condition.ruleIds.has(appliedConditions.appliedNetworkConditionsId) &&
+        const condition = drawer.#manager.requestConditions.conditions.find(condition => condition.ruleIds.has(appliedConditions.appliedNetworkConditionsId) &&
             condition.constructorString && condition.constructorString === appliedConditions.urlPattern);
         if (condition) {
             const element = drawer.#viewOutput.itemRefs.get(condition);

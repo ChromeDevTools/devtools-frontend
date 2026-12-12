@@ -13,18 +13,10 @@ export type View = (input: ViewInput, output: unknown, target: HTMLElement) => v
 export declare const DEFAULT_VIEW: View;
 export declare class EventSourceMessagesView extends UI.Widget.VBox {
     #private;
-    private messageFilterSetting;
-    private filterRegex;
     constructor(request?: SDK.NetworkRequest.NetworkRequest | HTMLElement, view?: View);
     get request(): SDK.NetworkRequest.NetworkRequest;
     set request(request: SDK.NetworkRequest.NetworkRequest);
     wasShown(): void;
     willHide(): void;
-    private messageAdded;
-    private messageFilter;
-    private clearMessages;
-    private onFilterChanged;
-    private setFilter;
-    private onRowContextMenu;
     performUpdate(): void;
 }

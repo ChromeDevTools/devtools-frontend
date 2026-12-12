@@ -240,9 +240,11 @@ export class TimelineMiniMap extends TimelineMiniMapBase {
     #onOverviewMouseLeaveBound = () => {
         this.dispatchEventToListeners("OverviewPaneMouseLeave" /* PerfUI.TimelineOverviewPane.Events.OVERVIEW_PANE_MOUSE_LEAVE */);
     };
-    constructor(view = DEFAULT_VIEW) {
-        super();
-        this.#view = view;
+    constructor(elementOrView, view = DEFAULT_VIEW) {
+        const element = elementOrView instanceof HTMLElement ? elementOrView : undefined;
+        const resolvedView = typeof elementOrView === 'function' ? elementOrView : view;
+        super(element);
+        this.#view = resolvedView;
         TraceBounds.TraceBounds.onChange(this.#onTraceBoundsChangeBound);
         // Set the initial bounds for the overview. Otherwise if we mount & there
         // is not an immediate RESET event, then we don't render correctly.
@@ -253,6 +255,9 @@ export class TimelineMiniMap extends TimelineMiniMapBase {
             this.#bounds = { min: minimapTraceBounds.min, max: minimapTraceBounds.max };
         }
         this.requestUpdate();
+    }
+    set data(data) {
+        this.setData(data);
     }
     performUpdate() {
         this.#view({
@@ -418,6 +423,13 @@ export class TimelineMiniMap extends TimelineMiniMapBase {
             return;
         }
         if (this.#data?.parsedTrace === data.parsedTrace) {
+            if (this.#data.isCpuProfile === data.isCpuProfile &&
+                this.#data.settings.showScreenshots === data.settings.showScreenshots &&
+                this.#data.settings.showMemory === data.settings.showMemory) {
+                return;
+            }
+            this.#data = data;
+            this.requestUpdate();
             return;
         }
         this.#data = data;

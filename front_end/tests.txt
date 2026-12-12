@@ -73,6 +73,7 @@ core/sdk/Cookie.test.js
 core/sdk/CookieModel.test.js
 core/sdk/CookieParser.test.js
 core/sdk/CrashReportContextModel.test.js
+core/sdk/DOMDebuggerModel.test.js
 core/sdk/DOMModel.test.js
 core/sdk/DOMStorageModel.test.js
 core/sdk/DebuggerModel.test.js
@@ -185,6 +186,7 @@ models/ai_assistance/tools/GetTraceFunctionCode.test.js
 models/ai_assistance/tools/GetTraceMainThreadSummary.test.js
 models/ai_assistance/tools/GetTraceNetworkSummary.test.js
 models/ai_assistance/tools/GetTraceResourceContent.test.js
+models/ai_assistance/tools/GetWebMcpToolDetails.test.js
 models/ai_assistance/tools/ListCookies.test.js
 models/ai_assistance/tools/ListNetworkRequests.test.js
 models/ai_assistance/tools/ListPageOrigins.test.js
@@ -276,6 +278,7 @@ models/issues_manager/WebInstallIssue.test.js
 models/javascript_metadata/JavaScriptMetadata.test.js
 models/lighthouse/ReportOriginTracker.test.js
 models/live-metrics/LiveMetrics.test.js
+models/logs/LogManager.test.js
 models/logs/NetworkLog.test.js
 models/logs/RequestResolver.test.js
 models/persistence/Automapping.test.js
@@ -603,6 +606,7 @@ panels/media/PlayerPropertiesView.test.js
 panels/media/TickingFlameChart.test.js
 panels/media/TickingFlameChartHelpers.test.js
 panels/mobile_throttling/CPUThrottlingSelector.test.js
+panels/mobile_throttling/NetworkPanelIndicator.test.js
 panels/mobile_throttling/NetworkThrottlingSelector.test.js
 panels/mobile_throttling/ThrottlingManager.test.js
 panels/mobile_throttling/ThrottlingSettingsTab.test.js
@@ -815,6 +819,7 @@ services/puppeteer/PuppeteerConnection.test.js
 services/trace_bounds/TraceBounds.test.js
 services/tracing/FreshRecording.test.js
 services/tracing/TracingManager.test.js
+testing/AxeHelpers.test.js
 testing/ConsoleHelpers.test.js
 testing/DOMHelpers.test.js
 testing/GlobalUniverseHelpers.test.js

@@ -7,37 +7,37 @@ import { createIcon } from '../../ui/kit/kit.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { NetworkGroupNode } from './NetworkDataGridNode.js';
 export class NetworkFrameGrouper {
-    parentView;
-    activeGroups;
+    #parentView;
+    #activeGroups;
     constructor(parentView) {
-        this.parentView = parentView;
-        this.activeGroups = new Map();
+        this.#parentView = parentView;
+        this.#activeGroups = new Map();
     }
     groupNodeForRequest(request) {
         const frame = SDK.ResourceTreeModel.ResourceTreeModel.frameForRequest(request);
         if (!frame || frame.isOutermostFrame()) {
             return null;
         }
-        let groupNode = this.activeGroups.get(frame);
+        let groupNode = this.#activeGroups.get(frame);
         if (groupNode) {
             return groupNode;
         }
-        groupNode = new FrameGroupNode(this.parentView, frame);
-        this.activeGroups.set(frame, groupNode);
+        groupNode = new FrameGroupNode(this.#parentView, frame);
+        this.#activeGroups.set(frame, groupNode);
         return groupNode;
     }
     reset() {
-        this.activeGroups.clear();
+        this.#activeGroups.clear();
     }
 }
 export class FrameGroupNode extends NetworkGroupNode {
-    frame;
+    #frame;
     constructor(parentView, frame) {
         super(parentView);
-        this.frame = frame;
+        this.#frame = frame;
     }
     displayName() {
-        return new Common.ParsedURL.ParsedURL(this.frame.url).domain() || this.frame.name || '<iframe>';
+        return new Common.ParsedURL.ParsedURL(this.#frame.url).domain() || this.#frame.name || '<iframe>';
     }
     renderCell(cell, columnId) {
         super.renderCell(cell, columnId);

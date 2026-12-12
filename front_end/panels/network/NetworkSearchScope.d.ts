@@ -9,12 +9,10 @@ export declare class NetworkSearchScope implements Search.SearchScope.SearchScop
     constructor(networkLog: Logs.NetworkLog.NetworkLog);
     performIndexing(progress: Common.Progress.Progress): void;
     performSearch(searchConfig: Workspace.SearchConfig.SearchConfig, progress: Common.Progress.Progress, searchResultCallback: (arg0: Search.SearchScope.SearchResult) => void, searchFinishedCallback: (arg0: boolean) => void): Promise<void>;
-    private searchRequest;
     stopSearch(): void;
 }
 export declare class NetworkSearchResult implements Search.SearchScope.SearchResult {
-    private readonly request;
-    private readonly locations;
+    #private;
     constructor(request: SDK.NetworkRequest.NetworkRequest, locations: NetworkForward.UIRequestLocation.UIRequestLocation[]);
     matchesCount(): number;
     label(): string;

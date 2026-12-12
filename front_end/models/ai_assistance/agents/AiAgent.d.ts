@@ -71,7 +71,9 @@ export declare const SUGGEST_FOLLOW_UPS_FUNCTION_NAME = "suggestFollowUps";
  * - Standard tools: `AiAgent#runFunctionCalls()` executes each handler and
  *   records its result or error.
  * - Denied calls: When approval is rejected, `AiAgent#callFunction()` returns
- *   a response stating that the call did not run.
+ *   `{denied: string}` stating that the call did not run and instructing the
+ *   model not to retry, keeping user rejections distinct from `{error}` tool
+ *   failures in logs.
  * - Context changes: `AiAgent#contextChangeResponses()` gives the switching
  *   call its description and each remaining call a `"Not executed"` response.
  * - `suggestFollowUps` with final text: `AiAgent#handleFinalResponse()`

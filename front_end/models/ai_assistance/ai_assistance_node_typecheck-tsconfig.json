@@ -100,6 +100,7 @@
     "../../../../../../front_end/models/ai_assistance/tools/GetTraceMainThreadSummary.ts",
     "../../../../../../front_end/models/ai_assistance/tools/GetTraceNetworkSummary.ts",
     "../../../../../../front_end/models/ai_assistance/tools/GetTraceResourceContent.ts",
+    "../../../../../../front_end/models/ai_assistance/tools/GetWebMcpToolDetails.ts",
     "../../../../../../front_end/models/ai_assistance/tools/ListCookies.ts",
     "../../../../../../front_end/models/ai_assistance/tools/ListNetworkRequests.ts",
     "../../../../../../front_end/models/ai_assistance/tools/ListPageOrigins.ts",
@@ -113,7 +114,8 @@
     "../../../../../../front_end/models/ai_assistance/tools/SelectTraceEventByKey.ts",
     "../../../../../../front_end/models/ai_assistance/tools/SetElementStyles.ts",
     "../../../../../../front_end/models/ai_assistance/tools/Tool.ts",
-    "../../../../../../front_end/models/ai_assistance/tools/ToolRegistry.ts"
+    "../../../../../../front_end/models/ai_assistance/tools/ToolRegistry.ts",
+    "../../../../../../front_end/models/ai_assistance/tools/WebMcpUtils.ts"
   ],
   "references": [
     {

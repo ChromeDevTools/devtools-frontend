@@ -14,7 +14,6 @@ import "../../kit/kit.js";
 import * as Common from "../../../core/common/common.js";
 import * as i18n from "../../../core/i18n/i18n.js";
 import * as NetworkForward from "../../../panels/network/forward/forward.js";
-import * as RenderCoordinator from "../render_coordinator/render_coordinator.js";
 import * as Lit from "../../lit/lit.js";
 import * as VisualLogging from "../../visual_logging/visual_logging.js";
 
@@ -136,7 +135,7 @@ var RequestLinkIcon = class extends HTMLElement {
           return;
         }
         this.#request = request;
-        return this.#render();
+        this.#render();
       }).catch(() => {
         if (generation !== this.#requestGeneration) {
           return;
@@ -144,7 +143,7 @@ var RequestLinkIcon = class extends HTMLElement {
         this.#request = null;
       });
     }
-    void this.#render();
+    this.#render();
   }
   get data() {
     return {
@@ -211,21 +210,19 @@ var RequestLinkIcon = class extends HTMLElement {
     const filename = extractShortPath(url);
     return html`<span aria-label=${i18nString(UIStrings.shortenedURL)} title=${url}>${filename}</span>`;
   }
-  async #render() {
-    return await RenderCoordinator.write(() => {
-      let template = this.#maybeRenderURL();
-      if (this.#request || this.#affectedRequest?.requestId !== void 0) {
-        template = html`
-          <button class=${Lit.Directives.classMap({ link: Boolean(this.#request) })}
-                  title=${this.#getTooltip()}
-                  jslog=${VisualLogging.link("request").track({ click: true })}
-                  @click=${this.handleClick}>
-            <devtools-icon name="arrow-up-down-circle"></devtools-icon>
-            ${template}
-          </button>`;
-      }
-      Lit.render(html`<style>${requestLinkIcon_css_default}</style>${template}`, this.#shadow, { host: this });
-    });
+  #render() {
+    let template = this.#maybeRenderURL();
+    if (this.#request || this.#affectedRequest?.requestId !== void 0) {
+      template = html`
+        <button class=${Lit.Directives.classMap({ link: Boolean(this.#request) })}
+                title=${this.#getTooltip()}
+                jslog=${VisualLogging.link("request").track({ click: true })}
+                @click=${this.handleClick}>
+          <devtools-icon name="arrow-up-down-circle"></devtools-icon>
+          ${template}
+        </button>`;
+    }
+    Lit.render(html`<style>${requestLinkIcon_css_default}</style>${template}`, this.#shadow, { host: this });
   }
 };
 customElements.define("devtools-request-link-icon", RequestLinkIcon);

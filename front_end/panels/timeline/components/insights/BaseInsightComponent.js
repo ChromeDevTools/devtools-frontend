@@ -96,7 +96,7 @@ const DEFAULT_VIEW = (input, _output, target) => {
         });
         // clang-format off
         return html `
-      <div class=${containerClasses} inert>
+      <div class=${containerClasses} inert aria-hidden="true">
         <devtools-button .data=${{
             variant: "icon" /* Buttons.Button.Variant.ICON */,
             iconName: 'chevron-down',

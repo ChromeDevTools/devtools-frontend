@@ -61,7 +61,7 @@ export declare class TimelineOverviewPane extends TimelineOverviewPaneBase {
     private windowEndTime;
     private muteOnWindowChanged;
     private hasPointer;
-    constructor(prefixOrElement?: string | HTMLElement, view?: View);
+    constructor(prefixOrElement?: string | HTMLElement, view?: View, explicitPrefix?: string);
     performUpdate(): void;
     enableCreateBreadcrumbsButton(): void;
     private onMouseDown;

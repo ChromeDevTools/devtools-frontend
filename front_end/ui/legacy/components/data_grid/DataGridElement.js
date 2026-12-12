@@ -29,6 +29,7 @@ export class DataGridElement extends UI.UIUtils.HTMLElementWithLightDOMTemplate 
     #columns = [];
     #hideableColumns = new Set();
     #hiddenColumns = new Set();
+    #styleClones = new WeakMap();
     #usedCreationNode = null;
     #sortingChangedScheduled = false;
     #columnsVisibilitySetting;
@@ -113,7 +114,7 @@ export class DataGridElement extends UI.UIUtils.HTMLElementWithLightDOMTemplate 
         });
         this.#resizeObserver.observe(this);
         this.#updateColumns();
-        this.addNodes(this.templateRoot.querySelectorAll('tr'));
+        this.addNodes(this.templateRoot.querySelectorAll('tr, style'));
     }
     connectedCallback() {
         const scroll = this.#dataGrid.scrollContainer;
@@ -322,6 +323,9 @@ export class DataGridElement extends UI.UIUtils.HTMLElementWithLightDOMTemplate 
             if (node instanceof HTMLStyleElement) {
                 return [node];
             }
+            if (node.parentElement instanceof HTMLStyleElement) {
+                return [node.parentElement];
+            }
             if (node instanceof HTMLElement) {
                 return [...node.querySelectorAll('style')];
             }
@@ -374,7 +378,17 @@ export class DataGridElement extends UI.UIUtils.HTMLElementWithLightDOMTemplate 
             }
         }
         for (const element of new Set(this.#getStyleElements(nodes))) {
-            this.#shadowRoot.appendChild(element.cloneNode(true));
+            const existingClone = this.#styleClones.get(element);
+            if (existingClone) {
+                if (existingClone.textContent !== element.textContent) {
+                    existingClone.textContent = element.textContent;
+                }
+            }
+            else {
+                const clone = element.cloneNode(true);
+                this.#styleClones.set(element, clone);
+                this.#shadowRoot.appendChild(clone);
+            }
         }
         this.#scheduleSortingChanged();
     }
@@ -385,10 +399,23 @@ export class DataGridElement extends UI.UIUtils.HTMLElementWithLightDOMTemplate 
                 removeNode(node);
             }
         }
+        for (const element of this.#getStyleElements(nodes)) {
+            if (!this.templateRoot.contains(element)) {
+                this.#styleClones.get(element)?.remove();
+                this.#styleClones.delete(element);
+            }
+        }
     }
     updateNode(node, attributeName) {
         while (node?.parentNode && !(node instanceof HTMLElement)) {
             node = node.parentNode;
+        }
+        if (node instanceof HTMLStyleElement) {
+            const clone = this.#styleClones.get(node);
+            if (clone && clone.textContent !== node.textContent) {
+                clone.textContent = node.textContent;
+            }
+            return;
         }
         const dataRow = node instanceof HTMLElement ? node.closest('tr') : null;
         const dataGridNode = dataRow ? getNode(dataRow) : null;

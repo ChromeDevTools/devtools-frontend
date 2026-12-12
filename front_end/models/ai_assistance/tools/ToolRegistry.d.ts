@@ -14,6 +14,7 @@ import { GetTraceFunctionCodeTool } from './GetTraceFunctionCode.js';
 import { GetTraceMainThreadSummaryTool } from './GetTraceMainThreadSummary.js';
 import { GetTraceNetworkSummaryTool } from './GetTraceNetworkSummary.js';
 import { GetTraceResourceContentTool } from './GetTraceResourceContent.js';
+import { GetWebMcpToolDetailsTool } from './GetWebMcpToolDetails.js';
 import { ListCookiesTool } from './ListCookies.js';
 import { ListNetworkRequestsTool } from './ListNetworkRequests.js';
 import { ListPageOriginsTool } from './ListPageOrigins.js';
@@ -56,6 +57,7 @@ export interface BaseToolsRegistryMap {
     [ToolName.GET_STORAGE_BREAKDOWN]: GetStorageBreakdownTool;
     [ToolName.SET_ELEMENT_STYLES]: SetElementStylesTool;
     [ToolName.LIST_WEBMCP_TOOLS]: ListWebMcpToolsTool;
+    [ToolName.GET_WEBMCP_TOOL_DETAILS]: GetWebMcpToolDetailsTool;
 }
 export type ToolsRegistryMap = BaseToolsRegistryMap & {
     [K in ToolName as `${K}`]: BaseToolsRegistryMap[K];

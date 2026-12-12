@@ -34,47 +34,47 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/sources/CoveragePlugin.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 export class CoveragePlugin extends Plugin {
-    originalSourceCode;
-    model;
-    coverage;
+    #originalSourceCode;
+    #model;
+    #coverage;
     #lastToolbarLabel;
     #transformer;
     constructor(uiSourceCode, transformer) {
         super(uiSourceCode);
-        this.originalSourceCode = this.uiSourceCode;
+        this.#originalSourceCode = this.uiSourceCode;
         this.#transformer = transformer;
         const mainTarget = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
         if (mainTarget) {
-            this.model = mainTarget.model(Coverage.CoverageModel.CoverageModel);
-            if (this.model) {
-                this.model.addEventListener(Coverage.CoverageModel.Events.CoverageReset, this.handleReset, this);
-                this.coverage = this.model.getCoverageForUrl(this.originalSourceCode.url());
-                if (this.coverage) {
-                    this.coverage.addEventListener(Coverage.CoverageModel.URLCoverageInfo.Events.SizesChanged, this.handleCoverageSizesChanged, this);
+            this.#model = mainTarget.model(Coverage.CoverageModel.CoverageModel);
+            if (this.#model) {
+                this.#model.addEventListener(Coverage.CoverageModel.Events.CoverageReset, this.#handleReset, this);
+                this.#coverage = this.#model.getCoverageForUrl(this.#originalSourceCode.url());
+                if (this.#coverage) {
+                    this.#coverage.addEventListener(Coverage.CoverageModel.URLCoverageInfo.Events.SizesChanged, this.#handleCoverageSizesChanged, this);
                 }
             }
         }
         this.#lastToolbarLabel = this.#toolbarLabel();
     }
     dispose() {
-        if (this.coverage) {
-            this.coverage.removeEventListener(Coverage.CoverageModel.URLCoverageInfo.Events.SizesChanged, this.handleCoverageSizesChanged, this);
+        if (this.#coverage) {
+            this.#coverage.removeEventListener(Coverage.CoverageModel.URLCoverageInfo.Events.SizesChanged, this.#handleCoverageSizesChanged, this);
         }
-        if (this.model) {
-            this.model.removeEventListener(Coverage.CoverageModel.Events.CoverageReset, this.handleReset, this);
+        if (this.#model) {
+            this.#model.removeEventListener(Coverage.CoverageModel.Events.CoverageReset, this.#handleReset, this);
         }
     }
     static accepts(uiSourceCode) {
         return uiSourceCode.contentType().isDocumentOrScriptOrStyleSheet();
     }
-    handleReset() {
-        this.coverage = null;
-        this.updateStats();
+    #handleReset() {
+        this.#coverage = null;
+        this.#updateStats();
     }
-    handleCoverageSizesChanged() {
-        this.updateStats();
+    #handleCoverageSizesChanged() {
+        this.#updateStats();
     }
-    updateStats() {
+    #updateStats() {
         const label = this.#toolbarLabel();
         if (label === this.#lastToolbarLabel) {
             return;
@@ -83,17 +83,17 @@ export class CoveragePlugin extends Plugin {
         this.dispatchEventToListeners("ToolbarItemsChanged" /* Events.TOOLBAR_ITEMS_CHANGED */);
     }
     #toolbarLabel() {
-        if (!this.coverage) {
+        if (!this.#coverage) {
             return i18nString(UIStrings.coverageNa);
         }
         const formatter = new Intl.NumberFormat(i18n.DevToolsLocale.DevToolsLocale.instance().locale, {
             style: 'percent',
             maximumFractionDigits: 1,
         });
-        return i18nString(UIStrings.coverageS, { PH1: formatter.format(this.coverage.usedPercentage()) });
+        return i18nString(UIStrings.coverageS, { PH1: formatter.format(this.#coverage.usedPercentage()) });
     }
     rightToolbarItems() {
-        const title = this.coverage ? i18nString(UIStrings.showDetails) : i18nString(UIStrings.clickToShowCoveragePanel);
+        const title = this.#coverage ? i18nString(UIStrings.showDetails) : i18nString(UIStrings.clickToShowCoveragePanel);
         // clang-format off
         return [html `<devtools-button
         class="toolbar-button toolbar-button-secondary"
@@ -109,21 +109,21 @@ export class CoveragePlugin extends Plugin {
     editorExtension() {
         return coverageCompartment.of([]);
     }
-    getCoverageManager() {
+    #getCoverageManager() {
         return this.uiSourceCode.getDecorationData("coverage" /* Workspace.UISourceCode.DecoratorType.COVERAGE */);
     }
     editorInitialized(editor) {
-        if (this.getCoverageManager()) {
-            this.startDecoUpdate(editor);
+        if (this.#getCoverageManager()) {
+            this.#startDecoUpdate(editor);
         }
     }
     decorationChanged(type, editor) {
         if (type === "coverage" /* Workspace.UISourceCode.DecoratorType.COVERAGE */) {
-            this.startDecoUpdate(editor);
+            this.#startDecoUpdate(editor);
         }
     }
-    startDecoUpdate(editor) {
-        const manager = this.getCoverageManager();
+    #startDecoUpdate(editor) {
+        const manager = this.#getCoverageManager();
         void (manager ? manager.usageByLine(this.uiSourceCode, this.#editorLines(editor)) : Promise.resolve([]))
             .then(usageByLine => {
             const enabled = Boolean(editor.state.field(coverageState, false));

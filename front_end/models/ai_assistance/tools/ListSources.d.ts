@@ -4,8 +4,9 @@ import * as Workspace from '../../workspace/workspace.js';
 import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, type OriginLockState, PermissionPrompt, ToolName } from './Tool.js';
 /**
  * A tool that lists readable text network source files in the workspace, excluding Fetch/XHR responses and binary
- * assets. Each file is returned with its displayName and a unique session-based numeric ID. The output is a
- * semicolon-delimited list with an `id;name` header, plus an omitted-count footer when binary files are skipped.
+ * assets, with first-party sources listed before vendor dependency paths. Each file is returned with its displayName
+ * and a unique session-based numeric ID. The output is a semicolon-delimited list with an `id;name` header, plus an
+ * omitted-count footer when binary files are skipped.
  */
 export declare class ListSourcesTool implements DataTool<Record<string, never>, string, BaseToolCapability & OriginLockCapability> {
     readonly name: ToolName;
@@ -40,10 +41,12 @@ export declare class ListSourcesTool implements DataTool<Record<string, never>, 
     handler(_params: Record<string, never>, context: BaseToolCapability & OriginLockCapability): Promise<DataHandlerResult<string>>;
 }
 /**
- * Formats a source file name for the `listSources` and `searchInSources` outputs.
+ * Formats a source file name for display in the `listSources` and `searchInSources` outputs.
  *
  * `fullDisplayName()` already strips `https?://` for network files while keeping the host,
  * and decodes URI sequences (`%0D`, `%0A`) into raw `\r` and `\n`. Re-encode carriage returns
- * and newlines so filenames cannot break the line-delimited output.
+ * and newlines so filenames cannot break the line-delimited output. After stripping the locked
+ * same-origin host prefix, paths over 300 characters are middle-truncated with `…` and `?query`
+ * suffixes over 100 characters are tail-truncated with `…`.
  */
 export declare function formatSourceName(file: Workspace.UISourceCode.UISourceCode, establishedOrigin: SDK.SecurityOrigin.SecurityOrigin): string;

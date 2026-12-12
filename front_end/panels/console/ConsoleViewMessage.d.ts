@@ -15,6 +15,7 @@ import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { type LitTemplate } from '../../ui/lit/lit.js';
 import * as Elements from '../elements/elements.js';
+import { type ConsoleInsightTeaserContext } from './ConsoleInsightTeaser.js';
 import type { ConsoleViewportElement } from './ConsoleViewport.js';
 export declare const getMessageForElement: (element: Element) => ConsoleViewMessage | undefined;
 interface NodeParamViewInput {
@@ -118,6 +119,54 @@ interface CommandContent {
     }> | null;
 }
 export type MessageContentVariant = CommandContent | TableContent | MessageContent;
+interface MessageContentBoxInput {
+    repeatCount: number;
+    timestamp?: TimestampInput;
+    messageIcon?: {
+        name: string;
+        accessibleName: string;
+    };
+    content: MessageContentVariant;
+}
+interface HoverButtonInput {
+    label: string;
+    ariaLabel: string;
+    onClick: () => void;
+}
+interface RowWrapperViewInput extends MessageContentBoxInput {
+    inSimilarGroup: boolean;
+    lastInSimilarGroup: boolean;
+    /** One entry per nesting level, true if the group at that level is closed below this message. */
+    nestingLevels: boolean[];
+    repeatCountBubbleType: string;
+    repeatCountAriaLabel?: string;
+    expandGroupIconName?: string;
+    hoverButton?: HoverButtonInput;
+}
+export interface ViewInput extends RowWrapperViewInput {
+    wrapperClasses: string[];
+    ariaLabel?: string;
+    role?: string;
+    teaserUuid?: string;
+    teaserContext?: ConsoleInsightTeaserContext;
+    teaserInactive?: boolean;
+    onKeyDown: (key: string) => boolean;
+    onMouseEnter: () => void;
+    onFocusIn: () => void;
+    onMouseLeave: () => void;
+    onFocusOut: () => void;
+    onCloseInsight: () => void;
+    onGroupClick?: () => void;
+    insight: LitTemplate | null;
+}
+export interface ViewOutput {
+    maybeGenerateTeaser?: () => void;
+    abortTeaserGeneration?: () => {
+        okToRemove: boolean;
+    };
+}
+export declare const DEFAULT_VIEW: (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+export type View = typeof DEFAULT_VIEW;
 interface TableCellViewInput {
     columnId: string;
     content: LitTemplate;
@@ -156,7 +205,7 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     private groupKeyInternal;
     private requestResolver;
     private issueResolver;
-    constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier, requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver, onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement | UI.TreeOutline.TreeElement>) => void);
+    constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier, requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver, onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement | UI.TreeOutline.TreeElement>) => void, view?: View);
     setInsight(insight: LitTemplate): void;
     element(): HTMLElement;
     wasShown(): void;
@@ -174,10 +223,12 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     protected isCommandResultMessage(): boolean;
     protected getContentTabIndex(): number | undefined;
     protected getExpandGroupIconName(): string | undefined;
+    protected getOnGroupClick(): (() => void) | undefined;
     /** Builds the parts of the content that don't change when it re-renders. Called once. */
     protected prepareContent(): void;
     protected buildMessageContentVariant(stackTraceAriaLabel: string): MessageContentVariant;
     protected timestampInput(): TimestampInput | undefined;
+    protected performMessageUpdate(): void;
     protected afterMessageRender(): void;
     private format;
     protected formatParameter(output: SDK.RemoteObject.RemoteObject, forceObjectFormat?: boolean, includePreview?: boolean): LitTemplate;
@@ -200,7 +251,6 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     matchesFilterRegex(regexObject: RegExp): boolean;
     matchesFilterText(filter: string): boolean;
     updateTimestamp(): void;
-    protected requestRowRender(): void;
     nestingLevel(): number;
     setConsoleGroup(group: ConsoleGroupViewMessage): void;
     clearConsoleGroup(): void;
@@ -214,7 +264,6 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     incrementCloseGroupDecorationCount(): void;
     private get selectableChildren();
     protected focusedChildIndex(): number;
-    private onKeyDown;
     maybeHandleOnKeyDown(event: KeyboardEvent): boolean;
     private selectNearestVisibleChild;
     private nearestVisibleChild;
@@ -261,14 +310,14 @@ export declare class ConsoleGroupViewMessage extends ConsoleViewMessage {
     private collapsedInternal;
     private readonly onToggle;
     private groupEndMessageInternal;
-    constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier, requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver, onToggle: () => void, onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement | UI.TreeOutline.TreeElement>) => void);
+    constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier, requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver, onToggle: () => void, onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement | UI.TreeOutline.TreeElement>) => void, view?: View);
     setCollapsed(collapsed: boolean): void;
     setCollapsedSilent(collapsed: boolean): void;
     collapsed(): boolean;
     protected getContentTabIndex(): number | undefined;
     maybeHandleOnKeyDown(event: KeyboardEvent): boolean;
     protected getExpandGroupIconName(): string;
-    toMessageElement(): HTMLElement;
+    protected getOnGroupClick(): () => void;
     messagesHidden(): boolean;
     setGroupEnd(viewMessage: ConsoleViewMessage): void;
     groupEnd(): ConsoleViewMessage | null;
@@ -285,7 +334,7 @@ export declare class ConsoleCommandResult extends ConsoleViewMessage {
 export declare class ConsoleTableMessageView extends ConsoleViewMessage {
     #private;
     private dataGrid;
-    constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier, requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver, onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement | UI.TreeOutline.TreeElement>) => void);
+    constructor(consoleMessage: SDK.ConsoleModel.ConsoleMessage, linkifier: Components.Linkifier.Linkifier, requestResolver: Logs.RequestResolver.RequestResolver, issueResolver: IssuesManager.IssueResolver.IssueResolver, onResize: (arg0: Common.EventTarget.EventTargetEvent<HTMLElement | UI.TreeOutline.TreeElement>) => void, view?: View);
     wasShown(): void;
     onResize(): void;
     protected prepareContent(): void;

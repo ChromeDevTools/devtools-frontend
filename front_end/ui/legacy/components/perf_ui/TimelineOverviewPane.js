@@ -133,9 +133,9 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
     #onPointerUpBound = this.#onPointerUp.bind(this);
     #onCursorMoveBound = this.#onCursorMove.bind(this);
     #onCursorLeaveBound = this.hideCursor.bind(this);
-    constructor(prefixOrElement = 'timeline', view = DEFAULT_VIEW) {
+    constructor(prefixOrElement = 'timeline', view = DEFAULT_VIEW, explicitPrefix = 'timeline') {
         super(prefixOrElement instanceof HTMLElement ? prefixOrElement : undefined);
-        this.#prefix = typeof prefixOrElement === 'string' ? prefixOrElement : 'timeline';
+        this.#prefix = typeof prefixOrElement === 'string' ? prefixOrElement : explicitPrefix;
         this.#view = view;
         this.overviewCalculator = new TimelineOverviewCalculator();
         this.overviewGrid = new OverviewGrid(this.#prefix, this.overviewCalculator);

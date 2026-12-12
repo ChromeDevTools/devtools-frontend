@@ -28,7 +28,7 @@ export class NetworkSearchScope {
         const requests = this.#networkLog.requests().filter(request => searchConfig.filePathMatchesFileQuery(request.url()));
         progress.totalWork = requests.length;
         for (const request of requests) {
-            const promise = this.searchRequest(searchConfig, request, progress);
+            const promise = this.#searchRequest(searchConfig, request, progress);
             promises.push(promise);
         }
         const resultsWithNull = await Promise.all(promises);
@@ -45,7 +45,7 @@ export class NetworkSearchScope {
         progress.done = true;
         searchFinishedCallback(true);
     }
-    async searchRequest(searchConfig, request, progress) {
+    async #searchRequest(searchConfig, request, progress) {
         const bodyMatches = await NetworkSearchScope.#responseBodyMatches(searchConfig, request);
         if (progress.canceled) {
             return null;
@@ -105,29 +105,29 @@ export class NetworkSearchScope {
     }
 }
 export class NetworkSearchResult {
-    request;
-    locations;
+    #request;
+    #locations;
     constructor(request, locations) {
-        this.request = request;
-        this.locations = locations;
+        this.#request = request;
+        this.#locations = locations;
     }
     matchesCount() {
-        return this.locations.length;
+        return this.#locations.length;
     }
     label() {
-        return this.request.displayName;
+        return this.#request.displayName;
     }
     description() {
-        const parsedUrl = this.request.parsedURL;
+        const parsedUrl = this.#request.parsedURL;
         if (!parsedUrl) {
-            return this.request.url();
+            return this.#request.url();
         }
         return parsedUrl.urlWithoutScheme();
     }
     matchLineContent(index) {
-        const location = this.locations[index];
+        const location = this.#locations[index];
         if (location.isUrlMatch) {
-            return this.request.url();
+            return this.#request.url();
         }
         const header = location?.header?.header;
         if (header) {
@@ -136,10 +136,10 @@ export class NetworkSearchResult {
         return location.searchMatch.lineContent;
     }
     matchRevealable(index) {
-        return this.locations[index];
+        return this.#locations[index];
     }
     matchLabel(index) {
-        const location = this.locations[index];
+        const location = this.#locations[index];
         if (location.isUrlMatch) {
             return i18nString(UIStrings.url);
         }
@@ -150,11 +150,11 @@ export class NetworkSearchResult {
         return (location.searchMatch.lineNumber + 1).toString();
     }
     matchColumn(index) {
-        const location = this.locations[index];
+        const location = this.#locations[index];
         return location.searchMatch?.columnNumber;
     }
     matchLength(index) {
-        const location = this.locations[index];
+        const location = this.#locations[index];
         return location.searchMatch?.matchLength;
     }
 }

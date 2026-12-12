@@ -18625,6 +18625,12 @@
                         {
                             "name": "includeCredentials",
                             "type": "boolean"
+                        },
+                        {
+                            "name": "loaderId",
+                            "description": "Loader id of the document to get the resource for. If specified, the\ncommand fails unless that document is still the current document of\nthe frame. If omitted, the resource is fetched on behalf of whichever\ndocument is current in the frame. Ignored for worker targets.",
+                            "optional": true,
+                            "$ref": "LoaderId"
                         }
                     ]
                 }

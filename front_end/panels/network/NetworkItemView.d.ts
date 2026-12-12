@@ -31,9 +31,17 @@ export interface ViewOutput {
 }
 export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;
+export interface NetworkItemViewConfig {
+    request: SDK.NetworkRequest.NetworkRequest;
+    calculator: NetworkTimeCalculator.NetworkTimeCalculator;
+    initialTab?: NetworkForward.UIRequestLocation.UIRequestTabs;
+    selectionRevision?: number;
+}
 export declare class NetworkItemView extends UI.Widget.VBox {
     #private;
     constructor(request: SDK.NetworkRequest.NetworkRequest, calculator: NetworkTimeCalculator.NetworkTimeCalculator, initialTab?: NetworkForward.UIRequestLocation.UIRequestTabs, view?: View);
+    constructor(element?: HTMLElement, view?: View);
+    set config(config: NetworkItemViewConfig);
     shouldHideOnDetach(): boolean;
     wasShown(): void;
     willHide(): void;

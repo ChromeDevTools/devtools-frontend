@@ -11020,6 +11020,13 @@ export declare namespace Network {
     interface LoadNetworkResourceOptions {
         disableCache: boolean;
         includeCredentials: boolean;
+        /**
+         * Loader id of the document to get the resource for. If specified, the
+         * command fails unless that document is still the current document of
+         * the frame. If omitted, the resource is fetched on behalf of whichever
+         * document is current in the frame. Ignored for worker targets.
+         */
+        loaderId?: LoaderId;
     }
     interface CanClearBrowserCacheResponse extends ProtocolResponseWithError {
         /**

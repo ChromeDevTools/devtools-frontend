@@ -20177,8 +20177,8 @@ var FilterBar = class extends FilterBarBase {
   filters;
   alwaysShowFilters;
   showingWidget;
-  constructor(name, visibleByDefault) {
-    super();
+  constructor(name, visibleByDefault, element) {
+    super(element);
     this.registerRequiredCSS(filter_css_default);
     this.enabled = true;
     this.element.classList.add("filter-bar");

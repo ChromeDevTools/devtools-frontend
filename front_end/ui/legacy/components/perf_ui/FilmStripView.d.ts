@@ -6,7 +6,9 @@ export declare class FilmStripView extends FilmStripViewBase {
     #private;
     private statusLabel;
     private zeroTime;
-    constructor();
+    constructor(element?: HTMLElement);
+    set model(filmStrip: Trace.Extras.FilmStrip.Data | null);
+    set statusText(text: string);
     static setImageData(imageElement: HTMLImageElement, dataUri: string | null): void;
     setModel(filmStrip: Trace.Extras.FilmStrip.Data): void;
     createFrameElement(frame: Trace.Extras.FilmStrip.Frame): HTMLButtonElement;

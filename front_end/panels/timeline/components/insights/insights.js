@@ -385,7 +385,7 @@ var DEFAULT_VIEW = (input, _output, target) => {
       active: selected
     });
     return html2`
-      <div class=${containerClasses2} inert>
+      <div class=${containerClasses2} inert aria-hidden="true">
         <devtools-button .data=${{
       variant: Buttons.Button.Variant.ICON,
       iconName: "chevron-down",

@@ -12,8 +12,9 @@ const UIStringsNotTranslate = {
 const lockedString = i18n.i18n.lockedString;
 /**
  * A tool that lists readable text network source files in the workspace, excluding Fetch/XHR responses and binary
- * assets. Each file is returned with its displayName and a unique session-based numeric ID. The output is a
- * semicolon-delimited list with an `id;name` header, plus an omitted-count footer when binary files are skipped.
+ * assets, with first-party sources listed before vendor dependency paths. Each file is returned with its displayName
+ * and a unique session-based numeric ID. The output is a semicolon-delimited list with an `id;name` header, plus an
+ * omitted-count footer when binary files are skipped.
  */
 export class ListSourcesTool {
     name = "listSources" /* ToolName.LIST_SOURCES */;
@@ -129,9 +130,10 @@ export class ListSourcesTool {
             return originResult;
         }
         const { files, omittedBinaryCount } = ListSourcesTool.getUISourceCodes(originLock);
-        const lines = files.length === 0 ? ['No source files found for the current origin.'] : [
+        const sortedFiles = sortSourcesForListing(files);
+        const lines = sortedFiles.length === 0 ? ['No source files found for the current origin.'] : [
             'id;name',
-            ...files.map(file => {
+            ...sortedFiles.map(file => {
                 const id = ListSourcesTool.uiSourceCodeId.get(file) ?? 0;
                 return `${id};${formatSourceName(file, originResult.origin)}`;
             }),
@@ -140,31 +142,60 @@ export class ListSourcesTool {
             lines.push(`(Omitted ${omittedBinaryCount} binary image/font/media/wasm files; load the network skill and call listNetworkRequests to inspect binary asset URLs.)`);
         }
         const result = lines.join('\n');
-        if (files.length === 0) {
+        if (sortedFiles.length === 0) {
             return { result };
         }
-        const widget = files.length === 1 ? { name: 'SOURCE_FILE', data: { uiSourceCode: files[0] } } :
-            { name: 'SOURCE_FILES_LIST', data: { uiSourceCodes: files } };
+        const widget = sortedFiles.length === 1 ? { name: 'SOURCE_FILE', data: { uiSourceCode: sortedFiles[0] } } :
+            { name: 'SOURCE_FILES_LIST', data: { uiSourceCodes: sortedFiles } };
         return { result, widgets: [widget] };
     }
 }
+const VENDOR_PATH_PATTERN = /(?:^|\/)node_modules\/|^webpack:\/\/\/~\/|(?:^|\/)\.vite\/deps\//i;
 /**
- * Formats a source file name for the `listSources` and `searchInSources` outputs.
+ * Stably partitions first-party source files ahead of known third-party sources and unambiguous
+ * package/bundler dependency paths (ignoring query and fragment components), preserving relative
+ * order within each group.
+ */
+function sortSourcesForListing(files) {
+    const firstParty = [];
+    const vendor = [];
+    for (const file of files) {
+        const urlPath = file.url().split(/[?#]/, 1)[0];
+        if (file.isKnownThirdParty() || VENDOR_PATH_PATTERN.test(urlPath)) {
+            vendor.push(file);
+        }
+        else {
+            firstParty.push(file);
+        }
+    }
+    return [...firstParty, ...vendor];
+}
+const MAX_SOURCE_PATH_LENGTH = 300;
+const MAX_SOURCE_QUERY_LENGTH = 100;
+/**
+ * Formats a source file name for display in the `listSources` and `searchInSources` outputs.
  *
  * `fullDisplayName()` already strips `https?://` for network files while keeping the host,
  * and decodes URI sequences (`%0D`, `%0A`) into raw `\r` and `\n`. Re-encode carriage returns
- * and newlines so filenames cannot break the line-delimited output.
+ * and newlines so filenames cannot break the line-delimited output. After stripping the locked
+ * same-origin host prefix, paths over 300 characters are middle-truncated with `…` and `?query`
+ * suffixes over 100 characters are tail-truncated with `…`.
  */
 export function formatSourceName(file, establishedOrigin) {
     const fullName = file.fullDisplayName().replace(/\r/g, '%0D').replace(/\n/g, '%0A');
     const siteId = establishedOrigin.siteId();
+    let displayName = fullName;
     if (/^https?:\/\//.test(siteId) && file.origin().toLowerCase() === siteId) {
         const hostPrefix = siteId.replace(/^https?:\/\//, '');
         if (fullName.slice(0, hostPrefix.length).toLowerCase() === hostPrefix && fullName[hostPrefix.length] === '/') {
-            return fullName.slice(hostPrefix.length);
+            displayName = fullName.slice(hostPrefix.length);
         }
     }
-    return fullName;
+    const queryIndex = displayName.indexOf('?');
+    const pathPart = queryIndex === -1 ? displayName : displayName.slice(0, queryIndex);
+    const queryPart = queryIndex === -1 ? '' : displayName.slice(queryIndex);
+    return Platform.StringUtilities.trimMiddle(pathPart, MAX_SOURCE_PATH_LENGTH) +
+        Platform.StringUtilities.trimEndWithMaxLength(queryPart, MAX_SOURCE_QUERY_LENGTH);
 }
 /**
  * Checks `mimeType` first to match `ContentData#isTextContent`, which `FileFormatter` uses to decode content.

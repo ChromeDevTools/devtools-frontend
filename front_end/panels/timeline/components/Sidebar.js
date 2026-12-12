@@ -137,10 +137,18 @@ export class SidebarWidget extends UI.Widget.VBox {
      * closed).
      */
     #hasOpenedOnce = Common.Settings.Settings.instance().createSetting('timeline-sidebar-opened-at-least-once', false);
-    constructor(view = DEFAULT_VIEW) {
-        super();
-        this.#view = view;
+    constructor(elementOrView, view = DEFAULT_VIEW) {
+        const element = elementOrView instanceof HTMLElement ? elementOrView : undefined;
+        const resolvedView = typeof elementOrView === 'function' ? elementOrView : view;
+        super(element);
+        this.#view = resolvedView;
         this.setMinimumSize(MIN_SIDEBAR_WIDTH_PX, 0);
+    }
+    set parsedTrace(parsedTrace) {
+        this.setParsedTrace(parsedTrace);
+    }
+    set annotationsData(data) {
+        this.setAnnotations(data.annotations, data.annotationEntryToColorMap);
     }
     #hasInsights() {
         return Boolean(this.#parsedTrace?.insights && this.#parsedTrace.insights.size > 0);
@@ -159,7 +167,9 @@ export class SidebarWidget extends UI.Widget.VBox {
     }
     wasShown() {
         super.wasShown();
-        this.#hasOpenedOnce.set(true);
+        if (this.#parsedTrace) {
+            this.#hasOpenedOnce.set(true);
+        }
         if (this.#insightToRestoreOnOpen) {
             this.element.dispatchEvent(new Insights.SidebarInsight.InsightActivated(this.#insightToRestoreOnOpen.model, this.#insightToRestoreOnOpen.insightSetKey));
             this.#insightToRestoreOnOpen = null;
@@ -167,7 +177,7 @@ export class SidebarWidget extends UI.Widget.VBox {
         // Swap to the Annotations tab if:
         // 1. Insights is currently selected.
         // 2. The Insights tab is disabled (which means we have no insights for this trace)
-        if (this.#selectedTabId === "insights" /* SidebarTabs.INSIGHTS */ && !this.#hasInsights()) {
+        if (this.#parsedTrace && this.#selectedTabId === "insights" /* SidebarTabs.INSIGHTS */ && !this.#hasInsights()) {
             this.#selectedTabId = "annotations" /* SidebarTabs.ANNOTATIONS */;
         }
         this.requestUpdate();
@@ -195,6 +205,13 @@ export class SidebarWidget extends UI.Widget.VBox {
             return;
         }
         this.#parsedTrace = parsedTrace;
+        this.#insightToRestoreOnOpen = null;
+        if (!parsedTrace) {
+            this.#activeInsight = null;
+            this.#annotations = [];
+            this.#annotationEntryToColorMap = new Map();
+            this.#annotationsBadge = null;
+        }
         this.requestUpdate();
     }
     setActiveInsight(activeInsight, opts) {

@@ -3,8 +3,8 @@
 // found in the LICENSE file.
 import * as Host from '../../../core/host/host.js';
 import * as i18n from '../../../core/i18n/i18n.js';
-import * as WebMCP from '../../web_mcp/web_mcp.js';
-import { isOriginAllowedByLock, resolveOriginFromLock, } from './Tool.js';
+import { isOriginAllowedByLock, } from './Tool.js';
+import { resolveWebMcpModels } from './WebMcpUtils.js';
 const lockedString = i18n.i18n.lockedString;
 export class ListWebMcpToolsTool {
     name = "listWebMcpTools" /* ToolName.LIST_WEBMCP_TOOLS */;
@@ -28,29 +28,11 @@ export class ListWebMcpToolsTool {
      * match the conversation's established origin lock.
      */
     async handler(_args, context) {
-        const originLock = context.getOriginLock();
-        const originResult = resolveOriginFromLock(originLock);
-        if ('error' in originResult) {
-            return originResult;
+        const resolved = await resolveWebMcpModels(context);
+        if ('error' in resolved) {
+            return resolved;
         }
-        if (originResult.origin.isImported()) {
-            return { error: 'Error: Cannot list WebMCP tools on an imported file.' };
-        }
-        const primaryPageTarget = context.getTarget();
-        if (!primaryPageTarget) {
-            return { error: 'Error: Cannot list WebMCP tools because no active page target was found.' };
-        }
-        const models = [];
-        for (const target of primaryPageTarget.targetManager().targets()) {
-            if (target.outermostTarget() !== primaryPageTarget) {
-                continue;
-            }
-            const model = target.model(WebMCP.WebMCPModel.WebMCPModel);
-            if (model) {
-                models.push(model);
-            }
-        }
-        await Promise.all(models.map(model => model.enable()));
+        const { originLock, models } = resolved;
         const tools = [];
         for (const model of models) {
             for (const tool of model.tools) {

@@ -4,7 +4,7 @@ export interface RenderOptions extends Lit.RenderOptions {
         attributes?: Record<string, string | null | boolean | undefined | {
             toString(): string;
         }>;
-        classes?: string[];
+        classes?: string[] | Record<string, boolean>;
         listeners?: Record<string, EventListenerOrEventListenerObject>;
     };
 }

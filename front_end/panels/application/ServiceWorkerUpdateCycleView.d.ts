@@ -11,25 +11,12 @@ export type View = (input: ViewInput, output: unknown, target: HTMLElement) => v
 export declare const DEFAULT_VIEW: View;
 export declare class ServiceWorkerUpdateCycleView extends UI.Widget.Widget {
     #private;
-    private rows;
-    private selectedRowIndex;
-    private expandedRows;
     constructor(element?: HTMLElement, view?: View);
     set registration(registration: SDK.ServiceWorkerManager.ServiceWorkerRegistration | undefined);
     get registration(): SDK.ServiceWorkerManager.ServiceWorkerRegistration | undefined;
     set registrationFingerprint(_fingerprint: symbol | undefined);
     calculateServiceWorkerUpdateRanges(): ServiceWorkerUpdateRange[];
     performUpdate(): void;
-    private toggle;
-    private onFocus;
-    private onKeydown;
-    private focusRow;
-    private blurRow;
-    private selectFirstRow;
-    private selectLastRow;
-    private selectNextRow;
-    private selectPreviousRow;
-    private onClick;
 }
 export declare const enum ServiceWorkerUpdateNames {
     INSTALL = "Install",

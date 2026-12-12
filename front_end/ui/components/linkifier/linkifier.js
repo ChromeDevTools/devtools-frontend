@@ -12,7 +12,6 @@ __export(LinkifierImpl_exports, {
 });
 import * as Platform from "../../../core/platform/platform.js";
 import * as Lit from "../../lit/lit.js";
-import * as RenderCoordinator from "../render_coordinator/render_coordinator.js";
 
 // gen/front_end/ui/components/linkifier/linkifierImpl.css.js
 var linkifierImpl_css_default = `/*
@@ -75,7 +74,7 @@ var Linkifier = class extends HTMLElement {
     if (!this.#url) {
       throw new Error("Cannot construct a Linkifier without providing a valid string URL.");
     }
-    void this.#render();
+    this.#render();
   }
   cloneNode(deep) {
     const node = super.cloneNode(deep);
@@ -97,19 +96,17 @@ var Linkifier = class extends HTMLElement {
     });
     this.dispatchEvent(linkifierClickEvent);
   }
-  async #render() {
+  #render() {
     const linkText2 = this.#linkText ?? linkText(this.#url, this.#lineNumber);
-    await RenderCoordinator.write(() => {
-      Lit.render(
-        html`
-        <style>${linkifierImpl_css_default}</style>
-        <a class="link" href=${this.#url} @click=${this.#onLinkActivation} title=${Lit.Directives.ifDefined(this.#title)}>
-          <slot>${linkText2}</slot>
-        </a>`,
-        this.#shadow,
-        { host: this }
-      );
-    });
+    Lit.render(
+      html`
+      <style>${linkifierImpl_css_default}</style>
+      <a class="link" href=${this.#url} @click=${this.#onLinkActivation} title=${Lit.Directives.ifDefined(this.#title)}>
+        <slot>${linkText2}</slot>
+      </a>`,
+      this.#shadow,
+      { host: this }
+    );
   }
 };
 customElements.define("devtools-linkifier", Linkifier);

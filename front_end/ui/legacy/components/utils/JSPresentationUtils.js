@@ -59,6 +59,10 @@ const UIStrings = {
      * @description Link text in a stack trace preview to hide ignore-listed frames.
      */
     showLess: 'Show less',
+    /**
+     * @description Accessible name of the button that expands or collapses a stack trace preview.
+     */
+    stackTrace: 'Stack trace',
 };
 const str_ = i18n.i18n.registerUIStrings('ui/legacy/components/utils/JSPresentationUtils.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
@@ -84,7 +88,9 @@ export const DEFAULT_VIEW = (input, output, target) => {
         // clang-format off
         const result = html `
       ${renderExpandButton ? html `
-        <button class="arrow-icon-button" jslog=${VisualLogging.expand().track({ click: true })} @click=${input.onExpand}>
+        <button class="arrow-icon-button" aria-label=${i18nString(UIStrings.stackTrace)}
+            aria-expanded=${input.expanded ? 'true' : 'false'}
+            jslog=${VisualLogging.expand().track({ click: true })} @click=${input.onExpand}>
           <span class="arrow-icon"></span>
         </button>
       ` : '\n'}`;

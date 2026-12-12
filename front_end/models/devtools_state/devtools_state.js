@@ -31,6 +31,7 @@ var StandaloneStateKind = {
 };
 Object.freeze(StandaloneStateKind);
 var RenderingStateKind = {
+  AUTO_DARK_MODE: "emulate-auto-dark-mode",
   PREFERS_COLOR_SCHEME: "emulated-css-media-feature-prefers-color-scheme",
   FORCED_COLORS: "emulated-css-media-feature-forced-colors",
   PREFERS_CONTRAST: "emulated-css-media-feature-prefers-contrast",
@@ -315,6 +316,7 @@ import * as SDK4 from "../../core/sdk/sdk.js";
 var TRACKED_SETTINGS = /* @__PURE__ */ new Map([
   [StateKind.CACHE_DISABLED, SDK4.SDKSettings.cacheDisabledSettingDescriptor],
   [StateKind.JAVASCRIPT_DISABLED, SDK4.SDKSettings.javaScriptDisabledSettingDescriptor],
+  [StateKind.AUTO_DARK_MODE, SDK4.SDKSettings.emulateAutoDarkModeSettingDescriptor],
   [StateKind.PREFERS_COLOR_SCHEME, SDK4.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor],
   [StateKind.FORCED_COLORS, SDK4.SDKSettings.emulatedCSSMediaFeatureForcedColorsSettingDescriptor],
   [StateKind.PREFERS_CONTRAST, SDK4.SDKSettings.emulatedCSSMediaFeaturePrefersContrastSettingDescriptor],

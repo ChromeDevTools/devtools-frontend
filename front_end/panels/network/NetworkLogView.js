@@ -707,11 +707,12 @@ export class NetworkLogView extends NetworkLogViewBase {
     // Accessed in web_tests / legacy_test_runner.
     // eslint-disable-next-line @devtools/prefer-private-class-members
     dataGrid;
-    #filterBar;
+    #filterBar = null;
     #textFilterSetting;
     #networkRequestToNode;
-    constructor(filterBar, createProgressIndicator, networkLogLargeRowsSetting, view = DEFAULT_VIEW) {
-        super();
+    #compactMode;
+    constructor(filterBarOrElement, createProgressIndicator, networkLogLargeRowsSetting, view = DEFAULT_VIEW) {
+        super(filterBarOrElement instanceof HTMLElement ? filterBarOrElement : undefined);
         this.#view = view;
         this.setMinimumSize(50, 64);
         this.#networkRequestToNode = new WeakMap();
@@ -729,8 +730,9 @@ export class NetworkLogView extends NetworkLogViewBase {
         this.#networkResourceTypeFiltersSetting =
             Common.Settings.Settings.instance().createSetting('network-resource-type-filters', {});
         this.#networkShowOptionsToGenerateHarWithSensitiveData = Common.Settings.Settings.instance().resolve(Settings.NetworkSettings.showOptionsToGenerateHarWithSensitiveDataSettingDescriptor);
-        this.#createProgressIndicator = createProgressIndicator;
-        this.#networkLogLargeRowsSetting = networkLogLargeRowsSetting;
+        this.#createProgressIndicator = createProgressIndicator ?? (() => new Common.Progress.Progress());
+        this.#networkLogLargeRowsSetting = networkLogLargeRowsSetting ??
+            Common.Settings.Settings.instance().createSetting('network-log-large-rows', false);
         this.#networkLogLargeRowsSetting.addChangeListener(updateRowHeight.bind(this), this);
         function updateRowHeight() {
             this.#rowHeight = Boolean(this.#networkLogLargeRowsSetting.get()) ? 41 : 21;
@@ -740,8 +742,7 @@ export class NetworkLogView extends NetworkLogViewBase {
         this.#timeCalculator = new NetworkTimeCalculator.NetworkTransferTimeCalculator();
         this.#durationCalculator = new NetworkTimeCalculator.NetworkTransferDurationCalculator();
         this.#calculator = this.#timeCalculator;
-        this.#columns =
-            new NetworkLogViewColumns(this, this.#timeCalculator, this.#durationCalculator, networkLogLargeRowsSetting);
+        this.#columns = new NetworkLogViewColumns(this, this.#timeCalculator, this.#durationCalculator, this.#networkLogLargeRowsSetting);
         this.staleRequests = new Set();
         this.#mainRequestLoadTime = -1;
         this.#mainRequestDOMContentLoadedTime = -1;
@@ -769,12 +770,9 @@ export class NetworkLogView extends NetworkLogViewBase {
         this.#activeGroupLookup = null;
         this.#textFilterUI = new UI.FilterBar.TextFilterUI();
         this.#textFilterUI.addEventListener("FilterChanged" /* UI.FilterBar.FilterUIEvents.FILTER_CHANGED */, this.#filterChanged, this);
-        filterBar.addFilter(this.#textFilterUI);
         this.#invertFilterUI = new UI.FilterBar.CheckboxFilterUI(i18nString(UIStrings.invertFilter), true, this.#networkInvertFilterSetting, 'invert-filter');
         this.#invertFilterUI.addEventListener("FilterChanged" /* UI.FilterBar.FilterUIEvents.FILTER_CHANGED */, this.#filterChanged.bind(this), this);
         UI.Tooltip.Tooltip.install(this.#invertFilterUI.element(), i18nString(UIStrings.invertsFilter));
-        filterBar.addFilter(this.#invertFilterUI);
-        filterBar.addDivider();
         const filterItems = Object.entries(Common.ResourceType.resourceCategories).map(([key, category]) => ({
             name: category.name,
             label: () => category.shortTitle(),
@@ -783,12 +781,10 @@ export class NetworkLogView extends NetworkLogViewBase {
         }));
         this.#moreFiltersDropDownUI = new MoreFiltersDropDownUI();
         this.#moreFiltersDropDownUI.addEventListener("FilterChanged" /* UI.FilterBar.FilterUIEvents.FILTER_CHANGED */, this.#filterChanged, this);
-        filterBar.addFilter(this.#moreFiltersDropDownUI);
         this.resourceCategoryFilterUI =
             new UI.FilterBar.NamedBitSetFilterUI(filterItems, this.#networkResourceTypeFiltersSetting);
         UI.ARIAUtils.setLabel(this.resourceCategoryFilterUI.element(), i18nString(UIStrings.requestTypesToInclude));
         this.resourceCategoryFilterUI.addEventListener("FilterChanged" /* UI.FilterBar.FilterUIEvents.FILTER_CHANGED */, this.#filterChanged.bind(this), this);
-        filterBar.addFilter(this.resourceCategoryFilterUI);
         this.#filterParser = new TextUtils.TextUtils.FilterParser(searchKeys);
         this.#suggestionBuilder =
             new UI.FilterSuggestionBuilder.FilterSuggestionBuilder(searchKeys, NetworkLogView.#sortSearchValues);
@@ -796,7 +792,9 @@ export class NetworkLogView extends NetworkLogViewBase {
         this.dataGrid = this.#columns.dataGrid();
         this.#setupDataGrid();
         this.#columns.sortByCurrentColumn();
-        filterBar.filterButton().addEventListener("Click" /* UI.Toolbar.ToolbarButton.Events.CLICK */, this.dataGrid.scheduleUpdate.bind(this.dataGrid, true /* isFromUser */));
+        if (filterBarOrElement instanceof UI.FilterBar.FilterBar) {
+            this.filterBar = filterBarOrElement;
+        }
         new UI.DropTarget.DropTarget(this.element, [UI.DropTarget.Type.File], i18nString(UIStrings.dropHarFilesHere), this.#handleDrop.bind(this));
         Common.Settings.Settings.instance()
             .resolve(Settings.NetworkSettings.colorCodeResourceTypesSettingDescriptor)
@@ -810,7 +808,6 @@ export class NetworkLogView extends NetworkLogViewBase {
         Common.Settings.Settings.instance()
             .resolve(Settings.NetworkSettings.groupByFrameSettingDescriptor)
             .addChangeListener(() => this.#updateGroupByFrame());
-        this.#filterBar = filterBar;
         this.#textFilterSetting = Common.Settings.Settings.instance().createSetting('network-text-filter', '');
         if (this.#textFilterSetting.get()) {
             this.#textFilterUI.setValue(this.#textFilterSetting.get());
@@ -848,6 +845,36 @@ export class NetworkLogView extends NetworkLogViewBase {
             waterfallColumn: this.#columns.waterfall(),
         }, undefined, this.contentElement);
         this.#columns.updateWaterfallScroller();
+    }
+    set filterBar(filterBar) {
+        if (!filterBar || this.#filterBar === filterBar) {
+            return;
+        }
+        this.#filterBar = filterBar;
+        filterBar.clear();
+        filterBar.addFilter(this.#textFilterUI);
+        filterBar.addFilter(this.#invertFilterUI);
+        filterBar.addDivider();
+        if (this.#moreFiltersDropDownUI) {
+            filterBar.addFilter(this.#moreFiltersDropDownUI);
+        }
+        filterBar.addFilter(this.resourceCategoryFilterUI);
+        filterBar.filterButton().addEventListener("Click" /* UI.Toolbar.ToolbarButton.Events.CLICK */, this.dataGrid.scheduleUpdate.bind(this.dataGrid, true /* isFromUser */));
+    }
+    set createProgressIndicator(createProgressIndicator) {
+        this.#createProgressIndicator = createProgressIndicator;
+    }
+    set recordingState(recording) {
+        if (this.recording !== recording) {
+            this.setRecording(recording);
+        }
+    }
+    set compactMode(compact) {
+        if (this.#compactMode === compact) {
+            return;
+        }
+        this.#compactMode = compact;
+        this.switchViewMode(!compact);
     }
     #updateGroupByFrame() {
         const value = Common.Settings.Settings.instance().resolve(Settings.NetworkSettings.groupByFrameSettingDescriptor).get();
@@ -1636,7 +1663,7 @@ export class NetworkLogView extends NetworkLogViewBase {
     }
     handleContextMenuForRequest(contextMenu, request) {
         contextMenu.appendApplicableItems(request);
-        const filtered = this.#filterBar.hasActiveFilter();
+        const filtered = this.#filterBar?.hasActiveFilter() ?? false;
         const copyMenu = contextMenu.clipboardSection().appendSubMenuItem(i18nString(UIStrings.copy), false, 'copy');
         if (request) {
             const openAiAssistanceId = 'drjones.network-panel-context';

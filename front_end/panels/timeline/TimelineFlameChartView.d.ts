@@ -65,6 +65,9 @@ export declare class TimelineFlameChartView extends TimelineFlameChartViewBase i
     constructor(element: HTMLElement | undefined, [commentManager]: UI.Widget.WidgetDependencies<typeof TimelineFlameChartView>, view?: View);
     get delegate(): TimelineModeViewDelegate | undefined;
     set delegate(delegate: TimelineModeViewDelegate | undefined);
+    set modeViewDelegate(delegate: TimelineModeViewDelegate);
+    set commentManager(commentManager: CommentManager.CommentManager.CommentManager);
+    set showMemoryGraph(show: boolean);
     containingElement(): HTMLElement;
     dimThirdPartiesIfRequired(): void;
     setMarkers(parsedTrace: Trace.TraceModel.ParsedTrace | null): void;

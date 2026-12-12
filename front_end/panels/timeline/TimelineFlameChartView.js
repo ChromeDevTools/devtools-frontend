@@ -150,6 +150,7 @@ const TimelineFlameChartViewBase = Common.ObjectWrapper.eventMixin(UI.Widget.VBo
 export class TimelineFlameChartView extends TimelineFlameChartViewBase {
     static INJECT = [CommentManager.CommentManager.CommentManager];
     #delegate;
+    #lastShowMemoryGraph;
     /**
      * Tracks the indexes of matched entries when the user searches the panel.
      * Defaults to undefined which indicates the user has not searched.
@@ -463,6 +464,23 @@ export class TimelineFlameChartView extends TimelineFlameChartViewBase {
         this.mainDataProvider.connectImageCache();
         this.#groupBySetting.addChangeListener(this.refreshMainFlameChart, this);
         TraceBounds.TraceBounds.onChange(this.#onTraceBoundsChangeBound);
+    }
+    set modeViewDelegate(delegate) {
+        if (this.#delegate === delegate) {
+            return;
+        }
+        this.#delegate = delegate;
+        this.requestUpdate();
+    }
+    set commentManager(commentManager) {
+        this.#commentController.setCommentManager(commentManager);
+    }
+    set showMemoryGraph(show) {
+        if (this.#lastShowMemoryGraph === show) {
+            return;
+        }
+        this.#lastShowMemoryGraph = show;
+        this.updateCountersGraphToggle(show);
     }
     #detachListeners() {
         if (!this.#listenersAttached) {

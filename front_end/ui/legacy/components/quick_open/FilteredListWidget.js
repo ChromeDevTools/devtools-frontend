@@ -72,6 +72,7 @@ export class FilteredListWidget extends FilteredListWidgetBase {
         const listener = this.onKeyDown.bind(this);
         this.contentElement.addEventListener('keydown', listener);
         UI.ARIAUtils.markAsCombobox(this.contentElement);
+        UI.ARIAUtils.setExpanded(this.contentElement, false);
         const hbox = this.contentElement.createChild('div', 'hbox');
         this.inputBoxElement = new TextPrompt.TextPrompt.TextPrompt();
         this.inputBoxElement.data = { ariaLabel: i18nString(UIStrings.quickOpenPrompt), prefix: '', suggestion: '' };
@@ -149,7 +150,6 @@ export class FilteredListWidget extends FilteredListWidgetBase {
         this.dialog.contentElement.style.setProperty('border-radius', 'var(--sys-shape-corner-medium)');
         this.dialog.contentElement.style.setProperty('box-shadow', 'var(--sys-elevation-level3)');
         this.show(this.dialog.contentElement);
-        UI.ARIAUtils.setExpanded(this.contentElement, true);
         void this.dialog.once("hidden" /* UI.Dialog.Events.HIDDEN */).then(() => {
             this.dispatchEventToListeners("hidden" /* Events.HIDDEN */);
         });
@@ -188,6 +188,7 @@ export class FilteredListWidget extends FilteredListWidgetBase {
     }
     wasShown() {
         super.wasShown();
+        UI.ARIAUtils.setExpanded(this.contentElement, true);
         this.attachProvider();
     }
     willHide() {

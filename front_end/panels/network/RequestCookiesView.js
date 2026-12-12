@@ -138,15 +138,15 @@ function getMalformedCookieTooltip(malformedCookie) {
 }
 export class RequestCookiesView extends UI.Widget.Widget {
     #request;
-    showFilteredOutCookiesSetting;
-    view;
+    #showFilteredOutCookiesSetting;
+    #view;
     constructor(request, view = DEFAULT_VIEW) {
         super(request instanceof HTMLElement ? request : undefined);
         if (request && !(request instanceof HTMLElement)) {
             this.#request = request;
         }
-        this.showFilteredOutCookiesSetting = Common.Settings.Settings.instance().createSetting('show-filtered-out-request-cookies', /* defaultValue */ false);
-        this.view = view;
+        this.#showFilteredOutCookiesSetting = Common.Settings.Settings.instance().createSetting('show-filtered-out-request-cookies', /* defaultValue */ false);
+        this.#view = view;
     }
     get request() {
         return this.#request;
@@ -166,11 +166,11 @@ export class RequestCookiesView extends UI.Widget.Widget {
             this.requestUpdate();
         }
     }
-    getRequestCookies() {
+    #getRequestCookies() {
         const requestCookieToBlockedReasons = new Map();
         const requestCookieToExemptionReason = new Map();
         const requestCookies = this.request.includedRequestCookies().map(includedRequestCookie => includedRequestCookie.cookie);
-        if (this.showFilteredOutCookiesSetting.get()) {
+        if (this.#showFilteredOutCookiesSetting.get()) {
             for (const blockedCookie of this.request.blockedRequestCookies()) {
                 requestCookieToBlockedReasons.set(blockedCookie.cookie, blockedCookie.blockedReasons.map(blockedReason => {
                     return {
@@ -190,7 +190,7 @@ export class RequestCookiesView extends UI.Widget.Widget {
         }
         return { requestCookies, requestCookieToBlockedReasons, requestCookieToExemptionReason };
     }
-    getResponseCookies() {
+    #getResponseCookies() {
         let responseCookies = [];
         const responseCookieToBlockedReasons = new Map();
         const responseCookieToExemptionReason = new Map();
@@ -238,8 +238,8 @@ export class RequestCookiesView extends UI.Widget.Widget {
         if (this.isHidden() || !this.#request) {
             return;
         }
-        const { requestCookies, requestCookieToBlockedReasons, requestCookieToExemptionReason } = this.getRequestCookies();
-        const { responseCookies, responseCookieToBlockedReasons, responseCookieToExemptionReason, malformedResponseCookies } = this.getResponseCookies();
+        const { requestCookies, requestCookieToBlockedReasons, requestCookieToExemptionReason } = this.#getRequestCookies();
+        const { responseCookies, responseCookieToBlockedReasons, responseCookieToExemptionReason, malformedResponseCookies } = this.#getResponseCookies();
         const input = {
             gotCookies: this.request.hasRequestCookies() || this.request.responseCookies.length > 0,
             requestCookies: {
@@ -253,15 +253,15 @@ export class RequestCookiesView extends UI.Widget.Widget {
                 cookieToExemptionReason: responseCookieToExemptionReason,
             },
             malformedResponseCookies,
-            showFilteredOutCookies: this.showFilteredOutCookiesSetting.get(),
+            showFilteredOutCookies: this.#showFilteredOutCookiesSetting.get(),
             onShowFilteredOutCookiesChange: (checked) => {
-                this.showFilteredOutCookiesSetting.set(checked);
+                this.#showFilteredOutCookiesSetting.set(checked);
                 this.requestUpdate();
             },
             siteHasCookieInOtherPartition: this.request.siteHasCookieInOtherPartition(),
             hasBlockedCookies: this.request.blockedRequestCookies().length > 0,
         };
-        this.view(input, undefined, this.contentElement);
+        this.#view(input, undefined, this.contentElement);
     }
     wasShown() {
         super.wasShown();

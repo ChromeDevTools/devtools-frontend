@@ -43,7 +43,7 @@ export interface EventTypes {
 }
 export declare class TimelineHistoryManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
     #private;
-    constructor(minimapComponent?: TimelineMiniMap, isNode?: boolean);
+    constructor(minimapComponent?: TimelineMiniMap | (() => TimelineMiniMap | undefined), isNode?: boolean);
     addRecording(newInput: NewHistoryRecordingData): void;
     setEnabled(enabled: boolean): void;
     buttonState(): HistoryButtonState;

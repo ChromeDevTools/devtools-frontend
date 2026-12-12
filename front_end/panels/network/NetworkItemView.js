@@ -362,36 +362,75 @@ export class NetworkItemView extends UI.Widget.VBox {
     #view;
     #viewOutput = {};
     #visitedTabs = new Set();
-    #selectedTab;
+    #selectedTab = "headers-component" /* NetworkForward.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT */;
     #hasPayload = false;
-    constructor(request, calculator, initialTab, view = DEFAULT_VIEW) {
-        super();
+    #lastSelectionRevision;
+    constructor(requestOrElement, calculatorOrView, initialTab, view = DEFAULT_VIEW) {
+        super(requestOrElement instanceof HTMLElement ? requestOrElement : undefined);
+        this.#view = typeof calculatorOrView === 'function' ? calculatorOrView : view;
+        if (requestOrElement && !(requestOrElement instanceof HTMLElement) && calculatorOrView &&
+            typeof calculatorOrView !== 'function') {
+            this.#configure(requestOrElement, calculatorOrView, initialTab);
+        }
+    }
+    set config(config) {
+        if (this.#request === config.request && this.#lastSelectionRevision === config.selectionRevision) {
+            return;
+        }
+        this.#lastSelectionRevision = config.selectionRevision;
+        this.#configure(config.request, config.calculator, config.initialTab);
+        this.requestUpdate();
+    }
+    #configure(request, calculator, initialTab) {
+        const requestChanged = this.#request !== request;
+        if (requestChanged) {
+            this.#visitedTabs.clear();
+        }
+        if (this.isShowing() && this.#request && requestChanged) {
+            this.#detachRequestListeners();
+        }
         this.#request = request;
         this.#calculator = calculator;
-        this.#view = view;
         const firstTab = request.resourceType() === Common.ResourceType.resourceTypes.DirectSocket ? "direct-socket-connection" /* NetworkForward.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CONNECTION */ : "headers-component" /* NetworkForward.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT */;
         this.#resourceViewTabSetting = Common.Settings.Settings.instance().createSetting('resource-view-tab', firstTab);
         this.#selectedTab = initialTab || this.#resourceViewTabSetting.get();
         this.#hasPayload = Boolean(request.queryParameters);
+        if (this.isShowing() && requestChanged) {
+            this.#attachRequestListeners();
+        }
         void this.#updateHasPayload();
+    }
+    #attachRequestListeners() {
+        this.#request.addEventListener(SDK.NetworkRequest.Events.REQUEST_HEADERS_CHANGED, this.#requestHeadersChanged, this);
+        this.#request.addEventListener(SDK.NetworkRequest.Events.RESPONSE_HEADERS_CHANGED, this.requestUpdate, this);
+        this.#request.addEventListener(SDK.NetworkRequest.Events.TRUST_TOKEN_RESULT_ADDED, this.requestUpdate, this);
+    }
+    #detachRequestListeners() {
+        this.#request.removeEventListener(SDK.NetworkRequest.Events.REQUEST_HEADERS_CHANGED, this.#requestHeadersChanged, this);
+        this.#request.removeEventListener(SDK.NetworkRequest.Events.RESPONSE_HEADERS_CHANGED, this.requestUpdate, this);
+        this.#request.removeEventListener(SDK.NetworkRequest.Events.TRUST_TOKEN_RESULT_ADDED, this.requestUpdate, this);
     }
     shouldHideOnDetach() {
         return false;
     }
     wasShown() {
         super.wasShown();
-        this.#request.addEventListener(SDK.NetworkRequest.Events.REQUEST_HEADERS_CHANGED, this.#requestHeadersChanged, this);
-        this.#request.addEventListener(SDK.NetworkRequest.Events.RESPONSE_HEADERS_CHANGED, this.requestUpdate, this);
-        this.#request.addEventListener(SDK.NetworkRequest.Events.TRUST_TOKEN_RESULT_ADDED, this.requestUpdate, this);
+        if (!this.#request) {
+            return;
+        }
+        this.#attachRequestListeners();
         this.requestUpdate();
     }
     willHide() {
         super.willHide();
-        this.#request.removeEventListener(SDK.NetworkRequest.Events.REQUEST_HEADERS_CHANGED, this.#requestHeadersChanged, this);
-        this.#request.removeEventListener(SDK.NetworkRequest.Events.RESPONSE_HEADERS_CHANGED, this.requestUpdate, this);
-        this.#request.removeEventListener(SDK.NetworkRequest.Events.TRUST_TOKEN_RESULT_ADDED, this.requestUpdate, this);
+        if (this.#request) {
+            this.#detachRequestListeners();
+        }
     }
     performUpdate() {
+        if (!this.#request) {
+            return;
+        }
         const isDirectSocket = this.#request.resourceType() === Common.ResourceType.resourceTypes.DirectSocket;
         const isWebSocket = this.#request.resourceType() === Common.ResourceType.resourceTypes.WebSocket;
         const isEventStream = !isDirectSocket && !isWebSocket && this.#request.mimeType === "text/event-stream" /* Platform.MimeType.MimeType.EVENTSTREAM */;
@@ -454,7 +493,7 @@ export class NetworkItemView extends UI.Widget.VBox {
             onTabSelect: tabId => {
                 if (this.#selectedTab !== tabId) {
                     this.#selectedTab = tabId;
-                    this.#resourceViewTabSetting.set(tabId);
+                    this.#resourceViewTabSetting?.set(tabId);
                     this.requestUpdate();
                 }
             },
@@ -470,8 +509,12 @@ export class NetworkItemView extends UI.Widget.VBox {
         this.requestUpdate();
     }
     async #updateHasPayload() {
-        const hasPayload = Boolean(this.#request.queryParameters || await this.#request.requestFormData());
-        if (this.#hasPayload !== hasPayload) {
+        const request = this.#request;
+        if (!request) {
+            return;
+        }
+        const hasPayload = Boolean(request.queryParameters || await request.requestFormData());
+        if (this.#request === request && this.#hasPayload !== hasPayload) {
             this.#hasPayload = hasPayload;
             // The view may have been detached while waiting for the form data;
             // `wasShown()` re-renders anyway when it is shown again.

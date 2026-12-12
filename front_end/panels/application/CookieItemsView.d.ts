@@ -32,30 +32,16 @@ type View = (input: CookieItemsViewInput, output: CookieItemsViewOutput, target:
 export declare const DEFAULT_VIEW: View;
 export declare class CookieItemsView extends UI.Widget.VBox {
     #private;
-    private view;
-    private model;
-    private cookieDomain;
-    private onlyIssuesFilterUI;
-    private allCookies;
-    private shownCookies;
-    private selectedCookie;
     constructor(model: SDK.CookieModel.CookieModel, cookieDomain: string, view?: View);
     setCookiesDomain(model: SDK.CookieModel.CookieModel, domain: string): void;
     performUpdate(): void;
     wasShown(): void;
-    private showPreview;
-    private handleCookieSelected;
-    private saveCookie;
-    private deleteCookie;
-    private updateWithCookies;
     filter<T>(items: T[], keyFunction: (arg0: T) => string): T[];
     /**
      * This will only delete the currently visible cookies.
      */
     deleteAllItems(): void;
     deleteSelectedItem(): void;
-    private onCookieListUpdate;
     refreshItems(): void;
-    private isAiButtonEnabled;
 }
 export {};

@@ -99,30 +99,75 @@ export const DEFAULT_VIEW = (input, output, target) => {
 export class StatusDialog extends UI.Widget.VBox {
     #view;
     #statusText = '';
-    #showTimer;
+    #showTimer = false;
     #timeText = '';
-    #showProgress;
+    #showProgress = false;
     #progressActivity = '';
     #progressPercent = 0;
     #descriptionText;
-    #buttonText;
-    #hideStopButton;
+    #buttonText = i18nString(UIStrings.stop);
+    #hideStopButton = true;
     #focusStopButton = false;
+    #appliedFocusStopButton = false;
     #showDownloadButton = false;
     #downloadButtonDisabled = true;
-    #onButtonClickCallback;
+    #onButtonClickCallback = () => { };
     #startTime;
     #timeUpdateTimer;
     #rawEvents;
-    constructor(options, onButtonClickCallback, view = DEFAULT_VIEW) {
+    constructor(elementOrOptions, onButtonClickOrView, view = DEFAULT_VIEW) {
+        if (elementOrOptions instanceof HTMLElement || elementOrOptions === undefined) {
+            super(elementOrOptions, { useShadowDom: 'pure' });
+            this.#view = typeof onButtonClickOrView === 'function' ? onButtonClickOrView : view;
+            return;
+        }
         super({ useShadowDom: 'pure' });
         this.#view = view;
-        this.#showTimer = Boolean(options.showTimer);
-        this.#showProgress = Boolean(options.showProgress);
-        this.#descriptionText = options.description;
-        this.#buttonText = options.buttonText || i18nString(UIStrings.stop);
-        this.#hideStopButton = options.hideStopButton;
-        this.#onButtonClickCallback = onButtonClickCallback;
+        this.#showTimer = Boolean(elementOrOptions.showTimer);
+        this.#showProgress = Boolean(elementOrOptions.showProgress);
+        this.#descriptionText = elementOrOptions.description;
+        this.#buttonText = elementOrOptions.buttonText || i18nString(UIStrings.stop);
+        this.#hideStopButton = elementOrOptions.hideStopButton;
+        if (typeof onButtonClickOrView === 'function') {
+            this.#onButtonClickCallback = onButtonClickOrView;
+        }
+    }
+    set config(config) {
+        this.#statusText = config.statusText;
+        this.#showTimer = Boolean(config.showTimer);
+        this.#showProgress = Boolean(config.showProgress);
+        this.#descriptionText = config.description;
+        this.#buttonText = config.buttonText || i18nString(UIStrings.stop);
+        this.#hideStopButton = config.hideStopButton;
+        this.#onButtonClickCallback = config.onButtonClick;
+        if (config.focusStopButton && !this.#appliedFocusStopButton) {
+            this.#appliedFocusStopButton = true;
+            this.#focusStopButton = true;
+        }
+        else if (!config.focusStopButton) {
+            this.#appliedFocusStopButton = false;
+        }
+        if (config.rawEvents) {
+            this.#rawEvents = config.rawEvents;
+            this.#showDownloadButton = true;
+            this.#downloadButtonDisabled = false;
+        }
+        if (config.timerRunning && !this.#timeUpdateTimer) {
+            this.startTimer();
+        }
+        else if (!config.timerRunning && this.#timeUpdateTimer) {
+            this.#stopTimer();
+        }
+        if (config.progressActivity !== undefined && config.progressPercent !== undefined) {
+            this.#progressActivity = config.progressActivity;
+            this.#progressPercent = config.progressPercent;
+            this.#updateTimerTick();
+        }
+        this.requestUpdate();
+    }
+    onDetach() {
+        this.#stopTimer();
+        super.onDetach();
     }
     finish() {
         this.#stopTimer();

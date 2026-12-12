@@ -35,7 +35,8 @@ export interface TimelineCommentControllerDelegate {
  */
 export declare class TimelineCommentController {
     #private;
-    constructor(delegate: TimelineCommentControllerDelegate, commentManager: CommentManager.CommentManager.CommentManager);
+    constructor(delegate: TimelineCommentControllerDelegate, commentManager?: CommentManager.CommentManager.CommentManager);
+    setCommentManager(commentManager: CommentManager.CommentManager.CommentManager): void;
     /**
      * Sets the active trace, or clears it when `null`, and updates the
      * COMMENT_PIN overlays to match its threads.

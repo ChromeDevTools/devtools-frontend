@@ -106,6 +106,7 @@ extensions/can-search-in-extension-panel.test.js
 extensions/debugger-language-plugins.test.js
 extensions/inspected-window-eval.test.js
 extensions/mock-extension.test.js
+extensions/network.test.js
 host/out-of-process.test.js
 host/user-metrics.test.js
 inline_editor/color-swatch.test.js
@@ -187,6 +188,7 @@ sensors/touch.test.js
 settings/shortcut_settings.test.js
 snippets/breakpoint.test.js
 snippets/name.test.js
+snippets/script-snippet-model.test.js
 snippets/snippets.test.js
 sources/authored-deployed-grouping.test.js
 sources/breakpoint-csp-violations.test.js

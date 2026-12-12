@@ -8231,13 +8231,13 @@ var IDB_DATA_VIEW_DEFAULT_VIEW = (input, _output, target) => {
   });
 };
 var IDBDataView = class extends UI9.View.SimpleView {
-  model;
-  databaseId;
-  isIndex;
-  refreshObjectStoreCallback;
-  clearingObjectStore;
-  pageSize;
-  skipCount;
+  #model;
+  #databaseId;
+  #isIndex;
+  #refreshObjectStoreCallback;
+  #clearingObjectStore;
+  #pageSize;
+  #skipCount;
   // Used in Web Tests
   entries;
   #hasMore = false;
@@ -8246,11 +8246,11 @@ var IDBDataView = class extends UI9.View.SimpleView {
   #clearButtonEnabled = true;
   #metadata = null;
   #keyFilter = "";
-  objectStore;
-  index;
-  lastPageSize;
-  lastSkipCount;
-  lastKey;
+  #objectStore;
+  #index;
+  #lastPageSize;
+  #lastSkipCount;
+  #lastKey;
   #view;
   constructor(model, databaseId, objectStore, index, refreshObjectStoreCallback, view = IDB_DATA_VIEW_DEFAULT_VIEW) {
     super({
@@ -8258,39 +8258,39 @@ var IDBDataView = class extends UI9.View.SimpleView {
       viewId: "idb"
     });
     this.#view = view;
-    this.model = model;
-    this.databaseId = databaseId;
-    this.isIndex = Boolean(index);
-    this.refreshObjectStoreCallback = refreshObjectStoreCallback;
-    this.clearingObjectStore = false;
-    this.pageSize = 50;
-    this.skipCount = 0;
+    this.#model = model;
+    this.#databaseId = databaseId;
+    this.#isIndex = Boolean(index);
+    this.#refreshObjectStoreCallback = refreshObjectStoreCallback;
+    this.#clearingObjectStore = false;
+    this.#pageSize = 50;
+    this.#skipCount = 0;
     this.entries = [];
     this.update(objectStore, index);
   }
-  pageBackButtonClicked() {
-    this.skipCount = Math.max(0, this.skipCount - this.pageSize);
-    this.updateData(false);
+  #pageBackButtonClicked() {
+    this.#skipCount = Math.max(0, this.#skipCount - this.#pageSize);
+    this.#updateData(false);
   }
-  pageForwardButtonClicked() {
-    this.skipCount = this.skipCount + this.pageSize;
-    this.updateData(false);
+  #pageForwardButtonClicked() {
+    this.#skipCount = this.#skipCount + this.#pageSize;
+    this.#updateData(false);
   }
   refreshData() {
-    this.updateData(true);
+    this.#updateData(true);
   }
   update(objectStore = null, index = null) {
     if (!objectStore) {
       return;
     }
-    this.objectStore = objectStore;
-    this.index = index;
+    this.#objectStore = objectStore;
+    this.#index = index;
     this.#selectedRowNumber = -1;
-    this.skipCount = 0;
-    this.updateData(true);
+    this.#skipCount = 0;
+    this.#updateData(true);
     this.performUpdate();
   }
-  parseKey(keyString) {
+  #parseKey(keyString) {
     let result;
     try {
       result = JSON.parse(keyString);
@@ -8299,22 +8299,22 @@ var IDBDataView = class extends UI9.View.SimpleView {
     }
     return result;
   }
-  updateData(force) {
-    const key = this.parseKey(this.#keyFilter);
-    const pageSize = this.pageSize;
-    let skipCount = this.skipCount;
+  #updateData(force) {
+    const key = this.#parseKey(this.#keyFilter);
+    const pageSize = this.#pageSize;
+    let skipCount = this.#skipCount;
     const selected = this.#selectedRowNumber !== -1 ? this.#selectedRowNumber : 0;
-    this.#selectedRowNumber = Math.max(selected, this.skipCount);
-    if (!force && this.lastKey === key && this.lastPageSize === pageSize && this.lastSkipCount === skipCount) {
+    this.#selectedRowNumber = Math.max(selected, this.#skipCount);
+    if (!force && this.#lastKey === key && this.#lastPageSize === pageSize && this.#lastSkipCount === skipCount) {
       return;
     }
-    if (this.lastKey !== key || this.lastPageSize !== pageSize) {
+    if (this.#lastKey !== key || this.#lastPageSize !== pageSize) {
       skipCount = 0;
-      this.skipCount = 0;
+      this.#skipCount = 0;
     }
-    this.lastKey = key;
-    this.lastPageSize = pageSize;
-    this.lastSkipCount = skipCount;
+    this.#lastKey = key;
+    this.#lastPageSize = pageSize;
+    this.#lastSkipCount = skipCount;
     function callback(entries, hasMore) {
       this.entries = entries;
       this.#hasMore = hasMore;
@@ -8322,8 +8322,8 @@ var IDBDataView = class extends UI9.View.SimpleView {
       if (this.entries.length === 0) {
         this.#selectedRowNumber = -1;
       } else {
-        this.#selectedRowNumber = Math.min(this.#selectedRowNumber, this.skipCount + this.entries.length - 1);
-        if (this.#selectedRowNumber < this.skipCount) {
+        this.#selectedRowNumber = Math.min(this.#selectedRowNumber, this.#skipCount + this.entries.length - 1);
+        if (this.#selectedRowNumber < this.#skipCount) {
           this.#selectedRowNumber = -1;
         }
       }
@@ -8331,62 +8331,62 @@ var IDBDataView = class extends UI9.View.SimpleView {
       this.updatedDataForTests();
     }
     const idbKeyRange = key ? window.IDBKeyRange.lowerBound(key) : null;
-    if (this.isIndex && this.index) {
-      this.model.loadIndexData(
-        this.databaseId,
-        this.objectStore.name,
-        this.index.name,
+    if (this.#isIndex && this.#index) {
+      this.#model.loadIndexData(
+        this.#databaseId,
+        this.#objectStore.name,
+        this.#index.name,
         idbKeyRange,
         skipCount,
         pageSize,
         callback.bind(this)
       );
     } else {
-      this.model.loadObjectStoreData(
-        this.databaseId,
-        this.objectStore.name,
+      this.#model.loadObjectStoreData(
+        this.#databaseId,
+        this.#objectStore.name,
         idbKeyRange,
         skipCount,
         pageSize,
         callback.bind(this)
       );
     }
-    void this.model.getMetadata(this.databaseId, this.objectStore).then((metadata) => {
+    void this.#model.getMetadata(this.#databaseId, this.#objectStore).then((metadata) => {
       this.#metadata = metadata;
       this.performUpdate();
     });
   }
   updatedDataForTests() {
   }
-  refreshButtonClicked() {
-    this.updateData(true);
+  #refreshButtonClicked() {
+    this.#updateData(true);
   }
-  async clearButtonClicked() {
+  async #clearButtonClicked() {
     const ok = await UI9.UIUtils.ConfirmDialog.show(
       i18nString8(UIStrings8.objectStoreWillBeCleared),
-      i18nString8(UIStrings8.confirmClearObjectStore, { PH1: this.objectStore.name }),
+      i18nString8(UIStrings8.confirmClearObjectStore, { PH1: this.#objectStore.name }),
       this,
       { jslogContext: "clear-object-store-confirmation" }
     );
     if (ok) {
       this.#clearButtonEnabled = false;
       this.performUpdate();
-      this.clearingObjectStore = true;
-      await this.model.clearObjectStore(this.databaseId, this.objectStore.name);
-      this.clearingObjectStore = false;
+      this.#clearingObjectStore = true;
+      await this.#model.clearObjectStore(this.#databaseId, this.#objectStore.name);
+      this.#clearingObjectStore = false;
       this.#clearButtonEnabled = true;
       this.performUpdate();
-      this.updateData(true);
+      this.#updateData(true);
     }
   }
   markNeedsRefresh() {
-    if (this.clearingObjectStore) {
+    if (this.#clearingObjectStore) {
       return;
     }
     this.#needsRefreshVisible = true;
     this.performUpdate();
   }
-  async resolveArrayKey(key) {
+  async #resolveArrayKey(key) {
     const { properties } = await key.getOwnProperties(
       false
       /* generatePreview */
@@ -8402,7 +8402,7 @@ var IDBDataView = class extends UI9.View.SimpleView {
       }
       let propertyValue;
       if (value.subtype === "array") {
-        propertyValue = await this.resolveArrayKey(value);
+        propertyValue = await this.#resolveArrayKey(value);
       } else {
         propertyValue = value.value;
       }
@@ -8411,55 +8411,55 @@ var IDBDataView = class extends UI9.View.SimpleView {
     await Promise.all(propertyPromises);
     return result;
   }
-  async deleteButtonClicked() {
+  async #deleteButtonClicked() {
     if (this.#selectedRowNumber < 0) {
       return;
     }
-    const entry = this.entries[this.#selectedRowNumber - this.skipCount];
+    const entry = this.entries[this.#selectedRowNumber - this.#skipCount];
     if (entry) {
-      await this.deleteEntry(entry);
+      await this.#deleteEntry(entry);
     }
   }
-  async deleteEntry(entry) {
-    const key = this.isIndex ? entry.primaryKey : entry.key;
-    const keyValue = key.subtype === "array" ? await this.resolveArrayKey(key) : key.value;
-    await this.model.deleteEntries(this.databaseId, this.objectStore.name, window.IDBKeyRange.only(keyValue));
-    this.refreshObjectStoreCallback();
+  async #deleteEntry(entry) {
+    const key = this.#isIndex ? entry.primaryKey : entry.key;
+    const keyValue = key.subtype === "array" ? await this.#resolveArrayKey(key) : key.value;
+    await this.#model.deleteEntries(this.#databaseId, this.#objectStore.name, window.IDBKeyRange.only(keyValue));
+    this.#refreshObjectStoreCallback();
   }
   clear() {
     this.entries = [];
     this.#selectedRowNumber = -1;
     this.performUpdate();
   }
-  onRowSelected(rowNumber) {
+  #onRowSelected(rowNumber) {
     this.#selectedRowNumber = rowNumber;
     this.performUpdate();
   }
   performUpdate() {
     this.#view(
       {
-        isIndex: this.isIndex,
-        index: this.index,
-        objectStore: this.objectStore,
+        isIndex: this.#isIndex,
+        index: this.#index,
+        objectStore: this.#objectStore,
         entries: this.entries,
-        skipCount: this.skipCount,
+        skipCount: this.#skipCount,
         selectedRowNumber: this.#selectedRowNumber,
         clearButtonEnabled: this.#clearButtonEnabled,
         hasMore: this.#hasMore,
         keyFilter: this.#keyFilter,
         needsRefreshVisible: this.#needsRefreshVisible,
         metadata: this.#metadata,
-        refreshButtonClicked: this.refreshButtonClicked.bind(this),
-        clearButtonClicked: this.clearButtonClicked.bind(this),
-        deleteButtonClicked: this.deleteButtonClicked.bind(this),
-        pageBackButtonClicked: this.pageBackButtonClicked.bind(this),
-        pageForwardButtonClicked: this.pageForwardButtonClicked.bind(this),
+        refreshButtonClicked: this.#refreshButtonClicked.bind(this),
+        clearButtonClicked: this.#clearButtonClicked.bind(this),
+        deleteButtonClicked: this.#deleteButtonClicked.bind(this),
+        pageBackButtonClicked: this.#pageBackButtonClicked.bind(this),
+        pageForwardButtonClicked: this.#pageForwardButtonClicked.bind(this),
         onKeyFilterChange: (value) => {
           this.#keyFilter = value;
-          this.updateData(false);
+          this.#updateData(false);
         },
-        onRowSelected: this.onRowSelected.bind(this),
-        deleteEntry: this.deleteEntry.bind(this)
+        onRowSelected: this.#onRowSelected.bind(this),
+        deleteEntry: this.#deleteEntry.bind(this)
       },
       void 0,
       this.element
@@ -9204,17 +9204,17 @@ var RULE_SET_DEFAULT_VIEW = (input, _output, target) => {
   );
 };
 var PreloadingRuleSetView = class extends UI11.Widget.VBox {
-  model;
-  focusedRuleSetId = null;
+  #model;
+  #focusedRuleSetId = null;
   #view;
   #warnings;
-  shouldPrettyPrint = Common8.Settings.Settings.instance().resolve(SettingsUI.SourcesSettings.autoPrettyPrintMinifiedSettingDescriptor).get();
+  #shouldPrettyPrint = Common8.Settings.Settings.instance().resolve(SettingsUI.SourcesSettings.autoPrettyPrintMinifiedSettingDescriptor).get();
   #onRuleSetSelected = (id) => {
-    this.focusedRuleSetId = id;
+    this.#focusedRuleSetId = id;
     this.requestUpdate();
   };
   #onPrettyPrintToggle = () => {
-    this.shouldPrettyPrint = !this.shouldPrettyPrint;
+    this.#shouldPrettyPrint = !this.#shouldPrettyPrint;
     this.requestUpdate();
   };
   #onWarningsUpdated = (event) => {
@@ -9224,7 +9224,7 @@ var PreloadingRuleSetView = class extends UI11.Widget.VBox {
   constructor(model, view = RULE_SET_DEFAULT_VIEW) {
     super({ useShadowDom: true });
     this.#view = view;
-    this.model = model;
+    this.#model = model;
     SDK11.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
   }
   wasShown() {
@@ -9263,20 +9263,20 @@ var PreloadingRuleSetView = class extends UI11.Widget.VBox {
   onScopeChange() {
     const model = SDK11.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK11.PreloadingModel.PreloadingModel);
     assertNotNullOrUndefined2(model);
-    this.model = model;
+    this.#model = model;
     this.requestUpdate();
   }
   revealRuleSet(revealInfo) {
-    this.focusedRuleSetId = revealInfo.ruleSetId;
+    this.#focusedRuleSetId = revealInfo.ruleSetId;
     this.requestUpdate();
   }
-  getRuleSet() {
-    const id = this.focusedRuleSetId;
-    return id === null ? null : this.model.getRuleSetById(id);
+  #getRuleSet() {
+    const id = this.#focusedRuleSetId;
+    return id === null ? null : this.#model.getRuleSetById(id);
   }
   performUpdate() {
-    const countsByRuleSetId = this.model.getPreloadCountsByRuleSetId();
-    const rows = this.model.getAllRuleSets().map(({ id, value }) => {
+    const countsByRuleSetId = this.#model.getPreloadCountsByRuleSetId();
+    const rows = this.#model.getAllRuleSets().map(({ id, value }) => {
       const countsByStatus = countsByRuleSetId.get(id) || /* @__PURE__ */ new Map();
       return {
         ruleSet: value,
@@ -9287,8 +9287,8 @@ var PreloadingRuleSetView = class extends UI11.Widget.VBox {
       warnings: this.#warnings,
       rows,
       pageURL: pageURL(),
-      ruleSet: this.getRuleSet(),
-      shouldPrettyPrint: this.shouldPrettyPrint,
+      ruleSet: this.#getRuleSet(),
+      shouldPrettyPrint: this.#shouldPrettyPrint,
       onRuleSetSelected: this.#onRuleSetSelected,
       onPrettyPrintToggle: this.#onPrettyPrintToggle
     };
@@ -9413,10 +9413,10 @@ var ATTEMPT_DEFAULT_VIEW = (input, output, target) => {
   );
 };
 var PreloadingAttemptView = class extends UI11.Widget.VBox {
-  model;
+  #model;
   // Note that we use id of (representative) preloading attempt while we show pipelines in grid.
   // This is because `NOT_TRIGGERED` preloading attempts don't have pipeline id and we can use it.
-  focusedPreloadingAttemptId = null;
+  #focusedPreloadingAttemptId = null;
   #view;
   #viewOutput = {};
   #ruleSetSelector;
@@ -9437,7 +9437,7 @@ var PreloadingAttemptView = class extends UI11.Widget.VBox {
     this.requestUpdate();
   };
   #onAttemptSelected = ({ rowId }) => {
-    this.focusedPreloadingAttemptId = rowId;
+    this.#focusedPreloadingAttemptId = rowId;
     this.requestUpdate();
   };
   #onWarningsUpdated = (event) => {
@@ -9449,7 +9449,7 @@ var PreloadingAttemptView = class extends UI11.Widget.VBox {
       useShadowDom: true
     });
     this.#view = view;
-    this.model = model;
+    this.#model = model;
     SDK11.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
     this.#ruleSetSelector = new PreloadingRuleSetSelector(() => this.requestUpdate());
   }
@@ -9489,26 +9489,26 @@ var PreloadingAttemptView = class extends UI11.Widget.VBox {
   onScopeChange() {
     const model = SDK11.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK11.PreloadingModel.PreloadingModel);
     assertNotNullOrUndefined2(model);
-    this.model = model;
+    this.#model = model;
     this.requestUpdate();
   }
   setFilter(filter) {
     let id = filter.ruleSetId;
-    if (id !== null && this.model.getRuleSetById(id) === void 0) {
+    if (id !== null && this.#model.getRuleSetById(id) === void 0) {
       id = null;
     }
     this.#ruleSetSelector.select(id);
     this.#filterText = "";
     this.requestUpdate();
   }
-  getPreloadingDetailsData() {
-    const id = this.focusedPreloadingAttemptId;
-    const preloadingAttempt = id === null ? null : this.model.getPreloadingAttemptById(id);
+  #getPreloadingDetailsData() {
+    const id = this.#focusedPreloadingAttemptId;
+    const preloadingAttempt = id === null ? null : this.#model.getPreloadingAttemptById(id);
     if (preloadingAttempt === null) {
       return null;
     }
-    const pipeline = this.model.getPipeline(preloadingAttempt);
-    const ruleSets = preloadingAttempt.ruleSetIds.map((id2) => this.model.getRuleSetById(id2)).filter((x) => x !== null);
+    const pipeline = this.#model.getPipeline(preloadingAttempt);
+    const ruleSets = preloadingAttempt.ruleSetIds.map((id2) => this.#model.getRuleSetById(id2)).filter((x) => x !== null);
     return {
       pipeline,
       ruleSets,
@@ -9517,11 +9517,11 @@ var PreloadingAttemptView = class extends UI11.Widget.VBox {
   }
   performUpdate() {
     const filteringRuleSetId = this.#ruleSetSelector.getSelected();
-    const rows = this.model.getRepresentativePreloadingAttempts(filteringRuleSetId).map(({ id, value }) => {
+    const rows = this.#model.getRepresentativePreloadingAttempts(filteringRuleSetId).map(({ id, value }) => {
       const attempt = value;
-      const pipeline = this.model.getPipeline(attempt);
+      const pipeline = this.#model.getPipeline(attempt);
       const ruleSets = attempt.ruleSetIds.flatMap((id2) => {
-        const ruleSet = this.model.getRuleSetById(id2);
+        const ruleSet = this.#model.getRuleSetById(id2);
         return ruleSet === null ? [] : [ruleSet];
       });
       const statusCode = PreloadingHelper.PreloadingForward.preloadStatusCode(attempt);
@@ -9538,7 +9538,7 @@ var PreloadingAttemptView = class extends UI11.Widget.VBox {
       rows: applyFilterText(this.#filterText, rows),
       isEmpty,
       pageURL: pageURL(),
-      details: this.getPreloadingDetailsData(),
+      details: this.#getPreloadingDetailsData(),
       ruleSetSelectorToolbarItem: this.#ruleSetSelector.item(),
       filterText: this.#filterText,
       onFilterChanged: this.#onFilterChanged,
@@ -9568,7 +9568,7 @@ var SUMMARY_DEFAULT_VIEW = (input, _output, target) => {
   );
 };
 var PreloadingSummaryView = class extends UI11.Widget.VBox {
-  model;
+  #model;
   #view;
   #warnings;
   #onWarningsUpdated = (event) => {
@@ -9580,7 +9580,7 @@ var PreloadingSummaryView = class extends UI11.Widget.VBox {
       useShadowDom: true
     });
     this.#view = view;
-    this.model = model;
+    this.#model = model;
     SDK11.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
   }
   wasShown() {
@@ -9619,7 +9619,7 @@ var PreloadingSummaryView = class extends UI11.Widget.VBox {
   onScopeChange() {
     const model = SDK11.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK11.PreloadingModel.PreloadingModel);
     assertNotNullOrUndefined2(model);
-    this.model = model;
+    this.#model = model;
     this.requestUpdate();
   }
   performUpdate() {
@@ -9627,8 +9627,8 @@ var PreloadingSummaryView = class extends UI11.Widget.VBox {
       warnings: this.#warnings,
       usedPreloading: {
         pageURL: pageURL(),
-        previousAttempts: this.model.getRepresentativePreloadingAttemptsOfPreviousPage().map(({ value }) => value),
-        currentAttempts: this.model.getRepresentativePreloadingAttempts(null).map(({ value }) => value)
+        previousAttempts: this.#model.getRepresentativePreloadingAttemptsOfPreviousPage().map(({ value }) => value),
+        currentAttempts: this.#model.getRepresentativePreloadingAttempts(null).map(({ value }) => value)
       }
     };
     this.#view(
@@ -9640,90 +9640,90 @@ var PreloadingSummaryView = class extends UI11.Widget.VBox {
   }
 };
 var PreloadingRuleSetSelector = class {
-  model;
-  onSelectionChanged = () => {
+  #model;
+  #onSelectionChanged = () => {
   };
-  toolbarItem;
-  listModel;
-  dropDown;
+  #toolbarItem;
+  #listModel;
+  #dropDown;
   constructor(onSelectionChanged) {
     const model = SDK11.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK11.PreloadingModel.PreloadingModel);
     assertNotNullOrUndefined2(model);
-    this.model = model;
-    SDK11.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
+    this.#model = model;
+    SDK11.TargetManager.TargetManager.instance().addScopeChangeListener(this.#onScopeChange.bind(this));
     SDK11.TargetManager.TargetManager.instance().addModelListener(
       SDK11.PreloadingModel.PreloadingModel,
       SDK11.PreloadingModel.Events.MODEL_UPDATED,
-      this.onModelUpdated,
+      this.#onModelUpdated,
       this,
       { scoped: true }
     );
-    this.listModel = new UI11.ListModel.ListModel();
-    this.dropDown = new UI11.SoftDropDown.SoftDropDown(this.listModel, this);
-    this.dropDown.setRowHeight(36);
-    this.dropDown.setPlaceholderText(i18nString10(UIStrings10.filterAllPreloads));
-    this.toolbarItem = new UI11.Toolbar.ToolbarItem(this.dropDown.element);
-    this.toolbarItem.setTitle(i18nString10(UIStrings10.filterFilterByRuleSet));
-    this.toolbarItem.element.classList.add("toolbar-has-dropdown");
-    this.toolbarItem.element.setAttribute(
+    this.#listModel = new UI11.ListModel.ListModel();
+    this.#dropDown = new UI11.SoftDropDown.SoftDropDown(this.#listModel, this);
+    this.#dropDown.setRowHeight(36);
+    this.#dropDown.setPlaceholderText(i18nString10(UIStrings10.filterAllPreloads));
+    this.#toolbarItem = new UI11.Toolbar.ToolbarItem(this.#dropDown.element);
+    this.#toolbarItem.setTitle(i18nString10(UIStrings10.filterFilterByRuleSet));
+    this.#toolbarItem.element.classList.add("toolbar-has-dropdown");
+    this.#toolbarItem.element.setAttribute(
       "jslog",
       `${VisualLogging5.action("filter-by-rule-set").track({ click: true })}`
     );
-    this.onModelUpdated();
-    this.onSelectionChanged = onSelectionChanged;
+    this.#onModelUpdated();
+    this.#onSelectionChanged = onSelectionChanged;
   }
-  onScopeChange() {
+  #onScopeChange() {
     const model = SDK11.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK11.PreloadingModel.PreloadingModel);
     assertNotNullOrUndefined2(model);
-    this.model = model;
-    this.onModelUpdated();
+    this.#model = model;
+    this.#onModelUpdated();
   }
-  onModelUpdated() {
-    const ids = this.model.getAllRuleSets().map(({ id }) => id);
+  #onModelUpdated() {
+    const ids = this.#model.getAllRuleSets().map(({ id }) => id);
     const items = [AllRuleSetRootId, ...ids];
-    const selected = this.dropDown.getSelectedItem();
+    const selected = this.#dropDown.getSelectedItem();
     const newSelected = selected === null || !items.includes(selected) ? AllRuleSetRootId : selected;
-    this.listModel.replaceAll(items);
-    this.dropDown.selectItem(newSelected);
-    this.updateWidth(items);
+    this.#listModel.replaceAll(items);
+    this.#dropDown.selectItem(newSelected);
+    this.#updateWidth(items);
   }
   // Updates the width for the DropDown element.
-  updateWidth(items) {
+  #updateWidth(items) {
     const DEFAULT_WIDTH = 315;
     const urlLengths = items.map((x) => this.titleFor(x).length);
     const maxLength = Math.max(...urlLengths);
     const width = Math.min(maxLength * 6 + 16, DEFAULT_WIDTH);
-    this.dropDown.setWidth(width);
+    this.#dropDown.setWidth(width);
   }
   // AllRuleSetRootId is used within the selector to indicate the root item. When interacting with PreloadingModel,
   // it should be translated to null.
-  translateItemIdToRuleSetId(id) {
+  #translateItemIdToRuleSetId(id) {
     if (id === AllRuleSetRootId) {
       return null;
     }
     return id;
   }
   getSelected() {
-    const selectItem = this.dropDown.getSelectedItem();
+    const selectItem = this.#dropDown.getSelectedItem();
     if (selectItem === null) {
       return null;
     }
-    return this.translateItemIdToRuleSetId(selectItem);
+    return this.#translateItemIdToRuleSetId(selectItem);
   }
   select(id) {
-    this.dropDown.selectItem(id);
+    this.#dropDown.selectItem(id);
   }
   // Method for UI.Toolbar.Provider
   item() {
-    return this.toolbarItem;
+    return this.#toolbarItem;
   }
   // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
   titleFor(id) {
-    const convertedId = this.translateItemIdToRuleSetId(id);
+    const convertedId = this.#translateItemIdToRuleSetId(id);
     if (convertedId === null) {
       return i18nString10(UIStrings10.filterAllPreloads);
     }
-    const ruleSet = this.model.getRuleSetById(convertedId);
+    const ruleSet = this.#model.getRuleSetById(convertedId);
     if (ruleSet === null) {
       return i18n19.i18n.lockedString("Internal error");
     }
@@ -9733,8 +9733,8 @@ var PreloadingRuleSetSelector = class {
     );
   }
   subtitleFor(id) {
-    const convertedId = this.translateItemIdToRuleSetId(id);
-    const countsByStatus = this.model.getPreloadCountsByRuleSetId().get(convertedId) || /* @__PURE__ */ new Map();
+    const convertedId = this.#translateItemIdToRuleSetId(id);
+    const countsByStatus = this.#model.getPreloadCountsByRuleSetId().get(convertedId) || /* @__PURE__ */ new Map();
     return PreloadingUIUtils.preloadsStatusSummary(countsByStatus) || `(${i18nString10(UIStrings10.noRuleSets)})`;
   }
   // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
@@ -9748,7 +9748,7 @@ var PreloadingRuleSetSelector = class {
   }
   // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
   itemSelected(_id) {
-    this.onSelectionChanged();
+    this.#onSelectionChanged();
   }
   // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
   highlightedItemChanged(_from, _to, _fromElement, _toElement) {
@@ -11984,15 +11984,15 @@ var DEFAULT_VIEW9 = (input, _output, target) => {
 };
 var ServiceWorkerUpdateCycleView = class extends UI18.Widget.Widget {
   #registration;
-  rows;
-  selectedRowIndex;
-  expandedRows = /* @__PURE__ */ new Set();
+  #rows;
+  #selectedRowIndex;
+  #expandedRows = /* @__PURE__ */ new Set();
   #view;
   constructor(element, view = DEFAULT_VIEW9) {
     super(element);
     this.#view = view;
-    this.rows = [];
-    this.selectedRowIndex = -1;
+    this.#rows = [];
+    this.#selectedRowIndex = -1;
   }
   set registration(registration) {
     this.#registration = registration;
@@ -12088,26 +12088,26 @@ var ServiceWorkerUpdateCycleView = class extends UI18.Widget.Widget {
     const timeRanges = this.calculateServiceWorkerUpdateRanges();
     const input = {
       timeRanges,
-      expandedRows: this.expandedRows,
-      onFocus: this.onFocus.bind(this),
-      onKeydown: this.onKeydown.bind(this),
-      onClick: this.onClick.bind(this)
+      expandedRows: this.#expandedRows,
+      onFocus: this.#onFocus.bind(this),
+      onKeydown: this.#onKeydown.bind(this),
+      onClick: this.#onClick.bind(this)
     };
     this.#view(input, this, this.contentElement);
-    this.rows = Array.from(this.contentElement.querySelectorAll(".service-worker-update-timeline"));
-    if (this.selectedRowIndex >= this.rows.length) {
-      this.selectedRowIndex = -1;
+    this.#rows = Array.from(this.contentElement.querySelectorAll(".service-worker-update-timeline"));
+    if (this.#selectedRowIndex >= this.#rows.length) {
+      this.#selectedRowIndex = -1;
     }
   }
-  toggle(key, expanded) {
+  #toggle(key, expanded) {
     if (expanded) {
-      this.expandedRows.delete(key);
+      this.#expandedRows.delete(key);
     } else {
-      this.expandedRows.add(key);
+      this.#expandedRows.add(key);
     }
     this.requestUpdate();
   }
-  onFocus(event) {
+  #onFocus(event) {
     const target = event.target;
     if (!target) {
       return;
@@ -12116,88 +12116,88 @@ var ServiceWorkerUpdateCycleView = class extends UI18.Widget.Widget {
     if (!tr) {
       return;
     }
-    this.selectedRowIndex = this.rows.indexOf(tr);
+    this.#selectedRowIndex = this.#rows.indexOf(tr);
   }
-  onKeydown(event, key) {
+  #onKeydown(event, key) {
     if (!event.target) {
       return;
     }
     const keyboardEvent = event;
-    const expanded = this.expandedRows.has(key);
+    const expanded = this.#expandedRows.has(key);
     if (keyboardEvent.key === "Enter" || keyboardEvent.key === " ") {
-      this.toggle(key, expanded);
+      this.#toggle(key, expanded);
       event.preventDefault();
       return;
     }
     if (!expanded && keyboardEvent.key === "ArrowRight" || expanded && keyboardEvent.key === "ArrowLeft") {
-      this.toggle(key, expanded);
+      this.#toggle(key, expanded);
       event.preventDefault();
       return;
     }
     if (keyboardEvent.key === "ArrowDown") {
-      if (this.selectedRowIndex >= 0) {
-        this.selectNextRow();
+      if (this.#selectedRowIndex >= 0) {
+        this.#selectNextRow();
       } else {
-        this.selectFirstRow();
+        this.#selectFirstRow();
       }
       event.preventDefault();
     }
     if (keyboardEvent.key === "ArrowUp") {
-      if (this.selectedRowIndex >= 0) {
-        this.selectPreviousRow();
+      if (this.#selectedRowIndex >= 0) {
+        this.#selectPreviousRow();
       } else {
-        this.selectLastRow();
+        this.#selectLastRow();
       }
       event.preventDefault();
     }
   }
-  focusRow(row) {
+  #focusRow(row) {
     row.cells[0].focus();
   }
-  blurRow(row) {
+  #blurRow(row) {
     row.cells[0].blur();
   }
-  selectFirstRow() {
-    if (this.rows.length === 0) {
+  #selectFirstRow() {
+    if (this.#rows.length === 0) {
       return;
     }
-    this.selectedRowIndex = 0;
-    this.focusRow(this.rows[0]);
+    this.#selectedRowIndex = 0;
+    this.#focusRow(this.#rows[0]);
   }
-  selectLastRow() {
-    if (this.rows.length === 0) {
+  #selectLastRow() {
+    if (this.#rows.length === 0) {
       return;
     }
-    this.selectedRowIndex = this.rows.length - 1;
-    this.focusRow(this.rows[this.selectedRowIndex]);
+    this.#selectedRowIndex = this.#rows.length - 1;
+    this.#focusRow(this.#rows[this.#selectedRowIndex]);
   }
-  selectNextRow() {
-    if (this.rows.length === 0) {
+  #selectNextRow() {
+    if (this.#rows.length === 0) {
       return;
     }
-    const previousRowIndex = this.selectedRowIndex;
-    this.selectedRowIndex++;
-    if (this.selectedRowIndex >= this.rows.length) {
-      this.selectedRowIndex = 0;
+    const previousRowIndex = this.#selectedRowIndex;
+    this.#selectedRowIndex++;
+    if (this.#selectedRowIndex >= this.#rows.length) {
+      this.#selectedRowIndex = 0;
     }
-    this.blurRow(this.rows[previousRowIndex]);
-    this.focusRow(this.rows[this.selectedRowIndex]);
+    this.#blurRow(this.#rows[previousRowIndex]);
+    this.#focusRow(this.#rows[this.#selectedRowIndex]);
   }
-  selectPreviousRow() {
-    if (this.rows.length === 0) {
+  #selectPreviousRow() {
+    if (this.#rows.length === 0) {
       return;
     }
-    const previousRowIndex = this.selectedRowIndex;
-    this.selectedRowIndex--;
-    if (this.selectedRowIndex < 0) {
-      this.selectedRowIndex = this.rows.length - 1;
+    const previousRowIndex = this.#selectedRowIndex;
+    this.#selectedRowIndex--;
+    if (this.#selectedRowIndex < 0) {
+      this.#selectedRowIndex = this.#rows.length - 1;
     }
-    this.blurRow(this.rows[previousRowIndex]);
-    this.focusRow(this.rows[this.selectedRowIndex]);
+    this.#blurRow(this.#rows[previousRowIndex]);
+    this.#focusRow(this.#rows[this.#selectedRowIndex]);
   }
-  onClick(event, key) {
-    const expanded = this.expandedRows.has(key);
-    this.toggle(key, expanded);
+  #onClick(event, key) {
+    const expanded = this.#expandedRows.has(key);
+    this.#toggle(key, expanded);
     event.preventDefault();
   }
 };
@@ -12453,10 +12453,10 @@ var setThrottleDisabledForDebugging = (enable) => {
   throttleDisabledForDebugging = enable;
 };
 var ServiceWorkersView = class extends UI19.Widget.VBox {
-  sections;
-  manager;
-  securityOriginManager;
-  eventListeners;
+  #sections;
+  #manager;
+  #securityOriginManager;
+  #eventListeners;
   #output = void 0;
   #view;
   constructor(view = DEFAULT_VIEW10) {
@@ -12464,10 +12464,10 @@ var ServiceWorkersView = class extends UI19.Widget.VBox {
       useShadowDom: true
     });
     this.#view = view;
-    this.sections = /* @__PURE__ */ new Map();
-    this.manager = null;
-    this.securityOriginManager = null;
-    this.eventListeners = /* @__PURE__ */ new Map();
+    this.#sections = /* @__PURE__ */ new Map();
+    this.#manager = null;
+    this.#securityOriginManager = null;
+    this.#eventListeners = /* @__PURE__ */ new Map();
     SDK18.TargetManager.TargetManager.instance().observeModels(SDK18.ServiceWorkerManager.ServiceWorkerManager, this);
   }
   wasShown() {
@@ -12475,19 +12475,19 @@ var ServiceWorkersView = class extends UI19.Widget.VBox {
     this.requestUpdate();
   }
   async performUpdate() {
-    if (this.manager) {
-      for (const registration of this.manager.registrations().values()) {
-        const isCurrent = this.isOriginCurrent(registration.securityOrigin);
-        if (isCurrent && !this.sections.has(registration)) {
-          this.sections.set(registration, { manager: this.manager, registration });
-        } else if (!isCurrent && this.sections.has(registration)) {
-          this.sections.delete(registration);
+    if (this.#manager) {
+      for (const registration of this.#manager.registrations().values()) {
+        const isCurrent = this.#isOriginCurrent(registration.securityOrigin);
+        if (isCurrent && !this.#sections.has(registration)) {
+          this.#sections.set(registration, { manager: this.#manager, registration });
+        } else if (!isCurrent && this.#sections.has(registration)) {
+          this.#sections.delete(registration);
         }
       }
     }
     const input = {
-      canManageServiceWorkers: this.manager !== null,
-      sections: Array.from(this.sections.values()).map((data) => ({ ...data }))
+      canManageServiceWorkers: this.#manager !== null,
+      sections: Array.from(this.#sections.values()).map((data) => ({ ...data }))
     };
     this.#view(input, this.#output, this.contentElement);
   }
@@ -12495,28 +12495,28 @@ var ServiceWorkersView = class extends UI19.Widget.VBox {
     if (serviceWorkerManager.target() !== SDK18.TargetManager.TargetManager.instance().primaryPageTarget()) {
       return;
     }
-    this.manager = serviceWorkerManager;
-    this.securityOriginManager = serviceWorkerManager.target().model(SDK18.SecurityOriginManager.SecurityOriginManager);
-    for (const registration of this.manager.registrations().values()) {
-      this.updateRegistration(registration);
+    this.#manager = serviceWorkerManager;
+    this.#securityOriginManager = serviceWorkerManager.target().model(SDK18.SecurityOriginManager.SecurityOriginManager);
+    for (const registration of this.#manager.registrations().values()) {
+      this.#updateRegistration(registration);
     }
-    this.eventListeners.set(serviceWorkerManager, [
-      this.manager.addEventListener(
+    this.#eventListeners.set(serviceWorkerManager, [
+      this.#manager.addEventListener(
         SDK18.ServiceWorkerManager.Events.REGISTRATION_UPDATED,
-        this.registrationUpdated,
+        this.#registrationUpdated,
         this
       ),
-      this.manager.addEventListener(
+      this.#manager.addEventListener(
         SDK18.ServiceWorkerManager.Events.REGISTRATION_DELETED,
-        this.registrationDeleted,
+        this.#registrationDeleted,
         this
       ),
-      this.securityOriginManager.addEventListener(
+      this.#securityOriginManager.addEventListener(
         SDK18.SecurityOriginManager.Events.SecurityOriginAdded,
         this.requestUpdate,
         this
       ),
-      this.securityOriginManager.addEventListener(
+      this.#securityOriginManager.addEventListener(
         SDK18.SecurityOriginManager.Events.SecurityOriginRemoved,
         this.requestUpdate,
         this
@@ -12524,26 +12524,26 @@ var ServiceWorkersView = class extends UI19.Widget.VBox {
     ]);
   }
   modelRemoved(serviceWorkerManager) {
-    if (!this.manager || this.manager !== serviceWorkerManager) {
+    if (!this.#manager || this.#manager !== serviceWorkerManager) {
       return;
     }
-    Common11.EventTarget.removeEventListeners(this.eventListeners.get(serviceWorkerManager) || []);
-    this.eventListeners.delete(serviceWorkerManager);
-    this.manager = null;
-    this.securityOriginManager = null;
+    Common11.EventTarget.removeEventListeners(this.#eventListeners.get(serviceWorkerManager) || []);
+    this.#eventListeners.delete(serviceWorkerManager);
+    this.#manager = null;
+    this.#securityOriginManager = null;
   }
-  registrationUpdated(event) {
-    this.updateRegistration(event.data);
-    this.gcRegistrations();
+  #registrationUpdated(event) {
+    this.#updateRegistration(event.data);
+    this.#gcRegistrations();
   }
-  gcRegistrations() {
-    if (!this.manager || !this.securityOriginManager) {
+  #gcRegistrations() {
+    if (!this.#manager || !this.#securityOriginManager) {
       return;
     }
     let hasNonDeletedRegistrations = false;
-    const securityOrigins = new Set(this.securityOriginManager.securityOrigins());
-    for (const registration of this.manager.registrations().values()) {
-      if (!securityOrigins.has(registration.securityOrigin) && !this.isRegistrationVisible(registration)) {
+    const securityOrigins = new Set(this.#securityOriginManager.securityOrigins());
+    for (const registration of this.#manager.registrations().values()) {
+      if (!securityOrigins.has(registration.securityOrigin) && !this.#isRegistrationVisible(registration)) {
         continue;
       }
       if (!registration.canBeRemoved()) {
@@ -12554,46 +12554,46 @@ var ServiceWorkersView = class extends UI19.Widget.VBox {
     if (!hasNonDeletedRegistrations) {
       return;
     }
-    for (const registration of this.manager.registrations().values()) {
-      const visible = securityOrigins.has(registration.securityOrigin) || this.isRegistrationVisible(registration);
+    for (const registration of this.#manager.registrations().values()) {
+      const visible = securityOrigins.has(registration.securityOrigin) || this.#isRegistrationVisible(registration);
       if (!visible && registration.canBeRemoved()) {
-        this.removeRegistrationFromList(registration);
+        this.#removeRegistrationFromList(registration);
       }
     }
   }
-  isOriginCurrent(origin) {
-    if (this.securityOriginManager && (this.securityOriginManager.securityOrigins().includes(origin) || this.securityOriginManager.unreachableMainSecurityOrigin() === origin)) {
+  #isOriginCurrent(origin) {
+    if (this.#securityOriginManager && (this.#securityOriginManager.securityOrigins().includes(origin) || this.#securityOriginManager.unreachableMainSecurityOrigin() === origin)) {
       return true;
     }
     return false;
   }
-  updateRegistration(registration, skipUpdate) {
-    if (!this.manager) {
+  #updateRegistration(registration, skipUpdate) {
+    if (!this.#manager) {
       return;
     }
-    let sectionData = this.sections.get(registration);
+    let sectionData = this.#sections.get(registration);
     if (!sectionData) {
-      if (!this.isOriginCurrent(registration.securityOrigin)) {
+      if (!this.#isOriginCurrent(registration.securityOrigin)) {
         return;
       }
-      sectionData = { manager: this.manager, registration };
-      this.sections.set(registration, sectionData);
+      sectionData = { manager: this.#manager, registration };
+      this.#sections.set(registration, sectionData);
     }
     if (skipUpdate) {
       return;
     }
     this.requestUpdate();
   }
-  registrationDeleted(event) {
-    this.removeRegistrationFromList(event.data);
+  #registrationDeleted(event) {
+    this.#removeRegistrationFromList(event.data);
   }
-  removeRegistrationFromList(registration, skipVisibilityUpdate = false) {
-    this.sections.delete(registration);
+  #removeRegistrationFromList(registration, skipVisibilityUpdate = false) {
+    this.#sections.delete(registration);
     if (!skipVisibilityUpdate) {
       this.requestUpdate();
     }
   }
-  isRegistrationVisible(registration) {
+  #isRegistrationVisible(registration) {
     if (!registration.scopeURL) {
       return true;
     }
@@ -12842,42 +12842,42 @@ var DEFAULT_SECTION_VIEW = (input, _output, target) => {
   `, target);
 };
 var Section = class extends UI19.Widget.VBox {
-  manager;
+  #manager;
   registration;
-  sectionInternal;
-  fingerprint;
-  pushNotificationDataSetting;
-  syncTagNameSetting;
-  periodicSyncTagNameSetting;
-  clientInfoCache;
-  throttler;
+  #sectionInternal;
+  #fingerprint;
+  #pushNotificationDataSetting;
+  #syncTagNameSetting;
+  #periodicSyncTagNameSetting;
+  #clientInfoCache;
+  #throttler;
   #view;
   constructor(element, view = DEFAULT_SECTION_VIEW) {
     super(element);
-    this.fingerprint = null;
-    this.clientInfoCache = /* @__PURE__ */ new Map();
-    this.throttler = new Common11.Throttler.Throttler(500);
+    this.#fingerprint = null;
+    this.#clientInfoCache = /* @__PURE__ */ new Map();
+    this.#throttler = new Common11.Throttler.Throttler(500);
     this.#view = view;
   }
   set section(data) {
     const registrationChanged = !this.registration || this.registration !== data.registration;
-    this.sectionInternal = data;
-    this.manager = data.manager;
+    this.#sectionInternal = data;
+    this.#manager = data.manager;
     this.registration = data.registration;
-    if (!this.pushNotificationDataSetting) {
-      this.pushNotificationDataSetting = Common11.Settings.Settings.instance().createLocalSetting(
+    if (!this.#pushNotificationDataSetting) {
+      this.#pushNotificationDataSetting = Common11.Settings.Settings.instance().createLocalSetting(
         "push-data",
         i18nString19(UIStrings19.testPushMessageFromDevtools)
       );
-      this.syncTagNameSetting = Common11.Settings.Settings.instance().createLocalSetting("sync-tag-name", "test-tag-from-devtools");
-      this.periodicSyncTagNameSetting = Common11.Settings.Settings.instance().createLocalSetting("periodic-sync-tag-name", "test-tag-from-devtools");
+      this.#syncTagNameSetting = Common11.Settings.Settings.instance().createLocalSetting("sync-tag-name", "test-tag-from-devtools");
+      this.#periodicSyncTagNameSetting = Common11.Settings.Settings.instance().createLocalSetting("periodic-sync-tag-name", "test-tag-from-devtools");
     }
     if (registrationChanged) {
-      this.clientInfoCache.clear();
+      this.#clientInfoCache.clear();
     }
   }
   get section() {
-    return this.sectionInternal;
+    return this.#sectionInternal;
   }
   getTitle() {
     const scopeURL = this.registration.scopeURL;
@@ -12888,17 +12888,17 @@ var Section = class extends UI19.Widget.VBox {
       super.requestUpdate();
       return;
     }
-    void this.throttler.schedule(() => {
+    void this.#throttler.schedule(() => {
       super.requestUpdate();
       return Promise.resolve();
     });
   }
   performUpdate() {
     const fingerprint = this.registration.fingerprint();
-    if (fingerprint === this.fingerprint) {
+    if (fingerprint === this.#fingerprint) {
       return Promise.resolve();
     }
-    this.fingerprint = fingerprint;
+    this.#fingerprint = fingerprint;
     const versions = this.registration.versionsByMode();
     const active = versions.get(SDK18.ServiceWorkerManager.ServiceWorkerVersion.Modes.ACTIVE);
     const waiting = versions.get(SDK18.ServiceWorkerManager.ServiceWorkerVersion.Modes.WAITING);
@@ -12909,35 +12909,35 @@ var Section = class extends UI19.Widget.VBox {
       title,
       isDeleted: this.registration.isDeleted,
       errorsLength: this.registration.errors?.length ?? 0,
-      pushData: this.pushNotificationDataSetting.get(),
-      syncTag: this.syncTagNameSetting.get(),
-      periodicSyncTag: this.periodicSyncTagNameSetting.get(),
+      pushData: this.#pushNotificationDataSetting.get(),
+      syncTag: this.#syncTagNameSetting.get(),
+      periodicSyncTag: this.#periodicSyncTagNameSetting.get(),
       registration: this.registration,
       activeVersion: active,
       waitingVersion: waiting,
       installingVersion: installing,
       redundantVersion: redundant,
-      renderClientInfo: this.renderClientInfo.bind(this),
-      onNetworkRequests: this.networkRequestsClicked.bind(this),
-      onUpdate: this.updateButtonClicked.bind(this),
-      onUnregister: this.unregisterButtonClicked.bind(this),
-      onPush: this.push.bind(this),
-      onSync: this.sync.bind(this),
-      onPeriodicSync: this.periodicSync.bind(this),
-      onStop: this.stopButtonClicked.bind(this),
-      onStart: this.startButtonClicked.bind(this),
-      onSkipWaiting: this.skipButtonClicked.bind(this)
+      renderClientInfo: this.#renderClientInfo.bind(this),
+      onNetworkRequests: this.#networkRequestsClicked.bind(this),
+      onUpdate: this.#updateButtonClicked.bind(this),
+      onUnregister: this.#unregisterButtonClicked.bind(this),
+      onPush: this.#push.bind(this),
+      onSync: this.#sync.bind(this),
+      onPeriodicSync: this.#periodicSync.bind(this),
+      onStop: this.#stopButtonClicked.bind(this),
+      onStart: this.#startButtonClicked.bind(this),
+      onSkipWaiting: this.#skipButtonClicked.bind(this)
     };
     this.#view(input, void 0, this.contentElement);
     return Promise.resolve();
   }
-  unregisterButtonClicked() {
-    this.manager.deleteRegistration(this.registration.id);
+  #unregisterButtonClicked() {
+    this.#manager.deleteRegistration(this.registration.id);
   }
-  updateButtonClicked() {
-    void this.manager.updateRegistration(this.registration.id);
+  #updateButtonClicked() {
+    void this.#manager.updateRegistration(this.registration.id);
   }
-  networkRequestsClicked() {
+  #networkRequestsClicked() {
     void Common11.Revealer.reveal(NetworkForward2.UIFilter.UIRequestFilter.filters([
       {
         filterType: NetworkForward2.UIFilter.FilterType.Is,
@@ -12946,27 +12946,27 @@ var Section = class extends UI19.Widget.VBox {
     ]));
     Host2.userMetrics.actionTaken(Host2.UserMetrics.Action.ServiceWorkerNetworkRequestClicked);
   }
-  push(data) {
-    this.pushNotificationDataSetting.set(data);
-    void this.manager.deliverPushMessage(this.registration.id, data);
+  #push(data) {
+    this.#pushNotificationDataSetting.set(data);
+    void this.#manager.deliverPushMessage(this.registration.id, data);
   }
-  sync(tag) {
-    this.syncTagNameSetting.set(tag);
-    void this.manager.dispatchSyncEvent(this.registration.id, tag, true);
+  #sync(tag) {
+    this.#syncTagNameSetting.set(tag);
+    void this.#manager.dispatchSyncEvent(this.registration.id, tag, true);
   }
-  periodicSync(tag) {
-    this.periodicSyncTagNameSetting.set(tag);
-    void this.manager.dispatchPeriodicSyncEvent(this.registration.id, tag);
+  #periodicSync(tag) {
+    this.#periodicSyncTagNameSetting.set(tag);
+    void this.#manager.dispatchPeriodicSyncEvent(this.registration.id, tag);
   }
-  async renderClientInfo(clientId) {
-    let targetInfo = this.clientInfoCache.get(clientId);
+  async #renderClientInfo(clientId) {
+    let targetInfo = this.#clientInfoCache.get(clientId);
     if (!targetInfo) {
-      const response = await this.manager.target().targetAgent().invoke_getTargetInfo({ targetId: clientId });
+      const response = await this.#manager.target().targetAgent().invoke_getTargetInfo({ targetId: clientId });
       if (!response.targetInfo) {
         return nothing8;
       }
       targetInfo = response.targetInfo;
-      this.clientInfoCache.set(clientId, targetInfo);
+      this.#clientInfoCache.set(clientId, targetInfo);
     }
     if (targetInfo.type !== "page" && targetInfo.type !== "iframe") {
       return html14`<span class="service-worker-client-string">
@@ -12984,20 +12984,20 @@ var Section = class extends UI19.Widget.VBox {
       jslogContext: "client-focus"
     }}
         class="service-worker-client-focus-link"
-        @click=${this.activateTarget.bind(this, targetInfo.targetId)}
+        @click=${this.#activateTarget.bind(this, targetInfo.targetId)}
       ></devtools-button>`;
   }
-  activateTarget(targetId) {
-    void this.manager.target().targetAgent().invoke_activateTarget({ targetId });
+  #activateTarget(targetId) {
+    void this.#manager.target().targetAgent().invoke_activateTarget({ targetId });
   }
-  startButtonClicked() {
-    void this.manager.startWorker(this.registration.scopeURL);
+  #startButtonClicked() {
+    void this.#manager.startWorker(this.registration.scopeURL);
   }
-  skipButtonClicked() {
-    void this.manager.skipWaiting(this.registration.scopeURL);
+  #skipButtonClicked() {
+    void this.#manager.skipWaiting(this.registration.scopeURL);
   }
-  stopButtonClicked(versionId) {
-    void this.manager.stopWorker(versionId);
+  #stopButtonClicked(versionId) {
+    void this.#manager.stopWorker(versionId);
   }
 };
 
@@ -13522,15 +13522,15 @@ var DEFAULT_COOKIE_PREVIEW_WIDGET_VIEW = (input, output, target) => {
   );
 };
 var CookiePreviewWidget = class extends UI21.Widget.VBox {
-  view;
+  #view;
   #cookie;
-  showDecodedSetting;
+  #showDecodedSetting;
   constructor(element, view = DEFAULT_COOKIE_PREVIEW_WIDGET_VIEW) {
     super(element);
-    this.view = view;
+    this.#view = view;
     this.setMinimumSize(230, 45);
     this.#cookie = null;
-    this.showDecodedSetting = Common13.Settings.Settings.instance().createSetting("cookie-view-show-decoded", false);
+    this.#showDecodedSetting = Common13.Settings.Settings.instance().createSetting("cookie-view-show-decoded", false);
     this.requestUpdate();
   }
   set cookie(cookie) {
@@ -13540,13 +13540,13 @@ var CookiePreviewWidget = class extends UI21.Widget.VBox {
   performUpdate() {
     const input = {
       cookie: this.#cookie,
-      showDecoded: this.showDecodedSetting.get(),
+      showDecoded: this.#showDecodedSetting.get(),
       onShowDecodedChanged: (showDecoded) => {
-        this.showDecodedSetting.set(showDecoded);
+        this.#showDecodedSetting.set(showDecoded);
         this.requestUpdate();
       }
     };
-    this.view(input, void 0, this.contentElement);
+    this.#view(input, void 0, this.contentElement);
   }
 };
 var DEFAULT_VIEW12 = (input, output, target) => {
@@ -13596,39 +13596,39 @@ var DEFAULT_VIEW12 = (input, output, target) => {
   );
 };
 var CookieItemsView = class extends UI21.Widget.VBox {
-  view;
-  model;
-  cookieDomain;
-  onlyIssuesFilterUI;
-  allCookies;
-  shownCookies;
-  selectedCookie;
+  #view;
+  #model;
+  #cookieDomain;
+  #onlyIssuesFilterUI;
+  #allCookies;
+  #shownCookies;
+  #selectedCookie;
   #toolbar;
   constructor(model, cookieDomain, view = DEFAULT_VIEW12) {
     super();
-    this.view = view;
-    this.model = model;
-    this.cookieDomain = cookieDomain;
-    this.onlyIssuesFilterUI = new UI21.Toolbar.ToolbarCheckbox(
+    this.#view = view;
+    this.#model = model;
+    this.#cookieDomain = cookieDomain;
+    this.#onlyIssuesFilterUI = new UI21.Toolbar.ToolbarCheckbox(
       i18nString22(UIStrings22.onlyShowCookiesWithAnIssue),
       i18nString22(UIStrings22.onlyShowCookiesWhichHaveAn),
       () => {
-        this.updateWithCookies(this.allCookies);
+        this.#updateWithCookies(this.#allCookies);
       },
       "only-show-cookies-with-issues"
     );
-    this.allCookies = [];
-    this.shownCookies = [];
-    this.selectedCookie = null;
+    this.#allCookies = [];
+    this.#shownCookies = [];
+    this.#selectedCookie = null;
     this.setCookiesDomain(model, cookieDomain);
     this.requestUpdate();
   }
   setCookiesDomain(model, domain) {
-    this.model.removeEventListener(SDK20.CookieModel.Events.COOKIE_LIST_UPDATED, this.onCookieListUpdate, this);
-    this.model = model;
-    this.cookieDomain = domain;
+    this.#model.removeEventListener(SDK20.CookieModel.Events.COOKIE_LIST_UPDATED, this.#onCookieListUpdate, this);
+    this.#model = model;
+    this.#cookieDomain = domain;
     this.refreshItems();
-    this.model.addEventListener(SDK20.CookieModel.Events.COOKIE_LIST_UPDATED, this.onCookieListUpdate, this);
+    this.#model.addEventListener(SDK20.CookieModel.Events.COOKIE_LIST_UPDATED, this.#onCookieListUpdate, this);
   }
   performUpdate() {
     const that = this;
@@ -13638,43 +13638,43 @@ var CookieItemsView = class extends UI21.Widget.VBox {
           return;
         }
         that.#toolbar = toolbar9;
-        that.#toolbar.appendToolbarItem(that.onlyIssuesFilterUI);
-        that.updateWithCookies(that.allCookies);
+        that.#toolbar.appendToolbarItem(that.#onlyIssuesFilterUI);
+        that.#updateWithCookies(that.#allCookies);
       }
     };
     const cookiesData = {
-      cookies: this.shownCookies,
-      cookieToBlockedReasons: this.model.getCookieToBlockedReasonsMap()
+      cookies: this.#shownCookies,
+      cookieToBlockedReasons: this.#model.getCookieToBlockedReasonsMap()
     };
-    const parsedURL = Common13.ParsedURL.ParsedURL.fromString(this.cookieDomain);
+    const parsedURL = Common13.ParsedURL.ParsedURL.fromString(this.#cookieDomain);
     const host = parsedURL ? parsedURL.host : "";
     const input = {
       cookieDomain: host,
       cookiesData,
-      onSaveCookie: this.saveCookie.bind(this),
+      onSaveCookie: this.#saveCookie.bind(this),
       onRefresh: this.refreshItems.bind(this),
-      onSelect: this.handleCookieSelected.bind(this),
-      onDelete: this.deleteCookie.bind(this),
+      onSelect: this.#handleCookieSelected.bind(this),
+      onDelete: this.#deleteCookie.bind(this),
       onDeleteSelectedItems: this.deleteSelectedItem.bind(this),
       onDeleteAllItems: this.deleteAllItems.bind(this),
       onRefreshItems: this.refreshItems.bind(this),
-      selectedCookie: this.selectedCookie,
-      aiButtonIsEnabled: this.isAiButtonEnabled(),
+      selectedCookie: this.#selectedCookie,
+      aiButtonIsEnabled: this.#isAiButtonEnabled(),
       onPopulateAiContextMenu: this.#onPopulateAiContextMenu.bind(this),
       onAiButtonClick: this.#onAiButtonClick.bind(this),
-      aiButtonTitle: this.isAiButtonEnabled() ? UI21.ActionRegistry.ActionRegistry.instance().getAction("ai-assistance.storage-floating-button").title() : void 0
+      aiButtonTitle: this.#isAiButtonEnabled() ? UI21.ActionRegistry.ActionRegistry.instance().getAction("ai-assistance.storage-floating-button").title() : void 0
     };
-    this.view(input, output, this.contentElement);
+    this.#view(input, output, this.contentElement);
   }
   wasShown() {
     super.wasShown();
     this.refreshItems();
   }
-  showPreview(cookie) {
-    if (cookie === this.selectedCookie) {
+  #showPreview(cookie) {
+    if (cookie === this.#selectedCookie) {
       return;
     }
-    this.selectedCookie = cookie;
+    this.#selectedCookie = cookie;
     this.requestUpdate();
   }
   #updateAiAssistanceContext(cookie) {
@@ -13688,32 +13688,32 @@ var CookieItemsView = class extends UI21.Widget.VBox {
       UI21.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
       return;
     }
-    const storageItem = new AiAssistanceModel.StorageItem.CookieItem(mainPageOrigin, this.cookieDomain, cookie?.name());
+    const storageItem = new AiAssistanceModel.StorageItem.CookieItem(mainPageOrigin, this.#cookieDomain, cookie?.name());
     UI21.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, storageItem);
   }
-  handleCookieSelected(selectedCookie) {
+  #handleCookieSelected(selectedCookie) {
     if (!this.#toolbar) {
       return;
     }
     this.#toolbar.setCanDeleteSelected(Boolean(selectedCookie));
-    this.showPreview(selectedCookie);
+    this.#showPreview(selectedCookie);
     this.#updateAiAssistanceContext(selectedCookie);
   }
-  async saveCookie(newCookie, oldCookie) {
+  async #saveCookie(newCookie, oldCookie) {
     if (oldCookie && newCookie.key() !== oldCookie.key()) {
-      await this.model.deleteCookie(oldCookie);
+      await this.#model.deleteCookie(oldCookie);
     }
-    return await this.model.saveCookie(newCookie);
+    return await this.#model.saveCookie(newCookie);
   }
-  deleteCookie(cookie, callback) {
-    void this.model.deleteCookie(cookie).then(callback);
+  #deleteCookie(cookie, callback) {
+    void this.#model.deleteCookie(cookie).then(callback);
   }
-  updateWithCookies(allCookies) {
+  #updateWithCookies(allCookies) {
     if (!this.#toolbar) {
       return;
     }
-    this.allCookies = allCookies;
-    this.shownCookies = this.filter(allCookies, (cookie) => `${cookie.name()} ${cookie.value()} ${cookie.domain()}`);
+    this.#allCookies = allCookies;
+    this.#shownCookies = this.filter(allCookies, (cookie) => `${cookie.name()} ${cookie.value()} ${cookie.domain()}`);
     if (this.#toolbar.hasFilter()) {
       this.#toolbar.setDeleteAllTitle(i18nString22(UIStrings22.clearFilteredCookies));
       this.#toolbar.setDeleteAllGlyph("filter-clear");
@@ -13722,16 +13722,16 @@ var CookieItemsView = class extends UI21.Widget.VBox {
       this.#toolbar.setDeleteAllGlyph("clear-list");
     }
     UI21.ARIAUtils.LiveAnnouncer.alert(
-      i18nString22(UIStrings22.numberOfCookiesShownInTableS, { PH1: this.shownCookies.length })
+      i18nString22(UIStrings22.numberOfCookiesShownInTableS, { PH1: this.#shownCookies.length })
     );
     this.#toolbar.setCanFilter(true);
-    this.#toolbar.setCanDeleteAll(this.shownCookies.length > 0);
-    this.#toolbar.setCanDeleteSelected(Boolean(this.selectedCookie));
+    this.#toolbar.setCanDeleteAll(this.#shownCookies.length > 0);
+    this.#toolbar.setCanDeleteSelected(Boolean(this.#selectedCookie));
     this.requestUpdate();
   }
   filter(items, keyFunction) {
     const predicate = (object) => {
-      if (!this.onlyIssuesFilterUI.checked()) {
+      if (!this.#onlyIssuesFilterUI.checked()) {
         return true;
       }
       if (object instanceof SDK20.Cookie.Cookie) {
@@ -13746,28 +13746,28 @@ var CookieItemsView = class extends UI21.Widget.VBox {
    */
   deleteAllItems() {
     UI21.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
-    this.showPreview(null);
-    void this.model.deleteCookies(this.shownCookies);
+    this.#showPreview(null);
+    void this.#model.deleteCookies(this.#shownCookies);
   }
   deleteSelectedItem() {
-    const cookie = this.selectedCookie;
+    const cookie = this.#selectedCookie;
     if (cookie) {
-      this.showPreview(null);
-      void this.model.deleteCookie(cookie);
+      this.#showPreview(null);
+      void this.#model.deleteCookie(cookie);
     }
   }
-  onCookieListUpdate() {
-    void this.model.getCookiesForDomain(this.cookieDomain).then(this.updateWithCookies.bind(this));
+  #onCookieListUpdate() {
+    void this.#model.getCookiesForDomain(this.#cookieDomain).then(this.#updateWithCookies.bind(this));
   }
   refreshItems() {
-    void this.model.getCookiesForDomain(this.cookieDomain, true).then(this.updateWithCookies.bind(this));
+    void this.#model.getCookiesForDomain(this.#cookieDomain, true).then(this.#updateWithCookies.bind(this));
   }
-  isAiButtonEnabled() {
+  #isAiButtonEnabled() {
     return UI21.ActionRegistry.ActionRegistry.instance().hasAction("ai-assistance.storage-floating-button");
   }
   #onPopulateAiContextMenu(cookie, contextMenu) {
     const openAiAssistanceId = "ai-assistance.application-panel-context";
-    if (this.isAiButtonEnabled() && UI21.ActionRegistry.ActionRegistry.instance().hasAction(openAiAssistanceId)) {
+    if (this.#isAiButtonEnabled() && UI21.ActionRegistry.ActionRegistry.instance().hasAction(openAiAssistanceId)) {
       this.#updateAiAssistanceContext(cookie);
       if (UI21.Context.Context.instance().flavor(AiAssistanceModel.StorageItem.StorageItem)) {
         contextMenu.footerSection().appendAction(openAiAssistanceId);
@@ -16287,37 +16287,37 @@ var DEFAULT_VIEW14 = (input, output, target) => {
 var StorageView = class _StorageView extends UI27.Widget.VBox {
   #view;
   #viewOutput = {};
-  pieColors;
-  target = null;
-  securityOrigin = null;
-  storageKey = null;
-  subtitle = "";
-  settings;
-  includeThirdPartyCookiesSetting;
-  quotaUsage = null;
-  quotaQuota = null;
-  quotaOverrideActive = null;
-  pieChartSlices = [];
-  previousOverrideFieldValue = "";
-  quotaOverrideFieldValue = "";
-  quotaOverrideEnabled = false;
-  quotaOverrideError = "";
-  clearing = false;
-  clearTimerId;
-  throttler = new Common17.Throttler.Throttler(1e3);
-  boundOnCookiesSettingChanged = (event) => {
-    this.onCookiesSettingChanged(event.data);
+  #pieColors;
+  #target = null;
+  #securityOrigin = null;
+  #storageKey = null;
+  #subtitle = "";
+  #settings;
+  #includeThirdPartyCookiesSetting;
+  #quotaUsage = null;
+  #quotaQuota = null;
+  #quotaOverrideActive = null;
+  #pieChartSlices = [];
+  #previousOverrideFieldValue = "";
+  #quotaOverrideFieldValue = "";
+  #quotaOverrideEnabled = false;
+  #quotaOverrideError = "";
+  #clearing = false;
+  #clearTimerId;
+  #throttler = new Common17.Throttler.Throttler(1e3);
+  #boundOnCookiesSettingChanged = (event) => {
+    this.#onCookiesSettingChanged(event.data);
   };
-  boundOnIncludeThirdPartyCookiesSettingChanged = (event) => {
-    this.onIncludeThirdPartyCookiesSettingChanged(event.data);
+  #boundOnIncludeThirdPartyCookiesSettingChanged = (event) => {
+    this.#onIncludeThirdPartyCookiesSettingChanged(event.data);
   };
   constructor(element, view = DEFAULT_VIEW14) {
     super(element, { useShadowDom: true });
     this.#view = view;
-    this.pieColors = storagePieColors;
-    this.settings = /* @__PURE__ */ new Map();
+    this.#pieColors = storagePieColors;
+    this.#settings = /* @__PURE__ */ new Map();
     for (const type of AllStorageTypes) {
-      this.settings.set(
+      this.#settings.set(
         type,
         Common17.Settings.Settings.instance().createSetting(
           "clear-storage-" + Platform10.StringUtilities.toKebabCase(type),
@@ -16325,20 +16325,20 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
         )
       );
     }
-    this.includeThirdPartyCookiesSetting = Common17.Settings.Settings.instance().createSetting("clear-storage-include-third-party-cookies", false);
-    const cookiesSetting = this.settings.get(Storage.StorageType.Cookies);
-    this.onCookiesSettingChanged(Boolean(cookiesSetting?.get()));
+    this.#includeThirdPartyCookiesSetting = Common17.Settings.Settings.instance().createSetting("clear-storage-include-third-party-cookies", false);
+    const cookiesSetting = this.#settings.get(Storage.StorageType.Cookies);
+    this.#onCookiesSettingChanged(Boolean(cookiesSetting?.get()));
     SDK23.TargetManager.TargetManager.instance().observeTargets(this);
   }
-  onCookiesSettingChanged(cookiesEnabled) {
-    if (!cookiesEnabled && this.includeThirdPartyCookiesSetting.get()) {
-      this.includeThirdPartyCookiesSetting.set(false);
+  #onCookiesSettingChanged(cookiesEnabled) {
+    if (!cookiesEnabled && this.#includeThirdPartyCookiesSetting.get()) {
+      this.#includeThirdPartyCookiesSetting.set(false);
       return;
     }
     this.requestUpdate();
   }
-  onIncludeThirdPartyCookiesSettingChanged(includeThirdPartyCookiesEnabled) {
-    const cookiesSetting = this.settings.get(Storage.StorageType.Cookies);
+  #onIncludeThirdPartyCookiesSettingChanged(includeThirdPartyCookiesEnabled) {
+    const cookiesSetting = this.#settings.get(Storage.StorageType.Cookies);
     if (includeThirdPartyCookiesEnabled && cookiesSetting && !cookiesSetting.get()) {
       cookiesSetting.set(true);
       return;
@@ -16349,184 +16349,184 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
     if (target !== SDK23.TargetManager.TargetManager.instance().primaryPageTarget()) {
       return;
     }
-    this.target = target;
+    this.#target = target;
     const securityOriginManager = target.model(SDK23.SecurityOriginManager.SecurityOriginManager);
-    this.updateOrigin(
+    this.#updateOrigin(
       securityOriginManager.mainSecurityOrigin(),
       securityOriginManager.unreachableMainSecurityOrigin()
     );
     securityOriginManager.addEventListener(
       SDK23.SecurityOriginManager.Events.MainSecurityOriginChanged,
-      this.originChanged,
+      this.#originChanged,
       this
     );
     const storageKeyManager = target.model(SDK23.StorageKeyManager.StorageKeyManager);
-    this.updateStorageKey(storageKeyManager.mainStorageKey());
+    this.#updateStorageKey(storageKeyManager.mainStorageKey());
     storageKeyManager.addEventListener(
       SDK23.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED,
-      this.storageKeyChanged,
+      this.#storageKeyChanged,
       this
     );
   }
   targetRemoved(target) {
-    if (this.target !== target) {
+    if (this.#target !== target) {
       return;
     }
     const securityOriginManager = target.model(SDK23.SecurityOriginManager.SecurityOriginManager);
     securityOriginManager.removeEventListener(
       SDK23.SecurityOriginManager.Events.MainSecurityOriginChanged,
-      this.originChanged,
+      this.#originChanged,
       this
     );
     const storageKeyManager = target.model(SDK23.StorageKeyManager.StorageKeyManager);
     storageKeyManager.removeEventListener(
       SDK23.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED,
-      this.storageKeyChanged,
+      this.#storageKeyChanged,
       this
     );
   }
   willHide() {
     super.willHide();
-    const cookiesSetting = this.settings.get(Storage.StorageType.Cookies);
-    cookiesSetting?.removeChangeListener(this.boundOnCookiesSettingChanged);
-    this.includeThirdPartyCookiesSetting.removeChangeListener(this.boundOnIncludeThirdPartyCookiesSettingChanged);
+    const cookiesSetting = this.#settings.get(Storage.StorageType.Cookies);
+    cookiesSetting?.removeChangeListener(this.#boundOnCookiesSettingChanged);
+    this.#includeThirdPartyCookiesSetting.removeChangeListener(this.#boundOnIncludeThirdPartyCookiesSettingChanged);
   }
   wasHidden() {
     super.wasHidden();
-    if (this.clearTimerId !== void 0) {
-      window.clearTimeout(this.clearTimerId);
-      this.clearTimerId = void 0;
+    if (this.#clearTimerId !== void 0) {
+      window.clearTimeout(this.#clearTimerId);
+      this.#clearTimerId = void 0;
     }
-    if (this.clearing) {
-      this.clearing = false;
+    if (this.#clearing) {
+      this.#clearing = false;
       this.requestUpdate();
     }
   }
-  originChanged(event) {
+  #originChanged(event) {
     const { mainSecurityOrigin, unreachableMainSecurityOrigin } = event.data;
-    this.updateOrigin(mainSecurityOrigin, unreachableMainSecurityOrigin);
+    this.#updateOrigin(mainSecurityOrigin, unreachableMainSecurityOrigin);
   }
-  storageKeyChanged(event) {
+  #storageKeyChanged(event) {
     const { mainStorageKey } = event.data;
-    this.updateStorageKey(mainStorageKey);
+    this.#updateStorageKey(mainStorageKey);
   }
-  updateOrigin(mainOrigin, unreachableMainOrigin) {
-    const oldOrigin = this.securityOrigin;
+  #updateOrigin(mainOrigin, unreachableMainOrigin) {
+    const oldOrigin = this.#securityOrigin;
     if (unreachableMainOrigin) {
-      this.securityOrigin = unreachableMainOrigin;
-      this.subtitle = i18nString27(UIStrings27.sFailedToLoad, { PH1: unreachableMainOrigin });
+      this.#securityOrigin = unreachableMainOrigin;
+      this.#subtitle = i18nString27(UIStrings27.sFailedToLoad, { PH1: unreachableMainOrigin });
     } else {
-      this.securityOrigin = mainOrigin;
-      this.subtitle = mainOrigin;
+      this.#securityOrigin = mainOrigin;
+      this.#subtitle = mainOrigin;
     }
-    if (oldOrigin !== this.securityOrigin) {
-      this.quotaOverrideEnabled = false;
-      this.quotaOverrideError = "";
-      this.quotaUsage = null;
-      this.quotaQuota = null;
-      this.quotaOverrideActive = null;
-      this.pieChartSlices = [];
-    }
-    this.requestUpdate();
-    void this.refreshUsageAndQuota();
-  }
-  updateStorageKey(mainStorageKey) {
-    const oldStorageKey = this.storageKey;
-    this.storageKey = mainStorageKey;
-    this.subtitle = mainStorageKey;
-    if (oldStorageKey !== this.storageKey) {
-      this.quotaOverrideEnabled = false;
-      this.quotaOverrideError = "";
+    if (oldOrigin !== this.#securityOrigin) {
+      this.#quotaOverrideEnabled = false;
+      this.#quotaOverrideError = "";
+      this.#quotaUsage = null;
+      this.#quotaQuota = null;
+      this.#quotaOverrideActive = null;
+      this.#pieChartSlices = [];
     }
     this.requestUpdate();
+    void this.#refreshUsageAndQuota();
   }
-  async applyQuotaOverrideFromInputField(editorString) {
-    this.quotaOverrideFieldValue = editorString;
-    if (!this.target || !this.securityOrigin) {
-      this.quotaOverrideError = i18nString27(UIStrings27.internalError);
+  #updateStorageKey(mainStorageKey) {
+    const oldStorageKey = this.#storageKey;
+    this.#storageKey = mainStorageKey;
+    this.#subtitle = mainStorageKey;
+    if (oldStorageKey !== this.#storageKey) {
+      this.#quotaOverrideEnabled = false;
+      this.#quotaOverrideError = "";
+    }
+    this.requestUpdate();
+  }
+  async #applyQuotaOverrideFromInputField(editorString) {
+    this.#quotaOverrideFieldValue = editorString;
+    if (!this.#target || !this.#securityOrigin) {
+      this.#quotaOverrideError = i18nString27(UIStrings27.internalError);
       this.requestUpdate();
       return;
     }
-    this.quotaOverrideError = "";
+    this.#quotaOverrideError = "";
     if (editorString === "") {
-      await this.clearQuotaForOrigin(this.target, this.securityOrigin);
-      this.previousOverrideFieldValue = "";
+      await this.#clearQuotaForOrigin(this.#target, this.#securityOrigin);
+      this.#previousOverrideFieldValue = "";
       this.requestUpdate();
       return;
     }
     const quota = parseFloat(editorString);
     if (!Number.isFinite(quota)) {
-      this.quotaOverrideError = i18nString27(UIStrings27.pleaseEnterANumber);
+      this.#quotaOverrideError = i18nString27(UIStrings27.pleaseEnterANumber);
       this.requestUpdate();
       return;
     }
     if (quota < 0) {
-      this.quotaOverrideError = i18nString27(UIStrings27.numberMustBeNonNegative);
+      this.#quotaOverrideError = i18nString27(UIStrings27.numberMustBeNonNegative);
       this.requestUpdate();
       return;
     }
     const cutoff = 9e12;
     if (quota >= cutoff) {
-      this.quotaOverrideError = i18nString27(UIStrings27.numberMustBeSmaller, { PH1: cutoff.toLocaleString() });
+      this.#quotaOverrideError = i18nString27(UIStrings27.numberMustBeSmaller, { PH1: cutoff.toLocaleString() });
       this.requestUpdate();
       return;
     }
     const bytesPerMB = 1e3 * 1e3;
     const quotaInBytes = Math.round(quota * bytesPerMB);
     const quotaFieldValue = `${quotaInBytes / bytesPerMB}`;
-    this.previousOverrideFieldValue = quotaFieldValue;
-    this.quotaOverrideFieldValue = quotaFieldValue;
+    this.#previousOverrideFieldValue = quotaFieldValue;
+    this.#quotaOverrideFieldValue = quotaFieldValue;
     this.requestUpdate();
-    await this.target.storageAgent().invoke_overrideQuotaForOrigin(
-      { origin: this.securityOrigin, quotaSize: quotaInBytes }
+    await this.#target.storageAgent().invoke_overrideQuotaForOrigin(
+      { origin: this.#securityOrigin, quotaSize: quotaInBytes }
     );
   }
-  async clearQuotaForOrigin(target, origin) {
+  async #clearQuotaForOrigin(target, origin) {
     await target.storageAgent().invoke_overrideQuotaForOrigin({ origin });
   }
-  async onClickCheckbox() {
-    if (!this.quotaOverrideEnabled) {
-      this.quotaOverrideEnabled = true;
-      this.quotaOverrideFieldValue = this.previousOverrideFieldValue;
+  async #onClickCheckbox() {
+    if (!this.#quotaOverrideEnabled) {
+      this.#quotaOverrideEnabled = true;
+      this.#quotaOverrideFieldValue = this.#previousOverrideFieldValue;
       this.requestUpdate();
       await this.updateComplete;
       this.#viewOutput.focusQuotaOverrideEditor?.();
     } else {
-      this.quotaOverrideEnabled = false;
-      this.quotaOverrideError = "";
+      this.#quotaOverrideEnabled = false;
+      this.#quotaOverrideError = "";
       this.requestUpdate();
-      if (this.target && this.securityOrigin) {
-        await this.clearQuotaForOrigin(this.target, this.securityOrigin);
+      if (this.#target && this.#securityOrigin) {
+        await this.#clearQuotaForOrigin(this.#target, this.#securityOrigin);
       }
     }
   }
-  clear() {
-    if (!this.securityOrigin) {
+  #clear() {
+    if (!this.#securityOrigin) {
       return;
     }
     const selectedStorageTypes = [];
-    for (const type of this.settings.keys()) {
-      const setting = this.settings.get(type);
+    for (const type of this.#settings.keys()) {
+      const setting = this.#settings.get(type);
       if (setting?.get()) {
         selectedStorageTypes.push(type);
       }
     }
-    if (this.target) {
-      const includeThirdPartyCookies = this.includeThirdPartyCookiesSetting.get();
+    if (this.#target) {
+      const includeThirdPartyCookies = this.#includeThirdPartyCookiesSetting.get();
       _StorageView.clear(
-        this.target,
-        this.storageKey,
-        this.securityOrigin,
+        this.#target,
+        this.#storageKey,
+        this.#securityOrigin,
         selectedStorageTypes,
         includeThirdPartyCookies
       );
     }
-    this.clearing = true;
+    this.#clearing = true;
     this.requestUpdate();
-    window.clearTimeout(this.clearTimerId);
-    this.clearTimerId = window.setTimeout(async () => {
-      this.clearTimerId = void 0;
-      this.clearing = false;
+    window.clearTimeout(this.#clearTimerId);
+    this.#clearTimerId = window.setTimeout(async () => {
+      this.#clearTimerId = void 0;
+      this.#clearing = false;
       this.requestUpdate();
       await this.updateComplete;
       if (this.isShowing()) {
@@ -16576,41 +16576,41 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
       }
     }
   }
-  async refreshUsageAndQuota() {
+  async #refreshUsageAndQuota() {
     if (this.isHidden()) {
       return;
     }
-    if (!this.securityOrigin || !this.target) {
-      this.quotaUsage = null;
-      this.quotaQuota = null;
-      this.quotaOverrideActive = null;
-      this.pieChartSlices = [];
+    if (!this.#securityOrigin || !this.#target) {
+      this.#quotaUsage = null;
+      this.#quotaQuota = null;
+      this.#quotaOverrideActive = null;
+      this.#pieChartSlices = [];
       this.requestUpdate();
       return;
     }
-    const securityOrigin = this.securityOrigin;
-    const response = await this.target.storageAgent().invoke_getUsageAndQuota({ origin: securityOrigin });
-    if (this.securityOrigin !== securityOrigin) {
+    const securityOrigin = this.#securityOrigin;
+    const response = await this.#target.storageAgent().invoke_getUsageAndQuota({ origin: securityOrigin });
+    if (this.#securityOrigin !== securityOrigin) {
       return;
     }
     if (response.getError()) {
-      this.quotaUsage = null;
-      this.quotaQuota = null;
-      this.quotaOverrideActive = null;
-      this.pieChartSlices = [];
+      this.#quotaUsage = null;
+      this.#quotaQuota = null;
+      this.#quotaOverrideActive = null;
+      this.#pieChartSlices = [];
       this.requestUpdate();
       if (this.isShowing()) {
-        void this.throttler.schedule(() => this.refreshUsageAndQuota());
+        void this.#throttler.schedule(() => this.#refreshUsageAndQuota());
       }
       return;
     }
-    const usageChanged = this.quotaUsage !== response.usage;
-    const quotaChanged = this.quotaQuota !== response.quota;
-    const overrideChanged = this.quotaOverrideActive !== response.overrideActive;
+    const usageChanged = this.#quotaUsage !== response.usage;
+    const quotaChanged = this.#quotaQuota !== response.quota;
+    const overrideChanged = this.#quotaOverrideActive !== response.overrideActive;
     if (usageChanged || quotaChanged || overrideChanged) {
-      this.quotaUsage = response.usage;
-      this.quotaQuota = response.quota;
-      this.quotaOverrideActive = response.overrideActive;
+      this.#quotaUsage = response.usage;
+      this.#quotaQuota = response.quota;
+      this.#quotaOverrideActive = response.overrideActive;
       if (usageChanged) {
         const slices = [];
         for (const usageForType of response.usageBreakdown.sort((a, b) => b.usage - a.usage)) {
@@ -16619,50 +16619,50 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
             continue;
           }
           const title = _StorageView.getStorageTypeName(usageForType.storageType);
-          const color = this.pieColors.get(usageForType.storageType) || "#ccc";
+          const color = this.#pieColors.get(usageForType.storageType) || "#ccc";
           slices.push({ value, color, title });
         }
-        this.pieChartSlices = slices;
+        this.#pieChartSlices = slices;
       }
       this.requestUpdate();
     }
     if (this.isShowing()) {
-      void this.throttler.schedule(() => this.refreshUsageAndQuota());
+      void this.#throttler.schedule(() => this.#refreshUsageAndQuota());
     }
   }
   wasShown() {
     super.wasShown();
-    const cookiesSetting = this.settings.get(Storage.StorageType.Cookies);
-    cookiesSetting?.addChangeListener(this.boundOnCookiesSettingChanged);
-    this.includeThirdPartyCookiesSetting.addChangeListener(this.boundOnIncludeThirdPartyCookiesSettingChanged);
-    this.onCookiesSettingChanged(Boolean(cookiesSetting?.get()));
-    void this.refreshUsageAndQuota();
+    const cookiesSetting = this.#settings.get(Storage.StorageType.Cookies);
+    cookiesSetting?.addChangeListener(this.#boundOnCookiesSettingChanged);
+    this.#includeThirdPartyCookiesSetting.addChangeListener(this.#boundOnIncludeThirdPartyCookiesSettingChanged);
+    this.#onCookiesSettingChanged(Boolean(cookiesSetting?.get()));
+    void this.#refreshUsageAndQuota();
   }
   performUpdate() {
-    const cookiesSetting = this.settings.get(Storage.StorageType.Cookies);
+    const cookiesSetting = this.#settings.get(Storage.StorageType.Cookies);
     this.#view(
       {
-        subtitle: this.subtitle,
-        settings: this.settings,
-        includeThirdPartyCookiesSetting: this.includeThirdPartyCookiesSetting,
+        subtitle: this.#subtitle,
+        settings: this.#settings,
+        includeThirdPartyCookiesSetting: this.#includeThirdPartyCookiesSetting,
         includeThirdPartyCookiesDisabled: !cookiesSetting?.get(),
-        clearing: this.clearing,
-        quotaUsage: this.quotaUsage,
-        quotaQuota: this.quotaQuota,
-        quotaOverrideActive: this.quotaOverrideActive,
-        pieChartSlices: this.pieChartSlices,
-        quotaOverrideEnabled: this.quotaOverrideEnabled,
-        quotaOverrideValue: this.quotaOverrideFieldValue,
-        quotaOverrideError: this.quotaOverrideError,
-        onClear: () => this.clear(),
+        clearing: this.#clearing,
+        quotaUsage: this.#quotaUsage,
+        quotaQuota: this.#quotaQuota,
+        quotaOverrideActive: this.#quotaOverrideActive,
+        pieChartSlices: this.#pieChartSlices,
+        quotaOverrideEnabled: this.#quotaOverrideEnabled,
+        quotaOverrideValue: this.#quotaOverrideFieldValue,
+        quotaOverrideError: this.#quotaOverrideError,
+        onClear: () => this.#clear(),
         onToggleQuotaOverride: () => {
-          void this.onClickCheckbox();
+          void this.#onClickCheckbox();
         },
         onQuotaOverrideInput: (value) => {
-          this.quotaOverrideFieldValue = value;
+          this.#quotaOverrideFieldValue = value;
         },
         onApplyQuotaOverride: (value) => {
-          void this.applyQuotaOverrideFromInputField(value);
+          void this.#applyQuotaOverrideFromInputField(value);
         }
       },
       this.#viewOutput,
@@ -16719,13 +16719,13 @@ var ActionDelegate2 = class {
   handleAction(_context, actionId) {
     switch (actionId) {
       case "resources.clear":
-        return this.handleClear(false);
+        return this.#handleClear(false);
       case "resources.clear-incl-third-party-cookies":
-        return this.handleClear(true);
+        return this.#handleClear(true);
     }
     return false;
   }
-  handleClear(includeThirdPartyCookies) {
+  #handleClear(includeThirdPartyCookies) {
     const target = SDK23.TargetManager.TargetManager.instance().primaryPageTarget();
     if (!target) {
       return false;

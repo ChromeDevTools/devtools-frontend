@@ -1210,8 +1210,8 @@ var ShortcutDialog = class extends HTMLElement {
         horizontalAlignment: "auto" /* AUTO */
       }}>
         <slot></slot>
+        ${this.#prependedElement ?? nothing2}
         <ul class="keybinds-list">
-          ${this.#prependedElement ? html4`${this.#prependedElement}` : nothing2}
           ${this.#shortcuts.map(
         (shortcut) => html4`
               <li class="keybinds-list-item">

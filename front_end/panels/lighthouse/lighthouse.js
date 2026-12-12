@@ -6189,7 +6189,7 @@ var LighthousePanel = class _LighthousePanel extends UI7.Panel.Panel {
     );
     this.#headerContainer = this.contentElement.createChild("div");
     this.#headerContainer.style.display = "contents";
-    this.auditResultsElement = this.contentElement.createChild("div", "lighthouse-results-container");
+    this.auditResultsElement = this.contentElement.createChild("div", "lighthouse-results-container vbox");
     this.auditResultsElement.addEventListener("keydown", this.onKeyDown.bind(this));
     this.renderStartView();
     UI7.Context.Context.instance().setFlavor(LighthouseModel2.ReporterTypes.ActiveLighthouseReport, null);

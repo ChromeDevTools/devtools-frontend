@@ -11,6 +11,7 @@ export declare const StandaloneStateKind: {
 export type StandaloneStateKind = (typeof StandaloneStateKind)[keyof typeof StandaloneStateKind];
 /** DevTools states grouped under Rendering. */
 export declare const RenderingStateKind: {
+    readonly AUTO_DARK_MODE: 'emulate-auto-dark-mode';
     readonly PREFERS_COLOR_SCHEME: 'emulated-css-media-feature-prefers-color-scheme';
     readonly FORCED_COLORS: 'emulated-css-media-feature-forced-colors';
     readonly PREFERS_CONTRAST: 'emulated-css-media-feature-prefers-contrast';

@@ -11,8 +11,7 @@ export interface OutlineItem {
 }
 export declare function outline(state: CodeMirror.EditorState): OutlineItem[];
 export declare class OutlineQuickOpen extends QuickOpen.FilteredListWidget.Provider {
-    private items;
-    private active;
+    #private;
     attach(): void;
     detach(): void;
     itemCount(): number;
@@ -20,6 +19,5 @@ export declare class OutlineQuickOpen extends QuickOpen.FilteredListWidget.Provi
     itemScoreAt(itemIndex: number, query: string): number;
     renderItem(itemIndex: number, query: string): TemplateResult;
     selectItem(itemIndex: number | null, _promptValue: string): void;
-    private currentSourceFrame;
     notFoundText(): string;
 }

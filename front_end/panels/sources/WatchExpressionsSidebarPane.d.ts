@@ -51,14 +51,11 @@ type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;
 export declare class WatchExpressionsSidebarPane extends UI.Widget.VBox implements UI.ActionRegistration.ActionDelegate, UI.Toolbar.ItemsProvider {
     #private;
-    private readonly linkifier;
     constructor();
     static instance(): WatchExpressionsSidebarPane;
     get watchExpressions(): WatchExpression[];
     toolbarItems(): TemplateResult;
     saveExpressions(): void;
-    private addButtonClicked;
-    private refreshButtonClicked;
     performUpdate(): Promise<void>;
     handleAction(_context: UI.Context.Context, _actionId: string): boolean;
     appendApplicableItems(_event: Event, contextMenu: UI.ContextMenu.ContextMenu, target: ObjectUI.ObjectPropertiesSection.ObjectTreeNode | UISourceCodeFrame): void;
@@ -70,6 +67,5 @@ export declare class WatchExpression {
     get result(): ObjectUI.ObjectPropertiesSection.ObjectTree | undefined;
     get expression(): string | null;
     setExpression(expression: string, expandController: ObjectUI.ObjectPropertiesSection.ObjectTreeExpansionTracker): Promise<void>;
-    private static readonly watchObjectGroupId;
 }
 export {};

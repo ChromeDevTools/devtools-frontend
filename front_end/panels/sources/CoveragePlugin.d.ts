@@ -6,19 +6,11 @@ import { type LitTemplate } from '../../ui/lit/lit.js';
 import { Plugin } from './Plugin.js';
 export declare class CoveragePlugin extends Plugin {
     #private;
-    private originalSourceCode;
-    private model;
-    private coverage;
     constructor(uiSourceCode: Workspace.UISourceCode.UISourceCode, transformer: SourceFrame.SourceFrame.Transformer);
     dispose(): void;
     static accepts(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean;
-    private handleReset;
-    private handleCoverageSizesChanged;
-    private updateStats;
     rightToolbarItems(): LitTemplate[];
     editorExtension(): CodeMirror.Extension;
-    private getCoverageManager;
     editorInitialized(editor: TextEditor.TextEditor.TextEditor): void;
     decorationChanged(type: Workspace.UISourceCode.DecoratorType, editor: TextEditor.TextEditor.TextEditor): void;
-    private startDecoUpdate;
 }

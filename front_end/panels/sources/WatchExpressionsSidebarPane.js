@@ -331,7 +331,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
 export class WatchExpressionsSidebarPane extends UI.Widget.VBox {
     #watchExpressions;
     #watchExpressionsSetting;
-    linkifier;
+    #linkifier;
     #view;
     #expansionTrackers = new Map();
     constructor() {
@@ -341,7 +341,7 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox {
             Common.Settings.Settings.instance().createLocalSetting('watch-expressions', []);
         UI.Context.Context.instance().addFlavorChangeListener(SDK.RuntimeModel.ExecutionContext, this.#refreshExpressions, this);
         UI.Context.Context.instance().addFlavorChangeListener(StackTrace.StackTrace.DebuggableFrameFlavor, this.#refreshExpressions, this);
-        this.linkifier = new Components.Linkifier.Linkifier();
+        this.#linkifier = new Components.Linkifier.Linkifier();
         this.#view = DEFAULT_VIEW;
         void this.#refreshExpressions();
     }
@@ -364,7 +364,7 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox {
             title: i18nString(UIStrings.addWatchExpression),
             jslogContext: 'add-watch-expression',
         }}
-        @click=${(e) => this.addButtonClicked(e)}></devtools-button>
+        @click=${(e) => this.#addButtonClicked(e)}></devtools-button>
       <devtools-button .data=${{
             variant: "toolbar" /* Buttons.Button.Variant.TOOLBAR */,
             iconName: 'refresh',
@@ -372,7 +372,7 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox {
             title: i18nString(UIStrings.refreshWatchExpressions),
             jslogContext: 'refresh-watch-expressions',
         }}
-        @click=${(e) => this.refreshButtonClicked(e)}></devtools-button>
+        @click=${(e) => this.#refreshButtonClicked(e)}></devtools-button>
     `;
         // clang-format on
     }
@@ -386,7 +386,7 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox {
         }
         this.#watchExpressionsSetting.set(toSave);
     }
-    async addButtonClicked(event) {
+    async #addButtonClicked(event) {
         event?.consume(true);
         await UI.ViewManager.ViewManager.instance().showView('sources.watch');
         const watchExpression = new WatchExpression();
@@ -394,12 +394,12 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox {
         watchExpression.editing = true;
         this.requestUpdate();
     }
-    refreshButtonClicked(event) {
+    #refreshButtonClicked(event) {
         event.consume(true);
         void this.#refreshExpressions();
     }
     async #refreshExpressions() {
-        this.linkifier.reset();
+        this.#linkifier.reset();
         this.#watchExpressions = [];
         const watchExpressionStrings = this.#watchExpressionsSetting.get();
         const oldExpansionTrackers = this.#expansionTrackers;
@@ -424,9 +424,9 @@ export class WatchExpressionsSidebarPane extends UI.Widget.VBox {
     async performUpdate() {
         this.#view({
             watchExpressions: this.watchExpressions,
-            linkifier: this.linkifier,
+            linkifier: this.#linkifier,
             onDeleteAll: this.#onDeleteAll.bind(this),
-            onAddExpression: this.addButtonClicked.bind(this),
+            onAddExpression: this.#addButtonClicked.bind(this),
             onCopyWatchExpression: watchExpression => {
                 if (watchExpression.result?.object.description) {
                     Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(watchExpression.result.object.description);
@@ -553,7 +553,7 @@ export class WatchExpression {
         try {
             const result = await executionContext.evaluateWithSelectedFrameFallback({
                 expression,
-                objectGroup: WatchExpression.watchObjectGroupId,
+                objectGroup: WatchExpression.#watchObjectGroupId,
                 includeCommandLineAPI: false,
                 silent: true,
                 returnByValue: false,
@@ -575,6 +575,6 @@ export class WatchExpression {
         catch {
         }
     }
-    static watchObjectGroupId = 'watch-group';
+    static #watchObjectGroupId = 'watch-group';
 }
 //# sourceMappingURL=WatchExpressionsSidebarPane.js.map

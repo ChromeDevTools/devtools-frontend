@@ -13,6 +13,7 @@ export const StandaloneStateKind = {
 Object.freeze(StandaloneStateKind);
 /** DevTools states grouped under Rendering. */
 export const RenderingStateKind = {
+    AUTO_DARK_MODE: 'emulate-auto-dark-mode',
     PREFERS_COLOR_SCHEME: 'emulated-css-media-feature-prefers-color-scheme',
     FORCED_COLORS: 'emulated-css-media-feature-forced-colors',
     PREFERS_CONTRAST: 'emulated-css-media-feature-prefers-contrast',

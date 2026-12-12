@@ -39,12 +39,30 @@ export class FilmStripView extends FilmStripViewBase {
     statusLabel;
     zeroTime = Trace.Types.Timing.Milli(0);
     #filmStrip = null;
-    constructor() {
-        super({ useShadowDom: true });
+    constructor(element) {
+        super(element, { useShadowDom: true });
         this.registerRequiredCSS(filmStripViewStyles);
         this.contentElement.classList.add('film-strip-view');
         this.statusLabel = this.contentElement.createChild('div', 'gray-info-message');
         this.reset();
+    }
+    set model(filmStrip) {
+        if (this.#filmStrip === filmStrip) {
+            return;
+        }
+        if (filmStrip) {
+            this.setModel(filmStrip);
+        }
+        else {
+            this.#filmStrip = null;
+            this.reset();
+        }
+    }
+    set statusText(text) {
+        if (this.statusLabel.textContent === text) {
+            return;
+        }
+        this.setStatusText(text);
     }
     static setImageData(imageElement, dataUri) {
         if (dataUri) {

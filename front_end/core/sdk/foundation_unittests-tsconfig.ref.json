@@ -33,6 +33,7 @@
     "../../../../../../front_end/core/sdk/CookieModel.test.ts",
     "../../../../../../front_end/core/sdk/CookieParser.test.ts",
     "../../../../../../front_end/core/sdk/CrashReportContextModel.test.ts",
+    "../../../../../../front_end/core/sdk/DOMDebuggerModel.test.ts",
     "../../../../../../front_end/core/sdk/DOMModel.test.ts",
     "../../../../../../front_end/core/sdk/DOMStorageModel.test.ts",
     "../../../../../../front_end/core/sdk/DebuggerModel.test.ts",

@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
@@ -3155,6 +3155,13 @@ describe('ConsoleViewMessage', () => {
   });
 
   describe('migrated Lit message paths', () => {
+    let linkifier: Components.Linkifier.Linkifier|undefined;
+
+    afterEach(() => {
+      linkifier?.dispose();
+      linkifier = undefined;
+    });
+
     it('formats network error messages with method, revealable request link, failure, and status', () => {
       const target = createTarget();
       const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
@@ -3184,6 +3191,308 @@ describe('ConsoleViewMessage', () => {
       const link = textElement.querySelector<HTMLElement>('.devtools-link');
       assert.exists(link);
       assert.strictEqual(Components.Linkifier.Linkifier.linkInfo(link)?.revealable, request);
+    });
+
+    interface NetworkMessageFixture {
+      scriptUrl: string;
+      documentUrl: string;
+      requestUrl: string;
+      requestId: Protocol.Network.RequestId;
+      lineNumber: number;
+      callerLineNumber: number;
+      level?: Protocol.Log.LogEntryLevel;
+      text?: string;
+    }
+
+    async function renderNetworkScriptMessage(fixture: NetworkMessageFixture) {
+      const scriptUrl = Platform.DevToolsPath.urlString`${fixture.scriptUrl}`;
+      const requestUrl = Platform.DevToolsPath.urlString`${fixture.requestUrl}`;
+      const scriptId = '1' as Protocol.Runtime.ScriptId;
+      const loaderId = `loader-${fixture.requestId}` as Protocol.Network.LoaderId;
+      const executionContextId = 1 as Protocol.Runtime.ExecutionContextId;
+      const stackTrace = createStackTrace([
+        `${scriptId}::loadScript::${scriptUrl}::${fixture.lineNumber}::19`,
+        `${scriptId}::::${scriptUrl}::${fixture.callerLineNumber}::3`,
+      ]);
+
+      void env.universe.logManager;
+      void env.universe.debuggerWorkspaceBinding;
+
+      const connection = new MockCDPConnection([]);
+      const target = env.universe.createTarget({connection});
+      const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+      assert.exists(consoleModel);
+      linkifier = new Components.Linkifier.Linkifier();
+      linkifier.targetAdded(target);
+
+      connection.dispatchEvent(
+          'Debugger.scriptParsed',
+          {
+            scriptId,
+            url: scriptUrl,
+            startLine: 0,
+            startColumn: 0,
+            endLine: 25,
+            endColumn: 0,
+            executionContextId,
+            hash: '',
+            buildId: '',
+          },
+          target.sessionId,
+      );
+      connection.dispatchEvent(
+          'Network.requestWillBeSent',
+          {
+            requestId: fixture.requestId,
+            loaderId,
+            documentURL: fixture.documentUrl,
+            request: {
+              url: requestUrl,
+              method: 'GET',
+              headers: {},
+              initialPriority: Protocol.Network.ResourcePriority.High,
+              referrerPolicy: Protocol.Network.RequestReferrerPolicy.NoReferrer,
+            },
+            timestamp: 1,
+            wallTime: 1,
+            initiator: {type: Protocol.Network.InitiatorType.Script, stack: stackTrace},
+            redirectHasExtraInfo: false,
+            type: Protocol.Network.ResourceType.Script,
+          },
+          target.sessionId,
+      );
+      const isWarning = fixture.level === Protocol.Log.LogEntryLevel.Warning;
+      connection.dispatchEvent(
+          'Network.responseReceived',
+          {
+            requestId: fixture.requestId,
+            loaderId,
+            timestamp: 1.01,
+            type: Protocol.Network.ResourceType.Script,
+            response: {
+              url: requestUrl,
+              status: isWarning ? 200 : 404,
+              statusText: isWarning ? 'OK' : 'Not Found',
+              headers: {},
+              mimeType: 'text/html',
+              charset: 'utf-8',
+              connectionReused: false,
+              connectionId: 1,
+              encodedDataLength: 0,
+              securityState: Protocol.Security.SecurityState.Neutral,
+            },
+            hasExtraInfo: false,
+          },
+          target.sessionId,
+      );
+      if (!isWarning) {
+        connection.dispatchEvent(
+            'Network.loadingFailed',
+            {
+              requestId: fixture.requestId,
+              timestamp: 1.02,
+              type: Protocol.Network.ResourceType.Script,
+              errorText: 'net::ERR_ABORTED',
+              canceled: false,
+            },
+            target.sessionId,
+        );
+      }
+      connection.dispatchEvent(
+          'Log.entryAdded',
+          {
+            entry: {
+              source: Protocol.Log.LogEntrySource.Network,
+              level: fixture.level ?? Protocol.Log.LogEntryLevel.Error,
+              text: fixture.text ?? 'Failed to load resource: the server responded with a status of 404 (Not Found)',
+              timestamp: 1.03,
+              url: scriptUrl,
+              lineNumber: fixture.lineNumber,
+              stackTrace,
+              networkRequestId: fixture.requestId,
+            },
+          },
+          target.sessionId,
+      );
+
+      const rawMessages = consoleModel.messages();
+      assert.lengthOf(rawMessages, 1);
+      const [request] = env.universe.networkLog.requestsForId(fixture.requestId);
+      assert.exists(request);
+
+      const requestResolver = new Logs.RequestResolver.RequestResolver(env.universe.networkLog);
+      const issuesResolver = sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver);
+      const message = new Console.ConsoleViewMessage.ConsoleViewMessage(rawMessages[0], linkifier, requestResolver,
+                                                                        issuesResolver, /* onResize */ () => {});
+      const element = message.toMessageElement();
+      renderElementIntoDOM(element);
+      await message.formatErrorStackPromiseForTest();
+      await env.universe.debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      assert.isTrue(element.classList.contains(isWarning ? 'console-warning-level' : 'console-error-level'));
+      const textElement = element.querySelector<HTMLElement>('.console-message-text');
+      assert.exists(textElement);
+      const link = textElement.querySelector<HTMLElement>('.devtools-link');
+      assert.exists(link);
+      const anchorLink = element.querySelector<HTMLElement>('.console-message-anchor .devtools-link');
+      assert.exists(anchorLink);
+      assert.exists(element.querySelector('.console-message-anchor devtools-request-link-icon.resource-links'));
+
+      const stackWidgetEl =
+          element.querySelector<UI.Widget.WidgetElement<Components.JSPresentationUtils.StackTracePreviewContent>>(
+              '.hidden-stack-trace devtools-widget[data-console-selectable]');
+      const stackWidget = stackWidgetEl?.getWidget();
+      assert.exists(stackWidget);
+      assert.isTrue(stackWidget.hasContent());
+      const stackRows = stackWidget.contentElement.deepInnerText()
+                            .split('\n')
+                            .map(row => row.replace(/\s+/g, ' ').trim())
+                            .filter(Boolean);
+
+      return {message, request, textElement, link, anchorLink, stackRows};
+    }
+
+    it('trims long URLs in network error anchor links while preserving full revealable URL', async () => {
+      const longRequestUrl =
+          'http://127.0.0.1:8000/inspector/network/resources/script-as-text-with-a-very-very-very-very-very-very-very-very-very-very-very-very-very-very-long-url.php';
+      const trimmedUrl =
+          'http://127.0.0.1:8000/inspector/network/resources/script-as-text-with-a-ver…y-very-very-very-very-very-very-very-very-very-very-very-very-long-url.php';
+      const {message, request, textElement, link, anchorLink, stackRows} = await renderNetworkScriptMessage({
+        scriptUrl: 'http://127.0.0.1:8000/inspector/network/script-as-text-loading-long-url.js',
+        documentUrl: 'http://127.0.0.1:8000/inspector/network/script-as-text-loading-long-url.html',
+        requestUrl: longRequestUrl,
+        requestId: 'req-long-url' as Protocol.Network.RequestId,
+        lineNumber: 15,
+        callerLineNumber: 19,
+      });
+
+      assert.strictEqual(textElement.textContent, `GET ${trimmedUrl} net::ERR_ABORTED 404 (Not Found)`);
+      assert.strictEqual(link.querySelector('.devtools-link-ellipsis')?.textContent, '…');
+      assert.strictEqual(link.textContent, trimmedUrl);
+      assert.lengthOf(link.textContent, 150);
+      assert.strictEqual('href' in link ? link.href : undefined, longRequestUrl);
+      assert.strictEqual(Components.Linkifier.Linkifier.linkInfo(link)?.revealable, request);
+      assert.strictEqual(Components.Linkifier.Linkifier.untruncatedTextContent(link), longRequestUrl);
+      assert.strictEqual(anchorLink.textContent, 'script-as-text-loading-long-url.js:16');
+      assert.deepEqual(stackRows, [
+        'loadScript @ script-as-text-loading-long-url.js:16',
+        '(anonymous) @ script-as-text-loading-long-url.js:20',
+      ]);
+      assert.strictEqual(
+          message.toExportString(),
+          `script-as-text-loading-long-url.js:16  GET ${longRequestUrl} net::ERR_ABORTED 404 (Not Found)\n` +
+              'loadScript @ script-as-text-loading-long-url.js:16\n' +
+              '(anonymous) @ script-as-text-loading-long-url.js:20',
+      );
+    });
+
+    const CARET_REQUEST_URL =
+        'http://127.0.0.1:8000/devtools/network/resources/this-is-a-weird?querystring=with^carats^like^these^because^who^doesnt^love^strange^characters^in^urls';
+
+    function assertUnescapedCaretScriptMessage(
+        expectedText: string,
+        rendered: Awaited<ReturnType<typeof renderNetworkScriptMessage>>,
+        ): void {
+      const {message, request, textElement, link, anchorLink, stackRows} = rendered;
+      assert.strictEqual(textElement.textContent, expectedText);
+      const links = textElement.querySelectorAll<HTMLElement>('.devtools-link');
+      assert.lengthOf(links, 1);
+      assert.strictEqual(links[0], link);
+      assert.isNull(link.querySelector('.devtools-link-ellipsis'));
+      assert.strictEqual(link.textContent, CARET_REQUEST_URL);
+      assert.notInclude(link.textContent, '%5E');
+      assert.lengthOf(link.textContent, 150);
+      assert.strictEqual('href' in link ? link.href : undefined, CARET_REQUEST_URL);
+      assert.strictEqual(Components.Linkifier.Linkifier.linkInfo(link)?.url, CARET_REQUEST_URL);
+      assert.strictEqual(Components.Linkifier.Linkifier.linkInfo(link)?.revealable, request);
+      assert.strictEqual(Components.Linkifier.Linkifier.untruncatedTextContent(link), CARET_REQUEST_URL);
+      assert.strictEqual(anchorLink.textContent, 'script-as-text-loading-with-caret.js:17');
+      assert.deepEqual(stackRows, [
+        'loadScript @ script-as-text-loading-with-caret.js:17',
+        '(anonymous) @ script-as-text-loading-with-caret.js:21',
+      ]);
+      assert.strictEqual(
+          message.toExportString(),
+          `script-as-text-loading-with-caret.js:17  ${expectedText}\n` +
+              'loadScript @ script-as-text-loading-with-caret.js:17\n' +
+              '(anonymous) @ script-as-text-loading-with-caret.js:21',
+      );
+    }
+
+    it('preserves unescaped carets in network error anchor links and export text', async () => {
+      const rendered = await renderNetworkScriptMessage({
+        scriptUrl: 'http://127.0.0.1:8000/devtools/network/script-as-text-loading-with-caret.js',
+        documentUrl: 'http://127.0.0.1:8000/devtools/network/script-as-text-loading-with-caret.html',
+        requestUrl: CARET_REQUEST_URL,
+        requestId: 'req-caret-url' as Protocol.Network.RequestId,
+        lineNumber: 16,
+        callerLineNumber: 20,
+      });
+
+      assertUnescapedCaretScriptMessage(`GET ${CARET_REQUEST_URL} net::ERR_ABORTED 404 (Not Found)`, rendered);
+    });
+
+    it('preserves unescaped carets when tokenizing non-error network messages', async () => {
+      const warningText =
+          `Resource interpreted as Script but transferred with MIME type text/html: "${CARET_REQUEST_URL}".`;
+      const rendered = await renderNetworkScriptMessage({
+        scriptUrl: 'http://127.0.0.1:8000/devtools/network/script-as-text-loading-with-caret.js',
+        documentUrl: 'http://127.0.0.1:8000/devtools/network/script-as-text-loading-with-caret.html',
+        requestUrl: CARET_REQUEST_URL,
+        requestId: 'req-caret-warning' as Protocol.Network.RequestId,
+        lineNumber: 16,
+        callerLineNumber: 20,
+        level: Protocol.Log.LogEntryLevel.Warning,
+        text: warningText,
+      });
+
+      assertUnescapedCaretScriptMessage(warningText, rendered);
+    });
+
+    it('falls back to message text when a network log entry has no associated request', async () => {
+      void env.universe.logManager;
+      const connection = new MockCDPConnection([]);
+      const target = env.universe.createTarget({connection});
+      const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+      assert.exists(consoleModel);
+      linkifier = new Components.Linkifier.Linkifier();
+
+      connection.dispatchEvent(
+          'Log.entryAdded',
+          {
+            entry: {
+              source: Protocol.Log.LogEntrySource.Network,
+              level: Protocol.Log.LogEntryLevel.Error,
+              text: 'Failed to load resource: the server responded with a status of 404 (Not Found)',
+              timestamp: 1.03,
+              networkRequestId: 'missing-request' as Protocol.Network.RequestId,
+            },
+          },
+          target.sessionId,
+      );
+
+      const [rawMessage] = consoleModel.messages();
+      assert.exists(rawMessage);
+      assert.isNull(Logs.NetworkLog.NetworkLog.requestForConsoleMessage(rawMessage));
+
+      const requestResolver = new Logs.RequestResolver.RequestResolver(env.universe.networkLog);
+      const issuesResolver = sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver);
+      const message = new Console.ConsoleViewMessage.ConsoleViewMessage(rawMessage, linkifier, requestResolver,
+                                                                        issuesResolver, /* onResize */ () => {});
+      const element = message.toMessageElement();
+      renderElementIntoDOM(element);
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      const textElement = element.querySelector<HTMLElement>('.console-message-text');
+      assert.exists(textElement);
+      assert.strictEqual(
+          textElement.textContent,
+          'Failed to load resource: the server responded with a status of 404 (Not Found)',
+      );
+      assert.isNull(textElement.querySelector('.devtools-link'));
     });
 
     it('formats non-error network messages by linking the request revealable and other URLs', () => {

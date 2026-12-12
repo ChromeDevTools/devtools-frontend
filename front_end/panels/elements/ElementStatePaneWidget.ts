@@ -199,7 +199,7 @@ export class ElementStatePaneWidget extends UI.Widget.Widget {
     UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, this.requestUpdate, this);
   }
 
-  private onStateCheckboxClicked(event: MouseEvent): void {
+  #onStateCheckboxClicked(event: MouseEvent): void {
     const node = UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode);
     if (!node || !(event.target instanceof UI.UIUtils.CheckboxLabel)) {
       return;
@@ -216,7 +216,7 @@ export class ElementStatePaneWidget extends UI.Widget.Widget {
     node.domModel().cssModel().forcePseudoState(node, state, checked);
   }
 
-  private updateModel(cssModel: SDK.CSSModel.CSSModel|null): void {
+  #updateModel(cssModel: SDK.CSSModel.CSSModel|null): void {
     if (this.#cssModel === cssModel) {
       return;
     }
@@ -239,7 +239,7 @@ export class ElementStatePaneWidget extends UI.Widget.Widget {
     if (node) {
       node = node.enclosingElementOrSelf();
     }
-    this.updateModel(node ? node.domModel().cssModel() : null);
+    this.#updateModel(node ? node.domModel().cssModel() : null);
     if (node) {
       const nodePseudoState = node.domModel().cssModel().pseudoState(node);
       for (const state of this.#states.values()) {
@@ -256,7 +256,7 @@ export class ElementStatePaneWidget extends UI.Widget.Widget {
     ButtonProvider.instance().item().setToggled([...this.#states.values()].some(input => input.checked));
     const viewInput = {
       states: [...this.#states.values()],
-      onStateCheckboxClicked: this.onStateCheckboxClicked.bind(this),
+      onStateCheckboxClicked: this.#onStateCheckboxClicked.bind(this),
     };
     this.#view(viewInput, undefined, this.contentElement);
   }
@@ -414,16 +414,16 @@ export class ElementStatePaneWidget extends UI.Widget.Widget {
 
 let buttonProviderInstance: ButtonProvider;
 export class ButtonProvider implements UI.Toolbar.Provider {
-  private readonly button: UI.Toolbar.ToolbarToggle;
-  private view: ElementStatePaneWidget;
+  readonly #button: UI.Toolbar.ToolbarToggle;
+  #view: ElementStatePaneWidget;
   private constructor() {
-    this.button = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.toggleElementState), 'hover');
-    this.button.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, this.clicked, this);
-    this.button.element.classList.add('element-state');
-    this.button.element.setAttribute('jslog', `${VisualLogging.toggleSubpane('element-states').track({click: true})}`);
-    this.button.element.style.setProperty('--dot-toggle-top', '12px');
-    this.button.element.style.setProperty('--dot-toggle-left', '18px');
-    this.view = new ElementStatePaneWidget();
+    this.#button = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.toggleElementState), 'hover');
+    this.#button.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, this.#clicked, this);
+    this.#button.element.classList.add('element-state');
+    this.#button.element.setAttribute('jslog', `${VisualLogging.toggleSubpane('element-states').track({click: true})}`);
+    this.#button.element.style.setProperty('--dot-toggle-top', '12px');
+    this.#button.element.style.setProperty('--dot-toggle-left', '18px');
+    this.#view = new ElementStatePaneWidget();
   }
   static instance(opts: {
     forceNew: boolean|null,
@@ -434,13 +434,13 @@ export class ButtonProvider implements UI.Toolbar.Provider {
     }
     return buttonProviderInstance;
   }
-  private clicked(): void {
-    ElementsPanel.instance().showToolbarPane(this.view.isHidden() ? this.view : null, this.button);
+  #clicked(): void {
+    ElementsPanel.instance().showToolbarPane(this.#view.isHidden() ? this.#view : null, this.#button);
   }
   showPane(): void {
-    ElementsPanel.instance().showToolbarPane(this.view, this.button);
+    ElementsPanel.instance().showToolbarPane(this.#view, this.#button);
   }
   item(): UI.Toolbar.ToolbarToggle {
-    return this.button;
+    return this.#button;
   }
 }

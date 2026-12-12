@@ -15,33 +15,33 @@ import {ElementsPanel} from './ElementsPanel.js';
 let inspectElementModeController: InspectElementModeController;
 
 export class InspectElementModeController implements SDK.TargetManager.SDKModelObserver<SDK.OverlayModel.OverlayModel> {
-  private readonly toggleSearchAction: UI.ActionRegistration.Action;
-  private mode: Protocol.Overlay.InspectMode;
-  private readonly showDetailedInspectTooltipSetting: Common.Settings.Setting<boolean>;
+  readonly #toggleSearchAction: UI.ActionRegistration.Action;
+  #mode: Protocol.Overlay.InspectMode;
+  readonly #showDetailedInspectTooltipSetting: Common.Settings.Setting<boolean>;
 
   constructor() {
-    this.toggleSearchAction = UI.ActionRegistry.ActionRegistry.instance().getAction('elements.toggle-element-search');
-    this.mode = Protocol.Overlay.InspectMode.None;
-    SDK.TargetManager.TargetManager.instance().addEventListener(
-        SDK.TargetManager.Events.SUSPEND_STATE_CHANGED, this.suspendStateChanged, this);
+    this.#toggleSearchAction = UI.ActionRegistry.ActionRegistry.instance().getAction('elements.toggle-element-search');
+    this.#mode = Protocol.Overlay.InspectMode.None;
+    SDK.TargetManager.TargetManager.instance().addEventListener(SDK.TargetManager.Events.SUSPEND_STATE_CHANGED,
+                                                                this.#suspendStateChanged, this);
     SDK.TargetManager.TargetManager.instance().addModelListener(
         SDK.OverlayModel.OverlayModel, SDK.OverlayModel.Events.EXITED_INSPECT_MODE,
-        () => this.setMode(Protocol.Overlay.InspectMode.None), undefined, {scoped: true});
-    SDK.OverlayModel.OverlayModel.setInspectNodeHandler(this.inspectNode.bind(this));
+        () => this.#setMode(Protocol.Overlay.InspectMode.None), undefined, {scoped: true});
+    SDK.OverlayModel.OverlayModel.setInspectNodeHandler(this.#inspectNode.bind(this));
     SDK.TargetManager.TargetManager.instance().observeModels(SDK.OverlayModel.OverlayModel, this, {scoped: true});
 
-    this.showDetailedInspectTooltipSetting = Common.Settings.Settings.instance().resolve(
+    this.#showDetailedInspectTooltipSetting = Common.Settings.Settings.instance().resolve(
         SettingsUI.ElementsSettings.showDetailedInspectTooltipSettingDescriptor);
-    this.showDetailedInspectTooltipSetting.addChangeListener(this.showDetailedInspectTooltipChanged.bind(this));
+    this.#showDetailedInspectTooltipSetting.addChangeListener(this.#showDetailedInspectTooltipChanged.bind(this));
 
     document.addEventListener('keydown', event => {
       if (event.keyCode !== UI.KeyboardShortcut.Keys.Esc.code) {
         return;
       }
-      if (!this.isInInspectElementMode()) {
+      if (!this.#isInInspectElementMode()) {
         return;
       }
-      this.setMode(Protocol.Overlay.InspectMode.None);
+      this.#setMode(Protocol.Overlay.InspectMode.None);
       event.consume(true);
       void VisualLogging.logKeyDown(null, event, 'cancel-inspect-mode');
     }, true);
@@ -60,22 +60,22 @@ export class InspectElementModeController implements SDK.TargetManager.SDKModelO
   modelAdded(overlayModel: SDK.OverlayModel.OverlayModel): void {
     // When DevTools are opening in the inspect element mode, the first target comes in
     // much later than the InspectorFrontendAPI.enterInspectElementMode event.
-    if (this.mode === Protocol.Overlay.InspectMode.None) {
+    if (this.#mode === Protocol.Overlay.InspectMode.None) {
       return;
     }
-    void overlayModel.setInspectMode(this.mode, this.showDetailedInspectTooltipSetting.get());
+    void overlayModel.setInspectMode(this.#mode, this.#showDetailedInspectTooltipSetting.get());
   }
 
   modelRemoved(_overlayModel: SDK.OverlayModel.OverlayModel): void {
   }
 
-  private isInInspectElementMode(): boolean {
-    return this.mode !== Protocol.Overlay.InspectMode.None;
+  #isInInspectElementMode(): boolean {
+    return this.#mode !== Protocol.Overlay.InspectMode.None;
   }
 
   toggleInspectMode(): void {
     let mode;
-    if (this.isInInspectElementMode()) {
+    if (this.#isInInspectElementMode()) {
       mode = Protocol.Overlay.InspectMode.None;
     } else {
       mode = Common.Settings.Settings.instance()
@@ -84,35 +84,35 @@ export class InspectElementModeController implements SDK.TargetManager.SDKModelO
           Protocol.Overlay.InspectMode.SearchForUAShadowDOM :
           Protocol.Overlay.InspectMode.SearchForNode;
     }
-    this.setMode(mode);
+    this.#setMode(mode);
   }
 
   captureScreenshotMode(): void {
-    this.setMode(Protocol.Overlay.InspectMode.CaptureAreaScreenshot);
+    this.#setMode(Protocol.Overlay.InspectMode.CaptureAreaScreenshot);
   }
 
-  private setMode(mode: Protocol.Overlay.InspectMode): void {
+  #setMode(mode: Protocol.Overlay.InspectMode): void {
     if (SDK.TargetManager.TargetManager.instance().allTargetsSuspended()) {
       return;
     }
-    this.mode = mode;
+    this.#mode = mode;
     for (const overlayModel of SDK.TargetManager.TargetManager.instance().models(
              SDK.OverlayModel.OverlayModel, {scoped: true})) {
-      void overlayModel.setInspectMode(mode, this.showDetailedInspectTooltipSetting.get());
+      void overlayModel.setInspectMode(mode, this.#showDetailedInspectTooltipSetting.get());
     }
-    this.toggleSearchAction.setToggled(this.isInInspectElementMode());
+    this.#toggleSearchAction.setToggled(this.#isInInspectElementMode());
   }
 
-  private suspendStateChanged(): void {
+  #suspendStateChanged(): void {
     if (!SDK.TargetManager.TargetManager.instance().allTargetsSuspended()) {
       return;
     }
 
-    this.mode = Protocol.Overlay.InspectMode.None;
-    this.toggleSearchAction.setToggled(false);
+    this.#mode = Protocol.Overlay.InspectMode.None;
+    this.#toggleSearchAction.setToggled(false);
   }
 
-  private inspectNode(node: SDK.DOMModel.DOMNode): Promise<void> {
+  #inspectNode(node: SDK.DOMModel.DOMNode): Promise<void> {
     const returnToPanel = UI.Context.Context.instance().flavor(Common.ReturnToPanel.ReturnToPanelFlavor);
     UI.Context.Context.instance().setFlavor(Common.ReturnToPanel.ReturnToPanelFlavor, null);
 
@@ -127,8 +127,8 @@ export class InspectElementModeController implements SDK.TargetManager.SDKModelO
         node, {showPanel: true, focusNode: true, highlightInOverlay: false});
   }
 
-  private showDetailedInspectTooltipChanged(): void {
-    this.setMode(this.mode);
+  #showDetailedInspectTooltipChanged(): void {
+    this.#setMode(this.#mode);
   }
 }
 

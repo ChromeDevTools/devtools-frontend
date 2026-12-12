@@ -399,14 +399,22 @@ describe('ElementStatePaneWidget', () => {
       const buttonProvider = Elements.ElementStatePaneWidget.ButtonProvider.instance({forceNew: true});
       assert.isFalse(buttonProvider.item().isToggled());
 
-      const view = (buttonProvider as unknown as {view: UI.Widget.Widget}).view;
-      assert.isFalse(view.isShowing());
+      const findElementStatePane = (): Element|null => {
+        for (const el of elementsPanel.stylesWidget.contentElement.querySelectorAll('.styles-sidebar-toolbar-pane *')) {
+          const pane = el.shadowRoot?.querySelector('.styles-element-state-pane');
+          if (pane) {
+            return pane;
+          }
+        }
+        return null;
+      };
+      assert.isNull(findElementStatePane());
 
       buttonProvider.showPane();
       assert.isTrue(buttonProvider.item().isToggled());
 
-      await elementsPanel.stylesWidget.updateComplete;
-      assert.isTrue(view.isShowing());
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isNotNull(findElementStatePane());
     });
   });
 });

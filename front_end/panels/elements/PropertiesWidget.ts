@@ -123,8 +123,8 @@ const getShowAllPropertiesSetting = (): Common.Settings.Setting<boolean> =>
     Common.Settings.Settings.instance().createSetting('show-all-properties', /* defaultValue */ false);
 
 export class PropertiesWidget extends UI.Widget.VBox {
-  private readonly showAllPropertiesSetting: Common.Settings.Setting<boolean>;
-  private filterRegex: RegExp|null = null;
+  readonly #showAllPropertiesSetting: Common.Settings.Setting<boolean>;
+  #filterRegex: RegExp|null = null;
   #lastRequestedNode: SDK.DOMModel.DOMNode|null = null;
   readonly #view: View;
   #pendingNodeUpdate = true;
@@ -153,18 +153,18 @@ export class PropertiesWidget extends UI.Widget.VBox {
   constructor(view: View = DEFAULT_VIEW) {
     super({useShadowDom: true});
 
-    this.showAllPropertiesSetting = getShowAllPropertiesSetting();
-    this.showAllPropertiesSetting.addChangeListener(this.onFilterChanged.bind(this));
+    this.#showAllPropertiesSetting = getShowAllPropertiesSetting();
+    this.#showAllPropertiesSetting.addChangeListener(this.#onFilterChanged.bind(this));
 
+    SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.AttrModified,
+                                                                this.#onNodeChange, this, {scoped: true});
+    SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.AttrRemoved,
+                                                                this.#onNodeChange, this, {scoped: true});
     SDK.TargetManager.TargetManager.instance().addModelListener(
-        SDK.DOMModel.DOMModel, SDK.DOMModel.Events.AttrModified, this.onNodeChange, this, {scoped: true});
+        SDK.DOMModel.DOMModel, SDK.DOMModel.Events.CharacterDataModified, this.#onNodeChange, this, {scoped: true});
     SDK.TargetManager.TargetManager.instance().addModelListener(
-        SDK.DOMModel.DOMModel, SDK.DOMModel.Events.AttrRemoved, this.onNodeChange, this, {scoped: true});
-    SDK.TargetManager.TargetManager.instance().addModelListener(
-        SDK.DOMModel.DOMModel, SDK.DOMModel.Events.CharacterDataModified, this.onNodeChange, this, {scoped: true});
-    SDK.TargetManager.TargetManager.instance().addModelListener(
-        SDK.DOMModel.DOMModel, SDK.DOMModel.Events.ChildNodeCountUpdated, this.onNodeChange, this, {scoped: true});
-    UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, this.setNode, this);
+        SDK.DOMModel.DOMModel, SDK.DOMModel.Events.ChildNodeCountUpdated, this.#onNodeChange, this, {scoped: true});
+    UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, this.#setNode, this);
 
     this.#view = view;
 
@@ -185,30 +185,30 @@ export class PropertiesWidget extends UI.Widget.VBox {
     return new RegExp(Platform.StringUtilities.escapeForRegExp(text), 'i');
   }
 
-  private onFilterChanged(event: CustomEvent<string>|Common.EventTarget.EventTargetEvent<boolean>): void {
+  #onFilterChanged(event: CustomEvent<string>|Common.EventTarget.EventTargetEvent<boolean>): void {
     if ('detail' in event) {
       this.#filterText = event.detail;
-      this.filterRegex = this.#buildFilterRegex(event.detail);
+      this.#filterRegex = this.#buildFilterRegex(event.detail);
     }
     this.#updateFilter();
     this.requestUpdate();
   }
 
-  private onRegexToggled(): void {
+  #onRegexToggled(): void {
     this.#isRegex = !this.#isRegex;
-    this.filterRegex = this.#buildFilterRegex(this.#filterText);
+    this.#filterRegex = this.#buildFilterRegex(this.#filterText);
     this.#updateFilter();
     this.requestUpdate();
   }
 
   #updateFilter(): void {
     this.#objectTree?.setFilter({
-      includeNullOrUndefinedValues: this.showAllPropertiesSetting.get(),
-      regex: this.filterRegex,
+      includeNullOrUndefinedValues: this.#showAllPropertiesSetting.get(),
+      regex: this.#filterRegex,
     });
   }
 
-  private setNode(): void {
+  #setNode(): void {
     this.#pendingNodeUpdate = true;
     this.requestUpdate();
   }
@@ -254,8 +254,8 @@ export class PropertiesWidget extends UI.Widget.VBox {
           this.#objectTree?.children?.internalProperties?.some(c => !c.isFiltered) ||
           this.#objectTree?.children?.properties?.some(c => !c.isFiltered));
     this.#view({
-      onFilterChanged: this.onFilterChanged.bind(this),
-      onRegexToggled: this.onRegexToggled.bind(this),
+      onFilterChanged: this.#onFilterChanged.bind(this),
+      onRegexToggled: this.#onRegexToggled.bind(this),
       isRegex: this.#isRegex,
       allChildrenFiltered,
       objectTree: this.#objectTree,
@@ -263,7 +263,7 @@ export class PropertiesWidget extends UI.Widget.VBox {
                undefined, this.contentElement);
   }
 
-  private onNodeChange(
+  #onNodeChange(
       event: Common.EventTarget.EventTargetEvent<{node: SDK.DOMModel.DOMNode, name: string}|SDK.DOMModel.DOMNode>,
       ): void {
     if (!this.#lastRequestedNode) {

@@ -1031,16 +1031,16 @@ export class TimelineUIUtils {
     }
 
     if (Trace.Types.Events.isPerformanceMark(event) && event.args.data?.detail) {
-      const detailContainer = TimelineUIUtils.renderObjectJson(JSON.parse(event.args.data?.detail));
+      const detailContainer = TimelineUIUtils.#renderObjectJson(JSON.parse(event.args.data?.detail));
       contentHelper.appendElementRow(i18nString(UIStrings.details), detailContainer);
     }
     if (Trace.Types.Events.isSyntheticUserTiming(event) && event.args?.data?.beginEvent.args.detail) {
-      const detailContainer = TimelineUIUtils.renderObjectJson(JSON.parse(event.args?.data?.beginEvent.args.detail));
+      const detailContainer = TimelineUIUtils.#renderObjectJson(JSON.parse(event.args?.data?.beginEvent.args.detail));
       contentHelper.appendElementRow(i18nString(UIStrings.details), detailContainer);
     }
 
     if (parsedTrace.data.Meta.traceIsGeneric) {
-      TimelineUIUtils.renderEventJson(event, contentHelper);
+      TimelineUIUtils.#renderEventJson(event, contentHelper);
       return contentHelper.fragment;
     }
 
@@ -1104,7 +1104,7 @@ export class TimelineUIUtils {
         }
         if (Object.keys(userDetail).length) {
           // E.g., performance.measure(name, {detail: {important: 42, devtools: {}}})
-          const detailContainer = TimelineUIUtils.renderObjectJson(userDetail);
+          const detailContainer = TimelineUIUtils.#renderObjectJson(userDetail);
           contentHelper.appendElementRow(i18nString(UIStrings.details), detailContainer);
         }
       }
@@ -1113,7 +1113,7 @@ export class TimelineUIUtils {
       if (event.devtoolsObj.properties) {
         for (const [key, value] of event.devtoolsObj.properties || []) {
           const renderedValue = typeof value === 'string' ? TimelineUIUtils.parseStringForLinks(value) :
-                                                            TimelineUIUtils.renderObjectJson(value);
+                                                            TimelineUIUtils.#renderObjectJson(value);
           contentHelper.appendElementRow(key, renderedValue);
         }
       }
@@ -1569,11 +1569,11 @@ export class TimelineUIUtils {
     }
 
     if (TimelineUIUtils.getGetDebugModeEnabled()) {
-      TimelineUIUtils.renderEventJson(event, contentHelper);
+      TimelineUIUtils.#renderEventJson(event, contentHelper);
     }
 
     const stats: TimeRangeCategoryStats = {};
-    const showPieChart = canShowPieChart && TimelineUIUtils.aggregatedStatsForTraceEvent(stats, parsedTrace, event);
+    const showPieChart = canShowPieChart && TimelineUIUtils.#aggregatedStatsForTraceEvent(stats, parsedTrace, event);
     if (showPieChart) {
       contentHelper.addSection(i18nString(UIStrings.aggregatedTime));
       const pieChart = TimelineUIUtils.generatePieChart(stats, TimelineUIUtils.eventStyle(event).category, selfTime);
@@ -1583,7 +1583,7 @@ export class TimelineUIUtils {
     return contentHelper.fragment;
   }
 
-  private static renderEventJson(event: Trace.Types.Events.Event, contentHelper: TimelineDetailsContentHelper): void {
+  static #renderEventJson(event: Trace.Types.Events.Event, contentHelper: TimelineDetailsContentHelper): void {
     contentHelper.addSection(i18nString(UIStrings.traceEvent));
 
     contentHelper.appendElementRow('eventKey', new Trace.EventsSerializer.EventsSerializer().keyForEvent(event) ?? '?');
@@ -1592,11 +1592,11 @@ export class TimelineUIUtils {
       ...{args: event.args},
       ...event,
     };
-    const highlightedJson = TimelineUIUtils.renderObjectJson(eventWithArgsFirst);
+    const highlightedJson = TimelineUIUtils.#renderObjectJson(eventWithArgsFirst);
     contentHelper.appendElementRow('', highlightedJson);
   }
 
-  private static renderObjectJson(obj: Object|Trace.Types.Extensions.JsonValue): LitTemplate {
+  static #renderObjectJson(obj: Object|Trace.Types.Extensions.JsonValue): LitTemplate {
     const indentLength =
         Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).get().length;
     // Elide if the data is huge. Then remove the initial new-line for a denser UI
@@ -1666,7 +1666,7 @@ export class TimelineUIUtils {
         contentHelper.appendSectionWithBodyIfExists(initiatorStackLabel, {body: traceElement});
       }
 
-      const link = this.createEntryLink(initiator);
+      const link = this.#createEntryLink(initiator);
       contentHelper.appendElementRow(i18nString(UIStrings.initiatedBy), link);
 
       const {startTime: initiatorStartTime} = Trace.Helpers.Timing.eventTimingsMilliSeconds(initiator);
@@ -1680,7 +1680,7 @@ export class TimelineUIUtils {
       const links = html`<div>${
           initiatorFor.map(
               (initiator, i) =>
-                  html`${this.createEntryLink(initiator)}${i < initiatorFor.length - 1 ? ' ' : nothing}`)}</div>`;
+                  html`${this.#createEntryLink(initiator)}${i < initiatorFor.length - 1 ? ' ' : nothing}`)}</div>`;
       contentHelper.appendElementRow(UIStrings.initiatorFor, links);
     }
 
@@ -1688,11 +1688,11 @@ export class TimelineUIUtils {
       const totalInvalidations = parsedTrace.data.Invalidations.invalidationCountForEvent.get(event) ??
           0;  // Won't be 0, but saves us dealing with undefined.
       contentHelper.addSection(i18nString(UIStrings.invalidations, {PH1: totalInvalidations}));
-      await TimelineUIUtils.generateInvalidationsList(invalidations, contentHelper);
+      await TimelineUIUtils.#generateInvalidationsList(invalidations, contentHelper);
     }
   }
 
-  private static createEntryLink(entry: Trace.Types.Events.Event): LitTemplate {
+  static #createEntryLink(entry: Trace.Types.Events.Event): LitTemplate {
     const traceBoundsState = TraceBounds.TraceBounds.BoundsManager.instance().state();
 
     if (!traceBoundsState) {
@@ -1734,8 +1734,8 @@ export class TimelineUIUtils {
         @click=${selectEntry}>${text}</button>`;
   }
 
-  private static async generateInvalidationsList(invalidations: Trace.Types.Events.InvalidationTrackingEvent[],
-                                                 contentHelper: TimelineDetailsContentHelper): Promise<void> {
+  static async #generateInvalidationsList(invalidations: Trace.Types.Events.InvalidationTrackingEvent[],
+                                          contentHelper: TimelineDetailsContentHelper): Promise<void> {
     const {groupedByReason, backendNodeIds} = TimelineComponents.DetailsView.generateInvalidationsList(invalidations);
 
     let relatedNodesMap: Map<number, SDK.DOMModel.DOMNode|null>|null = null;
@@ -1746,14 +1746,13 @@ export class TimelineUIUtils {
     }
 
     Object.keys(groupedByReason).forEach(reason => {
-      TimelineUIUtils.generateInvalidationsForReason(reason, groupedByReason[reason], relatedNodesMap, contentHelper);
+      TimelineUIUtils.#generateInvalidationsForReason(reason, groupedByReason[reason], relatedNodesMap, contentHelper);
     });
   }
 
-  private static generateInvalidationsForReason(reason: string,
-                                                invalidations: Trace.Types.Events.InvalidationTrackingEvent[],
-                                                relatedNodesMap: Map<number, SDK.DOMModel.DOMNode|null>|null,
-                                                contentHelper: TimelineDetailsContentHelper): void {
+  static #generateInvalidationsForReason(reason: string, invalidations: Trace.Types.Events.InvalidationTrackingEvent[],
+                                         relatedNodesMap: Map<number, SDK.DOMModel.DOMNode|null>|null,
+                                         contentHelper: TimelineDetailsContentHelper): void {
     function nodeForInvalidation(invalidation: Trace.Types.Events.InvalidationTrackingEvent): SDK.DOMModel.DOMNode|
         null {
       return (invalidation.args.data.nodeId && relatedNodesMap) ?
@@ -1813,8 +1812,8 @@ export class TimelineUIUtils {
   }
 
   /** Populates the passed object then returns true/false if it makes sense to show the pie chart */
-  private static aggregatedStatsForTraceEvent(total: TimeRangeCategoryStats, parsedTrace: Trace.TraceModel.ParsedTrace,
-                                              event: Trace.Types.Events.Event): boolean {
+  static #aggregatedStatsForTraceEvent(total: TimeRangeCategoryStats, parsedTrace: Trace.TraceModel.ParsedTrace,
+                                       event: Trace.Types.Events.Event): boolean {
     const node = parsedTrace.data.Renderer.entryToNode.get(event);
     if (!node) {
       return false;

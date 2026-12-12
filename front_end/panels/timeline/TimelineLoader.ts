@@ -28,9 +28,9 @@ const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
  * It also handles loading cpuprofiles from url and console.profileEnd()
  */
 export class TimelineLoader {
-  private client: Client|null;
-  private canceledCallback: (() => void)|null;
-  private filter: Trace.Extras.TraceFilter.TraceFilter|null;
+  #client: Client|null;
+  #canceledCallback: (() => void)|null;
+  #filter: Trace.Extras.TraceFilter.TraceFilter|null;
   #traceIsCPUProfile: boolean;
   #collectedEvents: Trace.Types.Events.Event[] = [];
   #metadata: Trace.Types.File.MetaData|null;
@@ -39,9 +39,9 @@ export class TimelineLoader {
   #traceLoadedPromise: Promise<LoadingState>;
 
   constructor(client: Client) {
-    this.client = client;
-    this.canceledCallback = null;
-    this.filter = null;
+    this.#client = client;
+    this.#canceledCallback = null;
+    this.#filter = null;
     this.#traceIsCPUProfile = false;
     this.#metadata = null;
 
@@ -60,7 +60,7 @@ export class TimelineLoader {
         await loader.complete();
       } catch (e: unknown) {
         const message = e instanceof Error ? e.message : '';
-        loader.reportErrorAndCancelLoading(i18nString(UIStrings.malformedTimelineDataS, {PH1: message}));
+        loader.#reportErrorAndCancelLoading(i18nString(UIStrings.malformedTimelineDataS, {PH1: message}));
       }
     });
 
@@ -73,7 +73,7 @@ export class TimelineLoader {
       try {
         await loader.addEvents(events, null);
       } catch (e: unknown) {
-        loader.reportErrorAndCancelLoading(e instanceof Error ? e.message : undefined);
+        loader.#reportErrorAndCancelLoading(e instanceof Error ? e.message : undefined);
       }
     });
     return loader;
@@ -85,7 +85,7 @@ export class TimelineLoader {
       try {
         await loader.addEvents(traceFile.traceEvents, traceFile.metadata);
       } catch (e: unknown) {
-        loader.reportErrorAndCancelLoading(e instanceof Error ? e.message : undefined);
+        loader.#reportErrorAndCancelLoading(e instanceof Error ? e.message : undefined);
       }
     });
     return loader;
@@ -103,12 +103,12 @@ export class TimelineLoader {
         try {
           await loader.addEvents(contents.traceEvents, title ? {title} : null);
         } catch (e: unknown) {
-          loader.reportErrorAndCancelLoading(e instanceof Error ? e.message : undefined);
+          loader.#reportErrorAndCancelLoading(e instanceof Error ? e.message : undefined);
         }
       });
     } catch (e: unknown) {
       console.error(e instanceof Error ? e.stack : e);
-      loader.reportErrorAndCancelLoading(e instanceof Error ? e.message : undefined);
+      loader.#reportErrorAndCancelLoading(e instanceof Error ? e.message : undefined);
     }
     return loader;
   }
@@ -126,7 +126,7 @@ export class TimelineLoader {
                                     errorDescription: Host.ResourceLoader.LoadErrorDescription): Promise<void> {
       if (!success || !stream) {
         stream = null;
-        return loader.reportErrorAndCancelLoading(errorDescription.message);
+        return loader.#reportErrorAndCancelLoading(errorDescription.message);
       }
       try {
         // Inline `stream.data()` and clear `stream` before `await loader.complete()`
@@ -138,7 +138,7 @@ export class TimelineLoader {
       } catch (e: unknown) {
         stream = null;
         const message = e instanceof Error ? e.message : '';
-        return loader.reportErrorAndCancelLoading(i18nString(UIStrings.malformedTimelineDataS, {PH1: message}));
+        return loader.#reportErrorAndCancelLoading(i18nString(UIStrings.malformedTimelineDataS, {PH1: message}));
       }
     }
 
@@ -157,7 +157,7 @@ export class TimelineLoader {
       this.#parseCPUProfileFormatFromFile(trace);
       this.#traceIsCPUProfile = true;
     } else {
-      this.reportErrorAndCancelLoading(i18nString(UIStrings.malformedTimelineDataS));
+      this.#reportErrorAndCancelLoading(i18nString(UIStrings.malformedTimelineDataS));
       return;
     }
 
@@ -184,7 +184,7 @@ export class TimelineLoader {
                   metadata: Trace.Types.File.MetaData|null): Promise<void> {
     try {
       this.#metadata = metadata;
-      this.client?.loadingStarted();
+      this.#client?.loadingStarted();
       /**
        * See the `eventsPerChunk` comment in `models/trace/types/Configuration.ts`.
        *
@@ -195,24 +195,24 @@ export class TimelineLoader {
       for (let i = 0; i < events.length; i += eventsPerChunk) {
         const chunk = events.slice(i, i + eventsPerChunk);
         this.#collectEvents(chunk as unknown as Trace.Types.Events.Event[]);
-        this.client?.loadingProgress((i + chunk.length) / events.length);
+        this.#client?.loadingProgress((i + chunk.length) / events.length);
         await new Promise(r => window.setTimeout(r, 0));  // Yield event loop to paint.
       }
       await this.complete();
     } catch (e: unknown) {
-      this.reportErrorAndCancelLoading(e instanceof Error ? e.message : undefined);
+      this.#reportErrorAndCancelLoading(e instanceof Error ? e.message : undefined);
     }
   }
 
   async #cleanup(): Promise<void> {
     this.#collectedEvents = [];
-    if (this.client) {
-      await this.client.loadingComplete(
+    if (this.#client) {
+      await this.#client.loadingComplete(
           /* collectedEvents */[], /* exclusiveFilter= */ null, /* metadata= */ null);
-      this.client = null;
+      this.#client = null;
     }
-    if (this.canceledCallback) {
-      this.canceledCallback();
+    if (this.#canceledCallback) {
+      this.#canceledCallback();
     }
   }
 
@@ -221,7 +221,7 @@ export class TimelineLoader {
     this.#traceLoadedCallback?.(LoadingState.CANCELLED);
   }
 
-  private reportErrorAndCancelLoading(message?: string): void {
+  #reportErrorAndCancelLoading(message?: string): void {
     if (message) {
       Common.Console.Console.instance().error(message);
     }
@@ -230,18 +230,18 @@ export class TimelineLoader {
   }
 
   async complete(): Promise<void> {
-    if (!this.client) {
+    if (!this.#client) {
       return;
     }
-    this.client.processingStarted();
+    this.#client.processingStarted();
     try {
-      await this.finalizeTrace();
+      await this.#finalizeTrace();
     } catch (e: unknown) {
-      this.reportErrorAndCancelLoading(e instanceof Error ? e.message : undefined);
+      this.#reportErrorAndCancelLoading(e instanceof Error ? e.message : undefined);
     }
   }
 
-  private async finalizeTrace(): Promise<void> {
+  async #finalizeTrace(): Promise<void> {
     if (!this.#metadata && this.#traceIsCPUProfile) {
       this.#metadata = RecordingMetadata.forCPUProfile();
     }
@@ -249,7 +249,7 @@ export class TimelineLoader {
     // Dispatch `loadingComplete` and clear the instance reference before awaiting
     // so the loader does not retain the events array during trace processing.
     const loadingCompletePromise =
-        (this.client as Client).loadingComplete(this.#collectedEvents, this.filter, this.#metadata);
+        (this.#client as Client).loadingComplete(this.#collectedEvents, this.#filter, this.#metadata);
     this.#collectedEvents = [];
     await loadingCompletePromise;
     this.#traceLoadedCallback?.(LoadingState.SUCCESS);

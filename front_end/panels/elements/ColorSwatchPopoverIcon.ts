@@ -34,16 +34,16 @@ interface BezierPopoverIconParams {
 }
 
 export class BezierPopoverIcon {
-  private propertyData: StylePropertyData;
-  private readonly swatchPopoverHelper: InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper;
-  private readonly swatch: Icon;
-  private readonly match: SDK.CSSPropertyParser.Match;
-  private readonly context: RenderingContext;
-  private readonly boundBezierChanged: (event: InlineEditor.BezierEditor.BezierChangedEvent) => void;
-  private readonly boundOnScroll: (event: Event) => void;
-  private bezierEditor?: InlineEditor.BezierEditor.BezierEditor;
-  private scrollerElement?: Element;
-  private originalPropertyText?: string|null;
+  #propertyData: StylePropertyData;
+  readonly #swatchPopoverHelper: InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper;
+  readonly #swatch: Icon;
+  readonly #match: SDK.CSSPropertyParser.Match;
+  readonly #context: RenderingContext;
+  readonly #boundBezierChanged: (event: InlineEditor.BezierEditor.BezierChangedEvent) => void;
+  readonly #boundOnScroll: (event: Event) => void;
+  #bezierEditor?: InlineEditor.BezierEditor.BezierEditor;
+  #scrollerElement?: Element;
+  #originalPropertyText?: string|null;
 
   constructor({
     propertyData,
@@ -52,77 +52,78 @@ export class BezierPopoverIcon {
     match,
     context,
   }: BezierPopoverIconParams) {
-    this.propertyData = propertyData;
-    this.swatchPopoverHelper = swatchPopoverHelper;
-    this.swatch = swatch;
-    this.match = match;
-    this.context = context;
+    this.#propertyData = propertyData;
+    this.#swatchPopoverHelper = swatchPopoverHelper;
+    this.#swatch = swatch;
+    this.#match = match;
+    this.#context = context;
 
-    UI.Tooltip.Tooltip.install(this.swatch, i18nString(UIStrings.openCubicBezierEditor));
-    this.swatch.addEventListener('click', this.iconClick.bind(this), false);
-    this.swatch.addEventListener('keydown', this.iconClick.bind(this), false);
-    this.swatch.addEventListener('mousedown', (event: Event) => event.consume(), false);
+    UI.Tooltip.Tooltip.install(this.#swatch, i18nString(UIStrings.openCubicBezierEditor));
+    this.#swatch.addEventListener('click', this.#iconClick.bind(this), false);
+    this.#swatch.addEventListener('keydown', this.#iconClick.bind(this), false);
+    this.#swatch.addEventListener('mousedown', (event: Event) => event.consume(), false);
 
-    this.boundBezierChanged = this.bezierChanged.bind(this);
-    this.boundOnScroll = this.onScroll.bind(this);
+    this.#boundBezierChanged = this.#bezierChanged.bind(this);
+    this.#boundOnScroll = this.#onScroll.bind(this);
   }
 
-  private iconClick(event: MouseEvent|KeyboardEvent): void {
+  #iconClick(event: MouseEvent|KeyboardEvent): void {
     if (event instanceof KeyboardEvent && !Platform.KeyboardUtilities.isEnterOrSpaceKey(event)) {
       return;
     }
     event.consume(true);
-    if (this.swatchPopoverHelper.isShowing()) {
-      this.swatchPopoverHelper.hide(true);
+    if (this.#swatchPopoverHelper.isShowing()) {
+      this.#swatchPopoverHelper.hide(true);
       return;
     }
 
-    const text = this.context.edits?.getEdit(this.match) ?? this.context.matchedResult.getComputedText(this.match.node);
+    const text =
+        this.#context.edits?.getEdit(this.#match) ?? this.#context.matchedResult.getComputedText(this.#match.node);
     const model = InlineEditor.AnimationTimingModel.AnimationTimingModel.parse(text) ||
         InlineEditor.AnimationTimingModel.LINEAR_BEZIER;
-    this.bezierEditor = new InlineEditor.BezierEditor.BezierEditor(model);
-    this.bezierEditor.element.addEventListener(InlineEditor.BezierEditor.BezierChangedEvent.eventName,
-                                               this.boundBezierChanged);
-    this.swatchPopoverHelper.show(this.bezierEditor, this.swatch, this.onPopoverHidden.bind(this));
-    this.scrollerElement = this.swatch.enclosingNodeOrSelfWithClass('style-panes-wrapper');
-    if (this.scrollerElement) {
-      this.scrollerElement.addEventListener('scroll', this.boundOnScroll, false);
+    this.#bezierEditor = new InlineEditor.BezierEditor.BezierEditor(model);
+    this.#bezierEditor.element.addEventListener(InlineEditor.BezierEditor.BezierChangedEvent.eventName,
+                                                this.#boundBezierChanged);
+    this.#swatchPopoverHelper.show(this.#bezierEditor, this.#swatch, this.#onPopoverHidden.bind(this));
+    this.#scrollerElement = this.#swatch.enclosingNodeOrSelfWithClass('style-panes-wrapper');
+    if (this.#scrollerElement) {
+      this.#scrollerElement.addEventListener('scroll', this.#boundOnScroll, false);
     }
 
-    this.originalPropertyText = this.propertyData.property.propertyText;
-    this.propertyData.stylesContainer().setEditingStyle(true);
+    this.#originalPropertyText = this.#propertyData.property.propertyText;
+    this.#propertyData.stylesContainer().setEditingStyle(true);
     const uiLocation = Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance().propertyUILocation(
-        this.propertyData.property, false /* forName */);
+        this.#propertyData.property, false /* forName */);
     if (uiLocation) {
       void Common.Revealer.reveal(uiLocation, true /* omitFocus */);
     }
   }
 
-  private bezierChanged(event: InlineEditor.BezierEditor.BezierChangedEvent): void {
-    this.swatch.dispatchEvent(new ValueEditEvent(event.data));
-    this.context.recordEdit(this.match, event.data);
-    void this.propertyData.applyStyleText(this.propertyData.renderedPropertyText(), false);
+  #bezierChanged(event: InlineEditor.BezierEditor.BezierChangedEvent): void {
+    this.#swatch.dispatchEvent(new ValueEditEvent(event.data));
+    this.#context.recordEdit(this.#match, event.data);
+    void this.#propertyData.applyStyleText(this.#propertyData.renderedPropertyText(), false);
   }
 
-  private onScroll(_event: Event): void {
-    this.swatchPopoverHelper.hide(true);
+  #onScroll(_event: Event): void {
+    this.#swatchPopoverHelper.hide(true);
   }
 
-  private onPopoverHidden(commitEdit: boolean): void {
-    if (this.scrollerElement) {
-      this.scrollerElement.removeEventListener('scroll', this.boundOnScroll, false);
+  #onPopoverHidden(commitEdit: boolean): void {
+    if (this.#scrollerElement) {
+      this.#scrollerElement.removeEventListener('scroll', this.#boundOnScroll, false);
     }
 
-    if (this.bezierEditor) {
-      this.bezierEditor.element.removeEventListener(InlineEditor.BezierEditor.BezierChangedEvent.eventName,
-                                                    this.boundBezierChanged);
+    if (this.#bezierEditor) {
+      this.#bezierEditor.element.removeEventListener(InlineEditor.BezierEditor.BezierChangedEvent.eventName,
+                                                     this.#boundBezierChanged);
     }
-    this.bezierEditor = undefined;
+    this.#bezierEditor = undefined;
 
-    const propertyText = commitEdit ? this.propertyData.renderedPropertyText() : this.originalPropertyText || '';
-    void this.propertyData.applyStyleText(propertyText, true);
-    this.propertyData.stylesContainer().setEditingStyle(false);
-    delete this.originalPropertyText;
+    const propertyText = commitEdit ? this.#propertyData.renderedPropertyText() : this.#originalPropertyText || '';
+    void this.#propertyData.applyStyleText(propertyText, true);
+    this.#propertyData.stylesContainer().setEditingStyle(false);
+    this.#originalPropertyText = undefined;
   }
 }
 
@@ -135,41 +136,41 @@ export interface ColorSwatchPopoverIconEventTypes {
 }
 
 export class ColorSwatchPopoverIcon extends Common.ObjectWrapper.ObjectWrapper<ColorSwatchPopoverIconEventTypes> {
-  private propertyData: StylePropertyData;
-  private readonly swatchPopoverHelper: InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper;
-  private swatch: InlineEditor.ColorSwatch.ColorSwatch;
-  private contrastInfo: ColorPicker.ContrastInfo.ContrastInfo|null;
-  private readonly boundSpectrumChanged: (event: ColorPicker.Spectrum.ColorChangedEvent) => void;
-  private readonly boundSpectrumResized: () => void;
-  private readonly boundOnScroll: (event: Event) => void;
-  private spectrum?: ColorPicker.Spectrum.Spectrum;
-  private scrollerElement?: Element;
-  private originalPropertyText?: string|null;
+  #propertyData: StylePropertyData;
+  readonly #swatchPopoverHelper: InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper;
+  #swatch: InlineEditor.ColorSwatch.ColorSwatch;
+  #contrastInfo: ColorPicker.ContrastInfo.ContrastInfo|null;
+  readonly #boundSpectrumChanged: (event: ColorPicker.Spectrum.ColorChangedEvent) => void;
+  readonly #boundSpectrumResized: () => void;
+  readonly #boundOnScroll: (event: Event) => void;
+  #spectrum?: ColorPicker.Spectrum.Spectrum;
+  #scrollerElement?: Element;
+  #originalPropertyText?: string|null;
 
   constructor(propertyData: StylePropertyData,
               swatchPopoverHelper: InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper,
               swatch: InlineEditor.ColorSwatch.ColorSwatch) {
     super();
 
-    this.propertyData = propertyData;
-    this.swatchPopoverHelper = swatchPopoverHelper;
-    this.swatch = swatch;
-    this.swatch.addEventListener(InlineEditor.ColorSwatch.ClickEvent.eventName, this.iconClick.bind(this));
-    this.contrastInfo = null;
+    this.#propertyData = propertyData;
+    this.#swatchPopoverHelper = swatchPopoverHelper;
+    this.#swatch = swatch;
+    this.#swatch.addEventListener(InlineEditor.ColorSwatch.ClickEvent.eventName, this.#iconClick.bind(this));
+    this.#contrastInfo = null;
 
-    this.boundSpectrumChanged = this.spectrumChanged.bind(this);
-    this.boundSpectrumResized = this.spectrumResized.bind(this);
-    this.boundOnScroll = this.onScroll.bind(this);
+    this.#boundSpectrumChanged = this.#spectrumChanged.bind(this);
+    this.#boundSpectrumResized = this.#spectrumResized.bind(this);
+    this.#boundOnScroll = this.#onScroll.bind(this);
   }
 
-  private generateCSSVariablesPalette(): ColorPicker.Spectrum.Palette {
-    const matchedStyles = this.propertyData.matchedStyles();
-    const style = this.propertyData.property.ownerStyle;
+  #generateCSSVariablesPalette(): ColorPicker.Spectrum.Palette {
+    const matchedStyles = this.#propertyData.matchedStyles();
+    const style = this.#propertyData.property.ownerStyle;
     const cssVariables = matchedStyles.availableCSSVariables(style);
     const colors = [];
     const colorNames = [];
     for (const cssVariable of cssVariables) {
-      if (cssVariable === this.propertyData.property.name) {
+      if (cssVariable === this.#propertyData.property.name) {
         continue;
       }
       const value = matchedStyles.computeCSSVariable(style, cssVariable);
@@ -187,45 +188,47 @@ export class ColorSwatchPopoverIcon extends Common.ObjectWrapper.ObjectWrapper<C
   }
 
   setContrastInfo(contrastInfo: ColorPicker.ContrastInfo.ContrastInfo): void {
-    this.contrastInfo = contrastInfo;
+    this.#contrastInfo = contrastInfo;
   }
 
-  private iconClick(event: Event): void {
+  #iconClick(event: Event): void {
     event.consume(true);
     this.showPopover();
   }
 
   async toggleEyeDropper(): Promise<void> {
-    await this.spectrum?.toggleColorPicker();
+    await this.#spectrum?.toggleColorPicker();
   }
 
   showPopover(): void {
-    if (this.swatchPopoverHelper.isShowing()) {
-      this.swatchPopoverHelper.hide(true);
+    if (this.#swatchPopoverHelper.isShowing()) {
+      this.#swatchPopoverHelper.hide(true);
       return;
     }
 
-    const color = this.swatch.color;
+    const color = this.#swatch.color;
     if (!color) {
       return;
     }
 
-    this.spectrum = new ColorPicker.Spectrum.Spectrum(this.contrastInfo);
-    this.spectrum.color = color;
-    this.spectrum.addPalette(this.generateCSSVariablesPalette());
+    this.#spectrum = new ColorPicker.Spectrum.Spectrum(this.#contrastInfo);
+    this.#spectrum.color = color;
+    this.#spectrum.addPalette(this.#generateCSSVariablesPalette());
 
-    this.spectrum.element.addEventListener(ColorPicker.Spectrum.SizeChangedEvent.eventName, this.boundSpectrumResized);
-    this.spectrum.element.addEventListener(ColorPicker.Spectrum.ColorChangedEvent.eventName, this.boundSpectrumChanged);
-    this.swatchPopoverHelper.show(this.spectrum, this.swatch, this.onPopoverHidden.bind(this));
-    this.scrollerElement = this.swatch.enclosingNodeOrSelfWithClass('style-panes-wrapper');
-    if (this.scrollerElement) {
-      this.scrollerElement.addEventListener('scroll', this.boundOnScroll, false);
+    this.#spectrum.element.addEventListener(ColorPicker.Spectrum.SizeChangedEvent.eventName,
+                                            this.#boundSpectrumResized);
+    this.#spectrum.element.addEventListener(ColorPicker.Spectrum.ColorChangedEvent.eventName,
+                                            this.#boundSpectrumChanged);
+    this.#swatchPopoverHelper.show(this.#spectrum, this.#swatch, this.#onPopoverHidden.bind(this));
+    this.#scrollerElement = this.#swatch.enclosingNodeOrSelfWithClass('style-panes-wrapper');
+    if (this.#scrollerElement) {
+      this.#scrollerElement.addEventListener('scroll', this.#boundOnScroll, false);
     }
 
-    this.originalPropertyText = this.propertyData.property.propertyText;
-    this.propertyData.stylesContainer().setEditingStyle(true);
+    this.#originalPropertyText = this.#propertyData.property.propertyText;
+    this.#propertyData.stylesContainer().setEditingStyle(true);
     const uiLocation = Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance().propertyUILocation(
-        this.propertyData.property, false /* forName */);
+        this.#propertyData.property, false /* forName */);
     if (uiLocation) {
       void Common.Revealer.reveal(uiLocation, true /* omitFocus */);
     }
@@ -233,14 +236,14 @@ export class ColorSwatchPopoverIcon extends Common.ObjectWrapper.ObjectWrapper<C
     UI.Context.Context.instance().setFlavor(ColorSwatchPopoverIcon, this);
   }
 
-  private spectrumResized(): void {
-    this.swatchPopoverHelper.reposition();
+  #spectrumResized(): void {
+    this.#swatchPopoverHelper.reposition();
   }
 
-  private async spectrumChanged(event: ColorPicker.Spectrum.ColorChangedEvent): Promise<void> {
+  async #spectrumChanged(event: ColorPicker.Spectrum.ColorChangedEvent): Promise<void> {
     const getColor = (colorText: string): Common.Color.Color|null => {
       const color = Common.Color.parse(colorText);
-      const customProperty = this.spectrum?.colorName()?.startsWith('--') && `var(${this.spectrum.colorName()})`;
+      const customProperty = this.#spectrum?.colorName()?.startsWith('--') && `var(${this.#spectrum.colorName()})`;
       if (!color || !customProperty) {
         return color;
       }
@@ -282,31 +285,31 @@ export class ColorSwatchPopoverIcon extends Common.ObjectWrapper.ObjectWrapper<C
       return;
     }
 
-    this.swatch.renderColor(color);
+    this.#swatch.renderColor(color);
     this.dispatchEventToListeners(ColorSwatchPopoverIconEvents.COLOR_CHANGED, color);
   }
 
-  private onScroll(_event: Event): void {
-    this.swatchPopoverHelper.hide(true);
+  #onScroll(_event: Event): void {
+    this.#swatchPopoverHelper.hide(true);
   }
 
-  private onPopoverHidden(commitEdit: boolean): void {
-    if (this.scrollerElement) {
-      this.scrollerElement.removeEventListener('scroll', this.boundOnScroll, false);
+  #onPopoverHidden(commitEdit: boolean): void {
+    if (this.#scrollerElement) {
+      this.#scrollerElement.removeEventListener('scroll', this.#boundOnScroll, false);
     }
 
-    if (this.spectrum) {
-      this.spectrum.element.removeEventListener(ColorPicker.Spectrum.SizeChangedEvent.eventName,
-                                                this.boundSpectrumResized);
-      this.spectrum.element.removeEventListener(ColorPicker.Spectrum.ColorChangedEvent.eventName,
-                                                this.boundSpectrumChanged);
+    if (this.#spectrum) {
+      this.#spectrum.element.removeEventListener(ColorPicker.Spectrum.SizeChangedEvent.eventName,
+                                                 this.#boundSpectrumResized);
+      this.#spectrum.element.removeEventListener(ColorPicker.Spectrum.ColorChangedEvent.eventName,
+                                                 this.#boundSpectrumChanged);
     }
-    this.spectrum = undefined;
+    this.#spectrum = undefined;
 
-    const propertyText = commitEdit ? this.propertyData.renderedPropertyText() : this.originalPropertyText || '';
-    void this.propertyData.applyStyleText(propertyText, true);
-    this.propertyData.stylesContainer().setEditingStyle(false);
-    delete this.originalPropertyText;
+    const propertyText = commitEdit ? this.#propertyData.renderedPropertyText() : this.#originalPropertyText || '';
+    void this.#propertyData.applyStyleText(propertyText, true);
+    this.#propertyData.stylesContainer().setEditingStyle(false);
+    this.#originalPropertyText = undefined;
 
     UI.Context.Context.instance().setFlavor(ColorSwatchPopoverIcon, null);
   }
@@ -321,72 +324,73 @@ export interface ShadowEventTypes {
 }
 
 export class ShadowSwatchPopoverHelper extends Common.ObjectWrapper.ObjectWrapper<ShadowEventTypes> {
-  private propertyData: StylePropertyData;
-  private readonly swatchPopoverHelper: InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper;
-  private readonly boundShadowChanged:
+  #propertyData: StylePropertyData;
+  readonly #swatchPopoverHelper: InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper;
+  readonly #boundShadowChanged:
       (event: Common.EventTarget.EventTargetEvent<InlineEditor.CSSShadowEditor.CSSShadowModel>) => void;
-  private readonly boundOnScroll: (event: Event) => void;
-  private cssShadowEditor?: InlineEditor.CSSShadowEditor.CSSShadowEditor;
-  private scrollerElement?: Element;
-  private originalPropertyText?: string|null;
+  readonly #boundOnScroll: (event: Event) => void;
+  #cssShadowEditor?: InlineEditor.CSSShadowEditor.CSSShadowEditor;
+  #scrollerElement?: Element;
+  #originalPropertyText?: string|null;
   constructor(propertyData: StylePropertyData,
               swatchPopoverHelper: InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper) {
     super();
-    this.propertyData = propertyData;
-    this.swatchPopoverHelper = swatchPopoverHelper;
+    this.#propertyData = propertyData;
+    this.#swatchPopoverHelper = swatchPopoverHelper;
 
-    this.boundShadowChanged = this.shadowChanged.bind(this);
-    this.boundOnScroll = this.onScroll.bind(this);
+    this.#boundShadowChanged = this.#shadowChanged.bind(this);
+    this.#boundOnScroll = this.#onScroll.bind(this);
   }
 
   showPopover(shadowSwatch: InlineEditor.Swatches.CSSShadowSwatch): void {
-    if (this.swatchPopoverHelper.isShowing()) {
-      this.swatchPopoverHelper.hide(true);
+    if (this.#swatchPopoverHelper.isShowing()) {
+      this.#swatchPopoverHelper.hide(true);
       return;
     }
 
     const iconElement = shadowSwatch.iconElement();
-    this.cssShadowEditor = new InlineEditor.CSSShadowEditor.CSSShadowEditor();
-    this.cssShadowEditor.element.classList.toggle('with-padding', true);
-    this.cssShadowEditor.setModel(shadowSwatch.model());
-    this.cssShadowEditor.addEventListener(InlineEditor.CSSShadowEditor.Events.SHADOW_CHANGED, this.boundShadowChanged);
-    this.swatchPopoverHelper.show(this.cssShadowEditor, iconElement, this.onPopoverHidden.bind(this));
-    this.scrollerElement = iconElement.enclosingNodeOrSelfWithClass('style-panes-wrapper');
-    if (this.scrollerElement) {
-      this.scrollerElement.addEventListener('scroll', this.boundOnScroll, false);
+    this.#cssShadowEditor = new InlineEditor.CSSShadowEditor.CSSShadowEditor();
+    this.#cssShadowEditor.element.classList.toggle('with-padding', true);
+    this.#cssShadowEditor.setModel(shadowSwatch.model());
+    this.#cssShadowEditor.addEventListener(InlineEditor.CSSShadowEditor.Events.SHADOW_CHANGED,
+                                           this.#boundShadowChanged);
+    this.#swatchPopoverHelper.show(this.#cssShadowEditor, iconElement, this.#onPopoverHidden.bind(this));
+    this.#scrollerElement = iconElement.enclosingNodeOrSelfWithClass('style-panes-wrapper');
+    if (this.#scrollerElement) {
+      this.#scrollerElement.addEventListener('scroll', this.#boundOnScroll, false);
     }
 
-    this.originalPropertyText = this.propertyData.property.propertyText;
-    this.propertyData.stylesContainer().setEditingStyle(true);
+    this.#originalPropertyText = this.#propertyData.property.propertyText;
+    this.#propertyData.stylesContainer().setEditingStyle(true);
     const uiLocation = Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance().propertyUILocation(
-        this.propertyData.property, false /* forName */);
+        this.#propertyData.property, false /* forName */);
     if (uiLocation) {
       void Common.Revealer.reveal(uiLocation, true /* omitFocus */);
     }
   }
 
-  private shadowChanged(event: Common.EventTarget.EventTargetEvent<InlineEditor.CSSShadowEditor.CSSShadowModel>): void {
+  #shadowChanged(event: Common.EventTarget.EventTargetEvent<InlineEditor.CSSShadowEditor.CSSShadowModel>): void {
     this.dispatchEventToListeners(ShadowEvents.SHADOW_CHANGED, event.data);
   }
 
-  private onScroll(_event: Event): void {
-    this.swatchPopoverHelper.hide(true);
+  #onScroll(_event: Event): void {
+    this.#swatchPopoverHelper.hide(true);
   }
 
-  private onPopoverHidden(commitEdit: boolean): void {
-    if (this.scrollerElement) {
-      this.scrollerElement.removeEventListener('scroll', this.boundOnScroll, false);
+  #onPopoverHidden(commitEdit: boolean): void {
+    if (this.#scrollerElement) {
+      this.#scrollerElement.removeEventListener('scroll', this.#boundOnScroll, false);
     }
 
-    if (this.cssShadowEditor) {
-      this.cssShadowEditor.removeEventListener(
-          InlineEditor.CSSShadowEditor.Events.SHADOW_CHANGED, this.boundShadowChanged);
+    if (this.#cssShadowEditor) {
+      this.#cssShadowEditor.removeEventListener(InlineEditor.CSSShadowEditor.Events.SHADOW_CHANGED,
+                                                this.#boundShadowChanged);
     }
-    this.cssShadowEditor = undefined;
+    this.#cssShadowEditor = undefined;
 
-    const propertyText = commitEdit ? this.propertyData.renderedPropertyText() : this.originalPropertyText || '';
-    void this.propertyData.applyStyleText(propertyText, true);
-    this.propertyData.stylesContainer().setEditingStyle(false);
-    delete this.originalPropertyText;
+    const propertyText = commitEdit ? this.#propertyData.renderedPropertyText() : this.#originalPropertyText || '';
+    void this.#propertyData.applyStyleText(propertyText, true);
+    this.#propertyData.stylesContainer().setEditingStyle(false);
+    this.#originalPropertyText = undefined;
   }
 }

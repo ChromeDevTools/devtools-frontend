@@ -85,18 +85,18 @@ const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
 export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements
     PerfUI.FlameChart.FlameChartDataProvider {
-  private droppedFramePattern: CanvasPattern|null;
-  private partialFramePattern: CanvasPattern|null;
+  #droppedFramePattern: CanvasPattern|null;
+  #partialFramePattern: CanvasPattern|null;
   #timelineData: PerfUI.FlameChart.FlameChartTimelineData|null = null;
-  private currentLevel = 0;
+  #currentLevel = 0;
 
-  private compatibilityTracksAppender: CompatibilityTracksAppender|null = null;
-  private parsedTrace: Trace.TraceModel.ParsedTrace|null = null;
+  #compatibilityTracksAppender: CompatibilityTracksAppender|null = null;
+  #parsedTrace: Trace.TraceModel.ParsedTrace|null = null;
 
   #minimumBoundary = 0;
-  private timeSpan = 0;
-  private readonly framesGroupStyle: PerfUI.FlameChart.GroupStyle;
-  private readonly screenshotsGroupStyle: PerfUI.FlameChart.GroupStyle;
+  #timeSpan = 0;
+  readonly #framesGroupStyle: PerfUI.FlameChart.GroupStyle;
+  readonly #screenshotsGroupStyle: PerfUI.FlameChart.GroupStyle;
 
   // Contains all the entries that are DRAWN onto the track. Entries that have
   // been hidden - either by a user action, or because they aren't visible at
@@ -107,13 +107,13 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
   // TimelineFrames) that are now of type Types.Events.Event and so the old
   // `TimelineFlameChartEntry` type has been removed in faovur of using
   // Trace.Types.Events.Event directly. See crrev.com/c/5973695 for details.
-  private entryData: Trace.Types.Events.Event[] = [];
+  #entryData: Trace.Types.Events.Event[] = [];
 
-  private entryTypeByLevel: EntryType[] = [];
-  private entryIndexToTitle: string[] = [];
+  #entryTypeByLevel: EntryType[] = [];
+  #entryIndexToTitle: string[] = [];
   #lastInitiatorEntryIndex = -1;
 
-  private lastSelection: Selection|null = null;
+  #lastSelection: Selection|null = null;
   readonly #font = `${PerfUI.Font.DEFAULT_FONT_SIZE} ${PerfUI.Font.getFontFamilyForCanvas()}`;
   #eventIndexByEvent = new WeakMap<Trace.Types.Events.Event, number|null>();
   #entityMapper: Trace.EntityMapper.EntityMapper|null = null;
@@ -134,10 +134,10 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     super();
     this.reset();
 
-    [this.droppedFramePattern, this.partialFramePattern] = this.preparePatternCanvas();
+    [this.#droppedFramePattern, this.#partialFramePattern] = this.#preparePatternCanvas();
 
-    this.framesGroupStyle = buildGroupStyle({useFirstLineForOverview: true});
-    this.screenshotsGroupStyle = buildGroupStyle({
+    this.#framesGroupStyle = buildGroupStyle({useFirstLineForOverview: true});
+    this.#screenshotsGroupStyle = buildGroupStyle({
       useFirstLineForOverview: true,
       nestingLevel: 1,
       collapsible: PerfUI.FlameChart.GroupCollapsibleState.NEVER,
@@ -146,8 +146,8 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
 
     ThemeSupport.ThemeSupport.instance().addEventListener(ThemeSupport.ThemeChangeEvent.eventName, () => {
       const headers = [
-        this.framesGroupStyle,
-        this.screenshotsGroupStyle,
+        this.#framesGroupStyle,
+        this.#screenshotsGroupStyle,
       ];
       for (const header of headers) {
         header.color = ThemeSupport.ThemeSupport.instance().getComputedValue('--sys-color-on-surface');
@@ -193,7 +193,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     if (!this.#persistedGroupConfigSetting) {
       return;
     }
-    if (!this.parsedTrace) {
+    if (!this.#parsedTrace) {
       return;
     }
     const persistedDataForTrace = buildPersistedConfig(groups, indexesInVisualOrder);
@@ -241,7 +241,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     // This action and its 'execute' is defined in `freestyler-meta`
     const PERF_AI_ACTION_ID = 'drjones.performance-panel-context';
     const perfAIEntryPointEnabled =
-        Boolean(entry && this.parsedTrace && UI.ActionRegistry.ActionRegistry.instance().hasAction(PERF_AI_ACTION_ID));
+        Boolean(entry && this.#parsedTrace && UI.ActionRegistry.ActionRegistry.instance().hasAction(PERF_AI_ACTION_ID));
 
     if (!possibleActions && !perfAIEntryPointEnabled) {
       // Early exit: no possible actions (e.g. collapsing children) and no AI
@@ -250,8 +250,8 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     }
 
     const contextMenu = new UI.ContextMenu.ContextMenu(mouseEvent);
-    if (perfAIEntryPointEnabled && this.parsedTrace) {
-      const callTree = AIAssistance.AICallTree.AICallTree.fromEvent(entry, this.parsedTrace);
+    if (perfAIEntryPointEnabled && this.#parsedTrace) {
+      const callTree = AIAssistance.AICallTree.AICallTree.fromEvent(entry, this.#parsedTrace);
       if (callTree) {
         contextMenu.footerSection().appendAction(PERF_AI_ACTION_ID);
       }
@@ -309,11 +309,11 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
       jslogContext: 'reset-trace',
     });
 
-    if (!this.parsedTrace || Trace.Types.Events.isLegacyTimelineFrame(entry)) {
+    if (!this.#parsedTrace || Trace.Types.Events.isLegacyTimelineFrame(entry)) {
       return contextMenu;
     }
 
-    const url = SourceMapsResolver.SourceMapsResolver.resolvedURLForEntry(this.parsedTrace, entry,
+    const url = SourceMapsResolver.SourceMapsResolver.resolvedURLForEntry(this.#parsedTrace, entry,
                                                                           Workspace.Workspace.WorkspaceImpl.instance());
     if (!url) {
       return contextMenu;
@@ -343,7 +343,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
   }
 
   modifyTree(action: PerfUI.FlameChart.FilterAction, entryIndex: number): void {
-    const entry = this.entryData[entryIndex];
+    const entry = this.#entryData[entryIndex];
 
     ModificationsManager.activeManager()?.getEntriesFilter().applyFilterAction({type: action, entry});
     this.timelineData(true);
@@ -352,7 +352,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
   }
 
   findPossibleContextMenuActions(entryIndex: number): PerfUI.FlameChart.PossibleFilterActions|void {
-    const entry = this.entryData[entryIndex];
+    const entry = this.#entryData[entryIndex];
     return ModificationsManager.activeManager()?.getEntriesFilter().findPossibleActions(entry);
   }
 
@@ -386,12 +386,12 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
 
   setModel(parsedTrace: Trace.TraceModel.ParsedTrace, entityMapper: Trace.EntityMapper.EntityMapper): void {
     this.reset();
-    this.parsedTrace = parsedTrace;
+    this.#parsedTrace = parsedTrace;
     const {traceBounds} = parsedTrace.data.Meta;
     const minTime = Trace.Helpers.Timing.microToMilli(traceBounds.min);
     const maxTime = Trace.Helpers.Timing.microToMilli(traceBounds.max);
     this.#minimumBoundary = minTime;
-    this.timeSpan = minTime === maxTime ? 1000 : maxTime - this.#minimumBoundary;
+    this.#timeSpan = minTime === maxTime ? 1000 : maxTime - this.#minimumBoundary;
     this.#entityMapper = entityMapper;
   }
 
@@ -403,16 +403,16 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
    * attempting to instance the CompatibilityTracksAppender.
    */
   compatibilityTracksAppenderInstance(forceNew = false): CompatibilityTracksAppender {
-    if (!this.compatibilityTracksAppender || forceNew) {
-      if (!this.parsedTrace) {
+    if (!this.#compatibilityTracksAppender || forceNew) {
+      if (!this.#parsedTrace) {
         throw new Error(
             'Attempted to instantiate a CompatibilityTracksAppender without having set the trace parse data first.');
       }
       this.#timelineData = this.#instantiateTimelineData();
-      this.compatibilityTracksAppender = new CompatibilityTracksAppender(
-          this.#timelineData, this.parsedTrace, this.entryData, this.entryTypeByLevel, this.#entityMapper);
+      this.#compatibilityTracksAppender = new CompatibilityTracksAppender(
+          this.#timelineData, this.#parsedTrace, this.#entryData, this.#entryTypeByLevel, this.#entityMapper);
     }
-    return this.compatibilityTracksAppender;
+    return this.#compatibilityTracksAppender;
   }
 
   #insertEventToEntryData(event: Trace.Types.Events.Event): number {
@@ -425,8 +425,8 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     // return index;
 
     // For now, just keep it simple and slightly faster.
-    this.entryData.push(event);
-    return this.entryData.length - 1;
+    this.#entryData.push(event);
+    return this.#entryData.length - 1;
   }
 
   /**
@@ -467,20 +467,20 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
       }
 
       const shouldExpandTrack = options?.expandTracks?.call(null, trackName, visibleTrackIndexCounter) ?? true;
-      this.currentLevel = appender.appendTrackAtLevel(this.currentLevel, shouldExpandTrack);
+      this.#currentLevel = appender.appendTrackAtLevel(this.#currentLevel, shouldExpandTrack);
       visibleTrackIndexCounter++;
     }
   }
 
   groupTreeEvents(group: PerfUI.FlameChart.Group): Trace.Types.Events.Event[]|null {
-    return this.compatibilityTracksAppender?.groupEventsForTreeView(group) ?? null;
+    return this.#compatibilityTracksAppender?.groupEventsForTreeView(group) ?? null;
   }
 
   mainFrameNavigationStartEvents(): readonly Trace.Types.Events.NavigationStart[] {
-    if (!this.parsedTrace) {
+    if (!this.#parsedTrace) {
       return [];
     }
-    return this.parsedTrace.data.Meta.mainFrameNavigations;
+    return this.#parsedTrace.data.Meta.mainFrameNavigations;
   }
 
   entryTitle(entryIndex: number): string|null {
@@ -491,10 +491,10 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     if (entryType === EntryType.TRACK_APPENDER) {
       const timelineData = (this.#timelineData as PerfUI.FlameChart.FlameChartTimelineData);
       const eventLevel = timelineData.entryLevels[entryIndex];
-      const event = (this.entryData[entryIndex]);
-      return this.compatibilityTracksAppender?.titleForEvent(event, eventLevel) || null;
+      const event = (this.#entryData[entryIndex]);
+      return this.#compatibilityTracksAppender?.titleForEvent(event, eventLevel) || null;
     }
-    let title: Common.UIString.LocalizedString|string = this.entryIndexToTitle[entryIndex];
+    let title: Common.UIString.LocalizedString|string = this.#entryIndexToTitle[entryIndex];
     if (!title) {
       title = `Unexpected entryIndex ${entryIndex}`;
       console.error(title);
@@ -503,7 +503,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
   }
 
   textColor(index: number): string {
-    const event = this.entryData[index];
+    const event = this.#entryData[index];
     return Utils.IgnoreList.isIgnoreListedEntry(event) ? '#888' : FlameChartStyle.textColor;
   }
 
@@ -518,17 +518,17 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
    * ignore list is changed etc.
    */
   rebuildTimelineData(): void {
-    this.currentLevel = 0;
-    this.entryData = [];
-    this.entryTypeByLevel = [];
-    this.entryIndexToTitle = [];
+    this.#currentLevel = 0;
+    this.#entryData = [];
+    this.#entryTypeByLevel = [];
+    this.#entryIndexToTitle = [];
     this.#eventIndexByEvent = new WeakMap();
 
     if (this.#timelineData) {
-      this.compatibilityTracksAppender?.setFlameChartDataAndEntryData(
-          this.#timelineData, this.entryData, this.entryTypeByLevel);
-      this.compatibilityTracksAppender?.threadAppenders().forEach(
-          threadAppender => threadAppender.setHeaderAppended(false));
+      this.#compatibilityTracksAppender?.setFlameChartDataAndEntryData(this.#timelineData, this.#entryData,
+                                                                       this.#entryTypeByLevel);
+      this.#compatibilityTracksAppender?.threadAppenders().forEach(threadAppender =>
+                                                                       threadAppender.setHeaderAppended(false));
     }
   }
 
@@ -537,26 +537,26 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
    * (such as `#persistedGroupConfigSetting`).
    */
   reset(): void {
-    this.currentLevel = 0;
-    this.entryData = [];
-    this.entryTypeByLevel = [];
-    this.entryIndexToTitle = [];
+    this.#currentLevel = 0;
+    this.#entryData = [];
+    this.#entryTypeByLevel = [];
+    this.#entryIndexToTitle = [];
     this.#eventIndexByEvent = new WeakMap();
     this.#minimumBoundary = 0;
-    this.timeSpan = 0;
+    this.#timeSpan = 0;
 
-    this.compatibilityTracksAppender?.reset();
-    this.compatibilityTracksAppender = null;
+    this.#compatibilityTracksAppender?.reset();
+    this.#compatibilityTracksAppender = null;
     this.#timelineData = null;
-    this.parsedTrace = null;
+    this.#parsedTrace = null;
     this.#entityMapper = null;
     this.#lastInitiatorEntryIndex = -1;
     this.#initiatorsCache.clear();
-    this.lastSelection = null;
+    this.#lastSelection = null;
   }
 
   maxStackDepth(): number {
-    return this.currentLevel;
+    return this.#currentLevel;
   }
 
   /**
@@ -578,14 +578,14 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
       this.rebuildTimelineData();
     }
 
-    this.currentLevel = 0;
+    this.#currentLevel = 0;
 
-    if (this.parsedTrace) {
-      this.compatibilityTracksAppender = this.compatibilityTracksAppenderInstance();
+    if (this.#parsedTrace) {
+      this.#compatibilityTracksAppender = this.compatibilityTracksAppenderInstance();
       // Note for readers: NodeJS CpuProfiles are purposefully NOT generic.
       // We wrap them in a `TracingStartedInPage` event, which causes them to
       // be treated like "real" Chrome traces. This is by design!
-      if (this.parsedTrace.data.Meta.traceIsGeneric) {
+      if (this.#parsedTrace.data.Meta.traceIsGeneric) {
         this.#processGenericTrace();
       } else {
         this.#processInspectorTrace();
@@ -595,19 +595,19 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
   }
 
   #processGenericTrace(): void {
-    if (!this.compatibilityTracksAppender) {
+    if (!this.#compatibilityTracksAppender) {
       return;
     }
 
-    const appendersByProcess = this.compatibilityTracksAppender.allThreadAppendersByProcess();
+    const appendersByProcess = this.#compatibilityTracksAppender.allThreadAppendersByProcess();
 
     for (const [pid, threadAppenders] of appendersByProcess) {
       const processGroupStyle = buildGroupStyle({shareHeaderLine: false});
-      const processName = this.parsedTrace?.data.Meta.processNames.get(pid)?.args.name || 'Process';
-      this.appendHeader(`${processName} (${pid})`, processGroupStyle, true, false);
+      const processName = this.#parsedTrace?.data.Meta.processNames.get(pid)?.args.name || 'Process';
+      this.#appendHeader(`${processName} (${pid})`, processGroupStyle, true, false);
       for (const appender of threadAppenders) {
         appender.setHeaderNestingLevel(1);
-        this.currentLevel = appender.appendTrackAtLevel(this.currentLevel);
+        this.#currentLevel = appender.appendTrackAtLevel(this.#currentLevel);
       }
     }
   }
@@ -644,16 +644,16 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     };
 
     const allTrackAppenders =
-        this.compatibilityTracksAppender ? this.compatibilityTracksAppender.allVisibleTrackAppenders() : [];
+        this.#compatibilityTracksAppender ? this.#compatibilityTracksAppender.allVisibleTrackAppenders() : [];
 
     allTrackAppenders.sort((a, b) => weight(a) - weight(b));
 
     for (const appender of allTrackAppenders) {
-      if (!this.parsedTrace) {
+      if (!this.#parsedTrace) {
         continue;
       }
 
-      this.currentLevel = appender.appendTrackAtLevel(this.currentLevel);
+      this.#currentLevel = appender.appendTrackAtLevel(this.#currentLevel);
 
       // If there is not a selected group, we want to default to selecting the
       // main thread track. Therefore in this check we look to see if the
@@ -663,7 +663,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
         if (appender instanceof ThreadAppender &&
             (appender.threadType === Trace.Handlers.Threads.ThreadType.MAIN_THREAD ||
              appender.threadType === Trace.Handlers.Threads.ThreadType.CPU_PROFILE)) {
-          const group = this.compatibilityTracksAppender?.groupForAppender(appender);
+          const group = this.#compatibilityTracksAppender?.groupForAppender(appender);
           if (group) {
             this.#timelineData.selectedGroup = group;
           }
@@ -680,15 +680,15 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
   }
 
   totalTime(): number {
-    return this.timeSpan;
+    return this.#timeSpan;
   }
 
   search(visibleWindow: Trace.Types.Timing.TraceWindowMicro, filter?: Trace.Extras.TraceFilter.TraceFilter):
       PerfUI.FlameChart.DataProviderSearchResult[] {
     const results: PerfUI.FlameChart.DataProviderSearchResult[] = [];
     this.timelineData();
-    for (let i = 0; i < this.entryData.length; ++i) {
-      const entry = this.entryData[i];
+    for (let i = 0; i < this.#entryData.length; ++i) {
+      const entry = this.#entryData[i];
       if (!entry) {
         continue;
       }
@@ -704,7 +704,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
       if (!Trace.Helpers.Timing.eventIsInBounds(entry, visibleWindow)) {
         continue;
       }
-      if (!filter || filter.accept(entry, this.parsedTrace?.data || undefined)) {
+      if (!filter || filter.accept(entry, this.#parsedTrace?.data || undefined)) {
         const startTimeMilli = Trace.Helpers.Timing.microToMilli(entry.ts);
         results.push({index: i, startTimeMilli, provider: 'main'});
       }
@@ -713,7 +713,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
   }
 
   getEntryTypeForLevel(level: number): EntryType {
-    return this.entryTypeByLevel[level];
+    return this.#entryTypeByLevel[level];
   }
 
   /**
@@ -724,32 +724,32 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
    * because then when it comes to drawing we can decorate them differently.
    **/
   #appendFramesAndScreenshotsTrack(): void {
-    if (this.entryData.length) {
+    if (this.#entryData.length) {
       throw new Error('expected this.entryData to be empty');
     }
 
-    if (!this.parsedTrace) {
+    if (!this.#parsedTrace) {
       return;
     }
 
-    const filmStrip = Trace.Extras.FilmStrip.fromHandlerData(this.parsedTrace.data);
+    const filmStrip = Trace.Extras.FilmStrip.fromHandlerData(this.#parsedTrace.data);
     const hasScreenshots = filmStrip.frames.length > 0;
-    const hasFrames = this.parsedTrace.data.Frames.frames.length > 0;
+    const hasFrames = this.#parsedTrace.data.Frames.frames.length > 0;
     if (!hasFrames && !hasScreenshots) {
       return;
     }
 
-    this.framesGroupStyle.collapsible =
+    this.#framesGroupStyle.collapsible =
         hasScreenshots ? PerfUI.FlameChart.GroupCollapsibleState.ALWAYS : PerfUI.FlameChart.GroupCollapsibleState.NEVER;
     const expanded = Root.Runtime.Runtime.queryParam('flamechart-force-expand') === 'frames';
 
-    this.appendHeader(i18nString(UIStrings.frames), this.framesGroupStyle, false /* selectable */, expanded);
+    this.#appendHeader(i18nString(UIStrings.frames), this.#framesGroupStyle, false /* selectable */, expanded);
 
-    this.entryTypeByLevel[this.currentLevel] = EntryType.FRAME;
-    for (const frame of this.parsedTrace.data.Frames.frames) {
+    this.#entryTypeByLevel[this.#currentLevel] = EntryType.FRAME;
+    for (const frame of this.#parsedTrace.data.Frames.frames) {
       this.#appendFrame(frame);
     }
-    ++this.currentLevel;
+    ++this.#currentLevel;
 
     if (!hasScreenshots) {
       return;
@@ -758,14 +758,14 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
   }
 
   #appendScreenshots(filmStrip: Trace.Extras.FilmStrip.Data): void {
-    if (!this.#timelineData || !this.parsedTrace) {
+    if (!this.#timelineData || !this.#parsedTrace) {
       return;
     }
 
-    this.appendHeader('', this.screenshotsGroupStyle, false /* selectable */);
-    this.entryTypeByLevel[this.currentLevel] = EntryType.SCREENSHOT;
+    this.#appendHeader('', this.#screenshotsGroupStyle, false /* selectable */);
+    this.#entryTypeByLevel[this.#currentLevel] = EntryType.SCREENSHOT;
 
-    const traceEnd = Trace.Helpers.Timing.traceWindowMilliSeconds(this.parsedTrace.data.Meta.traceBounds).max;
+    const traceEnd = Trace.Helpers.Timing.traceWindowMilliSeconds(this.#parsedTrace.data.Meta.traceBounds).max;
 
     for (let i = 0; i < filmStrip.frames.length; ++i) {
       const currentFrame = filmStrip.frames[i];
@@ -776,18 +776,18 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
       const durationMillis = endTimeMillis - startTimeMillis;
 
       const index = this.#insertEventToEntryData(currentFrame.screenshotEvent);
-      (this.#timelineData.entryLevels as number[]).splice(index, 0, this.currentLevel);
+      (this.#timelineData.entryLevels as number[]).splice(index, 0, this.#currentLevel);
       (this.#timelineData.entryStartTimes as number[]).splice(index, 0, startTimeMillis);
       (this.#timelineData.entryTotalTimes as number[]).splice(index, 0, durationMillis);
-      this.entryIndexToTitle.splice(index, 0, '');
+      this.#entryIndexToTitle.splice(index, 0, '');
     }
 
-    ++this.currentLevel;
+    ++this.#currentLevel;
   }
 
   #entryTypeForIndex(entryIndex: number): EntryType {
     const level = this.timelineData().entryLevels[entryIndex];
-    return this.entryTypeByLevel[level];
+    return this.#entryTypeByLevel[level];
   }
 
   preparePopoverElement(entryIndex: number): TemplateResult|null {
@@ -799,13 +799,13 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
 
     const entryType = this.#entryTypeForIndex(entryIndex);
     if (entryType === EntryType.TRACK_APPENDER) {
-      if (!this.compatibilityTracksAppender) {
+      if (!this.#compatibilityTracksAppender) {
         return null;
       }
-      const event = (this.entryData[entryIndex]);
+      const event = (this.#entryData[entryIndex]);
       const timelineData = (this.#timelineData as PerfUI.FlameChart.FlameChartTimelineData);
       const eventLevel = timelineData.entryLevels[entryIndex];
-      const popoverInfo = this.compatibilityTracksAppender.popoverInfo(event, eventLevel);
+      const popoverInfo = this.#compatibilityTracksAppender.popoverInfo(event, eventLevel);
       title = popoverInfo.title;
       time = popoverInfo.formattedTime;
       warningElements = popoverInfo.warningElements || warningElements;
@@ -816,7 +816,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
       this.dispatchEventToListeners(Events.FLAME_CHART_ITEM_HOVERED, event);
 
     } else if (entryType === EntryType.FRAME) {
-      const frame = (this.entryData[entryIndex] as Trace.Types.Events.LegacyTimelineFrame);
+      const frame = (this.#entryData[entryIndex] as Trace.Types.Events.LegacyTimelineFrame);
       time = i18n.TimeUtilities.preciseMillisToString(Trace.Helpers.Timing.microToMilli(frame.duration), 1);
 
       if (frame.idle) {
@@ -852,7 +852,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
   }
 
   preparePopoverForCollapsedArrow(entryIndex: number): TemplateResult|null {
-    const entry = this.entryData[entryIndex];
+    const entry = this.#entryData[entryIndex];
     const hiddenEntriesAmount =
         ModificationsManager.activeManager()?.getEntriesFilter().findHiddenDescendantsAmount(entry);
 
@@ -877,12 +877,12 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
 
     const timelineData = (this.#timelineData as PerfUI.FlameChart.FlameChartTimelineData);
     const eventLevel = timelineData.entryLevels[entryIndex];
-    const event = (this.entryData[entryIndex]);
-    return this.compatibilityTracksAppender?.getDrawOverride(event, eventLevel);
+    const event = (this.#entryData[entryIndex]);
+    return this.#compatibilityTracksAppender?.getDrawOverride(event, eventLevel);
   }
 
   #entryColorForFrame(entryIndex: number): string {
-    const frame = (this.entryData[entryIndex] as Trace.Types.Events.LegacyTimelineFrame);
+    const frame = (this.#entryData[entryIndex] as Trace.Types.Events.LegacyTimelineFrame);
     if (frame.idle) {
       return 'white';
     }
@@ -907,13 +907,13 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     if (entryType === EntryType.TRACK_APPENDER) {
       const timelineData = (this.#timelineData as PerfUI.FlameChart.FlameChartTimelineData);
       const eventLevel = timelineData.entryLevels[entryIndex];
-      const event = (this.entryData[entryIndex]);
-      return this.compatibilityTracksAppender?.colorForEvent(event, eventLevel) || '';
+      const event = (this.#entryData[entryIndex]);
+      return this.#compatibilityTracksAppender?.colorForEvent(event, eventLevel) || '';
     }
     return '';
   }
 
-  private preparePatternCanvas(): Array<CanvasPattern|null> {
+  #preparePatternCanvas(): Array<CanvasPattern|null> {
     // Set the candy stripe pattern to 17px so it repeats well.
     const size = 17;
     const droppedFrameCanvas = new OffscreenCanvas(size, size);
@@ -951,11 +951,10 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     return [droppedFramePattern, partialFramePattern];
   }
 
-  private drawFrame(
-      entryIndex: number, context: CanvasRenderingContext2D, barX: number, barY: number, barWidth: number,
-      barHeight: number, transformColor: (color: string) => string): void {
+  #drawFrame(entryIndex: number, context: CanvasRenderingContext2D, barX: number, barY: number, barWidth: number,
+             barHeight: number, transformColor: (color: string) => string): void {
     const hPadding = 1;
-    const frame = this.entryData[entryIndex] as Trace.Types.Events.LegacyTimelineFrame;
+    const frame = this.#entryData[entryIndex] as Trace.Types.Events.LegacyTimelineFrame;
     barX += hPadding;
     barWidth -= 2 * hPadding;
     context.fillStyle = transformColor(this.entryColor(entryIndex));
@@ -965,11 +964,11 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
       if (frame.isPartial) {
         // For partially presented frame boxes, paint a yellow background with
         // a sparse white dashed-line pattern overlay.
-        context.fillStyle = this.partialFramePattern || context.fillStyle;
+        context.fillStyle = this.#partialFramePattern || context.fillStyle;
       } else {
         // For dropped frame boxes, paint a red background with a dense white
         // solid-line pattern overlay.
-        context.fillStyle = this.droppedFramePattern || context.fillStyle;
+        context.fillStyle = this.#droppedFramePattern || context.fillStyle;
       }
     }
     context.fillRect(barX, barY, barWidth, barHeight);
@@ -983,10 +982,9 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     }
   }
 
-  private async drawScreenshot(
-      entryIndex: number, context: CanvasRenderingContext2D, barX: number, barY: number, barWidth: number,
-      barHeight: number): Promise<void> {
-    const screenshot = (this.entryData[entryIndex] as Trace.Types.Events.LegacySyntheticScreenshot);
+  async #drawScreenshot(entryIndex: number, context: CanvasRenderingContext2D, barX: number, barY: number,
+                        barWidth: number, barHeight: number): Promise<void> {
+    const screenshot = (this.#entryData[entryIndex] as Trace.Types.Events.LegacySyntheticScreenshot);
     const image = Utils.ImageCache.getOrQueue(screenshot);
     if (!image) {
       return;
@@ -1012,12 +1010,12 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     const entryType = this.#entryTypeForIndex(entryIndex);
 
     if (entryType === EntryType.FRAME) {
-      this.drawFrame(entryIndex, context, barX, barY, barWidth, barHeight, transformColor);
+      this.#drawFrame(entryIndex, context, barX, barY, barWidth, barHeight, transformColor);
       return true;
     }
 
     if (entryType === EntryType.SCREENSHOT) {
-      void this.drawScreenshot(entryIndex, context, barX, barY, barWidth, barHeight);
+      void this.#drawScreenshot(entryIndex, context, barX, barY, barWidth, barHeight);
       return true;
     }
 
@@ -1032,14 +1030,14 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     if (entryType === EntryType.SCREENSHOT) {
       return true;
     }
-    const event = (this.entryData[entryIndex]);
-    return Boolean(this.parsedTrace?.data.Warnings.perEvent.get(event));
+    const event = (this.#entryData[entryIndex]);
+    return Boolean(this.#parsedTrace?.data.Warnings.perEvent.get(event));
   }
 
-  private appendHeader(title: string, style: PerfUI.FlameChart.GroupStyle, selectable: boolean, expanded?: boolean):
-      PerfUI.FlameChart.Group {
+  #appendHeader(title: string, style: PerfUI.FlameChart.GroupStyle, selectable: boolean,
+                expanded?: boolean): PerfUI.FlameChart.Group {
     const group =
-        ({startLevel: this.currentLevel, name: title, style, selectable, expanded} as PerfUI.FlameChart.Group);
+        ({startLevel: this.#currentLevel, name: title, style, selectable, expanded} as PerfUI.FlameChart.Group);
     (this.#timelineData as PerfUI.FlameChart.FlameChartTimelineData).groups.push(group);
     return group;
   }
@@ -1047,7 +1045,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
   #appendFrame(frame: Trace.Types.Events.LegacyTimelineFrame): void {
     const index = this.#insertEventToEntryData(frame);
     const durationMilliseconds = Trace.Helpers.Timing.microToMilli(frame.duration);
-    this.entryIndexToTitle.splice(index, 0, i18n.TimeUtilities.millisToString(durationMilliseconds, true));
+    this.#entryIndexToTitle.splice(index, 0, i18n.TimeUtilities.millisToString(durationMilliseconds, true));
 
     if (!this.#timelineData) {
       return;
@@ -1055,21 +1053,21 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
 
     if (Array.isArray(this.#timelineData.entryLevels) && Array.isArray(this.#timelineData.entryTotalTimes) &&
         Array.isArray(this.#timelineData.entryStartTimes)) {
-      this.#timelineData.entryLevels.splice(index, 0, this.currentLevel);
+      this.#timelineData.entryLevels.splice(index, 0, this.#currentLevel);
       this.#timelineData.entryTotalTimes.splice(index, 0, durationMilliseconds);
       this.#timelineData.entryStartTimes.splice(index, 0, Trace.Helpers.Timing.microToMilli(frame.startTime));
     } else {
-      this.#timelineData.entryLevels[index] = this.currentLevel;
+      this.#timelineData.entryLevels[index] = this.#currentLevel;
       this.#timelineData.entryTotalTimes[index] = durationMilliseconds;
       this.#timelineData.entryStartTimes[index] = Trace.Helpers.Timing.microToMilli(frame.startTime);
     }
   }
 
   createSelection(entryIndex: number): TimelineSelection|null {
-    const entry = this.entryData[entryIndex];
+    const entry = this.#entryData[entryIndex];
     const timelineSelection: TimelineSelection|null = entry ? selectionFromEvent(entry) : null;
     if (timelineSelection) {
-      this.lastSelection = new Selection(timelineSelection, entryIndex);
+      this.#lastSelection = new Selection(timelineSelection, entryIndex);
     }
     return timelineSelection;
   }
@@ -1079,14 +1077,14 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
   }
 
   groupForEvent(entryIndex: number): PerfUI.FlameChart.Group|null {
-    if (!this.compatibilityTracksAppender) {
+    if (!this.#compatibilityTracksAppender) {
       return null;
     }
     const level = this.#timelineData?.entryLevels[entryIndex] ?? null;
     if (level === null) {
       return null;
     }
-    const groupForLevel = this.compatibilityTracksAppender.groupForLevel(level);
+    const groupForLevel = this.#compatibilityTracksAppender.groupForLevel(level);
     if (!groupForLevel) {
       return null;
     }
@@ -1102,11 +1100,11 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
       return -1;
     }
 
-    if (this.lastSelection && selectionsEqual(this.lastSelection.timelineSelection, selection)) {
-      return this.lastSelection.entryIndex;
+    if (this.#lastSelection && selectionsEqual(this.#lastSelection.timelineSelection, selection)) {
+      return this.#lastSelection.entryIndex;
     }
 
-    const index = this.entryData.indexOf(selection.event);
+    const index = this.#entryData.indexOf(selection.event);
     // If the index is -1 and the selection is a TraceEvent, it might be
     // the case that this Entry is hidden by the Context Menu action.
     // Try revealing the entry and getting the index again.
@@ -1118,7 +1116,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     }
 
     if (index !== -1) {
-      this.lastSelection = new Selection(selection, index);
+      this.#lastSelection = new Selection(selection, index);
     }
     return index;
   }
@@ -1139,7 +1137,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     if (typeof fromCache === 'number') {
       return fromCache;
     }
-    const index = this.entryData.indexOf(targetEvent);
+    const index = this.#entryData.indexOf(targetEvent);
     const result = index > -1 ? index : null;
     this.#eventIndexByEvent.set(targetEvent, result);
     return result;
@@ -1151,7 +1149,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
    * @returns if we should re-render the flame chart (canvas)
    */
   buildFlowForInitiator(entryIndex: number): boolean {
-    if (!this.parsedTrace || !this.compatibilityTracksAppender || !this.#timelineData) {
+    if (!this.#parsedTrace || !this.#compatibilityTracksAppender || !this.#timelineData) {
       return false;
     }
 
@@ -1194,7 +1192,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     // At this point, we know we:
     // 1. Have an event to build initiators for.
     // 2. Know that it's not an event with initiators that are cached.
-    const event = this.entryData[entryIndex];
+    const event = this.#entryData[entryIndex];
     // Reset to clear any previous arrows from the last event.
     this.#timelineData.emptyInitiators();
 
@@ -1203,7 +1201,7 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     const expandableEntries: Trace.Types.Events.Event[] =
         ModificationsManager.activeManager()?.getEntriesFilter().expandableEntries() ?? [];
 
-    const initiatorsData = initiatorsDataToDraw(this.parsedTrace, event, hiddenEvents, expandableEntries);
+    const initiatorsData = initiatorsDataToDraw(this.#parsedTrace, event, hiddenEvents, expandableEntries);
 
     if (initiatorsData.length === 0) {
       // Small optimization: cache if this entry has 0 initiators, meaning if
@@ -1240,10 +1238,10 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
     }
     const entryType = this.#entryTypeForIndex(entryIndex);
     if (entryType === EntryType.TRACK_APPENDER) {
-      return this.entryData[entryIndex];
+      return this.#entryData[entryIndex];
     }
     if (entryType === EntryType.FRAME) {
-      return this.entryData[entryIndex] as Trace.Types.Events.LegacyTimelineFrame;
+      return this.#entryData[entryIndex] as Trace.Types.Events.LegacyTimelineFrame;
     }
     return null;
   }

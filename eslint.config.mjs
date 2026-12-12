@@ -1156,7 +1156,6 @@ export default defineConfig([
             'front_end/panels/elements/ComputedStyleWidget.ts',
             'front_end/panels/elements/DOMTreeElementWidget.ts',
             'front_end/panels/elements/ElementsPanel.ts',
-            'front_end/panels/elements/MetricsSidebarPane.ts',
             'front_end/panels/elements/StylePropertiesSection.ts',
             'front_end/panels/elements/StylePropertyTreeElement.ts',
             'front_end/panels/elements/StylesSidebarPane.ts',

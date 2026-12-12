@@ -187,29 +187,29 @@ const DEFAULT_VIEW: View = (input, output, target) => {
 export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
   originalPropertyData: SDK.CSSProperty.CSSProperty|null;
   previousPropertyDataCandidate: SDK.CSSProperty.CSSProperty|null;
-  private inlineStyle: SDK.CSSStyleDeclaration.CSSStyleDeclaration|null;
-  private highlightMode: string;
-  private computedStyle: Map<string, string>|null;
-  private boxModelInternal: Protocol.DOM.BoxModel|null = null;
-  private isEditingMetrics?: boolean;
-  private view: View;
+  #inlineStyle: SDK.CSSStyleDeclaration.CSSStyleDeclaration|null;
+  #highlightMode: string;
+  #computedStyle: Map<string, string>|null;
+  #boxModelInternal: Protocol.DOM.BoxModel|null = null;
+  #isEditingMetrics = false;
+  #view: View;
 
   constructor(computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel, view: View = DEFAULT_VIEW) {
     super(computedStyleModel, {useShadowDom: 'pure'});
 
     this.originalPropertyData = null;
     this.previousPropertyDataCandidate = null;
-    this.inlineStyle = null;
-    this.highlightMode = '';
-    this.computedStyle = null;
-    this.boxModelInternal = null;
-    this.view = view;
+    this.#inlineStyle = null;
+    this.#highlightMode = '';
+    this.#computedStyle = null;
+    this.#boxModelInternal = null;
+    this.#view = view;
   }
 
   override async performUpdate(): Promise<void> {
     // "style" attribute might have changed. Update metrics unless they are being edited
     // (if a CSS property is added, a StyleSheetChanged event is dispatched).
-    if (this.isEditingMetrics) {
+    if (this.#isEditingMetrics) {
       return await Promise.resolve();
     }
 
@@ -217,17 +217,16 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
     const node = this.node();
     const cssModel = this.cssModel();
     if (!node || node.nodeType() !== Node.ELEMENT_NODE || !cssModel) {
-      this.view(
-          {
-            style: new Map(),
-            highlightedMode: '',
-            node: null,
-            contentWidth: '',
-            contentHeight: '',
-            onHighlightNode: () => {},
-            onStartEditing: () => {},
-          },
-          undefined, this.contentElement);
+      this.#view({
+        style: new Map(),
+        highlightedMode: '',
+        node: null,
+        contentWidth: '',
+        contentHeight: '',
+        onHighlightNode: () => {},
+        onStartEditing: () => {},
+      },
+                 undefined, this.contentElement);
       return await Promise.resolve();
     }
 
@@ -242,23 +241,23 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
     ]);
 
     if (!style || this.node() !== node) {
-      this.computedStyle = null;
-      this.boxModelInternal = null;
+      this.#computedStyle = null;
+      this.#boxModelInternal = null;
       return;
     }
-    this.computedStyle = style;
-    this.boxModelInternal = boxModel;
+    this.#computedStyle = style;
+    this.#boxModelInternal = boxModel;
     if (inlineStyleResult && this.node() === node) {
-      this.inlineStyle = inlineStyleResult.inlineStyle;
+      this.#inlineStyle = inlineStyleResult.inlineStyle;
     }
-    this.updateMetrics(style, 'all', boxModel);
+    this.#updateMetrics(style, 'all', boxModel);
   }
 
   override onCSSModelChanged(): void {
     this.requestUpdate();
   }
 
-  private getPropertyValueAsPx(style: Map<string, string>, propertyName: string): number {
+  #getPropertyValueAsPx(style: Map<string, string>, propertyName: string): number {
     const propertyValue = style.get(propertyName);
     if (!propertyValue) {
       return 0;
@@ -266,42 +265,42 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
     return Number(propertyValue.replace(/px$/, '') || 0);
   }
 
-  private getBox(computedStyle: Map<string, string>, componentName: string): {
+  #getBox(computedStyle: Map<string, string>, componentName: string): {
     left: number,
     top: number,
     right: number,
     bottom: number,
   } {
     const suffix = componentName === 'border' ? '-width' : '';
-    const left = this.getPropertyValueAsPx(computedStyle, componentName + '-left' + suffix);
-    const top = this.getPropertyValueAsPx(computedStyle, componentName + '-top' + suffix);
-    const right = this.getPropertyValueAsPx(computedStyle, componentName + '-right' + suffix);
-    const bottom = this.getPropertyValueAsPx(computedStyle, componentName + '-bottom' + suffix);
+    const left = this.#getPropertyValueAsPx(computedStyle, componentName + '-left' + suffix);
+    const top = this.#getPropertyValueAsPx(computedStyle, componentName + '-top' + suffix);
+    const right = this.#getPropertyValueAsPx(computedStyle, componentName + '-right' + suffix);
+    const bottom = this.#getPropertyValueAsPx(computedStyle, componentName + '-bottom' + suffix);
     return {left, top, right, bottom};
   }
 
-  private highlightDOMNode(showHighlight: boolean, mode: string): void {
+  #highlightDOMNode(showHighlight: boolean, mode: string): void {
     const node = this.node();
     if (showHighlight && node) {
-      if (this.highlightMode === mode) {
+      if (this.#highlightMode === mode) {
         return;
       }
-      this.highlightMode = mode;
+      this.#highlightMode = mode;
       node.highlight(mode);
     } else {
-      this.highlightMode = '';
+      this.#highlightMode = '';
       SDK.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK.TargetManager.TargetManager.instance());
     }
 
-    if (this.computedStyle) {
-      this.updateMetrics(this.computedStyle, mode, this.boxModelInternal);
+    if (this.#computedStyle) {
+      this.#updateMetrics(this.#computedStyle, mode, this.#boxModelInternal);
     }
   }
 
   /**
    * Checks whether the array represents a valid Protocol.DOM.Quad (8 coordinates: 4 corner points).
    */
-  private isDOMQuad(quad?: number[]): boolean {
+  #isDOMQuad(quad?: number[]): boolean {
     return Boolean(quad && quad.length === 8);
   }
 
@@ -318,7 +317,7 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
    * Averaging the top and bottom edges gives the rendered width, which accounts for scrollbars and handles
    * rotated or skewed elements.
    */
-  private computeQuadWidth(quad: Protocol.DOM.Quad): number {
+  #computeQuadWidth(quad: Protocol.DOM.Quad): number {
     const topWidth = Math.hypot(quad[2] - quad[0], quad[3] - quad[1]);
     const bottomWidth = Math.hypot(quad[4] - quad[6], quad[5] - quad[7]);
     return (topWidth + bottomWidth) / 2;
@@ -331,7 +330,7 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
    * Averaging the left and right edges gives the rendered height, which accounts for scrollbars and handles
    * rotated or skewed elements.
    */
-  private computeQuadHeight(quad: Protocol.DOM.Quad): number {
+  #computeQuadHeight(quad: Protocol.DOM.Quad): number {
     const leftHeight = Math.hypot(quad[6] - quad[0], quad[7] - quad[1]);
     const rightHeight = Math.hypot(quad[4] - quad[2], quad[5] - quad[3]);
     return (leftHeight + rightHeight) / 2;
@@ -344,9 +343,9 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
    *   (which getComputedStyle does not subtract).
    * - Branch 2: Fallback to parsing the CSS 'width' property from getComputedStyle.
    */
-  private getContentAreaWidthPx(style: Map<string, string>, boxModel?: Protocol.DOM.BoxModel|null): string {
-    if (boxModel && this.isDOMQuad(boxModel.content)) {
-      const width = this.computeQuadWidth(boxModel.content);
+  #getContentAreaWidthPx(style: Map<string, string>, boxModel?: Protocol.DOM.BoxModel|null): string {
+    if (boxModel && this.#isDOMQuad(boxModel.content)) {
+      const width = this.#computeQuadWidth(boxModel.content);
       return Platform.NumberUtilities.toFixedIfFloating(width.toString());
     }
 
@@ -357,8 +356,8 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
     width = width.replace(/px$/, '');
     const widthValue = Number(width);
     if (!isNaN(widthValue) && style.get('box-sizing') === 'border-box') {
-      const borderBox = this.getBox(style, 'border');
-      const paddingBox = this.getBox(style, 'padding');
+      const borderBox = this.#getBox(style, 'border');
+      const paddingBox = this.#getBox(style, 'padding');
 
       width = (widthValue - borderBox.left - borderBox.right - paddingBox.left - paddingBox.right).toString();
     }
@@ -373,9 +372,9 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
    *   (which getComputedStyle does not subtract).
    * - Branch 2: Fallback to parsing the CSS 'height' property from getComputedStyle.
    */
-  private getContentAreaHeightPx(style: Map<string, string>, boxModel?: Protocol.DOM.BoxModel|null): string {
-    if (boxModel && this.isDOMQuad(boxModel.content)) {
-      const height = this.computeQuadHeight(boxModel.content);
+  #getContentAreaHeightPx(style: Map<string, string>, boxModel?: Protocol.DOM.BoxModel|null): string {
+    if (boxModel && this.#isDOMQuad(boxModel.content)) {
+      const height = this.#computeQuadHeight(boxModel.content);
       return Platform.NumberUtilities.toFixedIfFloating(height.toString());
     }
 
@@ -386,8 +385,8 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
     height = height.replace(/px$/, '');
     const heightValue = Number(height);
     if (!isNaN(heightValue) && style.get('box-sizing') === 'border-box') {
-      const borderBox = this.getBox(style, 'border');
-      const paddingBox = this.getBox(style, 'padding');
+      const borderBox = this.#getBox(style, 'border');
+      const paddingBox = this.#getBox(style, 'padding');
 
       height = (heightValue - borderBox.top - borderBox.bottom - paddingBox.top - paddingBox.bottom).toString();
     }
@@ -395,19 +394,18 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
     return Platform.NumberUtilities.toFixedIfFloating(height);
   }
 
-  private updateMetrics(style: Map<string, string>, highlightedMode = 'all',
-                        boxModel?: Protocol.DOM.BoxModel|null): void {
-    const boxModelToUse = boxModel ?? this.boxModelInternal;
-    this.view({
+  #updateMetrics(style: Map<string, string>, highlightedMode = 'all', boxModel?: Protocol.DOM.BoxModel|null): void {
+    const boxModelToUse = boxModel ?? this.#boxModelInternal;
+    this.#view({
       style,
       highlightedMode,
       node: this.node(),
-      contentWidth: this.getContentAreaWidthPx(style, boxModelToUse),
-      contentHeight: this.getContentAreaHeightPx(style, boxModelToUse),
-      onHighlightNode: this.highlightDOMNode.bind(this),
+      contentWidth: this.#getContentAreaWidthPx(style, boxModelToUse),
+      contentHeight: this.#getContentAreaHeightPx(style, boxModelToUse),
+      onHighlightNode: this.#highlightDOMNode.bind(this),
       onStartEditing: this.startEditing.bind(this),
     },
-              undefined, this.contentElement);
+               undefined, this.contentElement);
   }
 
   startEditing(targetElement: Element, box: string, styleProperty: string, computedStyle: Map<string, string>): void {
@@ -421,32 +419,31 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
       computedStyle: Map<string, string>,
       keyDownHandler: (arg0: Event) => void,
     } = {box, styleProperty, computedStyle, keyDownHandler: () => {}};
-    const boundKeyDown = this.handleKeyDown.bind(this, context);
+    const boundKeyDown = this.#handleKeyDown.bind(this, context);
     context.keyDownHandler = boundKeyDown;
     targetElement.addEventListener('keydown', boundKeyDown, false);
 
-    this.isEditingMetrics = true;
+    this.#isEditingMetrics = true;
 
     const config =
-        new UI.InplaceEditor.Config(this.editingCommitted.bind(this), this.editingCancelled.bind(this), context);
+        new UI.InplaceEditor.Config(this.#editingCommitted.bind(this), this.editingCancelled.bind(this), context);
     UI.InplaceEditor.InplaceEditor.startEditing(targetElement, config);
 
     const selection = targetElement.getComponentSelection();
     selection?.selectAllChildren(targetElement);
   }
 
-  private handleKeyDown(
-      context: {
-        box: string,
-        styleProperty: string,
-        computedStyle: Map<string, string>,
-        keyDownHandler: (arg0: Event) => void,
-      },
-      event: Event): void {
+  #handleKeyDown(context: {
+    box: string,
+    styleProperty: string,
+    computedStyle: Map<string, string>,
+    keyDownHandler: (arg0: Event) => void,
+  },
+                 event: Event): void {
     const element = (event.currentTarget as Element);
 
     function finishHandler(this: MetricsSidebarPane, originalValue: string, replacementString: string): void {
-      this.applyUserInput(element, replacementString, originalValue, context, false);
+      this.#applyUserInput(element, replacementString, originalValue, context, false);
     }
 
     function customNumberHandler(prefix: string, number: number, suffix: string): string {
@@ -466,7 +463,7 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
     this.originalPropertyData = null;
     this.previousPropertyDataCandidate = null;
     element.removeEventListener('keydown', context.keyDownHandler, false);
-    delete this.isEditingMetrics;
+    this.#isEditingMetrics = false;
   }
 
   editingCancelled(element: Element, context: {
@@ -475,15 +472,15 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
     computedStyle: Map<string, string>,
     keyDownHandler: (arg0: Event) => void,
   }): void {
-    if (this.inlineStyle) {
+    if (this.#inlineStyle) {
       if (!this.originalPropertyData) {
         // An added property, remove the last property in the style.
-        const pastLastSourcePropertyIndex = this.inlineStyle.pastLastSourcePropertyIndex();
+        const pastLastSourcePropertyIndex = this.#inlineStyle.pastLastSourcePropertyIndex();
         if (pastLastSourcePropertyIndex) {
-          void this.inlineStyle.allProperties()[pastLastSourcePropertyIndex - 1].setText('', false);
+          void this.#inlineStyle.allProperties()[pastLastSourcePropertyIndex - 1].setText('', false);
         }
       } else {
-        void this.inlineStyle.allProperties()[this.originalPropertyData.index].setText(
+        void this.#inlineStyle.allProperties()[this.originalPropertyData.index].setText(
             this.originalPropertyData.propertyText || '', false);
       }
     }
@@ -491,15 +488,14 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
     this.requestUpdate();
   }
 
-  private applyUserInput(
-      element: Element, userInput: string, previousContent: string|null, context: {
-        box: string,
-        styleProperty: string,
-        computedStyle: Map<string, string>,
-        keyDownHandler: (arg0: Event) => void,
-      },
-      commitEditor: boolean): void {
-    if (!this.inlineStyle) {
+  #applyUserInput(element: Element, userInput: string, previousContent: string|null, context: {
+    box: string,
+    styleProperty: string,
+    computedStyle: Map<string, string>,
+    keyDownHandler: (arg0: Event) => void,
+  },
+                  commitEditor: boolean): void {
+    if (!this.#inlineStyle) {
       // Element has no renderer.
       return this.editingCancelled(element, context);  // nothing changed, so cancel
     }
@@ -530,8 +526,8 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
         return;
       }
 
-      const borderBox = this.getBox(computedStyle, 'border');
-      const paddingBox = this.getBox(computedStyle, 'padding');
+      const borderBox = this.#getBox(computedStyle, 'border');
+      const paddingBox = this.#getBox(computedStyle, 'padding');
       let userValuePx = Number(userInput.replace(/px$/, ''));
       if (isNaN(userValuePx)) {
         return;
@@ -547,7 +543,7 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
 
     this.previousPropertyDataCandidate = null;
 
-    const allProperties = this.inlineStyle.allProperties();
+    const allProperties = this.#inlineStyle.allProperties();
     for (let i = 0; i < allProperties.length; ++i) {
       const property = allProperties[i];
       if (property.name !== context.styleProperty || (property.parsedOk && !property.activeInStyle())) {
@@ -559,7 +555,7 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
       return;
     }
 
-    this.inlineStyle.appendProperty(context.styleProperty, userInput, callback.bind(this));
+    this.#inlineStyle.appendProperty(context.styleProperty, userInput, callback.bind(this));
 
     function callback(this: MetricsSidebarPane, success: boolean): void {
       if (!success) {
@@ -569,12 +565,12 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
         this.originalPropertyData = this.previousPropertyDataCandidate;
       }
 
-      if (this.highlightMode) {
+      if (this.#highlightMode) {
         const node = this.node();
         if (!node) {
           return;
         }
-        node.highlight(this.highlightMode);
+        node.highlight(this.#highlightMode);
       }
 
       if (commitEditor) {
@@ -583,7 +579,7 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
     }
   }
 
-  private editingCommitted(
+  #editingCommitted(
       element: Element,
       userInput: string,
       previousContent: string|null,
@@ -595,6 +591,6 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
       },
       ): void {
     this.editingEnded(element, context);
-    this.applyUserInput(element, userInput, previousContent, context, true);
+    this.#applyUserInput(element, userInput, previousContent, context, true);
   }
 }

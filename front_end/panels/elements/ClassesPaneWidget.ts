@@ -107,42 +107,42 @@ export class ClassesPaneWidget extends UI.Widget.Widget {
       useShadowDom: true,
     });
     this.#view = view;
-    this.#prompt = new ClassNamePrompt(this.nodeClasses.bind(this));
+    this.#prompt = new ClassNamePrompt(this.#nodeClasses.bind(this));
     this.#prompt.setAutocompletionTimeout(0);
     this.#prompt.renderAsBlock();
 
-    this.#prompt.addEventListener(UI.TextPrompt.Events.TEXT_CHANGED, this.onTextChanged, this);
+    this.#prompt.addEventListener(UI.TextPrompt.Events.TEXT_CHANGED, this.#onTextChanged, this);
 
-    SDK.TargetManager.TargetManager.instance().addModelListener(
-        SDK.DOMModel.DOMModel, SDK.DOMModel.Events.DOMMutated, this.onDOMMutated, this, {scoped: true});
+    SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.DOMMutated,
+                                                                this.#onDOMMutated, this, {scoped: true});
     this.#mutatingNodes = new Set();
     this.#pendingNodeClasses = new Map();
     this.#updateNodeThrottler = new Common.Throttler.Throttler(0);
     this.#previousTarget = null;
-    UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, this.onSelectedNodeChanged, this);
+    UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, this.#onSelectedNodeChanged, this);
   }
 
-  private splitTextIntoClasses(text: string): string[] {
+  #splitTextIntoClasses(text: string): string[] {
     return text.split(/[,\s]/)
         .map(className => className.trim().replace(/^\./, ''))
         .filter(className => className.length);
   }
 
-  private onCommit(): void {
+  #onCommit(): void {
     if (this.#prompt.acceptAutoComplete()) {
       return;
     }
-    this.applyPromptText(this.#prompt.text());
+    this.#applyPromptText(this.#prompt.text());
   }
 
   /** Discards the prompt text and returns whether there was any non-whitespace text to discard. */
-  private onCancel(): boolean {
+  #onCancel(): boolean {
     const hadText = !Platform.StringUtilities.isWhitespace(this.#prompt.text());
-    this.applyPromptText('');
+    this.#applyPromptText('');
     return hadText;
   }
 
-  private applyPromptText(text: string): void {
+  #applyPromptText(text: string): void {
     this.#prompt.setText('');
 
     const node = UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode);
@@ -150,14 +150,14 @@ export class ClassesPaneWidget extends UI.Widget.Widget {
       return;
     }
 
-    const classNames = this.splitTextIntoClasses(text);
+    const classNames = this.#splitTextIntoClasses(text);
     if (!classNames.length) {
-      this.installNodeClasses(node);
+      this.#installNodeClasses(node);
       return;
     }
 
     for (const className of classNames) {
-      this.toggleClass(node, className, true);
+      this.#toggleClass(node, className, true);
     }
 
     // annoucementString is used for screen reader to announce that the class(es) has been added successfully.
@@ -166,19 +166,19 @@ export class ClassesPaneWidget extends UI.Widget.Widget {
                                                        i18nString(UIStrings.classSAdded, {PH1: joinClassString});
     UI.ARIAUtils.LiveAnnouncer.alert(announcementString);
 
-    this.installNodeClasses(node);
+    this.#installNodeClasses(node);
     this.requestUpdate();
   }
 
-  private onTextChanged(): void {
+  #onTextChanged(): void {
     const node = UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode);
     if (!node) {
       return;
     }
-    this.installNodeClasses(node);
+    this.#installNodeClasses(node);
   }
 
-  private onDOMMutated(event: Common.EventTarget.EventTargetEvent<SDK.DOMModel.DOMNode>): void {
+  #onDOMMutated(event: Common.EventTarget.EventTargetEvent<SDK.DOMModel.DOMNode>): void {
     const node = event.data;
     if (this.#mutatingNodes.has(node)) {
       return;
@@ -187,10 +187,10 @@ export class ClassesPaneWidget extends UI.Widget.Widget {
     this.requestUpdate();
   }
 
-  private onSelectedNodeChanged(event: Common.EventTarget.EventTargetEvent<SDK.DOMModel.DOMNode|null>): void {
+  #onSelectedNodeChanged(event: Common.EventTarget.EventTargetEvent<SDK.DOMModel.DOMNode|null>): void {
     if (this.#previousTarget && this.#promptAttached && this.#prompt.text()) {
       this.#prompt.setText('');
-      this.installNodeClasses(this.#previousTarget);
+      this.#installNodeClasses(this.#previousTarget);
     }
     this.#previousTarget = event.data;
     this.requestUpdate();
@@ -211,14 +211,14 @@ export class ClassesPaneWidget extends UI.Widget.Widget {
       node = node.enclosingElementOrSelf();
     }
 
-    const classes = node ? this.nodeClasses(node) : new Map<string, boolean>();
+    const classes = node ? this.#nodeClasses(node) : new Map<string, boolean>();
     const keys = [...classes.keys()];
     keys.sort(Platform.StringUtilities.caseInsensetiveComparator);
     const input: ViewInput = {
       classes: keys.map(className => ({className, enabled: Boolean(classes.get(className))})),
-      onCommit: this.onCommit.bind(this),
-      onCancel: this.onCancel.bind(this),
-      onClick: this.onClick.bind(this),
+      onCommit: this.#onCommit.bind(this),
+      onCancel: this.#onCancel.bind(this),
+      onClick: this.#onClick.bind(this),
     };
     const output: ViewOutput = {};
     this.#view(input, output, this.contentElement);
@@ -233,17 +233,17 @@ export class ClassesPaneWidget extends UI.Widget.Widget {
     }
   }
 
-  private onClick(className: string, enabled: boolean): void {
+  #onClick(className: string, enabled: boolean): void {
     const node = UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode);
     if (!node) {
       return;
     }
-    this.toggleClass(node, className, enabled);
-    this.installNodeClasses(node);
+    this.#toggleClass(node, className, enabled);
+    this.#installNodeClasses(node);
     this.requestUpdate();
   }
 
-  private nodeClasses(node: SDK.DOMModel.DOMNode): Map<string, boolean> {
+  #nodeClasses(node: SDK.DOMModel.DOMNode): Map<string, boolean> {
     let result = cachedClassesMap.get(node);
     if (!result) {
       const classAttribute = node.getAttribute('class') || '';
@@ -261,14 +261,14 @@ export class ClassesPaneWidget extends UI.Widget.Widget {
     return result;
   }
 
-  private toggleClass(node: SDK.DOMModel.DOMNode, className: string, enabled: boolean): void {
-    const classes = this.nodeClasses(node);
+  #toggleClass(node: SDK.DOMModel.DOMNode, className: string, enabled: boolean): void {
+    const classes = this.#nodeClasses(node);
     classes.set(className, enabled);
     ButtonProvider.instance().item().setChecked([...classes.values()].includes(true));
   }
 
-  private installNodeClasses(node: SDK.DOMModel.DOMNode): void {
-    const classes = this.nodeClasses(node);
+  #installNodeClasses(node: SDK.DOMModel.DOMNode): void {
+    const classes = this.#nodeClasses(node);
     const activeClasses = new Set<string>();
     for (const className of classes.keys()) {
       if (classes.get(className)) {
@@ -276,7 +276,7 @@ export class ClassesPaneWidget extends UI.Widget.Widget {
       }
     }
 
-    const additionalClasses = this.splitTextIntoClasses(this.#prompt.textWithCurrentSuggestion());
+    const additionalClasses = this.#splitTextIntoClasses(this.#prompt.textWithCurrentSuggestion());
     for (const className of additionalClasses) {
       activeClasses.add(className);
     }
@@ -284,10 +284,10 @@ export class ClassesPaneWidget extends UI.Widget.Widget {
     const newClasses = [...activeClasses.values()].sort();
 
     this.#pendingNodeClasses.set(node, newClasses.join(' '));
-    void this.#updateNodeThrottler.schedule(this.flushPendingClasses.bind(this));
+    void this.#updateNodeThrottler.schedule(this.#flushPendingClasses.bind(this));
   }
 
-  private async flushPendingClasses(): Promise<void> {
+  async #flushPendingClasses(): Promise<void> {
     const promises = [];
     for (const node of this.#pendingNodeClasses.keys()) {
       this.#mutatingNodes.add(node);
@@ -309,16 +309,16 @@ const cachedClassesMap = new WeakMap<SDK.DOMModel.DOMNode, Map<string, boolean>>
 let buttonProviderInstance: ButtonProvider;
 
 export class ButtonProvider implements UI.Toolbar.Provider {
-  private readonly button: UI.Toolbar.ToolbarToggle;
-  private view: ClassesPaneWidget;
+  readonly #button: UI.Toolbar.ToolbarToggle;
+  #view: ClassesPaneWidget;
   private constructor() {
-    this.button = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.elementClasses), 'class');
-    this.button.element.style.setProperty('--dot-toggle-top', '12px');
-    this.button.element.style.setProperty('--dot-toggle-left', '18px');
-    this.button.element.setAttribute(
-        'jslog', `${VisualLogging.toggleSubpane('elements-classes').track({click: true})}`);
-    this.button.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, this.clicked, this);
-    this.view = new ClassesPaneWidget();
+    this.#button = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.elementClasses), 'class');
+    this.#button.element.style.setProperty('--dot-toggle-top', '12px');
+    this.#button.element.style.setProperty('--dot-toggle-left', '18px');
+    this.#button.element.setAttribute('jslog',
+                                      `${VisualLogging.toggleSubpane('elements-classes').track({click: true})}`);
+    this.#button.addEventListener(UI.Toolbar.ToolbarButton.Events.CLICK, this.#clicked, this);
+    this.#view = new ClassesPaneWidget();
   }
 
   static instance(opts: {
@@ -332,37 +332,37 @@ export class ButtonProvider implements UI.Toolbar.Provider {
     return buttonProviderInstance;
   }
 
-  private clicked(): void {
-    ElementsPanel.instance().showToolbarPane(this.view.isHidden() ? this.view : null, this.button);
+  #clicked(): void {
+    ElementsPanel.instance().showToolbarPane(this.#view.isHidden() ? this.#view : null, this.#button);
   }
 
   item(): UI.Toolbar.ToolbarToggle {
-    return this.button;
+    return this.#button;
   }
 }
 
 export class ClassNamePrompt extends UI.TextPrompt.TextPrompt {
-  private readonly nodeClasses: (arg0: SDK.DOMModel.DOMNode) => Map<string, boolean>;
-  private selectedFrameId: string|null;
-  private classNamesPromise: Promise<string[]>|null;
+  readonly #nodeClasses: (arg0: SDK.DOMModel.DOMNode) => Map<string, boolean>;
+  #selectedFrameId: string|null;
+  #classNamesPromise: Promise<string[]>|null;
   constructor(nodeClasses: (arg0: SDK.DOMModel.DOMNode) => Map<string, boolean>) {
     super();
-    this.nodeClasses = nodeClasses;
-    this.initialize(this.buildClassNameCompletions.bind(this), ' ');
+    this.#nodeClasses = nodeClasses;
+    this.initialize(this.#buildClassNameCompletions.bind(this), ' ');
     this.disableDefaultSuggestionForEmptyInput();
-    this.selectedFrameId = '';
-    this.classNamesPromise = null;
+    this.#selectedFrameId = '';
+    this.#classNamesPromise = null;
   }
 
-  private async getClassNames(selectedNode: SDK.DOMModel.DOMNode): Promise<string[]> {
+  async #getClassNames(selectedNode: SDK.DOMModel.DOMNode): Promise<string[]> {
     const promises = [];
     const completions = new Set<string>();
-    this.selectedFrameId = selectedNode.frameId();
+    this.#selectedFrameId = selectedNode.frameId();
 
     const cssModel = selectedNode.domModel().cssModel();
     const allStyleSheets = cssModel.allStyleSheets();
     for (const stylesheet of allStyleSheets) {
-      if (stylesheet.frameId !== this.selectedFrameId) {
+      if (stylesheet.frameId !== this.#selectedFrameId) {
         continue;
       }
       const cssPromise = cssModel.getClassNames(stylesheet.id).then(classes => {
@@ -385,10 +385,10 @@ export class ClassNamePrompt extends UI.TextPrompt.TextPrompt {
     return [...completions];
   }
 
-  private async buildClassNameCompletions(expression: string, prefix: string,
-                                          force?: boolean): Promise<UI.SuggestBox.Suggestions> {
+  async #buildClassNameCompletions(expression: string, prefix: string,
+                                   force?: boolean): Promise<UI.SuggestBox.Suggestions> {
     if (!prefix || force) {
-      this.classNamesPromise = null;
+      this.#classNamesPromise = null;
     }
 
     const selectedNode = UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode);
@@ -396,12 +396,12 @@ export class ClassNamePrompt extends UI.TextPrompt.TextPrompt {
       return [];
     }
 
-    if (!this.classNamesPromise || this.selectedFrameId !== selectedNode.frameId()) {
-      this.classNamesPromise = this.getClassNames(selectedNode);
+    if (!this.#classNamesPromise || this.#selectedFrameId !== selectedNode.frameId()) {
+      this.#classNamesPromise = this.#getClassNames(selectedNode);
     }
 
-    let completions: string[] = await this.classNamesPromise;
-    const classesMap = this.nodeClasses((selectedNode));
+    let completions: string[] = await this.#classNamesPromise;
+    const classesMap = this.#nodeClasses((selectedNode));
     // Classes may be typed with a leading dot (e.g. `.btn`), while completions
     // are raw class names, so normalize before de-duplicating.
     const existingClasses =

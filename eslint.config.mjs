@@ -1152,7 +1152,6 @@ export default defineConfig([
             'front_end/panels/console/ConsoleViewMessage.ts',
             'front_end/panels/console/ConsoleViewport.ts',
             'front_end/panels/coverage/CoverageModel.ts',
-            'front_end/panels/elements/ClassesPaneWidget.ts',
             'front_end/panels/elements/ColorSwatchPopoverIcon.ts',
             'front_end/panels/elements/ComputedStyleWidget.ts',
             'front_end/panels/elements/DOMTreeElementWidget.ts',

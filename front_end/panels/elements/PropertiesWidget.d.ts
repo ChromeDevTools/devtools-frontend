@@ -12,15 +12,9 @@ type View = (input: PropertiesWidgetInput, output: undefined, target: HTMLElemen
 export declare const DEFAULT_VIEW: View;
 export declare class PropertiesWidget extends UI.Widget.VBox {
     #private;
-    private readonly showAllPropertiesSetting;
-    private filterRegex;
     wasShown(): void;
     willHide(): void;
     constructor(view?: View);
-    private onFilterChanged;
-    private onRegexToggled;
-    private setNode;
     performUpdate(): Promise<void>;
-    private onNodeChange;
 }
 export {};

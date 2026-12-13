@@ -129,13 +129,13 @@ export class LayersWidget extends UI.Widget.Widget {
 }
 let buttonProviderInstance;
 export class ButtonProvider {
-    button;
+    #button;
     constructor() {
-        this.button = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.toggleCSSLayers), 'layers', 'layers-filled');
-        this.button.setVisible(false);
-        this.button.addEventListener("Click" /* UI.Toolbar.ToolbarButton.Events.CLICK */, this.clicked, this);
-        this.button.element.classList.add('monospace');
-        this.button.element.setAttribute('jslog', `${VisualLogging.toggleSubpane('css-layers').track({ click: true })}`);
+        this.#button = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.toggleCSSLayers), 'layers', 'layers-filled');
+        this.#button.setVisible(false);
+        this.#button.addEventListener("Click" /* UI.Toolbar.ToolbarButton.Events.CLICK */, this.#clicked, this);
+        this.#button.element.classList.add('monospace');
+        this.#button.element.setAttribute('jslog', `${VisualLogging.toggleSubpane('css-layers').track({ click: true })}`);
     }
     static instance(opts = { forceNew: null }) {
         const { forceNew } = opts;
@@ -144,12 +144,12 @@ export class ButtonProvider {
         }
         return buttonProviderInstance;
     }
-    clicked() {
+    #clicked() {
         const view = LayersWidget.instance();
-        ElementsPanel.instance().showToolbarPane(view.isHidden() ? view : null, this.button);
+        ElementsPanel.instance().showToolbarPane(view.isHidden() ? view : null, this.#button);
     }
     item() {
-        return this.button;
+        return this.#button;
     }
 }
 //# sourceMappingURL=LayersWidget.js.map

@@ -169,7 +169,7 @@ export class ElementStatePaneWidget extends UI.Widget.Widget {
         setDualStateCheckboxes(SpecificPseudoStates.VISITED, SpecificPseudoStates.LINK);
         UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, this.requestUpdate, this);
     }
-    onStateCheckboxClicked(event) {
+    #onStateCheckboxClicked(event) {
         const node = UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode);
         if (!node || !(event.target instanceof UI.UIUtils.CheckboxLabel)) {
             return;
@@ -185,7 +185,7 @@ export class ElementStatePaneWidget extends UI.Widget.Widget {
         }
         node.domModel().cssModel().forcePseudoState(node, state, checked);
     }
-    updateModel(cssModel) {
+    #updateModel(cssModel) {
         if (this.#cssModel === cssModel) {
             return;
         }
@@ -206,7 +206,7 @@ export class ElementStatePaneWidget extends UI.Widget.Widget {
         if (node) {
             node = node.enclosingElementOrSelf();
         }
-        this.updateModel(node ? node.domModel().cssModel() : null);
+        this.#updateModel(node ? node.domModel().cssModel() : null);
         if (node) {
             const nodePseudoState = node.domModel().cssModel().pseudoState(node);
             for (const state of this.#states.values()) {
@@ -224,7 +224,7 @@ export class ElementStatePaneWidget extends UI.Widget.Widget {
         ButtonProvider.instance().item().setToggled([...this.#states.values()].some(input => input.checked));
         const viewInput = {
             states: [...this.#states.values()],
-            onStateCheckboxClicked: this.onStateCheckboxClicked.bind(this),
+            onStateCheckboxClicked: this.#onStateCheckboxClicked.bind(this),
         };
         this.#view(viewInput, undefined, this.contentElement);
     }
@@ -380,16 +380,16 @@ export class ElementStatePaneWidget extends UI.Widget.Widget {
 }
 let buttonProviderInstance;
 export class ButtonProvider {
-    button;
-    view;
+    #button;
+    #view;
     constructor() {
-        this.button = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.toggleElementState), 'hover');
-        this.button.addEventListener("Click" /* UI.Toolbar.ToolbarButton.Events.CLICK */, this.clicked, this);
-        this.button.element.classList.add('element-state');
-        this.button.element.setAttribute('jslog', `${VisualLogging.toggleSubpane('element-states').track({ click: true })}`);
-        this.button.element.style.setProperty('--dot-toggle-top', '12px');
-        this.button.element.style.setProperty('--dot-toggle-left', '18px');
-        this.view = new ElementStatePaneWidget();
+        this.#button = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.toggleElementState), 'hover');
+        this.#button.addEventListener("Click" /* UI.Toolbar.ToolbarButton.Events.CLICK */, this.#clicked, this);
+        this.#button.element.classList.add('element-state');
+        this.#button.element.setAttribute('jslog', `${VisualLogging.toggleSubpane('element-states').track({ click: true })}`);
+        this.#button.element.style.setProperty('--dot-toggle-top', '12px');
+        this.#button.element.style.setProperty('--dot-toggle-left', '18px');
+        this.#view = new ElementStatePaneWidget();
     }
     static instance(opts = { forceNew: null }) {
         const { forceNew } = opts;
@@ -398,14 +398,14 @@ export class ButtonProvider {
         }
         return buttonProviderInstance;
     }
-    clicked() {
-        ElementsPanel.instance().showToolbarPane(this.view.isHidden() ? this.view : null, this.button);
+    #clicked() {
+        ElementsPanel.instance().showToolbarPane(this.#view.isHidden() ? this.#view : null, this.#button);
     }
     showPane() {
-        ElementsPanel.instance().showToolbarPane(this.view, this.button);
+        ElementsPanel.instance().showToolbarPane(this.#view, this.#button);
     }
     item() {
-        return this.button;
+        return this.#button;
     }
 }
 //# sourceMappingURL=ElementStatePaneWidget.js.map

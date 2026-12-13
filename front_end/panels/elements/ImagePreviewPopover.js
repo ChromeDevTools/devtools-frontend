@@ -10,18 +10,18 @@ import * as UI from '../../ui/legacy/legacy.js';
  * set the property HrefSymbol.
  */
 export class ImagePreviewPopover {
-    getLinkElement;
-    popover;
+    #getLinkElement;
+    #popover;
     #getNodeFeatures;
     constructor(container, getLinkElement, getNodeFeatures) {
-        this.getLinkElement = getLinkElement;
+        this.#getLinkElement = getLinkElement;
         this.#getNodeFeatures = getNodeFeatures;
-        this.popover =
-            new UI.PopoverHelper.PopoverHelper(container, this.handleRequest.bind(this), 'elements.image-preview');
-        this.popover.setTimeout(0, 100);
+        this.#popover =
+            new UI.PopoverHelper.PopoverHelper(container, this.#handleRequest.bind(this), 'elements.image-preview');
+        this.#popover.setTimeout(0, 100);
     }
-    handleRequest(event) {
-        const link = this.getLinkElement(event);
+    #handleRequest(event) {
+        const link = this.#getLinkElement(event);
         if (!link) {
             return null;
         }
@@ -45,7 +45,7 @@ export class ImagePreviewPopover {
         };
     }
     hide() {
-        this.popover.hidePopover();
+        this.#popover.hidePopover();
     }
     static setImageUrl(element, url) {
         elementToURLMap.set(element, url);

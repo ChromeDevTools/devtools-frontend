@@ -19,8 +19,6 @@ export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) =
 export declare const DEFAULT_VIEW: View;
 export declare class AccessibilityTreeView extends UI.Widget.VBox implements SDK.TargetManager.SDKModelObserver<SDK.AccessibilityModel.AccessibilityModel> {
     #private;
-    private inspectedDOMNode;
-    private root;
     constructor(view?: View, frameManager?: SDK.FrameManager.FrameManager);
     wasShown(): Promise<void>;
     performUpdate(): Promise<void>;

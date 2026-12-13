@@ -16,17 +16,17 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/elements/MarkerDecorator.ts', UIStrings);
 const i18nLazyString = i18n.i18n.getLazilyComputedLocalizedString.bind(undefined, str_);
 export class GenericDecorator {
-    title;
-    color;
+    #title;
+    #color;
     constructor(extension) {
         if (!extension.title || !extension.color) {
             throw new Error(`Generic decorator requires a color and a title: ${extension.marker}`);
         }
-        this.title = extension.title();
-        this.color = (extension.color);
+        this.#title = extension.title();
+        this.#color = (extension.color);
     }
     decorate(_node) {
-        return { title: this.title, color: this.color };
+        return { title: this.#title, color: this.#color };
     }
 }
 const domBreakpointData = {

@@ -101,8 +101,8 @@ export const DEFAULT_VIEW = (input, _output, target) => {
 };
 const getShowAllPropertiesSetting = () => Common.Settings.Settings.instance().createSetting('show-all-properties', /* defaultValue */ false);
 export class PropertiesWidget extends UI.Widget.VBox {
-    showAllPropertiesSetting;
-    filterRegex = null;
+    #showAllPropertiesSetting;
+    #filterRegex = null;
     #lastRequestedNode = null;
     #view;
     #pendingNodeUpdate = true;
@@ -123,13 +123,13 @@ export class PropertiesWidget extends UI.Widget.VBox {
     }
     constructor(view = DEFAULT_VIEW) {
         super({ useShadowDom: true });
-        this.showAllPropertiesSetting = getShowAllPropertiesSetting();
-        this.showAllPropertiesSetting.addChangeListener(this.onFilterChanged.bind(this));
-        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.AttrModified, this.onNodeChange, this, { scoped: true });
-        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.AttrRemoved, this.onNodeChange, this, { scoped: true });
-        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.CharacterDataModified, this.onNodeChange, this, { scoped: true });
-        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.ChildNodeCountUpdated, this.onNodeChange, this, { scoped: true });
-        UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, this.setNode, this);
+        this.#showAllPropertiesSetting = getShowAllPropertiesSetting();
+        this.#showAllPropertiesSetting.addChangeListener(this.#onFilterChanged.bind(this));
+        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.AttrModified, this.#onNodeChange, this, { scoped: true });
+        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.AttrRemoved, this.#onNodeChange, this, { scoped: true });
+        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.CharacterDataModified, this.#onNodeChange, this, { scoped: true });
+        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.DOMModel.DOMModel, SDK.DOMModel.Events.ChildNodeCountUpdated, this.#onNodeChange, this, { scoped: true });
+        UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, this.#setNode, this);
         this.#view = view;
         this.requestUpdate();
     }
@@ -147,27 +147,27 @@ export class PropertiesWidget extends UI.Widget.VBox {
         }
         return new RegExp(Platform.StringUtilities.escapeForRegExp(text), 'i');
     }
-    onFilterChanged(event) {
+    #onFilterChanged(event) {
         if ('detail' in event) {
             this.#filterText = event.detail;
-            this.filterRegex = this.#buildFilterRegex(event.detail);
+            this.#filterRegex = this.#buildFilterRegex(event.detail);
         }
         this.#updateFilter();
         this.requestUpdate();
     }
-    onRegexToggled() {
+    #onRegexToggled() {
         this.#isRegex = !this.#isRegex;
-        this.filterRegex = this.#buildFilterRegex(this.#filterText);
+        this.#filterRegex = this.#buildFilterRegex(this.#filterText);
         this.#updateFilter();
         this.requestUpdate();
     }
     #updateFilter() {
         this.#objectTree?.setFilter({
-            includeNullOrUndefinedValues: this.showAllPropertiesSetting.get(),
-            regex: this.filterRegex,
+            includeNullOrUndefinedValues: this.#showAllPropertiesSetting.get(),
+            regex: this.#filterRegex,
         });
     }
-    setNode() {
+    #setNode() {
         this.#pendingNodeUpdate = true;
         this.requestUpdate();
     }
@@ -205,14 +205,14 @@ export class PropertiesWidget extends UI.Widget.VBox {
             this.#objectTree?.children?.internalProperties?.some(c => !c.isFiltered) ||
             this.#objectTree?.children?.properties?.some(c => !c.isFiltered));
         this.#view({
-            onFilterChanged: this.onFilterChanged.bind(this),
-            onRegexToggled: this.onRegexToggled.bind(this),
+            onFilterChanged: this.#onFilterChanged.bind(this),
+            onRegexToggled: this.#onRegexToggled.bind(this),
             isRegex: this.#isRegex,
             allChildrenFiltered,
             objectTree: this.#objectTree,
         }, undefined, this.contentElement);
     }
-    onNodeChange(event) {
+    #onNodeChange(event) {
         if (!this.#lastRequestedNode) {
             return;
         }

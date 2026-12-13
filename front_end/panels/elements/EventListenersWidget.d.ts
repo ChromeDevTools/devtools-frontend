@@ -24,10 +24,6 @@ type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;
 export declare class EventListenersWidget extends UI.Widget.VBox {
     #private;
-    private showForAncestorsSetting;
-    private readonly dispatchFilterBySetting;
-    private readonly showFrameworkListenersSetting;
-    private lastRequestedNode?;
     constructor(view?: View);
     static instance(opts?: {
         forceNew: boolean | null;
@@ -35,7 +31,6 @@ export declare class EventListenersWidget extends UI.Widget.VBox {
     performUpdate(): Promise<void>;
     wasShown(): void;
     willHide(): void;
-    private windowObjectInNodeContext;
     eventListenersArrivedForTest(): void;
 }
 export declare const DispatchFilterBy: {

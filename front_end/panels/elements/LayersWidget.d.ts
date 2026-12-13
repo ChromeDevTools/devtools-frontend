@@ -20,12 +20,11 @@ export declare class LayersWidget extends UI.Widget.Widget {
     } | undefined): LayersWidget;
 }
 export declare class ButtonProvider implements UI.Toolbar.Provider {
-    private readonly button;
+    #private;
     private constructor();
     static instance(opts?: {
         forceNew: boolean | null;
     }): ButtonProvider;
-    private clicked;
     item(): UI.Toolbar.ToolbarToggle;
 }
 export {};

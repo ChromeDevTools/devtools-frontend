@@ -7,8 +7,7 @@ export interface MarkerDecorator {
     } | null;
 }
 export declare class GenericDecorator implements MarkerDecorator {
-    private readonly title;
-    private readonly color;
+    #private;
     constructor(extension: {
         marker: string;
         title: () => string;

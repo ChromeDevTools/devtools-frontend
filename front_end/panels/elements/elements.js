@@ -2927,8 +2927,8 @@ var DEFAULT_VIEW = (input, output, target) => {
   `, target);
 };
 var AccessibilityTreeView = class extends UI2.Widget.VBox {
-  inspectedDOMNode = null;
-  root = null;
+  #inspectedDOMNode = null;
+  #root = null;
   #view;
   #frameManager;
   #treeOperations = {};
@@ -2950,7 +2950,7 @@ var AccessibilityTreeView = class extends UI2.Widget.VBox {
     if (deferredNode) {
       deferredNode.resolve((domNode) => {
         if (domNode) {
-          this.inspectedDOMNode = domNode;
+          this.#inspectedDOMNode = domNode;
           void ElementsPanel.instance().revealAndSelectNode(
             domNode,
             { showPanel: true, focusNode: true, highlightInOverlay: true }
@@ -2986,20 +2986,20 @@ var AccessibilityTreeView = class extends UI2.Widget.VBox {
     super.wasShown();
     this.requestUpdate();
     await this.refreshAccessibilityTree();
-    if (this.inspectedDOMNode) {
-      await this.loadSubTreeIntoAccessibilityModel(this.inspectedDOMNode);
+    if (this.#inspectedDOMNode) {
+      await this.loadSubTreeIntoAccessibilityModel(this.#inspectedDOMNode);
     }
   }
   async performUpdate() {
     let nodes = [];
-    if (!this.root) {
+    if (!this.#root) {
       const frameId = this.#frameManager.getOutermostFrame()?.id;
       if (frameId) {
-        this.root = await SDK.AccessibilityModel.getRootNode(frameId, this.#frameManager);
+        this.#root = await SDK.AccessibilityModel.getRootNode(frameId, this.#frameManager);
       }
     }
-    if (this.root) {
-      nodes = await sdkNodeToAXTreeNodes(this.root);
+    if (this.#root) {
+      nodes = await sdkNodeToAXTreeNodes(this.#root);
     }
     const input = {
       nodes,
@@ -3013,13 +3013,13 @@ var AccessibilityTreeView = class extends UI2.Widget.VBox {
     this.#view(input, this.#treeOperations, this.contentElement);
   }
   async refreshAccessibilityTree() {
-    if (!this.root) {
+    if (!this.#root) {
       const frameId = this.#frameManager.getOutermostFrame()?.id;
       if (!frameId) {
         throw new Error("No top frame");
       }
-      this.root = await SDK.AccessibilityModel.getRootNode(frameId, this.#frameManager);
-      if (!this.root) {
+      this.#root = await SDK.AccessibilityModel.getRootNode(frameId, this.#frameManager);
+      if (!this.#root) {
         throw new Error("No root");
       }
     }
@@ -3044,34 +3044,34 @@ var AccessibilityTreeView = class extends UI2.Widget.VBox {
   }
   // A node was revealed through the elements picker.
   async revealAndSelectNode(inspectedNode) {
-    if (inspectedNode === this.inspectedDOMNode) {
+    if (inspectedNode === this.#inspectedDOMNode) {
       return;
     }
-    this.inspectedDOMNode = inspectedNode;
+    this.#inspectedDOMNode = inspectedNode;
     if (this.isShowing()) {
       await this.loadSubTreeIntoAccessibilityModel(inspectedNode);
     }
   }
   // Selected node in the DOM tree has changed.
   async selectedNodeChanged(inspectedNode) {
-    if (this.isShowing() || inspectedNode === this.inspectedDOMNode) {
+    if (this.isShowing() || inspectedNode === this.#inspectedDOMNode) {
       return;
     }
     if (inspectedNode.ownerDocument && (inspectedNode.nodeName() === "HTML" || inspectedNode.nodeName() === "BODY")) {
-      this.inspectedDOMNode = inspectedNode.ownerDocument;
+      this.#inspectedDOMNode = inspectedNode.ownerDocument;
     } else {
-      this.inspectedDOMNode = inspectedNode;
+      this.#inspectedDOMNode = inspectedNode;
     }
   }
   treeUpdated({ data }) {
     if (data.root) {
-      this.root = data.root;
+      this.#root = data.root;
     }
     if (this.isHidden()) {
       return;
     }
     if (!data.root) {
-      this.root = null;
+      this.#root = null;
       this.requestUpdate();
       return;
     }
@@ -3080,7 +3080,7 @@ var AccessibilityTreeView = class extends UI2.Widget.VBox {
       this.requestUpdate();
       return;
     }
-    this.root = data.root;
+    this.#root = data.root;
     void this.refreshAccessibilityTree();
   }
   modelAdded(model) {
@@ -3143,17 +3143,17 @@ __export(ImagePreviewPopover_exports, {
 import * as Components from "../../ui/legacy/components/utils/utils.js";
 import * as UI3 from "../../ui/legacy/legacy.js";
 var ImagePreviewPopover = class {
-  getLinkElement;
-  popover;
+  #getLinkElement;
+  #popover;
   #getNodeFeatures;
   constructor(container, getLinkElement, getNodeFeatures) {
-    this.getLinkElement = getLinkElement;
+    this.#getLinkElement = getLinkElement;
     this.#getNodeFeatures = getNodeFeatures;
-    this.popover = new UI3.PopoverHelper.PopoverHelper(container, this.handleRequest.bind(this), "elements.image-preview");
-    this.popover.setTimeout(0, 100);
+    this.#popover = new UI3.PopoverHelper.PopoverHelper(container, this.#handleRequest.bind(this), "elements.image-preview");
+    this.#popover.setTimeout(0, 100);
   }
-  handleRequest(event) {
-    const link2 = this.getLinkElement(event);
+  #handleRequest(event) {
+    const link2 = this.#getLinkElement(event);
     if (!link2) {
       return null;
     }
@@ -3177,7 +3177,7 @@ var ImagePreviewPopover = class {
     };
   }
   hide() {
-    this.popover.hidePopover();
+    this.#popover.hidePopover();
   }
   static setImageUrl(element, url) {
     elementToURLMap.set(element, url);
@@ -3436,13 +3436,13 @@ var LayersWidget = class _LayersWidget extends UI5.Widget.Widget {
 };
 var buttonProviderInstance;
 var ButtonProvider = class _ButtonProvider {
-  button;
+  #button;
   constructor() {
-    this.button = new UI5.Toolbar.ToolbarToggle(i18nString2(UIStrings2.toggleCSSLayers), "layers", "layers-filled");
-    this.button.setVisible(false);
-    this.button.addEventListener(UI5.Toolbar.ToolbarButton.Events.CLICK, this.clicked, this);
-    this.button.element.classList.add("monospace");
-    this.button.element.setAttribute("jslog", `${VisualLogging2.toggleSubpane("css-layers").track({ click: true })}`);
+    this.#button = new UI5.Toolbar.ToolbarToggle(i18nString2(UIStrings2.toggleCSSLayers), "layers", "layers-filled");
+    this.#button.setVisible(false);
+    this.#button.addEventListener(UI5.Toolbar.ToolbarButton.Events.CLICK, this.#clicked, this);
+    this.#button.element.classList.add("monospace");
+    this.#button.element.setAttribute("jslog", `${VisualLogging2.toggleSubpane("css-layers").track({ click: true })}`);
   }
   static instance(opts = { forceNew: null }) {
     const { forceNew } = opts;
@@ -3451,12 +3451,12 @@ var ButtonProvider = class _ButtonProvider {
     }
     return buttonProviderInstance;
   }
-  clicked() {
+  #clicked() {
     const view = LayersWidget.instance();
-    ElementsPanel.instance().showToolbarPane(view.isHidden() ? view : null, this.button);
+    ElementsPanel.instance().showToolbarPane(view.isHidden() ? view : null, this.#button);
   }
   item() {
-    return this.button;
+    return this.#button;
   }
 };
 
@@ -11012,15 +11012,15 @@ __export(StylePropertyHighlighter_exports, {
 });
 import { PanelUtils } from "../utils/utils.js";
 var StylePropertyHighlighter = class {
-  styleSidebarPane;
+  #styleSidebarPane;
   constructor(ssp) {
-    this.styleSidebarPane = ssp;
+    this.#styleSidebarPane = ssp;
   }
   /**
    * Expand all shorthands, find the given property, scroll to it and highlight it.
    */
   async highlightProperty(cssProperty) {
-    const section5 = this.styleSidebarPane.allSections().find((section6) => section6.style().allProperties().includes(cssProperty));
+    const section5 = this.#styleSidebarPane.allSections().find((section6) => section6.style().allProperties().includes(cssProperty));
     if (!section5) {
       return;
     }
@@ -11031,24 +11031,24 @@ var StylePropertyHighlighter = class {
       populatePromises.push(treeElement2.onpopulate());
     }
     await Promise.all(populatePromises);
-    const treeElement = this.findTreeElementFromSection((treeElement2) => treeElement2.property === cssProperty, section5);
+    const treeElement = this.#findTreeElementFromSection((treeElement2) => treeElement2.property === cssProperty, section5);
     if (treeElement) {
       treeElement.parent?.expand();
-      this.scrollAndHighlightTreeElement(treeElement);
+      this.#scrollAndHighlightTreeElement(treeElement);
       section5.element.focus();
     }
   }
   findAndHighlightSectionBlock(sectionBlockName) {
-    const block = this.styleSidebarPane.getSectionBlockByName(sectionBlockName);
+    const block = this.#styleSidebarPane.getSectionBlockByName(sectionBlockName);
     if (!block || block.sections.length === 0) {
       return;
     }
     const [section5] = block.sections;
     section5.showAllItems();
-    this.styleSidebarPane.highlightSectionBlock(block);
+    this.#styleSidebarPane.highlightSectionBlock(block);
   }
   findAndHighlightSection(sectionName, blockName, treeScopeDistance = -1) {
-    const block = this.styleSidebarPane.getSectionBlockByName(blockName);
+    const block = this.#styleSidebarPane.getSectionBlockByName(blockName);
     const section5 = block?.sections.find(
       (section6) => section6.headerText() === sectionName && (treeScopeDistance === -1 || section6.treeScopeDistance() === treeScopeDistance)
     );
@@ -11064,8 +11064,8 @@ var StylePropertyHighlighter = class {
    * Find the first non-overridden property that matches the provided name, scroll to it and highlight it.
    */
   findAndHighlightPropertyName(propertyName, sectionName, blockName) {
-    const block = blockName ? this.styleSidebarPane.getSectionBlockByName(blockName) : void 0;
-    const sections = block?.sections ?? this.styleSidebarPane.allSections();
+    const block = blockName ? this.#styleSidebarPane.getSectionBlockByName(blockName) : void 0;
+    const sections = block?.sections ?? this.#styleSidebarPane.allSections();
     if (!sections) {
       return false;
     }
@@ -11079,19 +11079,19 @@ var StylePropertyHighlighter = class {
       block?.expand(true);
       section5.expand();
       section5.showAllItems();
-      const treeElement = this.findTreeElementFromSection(
+      const treeElement = this.#findTreeElementFromSection(
         (treeElement2) => treeElement2.property.name === propertyName && !treeElement2.overloaded(),
         section5
       );
       if (treeElement) {
-        this.scrollAndHighlightTreeElement(treeElement);
+        this.#scrollAndHighlightTreeElement(treeElement);
         section5.element.focus();
         return true;
       }
     }
     return false;
   }
-  findTreeElementFromSection(compareCb, section5) {
+  #findTreeElementFromSection(compareCb, section5) {
     let treeElement = section5.propertiesTreeOutline.firstChild();
     while (treeElement && treeElement instanceof StylePropertyTreeElement) {
       if (compareCb(treeElement)) {
@@ -11101,7 +11101,7 @@ var StylePropertyHighlighter = class {
     }
     return null;
   }
-  scrollAndHighlightTreeElement(treeElement) {
+  #scrollAndHighlightTreeElement(treeElement) {
     PanelUtils.highlightElement(treeElement.listItemElement);
   }
 };
@@ -17450,7 +17450,7 @@ var ElementStatePaneWidget = class extends UI15.Widget.Widget {
     setDualStateCheckboxes("visited" /* VISITED */, "link" /* LINK */);
     UI15.Context.Context.instance().addFlavorChangeListener(SDK12.DOMModel.DOMNode, this.requestUpdate, this);
   }
-  onStateCheckboxClicked(event) {
+  #onStateCheckboxClicked(event) {
     const node = UI15.Context.Context.instance().flavor(SDK12.DOMModel.DOMNode);
     if (!node || !(event.target instanceof UI15.UIUtils.CheckboxLabel)) {
       return;
@@ -17466,7 +17466,7 @@ var ElementStatePaneWidget = class extends UI15.Widget.Widget {
     }
     node.domModel().cssModel().forcePseudoState(node, state, checked);
   }
-  updateModel(cssModel) {
+  #updateModel(cssModel) {
     if (this.#cssModel === cssModel) {
       return;
     }
@@ -17487,7 +17487,7 @@ var ElementStatePaneWidget = class extends UI15.Widget.Widget {
     if (node) {
       node = node.enclosingElementOrSelf();
     }
-    this.updateModel(node ? node.domModel().cssModel() : null);
+    this.#updateModel(node ? node.domModel().cssModel() : null);
     if (node) {
       const nodePseudoState = node.domModel().cssModel().pseudoState(node);
       for (const state of this.#states.values()) {
@@ -17504,7 +17504,7 @@ var ElementStatePaneWidget = class extends UI15.Widget.Widget {
     ButtonProvider3.instance().item().setToggled([...this.#states.values()].some((input) => input.checked));
     const viewInput = {
       states: [...this.#states.values()],
-      onStateCheckboxClicked: this.onStateCheckboxClicked.bind(this)
+      onStateCheckboxClicked: this.#onStateCheckboxClicked.bind(this)
     };
     this.#view(viewInput, void 0, this.contentElement);
   }
@@ -17638,16 +17638,16 @@ var ElementStatePaneWidget = class extends UI15.Widget.Widget {
 };
 var buttonProviderInstance3;
 var ButtonProvider3 = class _ButtonProvider {
-  button;
-  view;
+  #button;
+  #view;
   constructor() {
-    this.button = new UI15.Toolbar.ToolbarToggle(i18nString12(UIStrings12.toggleElementState), "hover");
-    this.button.addEventListener(UI15.Toolbar.ToolbarButton.Events.CLICK, this.clicked, this);
-    this.button.element.classList.add("element-state");
-    this.button.element.setAttribute("jslog", `${VisualLogging9.toggleSubpane("element-states").track({ click: true })}`);
-    this.button.element.style.setProperty("--dot-toggle-top", "12px");
-    this.button.element.style.setProperty("--dot-toggle-left", "18px");
-    this.view = new ElementStatePaneWidget();
+    this.#button = new UI15.Toolbar.ToolbarToggle(i18nString12(UIStrings12.toggleElementState), "hover");
+    this.#button.addEventListener(UI15.Toolbar.ToolbarButton.Events.CLICK, this.#clicked, this);
+    this.#button.element.classList.add("element-state");
+    this.#button.element.setAttribute("jslog", `${VisualLogging9.toggleSubpane("element-states").track({ click: true })}`);
+    this.#button.element.style.setProperty("--dot-toggle-top", "12px");
+    this.#button.element.style.setProperty("--dot-toggle-left", "18px");
+    this.#view = new ElementStatePaneWidget();
   }
   static instance(opts = { forceNew: null }) {
     const { forceNew } = opts;
@@ -17656,14 +17656,14 @@ var ButtonProvider3 = class _ButtonProvider {
     }
     return buttonProviderInstance3;
   }
-  clicked() {
-    ElementsPanel.instance().showToolbarPane(this.view.isHidden() ? this.view : null, this.button);
+  #clicked() {
+    ElementsPanel.instance().showToolbarPane(this.#view.isHidden() ? this.#view : null, this.#button);
   }
   showPane() {
-    ElementsPanel.instance().showToolbarPane(this.view, this.button);
+    ElementsPanel.instance().showToolbarPane(this.#view, this.#button);
   }
   item() {
-    return this.button;
+    return this.#button;
   }
 };
 
@@ -17687,17 +17687,17 @@ var UIStrings13 = {
 var str_13 = i18n26.i18n.registerUIStrings("panels/elements/MarkerDecorator.ts", UIStrings13);
 var i18nLazyString = i18n26.i18n.getLazilyComputedLocalizedString.bind(void 0, str_13);
 var GenericDecorator = class {
-  title;
-  color;
+  #title;
+  #color;
   constructor(extension) {
     if (!extension.title || !extension.color) {
       throw new Error(`Generic decorator requires a color and a title: ${extension.marker}`);
     }
-    this.title = extension.title();
-    this.color = extension.color;
+    this.#title = extension.title();
+    this.#color = extension.color;
   }
   decorate(_node) {
-    return { title: this.title, color: this.color };
+    return { title: this.#title, color: this.#color };
   }
 };
 var domBreakpointData = {
@@ -26155,38 +26155,38 @@ var PseudoStateMarkerDecorator = class _PseudoStateMarkerDecorator {
 // ../../front_end/panels/elements/InspectElementModeController.ts
 var inspectElementModeController;
 var InspectElementModeController = class _InspectElementModeController {
-  toggleSearchAction;
-  mode;
-  showDetailedInspectTooltipSetting;
+  #toggleSearchAction;
+  #mode;
+  #showDetailedInspectTooltipSetting;
   constructor() {
-    this.toggleSearchAction = UI23.ActionRegistry.ActionRegistry.instance().getAction("elements.toggle-element-search");
-    this.mode = Overlay.InspectMode.None;
+    this.#toggleSearchAction = UI23.ActionRegistry.ActionRegistry.instance().getAction("elements.toggle-element-search");
+    this.#mode = Overlay.InspectMode.None;
     SDK19.TargetManager.TargetManager.instance().addEventListener(
       SDK19.TargetManager.Events.SUSPEND_STATE_CHANGED,
-      this.suspendStateChanged,
+      this.#suspendStateChanged,
       this
     );
     SDK19.TargetManager.TargetManager.instance().addModelListener(
       SDK19.OverlayModel.OverlayModel,
       SDK19.OverlayModel.Events.EXITED_INSPECT_MODE,
-      () => this.setMode(Overlay.InspectMode.None),
+      () => this.#setMode(Overlay.InspectMode.None),
       void 0,
       { scoped: true }
     );
-    SDK19.OverlayModel.OverlayModel.setInspectNodeHandler(this.inspectNode.bind(this));
+    SDK19.OverlayModel.OverlayModel.setInspectNodeHandler(this.#inspectNode.bind(this));
     SDK19.TargetManager.TargetManager.instance().observeModels(SDK19.OverlayModel.OverlayModel, this, { scoped: true });
-    this.showDetailedInspectTooltipSetting = Common15.Settings.Settings.instance().resolve(
+    this.#showDetailedInspectTooltipSetting = Common15.Settings.Settings.instance().resolve(
       SettingsUI8.ElementsSettings.showDetailedInspectTooltipSettingDescriptor
     );
-    this.showDetailedInspectTooltipSetting.addChangeListener(this.showDetailedInspectTooltipChanged.bind(this));
+    this.#showDetailedInspectTooltipSetting.addChangeListener(this.#showDetailedInspectTooltipChanged.bind(this));
     document.addEventListener("keydown", (event) => {
       if (event.keyCode !== UI23.KeyboardShortcut.Keys.Esc.code) {
         return;
       }
-      if (!this.isInInspectElementMode()) {
+      if (!this.#isInInspectElementMode()) {
         return;
       }
-      this.setMode(Overlay.InspectMode.None);
+      this.#setMode(Overlay.InspectMode.None);
       event.consume(true);
       void VisualLogging15.logKeyDown(null, event, "cancel-inspect-mode");
     }, true);
@@ -26198,49 +26198,49 @@ var InspectElementModeController = class _InspectElementModeController {
     return inspectElementModeController;
   }
   modelAdded(overlayModel) {
-    if (this.mode === Overlay.InspectMode.None) {
+    if (this.#mode === Overlay.InspectMode.None) {
       return;
     }
-    void overlayModel.setInspectMode(this.mode, this.showDetailedInspectTooltipSetting.get());
+    void overlayModel.setInspectMode(this.#mode, this.#showDetailedInspectTooltipSetting.get());
   }
   modelRemoved(_overlayModel) {
   }
-  isInInspectElementMode() {
-    return this.mode !== Overlay.InspectMode.None;
+  #isInInspectElementMode() {
+    return this.#mode !== Overlay.InspectMode.None;
   }
   toggleInspectMode() {
     let mode;
-    if (this.isInInspectElementMode()) {
+    if (this.#isInInspectElementMode()) {
       mode = Overlay.InspectMode.None;
     } else {
       mode = Common15.Settings.Settings.instance().resolve(SettingsUI8.ElementsSettings.showUAShadowDOMSettingDescriptor).get() ? Overlay.InspectMode.SearchForUAShadowDOM : Overlay.InspectMode.SearchForNode;
     }
-    this.setMode(mode);
+    this.#setMode(mode);
   }
   captureScreenshotMode() {
-    this.setMode(Overlay.InspectMode.CaptureAreaScreenshot);
+    this.#setMode(Overlay.InspectMode.CaptureAreaScreenshot);
   }
-  setMode(mode) {
+  #setMode(mode) {
     if (SDK19.TargetManager.TargetManager.instance().allTargetsSuspended()) {
       return;
     }
-    this.mode = mode;
+    this.#mode = mode;
     for (const overlayModel of SDK19.TargetManager.TargetManager.instance().models(
       SDK19.OverlayModel.OverlayModel,
       { scoped: true }
     )) {
-      void overlayModel.setInspectMode(mode, this.showDetailedInspectTooltipSetting.get());
+      void overlayModel.setInspectMode(mode, this.#showDetailedInspectTooltipSetting.get());
     }
-    this.toggleSearchAction.setToggled(this.isInInspectElementMode());
+    this.#toggleSearchAction.setToggled(this.#isInInspectElementMode());
   }
-  suspendStateChanged() {
+  #suspendStateChanged() {
     if (!SDK19.TargetManager.TargetManager.instance().allTargetsSuspended()) {
       return;
     }
-    this.mode = Overlay.InspectMode.None;
-    this.toggleSearchAction.setToggled(false);
+    this.#mode = Overlay.InspectMode.None;
+    this.#toggleSearchAction.setToggled(false);
   }
-  inspectNode(node) {
+  #inspectNode(node) {
     const returnToPanel = UI23.Context.Context.instance().flavor(Common15.ReturnToPanel.ReturnToPanelFlavor);
     UI23.Context.Context.instance().setFlavor(Common15.ReturnToPanel.ReturnToPanelFlavor, null);
     if (returnToPanel) {
@@ -26253,8 +26253,8 @@ var InspectElementModeController = class _InspectElementModeController {
       { showPanel: true, focusNode: true, highlightInOverlay: false }
     );
   }
-  showDetailedInspectTooltipChanged() {
-    this.setMode(this.mode);
+  #showDetailedInspectTooltipChanged() {
+    this.#setMode(this.#mode);
   }
 };
 var ToggleSearchActionDelegate = class {
@@ -26361,24 +26361,24 @@ var DEFAULT_VIEW15 = (input, _output, target) => {
     </div>`, target);
 };
 var EventListenersWidget = class _EventListenersWidget extends UI24.Widget.VBox {
-  showForAncestorsSetting;
-  dispatchFilterBySetting;
-  showFrameworkListenersSetting;
-  lastRequestedNode;
+  #showForAncestorsSetting;
+  #dispatchFilterBySetting;
+  #showFrameworkListenersSetting;
+  #lastRequestedNode;
   #view;
   constructor(view = DEFAULT_VIEW15) {
     super();
     this.#view = view;
-    this.showForAncestorsSetting = Common16.Settings.Settings.instance().resolve(
+    this.#showForAncestorsSetting = Common16.Settings.Settings.instance().resolve(
       SettingsUI9.ElementsSettings.showEventListenersForAncestorsSettingDescriptor
     );
-    this.showForAncestorsSetting.addChangeListener(this.requestUpdate.bind(this));
-    this.dispatchFilterBySetting = Common16.Settings.Settings.instance().createSetting("event-listener-dispatch-filter-type", DispatchFilterBy.All);
-    this.dispatchFilterBySetting.addChangeListener(this.requestUpdate.bind(this));
-    this.showFrameworkListenersSetting = Common16.Settings.Settings.instance().resolve(
+    this.#showForAncestorsSetting.addChangeListener(this.requestUpdate.bind(this));
+    this.#dispatchFilterBySetting = Common16.Settings.Settings.instance().createSetting("event-listener-dispatch-filter-type", DispatchFilterBy.All);
+    this.#dispatchFilterBySetting.addChangeListener(this.requestUpdate.bind(this));
+    this.#showFrameworkListenersSetting = Common16.Settings.Settings.instance().resolve(
       SettingsUI9.ElementsSettings.showFrameworkListenersSettingDescriptor
     );
-    this.showFrameworkListenersSetting.addChangeListener(this.requestUpdate.bind(this));
+    this.#showFrameworkListenersSetting.addChangeListener(this.requestUpdate.bind(this));
     UI24.Context.Context.instance().addFlavorChangeListener(SDK20.DOMModel.DOMNode, this.requestUpdate.bind(this));
     this.requestUpdate();
   }
@@ -26390,16 +26390,16 @@ var EventListenersWidget = class _EventListenersWidget extends UI24.Widget.VBox 
     return eventListenersWidgetInstance;
   }
   async performUpdate() {
-    const dispatchFilter = this.dispatchFilterBySetting.get();
+    const dispatchFilter = this.#dispatchFilterBySetting.get();
     const showPassive = dispatchFilter === DispatchFilterBy.All || dispatchFilter === DispatchFilterBy.Passive;
     const showBlocking = dispatchFilter === DispatchFilterBy.All || dispatchFilter === DispatchFilterBy.Blocking;
     const input = {
       refreshEventListenersActionName: "elements.refresh-event-listeners",
-      showForAncestorsSetting: this.showForAncestorsSetting,
-      dispatchFilterBySetting: this.dispatchFilterBySetting,
-      showFrameworkListenersSetting: this.showFrameworkListenersSetting,
+      showForAncestorsSetting: this.#showForAncestorsSetting,
+      dispatchFilterBySetting: this.#dispatchFilterBySetting,
+      showFrameworkListenersSetting: this.#showFrameworkListenersSetting,
       onDispatchFilterTypeChange: (value5) => {
-        this.dispatchFilterBySetting.set(value5);
+        this.#dispatchFilterBySetting.set(value5);
       },
       onEventListenersViewChange: this.requestUpdate.bind(this),
       dispatchFilters: [
@@ -26409,16 +26409,16 @@ var EventListenersWidget = class _EventListenersWidget extends UI24.Widget.VBox 
       ],
       selectedDispatchFilter: dispatchFilter,
       eventListenerObjects: [],
-      filter: { showFramework: this.showFrameworkListenersSetting.get(), showPassive, showBlocking }
+      filter: { showFramework: this.#showFrameworkListenersSetting.get(), showPassive, showBlocking }
     };
-    if (this.lastRequestedNode) {
-      this.lastRequestedNode.domModel().runtimeModel().releaseObjectGroup(objectGroupName);
-      delete this.lastRequestedNode;
+    if (this.#lastRequestedNode) {
+      this.#lastRequestedNode.domModel().runtimeModel().releaseObjectGroup(objectGroupName);
+      this.#lastRequestedNode = void 0;
     }
     const node = UI24.Context.Context.instance().flavor(SDK20.DOMModel.DOMNode);
     if (node) {
-      this.lastRequestedNode = node;
-      const selectedNodeOnly = !this.showForAncestorsSetting.get();
+      this.#lastRequestedNode = node;
+      const selectedNodeOnly = !this.#showForAncestorsSetting.get();
       const promises = [];
       promises.push(node.resolveToObject(objectGroupName));
       if (!selectedNodeOnly) {
@@ -26427,7 +26427,7 @@ var EventListenersWidget = class _EventListenersWidget extends UI24.Widget.VBox 
           promises.push(currentNode.resolveToObject(objectGroupName));
           currentNode = currentNode.parentNode;
         }
-        promises.push(this.windowObjectInNodeContext(node));
+        promises.push(this.#windowObjectInNodeContext(node));
       }
       input.eventListenerObjects = await Promise.all(promises);
     }
@@ -26441,7 +26441,7 @@ var EventListenersWidget = class _EventListenersWidget extends UI24.Widget.VBox 
     super.willHide();
     UI24.Context.Context.instance().setFlavor(_EventListenersWidget, null);
   }
-  windowObjectInNodeContext(node) {
+  #windowObjectInNodeContext(node) {
     const executionContexts = node.domModel().runtimeModel().executionContexts();
     let context = executionContexts[0];
     if (node.frameId()) {
@@ -26593,8 +26593,8 @@ var getShowAllPropertiesSetting = () => Common17.Settings.Settings.instance().cr
   false
 );
 var PropertiesWidget = class extends UI25.Widget.VBox {
-  showAllPropertiesSetting;
-  filterRegex = null;
+  #showAllPropertiesSetting;
+  #filterRegex = null;
   #lastRequestedNode = null;
   #view;
   #pendingNodeUpdate = true;
@@ -26627,37 +26627,37 @@ var PropertiesWidget = class extends UI25.Widget.VBox {
   }
   constructor(view = DEFAULT_VIEW16) {
     super({ useShadowDom: true });
-    this.showAllPropertiesSetting = getShowAllPropertiesSetting();
-    this.showAllPropertiesSetting.addChangeListener(this.onFilterChanged.bind(this));
+    this.#showAllPropertiesSetting = getShowAllPropertiesSetting();
+    this.#showAllPropertiesSetting.addChangeListener(this.#onFilterChanged.bind(this));
     SDK21.TargetManager.TargetManager.instance().addModelListener(
       SDK21.DOMModel.DOMModel,
       SDK21.DOMModel.Events.AttrModified,
-      this.onNodeChange,
+      this.#onNodeChange,
       this,
       { scoped: true }
     );
     SDK21.TargetManager.TargetManager.instance().addModelListener(
       SDK21.DOMModel.DOMModel,
       SDK21.DOMModel.Events.AttrRemoved,
-      this.onNodeChange,
+      this.#onNodeChange,
       this,
       { scoped: true }
     );
     SDK21.TargetManager.TargetManager.instance().addModelListener(
       SDK21.DOMModel.DOMModel,
       SDK21.DOMModel.Events.CharacterDataModified,
-      this.onNodeChange,
+      this.#onNodeChange,
       this,
       { scoped: true }
     );
     SDK21.TargetManager.TargetManager.instance().addModelListener(
       SDK21.DOMModel.DOMModel,
       SDK21.DOMModel.Events.ChildNodeCountUpdated,
-      this.onNodeChange,
+      this.#onNodeChange,
       this,
       { scoped: true }
     );
-    UI25.Context.Context.instance().addFlavorChangeListener(SDK21.DOMModel.DOMNode, this.setNode, this);
+    UI25.Context.Context.instance().addFlavorChangeListener(SDK21.DOMModel.DOMNode, this.#setNode, this);
     this.#view = view;
     this.requestUpdate();
   }
@@ -26673,27 +26673,27 @@ var PropertiesWidget = class extends UI25.Widget.VBox {
     }
     return new RegExp(Platform11.StringUtilities.escapeForRegExp(text), "i");
   }
-  onFilterChanged(event) {
+  #onFilterChanged(event) {
     if ("detail" in event) {
       this.#filterText = event.detail;
-      this.filterRegex = this.#buildFilterRegex(event.detail);
+      this.#filterRegex = this.#buildFilterRegex(event.detail);
     }
     this.#updateFilter();
     this.requestUpdate();
   }
-  onRegexToggled() {
+  #onRegexToggled() {
     this.#isRegex = !this.#isRegex;
-    this.filterRegex = this.#buildFilterRegex(this.#filterText);
+    this.#filterRegex = this.#buildFilterRegex(this.#filterText);
     this.#updateFilter();
     this.requestUpdate();
   }
   #updateFilter() {
     this.#objectTree?.setFilter({
-      includeNullOrUndefinedValues: this.showAllPropertiesSetting.get(),
-      regex: this.filterRegex
+      includeNullOrUndefinedValues: this.#showAllPropertiesSetting.get(),
+      regex: this.#filterRegex
     });
   }
-  setNode() {
+  #setNode() {
     this.#pendingNodeUpdate = true;
     this.requestUpdate();
   }
@@ -26737,8 +26737,8 @@ var PropertiesWidget = class extends UI25.Widget.VBox {
     const allChildrenFiltered = !(this.#objectTree?.children?.accessors?.some((c) => !c.isFiltered) || this.#objectTree?.children?.arrayRanges?.some(() => true) || this.#objectTree?.children?.internalProperties?.some((c) => !c.isFiltered) || this.#objectTree?.children?.properties?.some((c) => !c.isFiltered));
     this.#view(
       {
-        onFilterChanged: this.onFilterChanged.bind(this),
-        onRegexToggled: this.onRegexToggled.bind(this),
+        onFilterChanged: this.#onFilterChanged.bind(this),
+        onRegexToggled: this.#onRegexToggled.bind(this),
         isRegex: this.#isRegex,
         allChildrenFiltered,
         objectTree: this.#objectTree
@@ -26747,7 +26747,7 @@ var PropertiesWidget = class extends UI25.Widget.VBox {
       this.contentElement
     );
   }
-  onNodeChange(event) {
+  #onNodeChange(event) {
     if (!this.#lastRequestedNode) {
       return;
     }
@@ -26887,14 +26887,14 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
       useShadowDom: true
     });
     this.#view = view;
-    this.#prompt = new ClassNamePrompt(this.nodeClasses.bind(this));
+    this.#prompt = new ClassNamePrompt(this.#nodeClasses.bind(this));
     this.#prompt.setAutocompletionTimeout(0);
     this.#prompt.renderAsBlock();
-    this.#prompt.addEventListener(UI26.TextPrompt.Events.TEXT_CHANGED, this.onTextChanged, this);
+    this.#prompt.addEventListener(UI26.TextPrompt.Events.TEXT_CHANGED, this.#onTextChanged, this);
     SDK22.TargetManager.TargetManager.instance().addModelListener(
       SDK22.DOMModel.DOMModel,
       SDK22.DOMModel.Events.DOMMutated,
-      this.onDOMMutated,
+      this.#onDOMMutated,
       this,
       { scoped: true }
     );
@@ -26902,51 +26902,51 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
     this.#pendingNodeClasses = /* @__PURE__ */ new Map();
     this.#updateNodeThrottler = new Common18.Throttler.Throttler(0);
     this.#previousTarget = null;
-    UI26.Context.Context.instance().addFlavorChangeListener(SDK22.DOMModel.DOMNode, this.onSelectedNodeChanged, this);
+    UI26.Context.Context.instance().addFlavorChangeListener(SDK22.DOMModel.DOMNode, this.#onSelectedNodeChanged, this);
   }
-  splitTextIntoClasses(text) {
+  #splitTextIntoClasses(text) {
     return text.split(/[,\s]/).map((className) => className.trim().replace(/^\./, "")).filter((className) => className.length);
   }
-  onCommit() {
+  #onCommit() {
     if (this.#prompt.acceptAutoComplete()) {
       return;
     }
-    this.applyPromptText(this.#prompt.text());
+    this.#applyPromptText(this.#prompt.text());
   }
   /** Discards the prompt text and returns whether there was any non-whitespace text to discard. */
-  onCancel() {
+  #onCancel() {
     const hadText = !Platform12.StringUtilities.isWhitespace(this.#prompt.text());
-    this.applyPromptText("");
+    this.#applyPromptText("");
     return hadText;
   }
-  applyPromptText(text) {
+  #applyPromptText(text) {
     this.#prompt.setText("");
     const node = UI26.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
     if (!node) {
       return;
     }
-    const classNames = this.splitTextIntoClasses(text);
+    const classNames = this.#splitTextIntoClasses(text);
     if (!classNames.length) {
-      this.installNodeClasses(node);
+      this.#installNodeClasses(node);
       return;
     }
     for (const className of classNames) {
-      this.toggleClass(node, className, true);
+      this.#toggleClass(node, className, true);
     }
     const joinClassString = classNames.join(" ");
     const announcementString = classNames.length > 1 ? i18nString21(UIStrings22.classesSAdded, { PH1: joinClassString }) : i18nString21(UIStrings22.classSAdded, { PH1: joinClassString });
     UI26.ARIAUtils.LiveAnnouncer.alert(announcementString);
-    this.installNodeClasses(node);
+    this.#installNodeClasses(node);
     this.requestUpdate();
   }
-  onTextChanged() {
+  #onTextChanged() {
     const node = UI26.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
     if (!node) {
       return;
     }
-    this.installNodeClasses(node);
+    this.#installNodeClasses(node);
   }
-  onDOMMutated(event) {
+  #onDOMMutated(event) {
     const node = event.data;
     if (this.#mutatingNodes.has(node)) {
       return;
@@ -26954,10 +26954,10 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
     cachedClassesMap.delete(node);
     this.requestUpdate();
   }
-  onSelectedNodeChanged(event) {
+  #onSelectedNodeChanged(event) {
     if (this.#previousTarget && this.#promptAttached && this.#prompt.text()) {
       this.#prompt.setText("");
-      this.installNodeClasses(this.#previousTarget);
+      this.#installNodeClasses(this.#previousTarget);
     }
     this.#previousTarget = event.data;
     this.requestUpdate();
@@ -26971,14 +26971,14 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
     if (node) {
       node = node.enclosingElementOrSelf();
     }
-    const classes = node ? this.nodeClasses(node) : /* @__PURE__ */ new Map();
+    const classes = node ? this.#nodeClasses(node) : /* @__PURE__ */ new Map();
     const keys = [...classes.keys()];
     keys.sort(Platform12.StringUtilities.caseInsensetiveComparator);
     const input = {
       classes: keys.map((className) => ({ className, enabled: Boolean(classes.get(className)) })),
-      onCommit: this.onCommit.bind(this),
-      onCancel: this.onCancel.bind(this),
-      onClick: this.onClick.bind(this)
+      onCommit: this.#onCommit.bind(this),
+      onCancel: this.#onCancel.bind(this),
+      onClick: this.#onClick.bind(this)
     };
     const output = {};
     this.#view(input, output, this.contentElement);
@@ -26991,16 +26991,16 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
       this.#prompt.setEnabled(Boolean(node));
     }
   }
-  onClick(className, enabled) {
+  #onClick(className, enabled) {
     const node = UI26.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
     if (!node) {
       return;
     }
-    this.toggleClass(node, className, enabled);
-    this.installNodeClasses(node);
+    this.#toggleClass(node, className, enabled);
+    this.#installNodeClasses(node);
     this.requestUpdate();
   }
-  nodeClasses(node) {
+  #nodeClasses(node) {
     let result = cachedClassesMap.get(node);
     if (!result) {
       const classAttribute = node.getAttribute("class") || "";
@@ -27017,28 +27017,28 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
     }
     return result;
   }
-  toggleClass(node, className, enabled) {
-    const classes = this.nodeClasses(node);
+  #toggleClass(node, className, enabled) {
+    const classes = this.#nodeClasses(node);
     classes.set(className, enabled);
     ButtonProvider4.instance().item().setChecked([...classes.values()].includes(true));
   }
-  installNodeClasses(node) {
-    const classes = this.nodeClasses(node);
+  #installNodeClasses(node) {
+    const classes = this.#nodeClasses(node);
     const activeClasses = /* @__PURE__ */ new Set();
     for (const className of classes.keys()) {
       if (classes.get(className)) {
         activeClasses.add(className);
       }
     }
-    const additionalClasses = this.splitTextIntoClasses(this.#prompt.textWithCurrentSuggestion());
+    const additionalClasses = this.#splitTextIntoClasses(this.#prompt.textWithCurrentSuggestion());
     for (const className of additionalClasses) {
       activeClasses.add(className);
     }
     const newClasses = [...activeClasses.values()].sort();
     this.#pendingNodeClasses.set(node, newClasses.join(" "));
-    void this.#updateNodeThrottler.schedule(this.flushPendingClasses.bind(this));
+    void this.#updateNodeThrottler.schedule(this.#flushPendingClasses.bind(this));
   }
-  async flushPendingClasses() {
+  async #flushPendingClasses() {
     const promises = [];
     for (const node of this.#pendingNodeClasses.keys()) {
       this.#mutatingNodes.add(node);
@@ -27055,18 +27055,18 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
 var cachedClassesMap = /* @__PURE__ */ new WeakMap();
 var buttonProviderInstance4;
 var ButtonProvider4 = class _ButtonProvider {
-  button;
-  view;
+  #button;
+  #view;
   constructor() {
-    this.button = new UI26.Toolbar.ToolbarToggle(i18nString21(UIStrings22.elementClasses), "class");
-    this.button.element.style.setProperty("--dot-toggle-top", "12px");
-    this.button.element.style.setProperty("--dot-toggle-left", "18px");
-    this.button.element.setAttribute(
+    this.#button = new UI26.Toolbar.ToolbarToggle(i18nString21(UIStrings22.elementClasses), "class");
+    this.#button.element.style.setProperty("--dot-toggle-top", "12px");
+    this.#button.element.style.setProperty("--dot-toggle-left", "18px");
+    this.#button.element.setAttribute(
       "jslog",
       `${VisualLogging18.toggleSubpane("elements-classes").track({ click: true })}`
     );
-    this.button.addEventListener(UI26.Toolbar.ToolbarButton.Events.CLICK, this.clicked, this);
-    this.view = new ClassesPaneWidget();
+    this.#button.addEventListener(UI26.Toolbar.ToolbarButton.Events.CLICK, this.#clicked, this);
+    this.#view = new ClassesPaneWidget();
   }
   static instance(opts = { forceNew: null }) {
     const { forceNew } = opts;
@@ -27075,33 +27075,33 @@ var ButtonProvider4 = class _ButtonProvider {
     }
     return buttonProviderInstance4;
   }
-  clicked() {
-    ElementsPanel.instance().showToolbarPane(this.view.isHidden() ? this.view : null, this.button);
+  #clicked() {
+    ElementsPanel.instance().showToolbarPane(this.#view.isHidden() ? this.#view : null, this.#button);
   }
   item() {
-    return this.button;
+    return this.#button;
   }
 };
 var ClassNamePrompt = class extends UI26.TextPrompt.TextPrompt {
-  nodeClasses;
-  selectedFrameId;
-  classNamesPromise;
+  #nodeClasses;
+  #selectedFrameId;
+  #classNamesPromise;
   constructor(nodeClasses) {
     super();
-    this.nodeClasses = nodeClasses;
-    this.initialize(this.buildClassNameCompletions.bind(this), " ");
+    this.#nodeClasses = nodeClasses;
+    this.initialize(this.#buildClassNameCompletions.bind(this), " ");
     this.disableDefaultSuggestionForEmptyInput();
-    this.selectedFrameId = "";
-    this.classNamesPromise = null;
+    this.#selectedFrameId = "";
+    this.#classNamesPromise = null;
   }
-  async getClassNames(selectedNode) {
+  async #getClassNames(selectedNode) {
     const promises = [];
     const completions = /* @__PURE__ */ new Set();
-    this.selectedFrameId = selectedNode.frameId();
+    this.#selectedFrameId = selectedNode.frameId();
     const cssModel = selectedNode.domModel().cssModel();
     const allStyleSheets = cssModel.allStyleSheets();
     for (const stylesheet of allStyleSheets) {
-      if (stylesheet.frameId !== this.selectedFrameId) {
+      if (stylesheet.frameId !== this.#selectedFrameId) {
         continue;
       }
       const cssPromise = cssModel.getClassNames(stylesheet.id).then((classes) => {
@@ -27121,19 +27121,19 @@ var ClassNamePrompt = class extends UI26.TextPrompt.TextPrompt {
     await Promise.all(promises);
     return [...completions];
   }
-  async buildClassNameCompletions(expression, prefix, force) {
+  async #buildClassNameCompletions(expression, prefix, force) {
     if (!prefix || force) {
-      this.classNamesPromise = null;
+      this.#classNamesPromise = null;
     }
     const selectedNode = UI26.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
     if (!selectedNode || !prefix && !force && !expression.trim()) {
       return [];
     }
-    if (!this.classNamesPromise || this.selectedFrameId !== selectedNode.frameId()) {
-      this.classNamesPromise = this.getClassNames(selectedNode);
+    if (!this.#classNamesPromise || this.#selectedFrameId !== selectedNode.frameId()) {
+      this.#classNamesPromise = this.#getClassNames(selectedNode);
     }
-    let completions = await this.classNamesPromise;
-    const classesMap = this.nodeClasses(selectedNode);
+    let completions = await this.#classNamesPromise;
+    const classesMap = this.#nodeClasses(selectedNode);
     const existingClasses = new Set(expression.split(/[,\s]/).map((className) => className.trim().replace(/^\./, "")).filter(Boolean));
     completions = completions.filter((value5) => !classesMap.get(value5) && !existingClasses.has(value5));
     if (prefix[0] === ".") {

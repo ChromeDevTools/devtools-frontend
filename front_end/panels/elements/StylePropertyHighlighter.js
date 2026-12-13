@@ -4,15 +4,15 @@
 import { PanelUtils } from '../utils/utils.js';
 import { StylePropertyTreeElement } from './StylePropertyTreeElement.js';
 export class StylePropertyHighlighter {
-    styleSidebarPane;
+    #styleSidebarPane;
     constructor(ssp) {
-        this.styleSidebarPane = ssp;
+        this.#styleSidebarPane = ssp;
     }
     /**
      * Expand all shorthands, find the given property, scroll to it and highlight it.
      */
     async highlightProperty(cssProperty) {
-        const section = this.styleSidebarPane.allSections().find(section => section.style().allProperties().includes(cssProperty));
+        const section = this.#styleSidebarPane.allSections().find(section => section.style().allProperties().includes(cssProperty));
         if (!section) {
             return;
         }
@@ -23,24 +23,24 @@ export class StylePropertyHighlighter {
             populatePromises.push(treeElement.onpopulate());
         }
         await Promise.all(populatePromises);
-        const treeElement = this.findTreeElementFromSection(treeElement => treeElement.property === cssProperty, section);
+        const treeElement = this.#findTreeElementFromSection(treeElement => treeElement.property === cssProperty, section);
         if (treeElement) {
             treeElement.parent?.expand();
-            this.scrollAndHighlightTreeElement(treeElement);
+            this.#scrollAndHighlightTreeElement(treeElement);
             section.element.focus();
         }
     }
     findAndHighlightSectionBlock(sectionBlockName) {
-        const block = this.styleSidebarPane.getSectionBlockByName(sectionBlockName);
+        const block = this.#styleSidebarPane.getSectionBlockByName(sectionBlockName);
         if (!block || block.sections.length === 0) {
             return;
         }
         const [section] = block.sections;
         section.showAllItems();
-        this.styleSidebarPane.highlightSectionBlock(block);
+        this.#styleSidebarPane.highlightSectionBlock(block);
     }
     findAndHighlightSection(sectionName, blockName, treeScopeDistance = -1) {
-        const block = this.styleSidebarPane.getSectionBlockByName(blockName);
+        const block = this.#styleSidebarPane.getSectionBlockByName(blockName);
         const section = block?.sections.find(section => section.headerText() === sectionName &&
             (treeScopeDistance === -1 || section.treeScopeDistance() === treeScopeDistance));
         if (!section || !block) {
@@ -55,8 +55,8 @@ export class StylePropertyHighlighter {
      * Find the first non-overridden property that matches the provided name, scroll to it and highlight it.
      */
     findAndHighlightPropertyName(propertyName, sectionName, blockName) {
-        const block = blockName ? this.styleSidebarPane.getSectionBlockByName(blockName) : undefined;
-        const sections = block?.sections ?? this.styleSidebarPane.allSections();
+        const block = blockName ? this.#styleSidebarPane.getSectionBlockByName(blockName) : undefined;
+        const sections = block?.sections ?? this.#styleSidebarPane.allSections();
         if (!sections) {
             return false;
         }
@@ -70,16 +70,16 @@ export class StylePropertyHighlighter {
             block?.expand(true);
             section.expand();
             section.showAllItems();
-            const treeElement = this.findTreeElementFromSection(treeElement => treeElement.property.name === propertyName && !treeElement.overloaded(), section);
+            const treeElement = this.#findTreeElementFromSection(treeElement => treeElement.property.name === propertyName && !treeElement.overloaded(), section);
             if (treeElement) {
-                this.scrollAndHighlightTreeElement(treeElement);
+                this.#scrollAndHighlightTreeElement(treeElement);
                 section.element.focus();
                 return true;
             }
         }
         return false;
     }
-    findTreeElementFromSection(compareCb, section) {
+    #findTreeElementFromSection(compareCb, section) {
         let treeElement = section.propertiesTreeOutline.firstChild();
         while (treeElement && (treeElement instanceof StylePropertyTreeElement)) {
             if (compareCb(treeElement)) {
@@ -89,7 +89,7 @@ export class StylePropertyHighlighter {
         }
         return null;
     }
-    scrollAndHighlightTreeElement(treeElement) {
+    #scrollAndHighlightTreeElement(treeElement) {
         PanelUtils.highlightElement(treeElement.listItemElement);
     }
 }

@@ -8,10 +8,7 @@ import * as Components from '../../ui/legacy/components/utils/utils.js';
  */
 export declare class ImagePreviewPopover {
     #private;
-    private readonly getLinkElement;
-    private readonly popover;
     constructor(container: HTMLElement, getLinkElement: (arg0: Event) => Element | null, getNodeFeatures: (arg0: Element) => Promise<Components.ImagePreview.PrecomputedFeatures | undefined>);
-    private handleRequest;
     hide(): void;
     static setImageUrl(element: Element, url: Platform.DevToolsPath.UrlString): Element;
     static getImageURL(element: Element): Platform.DevToolsPath.UrlString | undefined;

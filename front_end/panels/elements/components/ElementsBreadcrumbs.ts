@@ -175,7 +175,6 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
 
 export class ElementsBreadcrumbs extends UI.Widget.Widget {
   readonly #view: View;
-  readonly #resizeObserver = new ResizeObserver(() => this.requestUpdate());
 
   #selectedDOMNode: SDK.DOMModel.DOMNode|null = null;
   #overflowing = false;
@@ -206,16 +205,14 @@ export class ElementsBreadcrumbs extends UI.Widget.Widget {
 
   override wasShown(): void {
     super.wasShown();
-    this.#resizeObserver.observe(this.contentElement);
     // Hiding can remove the crumbs from the DOM, which resets their scroll
     // position, so scroll to the selected crumb again.
     this.#scrollSelectedCrumbIntoView = true;
     this.requestUpdate();
   }
 
-  override willHide(): void {
-    this.#resizeObserver.disconnect();
-    super.willHide();
+  override onResize(): void {
+    this.requestUpdate();
   }
 
   #onCrumbClick(node: SDK.DOMModel.DOMNode): void {

@@ -569,6 +569,20 @@ describe('ElementsBreadcrumbs', () => {
         sinon.assert.notCalled(performUpdateSpy);
       });
 
+      it('renders only once on initial show when crumbs do not overflow', async () => {
+        const wrapper = document.createElement('div');
+        wrapper.style.width = '800px';
+        renderElementIntoDOM(wrapper);
+        const component = new ElementsComponents.ElementsBreadcrumbs.ElementsBreadcrumbs();
+        const performUpdateSpy = sinon.spy(component, 'performUpdate');
+        component.markAsRoot();
+        component.show(wrapper);
+        component.selectedNode = divCrumb;
+        await doubleRaf();
+        await doubleRaf();
+        sinon.assert.calledOnce(performUpdateSpy);
+      });
+
       it('hides the overflow buttons should the user resize the window to be large enough', async () => {
         const {component, wrapper} = await renderBreadcrumbs(longDivCrumb, '400px');
         const {leftButton, rightButton} = getOverflowButtons(component);
@@ -576,6 +590,7 @@ describe('ElementsBreadcrumbs', () => {
         assert.isFalse(rightButton.classList.contains('hidden'));
 
         wrapper.style.width = '800px';
+        component.onResize();
         await settle(component);
 
         assert.isTrue(leftButton.classList.contains('hidden'));
@@ -602,6 +617,7 @@ describe('ElementsBreadcrumbs', () => {
         assert.isTrue(rightButton.classList.contains('hidden'));
 
         wrapper.style.width = '400px';
+        component.onResize();
         await settle(component);
 
         assert.isFalse(leftButton.classList.contains('hidden'));

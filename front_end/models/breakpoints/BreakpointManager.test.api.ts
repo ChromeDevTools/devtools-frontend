@@ -534,6 +534,37 @@ describe('BreakpointManager API Test', () => {
       const initialMainSource = await initialMainSourcePromise;
       const workerSource = await initialWorkerSourcePromise;
 
+      const mainDebuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
+      assert.exists(mainDebuggerModel);
+      const initialMainContext = mainDebuggerModel.runtimeModel().defaultExecutionContext();
+      assert.exists(initialMainContext);
+      // Wait for the initial worker handshake to finish before setting the worker breakpoint so
+      // initialWorkerTarget cannot pause on line 8 and leave the main thread stuck during reload.
+      const initialHandshake = await initialMainContext.evaluate({
+        expression: [
+          'new Promise(resolve => {',
+          '  (function wait() {',
+          '    if (Atomics.load(sharedArray, 2) === 1) {',
+          '      resolve(1);',
+          '    } else {',
+          '      setTimeout(wait, 0);',
+          '    }',
+          '  })();',
+          '})',
+        ].join('\n'),
+        objectGroup: 'test',
+        includeCommandLineAPI: false,
+        silent: false,
+        returnByValue: true,
+        generatePreview: false,
+      },
+                                                                 /* userGesture */ false, /* awaitPromise */ true);
+      assert.exists(initialHandshake);
+      if ('error' in initialHandshake || initialHandshake.exceptionDetails) {
+        assert.fail('Unexpected error waiting for initial worker handshake');
+      }
+      assert.strictEqual(initialHandshake.object.value, 1);
+
       const workerBreakpoint = await universe.breakpointManager.setBreakpoint(
           workerSource,
           8,
@@ -567,8 +598,6 @@ describe('BreakpointManager API Test', () => {
       const workerDebuggerModel = await reloadWorkerPauseWaiter.promise;
       const pausedDetails = workerDebuggerModel.debuggerPausedDetails();
       assert.exists(pausedDetails);
-      const mainDebuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
-      assert.exists(mainDebuggerModel);
       assert.isFalse(mainDebuggerModel.isPaused());
       assert.strictEqual(pausedDetails.reason, Protocol.Debugger.PausedEventReason.Other);
       assert.isNotEmpty(pausedDetails.breakpointIds);

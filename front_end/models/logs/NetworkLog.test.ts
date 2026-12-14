@@ -352,4 +352,48 @@ describe('NetworkLog', () => {
       assert.deepEqual(networkLog.requests().map(request => request.requestId()), ['mockId1', 'mockId2']);
     });
   });
+
+  it('logs MessageGenerated warnings to ConsoleModel and associates them with the request', () => {
+    using universe = new TestUniverse();
+    const target = universe.createTarget();
+    const networkManager = target.model(SDK.NetworkManager.NetworkManager);
+    const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+    assert.exists(networkManager);
+    assert.exists(consoleModel);
+    assert.exists(universe.networkLog);
+
+    const requestUrl = 'http://127.0.0.1:8000/inspector-protocol/network/resources/set-long-cookie.php?length=4097';
+    const requestId = 'request-single' as Protocol.Network.RequestId;
+    networkManager.dispatcher.requestWillBeSent({
+      requestId,
+      request: {url: requestUrl},
+    } as Protocol.Network.RequestWillBeSentEvent);
+    networkManager.dispatcher.responseReceivedExtraInfo({
+      requestId,
+      blockedCookies: [{
+        blockedReasons: [Protocol.Network.SetCookieBlockedReason.NameValuePairExceedsMaxSize],
+        cookieLine: 'a'.repeat(4097),
+      }],
+      headers: {},
+      resourceIPAddressSpace: Protocol.Network.IPAddressSpace.Loopback,
+      statusCode: 200,
+    });
+    networkManager.dispatcher.responseReceived({
+      requestId,
+      type: Protocol.Network.ResourceType.Document,
+      response: {url: requestUrl, headers: {}},
+      hasExtraInfo: true,
+    } as Protocol.Network.ResponseReceivedEvent);
+
+    const request = networkManager.dispatcher.requestForId(requestId);
+    assert.exists(request);
+    const messages = consoleModel.messages();
+    assert.lengthOf(messages, 1);
+    assert.strictEqual(messages[0].source, Protocol.Log.LogEntrySource.Network);
+    assert.strictEqual(messages[0].level, Protocol.Log.LogEntryLevel.Warning);
+    assert.strictEqual(
+        messages[0].messageText,
+        '"Set-Cookie" header is ignored in response from URL: http://127.0.0.1:8000/inspector-protocol/network/resources/set-long-cookie.php?length=4097. The combined size of the name and value must be less than or equal to 4096 characters.');
+    assert.strictEqual(Logs.NetworkLog.NetworkLog.requestForConsoleMessage(messages[0]), request);
+  });
 });

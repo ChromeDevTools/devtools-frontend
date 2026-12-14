@@ -590,6 +590,19 @@ describe('BreakpointManager API Test', () => {
       ]);
 
       const reloadedMainSourcePromise = waitForNetworkUISourceCode(mainUrl, initialMainSource);
+      // The reload drops the resolved worker location, and BreakpointManager rebinds workerBreakpoint
+      // to the reloaded worker script asynchronously, so wait for that before reading the locations.
+      const reloadedWorkerBound = waitForEvent(
+          universe.breakpointManager,
+          Breakpoints.BreakpointManager.Events.BreakpointAdded,
+          location => (location.breakpoint === workerBreakpoint && workerBreakpoint.bound() &&
+                       location.uiLocation.uiSourceCode !== workerSource &&
+                       location.uiLocation.uiSourceCode.project().type() === Workspace.Workspace.projectTypes.Network &&
+                       location.uiLocation.uiSourceCode.url() === workerUrl) ?
+              location :
+              null,
+          cleanups,
+      );
 
       const pendingReload = inspectedPage.reload();
       reloadPromise = pendingReload;
@@ -625,6 +638,9 @@ describe('BreakpointManager API Test', () => {
       createdBreakpoints.push(mainBreakpoint);
       await mainBreakpoint.refreshInDebugger();
       assert.isTrue(mainBreakpoint.bound());
+
+      await reloadedWorkerBound.promise;
+      assert.isTrue(workerBreakpoint.bound());
 
       assert.deepEqual(await getRecordedBreakpointLocations(universe.breakpointManager), [
         {

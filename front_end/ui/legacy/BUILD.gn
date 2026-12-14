@@ -197,6 +197,7 @@ devtools_ui_module("unittests") {
     "ListControl.test.ts",
     "ListModel.test.ts",
     "ListWidget.test.ts",
+    "Panel.test.ts",
     "PlusButton.test.ts",
     "ProgressIndicator.test.ts",
     "SearchableView.test.ts",

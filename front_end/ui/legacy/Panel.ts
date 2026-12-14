@@ -31,7 +31,7 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
+import * as VisualLogging from '../visual_logging/visual_logging.js';
 
 import type {SearchableView} from './SearchableView.js';
 import {SplitWidget} from './SplitWidget.js';
@@ -41,12 +41,18 @@ export class Panel extends VBox {
   protected panelName: string;
 
   constructor(name: string, useShadowDom?: boolean) {
-    super({useShadowDom});
-
-    this.element.setAttribute('jslog', `${VisualLogging.panel().context(name).track({resize: true})}`);
-    this.element.classList.add('panel');
+    // Subclasses render their own views into `this.contentElement` (which is
+    // `this.element` unless `useShadowDom` is set). Passing the panel `classes`
+    // and `jslog` as widget options (instead of `render(..., {container})`)
+    // ensures that those renders don't reset them.
+    super({
+      useShadowDom,
+      classes: ['panel', name],
+      jslog: `${VisualLogging.panel().context(name).track({resize: true})}`,
+    });
+    // The accessible name is not supported by the widget options, and has the
+    // same constraint as the `classes` and `jslog` above.
     this.element.setAttribute('aria-label', name);
-    this.element.classList.add(name);
     this.panelName = name;
 
     // @ts-expect-error: Legacy global. Requires rewriting tests to get rid of.

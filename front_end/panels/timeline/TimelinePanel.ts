@@ -2686,11 +2686,17 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     currentManager?.addEventListener(AnnotationModifiedEvent.eventName, this.#onAnnotationModifiedEventBound);
 
     // To calculate the activity we might want to zoom in, we use the top-most main-thread track.
-    // If the trace has an active breadcrumb that is not the initial full trace breadcrumb, we do
-    // not zoom in, but keep the window at the active breadcrumb bounds.
+    // If the trace has an active breadcrumb that is not the initial full trace breadcrumb, restore
+    // its bounds in BoundsManager instead of auto-zooming (since resetWithNewBounds() above resets
+    // BoundsManager to the full trace bounds on every trace switch).
     const breadcrumbs = currentManager?.getTimelineBreadcrumbs();
     const hasActiveBreadcrumb = breadcrumbs ? breadcrumbs.activeBreadcrumb !== breadcrumbs.initialBreadcrumb : false;
-    if (!hasActiveBreadcrumb) {
+    if (hasActiveBreadcrumb && breadcrumbs) {
+      breadcrumbs.setActiveBreadcrumb(
+          breadcrumbs.activeBreadcrumb,
+          {removeChildBreadcrumbs: false, updateVisibleWindow: true},
+      );
+    } else {
       const topMostMainThreadAppender =
           flameChart?.getMainDataProvider().compatibilityTracksAppenderInstance().threadAppenders().at(0);
       const zoomWindow = calculateAutoZoomWindow(

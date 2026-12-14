@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {describe, it} from 'mocha';
+import {afterEach, describe, it} from 'mocha';
 
 import * as Trace from '../../models/trace/trace.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
@@ -16,6 +16,9 @@ import * as Timeline from './timeline.js';
 describe('ModificationsManager', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
+  afterEach(() => {
+    Timeline.ModificationsManager.ModificationsManager.reset();
+  });
   it('applies modifications when present in a trace file', async function() {
     await TraceLoader.traceEngine(this, 'web-dev-modifications.json.gz', {withModificationsManager: true});
     const modificationsManager = Timeline.ModificationsManager.ModificationsManager.activeManager();
@@ -259,5 +262,99 @@ describe('ModificationsManager', () => {
                        },
                        label: 'label',
                      }]);
+  });
+
+  it('reuses the existing manager and preserves state without duplicating entries when switching back to a trace',
+     async function() {
+       Timeline.ModificationsManager.ModificationsManager.reset();
+       const traceModel = Trace.TraceModel.Model.createWithAllHandlers();
+       const trace0 = await TraceLoader.traceFile(this, 'web-dev-modifications.json.gz');
+       const trace1 = await TraceLoader.traceFile(this, 'web-dev-with-commit.json.gz');
+       await traceModel.parse(trace0.traceEvents, {metadata: trace0.metadata});
+       traceModel.resetProcessor();
+       await traceModel.parse(trace1.traceEvents, {metadata: trace1.metadata});
+
+       const parsedTrace0 = traceModel.parsedTrace(0);
+       const parsedTrace1 = traceModel.parsedTrace(1);
+       const syntheticEventsManager0 = traceModel.syntheticTraceEventsManager(0);
+       const syntheticEventsManager1 = traceModel.syntheticTraceEventsManager(1);
+       assert.exists(parsedTrace0);
+       assert.exists(parsedTrace1);
+       assert.exists(syntheticEventsManager0);
+       assert.exists(syntheticEventsManager1);
+
+       // Activate trace 0 and create an additional runtime annotation.
+       Trace.Helpers.SyntheticEvents.SyntheticEventsManager.activate(syntheticEventsManager0);
+       TraceLoader.initTraceBoundsManager(parsedTrace0);
+       const manager0 =
+           Timeline.ModificationsManager.ModificationsManager.initAndActivateModificationsManager(traceModel, 0);
+       assert.exists(manager0);
+       manager0.createAnnotation({
+         type: 'TIME_RANGE',
+         bounds: {
+           min: Trace.Types.Timing.Micro(0),
+           max: Trace.Types.Timing.Micro(10),
+           range: Trace.Types.Timing.Micro(10),
+         },
+         label: 'Runtime range',
+       },
+                                 {loadedFromFile: false, muteAriaNotifications: false});
+       const expectedBreadcrumb = manager0.getTimelineBreadcrumbs().activeBreadcrumb;
+       manager0.toJSON();
+
+       // Switch to trace 1.
+       Trace.Helpers.SyntheticEvents.SyntheticEventsManager.activate(syntheticEventsManager1);
+       TraceLoader.initTraceBoundsManager(parsedTrace1);
+       const manager1 =
+           Timeline.ModificationsManager.ModificationsManager.initAndActivateModificationsManager(traceModel, 1);
+       assert.exists(manager1);
+       assert.notStrictEqual(manager1, manager0);
+
+       // Switch back to trace 0.
+       Trace.Helpers.SyntheticEvents.SyntheticEventsManager.activate(syntheticEventsManager0);
+       const reactivatedManager0 =
+           Timeline.ModificationsManager.ModificationsManager.initAndActivateModificationsManager(traceModel, 0);
+
+       assert.exists(reactivatedManager0);
+       assert.strictEqual(reactivatedManager0, manager0);
+       assert.strictEqual(Timeline.ModificationsManager.ModificationsManager.activeManager(), manager0);
+       assert.lengthOf(reactivatedManager0.getAnnotations(), 3);
+       assert.lengthOf(reactivatedManager0.getOverlays(), 3);
+       assert.lengthOf(reactivatedManager0.getEntriesFilter().expandableEntries(), 1);
+       assert.lengthOf(reactivatedManager0.getEntriesFilter().invisibleEntries(), 108);
+       assert.strictEqual(reactivatedManager0.getTimelineBreadcrumbs().activeBreadcrumb, expectedBreadcrumb);
+     });
+
+  it('does not reuse a cached manager across different parsed traces at the same index', async function() {
+    const traceModel = Trace.TraceModel.Model.createWithAllHandlers();
+    const trace0 = await TraceLoader.traceFile(this, 'web-dev-modifications.json.gz');
+    const trace1 = await TraceLoader.traceFile(this, 'web-dev-with-commit.json.gz');
+    await traceModel.parse(trace0.traceEvents, {metadata: trace0.metadata});
+    traceModel.resetProcessor();
+    await traceModel.parse(trace1.traceEvents, {metadata: trace1.metadata});
+
+    const parsedTrace0 = traceModel.parsedTrace(0);
+    const parsedTrace1 = traceModel.parsedTrace(1);
+    const syntheticEventsManager0 = traceModel.syntheticTraceEventsManager(0);
+    const syntheticEventsManager1 = traceModel.syntheticTraceEventsManager(1);
+    assert.exists(parsedTrace0);
+    assert.exists(parsedTrace1);
+    assert.exists(syntheticEventsManager0);
+    assert.exists(syntheticEventsManager1);
+
+    Trace.Helpers.SyntheticEvents.SyntheticEventsManager.activate(syntheticEventsManager0);
+    TraceLoader.initTraceBoundsManager(parsedTrace0);
+    const manager0 =
+        Timeline.ModificationsManager.ModificationsManager.initAndActivateModificationsManager(traceModel, 0);
+    assert.exists(manager0);
+
+    // Deleting trace 0 shifts trace 1 to index 0 without resetting ModificationsManager.
+    traceModel.deleteTraceByIndex(0);
+    Trace.Helpers.SyntheticEvents.SyntheticEventsManager.activate(syntheticEventsManager1);
+    TraceLoader.initTraceBoundsManager(parsedTrace1);
+    const manager1 =
+        Timeline.ModificationsManager.ModificationsManager.initAndActivateModificationsManager(traceModel, 0);
+    assert.exists(manager1);
+    assert.notStrictEqual(manager1, manager0);
   });
 });

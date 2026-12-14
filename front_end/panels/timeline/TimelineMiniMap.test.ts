@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {describe, it} from 'mocha';
+import {afterEach, describe, it} from 'mocha';
 
 import * as Trace from '../../models/trace/trace.js';
 import * as TraceBounds from '../../services/trace_bounds/trace_bounds.js';
@@ -23,6 +23,9 @@ import * as Timeline from './timeline.js';
 describe('TimelineMiniMap', function() {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
+  afterEach(() => {
+    Timeline.ModificationsManager.ModificationsManager.reset();
+  });
   async function renderMiniMapForScreenshot(parsedTrace: Trace.TraceModel.ParsedTrace): Promise<void> {
     const container = document.createElement('div');
     container.style.flex = 'none';
@@ -226,6 +229,37 @@ describe('TimelineMiniMap', function() {
     assert.isNull(resetInput.initialBreadcrumb);
     assert.isNull(resetInput.activeBreadcrumb);
     assert.isNull(minimap.breadcrumbs);
+  });
+
+  it('uses the active breadcrumb rather than the leaf breadcrumb when setting data', async function() {
+    const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
+    const manager = Timeline.ModificationsManager.ModificationsManager.activeManager();
+    assert.exists(manager);
+    const breadcrumbs = manager.getTimelineBreadcrumbs();
+    const entireTraceBounds = parsedTrace.data.Meta.traceBounds;
+    const childBounds = {
+      ...entireTraceBounds,
+      min: Trace.Types.Timing.Micro((entireTraceBounds.max + entireTraceBounds.min) / 2),
+    };
+    const childBreadcrumb = breadcrumbs.add(childBounds);
+    breadcrumbs.setActiveBreadcrumb(breadcrumbs.initialBreadcrumb,
+                                    {removeChildBreadcrumbs: false, updateVisibleWindow: true});
+    assert.strictEqual(breadcrumbs.initialBreadcrumb.child, childBreadcrumb);
+
+    const view = createViewFunctionStub(Timeline.TimelineMiniMap.TimelineMiniMap);
+    const minimap = new Timeline.TimelineMiniMap.TimelineMiniMap(view);
+    await view.nextInput;
+
+    minimap.setData({
+      parsedTrace,
+      settings: {
+        showMemory: false,
+        showScreenshots: false,
+      },
+    });
+    const updatedInput = await view.nextInput;
+    assert.strictEqual(updatedInput.initialBreadcrumb, breadcrumbs.initialBreadcrumb);
+    assert.strictEqual(updatedInput.activeBreadcrumb, breadcrumbs.initialBreadcrumb);
   });
 });
 

@@ -365,6 +365,81 @@ describe('TimelinePanel', function() {
     assert.deepEqual(state.micro.timelineTraceWindow, activeBreadcrumb.window);
   });
 
+  it('restores active breadcrumb bounds and reuses the ModificationsManager when switching back to a trace in history',
+     async function() {
+       const boundsManager = TraceBounds.TraceBounds.BoundsManager.instance();
+
+       const firstTrace = await TraceLoader.traceFile(this, 'web-dev-modifications.json.gz');
+       await timeline.loadingComplete(firstTrace.traceEvents as Trace.Types.Events.Event[], null, firstTrace.metadata);
+       const firstManager = Timeline.ModificationsManager.ModificationsManager.activeManager();
+       assert.exists(firstManager);
+       const expectedBreadcrumb = firstManager.getTimelineBreadcrumbs().activeBreadcrumb;
+
+       const secondEvents = await TraceLoader.rawEvents(this, 'web-dev.json.gz') as Trace.Types.Events.Event[];
+       await timeline.loadingStarted();
+       await timeline.loadingComplete(secondEvents, null, null);
+       const secondManager = Timeline.ModificationsManager.ModificationsManager.activeManager();
+       assert.exists(secondManager);
+       assert.notStrictEqual(secondManager, firstManager);
+
+       timeline.navigateHistory(1);
+
+       const reactivatedManager = Timeline.ModificationsManager.ModificationsManager.activeManager();
+       assert.strictEqual(reactivatedManager, firstManager);
+       assert.lengthOf(firstManager.getAnnotations(), 2);
+       assert.lengthOf(firstManager.getEntriesFilter().expandableEntries(), 1);
+       assert.lengthOf(firstManager.getEntriesFilter().invisibleEntries(), 108);
+
+       const state = boundsManager.state();
+       assert.exists(state);
+       assert.deepEqual(state.micro.minimapTraceBounds, expectedBreadcrumb.window);
+       assert.deepEqual(state.micro.timelineTraceWindow, expectedBreadcrumb.window);
+     });
+
+  it('keeps BoundsManager and BreadcrumbsUI synced on a non-leaf active breadcrumb when switching traces',
+     async function() {
+       const boundsManager = TraceBounds.TraceBounds.BoundsManager.instance();
+
+       const firstEvents = await TraceLoader.rawEvents(this, 'web-dev.json.gz') as Trace.Types.Events.Event[];
+       await timeline.loadingComplete(firstEvents, null, null);
+       const firstManager = Timeline.ModificationsManager.ModificationsManager.activeManager();
+       assert.exists(firstManager);
+
+       const breadcrumbs = firstManager.getTimelineBreadcrumbs();
+       const fullWindow = breadcrumbs.initialBreadcrumb.window;
+       const quarter = Math.floor(fullWindow.range / 4);
+       const firstChildWindow = Trace.Helpers.Timing.traceWindowFromMicroSeconds(
+           Trace.Types.Timing.Micro(fullWindow.min + quarter),
+           Trace.Types.Timing.Micro(fullWindow.max - quarter),
+       );
+       const secondChildWindow = Trace.Helpers.Timing.traceWindowFromMicroSeconds(
+           Trace.Types.Timing.Micro(firstChildWindow.min + Math.floor(firstChildWindow.range / 4)),
+           Trace.Types.Timing.Micro(firstChildWindow.max - Math.floor(firstChildWindow.range / 4)),
+       );
+       const firstChild = breadcrumbs.add(firstChildWindow);
+       breadcrumbs.add(secondChildWindow);
+       breadcrumbs.setActiveBreadcrumb(firstChild, {removeChildBreadcrumbs: false, updateVisibleWindow: true});
+
+       const secondEvents =
+           await TraceLoader.rawEvents(this, 'web-dev-with-commit.json.gz') as Trace.Types.Events.Event[];
+       await timeline.loadingStarted();
+       await timeline.loadingComplete(secondEvents, null, null);
+
+       timeline.navigateHistory(1);
+       await timeline.updateComplete;
+       await RenderCoordinator.done();
+
+       const state = boundsManager.state();
+       assert.exists(state);
+       assert.deepEqual(state.micro.minimapTraceBounds, firstChild.window);
+       assert.deepEqual(state.micro.timelineTraceWindow, firstChild.window);
+
+       const breadcrumbSpans = timeline.element.querySelectorAll('.breadcrumb .range');
+       assert.lengthOf(breadcrumbSpans, 3);
+       assert.isTrue(breadcrumbSpans[1].classList.contains('active-breadcrumb'));
+       assert.isFalse(breadcrumbSpans[2].classList.contains('active-breadcrumb'));
+     });
+
   describe('auto-toggling the sidebar', () => {
     function setupStubs(config: {
       sidebarHasBeenOpened: boolean,

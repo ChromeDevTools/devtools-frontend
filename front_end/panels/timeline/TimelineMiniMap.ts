@@ -558,12 +558,7 @@ export class TimelineMiniMap extends TimelineMiniMapBase {
       return;
     }
 
-    let lastBreadcrumb = this.breadcrumbs.initialBreadcrumb;
-    while (lastBreadcrumb.child !== null) {
-      lastBreadcrumb = lastBreadcrumb.child;
-    }
-
     this.#initialBreadcrumb = this.breadcrumbs.initialBreadcrumb;
-    this.#activeBreadcrumb = lastBreadcrumb;
+    this.#activeBreadcrumb = this.breadcrumbs.activeBreadcrumb;
   }
 }

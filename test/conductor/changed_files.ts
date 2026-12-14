@@ -3,6 +3,8 @@
 // found in the LICENSE file.
 
 import * as childProcess from 'node:child_process';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import {stripVTControlCharacters} from 'node:util';
 
 export type SuiteName = 'api'|'unit'|'node-unit'|'e2e'|'for-agents'|'ai-evals'|'perf'|'scripts';
@@ -206,6 +208,57 @@ export function discoverChangedFiles(rootDir: string, baseRef?: string): string[
  */
 export function isCandidateTestFile(repoRelPath: string): boolean {
   return repoRelPath.endsWith('.test.ts') || repoRelPath.endsWith('.test.js') || repoRelPath.endsWith('.test.api.ts');
+}
+
+function siblingTestPaths(repoRelPath: string): string[] {
+  if (repoRelPath.endsWith('.ts') && !repoRelPath.endsWith('.d.ts')) {
+    return [`${repoRelPath.slice(0, -3)}.test.ts`];
+  }
+  if (repoRelPath.endsWith('.js') && !repoRelPath.endsWith('.css.js')) {
+    const stem = repoRelPath.slice(0, -3);
+    return [`${stem}.test.ts`, `${stem}.test.js`];
+  }
+  return [];
+}
+
+function readDirEntries(dir: string, cache: Map<string, Set<string>>): Set<string> {
+  let entries = cache.get(dir);
+  if (!entries) {
+    try {
+      entries = new Set(fs.readdirSync(dir));
+    } catch (error: unknown) {
+      if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) {
+        entries = new Set();
+      } else {
+        throw error;
+      }
+    }
+    cache.set(dir, entries);
+  }
+  return entries;
+}
+
+/**
+ * Resolves repo-relative changed file paths to candidate test files, including
+ * changed test files directly and existing exact-case sibling `*.test.ts` /
+ * `*.test.js` files for modified `.ts` and `.js` production files.
+ */
+export function resolveChangedTestFiles(rootDir: string, changedFiles: readonly string[]): string[] {
+  const resolved = new Set<string>();
+  const dirCache = new Map<string, Set<string>>();
+  for (const relPath of changedFiles) {
+    if (isCandidateTestFile(relPath)) {
+      resolved.add(relPath);
+      continue;
+    }
+    for (const sibling of siblingTestPaths(relPath)) {
+      const siblingPath = path.join(rootDir, sibling);
+      if (readDirEntries(path.dirname(siblingPath), dirCache).has(path.basename(siblingPath))) {
+        resolved.add(sibling);
+      }
+    }
+  }
+  return Array.from(resolved).sort();
 }
 
 /**

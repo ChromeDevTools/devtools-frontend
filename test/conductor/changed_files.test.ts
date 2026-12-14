@@ -19,6 +19,7 @@ import {
   isCandidateTestFile,
   isFrontendPropertyTestPath,
   isHarnessFixturePath,
+  resolveChangedTestFiles,
   shouldIncludeFrontendInNode,
   type TestRunnerSummary,
 } from './changed_files.js';
@@ -27,6 +28,20 @@ import {DEVTOOLS_SOURCE_ROOT, SOURCE_ROOT} from './paths.js';
 function git(cwd: string, args: string[]): void {
   const result = childProcess.spawnSync('git', args, {cwd, encoding: 'utf-8'});
   assert.strictEqual(result.status, 0, `git ${args.join(' ')} failed: ${result.stderr}`);
+}
+
+function withTempFiles(files: readonly string[], fn: (rootDir: string) => void): void {
+  const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dt-resolve-changed-'));
+  try {
+    for (const relPath of files) {
+      const absPath = path.join(rootDir, relPath);
+      fs.mkdirSync(path.dirname(absPath), {recursive: true});
+      fs.writeFileSync(absPath, '', 'utf-8');
+    }
+    fn(rootDir);
+  } finally {
+    fs.rmSync(rootDir, {recursive: true, force: true});
+  }
 }
 
 function runCli(args: string[]): childProcess.SpawnSyncReturns<string> {
@@ -113,6 +128,137 @@ describe('changed_files', () => {
     it('rejects non-test source and markdown paths', () => {
       assert.isFalse(isCandidateTestFile('front_end/core/common/Color.ts'));
       assert.isFalse(isCandidateTestFile('test/README.md'));
+    });
+  });
+
+  describe('resolveChangedTestFiles', () => {
+    it('passes through directly changed test files without requiring modified source siblings', () => {
+      withTempFiles([], rootDir => {
+        assert.deepEqual(
+            resolveChangedTestFiles(rootDir,
+                                    [
+                                      'front_end/core/common/Color.test.ts',
+                                      'scripts/build/plugin.test.js',
+                                      'front_end/core/sdk/DOMModel.test.api.ts',
+                                    ]),
+            [
+              'front_end/core/common/Color.test.ts',
+              'front_end/core/sdk/DOMModel.test.api.ts',
+              'scripts/build/plugin.test.js',
+            ],
+        );
+      });
+    });
+
+    it('resolves an existing .test.ts sibling for a modified .ts file', () => {
+      withTempFiles(
+          [
+            'front_end/core/common/Color.ts',
+            'front_end/core/common/Color.test.ts',
+          ],
+          rootDir => {
+            assert.deepEqual(
+                resolveChangedTestFiles(rootDir, ['front_end/core/common/Color.ts']),
+                ['front_end/core/common/Color.test.ts'],
+            );
+          },
+      );
+    });
+
+    it('resolves existing .test.ts and .test.js siblings for modified .js files', () => {
+      withTempFiles(
+          [
+            'front_end/third_party/chromium/client-variations/ClientVariations.js',
+            'front_end/third_party/chromium/client-variations/ClientVariations.test.ts',
+            'scripts/build/plugin.js',
+            'scripts/build/plugin.test.js',
+          ],
+          rootDir => {
+            assert.deepEqual(
+                resolveChangedTestFiles(rootDir,
+                                        [
+                                          'front_end/third_party/chromium/client-variations/ClientVariations.js',
+                                          'scripts/build/plugin.js',
+                                        ]),
+                [
+                  'front_end/third_party/chromium/client-variations/ClientVariations.test.ts',
+                  'scripts/build/plugin.test.js',
+                ],
+            );
+          },
+      );
+    });
+
+    it('omits modified production files with no exact .test.ts or .test.js sibling on disk', () => {
+      withTempFiles(
+          [
+            'front_end/core/common/Untested.ts',
+            'front_end/core/common/ApiOnly.ts',
+            'front_end/core/common/ApiOnly.test.api.ts',
+            'front_end/ui/geometry/geometry.ts',
+            'front_end/ui/geometry/Geometry.test.ts',
+          ],
+          rootDir => {
+            assert.deepEqual(
+                resolveChangedTestFiles(rootDir,
+                                        [
+                                          'front_end/core/common/Untested.ts',
+                                          'front_end/core/common/ApiOnly.ts',
+                                          'front_end/ui/geometry/geometry.ts',
+                                          'front_end/missing_dir/Deleted.ts',
+                                        ]),
+                [],
+            );
+          },
+      );
+    });
+
+    it('deduplicates when both a production file and its sibling test appear in changedFiles', () => {
+      withTempFiles(
+          [
+            'front_end/core/common/Color.ts',
+            'front_end/core/common/Color.test.ts',
+          ],
+          rootDir => {
+            assert.deepEqual(
+                resolveChangedTestFiles(rootDir,
+                                        [
+                                          'front_end/core/common/Color.test.ts',
+                                          'front_end/core/common/Color.ts',
+                                        ]),
+                ['front_end/core/common/Color.test.ts'],
+            );
+          },
+      );
+    });
+
+    it('ignores .d.ts, .css.js, and non-JS/TS files even when similarly named test files exist', () => {
+      withTempFiles(
+          [
+            'front_end/types/Foo.d.ts',
+            'front_end/types/Foo.d.test.ts',
+            'front_end/types/Foo.test.ts',
+            'front_end/ui/panel.css.js',
+            'front_end/ui/panel.css.test.ts',
+            'front_end/ui/panel.css.test.js',
+            'front_end/ui/panel.css',
+            'front_end/ui/panel.test.ts',
+            'scripts/README.md',
+            'scripts/README.test.ts',
+          ],
+          rootDir => {
+            assert.deepEqual(
+                resolveChangedTestFiles(rootDir,
+                                        [
+                                          'front_end/types/Foo.d.ts',
+                                          'front_end/ui/panel.css.js',
+                                          'front_end/ui/panel.css',
+                                          'scripts/README.md',
+                                        ]),
+                [],
+            );
+          },
+      );
     });
   });
 

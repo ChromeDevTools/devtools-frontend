@@ -121,7 +121,7 @@ Scope and exclusions:
 
 Enabled by passing `--run-tests`. After running `orphan-test-manifest`, `./dt verify-cl` invokes `scripts/run_on_target.mjs gen/test/run.js` with `--repeat` (default `3`), `--shuffle` (or `--shuffle-seed=<seed>`), and `--summary-json=<tmp>`.
 
-- When no positional `[files...]` are passed, `test/run.ts --changed` discovers changed test files via git (against upstream or `origin/main`) and routes them across Karma (`unit`), Node foundation (`node-unit`), and script (`scripts`) runners under one shared shuffle seed. In Cog or non-git checkouts, git discovery fails with exit code `2` and callers should pass explicit `[files...]` instead.
+- When no positional `[files...]` are passed, `test/run.ts --changed` discovers modified test files and existing exact sibling `*.test.ts` / `*.test.js` files for modified `.ts` / `.js` production files via git (against upstream or `origin/main`), and routes them across Karma (`unit`), Node foundation (`node-unit`), and script (`scripts`) runners under one shared shuffle seed. Pass explicit `[files...]` when a modified production file has no exact sibling test, when you want broader directory coverage, or in Cog/non-git checkouts (where git discovery fails with exit code `2`).
 
 Blocking errors (reported in `findings`, exit code `1`):
 
@@ -130,7 +130,7 @@ Blocking errors (reported in `findings`, exit code `1`):
 Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking errors exist):
 
 - `skipped-test-file`: A changed test file belongs to a slower suite skipped by `test/run.ts --changed` (such as `e2e` or `perf`). Run it directly with `./dt test <file>`.
-- `no-tests-run`: `--run-tests` succeeded without executing any unit, node-unit, or script test files (for example, a docs-only or production-only CL under `--changed`).
+- `no-tests-run`: `--run-tests` succeeded without executing any unit, node-unit, or script test files (for example, a docs-only CL or a production-only CL whose modified files have no exact sibling tests under `--changed`).
 
 ## coverage
 
@@ -142,8 +142,8 @@ statement coverage.
 
 - When combined with `--run-tests`, `--coverage` is forwarded to `test/run.js` so Karma generates fresh coverage before
   the diff analysis runs (skipped if `--run-tests` reports test or build failures so those findings are not masked).
-  Because `--run-tests` with no positional `[files...]` runs only changed test files, pass explicit test paths or a
-  module directory if your CL did not modify any Karma `*.test.ts` file.
+  Pass explicit Karma test paths or a module directory if `--run-tests` discovery (see `#run-tests`) would not run any
+  Karma test suite.
 - Without `--run-tests`, `--coverage` reads the existing on-disk `coverage-final.json` without invoking Karma (run
   `./dt test --coverage` beforehand to generate it).
 - Coverage reporting is advisory: it never sets `ok` to `false` or exits `1`. Missing `coverage-final.json` or a
@@ -155,8 +155,9 @@ statement coverage.
 Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking errors exist):
 
 - `no-karma-coverage`: `--run-tests --coverage` completed without running any Karma `unit` test suite (for example, a
-  production-only or script-test-only CL under `--changed`), so diff coverage was skipped rather than failing or reading
-  an unrelated `coverage-final.json`. Pass explicit unit test paths or a module directory, or run `./dt test --coverage`.
+  script-test-only CL or a production-only CL with no exact sibling Karma tests under `--changed`), so diff coverage
+  was skipped rather than failing or reading an unrelated `coverage-final.json`. Pass explicit unit test paths or a
+  module directory, or run `./dt test --coverage`.
 - `stale-coverage`: `coverage-final.json` has a modification time older than one or more touched `.ts`, `.js`, or `.mjs`
   files under `front_end/` or `inspector_overlay/` (including tests and `testing/` helpers). Re-run
   `./dt test --coverage` to refresh the coverage report.

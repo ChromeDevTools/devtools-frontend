@@ -16,8 +16,8 @@ import {
   FAST_CHANGED_SUITES,
   formatFailureOutput,
   formatReplayCommand,
-  isCandidateTestFile,
   isHarnessFixturePath,
+  resolveChangedTestFiles,
   shouldIncludeFrontendInNode,
   type SuiteName,
   type SuiteRunSummary,
@@ -69,7 +69,7 @@ const options =
         .options('changed', {
           type: 'boolean',
           default: false,
-          desc: 'Run test files changed relative to the upstream branch or origin/main',
+          desc: 'Run changed test files and exact sibling tests for changed source files',
         })
         .options('summary-json', {
           type: 'string',
@@ -850,17 +850,16 @@ function main() {
       return 2;
     }
     // Exclude test/harness/ because it holds intentionally failing fixtures driven by scripts/test_harness.py.
-    changedTestIds = changedFiles
-                         .filter(relPath => isCandidateTestFile(relPath) && !isFixturePath(relPath) &&
-                                     !isHarnessFixturePath(relPath))
+    changedTestIds = resolveChangedTestFiles(SOURCE_ROOT, changedFiles)
+                         .filter(relPath => !isFixturePath(relPath) && !isHarnessFixturePath(relPath))
                          .map(relPath => TestId.create(path.join(SOURCE_ROOT, relPath)))
                          .filter((id): id is TestId => id !== null);
   }
 
   const hasChangedActiveCandidate =
       changedTestIds?.some(id => activeSuites.some(suite => suite.containsPath(id))) ?? false;
-  // Under --changed, skip ninja when no changed test falls under an active suite so
-  // docs-only, production-only, or e2e-only CLs exit cleanly without triggering a build.
+  // Under --changed, skip ninja when no discovered test falls under an active suite so
+  // docs-only, unmatched production-only, or e2e-only CLs exit cleanly without triggering a build.
   if (!options['skip-ninja'] && (!changedTestIds || hasChangedActiveCandidate)) {
     const status = ninja(isAIAgent() || summaryJsonPath ? 'pipe' : 'inherit');
     if (status !== 0) {

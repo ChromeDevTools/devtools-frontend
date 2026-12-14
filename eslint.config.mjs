@@ -767,6 +767,13 @@ export default defineConfig([
     },
   },
   {
+    name: 'Enforce fast-check runner configuration in property tests',
+    files: ['**/*.property.test.ts'],
+    rules: {
+      '@devtools/fast-check-runner-config': 'error',
+    },
+  },
+  {
     name: 'Front-end core and models runtime neutrality',
     // Foundation modules also run in Node.js and workers (trace analysis, MCP
     // servers), where `window`, `document` and `navigator.userAgent` do not exist.

@@ -134,7 +134,7 @@ export class ScreencastApp implements UI.App.App,
         screencastEnabled,
         screenCaptureModel: this.#screenCaptureModel,
       },
-                 undefined, this.#rootView.contentElement);
+                 undefined, this.#rootView.element);
     }
   }
 }

@@ -86,18 +86,18 @@ renders synchronously, because the dock side handlers measure the placeholder ri
 
 ```ts
 // ❌ BAD (docked): the root view attaches DeviceModeView while the toolbox still holds it.
-this.#view(viewInput, undefined, this.#rootView.contentElement);
+this.#view(viewInput, undefined, this.#rootView.element);
 if (this.#toolboxRootView) {
-  this.#toolboxView({deviceModeView: null}, undefined, this.#toolboxRootView.contentElement);
+  this.#toolboxView({deviceModeView: null}, undefined, this.#toolboxRootView.element);
 }
 ```
 
 ```ts
 // ✅ GOOD (docked): release in the toolbox first, then acquire in the root view.
 if (this.#toolboxRootView) {
-  this.#toolboxView({deviceModeView: null}, undefined, this.#toolboxRootView.contentElement);
+  this.#toolboxView({deviceModeView: null}, undefined, this.#toolboxRootView.element);
 }
-this.#view(viewInput, undefined, this.#rootView.contentElement);
+this.#view(viewInput, undefined, this.#rootView.element);
 ```
 
 ## Verification

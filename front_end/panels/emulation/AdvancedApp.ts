@@ -199,13 +199,13 @@ export class AdvancedApp implements UI.App.App {
     // acquiring it, so `WrapperWidget` detaches it before reparenting.
     if (docked) {
       if (this.#toolboxRootView) {
-        this.#toolboxView({deviceModeView: null}, undefined, this.#toolboxRootView.contentElement);
+        this.#toolboxView({deviceModeView: null}, undefined, this.#toolboxRootView.element);
       }
-      this.#view(viewInput, undefined, this.#rootView.contentElement);
+      this.#view(viewInput, undefined, this.#rootView.element);
     } else {
-      this.#view(viewInput, undefined, this.#rootView.contentElement);
+      this.#view(viewInput, undefined, this.#rootView.element);
       if (this.#toolboxRootView) {
-        this.#toolboxView({deviceModeView: this.#deviceModeView}, undefined, this.#toolboxRootView.contentElement);
+        this.#toolboxView({deviceModeView: this.#deviceModeView}, undefined, this.#toolboxRootView.element);
       }
     }
   }

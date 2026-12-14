@@ -14,7 +14,7 @@ import * as Logs from '../../models/logs/logs.js';
 import * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as Tracing from '../../services/tracing/tracing.js';
-import {dispatchClickEvent} from '../../testing/DOMHelpers.js';
+import {dispatchClickEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {
   createTarget,
   updateHostConfig,
@@ -23,12 +23,14 @@ import {spyCall} from '../../testing/ExpectStubCall.js';
 import {registerActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
-import {createNetworkPanelForMockConnection} from '../../testing/NetworkHelpers.js';
+import {createNetworkPanelForMockConnection, registerNetworkPanelActions} from '../../testing/NetworkHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import * as Settings from '../../ui/settings/settings.js';
 import * as PanelUtils from '../utils/utils.js';
 
 import * as NetworkForward from './forward/forward.js';
@@ -75,18 +77,16 @@ describe('NetworkPanel', () => {
   setupGlobalTestUniverseHooks();
   setupRuntimeHooks();
   let target: SDK.Target.Target;
-  let networkPanel: Network.NetworkPanel.NetworkPanel;
 
-  beforeEach(async () => {
+  beforeEach(() => {
+    registerNetworkPanelActions();
     const connection = new MockCDPConnection();
     connection.setSuccessHandler('Tracing.start', () => ({}));
     connection.setSuccessHandler('Tracing.end', () => ({}));
     target = createTarget({connection});
-    networkPanel = await createNetworkPanelForMockConnection();
   });
 
   afterEach(async () => {
-    networkPanel.detach();
     for (const activeTarget of SDK.TargetManager.TargetManager.instance().targets()) {
       activeTarget.dispose('afterEach');
     }
@@ -94,71 +94,141 @@ describe('NetworkPanel', () => {
     await RenderCoordinator.done();
   });
 
-  const tracingTests = (inScope: boolean) => () => {
-    it('starts recording on page reload', async () => {
-      SDK.TargetManager.TargetManager.instance().setScopeTarget(inScope ? target : null);
+  describe('integration', () => {
+    let networkPanel: Network.NetworkPanel.NetworkPanel;
+
+    beforeEach(async () => {
+      networkPanel = await createNetworkPanelForMockConnection();
+    });
+
+    afterEach(() => {
+      networkPanel.detach();
+    });
+
+    const tracingTests = (inScope: boolean) => () => {
+      it('starts recording on page reload', async () => {
+        SDK.TargetManager.TargetManager.instance().setScopeTarget(inScope ? target : null);
+        Common.Settings.Settings.instance().createSetting('network-record-film-strip-setting', false).set(true);
+        const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+        assert.exists(resourceTreeModel);
+        const tracingManager = target.model(Tracing.TracingManager.TracingManager);
+        assert.exists(tracingManager);
+        const tracingStart = sinon.spy(tracingManager, 'start');
+        resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.WillReloadPage);
+        assert.strictEqual(tracingStart.called, inScope);
+      });
+
+      it('stops recording on page load', async () => {
+        SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+        Common.Settings.Settings.instance().createSetting('network-record-film-strip-setting', false).set(true);
+        const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+        assert.exists(resourceTreeModel);
+        const tracingManager = target.model(Tracing.TracingManager.TracingManager);
+        assert.exists(tracingManager);
+        resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.WillReloadPage);
+        SDK.TargetManager.TargetManager.instance().setScopeTarget(inScope ? target : null);
+
+        const tracingStop = sinon.spy(tracingManager, 'stop');
+        const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+        resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.Load,
+                                                   {resourceTreeModel, loadTime: 42});
+        // Recording stops after `displayScreenshotDelay`, which is 0 in tests.
+        await clock.tickAsync(0);
+        assert.strictEqual(tracingStop.called, inScope);
+      });
+    };
+
+    describe('in scope', tracingTests(true));
+    describe('out of scpe', tracingTests(false));
+
+    it('filters network log when a film strip frame is selected', async () => {
       Common.Settings.Settings.instance().createSetting('network-record-film-strip-setting', false).set(true);
-      const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
-      assert.exists(resourceTreeModel);
-      const tracingManager = target.model(Tracing.TracingManager.TracingManager);
-      assert.exists(tracingManager);
-      const tracingStart = sinon.spy(tracingManager, 'start');
-      resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.WillReloadPage);
-      assert.strictEqual(tracingStart.called, inScope);
+      await networkPanel.updateComplete;
+      const filmStripElement = networkPanel.element.querySelector('.network-film-strip');
+      assert.instanceOf(filmStripElement, HTMLElement);
+      const filmStripView = UI.Widget.Widget.get(filmStripElement) as PerfUI.FilmStripView.FilmStripView;
+      assert.exists(filmStripView);
+
+      const request = createNetworkRequest({
+        requestId: '1',
+        url: 'https://example.com',
+      });
+      request.setIssueTime(0, 0);
+      request.endTime = 10;
+      Logs.NetworkLog.NetworkLog.instance().dispatchEventToListeners(Logs.NetworkLog.Events.RequestUpdated, {request});
+
+      const setWindowSpy = sinon.spy(networkPanel.networkLogView, 'setWindow');
+      filmStripView.dispatchEventToListeners(PerfUI.FilmStripView.Events.FRAME_SELECTED, 5000);
+
+      sinon.assert.calledOnce(setWindowSpy);
+      sinon.assert.calledWith(setWindowSpy, 0, 5);
     });
 
-    it('stops recording on page load', async () => {
-      SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
-      Common.Settings.Settings.instance().createSetting('network-record-film-strip-setting', false).set(true);
-      const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
-      assert.exists(resourceTreeModel);
-      const tracingManager = target.model(Tracing.TracingManager.TracingManager);
-      assert.exists(tracingManager);
-      resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.WillReloadPage);
-      SDK.TargetManager.TargetManager.instance().setScopeTarget(inScope ? target : null);
-
-      const tracingStop = sinon.spy(tracingManager, 'stop');
-      const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
-      resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.Load, {resourceTreeModel, loadTime: 42});
-      // Recording stops after `displayScreenshotDelay`, which is 0 in tests.
-      await clock.tickAsync(0);
-      assert.strictEqual(tracingStop.called, inScope);
+    it('clears network log on button click', async () => {
+      const networkLogResetSpy = sinon.spy(Logs.NetworkLog.NetworkLog.instance(), 'reset');
+      const button = networkPanel.element.querySelector('[aria-label="Clear network log"]');
+      assert.instanceOf(button, HTMLElement);
+      button.click();
+      await RenderCoordinator.done({waitForWork: true});
+      sinon.assert.called(networkLogResetSpy);
     });
-  };
 
-  describe('in scope', tracingTests(true));
-  describe('out of scpe', tracingTests(false));
+    it('toggles overview pane visibility independently of film strip view', async () => {
+      const showOverviewSetting = Common.Settings.Settings.instance().createSetting('network-log-show-overview', true);
+      const showFilmstripSetting =
+          Common.Settings.Settings.instance().createSetting('network-record-film-strip-setting', false);
 
-  it('filters network log when a film strip frame is selected', async () => {
-    Common.Settings.Settings.instance().createSetting('network-record-film-strip-setting', false).set(true);
-    await networkPanel.updateComplete;
-    const filmStripElement = networkPanel.element.querySelector('.network-film-strip');
-    assert.instanceOf(filmStripElement, HTMLElement);
-    const filmStripView = UI.Widget.Widget.get(filmStripElement) as PerfUI.FilmStripView.FilmStripView;
-    assert.exists(filmStripView);
+      const isOverviewShowing = (): boolean => {
+        const overviewElement = networkPanel.element.querySelector('#network-overview-pane');
+        const widget = overviewElement ? UI.Widget.Widget.get(overviewElement) : undefined;
+        return widget instanceof PerfUI.TimelineOverviewPane.TimelineOverviewPane && widget.isShowing();
+      };
 
-    const request = createNetworkRequest({
-      requestId: '1',
-      url: 'https://example.com',
+      const isFilmstripShowing = (): boolean => {
+        const filmStripElement = networkPanel.element.querySelector('.network-film-strip');
+        const widget = filmStripElement ? UI.Widget.Widget.get(filmStripElement) : undefined;
+        return widget instanceof PerfUI.FilmStripView.FilmStripView && widget.isShowing();
+      };
+
+      showOverviewSetting.set(false);
+      showFilmstripSetting.set(false);
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isFalse(isOverviewShowing());
+      assert.isFalse(isFilmstripShowing());
+
+      showOverviewSetting.set(true);
+      showFilmstripSetting.set(false);
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isTrue(isOverviewShowing());
+      assert.isFalse(isFilmstripShowing());
+
+      showOverviewSetting.set(false);
+      showFilmstripSetting.set(true);
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isFalse(isOverviewShowing());
+      assert.isTrue(isFilmstripShowing());
+
+      showOverviewSetting.set(true);
+      showFilmstripSetting.set(true);
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isTrue(isOverviewShowing());
+      assert.isTrue(isFilmstripShowing());
     });
-    request.setIssueTime(0, 0);
-    request.endTime = 10;
-    Logs.NetworkLog.NetworkLog.instance().dispatchEventToListeners(Logs.NetworkLog.Events.RequestUpdated, {request});
 
-    const setWindowSpy = sinon.spy(networkPanel.networkLogView, 'setWindow');
-    filmStripView.dispatchEventToListeners(PerfUI.FilmStripView.Events.FRAME_SELECTED, 5000);
+    it('reveals the network throttling select', async () => {
+      const showViewStub = sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+      const highlightStub = sinon.stub(PanelUtils.PanelUtils, 'highlightElement');
+      const throttlingSelect =
+          networkPanel.element.querySelector<HTMLSelectElement>('select.network-throttling-select');
+      assert.isOk(throttlingSelect);
 
-    sinon.assert.calledOnce(setWindowSpy);
-    sinon.assert.calledWith(setWindowSpy, 0, 5);
-  });
+      const revealer = new Network.NetworkPanel.NetworkThrottlingRevealer();
+      await revealer.reveal();
 
-  it('clears network log on button click', async () => {
-    const networkLogResetSpy = sinon.spy(Logs.NetworkLog.NetworkLog.instance(), 'reset');
-    const button = networkPanel.element.querySelector('[aria-label="Clear network log"]');
-    assert.instanceOf(button, HTMLElement);
-    button.click();
-    await RenderCoordinator.done({waitForWork: true});
-    sinon.assert.called(networkLogResetSpy);
+      sinon.assert.calledOnceWithExactly(showViewStub, 'network');
+      assert.strictEqual(document.activeElement, throttlingSelect);
+      sinon.assert.calledOnceWithExactly(highlightStub, throttlingSelect);
+    });
   });
 
   describe('view', () => {
@@ -215,12 +285,14 @@ describe('NetworkPanel', () => {
       assert.isNotNull(target.querySelector('devtools-menu-button'));
       assert.isNull(toolbars[1].querySelector('.toolbar-divider'));
       assert.isFunction(output.focusSearchToggle);
+      assert.isFunction(output.focusAndHighlightThrottling);
       assert.isFunction(output.createSidebarTabbedLocation);
     });
 
     it('marks default autofocus chain across split view, main pane, and filter bar', () => {
       const target = document.createElement('div');
-      Network.NetworkPanel.DEFAULT_VIEW(createViewInput(), {}, target);
+      const output: Network.NetworkPanel.ViewOutput = {};
+      Network.NetworkPanel.DEFAULT_VIEW(createViewInput(), output, target);
       assert.isTrue(target.querySelector('devtools-split-view')?.hasAttribute('autofocus'));
       assert.isTrue(target.querySelector('devtools-widget[slot="main"]')?.hasAttribute('autofocus'));
       assert.isTrue(target.querySelector('.filter-bar')?.hasAttribute('autofocus'));
@@ -241,9 +313,10 @@ describe('NetworkPanel', () => {
       // The view contains shadow DOM widgets that the test DOM cleanup can't detach, so keep the target detached.
       const target = document.createElement('div');
       const onCancel = sinon.spy();
+      const output: Network.NetworkPanel.ViewOutput = {};
       Network.NetworkPanel.DEFAULT_VIEW(
           createViewInput({progress: {title: 'Exporting', worked: 3, totalWork: 10, onCancel}}),
-          {},
+          output,
           target,
       );
       const toolbars = target.querySelectorAll('.network-toolbar-container > devtools-toolbar');
@@ -255,60 +328,237 @@ describe('NetworkPanel', () => {
     });
   });
 
-  it('toggles overview pane visibility independently of film strip view', async () => {
-    const showOverviewSetting = Common.Settings.Settings.instance().createSetting('network-log-show-overview', true);
-    const showFilmstripSetting =
-        Common.Settings.Settings.instance().createSetting('network-record-film-strip-setting', false);
+  describe('presenter', () => {
+    let panel: Network.NetworkPanel.NetworkPanel|undefined;
 
-    const isOverviewShowing = (): boolean => {
-      const overviewElement = networkPanel.element.querySelector('#network-overview-pane');
-      const widget = overviewElement ? UI.Widget.Widget.get(overviewElement) : undefined;
-      return widget instanceof PerfUI.TimelineOverviewPane.TimelineOverviewPane && widget.isShowing();
-    };
+    afterEach(() => {
+      panel?.detach();
+      panel = undefined;
+    });
 
-    const isFilmstripShowing = (): boolean => {
-      const filmStripElement = networkPanel.element.querySelector('.network-film-strip');
-      const widget = filmStripElement ? UI.Widget.Widget.get(filmStripElement) : undefined;
-      return widget instanceof PerfUI.FilmStripView.FilmStripView && widget.isShowing();
-    };
+    async function createMountedPanel(overrides: Network.NetworkPanel.ViewOutput = {}) {
+      const view = createViewFunctionStub(Network.NetworkPanel.NetworkPanel, overrides);
+      const mountedPanel = new Network.NetworkPanel.NetworkPanel(0, view);
+      panel = mountedPanel;
+      renderElementIntoDOM(mountedPanel);
+      await mountedPanel.updateComplete;
+      return {panel: mountedPanel, view};
+    }
 
-    showOverviewSetting.set(false);
-    showFilmstripSetting.set(false);
-    await UI.Widget.Widget.allUpdatesComplete;
-    assert.isFalse(isOverviewShowing());
-    assert.isFalse(isFilmstripShowing());
+    it('projects initial state to the view', async () => {
+      const {view} = await createMountedPanel();
+      assert.isFalse(view.input.isSidebarOpen);
+      assert.isFalse(view.input.showSettingsPane);
+      assert.isTrue(view.input.showOverview);
+      assert.isFalse(view.input.showFilmStrip);
+      assert.isFalse(view.input.showRequestPanel);
+      assert.isNull(view.input.requestDetailsConfig);
+      assert.isFalse(view.input.largeRows);
+      assert.isFalse(view.input.showOptionsToGenerateHarWithSensitiveData);
+    });
 
-    showOverviewSetting.set(true);
-    showFilmstripSetting.set(false);
-    await UI.Widget.Widget.allUpdatesComplete;
-    assert.isTrue(isOverviewShowing());
-    assert.isFalse(isFilmstripShowing());
+    it('shows the settings pane when its setting changes', async () => {
+      const {view} = await createMountedPanel();
+      Common.Settings.Settings.instance().createSetting('network-show-settings-toolbar', false).set(true);
+      assert.isTrue((await view.nextInput).showSettingsPane);
+    });
 
-    showOverviewSetting.set(false);
-    showFilmstripSetting.set(true);
-    await UI.Widget.Widget.allUpdatesComplete;
-    assert.isFalse(isOverviewShowing());
-    assert.isTrue(isFilmstripShowing());
+    it('hides the overview when its setting changes', async () => {
+      const {view} = await createMountedPanel();
+      Common.Settings.Settings.instance().createSetting('network-log-show-overview', true).set(false);
+      assert.isFalse((await view.nextInput).showOverview);
+    });
 
-    showOverviewSetting.set(true);
-    showFilmstripSetting.set(true);
-    await UI.Widget.Widget.allUpdatesComplete;
-    assert.isTrue(isOverviewShowing());
-    assert.isTrue(isFilmstripShowing());
-  });
+    it('flushes pending updates when legacy web_test child-widget getters are read while showing', async () => {
+      const {panel: mountedPanel, view} = await createMountedPanel();
+      view.resetHistory();
+      Common.Settings.Settings.instance().createSetting('network-log-show-overview', true).set(false);
+      assert.isNull(mountedPanel.overviewPane);
+      sinon.assert.calledOnce(view);
+      assert.isFalse(view.input.showOverview);
+    });
 
-  it('reveals the network throttling select', async () => {
-    const showViewStub = sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
-    const highlightStub = sinon.stub(PanelUtils.PanelUtils, 'highlightElement');
-    const throttlingSelect = networkPanel.element.querySelector<HTMLSelectElement>('select.network-throttling-select');
-    assert.isOk(throttlingSelect);
+    it('uses large rows when their setting changes', async () => {
+      const {view} = await createMountedPanel();
+      Common.Settings.Settings.instance().createSetting('network-log-large-rows', false).set(true);
+      assert.isTrue((await view.nextInput).largeRows);
+    });
 
-    const revealer = new Network.NetworkPanel.NetworkThrottlingRevealer();
-    await revealer.reveal();
+    it('shows the HAR export menu when its setting changes', async () => {
+      const {view} = await createMountedPanel();
+      Common.Settings.Settings.instance()
+          .resolve(Settings.NetworkSettings.showOptionsToGenerateHarWithSensitiveDataSettingDescriptor)
+          .set(true);
+      assert.isTrue((await view.nextInput).showOptionsToGenerateHarWithSensitiveData);
+    });
 
-    sinon.assert.calledOnceWithExactly(showViewStub, 'network');
-    assert.strictEqual(document.activeElement, throttlingSelect);
-    sinon.assert.calledOnceWithExactly(highlightStub, throttlingSelect);
+    it('enables showFilmStrip when screenshot recording is enabled', async () => {
+      const {view} = await createMountedPanel();
+      Common.Settings.Settings.instance().createSetting('network-record-film-strip-setting', false).set(true);
+      assert.isTrue((await view.nextInput).showFilmStrip);
+    });
+
+    it('disables showFilmStrip when screenshot recording is disabled', async () => {
+      const setting = Common.Settings.Settings.instance().createSetting('network-record-film-strip-setting', false);
+      setting.set(true);
+      const {view} = await createMountedPanel();
+      assert.isTrue(view.input.showFilmStrip);
+      setting.set(false);
+      assert.isFalse((await view.nextInput).showFilmStrip);
+    });
+
+    it('opens the search sidebar without moving focus', async () => {
+      const focusSearchToggle = sinon.spy();
+      const {view} = await createMountedPanel({focusSearchToggle});
+      view.input.onSidebarSplitChange(true);
+      assert.isTrue((await view.nextInput).isSidebarOpen);
+      sinon.assert.notCalled(focusSearchToggle);
+    });
+
+    it('opens the search sidebar when network-sidebar location is revealed', async () => {
+      let revealCallback: (() => void)|undefined;
+      const createSidebarTabbedLocation = sinon.spy((viewManager: UI.ViewManager.ViewManager, reveal: () => void) => {
+        revealCallback = reveal;
+        return viewManager.createTabbedLocation(reveal, 'network-sidebar', true);
+      });
+      const {panel: mountedPanel, view} = await createMountedPanel({createSidebarTabbedLocation});
+      sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+      assert.isNotNull(mountedPanel.resolveLocation('network-sidebar'));
+      assert.exists(revealCallback);
+      revealCallback();
+      assert.isTrue(view.input.isSidebarOpen);
+    });
+
+    it('restores focus to the search toggle when the search sidebar closes', async () => {
+      const focusSearchToggle = sinon.spy();
+      const {panel: mountedPanel, view} = await createMountedPanel({focusSearchToggle});
+      view.input.onSidebarSplitChange(true);
+      await mountedPanel.updateComplete;
+      view.input.onSidebarSplitChange(false);
+      assert.isFalse((await view.nextInput).isSidebarOpen);
+      await mountedPanel.updateComplete;
+      sinon.assert.calledOnce(focusSearchToggle);
+    });
+
+    it('persists search sidebar split state across panel instances', async () => {
+      const {panel: mountedPanel, view} = await createMountedPanel();
+      view.input.onSidebarSplitChange(true);
+      await mountedPanel.updateComplete;
+
+      const reloadedView = createViewFunctionStub(Network.NetworkPanel.NetworkPanel);
+      const reloadedPanel = new Network.NetworkPanel.NetworkPanel(0, reloadedView);
+      try {
+        renderElementIntoDOM(reloadedPanel, {allowMultipleChildren: true});
+        assert.isTrue((await reloadedView.nextInput).isSidebarOpen);
+      } finally {
+        reloadedPanel.detach();
+      }
+    });
+
+    it('shows request details when a selected request is activated', async () => {
+      const {view} = await createMountedPanel();
+      const request = createNetworkRequest({requestId: '1', url: 'https://example.com/1'});
+      view.input.onRequestSelected(request);
+      view.input.onRequestActivated({
+        showPanel: Network.NetworkDataGridNode.RequestPanelBehavior.ShowPanel,
+      });
+      const next = await view.nextInput;
+      assert.isTrue(next.showRequestPanel);
+      assert.strictEqual(next.requestDetailsConfig?.request, request);
+    });
+
+    it('updates request details when another request is selected', async () => {
+      const {panel: mountedPanel, view} = await createMountedPanel();
+      const request1 = createNetworkRequest({requestId: '1', url: 'https://example.com/1'});
+      const request2 = createNetworkRequest({requestId: '2', url: 'https://example.com/2'});
+      view.input.onRequestSelected(request1);
+      view.input.onRequestActivated({
+        showPanel: Network.NetworkDataGridNode.RequestPanelBehavior.ShowPanel,
+      });
+      await mountedPanel.updateComplete;
+      view.input.onRequestSelected(request2);
+      assert.strictEqual((await view.nextInput).requestDetailsConfig?.request, request2);
+    });
+
+    it('hides request details', async () => {
+      const {panel: mountedPanel, view} = await createMountedPanel();
+      const request = createNetworkRequest({requestId: '1', url: 'https://example.com/1'});
+      view.input.onRequestSelected(request);
+      view.input.onRequestActivated({
+        showPanel: Network.NetworkDataGridNode.RequestPanelBehavior.ShowPanel,
+      });
+      await mountedPanel.updateComplete;
+      mountedPanel.hideRequestPanel();
+      const next = await view.nextInput;
+      assert.isFalse(next.showRequestPanel);
+      assert.isNull(next.requestDetailsConfig);
+    });
+
+    it('executes network.search action on search toggle click', async () => {
+      const {view} = await createMountedPanel();
+      const searchAction = UI.ActionRegistry.ActionRegistry.instance().getAction('network.search');
+      const searchExecuteStub = sinon.stub(searchAction, 'execute').resolves(true);
+      view.input.onSearchToggleClick();
+      sinon.assert.calledOnce(searchExecuteStub);
+    });
+
+    it('opens network.config view when network conditions button is clicked', async () => {
+      const {view} = await createMountedPanel();
+      const showViewStub = sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+      view.input.onOpenNetworkConditions();
+      sinon.assert.calledOnceWithExactly(showViewStub, 'network.config');
+    });
+
+    it('opens the file selector on HAR import click', async () => {
+      const openFileSelector = sinon.spy();
+      const {view} = await createMountedPanel({openFileSelector});
+      view.input.onImportHarClick();
+      sinon.assert.calledOnce(openFileSelector);
+    });
+
+    it('forwards imported HAR file to importHarFile output callback', async () => {
+      const importHarFile = sinon.stub<[File], Promise<void>>().resolves();
+      const {view} = await createMountedPanel({importHarFile});
+      const file = new File(['{}'], 'test.har', {type: 'application/json'});
+      view.input.onLoadFromFile(file);
+      sinon.assert.calledOnceWithExactly(importHarFile, file);
+    });
+
+    it('exports a sanitized HAR archive from the toolbar button', async () => {
+      const exportHar = sinon.stub<[{sanitize: boolean}], Promise<void>>().resolves();
+      const {view} = await createMountedPanel({exportHar});
+      view.input.onExportHarSanitized();
+      sinon.assert.calledOnceWithExactly(exportHar, {sanitize: true});
+    });
+
+    it('exports a sanitized HAR archive from the export menu', async () => {
+      const exportHar = sinon.stub<[{sanitize: boolean}], Promise<void>>().resolves();
+      const {view} = await createMountedPanel({exportHar});
+      const contextMenu = new UI.ContextMenu.ContextMenu(new MouseEvent('contextmenu'));
+      view.input.onPopulateExportHarMenu(contextMenu);
+      const items = contextMenu.defaultSection().items;
+      assert.lengthOf(items, 2);
+      contextMenu.invokeHandler(items[0].id());
+      sinon.assert.calledOnceWithExactly(exportHar, {sanitize: true});
+    });
+
+    it('exports an unsanitized HAR archive from the export menu', async () => {
+      const exportHar = sinon.stub<[{sanitize: boolean}], Promise<void>>().resolves();
+      const {view} = await createMountedPanel({exportHar});
+      const contextMenu = new UI.ContextMenu.ContextMenu(new MouseEvent('contextmenu'));
+      view.input.onPopulateExportHarMenu(contextMenu);
+      const items = contextMenu.defaultSection().items;
+      assert.lengthOf(items, 2);
+      contextMenu.invokeHandler(items[1].id());
+      sinon.assert.calledOnceWithExactly(exportHar, {sanitize: false});
+    });
+
+    it('focuses and highlights network throttling via focusAndHighlightThrottling output callback', async () => {
+      const focusAndHighlightThrottling = sinon.spy();
+      const {panel: mountedPanel} = await createMountedPanel({focusAndHighlightThrottling});
+      mountedPanel.revealNetworkThrottling();
+      sinon.assert.calledOnce(focusAndHighlightThrottling);
+    });
   });
 
   it('deletes parsed screenshot traces after each film strip recording', async () => {

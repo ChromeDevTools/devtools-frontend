@@ -12,7 +12,7 @@ import {
   registerActions,
 } from './GlobalUniverseHelpers.js';
 
-export async function createNetworkPanelForMockConnection(): Promise<Network.NetworkPanel.NetworkPanel> {
+export function registerNetworkPanelActions(): void {
   registerActions([
     {
       actionId: 'network.clear',
@@ -41,7 +41,10 @@ export async function createNetworkPanelForMockConnection(): Promise<Network.Net
       title: () => 'Search' as Platform.UIString.LocalizedString,
     },
   ]);
+}
 
+export async function createNetworkPanelForMockConnection(): Promise<Network.NetworkPanel.NetworkPanel> {
+  registerNetworkPanelActions();
   const networkPanel = Network.NetworkPanel.NetworkPanel.instance({forceNew: true, displayScreenshotDelay: 0});
   renderElementIntoDOM(networkPanel, {allowMultipleChildren: true});
   await RenderCoordinator.done();

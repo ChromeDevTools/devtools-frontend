@@ -168,7 +168,7 @@ describe('Third party tree', function() {
   async function renderThirdPartyTreeView(
       context: Mocha.Context,
       traceName: string,
-      options: {width: number, height: number, maxRows?: number} = {width: 600, height: 240},
+      options: {width: number, height: number, maxRows?: number, isInAIWidget?: boolean} = {width: 600, height: 240},
       ): Promise<Timeline.ThirdPartyTreeView.ThirdPartyTreeViewWidget> {
     const parsedTrace = await TraceLoader.traceEngine(context, traceName);
     const mapper = new Trace.EntityMapper.EntityMapper(parsedTrace);
@@ -179,6 +179,9 @@ describe('Third party tree', function() {
     const treeView = new Timeline.ThirdPartyTreeView.ThirdPartyTreeViewWidget();
     if (options.maxRows !== undefined) {
       treeView.maxRows = options.maxRows;
+    }
+    if (options.isInAIWidget !== undefined) {
+      treeView.isInAIWidget = options.isInAIWidget;
     }
     treeView.model = {selectedEvents: events, parsedTrace, entityMapper: mapper};
     treeView.activeSelection = {bounds: parsedTrace.data.Meta.traceBounds};
@@ -204,7 +207,22 @@ describe('Third party tree', function() {
         await renderThirdPartyTreeView(this, 'lantern/paul/trace.json.gz', {width: 600, height: 140, maxRows: 3});
     assert.isTrue(treeView.element.classList.contains('has-max-rows'));
     assert.lengthOf(treeView.dataGrid.rootNode().children, 3);
+    const dataContainer = treeView.element.querySelector<HTMLElement>('.data-container');
+    assert.exists(dataContainer);
+    assert.isBelow(treeView.element.getBoundingClientRect().height, 140);
+    assert.strictEqual(dataContainer.clientHeight, dataContainer.scrollHeight);
+    assert.strictEqual(dataContainer.clientWidth, dataContainer.scrollWidth);
     (document.activeElement as HTMLElement | null)?.blur();
     await assertScreenshot('timeline/third_party_tree_view_max_rows.png');
+  });
+
+  it('fits all clamped rows with top padding inside an AI widget', async function() {
+    const treeView = await renderThirdPartyTreeView(this, 'lantern/paul/trace.json.gz',
+                                                    {width: 432, height: 140, maxRows: 3, isInAIWidget: true});
+    const dataContainer = treeView.element.querySelector<HTMLElement>('.data-container');
+    assert.exists(dataContainer);
+    assert.isBelow(treeView.element.getBoundingClientRect().height, 140);
+    assert.strictEqual(dataContainer.clientHeight, dataContainer.scrollHeight);
+    assert.strictEqual(dataContainer.clientWidth, dataContainer.scrollWidth);
   });
 });

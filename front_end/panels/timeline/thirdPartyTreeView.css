@@ -91,13 +91,25 @@
        * padding required */
       padding-left: 0;
       padding-top: var(--sys-size-4);
+
+      &.has-max-rows {
+        /* Include padding-top (--sys-size-4) because max-height uses border-box sizing */
+        max-height: calc((var(--max-rows) + 1) * var(--sys-size-10) + var(--sys-size-4));
+      }
     }
   }
 
   .has-max-rows {
     /* Header row plus --max-rows body rows, each matching tr { height: var(--sys-size-10) } */
     max-height: calc((var(--max-rows) + 1) * var(--sys-size-10));
-    padding: var(--sys-size-3) 0;
+
+    .data-grid .data-container {
+      overflow: hidden auto;
+    }
+
+    .data-grid table.data {
+      width: 100%;
+    }
   }
 
   /* While timeline treeview name-container uses flexbox to layout, it's overkill for this table's purposes.

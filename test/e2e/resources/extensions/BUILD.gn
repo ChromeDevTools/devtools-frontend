@@ -9,6 +9,7 @@ copy_to_gen("extensions") {
   sources = [
     "empty_extension.html",
     "language_extensions.html",
+    "reload.html",
     "test_panel.html",
     "wasm_module.html",
   ]

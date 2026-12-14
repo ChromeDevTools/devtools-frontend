@@ -12,6 +12,7 @@ node_ts_library("extensions") {
     "can-search-in-extension-panel.test.ts",
     "debugger-language-plugins.test.ts",
     "inspected-window-eval.test.ts",
+    "inspected-window-reload.test.ts",
     "mock-extension.test.ts",
     "network.test.ts",
   ]

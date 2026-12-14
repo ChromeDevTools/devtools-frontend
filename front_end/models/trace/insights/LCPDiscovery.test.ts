@@ -22,6 +22,7 @@ interface InsightOverrides {
   isLinkPreload?: boolean;
   fetchPriorityHint?: Types.Events.FetchPriorityHint;
   loadingAttr?: string;
+  fetchPriorityAttr?: string;
 }
 
 async function generateInsightWithOverrides(testContext: Mocha.Context, overrides: InsightOverrides):
@@ -58,7 +59,7 @@ async function generateInsightWithOverrides(testContext: Mocha.Context, override
   }
   traceEvents[lcpSendRequestEventIndex] = lcpSendRequest;
 
-  if (overrides.loadingAttr !== undefined) {
+  if (overrides.loadingAttr !== undefined || overrides.fetchPriorityAttr !== undefined) {
     const lcpEventIndex = traceEvents.findIndex(event => {
       return Types.Events.isLargestContentfulPaintCandidate(event) &&
           event.args.data?.navigationId === seedNavigationId && event.args.data?.nodeId === seedLcpNodeId;
@@ -72,7 +73,12 @@ async function generateInsightWithOverrides(testContext: Mocha.Context, override
     if (!lcpEvent.args.data) {
       throw new Error('missing LCP candidate data');
     }
-    lcpEvent.args.data.loadingAttr = overrides.loadingAttr;
+    if (overrides.loadingAttr !== undefined) {
+      lcpEvent.args.data.loadingAttr = overrides.loadingAttr;
+    }
+    if (overrides.fetchPriorityAttr !== undefined) {
+      lcpEvent.args.data.fetchPriorityAttr = overrides.fetchPriorityAttr;
+    }
     traceEvents[lcpEventIndex] = lcpEvent;
   }
 
@@ -132,6 +138,48 @@ describe('LCPDiscovery', function() {
         insight.checklist.priorityHinted.label,
         'fetchpriority=high should be applied to the image preload request',
     );
+  });
+
+  it('detects when a preload overrides fetchpriority=high on the LCP image', async function() {
+    const insight = await generateInsightWithOverrides(this, {
+      isLinkPreload: true,
+      fetchPriorityHint: 'low',
+      fetchPriorityAttr: 'HIGH',
+    });
+
+    assert.isOk(insight.checklist);
+    assert.isFalse(insight.checklist.priorityHinted.value);
+    assert.strictEqual(
+        insight.checklist.priorityHinted.label,
+        'Preload overrode the image’s fetchpriority=high. Apply it to the preload request.',
+    );
+    assert.strictEqual(insight.state, 'fail');
+  });
+
+  it('passes when both the preload and LCP image set fetchpriority=high', async function() {
+    const insight = await generateInsightWithOverrides(this, {
+      isLinkPreload: true,
+      fetchPriorityHint: 'high',
+      fetchPriorityAttr: 'high',
+    });
+
+    assert.isOk(insight.checklist);
+    assert.isTrue(insight.checklist.priorityHinted.value);
+    assert.strictEqual(insight.checklist.priorityHinted.label, 'fetchpriority=high applied');
+    assert.strictEqual(insight.state, 'pass');
+  });
+
+  it('keeps the non-preload label when a non-preload request lacks fetchpriority=high', async function() {
+    const insight = await generateInsightWithOverrides(this, {
+      isLinkPreload: false,
+      fetchPriorityHint: 'auto',
+      fetchPriorityAttr: 'high',
+    });
+
+    assert.isOk(insight.checklist);
+    assert.isFalse(insight.checklist.priorityHinted.value);
+    assert.strictEqual(insight.checklist.priorityHinted.label, 'fetchpriority=high should be applied');
+    assert.strictEqual(insight.state, 'fail');
   });
 
   it('does not fail lazy-load check when lazy image is preloaded with fetchpriority=high', async function() {

@@ -310,7 +310,9 @@ export class SoftDropDown<T> implements ListDelegate<T> {
   }
 
   updateSelectedItemARIA(_fromElement: Element|null, _toElement: Element|null): boolean {
-    return false;
+    // `aria-activedescendant` on the menu already marks the highlighted item, and `menuitem`
+    // does not support `aria-selected`.
+    return true;
   }
 
   private selectHighlightedItem(): void {

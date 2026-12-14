@@ -181,4 +181,21 @@ describe('SoftDropDown', () => {
     assert.strictEqual(dropDown.getSelectedItem()?.title, 'first');
     assert.strictEqual(dropDown.element.getAttribute('aria-expanded'), 'true');
   });
+
+  it('marks the highlighted item with aria-activedescendant and not aria-selected', () => {
+    const model = new UI.ListModel.ListModel<Item>();
+    const dropDown = new UI.SoftDropDown.SoftDropDown(model, new Delegate());
+    for (const item of items) {
+      model.insertWithComparator(item, (a, b) => a.index - b.index);
+    }
+    dropDown.selectItem(items[0]);
+    dropDown.element.dispatchEvent(new MouseEvent('mousedown'));
+    const list = (dropDown as unknown as {list: UI.ListControl.ListControl<Item>}).list;
+    list.element.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true, composed: true}));
+
+    const highlighted = list.elementAtIndex(1);
+    assert.strictEqual(highlighted.getAttribute('role'), 'menuitem');
+    assert.strictEqual(list.element.getAttribute('aria-activedescendant'), highlighted.id);
+    assert.isNull(list.element.querySelector('[aria-selected]'));
+  });
 });

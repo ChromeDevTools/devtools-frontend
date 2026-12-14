@@ -9,8 +9,16 @@ import sinon from 'sinon';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
-import type * as Protocol from '../../generated/protocol.js';
+import * as Protocol from '../../generated/protocol.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
+import {
+  addChildFrame,
+  FRAME_URL,
+  getInitializedResourceTreeModel,
+  mockResourceTree,
+  SECURITY_ORIGIN,
+} from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {encodeSourceMap, waitForAllSourceMapsProcessed} from '../../testing/SourceMapEncoder.js';
@@ -26,6 +34,7 @@ import * as Bindings from './bindings.js';
 const {urlString} = Platform.DevToolsPath;
 
 describe('CompilerScriptMapping', () => {
+  setupLocaleHooks();
   setupRuntimeHooks();
   setupSettingsHooks();
 
@@ -40,6 +49,8 @@ describe('CompilerScriptMapping', () => {
 
   afterEach(async () => {
     await waitForAllSourceMapsProcessed();
+    backend.universe.dispose();
+    Bindings.NetworkProject.NetworkProjectManager.removeInstance();
     Formatter.FormatterWorkerPool.FormatterWorkerPool.removeInstance();
   });
 
@@ -434,6 +445,252 @@ describe('CompilerScriptMapping', () => {
         workspace.uiSourceCodeForURL(urlString`${`${sourceRoot}/a.ts`}`), '`a.ts` should not be around anymore');
     assert.isNull(
         workspace.uiSourceCodeForURL(urlString`${`${sourceRoot}/b.ts`}`), '`b.ts` should not be around anymore');
+  });
+
+  it('keeps shared UISourceCodes until all frames referencing overlapping source maps detach', async () => {
+    mockResourceTree(backend.cdpConnection);
+    const target = backend.createTarget();
+    await getInitializedResourceTreeModel(target);
+
+    const resourceRoot = `${FRAME_URL}devtools/bindings/resources/jssourcemaps-with-overlapping-sources`;
+    const frame1Url = urlString`${`${resourceRoot}/frame1.html`}`;
+    const frame2Url = urlString`${`${resourceRoot}/frame2.html`}`;
+    const script1Url = urlString`${`${resourceRoot}/script1.js`}`;
+    const script2Url = urlString`${`${resourceRoot}/script2.js`}`;
+    const commonUrl = urlString`${`${resourceRoot}/common.ts`}`;
+    const unique1Url = urlString`${`${resourceRoot}/unique1.ts`}`;
+    const unique2Url = urlString`${`${resourceRoot}/unique2.ts`}`;
+
+    const scriptBody = [
+      'function doFoo() {',
+      '    console.log(\'foo\');',
+      '}',
+      'window.foo = console.log.bind(console, \'foo\');',
+    ].join('\n');
+    const createSourceMap = (file: string, sources: string[]) => ({
+      url: `${resourceRoot}/${file}.map`,
+      content: {version: 3, file, sourceRoot: '', sources, names: [], mappings: 'AAAA'},
+    });
+    const script1SourceMap = createSourceMap('script1.js', ['common.ts', 'unique1.ts']);
+    const script2SourceMap = createSourceMap('script2.js', ['common.ts', 'unique2.ts']);
+
+    const snapshotURLs = (): string[] =>
+        workspace.uiSourceCodes().map(code => code.url()).sort(Platform.StringUtilities.caseInsensetiveComparator);
+    const diffRemovedURLs = (previous: string[], current: string[]): string[] => {
+      const remaining = [...current];
+      return previous.filter(url => {
+        const index = remaining.indexOf(url);
+        if (index === -1) {
+          return true;
+        }
+        remaining.splice(index, 1);
+        return false;
+      });
+    };
+
+    const attachFrameWithScript = async (
+        frameUrl: Platform.DevToolsPath.UrlString,
+        loaderId: string,
+        contextId: number,
+        uniqueContextId: string,
+        scriptUrl: Platform.DevToolsPath.UrlString,
+        sourceMap: {url: string, content: SDK.SourceMap.SourceMapV3Object},
+        ) => {
+      const frame = await addChildFrame(target, {url: frameUrl, loaderId: loaderId as Protocol.Network.LoaderId});
+      backend.cdpConnection.dispatchEvent(
+          'Runtime.executionContextCreated',
+          {
+            context: {
+              id: contextId as Protocol.Runtime.ExecutionContextId,
+              origin: SECURITY_ORIGIN,
+              name: '',
+              uniqueId: uniqueContextId,
+              auxData: {isDefault: true, frameId: frame.id},
+            },
+          },
+          target.sessionId,
+      );
+      const sourcePromises =
+          sourceMap.content.sources.map(source => waitForUISourceCodeAdded(`${resourceRoot}/${source}`, target));
+      const script = await backend.addScript(target, {
+        url: scriptUrl,
+        content: `${scriptBody}\n//# sourceMappingURL=${sourceMap.url}`,
+        executionContextId: contextId,
+      },
+                                             sourceMap);
+      const sourceCodes = await Promise.all(sourcePromises);
+      await debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+      return {frame, script, sourceCodes};
+    };
+
+    const detachFrame = async (frame: SDK.ResourceTreeModel.ResourceTreeFrame, contextId: number, uniqueId: string) => {
+      backend.cdpConnection.dispatchEvent(
+          'Runtime.executionContextDestroyed',
+          {executionContextId: contextId as Protocol.Runtime.ExecutionContextId, executionContextUniqueId: uniqueId},
+          target.sessionId,
+      );
+      backend.cdpConnection.dispatchEvent(
+          'Page.frameDetached',
+          {frameId: frame.id, reason: Protocol.Page.FrameDetachedEventReason.Remove},
+          target.sessionId,
+      );
+      await debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+    };
+
+    // Initial workspace only contains the inspected page.
+    let snapshot = snapshotURLs();
+    assert.deepEqual(snapshot, [FRAME_URL]);
+
+    // Attach frame1 with script1.js -> [common.ts, unique1.ts].
+    const {
+      frame: frame1,
+      script: script1Frame1,
+      sourceCodes: [commonAfterFrame1, unique1AfterFrame1],
+    } = await attachFrameWithScript(frame1Url, 'loader-frame1', 1, 'ctx-frame1', script1Url, script1SourceMap);
+    const frame1VmUrl = `debugger:///VM${script1Frame1.scriptId} script1.js`;
+    let nextSnapshot = snapshotURLs();
+    assert.deepEqual(diffRemovedURLs(snapshot, nextSnapshot), []);
+    assert.deepEqual(nextSnapshot, [
+      frame1VmUrl,
+      FRAME_URL,
+      commonUrl,
+      frame1Url,
+      script1Url,
+      unique1Url,
+    ]);
+    assert.sameMembers(Bindings.NetworkProject.NetworkProject.framesForUISourceCode(commonAfterFrame1), [frame1]);
+    assert.sameMembers(Bindings.NetworkProject.NetworkProject.framesForUISourceCode(unique1AfterFrame1), [frame1]);
+    snapshot = nextSnapshot;
+
+    // Attach anotherFrame1 with identical script1.js -> [common.ts, unique1.ts].
+    const {
+      frame: anotherFrame1,
+      script: script1AnotherFrame1,
+      sourceCodes: [commonAfterAnotherFrame1, unique1AfterAnotherFrame1],
+    } = await attachFrameWithScript(frame1Url, 'loader-anotherFrame1', 2, 'ctx-anotherFrame1', script1Url,
+                                    script1SourceMap);
+    const anotherFrame1VmUrl = `debugger:///VM${script1AnotherFrame1.scriptId} script1.js`;
+    nextSnapshot = snapshotURLs();
+    assert.deepEqual(diffRemovedURLs(snapshot, nextSnapshot), []);
+    assert.deepEqual(nextSnapshot, [
+      frame1VmUrl,
+      anotherFrame1VmUrl,
+      FRAME_URL,
+      commonUrl,
+      frame1Url,
+      script1Url,
+      script1Url,
+      unique1Url,
+    ]);
+    assert.notStrictEqual(commonAfterAnotherFrame1, commonAfterFrame1);
+    assert.sameMembers(Bindings.NetworkProject.NetworkProject.framesForUISourceCode(commonAfterAnotherFrame1),
+                       [frame1, anotherFrame1]);
+    assert.sameMembers(Bindings.NetworkProject.NetworkProject.framesForUISourceCode(unique1AfterAnotherFrame1),
+                       [frame1, anotherFrame1]);
+    assert.sameMembers((await debuggerWorkspaceBinding.uiLocationToRawLocations(commonAfterAnotherFrame1, 0, 0))
+                           .map(location => location.script()),
+                       [script1Frame1, script1AnotherFrame1]);
+    snapshot = nextSnapshot;
+
+    // Attach frame2 with script2.js -> [common.ts, unique2.ts].
+    const {
+      frame: frame2,
+      script: script2Frame2,
+      sourceCodes: [commonAfterFrame2, unique2AfterFrame2],
+    } = await attachFrameWithScript(frame2Url, 'loader-frame2', 3, 'ctx-frame2', script2Url, script2SourceMap);
+    const frame2VmUrl = `debugger:///VM${script2Frame2.scriptId} script2.js`;
+    nextSnapshot = snapshotURLs();
+    assert.deepEqual(diffRemovedURLs(snapshot, nextSnapshot), []);
+    assert.deepEqual(nextSnapshot, [
+      frame1VmUrl,
+      anotherFrame1VmUrl,
+      frame2VmUrl,
+      FRAME_URL,
+      commonUrl,
+      frame1Url,
+      frame2Url,
+      script1Url,
+      script1Url,
+      script2Url,
+      unique1Url,
+      unique2Url,
+    ]);
+    assert.sameMembers(Bindings.NetworkProject.NetworkProject.framesForUISourceCode(commonAfterFrame2),
+                       [frame1, anotherFrame1, frame2]);
+    assert.sameMembers(Bindings.NetworkProject.NetworkProject.framesForUISourceCode(unique1AfterAnotherFrame1),
+                       [frame1, anotherFrame1]);
+    assert.sameMembers(Bindings.NetworkProject.NetworkProject.framesForUISourceCode(unique2AfterFrame2), [frame2]);
+    assert.sameMembers((await debuggerWorkspaceBinding.uiLocationToRawLocations(commonAfterFrame2, 0, 0))
+                           .map(location => location.script()),
+                       [script1Frame1, script1AnotherFrame1, script2Frame2]);
+    snapshot = nextSnapshot;
+
+    // Detach anotherFrame1: only one script1.js instance is removed; common.ts and unique1.ts stay.
+    await detachFrame(anotherFrame1, 2, 'ctx-anotherFrame1');
+    nextSnapshot = snapshotURLs();
+    assert.deepEqual(diffRemovedURLs(snapshot, nextSnapshot), [script1Url]);
+    assert.deepEqual(nextSnapshot, [
+      frame1VmUrl,
+      anotherFrame1VmUrl,
+      frame2VmUrl,
+      FRAME_URL,
+      commonUrl,
+      frame1Url,
+      frame2Url,
+      script1Url,
+      script2Url,
+      unique1Url,
+      unique2Url,
+    ]);
+    assert.sameMembers(Bindings.NetworkProject.NetworkProject.framesForUISourceCode(commonAfterFrame2),
+                       [frame1, frame2]);
+    assert.sameMembers(Bindings.NetworkProject.NetworkProject.framesForUISourceCode(unique1AfterAnotherFrame1),
+                       [frame1]);
+    assert.sameMembers((await debuggerWorkspaceBinding.uiLocationToRawLocations(commonAfterFrame2, 0, 0))
+                           .map(location => location.script()),
+                       [script1Frame1, script2Frame2]);
+    snapshot = nextSnapshot;
+
+    // Detach frame2: frame2.html, script2.js, and unique2.ts are removed; common.ts stays for frame1.
+    await detachFrame(frame2, 3, 'ctx-frame2');
+    nextSnapshot = snapshotURLs();
+    assert.deepEqual(diffRemovedURLs(snapshot, nextSnapshot), [frame2Url, script2Url, unique2Url]);
+    assert.deepEqual(nextSnapshot, [
+      frame1VmUrl,
+      anotherFrame1VmUrl,
+      frame2VmUrl,
+      FRAME_URL,
+      commonUrl,
+      frame1Url,
+      script1Url,
+      unique1Url,
+    ]);
+    assert.isNull(workspace.uiSourceCodeForURL(frame2Url));
+    assert.isNull(workspace.uiSourceCodeForURL(script2Url));
+    assert.isNull(workspace.uiSourceCodeForURL(unique2Url));
+    assert.strictEqual(workspace.uiSourceCodeForURL(commonUrl), commonAfterFrame2);
+    assert.sameMembers(Bindings.NetworkProject.NetworkProject.framesForUISourceCode(commonAfterFrame2), [frame1]);
+    assert.sameMembers((await debuggerWorkspaceBinding.uiLocationToRawLocations(commonAfterFrame2, 0, 0))
+                           .map(location => location.script()),
+                       [script1Frame1]);
+    snapshot = nextSnapshot;
+
+    // Detach frame1: common.ts, frame1.html, script1.js, and unique1.ts are all removed.
+    await detachFrame(frame1, 1, 'ctx-frame1');
+    nextSnapshot = snapshotURLs();
+    assert.deepEqual(diffRemovedURLs(snapshot, nextSnapshot), [commonUrl, frame1Url, script1Url, unique1Url]);
+    assert.deepEqual(nextSnapshot, [
+      frame1VmUrl,
+      anotherFrame1VmUrl,
+      frame2VmUrl,
+      FRAME_URL,
+    ]);
+    assert.isNull(workspace.uiSourceCodeForURL(commonUrl));
+    assert.isNull(workspace.uiSourceCodeForURL(frame1Url));
+    assert.isNull(workspace.uiSourceCodeForURL(script1Url));
+    assert.isNull(workspace.uiSourceCodeForURL(unique1Url));
+    assert.deepEqual(Bindings.NetworkProject.NetworkProject.framesForUISourceCode(commonAfterFrame2), []);
+    assert.deepEqual(await debuggerWorkspaceBinding.uiLocationToRawLocations(commonAfterFrame2, 0, 0), []);
   });
 
   it('correctly reports source-mapped lines', async () => {

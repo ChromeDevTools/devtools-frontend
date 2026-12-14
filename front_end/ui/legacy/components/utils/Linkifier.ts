@@ -666,25 +666,30 @@ export class Linkifier extends Common.ObjectWrapper.ObjectWrapper<EventTypes> im
   }
 
   /** Renders a link that reveals `revealable` when clicked. */
-  static renderRevealable(revealable: Object, text: string, fallbackHref?: Platform.DevToolsPath.UrlString, options: {
+  static renderRevealable(revealable: Object, text: string, fallbackHref?: Platform.DevToolsPath.UrlString, options?: {
     title?: string,
     className?: string,
     jslogContext?: string,
     onRef?: (el: HTMLElement) => void,
-  } = {}): TemplateResult {
-    return Linkifier.renderLink(text, options.className || '', {
+  }): TemplateResult {
+    return Linkifier.renderLink(text, options?.className || '', {
       maxLength: UI.UIUtils.MaxLengthForDisplayedURLs,
       href: fallbackHref,
-      title: options.title,
-      jslogContext: options.jslogContext,
-      onRef: options.onRef,
+      title: options?.title,
+      jslogContext: options?.jslogContext,
+      onRef: options?.onRef,
       revealable,
     });
   }
 
-  private static renderLink(text: string|HTMLElement, className: string, options: CreateLinkOptions = {}):
-      TemplateResult {
-    const {maxLength, title, href, preventClick, tabStop, bypassURLTrimming, jslogContext} = options;
+  private static renderLink(text: string|HTMLElement, className: string, options?: CreateLinkOptions): TemplateResult {
+    const maxLength = options?.maxLength;
+    const title = options?.title;
+    const href = options?.href;
+    const preventClick = options?.preventClick;
+    const tabStop = options?.tabStop;
+    const bypassURLTrimming = options?.bypassURLTrimming;
+    const jslogContext = options?.jslogContext;
     const classes: Record<string, boolean> = {
       'devtools-link': true,
       'text-button': !preventClick,
@@ -710,7 +715,7 @@ export class Linkifier extends Common.ObjectWrapper.ObjectWrapper<EventTypes> im
         if (!link) {
           return;
         }
-        options.onRef?.(link as HTMLElement);
+        options?.onRef?.(link as HTMLElement);
         if (text instanceof HTMLElement) {
           link.appendChild(text);
         } else if (bypassURLTrimming) {
@@ -721,13 +726,13 @@ export class Linkifier extends Common.ObjectWrapper.ObjectWrapper<EventTypes> im
           Linkifier.setTrimmedText(link, text, maxLength);
         }
         const linkInfo: LinkInfo = {
-          url: options.href,
-          lineNumber: options.lineNumber,
-          columnNumber: options.columnNumber,
-          userMetric: options.userMetric,
-          allowPrivileged: options.allowPrivileged,
-          initiatorId: options.initiatorId,
-          revealable: options.revealable,
+          url: options?.href,
+          lineNumber: options?.lineNumber,
+          columnNumber: options?.columnNumber,
+          userMetric: options?.userMetric,
+          allowPrivileged: options?.allowPrivileged,
+          initiatorId: options?.initiatorId,
+          revealable: options?.revealable,
         };
         infoByAnchor.set(link, linkInfo);
       });
@@ -757,8 +762,8 @@ export class Linkifier extends Common.ObjectWrapper.ObjectWrapper<EventTypes> im
   /**
    * @deprecated use renderLink.
    */
-  private static createLink(text: string|HTMLElement, className: string, options: CreateLinkOptions = {}):
-      {link: HTMLElement, linkInfo: LinkInfo} {
+  private static createLink(text: string|HTMLElement, className: string,
+                            options?: CreateLinkOptions): {link: HTMLElement, linkInfo: LinkInfo} {
     const container = document.createDocumentFragment();
     render(Linkifier.renderLink(text, className, options), container);
     const link = container.firstElementChild as HTMLElement;

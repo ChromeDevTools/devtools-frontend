@@ -1763,11 +1763,12 @@ function focusChanged(event: Event): void {
  * @returns the newly created `ShadowRoot`.
  * @see https://developer.mozilla.org/en-US/docs/Web/API/Element/attachShadow
  */
-export function createShadowRootWithCoreStyles(element: Element, options: {
+export function createShadowRootWithCoreStyles(element: Element, options?: {
   cssFile?: CSSInJS[]|CSSInJS,
   delegatesFocus?: boolean,
-} = {}): ShadowRoot {
-  const {cssFile, delegatesFocus} = options;
+}): ShadowRoot {
+  const cssFile = options?.cssFile;
+  const delegatesFocus = options?.delegatesFocus;
 
   const shadowRoot = element.attachShadow({mode: 'open', delegatesFocus});
   appendStyle(shadowRoot, inspectorCommonStyles, Buttons.textButtonStyles);

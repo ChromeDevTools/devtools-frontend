@@ -22,7 +22,7 @@ export {
 } from './LoggingConfig.js';
 export {addDocument, enableLogging, startLogging, stopLogging} from './LoggingDriver.js';
 export {logImpressions, logSettingAccess, logFunctionCall} from './LoggingEvents.js';
-export const logClick = (loggable: Loggable, event: Event, options: {doubleClick?: boolean} = {}): void => {
+export const logClick = (loggable: Loggable, event: Event, options?: {doubleClick?: boolean}): void => {
   LoggingDriver.recordInteraction();
   LoggingEvents.logClick(LoggingDriver.clickLogThrottler)(loggable, event, options);
 };

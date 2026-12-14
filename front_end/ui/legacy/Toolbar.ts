@@ -172,13 +172,13 @@ export class Toolbar extends HTMLElement {
 
   static createActionButton(action: Action, options?: ToolbarButtonOptions): ToolbarButton;
   static createActionButton(actionId: string, options?: ToolbarButtonOptions): ToolbarButton;
-  static createActionButton(actionOrActionId: Action|string, options: ToolbarButtonOptions = {}): ToolbarButton {
+  static createActionButton(actionOrActionId: Action|string, options?: ToolbarButtonOptions): ToolbarButton {
     const action =
         typeof actionOrActionId === 'string' ? ActionRegistry.instance().getAction(actionOrActionId) : actionOrActionId;
 
     const button = action.toggleable() ? makeToggle() : makeButton();
 
-    if (options.label) {
+    if (options?.label) {
       button.setText(options.label() || action.title());
     }
 

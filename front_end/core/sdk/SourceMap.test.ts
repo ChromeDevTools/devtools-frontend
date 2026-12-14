@@ -432,6 +432,78 @@ describe('SourceMap', () => {
     assertMapping(sourceMap.findEntry(2, 11), 2, 'source3.js', 2, 1);
   });
 
+  it('warns when a section contains an unsupported "url" field', () => {
+    const mappingPayload: SDK.SourceMap.SourceMapV3 = {
+      version: 3,
+      file: 'app.js',
+      sections: [
+        {offset: {line: 0, column: 0}, url: 'url_for_part1.map'},
+        {
+          offset: {line: 100, column: 10},
+          map: {
+            version: 3,
+            file: 'section.js',
+            sources: ['foo.js', 'bar.js'],
+            names: ['src', 'maps', 'are', 'fun'],
+            mappings: 'AAAA,E;;ABCDE;',
+          },
+        },
+      ],
+    };
+    const console = new Common.Console.Console();
+    const compiledURL = urlString`http://127.0.0.1:8000/devtools/resources/source-map-warning.js`;
+    const sourceMapURL = urlString`http://127.0.0.1:8000/devtools/resources/source-map-warning.map.json`;
+    const sourceMap = new SDK.SourceMap.SourceMap(compiledURL, sourceMapURL, mappingPayload, console);
+
+    assert.lengthOf(console.messages(), 1);
+    assert.strictEqual(console.messages()[0].level, Common.Console.MessageLevel.WARNING);
+    assert.strictEqual(
+        console.messages()[0].text,
+        'SourceMap "http://127.0.0.1:8000/devtools/resources/source-map-warning.map.json" contains unsupported "URL" field in one of its sections.',
+    );
+    assert.deepEqual(sourceMap.sourceURLs(), [
+      urlString`http://127.0.0.1:8000/devtools/resources/foo.js`,
+      urlString`http://127.0.0.1:8000/devtools/resources/bar.js`,
+    ]);
+  });
+
+  it('does not warn when sections contain only inline maps', () => {
+    const mappingPayload: SDK.SourceMap.SourceMapV3 = {
+      version: 3,
+      file: 'app.js',
+      sections: [
+        {
+          offset: {line: 0, column: 0},
+          map: {
+            version: 3,
+            file: 'section1.js',
+            sources: ['foo.js'],
+            mappings: 'AAAA',
+          },
+        },
+        {
+          offset: {line: 100, column: 10},
+          map: {
+            version: 3,
+            file: 'section2.js',
+            sources: ['bar.js'],
+            mappings: 'AAAA',
+          },
+        },
+      ],
+    };
+    const console = new Common.Console.Console();
+    const compiledURL = urlString`http://127.0.0.1:8000/devtools/resources/source-map-inline.js`;
+    const sourceMapURL = urlString`http://127.0.0.1:8000/devtools/resources/source-map-inline.map.json`;
+    const sourceMap = new SDK.SourceMap.SourceMap(compiledURL, sourceMapURL, mappingPayload, console);
+
+    assert.isEmpty(console.messages());
+    assert.deepEqual(sourceMap.sourceURLs(), [
+      urlString`http://127.0.0.1:8000/devtools/resources/foo.js`,
+      urlString`http://127.0.0.1:8000/devtools/resources/bar.js`,
+    ]);
+  });
+
   it('can parse source maps with ClosureScript names', () => {
     /*
       ------------------------------------------------------------------------------------

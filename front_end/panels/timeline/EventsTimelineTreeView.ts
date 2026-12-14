@@ -86,7 +86,6 @@ type EventsTreeViewDelegate = Pick<TimelineModeViewDelegate, 'highlightEvent'>;
 export class EventsTimelineTreeView extends TimelineTreeView {
   private readonly filtersControl: Filters;
   #delegate?: EventsTreeViewDelegate;
-  private currentTree!: Trace.Extras.TraceTree.Node;
   #eventToTreeNode = new WeakMap<Trace.Types.Events.Event, Trace.Extras.TraceTree.Node>();
   constructor(element?: HTMLElement, delegate?: EventsTreeViewDelegate, view?: View);
   constructor(delegate: EventsTreeViewDelegate, view?: View);
@@ -127,8 +126,7 @@ export class EventsTimelineTreeView extends TimelineTreeView {
 
   override buildTree(): Trace.Extras.TraceTree.Node {
     this.#eventToTreeNode = new WeakMap();
-    this.currentTree = this.buildTopDownTree(true, null);
-    return this.currentTree;
+    return this.buildTopDownTree(true, null);
   }
 
   override indexTreeNode(node: Trace.Extras.TraceTree.Node): void {

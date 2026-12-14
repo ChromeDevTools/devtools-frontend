@@ -1451,5 +1451,88 @@ describe('TimelineTreeView', function() {
       assert.strictEqual(input.groupBy?.selected, groupBy.Domain);
       treeView.detach();
     });
+
+    it('clears dataGrid, linkifier, selection, and details on null model while hidden', async function() {
+      const parsedTrace = syncLikeTimingsParsedTrace;
+      const {treeView, view} = createBottomUpTreeView();
+      renderElementIntoDOM(treeView);
+      treeView.model = {
+        selectedEvents: [...parsedTrace.data.UserTimings.consoleTimings],
+        parsedTrace,
+        entityMapper: null,
+      };
+      treeView.activeSelection = {bounds: parsedTrace.data.Meta.traceBounds};
+      treeView.detailsSidebarVisible = true;
+      const populatedInput = await view.nextInput;
+      assert.isAbove(treeView.dataGrid.rootNode().children.length, 0);
+      assert.isNotNull(populatedInput.details);
+      assert.isOk(treeView.lastSelectedNode());
+
+      treeView.hideWidget();
+      await view.nextInput;
+      const resetSpy = sinon.spy(treeView.linkifier, 'reset');
+      const buildTreeSpy = sinon.spy(treeView, 'buildTree');
+
+      treeView.model = {parsedTrace: null, selectedEvents: null, entityMapper: null};
+      const clearedInput = await view.nextInput;
+
+      assert.isEmpty(treeView.dataGrid.rootNode().children);
+      sinon.assert.calledOnce(resetSpy);
+      sinon.assert.notCalled(buildTreeSpy);
+      assert.isUndefined(treeView.lastSelectedNode());
+      assert.isNull(clearedInput.details);
+      treeView.detach();
+    });
+
+    it('clears root, searchResults, highlighted node, and closed-sidebar details when parsedTrace becomes null',
+       async function() {
+         const parsedTrace = syncLikeTimingsParsedTrace;
+         const consoleTimings = [...parsedTrace.data.UserTimings.consoleTimings];
+         const {treeView, view} = createBottomUpTreeView();
+         renderElementIntoDOM(treeView);
+         treeView.model = {
+           selectedEvents: consoleTimings,
+           parsedTrace,
+           entityMapper: null,
+         };
+         treeView.activeSelection = {bounds: parsedTrace.data.Meta.traceBounds};
+         treeView.detailsSidebarVisible = true;
+         const openInput = await view.nextInput;
+         assert.isNotNull(openInput.details);
+
+         treeView.detailsSidebarVisible = false;
+         const closedInput = await view.nextInput;
+         assert.isNotNull(closedInput.details);
+
+         const searchableView = sinon.createStubInstance(UI.SearchableView.SearchableView);
+         treeView.setSearchableView(searchableView);
+         const searchConfig = new UI.SearchableView.SearchConfig('console', false, false, false);
+         treeView.performSearch(searchConfig, false);
+         sinon.assert.calledOnce(searchableView.updateSearchMatchesCount);
+         assert.isAbove(searchableView.updateSearchMatchesCount.firstCall.args[0], 0);
+         searchableView.updateSearchMatchesCount.resetHistory();
+
+         const firstGridNode = treeView.dataGrid.rootNode().children[0];
+         assert.instanceOf(firstGridNode, Timeline.TimelineTreeView.GridNode);
+         const targetEvent = firstGridNode.profileNode.event;
+         assert.exists(targetEvent);
+         treeView.highlightEventInTree(targetEvent);
+         const setHighlightedSpy = sinon.spy(firstGridNode, 'setHighlighted');
+         const selectProfileNodeSpy = sinon.spy(treeView, 'selectProfileNode');
+
+         treeView.parsedTrace = null;
+         const clearedInput = await view.nextInput;
+
+         assert.isEmpty(treeView.dataGrid.rootNode().children);
+         sinon.assert.calledOnceWithExactly(setHighlightedSpy, false);
+         assert.isNull(clearedInput.details);
+
+         treeView.jumpToNextSearchResult();
+         sinon.assert.notCalled(selectProfileNodeSpy);
+
+         treeView.performSearch(searchConfig, false);
+         sinon.assert.notCalled(searchableView.updateSearchMatchesCount);
+         treeView.detach();
+       });
   });
 });

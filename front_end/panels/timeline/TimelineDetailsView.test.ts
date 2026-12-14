@@ -1110,6 +1110,101 @@ describe('TimelineDetailsView', function() {
       sinon.assert.calledOnce(listener);
       assert.deepEqual(listener.firstCall.args[0].data, {node: null, events: undefined});
     });
+
+    it('clears summary, target, linkifier, and selection on null model even when another tab is active',
+       async function() {
+         const target = createTarget();
+         const {pane, view, parsedTrace} = await createPane(this);
+         renderElementIntoDOM(pane);
+         try {
+           const event = allThreadEntriesInTrace(parsedTrace).find(Trace.Types.Events.isRecalcStyle);
+           assert.isOk(event);
+
+           await pane.setSelection(Timeline.TimelineSelection.selectionFromEvent(event));
+           await pane.updateComplete;
+           assert.strictEqual(view.input.summary.target, target);
+           const linkifier = view.input.summary.linkifier;
+           assert.exists(linkifier);
+           const resetSpy = sinon.spy(linkifier, 'reset');
+           const setSelectionSpy = sinon.spy(pane, 'setSelection');
+
+           view.input.onTabSelected(Tab.BottomUp, /* isUserGesture */ true);
+           await view.nextInput;
+           assert.strictEqual(view.input.selectedTab, Tab.BottomUp);
+
+           await pane.setModel({
+             parsedTrace: null,
+             selectedEvents: null,
+             eventToRelatedInsightsMap: null,
+             entityMapper: null,
+           });
+           await pane.updateComplete;
+
+           sinon.assert.calledOnce(resetSpy);
+           assert.strictEqual(view.input.selectedTab, Tab.BottomUp);
+           assert.deepEqual(view.input.summary, {
+             selectedEvent: null,
+             selectedRange: null,
+             parsedTrace: null,
+             entityMapper: null,
+             eventToRelatedInsightsMap: null,
+             target: null,
+             linkifier: null,
+             filmStrip: null,
+           });
+
+           setSelectionSpy.resetHistory();
+           const {min, max} = parsedTrace.data.Meta.traceBounds;
+           const subBounds =
+               Trace.Helpers.Timing.traceWindowFromMicroSeconds(min, Trace.Types.Timing.Micro(max - 2_000));
+           TraceBounds.TraceBounds.BoundsManager.instance().setMiniMapBounds(subBounds);
+           sinon.assert.notCalled(setSelectionSpy);
+         } finally {
+           pane.detach(/* overrideHideOnDetach= */ true);
+           target.dispose('test');
+         }
+       });
+
+    it('cancels pending debounced window update when cleared', async function() {
+      const {pane, view, parsedTrace} = await createPane(this);
+      renderElementIntoDOM(pane);
+      await pane.updateComplete;
+
+      view.input.onTabSelected(Tab.BottomUp, /* isUserGesture */ true);
+      await view.nextInput;
+      assert.strictEqual(view.input.selectedTab, Tab.BottomUp);
+
+      const clock = sinon.useFakeTimers();
+      const {min, max} = parsedTrace.data.Meta.traceBounds;
+      const subBounds = Trace.Helpers.Timing.traceWindowFromMicroSeconds(min, Trace.Types.Timing.Micro(max - 2_000));
+      TraceBounds.TraceBounds.BoundsManager.instance().setTimelineVisibleWindow(subBounds);
+
+      const setModelPromise = pane.setModel({
+        parsedTrace: null,
+        selectedEvents: null,
+        eventToRelatedInsightsMap: null,
+        entityMapper: null,
+      });
+      await clock.tickAsync(16);
+      await setModelPromise;
+
+      const requestUpdateSpy = sinon.spy(pane, 'requestUpdate');
+      const setSelectionSpy = sinon.spy(pane, 'setSelection');
+
+      await clock.tickAsync(150);
+      sinon.assert.notCalled(requestUpdateSpy);
+      assert.strictEqual(view.input.rangeSelections.size, 0);
+
+      pane.detach(/* overrideHideOnDetach= */ true);
+      renderElementIntoDOM(pane);
+      await clock.tickAsync(150);
+
+      sinon.assert.notCalled(requestUpdateSpy);
+      sinon.assert.notCalled(setSelectionSpy);
+      assert.isNull(view.input.summary.selectedRange);
+      assert.strictEqual(view.input.rangeSelections.size, 0);
+      pane.detach(/* overrideHideOnDetach= */ true);
+    });
   });
 
   it('does not propagate hideOnDetach from its tabbed pane to parent widgets', async () => {

@@ -506,6 +506,83 @@ describe('CompilerScriptMapping', () => {
                        [script.debuggerModel.createRawLocation(script, 3, 0)]);
     });
 
+    it('reports every covered line as source-mapped', async () => {
+      const target = backend.createTarget();
+      const {uiSourceCode} = await addScriptWithRangeMapping(target);
+
+      assert.deepEqual(await debuggerWorkspaceBinding.getMappedLines(uiSourceCode), new Set([0, 1, 2, 9]));
+    });
+
+    it('reports the end line of a range mapping that ends past its first column', async () => {
+      const target = backend.createTarget();
+      const scriptInfo = {url: `${sourceRoot}/column.out.js`, content: 'a;\nb; c;\n'};
+      const sourceMapInfo = {
+        url: `${scriptInfo.url}.map`,
+        // The range mapping covers 0:0 up to 1:4, so line 1 is mapped too.
+        content: encodeSourceMap(['0:0 => column.ts:0:0 (range)', '1:4 => column.ts:9:0'], sourceRoot),
+      };
+      const [uiSourceCode] = await Promise.all([
+        waitForUISourceCodeAdded(`${sourceRoot}/column.ts`, target),
+        backend.addScript(target, scriptInfo, sourceMapInfo),
+      ]);
+
+      assert.deepEqual(await debuggerWorkspaceBinding.getMappedLines(uiSourceCode), new Set([0, 1, 9]));
+    });
+
+    /**
+     * Adds a script whose only mapping is a range mapping, which reaches until the end of the
+     * generated code and therefore has no end in the source map itself.
+     */
+    async function addScriptWithTrailingRangeMapping(
+        target: SDK.Target.Target, script: {content: string, startLine?: number}, sourcesContent?: string) {
+      const scriptInfo = {url: `${sourceRoot}/trailing.out.js`, ...script};
+      const sourceMapInfo = {
+        url: `${scriptInfo.url}.map`,
+        content: {
+          ...encodeSourceMap(['0:0 => trailing.ts:1:0 (range)'], sourceRoot),
+          ...(sourcesContent !== undefined ? {sourcesContent: [sourcesContent]} : {}),
+        },
+      };
+      const [uiSourceCode] = await Promise.all([
+        waitForUISourceCodeAdded(`${sourceRoot}/trailing.ts`, target),
+        backend.addScript(target, scriptInfo, sourceMapInfo),
+      ]);
+      return uiSourceCode;
+    }
+
+    it('ends a trailing range mapping where the generated script ends', async () => {
+      const target = backend.createTarget();
+      // The script ends at 3:0, which maps to 4:0, so line 4 is not covered.
+      const uiSourceCode =
+          await addScriptWithTrailingRangeMapping(target, {content: 'a;\nb;\nc;\n'}, 'line0\nline1\nline2\nline3\n');
+
+      assert.deepEqual(await debuggerWorkspaceBinding.getMappedLines(uiSourceCode), new Set([1, 2, 3]));
+    });
+
+    it('ends a trailing range mapping where the generated script ends without sourcesContent', async () => {
+      const target = backend.createTarget();
+      // The script ends at 2:2, which maps to 3:2.
+      const uiSourceCode = await addScriptWithTrailingRangeMapping(target, {content: 'a;\nb;\nc;'});
+
+      assert.deepEqual(await debuggerWorkspaceBinding.getMappedLines(uiSourceCode), new Set([1, 2, 3]));
+    });
+
+    it('does not report original lines past the end of a shorter generated script', async () => {
+      const target = backend.createTarget();
+      const uiSourceCode = await addScriptWithTrailingRangeMapping(target, {content: 'a;\nb;'},
+                                                                   'line0\nline1\nline2\nline3\nline4\nline5\n');
+
+      assert.deepEqual(await debuggerWorkspaceBinding.getMappedLines(uiSourceCode), new Set([1, 2]));
+    });
+
+    it('ends a trailing range mapping where an inline script ends', async () => {
+      const target = backend.createTarget();
+      // The script starts at line 5 of its document, which its source map does not know about.
+      const uiSourceCode = await addScriptWithTrailingRangeMapping(target, {content: 'a;\nb;', startLine: 5});
+
+      assert.deepEqual(await debuggerWorkspaceBinding.getMappedLines(uiSourceCode), new Set([1, 2]));
+    });
+
     it('maps a covered ui location range to the matching raw location range', async () => {
       const target = backend.createTarget();
       const {uiSourceCode, script} = await addScriptWithRangeMapping(target);

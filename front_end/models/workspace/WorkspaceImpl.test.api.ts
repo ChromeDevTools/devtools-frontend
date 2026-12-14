@@ -5,7 +5,7 @@
 import {assert} from 'chai';
 
 import {describe, it} from '../../../test/api/mocha-interface.js';
-import type * as Common from '../../core/common/common.js';
+import * as Common from '../../core/common/common.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 
 import * as Workspace from './workspace.js';
@@ -56,6 +56,10 @@ describe('WorkspaceImpl API Test', () => {
        assert.notStrictEqual(firstDebuggerCode.url(), secondDebuggerCode.url());
        assert.strictEqual(firstNetworkCode.url(), networkURL);
        assert.strictEqual(secondNetworkCode.url(), networkURL);
+       assert.strictEqual(firstNetworkCode.contentType(), Common.ResourceType.resourceTypes.Script);
+       assert.strictEqual(firstNetworkCode.mimeType(), 'text/javascript');
+       assert.strictEqual(secondNetworkCode.contentType(), Common.ResourceType.resourceTypes.Script);
+       assert.strictEqual(secondNetworkCode.mimeType(), 'text/javascript');
 
        assert.deepEqual(await Promise.all(added.filter(isNetwork).map(contentOf)), [
          'function foo() { return 1; } //# sourceURL=MyScript.js',

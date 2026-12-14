@@ -5,9 +5,11 @@
 import {assert} from 'chai';
 
 import {describe, it} from '../../../test/api/mocha-interface.js';
-import type * as Common from '../../core/common/common.js';
+import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as TextUtils from '../../core/text_utils/text_utils.js';
+import * as Workspace from '../workspace/workspace.js';
 
 describe('ResourceMapping', () => {
   it('maps multiple inline scripts in an HTML resource to exact UI and raw locations',
@@ -78,5 +80,55 @@ describe('ResourceMapping', () => {
          assert.strictEqual(reverseLocations[0].lineNumber, checkLine);
          assert.strictEqual(reverseLocations[0].columnNumber, checkColumn);
        }
+     });
+
+  it('creates a Network UISourceCode with content and mime type for a dynamically added HTML document iframe',
+     async ({inspectedPage, universe}) => {
+       const url = Platform.DevToolsPath.urlString`${
+           inspectedPage.getResourcesPath()}/sources/network-uisourcecode-provider/syntax-error.html`;
+
+       const {promise: uiSourceCodePromise, resolve} = Promise.withResolvers<Workspace.UISourceCode.UISourceCode>();
+       const onAdded = (event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void => {
+         if (event.data.url() === url && event.data.project().type() === Workspace.Workspace.projectTypes.Network) {
+           resolve(event.data);
+         }
+       };
+       universe.workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded, onAdded);
+
+       let uiSourceCode: Workspace.UISourceCode.UISourceCode;
+       try {
+         await inspectedPage.evaluate(iframeUrl => {
+           const iframe = document.createElement('iframe');
+           iframe.src = iframeUrl;
+           document.body.appendChild(iframe);
+         }, url);
+         uiSourceCode = await uiSourceCodePromise;
+       } finally {
+         universe.workspace.removeEventListener(Workspace.Workspace.Events.UISourceCodeAdded, onAdded);
+       }
+
+       assert.strictEqual(uiSourceCode.url(), url);
+       assert.notStrictEqual(uiSourceCode.project().type(), Workspace.Workspace.projectTypes.ContentScripts);
+       assert.strictEqual(uiSourceCode.project().type(), Workspace.Workspace.projectTypes.Network);
+       assert.strictEqual(uiSourceCode.contentType(), Common.ResourceType.resourceTypes.Document);
+       assert.strictEqual(uiSourceCode.mimeType(), 'text/html');
+
+       const contentData = await uiSourceCode.requestContentData();
+       assert.isFalse(TextUtils.ContentData.ContentData.isError(contentData));
+       const deferredContent = TextUtils.ContentData.ContentData.asDeferredContent(contentData);
+       assert.isFalse(deferredContent.isEncoded);
+       assert.strictEqual(deferredContent.content, [
+         '<html>',
+         '<head>',
+         '<script>',
+         ')',
+         '</script>',
+         '</head>',
+         '',
+         '<body onload="console.log(\'Iframe loaded\');">',
+         '</body>',
+         '</html>',
+         '',
+       ].join('\n'));
      });
 });

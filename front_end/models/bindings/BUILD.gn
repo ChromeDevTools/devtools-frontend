@@ -151,6 +151,7 @@ devtools_api_test_module("api_tests") {
   sources = [
     "CSSWorkspaceBinding.test.api.ts",
     "ResourceMapping.test.api.ts",
+    "ResourceScriptMapping.test.api.ts",
   ]
 
   ts_deps = [

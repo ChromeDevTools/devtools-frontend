@@ -5,7 +5,7 @@
 import {assert} from 'chai';
 
 import {describe, it} from '../../../test/api/mocha-interface.js';
-import type * as Common from '../../core/common/common.js';
+import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
@@ -131,5 +131,83 @@ describe('CSSWorkspaceBinding API Test', () => {
 
        assert.deepEqual(cssLines, [8, 9, 10, 11]);
        assert.deepEqual(debuggerLines, [14, 15, 16]);
+     });
+
+  it('adds and removes the Network UISourceCode for a dynamically added and removed stylesheet',
+     async ({inspectedPage, universe}) => {
+       const resourceUrl =
+           urlString`${`${inspectedPage.getResourcesPath()}/sources/network-uisourcecode-provider/style1.css`}`;
+
+       const {promise: uiSourceCodeAddedPromise, resolve: resolveAdded} =
+           Promise.withResolvers<Workspace.UISourceCode.UISourceCode>();
+       const onAdded = (event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void => {
+         if (event.data.url() === resourceUrl &&
+             event.data.project().type() === Workspace.Workspace.projectTypes.Network) {
+           resolveAdded(event.data);
+         }
+       };
+       universe.workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded, onAdded);
+
+       let addedUiSourceCode: Workspace.UISourceCode.UISourceCode;
+       try {
+         await inspectedPage.evaluate(stylesheetUrl => {
+           const link = document.createElement('link');
+           link.rel = 'stylesheet';
+           link.href = stylesheetUrl;
+           document.head.appendChild(link);
+         }, resourceUrl);
+         addedUiSourceCode = await uiSourceCodeAddedPromise;
+       } finally {
+         universe.workspace.removeEventListener(Workspace.Workspace.Events.UISourceCodeAdded, onAdded);
+       }
+
+       assert.strictEqual(addedUiSourceCode.url(), resourceUrl);
+       assert.notStrictEqual(addedUiSourceCode.project().type(), Workspace.Workspace.projectTypes.ContentScripts);
+       assert.strictEqual(addedUiSourceCode.project().type(), Workspace.Workspace.projectTypes.Network);
+       assert.strictEqual(addedUiSourceCode.contentType(), Common.ResourceType.resourceTypes.Stylesheet);
+       assert.strictEqual(addedUiSourceCode.mimeType(), 'text/css');
+       assert.strictEqual(universe.workspace.uiSourceCodeForURL(resourceUrl), addedUiSourceCode);
+
+       const contentData = await addedUiSourceCode.requestContentData();
+       assert.isFalse(TextUtils.ContentData.ContentData.isError(contentData));
+       const deferredContent = TextUtils.ContentData.ContentData.asDeferredContent(contentData);
+       assert.isFalse(deferredContent.isEncoded);
+       assert.strictEqual(deferredContent.content, [
+         '/*',
+         ' * Copyright 2026 The Chromium Authors',
+         ' * Use of this source code is governed by a BSD-style license that can be',
+         ' * found in the LICENSE file.',
+         ' */',
+         '',
+         'body {}',
+         '',
+       ].join('\n'));
+
+       const {promise: uiSourceCodeRemovedPromise, resolve: resolveRemoved} =
+           Promise.withResolvers<Workspace.UISourceCode.UISourceCode>();
+       const onRemoved = (event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void => {
+         if (event.data.url() === resourceUrl) {
+           resolveRemoved(event.data);
+         }
+       };
+       universe.workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeRemoved, onRemoved);
+
+       let removedUiSourceCode: Workspace.UISourceCode.UISourceCode;
+       try {
+         await inspectedPage.evaluate(() => {
+           const link = document.querySelector('link');
+           if (!link?.parentElement) {
+             throw new Error('Expected dynamically added <link> element');
+           }
+           link.parentElement.removeChild(link);
+           return getComputedStyle(document.body).color;
+         });
+         removedUiSourceCode = await uiSourceCodeRemovedPromise;
+       } finally {
+         universe.workspace.removeEventListener(Workspace.Workspace.Events.UISourceCodeRemoved, onRemoved);
+       }
+
+       assert.strictEqual(removedUiSourceCode, addedUiSourceCode);
+       assert.isNull(universe.workspace.uiSourceCodeForURL(resourceUrl));
      });
 });

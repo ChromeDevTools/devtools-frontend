@@ -19,13 +19,15 @@ describe('LoggingEvents', () => {
   let veid: number;
   let throttler: Common.Throttler.Throttler;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     parent = document.createElement('div');
     element = document.createElement('div');
     VisualLogging.LoggingState.getOrCreateLoggingState(parent, {ve: 1});
     VisualLogging.LoggingState.getOrCreateLoggingState(element, {ve: 1, context: '42'}, parent);
     veid = getVeId(element);
     throttler = new Common.Throttler.Throttler(1000000);
+    // Prime the throttler so subsequent DEFAULT schedules wait for the timeout instead of firing immediately.
+    await throttler.schedule(async () => {});
   });
 
   afterEach(async () => {

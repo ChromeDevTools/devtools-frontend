@@ -17,13 +17,9 @@ describe('Throttler class', () => {
 
   const TIMEOUT = 10;
 
-  beforeEach(async () => {
+  beforeEach(() => {
     consoleStub = sinon.stub(console, 'error');
     clock = sinon.useFakeTimers();
-    // When nothing was run, throttler has 0 as the last exectution time.
-    // With mock time, current time is also 0 initially. Advance the clock
-    // to get more realistic initial state.
-    await ensureNoRecentRun();
   });
 
   function ensureNoRecentRun() {
@@ -94,6 +90,17 @@ describe('Throttler class', () => {
     await promiseTest;
     sinon.assert.notCalled(process1);
     sinon.assert.calledOnce(process2);
+  });
+
+  it('runs the first scheduled process immediately before timeout has elapsed', async () => {
+    const process = sinon.spy();
+
+    throttler = new Throttler(500);
+    void throttler.schedule(process);
+
+    sinon.assert.notCalled(process);
+    await clock.tickAsync(0);
+    sinon.assert.calledOnce(process);
   });
 
   it('by default schedules a process delayed only if another process ran recently', async () => {

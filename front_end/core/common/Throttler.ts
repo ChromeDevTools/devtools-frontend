@@ -16,7 +16,7 @@ export class Throttler {
     this.#isRunningProcess = false;
     this.#asSoonAsPossible = false;
     this.#process = null;
-    this.#lastCompleteTime = 0;
+    this.#lastCompleteTime = -Infinity;
   }
 
   #processCompleted(): void {

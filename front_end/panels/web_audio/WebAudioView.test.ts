@@ -142,7 +142,7 @@ describe('WebAudioView', () => {
     const widget = new WebAudio.WebAudioView.WebAudioView(undefined, view);
     renderElementIntoDOM(widget);
     model.dispatchEventToListeners(WebAudio.WebAudioModel.Events.CONTEXT_CREATED, context1);
-    await clock.tickAsync(1000);
+    await clock.tickAsync(1);
     sinon.assert.calledOnce(requestRealtimeData);
 
     suspended.returns(true);
@@ -181,7 +181,7 @@ describe('WebAudioView', () => {
     const widget = new WebAudio.WebAudioView.WebAudioView(undefined, view);
     renderElementIntoDOM(widget);
     model.dispatchEventToListeners(WebAudio.WebAudioModel.Events.CONTEXT_CREATED, context1);
-    await clock.tickAsync(1000);
+    await clock.tickAsync(1);
     sinon.assert.calledOnce(request);
 
     suspended.returns(true);

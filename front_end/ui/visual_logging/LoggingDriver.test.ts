@@ -38,6 +38,7 @@ describe('LoggingDriver', () => {
     throttler = new Common.Throttler.Throttler(1000000000);
     throttle = sinon.stub(throttler, 'schedule');
     processingThrottler = new Common.Throttler.Throttler(1000000000);
+    sinon.stub(processingThrottler, 'schedule');
     recordImpression = sinon.stub(
         Host.InspectorFrontendHost.InspectorFrontendHostInstance,
         'recordImpression',

@@ -779,4 +779,297 @@ describe('ResourceTreeModel', () => {
       assert.strictEqual(securityOriginManager.unreachableMainSecurityOrigin(), 'https://unreachable.example.com');
     });
   });
+
+  describe('documentURL', () => {
+    const MAIN_FRAME_URL = urlString`http://127.0.0.1:8000/devtools/resources/inspected-page.html`;
+    const IFRAME_ID = 'IFRAME_ID' as Protocol.Page.FrameId;
+    const IFRAME_LOADER_ID = 'IFRAME_LOADER_ID' as Protocol.Network.LoaderId;
+    const IFRAME_URL =
+        urlString`http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html`;
+    const SCRIPT_URL = urlString`http://127.0.0.1:8000/devtools/resource-tree/resources/script-initial.js`;
+    const STYLE_URL = urlString`http://127.0.0.1:8000/devtools/resource-tree/resources/styles-initial-2.css`;
+
+    function dumpResources(resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel): string[] {
+      const results: Array<{url: string, text: string}> = [];
+      resourceTreeModel.forAllResources(resource => {
+        results.push({url: resource.url, text: `${resource.url} => ${resource.documentURL}`});
+        return false;
+      });
+      results.sort((a, b) => a.url.localeCompare(b.url));
+      return results.map(result => result.text);
+    }
+
+    function setMainFrameResourceTree(childFrames?: Protocol.Page.FrameResourceTree[]): void {
+      connection.setHandler('Page.getResourceTree', null);
+      connection.setSuccessHandler('Page.getResourceTree', () => ({
+                                                             frameTree: {
+                                                               frame: {
+                                                                 ...FRAME,
+                                                                 id: MAIN_FRAME_ID,
+                                                                 url: MAIN_FRAME_URL,
+                                                                 domainAndRegistry: '127.0.0.1',
+                                                                 securityOrigin: 'http://127.0.0.1:8000',
+                                                               },
+                                                               resources: [],
+                                                               childFrames,
+                                                             },
+                                                           }));
+    }
+
+    function navigateIframe(): void {
+      connection.dispatchEvent('Page.frameNavigated', {
+        frame: {
+          ...FRAME,
+          id: IFRAME_ID,
+          parentId: MAIN_FRAME_ID,
+          loaderId: IFRAME_LOADER_ID,
+          url: IFRAME_URL,
+          domainAndRegistry: '127.0.0.1',
+          securityOrigin: 'http://127.0.0.1:8000',
+        },
+        type: Protocol.Page.NavigationType.Navigation,
+      },
+                               undefined);
+    }
+
+    function dispatchResponseReceived(requestId: string, url: Platform.DevToolsPath.UrlString,
+                                      type: Protocol.Network.ResourceType, mimeType: string): void {
+      connection.dispatchEvent('Network.responseReceived', {
+        requestId: requestId as Protocol.Network.RequestId,
+        loaderId: IFRAME_LOADER_ID,
+        timestamp: 2,
+        type,
+        hasExtraInfo: false,
+        frameId: IFRAME_ID,
+        response: {
+          url,
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          mimeType,
+          charset: '',
+          connectionReused: false,
+          connectionId: 0,
+          encodedDataLength: 0,
+          securityState: Protocol.Security.SecurityState.Insecure,
+        },
+      },
+                               undefined);
+    }
+
+    function dispatchRequest(
+        requestId: string, url: Platform.DevToolsPath.UrlString, type: Protocol.Network.ResourceType,
+        documentURL: Platform.DevToolsPath.UrlString = IFRAME_URL, emitLoadingFinished = true): void {
+      const typedRequestId = requestId as Protocol.Network.RequestId;
+      connection.dispatchEvent('Network.requestWillBeSent', {
+        requestId: typedRequestId,
+        loaderId: IFRAME_LOADER_ID,
+        documentURL,
+        request: {
+          url,
+          method: 'GET',
+          headers: {},
+          initialPriority: Protocol.Network.ResourcePriority.High,
+          referrerPolicy: Protocol.Network.RequestReferrerPolicy.StrictOriginWhenCrossOrigin,
+        },
+        timestamp: 1,
+        wallTime: 1,
+        initiator: {type: Protocol.Network.InitiatorType.Parser},
+        redirectHasExtraInfo: false,
+        type,
+        frameId: IFRAME_ID,
+      },
+                               undefined);
+      if (emitLoadingFinished) {
+        connection.dispatchEvent('Network.loadingFinished', {
+          requestId: typedRequestId,
+          timestamp: 3,
+          encodedDataLength: 0,
+        },
+                                 undefined);
+      }
+    }
+
+    it('derives documentURL from frame.url for main frame and iframe resources in getResourceTree', async () => {
+      setMainFrameResourceTree([
+        {
+          frame: {
+            ...FRAME,
+            id: IFRAME_ID,
+            parentId: MAIN_FRAME_ID,
+            loaderId: IFRAME_LOADER_ID,
+            url: IFRAME_URL,
+            domainAndRegistry: '127.0.0.1',
+            securityOrigin: 'http://127.0.0.1:8000',
+          },
+          resources: [
+            {
+              url: SCRIPT_URL,
+              type: Protocol.Network.ResourceType.Script,
+              mimeType: 'text/javascript',
+            },
+            {
+              url: STYLE_URL,
+              type: Protocol.Network.ResourceType.Stylesheet,
+              mimeType: 'text/css',
+            },
+          ],
+        },
+      ]);
+
+      const target = universe.createTarget({connection});
+      const resourceTreeModel = await getInitializedResourceTreeModel(target);
+
+      assert.deepEqual(dumpResources(resourceTreeModel), [
+        'http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html => http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html',
+        'http://127.0.0.1:8000/devtools/resource-tree/resources/script-initial.js => http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html',
+        'http://127.0.0.1:8000/devtools/resource-tree/resources/styles-initial-2.css => http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html',
+        'http://127.0.0.1:8000/devtools/resources/inspected-page.html => http://127.0.0.1:8000/devtools/resources/inspected-page.html',
+      ]);
+    });
+
+    it('sets documentURL for dynamically attached iframe and its network-loaded resources', async () => {
+      setMainFrameResourceTree();
+      const target = universe.createTarget({connection});
+      const resourceTreeModel = await getInitializedResourceTreeModel(target);
+      const networkManager = target.model(SDK.NetworkManager.NetworkManager);
+      assert.exists(networkManager);
+
+      assert.deepEqual(dumpResources(resourceTreeModel), [
+        'http://127.0.0.1:8000/devtools/resources/inspected-page.html => http://127.0.0.1:8000/devtools/resources/inspected-page.html',
+      ]);
+
+      dispatchRequest('req-iframe-doc', IFRAME_URL, Protocol.Network.ResourceType.Document, IFRAME_URL, false);
+      navigateIframe();
+
+      const iframeFrame = resourceTreeModel.frameForId(IFRAME_ID);
+      assert.exists(iframeFrame);
+      assert.strictEqual(iframeFrame.url, IFRAME_URL);
+      // While the document request is in flight, frameNavigated defers adding the resource.
+      assert.deepEqual(dumpResources(resourceTreeModel), [
+        'http://127.0.0.1:8000/devtools/resources/inspected-page.html => http://127.0.0.1:8000/devtools/resources/inspected-page.html',
+      ]);
+
+      connection.dispatchEvent('Network.loadingFinished', {
+        requestId: 'req-iframe-doc' as Protocol.Network.RequestId,
+        timestamp: 3,
+        encodedDataLength: 0,
+      },
+                               undefined);
+
+      dispatchRequest('req-script', SCRIPT_URL, Protocol.Network.ResourceType.Script);
+      dispatchRequest('req-style', STYLE_URL, Protocol.Network.ResourceType.Stylesheet);
+
+      assert.strictEqual(iframeFrame.resourceForURL(IFRAME_URL)?.request,
+                         networkManager.requestForId('req-iframe-doc'));
+      assert.strictEqual(iframeFrame.resourceForURL(SCRIPT_URL)?.request, networkManager.requestForId('req-script'));
+      assert.strictEqual(iframeFrame.resourceForURL(STYLE_URL)?.request, networkManager.requestForId('req-style'));
+
+      assert.deepEqual(dumpResources(resourceTreeModel), [
+        'http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html => http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html',
+        'http://127.0.0.1:8000/devtools/resource-tree/resources/script-initial.js => http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html',
+        'http://127.0.0.1:8000/devtools/resource-tree/resources/styles-initial-2.css => http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html',
+        'http://127.0.0.1:8000/devtools/resources/inspected-page.html => http://127.0.0.1:8000/devtools/resources/inspected-page.html',
+      ]);
+    });
+
+    it('uses request.documentURL rather than frame.url when adding finished requests', async () => {
+      setMainFrameResourceTree();
+      const target = universe.createTarget({connection});
+      const resourceTreeModel = await getInitializedResourceTreeModel(target);
+
+      navigateIframe();
+
+      const withinDocumentUrl = urlString`${`${IFRAME_URL}#section`}`;
+      connection.dispatchEvent('Page.navigatedWithinDocument', {
+        frameId: IFRAME_ID,
+        url: withinDocumentUrl,
+        navigationType: Protocol.Page.NavigatedWithinDocumentEventNavigationType.HistoryAPI,
+      },
+                               undefined);
+
+      const iframeFrame = resourceTreeModel.frameForId(IFRAME_ID);
+      assert.exists(iframeFrame);
+      assert.strictEqual(iframeFrame.url, withinDocumentUrl);
+
+      dispatchRequest('req-script', SCRIPT_URL, Protocol.Network.ResourceType.Script, IFRAME_URL);
+
+      const scriptResource = iframeFrame.resourceForURL(SCRIPT_URL);
+      assert.exists(scriptResource);
+      assert.strictEqual(scriptResource.documentURL,
+                         'http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html');
+    });
+
+    it('derives documentURL from frame.url when request updates are dropped', async () => {
+      setMainFrameResourceTree();
+      const target = universe.createTarget({connection});
+      const resourceTreeModel = await getInitializedResourceTreeModel(target);
+
+      navigateIframe();
+
+      const iframeFrame = resourceTreeModel.frameForId(IFRAME_ID);
+      assert.exists(iframeFrame);
+      assert.isNull(iframeFrame.resourceForURL(SCRIPT_URL));
+      assert.isNull(iframeFrame.resourceForURL(STYLE_URL));
+
+      dispatchResponseReceived('req-script', SCRIPT_URL, Protocol.Network.ResourceType.Script, 'text/javascript');
+      dispatchResponseReceived('req-style', STYLE_URL, Protocol.Network.ResourceType.Stylesheet, 'text/css');
+
+      assert.deepEqual(dumpResources(resourceTreeModel), [
+        'http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html => http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html',
+        'http://127.0.0.1:8000/devtools/resource-tree/resources/script-initial.js => http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html',
+        'http://127.0.0.1:8000/devtools/resource-tree/resources/styles-initial-2.css => http://127.0.0.1:8000/devtools/resource-tree/resources/resource-tree-reload-iframe.html',
+        'http://127.0.0.1:8000/devtools/resources/inspected-page.html => http://127.0.0.1:8000/devtools/resources/inspected-page.html',
+      ]);
+    });
+
+    it('skips failed requests when adding finished requests', async () => {
+      setMainFrameResourceTree();
+      const target = universe.createTarget({connection});
+      const resourceTreeModel = await getInitializedResourceTreeModel(target);
+
+      navigateIframe();
+
+      dispatchRequest('req-failed', SCRIPT_URL, Protocol.Network.ResourceType.Script, IFRAME_URL, false);
+      connection.dispatchEvent('Network.loadingFailed', {
+        requestId: 'req-failed' as Protocol.Network.RequestId,
+        timestamp: 3,
+        type: Protocol.Network.ResourceType.Script,
+        errorText: 'net::ERR_FAILED',
+      },
+                               undefined);
+
+      const iframeFrame = resourceTreeModel.frameForId(IFRAME_ID);
+      assert.exists(iframeFrame);
+      assert.isNull(iframeFrame.resourceForURL(SCRIPT_URL));
+    });
+
+    it('ignores dropped request updates when the frame already tracks the URL', async () => {
+      setMainFrameResourceTree();
+      const target = universe.createTarget({connection});
+      const resourceTreeModel = await getInitializedResourceTreeModel(target);
+      const networkManager = target.model(SDK.NetworkManager.NetworkManager);
+      assert.exists(networkManager);
+
+      navigateIframe();
+
+      dispatchRequest('req-script', SCRIPT_URL, Protocol.Network.ResourceType.Script, IFRAME_URL);
+      const iframeFrame = resourceTreeModel.frameForId(IFRAME_ID);
+      assert.exists(iframeFrame);
+      const originalResource = iframeFrame.resourceForURL(SCRIPT_URL);
+      assert.exists(originalResource);
+
+      connection.dispatchEvent('Page.navigatedWithinDocument', {
+        frameId: IFRAME_ID,
+        url: `${IFRAME_URL}#updated`,
+        navigationType: Protocol.Page.NavigatedWithinDocumentEventNavigationType.HistoryAPI,
+      },
+                               undefined);
+      dispatchResponseReceived('req-dropped', SCRIPT_URL, Protocol.Network.ResourceType.Script, 'text/javascript');
+
+      assert.strictEqual(iframeFrame.resourceForURL(SCRIPT_URL), originalResource);
+      assert.strictEqual(originalResource.request, networkManager.requestForId('req-script'));
+      assert.strictEqual(originalResource.documentURL, IFRAME_URL);
+    });
+  });
 });

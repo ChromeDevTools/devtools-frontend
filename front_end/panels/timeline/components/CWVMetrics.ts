@@ -151,16 +151,16 @@ const CWV_METRICS_VIEW: MetricsView = (input, _output, target) => {
   function renderMetricValue(
       metric: 'LCP'|'CLS'|'INP', value: number|null, relevantEvent: Trace.Types.Events.Event|null): Lit.LitTemplate {
     let valueText: string;
-    let valueDisplay: HTMLElement|string;
+    let valueDisplay: Lit.LitTemplate|string;
     let classification;
     if (value === null) {
       valueText = valueDisplay = '-';
       classification = Trace.Handlers.ModelHandlers.PageLoadMetrics.ScoreClassification.UNCLASSIFIED;
     } else if (metric === 'LCP') {
       const micros = value as Trace.Types.Timing.Micro;
-      const {text, element} = NumberWithUnit.formatMicroSecondsAsSeconds(micros);
+      const {text, template} = NumberWithUnit.formatMicroSecondsAsSeconds(micros);
       valueText = text;
-      valueDisplay = element;
+      valueDisplay = template;
       classification =
           Trace.Handlers.ModelHandlers.PageLoadMetrics.scoreClassificationForLargestContentfulPaint(micros);
     } else if (metric === 'CLS') {
@@ -168,9 +168,9 @@ const CWV_METRICS_VIEW: MetricsView = (input, _output, target) => {
       classification = Trace.Handlers.ModelHandlers.LayoutShifts.scoreClassificationForLayoutShift(value);
     } else if (metric === 'INP') {
       const micros = value as Trace.Types.Timing.Micro;
-      const {text, element} = NumberWithUnit.formatMicroSecondsAsMillisFixed(micros);
+      const {text, template} = NumberWithUnit.formatMicroSecondsAsMillisFixed(micros);
       valueText = text;
-      valueDisplay = element;
+      valueDisplay = template;
       classification =
           Trace.Handlers.ModelHandlers.UserInteractions.scoreClassificationForInteractionToNextPaint(micros);
     } else {

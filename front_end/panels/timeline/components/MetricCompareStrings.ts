@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import * as i18n from '../../../core/i18n/i18n.js';
-import * as uiI18n from '../../../ui/i18n/i18n.js';
+import {i18nTemplate, type LitTemplate, type TemplateResult} from '../../../ui/lit/lit.js';
 
 import type {MetricRating} from './Utils.js';
 
@@ -176,48 +176,47 @@ const str_ = i18n.i18n.registerUIStrings('panels/timeline/components/MetricCompa
 export type CompareRating = 'better'|'worse'|'similar';
 
 export function renderCompareText(
-    options: {metric: string, rating: MetricRating, localValue: Element, compare?: CompareRating}): Element {
+    options: {metric: string, rating: MetricRating, localValue: TemplateResult, compare?: CompareRating}): LitTemplate {
   const {rating, compare} = options;
-  const values = {
+  const values: Record<string, string|TemplateResult> = {
     PH1: options.metric,
     PH2: options.localValue,
   };
-
   if (rating === 'good' && compare === 'better') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.goodBetterCompare, values);
+    return i18nTemplate(str_, UIStrings.goodBetterCompare, values);
   }
   if (rating === 'good' && compare === 'worse') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.goodWorseCompare, values);
+    return i18nTemplate(str_, UIStrings.goodWorseCompare, values);
   }
   if (rating === 'good' && compare === 'similar') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.goodSimilarCompare, values);
+    return i18nTemplate(str_, UIStrings.goodSimilarCompare, values);
   }
   if (rating === 'good' && !compare) {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.goodSummarized, values);
+    return i18nTemplate(str_, UIStrings.goodSummarized, values);
   }
   if (rating === 'needs-improvement' && compare === 'better') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.needsImprovementBetterCompare, values);
+    return i18nTemplate(str_, UIStrings.needsImprovementBetterCompare, values);
   }
   if (rating === 'needs-improvement' && compare === 'worse') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.needsImprovementWorseCompare, values);
+    return i18nTemplate(str_, UIStrings.needsImprovementWorseCompare, values);
   }
   if (rating === 'needs-improvement' && compare === 'similar') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.needsImprovementSimilarCompare, values);
+    return i18nTemplate(str_, UIStrings.needsImprovementSimilarCompare, values);
   }
   if (rating === 'needs-improvement' && !compare) {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.needsImprovementSummarized, values);
+    return i18nTemplate(str_, UIStrings.needsImprovementSummarized, values);
   }
   if (rating === 'poor' && compare === 'better') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.poorBetterCompare, values);
+    return i18nTemplate(str_, UIStrings.poorBetterCompare, values);
   }
   if (rating === 'poor' && compare === 'worse') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.poorWorseCompare, values);
+    return i18nTemplate(str_, UIStrings.poorWorseCompare, values);
   }
   if (rating === 'poor' && compare === 'similar') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.poorSimilarCompare, values);
+    return i18nTemplate(str_, UIStrings.poorSimilarCompare, values);
   }
   if (rating === 'poor' && !compare) {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.poorSummarized, values);
+    return i18nTemplate(str_, UIStrings.poorSummarized, values);
   }
 
   throw new Error('Compare string not found');
@@ -226,54 +225,53 @@ export function renderCompareText(
 export function renderDetailedCompareText(options: {
   metric: string,
   localRating: MetricRating,
-  localValue: Element,
+  localValue: TemplateResult,
   percent: string,
-  fieldValue: Element,
+  fieldValue: TemplateResult,
   fieldRating?: MetricRating,
-}): Element {
+}): LitTemplate {
   const {localRating, fieldRating} = options;
-  const values = {
+  const values: Record<string, string|TemplateResult> = {
     PH1: options.metric,
     PH2: options.localValue,
     PH3: options.fieldValue,
     PH4: options.percent,
   };
-
   if (localRating === 'good' && fieldRating === 'good') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.goodGoodDetailedCompare, values);
+    return i18nTemplate(str_, UIStrings.goodGoodDetailedCompare, values);
   }
   if (localRating === 'good' && fieldRating === 'needs-improvement') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.goodNeedsImprovementDetailedCompare, values);
+    return i18nTemplate(str_, UIStrings.goodNeedsImprovementDetailedCompare, values);
   }
   if (localRating === 'good' && fieldRating === 'poor') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.goodPoorDetailedCompare, values);
+    return i18nTemplate(str_, UIStrings.goodPoorDetailedCompare, values);
   }
   if (localRating === 'good' && !fieldRating) {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.goodSummarized, values);
+    return i18nTemplate(str_, UIStrings.goodSummarized, values);
   }
   if (localRating === 'needs-improvement' && fieldRating === 'good') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.needsImprovementGoodDetailedCompare, values);
+    return i18nTemplate(str_, UIStrings.needsImprovementGoodDetailedCompare, values);
   }
   if (localRating === 'needs-improvement' && fieldRating === 'needs-improvement') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.needsImprovementNeedsImprovementDetailedCompare, values);
+    return i18nTemplate(str_, UIStrings.needsImprovementNeedsImprovementDetailedCompare, values);
   }
   if (localRating === 'needs-improvement' && fieldRating === 'poor') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.needsImprovementPoorDetailedCompare, values);
+    return i18nTemplate(str_, UIStrings.needsImprovementPoorDetailedCompare, values);
   }
   if (localRating === 'needs-improvement' && !fieldRating) {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.needsImprovementSummarized, values);
+    return i18nTemplate(str_, UIStrings.needsImprovementSummarized, values);
   }
   if (localRating === 'poor' && fieldRating === 'good') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.poorGoodDetailedCompare, values);
+    return i18nTemplate(str_, UIStrings.poorGoodDetailedCompare, values);
   }
   if (localRating === 'poor' && fieldRating === 'needs-improvement') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.poorNeedsImprovementDetailedCompare, values);
+    return i18nTemplate(str_, UIStrings.poorNeedsImprovementDetailedCompare, values);
   }
   if (localRating === 'poor' && fieldRating === 'poor') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.poorPoorDetailedCompare, values);
+    return i18nTemplate(str_, UIStrings.poorPoorDetailedCompare, values);
   }
   if (localRating === 'poor' && !fieldRating) {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.poorSummarized, values);
+    return i18nTemplate(str_, UIStrings.poorSummarized, values);
   }
 
   throw new Error('Detailed compare string not found');

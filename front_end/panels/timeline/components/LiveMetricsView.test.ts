@@ -260,7 +260,7 @@ describe('LiveMetricsView', () => {
 
     const durationEl1 = interactionsEls[0].querySelector('.interaction-duration .metric-value') as HTMLDivElement;
     assert.strictEqual(durationEl1.textContent, '500 ms');
-    assert.strictEqual(durationEl1.className, 'metric-value needs-improvement dim');
+    assert.strictEqual(durationEl1.className.trim(), 'metric-value needs-improvement dim');
 
     const subparts1 =
         Array
@@ -280,7 +280,7 @@ describe('LiveMetricsView', () => {
 
     const durationEl2 = interactionsEls[1].querySelector('.interaction-duration .metric-value') as HTMLDivElement;
     assert.strictEqual(durationEl2.textContent, '30 ms');
-    assert.strictEqual(durationEl2.className, 'metric-value good dim');
+    assert.strictEqual(durationEl2.className.trim(), 'metric-value good dim');
 
     const subparts2 =
         Array
@@ -391,7 +391,7 @@ describe('LiveMetricsView', () => {
 
     const durationEl1 = interactionsEls[0].querySelector<HTMLElement>('.interaction-duration .metric-value');
     assert.strictEqual(durationEl1!.textContent, '50 ms');
-    assert.strictEqual(durationEl1!.className, 'metric-value good dim');
+    assert.strictEqual(durationEl1!.className.trim(), 'metric-value good dim');
 
     const helpEl1 = interactionsEls[0].querySelector('.interaction-info');
     assert.isNull(helpEl1);
@@ -404,7 +404,7 @@ describe('LiveMetricsView', () => {
 
     const durationEl2 = interactionsEls[1].querySelector<HTMLElement>('.interaction-duration .metric-value');
     assert.strictEqual(durationEl2!.textContent, '500 ms');
-    assert.strictEqual(durationEl2!.className, 'metric-value needs-improvement dim');
+    assert.strictEqual(durationEl2!.className.trim(), 'metric-value needs-improvement dim');
   });
 
   it('should reveal CLS cluster when link clicked', async () => {

@@ -93,12 +93,12 @@ describe('MetricCard', () => {
     await view.updateComplete;
 
     const localValueEl = getLocalMetricValue(view);
-    assert.strictEqual(localValueEl.className, 'metric-value good');
+    assert.strictEqual(localValueEl.className.trim(), 'metric-value good');
     assert.strictEqual(localValueEl.innerText, '0.10 s');
 
     const fieldValueEl = getFieldMetricValue(view);
     assert.exists(fieldValueEl);
-    assert.strictEqual(fieldValueEl.className, 'metric-value poor');
+    assert.strictEqual(fieldValueEl.className.trim(), 'metric-value poor');
     assert.strictEqual(fieldValueEl.innerText, '5.00 s');
 
     const histogramLabels = getFieldHistogramLabels(view);
@@ -118,12 +118,12 @@ describe('MetricCard', () => {
     await view.updateComplete;
 
     const localValueEl = getLocalMetricValue(view);
-    assert.strictEqual(localValueEl.className, 'metric-value needs-improvement');
+    assert.strictEqual(localValueEl.className.trim(), 'metric-value needs-improvement');
     assert.strictEqual(localValueEl.innerText, '0.14');
 
     const fieldValueEl = getFieldMetricValue(view);
     assert.exists(fieldValueEl);
-    assert.strictEqual(fieldValueEl.className, 'metric-value good');
+    assert.strictEqual(fieldValueEl.className.trim(), 'metric-value good');
     assert.strictEqual(fieldValueEl.innerText, '0');
 
     const histogramLabels = getFieldHistogramLabels(view);
@@ -143,12 +143,12 @@ describe('MetricCard', () => {
     await view.updateComplete;
 
     const localValueEl = getLocalMetricValue(view);
-    assert.strictEqual(localValueEl.className, 'metric-value poor');
+    assert.strictEqual(localValueEl.className.trim(), 'metric-value poor');
     assert.strictEqual(localValueEl.innerText, '2,000 ms');
 
     const fieldValueEl = getFieldMetricValue(view);
     assert.exists(fieldValueEl);
-    assert.strictEqual(fieldValueEl.className, 'metric-value good');
+    assert.strictEqual(fieldValueEl.className.trim(), 'metric-value good');
     assert.strictEqual(fieldValueEl.innerText, '1 ms');
 
     const histogramLabels = getFieldHistogramLabels(view);

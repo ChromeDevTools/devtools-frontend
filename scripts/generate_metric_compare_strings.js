@@ -27,7 +27,7 @@ console.log(`// Copyright 2024 The Chromium Authors
 // found in the LICENSE file.
 
 import * as i18n from '../../../core/i18n/i18n.js';
-import * as uiI18n from '../../../ui/i18n/i18n.js';
+import {i18nTemplate, type LitTemplate, type TemplateResult} from '../../../ui/lit/lit.js';
 
 import type {MetricRating} from './Utils.js';
 
@@ -80,9 +80,9 @@ export type CompareRating = ${Object.keys(compares).map(c => `'${c}'`).join('|')
 
 console.log(`
 export function renderCompareText(
-    options: {metric: string, rating: MetricRating, localValue: Element, compare?: CompareRating}): Element {
+    options: {metric: string, rating: MetricRating, localValue: TemplateResult, compare?: CompareRating}): LitTemplate {
   const {rating, compare} = options;
-  const values = {
+  const values: Record<string, string|TemplateResult> = {
     PH1: options.metric,
     PH2: options.localValue,
   };`);
@@ -91,12 +91,12 @@ for (const rating of Object.keys(ratings)) {
   for (const compare of Object.keys(compares)) {
     const tag = camelize(rating) + capitalizeFirstLetter(compare) + 'Compare';
     console.log(`  if (rating === '${rating}' && compare === '${compare}') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.${tag}, values);
+    return i18nTemplate(str_, UIStrings.${tag}, values);
   }`);
   }
   const tag = camelize(rating) + 'Summarized';
   console.log(`  if (rating === '${rating}' && !compare) {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.${tag}, values);
+    return i18nTemplate(str_, UIStrings.${tag}, values);
   }`);
 }
 console.log(`
@@ -107,13 +107,13 @@ console.log(`
 export function renderDetailedCompareText(options: {
   metric: string,
   localRating: MetricRating,
-  localValue: Element,
+  localValue: TemplateResult,
   percent: string,
-  fieldValue: Element,
+  fieldValue: TemplateResult,
   fieldRating?: MetricRating,
-}): Element {
+}): LitTemplate {
   const {localRating, fieldRating} = options;
-  const values = {
+  const values: Record<string, string|TemplateResult> = {
     PH1: options.metric,
     PH2: options.localValue,
     PH3: options.fieldValue,
@@ -124,12 +124,12 @@ for (const localRating of Object.keys(ratings)) {
   for (const fieldRating of Object.keys(ratings)) {
     const tag = camelize(localRating) + capitalizeFirstLetter(camelize(fieldRating)) + 'DetailedCompare';
     console.log(`  if (localRating === '${localRating}' && fieldRating === '${fieldRating}') {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.${tag}, values);
+    return i18nTemplate(str_, UIStrings.${tag}, values);
   }`);
   }
   const tag = camelize(localRating) + 'Summarized';
   console.log(`  if (localRating === '${localRating}' && !fieldRating) {
-    return uiI18n.getFormatLocalizedString(str_, UIStrings.${tag}, values);
+    return i18nTemplate(str_, UIStrings.${tag}, values);
   }`);
 }
 console.log(`

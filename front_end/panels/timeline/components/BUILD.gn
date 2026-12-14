@@ -168,6 +168,7 @@ devtools_ui_module("unittests") {
     "../../../ui/legacy/components/perf_ui:bundle",
     "../../../ui/legacy/components/utils:bundle",
     "../../../ui/legacy/theme_support:bundle",
+    "../../../ui/lit:bundle",
     "insights:bundle",
   ]
 }

@@ -8,6 +8,7 @@ import {describe, it} from 'mocha';
 import * as Protocol from '../../../generated/protocol.js';
 import type * as Trace from '../../../models/trace/trace.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import {render} from '../../../ui/lit/lit.js';
 
 import * as Components from './components.js';
 
@@ -19,16 +20,20 @@ describe('Utils', () => {
 
     it('renders number with unit (formatMicroSecondsAsSeconds)', () => {
       const result = NumberWithUnit.formatMicroSecondsAsSeconds(100_000 as Trace.Types.Timing.Micro);
+      const container = document.createElement('div');
+      render(result.template, container);
       assert.strictEqual(result.text, '0.10s');
-      assert.strictEqual(result.element.textContent, '0.10s');
-      assert.strictEqual(result.element.querySelector('.unit')?.textContent, 's');
+      assert.strictEqual(container.textContent, '0.10s');
+      assert.strictEqual(container.querySelector('.unit')?.textContent, 's');
     });
 
     it('renders number with unit (formatMicroSecondsAsMillisFixed)', () => {
       const result = NumberWithUnit.formatMicroSecondsAsMillisFixed(100_000 as Trace.Types.Timing.Micro);
+      const container = document.createElement('div');
+      render(result.template, container);
       assert.strictEqual(result.text, '100ms');
-      assert.strictEqual(result.element.textContent, '100ms');
-      assert.strictEqual(result.element.querySelector('.unit')?.textContent, 'ms');
+      assert.strictEqual(container.textContent, '100ms');
+      assert.strictEqual(container.querySelector('.unit')?.textContent, 'ms');
     });
 
     it('parse', () => {
@@ -108,6 +113,45 @@ describe('Utils', () => {
       assert.strictEqual(getCategory(tweakRequest('application/x-font-woff')), NetworkCategory.FONT);
       assert.strictEqual(getCategory(tweakRequest('application/font-woff2')), NetworkCategory.FONT);
       assert.strictEqual(getCategory(tweakRequest('something/unknown')), NetworkCategory.OTHER);
+    });
+  });
+
+  describe('renderMetricValue', () => {
+    const {renderMetricValue, LCP_THRESHOLDS} = Components.Utils;
+
+    function renderToSpan(template: ReturnType<typeof renderMetricValue>): HTMLSpanElement {
+      const container = document.createElement('div');
+      render(template, container);
+      const span = container.querySelector('span');
+      assert.isNotNull(span);
+      return span;
+    }
+
+    it('renders waiting state when value is undefined', () => {
+      const element = renderToSpan(renderMetricValue('test-context', undefined, LCP_THRESHOLDS, v => `${v}ms`));
+      assert.strictEqual(element.tagName, 'SPAN');
+      assert.isTrue(element.classList.contains('metric-value'));
+      assert.isTrue(element.classList.contains('waiting'));
+      assert.strictEqual(element.textContent, '-');
+      assert.isNull(element.getAttribute('jslog'));
+    });
+
+    it('renders rated values with jslog and optional dim class', () => {
+      const goodEl = renderToSpan(renderMetricValue('test-good', 1000, LCP_THRESHOLDS, v => `${v}ms`));
+      assert.strictEqual(goodEl.textContent, '1000ms');
+      assert.isTrue(goodEl.classList.contains('metric-value'));
+      assert.isTrue(goodEl.classList.contains('good'));
+      assert.isFalse(goodEl.classList.contains('dim'));
+      assert.strictEqual(goodEl.getAttribute('jslog'), 'Section; context: test-good');
+
+      const okEl = renderToSpan(renderMetricValue('test-ok', 3000, LCP_THRESHOLDS, v => `${v}ms`, {dim: true}));
+      assert.strictEqual(okEl.textContent, '3000ms');
+      assert.isTrue(okEl.classList.contains('needs-improvement'));
+      assert.isTrue(okEl.classList.contains('dim'));
+
+      const poorEl = renderToSpan(renderMetricValue('test-poor', 5000, LCP_THRESHOLDS, v => `${v}ms`));
+      assert.strictEqual(poorEl.textContent, '5000ms');
+      assert.isTrue(poorEl.classList.contains('poor'));
     });
   });
 });

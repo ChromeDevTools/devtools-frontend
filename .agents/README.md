@@ -17,6 +17,12 @@ Code review rules live in `.agents/rules/` and are registered in the root
 `DIR_METADATA` under `agentic_review`. Automated code review evaluates these
 rules on every matching CL.
 
+## Review
+
+Gerrit-only skills for automated code review live in `.agents/review/` so they
+are not loaded into local developer agent sessions (see
+[`.agents/review/README.md`](review/README.md)).
+
 ## Where does a rule belong?
 
 Use one home per rule so guidance does not get duplicated or go stale:

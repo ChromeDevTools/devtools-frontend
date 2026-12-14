@@ -398,7 +398,7 @@ describe('ExecuteJavaScriptTool', () => {
     const {validateCode} = AiAssistance.ExecuteJavaScript.ExecuteJavaScriptTool;
 
     const SIZE_ERROR_HEADER = 'Error: The code was not run because it exceeds size limits:';
-    const LONG_LINES_ADVICE = '- Lines longer than 160 characters. Break them into shorter lines, ' +
+    const LONG_LINES_ADVICE = '- Lines longer than 300 characters. Break them into shorter lines, ' +
         'for example by splitting long strings or selectors with concatenation, ' +
         'or by putting arguments on separate lines:';
 
@@ -472,33 +472,23 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
       );
     });
 
-    it('returns an error when multiple statements or conditions are crammed onto a single line over 160 characters', () => {
-      const crammedOneLiner =
-          'const banner = Array.from(document.querySelectorAll(\'*\')).find(el => el.id?.toLowerCase().includes(\'banner\') || el.className?.toLowerCase().includes(\'banner\') || el.getAttribute(\'role\') === \'banner\');';
-      assert.strictEqual(
-          validateCode(crammedOneLiner),
-          `${SIZE_ERROR_HEADER}\n${LONG_LINES_ADVICE}\n` +
-              '  - Line 1 is 200 characters: `const banner = Array.from(document.querySelectorAll(\'*\')).f…`',
-      );
-    });
-
-    it('returns an error with the line number, length, and preview when a line exceeds 160 characters', () => {
-      const longLineCode = `if (true) {\n  const longVar = "${'a'.repeat(140)}";\n}`;
+    it('returns an error with the line number, length, and preview when a line exceeds 300 characters', () => {
+      const longLineCode = `if (true) {\n  const longVar = "${'a'.repeat(280)}";\n}`;
       assert.strictEqual(
           validateCode(longLineCode),
           `${SIZE_ERROR_HEADER}\n${LONG_LINES_ADVICE}\n` +
-              `  - Line 2 is 161 characters: \`const longVar = "${'a'.repeat(42)}…\``,
+              `  - Line 2 is 301 characters: \`const longVar = "${'a'.repeat(42)}…\``,
       );
     });
 
     it('reports at most 3 long lines and counts the rest', () => {
-      const longLinesCode = Array.from({length: 5}, (_, i) => `const v${i} = "${'b'.repeat(160)}";`).join('\n');
+      const longLinesCode = Array.from({length: 5}, (_, i) => `const v${i} = "${'b'.repeat(300)}";`).join('\n');
       assert.strictEqual(
           validateCode(longLinesCode),
           `${SIZE_ERROR_HEADER}\n${LONG_LINES_ADVICE}\n` +
-              `  - Line 1 is 174 characters: \`const v0 = "${'b'.repeat(47)}…\`\n` +
-              `  - Line 2 is 174 characters: \`const v1 = "${'b'.repeat(47)}…\`\n` +
-              `  - Line 3 is 174 characters: \`const v2 = "${'b'.repeat(47)}…\`\n` +
+              `  - Line 1 is 314 characters: \`const v0 = "${'b'.repeat(47)}…\`\n` +
+              `  - Line 2 is 314 characters: \`const v1 = "${'b'.repeat(47)}…\`\n` +
+              `  - Line 3 is 314 characters: \`const v2 = "${'b'.repeat(47)}…\`\n` +
               '  - 2 more lines not shown.',
       );
     });
@@ -514,7 +504,7 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
 
     it('reports every exceeded limit in one error', () => {
       const code = [
-        `const longVar = "${'a'.repeat(160)}";`,
+        `const longVar = "${'a'.repeat(300)}";`,
         ...Array.from({length: 50}, (_, i) => `const var${i} = "${'x'.repeat(50)}";`),
       ].join('\n');
       assert.strictEqual(
@@ -522,8 +512,8 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
           `${SIZE_ERROR_HEADER}\n` +
               '- The code is 51 lines (max 50). Split the logic into smaller calls and return intermediate results in `data`.\n' +
               `${LONG_LINES_ADVICE}\n` +
-              `  - Line 1 is 179 characters: \`const longVar = "${'a'.repeat(42)}…\`\n` +
-              '- The code is 3569 characters (max 2500). Remove unneeded code or split the logic into smaller calls.',
+              `  - Line 1 is 319 characters: \`const longVar = "${'a'.repeat(42)}…\`\n` +
+              '- The code is 3709 characters (max 2500). Remove unneeded code or split the logic into smaller calls.',
       );
     });
 
@@ -532,10 +522,10 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
       assert.isUndefined(validateCode(code));
     });
 
-    it('accepts lines of exactly 160 characters and exactly 2500 characters in total', () => {
+    it('accepts lines of exactly 300 characters and exactly 2500 characters in total', () => {
       const code = [
-        ...Array.from({length: 15}, () => `// ${'x'.repeat(157)}`),
-        `// ${'x'.repeat(82)}`,
+        ...Array.from({length: 8}, () => `// ${'x'.repeat(297)}`),
+        `// ${'x'.repeat(89)}`,
       ].join('\n');
       assert.isUndefined(validateCode(code));
     });

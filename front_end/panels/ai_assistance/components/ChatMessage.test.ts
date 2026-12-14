@@ -1934,6 +1934,34 @@ describe('ChatMessage', () => {
       );
     });
 
+    it('renders the slice range in the NETWORK_REQUESTS_LIST widget header when paginated', async () => {
+      const requests = [
+        createNetworkRequest({requestId: 'req101', url: 'https://example.com/101'}),
+        createNetworkRequest({requestId: 'req102', url: 'https://example.com/102'}),
+      ];
+      const widget: AIAssistanceModel.AiAgent.NetworkRequestsListAiWidget = {
+        name: 'NETWORK_REQUESTS_LIST',
+        data: {
+          requests,
+          pagination: {startIndex: 100, totalCount: 136},
+        },
+      };
+      const message: AiAssistance.ChatMessage.ModelChatMessage = {
+        entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
+        parts: [{type: 'widget', widgets: [widget]}],
+        rpcId: 99,
+        id: '1',
+      };
+
+      const targetElement = renderView({message});
+      const widgetHeader = await waitFor('.widget-header', targetElement);
+      assert.isNotNull(widgetHeader);
+      assert.strictEqual(
+          widgetHeader.querySelector('.widget-name')?.textContent,
+          'Network requests (101\u2013102 of 136)',
+      );
+    });
+
     it('renders pending and unknown durations in the NETWORK_REQUESTS_LIST widget time column', async () => {
       const inflight = createNetworkRequest({
         requestId: 'req1',

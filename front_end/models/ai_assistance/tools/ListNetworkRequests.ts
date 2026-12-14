@@ -39,8 +39,11 @@ const VALID_RESOURCE_TYPES: ReadonlySet<string> = new Set(
 // Uses `/g` for replacement; check matches with `String#search` to avoid `lastIndex` state.
 const ASCII_CONTROL_CHARS_REGEX = /[\x00-\x1f\x7f]+/g;
 
+const PAGE_SIZE = 100;
+
 export interface ListNetworkRequestsArgs extends ToolArgs {
   resourceTypes?: string[];
+  pageIdx?: number|null;
 }
 
 /**
@@ -225,6 +228,27 @@ function normalizeDisplayResourceTypes(rawResourceTypes: unknown): string[] {
   return Array.from(typesSet);
 }
 
+function parseDisplayPageIdx(rawPageIdx: unknown): number|null {
+  return typeof rawPageIdx === 'number' && Number.isInteger(rawPageIdx) && rawPageIdx >= 0 ? rawPageIdx : null;
+}
+
+function formatDisplayTitle(types: string[], pageIdx: number|null): string {
+  const details = pageIdx !== null ? [...types, `page ${pageIdx + 1}`] : types;
+  return details.length > 0 ? lockedString(`${UIStringsNotTranslate.listingNetworkRequests} (${details.join(', ')})`) :
+                              lockedString(UIStringsNotTranslate.listingNetworkRequests);
+}
+
+function formatDisplayAction(types: string[], pageIdx: number|null): string {
+  const entries: string[] = [];
+  if (types.length > 0) {
+    entries.push(`resourceTypes: ${JSON.stringify(types)}`);
+  }
+  if (pageIdx !== null) {
+    entries.push(`pageIdx: ${pageIdx}`);
+  }
+  return entries.length > 0 ? `listNetworkRequests({${entries.join(', ')}})` : 'listNetworkRequests()';
+}
+
 /**
  * Formats recorded resource type counts ordered by descending count, then code-unit name.
  */
@@ -237,8 +261,9 @@ function formatUnmatchedTypeCounts(counts: ReadonlyMap<string, number>): string 
 
 /**
  * A tool that lists network requests recorded by DevTools.
- * Returns a compact semicolon-delimited table (including resource type and HTTP method) of requests
- * initiated by the conversation's established origin, optionally filtered by `resourceTypes`.
+ * Returns a paginated, compact semicolon-delimited table (including resource type and HTTP method)
+ * of requests initiated by the conversation's established origin, optionally filtered by
+ * `resourceTypes` and paginated by 0-based `pageIdx`.
  */
 export class ListNetworkRequestsTool implements
     DataTool<ListNetworkRequestsArgs, string, BaseToolCapability&OriginLockCapability> {
@@ -270,6 +295,11 @@ export class ListNetworkRequestsTool implements
         },
         nullable: true,
       },
+      pageIdx: {
+        type: Host.AidaClient.ParametersTypes.INTEGER,
+        description: 'Page index to return (0-based). Omit to return the first page.',
+        nullable: true,
+      },
     },
   };
 
@@ -278,22 +308,18 @@ export class ListNetworkRequestsTool implements
     action: string,
   } {
     const types = normalizeDisplayResourceTypes(args?.resourceTypes);
-    if (types.length === 0) {
-      return {
-        title: lockedString(UIStringsNotTranslate.listingNetworkRequests),
-        action: 'listNetworkRequests()',
-      };
-    }
+    const pageIdx = parseDisplayPageIdx(args?.pageIdx);
     return {
-      title: lockedString(`${UIStringsNotTranslate.listingNetworkRequests} (${types.join(', ')})`),
-      action: `listNetworkRequests({resourceTypes: ${JSON.stringify(types)}})`,
+      title: formatDisplayTitle(types, pageIdx),
+      action: formatDisplayAction(types, pageIdx),
     };
   }
 
   /**
    * Handles the request to list network requests.
-   * Returns a compact semicolon-delimited table (including resource type and HTTP method) of requests
-   * initiated by the conversation's established origin, optionally filtered by `resourceTypes`.
+   * Returns a compact semicolon-delimited table (including resource type and HTTP method) for the
+   * requested page of origin-matched requests (optionally filtered by `resourceTypes` and indexed
+   * by 0-based `pageIdx`), along with a page-scoped `NETWORK_REQUESTS_LIST` widget.
    */
   async handler(
       params: ListNetworkRequestsArgs,
@@ -355,10 +381,18 @@ export class ListNetworkRequestsTool implements
       };
     }
 
+    const pageIdx = params?.pageIdx ?? 0;
+    const totalPages = Math.ceil(requestsToShow.length / PAGE_SIZE);
+    if (!Number.isInteger(pageIdx) || pageIdx < 0 || pageIdx >= totalPages) {
+      return {error: `Invalid pageIdx. Must be an integer between 0 and ${totalPages - 1}.`};
+    }
+    const start = pageIdx * PAGE_SIZE;
+    const pageRequests = requestsToShow.slice(start, start + PAGE_SIZE);
+
     const baseOrigin = resolveBaseOrigin(establishedOrigin, requestsToShow);
     const HEADER = 'id;type;method;url;status;duration;size';
     const lines = baseOrigin ? [`origin: ${baseOrigin} (omitted from same-origin /... URLs)`, HEADER] : [HEADER];
-    for (const request of requestsToShow) {
+    for (const request of pageRequests) {
       const id = request.requestId().replace(/[\r\n]+/g, '');
       const type = request.resourceType().name();
       const method = formatRequestMethod(request.requestMethod);
@@ -368,12 +402,22 @@ export class ListNetworkRequestsTool implements
           `${id};${type};${method};${url};${request.statusCode};${duration};${formatBytesToKb(request.transferSize)}`);
     }
 
+    if (totalPages > 1) {
+      const nextPageHint = typeFilter ?
+          `pass pageIdx: ${pageIdx + 1} with the same resourceTypes to listNetworkRequests for the next page.` :
+          `pass pageIdx: ${pageIdx + 1} to listNetworkRequests for the next page.`;
+      const tail = pageIdx + 1 < totalPages ? nextPageHint : 'end of list.';
+      lines.push(`(Showing requests ${start + 1}-${start + pageRequests.length} of ${requestsToShow.length}, page ${
+          pageIdx + 1} of ${totalPages}; ${tail})`);
+    }
+
     return {
       result: lines.join('\n'),
       widgets: [{
         name: 'NETWORK_REQUESTS_LIST',
         data: {
-          requests: requestsToShow,
+          requests: pageRequests,
+          ...(totalPages > 1 ? {pagination: {startIndex: start, totalCount: requestsToShow.length}} : {}),
         },
       }],
     };

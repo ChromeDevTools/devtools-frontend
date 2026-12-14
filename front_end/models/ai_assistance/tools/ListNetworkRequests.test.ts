@@ -587,6 +587,16 @@ requestId1;other;-;/foobar;200;0\xA0s;0.0\xA0kB`;
     return raw as AiAssistance.ListNetworkRequests.ListNetworkRequestsArgs;
   }
 
+  function createSequentialRequests(
+      count: number,
+      resourceType: Common.ResourceType.ResourceType = Common.ResourceType.resourceTypes.Fetch,
+      ): SDK.NetworkRequest.NetworkRequest[] {
+    return Array.from(
+        {length: count},
+        (_, i) => createTypedRequest(`req${i}`, `https://example.com/req/${i}`, resourceType),
+    );
+  }
+
   const filterCases = [
     {
       name: 'emits resource type column for varied request types',
@@ -884,5 +894,203 @@ req2;other;-;/ctrl;200;0\xA0s;0.0\xA0kB`;
 id;type;method;url;status;duration;size
 req1;fetch;POST;/submit;200;0\xA0s;0.0\xA0kB`;
     assert.strictEqual(response.result, expectedResult);
+  });
+
+  it('paginates page 0 past PAGE_SIZE with footer and page-scoped widget', async () => {
+    const requests = createSequentialRequests(120);
+    networkLog.requests.returns(requests);
+
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+    const response = await tool.handler({}, createEstablishedOriginContext());
+    assertIsResult(response);
+
+    const lines = response.result.split('\n');
+    assert.lengthOf(lines, 103);
+    assert.strictEqual(lines[0], 'origin: https://example.com (omitted from same-origin /... URLs)');
+    assert.strictEqual(lines[1], 'id;type;method;url;status;duration;size');
+    assert.strictEqual(lines[2], 'req0;fetch;-;/req/0;200;0\xA0s;0.0\xA0kB');
+    assert.strictEqual(lines[101], 'req99;fetch;-;/req/99;200;0\xA0s;0.0\xA0kB');
+    assert.strictEqual(
+        lines[102],
+        '(Showing requests 1-100 of 120, page 1 of 2; pass pageIdx: 1 to listNetworkRequests for the next page.)');
+    assert.deepEqual(response.widgets, [{
+                       name: 'NETWORK_REQUESTS_LIST',
+                       data: {
+                         requests: requests.slice(0, 100),
+                         pagination: {startIndex: 0, totalCount: 120},
+                       },
+                     }]);
+  });
+
+  it('returns subsequent page rows and marks end of list on the final page', async () => {
+    const requests = createSequentialRequests(120);
+    networkLog.requests.returns(requests);
+
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+    const response = await tool.handler({pageIdx: 1}, createEstablishedOriginContext());
+    assertIsResult(response);
+
+    const lines = response.result.split('\n');
+    assert.lengthOf(lines, 23);
+    assert.strictEqual(lines[0], 'origin: https://example.com (omitted from same-origin /... URLs)');
+    assert.strictEqual(lines[1], 'id;type;method;url;status;duration;size');
+    assert.strictEqual(lines[2], 'req100;fetch;-;/req/100;200;0\xA0s;0.0\xA0kB');
+    assert.strictEqual(lines[21], 'req119;fetch;-;/req/119;200;0\xA0s;0.0\xA0kB');
+    assert.strictEqual(lines[22], '(Showing requests 101-120 of 120, page 2 of 2; end of list.)');
+    assert.deepEqual(response.widgets, [{
+                       name: 'NETWORK_REQUESTS_LIST',
+                       data: {
+                         requests: requests.slice(100),
+                         pagination: {startIndex: 100, totalCount: 120},
+                       },
+                     }]);
+  });
+
+  it('omits pagination footer when request count equals PAGE_SIZE', async () => {
+    const requests = createSequentialRequests(100);
+    networkLog.requests.returns(requests);
+
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+    const response = await tool.handler({}, createEstablishedOriginContext());
+    assertIsResult(response);
+
+    const lines = response.result.split('\n');
+    assert.lengthOf(lines, 102);
+    assert.strictEqual(lines[0], 'origin: https://example.com (omitted from same-origin /... URLs)');
+    assert.strictEqual(lines[1], 'id;type;method;url;status;duration;size');
+    assert.strictEqual(lines[2], 'req0;fetch;-;/req/0;200;0\xA0s;0.0\xA0kB');
+    assert.strictEqual(lines[101], 'req99;fetch;-;/req/99;200;0\xA0s;0.0\xA0kB');
+    assert.notInclude(response.result, '(Showing requests');
+    assert.deepEqual(response.widgets, [{
+                       name: 'NETWORK_REQUESTS_LIST',
+                       data: {
+                         requests,
+                       },
+                     }]);
+  });
+
+  it('paginates requests after applying resourceTypes filtering', async () => {
+    const imageRequests = createSequentialRequests(25, Common.ResourceType.resourceTypes.Image);
+    const fetchRequests = createSequentialRequests(110, Common.ResourceType.resourceTypes.Fetch);
+    networkLog.requests.returns([...imageRequests, ...fetchRequests]);
+
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+    const response = await tool.handler({resourceTypes: ['fetch'], pageIdx: 1}, createEstablishedOriginContext());
+    assertIsResult(response);
+
+    const lines = response.result.split('\n');
+    assert.lengthOf(lines, 13);
+    assert.strictEqual(lines[2], 'req100;fetch;-;/req/100;200;0\xA0s;0.0\xA0kB');
+    assert.strictEqual(lines[11], 'req109;fetch;-;/req/109;200;0\xA0s;0.0\xA0kB');
+    assert.strictEqual(lines[12], '(Showing requests 101-110 of 110, page 2 of 2; end of list.)');
+    assert.deepEqual(response.widgets, [{
+                       name: 'NETWORK_REQUESTS_LIST',
+                       data: {
+                         requests: fetchRequests.slice(100),
+                         pagination: {startIndex: 100, totalCount: 110},
+                       },
+                     }]);
+  });
+
+  it('reminds the caller to keep resourceTypes in filtered multi-page footers', async () => {
+    const fetchRequests = createSequentialRequests(110, Common.ResourceType.resourceTypes.Fetch);
+    networkLog.requests.returns(fetchRequests);
+
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+    const response = await tool.handler({resourceTypes: ['fetch']}, createEstablishedOriginContext());
+    assertIsResult(response);
+
+    const lines = response.result.split('\n');
+    assert.strictEqual(
+        lines.at(-1),
+        '(Showing requests 1-100 of 110, page 1 of 2; pass pageIdx: 1 with the same resourceTypes to listNetworkRequests for the next page.)',
+    );
+  });
+
+  it('treats null pageIdx as page 0', async () => {
+    const requests = createSequentialRequests(1);
+    networkLog.requests.returns(requests);
+
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+    const response = await tool.handler({pageIdx: null}, createEstablishedOriginContext());
+    assertIsResult(response);
+
+    const expectedResult = `origin: https://example.com (omitted from same-origin /... URLs)
+id;type;method;url;status;duration;size
+req0;fetch;-;/req/0;200;0\xA0s;0.0\xA0kB`;
+    assert.strictEqual(response.result, expectedResult);
+  });
+
+  it('ignores pageIdx when no requests are recorded', async () => {
+    networkLog.requests.returns([]);
+
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+    const response = await tool.handler({pageIdx: 1}, createEstablishedOriginContext());
+    assertIsError(
+        response,
+        'No network requests have been recorded. DevTools only records requests made while DevTools is open and network recording is enabled (and the log has not been cleared). Ask the user to ensure network recording is enabled, reload the page or repeat the action that triggers the request, and try again.');
+  });
+
+  it('ignores pageIdx when resourceTypes matches zero requests', async () => {
+    const scriptRequest =
+        createTypedRequest('req1', 'https://example.com/app.js', Common.ResourceType.resourceTypes.Script);
+    networkLog.requests.returns([scriptRequest]);
+
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+    const response = await tool.handler({resourceTypes: ['media'], pageIdx: 1}, createEstablishedOriginContext());
+    assertIsResult(response);
+
+    assert.strictEqual(
+        response.result,
+        'No network requests matched resourceTypes [media]. Recorded types for this origin: script (1). Omit resourceTypes or filter by one of the recorded types to inspect them.');
+    assert.notProperty(response, 'widgets');
+  });
+
+  const invalidPageIdxCases = [
+    {label: 'negative integer', args: {pageIdx: -1}},
+    {label: 'fractional number', args: {pageIdx: 1.5}},
+    {label: 'string', args: untrustedArgs({pageIdx: '1'})},
+    {label: 'out-of-range integer', args: {pageIdx: 1}},
+  ];
+
+  for (const testCase of invalidPageIdxCases) {
+    it(`returns validation error for ${testCase.label} pageIdx`, async () => {
+      networkLog.requests.returns(createSequentialRequests(1));
+
+      const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+      const response = await tool.handler(testCase.args, createEstablishedOriginContext());
+      assertIsError(response, 'Invalid pageIdx. Must be an integer between 0 and 0.');
+    });
+  }
+
+  it('omits pageIdx from displayInfoFromArgs when omitted, null, negative, or invalid', () => {
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+    const expected = {
+      title: 'Listing network requests',
+      action: 'listNetworkRequests()',
+    };
+
+    assert.deepEqual(tool.displayInfoFromArgs({}), expected);
+    assert.deepEqual(tool.displayInfoFromArgs({pageIdx: null}), expected);
+    assert.deepEqual(tool.displayInfoFromArgs({pageIdx: -1}), expected);
+    assert.deepEqual(tool.displayInfoFromArgs({pageIdx: 1.5}), expected);
+    assert.deepEqual(tool.displayInfoFromArgs(untrustedArgs({pageIdx: '1'})), expected);
+  });
+
+  it('formats displayInfoFromArgs with non-negative integer pageIdx alone and combined with resourceTypes', () => {
+    const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
+
+    assert.deepEqual(tool.displayInfoFromArgs({pageIdx: 0}), {
+      title: 'Listing network requests (page 1)',
+      action: 'listNetworkRequests({pageIdx: 0})',
+    });
+    assert.deepEqual(tool.displayInfoFromArgs({pageIdx: 1}), {
+      title: 'Listing network requests (page 2)',
+      action: 'listNetworkRequests({pageIdx: 1})',
+    });
+    assert.deepEqual(tool.displayInfoFromArgs({resourceTypes: ['fetch'], pageIdx: 1}), {
+      title: 'Listing network requests (fetch, page 2)',
+      action: 'listNetworkRequests({resourceTypes: ["fetch"], pageIdx: 1})',
+    });
   });
 });

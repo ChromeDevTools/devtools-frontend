@@ -1596,7 +1596,7 @@ function formatNetworkRequestDuration(request: SDK.NetworkRequest.NetworkRequest
 // will be hidden unless the user clicks "Show all".
 async function makeNetworkRequestsListWidget(widgetData: AiAssistanceModel.AiAgent.NetworkRequestsListAiWidget):
     Promise<WidgetMakerResponse|null> {
-  const requests = widgetData.data.requests;
+  const {requests, pagination} = widgetData.data;
   if (requests.length === 0) {
     return null;
   }
@@ -1653,9 +1653,14 @@ async function makeNetworkRequestsListWidget(widgetData: AiAssistanceModel.AiAge
   `;
   // clang-format on
 
+  const title = pagination ?
+      lockedString(`${UIStringsNotTranslate.networkRequests} (${pagination.startIndex + 1}\u2013${
+          pagination.startIndex + requests.length} of ${pagination.totalCount})`) :
+      lockedString(UIStringsNotTranslate.networkRequests);
+
   return {
     renderedWidget,
-    title: lockedString(UIStringsNotTranslate.networkRequests),
+    title,
     revealable: requests[0],
     accessibleRevealLabel: lockedString(UIStringsNotTranslate.revealFirstNetworkRequest),
     jslogContext: 'network-requests-list-widget',

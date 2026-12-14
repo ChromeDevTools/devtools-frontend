@@ -663,6 +663,10 @@ export interface NetworkRequestsListAiWidget {
   name: 'NETWORK_REQUESTS_LIST';
   data: {
     requests: SDK.NetworkRequest.NetworkRequest[],
+    pagination?: {
+      startIndex: number,
+      totalCount: number,
+    },
   };
 }
 export interface NetworkTrackAiWidget {

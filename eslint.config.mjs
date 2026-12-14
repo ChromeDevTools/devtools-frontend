@@ -1302,7 +1302,6 @@ export default defineConfig([
             'front_end/panels/lighthouse/LighthousePanel.ts',
             'front_end/panels/media/PlayerMessagesView.ts',
             'front_end/panels/network/NetworkPanel.ts',
-            'front_end/panels/profiler/HeapProfileView.ts',
             'front_end/panels/profiler/ProfilesPanel.ts',
             'front_end/panels/timeline/ThirdPartyTreeView.ts',
             'front_end/panels/timeline/TimelinePanel.ts',

@@ -260,7 +260,6 @@ function renderDataGrid(input: ViewInput): LitTemplate {
   }
   // clang-format off
   return html`
-    <style>${profilesPanelStyles}</style>
     <devtools-data-grid class="flex-auto" name=${i18nString(UIStrings.profiler)} striped autofocus resize="last"
                         highlight=${highlightIndex >= 1 ? highlightIndex : nothing}
                         @deselect=${input.onDeselect} .template=${html`

@@ -97,9 +97,11 @@ export interface StyleMutationCapability {
   changeManager: ChangeManager;
 
   /**
-   * Creates an extension scope for applying changes, ensuring they can be uninstalled when done.
+   * Creates an extension scope for applying V1 page-injected style changes,
+   * ensuring it is uninstalled when done. Omitted in V2 where style changes
+   * go through `SetElementStylesTool` directly.
    */
-  createExtensionScope(changes: ChangeManager): {
+  createExtensionScope?: (changes: ChangeManager) => {
     install(): Promise<void>,
     uninstall(): Promise<void>,
   };

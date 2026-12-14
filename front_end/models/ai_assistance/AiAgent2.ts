@@ -29,7 +29,6 @@ import {FileContext} from './contexts/FileContext.js';
 import {LighthouseContext} from './contexts/LighthouseContext.js';
 import {PerformanceTraceContext} from './contexts/PerformanceTraceContext.js';
 import {RequestContext} from './contexts/RequestContext.js';
-import {ExtensionScope} from './ExtensionScope.js';
 import type {Skill, SkillName} from './skills/Skill.js';
 import {getAvailableSkills} from './skills/SkillRegistry.js';
 import {
@@ -548,10 +547,6 @@ ${skillsManifest}`,
     return this.#getDefaultExecutionContextNode();
   }
 
-  #createExtensionScope(changes: ChangeManager): {install(): Promise<void>, uninstall(): Promise<void>} {
-    return new ExtensionScope(changes, this.sessionId, this.#getExecutionContextNode());
-  }
-
   /**
    * Registers a tool declaration on AiAgent with the capability context.
    * Deduplication across skills is handled by #syncDeclaredFunctions().
@@ -566,7 +561,6 @@ ${skillsManifest}`,
       handler: (args, options) => {
         const context: AllToolsCapabilities = {
           changeManager: this.#changes,
-          createExtensionScope: this.#createExtensionScope.bind(this),
           execJs: this.#execJs,
           getExecutionContextNode: () => this.#getExecutionContextNode(),
           getTarget: () => this.#getTarget(),

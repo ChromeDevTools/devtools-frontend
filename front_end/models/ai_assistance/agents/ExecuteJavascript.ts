@@ -101,7 +101,7 @@ const OBSERVATION_TIMEOUT = 5_000;
 export interface JavascriptExecutorOptions {
   readonly executionMode: Root.Runtime.HostConfigFreestylerExecutionMode;
   readonly getContextNode: () => SDK.DOMModel.DOMNode | null;
-  readonly createExtensionScope: (changes: ChangeManager) => {
+  readonly createExtensionScope?: (changes: ChangeManager) => {
     install(): Promise<void>, uninstall(): Promise<void>,
   };
   readonly changes: ChangeManager;
@@ -140,8 +140,8 @@ export class JavascriptExecutor {
       };
     }
 
-    const scope = this.#options.createExtensionScope(this.#options.changes);
-    await scope.install();
+    const scope = this.#options.createExtensionScope?.(this.#options.changes);
+    await scope?.install();
     try {
       let throwOnSideEffect = true;
       if (options?.approved) {
@@ -180,7 +180,7 @@ export class JavascriptExecutor {
         result: result.observation,
       };
     } finally {
-      await scope.uninstall();
+      await scope?.uninstall();
     }
   }
 

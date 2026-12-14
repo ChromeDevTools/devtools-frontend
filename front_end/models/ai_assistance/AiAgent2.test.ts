@@ -752,7 +752,7 @@ describe('AiAgent2', () => {
     });
   });
 
-  it('creates ExtensionScope using document body when context is not DOMNodeContext', async () => {
+  it('does not provide createExtensionScope in tool context', async () => {
     const target = universe.createTarget({url: 'https://example.com'});
     target.setInspectedURL(Platform.DevToolsPath.urlString`https://example.com`);
     const domModel = target.model(SDK.DOMModel.DOMModel);
@@ -791,8 +791,7 @@ describe('AiAgent2', () => {
 
     sinon.assert.calledOnce(handlerStub);
     const [, context] = handlerStub.getCall(0).args;
-    const scope = context.createExtensionScope(new AiAssistance.ChangeManager.ChangeManager(universe.targetManager));
-    assert.exists(scope);
+    assert.isUndefined(context.createExtensionScope);
   });
 
   it('can learn storage skill and declare storage and cookie tools', async () => {

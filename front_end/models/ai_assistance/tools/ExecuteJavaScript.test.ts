@@ -561,16 +561,12 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
   it('validates code and executes successfully when V2 architecture is enabled', async () => {
     updateHostConfig({devToolsAiV2Architecture: {enabled: true}});
     const tool = new AiAssistance.ExecuteJavaScript.ExecuteJavaScriptTool();
-    const mockScope = {
-      install: sinon.stub().resolves(),
-      uninstall: sinon.stub().resolves(),
-    };
+    const execJs = sinon.stub().resolves('{"ok":true}');
     const context = {
       getExecutionContextNode: () => element,
-      execJs: sinon.stub().resolves('undefined'),
+      execJs,
       changeManager:
           new AiAssistance.ChangeManager.ChangeManager(sinon.createStubInstance(SDK.TargetManager.TargetManager)),
-      createExtensionScope: sinon.stub().returns(mockScope),
       getOriginLock: (): AiAssistance.Tool.OriginLockState => ({
         status: 'ESTABLISHED_ORIGIN',
         origin: SDK.SecurityOrigin.SecurityOrigin.create('https://example.com'),
@@ -587,6 +583,8 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
     );
 
     assertIsResult(response);
+    assert.strictEqual(response.result, '{"ok":true}');
+    sinon.assert.calledOnce(execJs);
   });
 
   it('returns error result when V2 architecture is enabled and code violates limits', async () => {

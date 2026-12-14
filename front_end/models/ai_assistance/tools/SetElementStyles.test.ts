@@ -74,7 +74,6 @@ describe('SetElementStylesTool', () => {
       getTarget: () => resolvedTarget,
       getOriginLock: () => originLock,
       changeManager,
-      createExtensionScope: sinon.stub(),
     };
   }
 

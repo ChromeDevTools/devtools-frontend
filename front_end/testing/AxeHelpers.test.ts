@@ -48,6 +48,15 @@ describe('AxeHelpers', () => {
     }
   });
 
+  describe('DISABLED_RULES', () => {
+    it('only lists rules that the bundled axe-core knows', () => {
+      // axe-core 4 rejects unknown rule ids, so a stale entry would break every audit after an upgrade.
+      const axe = (globalThis as unknown as {axe: {getRules(): Array<{ruleId: string}>}}).axe;
+      const known = new Set(axe.getRules().map(rule => rule.ruleId));
+      assert.deepEqual(Object.keys(DISABLED_RULES).filter(id => !known.has(id)), []);
+    });
+  });
+
   describe('A11Y_AUDIT_RULE_OVERRIDES', () => {
     it('only re-enables aria-toggle-field-name, which DISABLED_RULES turns off', () => {
       assert.deepEqual(Object.entries(A11Y_AUDIT_RULE_OVERRIDES), [['aria-toggle-field-name', {enabled: true}]]);

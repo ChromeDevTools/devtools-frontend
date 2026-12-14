@@ -36,9 +36,6 @@ export const DISABLED_RULES: Record<string, {enabled: boolean}> = {
   'aria-allowed-role': {
     enabled: false,
   },
-  'aria-dpub-role-fallback': {
-    enabled: false,
-  },
   'audio-caption': {
     enabled: false,
   },
@@ -106,9 +103,6 @@ export const DISABLED_RULES: Record<string, {enabled: boolean}> = {
     enabled: false,
   },
   'video-caption': {
-    enabled: false,
-  },
-  'video-description': {
     enabled: false,
   },
   'valid-lang': {

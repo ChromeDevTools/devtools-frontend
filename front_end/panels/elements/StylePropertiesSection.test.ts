@@ -22,7 +22,7 @@ import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {getMatchedStylesWithBlankRule, getMatchedStylesWithStylesheet} from '../../testing/StyleHelpers.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
-import {render} from '../../ui/lit/lit.js';
+import {nothing, render} from '../../ui/lit/lit.js';
 
 import * as ElementsComponents from './components/components.js';
 import * as Elements from './elements.js';
@@ -2508,12 +2508,15 @@ describe('StylesPropertySection', () => {
     assert.deepEqual(queryWidget.children(), [firstPopover]);
   });
 
-  describe('selector filter highlighting', () => {
+  describe('view', () => {
     const origin = Protocol.CSS.StyleSheetOrigin.Regular;
     const styleSheetId = '0' as Protocol.DOM.StyleSheetId;
     const range = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 10};
 
-    async function createSectionWithFilter(filterRegex?: RegExp) {
+    async function createSection({view, filterRegex}: {
+      view?: Elements.StylePropertiesSection.View,
+      filterRegex?: RegExp,
+    } = {}) {
       const cssModel = createTarget({connection}).model(SDK.CSSModel.CSSModel);
       assert.exists(cssModel);
       const stylesSidebarPane = new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel);
@@ -2536,12 +2539,195 @@ describe('StylesPropertySection', () => {
         }],
         connection,
       });
-      return new Elements.StylePropertiesSection.StylePropertiesSection(
-          stylesSidebarPane, matchedStyles, matchedStyles.nodeStyles()[0], 0, null, null, null);
+      const section = new Elements.StylePropertiesSection.StylePropertiesSection(
+          stylesSidebarPane, matchedStyles, matchedStyles.nodeStyles()[0], 0, null, null, null, undefined, view);
+      return {section, stylesSidebarPane};
     }
 
+    function createViewInput(overrides: Partial<Elements.StylePropertiesSection.ViewInput> = {}):
+        Elements.StylePropertiesSection.ViewInput {
+      return {
+        ariaLabel: '.foo, css selector',
+        navigable: true,
+        editable: true,
+        inactive: false,
+        hovered: false,
+        collapsible: false,
+        collapsed: false,
+        visible: true,
+        blank: false,
+        onKeyDown: () => false,
+        onCopySelector: () => {},
+        onCopyRule: () => {},
+        onCopyAllDeclarations: () => {},
+        onMouseDown: () => {},
+        onSectionClick: () => 'none',
+        onMouseMove: () => {},
+        onMouseLeave: () => {},
+        ruleOrigin: nothing,
+        ancestorRulesKey: 0,
+        queryContainers: [],
+        ancestorRules: [],
+        indent: '  ',
+        nestingLevel: 0,
+        hasHeaderText: true,
+        hasRule: true,
+        isImplicitNestedRule: false,
+        selectorClass: 'selector',
+        selectorKey: 0,
+        selectorText: '.foo',
+        selectors: null,
+        propertiesId: 'props-1',
+        noAffect: false,
+        showAllText: null,
+        showNewRuleButton: true,
+        onToggleCollapsed: () => {},
+        onSelectorMouseEnter: () => {},
+        onSelectorMouseLeave: () => {},
+        onSelectorClick: () => false,
+        onShowAll: () => {},
+        onNewRule: () => {},
+        ...overrides,
+      };
+    }
+
+    it('renders the section structure in DEFAULT_VIEW', () => {
+      const target = document.createElement('div');
+      const output: Elements.StylePropertiesSection.ViewOutput = {};
+      Elements.StylePropertiesSection.DEFAULT_VIEW(createViewInput(), output, target);
+      assert.isTrue(target.classList.contains('styles-section'));
+      assert.isFalse(target.hidden);
+      assert.exists(output.createPropertiesTreeOutline);
+      assert.exists(target.querySelector('#props-1'));
+      assert.exists(target.querySelector('.selector'));
+      assert.exists(target.querySelector('.styles-show-all'));
+    });
+
+    it('passes the state of the section to the view', async () => {
+      const view = sinon.spy(Elements.StylePropertiesSection.DEFAULT_VIEW);
+      const {section} = await createSection({view});
+
+      sinon.assert.called(view);
+      const [input, , target] = view.lastCall.args;
+      assert.strictEqual(target, section.element);
+      assert.strictEqual(input.ariaLabel, '.foo, .bar, css selector');
+      assert.strictEqual(input.selectorClass, 'selector');
+      assert.isTrue(input.editable);
+      assert.isTrue(input.hasHeaderText);
+      assert.isTrue(input.hasRule);
+      assert.isFalse(input.isImplicitNestedRule);
+      assert.isTrue(input.showNewRuleButton);
+      assert.isTrue(input.visible);
+      assert.isFalse(input.collapsed);
+      assert.isNull(input.showAllText);
+      assert.deepEqual(input.ancestorRules, []);
+      assert.deepEqual(
+          input.selectors?.map(({text, matches, filterMatch}) => ({text, matches, filterMatch})),
+          [{text: '.foo', matches: false, filterMatch: false}, {text: '.bar', matches: true, filterMatch: false}]);
+      assert.strictEqual(section.propertiesTreeOutline.element.id, input.propertiesId);
+    });
+
+    it('renders the section element attributes and children in DEFAULT_VIEW', () => {
+      const target = document.createElement('div');
+      Elements.StylePropertiesSection.DEFAULT_VIEW(
+          createViewInput({ariaLabel: '.foo, .bar, css selector', selectorText: '.foo, .bar'}), {}, target);
+
+      assert.isTrue(target.classList.contains('styles-section'));
+      assert.isTrue(target.classList.contains('matched-styles'));
+      assert.isTrue(target.classList.contains('monospace'));
+      assert.isFalse(target.classList.contains('read-only'));
+      assert.strictEqual(target.getAttribute('role'), 'listitem');
+      assert.strictEqual(target.getAttribute('aria-label'), '.foo, .bar, css selector');
+      assert.strictEqual(target.getAttribute('tabindex'), '-1');
+      assert.deepEqual([...target.children].map(child => child.classList[0]), [
+        'styles-section-subtitle',
+        'ancestor-rule-list',
+        'style-rule',
+        'ancestor-closing-braces',
+        'sidebar-pane-section-toolbar',
+      ]);
+      assert.strictEqual(target.querySelector('.selector-container')?.textContent, '.foo, .bar {');
+      assert.strictEqual(target.querySelector('.style-rule > .sidebar-pane-closing-brace')?.textContent, '}');
+      assert.isTrue(target.querySelector('#props-1')?.classList.contains('style-properties'));
+    });
+
+    it('calls onToggleCollapsed on collapse icon click in DEFAULT_VIEW', () => {
+      const target = document.createElement('div');
+      const onToggleCollapsed = sinon.spy();
+      Elements.StylePropertiesSection.DEFAULT_VIEW(createViewInput({onToggleCollapsed}), {}, target);
+      const icon = target.querySelector<HTMLElement>('.section-collapse-icon');
+      assert.exists(icon);
+      assert.strictEqual(icon.getAttribute('name'), 'triangle-down');
+      assert.strictEqual(icon.getAttribute('aria-expanded'), 'true');
+      assert.strictEqual(icon.getAttribute('aria-controls'), 'props-1');
+
+      icon.click();
+      sinon.assert.calledOnce(onToggleCollapsed);
+    });
+
+    it('calls onToggleCollapsed on collapse icon keydown in DEFAULT_VIEW', () => {
+      const target = document.createElement('div');
+      const onToggleCollapsed = sinon.spy();
+      Elements.StylePropertiesSection.DEFAULT_VIEW(createViewInput({onToggleCollapsed}), {}, target);
+      const icon = target.querySelector<HTMLElement>('.section-collapse-icon');
+      assert.exists(icon);
+
+      icon.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+      sinon.assert.calledOnce(onToggleCollapsed);
+    });
+
+    it('renders the collapsed state in DEFAULT_VIEW', () => {
+      const target = document.createElement('div');
+      Elements.StylePropertiesSection.DEFAULT_VIEW(createViewInput({collapsed: true}), {}, target);
+      const icon = target.querySelector<HTMLElement>('.section-collapse-icon');
+      const properties = target.querySelector<HTMLElement>('#props-1');
+      assert.exists(icon);
+      assert.exists(properties);
+      assert.isTrue(target.classList.contains('collapsed'));
+      assert.strictEqual(icon.getAttribute('name'), 'triangle-right');
+      assert.strictEqual(icon.getAttribute('aria-expanded'), 'false');
+      assert.isTrue(properties.hidden);
+    });
+
+    it('toggles the collapsed state when the view requests it', async () => {
+      const view = sinon.fake();
+      const {section} = await createSection({view});
+      assert.isFalse(view.lastCall.args[0].collapsed);
+
+      view.lastCall.args[0].onToggleCollapsed();
+      assert.isTrue(section.isCollapsed());
+      assert.isTrue(view.lastCall.args[0].collapsed);
+
+      view.lastCall.args[0].onToggleCollapsed();
+      assert.isFalse(section.isCollapsed());
+      assert.isFalse(view.lastCall.args[0].collapsed);
+    });
+
+    it('hides the section when its block is collapsed', async () => {
+      const {section} = await createSection();
+
+      section.setVisible(false);
+      assert.isTrue(section.element.hidden);
+      section.setVisible(true);
+      assert.isFalse(section.element.hidden);
+    });
+
+    it('hides the section when the filter does not match it', async () => {
+      const {section, stylesSidebarPane} = await createSection();
+
+      const filterRegex = sinon.stub(stylesSidebarPane, 'filterRegex').returns(/no-match/);
+      assert.isFalse(section.updateFilter());
+      assert.isTrue(section.isHidden());
+      assert.isTrue(section.element.hidden);
+
+      filterRegex.returns(null);
+      assert.isTrue(section.updateFilter());
+      assert.isFalse(section.isHidden());
+      assert.isFalse(section.element.hidden);
+    });
+
     it('highlights only the simple selectors that match the filter', async () => {
-      const section = await createSectionWithFilter(/foo/);
+      const {section} = await createSection({filterRegex: /foo/});
 
       const simpleSelectors = section.element.querySelectorAll('.selector .simple-selector');
       assert.lengthOf(simpleSelectors, 2);
@@ -2552,7 +2738,7 @@ describe('StylesPropertySection', () => {
     });
 
     it('does not highlight simple selectors without a filter', async () => {
-      const section = await createSectionWithFilter();
+      const {section} = await createSection();
 
       const simpleSelectors = section.element.querySelectorAll('.selector .simple-selector');
       assert.lengthOf(simpleSelectors, 2);

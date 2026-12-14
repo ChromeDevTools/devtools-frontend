@@ -25,7 +25,7 @@ function slotChanged(splitWidget: UI.SplitWidget.SplitWidget, slotName: 'main'|'
 
 describe('SplitWidget', () => {
   setupLocaleHooks();
-  setupGlobalTestUniverseHooks();
+  const env = setupGlobalTestUniverseHooks();
   describe('toggling', () => {
     it('returns the open state of the sidebar', async () => {
       const widget = new SplitWidget(
@@ -906,5 +906,422 @@ describe('SplitWidget', () => {
 
     sinon.assert.notCalled(setCustomResizersSpy);
     container.detach();
+  });
+
+  describe('saving to settings', () => {
+    const CONTAINER_SIZE = 500;
+    const SPLITTER_BORDER_SIZE = 1;
+
+    type SettingState = Record<string, Partial<UI.SplitWidget.SettingForOrientation>>;
+
+    interface ExpectedWidgetState {
+      sidebarSize: number;
+      showMode: UI.SplitWidget.ShowMode;
+      isVertical: boolean;
+      setting: SettingState;
+    }
+
+    interface PersistenceConfig {
+      title: string;
+      settingName: string;
+      defaultWidth: number;
+      defaultHeight: number;
+      newWidth: number;
+      newHeight: number;
+      shouldSaveShowMode: boolean;
+    }
+
+    function createAndShowSplitWidget(
+        settingName: string,
+        defaultSidebarWidth: number,
+        defaultSidebarHeight: number,
+        shouldSaveShowMode: boolean,
+        allowMultipleChildren = false,
+        ): UI.SplitWidget.SplitWidget {
+      const splitWidget = new SplitWidget(
+          true,
+          true,
+          settingName,
+          defaultSidebarWidth,
+          defaultSidebarHeight,
+      );
+      splitWidget.setMainWidget(new UI.Widget.Widget());
+      splitWidget.setSidebarWidget(new UI.Widget.Widget());
+      if (shouldSaveShowMode) {
+        splitWidget.enableShowModeSaving();
+      }
+      return renderElementIntoDOM(splitWidget, {
+        width: CONTAINER_SIZE,
+        height: CONTAINER_SIZE,
+        includeCommonStyles: true,
+        allowMultipleChildren,
+      });
+    }
+
+    function assertSplitWidgetState(
+        splitWidget: UI.SplitWidget.SplitWidget,
+        settingName: string,
+        expected: ExpectedWidgetState,
+        step: string,
+        ): void {
+      const sidebar = splitWidget.sidebarWidget();
+      assert.exists(sidebar, step);
+      const sidebarSize = splitWidget.isVertical() ? sidebar.element.offsetWidth : sidebar.element.offsetHeight;
+      assert.strictEqual(sidebarSize, expected.sidebarSize, `${step}: sidebarSize`);
+      assert.strictEqual(splitWidget.showMode(), expected.showMode, `${step}: showMode`);
+      assert.strictEqual(splitWidget.isVertical(), expected.isVertical, `${step}: isVertical`);
+      assert.deepEqual(
+          env.universe.settings.settingForTest(settingName).get(),
+          expected.setting,
+          `${step}: setting`,
+      );
+    }
+
+    const CONFIGS: PersistenceConfig[] = [
+      {
+        title: 'pixel sizes without saving showMode',
+        settingName: 'splitWidgetStateSettingName1',
+        defaultWidth: 101,
+        defaultHeight: 102,
+        newWidth: 201,
+        newHeight: 202,
+        shouldSaveShowMode: false,
+      },
+      {
+        title: 'pixel sizes and showMode per orientation',
+        settingName: 'splitWidgetStateSettingName2',
+        defaultWidth: 101,
+        defaultHeight: 102,
+        newWidth: 201,
+        newHeight: 202,
+        shouldSaveShowMode: true,
+      },
+      {
+        title: 'fractional sizes without saving showMode',
+        settingName: 'splitWidgetStateSettingName3',
+        defaultWidth: 0.23,
+        defaultHeight: 0.24,
+        newWidth: 125,
+        newHeight: 130,
+        shouldSaveShowMode: false,
+      },
+      {
+        title: 'fractional sizes and showMode per orientation',
+        settingName: 'splitWidgetStateSettingName4',
+        defaultWidth: 0.23,
+        defaultHeight: 0.24,
+        newWidth: 125,
+        newHeight: 130,
+        shouldSaveShowMode: true,
+      },
+    ];
+
+    for (const config of CONFIGS) {
+      describe(config.title, () => {
+        const {
+          settingName,
+          defaultWidth,
+          defaultHeight,
+          newWidth,
+          newHeight,
+          shouldSaveShowMode,
+        } = config;
+        const expectedDefaultWidth =
+            (defaultWidth < 1 ? defaultWidth * CONTAINER_SIZE : defaultWidth) - SPLITTER_BORDER_SIZE;
+        const expectedDefaultHeight =
+            (defaultHeight < 1 ? defaultHeight * CONTAINER_SIZE : defaultHeight) - SPLITTER_BORDER_SIZE;
+
+        it('initializes default sidebar size and restores default across hideSidebar and showBoth', () => {
+          const splitWidget = createAndShowSplitWidget(settingName, defaultWidth, defaultHeight, shouldSaveShowMode);
+          assertSplitWidgetState(
+              splitWidget,
+              settingName,
+              {
+                sidebarSize: expectedDefaultWidth,
+                showMode: UI.SplitWidget.ShowMode.BOTH,
+                isVertical: true,
+                setting: shouldSaveShowMode ? {vertical: {size: 0, showMode: UI.SplitWidget.ShowMode.BOTH}} : {},
+              },
+              'initial',
+          );
+
+          // Sequential preconditions: showBoth checks default fallback when saved size is still 0.
+          splitWidget.hideSidebar();
+          assertSplitWidgetState(
+              splitWidget,
+              settingName,
+              {
+                sidebarSize: 0,
+                showMode: UI.SplitWidget.ShowMode.ONLY_MAIN,
+                isVertical: true,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: 0, showMode: UI.SplitWidget.ShowMode.ONLY_MAIN} : {size: 0},
+                },
+              },
+              'hideSidebar #1',
+          );
+
+          splitWidget.showBoth();
+          assertSplitWidgetState(
+              splitWidget,
+              settingName,
+              {
+                sidebarSize: expectedDefaultWidth,
+                showMode: UI.SplitWidget.ShowMode.BOTH,
+                isVertical: true,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: 0, showMode: UI.SplitWidget.ShowMode.BOTH} : {size: 0},
+                },
+              },
+              'showBoth #1',
+          );
+        });
+
+        it('persists explicit vertical size across hideSidebar and showBoth', () => {
+          const splitWidget = createAndShowSplitWidget(settingName, defaultWidth, defaultHeight, shouldSaveShowMode);
+
+          // Sequential preconditions: hideSidebar and showBoth verify explicit vertical size survives toggling.
+          splitWidget.setSidebarSize(newWidth);
+          assertSplitWidgetState(
+              splitWidget,
+              settingName,
+              {
+                sidebarSize: newWidth - SPLITTER_BORDER_SIZE,
+                showMode: UI.SplitWidget.ShowMode.BOTH,
+                isVertical: true,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: newWidth, showMode: UI.SplitWidget.ShowMode.BOTH} :
+                                                 {size: newWidth},
+                },
+              },
+              'setSidebarSize vertical',
+          );
+
+          splitWidget.hideSidebar();
+          assertSplitWidgetState(
+              splitWidget,
+              settingName,
+              {
+                sidebarSize: 0,
+                showMode: UI.SplitWidget.ShowMode.ONLY_MAIN,
+                isVertical: true,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: newWidth, showMode: UI.SplitWidget.ShowMode.ONLY_MAIN} :
+                                                 {size: newWidth},
+                },
+              },
+              'hideSidebar #2',
+          );
+
+          splitWidget.showBoth();
+          assertSplitWidgetState(
+              splitWidget,
+              settingName,
+              {
+                sidebarSize: newWidth - SPLITTER_BORDER_SIZE,
+                showMode: UI.SplitWidget.ShowMode.BOTH,
+                isVertical: true,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: newWidth, showMode: UI.SplitWidget.ShowMode.BOTH} :
+                                                 {size: newWidth},
+                },
+              },
+              'showBoth #2',
+          );
+        });
+
+        it('keeps horizontal default size independent and persists horizontal resize and hide', () => {
+          const splitWidget = createAndShowSplitWidget(settingName, defaultWidth, defaultHeight, shouldSaveShowMode);
+          splitWidget.setSidebarSize(newWidth);
+
+          // Sequential preconditions: switching from resized vertical verifies unconfigured horizontal fallback
+          // before resizing and hiding horizontal.
+          splitWidget.setVertical(false);
+          assertSplitWidgetState(
+              splitWidget,
+              settingName,
+              {
+                sidebarSize: expectedDefaultHeight,
+                showMode: UI.SplitWidget.ShowMode.BOTH,
+                isVertical: false,
+                setting: shouldSaveShowMode ? {
+                  vertical: {size: newWidth, showMode: UI.SplitWidget.ShowMode.BOTH},
+                  horizontal: {size: 0, showMode: UI.SplitWidget.ShowMode.BOTH},
+                } :
+                                              {vertical: {size: newWidth}},
+              },
+              'setVertical(false) #1',
+          );
+
+          splitWidget.setSidebarSize(newHeight);
+          assertSplitWidgetState(
+              splitWidget,
+              settingName,
+              {
+                sidebarSize: newHeight - SPLITTER_BORDER_SIZE,
+                showMode: UI.SplitWidget.ShowMode.BOTH,
+                isVertical: false,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: newWidth, showMode: UI.SplitWidget.ShowMode.BOTH} :
+                                                 {size: newWidth},
+                  horizontal: shouldSaveShowMode ? {size: newHeight, showMode: UI.SplitWidget.ShowMode.BOTH} :
+                                                   {size: newHeight},
+                },
+              },
+              'setSidebarSize horizontal',
+          );
+
+          splitWidget.hideSidebar();
+          assertSplitWidgetState(
+              splitWidget,
+              settingName,
+              {
+                sidebarSize: 0,
+                showMode: UI.SplitWidget.ShowMode.ONLY_MAIN,
+                isVertical: false,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: newWidth, showMode: UI.SplitWidget.ShowMode.BOTH} :
+                                                 {size: newWidth},
+                  horizontal: shouldSaveShowMode ? {size: newHeight, showMode: UI.SplitWidget.ShowMode.ONLY_MAIN} :
+                                                   {size: newHeight},
+                },
+              },
+              'hideSidebar #3',
+          );
+        });
+
+        it('restores saved sizes on recreation and preserves OnlyMain on orientation switch while hidden', () => {
+          const initialWidget = createAndShowSplitWidget(settingName, defaultWidth, defaultHeight, shouldSaveShowMode);
+          initialWidget.setSidebarSize(newWidth);
+          initialWidget.setVertical(false);
+          initialWidget.setSidebarSize(newHeight);
+          initialWidget.hideSidebar();
+          initialWidget.detach();
+
+          const recreated =
+              createAndShowSplitWidget(settingName, defaultWidth, defaultHeight, shouldSaveShowMode, true);
+          assertSplitWidgetState(
+              recreated,
+              settingName,
+              {
+                sidebarSize: newWidth - SPLITTER_BORDER_SIZE,
+                showMode: UI.SplitWidget.ShowMode.BOTH,
+                isVertical: true,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: newWidth, showMode: UI.SplitWidget.ShowMode.BOTH} :
+                                                 {size: newWidth},
+                  horizontal: shouldSaveShowMode ? {size: newHeight, showMode: UI.SplitWidget.ShowMode.ONLY_MAIN} :
+                                                   {size: newHeight},
+                },
+              },
+              'recreate #1',
+          );
+
+          // Sequential preconditions: hide vertical, verify setVertical(false) stays OnlyMain,
+          // then restore horizontal size.
+          recreated.hideSidebar();
+          assertSplitWidgetState(
+              recreated,
+              settingName,
+              {
+                sidebarSize: 0,
+                showMode: UI.SplitWidget.ShowMode.ONLY_MAIN,
+                isVertical: true,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: newWidth, showMode: UI.SplitWidget.ShowMode.ONLY_MAIN} :
+                                                 {size: newWidth},
+                  horizontal: shouldSaveShowMode ? {size: newHeight, showMode: UI.SplitWidget.ShowMode.ONLY_MAIN} :
+                                                   {size: newHeight},
+                },
+              },
+              'hideSidebar #4',
+          );
+
+          recreated.setVertical(false);
+          assertSplitWidgetState(
+              recreated,
+              settingName,
+              {
+                sidebarSize: 0,
+                showMode: UI.SplitWidget.ShowMode.ONLY_MAIN,
+                isVertical: false,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: newWidth, showMode: UI.SplitWidget.ShowMode.ONLY_MAIN} :
+                                                 {size: newWidth},
+                  horizontal: shouldSaveShowMode ? {size: newHeight, showMode: UI.SplitWidget.ShowMode.ONLY_MAIN} :
+                                                   {size: newHeight},
+                },
+              },
+              'setVertical(false) #2',
+          );
+
+          recreated.showBoth();
+          assertSplitWidgetState(
+              recreated,
+              settingName,
+              {
+                sidebarSize: newHeight - SPLITTER_BORDER_SIZE,
+                showMode: UI.SplitWidget.ShowMode.BOTH,
+                isVertical: false,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: newWidth, showMode: UI.SplitWidget.ShowMode.ONLY_MAIN} :
+                                                 {size: newWidth},
+                  horizontal: shouldSaveShowMode ? {size: newHeight, showMode: UI.SplitWidget.ShowMode.BOTH} :
+                                                   {size: newHeight},
+                },
+              },
+              'showBoth #3',
+          );
+        });
+
+        it('restores per-orientation showMode across widget recreation', () => {
+          const initialWidget = createAndShowSplitWidget(settingName, defaultWidth, defaultHeight, shouldSaveShowMode);
+          initialWidget.setSidebarSize(newWidth);
+          initialWidget.hideSidebar();
+          initialWidget.setVertical(false);
+          initialWidget.setSidebarSize(newHeight);
+          initialWidget.showBoth();
+          initialWidget.detach();
+
+          // Precondition: vertical is saved as OnlyMain with newWidth and horizontal as Both with newHeight.
+          const recreated =
+              createAndShowSplitWidget(settingName, defaultWidth, defaultHeight, shouldSaveShowMode, true);
+          assertSplitWidgetState(
+              recreated,
+              settingName,
+              {
+                sidebarSize: shouldSaveShowMode ? 0 : newWidth - SPLITTER_BORDER_SIZE,
+                showMode: shouldSaveShowMode ? UI.SplitWidget.ShowMode.ONLY_MAIN : UI.SplitWidget.ShowMode.BOTH,
+                isVertical: true,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: newWidth, showMode: UI.SplitWidget.ShowMode.ONLY_MAIN} :
+                                                 {size: newWidth},
+                  horizontal: shouldSaveShowMode ? {size: newHeight, showMode: UI.SplitWidget.ShowMode.BOTH} :
+                                                   {size: newHeight},
+                },
+              },
+              'recreate #2',
+          );
+
+          recreated.setVertical(false);
+          assertSplitWidgetState(
+              recreated,
+              settingName,
+              {
+                sidebarSize: newHeight - SPLITTER_BORDER_SIZE,
+                showMode: UI.SplitWidget.ShowMode.BOTH,
+                isVertical: false,
+                setting: {
+                  vertical: shouldSaveShowMode ? {size: newWidth, showMode: UI.SplitWidget.ShowMode.ONLY_MAIN} :
+                                                 {size: newWidth},
+                  horizontal: shouldSaveShowMode ? {size: newHeight, showMode: UI.SplitWidget.ShowMode.BOTH} :
+                                                   {size: newHeight},
+                },
+              },
+              'setVertical(false) #3',
+          );
+        });
+      });
+    }
   });
 });

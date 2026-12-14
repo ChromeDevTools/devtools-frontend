@@ -164,6 +164,10 @@ export class LighthouseReportRenderer extends UI.Widget.Widget {
     this.requestUpdate();
   }
 
+  focusReportUrl(): void {
+    this.contentElement.querySelector<HTMLElement>('.lh-topbar__url')?.focus();
+  }
+
   override wasShown(): void {
     super.wasShown();
     ThemeSupport.ThemeSupport.instance().addEventListener(ThemeSupport.ThemeChangeEvent.eventName, this.#onThemeChange);
@@ -326,8 +330,8 @@ export class LighthouseReportRenderer extends UI.Widget.Widget {
     const updateDarkModeIfNecessary = (): void => {
       reportEl.classList.toggle('lh-dark', ThemeSupport.ThemeSupport.instance().themeName() === 'dark');
     };
-    ThemeSupport.ThemeSupport.instance().addEventListener(
-        ThemeSupport.ThemeChangeEvent.eventName, updateDarkModeIfNecessary);
+    ThemeSupport.ThemeSupport.instance().addEventListener(ThemeSupport.ThemeChangeEvent.eventName,
+                                                          updateDarkModeIfNecessary);
     updateDarkModeIfNecessary();
 
     LighthouseReportRenderer.installVisualLogging(reportEl);
@@ -483,8 +487,8 @@ export class LighthouseReportRenderer extends UI.Widget.Widget {
         continue;
       }
 
-      summaryEl.setAttribute(
-          'jslog', `${VisualLogging.expand(`lighthouse.audit-summary.${state}`).track({click: true})}`);
+      summaryEl.setAttribute('jslog',
+                             `${VisualLogging.expand(`lighthouse.audit-summary.${state}`).track({click: true})}`);
     }
   }
 }

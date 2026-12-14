@@ -207,15 +207,18 @@ describe('LighthousePanel', () => {
   });
 
   it('shows the report widget only once when completing a run', async () => {
-    const showSpy = sinon.spy(Lighthouse.LighthouseReportRenderer.LighthouseReportRenderer.prototype, 'show');
+    const performUpdateSpy =
+        sinon.spy(Lighthouse.LighthouseReportRenderer.LighthouseReportRenderer.prototype, 'performUpdate');
     const detachSpy = sinon.spy(Lighthouse.LighthouseReportRenderer.LighthouseReportRenderer.prototype, 'detach');
 
     const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+    renderElementIntoDOM(instance);
     await instance.handleCompleteRun();
     await UI.Widget.Widget.allUpdatesComplete;
 
-    sinon.assert.calledOnce(showSpy);
+    sinon.assert.calledOnce(performUpdateSpy);
     sinon.assert.notCalled(detachSpy);
+    instance.detach();
   });
 
   it('can receive an external request and trigger a recording', async () => {
@@ -307,7 +310,7 @@ describe('LighthousePanel', () => {
     instance.detach();
   });
 
-  it('can re-select and detach a cached report containing DOM node links', async () => {
+  it('can re-select and detach a report containing DOM node links', async () => {
     const domModel = target.model(SDK.DOMModel.DOMModel);
     assert.exists(domModel);
     const nodeId = 42 as Protocol.DOM.NodeId;
@@ -358,15 +361,23 @@ describe('LighthousePanel', () => {
     await raf();
 
     instance.selectReport(firstReport);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+    assert.isNotNull(instance.contentElement.querySelector('.lh-node devtools-widget'));
     instance.selectReport(secondReport);
+    await UI.Widget.Widget.allUpdatesComplete;
 
     const context = UI.Context.Context.instance();
     assert.strictEqual(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport)?.report, secondReport);
 
     instance.selectReport(firstReport);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+    assert.isNotNull(instance.contentElement.querySelector('.lh-node devtools-widget'));
     const clearButton = instance.contentElement.querySelector<HTMLElement>('devtools-button[title="Clear all"]');
     assert.exists(clearButton);
     clearButton.click();
+    await UI.Widget.Widget.allUpdatesComplete;
     assert.isNull(context.flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport));
     instance.detach();
   });
@@ -703,9 +714,8 @@ describe('LighthousePanel', () => {
   it('recomputes page auditability when shown on the start view', async () => {
     const recomputeSpy = sinon.spy(controller, 'recomputePageAuditability');
     const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
-    sinon.assert.calledOnce(recomputeSpy);
+    sinon.assert.notCalled(recomputeSpy);
 
-    recomputeSpy.resetHistory();
     renderElementIntoDOM(instance);
     sinon.assert.calledOnce(recomputeSpy);
 
@@ -714,6 +724,19 @@ describe('LighthousePanel', () => {
     recomputeSpy.resetHistory();
     renderElementIntoDOM(instance);
     sinon.assert.notCalled(recomputeSpy);
+    instance.detach();
+  });
+
+  it('recomputes page auditability after cancelling a run from the start view', async () => {
+    const recomputeSpy = sinon.spy(controller, 'recomputePageAuditability');
+    const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+    renderElementIntoDOM(instance);
+    await UI.Widget.Widget.allUpdatesComplete;
+    recomputeSpy.resetHistory();
+
+    await instance.handleRunCancel();
+
+    sinon.assert.calledOnce(recomputeSpy);
     instance.detach();
   });
 });

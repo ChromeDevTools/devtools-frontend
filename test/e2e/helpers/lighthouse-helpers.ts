@@ -32,7 +32,7 @@ export async function navigateToLighthouseTab(devToolsPage: DevToolsPage, inspec
     await devToolsPage.bringToFront();
   }
 
-  return await devToolsPage.waitFor('.lighthouse-start-view');
+  return await devToolsPage.waitFor('.lighthouse-start-view, .lh-root');
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

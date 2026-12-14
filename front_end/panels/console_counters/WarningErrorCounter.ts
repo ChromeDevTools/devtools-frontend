@@ -49,49 +49,55 @@ interface ViewInput {
 
 type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 
-const DEFAULT_VIEW: View = (input, _output, target) => {
-  const issuesManager = IssuesManager.IssuesManager.IssuesManager.instance();
-
+export const DEFAULT_VIEW: View = (input, _output, target) => {
   const countToText = (c: number): string|undefined => c === 0 ? undefined : `${c}`;
   const {errors, warnings, issues, compact} = input;
 
   /* Update consoleCounter items. */
-  const errorCountTitle = i18nString(UIStrings.sErrors, {n: errors});
-  const warningCountTitle = i18nString(UIStrings.sWarnings, {n: warnings});
-  let consoleSummary = '';
-  if (errors && warnings) {
-    consoleSummary = `${errorCountTitle}, ${warningCountTitle}`;
-  } else if (errors) {
-    consoleSummary = errorCountTitle;
-  } else if (warnings) {
-    consoleSummary = warningCountTitle;
+  let consoleTitle = '';
+  let iconData: IconButton.IconButton.IconButtonData|undefined;
+  if (errors + warnings > 0) {
+    let consoleSummary = '';
+    if (errors && warnings) {
+      consoleSummary =
+          `${i18nString(UIStrings.sErrors, {n: errors})}, ${i18nString(UIStrings.sWarnings, {n: warnings})}`;
+    } else if (errors) {
+      consoleSummary = i18nString(UIStrings.sErrors, {n: errors});
+    } else if (warnings) {
+      consoleSummary = i18nString(UIStrings.sWarnings, {n: warnings});
+    }
+    consoleTitle = i18nString(UIStrings.openConsoleToViewS, {PH1: consoleSummary});
+    iconData = {
+      clickHandler: Common.Console.Console.instance().show.bind(Common.Console.Console.instance()),
+      accessibleName: consoleTitle,
+      compact,
+      groups: [
+        {iconName: 'cross-circle-filled', text: countToText(errors)},
+        {iconName: 'warning-filled', text: countToText(warnings)},
+      ],
+    };
   }
-  const consoleTitle = i18nString(UIStrings.openConsoleToViewS, {PH1: consoleSummary});
-  const iconData: IconButton.IconButton.IconButtonData = {
-    clickHandler: Common.Console.Console.instance().show.bind(Common.Console.Console.instance()),
-    accessibleName: consoleTitle,
-    compact,
-    groups: [
-      {iconName: 'cross-circle-filled', text: countToText(errors)},
-      {iconName: 'warning-filled', text: countToText(warnings)},
-    ],
-  };
 
   /* Update issuesCounter items. */
-  const issueEnumeration = IssueCounter.IssueCounter.getIssueCountsEnumeration(issuesManager);
-  const issuesTitleLead = i18nString(UIStrings.openIssuesToView, {n: issues});
-  const issuesTitle = `${issuesTitleLead} ${issueEnumeration}`;
-  const issueCounterData: IssueCounter.IssueCounter.IssueCounterData = {
-    clickHandler: input.showIssuesHandler,
-    issuesManager,
-    compact,
-    accessibleName: issuesTitle,
-    displayMode: IssueCounter.IssueCounter.DisplayMode.ONLY_MOST_IMPORTANT,
-  };
+  let issuesTitle = '';
+  let issueCounterData: IssueCounter.IssueCounter.IssueCounterData|undefined;
+  if (issues > 0) {
+    const issuesManager = IssuesManager.IssuesManager.IssuesManager.instance();
+    const issueEnumeration = IssueCounter.IssueCounter.getIssueCountsEnumeration(issuesManager);
+    const issuesTitleLead = i18nString(UIStrings.openIssuesToView, {n: issues});
+    issuesTitle = `${issuesTitleLead} ${issueEnumeration}`;
+    issueCounterData = {
+      clickHandler: input.showIssuesHandler,
+      issuesManager,
+      compact,
+      accessibleName: issuesTitle,
+      displayMode: IssueCounter.IssueCounter.DisplayMode.ONLY_MOST_IMPORTANT,
+    };
+  }
 
   render(html`<div class="status-buttons"
          >${
-             errors + warnings ? html`<icon-button
+             iconData ? html`<icon-button
             .data=${iconData}
             title=${consoleTitle}
             class=${'small'}
@@ -99,8 +105,8 @@ const DEFAULT_VIEW: View = (input, _output, target) => {
                click: true,
              })}
          ></icon-button>` :
-                                 nothing}${
-             issues ? html`<devtools-issue-counter
+                        nothing}${
+             issueCounterData ? html`<devtools-issue-counter
             class=${'main-toolbar'}
             title=${issuesTitle}
             .data=${issueCounterData}
@@ -108,7 +114,7 @@ const DEFAULT_VIEW: View = (input, _output, target) => {
                click: true,
              })}
          ></devtools-issue-counter>` :
-                      nothing}</div>`,
+                                nothing}</div>`,
          target);
 };
 

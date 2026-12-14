@@ -3084,6 +3084,257 @@ describe('ConsoleViewMessage', () => {
     });
   });
 
+  describe('stack trace toggle', () => {
+    function createTraceableErrorMessage() {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Error,
+          'traceable error',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Error,
+            stackTrace: createStackTrace([
+              'USER_ID::userFunction::http://example.com/script.js::10::2',
+            ]),
+          },
+      );
+      const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
+      const element = message.toMessageElement();
+      const toggleButton =
+          element.querySelector<HTMLElement>('.console-message-stack-trace-wrapper > div[aria-expanded]');
+      assert.exists(toggleButton);
+      return {message, element, toggleButton};
+    }
+
+    it('toggles stack trace expansion on click', () => {
+      const {message, element, toggleButton} = createTraceableErrorMessage();
+      assert.strictEqual(toggleButton.getAttribute('aria-expanded'), 'false');
+      assert.isNotNull(element.querySelector('.hidden-stack-trace'));
+
+      toggleButton.click();
+      assert.isTrue(message.isTraceExpanded());
+      assert.strictEqual(toggleButton.getAttribute('aria-expanded'), 'true');
+      assert.isNull(element.querySelector('.hidden-stack-trace'));
+
+      toggleButton.click();
+      assert.isFalse(message.isTraceExpanded());
+      assert.strictEqual(toggleButton.getAttribute('aria-expanded'), 'false');
+      assert.isNotNull(element.querySelector('.hidden-stack-trace'));
+    });
+
+    it('auto-expands console.trace stack trace when consoleTraceExpand setting is enabled', () => {
+      Common.Settings.Settings.instance()
+          .resolve(Settings.ConsoleSettings.consoleTraceExpandSettingDescriptor)
+          .set(true);
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          'console.trace',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Trace,
+            stackTrace: createStackTrace([
+              'USER_ID::traceFn::http://example.com/script.js::5::1',
+            ]),
+          },
+      );
+      const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
+      const element = message.toMessageElement();
+      assert.isTrue(message.isTraceExpanded());
+      assert.isNull(element.querySelector('.hidden-stack-trace'));
+    });
+  });
+
+  describe('declarative view', () => {
+    function createMessageWithViewSpy(
+        level: Protocol.Log.LogEntryLevel,
+        messageText: string,
+    ) {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          level,
+          messageText,
+      );
+      const view = sinon.spy((..._args: Parameters<Console.ConsoleViewMessage.View>) => {});
+      const message = new Console.ConsoleViewMessage.ConsoleViewMessage(
+          rawMessage,
+          sinon.createStubInstance(Components.Linkifier.Linkifier),
+          sinon.createStubInstance(Logs.RequestResolver.RequestResolver),
+          sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver),
+          /* onResize */ () => {},
+          view,
+      );
+      return {message, runtimeModel, view};
+    }
+
+    it('projects repeat count updates into ViewInput', () => {
+      const {message, view} = createMessageWithViewSpy(
+          Protocol.Log.LogEntryLevel.Error,
+          'repeated boom',
+      );
+
+      message.toMessageElement();
+      sinon.assert.calledOnce(view);
+      let [input] = view.lastCall.args;
+      assert.strictEqual(input.repeatCount, 1);
+      assert.strictEqual(input.repeatCountBubbleType, 'error');
+      assert.isUndefined(input.repeatCountAriaLabel);
+      assert.strictEqual(input.role, 'log');
+      assert.strictEqual(input.ariaLabel, 'repeated boom');
+      assert.deepEqual(input.wrapperClasses, [
+        'console-message-wrapper',
+        'console-from-api',
+        'console-error-level',
+      ]);
+
+      message.incrementRepeatCount();
+      [input] = view.lastCall.args;
+      assert.strictEqual(input.repeatCount, 2);
+      assert.strictEqual(input.repeatCountAriaLabel, 'Error, Repeated 2 times');
+
+      message.resetIncrementRepeatCount();
+      [input] = view.lastCall.args;
+      assert.strictEqual(input.repeatCount, 1);
+      assert.isUndefined(input.repeatCountAriaLabel);
+      sinon.assert.callCount(view, 3);
+
+      message.resetIncrementRepeatCount();
+      message.setRepeatCount(1);
+      sinon.assert.callCount(view, 3);
+    });
+
+    it('projects group collapse state into ViewInput', () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const groupRawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          'group header',
+          {type: Protocol.Runtime.ConsoleAPICalledEventType.StartGroupCollapsed},
+      );
+      const groupView = sinon.spy((..._args: Parameters<Console.ConsoleViewMessage.View>) => {});
+      const onToggle = sinon.spy();
+      const groupMessage = new Console.ConsoleViewMessage.ConsoleGroupViewMessage(
+          groupRawMessage,
+          sinon.createStubInstance(Components.Linkifier.Linkifier),
+          sinon.createStubInstance(Logs.RequestResolver.RequestResolver),
+          sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver),
+          onToggle,
+          /* onResize */ () => {},
+          groupView,
+      );
+
+      groupMessage.toMessageElement();
+      assert.strictEqual(groupView.lastCall.args[0].expandGroupIconName, 'triangle-right');
+      assert.include(groupView.lastCall.args[0].wrapperClasses, 'console-group-title');
+
+      groupMessage.setCollapsed(false);
+      sinon.assert.calledOnce(onToggle);
+      assert.strictEqual(groupView.lastCall.args[0].expandGroupIconName, 'triangle-down');
+      sinon.assert.callCount(groupView, 2);
+
+      groupMessage.setCollapsedSilent(false);
+      sinon.assert.callCount(groupView, 2);
+    });
+
+    it('projects nesting level markers into ViewInput', () => {
+      const {message, runtimeModel, view} = createMessageWithViewSpy(
+          Protocol.Log.LogEntryLevel.Info,
+          'nested item',
+      );
+      const groupRawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          'group header',
+          {type: Protocol.Runtime.ConsoleAPICalledEventType.StartGroup},
+      );
+      const groupMessage = new Console.ConsoleViewMessage.ConsoleGroupViewMessage(
+          groupRawMessage,
+          sinon.createStubInstance(Components.Linkifier.Linkifier),
+          sinon.createStubInstance(Logs.RequestResolver.RequestResolver),
+          sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver),
+          /* onToggle */ () => {},
+          /* onResize */ () => {},
+      );
+
+      message.setConsoleGroup(groupMessage);
+      message.toMessageElement();
+      assert.deepEqual(view.lastCall.args[0].nestingLevels, [false]);
+
+      message.incrementCloseGroupDecorationCount();
+      assert.deepEqual(view.lastCall.args[0].nestingLevels, [true]);
+
+      message.resetCloseGroupDecorationCount();
+      assert.deepEqual(view.lastCall.args[0].nestingLevels, [false]);
+    });
+
+    it('projects similar-group state into ViewInput', () => {
+      const {message, view} = createMessageWithViewSpy(
+          Protocol.Log.LogEntryLevel.Info,
+          'similar item',
+      );
+
+      message.toMessageElement();
+      sinon.assert.callCount(view, 1);
+
+      message.setInSimilarGroup(false);
+      sinon.assert.callCount(view, 1);
+
+      message.setInSimilarGroup(true, true);
+      assert.isTrue(view.lastCall.args[0].inSimilarGroup);
+      assert.isTrue(view.lastCall.args[0].lastInSimilarGroup);
+      sinon.assert.callCount(view, 2);
+
+      message.setInSimilarGroup(true, true);
+      sinon.assert.callCount(view, 2);
+    });
+
+    it('projects adjacent user command result state into ViewInput', () => {
+      const {message, view} = createMessageWithViewSpy(
+          Protocol.Log.LogEntryLevel.Info,
+          'command result neighbor',
+      );
+
+      message.toMessageElement();
+      assert.notInclude(view.lastCall.args[0].wrapperClasses, 'console-adjacent-user-command-result');
+
+      message.setAdjacentUserCommandResult(true);
+      assert.include(view.lastCall.args[0].wrapperClasses, 'console-adjacent-user-command-result');
+      sinon.assert.callCount(view, 2);
+
+      message.setAdjacentUserCommandResult(true);
+      sinon.assert.callCount(view, 2);
+    });
+
+    it('manages insight lifecycle through ViewInput', () => {
+      const {message, view} = createMessageWithViewSpy(
+          Protocol.Log.LogEntryLevel.Error,
+          'insight target',
+      );
+      message.toMessageElement();
+      assert.isNull(view.lastCall.args[0].insight);
+      assert.notInclude(view.lastCall.args[0].wrapperClasses, 'has-insight');
+
+      const insightTemplate = html`<div class="test-insight">Explanation</div>`;
+      message.setInsight(insightTemplate);
+      assert.strictEqual(view.lastCall.args[0].insight, insightTemplate);
+      assert.include(view.lastCall.args[0].wrapperClasses, 'has-insight');
+
+      view.lastCall.args[0].onCloseInsight();
+      assert.isNull(view.lastCall.args[0].insight);
+      assert.notInclude(view.lastCall.args[0].wrapperClasses, 'has-insight');
+    });
+  });
+
   describe('ConsoleAccessorParam', () => {
     it('renders the getter result once the getter is invoked', async () => {
       const view = createViewFunctionStub(Console.ConsoleViewMessage.ConsoleAccessorParam);

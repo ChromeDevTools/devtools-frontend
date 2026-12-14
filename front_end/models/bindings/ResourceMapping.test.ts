@@ -14,7 +14,9 @@ import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {
   createResource,
+  getInitializedResourceTreeModel,
   getMainFrame,
+  MAIN_FRAME_ID,
   mockResourceTree,
 } from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
@@ -357,5 +359,273 @@ describe('ResourceMapping', () => {
       const functionBounds = await resourceMapping.functionBoundsAtRawLocation(makeLocation(SCRIPTS[1], 11, 9));
       assert.isNotOk(functionBounds);
     });
+  });
+});
+
+describe('ResourceMapping inline stylesheet LiveLocations', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+
+  let universe: TestUniverse;
+
+  beforeEach(() => {
+    universe = new TestUniverse();
+  });
+
+  afterEach(() => {
+    universe.dispose();
+  });
+
+  it('updates inline <style> and <script> LiveLocations when rules are added to inline stylesheets', async () => {
+    const documentURL = urlString`http://127.0.0.1:8000/devtools/bindings/resources/inline-style.html`;
+    const firstStyleText = '\n        body {\n            --var-1: one;\n        }\n    ';
+    const secondStyleText = 'body {--var-2: two;} ';
+    const htmlContent = [
+      '<!DOCTYPE html>',
+      '<html>',
+      '<head>',
+      '    <meta charset="utf-8">',
+      '    <title>Website</title>',
+      '</head>',
+      '<body>',
+      `    <style>${firstStyleText}</style>`,
+      '    Hello World',
+      '    <script>',
+      '        function firstFunction() {',
+      '        }',
+      '    </script>',
+      `    <style>${secondStyleText}</style><script>function secondFunction() { }</script>`,
+      '</body>',
+      '</html>',
+    ].join('\n');
+
+    const connection = new MockCDPConnection();
+    connection.setSuccessHandler(
+        'Page.getResourceTree',
+        () => ({
+          frameTree: {
+            frame: {
+              id: MAIN_FRAME_ID,
+              loaderId: 'loader' as Protocol.Network.LoaderId,
+              url: documentURL,
+              domainAndRegistry: '127.0.0.1',
+              securityOrigin: 'http://127.0.0.1:8000',
+              mimeType: 'text/html',
+              secureContextType: Protocol.Page.SecureContextType.SecureLocalhost,
+              crossOriginIsolatedContextType: Protocol.Page.CrossOriginIsolatedContextType.NotIsolated,
+              gatedAPIFeatures: [],
+            },
+            resources: [
+              {
+                url: documentURL,
+                type: Protocol.Network.ResourceType.Document,
+                mimeType: 'text/html',
+                contentSize: htmlContent.length,
+              },
+            ],
+          },
+        }));
+    connection.setSuccessHandler('Page.getResourceContent', () => ({
+                                                              content: htmlContent,
+                                                              base64Encoded: false,
+                                                            }));
+    connection.setSuccessHandler('CSS.addRule', ({styleSheetId, ruleText}) => {
+      const selector = ruleText.substring(0, ruleText.indexOf('{')).trim();
+      return {
+        rule: {
+          styleSheetId,
+          selectorList: {selectors: [{text: selector}], text: selector},
+          origin: Protocol.CSS.StyleSheetOrigin.Regular,
+          style: {cssProperties: [], shorthandEntries: []},
+        },
+      };
+    });
+    connection.setSuccessHandler('Debugger.enable', () => ({
+                                                      debuggerId: 'debugger-id' as Protocol.Runtime.UniqueDebuggerId,
+                                                    }));
+
+    // Instantiate bindings before creating the target so model observers register in startup order.
+    void universe.cssWorkspaceBinding;
+    void universe.debuggerWorkspaceBinding;
+
+    const target = universe.createTarget({connection});
+    await getInitializedResourceTreeModel(target);
+
+    const cssModel = target.model(SDK.CSSModel.CSSModel)!;
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel)!;
+    assert.exists(cssModel);
+    assert.exists(debuggerModel);
+    if (!debuggerModel.isReadyToPause()) {
+      await debuggerModel.once(SDK.DebuggerModel.Events.DebuggerIsReadyToPause);
+    }
+    assert.isTrue(debuggerModel.debuggerEnabled());
+    assert.strictEqual(debuggerModel.debuggerId(), 'debugger-id');
+
+    const uiSourceCode = universe.workspace.uiSourceCodeForURL(documentURL);
+    assert.exists(uiSourceCode);
+    await uiSourceCode.requestContentData();
+
+    const executionContextId = 1 as Protocol.Runtime.ExecutionContextId;
+
+    // Register stylesheets out of document order to mirror Blink's insertion vs. startLine sort.
+    connection.dispatchEvent(
+        'CSS.styleSheetAdded',
+        {
+          header: {
+            styleSheetId: 'style-sheet-1' as Protocol.DOM.StyleSheetId,
+            frameId: MAIN_FRAME_ID,
+            sourceURL: documentURL,
+            origin: Protocol.CSS.StyleSheetOrigin.Regular,
+            title: '',
+            disabled: false,
+            isInline: true,
+            isMutable: false,
+            isConstructed: false,
+            loadingFailed: false,
+            startLine: 17,
+            startColumn: 11,
+            length: secondStyleText.length,
+            endLine: 17,
+            endColumn: 32,
+          },
+        },
+        target.sessionId,
+    );
+    connection.dispatchEvent(
+        'CSS.styleSheetAdded',
+        {
+          header: {
+            styleSheetId: 'style-sheet-0' as Protocol.DOM.StyleSheetId,
+            frameId: MAIN_FRAME_ID,
+            sourceURL: documentURL,
+            origin: Protocol.CSS.StyleSheetOrigin.Regular,
+            title: '',
+            disabled: false,
+            isInline: true,
+            isMutable: false,
+            isConstructed: false,
+            loadingFailed: false,
+            startLine: 7,
+            startColumn: 11,
+            length: firstStyleText.length,
+            endLine: 11,
+            endColumn: 4,
+          },
+        },
+        target.sessionId,
+    );
+
+    // Dispatch inline scripts in document parse order; scriptsForSourceURL() returns newest first.
+    connection.dispatchEvent(
+        'Debugger.scriptParsed',
+        {
+          scriptId: 'script-1' as Protocol.Runtime.ScriptId,
+          url: documentURL,
+          startLine: 13,
+          startColumn: 12,
+          endLine: 16,
+          endColumn: 4,
+          executionContextId,
+          hash: '',
+          hasSourceURL: false,
+          length: 51,
+          embedderName: documentURL,
+          buildId: '',
+        },
+        target.sessionId,
+    );
+    connection.dispatchEvent(
+        'Debugger.scriptParsed',
+        {
+          scriptId: 'script-0' as Protocol.Runtime.ScriptId,
+          url: documentURL,
+          startLine: 17,
+          startColumn: 48,
+          endLine: 17,
+          endColumn: 77,
+          executionContextId,
+          hash: '',
+          hasSourceURL: false,
+          length: 'function secondFunction() { }'.length,
+          embedderName: documentURL,
+          buildId: '',
+        },
+        target.sessionId,
+    );
+
+    const headers = cssModel.headersForSourceURL(uiSourceCode.url());
+    headers.sort((a, b) => a.startLine - b.startLine);
+    const styleSheets = headers.map(header => header.id);
+    assert.deepEqual(styleSheets, [
+      'style-sheet-0' as Protocol.DOM.StyleSheetId,
+      'style-sheet-1' as Protocol.DOM.StyleSheetId,
+    ]);
+    const scripts = debuggerModel.scriptsForSourceURL(uiSourceCode.url());
+    assert.lengthOf(scripts, 2);
+
+    const locationPool = new Bindings.LiveLocation.LiveLocationPool();
+    const locationUpdates = new Map<string, string>();
+    async function updateDelegate(name: string, location: Bindings.LiveLocation.LiveLocation): Promise<void> {
+      const uiLocation = await location.uiLocation();
+      assert.exists(uiLocation);
+      locationUpdates.set(name,
+                          `LiveLocation '${name}' was updated ${uiLocation.lineNumber}:${uiLocation.columnNumber}`);
+    }
+    function drainLocationUpdates(): string[] {
+      const updates = [...locationUpdates.keys()].sort().map(key => locationUpdates.get(key)!);
+      locationUpdates.clear();
+      return updates;
+    }
+
+    for (let i = 0; i < scripts.length; i++) {
+      const script = scripts[i];
+      const rawLocation = debuggerModel.createRawLocation(script, script.lineOffset, script.columnOffset);
+      await universe.debuggerWorkspaceBinding.createLiveLocation(rawLocation, updateDelegate.bind(null, `script${i}`),
+                                                                 locationPool);
+    }
+
+    for (let i = 0; i < styleSheets.length; i++) {
+      const header = cssModel.styleSheetHeaderForId(styleSheets[i]);
+      assert.exists(header);
+      const rawLocation = new SDK.CSSModel.CSSLocation(header, header.startLine, header.startColumn);
+      await universe.cssWorkspaceBinding.createLiveLocation(rawLocation, updateDelegate.bind(null, `style${i}`),
+                                                            locationPool);
+    }
+
+    await universe.debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+    await universe.cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+    assert.deepEqual(drainLocationUpdates(), [
+      'LiveLocation \'script0\' was updated 17:48',
+      'LiveLocation \'script1\' was updated 13:12',
+      'LiveLocation \'style0\' was updated 7:11',
+      'LiveLocation \'style1\' was updated 17:11',
+    ]);
+
+    const newRuleText = '.new-rule {\n  --new: true;\n}';
+    const expectedUpdatesAfterRule = [
+      [
+        'LiveLocation \'script0\' was updated 19:48',
+        'LiveLocation \'script1\' was updated 15:12',
+        'LiveLocation \'style0\' was updated 9:1',
+        'LiveLocation \'style1\' was updated 19:11',
+      ],
+      [
+        'LiveLocation \'script0\' was updated 21:38',
+        'LiveLocation \'style1\' was updated 21:1',
+      ],
+    ];
+
+    for (let i = 0; i < styleSheets.length; i++) {
+      const committedPromise = universe.workspace.once(Workspace.Workspace.Events.WorkingCopyCommitted);
+      const addedRule =
+          await cssModel.addRule(styleSheets[i], newRuleText, TextUtils.TextRange.TextRange.createFromLocation(0, 0));
+      assert.exists(addedRule);
+      await committedPromise;
+      await universe.debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+      await universe.cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+      assert.deepEqual(drainLocationUpdates(), expectedUpdatesAfterRule[i]);
+    }
+
+    locationPool.disposeAll();
   });
 });

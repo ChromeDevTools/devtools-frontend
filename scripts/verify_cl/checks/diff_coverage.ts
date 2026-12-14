@@ -240,7 +240,7 @@ function countSourceLines(content: string): number {
   return content.endsWith('\n') ? lines.length - 1 : lines.length;
 }
 
-async function readGitChanges(rootDir: string): Promise<{patchText: string, untrackedFiles: string[]}> {
+export async function readGitChanges(rootDir: string): Promise<{patchText: string, untrackedFiles: string[]}> {
   const gitOptions = {cwd: rootDir, encoding: 'utf-8' as const, maxBuffer: GIT_DIFF_MAX_BUFFER_BYTES};
   let baseRef = 'origin/main';
   try {

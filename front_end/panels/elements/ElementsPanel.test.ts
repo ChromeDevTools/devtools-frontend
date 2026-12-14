@@ -1016,4 +1016,54 @@ describe('ElementsPanel', () => {
                        removeSpy.getCalls().filter(isStylesUpdateCompleted).length);
     panel.detach();
   });
+
+  it('initializes vertical sidebar mode without flipping on first show when window is wide', () => {
+    universe.settings.resolve(SettingsUI.MainSettings.sidebarPositionSettingDescriptor).set('auto');
+    sinon.stub(window, 'innerWidth').value(1000);
+    const setVerticalSpy = sinon.spy(UI.SplitWidget.SplitWidget.prototype, 'setVertical');
+
+    const panel =
+        new Elements.ElementsPanel.ElementsPanel(SDK.TargetManager.TargetManager.instance(), universe.settings);
+    const splitWidget = panel.children()[0] as UI.SplitWidget.SplitWidget;
+    assert.isTrue(splitWidget.isVertical());
+
+    const container = document.createElement('div');
+    container.style.width = '1000px';
+    container.style.height = '600px';
+    renderElementIntoDOM(container);
+    panel.markAsRoot();
+    setVerticalSpy.resetHistory();
+    panel.show(container);
+
+    assert.isTrue(splitWidget.isVertical());
+    sinon.assert.notCalled(setVerticalSpy);
+    panel.detach();
+  });
+
+  it('updates sidebar orientation synchronously when resized across the 680px threshold', () => {
+    universe.settings.resolve(SettingsUI.MainSettings.sidebarPositionSettingDescriptor).set('auto');
+    sinon.stub(window, 'innerWidth').value(1000);
+
+    const panel =
+        new Elements.ElementsPanel.ElementsPanel(SDK.TargetManager.TargetManager.instance(), universe.settings);
+    const splitWidget = panel.children()[0] as UI.SplitWidget.SplitWidget;
+
+    const container = document.createElement('div');
+    container.style.width = '1000px';
+    container.style.height = '600px';
+    renderElementIntoDOM(container);
+    panel.markAsRoot();
+    panel.show(container);
+    assert.isTrue(splitWidget.isVertical());
+
+    container.style.width = '500px';
+    panel.onResize();
+    assert.isFalse(splitWidget.isVertical());
+
+    container.style.width = '800px';
+    panel.onResize();
+    assert.isTrue(splitWidget.isVertical());
+
+    panel.detach();
+  });
 });

@@ -533,7 +533,7 @@ export class ElementsPanel extends UI.Panel.Panel implements UI.SearchableView.S
   }
 
   override onResize(): void {
-    this.element.window().requestAnimationFrame(this.updateSidebarPosition.bind(this));  // Do not force layout.
+    this.updateSidebarPosition();
     this.updateTreeOutlineVisibleWidth();
   }
 
@@ -1024,6 +1024,7 @@ export class ElementsPanel extends UI.Panel.Panel implements UI.SearchableView.S
   }
 
   private initializeSidebarPanes(splitMode: SplitMode): void {
+    this.splitMode = splitMode;
     this.splitWidget.setVertical(splitMode === SplitMode.VERTICAL);
     this.showToolbarPane(null /* widget */, null /* toggle */);
 
@@ -1154,8 +1155,9 @@ export class ElementsPanel extends UI.Panel.Panel implements UI.SearchableView.S
     }  // We can't reparent extension iframes.
 
     const position = this.#settings.resolve(SettingsUI.MainSettings.sidebarPositionSettingDescriptor).get();
+    const availableWidth = this.splitWidget.element.offsetWidth || this.element.window().innerWidth;
     let splitMode = SplitMode.HORIZONTAL;
-    if (position === 'right' || (position === 'auto' && this.splitWidget.element.offsetWidth > 680)) {
+    if (position === 'right' || (position === 'auto' && availableWidth > 680)) {
       splitMode = SplitMode.VERTICAL;
     }
     if (!this.sidebarPaneView) {

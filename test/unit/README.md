@@ -187,3 +187,5 @@ Property-based tests (`*.property.test.ts`, compiled by
 `devtools_property_test_module("property_unittests")` targets) are registered
 exclusively in `//front_end:foundation_test_inputs` and run in Node only (never
 in Karma).
+
+See the [property-based testing skill](../../.agents/skills/property-based-testing/SKILL.md) for authoring guidance.

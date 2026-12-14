@@ -24,6 +24,7 @@ Use unit tests for isolated testing of individual functions, classes, models, he
 - **Location:** Co-located next to their implementation files (e.g. `TimelinePanel.ts` and `TimelinePanel.test.ts`).
 - **Test functions:** import `describe`, `it`, `beforeEach`, etc. from `mocha` (e.g. `import {describe, it} from 'mocha';`). They are not available as globals.
 - **BUILD.gn**: test file should be added to `devtools_ui_module("unittests")` or `devtools_foundation_module("foundation_unittests")` target in the corresponding `BUILD.gn` file.
+- **Property-based tests:** For `fast-check` tests in Node-only `*.property.test.ts` files or local exploratory audits, follow the `property-based-testing` skill.
 
 ---
 
@@ -63,7 +64,7 @@ Use E2E tests to verify real end-to-end user stories and user journeys.
 Karma and Node test runners execute **only** the compiled test files listed in the GN `generated_file` manifests defined in `front_end/BUILD.gn`:
 
 - `generated_file("test_inputs")` writes `tests.txt` from `data_keys = ["tests"]` metadata collected across `group("unittests")`.
-- `generated_file("foundation_test_inputs")` writes `foundation_tests.txt` from `group("foundation_unittests")`.
+- `generated_file("foundation_test_inputs")` writes `foundation_tests.txt` from `group("foundation_unittests")` and `group("property_unittests")`.
 - `generated_file("api_test_inputs")` writes `api_tests.txt` from `group("api_tests")`.
 
 Watch out for two GN pitfalls:

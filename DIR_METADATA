@@ -95,4 +95,9 @@ agentic_review: {
       ".agents/rules/tests/test-cleanup-mutated-globals-and-widgets.md"
     ]
   }
+  capability_groups: {
+    path_expression: [".*\\.property\\.test\\.ts"]
+    review_capability_skills: [".agents/skills/property-based-testing/SKILL.md"]
+    rules: [".agents/rules/tests/test-property-based-testing.md"]
+  }
 }

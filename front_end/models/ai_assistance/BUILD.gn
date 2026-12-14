@@ -180,7 +180,6 @@ devtools_foundation_module("foundation_unittests") {
   sources = [
     "AiAgent2.test.ts",
     "AiConversation.test.ts",
-    "AiHistoryStorage.test.ts",
     "AlwaysAllowedTools.test.ts",
     "ChangeManager.test.ts",
     "ConversationSummary.test.ts",
@@ -248,7 +247,7 @@ devtools_foundation_module("foundation_unittests") {
              "node_modules/@types/json-schema/index.d.ts" ]
 
   data = [
-    "AiHistoryStorage.snapshot.txt",
+    "AiConversation.snapshot.txt",
     "agents/ContextSelectionAgent.snapshot.txt",
     "agents/NetworkAgent.snapshot.txt",
     "agents/PerformanceAgent.snapshot.txt",

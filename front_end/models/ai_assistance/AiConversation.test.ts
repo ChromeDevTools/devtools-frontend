@@ -22,6 +22,7 @@ import {
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {SnapshotTester} from '../../testing/SnapshotTester.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import * as Bindings from '../bindings/bindings.js';
 import * as LHModel from '../lighthouse/lighthouse.js';
@@ -1540,5 +1541,271 @@ describe('AiConversation', () => {
     assert.isEmpty(responses);
     assert.isTrue(conversation.isEmpty);
     sinon.assert.notCalled(aidaClient.doConversation);
+  });
+
+  function createHistoryStorage(maxStorageSize?: number): AiAssistance.AiHistoryStorage.AiHistoryStorage {
+    let data: Record<string, string> = {};
+    const dummyStorage = new Common.Settings.SettingsStorage({}, {
+      get(setting) {
+        return Promise.resolve(data[setting]);
+      },
+      set(setting, value) {
+        data[setting] = value;
+      },
+      clear() {
+        data = {};
+      },
+      remove(setting) {
+        delete data[setting];
+      },
+      register(_setting) {},
+    });
+    const settings = new Common.Settings.Settings({
+      syncedStorage: dummyStorage,
+      globalStorage: dummyStorage,
+      localStorage: dummyStorage,
+      console: new Common.Console.Console(),
+    });
+    return new AiAssistance.AiHistoryStorage.AiHistoryStorage(settings, maxStorageSize);
+  }
+
+  describe('title', () => {
+    it('should return undefined if there is not USER_QUERY entry in history', () => {
+      const conversation = new AiAssistance.AiConversation.AiConversation({
+        type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+        data: [],
+        aiHistoryStorage: createHistoryStorage(),
+      });
+
+      assert.isUndefined(conversation.title);
+    });
+
+    it('should return full title if the first USER_QUERY is less than 80 characters', () => {
+      const conversation = new AiAssistance.AiConversation.AiConversation({
+        type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+        data: [{
+          type: AiAssistance.AiAgent.ResponseType.USER_QUERY,
+          query: 'this is less than 80',
+        }],
+        aiHistoryStorage: createHistoryStorage(),
+      });
+      assert.strictEqual(conversation.title, 'this is less than 80');
+    });
+
+    it('should return first 80 characters of the title with ellipis if the first USER_QUERY is more than 80 characters',
+       () => {
+         const conversation = new AiAssistance.AiConversation.AiConversation({
+           type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+           data: [{
+             type: AiAssistance.AiAgent.ResponseType.USER_QUERY,
+             query:
+                 'this is more than 80 characters because I\'m just going to keep typing words and words and words until it\'s really, really long, see?',
+           }],
+           aiHistoryStorage: createHistoryStorage(),
+         });
+
+         assert.strictEqual(conversation.title,
+                            'this is more than 80 characters because I\'m just going to keep typing words and …');
+       });
+  });
+
+  describe('addHistoryItem', () => {
+    const historyItem1: AiAssistance.AiAgent.ResponseData = {
+      type: AiAssistance.AiAgent.ResponseType.USER_QUERY,
+      query: 'text',
+      imageInput: {
+        inlineData: {
+          data: '1',
+          mimeType: 'image/jpeg',
+        },
+      },
+      imageId: 'image-id1',
+    };
+    const historyItem2: AiAssistance.AiAgent.ResponseData = {
+      type: AiAssistance.AiAgent.ResponseType.USER_QUERY,
+      query: 'text',
+      imageInput: {
+        inlineData: {
+          data: '2',
+          mimeType: 'image/jpeg',
+        },
+      },
+      imageId: 'image-id2',
+    };
+
+    it('should store images and text conversation separately', async () => {
+      const storage = createHistoryStorage();
+      sinon.stub(AiAssistance.AiHistoryStorage.AiHistoryStorage, 'instance').returns(storage);
+      const conversation1 = new AiAssistance.AiConversation.AiConversation({
+        type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+        data: [],
+        id: 'id1',
+        isReadOnly: false,
+      });
+      await conversation1.addHistoryItem(historyItem1);
+      const conversation2 = new AiAssistance.AiConversation.AiConversation({
+        type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+        data: [],
+        id: 'id2',
+        isReadOnly: false,
+      });
+      await conversation2.addHistoryItem(historyItem2);
+
+      const imageHistory = storage.getImageHistory();
+      assert.lengthOf(imageHistory, 2);
+      assert.deepEqual(imageHistory[0], {
+        id: 'image-id1',
+        data: '1',
+        mimeType: 'image/jpeg',
+      });
+      assert.deepEqual(imageHistory[1], {
+        id: 'image-id2',
+        data: '2',
+        mimeType: 'image/jpeg',
+      });
+
+      const historyWithoutImages = storage.getHistory();
+      assert.lengthOf(historyWithoutImages, 2);
+      assert.deepEqual(historyWithoutImages[0], {
+        id: 'id1',
+        type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+        history: [{
+          type: AiAssistance.AiAgent.ResponseType.USER_QUERY,
+          query: 'text',
+          imageId: 'image-id1',
+        }],
+      });
+      assert.deepEqual(historyWithoutImages[1], {
+        id: 'id2',
+        type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+        history: [{
+          type: AiAssistance.AiAgent.ResponseType.USER_QUERY,
+          query: 'text',
+          imageInput: undefined,
+          imageId: 'image-id2',
+        }],
+      });
+    });
+
+    it('should have empty image data for image not present in history', async () => {
+      const MAX_STORAGE_SIZE = 1;
+      const storage = createHistoryStorage(MAX_STORAGE_SIZE);
+      sinon.stub(AiAssistance.AiHistoryStorage.AiHistoryStorage, 'instance').returns(storage);
+      const conversation1 = new AiAssistance.AiConversation.AiConversation({
+        type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+        data: [],
+        id: 'id1',
+        isReadOnly: false,
+      });
+      await conversation1.addHistoryItem(historyItem1);
+      const conversation2 = new AiAssistance.AiConversation.AiConversation({
+        type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+        data: [],
+        id: 'id2',
+        isReadOnly: false,
+      });
+      await conversation2.addHistoryItem(historyItem2);
+
+      const imageHistory = storage.getImageHistory();
+      assert.lengthOf(imageHistory, 1);
+      const historyWithoutImages = storage.getHistory();
+      assert.lengthOf(historyWithoutImages, 2);
+      const conversationFromHistory =
+          historyWithoutImages.map(item => AiAssistance.AiConversation.AiConversation.fromSerializedConversation(item));
+      assert.lengthOf(conversationFromHistory, 2);
+      assert.deepEqual(conversationFromHistory[0].history, [{
+                         type: AiAssistance.AiAgent.ResponseType.USER_QUERY,
+                         query: 'text',
+                         imageInput: {
+                           inlineData: {
+                             data: AiAssistance.AiConversation.NOT_FOUND_IMAGE_DATA,
+                             mimeType: 'image/jpeg',
+                           },
+                         },
+                         imageId: 'image-id1',
+                       }]);
+      assert.deepEqual(conversationFromHistory[1].history, [{
+                         type: AiAssistance.AiAgent.ResponseType.USER_QUERY,
+                         query: 'text',
+                         imageInput: {
+                           inlineData: {
+                             data: '2',
+                             mimeType: 'image/jpeg',
+                           },
+                         },
+                         imageId: 'image-id2',
+                       }]);
+    });
+  });
+
+  describe('getConversationMarkdown', function() {
+    const snapshotTester = new SnapshotTester(this, import.meta);
+
+    it('should generate markdown from a conversation', function() {
+      const fakeTime = new Date('2024-01-01T00:00:00.000Z');
+      sinon.useFakeTimers(fakeTime);
+
+      const history: AiAssistance.AiAgent.ResponseData[] = [
+        {
+          type: AiAssistance.AiAgent.ResponseType.USER_QUERY,
+          query: 'What is the color of the sky?',
+        },
+        {
+          type: AiAssistance.AiAgent.ResponseType.CONTEXT,
+          details: [
+            {title: 'Detail 1', text: 'Some detail'},
+            {title: 'Detail 2', text: 'const a = 1;', codeLang: 'js'},
+          ],
+        },
+        {
+          type: AiAssistance.AiAgent.ResponseType.TITLE,
+          title: 'Thinking about it',
+        },
+        {
+          type: AiAssistance.AiAgent.ResponseType.THOUGHT,
+          thought: 'The user is asking about colors.',
+        },
+        {
+          type: AiAssistance.AiAgent.ResponseType.ACTION,
+          action: 'console.log("blue")',
+          output: 'blue',
+          canceled: false,
+        },
+        {
+          type: AiAssistance.AiAgent.ResponseType.ACTION,
+          action: 'console.log("red")',
+          output: 'Error: User denied code execution with side effects',
+          canceled: true,
+        },
+        {
+          type: AiAssistance.AiAgent.ResponseType.ACTION,
+          action: 'console.log("no output")',
+          canceled: false,
+        },
+        {
+          type: AiAssistance.AiAgent.ResponseType.ANSWER,
+          text: 'The sky is blue.',
+          complete: true,
+        },
+        {
+          type: AiAssistance.AiAgent.ResponseType.USER_QUERY,
+          query: 'And what about this image?',
+          imageInput: {inlineData: {data: 'test', mimeType: 'image/png'}},
+        },
+        {
+          type: AiAssistance.AiAgent.ResponseType.ANSWER,
+          text: 'This image contains a red apple.',
+          complete: true,
+        },
+      ];
+      const conversation = new AiAssistance.AiConversation.AiConversation({
+        type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+        data: history,
+        aiHistoryStorage: createHistoryStorage(),
+      });
+      const markdown = conversation.getConversationMarkdown();
+
+      snapshotTester.assert(this, markdown);
+    });
   });
 });

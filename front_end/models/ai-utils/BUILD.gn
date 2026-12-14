@@ -84,6 +84,7 @@ devtools_foundation_module("foundation_unittests") {
   testonly = true
 
   sources = [
+    "AiHistoryStorage.test.ts",
     "AiSetting.test.ts",
     "AiUtils.test.ts",
   ]

@@ -1,4 +1,4 @@
-Title: AiHistoryStorage getConversationMarkdown should generate markdown from a conversation
+Title: AiConversation getConversationMarkdown should generate markdown from a conversation
 Content:
 # Exported Chat from Chrome DevTools AI Assistance
 

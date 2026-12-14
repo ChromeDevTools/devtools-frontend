@@ -137,5 +137,4 @@ autoninja -C out/Default front_end/models/ai-utils:unittests
 ```
 
 `:foundation_unittests` also type-checks without DOM APIs. `:unittests` builds the browser
-tests for `BuiltInAi.ts`. `AiHistoryStorage` tests live in
-`front_end/models/ai_assistance/AiHistoryStorage.test.ts`; run them after history changes.
+tests for `BuiltInAi.ts`.

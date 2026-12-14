@@ -34,9 +34,9 @@ import type * as Platform from '../../core/platform/platform.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as JSON5 from '../../third_party/json5/json5.js';
-import * as SourceFrame from '../../ui/legacy/components/source_frame/source_frame.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
+import * as PanelsCommon from '../common/common.js';
 
 import type {ExtensionStorage} from './ExtensionStorageModel.js';
 import {KeyValueStorageItemsView, type View as KeyValueStorageItemsViewFunction} from './KeyValueStorageItemsView.js';
@@ -120,7 +120,7 @@ export class ExtensionStorageItemsView extends KeyValueStorageItemsView {
         Common.ResourceType.resourceTypes.XHR,
         value,
     );
-    return SourceFrame.PreviewFactory.PreviewFactory.createPreview(
+    return PanelsCommon.PreviewFactory.PreviewFactory.createPreview(
         provider,
         'text/plain',
     );

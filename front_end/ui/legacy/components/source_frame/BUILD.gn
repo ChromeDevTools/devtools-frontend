@@ -25,7 +25,6 @@ devtools_ui_module("source_frame") {
     "FontView.ts",
     "ImageView.ts",
     "JSONView.ts",
-    "PreviewFactory.ts",
     "ResourceSourceFrame.ts",
     "SourceFrame.ts",
     "XMLView.ts",
@@ -70,6 +69,7 @@ devtools_ui_entrypoint("bundle") {
     # and the business logic should never depend on the UI modules.
     ":*",
     "../../../../panels/application/*",
+    "../../../../panels/common/*",
     "../../../../panels/coverage/*",
     "../../../../panels/explain/*",
     "../../../../panels/media/*",

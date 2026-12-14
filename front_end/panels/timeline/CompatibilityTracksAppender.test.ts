@@ -5,13 +5,14 @@
 import {assert} from 'chai';
 import {beforeEach, describe, it} from 'mocha';
 
-import * as Trace from '../../../models/trace/trace.js';
-import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
-import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
-import {allThreadEntriesInTrace} from '../../../testing/TraceHelpers.js';
-import {TraceLoader} from '../../../testing/TraceLoader.js';
-import * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
-import * as Timeline from '../timeline.js';
+import * as Trace from '../../models/trace/trace.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {allThreadEntriesInTrace} from '../../testing/TraceHelpers.js';
+import {TraceLoader} from '../../testing/TraceLoader.js';
+import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
+
+import * as Timeline from './timeline.js';
 
 describe('CompatibilityTracksAppender', function() {
   setupLocaleHooks();
@@ -22,8 +23,8 @@ describe('CompatibilityTracksAppender', function() {
   let flameChartData = PerfUI.FlameChart.FlameChartTimelineData.createEmpty();
   let entryTypeByLevel: Timeline.TimelineFlameChartDataProvider.EntryType[] = [];
 
-  async function initTrackAppender(
-      context: Mocha.Suite|Mocha.Context, fixture = 'timings-track.json.gz'): Promise<void> {
+  async function initTrackAppender(context: Mocha.Suite|Mocha.Context,
+                                   fixture = 'timings-track.json.gz'): Promise<void> {
     entryData = [];
     flameChartData = PerfUI.FlameChart.FlameChartTimelineData.createEmpty();
     entryTypeByLevel = [];
@@ -88,8 +89,8 @@ describe('CompatibilityTracksAppender', function() {
         // This file contains two rasterizer threads which should be
         // nested inside the same header.
         await initTrackAppender(this, 'lcp-images-rasterizer.json.gz');
-        const rasterTracks = tracksAppender.threadAppenders().filter(
-            threadAppender => threadAppender.threadType === Trace.Handlers.Threads.ThreadType.RASTERIZER);
+        const rasterTracks = tracksAppender.threadAppenders().filter(threadAppender => threadAppender.threadType ===
+                                                                         Trace.Handlers.Threads.ThreadType.RASTERIZER);
         assert.lengthOf(rasterTracks, 2);
 
         const raster1Events = tracksAppender.eventsInTrack(rasterTracks[0]);

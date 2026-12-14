@@ -67,11 +67,11 @@ devtools_ui_module("unittests") {
     "RecorderSettings.test.ts",
     "RecorderShortcutHelper.test.ts",
     "RecordingPlayer.test.ts",
+    "RecordingStorage.test.ts",
     "SchemaUtils.test.ts",
+    "ScreenshotStorage.test.ts",
     "ScreenshotUtils.test.ts",
     "Section.test.ts",
-    "recording-storage.test.ts",
-    "screenshot-storage.test.ts",
   ]
   ts_deps = [
     ":bundle",

@@ -5,16 +5,17 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import * as Trace from '../../../models/trace/trace.js';
-import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
-import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
-import {TraceLoader} from '../../../testing/TraceLoader.js';
-import * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
-import * as Timeline from '../timeline.js';
+import * as Trace from '../../models/trace/trace.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {TraceLoader} from '../../testing/TraceLoader.js';
+import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 
-function initTrackAppender(
-    flameChartData: PerfUI.FlameChart.FlameChartTimelineData, parsedTrace: Trace.TraceModel.ParsedTrace,
-    entryData: Trace.Types.Events.Event[], entryTypeByLevel: Timeline.TimelineFlameChartDataProvider.EntryType[]):
+import * as Timeline from './timeline.js';
+
+function initTrackAppender(flameChartData: PerfUI.FlameChart.FlameChartTimelineData,
+                           parsedTrace: Trace.TraceModel.ParsedTrace, entryData: Trace.Types.Events.Event[],
+                           entryTypeByLevel: Timeline.TimelineFlameChartDataProvider.EntryType[]):
     Timeline.LayoutShiftsTrackAppender.LayoutShiftsTrackAppender {
   const entityMapper = new Trace.EntityMapper.EntityMapper(parsedTrace);
   const compatibilityTracksAppender = new Timeline.CompatibilityTracksAppender.CompatibilityTracksAppender(

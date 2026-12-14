@@ -5,22 +5,23 @@
 import {assert} from 'chai';
 import {after, afterEach, before, beforeEach, describe, it} from 'mocha';
 
-import * as Trace from '../../../models/trace/trace.js';
-import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
-import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import * as Trace from '../../models/trace/trace.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {
   createTraceExtensionDataFromPerformanceAPITestInput,
   getBaseTraceHandlerData,
   type PerformanceAPIExtensionTestData,
-} from '../../../testing/TraceHelpers.js';
-import {TraceLoader} from '../../../testing/TraceLoader.js';
-import * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
-import * as ThemeSupport from '../../../ui/legacy/theme_support/theme_support.js';
-import * as Timeline from '../timeline.js';
+} from '../../testing/TraceHelpers.js';
+import {TraceLoader} from '../../testing/TraceLoader.js';
+import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
+import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
 
-function initTrackAppender(
-    flameChartData: PerfUI.FlameChart.FlameChartTimelineData, parsedTrace: Trace.TraceModel.ParsedTrace,
-    entryData: Trace.Types.Events.Event[], entryTypeByLevel: Timeline.TimelineFlameChartDataProvider.EntryType[]):
+import * as Timeline from './timeline.js';
+
+function initTrackAppender(flameChartData: PerfUI.FlameChart.FlameChartTimelineData,
+                           parsedTrace: Trace.TraceModel.ParsedTrace, entryData: Trace.Types.Events.Event[],
+                           entryTypeByLevel: Timeline.TimelineFlameChartDataProvider.EntryType[]):
     Timeline.ExtensionTrackAppender.ExtensionTrackAppender[] {
   const entityMapper = new Trace.EntityMapper.EntityMapper(parsedTrace);
   const compatibilityTracksAppender = new Timeline.CompatibilityTracksAppender.CompatibilityTracksAppender(

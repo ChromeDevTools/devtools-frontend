@@ -33,7 +33,7 @@ devtools_ui_entrypoint("bundle") {
 devtools_ui_module("unittests") {
   testonly = true
 
-  sources = [ "Geometry.test.ts" ]
+  sources = [ "GeometryImpl.test.ts" ]
 
   ts_deps = [ ":bundle" ]
 }

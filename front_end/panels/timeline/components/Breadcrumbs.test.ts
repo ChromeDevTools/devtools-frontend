@@ -5,10 +5,10 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import * as Trace from '../../models/trace/trace.js';
-import * as TraceBounds from '../../services/trace_bounds/trace_bounds.js';
+import * as Trace from '../../../models/trace/trace.js';
+import * as TraceBounds from '../../../services/trace_bounds/trace_bounds.js';
 
-import * as TimelineComponents from './components/components.js';
+import * as TimelineComponents from './components.js';
 
 function nestedBreadcrumbs(): {
   initialBreadcrumb: Trace.Types.File.Breadcrumb,
@@ -65,9 +65,8 @@ describe('Timeline breadcrumbs', () => {
     crumbs.add(breadcrumb1.window);
     crumbs.add(breadcrumb2.window);
 
-    assert.deepEqual(
-        TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
-        [initialBreadcrumb, breadcrumb1, breadcrumb2]);
+    assert.deepEqual(TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
+                     [initialBreadcrumb, breadcrumb1, breadcrumb2]);
 
     assert.deepEqual(crumbs.activeBreadcrumb, breadcrumb2);
   });
@@ -98,9 +97,8 @@ describe('Timeline breadcrumbs', () => {
     assert.deepEqual(crumbs.activeBreadcrumb, initialBreadcrumb);
 
     // No breadcrumb were removed
-    assert.deepEqual(
-        TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
-        [initialBreadcrumb, breadcrumb1, breadcrumb2]);
+    assert.deepEqual(TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
+                     [initialBreadcrumb, breadcrumb1, breadcrumb2]);
   });
 
   it('can overwrite child breadcrumbs when a new one is added', () => {
@@ -117,9 +115,8 @@ describe('Timeline breadcrumbs', () => {
 
     // Currently, breadcrumbs structure is:
     // initialBreadcrumb -> breadcrumb1 -> breadcrumb2(activated)
-    assert.deepEqual(
-        TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
-        [initialBreadcrumb, breadcrumb1, breadcrumb2]);
+    assert.deepEqual(TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
+                     [initialBreadcrumb, breadcrumb1, breadcrumb2]);
 
     // In this test we want to check if the children of the activated breadcrumb will be overwrritten if a new one is added
     // Make the initial breadcrumb active:
@@ -146,8 +143,8 @@ describe('Timeline breadcrumbs', () => {
 
     // Breadcrumbs should look like this:
     // initialBreadcrumb -> breadcrumb4
-    assert.deepEqual(
-        TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb), [initialBreadcrumb, breadcrumb4]);
+    assert.deepEqual(TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
+                     [initialBreadcrumb, breadcrumb4]);
     assert.deepEqual(crumbs.activeBreadcrumb, breadcrumb4);
   });
 
@@ -160,17 +157,16 @@ describe('Timeline breadcrumbs', () => {
     crumbs.add(breadcrumb1.window);
     crumbs.add(breadcrumb2.window);
 
-    assert.deepEqual(
-        TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
-        [initialBreadcrumb, breadcrumb1, breadcrumb2]);
+    assert.deepEqual(TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
+                     [initialBreadcrumb, breadcrumb1, breadcrumb2]);
     assert.deepEqual(crumbs.activeBreadcrumb, breadcrumb2);
     crumbs.setActiveBreadcrumb(breadcrumb1, {
       removeChildBreadcrumbs: true,
       updateVisibleWindow: true,
     });
 
-    assert.deepEqual(
-        TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb), [initialBreadcrumb, breadcrumb1]);
+    assert.deepEqual(TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
+                     [initialBreadcrumb, breadcrumb1]);
     assert.deepEqual(crumbs.activeBreadcrumb, breadcrumb1);
   });
 
@@ -232,9 +228,8 @@ describe('Timeline breadcrumbs', () => {
       child: breadcrumb1,
     };
 
-    assert.deepEqual(
-        TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
-        [initialBreadcrumb, breadcrumb1, breadcrumb2]);
+    assert.deepEqual(TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
+                     [initialBreadcrumb, breadcrumb1, breadcrumb2]);
     assert.deepEqual(crumbs.activeBreadcrumb, breadcrumb2);
   });
 
@@ -245,18 +240,17 @@ describe('Timeline breadcrumbs', () => {
     const crumbs = new TimelineComponents.Breadcrumbs.Breadcrumbs(initialBreadcrumb.window);
     crumbs.setInitialBreadcrumbFromLoadedModifications(initialBreadcrumb);
 
-    assert.deepEqual(
-        TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
-        [initialBreadcrumb, breadcrumb1, breadcrumb2]);
+    assert.deepEqual(TimelineComponents.Breadcrumbs.flattenBreadcrumbs(initialBreadcrumb),
+                     [initialBreadcrumb, breadcrumb1, breadcrumb2]);
     assert.deepEqual(crumbs.activeBreadcrumb, breadcrumb2);
 
     // Make sure the trace bounds were correctly set to the last breadcrumb bounds
-    assert.deepEqual(
-        TraceBounds.TraceBounds.BoundsManager.instance().state()?.micro.minimapTraceBounds, breadcrumb2.window);
+    assert.deepEqual(TraceBounds.TraceBounds.BoundsManager.instance().state()?.micro.minimapTraceBounds,
+                     breadcrumb2.window);
 
     // Make sure the TimelineVisibleWindow was correctly set to the last breadcrumb bounds
-    assert.deepEqual(
-        TraceBounds.TraceBounds.BoundsManager.instance().state()?.micro.minimapTraceBounds, breadcrumb2.window);
+    assert.deepEqual(TraceBounds.TraceBounds.BoundsManager.instance().state()?.micro.minimapTraceBounds,
+                     breadcrumb2.window);
   });
 
   it('it will not update the trace window when activating a breadcrumb if the option is set to false', () => {
@@ -265,20 +259,20 @@ describe('Timeline breadcrumbs', () => {
     const crumbs = new TimelineComponents.Breadcrumbs.Breadcrumbs(initialBreadcrumb.window);
     crumbs.setInitialBreadcrumbFromLoadedModifications(initialBreadcrumb);
     // Make sure the trace bounds were correctly set to the last breadcrumb bounds
-    assert.deepEqual(
-        TraceBounds.TraceBounds.BoundsManager.instance().state()?.micro.minimapTraceBounds, breadcrumb2.window);
+    assert.deepEqual(TraceBounds.TraceBounds.BoundsManager.instance().state()?.micro.minimapTraceBounds,
+                     breadcrumb2.window);
 
     // Now activate breadcrumb1, but tell it not to update the bounds
     crumbs.setActiveBreadcrumb(breadcrumb1, {removeChildBreadcrumbs: false, updateVisibleWindow: false});
 
     // The visible window is still breadcrumb2.
-    assert.deepEqual(
-        TraceBounds.TraceBounds.BoundsManager.instance().state()?.micro.timelineTraceWindow, breadcrumb2.window);
+    assert.deepEqual(TraceBounds.TraceBounds.BoundsManager.instance().state()?.micro.timelineTraceWindow,
+                     breadcrumb2.window);
 
     // Now activate breadcrumb1, but ask it to update the bounds this time
     crumbs.setActiveBreadcrumb(breadcrumb1, {removeChildBreadcrumbs: false, updateVisibleWindow: true});
     // Now the window has changed.
-    assert.deepEqual(
-        TraceBounds.TraceBounds.BoundsManager.instance().state()?.micro.timelineTraceWindow, breadcrumb1.window);
+    assert.deepEqual(TraceBounds.TraceBounds.BoundsManager.instance().state()?.micro.timelineTraceWindow,
+                     breadcrumb1.window);
   });
 });

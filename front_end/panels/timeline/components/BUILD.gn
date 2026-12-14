@@ -115,7 +115,6 @@ devtools_ui_entrypoint("bundle") {
     # only for use in tests
     "../../../models/trace/handlers/*",
     "../../../ui/components/docs/*",
-    "../track_appenders/*",
   ]
 }
 
@@ -123,13 +122,14 @@ devtools_ui_module("unittests") {
   testonly = true
 
   sources = [
+    "Breadcrumbs.test.ts",
     "BreadcrumbsUI.test.ts",
     "CWVMetrics.test.ts",
+    "DetailsView.test.ts",
     "ExportTraceOptions.test.ts",
     "FieldSettingsDialog.test.ts",
     "IgnoreListSetting.test.ts",
     "InteractionBreakdown.test.ts",
-    "Invalidations.test.ts",
     "LayoutShiftDetails.test.ts",
     "LiveMetricsView.test.ts",
     "MetricCard.test.ts",
@@ -160,6 +160,7 @@ devtools_ui_module("unittests") {
     "../../../models/live-metrics:bundle",
     "../../../models/trace:bundle",
     "../../../models/workspace:bundle",
+    "../../../services/trace_bounds:bundle",
     "../../../testing",
     "../../../ui/components/dialogs:bundle",
     "../../../ui/components/render_coordinator:bundle",

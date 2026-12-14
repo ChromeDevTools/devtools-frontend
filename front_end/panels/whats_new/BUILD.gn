@@ -68,8 +68,8 @@ devtools_ui_module("unittests") {
   testonly = true
 
   sources = [
-    "ReleaseNote.test.ts",
     "ReleaseNoteView.test.ts",
+    "WhatsNewImpl.test.ts",
   ]
 
   ts_deps = [

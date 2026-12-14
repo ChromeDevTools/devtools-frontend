@@ -178,7 +178,7 @@ devtools_ui_module("unittests") {
     "FilteredUISourceCodeListProvider.test.ts",
     "NavigatorView.test.ts",
     "OutlineQuickOpen.test.ts",
-    "PersistenceAction.test.ts",
+    "PersistenceActions.test.ts",
     "ResourceOriginPlugin.test.ts",
     "ScopeChainSidebarPane.test.ts",
     "SnippetsPlugin.test.ts",

@@ -5,21 +5,22 @@
 import {assert} from 'chai';
 import {afterEach, beforeEach, describe, it} from 'mocha';
 
-import * as Common from '../../../core/common/common.js';
-import * as Platform from '../../../core/platform/platform.js';
-import * as Trace from '../../../models/trace/trace.js';
-import * as Workspace from '../../../models/workspace/workspace.js';
-import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
-import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import * as Common from '../../core/common/common.js';
+import * as Platform from '../../core/platform/platform.js';
+import * as Trace from '../../models/trace/trace.js';
+import * as Workspace from '../../models/workspace/workspace.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {
   allThreadEntriesInTrace,
   makeMockRendererHandlerData as makeRendererHandlerData,
   makeProfileCall,
-} from '../../../testing/TraceHelpers.js';
-import {TraceLoader} from '../../../testing/TraceLoader.js';
-import * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
-import * as SettingsUI from '../../../ui/settings/settings.js';
-import * as Timeline from '../timeline.js';
+} from '../../testing/TraceHelpers.js';
+import {TraceLoader} from '../../testing/TraceLoader.js';
+import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
+import * as SettingsUI from '../../ui/settings/settings.js';
+
+import * as Timeline from './timeline.js';
 
 const {urlString} = Platform.DevToolsPath;
 

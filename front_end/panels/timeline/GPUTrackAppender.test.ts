@@ -5,13 +5,14 @@
 import {assert} from 'chai';
 import {after, afterEach, before, beforeEach, describe, it} from 'mocha';
 
-import * as Trace from '../../../models/trace/trace.js';
-import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
-import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
-import {TraceLoader} from '../../../testing/TraceLoader.js';
-import * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
-import * as ThemeSupport from '../../../ui/legacy/theme_support/theme_support.js';
-import * as Timeline from '../timeline.js';
+import * as Trace from '../../models/trace/trace.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {TraceLoader} from '../../testing/TraceLoader.js';
+import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
+import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
+
+import * as Timeline from './timeline.js';
 
 function initTrackAppender(
     flameChartData: PerfUI.FlameChart.FlameChartTimelineData,

@@ -1189,3 +1189,196 @@ describe('TabbedPane shrinkable tabs', () => {
     sinon.assert.called(disconnectSpy);
   });
 });
+
+describe('TabbedPane tabsToShowIndexes', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+
+  const TAB_WIDTHS = [50, 50, 60, 60, 70, 70];
+  const DROP_DOWN_BUTTON_WIDTH = 10;
+
+  interface OverflowScenario {
+    automaticReorder: boolean;
+    history: number[];
+    expectedByWidth: Array<[number, number[]]>;
+  }
+
+  const OVERFLOW_SCENARIOS: OverflowScenario[] = [
+    {
+      automaticReorder: true,
+      history: [0, 1, 2, 3, 4, 5],
+      expectedByWidth: [
+        [370, [0, 1, 2, 3, 4, 5]],
+        [360, [0, 1, 2, 3, 4, 5]],
+        [350, [0, 1, 2, 3, 4]],
+        [300, [0, 1, 2, 3, 4]],
+        [250, [0, 1, 2, 3]],
+        [200, [0, 1, 2]],
+        [150, [0, 1]],
+        [100, [0]],
+        [60, [0]],
+        [50, []],
+      ],
+    },
+    {
+      automaticReorder: true,
+      history: [5, 4, 3, 2, 1, 0],
+      expectedByWidth: [
+        [370, [0, 1, 2, 3, 4, 5]],
+        [360, [0, 1, 2, 3, 4, 5]],
+        [350, [1, 2, 3, 4, 5]],
+        [300, [2, 3, 4, 5]],
+        [250, [3, 4, 5]],
+        [200, [4, 5]],
+        [150, [4, 5]],
+        [100, [5]],
+        [60, []],
+        [50, []],
+      ],
+    },
+    {
+      automaticReorder: true,
+      history: [0, 2, 4, 1, 3, 5],
+      expectedByWidth: [
+        [370, [0, 1, 2, 3, 4, 5]],
+        [360, [0, 1, 2, 3, 4, 5]],
+        [350, [0, 1, 2, 3, 4]],
+        [300, [0, 1, 2, 3, 4]],
+        [250, [0, 1, 2, 4]],
+        [200, [0, 2, 4]],
+        [150, [0, 2]],
+        [100, [0]],
+        [60, [0]],
+        [50, []],
+      ],
+    },
+    {
+      automaticReorder: true,
+      history: [5, 3, 1, 4, 2, 0],
+      expectedByWidth: [
+        [370, [0, 1, 2, 3, 4, 5]],
+        [360, [0, 1, 2, 3, 4, 5]],
+        [350, [1, 2, 3, 4, 5]],
+        [300, [1, 3, 4, 5]],
+        [250, [1, 3, 5]],
+        [200, [1, 3, 5]],
+        [150, [3, 5]],
+        [100, [5]],
+        [60, []],
+        [50, []],
+      ],
+    },
+    {
+      automaticReorder: false,
+      history: [0, 1, 2, 3, 4, 5],
+      expectedByWidth: [
+        [370, [0, 1, 2, 3, 4, 5]],
+        [360, [0, 1, 2, 3, 4, 5]],
+        [350, [0, 1, 2, 3, 4]],
+        [300, [0, 1, 2, 3, 4]],
+        [250, [0, 1, 2, 3]],
+        [200, [0, 1, 2]],
+        [150, [0, 1]],
+        [100, [0]],
+        [60, [0]],
+        [50, []],
+      ],
+    },
+    {
+      automaticReorder: false,
+      history: [5, 4, 3, 2, 1, 0],
+      expectedByWidth: [
+        [370, [0, 1, 2, 3, 4, 5]],
+        [360, [0, 1, 2, 3, 4, 5]],
+        [350, [0, 1, 2, 3, 4]],
+        [300, [0, 1, 2, 3, 4]],
+        [250, [0, 1, 2, 3]],
+        [200, [0, 1, 2]],
+        [150, [0, 1]],
+        [100, [0]],
+        [60, [0]],
+        [50, []],
+      ],
+    },
+    {
+      automaticReorder: false,
+      history: [0, 2, 4, 1, 3, 5],
+      expectedByWidth: [
+        [370, [0, 1, 2, 3, 4, 5]],
+        [360, [0, 1, 2, 3, 4, 5]],
+        [350, [0, 1, 2, 3, 4]],
+        [300, [0, 1, 2, 3, 4]],
+        [250, [0, 1, 2, 3]],
+        [200, [0, 1, 2]],
+        [150, [0, 1]],
+        [100, [0]],
+        [60, [0]],
+        [50, []],
+      ],
+    },
+    {
+      automaticReorder: false,
+      history: [5, 3, 1, 4, 2, 0],
+      expectedByWidth: [
+        [370, [0, 1, 2, 3, 4, 5]],
+        [360, [0, 1, 2, 3, 4, 5]],
+        [350, [0, 1, 2, 3, 4]],
+        [300, [0, 1, 2, 3, 4]],
+        [250, [0, 1, 2, 3]],
+        [200, [0, 1, 2]],
+        [150, [0, 1]],
+        [100, [0]],
+        [60, [0]],
+        [50, []],
+      ],
+    },
+  ];
+
+  for (const {automaticReorder, history, expectedByWidth} of OVERFLOW_SCENARIOS) {
+    it(`selects visible tabs for history [${history.join(',')}] when automaticReorder is ${automaticReorder}`,
+        async () => {
+          const tabbedPane = new UI.TabbedPane.TabbedPane();
+          tabbedPane.setAutoSelectFirstItemOnShow(false);
+          if (automaticReorder) {
+            tabbedPane.setAllowTabReorder(true, true);
+          } else {
+            tabbedPane.setAllowTabReorder(false);
+          }
+
+          // Append tabs in history order while inserting each tab at its ordered index 0..5.
+          const inserted: number[] = [];
+          for (const index of history) {
+            const insertAt = inserted.filter(existing => existing < index).length;
+            tabbedPane.appendTab(`${index}`, `tab ${index}`, new UI.Widget.Widget(), undefined, undefined, undefined,
+                                 undefined, insertAt);
+            inserted.push(index);
+          }
+
+          // Fix tab and dropdown widths via shadow DOM styles so natural layout measurement matches the legacy test.
+          const style = document.createElement('style');
+          style.textContent = [
+            `.tabbed-pane-header-tabs-drop-down-container { width: ${
+                DROP_DOWN_BUTTON_WIDTH}px; box-sizing: border-box; overflow: hidden; }`,
+            ...TAB_WIDTHS.map((width, i) =>
+                                  `#tab-${i} { width: ${width}px; box-sizing: border-box; overflow: hidden; }`),
+          ].join('\n');
+          tabbedPane.contentElement.appendChild(style);
+
+          renderElementIntoDOM(tabbedPane, {width: 370});
+          await tabbedPane.updateComplete;
+
+          for (const [totalWidth, expectedShown] of expectedByWidth) {
+            tabbedPane.element.style.width = `${totalWidth}px`;
+            tabbedPane.requestUpdate();
+            await tabbedPane.updateComplete;
+
+            assert.strictEqual(tabbedPane.headerElement().getBoundingClientRect().width, totalWidth);
+            const shownIndexes =
+                Array.from(tabbedPane.tabsElement.children, element => Number(element.id.replace(/^tab-/, '')));
+            assert.deepEqual(
+                shownIndexes, expectedShown,
+                `totalWidth=${totalWidth}, history=[${history.join(',')}], automaticReorder=${automaticReorder}`);
+          }
+        });
+  }
+});

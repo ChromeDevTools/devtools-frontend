@@ -194,4 +194,158 @@ describe('RemoteObjectPreviewFormatter', () => {
       assert.strictEqual(cleanText, expected, `Scenario ${name} failed`);
     }
   });
+
+  describe('ES6 Map and Set iterators', () => {
+    const objectValuePreview: Protocol.Runtime.ObjectPreview = {
+      type: Protocol.Runtime.ObjectPreviewType.Object,
+      description: 'Object',
+      overflow: false,
+      properties: [],
+    };
+    const numberEntryPreview = (value: string): Protocol.Runtime.ObjectPreview => ({
+      type: Protocol.Runtime.ObjectPreviewType.Number,
+      description: value,
+      overflow: false,
+      properties: [],
+    });
+
+    function assertIteratorPreview(preview: Protocol.Runtime.ObjectPreview, expectedText: string,
+                                   expectedObjectTitleCount: number): void {
+      const container = document.createElement('div');
+      render(formatter.renderObjectPreview(preview), container);
+      const cleanText = (container.textContent || '').replace(/\xa0/g, ' ');
+      assert.strictEqual(cleanText, expectedText);
+      assert.lengthOf(container.querySelectorAll('span[title="Object"]'), expectedObjectTitleCount);
+    }
+
+    it('formats collapsed MapIterator previews', () => {
+      assertIteratorPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            subtype: Protocol.Runtime.ObjectPreviewSubtype.Iterator,
+            description: 'MapIterator',
+            overflow: false,
+            properties: [],
+            entries: [{value: numberEntryPreview('41')}, {value: objectValuePreview}],
+          },
+          'MapIterator {41, {…}}',
+          1,
+      );
+      assertIteratorPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            subtype: Protocol.Runtime.ObjectPreviewSubtype.Iterator,
+            description: 'MapIterator',
+            overflow: false,
+            properties: [],
+            entries: [{value: numberEntryPreview('42')}, {value: objectValuePreview}],
+          },
+          'MapIterator {42, {…}}',
+          1,
+      );
+      assertIteratorPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            subtype: Protocol.Runtime.ObjectPreviewSubtype.Iterator,
+            description: 'MapIterator',
+            overflow: false,
+            properties: [],
+            entries: [
+              {key: numberEntryPreview('41'), value: numberEntryPreview('42')},
+              {key: objectValuePreview, value: objectValuePreview},
+            ],
+          },
+          'MapIterator {41 => 42, {…} => {…}}',
+          2,
+      );
+      assertIteratorPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            subtype: Protocol.Runtime.ObjectPreviewSubtype.Iterator,
+            description: 'MapIterator',
+            overflow: false,
+            properties: [],
+            entries: [{value: objectValuePreview}],
+          },
+          'MapIterator {{…}}',
+          1,
+      );
+    });
+
+    it('formats collapsed SetIterator previews', () => {
+      // Set.prototype.keys and Set.prototype.values are identical and emit the same SetIterator preview.
+      assertIteratorPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            subtype: Protocol.Runtime.ObjectPreviewSubtype.Iterator,
+            description: 'SetIterator',
+            overflow: false,
+            properties: [],
+            entries: [{value: numberEntryPreview('41')}, {value: objectValuePreview}],
+          },
+          'SetIterator {41, {…}}',
+          1,
+      );
+      assertIteratorPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            subtype: Protocol.Runtime.ObjectPreviewSubtype.Iterator,
+            description: 'SetIterator',
+            overflow: false,
+            properties: [],
+            entries: [
+              {key: numberEntryPreview('41'), value: numberEntryPreview('41')},
+              {key: objectValuePreview, value: objectValuePreview},
+            ],
+          },
+          'SetIterator {41 => 41, {…} => {…}}',
+          2,
+      );
+      assertIteratorPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            subtype: Protocol.Runtime.ObjectPreviewSubtype.Iterator,
+            description: 'SetIterator',
+            overflow: false,
+            properties: [],
+            entries: [{value: objectValuePreview}],
+          },
+          'SetIterator {{…}}',
+          1,
+      );
+    });
+
+    it('formats wrapper array previews with iterator elements', () => {
+      for (const [description, expected] of [['MapIterator', '[MapIterator]'], ['SetIterator', '[SetIterator]']] as
+           const) {
+        const arrayPreview: Protocol.Runtime.ObjectPreview = {
+          type: Protocol.Runtime.ObjectPreviewType.Object,
+          subtype: Protocol.Runtime.ObjectPreviewSubtype.Array,
+          description: 'Array(1)',
+          overflow: false,
+          properties: [{
+            name: '0',
+            type: Protocol.Runtime.PropertyPreviewType.Object,
+            subtype: Protocol.Runtime.PropertyPreviewSubtype.Iterator,
+            value: description,
+          }],
+        };
+        assert.strictEqual(renderPreview(arrayPreview).replace(/\xa0/g, ' '), expected);
+      }
+    });
+
+    it('formats internal#entry previews without outer braces', () => {
+      const internalEntrySubtype = 'internal#entry' as Protocol.Runtime.ObjectPreviewSubtype;
+      for (const description of ['{41 => 42}', '{Object => Object}', '{41 => 41}']) {
+        const entryPreview: Protocol.Runtime.ObjectPreview = {
+          type: Protocol.Runtime.ObjectPreviewType.Object,
+          subtype: internalEntrySubtype,
+          description,
+          overflow: false,
+          properties: [],
+        };
+        assert.strictEqual(renderPreview(entryPreview).replace(/\xa0/g, ' '), description);
+      }
+    });
+  });
 });

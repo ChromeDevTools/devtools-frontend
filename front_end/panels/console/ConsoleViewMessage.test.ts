@@ -727,6 +727,133 @@ describe('ConsoleViewMessage', () => {
       assert.include(textContent, 'MemoryInfo');
       assert.include(textContent, 'totalJSHeapSize');
     });
+
+    it('formats iterator parameters and arrays containing iterators as object sections', async () => {
+      const connection = new MockCDPConnection();
+      const target = env.universe.createTarget({connection});
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      const linkifier = new Components.Linkifier.Linkifier(100, false);
+      try {
+        linkifier.targetAdded(target);
+        const requestResolver = sinon.createStubInstance(Logs.RequestResolver.RequestResolver);
+        const issuesResolver = sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver);
+        const iteratorPreview: Protocol.Runtime.ObjectPreview = {
+          type: Protocol.Runtime.ObjectPreviewType.Object,
+          subtype: Protocol.Runtime.ObjectPreviewSubtype.Iterator,
+          description: 'MapIterator',
+          overflow: false,
+          properties: [],
+          entries: [
+            {
+              value: {
+                type: Protocol.Runtime.ObjectPreviewType.Number,
+                description: '41',
+                overflow: false,
+                properties: [],
+              },
+            },
+            {
+              value: {
+                type: Protocol.Runtime.ObjectPreviewType.Object,
+                description: 'Object',
+                overflow: false,
+                properties: [],
+              },
+            },
+          ],
+        };
+        const iteratorObject = runtimeModel.createRemoteObject({
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          subtype: Protocol.Runtime.RemoteObjectSubtype.Iterator,
+          description: 'MapIterator',
+          objectId: 'iter-1' as Protocol.Runtime.RemoteObjectId,
+          preview: iteratorPreview,
+        });
+        const arrayWithIterator = runtimeModel.createRemoteObject({
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          subtype: Protocol.Runtime.RemoteObjectSubtype.Array,
+          className: 'Array',
+          description: 'Array(1)',
+          objectId: 'array-1' as Protocol.Runtime.RemoteObjectId,
+          preview: {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            subtype: Protocol.Runtime.ObjectPreviewSubtype.Array,
+            description: 'Array(1)',
+            overflow: false,
+            properties: [{
+              name: '0',
+              type: Protocol.Runtime.PropertyPreviewType.Object,
+              subtype: Protocol.Runtime.PropertyPreviewSubtype.Iterator,
+              value: 'MapIterator',
+            }],
+          },
+        });
+
+        const rawIteratorMessage = new SDK.ConsoleModel.ConsoleMessage(
+            runtimeModel,
+            Common.Console.FrontendMessageSource.ConsoleAPI,
+            Protocol.Log.LogEntryLevel.Info,
+            '',
+            {
+              type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+              parameters: [iteratorObject],
+            },
+        );
+        const iteratorMessage = new Console.ConsoleViewMessage.ConsoleViewMessage(
+            rawIteratorMessage, linkifier, requestResolver, issuesResolver, /* onResize */ () => {});
+        const iteratorMessageElement = iteratorMessage.toMessageElement();
+
+        const rawArrayMessage = new SDK.ConsoleModel.ConsoleMessage(
+            runtimeModel,
+            Common.Console.FrontendMessageSource.ConsoleAPI,
+            Protocol.Log.LogEntryLevel.Info,
+            '',
+            {
+              type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+              parameters: [arrayWithIterator],
+            },
+        );
+        const arrayMessage = new Console.ConsoleViewMessage.ConsoleViewMessage(
+            rawArrayMessage, linkifier, requestResolver, issuesResolver, /* onResize */ () => {});
+        const arrayMessageElement = arrayMessage.toMessageElement();
+
+        const container = document.createElement('div');
+        container.append(iteratorMessageElement, arrayMessageElement);
+        renderElementIntoDOM(container);
+
+        await UI.Widget.Widget.allUpdatesComplete;
+        await raf();
+
+        const iteratorWrapper = iteratorMessageElement.querySelector('.object-value-iterator');
+        assert.exists(iteratorWrapper);
+        const iteratorSectionElement = iteratorWrapper.querySelector('.console-view-object-properties-section');
+        assert.exists(iteratorSectionElement);
+        const iteratorSection = UI.Widget.Widget.get(iteratorSectionElement) as
+            ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget;
+        assert.exists(iteratorSection?.objectTree);
+        assert.isFalse(iteratorSection.objectTree.readOnly);
+        const iteratorTree = iteratorSectionElement.querySelector('devtools-tree');
+        assert.exists(iteratorTree?.shadowRoot);
+        assert.strictEqual(
+            iteratorTree.shadowRoot.querySelector('.console-object-preview')?.textContent?.replace(/\xa0/g, ' '),
+            'MapIterator {41, {…}}',
+        );
+
+        const arrayWrapper = arrayMessageElement.querySelector('.object-value-array');
+        assert.exists(arrayWrapper);
+        const arraySectionElement = arrayWrapper.querySelector('.console-view-object-properties-section');
+        assert.exists(arraySectionElement);
+        const arrayTree = arraySectionElement.querySelector('devtools-tree');
+        assert.exists(arrayTree?.shadowRoot);
+        assert.strictEqual(
+            arrayTree.shadowRoot.querySelector('.console-object-preview')?.textContent?.replace(/\xa0/g, ' '),
+            '[MapIterator]',
+        );
+      } finally {
+        linkifier.dispose();
+      }
+    });
   });
   describe('console insights', () => {
     const createMessage = (

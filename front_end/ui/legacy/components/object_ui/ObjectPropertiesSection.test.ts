@@ -21,6 +21,8 @@ import {createTarget} from '../../../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../../../testing/ExpectStubCall.js';
 import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../../../testing/MockCDPConnection.js';
+import {setupRuntimeHooks} from '../../../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../../../testing/SettingsHelpers.js';
 import {html, render} from '../../../lit/lit.js';
 import * as UI from '../../legacy.js';
@@ -140,7 +142,8 @@ export function createDeepRemoteObjectMock(
 
 describe('ObjectPropertiesSection', () => {
   setupLocaleHooks();
-  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
+  const env = setupGlobalTestUniverseHooks();
   const expandedPropertyNames =
       async(value: unknown, options?: {sortPropertiesAlphabetically?: boolean}): Promise<string[]> => {
     const object = SDK.RemoteObject.RemoteObject.fromLocalObject(value);
@@ -1363,6 +1366,433 @@ describe('ObjectPropertiesSection', () => {
     assert.strictEqual(nameElements[1].textContent,
                        '"  \uD835\uDC14\uD835\uDC0D\uD835\uDC08\uD835\uDC02\uD835\uDC0E\uD835\uDC03\\uD835"');
     assert.strictEqual(valueElements[1].textContent, '\'foo\'');
+  });
+
+  describe('ES6 Map and Set iterators', () => {
+    interface MockObjectProperties {
+      own: Protocol.Runtime.PropertyDescriptor[];
+      inheritedAccessors?: Protocol.Runtime.PropertyDescriptor[];
+      internal?: Protocol.Runtime.InternalPropertyDescriptor[];
+    }
+
+    let propertyMap: Map<string, MockObjectProperties>;
+    let runtimeModel: SDK.RuntimeModel.RuntimeModel;
+
+    const ownProp = (name: string, value: Protocol.Runtime.RemoteObject,
+                     enumerable = true): Protocol.Runtime.PropertyDescriptor => ({
+      name,
+      value,
+      writable: enumerable,
+      configurable: true,
+      enumerable,
+      isOwn: true,
+    });
+    const numRemote = (value: number): Protocol.Runtime.RemoteObject => ({
+      type: Protocol.Runtime.RemoteObjectType.Number,
+      value,
+      description: String(value),
+    });
+    const boolRemote = (value: boolean): Protocol.Runtime.RemoteObject => ({
+      type: Protocol.Runtime.RemoteObjectType.Boolean,
+      value,
+      description: String(value),
+    });
+    const strRemote = (value: string): Protocol.Runtime.RemoteObject => ({
+      type: Protocol.Runtime.RemoteObjectType.String,
+      value,
+      description: value,
+    });
+    const fnRemote = (id: string, description: string): Protocol.Runtime.RemoteObject => ({
+      type: Protocol.Runtime.RemoteObjectType.Function,
+      className: 'Function',
+      description,
+      objectId: id as Protocol.Runtime.RemoteObjectId,
+    });
+    const numPreview = (value: string): Protocol.Runtime.ObjectPreview => ({
+      type: Protocol.Runtime.ObjectPreviewType.Number,
+      description: value,
+      overflow: false,
+      properties: [],
+    });
+    const objPreview: Protocol.Runtime.ObjectPreview = {
+      type: Protocol.Runtime.ObjectPreviewType.Object,
+      description: 'Object',
+      overflow: false,
+      properties: [],
+    };
+
+    const createFooObject = (id: string, fooValue: number): Protocol.Runtime.RemoteObject => {
+      propertyMap.set(id, {
+        own: [ownProp('foo', numRemote(fooValue))],
+        internal: [{
+          name: '[[Prototype]]',
+          value: {
+            type: Protocol.Runtime.RemoteObjectType.Object,
+            className: 'Object',
+            description: 'Object',
+            objectId: 'empty-object-proto' as Protocol.Runtime.RemoteObjectId,
+          },
+        }],
+      });
+      return {
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        className: 'Object',
+        description: 'Object',
+        objectId: id as Protocol.Runtime.RemoteObjectId,
+        preview: {
+          type: Protocol.Runtime.ObjectPreviewType.Object,
+          description: 'Object',
+          overflow: false,
+          properties: [{
+            name: 'foo',
+            type: Protocol.Runtime.PropertyPreviewType.Number,
+            value: String(fooValue),
+          }],
+        },
+      };
+    };
+
+    const createEntryObject = (
+                                  id: string,
+                                  description: string,
+                                  key: Protocol.Runtime.RemoteObject,
+                                  value: Protocol.Runtime.RemoteObject,
+                                  ): Protocol.Runtime.RemoteObject => {
+      propertyMap.set(id, {
+        own: [ownProp('key', key), ownProp('value', value)],
+      });
+      return {
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        subtype: 'internal#entry' as Protocol.Runtime.RemoteObjectSubtype,
+        description,
+        objectId: id as Protocol.Runtime.RemoteObjectId,
+        preview: {
+          type: Protocol.Runtime.ObjectPreviewType.Object,
+          subtype: 'internal#entry' as Protocol.Runtime.ObjectPreviewSubtype,
+          description,
+          overflow: false,
+          properties: [],
+        },
+      };
+    };
+
+    const createIteratorObject = (options: {
+                                   id: string,
+                                   description: 'MapIterator'|'SetIterator',
+                                   kind: 'keys'|'values'|'entries',
+                                   index: number,
+                                   protoId: 'map-iter-proto'|'set-iter-proto',
+                                   previewEntries: Protocol.Runtime.EntryPreview[],
+                                   entryDescriptors: Protocol.Runtime.PropertyDescriptor[],
+                                 }): SDK.RemoteObject.RemoteObjectImpl => {
+      const entriesId = `${options.id}-entries`;
+      propertyMap.set(entriesId, {
+        own: [
+          ...options.entryDescriptors,
+          ownProp('length', numRemote(options.entryDescriptors.length), false),
+        ],
+      });
+      const iteratorPreview: Protocol.Runtime.ObjectPreview = {
+        type: Protocol.Runtime.ObjectPreviewType.Object,
+        subtype: Protocol.Runtime.ObjectPreviewSubtype.Iterator,
+        description: options.description,
+        overflow: false,
+        properties: [],
+        entries: options.previewEntries,
+      };
+      propertyMap.set(options.id, {
+        own: [],
+        // Iterator.prototype.constructor is an inherited side-effect-free builtin getter; V8 invokes it
+        // during Runtime.getProperties({accessorPropertiesOnly: true}) and omits get/set when value is set.
+        inheritedAccessors: [{
+          name: 'constructor',
+          value: fnRemote('fn-iterator', 'function Iterator() { [native code] }'),
+          writable: false,
+          configurable: true,
+          enumerable: false,
+          isOwn: false,
+        }],
+        internal: [
+          {
+            name: '[[Entries]]',
+            value: {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              subtype: Protocol.Runtime.RemoteObjectSubtype.Array,
+              className: 'Array',
+              description: `Array(${options.entryDescriptors.length})`,
+              objectId: entriesId as Protocol.Runtime.RemoteObjectId,
+            },
+          },
+          {
+            name: '[[Prototype]]',
+            value: {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              className: 'Object',
+              description: options.protoId === 'map-iter-proto' ? 'Map Iterator' : 'Set Iterator',
+              objectId: options.protoId as Protocol.Runtime.RemoteObjectId,
+            },
+          },
+          {name: '[[IteratorHasMore]]', value: boolRemote(true)},
+          {name: '[[IteratorIndex]]', value: numRemote(options.index)},
+          {name: '[[IteratorKind]]', value: strRemote(options.kind)},
+        ],
+      });
+      return new SDK.RemoteObject.RemoteObjectImpl(
+          runtimeModel,
+          options.id as Protocol.Runtime.RemoteObjectId,
+          'object',
+          'iterator',
+          undefined,
+          undefined,
+          options.description,
+          iteratorPreview,
+      );
+    };
+
+    const expandAndFlush = async(
+        remoteObject: SDK.RemoteObject.RemoteObject,
+        options: {expandEntriesChildren?: boolean} = {},
+        ): Promise<ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget> => {
+      const section = new ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget();
+      section.root = remoteObject;
+      section.title =
+          html`<span>${ObjectUI.ObjectPropertiesSection.renderPropertyValue(remoteObject, false, true)}</span>`;
+      assert.exists(section.objectTree);
+      section.objectTree.expanded = true;
+      renderElementIntoDOM(section);
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      if (options.expandEntriesChildren) {
+        const internalProps = section.objectTree.children?.internalProperties;
+        const entriesNode = internalProps?.find(p => p.name === '[[Entries]]');
+        assert.exists(entriesNode);
+        await entriesNode.expandRecursively(3);
+        await UI.Widget.Widget.allUpdatesComplete;
+        await raf();
+      }
+      return section;
+    };
+
+    beforeEach(() => {
+      propertyMap = new Map();
+      const connection = new MockCDPConnection();
+      connection.setSuccessHandler('Runtime.getProperties', ({objectId, ownProperties, accessorPropertiesOnly}) => {
+        const entry = propertyMap.get(objectId);
+        if (accessorPropertiesOnly) {
+          return {result: entry?.inheritedAccessors ?? []};
+        }
+        if (!ownProperties) {
+          return {
+            result: [...(entry?.inheritedAccessors ?? []), ...(entry?.own ?? [])],
+            internalProperties: entry?.internal ?? [],
+          };
+        }
+        return {
+          result: entry?.own ?? [],
+          internalProperties: entry?.internal ?? [],
+        };
+      });
+
+      const target = env.universe.createTarget({connection});
+      const model = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(model);
+      runtimeModel = model;
+    });
+
+    it('auto-expands [[Entries]] without synthetic length on MapIterator', async () => {
+      const objFoo1 = createFooObject('obj-foo-1', 1);
+      const iteratorRemote = createIteratorObject({
+        id: 'iter-map-keys',
+        description: 'MapIterator',
+        kind: 'keys',
+        index: 0,
+        protoId: 'map-iter-proto',
+        previewEntries: [{value: numPreview('41')}, {value: objPreview}],
+        entryDescriptors: [ownProp('0', numRemote(41)), ownProp('1', objFoo1)],
+      });
+
+      const section = await expandAndFlush(iteratorRemote);
+      const entriesNode = section.objectTree?.children?.internalProperties?.find(p => p.name === '[[Entries]]');
+      assert.exists(entriesNode);
+      assert.isTrue(entriesNode.expanded);
+
+      const treeLines = dumpTree(getRootTreeElement(section)).map(line => line.replace(/\xa0/g, ' '));
+      assert.deepEqual(treeLines, [
+        'MapIterator {41, {…}}',
+        '    [[Entries]]',
+        '        0: 41',
+        '        1: {foo: 1}',
+        '    constructor: ƒ Iterator()',
+        '    [[Prototype]]: Map Iterator',
+        '    [[IteratorHasMore]]: true',
+        '    [[IteratorIndex]]: 0',
+        '    [[IteratorKind]]: "keys"',
+      ]);
+    });
+
+    it('expands internal#entry key and value children for MapIterator.entries()', async () => {
+      const objFoo1 = createFooObject('obj-foo-1', 1);
+      const objFoo2 = createFooObject('obj-foo-2', 2);
+      const entryMapPrimitive = createEntryObject('entry-map-prim', '{41 => 42}', numRemote(41), numRemote(42));
+      const entryMapObject = createEntryObject('entry-map-obj', '{Object => Object}', objFoo1, objFoo2);
+      const iteratorRemote = createIteratorObject({
+        id: 'iter-map-entries',
+        description: 'MapIterator',
+        kind: 'entries',
+        index: 0,
+        protoId: 'map-iter-proto',
+        previewEntries: [
+          {key: numPreview('41'), value: numPreview('42')},
+          {key: objPreview, value: objPreview},
+        ],
+        entryDescriptors: [ownProp('0', entryMapPrimitive), ownProp('1', entryMapObject)],
+      });
+
+      const section = await expandAndFlush(iteratorRemote, {expandEntriesChildren: true});
+      const treeLines = dumpTree(getRootTreeElement(section)).map(line => line.replace(/\xa0/g, ' '));
+      assert.deepEqual(treeLines, [
+        'MapIterator {41 => 42, {…} => {…}}',
+        '    [[Entries]]',
+        '        0: {41 => 42}',
+        '            key: 41',
+        '            value: 42',
+        '        1: {Object => Object}',
+        '            key: ',
+        '                foo: 1',
+        '                [[Prototype]]: Object',
+        '            value: ',
+        '                foo: 2',
+        '                [[Prototype]]: Object',
+        '    constructor: ƒ Iterator()',
+        '    [[Prototype]]: Map Iterator',
+        '    [[IteratorHasMore]]: true',
+        '    [[IteratorIndex]]: 0',
+        '    [[IteratorKind]]: "entries"',
+      ]);
+    });
+
+    it('renders non-zero [[IteratorIndex]] and remaining entry for MapIterator', async () => {
+      const objFoo2 = createFooObject('obj-foo-2', 2);
+      const iteratorRemote = createIteratorObject({
+        id: 'iter-map-next',
+        description: 'MapIterator',
+        kind: 'values',
+        index: 1,
+        protoId: 'map-iter-proto',
+        previewEntries: [{value: objPreview}],
+        entryDescriptors: [ownProp('0', objFoo2)],
+      });
+
+      const section = await expandAndFlush(iteratorRemote, {expandEntriesChildren: true});
+      const treeLines = dumpTree(getRootTreeElement(section)).map(line => line.replace(/\xa0/g, ' '));
+      assert.deepEqual(treeLines, [
+        'MapIterator {{…}}',
+        '    [[Entries]]',
+        '        0: ',
+        '            foo: 2',
+        '            [[Prototype]]: Object',
+        '    constructor: ƒ Iterator()',
+        '    [[Prototype]]: Map Iterator',
+        '    [[IteratorHasMore]]: true',
+        '    [[IteratorIndex]]: 1',
+        '    [[IteratorKind]]: "values"',
+      ]);
+    });
+
+    it('expands SetIterator [[Entries]] with inherited constructor and internal properties', async () => {
+      const objFoo1 = createFooObject('obj-foo-1', 1);
+      const iteratorRemote = createIteratorObject({
+        id: 'iter-set-values',
+        description: 'SetIterator',
+        kind: 'values',
+        index: 0,
+        protoId: 'set-iter-proto',
+        previewEntries: [{value: numPreview('41')}, {value: objPreview}],
+        entryDescriptors: [ownProp('0', numRemote(41)), ownProp('1', objFoo1)],
+      });
+
+      const section = await expandAndFlush(iteratorRemote, {expandEntriesChildren: true});
+      const treeLines = dumpTree(getRootTreeElement(section)).map(line => line.replace(/\xa0/g, ' '));
+      assert.deepEqual(treeLines, [
+        'SetIterator {41, {…}}',
+        '    [[Entries]]',
+        '        0: 41',
+        '        1: ',
+        '            foo: 1',
+        '            [[Prototype]]: Object',
+        '    constructor: ƒ Iterator()',
+        '    [[Prototype]]: Set Iterator',
+        '    [[IteratorHasMore]]: true',
+        '    [[IteratorIndex]]: 0',
+        '    [[IteratorKind]]: "values"',
+      ]);
+    });
+
+    it('renders an iterator element inside an expanded Array property tree', async () => {
+      const iteratorPreview: Protocol.Runtime.ObjectPreview = {
+        type: Protocol.Runtime.ObjectPreviewType.Object,
+        subtype: Protocol.Runtime.ObjectPreviewSubtype.Iterator,
+        description: 'MapIterator',
+        overflow: false,
+        properties: [],
+        entries: [{value: numPreview('41')}, {value: objPreview}],
+      };
+      propertyMap.set('array-iter-map', {
+        own: [
+          ownProp('0', {
+            type: Protocol.Runtime.RemoteObjectType.Object,
+            subtype: Protocol.Runtime.RemoteObjectSubtype.Iterator,
+            description: 'MapIterator',
+            objectId: 'iter-map-keys' as Protocol.Runtime.RemoteObjectId,
+            preview: iteratorPreview,
+          }),
+          ownProp('length', numRemote(1), false),
+        ],
+        internal: [{
+          name: '[[Prototype]]',
+          value: {
+            type: Protocol.Runtime.RemoteObjectType.Object,
+            subtype: Protocol.Runtime.RemoteObjectSubtype.Array,
+            className: 'Array',
+            description: 'Array(0)',
+            objectId: 'array-proto' as Protocol.Runtime.RemoteObjectId,
+          },
+        }],
+      });
+
+      const arrayPreview: Protocol.Runtime.ObjectPreview = {
+        type: Protocol.Runtime.ObjectPreviewType.Object,
+        subtype: Protocol.Runtime.ObjectPreviewSubtype.Array,
+        description: 'Array(1)',
+        overflow: false,
+        properties: [{
+          name: '0',
+          type: Protocol.Runtime.PropertyPreviewType.Object,
+          subtype: Protocol.Runtime.PropertyPreviewSubtype.Iterator,
+          value: 'MapIterator',
+        }],
+      };
+      const arrayRemote = new SDK.RemoteObject.RemoteObjectImpl(
+          runtimeModel,
+          'array-iter-map' as Protocol.Runtime.RemoteObjectId,
+          'object',
+          'array',
+          undefined,
+          undefined,
+          'Array(1)',
+          arrayPreview,
+      );
+
+      const section = await expandAndFlush(arrayRemote);
+      const treeLines = dumpTree(getRootTreeElement(section)).map(line => line.replace(/\xa0/g, ' '));
+      assert.deepEqual(treeLines, [
+        '[MapIterator]',
+        '    0: MapIterator {41, {…}}',
+        '    length: 1',
+        '    [[Prototype]]: Array(0)',
+      ]);
+    });
   });
 });
 

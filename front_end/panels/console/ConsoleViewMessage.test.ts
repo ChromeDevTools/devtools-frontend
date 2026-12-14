@@ -34,7 +34,7 @@ import {
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
-import type * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
+import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
@@ -3332,6 +3332,287 @@ describe('ConsoleViewMessage', () => {
       view.lastCall.args[0].onCloseInsight();
       assert.isNull(view.lastCall.args[0].insight);
       assert.notInclude(view.lastCall.args[0].wrapperClasses, 'has-insight');
+    });
+
+    function createDefaultViewInput(
+        overrides: Partial<Console.ConsoleViewMessage.ViewInput> = {},
+        ): Console.ConsoleViewMessage.ViewInput {
+      return {
+        wrapperClasses: ['console-message-wrapper', 'console-warning-level'],
+        ariaLabel: 'view warning',
+        role: 'log',
+        onKeyDown: () => false,
+        onMouseEnter: () => {},
+        onFocusIn: () => {},
+        onMouseLeave: () => {},
+        onFocusOut: () => {},
+        onCloseInsight: () => {},
+        inSimilarGroup: true,
+        lastInSimilarGroup: true,
+        nestingLevels: [false, true],
+        repeatCount: 1,
+        repeatCountBubbleType: 'warning',
+        content: {
+          kind: 'message',
+          isCommandResult: false,
+          showCommandResultIcon: false,
+          toggle: {
+            messageBody: html`<span class="console-message-text">view warning</span>`,
+            hasStackTrace: true,
+            stackTrace: null,
+            expanded: false,
+            stackTableState: 'Stack table collapsed',
+            onToggle: () => true,
+            onPreviewCreated: () => {},
+          },
+          expandStackTraceForTest: () => {},
+        },
+        insight: null,
+        ...overrides,
+      };
+    }
+
+    it('renders message row structure in DEFAULT_VIEW', () => {
+      const target = document.createElement('div');
+
+      Console.ConsoleViewMessage.DEFAULT_VIEW(createDefaultViewInput(), {}, target);
+
+      assert.strictEqual(target.className, 'console-message-wrapper console-warning-level');
+      assert.strictEqual(target.getAttribute('aria-label'), 'view warning');
+      assert.strictEqual(target.getAttribute('role'), 'log');
+      assert.strictEqual(target.getAttribute('tabindex'), '-1');
+      const messageEl = target.querySelector('.console-message');
+      assert.isNotNull(messageEl);
+      assert.deepEqual([...messageEl.classList], ['console-message']);
+      assert.isNotNull(target.querySelector('.hidden-stack-trace > devtools-widget'));
+    });
+
+    it('renders repeat bubble in DEFAULT_VIEW', () => {
+      const target = document.createElement('div');
+
+      Console.ConsoleViewMessage.DEFAULT_VIEW(
+          createDefaultViewInput({
+            repeatCount: 3,
+            repeatCountAriaLabel: 'Warning, Repeated 3 times',
+          }),
+          {},
+          target,
+      );
+
+      const messageEl = target.querySelector('.console-message');
+      assert.isNotNull(messageEl);
+      assert.deepEqual([...messageEl.classList], ['console-message', 'repeated-message']);
+      const bubble = target.querySelector('dt-small-bubble');
+      assert.isNotNull(bubble);
+      assert.strictEqual(bubble.textContent, '3');
+      assert.strictEqual(bubble.getAttribute('aria-label'), 'Warning, Repeated 3 times');
+    });
+
+    it('renders nesting markers in DEFAULT_VIEW', () => {
+      const target = document.createElement('div');
+
+      Console.ConsoleViewMessage.DEFAULT_VIEW(
+          createDefaultViewInput({
+            inSimilarGroup: true,
+            lastInSimilarGroup: true,
+            nestingLevels: [false, true],
+          }),
+          {},
+          target,
+      );
+
+      const markers = target.querySelectorAll('.nesting-level-marker');
+      assert.lengthOf(markers, 3);
+      assert.strictEqual(markers[0].className, 'nesting-level-marker group-closed');
+      assert.strictEqual(markers[1].className, 'nesting-level-marker');
+      assert.strictEqual(markers[2].className, 'nesting-level-marker group-closed');
+    });
+
+    it('invokes onCloseInsight when closeinsight event is dispatched on DEFAULT_VIEW target', () => {
+      const onCloseInsight = sinon.spy();
+      const target = document.createElement('div');
+      Console.ConsoleViewMessage.DEFAULT_VIEW(
+          {
+            wrapperClasses: ['console-message-wrapper'],
+            onKeyDown: () => false,
+            onMouseEnter: () => {},
+            onFocusIn: () => {},
+            onMouseLeave: () => {},
+            onFocusOut: () => {},
+            onCloseInsight,
+            inSimilarGroup: false,
+            lastInSimilarGroup: false,
+            nestingLevels: [],
+            repeatCount: 1,
+            repeatCountBubbleType: 'error',
+            content: {
+              kind: 'command',
+              commandText: '1 + 1',
+              commandTokens: null,
+            },
+            insight: null,
+          },
+          {},
+          target,
+      );
+
+      target.dispatchEvent(new CustomEvent('closeinsight'));
+      sinon.assert.calledOnce(onCloseInsight);
+    });
+
+    it('preserves ObjectPropertiesSectionWidget ObjectTree across message state updates', () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const rawObjectParam: Protocol.Runtime.RemoteObject = {
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        className: 'Object',
+        description: 'Object',
+        objectId: 'obj-1' as Protocol.Runtime.RemoteObjectId,
+      };
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          '',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+            parameters: [rawObjectParam],
+          },
+      );
+      const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
+      const messageElement = message.toMessageElement();
+
+      const sectionHost = messageElement.querySelector<HTMLElement>('.console-view-object-properties-section');
+      assert.isNotNull(sectionHost);
+      const sectionWidget = UI.Widget.Widget.get(sectionHost);
+      assert.instanceOf(sectionWidget, ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget);
+      const initialTree = sectionWidget.objectTree;
+      assert.exists(initialTree);
+
+      message.resetIncrementRepeatCount();
+      message.setInSimilarGroup(false);
+      message.setInSimilarGroup(true, true);
+      message.incrementRepeatCount();
+
+      const updatedSectionHost = messageElement.querySelector<HTMLElement>('.console-view-object-properties-section');
+      assert.isNotNull(updatedSectionHost);
+      assert.strictEqual(updatedSectionHost, sectionHost);
+      const updatedSectionWidget = UI.Widget.Widget.get(updatedSectionHost);
+      assert.instanceOf(updatedSectionWidget, ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget);
+      assert.strictEqual(updatedSectionWidget, sectionWidget);
+      assert.strictEqual(updatedSectionWidget.objectTree, initialTree);
+    });
+
+    it('does not propagate shouldHideOnDetach to parent widget across reconnects', async () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const rawObjectParam: Protocol.Runtime.RemoteObject = {
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        className: 'Object',
+        description: 'Object',
+        objectId: 'obj-detach' as Protocol.Runtime.RemoteObjectId,
+      };
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Error,
+          'boom',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Error,
+            parameters: [rawObjectParam],
+            stackTrace: createStackTrace([
+              'USER_ID::userFunction::http://example.com/script.js::10::2',
+            ]),
+          },
+      );
+      const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
+      const parentWidget = new UI.Widget.VBox();
+      renderElementIntoDOM(parentWidget);
+      parentWidget.contentElement.appendChild(message.toMessageElement());
+      message.wasShown();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      assert.isNotEmpty(parentWidget.children());
+      assert.isFalse(parentWidget.shouldHideOnDetach());
+
+      parentWidget.detach();
+      assert.isFalse(parentWidget.element.isConnected);
+      await raf();
+
+      renderElementIntoDOM(parentWidget);
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isNotEmpty(parentWidget.children());
+      assert.isFalse(parentWidget.shouldHideOnDetach());
+
+      parentWidget.detach();
+      assert.isFalse(parentWidget.element.isConnected);
+    });
+
+    it('mounts console.table data grid without default focus', async () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const tableParam: Protocol.Runtime.RemoteObject = {
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        subtype: Protocol.Runtime.RemoteObjectSubtype.Array,
+        className: 'Array',
+        description: 'Array(2)',
+        objectId: 'table-1' as Protocol.Runtime.RemoteObjectId,
+        preview: {
+          type: Protocol.Runtime.ObjectPreviewType.Object,
+          subtype: Protocol.Runtime.ObjectPreviewSubtype.Array,
+          description: 'Array(2)',
+          overflow: false,
+          properties: [
+            {
+              name: '0',
+              type: Protocol.Runtime.PropertyPreviewType.Object,
+              value: 'Object',
+              valuePreview: {
+                type: Protocol.Runtime.ObjectPreviewType.Object,
+                overflow: false,
+                properties: [
+                  {name: 'a', type: Protocol.Runtime.PropertyPreviewType.Number, value: '1'},
+                  {name: 'b', type: Protocol.Runtime.PropertyPreviewType.Number, value: '2'},
+                ],
+              },
+            },
+          ],
+        },
+      };
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          '',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Table,
+            parameters: [tableParam],
+          },
+      );
+      const tableMessage = new Console.ConsoleViewMessage.ConsoleTableMessageView(
+          rawMessage,
+          sinon.createStubInstance(Components.Linkifier.Linkifier),
+          sinon.createStubInstance(Logs.RequestResolver.RequestResolver),
+          sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver),
+          /* onResize */ () => {},
+      );
+      const messageElement = tableMessage.toMessageElement();
+      renderElementIntoDOM(messageElement);
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const formattedTable = messageElement.querySelector('.console-message-formatted-table');
+      assert.exists(formattedTable);
+      const dataGrid = tableMessage.getDataGridForTest();
+      assert.exists(dataGrid);
+      assert.isNull(dataGrid.asWidget().getDefaultFocusedElement());
+      assert.deepEqual(
+          Object.values(dataGrid.columns).filter(col => col.title).map(col => String(col.title)),
+          ['(index)', 'a', 'b'],
+      );
+      const tableText = formattedTable.deepTextContent();
+      assert.include(tableText, '(index)');
+      assert.include(tableText, '1');
+      assert.include(tableText, '2');
     });
   });
 

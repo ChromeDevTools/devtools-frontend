@@ -24,7 +24,6 @@ devtools_ui_module("tree_outline") {
     "../../visual_logging:bundle",
     "../buttons:bundle",
     "../code_highlighter:bundle",
-    "../render_coordinator:bundle",
   ]
   deps = [ ":css_files" ]
 }
@@ -46,6 +45,5 @@ devtools_ui_module("unittests") {
     ":bundle",
     "../../../testing",
     "../../lit:bundle",
-    "../render_coordinator:bundle",
   ]
 }

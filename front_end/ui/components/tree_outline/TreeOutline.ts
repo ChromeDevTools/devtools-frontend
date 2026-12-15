@@ -9,7 +9,6 @@ import * as Lit from '../../lit/lit.js';
 import * as VisualLogging from '../../visual_logging/visual_logging.js';
 import * as Buttons from '../buttons/buttons.js';
 import * as CodeHighlighter from '../code_highlighter/code_highlighter.js';
-import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
 import treeOutlineStyles from './treeOutline.css.js';
 import {
@@ -374,9 +373,7 @@ export class TreeOutline<TreeNodeDataType> extends HTMLElement {
     this.#selectedTreeNode = treeNode;
     this.dispatchEvent(new ItemSelectedEvent(treeNode));
     await this.#render();
-    void RenderCoordinator.write('DOMNode focus', () => {
-      domNode.focus();
-    });
+    domNode.focus();
   }
 
   #processHomeAndEndKeysNavigation(key: 'Home'|'End'): void {
@@ -562,17 +559,16 @@ export class TreeOutline<TreeNodeDataType> extends HTMLElement {
 
     const ulClasses = Lit.Directives.classMap({hasNoChildren: !hasChildrenInTree});
 
-    await RenderCoordinator.write(() => {
-      // Disabled until https://crbug.com/1079231 is fixed.
-      // clang-format off
-      // Unfortunately the TreeOutline web component adds the
-      // tree element into its own shadow DOM, so these don't
-      // inherit the surrounding (common) styles. But we need
-      // the common button styles at least (e.g. to fix the
-      // cause of http://crbug.com/435601104). Long-term the
-      // tree elements shouldn't be inside the TreeOutline's
-      // shadow DOM.
-      Lit.render(html`
+    // Disabled until https://crbug.com/1079231 is fixed.
+    // clang-format off
+    // Unfortunately the TreeOutline web component adds the
+    // tree element into its own shadow DOM, so these don't
+    // inherit the surrounding (common) styles. But we need
+    // the common button styles at least (e.g. to fix the
+    // cause of http://crbug.com/435601104). Long-term the
+    // tree elements shouldn't be inside the TreeOutline's
+    // shadow DOM.
+    Lit.render(html`
       <style>${Buttons.textButtonStyles}</style>
       <style>${UI.inspectorCommonStyles}</style>
       <style>${treeOutlineStyles}</style>
@@ -589,8 +585,7 @@ export class TreeOutline<TreeNodeDataType> extends HTMLElement {
         </ul>
       </div>
       `, this.#shadow, {
-        host: this,
-      });
+      host: this,
     });
     // clang-format on
     this.#hasRenderedAtLeastOnce = true;

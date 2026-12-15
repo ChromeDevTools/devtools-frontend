@@ -97,6 +97,35 @@ describe('i18n', () => {
     assert.strictEqual(bar2, 'a german placeholder: nice');
   });
 
+  it('should unescape ICU apostrophes in simple strings without placeholders', () => {
+    i18nInstance.registerLocaleData('en-US', {
+      'test.ts | quoted': {message: '\'{literal}\''},
+      'test.ts | doubled': {message: 'Don\'\'t panic'},
+    });
+    const uiStrings = {
+      quoted: '\'{literal}\'',
+      doubled: 'Don\'\'t panic',
+    };
+    const stringSet = stringSetWith('test.ts', uiStrings, 'en-US');
+
+    assert.strictEqual(stringSet.getLocalizedString(uiStrings.quoted), '{literal}');
+    assert.strictEqual(stringSet.getLocalizedString(uiStrings.doubled), 'Don\'t panic');
+  });
+
+  it('should preserve first-key-wins semantics for duplicate UIStrings values', () => {
+    i18nInstance.registerLocaleData('de-DE', {
+      'test.ts | first': {message: 'Erste'},
+      'test.ts | second': {message: 'Zweite'},
+    });
+    const uiStrings = {
+      first: 'Close',
+      second: 'Close',
+    };
+    const stringSet = stringSetWith('test.ts', uiStrings, 'de-DE');
+
+    assert.strictEqual(stringSet.getLocalizedString(uiStrings.second), 'Erste');
+  });
+
   describe('placeholder formatting', () => {
     beforeEach(() => {
       i18nInstance.registerLocaleData('en-US', {});  // Always fall-through to UIStrings.

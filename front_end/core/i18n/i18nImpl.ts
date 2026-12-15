@@ -96,8 +96,8 @@ export function registerLocaleDataForTest(
  * strings are lazily localized when they are used. This is used for instance in the
  * meta files used to register module extensions.
  */
-export function getLazilyComputedLocalizedString(
-    registeredStrings: I18n.LocalizedStringSet.RegisteredFileStrings, id: string, values: i18nTypes.Values = {}): () =>
+export function getLazilyComputedLocalizedString(registeredStrings: I18n.LocalizedStringSet.RegisteredFileStrings,
+                                                 id: string, values?: i18nTypes.Values): () =>
     Platform.UIString.LocalizedString {
   return (): Platform.UIString.LocalizedString => getLocalizedString(registeredStrings, id, values);
 }
@@ -105,9 +105,8 @@ export function getLazilyComputedLocalizedString(
 /**
  * Retrieve the localized string.
  */
-export function getLocalizedString(
-    registeredStrings: I18n.LocalizedStringSet.RegisteredFileStrings, id: string,
-    values: i18nTypes.Values = {}): Platform.UIString.LocalizedString {
+export function getLocalizedString(registeredStrings: I18n.LocalizedStringSet.RegisteredFileStrings, id: string,
+                                   values?: i18nTypes.Values): Platform.UIString.LocalizedString {
   return registeredStrings.getLocalizedStringSetFor(DevToolsLocale.instance().locale).getLocalizedString(id, values) as
       Platform.UIString.LocalizedString;
 }

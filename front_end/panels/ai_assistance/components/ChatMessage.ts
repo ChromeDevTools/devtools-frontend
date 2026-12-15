@@ -1570,6 +1570,7 @@ async function makeSourceFilesListWidget(widgetData: AiAssistanceModel.AiAgent.S
   };
 }
 
+const NETWORK_REQUESTS_LIST_PREVIEW_LIMIT = 15;
 const expandedNetworkRequestsWidgets = new WeakSet<AiAssistanceModel.AiAgent.NetworkRequestsListAiWidget>();
 
 /**
@@ -1607,7 +1608,11 @@ async function makeNetworkRequestsListWidget(widgetData: AiAssistanceModel.AiAge
   if (isExpanded) {
     expandedNetworkRequestsWidgets.delete(widgetData);
   }
-  const displayedRequests = isExpanded ? requests : requests.slice(0, 15);
+  const displayedRequests = isExpanded ? requests : requests.slice(0, NETWORK_REQUESTS_LIST_PREVIEW_LIMIT);
+  const remainingCount = requests.length - NETWORK_REQUESTS_LIST_PREVIEW_LIMIT;
+  const expandButtonText = pagination ?
+      lockedString(remainingCount === 1 ? 'Show 1 more request' : `Show ${remainingCount} more requests`) :
+      lockedString(`Show all ${requests.length} network requests`);
 
   // The table contains same fields as the ones sent to the agent.
   // clang-format off
@@ -1631,7 +1636,7 @@ async function makeNetworkRequestsListWidget(widgetData: AiAssistanceModel.AiAge
           `)}
         </table>
       </devtools-data-grid>
-      ${!isExpanded && requests.length > 15 ? html`
+      ${!isExpanded && requests.length > NETWORK_REQUESTS_LIST_PREVIEW_LIMIT ? html`
         <div class="show-all-container">
           <button class="show-all-widget-requests-button text-button"
             jslog=${VisualLogging.action('show-all-widget-requests-button').track({click: true})}
@@ -1645,7 +1650,7 @@ async function makeNetworkRequestsListWidget(widgetData: AiAssistanceModel.AiAge
                 }
               }
             }}>
-            ${i18n.i18n.lockedString(`Show all ${requests.length} network requests`)}
+            ${expandButtonText}
           </button>
         </div>
       ` : Lit.nothing}

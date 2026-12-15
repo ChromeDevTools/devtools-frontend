@@ -1962,6 +1962,64 @@ describe('ChatMessage', () => {
       );
     });
 
+    it('labels the expand button with the remaining count when NETWORK_REQUESTS_LIST is paginated', async () => {
+      const requests = Array.from(
+          {length: 17},
+          (_, i) => createNetworkRequest({requestId: `req${i + 1}`, url: `https://example.com/${i + 1}`}),
+      );
+      const widget: AIAssistanceModel.AiAgent.NetworkRequestsListAiWidget = {
+        name: 'NETWORK_REQUESTS_LIST',
+        data: {
+          requests,
+          pagination: {startIndex: 100, totalCount: 117},
+        },
+      };
+      const message: AiAssistance.ChatMessage.ModelChatMessage = {
+        entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
+        parts: [{type: 'widget', widgets: [widget]}],
+        rpcId: 99,
+        id: '1',
+      };
+
+      const targetElement = renderView({message});
+      const widgetContainer = await waitFor('.network-requests-widget', targetElement);
+      assert.instanceOf(widgetContainer, HTMLElement);
+      const expandButton = querySelectorErrorOnMissing(
+          widgetContainer,
+          'button.show-all-widget-requests-button',
+      );
+      assert.strictEqual(expandButton.textContent?.trim(), 'Show 2 more requests');
+    });
+
+    it('uses singular wording when 1 paginated request remains hidden', async () => {
+      const requests = Array.from(
+          {length: 16},
+          (_, i) => createNetworkRequest({requestId: `req${i + 1}`, url: `https://example.com/${i + 1}`}),
+      );
+      const widget: AIAssistanceModel.AiAgent.NetworkRequestsListAiWidget = {
+        name: 'NETWORK_REQUESTS_LIST',
+        data: {
+          requests,
+          pagination: {startIndex: 100, totalCount: 116},
+        },
+      };
+      const message: AiAssistance.ChatMessage.ModelChatMessage = {
+        entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
+        parts: [{type: 'widget', widgets: [widget]}],
+        rpcId: 99,
+        id: '1',
+      };
+
+      const targetElement = renderView({message});
+      const widgetContainer = await waitFor('.network-requests-widget', targetElement);
+      assert.instanceOf(widgetContainer, HTMLElement);
+      const expandButton = querySelectorErrorOnMissing(
+          widgetContainer,
+          'button.show-all-widget-requests-button',
+      );
+      assert.strictEqual(expandButton.textContent?.trim(), 'Show 1 more request');
+    });
+
     it('renders pending and unknown durations in the NETWORK_REQUESTS_LIST widget time column', async () => {
       const inflight = createNetworkRequest({
         requestId: 'req1',

@@ -7,7 +7,7 @@ import {describe, it} from 'mocha';
 
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as Lit from '../../ui/lit/lit.js';
@@ -120,5 +120,34 @@ describe('FilterBar', () => {
         Math.round(checkboxFilter.element().getBoundingClientRect().top),
         Math.round(bitsetFilter.element().getBoundingClientRect().top),
     );
+  });
+
+  it('renders text, checkbox, divider, and bitset filters', async () => {
+    const filterBar = new UI.FilterBar.FilterBar('test-filter-bar-screenshot', true);
+    renderElementIntoDOM(filterBar, {includeCommonStyles: true, width: 800, height: 40});
+
+    const textFilter = new UI.FilterBar.TextFilterUI();
+    textFilter.setValue('status:200');
+    filterBar.addFilter(textFilter);
+    filterBar.addDivider();
+
+    const invertSetting = Common.Settings.Settings.instance().createSetting('test-filter-bar-ss-invert', true);
+    const checkboxFilter = new UI.FilterBar.CheckboxFilterUI(i18n.i18n.lockedString('Invert'), true, invertSetting);
+    filterBar.addFilter(checkboxFilter);
+    filterBar.addDivider();
+
+    const bitsetItems: UI.FilterBar.Item[] = [
+      {name: 'xhr', label: () => 'Fetch/XHR', title: 'Fetch/XHR', jslogContext: 'xhr'},
+      {name: 'js', label: () => 'JS', title: 'JS', jslogContext: 'js'},
+      {name: 'css', label: () => 'CSS', title: 'CSS', jslogContext: 'css'},
+    ];
+    const bitsetFilter = new UI.FilterBar.NamedBitSetFilterUI(bitsetItems);
+    filterBar.addFilter(bitsetFilter);
+    const xhrOption = bitsetFilter.element().querySelector<HTMLElement>('.xhr');
+    assert.exists(xhrOption);
+    xhrOption.click();
+
+    await raf();
+    await assertScreenshot('filter_bar/filter_bar.png');
   });
 });

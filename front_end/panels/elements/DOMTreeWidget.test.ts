@@ -749,11 +749,7 @@ describe('DOMTreeWidget', () => {
         const widgetEl = devtoolsTree.shadowRoot.querySelector('devtools-widget');
         assert.exists(widgetEl);
         const widget = UI.Widget.Widget.get(widgetEl) as Elements.DOMTreeElementWidget.DOMTreeElementWidget;
-        const expandButton = widget.contentElement.querySelector<HTMLElement>('.elements-tree-expand-button');
-        assert.exists(expandButton);
-        const expandButtonWidget = UI.Widget.Widget.get(expandButton);
-        assert.exists(expandButtonWidget);
-        const button = expandButtonWidget.contentElement.querySelector('button');
+        const button = widget.contentElement.querySelector<HTMLButtonElement>('button.expand-button');
         assert.exists(button);
         button.click();
 

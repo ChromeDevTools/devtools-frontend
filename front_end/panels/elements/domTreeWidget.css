@@ -219,7 +219,8 @@ li.shadow-root + ol.children {
     border: var(--sys-size-1) solid Highlight !important; /* stylelint-disable-line declaration-no-important */
   }
 
-  .gutter-container > devtools-icon {
+  .gutter-container > devtools-icon,
+  .expand-button-icon {
     forced-color-adjust: none;
   }
 }
@@ -466,4 +467,55 @@ li.shadow-root + ol.children {
 
 .tree-outline-disclosure li.in-clipboard .highlight {
   outline: var(--sys-size-1) dotted var(--sys-color-divider);
+}
+
+.expand-button {
+  display: inline-flex;
+  vertical-align: middle;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  width: var(--sys-size-7);
+  /* 8px (--sys-size-5) interior height + 2 * 1px (--sys-size-1) top/bottom borders. */
+  height: calc(var(--sys-size-5) + 2 * var(--sys-size-1));
+  margin: 0 var(--sys-size-2);
+  border: var(--sys-size-1) solid var(--override-adorner-border-color, var(--sys-color-tonal-outline));
+  border-radius: var(--sys-shape-corner-full);
+  background: var(--override-adorner-background-color, var(--sys-color-cdt-base-container));
+  color: var(--sys-color-primary);
+  padding: 0;
+  position: relative;
+
+  &.hidden {
+    display: none;
+  }
+
+  &:hover::after,
+  &:active::before {
+    content: "";
+    height: 100%;
+    width: 100%;
+    border-radius: inherit;
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  &:hover::after {
+    background-color: var(--sys-color-state-hover-on-subtle);
+  }
+
+  &:active::before {
+    background-color: var(--sys-color-state-ripple-neutral-on-subtle);
+  }
+}
+
+.expand-button-icon {
+  display: block;
+  flex-grow: 0;
+  flex-shrink: 0;
+  width: var(--sys-size-7);
+  height: var(--sys-size-7);
+  background-color: currentcolor;
+  mask: var(--image-file-dots-horizontal) center / contain no-repeat;
 }

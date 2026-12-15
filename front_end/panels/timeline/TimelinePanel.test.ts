@@ -34,7 +34,6 @@ import {type StubbedFileManager, stubFileManager} from '../../testing/FileManage
 import {makeCompleteEvent} from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 import * as PanelUtils from '../utils/utils.js';
@@ -113,7 +112,6 @@ describe('TimelinePanel', function() {
 
   afterEach(async () => {
     timeline.detach(/* overrideHideOnDetach= */ true);
-    await RenderCoordinator.done();
     Timeline.TimelinePanel.TimelinePanel.removeInstance();
     Workspace.IgnoreListManager.IgnoreListManager.removeInstance();
     Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.removeInstance();
@@ -427,7 +425,6 @@ describe('TimelinePanel', function() {
 
        timeline.navigateHistory(1);
        await timeline.updateComplete;
-       await RenderCoordinator.done();
 
        const state = boundsManager.state();
        assert.exists(state);

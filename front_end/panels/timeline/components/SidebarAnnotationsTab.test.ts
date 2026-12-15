@@ -10,7 +10,6 @@ import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpe
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {makeInstantEvent} from '../../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../../testing/TraceLoader.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 
 import * as TimelineComponents from './components.js';
 
@@ -20,7 +19,6 @@ async function renderAnnotationsTab(
   const component = new TimelineComponents.SidebarAnnotationsTab.SidebarAnnotationsTab();
 
   component.setData({annotations, annotationEntryToColorMap});
-  await RenderCoordinator.done();
   await component.updateComplete;
   return component;
 }
@@ -207,7 +205,6 @@ describe('SidebarAnnotationsTab', () => {
       annotations: [entryLabelAnnotation, entryLabelAnnotation2, labelledTimeRangeAnnotation],
       annotationEntryToColorMap: new Map(),
     });
-    await RenderCoordinator.done();
     await component.updateComplete;
 
     annotationLabelElements = component.contentElement.querySelectorAll<HTMLElement>('.label');

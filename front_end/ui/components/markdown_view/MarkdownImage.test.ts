@@ -10,7 +10,6 @@ import {
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
 import {Icon} from '../../kit/kit.js';
-import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
 import * as MarkdownView from './markdown_view.js';
 
@@ -34,7 +33,6 @@ describe('MarkdownImage', () => {
     const component = new MarkdownView.MarkdownImage.MarkdownImage();
     component.data = {key: 'test-icon', title: 'Test icon'};
     renderElementIntoDOM(component);
-    await RenderCoordinator.done();
     assert.isNotNull(component.shadowRoot);
     const iconComponent = getElementWithinComponent(component, 'devtools-icon', Icon);
     assert.isNotNull(iconComponent);

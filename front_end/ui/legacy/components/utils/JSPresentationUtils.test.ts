@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {afterEach, beforeEach, describe, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 
 import * as Platform from '../../../../core/platform/platform.js';
 import type * as SDK from '../../../../core/sdk/sdk.js';
@@ -15,7 +15,6 @@ import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../../../testing/SettingsHelpers.js';
 import {TestUniverse} from '../../../../testing/TestUniverse.js';
-import * as RenderCoordinator from '../../../../ui/components/render_coordinator/render_coordinator.js';
 
 import * as Components from './utils.js';
 
@@ -30,10 +29,6 @@ describe('JSPresentationUtils', () => {
 
   beforeEach(() => {
     universe = new TestUniverse();
-  });
-
-  afterEach(async () => {
-    await RenderCoordinator.done();
   });
 
   function setUpEnvironment() {

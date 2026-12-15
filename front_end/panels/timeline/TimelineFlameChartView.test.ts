@@ -38,7 +38,6 @@ import {
 } from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {html, render} from '../../ui/lit/lit.js';
@@ -82,9 +81,8 @@ async function waitForWidgetSizeToUpdate(flameChartView: Timeline.TimelineFlameC
   const mainChart = flameChartView.getMainFlameChart();
   const networkChart = flameChartView.getNetworkFlameChart();
 
-  // The flame charts resize their canvases in a scheduled render coordinator write.
+  // The flame charts resize their canvases in a scheduled widget update.
   await UI.Widget.Widget.allUpdatesComplete;
-  await RenderCoordinator.done();
 
   const expectedMainWidth = Math.round(1500 * (window.devicePixelRatio || 1));
   assert.strictEqual(mainChart.getCanvas().width, expectedMainWidth);

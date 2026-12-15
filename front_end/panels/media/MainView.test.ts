@@ -15,7 +15,6 @@ import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Media from './media.js';
@@ -57,7 +56,6 @@ describe('MediaMainView', () => {
     model.dispatchEventToListeners(
         event, ...[data] as unknown as Common.EventTarget.EventPayloadToRestParameters<Media.MediaModel.EventTypes, T>);
     assert.strictEqual(expectedCall.called, inScope);
-    await RenderCoordinator.done();
     mainView.detach();
   };
 

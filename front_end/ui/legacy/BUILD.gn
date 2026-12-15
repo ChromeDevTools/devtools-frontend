@@ -232,7 +232,6 @@ devtools_ui_module("unittests") {
     "../../core/sdk:bundle",
     "../../testing",
     "../components/buttons:bundle",
-    "../components/render_coordinator:bundle",
     "../kit:bundle",
     "../lit:bundle",
     "../settings:bundle",

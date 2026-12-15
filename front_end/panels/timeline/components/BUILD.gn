@@ -163,7 +163,6 @@ devtools_ui_module("unittests") {
     "../../../services/trace_bounds:bundle",
     "../../../testing",
     "../../../ui/components/dialogs:bundle",
-    "../../../ui/components/render_coordinator:bundle",
     "../../../ui/legacy:bundle",
     "../../../ui/legacy/components/perf_ui:bundle",
     "../../../ui/legacy/components/utils:bundle",

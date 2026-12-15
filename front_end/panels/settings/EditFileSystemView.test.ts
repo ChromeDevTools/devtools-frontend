@@ -12,7 +12,6 @@ import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.j
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 
 import * as Settings from './settings.js';
 
@@ -41,7 +40,6 @@ describe('EditFileSystemView view', () => {
       validateFolder: () => null,
     },
                  undefined, target);
-    await RenderCoordinator.done();
 
     await assertScreenshot('persistence/edit_file_system_basic.png');
   });
@@ -65,13 +63,11 @@ describe('EditFileSystemView view', () => {
       validateFolder: () => 'Enter a unique path' as Platform.UIString.LocalizedString,
     },
                  undefined, target);
-    await RenderCoordinator.done();
 
     const addButton = target.querySelector<HTMLElement>('.add-subfolder-button');
     assert.exists(addButton);
     addButton.focus();
     addButton.blur();
-    await RenderCoordinator.done();
 
     await assertScreenshot('persistence/edit_file_system_error.png');
   });
@@ -95,7 +91,6 @@ describe('EditFileSystemView view', () => {
       validateFolder: () => null,
     },
                  undefined, target);
-    await RenderCoordinator.done();
 
     const prompts = target.querySelectorAll('devtools-prompt');
     assert.lengthOf(prompts, 2);

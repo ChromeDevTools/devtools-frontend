@@ -7,11 +7,10 @@ import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import type * as SDK from '../../core/sdk/sdk.js';
-import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 
 import * as LayerViewer from './layer_viewer.js';
 
@@ -79,7 +78,7 @@ describe('LayerTreeOutline', () => {
     renderElementIntoDOM(target, {includeCommonStyles: true});
     LayerViewer.LayerTreeOutline.DEFAULT_VIEW(viewInput, {}, target);
 
-    await RenderCoordinator.done();
+    await raf();
     const tree = target.querySelector('devtools-tree');
     if (tree) {
       const outline = tree.getInternalTreeOutlineForTest();
@@ -158,7 +157,7 @@ describe('LayerTreeOutline', () => {
     renderElementIntoDOM(target, {includeCommonStyles: true});
     LayerViewer.LayerTreeOutline.DEFAULT_VIEW(viewInput, {}, target);
 
-    await RenderCoordinator.done();
+    await raf();
     const tree = target.querySelector('devtools-tree');
     assert.exists(tree);
     const item = tree.templateRoot.querySelector('li[role="treeitem"]');
@@ -201,7 +200,7 @@ describe('LayerTreeOutline', () => {
 describe('LayerDetailsView', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
-  it('renders data-backend-node-id and data-target-id on layer details container with DOM nodes', async () => {
+  it('renders data-backend-node-id and data-target-id on layer details container with DOM nodes', () => {
     const mockDomNode = {
       backendNodeId: () => 456,
       domModel: () => ({
@@ -236,7 +235,6 @@ describe('LayerDetailsView', () => {
     renderElementIntoDOM(target, {includeCommonStyles: true});
     LayerViewer.LayerDetailsView.DEFAULT_VIEW(viewInput, undefined, target as unknown as DocumentFragment);
 
-    await RenderCoordinator.done();
     const container = target.querySelector('.layer-details-container');
     assert.exists(container);
     assert.strictEqual(container?.getAttribute('data-backend-node-id'), '456');

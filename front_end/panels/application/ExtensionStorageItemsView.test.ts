@@ -14,7 +14,6 @@ import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Resources from './application.js';
@@ -146,7 +145,6 @@ describe('ExtensionStorageItemsView', function() {
       setStorageItems.reset();
     }
 
-    await RenderCoordinator.done();
     view.detach();
   });
 

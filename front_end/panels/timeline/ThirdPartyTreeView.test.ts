@@ -10,7 +10,6 @@ import * as Trace from '../../models/trace/trace.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {deinitializeGlobalVars, initializeGlobalVars} from '../../testing/EnvironmentHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Timeline from './timeline.js';
@@ -190,7 +189,6 @@ describe('Third party tree', function() {
     });
     treeView.show(host.contentElement);
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
     return treeView;
   }
 

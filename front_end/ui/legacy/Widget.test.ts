@@ -13,7 +13,6 @@ import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import * as Lit from '../../ui/lit/lit.js';
-import * as RenderCoordinator from '../components/render_coordinator/render_coordinator.js';
 
 import * as UI from './legacy.js';
 
@@ -327,25 +326,6 @@ describe('Widget', () => {
 
       widget.detach();
       assert.isTrue(capturedSignal?.aborted);
-    });
-
-    it('can safely use the `RenderCoordinator` primitives', async () => {
-      const widget = new (class extends Widget {
-        override async performUpdate(): Promise<void> {
-          const clientHeight = await RenderCoordinator.read(() => this.contentElement.clientHeight);
-          const clientWidth = await RenderCoordinator.read(() => this.contentElement.clientWidth);
-          await RenderCoordinator.write(() => {
-            this.contentElement.style.width = `${clientWidth + 1}px`;
-            this.contentElement.style.height = `${clientHeight + 1}px`;
-          });
-        }
-      })();
-      widget.markAsRoot();
-      widget.show(renderElementIntoDOM(document.createElement('main')));
-
-      widget.requestUpdate();
-
-      await widget.updateComplete;
     });
   });
 

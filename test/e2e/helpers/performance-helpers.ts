@@ -271,9 +271,9 @@ export async function loadTraceAndWaitToFullyRender(
   ]);
 
   // There's a lot of scheduling/waiting in the Timeline panel's rendering stack
-  // currently. Some events are fired, some things are debounced, some things wait
-  // for the RenderCoordinator to update. So let's give all that plenty of time to
-  // happen.
+  // currently. Some events are fired, some things are debounced, and some
+  // updates are scheduled asynchronously. So let's give all that plenty of time
+  // to happen.
   await devToolsPage.timeout(200);
   await devToolsPage.raf();
   await devToolsPage.raf();

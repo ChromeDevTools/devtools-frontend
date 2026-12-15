@@ -253,7 +253,6 @@ devtools_ui_module("unittests") {
     "../../testing",
     "../../ui/comments:bundle",
     "../../ui/components/buttons:bundle",
-    "../../ui/components/render_coordinator:bundle",
     "../../ui/legacy:bundle",
     "../../ui/legacy/components/data_grid:bundle",
     "../../ui/legacy/components/perf_ui:bundle",

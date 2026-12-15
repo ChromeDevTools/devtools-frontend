@@ -33,7 +33,6 @@ devtools_ui_entrypoint("bundle") {
     "../../../panels/*",
     "../../../testing/*",
     "../../components/docs/*",
-    "../../components/helpers/*",
     "../../components/text_editor/*",
   ]
 }

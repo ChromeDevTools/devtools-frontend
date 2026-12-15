@@ -86,7 +86,6 @@ ts_library("unittests") {
     "../../core/sdk:bundle",
     "../../generated",
     "../../testing",
-    "../../ui/components/render_coordinator:bundle",
     "../../ui/geometry:bundle",
     "../../ui/legacy:bundle",
     "../../ui/lit:bundle",

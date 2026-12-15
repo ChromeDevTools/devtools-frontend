@@ -20,7 +20,6 @@ import {mockResourceTree} from '../../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import {registerTestTeardown} from '../../../testing/TestTeardown.js';
 import {TestUniverse} from '../../../testing/TestUniverse.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 
 import * as Components from './components.js';
@@ -1088,7 +1087,6 @@ describe('LiveMetricsView', () => {
       });
 
       await view.updateComplete;
-      await RenderCoordinator.done();
 
       const badge = view.contentElement.querySelector('.live-metrics .badge');
       assert.exists(badge);
@@ -1105,7 +1103,6 @@ describe('LiveMetricsView', () => {
       });
 
       await view.updateComplete;
-      await RenderCoordinator.done();
 
       const badge = view.contentElement.querySelector('.live-metrics .badge');
       assert.notExists(badge);

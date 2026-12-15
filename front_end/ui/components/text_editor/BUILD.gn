@@ -120,7 +120,6 @@ devtools_ui_module("unittests") {
     "../../settings:bundle",
     "../buttons:bundle",
     "../dialogs:bundle",
-    "../render_coordinator:bundle",
     "../snackbars:bundle",
   ]
 }

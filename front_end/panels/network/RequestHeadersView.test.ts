@@ -35,7 +35,6 @@ import {
   setupUserMetricHooks,
 } from '../../testing/UserMetricsHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
 
@@ -87,8 +86,6 @@ async function renderHeadersComponent(request: SDK.NetworkRequest.NetworkRequest
   const component = new Network.RequestHeadersView.RequestHeadersView();
   component.request = request;
   renderElementIntoDOM(component, {includeCommonStyles: true});
-  await UI.Widget.Widget.allUpdatesComplete;
-  await RenderCoordinator.done();
   await UI.Widget.Widget.allUpdatesComplete;
   return component;
 }
@@ -339,7 +336,6 @@ describe('RequestHeadersView', () => {
     },
                                             undefined, container);
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
 
     const rawHeadersDiv = container.querySelector('.raw-headers');
     assert.exists(rawHeadersDiv);
@@ -363,7 +359,6 @@ describe('RequestHeadersView', () => {
     },
                                             undefined, container);
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
 
     const category = container.querySelector('[aria-label="Response headers"]');
     assert.instanceOf(category, HTMLDetailsElement);
@@ -397,7 +392,6 @@ describe('RequestHeadersView', () => {
     },
                                             undefined, container);
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
 
     const responseHeadersCategory = container.querySelector('[aria-label="Response headers"]');
     assert.instanceOf(responseHeadersCategory, HTMLElement);
@@ -412,7 +406,6 @@ describe('RequestHeadersView', () => {
     assert.strictEqual(showMoreButton.textContent, 'Show more');
     showMoreButton.click();
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
 
     const noMoreShowMoreButton = responseHeadersCategory.querySelector('devtools-button');
     assert.isNull(noMoreShowMoreButton);
@@ -435,7 +428,6 @@ describe('RequestHeadersView', () => {
 
     request.responseHeaders = [{name: 'updatedName', value: 'updatedValue'}];
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
     await component.updateComplete;
     assert.deepEqual(getRowsTextFromCategory(responseHeadersCategory), [['updatedname', 'updatedValue']]);
   });
@@ -461,7 +453,6 @@ describe('RequestHeadersView', () => {
     assert.deepEqual(getRowHighlightStatus(responseHeadersCategory), [false, false, false]);
     component.revealHeader(NetworkForward.UIRequestLocation.UIHeaderSection.RESPONSE, 'HiGhLiGhTmE');
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
     assert.deepEqual(getRowHighlightStatus(responseHeadersCategory), [false, false, true]);
     await assertScreenshot('network/request-headers-view-early-highlight.png');
   });
@@ -487,7 +478,6 @@ describe('RequestHeadersView', () => {
     assert.deepEqual(getRowHighlightStatus(requestHeadersCategory), [false, false, false]);
     component.revealHeader(NetworkForward.UIRequestLocation.UIHeaderSection.REQUEST, 'HiGhLiGhTmE');
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
     assert.deepEqual(getRowHighlightStatus(requestHeadersCategory), [false, false, true]);
   });
 
@@ -603,8 +593,9 @@ describe('RequestHeadersView', () => {
     const pencilButton = headerRow.shadowRoot.querySelector('.enable-editing');
     assert.instanceOf(pencilButton, HTMLElement);
     pencilButton.click();
+    // Enabling header overrides creates/updates the .headers file asynchronously,
+    // which schedules a follow-up widget re-render after the first update settles.
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
     await UI.Widget.Widget.allUpdatesComplete;
 
     checkRow(headerRow.shadowRoot, 'foo', 'bar', true);
@@ -641,8 +632,6 @@ describe('RequestHeadersView', () => {
         Host.UserMetrics.Action.HeaderOverrideFileCreated));
 
     pencilButton.click();
-    await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
     await UI.Widget.Widget.allUpdatesComplete;
 
     assert.isTrue(recordedMetricsContain(
@@ -725,7 +714,6 @@ describe('RequestHeadersView', () => {
     },
                                             undefined, container);
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
 
     const button = container.querySelector<HTMLElement>('.backend-link-button');
     assert.exists(button);
@@ -753,8 +741,6 @@ describe('RequestHeadersView', () => {
       },
     },
                                             undefined, container);
-    await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
     await UI.Widget.Widget.allUpdatesComplete;
 
     const button = container.querySelector<HTMLElement>('.backend-link-button');

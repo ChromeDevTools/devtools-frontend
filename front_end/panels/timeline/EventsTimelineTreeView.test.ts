@@ -10,7 +10,6 @@ import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Timeline from './timeline.js';
@@ -80,7 +79,6 @@ describe('EventsTimelineTreeView', () => {
           parsedTrace.data.Meta.traceBounds.max,
       );
       renderElementIntoDOM(eventTreeView);
-      await RenderCoordinator.done();
       await UI.Widget.Widget.allUpdatesComplete;
 
       assert.exists(eventTreeView.contentElement.querySelector('devtools-toolbar'));

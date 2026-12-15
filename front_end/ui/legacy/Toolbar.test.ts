@@ -12,7 +12,6 @@ import {expectCall} from '../../testing/ExpectStubCall.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as Buttons from '../components/buttons/buttons.js';
-import * as RenderCoordinator from '../components/render_coordinator/render_coordinator.js';
 
 import * as UI from './legacy.js';
 
@@ -117,7 +116,6 @@ describe('Toolbar', () => {
       renderElementIntoDOM(input.element);
       input.setValue('test value');
       const clearButton = input.element.querySelector('.toolbar-input-clear-button');
-      await RenderCoordinator.done();
       const innerButton = clearButton?.shadowRoot?.querySelector('button');
       assert.instanceOf(innerButton, HTMLElement);
       assert.strictEqual(innerButton.title, 'Clear');

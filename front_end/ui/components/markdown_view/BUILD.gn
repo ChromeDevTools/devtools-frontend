@@ -71,7 +71,6 @@ devtools_ui_module("unittests") {
     "../../../third_party/marked:bundle",
     "../../kit:bundle",
     "../../lit:bundle",
-    "../render_coordinator:bundle",
     "../text_editor:bundle",
   ]
 

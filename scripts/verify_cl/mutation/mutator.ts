@@ -5,7 +5,7 @@
 import {createRequire} from 'node:module';
 import type ts from 'typescript';
 
-export type OperatorKind = 'logical'|'comparison';
+export type OperatorKind = 'logical'|'comparison'|'nullish-coalescing';
 
 export interface Mutant {
   file: string;
@@ -168,9 +168,26 @@ function collectComparisonMutants(ctx: MutationContext, node: ts.Node): void {
   }
 }
 
+function collectNullishCoalescingMutants(ctx: MutationContext, node: ts.Node): void {
+  const {tsModule, sourceFile, emit} = ctx;
+  if (!tsModule.isBinaryExpression(node)) {
+    return;
+  }
+  const {SyntaxKind: SK} = tsModule;
+  const kind = node.operatorToken.kind;
+  if (kind === SK.QuestionQuestionToken) {
+    emit(node, 'nullish-coalescing', 'Replace "??" with left operand', formatBranchReplacement(ctx, node.left, node));
+    emit(node, 'nullish-coalescing', 'Replace "??" with right operand', formatBranchReplacement(ctx, node.right, node));
+  } else if (kind === SK.QuestionQuestionEqualsToken) {
+    emit(node.operatorToken, 'nullish-coalescing', 'Replace "??=" with "="', '=',
+         {start: node.getStart(sourceFile), end: node.getEnd()});
+  }
+}
+
 const OPERATORS: ReadonlyArray<(ctx: MutationContext, node: ts.Node) => void> = [
   collectLogicalMutants,
   collectComparisonMutants,
+  collectNullishCoalescingMutants,
 ];
 
 /**

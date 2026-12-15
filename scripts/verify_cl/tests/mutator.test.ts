@@ -236,4 +236,32 @@ describe('mutator', () => {
       '1 [comparison]: Replace "<" with ">" | < => >',
     ]);
   });
+
+  it('mutates nullish coalescing expressions and ignores optional chaining', () => {
+    const source = [
+      'const value = a ?? b;',
+      'const fn = () => a ?? {x: 1};',
+      'const prop = a?.b?.[0]?.();',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source)), [
+      '1 [nullish-coalescing]: Replace "??" with left operand | a ?? b => a',
+      '1 [nullish-coalescing]: Replace "??" with right operand | a ?? b => b',
+      '2 [nullish-coalescing]: Replace "??" with left operand | a ?? {x: 1} => a',
+      '2 [nullish-coalescing]: Replace "??" with right operand | a ?? {x: 1} => ({x: 1})',
+    ]);
+  });
+
+  it('mutates nullish coalescing assignment and scopes multi-line spans to any changed line', () => {
+    const source = [
+      'a ??=',
+      '    b;',
+      'const untouched = c ?? d;',
+      'e ??= f;',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source, new Set([2]))), [
+      '1 [nullish-coalescing]: Replace "??=" with "=" | ??= => =',
+    ]);
+  });
 });

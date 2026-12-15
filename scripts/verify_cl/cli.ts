@@ -8,7 +8,7 @@ import * as path from 'node:path';
 import yargs from 'yargs';
 import {hideBin} from 'yargs/helpers';
 
-import {devtoolsRootPath, isInChromiumDirectory} from '../devtools_paths.js';
+import {devtoolsPathRelativeToRoot, devtoolsRootPath, isInChromiumDirectory} from '../devtools_paths.js';
 import {ENV, getEnvString} from '../env-utils.mjs';
 
 import {checkBuildGnBoundary} from './checks/build_gn_boundary.ts';
@@ -19,27 +19,36 @@ import {
 } from './checks/diff_coverage.ts';
 import {checkOrphanTestManifest} from './checks/orphan_test_manifest.ts';
 import {runTestsCheck, type RunTestsReport, type VerifyFinding} from './checks/run_tests.ts';
+import {type MutationReport, runMutationTesting} from './mutation/runner.ts';
 
 const COVERAGE_ARTIFACT_REL_PATH = path.join('artifacts', 'karma-coverage', 'coverage-final.json');
 const COVERAGE_REFERENCE = 'scripts/verify_cl/README.md#coverage';
+const MUTATION_REFERENCE = 'scripts/verify_cl/README.md#mutate';
 
 /**
- * Resolves Karma's `coverage-final.json` matching `scripts/run_on_target.mjs`: honors
+ * Resolves GN build and `gen` directories matching `scripts/run_on_target.mjs`: honors
  * `DEVTOOLS_TARGET` (default `'Default'`) and falls back to `<chromiumRoot>/out/<target>`
  * when running against the default checkout root inside a full Chromium checkout.
  */
-function resolveCoverageFile(rootDir: string): {coverageFile: string, displayPath: string} {
+function resolveBuildDirs(rootDir: string): {outDir: string, genDir: string} {
   const target = getEnvString(ENV.TARGET, 'Default');
   const resolvedRoot = path.resolve(rootDir);
   let outDir = path.join(resolvedRoot, 'out', target);
+  let genDir = path.join(outDir, 'gen');
   if (!fs.existsSync(outDir) && resolvedRoot === path.resolve(devtoolsRootPath())) {
     const {isInChromium, chromiumDirectory} = isInChromiumDirectory();
     if (isInChromium) {
       outDir = path.join(chromiumDirectory, 'out', target);
+      genDir = path.join(outDir, 'gen', devtoolsPathRelativeToRoot());
     }
   }
+  return {outDir, genDir};
+}
+
+function resolveCoverageFile(rootDir: string): {coverageFile: string, displayPath: string} {
+  const {outDir} = resolveBuildDirs(rootDir);
   const coverageFile = path.join(outDir, COVERAGE_ARTIFACT_REL_PATH);
-  const displayPath = path.relative(resolvedRoot, coverageFile).replaceAll('\\', '/');
+  const displayPath = path.relative(path.resolve(rootDir), coverageFile).replaceAll('\\', '/');
   return {coverageFile, displayPath};
 }
 
@@ -93,12 +102,60 @@ function formatCoverageSection(coverage: DiffCoverageReport): string[] {
   return lines;
 }
 
-function formatHumanReport(
-    findings: readonly VerifyFinding[],
-    warnings: readonly VerifyFinding[],
-    executedTestFiles?: readonly string[],
-    coverage?: DiffCoverageReport,
-    ): string {
+function formatMutationSection(mutation: Extract<MutationReport, {status: 'ok'}>): string[] {
+  const cappedSuffix = mutation.capped ? ' (capped)' : '';
+  const lines = [`  Mutation: ${mutation.killed}/${mutation.tested} killed${cappedSuffix}`];
+  for (const survivor of mutation.survivors) {
+    const original = survivor.original.replace(/\s+/g, ' ').trim();
+    const replacement = survivor.replacement.replace(/\s+/g, ' ').trim();
+    lines.push(`    ${survivor.file}:${survivor.line} — ${survivor.description} (${original} => ${replacement})`);
+  }
+  return lines;
+}
+
+/**
+ * Runs advisory diff-scoped mutation testing and converts precondition skips or runtime
+ * errors into non-blocking warnings so `--mutate` never fails a CL.
+ */
+async function runMutationCheck(rootDir: string): Promise<{report?: MutationReport, warning?: VerifyFinding}> {
+  let outDisplayPath = 'out';
+  try {
+    const {outDir, genDir} = resolveBuildDirs(rootDir);
+    outDisplayPath = path.relative(path.resolve(rootDir), outDir).replaceAll('\\', '/') || '.';
+    const report = await runMutationTesting({rootDir, outDir, genDir});
+    if (report.status === 'skipped') {
+      return {
+        report,
+        warning: {
+          code: 'mutation-skipped',
+          file: outDisplayPath,
+          message: report.reason,
+          reference: MUTATION_REFERENCE,
+        },
+      };
+    }
+    return {report};
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      warning: {
+        code: 'mutation-error',
+        file: outDisplayPath,
+        message,
+        reference: MUTATION_REFERENCE,
+      },
+    };
+  }
+}
+
+function formatHumanReport(options: {
+  findings: readonly VerifyFinding[],
+  warnings: readonly VerifyFinding[],
+  executedTestFiles?: readonly string[],
+  coverage?: DiffCoverageReport,
+  mutation?: MutationReport,
+}): string {
+  const {findings, warnings, executedTestFiles, coverage, mutation} = options;
   const warningSuffix = warnings.length > 0 ? `, ${warnings.length} warning(s)` : '';
   const header = findings.length === 0 ? `verify-cl: PASS (0 errors${warningSuffix})` :
                                          `verify-cl: FAIL (${findings.length} error(s)${warningSuffix})`;
@@ -116,6 +173,9 @@ function formatHumanReport(
   }
   if (coverage) {
     lines.push(...formatCoverageSection(coverage));
+  }
+  if (mutation?.status === 'ok') {
+    lines.push(...formatMutationSection(mutation));
   }
   return lines.join('\n');
 }
@@ -176,6 +236,11 @@ async function main(): Promise<void> {
                      default: false,
                      description: 'Report Karma diff and whole-file coverage (generates coverage when ' +
                          'combined with --run-tests; otherwise reads existing on-disk coverage-final.json)',
+                   })
+                   .option('mutate', {
+                     type: 'boolean',
+                     default: false,
+                     description: 'Run advisory diff-scoped mutation testing against Node foundation unit tests',
                    })
                    .check(parsed => {
                      const files = readPositionalFiles(parsed['files']);
@@ -245,8 +310,20 @@ async function main(): Promise<void> {
     }
 
     const findings: VerifyFinding[] = [...orphanReport.findings, ...(runTestsReport?.findings ?? [])];
-    const warnings: VerifyFinding[] =
-        [...orphanReport.warnings, ...boundaryWarnings, ...(runTestsReport?.warnings ?? [])];
+    const warnings: VerifyFinding[] = [
+      ...orphanReport.warnings,
+      ...boundaryWarnings,
+      ...(runTestsReport?.warnings ?? []),
+    ];
+
+    let mutationReport: MutationReport|undefined;
+    if (argv.mutate && (!runTestsReport || runTestsReport.findings.length === 0)) {
+      const result = await runMutationCheck(argv.root);
+      mutationReport = result.report;
+      if (result.warning) {
+        warnings.push(result.warning);
+      }
+    }
     if (skippedCoverageNoKarma && coverageDisplayPath !== undefined) {
       warnings.push({
         code: 'no-karma-coverage',
@@ -271,10 +348,15 @@ async function main(): Promise<void> {
       warnings,
       ...(runTestsReport ? {executedTestFiles: runTestsReport.executedTestFiles} : {}),
       ...(coverageReport ? {coverage: coverageReport} : {}),
+      ...(mutationReport ? {mutation: mutationReport} : {}),
     };
-    const rendered = argv.json ?
-        JSON.stringify(payload, null, 2) :
-        formatHumanReport(findings, warnings, runTestsReport?.executedTestFiles, coverageReport);
+    const rendered = argv.json ? JSON.stringify(payload, null, 2) : formatHumanReport({
+      findings,
+      warnings,
+      executedTestFiles: runTestsReport?.executedTestFiles,
+      coverage: coverageReport,
+      mutation: mutationReport,
+    });
     process.stdout.write(`${rendered}\n`);
     process.exitCode = ok ? 0 : 1;
   } catch (error) {

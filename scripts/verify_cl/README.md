@@ -21,6 +21,8 @@ Options:
 - `--coverage`: Report Karma diff and whole-file coverage from
   `out/<target>/artifacts/karma-coverage/coverage-final.json` (forwards `--coverage` to the test runner when combined
   with `--run-tests`; otherwise reads existing on-disk coverage without running Karma).
+- `--mutate`: Run advisory diff-scoped mutation testing against matching Node foundation unit tests (requires an
+  unbundled build with `devtools_bundle = false` in `out/<target>/args.gn`).
 - `[files...]`: Explicit test files or directories to run instead of git changed-file discovery (requires `--run-tests`).
 
 ## Output Schema and Exit Codes
@@ -50,7 +52,9 @@ JSON output (`--json`; entries in `warnings` use the same `{code, file, message,
 
 When `--run-tests` is passed, `--json` also includes `executedTestFiles` (the deduplicated list of test files executed
 by the runner). When `--coverage` is passed, `--json` also includes `coverage` (the `DiffCoverageReport` object with
-`coverageFile`, `stale`, `summary`, and `files`).
+`coverageFile`, `stale`, `summary`, and `files`). When `--mutate` is passed, `--json` also includes `mutation` (a
+`MutationReport` with `status: "ok"` and `{tested, killed, survived, capped, survivors}`, or `status: "skipped"` with
+`reason`; omitted if a runtime error triggers a `mutation-error` warning).
 
 ## Modules
 
@@ -60,6 +64,9 @@ by the runner). When `--coverage` is passed, `--json` also includes `coverage` (
 - `checks/run_tests.ts`: Delegates changed or explicit test execution to `scripts/run_on_target.mjs gen/test/run.js --summary-json=...` and maps suite failures and skipped slow suites into `verify-cl` findings and warnings.
 - `checks/diff_coverage.ts`: Intersects git diff lines against Karma's Istanbul `coverage-final.json` and detects when
   the coverage artifact is older than touched source or test files on disk.
+- `mutation/mutator.ts`: Generates Tier 1 logical AST mutants scoped to changed lines in a TypeScript file.
+- `mutation/runner.ts` and `mutation/load_hook.mjs`: Runs diff-scoped mutants against Node foundation unit tests via a
+  Node `registerHooks({load})` hook without mutating `out/<target>/gen/` on disk.
 - `cli.ts`: CLI entrypoint for `./dt verify-cl`.
 
 ## orphan-test-manifest
@@ -161,6 +168,26 @@ Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking er
 - `stale-coverage`: `coverage-final.json` has a modification time older than one or more touched `.ts`, `.js`, or `.mjs`
   files under `front_end/` or `inspector_overlay/` (including tests and `testing/` helpers). Re-run
   `./dt test --coverage` to refresh the coverage report.
+
+## mutate
+
+Enabled by passing `--mutate`. Runs diff-scoped logical mutants for changed TypeScript production files under
+`front_end/` against matching Node `foundation_unittests` (co-located `<Stem>.test.ts` plus same-directory
+foundation tests modified in the CL) without writing mutated files into `out/<target>/gen/`.
+
+- **Preconditions**: Requires an unbundled build (`devtools_bundle = false` as the last assignment in
+  `out/<target>/args.gn`) and built Node foundation tests (`autoninja -C out/<target> test/unit:devtools_node_unit_tests`,
+  providing `foundation_tests.txt` and `test/unit/run-mocha.js`). When combined with `--run-tests`, mutation testing is
+  skipped if `--run-tests` reports build or test failures.
+- **Advisory and fail-open**: Mutation testing never adds blocking `findings` or changes the exit code. Precondition
+  gaps return `{status: "skipped", reason}` with a `mutation-skipped` warning; runtime errors emit a `mutation-error`
+  warning and omit `mutation` from `--json`.
+
+Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking errors exist):
+
+- `mutation-skipped`: Build preconditions were not met (missing or bundled `args.gn`, or missing `foundation_tests.txt`
+  or `test/unit/run-mocha.js` from `test/unit:devtools_node_unit_tests`).
+- `mutation-error`: Mutation testing failed at runtime (for example, git diff computation failed in a non-git checkout).
 
 ## Presubmit Integration
 

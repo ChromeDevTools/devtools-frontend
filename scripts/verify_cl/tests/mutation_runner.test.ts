@@ -14,6 +14,24 @@ import {type MutatedModule, type MutationTestRunner, runMutationTesting} from '.
 
 const execFileAsync = promisify(execFile);
 
+const CLI_PATH = path.resolve(import.meta.dirname, '../cli.ts');
+const MINIMAL_BUILD_GN = `
+generated_file("test_inputs") {
+  testonly = true
+  deps = []
+}
+generated_file("foundation_test_inputs") {
+  testonly = true
+  deps = []
+}
+`;
+
+interface CliJsonReport {
+  ok: boolean;
+  findings: unknown[];
+  warnings: Array<{code: string, file: string, message: string, reference: string}>;
+  mutation?: {status: string, reason?: string};
+}
 interface WorkspaceOptions {
   foundationTests: readonly string[];
   sources?: Record<string, readonly string[]>;
@@ -38,6 +56,21 @@ function createAddedFilePatch(file: string, lines: readonly string[]): string {
     ...lines.map(line => `+${line}`),
     '',
   ].join('\n');
+}
+
+async function runCli(args: readonly string[], envOverrides: Record<string, string> = {}): Promise<string> {
+  const env = {...process.env, DEVTOOLS_TARGET: '', ...envOverrides};
+  const {stdout, stderr} = await execFileAsync(process.execPath, [CLI_PATH, ...args], {
+    encoding: 'utf-8',
+    env,
+  });
+  assert.strictEqual(stderr, '');
+  return stdout;
+}
+
+async function runCliJson(args: readonly string[], envOverrides: Record<string, string> = {}): Promise<CliJsonReport> {
+  const stdout = await runCli([...args, '--json'], envOverrides);
+  return JSON.parse(stdout) as CliJsonReport;
 }
 
 describe('mutation_runner', () => {
@@ -489,6 +522,79 @@ describe('mutation_runner', () => {
 
       const diskBytes = await fs.promises.readFile(compiledModulePath, 'utf-8');
       assert.strictEqual(diskBytes, compiledModuleSource);
+    });
+  });
+
+  describe('cli --mutate', () => {
+    it('fails open with exit 0 and mutation-skipped warning when build is bundled', async () => {
+      const rootDir = await createTempDir();
+      await writeFile(rootDir, 'front_end/BUILD.gn', MINIMAL_BUILD_GN);
+      await writeFile(rootDir, 'out/Default/args.gn', 'devtools_bundle = true\n');
+
+      const parsed = await runCliJson(['--root', rootDir, '--mutate']);
+      assert.isTrue(parsed.ok);
+      assert.deepEqual(parsed.findings, []);
+      assert.strictEqual(parsed.mutation?.status, 'skipped');
+      const skippedWarning = parsed.warnings.find(warning => warning.code === 'mutation-skipped');
+      assert.isDefined(skippedWarning);
+      assert.strictEqual(skippedWarning.file, 'out/Default');
+      assert.include(skippedWarning.message, 'devtools_bundle = false');
+      assert.strictEqual(skippedWarning.reference, 'scripts/verify_cl/README.md#mutate');
+    });
+
+    it('fails open with exit 0 and mutation-error warning when git fails in a non-git directory', async () => {
+      const rootDir = await createTempDir();
+      await writeFile(rootDir, 'front_end/BUILD.gn', MINIMAL_BUILD_GN);
+      await writeFile(rootDir, 'out/Default/args.gn', 'devtools_bundle = false\n');
+      await writeFile(rootDir, 'out/Default/gen/front_end/foundation_tests.txt', 'core/sdk/Foo.test.js\n');
+      await writeFile(rootDir, 'out/Default/gen/test/unit/run-mocha.js', 'export {};\n');
+
+      const parsed = await runCliJson(['--root', rootDir, '--mutate']);
+      assert.isTrue(parsed.ok);
+      assert.deepEqual(parsed.findings, []);
+      assert.isUndefined(parsed.mutation);
+      const errorWarning = parsed.warnings.find(warning => warning.code === 'mutation-error');
+      assert.isDefined(errorWarning);
+      assert.strictEqual(errorWarning.file, 'out/Default');
+      assert.include(errorWarning.message, 'git');
+      assert.strictEqual(errorWarning.reference, 'scripts/verify_cl/README.md#mutate');
+    });
+
+    it('renders human-readable survivors and honors DEVTOOLS_TARGET', async () => {
+      const rootDir = await initGitRepo();
+      const outDir = path.join(rootDir, 'out', 'CustomTarget');
+      await writeFile(rootDir, 'package.json', '{"type": "module"}\n');
+      await writeFile(rootDir, 'front_end/BUILD.gn', MINIMAL_BUILD_GN);
+      await writeFile(rootDir, 'scripts/node_modules_hook.mjs', 'export {};\n');
+      await writeFile(outDir, 'args.gn', 'devtools_bundle = false\n');
+      await writeFile(outDir, 'gen/front_end/foundation_tests.txt', 'core/sdk/Foo.test.js\n');
+      await writeFile(outDir, 'gen/front_end/core/sdk/Foo.js', 'export {};\n');
+      await writeFile(
+          rootDir,
+          'front_end/core/sdk/Foo.ts',
+          [
+            'export function both(a: boolean, b: boolean): boolean {',
+            '  return a &&',
+            '      b;',
+            '}',
+            '',
+          ].join('\n'),
+      );
+      await writeFile(
+          outDir,
+          'gen/test/unit/run-mocha.js',
+          [
+            'const {both} = await import(\'../../front_end/core/sdk/Foo.js\');',
+            'const ok = both(true, false) === false && both(true, true) === true;',
+            'process.exit(ok ? 0 : 1);',
+            '',
+          ].join('\n'),
+      );
+
+      const stdout = await runCli(['--root', rootDir, '--mutate'], {DEVTOOLS_TARGET: 'CustomTarget'});
+      assert.include(stdout, 'verify-cl: PASS (0 errors)');
+      assert.include(stdout, '  Mutation: 2/3 killed');
+      assert.include(stdout, '    front_end/core/sdk/Foo.ts:2 — Replace "&&" with right operand (a && b => b)');
     });
   });
 });

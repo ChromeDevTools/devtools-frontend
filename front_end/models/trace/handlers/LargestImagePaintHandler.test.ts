@@ -63,4 +63,38 @@ describe('LargestImagePaintHandler', function() {
     // so it's ignored. The actual LCP is text.
     assert.isUndefined(lcpRequest);
   });
+
+  it('selects the image request when an earlier preload for the same URL was not reused', async function() {
+    const {data} = await TraceLoader.traceEngine(this, 'lcp-unused-preload.json.gz');
+
+    const {mainFrameNavigations} = data.Meta;
+    // There is only one main frame navigation in this trace.
+    assert.lengthOf(mainFrameNavigations, 1);
+    const mainNavigation = mainFrameNavigations.at(0);
+    assert.isOk(mainNavigation?.args.data?.navigationId);
+
+    const {lcpRequestByNavigationId} = data.LargestImagePaint;
+    const lcpRequest = lcpRequestByNavigationId.get(mainNavigation.args.data.navigationId);
+    assert.isOk(lcpRequest);
+    // The preload for the same URL comes first and has a fetch priority hint of 'auto'.
+    assert.isFalse(lcpRequest.args.data.isLinkPreload);
+    assert.strictEqual(lcpRequest.args.data.fetchPriorityHint, 'high');
+  });
+
+  it('ignores an earlier request for the LCP image URL from another frame', async function() {
+    const {data} = await TraceLoader.traceEngine(this, 'lcp-iframe-requests-image-first.json.gz');
+
+    const {mainFrameNavigations} = data.Meta;
+    // There is only one main frame navigation in this trace.
+    assert.lengthOf(mainFrameNavigations, 1);
+    const mainNavigation = mainFrameNavigations.at(0);
+    assert.isOk(mainNavigation?.args.data?.navigationId);
+
+    const {lcpRequestByNavigationId} = data.LargestImagePaint;
+    const lcpRequest = lcpRequestByNavigationId.get(mainNavigation.args.data.navigationId);
+    assert.isOk(lcpRequest);
+    // The iframe requests the same URL with an image element before the main
+    // frame does, and neither request is a preload.
+    assert.strictEqual(lcpRequest.args.data.frame, data.Meta.mainFrameId);
+  });
 });

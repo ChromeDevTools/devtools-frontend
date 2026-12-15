@@ -36,8 +36,9 @@ export interface PersistentHighlighterCallbacks {
   onContainerQueryOverlayStateChanged: ({nodeId, enabled}: {nodeId: Protocol.DOM.NodeId, enabled: boolean}) => void;
 }
 
-export class OverlayPersistentHighlighter {
+export class OverlayPersistentHighlighter implements Disposable {
   readonly #model: OverlayModel;
+  readonly #disposables = new DisposableStack();
   readonly #colors = new Map<Protocol.DOM.NodeId, Common.Color.Color>();
   readonly #persistentHighlightSetting: Common.Settings.Setting<PersistentHighlightSettingItem[]>;
   #gridHighlights = new Map<Protocol.DOM.NodeId, Protocol.Overlay.GridHighlightConfig>();
@@ -68,10 +69,14 @@ export class OverlayPersistentHighlighter {
     this.#showGridAreasSetting = settings.resolve(showGridAreasSettingDescriptor);
     this.#showGridTrackSizesSetting = settings.resolve(showGridTrackSizesSettingDescriptor);
 
-    this.#showGridLineLabelsSetting.addChangeListener(this.#onSettingChange, this);
-    this.#extendGridLinesSetting.addChangeListener(this.#onSettingChange, this);
-    this.#showGridAreasSetting.addChangeListener(this.#onSettingChange, this);
-    this.#showGridTrackSizesSetting.addChangeListener(this.#onSettingChange, this);
+    this.#disposables.use(this.#showGridLineLabelsSetting.addChangeListener(this.#onSettingChange, this));
+    this.#disposables.use(this.#extendGridLinesSetting.addChangeListener(this.#onSettingChange, this));
+    this.#disposables.use(this.#showGridAreasSetting.addChangeListener(this.#onSettingChange, this));
+    this.#disposables.use(this.#showGridTrackSizesSetting.addChangeListener(this.#onSettingChange, this));
+  }
+
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
   }
 
   #onSettingChange(): void {

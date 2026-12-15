@@ -12,7 +12,7 @@ import * as SDK from '../../core/sdk/sdk.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
-import type * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
+import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 
 import * as Network from './network.js';
 
@@ -20,30 +20,18 @@ describe('NetworkOverview', () => {
   setupGlobalTestUniverseHooks();
   let target: SDK.Target.Target;
   let networkOverview: Network.NetworkOverview.NetworkOverview;
+  let calculator: sinon.SinonStubbedInstance<PerfUI.TimelineOverviewCalculator.TimelineOverviewCalculator>;
 
   beforeEach(() => {
     networkOverview = new Network.NetworkOverview.NetworkOverview();
+    calculator = sinon.createStubInstance(PerfUI.TimelineOverviewCalculator.TimelineOverviewCalculator);
+    networkOverview.setCalculator(calculator);
     target = createTarget();
   });
 
   const updatesOnEvent = <T extends keyof SDK.ResourceTreeModel.EventTypes>(
       event: Platform.TypeScriptUtilities.NoUnion<T>, inScope: boolean) => async () => {
     SDK.TargetManager.TargetManager.instance().setScopeTarget(inScope ? target : null);
-    const calculator = {
-      computePosition: sinon.stub(),
-      setDisplayWidth: sinon.stub(),
-      positionToTime: sinon.stub(),
-      setBounds: sinon.stub(),
-      setNavStartTimes: sinon.stub(),
-      reset: sinon.stub(),
-      formatValue: sinon.stub(),
-      maximumBoundary: sinon.stub(),
-      minimumBoundary: sinon.stub(),
-      zeroTime: sinon.stub(),
-      boundarySpan: sinon.stub(),
-    };
-    networkOverview.setCalculator(
-        calculator as unknown as PerfUI.TimelineOverviewCalculator.TimelineOverviewCalculator);
     renderElementIntoDOM(networkOverview);
     const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
     assert.exists(resourceTreeModel);
@@ -61,4 +49,165 @@ describe('NetworkOverview', () => {
   it('updates on in scope DOM content load event', updatesOnEvent(SDK.ResourceTreeModel.Events.DOMContentLoaded, true));
   it('does not update on out of scope DOM content load event',
      updatesOnEvent(SDK.ResourceTreeModel.Events.DOMContentLoaded, false));
+
+  it('defers sizing and update when shown with no recorded events', async () => {
+    const updateSpy = sinon.spy(networkOverview, 'update');
+    const resetCanvasSpy = sinon.spy(networkOverview, 'resetCanvas');
+
+    renderElementIntoDOM(networkOverview);
+    networkOverview.onResize();
+    networkOverview.setHighlightedRequest(null);
+    networkOverview.clearFilmStripFrame();
+    networkOverview.reset();
+    await networkOverview.updateComplete;
+
+    sinon.assert.notCalled(calculator.setDisplayWidth);
+    sinon.assert.notCalled(updateSpy);
+    sinon.assert.notCalled(resetCanvasSpy);
+    networkOverview.detach();
+  });
+
+  it('sizes and updates once an event arrives and on subsequent resize', async () => {
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    const updateSpy = sinon.spy(networkOverview, 'update');
+    const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+    assert.exists(resourceTreeModel);
+
+    renderElementIntoDOM(networkOverview);
+    sinon.assert.notCalled(calculator.setDisplayWidth);
+    sinon.assert.notCalled(updateSpy);
+
+    resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.Load, {resourceTreeModel, loadTime: 42});
+    await networkOverview.updateComplete;
+
+    sinon.assert.calledOnce(calculator.setDisplayWidth);
+    sinon.assert.calledOnce(updateSpy);
+
+    networkOverview.onResize();
+    await networkOverview.updateComplete;
+
+    sinon.assert.calledTwice(calculator.setDisplayWidth);
+    sinon.assert.calledTwice(updateSpy);
+    networkOverview.detach();
+  });
+
+  it('updates on wasShown when data was recorded while hidden', async () => {
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    const updateSpy = sinon.spy(networkOverview, 'update');
+    const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+    assert.exists(resourceTreeModel);
+
+    resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.Load, {resourceTreeModel, loadTime: 42});
+    await networkOverview.updateComplete;
+    sinon.assert.notCalled(calculator.setDisplayWidth);
+    sinon.assert.notCalled(updateSpy);
+
+    renderElementIntoDOM(networkOverview);
+    await networkOverview.updateComplete;
+
+    sinon.assert.calledOnce(calculator.setDisplayWidth);
+    sinon.assert.calledOnce(updateSpy);
+    networkOverview.detach();
+  });
+
+  it('clears rendered canvas on reset even while hidden without forcing layout', async () => {
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+    assert.exists(resourceTreeModel);
+
+    renderElementIntoDOM(networkOverview);
+    resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.Load, {resourceTreeModel, loadTime: 42});
+    await networkOverview.updateComplete;
+
+    const clearRectSpy = sinon.spy(networkOverview.context(), 'clearRect');
+    const resetCanvasSpy = sinon.spy(networkOverview, 'resetCanvas');
+    const updateSpy = sinon.spy(networkOverview, 'update');
+
+    networkOverview.hideWidget();
+    networkOverview.reset();
+
+    sinon.assert.calledOnce(clearRectSpy);
+    sinon.assert.notCalled(resetCanvasSpy);
+
+    networkOverview.showWidget();
+    await networkOverview.updateComplete;
+
+    sinon.assert.notCalled(updateSpy);
+    networkOverview.detach();
+  });
+
+  it('skips sizing when update runs while empty after reset or pending update', async () => {
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    const resetCanvasSpy = sinon.spy(networkOverview, 'resetCanvas');
+    renderElementIntoDOM(networkOverview);
+
+    const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+    assert.exists(resourceTreeModel);
+    resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.Load, {resourceTreeModel, loadTime: 42});
+    networkOverview.reset();
+    await networkOverview.updateComplete;
+
+    sinon.assert.notCalled(calculator.setDisplayWidth);
+    sinon.assert.notCalled(resetCanvasSpy);
+
+    resourceTreeModel.dispatchEventToListeners(SDK.ResourceTreeModel.Events.Load, {resourceTreeModel, loadTime: 42});
+    await networkOverview.updateComplete;
+
+    calculator.setDisplayWidth.resetHistory();
+    resetCanvasSpy.resetHistory();
+    const clearRectSpy = sinon.spy(networkOverview.context(), 'clearRect');
+
+    networkOverview.reset();
+    networkOverview.update();
+
+    sinon.assert.notCalled(calculator.setDisplayWidth);
+    sinon.assert.notCalled(resetCanvasSpy);
+    sinon.assert.calledOnce(clearRectSpy);
+    networkOverview.detach();
+  });
+
+  it('clears rendered content without sizing when last item is cleared', async () => {
+    renderElementIntoDOM(networkOverview);
+
+    networkOverview.selectFilmStripFrame(42);
+    await networkOverview.updateComplete;
+
+    calculator.setDisplayWidth.resetHistory();
+    const clearRectSpy = sinon.spy(networkOverview.context(), 'clearRect');
+    const resetCanvasSpy = sinon.spy(networkOverview, 'resetCanvas');
+
+    networkOverview.onResize();
+    networkOverview.clearFilmStripFrame();
+    await networkOverview.updateComplete;
+
+    sinon.assert.calledOnce(clearRectSpy);
+    sinon.assert.notCalled(calculator.setDisplayWidth);
+    sinon.assert.notCalled(resetCanvasSpy);
+    networkOverview.detach();
+  });
+
+  it('clears rendered content on show without sizing when last item is cleared while hidden', async () => {
+    renderElementIntoDOM(networkOverview);
+
+    networkOverview.selectFilmStripFrame(42);
+    await networkOverview.updateComplete;
+
+    calculator.setDisplayWidth.resetHistory();
+    const clearRectSpy = sinon.spy(networkOverview.context(), 'clearRect');
+    const resetCanvasSpy = sinon.spy(networkOverview, 'resetCanvas');
+
+    networkOverview.hideWidget();
+    networkOverview.clearFilmStripFrame();
+    await networkOverview.updateComplete;
+
+    sinon.assert.notCalled(clearRectSpy);
+
+    networkOverview.showWidget();
+    await networkOverview.updateComplete;
+
+    sinon.assert.calledOnce(clearRectSpy);
+    sinon.assert.notCalled(calculator.setDisplayWidth);
+    sinon.assert.notCalled(resetCanvasSpy);
+    networkOverview.detach();
+  });
 });

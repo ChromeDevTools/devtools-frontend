@@ -23,6 +23,8 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
   #requestsSet!: Set<SDK.NetworkRequest.NetworkRequest>;
   #span!: number;
   #lastBoundary?: NetworkTimeCalculator.NetworkTimeBoundary|null;
+  #needsResize = true;
+  #hasRenderedContent = false;
 
   constructor(element?: HTMLElement) {
     super(element, {classes: ['network-overview']});
@@ -42,6 +44,9 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
   }
 
   setHighlightedRequest(request: SDK.NetworkRequest.NetworkRequest|null): void {
+    if (this.#highlightedRequest === request) {
+      return;
+    }
     this.#highlightedRequest = request;
     this.scheduleUpdate();
   }
@@ -52,6 +57,9 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
   }
 
   clearFilmStripFrame(): void {
+    if (this.#selectedFilmStripTime === -1) {
+      return;
+    }
     this.#selectedFilmStripTime = -1;
     this.scheduleUpdate();
   }
@@ -60,17 +68,19 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
       event: Common.EventTarget
           .EventTargetEvent<{resourceTreeModel: SDK.ResourceTreeModel.ResourceTreeModel, loadTime: number}>): void {
     const time = event.data.loadTime;
-    if (time) {
-      this.#loadEvents.push(time * 1000);
+    if (!time) {
+      return;
     }
+    this.#loadEvents.push(time * 1000);
     this.scheduleUpdate();
   }
 
   #domContentLoadedEventFired(event: Common.EventTarget.EventTargetEvent<number>): void {
     const {data} = event;
-    if (data) {
-      this.#domContentLoadedEvents.push(data * 1000);
+    if (!data) {
+      return;
     }
+    this.#domContentLoadedEvents.push(data * 1000);
     this.scheduleUpdate();
   }
 
@@ -94,9 +104,34 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
     this.scheduleUpdate();
   }
 
+  #hasData(): boolean {
+    return this.#requestsList.length > 0 || this.#loadEvents.length > 0 || this.#domContentLoadedEvents.length > 0 ||
+        this.#selectedFilmStripTime !== -1 || this.#highlightedRequest !== null;
+  }
+
+  #syncSize(): void {
+    this.#needsResize = false;
+    const width = this.element.offsetWidth;
+    const height = this.element.offsetHeight;
+    this.calculator().setDisplayWidth(width);
+    this.resetCanvas();
+    const numBands = (((height - PADDING - 1) / BAND_HEIGHT) - 1) | 0;
+    this.#numBands = (numBands > 0) ? numBands : 1;
+  }
+
+  #clearCanvas(): void {
+    if (this.#hasRenderedContent) {
+      this.context().clearRect(0, 0, this.width(), this.height());
+      this.#hasRenderedContent = false;
+    }
+  }
+
   override wasShown(): void {
     super.wasShown();
-    this.onResize();
+    this.#needsResize = true;
+    if (this.#hasData() || this.#hasRenderedContent) {
+      this.scheduleUpdate();
+    }
   }
 
   override calculator(): PerfUI.TimelineOverviewCalculator.TimelineOverviewCalculator {
@@ -104,13 +139,10 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
   }
 
   override onResize(): void {
-    const width = this.element.offsetWidth;
-    const height = this.element.offsetHeight;
-    this.calculator().setDisplayWidth(width);
-    this.resetCanvas();
-    const numBands = (((height - PADDING - 1) / BAND_HEIGHT) - 1) | 0;
-    this.#numBands = (numBands > 0) ? numBands : 1;
-    this.scheduleUpdate();
+    this.#needsResize = true;
+    if (this.#hasData()) {
+      this.scheduleUpdate();
+    }
   }
 
   override reset(): void {
@@ -122,9 +154,10 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
     this.#requestsSet = new Set();
     this.#loadEvents = [];
     this.#domContentLoadedEvents = [];
+    this.#needsResize = true;
 
-    // Clear screen.
-    this.resetCanvas();
+    // Clear screen without forcing a synchronous layout read.
+    this.#clearCanvas();
   }
 
   scheduleUpdate(): void {
@@ -139,6 +172,13 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
   }
 
   override update(): void {
+    if (!this.#hasData()) {
+      this.#clearCanvas();
+      return;
+    }
+    if (this.#needsResize) {
+      this.#syncSize();
+    }
     const calculator = this.calculator();
 
     const newBoundary =
@@ -298,6 +338,7 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
       context.stroke();
     }
     context.restore();
+    this.#hasRenderedContent = true;
   }
 }
 

@@ -132,6 +132,7 @@ devtools_ui_module("unittests") {
     "../../../../models/trace:bundle",
     "../../../../models/workspace:bundle",
     "../../../../panels/timeline/extensions:bundle",
+    "../../../../services/trace_bounds:bundle",
     "../../../../testing",
     "../../../../ui/settings:bundle",
     "../../../visual_logging:bundle",

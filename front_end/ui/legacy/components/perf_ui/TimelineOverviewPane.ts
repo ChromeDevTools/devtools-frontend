@@ -180,6 +180,8 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
   private windowEndTime = Trace.Types.Timing.Milli(Infinity);
   private muteOnWindowChanged = false;
   private hasPointer = false;
+  #bounds: {min: Trace.Types.Timing.Milli, max: Trace.Types.Timing.Milli}|null = null;
+  #needsCleanupUpdate = false;
   readonly #prefix: string;
   readonly #view: View;
   readonly #viewOutput: ViewOutput = {};
@@ -210,8 +212,7 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
     this.overviewInfo = new OverviewInfo();
 
     // Render synchronously, so that the overview grid is attached before
-    // `update()` measures it in `wasShown()`, and before subclasses and callers
-    // show the overview controls in it.
+    // subclasses and callers show the overview controls in it.
     this.#render();
   }
 
@@ -341,16 +342,42 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
     this.overviewInfo.hide();
   }
 
+  #hasData(): boolean {
+    return this.#bounds !== null || this.markers.size > 0;
+  }
+
+  #updateBounds(): {start?: Trace.Types.Timing.Milli, end?: Trace.Types.Timing.Milli} {
+    if (!this.#hasData()) {
+      return {};
+    }
+    if (this.#prefix === 'timeline') {
+      const minimapTraceBounds = TraceBounds.TraceBounds.BoundsManager.instance().state()?.milli.minimapTraceBounds;
+      if (minimapTraceBounds) {
+        return {start: minimapTraceBounds.min, end: minimapTraceBounds.max};
+      }
+    }
+    if (this.#bounds) {
+      return {start: this.#bounds.min, end: this.#bounds.max};
+    }
+    return {};
+  }
+
   #onThemeChanged(): void {
-    this.scheduleUpdate();
+    if (this.#hasData()) {
+      const {start, end} = this.#updateBounds();
+      this.scheduleUpdate(start, end);
+    }
     this.requestUpdate();
   }
 
   override wasShown(): void {
     super.wasShown();
-    const start = TraceBounds.TraceBounds.BoundsManager.instance().state()?.milli.minimapTraceBounds.min;
-    const end = TraceBounds.TraceBounds.BoundsManager.instance().state()?.milli.minimapTraceBounds.max;
-    this.update(start, end);
+    if (this.#hasData() || this.#needsCleanupUpdate) {
+      const {start, end} = this.#updateBounds();
+      void this.updateThrottler.schedule(async () => {
+        this.update(start, end);
+      }, Common.Throttler.Scheduling.AS_SOON_AS_POSSIBLE);
+    }
     ThemeSupport.ThemeSupport.instance().addEventListener(ThemeSupport.ThemeChangeEvent.eventName,
                                                           this.#boundOnThemeChanged);
     this.requestUpdate();
@@ -365,12 +392,16 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
   }
 
   override onResize(): void {
+    if (!this.#hasData() || this.updateThrottler.process) {
+      return;
+    }
     const width = this.element.offsetWidth;
     if (width === this.lastWidth) {
       return;
     }
     this.lastWidth = width;
-    this.scheduleUpdate();
+    const {start, end} = this.#updateBounds();
+    this.scheduleUpdate(start, end);
   }
 
   setOverviewControls(overviewControls: TimelineOverview[]): void {
@@ -383,7 +414,10 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
       overviewControls[i].show(this.overviewGrid.element);
     }
     this.overviewControls = overviewControls;
-    this.update();
+    if (this.#hasData()) {
+      const {start, end} = this.#updateBounds();
+      this.update(start, end);
+    }
   }
 
   set showingScreenshots(isShowing: boolean) {
@@ -391,10 +425,11 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
   }
 
   setBounds(minimumBoundary: Trace.Types.Timing.Milli, maximumBoundary: Trace.Types.Timing.Milli): void {
-    if (minimumBoundary === this.overviewCalculator.minimumBoundary() &&
+    if (this.#bounds && minimumBoundary === this.overviewCalculator.minimumBoundary() &&
         maximumBoundary === this.overviewCalculator.maximumBoundary()) {
       return;
     }
+    this.#bounds = {min: minimumBoundary, max: maximumBoundary};
     this.overviewCalculator.setBounds(minimumBoundary, maximumBoundary);
     this.overviewGrid.setResizeEnabled(true);
     this.cursorEnabled = true;
@@ -415,6 +450,8 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
     if (this.isHidden()) {
       return;
     }
+    this.#needsCleanupUpdate = false;
+    this.lastWidth = this.element.offsetWidth;
     this.overviewCalculator.setDisplayWidth(this.overviewGrid.clientWidth());
     for (let i = 0; i < this.overviewControls.length; ++i) {
       this.overviewControls[i].update(start, end);
@@ -464,6 +501,9 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
   }
 
   reset(): void {
+    const hadData = this.#hasData();
+    this.#bounds = null;
+    this.lastWidth = 0;
     this.windowStartTime = Trace.Types.Timing.Milli(0);
     this.windowEndTime = Trace.Types.Timing.Milli(Infinity);
     this.overviewCalculator.reset();
@@ -478,7 +518,10 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
     this.#overviewInfoVisible = false;
     this.#overviewInfoElements = [];
     this.overviewInfo.hide();
-    this.scheduleUpdate();
+    if (hadData) {
+      this.#needsCleanupUpdate = true;
+      this.scheduleUpdate();
+    }
   }
 
   private onClick(event: Event): boolean {

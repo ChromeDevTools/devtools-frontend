@@ -3,10 +3,11 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Trace from '../../../../models/trace/trace.js';
+import * as TraceBounds from '../../../../services/trace_bounds/trace_bounds.js';
 import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../../../testing/ViewFunctionHelpers.js';
@@ -20,12 +21,20 @@ type ViewInput = PerfUI.TimelineOverviewPane.ViewInput;
 type ViewOutput = PerfUI.TimelineOverviewPane.ViewOutput;
 
 class FakeOverview extends PerfUI.TimelineOverviewPane.TimelineOverviewBase {
-  override update(): void {
+  override update(_start?: Trace.Types.Timing.Milli, _end?: Trace.Types.Timing.Milli): void {
   }
 }
 
 describe('TimelineOverviewPane', () => {
   setupLocaleHooks();
+
+  beforeEach(() => {
+    TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true});
+  });
+
+  afterEach(() => {
+    TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true});
+  });
 
   it('renders the overview grid and scoped highlight mask', async () => {
     const pane = new TimelineOverviewPane('network');
@@ -138,6 +147,171 @@ describe('TimelineOverviewPane', () => {
       pane.clearBoundsHighlight();
       assert.isNull((await view.nextInput).highlight);
       assert.strictEqual(outside.style.filter, 'grayscale(0)');
+    });
+
+    it('skips layout measurement and update when shown or resized without data', async () => {
+      const clock = sinon.useFakeTimers();
+      const view = createViewFunctionStub(TimelineOverviewPane);
+      const pane = new TimelineOverviewPane('network', view);
+      pane.contentElement.appendChild(view.input.overviewGrid.element);
+      const updateSpy = sinon.spy(pane, 'update');
+      const clientWidthSpy = sinon.spy(view.input.overviewGrid, 'clientWidth');
+      const control = new FakeOverview();
+      const controlUpdateSpy = sinon.spy(control, 'update');
+      pane.setOverviewControls([control]);
+
+      renderElementIntoDOM(pane, {width: 100});
+      pane.onResize();
+      await clock.tickAsync(100);
+
+      sinon.assert.notCalled(updateSpy);
+      sinon.assert.notCalled(clientWidthSpy);
+      sinon.assert.notCalled(controlUpdateSpy);
+      pane.detach();
+    });
+
+    it('does not update an empty network pane on wasShown when TraceBounds has minimapTraceBounds', async () => {
+      const clock = sinon.useFakeTimers();
+      const traceWindow = Trace.Helpers.Timing.traceWindowFromMilliSeconds(Milli(10), Milli(200));
+      TraceBounds.TraceBounds.BoundsManager.instance().resetWithNewBounds(traceWindow);
+
+      const view = createViewFunctionStub(TimelineOverviewPane);
+      const pane = new TimelineOverviewPane('network', view);
+      pane.contentElement.appendChild(view.input.overviewGrid.element);
+      const updateSpy = sinon.spy(pane, 'update');
+
+      renderElementIntoDOM(pane, {width: 100});
+      pane.onResize();
+      await clock.tickAsync(100);
+
+      sinon.assert.notCalled(updateSpy);
+      pane.detach();
+    });
+
+    it('uses pane bounds instead of TraceBounds for a non-empty network pane', async () => {
+      const clock = sinon.useFakeTimers();
+      const traceWindow = Trace.Helpers.Timing.traceWindowFromMilliSeconds(Milli(10), Milli(200));
+      TraceBounds.TraceBounds.BoundsManager.instance().resetWithNewBounds(traceWindow);
+
+      const view = createViewFunctionStub(TimelineOverviewPane);
+      const pane = new TimelineOverviewPane('network', view);
+      pane.contentElement.appendChild(view.input.overviewGrid.element);
+      pane.setBounds(Milli(0), Milli(500));
+      const updateSpy = sinon.spy(pane, 'update');
+
+      renderElementIntoDOM(pane, {width: 100});
+      sinon.assert.notCalled(updateSpy);
+
+      await clock.tickAsync(0);
+      sinon.assert.calledOnceWithExactly(updateSpy, Milli(0), Milli(500));
+
+      pane.element.parentElement!.style.width = '200px';
+      pane.onResize();
+      await clock.tickAsync(100);
+      sinon.assert.calledTwice(updateSpy);
+      sinon.assert.calledWithExactly(updateSpy.secondCall, Milli(0), Milli(500));
+      pane.detach();
+    });
+
+    it('updates after setBounds is called even with default calculator boundaries', async () => {
+      const clock = sinon.useFakeTimers();
+      const view = createViewFunctionStub(TimelineOverviewPane);
+      const pane = new TimelineOverviewPane('network', view);
+      pane.contentElement.appendChild(view.input.overviewGrid.element);
+      const control = new FakeOverview();
+      const controlUpdateSpy = sinon.spy(control, 'update');
+      pane.setOverviewControls([control]);
+      renderElementIntoDOM(pane, {width: 100});
+      sinon.assert.notCalled(controlUpdateSpy);
+
+      pane.setBounds(Milli(0), Milli(100));
+      await clock.tickAsync(100);
+
+      sinon.assert.calledOnceWithExactly(controlUpdateSpy, Milli(0), Milli(100));
+      pane.detach();
+    });
+
+    it('schedules update on wasShown when TraceBounds has minimapTraceBounds', async () => {
+      const clock = sinon.useFakeTimers();
+      const traceWindow = Trace.Helpers.Timing.traceWindowFromMilliSeconds(Milli(10), Milli(200));
+      TraceBounds.TraceBounds.BoundsManager.instance().resetWithNewBounds(traceWindow);
+
+      const view = createViewFunctionStub(TimelineOverviewPane);
+      const pane = new TimelineOverviewPane('timeline', view);
+      pane.contentElement.appendChild(view.input.overviewGrid.element);
+      pane.setBounds(Milli(0), Milli(500));
+      const updateSpy = sinon.spy(pane, 'update');
+
+      renderElementIntoDOM(pane, {width: 100});
+      sinon.assert.notCalled(updateSpy);
+
+      await clock.tickAsync(0);
+      sinon.assert.calledOnceWithExactly(updateSpy, Milli(10), Milli(200));
+
+      pane.element.parentElement!.style.width = '200px';
+      pane.onResize();
+      await clock.tickAsync(100);
+      sinon.assert.calledTwice(updateSpy);
+      sinon.assert.calledWithExactly(updateSpy.secondCall, Milli(10), Milli(200));
+      pane.detach();
+    });
+
+    it('runs deferred cleanup update on next wasShown when reset happened while hidden', async () => {
+      const clock = sinon.useFakeTimers();
+      const view = createViewFunctionStub(TimelineOverviewPane);
+      const pane = new TimelineOverviewPane('network', view);
+      pane.contentElement.appendChild(view.input.overviewGrid.element);
+      const control = new FakeOverview();
+      const controlUpdateSpy = sinon.spy(control, 'update');
+      const updateDividersSpy = sinon.spy(view.input.overviewGrid, 'updateDividers');
+      pane.setOverviewControls([control]);
+      renderElementIntoDOM(pane, {width: 100});
+
+      pane.setBounds(Milli(0), Milli(200));
+      await clock.tickAsync(100);
+      sinon.assert.calledOnce(controlUpdateSpy);
+      sinon.assert.calledOnce(updateDividersSpy);
+
+      pane.hideWidget();
+      pane.reset();
+      await clock.tickAsync(100);
+      sinon.assert.calledOnce(controlUpdateSpy);
+      sinon.assert.calledOnce(updateDividersSpy);
+
+      pane.showWidget();
+      await clock.tickAsync(0);
+      sinon.assert.calledTwice(controlUpdateSpy);
+      sinon.assert.calledWithExactly(controlUpdateSpy.secondCall, undefined, undefined);
+      sinon.assert.calledTwice(updateDividersSpy);
+
+      pane.hideWidget();
+      pane.showWidget();
+      await clock.tickAsync(100);
+      sinon.assert.calledTwice(controlUpdateSpy);
+      sinon.assert.calledTwice(updateDividersSpy);
+      pane.detach();
+    });
+
+    it('schedules cleanup update on reset only when data was previously set', async () => {
+      const clock = sinon.useFakeTimers();
+      const view = createViewFunctionStub(TimelineOverviewPane);
+      const pane = new TimelineOverviewPane('network', view);
+      pane.contentElement.appendChild(view.input.overviewGrid.element);
+      const updateSpy = sinon.spy(pane, 'update');
+      renderElementIntoDOM(pane, {width: 100});
+
+      pane.reset();
+      await clock.tickAsync(100);
+      sinon.assert.notCalled(updateSpy);
+
+      pane.setBounds(Milli(0), Milli(200));
+      await clock.tickAsync(100);
+      sinon.assert.calledOnce(updateSpy);
+
+      pane.reset();
+      await clock.tickAsync(100);
+      sinon.assert.calledTwice(updateSpy);
+      pane.detach();
     });
   });
 

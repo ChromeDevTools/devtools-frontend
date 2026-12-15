@@ -5,7 +5,7 @@
 import {createRequire} from 'node:module';
 import type ts from 'typescript';
 
-export type OperatorKind = 'logical';
+export type OperatorKind = 'logical'|'comparison';
 
 export interface Mutant {
   file: string;
@@ -141,8 +141,36 @@ function collectLogicalMutants(ctx: MutationContext, node: ts.Node): void {
   }
 }
 
+const COMPARISON_REPLACEMENTS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['===', ['!==']],
+  ['!==', ['===']],
+  ['==', ['!=']],
+  ['!=', ['==']],
+  ['<', ['<=', '>']],
+  ['<=', ['<', '>=']],
+  ['>', ['>=', '<']],
+  ['>=', ['>', '<=']],
+]);
+
+function collectComparisonMutants(ctx: MutationContext, node: ts.Node): void {
+  const {tsModule, sourceFile, textOf, emit} = ctx;
+  if (!tsModule.isBinaryExpression(node)) {
+    return;
+  }
+  const from = textOf(node.operatorToken);
+  const replacements = COMPARISON_REPLACEMENTS.get(from);
+  if (!replacements) {
+    return;
+  }
+  const scope = {start: node.getStart(sourceFile), end: node.getEnd()};
+  for (const replacement of replacements) {
+    emit(node.operatorToken, 'comparison', `Replace "${from}" with "${replacement}"`, replacement, scope);
+  }
+}
+
 const OPERATORS: ReadonlyArray<(ctx: MutationContext, node: ts.Node) => void> = [
   collectLogicalMutants,
+  collectComparisonMutants,
 ];
 
 /**

@@ -187,4 +187,53 @@ describe('mutator', () => {
         ].join('\n'),
     );
   });
+
+  it('mutates equality comparison operators', () => {
+    const source = [
+      'const strictEq = a === b;',
+      'const strictNeq = a !== b;',
+      'const looseEq = a == b;',
+      'const looseNeq = a != b;',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source)), [
+      '1 [comparison]: Replace "===" with "!==" | === => !==',
+      '2 [comparison]: Replace "!==" with "===" | !== => ===',
+      '3 [comparison]: Replace "==" with "!=" | == => !=',
+      '4 [comparison]: Replace "!=" with "==" | != => ==',
+    ]);
+  });
+
+  it('mutates relational comparison operators with boundary and direction shifts', () => {
+    const source = [
+      'const lt = a < b;',
+      'const lte = a <= b;',
+      'const gt = a > b;',
+      'const gte = a >= b;',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source)), [
+      '1 [comparison]: Replace "<" with "<=" | < => <=',
+      '1 [comparison]: Replace "<" with ">" | < => >',
+      '2 [comparison]: Replace "<=" with "<" | <= => <',
+      '2 [comparison]: Replace "<=" with ">=" | <= => >=',
+      '3 [comparison]: Replace ">" with ">=" | > => >=',
+      '3 [comparison]: Replace ">" with "<" | > => <',
+      '4 [comparison]: Replace ">=" with ">" | >= => >',
+      '4 [comparison]: Replace ">=" with "<=" | >= => <=',
+    ]);
+  });
+
+  it('scopes multi-line comparison expressions to any changed line', () => {
+    const source = [
+      'const ok = a <',
+      '    b;',
+      'const untouched = c === d;',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source, new Set([2]))), [
+      '1 [comparison]: Replace "<" with "<=" | < => <=',
+      '1 [comparison]: Replace "<" with ">" | < => >',
+    ]);
+  });
 });

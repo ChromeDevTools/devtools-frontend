@@ -83,22 +83,13 @@ export class ServiceWorkerManager extends SDKModel<EventTypes> {
     if (this.#forceUpdateSetting.get()) {
       this.#forceUpdateSettingChanged();
     }
-    this.#forceUpdateSetting.addChangeListener(this.#forceUpdateSettingChanged, this);
-    this.#networkManager.addEventListener(
+    this.registerDisposable(this.#forceUpdateSetting.addChangeListener(this.#forceUpdateSettingChanged, this));
+    this.registerDisposable(this.#networkManager.addEventListener(
         MultitargetNetworkManager.Events.CONDITIONS_CHANGED,
         this.#forceUpdateSettingChanged,
         this,
-    );
-    new ServiceWorkerContextNamer(target, this);
-  }
-
-  override dispose(): void {
-    this.#networkManager.removeEventListener(
-        MultitargetNetworkManager.Events.CONDITIONS_CHANGED,
-        this.#forceUpdateSettingChanged,
-        this,
-    );
-    super.dispose();
+        ));
+    this.registerDisposable(new ServiceWorkerContextNamer(target, this));
   }
 
   async enable(): Promise<void> {
@@ -631,18 +622,25 @@ export class ServiceWorkerRegistration {
   }
 }
 
-class ServiceWorkerContextNamer {
+class ServiceWorkerContextNamer implements Disposable {
   readonly #target: Target;
   readonly #serviceWorkerManager: ServiceWorkerManager;
   readonly #versionByTargetId = new Map<string, ServiceWorkerVersion>();
+  readonly #disposables = new DisposableStack();
 
   constructor(target: Target, serviceWorkerManager: ServiceWorkerManager) {
     this.#target = target;
     this.#serviceWorkerManager = serviceWorkerManager;
-    serviceWorkerManager.addEventListener(Events.REGISTRATION_UPDATED, this.#registrationsUpdated, this);
-    serviceWorkerManager.addEventListener(Events.REGISTRATION_DELETED, this.#registrationsUpdated, this);
-    this.#target.targetManager().addModelListener(RuntimeModel, RuntimeModelEvents.ExecutionContextCreated,
-                                                  this.#executionContextCreated, this);
+    this.#disposables.use(
+        serviceWorkerManager.addEventListener(Events.REGISTRATION_UPDATED, this.#registrationsUpdated, this));
+    this.#disposables.use(
+        serviceWorkerManager.addEventListener(Events.REGISTRATION_DELETED, this.#registrationsUpdated, this));
+    this.#disposables.use(this.#target.targetManager().addModelListener(
+        RuntimeModel, RuntimeModelEvents.ExecutionContextCreated, this.#executionContextCreated, this));
+  }
+
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
   }
 
   #registrationsUpdated(): void {

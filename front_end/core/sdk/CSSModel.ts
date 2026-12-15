@@ -127,10 +127,13 @@ export class CSSModel extends SDKModel<EventTypes> {
     this.#sourceMapManager = new SourceMapManager(target);
     this.agent = target.cssAgent();
     this.#styleLoader = new ComputedStyleLoader(this);
+    this.registerDeferred(() => {
+      this.dispatchEventToListeners(Events.ModelDisposed, this);
+    });
     this.#resourceTreeModel = target.model(ResourceTreeModel);
     if (this.#resourceTreeModel) {
-      this.#resourceTreeModel.addEventListener(ResourceTreeModelEvents.PrimaryPageChanged, this.#onPrimaryPageChanged,
-                                               this);
+      this.registerDisposable(this.#resourceTreeModel.addEventListener(ResourceTreeModelEvents.PrimaryPageChanged,
+                                                                       this.#onPrimaryPageChanged, this));
     }
     target.registerCSSDispatcher(new CSSDispatcher(this));
     if (!target.suspended()) {
@@ -139,8 +142,11 @@ export class CSSModel extends SDKModel<EventTypes> {
 
     const settings = this.target().targetManager().settings;
     this.#sourceMapManager.setEnabled(settings.resolve(cssSourceMapsEnabledSettingDescriptor).get());
-    settings.resolve(cssSourceMapsEnabledSettingDescriptor)
-        .addChangeListener(event => this.#sourceMapManager.setEnabled(event.data));
+    this.registerDisposable(settings.resolve(cssSourceMapsEnabledSettingDescriptor)
+                                .addChangeListener(event => this.#sourceMapManager.setEnabled(event.data)));
+    this.registerDeferred(() => {
+      this.disableCSSPropertyTracker();
+    });
   }
 
   async colorScheme(): Promise<ColorScheme|undefined> {
@@ -1057,12 +1063,6 @@ export class CSSModel extends SDKModel<EventTypes> {
     if (this.#isCSSPropertyTrackingEnabled) {
       void this.#stylePollingThrottler.schedule(this.#pollComputedStyleUpdates.bind(this));
     }
-  }
-
-  override dispose(): void {
-    this.disableCSSPropertyTracker();
-    super.dispose();
-    this.dispatchEventToListeners(Events.ModelDisposed, this);
   }
 
   getAgent(): ProtocolProxyApi.CSSApi {

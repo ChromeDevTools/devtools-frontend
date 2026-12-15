@@ -3171,6 +3171,53 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
                                        sessionEvent.args.data.workerId);
       }
     }
+
+    const findLiveWorkerTarget = (script: Trace.Handlers.ModelHandlers.Scripts.Script): SDK.Target.Target|null => {
+      if (script.frame || script.pid === undefined || script.tid === undefined) {
+        return null;
+      }
+      const workerId = workerIdByProcessAndThread.get(`${script.pid}:${script.tid}`);
+      const workerTarget = workerId ? this.#targetManager.targetById(workerId) : null;
+      return workerTarget && isWorkerTargetOfInspectedPage(workerTarget, this.#targetManager) ? workerTarget : null;
+    };
+
+    // Reuse an existing fetch from #createSourceMapResolver or start a new one
+    // only if the script's frame or worker target is still live.
+    const loadRawSourceMap =
+        async(script: Trace.Handlers.ModelHandlers.Scripts.Script,
+              sourceMapUrl: Platform.DevToolsPath.UrlString): Promise<SDK.SourceMap.SourceMapV3|null> => {
+      let target: SDK.Target.Target|undefined = debuggerModelForFrameId.get(script.frame)?.target();
+      let frameId: Protocol.Page.FrameId|null = script.frame as Protocol.Page.FrameId;
+      if (!target) {
+        const workerTarget = findLiveWorkerTarget(script);
+        if (!workerTarget) {
+          return null;
+        }
+        const debuggerModel = workerTarget.model(SDK.DebuggerModel.DebuggerModel);
+        const sdkScript = debuggerModel?.scriptForId(script.scriptId);
+        if (debuggerModel && sdkScript && (!script.url || script.url === sdkScript.sourceURL)) {
+          const existing = (await debuggerModel.sourceMapManager().sourceMapForClientPromise(sdkScript))?.json();
+          if (existing) {
+            return existing;
+          }
+        }
+        target = workerTarget;
+        frameId = null;
+      }
+
+      let payloadPromise = sourceMapPromisesByUrl.get(sourceMapUrl);
+      if (!payloadPromise) {
+        const initiator: SDK.PageResourceLoader.PageResourceLoadInitiator = {
+          target,
+          frameId,
+          initiatorUrl: script.url as Platform.DevToolsPath.UrlString,
+        };
+        payloadPromise = SDK.SourceMapManager.tryLoadSourceMap(this.#resourceLoader, sourceMapUrl, initiator);
+        sourceMapPromisesByUrl.set(sourceMapUrl, payloadPromise);
+      }
+      return await payloadPromise;
+    };
+
     const handleScript = async(script: Trace.Handlers.ModelHandlers.Scripts.Script): Promise<void> => {
       if (script.sourceMapUrlElided) {
         if (metadata.sourceMaps?.find(m => m.url === script.url)) {
@@ -3208,41 +3255,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
 
       // TimelineController sets `SDK.SourceMap.SourceMap.retainRawSourceMaps` to true,
       // which means the raw source map is present (assuming `script.sourceMap` is too).
-      let rawSourceMap = script.sourceMap?.json();
-
-      // If the raw map is not present, reuse an existing fetch from #createSourceMapResolver
-      // or start a new one only if the script's frame or worker target is still live.
-      if (!rawSourceMap) {
-        let target: SDK.Target.Target|undefined = debuggerModelForFrameId.get(script.frame)?.target();
-        let frameId: Protocol.Page.FrameId|null = script.frame as Protocol.Page.FrameId;
-        if (!target && !script.frame && script.pid !== undefined && script.tid !== undefined) {
-          const workerId = workerIdByProcessAndThread.get(`${script.pid}:${script.tid}`);
-          const workerTarget = workerId ? this.#targetManager.targetById(workerId) : null;
-          if (workerTarget && isWorkerTargetOfInspectedPage(workerTarget, this.#targetManager)) {
-            const debuggerModel = workerTarget.model(SDK.DebuggerModel.DebuggerModel);
-            const sdkScript = debuggerModel?.scriptForId(script.scriptId);
-            if (debuggerModel && sdkScript && (!script.url || script.url === sdkScript.sourceURL)) {
-              rawSourceMap =
-                  (await debuggerModel.sourceMapManager().sourceMapForClientPromise(sdkScript))?.json() ?? undefined;
-            }
-            target = workerTarget;
-            frameId = null;
-          }
-        }
-        if (!rawSourceMap && target) {
-          let payloadPromise = sourceMapPromisesByUrl.get(sourceMapUrl);
-          if (!payloadPromise) {
-            const initiator: SDK.PageResourceLoader.PageResourceLoadInitiator = {
-              target,
-              frameId,
-              initiatorUrl: script.url as Platform.DevToolsPath.UrlString,
-            };
-            payloadPromise = SDK.SourceMapManager.tryLoadSourceMap(this.#resourceLoader, sourceMapUrl, initiator);
-            sourceMapPromisesByUrl.set(sourceMapUrl, payloadPromise);
-          }
-          rawSourceMap = (await payloadPromise) ?? undefined;
-        }
-      }
+      const rawSourceMap = script.sourceMap?.json() ?? await loadRawSourceMap(script, sourceMapUrl);
 
       if (rawSourceMap && !metadata.sourceMaps?.find(m => m.sourceMapUrl === sourceMapUrl)) {
         metadata.sourceMaps?.push({url: script.url, sourceMapUrl, sourceMap: rawSourceMap});

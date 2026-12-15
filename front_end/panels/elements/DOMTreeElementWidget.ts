@@ -1308,10 +1308,10 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
   computeLeftIndent?: number|(() => number);
 
   /** Expands the node in the parent tree. Invoked by the `…` button of a collapsed element. */
-  expandNode?: () => void;
+  expandNode?: (node: SDK.DOMModel.DOMNode) => void;
   selectDOMNode?: (node: SDK.DOMModel.DOMNode, selectedByUser?: boolean) => void;
   revealInTopLayer?: (node: SDK.DOMModel.DOMNode) => void;
-  showContextMenu?: (event: Event) => void;
+  showContextMenu?: (node: SDK.DOMModel.DOMNode, event: Event) => void;
   toggleHideElement?: (node: SDK.DOMModel.DOMNode) => Promise<void>;
   isToggledToHidden?: (node: SDK.DOMModel.DOMNode) => boolean;
   selectNodeAfterEdit?: (wasExpanded: boolean, error: string|null, newNode: SDK.DOMModel.DOMNode|null,
@@ -1583,7 +1583,9 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
   }
 
   readonly #onExpand = (): void => {
-    this.expandNode?.();
+    if (this.node) {
+      this.expandNode?.(this.node);
+    }
   };
 
   #onDblClick(event: MouseEvent): void {
@@ -1766,7 +1768,7 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
       },
       topLayerIndex: this.node.topLayerIndex(),
       onViewSourceAdornerClick: editable(this.revealHTMLInSources),
-      onGutterClick: this.showContextMenu ? (event: Event) => this.showContextMenu?.(event) : () => {},
+      onGutterClick: this.showContextMenu ? (event: Event) => this.showContextMenu?.(this.node, event) : () => {},
       onContainerAdornerClick: editable((event: Event) => this.#togglePersistentOverlay('container', event)),
       onFlexAdornerClick: editable((event: Event) => this.#togglePersistentOverlay('flex', event)),
       onGridAdornerClick: editable((event: Event) => this.#togglePersistentOverlay('grid', event)),
@@ -2385,7 +2387,7 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
       this.requestUpdate();
 
       if (this.setMultilineEditing) {
-        this.setMultilineEditing(null);
+        this.setMultilineEditing(null, this.node);
       }
 
       disposeCallback();

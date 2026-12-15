@@ -527,15 +527,16 @@ describe('DOMTreeWidget', () => {
     });
   }
 
-  function findElementsTreeWidget(domTree: Elements.DOMTreeWidget.DOMTreeWidget,
-                                  node: SDK.DOMModel.DOMNode): Elements.DOMTreeElementWidget.DOMTreeElementWidget|null {
+  function findElementsTreeWidget(domTree: Elements.DOMTreeWidget.DOMTreeWidget, node: SDK.DOMModel.DOMNode,
+                                  isClosingTag = false): Elements.DOMTreeElementWidget.DOMTreeElementWidget|null {
     const tree = domTree.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
     if (!tree) {
       return null;
     }
     for (const el of tree.getInternalTreeOutlineForTest().contentElement.querySelectorAll('devtools-widget')) {
       const widget = UI.Widget.Widget.get(el);
-      if (widget instanceof Elements.DOMTreeElementWidget.DOMTreeElementWidget && widget.node === node) {
+      if (widget instanceof Elements.DOMTreeElementWidget.DOMTreeElementWidget && widget.node === node &&
+          widget.isClosingTag === isClosingTag) {
         return widget;
       }
     }
@@ -593,6 +594,50 @@ describe('DOMTreeWidget', () => {
         domTree.detach();
       }
     });
+
+    it('invokes showContextMenu with (node, event) on opening and closing tag gutter clicks for MouseEvent only',
+       async () => {
+         const {domTree, domModel} = setupDOMTreeWidget(target);
+         try {
+           const rootNode = createTestDOMTree(domModel, {
+             nodeId: 1,
+             nodeName: 'DIV',
+             children: [{nodeId: 2, nodeName: 'P'}],
+           });
+           domTree.rootDOMNode = rootNode;
+           domTree.setNodeExpanded(rootNode, true);
+           domTree.performUpdate();
+           await waitForTreeUpdates();
+
+           const openingWidget = findElementsTreeWidget(domTree, rootNode, false);
+           const closingWidget = findElementsTreeWidget(domTree, rootNode, true);
+           assert.exists(openingWidget);
+           assert.exists(closingWidget);
+
+           const openingGutter = openingWidget.contentElement.querySelector('.gutter-container');
+           const closingGutter = closingWidget.contentElement.querySelector('.gutter-container');
+           assert.exists(openingGutter);
+           assert.exists(closingGutter);
+
+           const showContextMenuStub = sinon.stub(domTree, 'showContextMenu').resolves();
+
+           const openMouseEvent = new MouseEvent('click', {bubbles: true, cancelable: true});
+           openingGutter.dispatchEvent(openMouseEvent);
+           sinon.assert.calledOnceWithExactly(showContextMenuStub, rootNode, openMouseEvent);
+
+           showContextMenuStub.resetHistory();
+           const closeMouseEvent = new MouseEvent('click', {bubbles: true, cancelable: true});
+           closingGutter.dispatchEvent(closeMouseEvent);
+           sinon.assert.calledOnceWithExactly(showContextMenuStub, rootNode, closeMouseEvent);
+
+           showContextMenuStub.resetHistory();
+           openingGutter.dispatchEvent(new Event('click', {bubbles: true, cancelable: true}));
+           closingGutter.dispatchEvent(new Event('click', {bubbles: true, cancelable: true}));
+           sinon.assert.notCalled(showContextMenuStub);
+         } finally {
+           domTree.detach();
+         }
+       });
   });
 
   describe('rendering and interactions', () => {
@@ -7514,5 +7559,94 @@ describe('DOMTreeWidget', () => {
         domTree.detach();
       }
     });
+  });
+
+  describe('row update isolation', () => {
+    it('does not call requestUpdate on unchanged sibling rows when a sibling changes or tree re-renders', async () => {
+      const {domTree, domModel} = setupDOMTreeWidget(target);
+      try {
+        const rootNode = createTestDOMTree(domModel, {
+          nodeId: 1,
+          nodeName: 'DIV',
+          children: [
+            {nodeId: 2, nodeName: 'P', attributes: ['class', 'initial']},
+            {nodeId: 3, nodeName: 'SPAN'},
+          ],
+        });
+        const [pNode, spanNode] = rootNode.children()!;
+        domTree.rootDOMNode = rootNode;
+        domTree.setNodeExpanded(rootNode, true);
+        domTree.performUpdate();
+        await waitForTreeUpdates();
+
+        const pWidget = findElementsTreeWidget(domTree, pNode);
+        const spanWidget = findElementsTreeWidget(domTree, spanNode);
+        const closingWidget = findElementsTreeWidget(domTree, rootNode, true);
+        assert.exists(pWidget);
+        assert.exists(spanWidget);
+        assert.exists(closingWidget);
+
+        const pRequestUpdateSpy = sinon.spy(pWidget, 'requestUpdate');
+        const spanRequestUpdateSpy = sinon.spy(spanWidget, 'requestUpdate');
+        const closingRequestUpdateSpy = sinon.spy(closingWidget, 'requestUpdate');
+
+        // A plain tree re-render should not trigger updates on unchanged rows.
+        domTree.performUpdate();
+        await waitForTreeUpdates();
+        sinon.assert.notCalled(pRequestUpdateSpy);
+        sinon.assert.notCalled(spanRequestUpdateSpy);
+        sinon.assert.notCalled(closingRequestUpdateSpy);
+
+        // Modifying one sibling should update only that row, not the unchanged sibling or closing tag.
+        domModel.attributeModified(pNode.id, 'class', 'updated');
+        domTree.updateModifiedNodes();
+        await waitForTreeUpdates();
+        sinon.assert.called(pRequestUpdateSpy);
+        sinon.assert.notCalled(spanRequestUpdateSpy);
+        sinon.assert.notCalled(closingRequestUpdateSpy);
+      } finally {
+        domTree.detach();
+      }
+    });
+
+    it('toggles the starting-style adorner on AffectedByStartingStylesFlagUpdated without updating unchanged siblings',
+       async () => {
+         const {domTree, domModel} = setupDOMTreeWidget(target);
+         try {
+           const rootNode = createTestDOMTree(domModel, {
+             nodeId: 1,
+             nodeName: 'DIV',
+             children: [
+               {nodeId: 2, nodeName: 'P'},
+               {nodeId: 3, nodeName: 'SPAN'},
+             ],
+           });
+           const [pNode, spanNode] = rootNode.children()!;
+           domTree.rootDOMNode = rootNode;
+           domTree.setNodeExpanded(rootNode, true);
+           domTree.performUpdate();
+           await waitForTreeUpdates();
+
+           const pWidget = findElementsTreeWidget(domTree, pNode);
+           const spanWidget = findElementsTreeWidget(domTree, spanNode);
+           assert.exists(pWidget);
+           assert.exists(spanWidget);
+           assert.isNull(pWidget.contentElement.querySelector('.starting-style'));
+
+           const spanRequestUpdateSpy = sinon.spy(spanWidget, 'requestUpdate');
+
+           domModel.affectedByStartingStylesFlagUpdated(pNode.id, true);
+           await waitForTreeUpdates();
+           assert.exists(pWidget.contentElement.querySelector('.starting-style'));
+           sinon.assert.notCalled(spanRequestUpdateSpy);
+
+           domModel.affectedByStartingStylesFlagUpdated(pNode.id, false);
+           await waitForTreeUpdates();
+           assert.isNull(pWidget.contentElement.querySelector('.starting-style'));
+           sinon.assert.notCalled(spanRequestUpdateSpy);
+         } finally {
+           domTree.detach();
+         }
+       });
   });
 });

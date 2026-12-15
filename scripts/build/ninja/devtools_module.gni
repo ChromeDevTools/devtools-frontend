@@ -84,28 +84,30 @@ template("devtools_property_test_module") {
 #
 # To check for this we type-check both against browser and node runtime APIs.
 template("devtools_foundation_module") {
-  _node_type_check_target = target_name + "_node_typecheck"
+  if (devtools_enable_node_typecheck) {
+    _node_type_check_target = target_name + "_node_typecheck"
 
-  ts_type_check(_node_type_check_target) {
-    forward_variables_from(invoker,
-                           "*",
-                           [
-                             "deps",
-                             "ts_deps",
-                             "validations",
-                             "visibility",
-                           ])
+    ts_type_check(_node_type_check_target) {
+      forward_variables_from(invoker,
+                             "*",
+                             [
+                               "deps",
+                               "ts_deps",
+                               "validations",
+                               "visibility",
+                             ])
 
-    if (defined(invoker.ts_deps)) {
-      ts_deps = invoker.ts_deps
+      if (defined(invoker.ts_deps)) {
+        ts_deps = invoker.ts_deps
+      }
+      if (defined(invoker.deps)) {
+        deps = invoker.deps
+      }
+
+      es_target = "es2023"
+      es_libs = []
+      runs_in = "node"
     }
-    if (defined(invoker.deps)) {
-      deps = invoker.deps
-    }
-
-    es_target = "es2023"
-    es_libs = []
-    runs_in = "node"
   }
 
   ts_library(target_name) {
@@ -120,7 +122,9 @@ template("devtools_foundation_module") {
     visibility += [ ":*" ]
 
     # Not in public_deps: the stamp changes on each run and defeats restat.
-    validations += [ ":$_node_type_check_target" ]
+    if (devtools_enable_node_typecheck) {
+      validations += [ ":$_node_type_check_target" ]
+    }
   }
 }
 

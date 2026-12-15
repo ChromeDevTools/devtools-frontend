@@ -17,6 +17,16 @@ declare_args() {
   devtools_build_with_bundled_chromium_deps = true
 }
 
+declare_args() {
+  # Whether to run Node.js runtime type-checking validations on
+  # devtools_foundation_module targets. Disabled by default in Chromium builds
+  # using bundled DevTools deps to avoid extra tsc steps during Chrome builds,
+  # while keeping checks active in standalone DevTools and ToT Chromium-DevTools
+  # CI builders (devtools_build_with_bundled_chromium_deps = false).
+  devtools_enable_node_typecheck =
+      !build_with_chromium || !devtools_build_with_bundled_chromium_deps
+}
+
 assert(
     devtools_build_with_bundled_chromium_deps || build_with_chromium,
     "devtools_build_with_bundled_chromium_deps can only be false when build_with_chromium is true")

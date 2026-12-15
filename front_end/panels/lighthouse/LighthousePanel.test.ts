@@ -817,4 +817,126 @@ describe('LighthousePanel', () => {
     await assertScreenshot('lighthouse/lighthouse_panel_report.png');
     instance.detach();
   });
+
+  async function renderDiagnosticsReport(audits: LighthouseModel.ReporterTypes.AuditResultJSON[]):
+      Promise<LighthouseModule.LighthousePanel.LighthousePanel> {
+    const emptyCategory: LighthouseModel.ReporterTypes.CategoryJSON = {
+      id: '',
+      title: '',
+      score: null,
+      manualDescription: '',
+      auditRefs: [],
+    };
+    const runnerResult: LighthouseModel.ReporterTypes.RunnerResult = {
+      ...LH_REPORT,
+      lhr: {
+        ...LH_REPORT.lhr,
+        finalDisplayedUrl: 'https://example.com/report',
+        audits: Object.fromEntries(audits.map(audit => [audit.id, audit])),
+        categories: {
+          performance: {
+            id: 'performance',
+            title: 'Performance',
+            score: 0.3,
+            manualDescription: '',
+            auditRefs: audits.map(audit => ({
+                                    id: audit.id,
+                                    score: audit.score,
+                                    weight: 1,
+                                    group: 'diagnostics',
+                                    result: audit,
+                                  })),
+          },
+          accessibility: {...emptyCategory, id: 'accessibility', title: 'Accessibility'},
+          'best-practices': {...emptyCategory, id: 'best-practices', title: 'Best Practices'},
+          seo: {...emptyCategory, id: 'seo', title: 'SEO'},
+          'agentic-browsing': {...emptyCategory, id: 'agentic-browsing', title: 'Agentic Browsing'},
+        },
+        categoryGroups: {
+          diagnostics: {title: 'Diagnostics'},
+        },
+      },
+    };
+    (protocolService.collectLighthouseResults as sinon.SinonStub).resolves(runnerResult);
+
+    const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+    renderElementIntoDOM(instance, {includeCommonStyles: true, width: 800, height: 400});
+    assert.instanceOf(instance.element.parentElement, HTMLElement);
+    instance.element.parentElement.style.position = 'relative';
+    instance.doResize();
+    await instance.handleCompleteRun();
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+    return instance;
+  }
+
+  it('scrolls an overflowing report vertically', async () => {
+    const audits: LighthouseModel.ReporterTypes.AuditResultJSON[] =
+        Array.from({length: 15}, (_, i) => ({
+                                   id: `extra-audit-${i}`,
+                                   title: `Diagnostic audit ${i}`,
+                                   description: 'Extra audit to ensure the report overflows vertically.',
+                                   score: 0.4,
+                                   scoreDisplayMode: 'numeric',
+                                   displayValue: `${i}00 ms`,
+                                   error: false,
+                                 }));
+
+    const instance = await renderDiagnosticsReport(audits);
+    const lhContainer = instance.contentElement.querySelector<HTMLElement>('.lh-container');
+    assert.instanceOf(lhContainer, HTMLElement);
+    assert.isAbove(lhContainer.scrollHeight, lhContainer.clientHeight, 'Expected report to overflow vertically');
+    lhContainer.scrollTop = 100;
+    assert.isAbove(lhContainer.scrollTop, 0, 'Expected .lh-container to be scrollable');
+    instance.detach();
+  });
+
+  it('renders 3rd-party filter checkboxes inline with a single focus ring', async () => {
+    const tableAudit: LighthouseModel.ReporterTypes.AuditResultJSON = {
+      id: 'total-byte-weight',
+      title: 'Avoid enormous network payloads',
+      description: 'Large network payloads cost users real money.',
+      score: 0.2,
+      scoreDisplayMode: 'numeric',
+      displayValue: 'Total size was 5,000 KiB',
+      error: false,
+      details: {
+        type: 'table',
+        headings: [
+          {key: 'url', valueType: 'url', label: 'URL'},
+          {key: 'totalBytes', valueType: 'bytes', label: 'Transfer Size'},
+        ],
+        items: [
+          {url: 'https://example.com/app.js', totalBytes: 1000000},
+          {url: 'https://cdn.other.test/lib.js', totalBytes: 4000000},
+        ],
+      },
+    };
+
+    const instance = await renderDiagnosticsReport([tableAudit]);
+    const details = instance.contentElement.querySelector<HTMLDetailsElement>('#total-byte-weight details');
+    assert.instanceOf(details, HTMLDetailsElement);
+    details.open = true;
+    await raf();
+
+    const checkbox = instance.contentElement.querySelector<HTMLInputElement>('.lh-3p-filter-input');
+    assert.instanceOf(checkbox, HTMLInputElement);
+    const labelText = instance.contentElement.querySelector<HTMLElement>('.lh-3p-ui-string');
+    assert.instanceOf(labelText, HTMLElement);
+
+    assert.strictEqual(getComputedStyle(checkbox).display, 'inline-flex');
+    const checkboxRect = checkbox.getBoundingClientRect();
+    const labelRect = labelText.getBoundingClientRect();
+    assert.isBelow(Math.abs(checkboxRect.top - labelRect.top), Math.max(checkboxRect.height, labelRect.height),
+                   'Expected 3rd-party checkbox to render inline beside its label');
+
+    // Focus with keyboard visibility if supported.
+    (checkbox as HTMLElement & {focus: (opts?: {focusVisible?: boolean}) => void}).focus({focusVisible: true});
+    await raf();
+    assert.isTrue(checkbox.matches(':focus-visible'));
+    assert.strictEqual(getComputedStyle(checkbox).outlineStyle, 'none');
+    assert.strictEqual(getComputedStyle(checkbox, '::before').boxSizing, 'content-box');
+
+    instance.detach();
+  });
 });

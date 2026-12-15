@@ -1818,6 +1818,7 @@ grd_files_unbundled_sources = [
   "front_end/panels/lighthouse/RadioSetting.js",
   "front_end/panels/lighthouse/lighthouseDialog.css.js",
   "front_end/panels/lighthouse/lighthousePanel.css.js",
+  "front_end/panels/lighthouse/lighthouseReportRenderer.css.js",
   "front_end/panels/lighthouse/lighthouseStartView.css.js",
   "front_end/panels/linear_memory_inspector/LinearMemoryInspectorController.js",
   "front_end/panels/linear_memory_inspector/LinearMemoryInspectorPane.js",

@@ -12,6 +12,7 @@ generate_css("css_files") {
   sources = [
     "lighthouseDialog.css",
     "lighthousePanel.css",
+    "lighthouseReportRenderer.css",
     "lighthouseStartView.css",
   ]
 }

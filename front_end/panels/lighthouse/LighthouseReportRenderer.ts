@@ -17,6 +17,8 @@ import {html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as PanelsCommon from '../common/common.js';
 
+import lighthouseReportRendererStyles from './lighthouseReportRenderer.css.js';
+
 const {widget} = UI.Widget;
 
 const MaxLengthForLinks = 40;
@@ -75,7 +77,7 @@ function renderContent(input: ViewInput): LitTemplate {
       reportEl.classList.add('lh-devtools');
       reportEl.classList.toggle('lh-dark', input.darkMode);
       LighthouseReportRenderer.installVisualLogging(reportEl);
-      return html`${reportEl}`;
+      return html`<style>${lighthouseReportRendererStyles}</style>${reportEl}`;
     }
     default:
       Platform.assertNever(input, 'Unknown Lighthouse view input type');

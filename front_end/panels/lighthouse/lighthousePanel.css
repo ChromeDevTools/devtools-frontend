@@ -4,105 +4,40 @@
  * found in the LICENSE file.
  */
 
-.lh-root {
-  user-select: text;
-}
-/* for View Trace button */
-
-.lh-audit-group {
-  position: relative;
-}
-
-.lighthouse-settings-pane {
-  flex: none;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.lighthouse-settings-pane devtools-toolbar {
-  flex: 1 1;
-  flex-wrap: wrap;
-}
-
-select.lighthouse-report {
-  min-width: var(--sys-size-22);
-  /* Up to 176px (--sys-size-24) wide; reserve 28px (--sys-size-12)
-     in narrow viewports so the dropdown arrow stays visible. */
-  max-width: min(var(--sys-size-24), calc(100% - var(--sys-size-12)));
-}
-
-.lighthouse-toolbar-container {
-  display: flex;
-  flex: none;
-}
-
-.lighthouse-toolbar-container > devtools-toolbar {
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.lighthouse-toolbar-container > :first-child {
-  flex: 1 1 auto;
-}
-
-.lh-devtools .lh-element-screenshot__overlay {
-  position: absolute;
-}
-
-.lighthouse-results-container {
-  position: relative;
-
-  :focus-visible {
-    outline: -webkit-focus-ring-color auto var(--sys-size-1);
+@scope to (devtools-widget > *) {
+  .lighthouse-settings-pane {
+    flex: none;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   }
 
-  input[type='checkbox'] {
-    display: inline-flex;
-
-    &:focus-visible {
-      outline: none;
-
-      &::before {
-        box-sizing: content-box;
-      }
-    }
+  .lighthouse-settings-pane devtools-toolbar {
+    flex: 1 1;
+    flex-wrap: wrap;
   }
 
-  .lh-tools__button {
-    height: var(--sys-size-9);
-    width: var(--sys-size-9);
-    min-width: var(--sys-size-9);
-
-    &:focus-visible {
-      border-radius: var(--sys-shape-corner-full);
-      outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-    }
-
-    &.lh-active + .lh-tools__dropdown {
-      clip: rect(calc(-1 * var(--sys-size-5)), var(--sys-size-26), var(--sys-size-30), calc(-1 * var(--sys-size-6)));  /* stylelint-disable-line property-no-deprecated */
-    }
+  select.lighthouse-report {
+    min-width: var(--sys-size-22);
+    /* Up to 176px (--sys-size-24) wide; reserve 28px (--sys-size-12)
+       in narrow viewports so the dropdown arrow stays visible. */
+    max-width: min(var(--sys-size-24), calc(100% - var(--sys-size-12)));
   }
 
-  .lh-tools__dropdown {
-    padding: var(--sys-size-5) 0;
-    border-radius: var(--sys-shape-corner-small);
-    box-shadow: var(--sys-elevation-level3);
-    top: var(--sys-size-11);
-
-    &:hover a:focus {
-      background-color: transparent;
-    }
-
-    a {
-      height: var(--sys-size-11);
-      padding: 0 var(--sys-size-8);
-      white-space: nowrap;
-      align-items: center;
-
-      &::before {
-        content: none;
-      }
-    }
+  .lighthouse-toolbar-container {
+    display: flex;
+    flex: none;
   }
 
+  .lighthouse-toolbar-container > devtools-toolbar {
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
+
+  .lighthouse-toolbar-container > :first-child {
+    flex: 1 1 auto;
+  }
+
+  .lighthouse-results-container {
+    position: relative;
+  }
 }

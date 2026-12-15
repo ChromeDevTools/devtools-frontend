@@ -10,7 +10,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import type * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
-import {renderElementIntoDOM, stripLitHtmlCommentNodes} from '../../testing/DOMHelpers.js';
+import {raf, renderElementIntoDOM, stripLitHtmlCommentNodes} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -285,6 +285,87 @@ describe('LighthouseReportRenderer', () => {
       const updatedInput = await view.nextInput;
       assert.strictEqual(updatedInput.type, 'report');
       assert.strictEqual((updatedInput as LighthouseModule.LighthouseReportRenderer.ReportViewInput).report, lhr);
+
+      widget.detach();
+    });
+
+    it('applies scoped report checkbox styles inside a devtools-widget host', async () => {
+      const tableAudit: LighthouseModel.ReporterTypes.AuditResultJSON = {
+        id: 'total-byte-weight',
+        title: 'Avoid enormous network payloads',
+        description: 'Large network payloads cost users real money.',
+        score: 0.2,
+        scoreDisplayMode: 'numeric',
+        displayValue: 'Total size was 5,000 KiB',
+        error: false,
+        details: {
+          type: 'table',
+          headings: [
+            {key: 'url', valueType: 'url', label: 'URL'},
+            {key: 'totalBytes', valueType: 'bytes', label: 'Transfer Size'},
+          ],
+          items: [
+            {url: 'https://example.com/app.js', totalBytes: 1000000},
+            {url: 'https://cdn.other.test/lib.js', totalBytes: 4000000},
+          ],
+        },
+      };
+      const emptyCategory: LighthouseModel.ReporterTypes.CategoryJSON = {
+        title: '',
+        id: '',
+        score: null,
+        manualDescription: '',
+        auditRefs: [],
+      };
+      const lhr = {
+        lighthouseVersion: '',
+        userAgent: '',
+        fetchTime: '2026-01-01T00:00:00.000Z',
+        timing: {total: 0},
+        finalDisplayedUrl: 'https://example.com/report',
+        configSettings: {},
+        environment: {benchmarkIndex: 0, networkUserAgent: '', hostUserAgent: ''},
+        i18n: {rendererFormattedStrings: {}},
+        artifacts: {Trace: {traceEvents: []}},
+        audits: {[tableAudit.id]: tableAudit},
+        categories: {
+          performance: {
+            id: 'performance',
+            title: 'Performance',
+            score: 0.3,
+            manualDescription: '',
+            auditRefs:
+                [{id: tableAudit.id, score: tableAudit.score, weight: 1, group: 'diagnostics', result: tableAudit}],
+          },
+          accessibility: {...emptyCategory, id: 'accessibility', title: 'Accessibility'},
+          'best-practices': {...emptyCategory, id: 'best-practices', title: 'Best Practices'},
+          seo: {...emptyCategory, id: 'seo', title: 'SEO'},
+          'agentic-browsing': {...emptyCategory, id: 'agentic-browsing', title: 'Agentic Browsing'},
+        },
+        categoryGroups: {diagnostics: {title: 'Diagnostics'}},
+      } as LighthouseModel.ReporterTypes.ReportJSON;
+
+      const host = document.createElement('devtools-widget');
+      const widget = new Lighthouse.LighthouseReportRenderer.LighthouseReportRenderer(host);
+      widget.report = lhr;
+      renderElementIntoDOM(widget, {includeCommonStyles: true, width: 800, height: 400});
+      await widget.updateComplete;
+      await raf();
+
+      const details = widget.contentElement.querySelector<HTMLDetailsElement>('#total-byte-weight details');
+      assert.instanceOf(details, HTMLDetailsElement);
+      details.open = true;
+      await raf();
+
+      const checkbox = widget.contentElement.querySelector<HTMLInputElement>('.lh-3p-filter-input');
+      assert.instanceOf(checkbox, HTMLInputElement);
+      assert.strictEqual(getComputedStyle(checkbox).display, 'inline-flex');
+
+      (checkbox as HTMLElement & {focus: (opts?: {focusVisible?: boolean}) => void}).focus({focusVisible: true});
+      await raf();
+      assert.isTrue(checkbox.matches(':focus-visible'));
+      assert.strictEqual(getComputedStyle(checkbox).outlineStyle, 'none');
+      assert.strictEqual(getComputedStyle(checkbox, '::before').boxSizing, 'content-box');
 
       widget.detach();
     });

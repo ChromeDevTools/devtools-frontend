@@ -1303,7 +1303,6 @@ export default defineConfig([
             'front_end/panels/application/ResourcesPanel.ts',
             'front_end/panels/console/ConsoleView.ts',
             'front_end/panels/elements/ElementsPanel.ts',
-            'front_end/panels/lighthouse/LighthousePanel.ts',
             'front_end/panels/media/PlayerMessagesView.ts',
             'front_end/panels/network/NetworkPanel.ts',
             'front_end/panels/profiler/ProfilesPanel.ts',

@@ -12,13 +12,13 @@ vars = {
   'build_with_chromium': False,
 
   'build_url': 'https://chromium.googlesource.com/chromium/src/build.git',
-  'build_revision': '4ce380f5f9a7002b064cec38c19a52cfe3333bcc',
+  'build_revision': 'ea8025d38ce87efc45b6fded51b634657194fc6e',
 
   'buildtools_url': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
-  'buildtools_revision': '0a2433965b45c89b0ac4d0b5c9910047e4d51389',
+  'buildtools_revision': '2ecc5e51e430f904fb02e0b54796a0e80eb75a55',
 
   'depot_tools_url': 'https://chromium.googlesource.com/chromium/tools/depot_tools.git',
-  'depot_tools_revision': '1e874b87c5d3955126b385edd27803d4215c3479',
+  'depot_tools_revision': '85d0a225084de9575bd1ae560bd94f313c6dc4db',
 
   'inspector_protocol_url': 'https://chromium.googlesource.com/deps/inspector_protocol',
   'inspector_protocol_revision': '6fc5ab2adb44e3c093aafa77ad4cb42291ffe7ea',
@@ -30,7 +30,7 @@ vars = {
   'clang_format_revision': '65b9a76faeba5f10c1f331ad729b3bae89defbbb',
 
   # GN CIPD package version.
-  'gn_version': 'git_revision:0bedf0d49f7c9028d083b3095b8a464067021dec',
+  'gn_version': 'git_revision:16431d5a5a73417e5722db394afe4cc5d12b7892',
 
   'cmake_version': 'version:2@3.21.3',
 

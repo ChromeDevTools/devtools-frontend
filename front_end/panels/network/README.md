@@ -106,5 +106,4 @@ autoninja -C out/Default front_end/panels/network:unittests
 ```
 
 `./components` has its own `unittests` target. In tests that create a `NetworkPanel`, dispose
-targets and await `UI.Widget.Widget.allUpdatesComplete` and `RenderCoordinator.done()` in
-`afterEach` (see `NetworkPanel.test.ts`).
+targets and await `UI.Widget.Widget.allUpdatesComplete` in `afterEach` (see `NetworkPanel.test.ts`).

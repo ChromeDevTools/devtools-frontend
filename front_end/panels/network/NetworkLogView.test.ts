@@ -19,7 +19,7 @@ import {
   getMenu,
   getMenuItemLabels,
 } from '../../testing/ContextMenuHelpers.js';
-import {assertScreenshot, dispatchClickEvent, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, dispatchClickEvent, doubleRaf, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {
   createTarget,
 } from '../../testing/EnvironmentHelpers.js';
@@ -36,7 +36,6 @@ import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
 import {activate} from '../../testing/ResourceTreeHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Settings from '../../ui/settings/settings.js';
@@ -80,7 +79,7 @@ describe('NetworkLogView', () => {
     }
     await raf();
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
   });
 
   let nextId = 0;
@@ -559,7 +558,7 @@ describe('NetworkLogView', () => {
       const blob = new Blob([JSON.stringify(har)], {type: 'text/plain'});
       const file = new File([blob], 'log.har');
       await networkLogView.onLoadFromFile(file);
-      await RenderCoordinator.done({waitForWork: true});
+      await doubleRaf();
 
       const rootNode = networkLogView.columns().dataGrid().rootNode();
       assert.deepEqual(
@@ -647,14 +646,14 @@ describe('NetworkLogView', () => {
     const request3 = createNetworkRequest('url3', {target: anotherTarget});
     networkLogView = createNetworkLogView();
     renderElementIntoDOM(networkLogView);
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const rootNode = networkLogView.columns().dataGrid().rootNode();
     assert.deepEqual(
         rootNode.children.map(n => (n as Network.NetworkDataGridNode.NetworkNode).request()), [request1, request2]);
 
     SDK.TargetManager.TargetManager.instance().setScopeTarget(anotherTarget);
-    await RenderCoordinator.done();
+    await doubleRaf();
     assert.deepEqual(
         rootNode.children.map(n => (n as Network.NetworkDataGridNode.NetworkNode).request()),
         preserveLog ? [request1, request2, request3] : [request3]);
@@ -674,14 +673,14 @@ describe('NetworkLogView', () => {
     const request3 = createNetworkRequest('url3', {target: anotherTarget});
     networkLogView = createNetworkLogView();
     renderElementIntoDOM(networkLogView);
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const rootNode = networkLogView.columns().dataGrid().rootNode();
     assert.deepEqual(
         rootNode.children.map(n => (n as Network.NetworkDataGridNode.NetworkNode).request()), [request1, request2]);
 
     activate(target);
-    await RenderCoordinator.done();
+    await doubleRaf();
     assert.deepEqual(
         rootNode.children.map(n => (n as Network.NetworkDataGridNode.NetworkNode).request()),
         [request1, request2, request3]);
@@ -895,13 +894,11 @@ describe('NetworkLogView', () => {
 
     columns.switchViewMode(true);
     await networkLogView.updateComplete;
-    await raf();
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     columns.switchViewMode(false);
     await networkLogView.updateComplete;
-    await raf();
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     dataGrid.keepScrollingToBottom = false;
     dataGrid.scrollContainer.scrollTop = 100;
@@ -909,8 +906,7 @@ describe('NetworkLogView', () => {
 
     columns.switchViewMode(true);
     await networkLogView.updateComplete;
-    await raf();
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     assert.isTrue(dataGrid.scrollContainer.classList.contains('network-waterfall-v-scroll'));
     assert.strictEqual(dataGrid.scrollContainer.scrollTop, 100);
@@ -1407,7 +1403,7 @@ Invoke-WebRequest -UseBasicParsing -Uri "https://url-header-and-content-overridd
     async function invokeMenuItem(menu: string, action: string): Promise<void> {
       const {networkLogView} = createEnvironment();
       createNetworkRequest('http://foo.com/bar', {target});
-      await RenderCoordinator.done();
+      await doubleRaf();
       networkLogView.columns().dataGrid().rootNode().children[0].select();
       const contextMenu = getContextMenuForElement(networkLogView.columns().dataGrid().element);
       const subMenu = findMenuItemWithLabel(contextMenu.debugSection(), menu);
@@ -1576,7 +1572,7 @@ Invoke-WebRequest -UseBasicParsing -Uri "https://url-header-and-content-overridd
 
     await assertScreenshot('network-log/throttled-request.png');
 
-    await RenderCoordinator.done();
+    await doubleRaf();
     const icons = Array.from(networkLogView.element.querySelectorAll('devtools-icon'));
     assert.deepEqual(icons.map(e => e.title), ['Other (throttled to 3G)', 'Request was throttled (3G)']);
 
@@ -1629,7 +1625,7 @@ Invoke-WebRequest -UseBasicParsing -Uri "https://url-header-and-content-overridd
     networkManager.dispatchEventToListeners(SDK.NetworkManager.Events.RequestUpdated, pendingRequest);
     networkLogView.columns().dataGrid().updateInstantly();
 
-    await RenderCoordinator.done();
+    await doubleRaf();
     await raf();
     networkLogView.columns().dataGrid().updateInstantly();
 
@@ -1645,7 +1641,7 @@ Invoke-WebRequest -UseBasicParsing -Uri "https://url-header-and-content-overridd
 
     const request = createWebSocketRequest('ws://localhost:8880/echo');
 
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const dataGrid = networkLogView.columns().dataGrid();
     const node = rootNode.children.find(n => (n as Network.NetworkDataGridNode.NetworkNode).request() === request);
@@ -1664,7 +1660,7 @@ Invoke-WebRequest -UseBasicParsing -Uri "https://url-header-and-content-overridd
       },
     } as unknown as Protocol.Network.WebSocketFrameReceivedEvent);
 
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     assert.strictEqual(dataGrid.selectedNode, node);
   });
@@ -1806,7 +1802,7 @@ describe('Edit and resend as fetch', () => {
     }
     await raf();
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
   });
 
   function createRequest(url: string): SDK.NetworkRequest.NetworkRequest {
@@ -2044,7 +2040,7 @@ describe('NetworkLogView placeholder', () => {
     const request = createNetworkRequest({requestId: 'req1', url: 'https://example.com/'});
     const requestsStub = sinon.stub(Logs.NetworkLog.NetworkLog.instance(), 'requests').returns([request]);
     Logs.NetworkLog.NetworkLog.instance().dispatchEventToListeners(Logs.NetworkLog.Events.RequestAdded, {request});
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
     await networkLogView.updateComplete;
 
     assert.isNull(networkLogView.element.querySelector('.network-status-pane'));
@@ -2052,7 +2048,7 @@ describe('NetworkLogView placeholder', () => {
     requestsStub.returns([]);
     Logs.NetworkLog.NetworkLog.instance().dispatchEventToListeners(Logs.NetworkLog.Events.Reset,
                                                                    {clearIfPreserved: true});
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
     await networkLogView.updateComplete;
 
     assert.isNotNull(networkLogView.element.querySelector('.network-status-pane'));

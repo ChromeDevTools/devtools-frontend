@@ -6,7 +6,6 @@ import type * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
 import * as Trace from '../../models/trace/trace.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
 
@@ -132,7 +131,11 @@ export class NetworkOverview extends PerfUI.TimelineOverviewPane.TimelineOvervie
     if (this.isHidden()) {
       return;
     }
-    void RenderCoordinator.write('NetworkOverview.render', this.update.bind(this));
+    this.requestUpdate();
+  }
+
+  override performUpdate(): void {
+    this.update();
   }
 
   override update(): void {

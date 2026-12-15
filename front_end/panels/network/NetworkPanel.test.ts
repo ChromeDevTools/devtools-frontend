@@ -14,7 +14,7 @@ import * as Logs from '../../models/logs/logs.js';
 import * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as Tracing from '../../services/tracing/tracing.js';
-import {dispatchClickEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {dispatchClickEvent, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {
   createTarget,
   updateHostConfig,
@@ -27,7 +27,6 @@ import {createNetworkPanelForMockConnection, registerNetworkPanelActions} from '
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Settings from '../../ui/settings/settings.js';
@@ -91,7 +90,6 @@ describe('NetworkPanel', () => {
       activeTarget.dispose('afterEach');
     }
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
   });
 
   describe('integration', () => {
@@ -169,7 +167,7 @@ describe('NetworkPanel', () => {
       const button = networkPanel.element.querySelector('[aria-label="Clear network log"]');
       assert.instanceOf(button, HTMLElement);
       button.click();
-      await RenderCoordinator.done({waitForWork: true});
+      await doubleRaf();
       sinon.assert.called(networkLogResetSpy);
     });
 
@@ -618,7 +616,6 @@ describe('NetworkPanel request details view', () => {
       activeTarget.dispose('afterEach');
     }
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
   });
 
   async function addRequest(
@@ -652,7 +649,7 @@ describe('NetworkPanel request details view', () => {
     );
     const request = networkManager.requestForId(requestId as Protocol.Network.RequestId);
     assert.exists(request);
-    await RenderCoordinator.done();
+    await doubleRaf();
     return request;
   }
 

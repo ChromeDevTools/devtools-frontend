@@ -56,7 +56,6 @@ devtools_ui_module("perf_ui") {
     "../../../../ui/lit:bundle",
     "../../../../ui/settings:bundle",
     "../../../components/buttons:bundle",
-    "../../../components/render_coordinator:bundle",
     "../../../components/snackbars:bundle",
     "../../../kit:bundle",
     "../../../visual_logging:bundle",
@@ -135,7 +134,6 @@ devtools_ui_module("unittests") {
     "../../../../panels/timeline/extensions:bundle",
     "../../../../testing",
     "../../../../ui/settings:bundle",
-    "../../../components/render_coordinator:bundle",
     "../../../visual_logging:bundle",
     "../../theme_support:bundle",
   ]

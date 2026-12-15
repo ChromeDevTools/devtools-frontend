@@ -5,7 +5,6 @@
 import * as Common from '../../core/common/common.js';
 import type * as SDK from '../../core/sdk/sdk.js';
 import * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
@@ -143,11 +142,11 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     this.#pathForStyle = new Map();
     this.#textLayers = [];
 
-    this.performUpdate();
+    this.#renderCanvasContainer();
     this.#canvasPosition = this.#canvas?.getBoundingClientRect() ?? new DOMRect();
   }
 
-  override performUpdate(): void {
+  #renderCanvasContainer(): void {
     this.#view({
       width: this.#offsetWidth,
       height: this.#offsetHeight,
@@ -161,6 +160,10 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
       this.#canvas = this.#viewOutput.canvas;
       this.setDefaultFocusedElement(this.#canvas);
     }
+  }
+
+  override performUpdate(): void {
+    this.update();
   }
 
   static buildRequestTimeRangeStyle(): Map<NetworkTimeCalculator.RequestTimeRangeNames, LayerStyle> {
@@ -392,7 +395,7 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
   }
 
   scheduleDraw(): void {
-    void RenderCoordinator.write('NetworkWaterfallColumn.render', () => this.update());
+    this.requestUpdate();
   }
 
   update(scrollTop?: number, eventDividers?: Map<string, number[]>, nodes?: NetworkNode[]): void {
@@ -412,7 +415,7 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
     this.#endTime = this.#calculator.maximumBoundary();
     // Render synchronously, because the canvas must have its new size before
     // we draw on it.
-    this.performUpdate();
+    this.#renderCanvasContainer();
     this.#resetPaths();
     this.#textLayers = [];
     this.#draw();

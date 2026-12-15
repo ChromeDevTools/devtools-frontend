@@ -7,14 +7,13 @@ import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../../../core/common/common.js';
-import {assertScreenshot, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
+import {assertScreenshot, raf, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {
   renderWidgetInVbox,
 } from '../../../../testing/TraceHelpers.js';
 import {createViewFunctionStub} from '../../../../testing/ViewFunctionHelpers.js';
-import * as RenderCoordinator from '../../../components/render_coordinator/render_coordinator.js';
 import * as SettingsUI from '../../../settings/settings.js';
 
 import * as PerfUI from './perf_ui.js';
@@ -248,7 +247,7 @@ describe('ChartViewport presenter', () => {
     const {delegate, view, viewport} = createViewport();
     const update = sinon.spy(delegate, 'update');
     view.input.onScroll(120);
-    await RenderCoordinator.done();
+    await raf();
     assert.strictEqual(viewport.scrollOffset(), 120);
     sinon.assert.calledOnce(update);
   });

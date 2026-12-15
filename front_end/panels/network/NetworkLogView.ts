@@ -52,7 +52,6 @@ import * as Workspace from '../../models/workspace/workspace.js';
 import * as NetworkForward from '../../panels/network/forward/forward.js';
 import * as Sources from '../../panels/sources/sources.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import dataGridAiButtonStyles from '../../ui/legacy/components/data_grid/dataGridAiButton.css.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
@@ -1527,6 +1526,8 @@ export class NetworkLogView extends NetworkLogViewBase implements
     this.requestUpdate();
   }
 
+  #refreshFrameId: number|null = null;
+
   scheduleRefresh(): void {
     if (this.#needsRefresh) {
       return;
@@ -1534,8 +1535,11 @@ export class NetworkLogView extends NetworkLogViewBase implements
 
     this.#needsRefresh = true;
 
-    if (this.isShowing()) {
-      void RenderCoordinator.write('NetworkLogView.render', this.refresh.bind(this));
+    if (this.isShowing() && this.#refreshFrameId === null) {
+      this.#refreshFrameId = window.requestAnimationFrame(() => {
+        this.#refreshFrameId = null;
+        this.refresh();
+      });
     }
   }
 
@@ -1627,6 +1631,10 @@ export class NetworkLogView extends NetworkLogViewBase implements
 
   override willHide(): void {
     super.willHide();
+    if (this.#refreshFrameId !== null) {
+      window.cancelAnimationFrame(this.#refreshFrameId);
+      this.#refreshFrameId = null;
+    }
     this.#columns.willHide();
   }
 
@@ -1687,6 +1695,10 @@ export class NetworkLogView extends NetworkLogViewBase implements
   // Accessed in web_tests / legacy_test_runner.
   // eslint-disable-next-line @devtools/prefer-private-class-members
   private refresh(): void {
+    if (this.#refreshFrameId !== null) {
+      window.cancelAnimationFrame(this.#refreshFrameId);
+      this.#refreshFrameId = null;
+    }
     this.#needsRefresh = false;
 
     this.removeAllNodeHighlights();

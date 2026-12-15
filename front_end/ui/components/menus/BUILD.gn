@@ -44,6 +44,5 @@ devtools_ui_module("unittests") {
     "../../../core/common:bundle",
     "../../../testing",
     "../dialogs:bundle",
-    "../render_coordinator:bundle",
   ]
 }

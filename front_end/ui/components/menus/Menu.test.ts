@@ -11,7 +11,6 @@ import {
   setupLocaleHooks,
 } from '../../../testing/LocaleHelpers.js';
 import * as Dialogs from '../dialogs/dialogs.js';
-import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
 import * as Menus from './menus.js';
 
@@ -101,7 +100,6 @@ describe('Menu', () => {
         assert.strictEqual(getComputedStyle(firstItem, '::after').outlineStyle, 'none');
         assert.strictEqual(getComputedStyle(secondItem, '::after').outlineStyle, 'solid');
         await dialog.setDialogVisible(false);
-        await RenderCoordinator.done();
       });
     }
   });

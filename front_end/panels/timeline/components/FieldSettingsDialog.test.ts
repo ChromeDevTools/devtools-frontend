@@ -10,7 +10,6 @@ import * as CrUXManager from '../../../models/crux-manager/crux-manager.js';
 import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 
 import * as Components from './components.js';
@@ -91,9 +90,8 @@ describe('FieldSettingsDialog', () => {
     cruxManager.getConfigSetting().set({enabled: false, override: ''});
   });
 
-  it('should enable field when enable button clicked', async () => {
+  it('should enable field when enable button clicked', () => {
     const view = createFieldSettingsDialog();
-    await RenderCoordinator.done();
 
     assert.isFalse(cruxManager.getConfigSetting().get().enabled);
 
@@ -101,33 +99,24 @@ describe('FieldSettingsDialog', () => {
     assert.strictEqual(openButton.innerText, 'Set up');
     openButton.click();
 
-    await RenderCoordinator.done();
-
     view.shadowRoot!.querySelector<HTMLElement>(ENABLE_BUTTON_SELECTOR)!.click();
-
-    await RenderCoordinator.done();
 
     assert.isFalse(view.shadowRoot!.querySelector('devtools-dialog')!.shadowRoot!.querySelector('dialog')!.open);
     assert.isTrue(cruxManager.getConfigSetting().get().enabled);
   });
 
-  it('should disable field data when disable button clicked', async () => {
+  it('should disable field data when disable button clicked', () => {
     cruxManager.getConfigSetting().set({enabled: true, override: ''});
 
     const view = createFieldSettingsDialog();
-    await RenderCoordinator.done();
 
     const openButton = view.shadowRoot!.querySelector(OPEN_BUTTON_SELECTOR)!;
     assert.strictEqual(openButton.innerText, 'Configure');
     openButton.click();
 
-    await RenderCoordinator.done();
-
     const disableButton = view.shadowRoot!.querySelector(DISABLE_BUTTON_SELECTOR) as HTMLElement;
     assert.strictEqual(disableButton.innerText, 'Opt out');
     disableButton.click();
-
-    await RenderCoordinator.done();
 
     assert.isFalse(view.shadowRoot!.querySelector('devtools-dialog')!.shadowRoot!.querySelector('dialog')!.open);
     assert.isFalse(cruxManager.getConfigSetting().get().enabled);
@@ -137,25 +126,17 @@ describe('FieldSettingsDialog', () => {
     mockFieldData['url-ALL'] = mockResponse();
 
     const view = createFieldSettingsDialog();
-    await RenderCoordinator.done();
 
     view.shadowRoot!.querySelector<HTMLElement>(OPEN_BUTTON_SELECTOR)!.click();
-
-    await RenderCoordinator.done();
-
     view.shadowRoot!.querySelector<HTMLElement>(OVERRIDE_CHECKBOX_SELECTOR)!.click();
-
-    await RenderCoordinator.done();
 
     const urlOverride = view.shadowRoot!.querySelector(OVERRIDE_TEXT_SELECTOR) as HTMLInputElement;
     urlOverride.value = 'https://example.com';
     urlOverride.dispatchEvent(new Event('change'));
 
-    await RenderCoordinator.done();
-
     view.shadowRoot!.querySelector<HTMLElement>(ENABLE_BUTTON_SELECTOR)!.click();
 
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
 
     assert.isFalse(view.shadowRoot!.querySelector('devtools-dialog')!.shadowRoot!.querySelector('dialog')!.open);
     assert.isTrue(cruxManager.getConfigSetting().get().enabled);
@@ -167,25 +148,17 @@ describe('FieldSettingsDialog', () => {
     mockFieldData['url-ALL'] = mockResponse();
 
     const view = createFieldSettingsDialog();
-    await RenderCoordinator.done();
 
     view.shadowRoot!.querySelector<HTMLElement>(OPEN_BUTTON_SELECTOR)!.click();
-
-    await RenderCoordinator.done();
-
     view.shadowRoot!.querySelector<HTMLElement>(OVERRIDE_CHECKBOX_SELECTOR)!.click();
-
-    await RenderCoordinator.done();
 
     const urlOverride = view.shadowRoot!.querySelector(OVERRIDE_TEXT_SELECTOR) as HTMLInputElement;
     urlOverride.value = 'https://example.com';
     urlOverride.dispatchEvent(new Event('change'));
 
-    await RenderCoordinator.done();
-
     view.shadowRoot!.querySelector<HTMLElement>(DISABLE_BUTTON_SELECTOR)!.click();
 
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
 
     assert.isFalse(view.shadowRoot!.querySelector('devtools-dialog')!.shadowRoot!.querySelector('dialog')!.open);
     assert.isFalse(cruxManager.getConfigSetting().get().enabled);
@@ -195,21 +168,13 @@ describe('FieldSettingsDialog', () => {
 
   it('should show message for URL override with no data', async () => {
     const view = createFieldSettingsDialog();
-    await RenderCoordinator.done();
 
     view.shadowRoot!.querySelector<HTMLElement>(OPEN_BUTTON_SELECTOR)!.click();
-
-    await RenderCoordinator.done();
-
     view.shadowRoot!.querySelector<HTMLElement>(OVERRIDE_CHECKBOX_SELECTOR)!.click();
-
-    await RenderCoordinator.done();
 
     const urlOverride = view.shadowRoot!.querySelector(OVERRIDE_TEXT_SELECTOR) as HTMLInputElement;
     urlOverride.value = 'https://example.com';
     urlOverride.dispatchEvent(new Event('change'));
-
-    await RenderCoordinator.done();
 
     view.shadowRoot!.querySelector<HTMLElement>(ENABLE_BUTTON_SELECTOR)!.click();
 
@@ -225,21 +190,13 @@ describe('FieldSettingsDialog', () => {
 
   it('should show message for malformed URL', async () => {
     const view = createFieldSettingsDialog();
-    await RenderCoordinator.done();
 
     view.shadowRoot!.querySelector<HTMLElement>(OPEN_BUTTON_SELECTOR)!.click();
-
-    await RenderCoordinator.done();
-
     view.shadowRoot!.querySelector<HTMLElement>(OVERRIDE_CHECKBOX_SELECTOR)!.click();
-
-    await RenderCoordinator.done();
 
     const urlOverride = view.shadowRoot!.querySelector(OVERRIDE_TEXT_SELECTOR) as HTMLInputElement;
     urlOverride.value = '//example.com';
     urlOverride.dispatchEvent(new Event('change'));
-
-    await RenderCoordinator.done();
 
     view.shadowRoot!.querySelector<HTMLElement>(ENABLE_BUTTON_SELECTOR)!.click();
 
@@ -253,7 +210,7 @@ describe('FieldSettingsDialog', () => {
     assert.strictEqual(cruxManager.getConfigSetting().get().override, '');
   });
 
-  it('should restore URL override from setting', async () => {
+  it('should restore URL override from setting', () => {
     cruxManager.getConfigSetting().set({
       enabled: true,
       override: 'https://example.com',
@@ -261,11 +218,8 @@ describe('FieldSettingsDialog', () => {
     });
 
     const view = createFieldSettingsDialog();
-    await RenderCoordinator.done();
 
     view.shadowRoot!.querySelector<HTMLElement>(OPEN_BUTTON_SELECTOR)!.click();
-
-    await RenderCoordinator.done();
 
     const checked = view.shadowRoot!.querySelector<UI.UIUtils.CheckboxLabel>(OVERRIDE_CHECKBOX_SELECTOR)!.checked;
     const urlOverride = view.shadowRoot!.querySelector<HTMLInputElement>(OVERRIDE_TEXT_SELECTOR)!.value;
@@ -274,7 +228,7 @@ describe('FieldSettingsDialog', () => {
     assert.isTrue(checked);
   });
 
-  it('should restore URL override from setting if override disabled', async () => {
+  it('should restore URL override from setting if override disabled', () => {
     cruxManager.getConfigSetting().set({
       enabled: true,
       override: 'https://example.com',
@@ -282,11 +236,8 @@ describe('FieldSettingsDialog', () => {
     });
 
     const view = createFieldSettingsDialog();
-    await RenderCoordinator.done();
 
     view.shadowRoot!.querySelector<HTMLElement>(OPEN_BUTTON_SELECTOR)!.click();
-
-    await RenderCoordinator.done();
 
     const checked = view.shadowRoot!.querySelector<UI.UIUtils.CheckboxLabel>(OVERRIDE_CHECKBOX_SELECTOR)!.checked;
     const urlOverride = view.shadowRoot!.querySelector<HTMLInputElement>(OVERRIDE_TEXT_SELECTOR)!.value;
@@ -302,7 +253,7 @@ describe('FieldSettingsDialog', () => {
 
     const view = new Components.FieldSettingsDialog.FieldSettingsDialog();
     widget.contentElement.append(view);
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const dialog = view.shadowRoot!.querySelector('devtools-dialog')!;
     dialog.setBoundingElementForTesting(widget.element);
@@ -315,7 +266,6 @@ describe('FieldSettingsDialog', () => {
 
     const details = view.shadowRoot!.querySelector('details')!;
     details.open = true;
-    await RenderCoordinator.done();
     await doubleRaf();
 
     await assertScreenshot('timeline/field_settings_dialog_open.png');

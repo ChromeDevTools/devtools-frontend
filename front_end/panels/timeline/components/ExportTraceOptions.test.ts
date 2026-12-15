@@ -155,7 +155,7 @@ describe('ExportTraceOptions', () => {
     const buttonDialog = await waitFor('devtools-button-dialog', component.contentElement);
     assert.instanceOf(buttonDialog, Dialogs.ButtonDialog.ButtonDialog);
     buttonDialog.click();
-    await RenderCoordinator.done();
+    await component.updateComplete;
     assert.isTrue(buttonDialog.open);
     const dialogContent = await waitFor('.export-trace-options-content', component.contentElement);
     assert.instanceOf(dialogContent, HTMLElement);
@@ -365,5 +365,13 @@ describe('ExportTraceOptions', () => {
     await doubleRaf();
 
     await assertScreenshot('timeline/export_trace_options.png');
+  });
+
+  it('focuses the first checkbox when opening from collapsed state', async () => {
+    const component = await renderExportTraceOptionsDialog();
+    const dialogContent = await openDialog(component);
+    const firstCheckbox = dialogContent.querySelector('devtools-checkbox');
+    assert.exists(firstCheckbox);
+    assert.strictEqual(document.activeElement, firstCheckbox);
   });
 });

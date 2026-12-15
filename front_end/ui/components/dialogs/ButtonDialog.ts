@@ -4,7 +4,6 @@
 /* eslint-disable @devtools/no-lit-render-outside-of-view, @devtools/enforce-custom-element-definitions-location */
 
 import type * as Buttons from '../../../ui/components/buttons/buttons.js';
-import * as ComponentHelpers from '../../../ui/components/helpers/helpers.js';
 import {
   Directives,
   html,
@@ -68,9 +67,20 @@ export class ButtonDialog extends HTMLElement {
     this.#dialog.setBoundingElementForTesting(element);
   }
 
+  connectedCallback(): void {
+    if (this.#data) {
+      if (!this.#dialog) {
+        this.#render();
+      } else if (this.#data.openOnRender) {
+        this.#data.openOnRender = false;
+        this.#showDialog();
+      }
+    }
+  }
+
   set data(data: ButtonDialogData) {
     this.#data = data;
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   #showDialog(): void {
@@ -86,7 +96,7 @@ export class ButtonDialog extends HTMLElement {
       void this.#dialog.setDialogVisible(true);
     }
 
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   #closeDialog(evt?: ClickOutsideDialogEvent): void {
@@ -97,22 +107,19 @@ export class ButtonDialog extends HTMLElement {
     if (evt) {
       evt.stopImmediatePropagation();
     }
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
 
   set state(state: ButtonDialogState) {
     if (this.#data) {
       this.#data.state = state;
-      void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+      this.#render();
     }
   }
 
   #render(): void {
     if (!this.#data) {
       throw new Error('ButtonDialog.data is not set');
-    }
-    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-      throw new Error('Button dialog render was not scheduled');
     }
 
     // clang-format off
@@ -162,9 +169,9 @@ export class ButtonDialog extends HTMLElement {
       this.#shadow, {host: this});
     // clang-format on
 
-    if (this.#data.openOnRender) {
-      this.#showDialog();
+    if (this.#data.openOnRender && this.isConnected) {
       this.#data.openOnRender = false;
+      this.#showDialog();
     }
   }
 }

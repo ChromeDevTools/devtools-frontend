@@ -12,7 +12,6 @@ import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import * as UI from '../../legacy/legacy.js';
 import * as Lit from '../../lit/lit.js';
 import * as Buttons from '../buttons/buttons.js';
-import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
 import * as Dialogs from './dialogs.js';
 
@@ -68,7 +67,6 @@ describe('FreDialog', () => {
       ...overrides,
     });
 
-    await RenderCoordinator.done();
     await raf();
 
     const dialog = UI.Dialog.Dialog.getInstance();

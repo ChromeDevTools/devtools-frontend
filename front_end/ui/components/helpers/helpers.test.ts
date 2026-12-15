@@ -48,7 +48,7 @@ describe('ComponentHelpers', () => {
       void ComponentHelpers.ScheduledRender.scheduleRender(element, element.render);
       void ComponentHelpers.ScheduledRender.scheduleRender(element, element.render);
 
-      await RenderCoordinator.done();
+      await RenderCoordinator.done({waitForWork: true});
       assert.strictEqual(element.renderCount, 1);
     });
 
@@ -60,7 +60,7 @@ describe('ComponentHelpers', () => {
         await element.renderAsync();
       });
 
-      await RenderCoordinator.done();
+      await RenderCoordinator.done({waitForWork: true});
       assert.strictEqual(element.renderAsyncCount, 2);
     });
 
@@ -72,7 +72,7 @@ describe('ComponentHelpers', () => {
         element.render();
       });
 
-      await RenderCoordinator.done();
+      await RenderCoordinator.done({waitForWork: true});
       assert.strictEqual(element.renderCount, 2);
     });
   });

@@ -9,7 +9,6 @@ import {assertScreenshot, raf, renderElementIntoDOM} from '../../../testing/DOMH
 import {
   setupLocaleHooks,
 } from '../../../testing/LocaleHelpers.js';
-import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
 import * as Dialogs from './dialogs.js';
 
@@ -47,7 +46,6 @@ describe('ShortcutDialog', () => {
     // Render the ShortcutDialog in order to create the shadow root.
     container.append(shortcutDialog);
     renderElementIntoDOM(container, {includeCommonStyles: true});
-    await RenderCoordinator.done();
     await raf();
 
     // Set the dialog boundaries to match the container. Otherwise, the
@@ -59,7 +57,6 @@ describe('ShortcutDialog', () => {
       shortcutDialog.data = {...shortcutDialog.data, open: true};
     }
 
-    await RenderCoordinator.done();
     await raf();
 
     return shortcutDialog;
@@ -106,7 +103,6 @@ describe('ShortcutDialog', () => {
     shortcutDialog.data = {...shortcutDialog.data, open: false};
     assert.isTrue(shortcutDialog.data.open);
 
-    await RenderCoordinator.done();
     await raf();
 
     const buttonDialog = getDialogFromShortcutDialog(shortcutDialog);

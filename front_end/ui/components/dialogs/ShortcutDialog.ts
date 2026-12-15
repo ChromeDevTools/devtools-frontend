@@ -9,7 +9,6 @@ import './ButtonDialog.js';
 import * as i18n from '../../../core/i18n/i18n.js';
 import type * as Platform from '../../../core/platform/platform.js';
 import * as Buttons from '../../../ui/components/buttons/buttons.js';
-import * as ComponentHelpers from '../../../ui/components/helpers/helpers.js';
 import {html, nothing, render, type TemplateResult} from '../../../ui/lit/lit.js';
 
 import type {ButtonDialogData} from './ButtonDialog.js';
@@ -62,6 +61,7 @@ export class ShortcutDialog extends HTMLElement {
   #disabled = false;
   #customTitle?: Platform.UIString.LocalizedString;
   #prependedElement: HTMLElement|null = null;
+  #renderScheduled = false;
 
   get data(): ShortcutDialogData {
     return {
@@ -82,7 +82,18 @@ export class ShortcutDialog extends HTMLElement {
       this.#customTitle = data.customTitle;
     }
 
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#scheduleRender();
+  }
+
+  #scheduleRender(): void {
+    if (this.#renderScheduled) {
+      return;
+    }
+    this.#renderScheduled = true;
+    queueMicrotask(() => {
+      this.#renderScheduled = false;
+      this.#render();
+    });
   }
 
   prependElement(element: HTMLElement): void {
@@ -106,9 +117,6 @@ export class ShortcutDialog extends HTMLElement {
   }
 
   #render(): void {
-    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-      throw new Error('Shortcut dialog render was not scheduled');
-    }
     const openOnRender = this.#openOnRender;
     this.#openOnRender = false;
 

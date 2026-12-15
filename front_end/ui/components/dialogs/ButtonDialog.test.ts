@@ -9,7 +9,6 @@ import {assertScreenshot, renderElementIntoDOM} from '../../../testing/DOMHelper
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import * as Buttons from '../buttons/buttons.js';
-import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
 import * as Dialogs from './dialogs.js';
 
@@ -25,7 +24,7 @@ describe('ButtonDialog', () => {
     justify-content: center;
   `;
 
-  async function getButtonDialog(fieldToTest?: Partial<Dialogs.ButtonDialog.ButtonDialogData>) {
+  function getButtonDialog(fieldToTest?: Partial<Dialogs.ButtonDialog.ButtonDialogData>) {
     const defaultMinimumButtonDialogData: Dialogs.ButtonDialog.ButtonDialogData = {
       openOnRender: false,
       iconName: 'help',
@@ -54,67 +53,58 @@ describe('ButtonDialog', () => {
     return dialog;
   }
 
-  it('should display dialog on initial render when provided prop', async () => {
-    const buttonDialog = await getButtonDialog({
+  it('should display dialog on initial render when provided prop', () => {
+    const buttonDialog = getButtonDialog({
       openOnRender: true,
     });
     renderElementIntoDOM(buttonDialog);
-    await RenderCoordinator.done();
     const dialog = getDialogFromButtonDialog(buttonDialog);
 
     assert.isTrue(dialog.hasAttribute('open'));
   });
 
-  it('should not display dialog on initial render by default', async () => {
-    const buttonDialog = await getButtonDialog({
+  it('should not display dialog on initial render by default', () => {
+    const buttonDialog = getButtonDialog({
       openOnRender: false,
     });
     renderElementIntoDOM(buttonDialog);
-    await RenderCoordinator.done();
     const dialog = getDialogFromButtonDialog(buttonDialog);
 
     assert.isFalse(dialog.hasAttribute('open'));
   });
 
-  it('Opens if button is clicked', async () => {
-    const buttonDialog = await getButtonDialog({});
+  it('Opens if button is clicked', () => {
+    const buttonDialog = getButtonDialog({});
     renderElementIntoDOM(buttonDialog);
-    await RenderCoordinator.done();
     const dialog = getDialogFromButtonDialog(buttonDialog);
     assert.isFalse(dialog.hasAttribute('open'));
 
     const button = getButtonFromButtonDialog(buttonDialog);
     button.click();
-    await RenderCoordinator.done();
     assert.isTrue(dialog.hasAttribute('open'));
   });
 
-  it('exposes disabled state and ignores click() when disabled', async () => {
-    const buttonDialog = await getButtonDialog({disabled: true});
+  it('exposes disabled state and ignores click() when disabled', () => {
+    const buttonDialog = getButtonDialog({disabled: true});
     renderElementIntoDOM(buttonDialog);
-    await RenderCoordinator.done();
     assert.isTrue(buttonDialog.disabled);
 
     buttonDialog.click();
-    await RenderCoordinator.done();
     assert.isFalse(buttonDialog.open);
   });
 
-  it('opens dialog on host click() when enabled', async () => {
-    const buttonDialog = await getButtonDialog({disabled: false});
+  it('opens dialog on host click() when enabled', () => {
+    const buttonDialog = getButtonDialog({disabled: false});
     renderElementIntoDOM(buttonDialog);
-    await RenderCoordinator.done();
     assert.isFalse(buttonDialog.disabled);
 
     buttonDialog.click();
-    await RenderCoordinator.done();
     assert.isTrue(buttonDialog.open);
   });
 
-  it('forwards setBoundingElementForTesting to dialog', async () => {
+  it('forwards setBoundingElementForTesting to dialog', () => {
     const {buttonDialog, container} = prepareButtonDialogForScreenshot();
     renderElementIntoDOM(container, {includeCommonStyles: true});
-    await RenderCoordinator.done();
 
     const dialog = getDialogFromButtonDialog(buttonDialog);
     let boundingElement: HTMLElement|null = null;
@@ -162,7 +152,6 @@ describe('ButtonDialog', () => {
     const {container} = prepareButtonDialogForScreenshot();
 
     renderElementIntoDOM(container, {includeCommonStyles: true});
-    await RenderCoordinator.done();
     await assertScreenshot('dialog/button_dialog_closed.png');
   });
 
@@ -170,7 +159,6 @@ describe('ButtonDialog', () => {
     const {buttonDialog, container} = prepareButtonDialogForScreenshot();
 
     renderElementIntoDOM(container, {includeCommonStyles: true});
-    await RenderCoordinator.done();
 
     const dialog = getDialogFromButtonDialog(buttonDialog);
     const animated = new Promise(resolve => {
@@ -182,7 +170,6 @@ describe('ButtonDialog', () => {
     const button = getButtonFromButtonDialog(buttonDialog);
     button.click();
     await animated;
-    await RenderCoordinator.done();
 
     await assertScreenshot('dialog/button_dialog_open.png');
   });
@@ -191,7 +178,6 @@ describe('ButtonDialog', () => {
     const {buttonDialog, container} = prepareButtonDialogForScreenshot();
 
     renderElementIntoDOM(container, {includeCommonStyles: true});
-    await RenderCoordinator.done();
 
     const dialog = getDialogFromButtonDialog(buttonDialog);
     const animated = new Promise(resolve => {
@@ -203,12 +189,10 @@ describe('ButtonDialog', () => {
     const button = getButtonFromButtonDialog(buttonDialog);
     button.click();
     await animated;
-    await RenderCoordinator.done();
 
     const closeButton = dialog.shadowRoot?.querySelector('devtools-button');
     assert.isOk(closeButton);
     closeButton.click();
-    await RenderCoordinator.done();
 
     await assertScreenshot('dialog/button_dialog_closed_after_open.png');
   });

@@ -10,7 +10,6 @@ import {dispatchClickEvent, dispatchInputEvent, raf, renderElementIntoDOM} from 
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import * as Buttons from '../buttons/buttons.js';
-import * as RenderCoordinator from '../render_coordinator/render_coordinator.js';
 
 import * as Dialogs from './dialogs.js';
 
@@ -70,7 +69,6 @@ describe('TypeToAllowDialog', () => {
       inputPlaceholder: i18n.i18n.lockedString('Type "allow pasting"'),
     });
 
-    await RenderCoordinator.done();
     await raf();
 
     const dialogShadowRoot = document.body.querySelector<HTMLDivElement>('[data-devtools-glass-pane]')
@@ -83,7 +81,6 @@ describe('TypeToAllowDialog', () => {
     input.value = '"allow pasting"';
     dispatchInputEvent(input, {inputType: 'insertText', data: '"allow pasting"', bubbles: true, composed: true});
 
-    await RenderCoordinator.done();
     await raf();
 
     const allowButton = dialogShadowRoot.querySelector('.button')?.children[0];

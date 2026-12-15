@@ -54,10 +54,11 @@ export function tierToNumber(tier: CPUPerformanceTier): number {
 }
 
 export class CPUThrottlingManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements
-    SDKModelObserver<EmulationModel> {
+    SDKModelObserver<EmulationModel>, Disposable {
   readonly #calibratedCpuThrottlingSetting: Common.Settings.Setting<CalibratedCPUThrottling>;
   readonly #cpuPerformanceSetting: Common.Settings.Setting<string>;
   readonly #targetManager: TargetManager;
+  readonly #disposables = new DisposableStack();
   #cpuThrottlingRate: number;
   #hardwareConcurrency?: number;
   #hostDefaultCPUPerformanceTier?: CPUPerformanceTier;
@@ -74,10 +75,15 @@ export class CPUThrottlingManager extends Common.ObjectWrapper.ObjectWrapper<Eve
   }
 
   initialize(): void {
-    this.#targetManager.observeModels(EmulationModel, this);
-    this.#calibratedCpuThrottlingSetting.addChangeListener(this.#onCalibratedCPUThrottlingSettingChanged, this);
-    this.#cpuPerformanceSetting.addChangeListener(this.#onCPUPerformanceSettingChanged, this);
+    this.#disposables.use(this.#targetManager.observeModels(EmulationModel, this));
+    this.#disposables.use(
+        this.#calibratedCpuThrottlingSetting.addChangeListener(this.#onCalibratedCPUThrottlingSettingChanged, this));
+    this.#disposables.use(this.#cpuPerformanceSetting.addChangeListener(this.#onCPUPerformanceSettingChanged, this));
     this.#onCPUPerformanceSettingChanged();
+  }
+
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
   }
 
   static instance(opts: {

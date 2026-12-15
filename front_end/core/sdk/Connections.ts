@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import * as i18n from '../../core/i18n/i18n.js';
-import * as Common from '../common/common.js';
+import type * as Common from '../common/common.js';
 import * as Host from '../host/host.js';
 import type * as Platform from '../platform/platform.js';
 import * as ProtocolClient from '../protocol_client/protocol_client.js';
@@ -24,19 +24,21 @@ const UIStrings = {
 } as const;
 const str_ = i18n.i18n.registerUIStrings('core/sdk/Connections.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
-export class MainConnection implements ProtocolClient.ConnectionTransport.ConnectionTransport {
+export class MainConnection implements ProtocolClient.ConnectionTransport.ConnectionTransport, Disposable {
   onMessage: ((arg0: Object|string) => void)|null = null;
   #onDisconnect: ((arg0: string) => void)|null = null;
   #messageBuffer = '';
   #messageSize = 0;
-  readonly #eventListeners: Common.EventTarget.EventDescriptor[];
+  readonly #disposables = new DisposableStack();
   constructor() {
-    this.#eventListeners = [
-      Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(
-          Host.InspectorFrontendHostAPI.Events.DispatchMessage, this.#dispatchMessage, this),
-      Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(
-          Host.InspectorFrontendHostAPI.Events.DispatchMessageChunk, this.#dispatchMessageChunk, this),
-    ];
+    this.#disposables.use(Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(
+        Host.InspectorFrontendHostAPI.Events.DispatchMessage, this.#dispatchMessage, this));
+    this.#disposables.use(Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(
+        Host.InspectorFrontendHostAPI.Events.DispatchMessageChunk, this.#dispatchMessageChunk, this));
+  }
+
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
   }
 
   setOnMessage(onMessage: (arg0: Object|string) => void): void {
@@ -76,7 +78,7 @@ export class MainConnection implements ProtocolClient.ConnectionTransport.Connec
 
   async disconnect(): Promise<void> {
     const onDisconnect = this.#onDisconnect;
-    Common.EventTarget.removeEventListeners(this.#eventListeners);
+    this[Symbol.dispose]();
     this.#onDisconnect = null;
     this.onMessage = null;
 

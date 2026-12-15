@@ -83,9 +83,10 @@ class EventListenerBreakpoint extends CategorizedBreakpoint {
   static readonly instrumentationPrefix = 'instrumentation:';
 }
 
-export class EventBreakpointsManager implements SDKModelObserver<EventBreakpointsModel> {
+export class EventBreakpointsManager implements SDKModelObserver<EventBreakpointsModel>, Disposable {
   readonly #eventListenerBreakpoints: EventListenerBreakpoint[] = [];
   readonly #targetManager: TargetManager;
+  readonly #disposables = new DisposableStack();
 
   constructor(targetManager: TargetManager) {
     this.#targetManager = targetManager;
@@ -138,7 +139,11 @@ export class EventBreakpointsManager implements SDKModelObserver<EventBreakpoint
       InstrumentationNames.AUDIO_CONTEXT_SUSPENDED,
     ]);
 
-    this.#targetManager.observeModels(EventBreakpointsModel, this);
+    this.#disposables.use(this.#targetManager.observeModels(EventBreakpointsModel, this));
+  }
+
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
   }
 
   static instance(opts: {

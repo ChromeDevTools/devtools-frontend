@@ -35,8 +35,9 @@ export class DOMDebuggerModel extends SDKModel<EventTypes> {
     this.agent = target.domdebuggerAgent();
     this.#runtimeModel = (target.model(RuntimeModel) as RuntimeModel);
     this.#domModel = (target.model(DOMModel) as DOMModel);
-    this.#domModel.addEventListener(DOMModelEvents.DocumentUpdated, this.#documentUpdated, this);
-    this.#domModel.addEventListener(DOMModelEvents.NodeRemoved, this.#nodeRemoved, this);
+    this.registerDisposable(
+        this.#domModel.addEventListener(DOMModelEvents.DocumentUpdated, this.#documentUpdated, this));
+    this.registerDisposable(this.#domModel.addEventListener(DOMModelEvents.NodeRemoved, this.#nodeRemoved, this));
 
     this.#domBreakpoints = [];
     this.#domBreakpointsSetting = this.target().targetManager().settings.createLocalSetting('dom-breakpoints', []);
@@ -529,13 +530,14 @@ export class DOMEventListenerBreakpoint extends CategorizedBreakpoint {
   static readonly listener = 'listener:';
 }
 
-export class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel> {
+export class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel>, Disposable {
   readonly #xhrBreakpointsSetting: Common.Settings.Setting<Array<{url: string, enabled: boolean}>>;
   readonly #xhrBreakpoints = new Map<string, boolean>();
 
   readonly #cspViolationsToBreakOn: CSPViolationBreakpoint[] = [];
   readonly #eventListenerBreakpoints: DOMEventListenerBreakpoint[] = [];
   readonly #targetManager: TargetManager;
+  readonly #disposables = new DisposableStack();
 
   constructor(targetManager: TargetManager) {
     this.#targetManager = targetManager;
@@ -659,7 +661,11 @@ export class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel> {
   }
 
   initialize(): void {
-    this.#targetManager.observeModels(DOMDebuggerModel, this);
+    this.#disposables.use(this.#targetManager.observeModels(DOMDebuggerModel, this));
+  }
+
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
   }
 
   static instance(opts: {

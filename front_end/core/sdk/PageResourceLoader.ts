@@ -100,10 +100,12 @@ interface LoadQueueEntry {
  * `PageResource` object around that holds meta information. This can be as the basis for reporting to the user which
  * resources were loaded, and whether there was a load error.
  */
-export class PageResourceLoader extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements ResourceLoader {
+export class PageResourceLoader extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements ResourceLoader,
+                                                                                                  Disposable {
   readonly #targetManager: TargetManager;
   readonly #settings: Common.Settings.Settings;
   readonly #userAgentProvider: UserAgentProvider;
+  readonly #disposables = new DisposableStack();
   #currentlyLoading = 0;
   #currentlyLoadingPerTarget = new Map<Protocol.Target.TargetID|'main', number>();
   readonly #maxConcurrentLoads: number;
@@ -127,9 +129,13 @@ export class PageResourceLoader extends Common.ObjectWrapper.ObjectWrapper<Event
     this.#settings = settings;
     this.#userAgentProvider = userAgentProvider;
     this.#maxConcurrentLoads = maxConcurrentLoads;
-    this.#targetManager.addModelListener(
-        ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged, this.onPrimaryPageChanged, this);
+    this.#disposables.use(this.#targetManager.addModelListener(
+        ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged, this.onPrimaryPageChanged, this));
     this.#loadOverride = loadOverride;
+  }
+
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
   }
 
   static instance({forceNew, targetManager, settings, userAgentProvider, loadOverride, maxConcurrentLoads}: {

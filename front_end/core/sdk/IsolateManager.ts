@@ -10,7 +10,7 @@ import {RuntimeModel} from './RuntimeModel.js';
 import {type SDKModelObserver, TargetManager} from './TargetManager.js';
 
 export class IsolateManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements
-    SDKModelObserver<RuntimeModel> {
+    SDKModelObserver<RuntimeModel>, Disposable {
   readonly #isolates = new Map<string, Isolate>();
   /**
    * Contains null while the isolateId is being retrieved.
@@ -19,12 +19,19 @@ export class IsolateManager extends Common.ObjectWrapper.ObjectWrapper<EventType
   #observers = new Set<Observer>();
   #pollId = 0;
   readonly #targetManager: TargetManager;
+  readonly #disposables = new DisposableStack();
 
   constructor(targetManager: TargetManager) {
     super();
     this.#targetManager = targetManager;
 
-    this.#targetManager.observeModels(RuntimeModel, this);
+    this.#disposables.use(this.#targetManager.observeModels(RuntimeModel, this));
+  }
+
+  [Symbol.dispose](): void {
+    ++this.#pollId;
+    this.#observers.clear();
+    this.#disposables.dispose();
   }
 
   static instance(opts: {

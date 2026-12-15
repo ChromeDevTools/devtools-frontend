@@ -397,6 +397,13 @@
       name: "AIPageContentAnchoredNonFixedOffscreenNonActionability",
       status: "stable",
     },
+    {
+      // Avoid synchronous FontCache lookup when computing default_line_height_px
+      // for line-height: normal on an <html> element with no cached primary font.
+      // Killswitch M161.
+      name: "AIPageContentAvoidColdFontLoadForLineHeight",
+      status: "stable",
+    },
     // Whether to automatically build an APC content_extraction tree on load.
     {
       name: "AIPageContentBuildOnLoadForTesting",
@@ -872,6 +879,12 @@
       // https://chromestatus.com/feature/5108412173123584
       name: "AudioWorkletPerformance",
       status: "test",
+    },
+    {
+      // Exposes WorkletPerformance.timeOrigin in AudioWorkletGlobalScope.
+      // https://chromestatus.com/feature/5108412173123584
+      name: "AudioWorkletPerformanceTimeOrigin",
+      depends_on: ["AudioWorkletPerformance"],
     },
     {
       name: "AudioWorkletProcessorErrorEventType",
@@ -2186,7 +2199,7 @@
       // https://drafts.csswg.org/css-pseudo-4/#dom-csspseudoelement-selectortext
       name: "CSSPseudoElementSelectorText",
       depends_on: ["CSSPseudoElementInterface"],
-      status: "experimental",
+      status: "stable",
     },
     {
       name: "CSSPseudoElementViewTransitions",
@@ -2221,6 +2234,10 @@
       name: "CSSRandomFunctionTypedOM",
       status: "test",
       depends_on: ["CSSRandomFunction"],
+    },
+    {
+      name: "CSSRandomItemFunction",
+      status: "experimental",
     },
     {
       // Non-standard 'auto' keyword for the CSS resize property. Used for
@@ -2723,6 +2740,12 @@
     },
     {
       name: "DisallowSpecialSchemeOnNonSpecialUrl",
+      status: "stable",
+    },
+    {
+      // Kill switch for disallowing render throttling while running script
+      // callbacks inside LocalFrameView::UpdateLifecyclePhasesInternal().
+      name: "DisallowThrottlingDuringLifecycleScript",
       status: "stable",
     },
     {
@@ -3647,6 +3670,11 @@
       status: "stable",
     },
     {
+      // Kill switch for https://crbug.com/591913150.
+      name: "FontFaceContainerMutationChecks",
+      status: "stable",
+    },
+    {
       // Kill switch for https://crbug.com/579721442.
       name: "FontFallbackMultiplePriorityFonts",
       status: "stable",
@@ -4095,6 +4123,13 @@
       status: "stable",
     },
     {
+      // Feature flag for optimizing HTML parser yielding when the document is
+      // render-blocked only on document parsing (e.g. <link rel="expect">).
+      // https://crbug.com/40278624
+      name: "HTMLParserOptimizeRenderBlockingParsing",
+      status: "experimental",
+    },
+    {
       // Kill switch for marking parser-open elements as parsing children before
       // DOM insertion and updating that state across open-element stack pushes
       // and replacements. https://crbug.com/403162503
@@ -4263,7 +4298,7 @@
     {
       // See crbug.com/40910996 crbug.com/569803503
       name: "InlineContainingBlockSkipOpaque",
-      status: "stable",
+      status: "test",
     },
     {
       // crbug.com/576888320
@@ -4486,6 +4521,13 @@
     {
       name: "LanguageDetectionAPIForWorkers",
       public: true,
+    },
+    {
+      // Killswitch for clearing NeedsLayout on collapsed LayoutText children in
+      // BlockNode::FinishLayout() instead of FirstChild()/NextBlockSibling().
+      // See crbug.com/592003422.
+      name: "LayoutClearCollapsedTextInFinishLayout",
+      status: "stable",
     },
     {
       name: "LayoutIgnoreMarginsForSticky",
@@ -4998,6 +5040,14 @@
       name: "MonospaceGlyphCompaction",
       status: "stable",
     },
+    {
+      // Kill switch for eagerly detaching LayoutObjects during moveBefore()
+      // and slot moves via DetachReason::kAtomicMove.
+      // https://crbug.com/591887552
+      // Landed in M161, remove after M163.
+      name: "MoveBeforeEagerDetachLayoutTree",
+      status: "stable",
+    },
     // Move the selection to the last position in the list item. See
     // https://crbug.com/331841851
     {
@@ -5240,6 +5290,12 @@
     {
       name: "OmitBlurEventOnElementRemoval",
       status: "test"
+    },
+    {
+      // Partial rollout of OmitBlurEventOnElementRemoval for removals inside
+      // user-agent shadow trees (see https://crbug.com/593433180).
+      name: "OmitBlurEventOnUserAgentShadowElementRemoval",
+      status: "stable",
     },
     {
       // Killswitch M161 for https://crbug.com/593057701. Omits synchronous
@@ -5775,10 +5831,6 @@
       base_feature: "none",
     },
     {
-      name: "PreserveHtmlEquivalentTagsInTypingStyle",
-      status: "stable",
-    },
-    {
       // When enabled, a range selection whose endpoint has no visible position
       // but is itself editable keeps its raw position during selection
       // canonicalization instead of collapsing to a caret. This keeps
@@ -5824,6 +5876,12 @@
       public: true,
       status: "test",
       base_feature: "none",
+    },
+    {
+      // Validates ProcessingInstruction attribute names/values and
+      // Document.createProcessingInstruction() targets against XML 1.0 Fifth
+      // Edition Name and Char productions.
+      name: "ProcessingInstructionXmlValidation",
     },
     {
       name: "ProfilerAPI",
@@ -5908,6 +5966,14 @@
       // https://open-ui.org/components/enhanced-range-input.explainer/
       name: "RangeGroup",
       status: "experimental",
+    },
+    {
+      // Kill switch for https://crbug.com/593030563. When max < min on an
+      // <input type=range>, keep the parsed maximum so the control suffers
+      // from an overflow per
+      // https://html.spec.whatwg.org/C/#range-state-(type=range).
+      name: "RangeInputReversedRangeOverflow",
+      status: "stable",
     },
     {
       name: "RasterInducingScroll",
@@ -6082,6 +6148,13 @@
       status: "stable",
     },
     {
+      // Killswitch for skipping synthesized dblclick when the click event
+      // became untrusted during dispatch (e.g., via initUIEvent/initMouseEvent).
+      // crbug.com/596018532
+      name: "RequireTrustedClickForDoubleClick",
+      status: "stable",
+    },
+    {
       // Kill switch for https://crbug.com/575023846. Divides ResizeObserver's
       // CSS-pixel sizes by the zoom in float instead of truncating the result
       // to LayoutUnit (1/64px) precision.
@@ -6128,6 +6201,14 @@
     },
     {
       name: "RestrictOwnAudio",
+      status: "stable",
+    },
+    {
+      // Retarget boundary event targets/relatedTargets removed from shadow
+      // trees or moved across documents, including subframe removals tracked
+      // by LocalFrameRoot.
+      // crbug.com/593423268
+      name: "RetargetBoundaryEventTargets",
       status: "stable",
     },
     {
@@ -7313,6 +7394,10 @@
       status: "stable",
     },
     {
+      name: "SvgImageDeferRelease",
+      status: "stable",
+    },
+    {
       name: "SvgImageDeferShutdown",
       status: "stable",
     },
@@ -7377,10 +7462,6 @@
       // frames, remote frames, and plugins) when painting an SVG resource
       // subtree (e.g., <feImage> element references).
       name: "SvgResourceSubtreePreventSvgFilterPaint",
-      status: "stable",
-    },
-    {
-      name: "SvgScriptElementAsyncAttribute",
       status: "stable",
     },
     {
@@ -8791,7 +8872,13 @@
     },
     {
       name: "WindowOpenAlwaysOnTop",
-      status: "test",
+      status: {
+        "Win": "test",
+        "Mac": "test",
+        "Linux": "test",
+        "ChromeOS": "test",
+        "default": "",
+      },
     },
     {
       // If enabled, "attributionsrc" in window.open() features will not

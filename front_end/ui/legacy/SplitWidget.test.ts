@@ -52,6 +52,62 @@ describeWithEnvironment('SplitWidget', () => {
     assert.isFalse(widget.isVertical());
   });
 
+  it('repositions the resizer when swapping sidebar position', async () => {
+    const container = document.createElement('div');
+    container.style.display = 'flex';
+    container.style.width = '500px';
+    container.style.height = '400px';
+    renderElementIntoDOM(container, {includeCommonStyles: true});
+
+    let splitWidget!: UI.SplitWidget.SplitWidget;
+    const renderSplit = (direction: 'column'|'row', sidebarPosition: 'first'|'second'): void => {
+      // clang-format off
+      render(html`
+        <devtools-split-view
+            direction=${direction}
+            sidebar-position=${sidebarPosition}
+            sidebar-initial-width="150"
+            sidebar-initial-height="120"
+            ${widgetRef(SplitWidget, e => {splitWidget = e;})}>
+          <div slot="main">Main</div>
+          <div slot="sidebar">Sidebar</div>
+        </devtools-split-view>`,
+          container);
+      // clang-format on
+    };
+
+    renderSplit('column', 'second');
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.exists(splitWidget);
+
+    const resizer = splitWidget.resizerElement();
+    const sidebar = splitWidget.sidebarWidget()!.element;
+    const resizerCenter = (axis: 'x'|'y'): number => {
+      const rect = resizer.getBoundingClientRect();
+      return axis === 'x' ? rect.left + rect.width / 2 : rect.top + rect.height / 2;
+    };
+
+    assert.approximately(resizerCenter('x'), sidebar.getBoundingClientRect().left, 2);
+
+    renderSplit('column', 'first');
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.approximately(resizerCenter('x'), sidebar.getBoundingClientRect().right, 2);
+
+    renderSplit('column', 'second');
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.approximately(resizerCenter('x'), sidebar.getBoundingClientRect().left, 2);
+
+    renderSplit('row', 'second');
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.approximately(resizerCenter('y'), sidebar.getBoundingClientRect().top, 2);
+
+    renderSplit('row', 'first');
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.approximately(resizerCenter('y'), sidebar.getBoundingClientRect().bottom, 2);
+
+    splitWidget.detach();
+  });
+
   it('sets jslog attribute with drag tracking on the resizer element', () => {
     const widget = new SplitWidget(true, false);
     assert.strictEqual(widget.resizerElement().getAttribute('jslog'), 'Resizer; track: drag');

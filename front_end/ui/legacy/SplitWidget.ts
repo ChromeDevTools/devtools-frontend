@@ -286,6 +286,10 @@ export class SplitWidget extends SplitWidgetBase {
     } else {
       console.error('Could not swap split widget side. Both children widgets contain iframes.');
       this.#secondIsSidebar = !secondIsSidebar;
+      return;
+    }
+    if (this.isShowing()) {
+      this.#forceUpdateLayout();
     }
   }
 

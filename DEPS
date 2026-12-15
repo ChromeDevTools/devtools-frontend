@@ -12,7 +12,7 @@ vars = {
   'build_with_chromium': False,
 
   'build_url': 'https://chromium.googlesource.com/chromium/src/build.git',
-  'build_revision': 'ea8025d38ce87efc45b6fded51b634657194fc6e',
+  'build_revision': 'a5d0130c29ebc44e2cdee3ced9a754508fa1048c',
 
   'buildtools_url': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
   'buildtools_revision': '2ecc5e51e430f904fb02e0b54796a0e80eb75a55',

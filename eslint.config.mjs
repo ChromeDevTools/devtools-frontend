@@ -1304,7 +1304,6 @@ export default defineConfig([
             'front_end/panels/timeline/TimelineTreeView.ts',
             'front_end/ui/legacy/FilterBar.ts',
             'front_end/ui/legacy/components/data_grid/DataGrid.ts',
-            'front_end/ui/legacy/components/perf_ui/OverviewGrid.ts',
             'front_end/ui/legacy/components/perf_ui/TimelineGrid.ts',
           ],
         },

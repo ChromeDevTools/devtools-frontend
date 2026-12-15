@@ -50,7 +50,6 @@ async function setDockSide(side: DockSide, devToolsPage: DevToolsPage) {
     `);
   });
   await devToolsPage.drainTaskQueue();
-  await devToolsPage.renderCoordinatorQueueEmpty();
 }
 
 async function setDrawerState(state: 'expanded'|'minimized'|'hidden', devToolsPage: DevToolsPage) {
@@ -74,7 +73,6 @@ async function setDrawerState(state: 'expanded'|'minimized'|'hidden', devToolsPa
     })();
   `);
   await devToolsPage.drainTaskQueue();
-  await devToolsPage.renderCoordinatorQueueEmpty();
 }
 
 function isVerticalDock(side: DockSide) {
@@ -221,14 +219,12 @@ describe('Drawer', () => {
     // 1) Show the drawer and measure initial metrics
     await devToolsPage.pressKey('Escape');
     await devToolsPage.waitFor(DRAWER_SELECTOR);
-    await devToolsPage.renderCoordinatorQueueEmpty();
     const opened = await getHeaderMetrics();
     assert.exists(opened);
 
     // 2) Close the drawer and verify metrics
     await devToolsPage.click(CLOSE_BUTTON_SELECTOR);
     await devToolsPage.waitForNone(DRAWER_SELECTOR);
-    await devToolsPage.renderCoordinatorQueueEmpty();
     const closed = await getHeaderMetrics();
     assert.exists(closed);
 
@@ -238,7 +234,6 @@ describe('Drawer', () => {
     // 3) Re-open the drawer and verify metrics
     await devToolsPage.pressKey('Escape');
     await devToolsPage.waitFor(DRAWER_SELECTOR);
-    await devToolsPage.renderCoordinatorQueueEmpty();
     const reopened = await getHeaderMetrics();
     assert.exists(reopened);
 

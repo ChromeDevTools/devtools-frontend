@@ -143,7 +143,6 @@ describe('Recorder', function() {
             devToolsPage: DevToolsPage,
             inspectedPage: InspectedPage,
         ) {
-          await devToolsPage.renderCoordinatorQueueEmpty();
 
           // Activate selector picker.
           await devToolsPage.click('.selector-picker');

@@ -78,7 +78,6 @@ describe('The Performance panel landing page', function() {
       await waitForLCP();
       await makeTwoLongInteractions(inspectedPage);
       await devToolsPage.bringToFront();
-      await devToolsPage.renderCoordinatorQueueEmpty();
 
       const [lcpValueElem, clsValueElem, inpValueElem] = await devToolsPage.waitForMany(READY_LOCAL_METRIC_SELECTOR, 3);
       const interactions = await devToolsPage.waitForMany<HTMLElement>(INTERACTION_SELECTOR, 2);
@@ -130,7 +129,6 @@ describe('The Performance panel landing page', function() {
       await executionContextPromise;
 
       await devToolsPage.bringToFront();
-      await devToolsPage.renderCoordinatorQueueEmpty();
 
       const [lcpValueElem, clsValueElem, inpValueElem] = await devToolsPage.waitForMany(READY_LOCAL_METRIC_SELECTOR, 3);
       await devToolsPage.waitForMany(INTERACTION_SELECTOR, 2);
@@ -163,7 +161,6 @@ describe('The Performance panel landing page', function() {
       await makeTwoLongInteractions(inspectedPage);
 
       await devToolsPage.bringToFront();
-      await devToolsPage.renderCoordinatorQueueEmpty();
 
       await devToolsPage.waitForMany(READY_LOCAL_METRIC_SELECTOR, 3);
       await devToolsPage.waitForMany(INTERACTION_SELECTOR, 2);
@@ -179,7 +176,6 @@ describe('The Performance panel landing page', function() {
       await doubleRaf(inspectedPage);
 
       await devToolsPage.bringToFront();
-      await devToolsPage.renderCoordinatorQueueEmpty();
 
       await devToolsPage.waitForMany(READY_LOCAL_METRIC_SELECTOR, 2);  // only 2, because no interaction/INP
       const interactions2 = await devToolsPage.$$<HTMLElement>(INTERACTION_SELECTOR);
@@ -194,7 +190,6 @@ describe('The Performance panel landing page', function() {
       await doubleRaf(inspectedPage);
 
       await devToolsPage.bringToFront();
-      await devToolsPage.renderCoordinatorQueueEmpty();
 
       // New LCP and CLS values should be emitted
       await devToolsPage.waitForMany(READY_LOCAL_METRIC_SELECTOR, 2);
@@ -251,7 +246,6 @@ describe('The Performance panel landing page', function() {
       await doubleRaf(inspectedPage);
 
       await devToolsPage.bringToFront();
-      await devToolsPage.renderCoordinatorQueueEmpty();
 
       await devToolsPage.waitForMany(READY_LOCAL_METRIC_SELECTOR, 3);
       await devToolsPage.waitForMany(INTERACTION_SELECTOR, 1);
@@ -381,7 +375,6 @@ describe('The Performance panel landing page', function() {
       await doubleRaf(inspectedPage);
 
       await devToolsPage.bringToFront();
-      await devToolsPage.renderCoordinatorQueueEmpty();
 
       {
         const interactions = await devToolsPage.waitForMany(INTERACTION_SELECTOR, 7);
@@ -414,7 +407,6 @@ describe('The Performance panel landing page', function() {
       await doubleRaf(inspectedPage);
 
       await devToolsPage.bringToFront();
-      await devToolsPage.renderCoordinatorQueueEmpty();
 
       const interaction = await devToolsPage.waitFor(INTERACTION_SELECTOR);
       await devToolsPage.click('summary', {root: interaction});
@@ -452,7 +444,6 @@ describe('The Performance panel landing page', function() {
       // If any unnecessary JS references to the node get created they will be created in this time period.
       await doubleRaf(inspectedPage);
       await devToolsPage.bringToFront();
-      await devToolsPage.renderCoordinatorQueueEmpty();
       await devToolsPage.waitFor(INTERACTION_SELECTOR);
       await inspectedPage.bringToFront();
 
@@ -471,7 +462,6 @@ describe('The Performance panel landing page', function() {
       });
 
       await devToolsPage.bringToFront();
-      await devToolsPage.renderCoordinatorQueueEmpty();
 
       // For redundancy, ensure the button node is removed from the memory heap
       await navigateToMemoryTab(devToolsPage);

@@ -13,9 +13,6 @@ declare global {
 
     // eslint-disable-next-line @typescript-eslint/naming-convention
     __eventHandlers: WeakMap<Element, Map<string, Promise<void>>>;
-
-    // eslint-disable-next-line @typescript-eslint/naming-convention
-    __getRenderCoordinatorPendingFrames(): number;
   }
 }
 

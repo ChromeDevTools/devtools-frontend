@@ -293,19 +293,6 @@ export class DevToolsPage extends PageWrapper {
     }, eventType);
   }
 
-  async renderCoordinatorQueueEmpty(): Promise<void> {
-    await this.page.evaluate(() => {
-      return new Promise<void>(resolve => {
-        const pendingFrames = globalThis.__getRenderCoordinatorPendingFrames();
-        if (pendingFrames < 1) {
-          resolve();
-          return;
-        }
-        globalThis.addEventListener('renderqueueempty', resolve, {once: true});
-      });
-    });
-  }
-
   async summonSearchBox(): Promise<void> {
     await this.pressKey('f', {control: true});
   }

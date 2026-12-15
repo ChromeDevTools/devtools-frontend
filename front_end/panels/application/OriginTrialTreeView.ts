@@ -8,7 +8,6 @@ import '../../ui/components/adorners/adorners.js';
 
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Protocol from '../../generated/protocol.js';
-import type * as TreeOutline from '../../ui/components/tree_outline/tree_outline.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {Directives, html, type LitTemplate, nothing, render, type TemplateResult} from '../../ui/lit/lit.js';
 
@@ -67,17 +66,6 @@ const UIStrings = {
 } as const;
 const str_ = i18n.i18n.registerUIStrings('panels/application/OriginTrialTreeView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
-
-type TreeNode<DataType> = TreeOutline.TreeOutlineUtils.TreeNode<DataType>;
-
-/**
- * The Origin Trial Tree has 4 levels of content:
- * - Origin Trial (has multiple Origin Trial tokens)
- * - Origin Trial Token (has only 1 raw token text)
- * - Fields in Origin Trial Token
- * - Raw Origin Trial Token text (folded because the content is long)
- **/
-export type OriginTrialTreeNodeData = Protocol.Page.OriginTrial|Protocol.Page.OriginTrialTokenWithStatus|string;
 
 function renderOriginTrialTree(originTrial: Protocol.Page.OriginTrial): LitTemplate {
   const success = originTrial.status === Protocol.Page.OriginTrialStatus.Enabled;
@@ -154,10 +142,6 @@ function renderRawTokenTextNode(tokenText: string): LitTemplate {
       </ul>
     </li>`;
   // clang-format on
-}
-
-export interface OriginTrialTokenRowsData {
-  node: TreeNode<OriginTrialTreeNodeData>;
 }
 
 interface RowsViewInput {

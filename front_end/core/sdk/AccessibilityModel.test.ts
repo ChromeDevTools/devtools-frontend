@@ -7,10 +7,12 @@ import {describe, it} from 'mocha';
 
 import type * as Protocol from '../../generated/protocol.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {SnapshotTester} from '../../testing/SnapshotTester.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
+import * as ProtocolClient from '../protocol_client/protocol_client.js';
 
 import * as SDK from './sdk.js';
 
@@ -33,6 +35,51 @@ describe('AccessibilityModel', () => {
     const model = new SDK.AccessibilityModel.AccessibilityModel(target);
     const children = await model.requestAXChildren('non-existent-id' as Protocol.Accessibility.AXNodeId);
     assert.deepEqual(children, []);
+  });
+
+  describe('requestAXChildren', () => {
+    const PARENT_ID = 'parent' as Protocol.Accessibility.AXNodeId;
+    const CHILD_ID = 'child' as Protocol.Accessibility.AXNodeId;
+    const CHILD_NODE: Protocol.Accessibility.AXNode = {nodeId: CHILD_ID, ignored: false, parentId: PARENT_ID};
+
+    /** Creates a model whose root node has one child that is not loaded. */
+    function createModelWithUnloadedChild(connection: MockCDPConnection): SDK.AccessibilityModel.AccessibilityModel {
+      const universe = new TestUniverse();
+      const model = new SDK.AccessibilityModel.AccessibilityModel(universe.createTarget({connection}));
+      model.loadComplete({root: {nodeId: PARENT_ID, ignored: false, childIds: [CHILD_ID]}});
+      return model;
+    }
+
+    it('requests the children again after a failed request', async () => {
+      const connection = new MockCDPConnection();
+      const model = createModelWithUnloadedChild(connection);
+      connection.setFailureHandler('Accessibility.getChildAXNodes',
+                                   () => ({
+                                     message: 'Node not found',
+                                     code: ProtocolClient.CDPConnection.CDPErrorStatus.DEVTOOLS_STUB_ERROR,
+                                   }));
+      await model.requestAXChildren(PARENT_ID);
+      connection.setHandler('Accessibility.getChildAXNodes', null);
+      connection.setSuccessHandler('Accessibility.getChildAXNodes', () => ({nodes: [CHILD_NODE]}));
+
+      const children = await model.requestAXChildren(PARENT_ID);
+
+      assert.deepEqual(children.map(child => child.id()), [CHILD_ID]);
+    });
+
+    it('ignores the response to a request that was pending when the model was cleared', async () => {
+      const connection = new MockCDPConnection();
+      const model = createModelWithUnloadedChild(connection);
+      const response = Promise.withResolvers<{nodes: Protocol.Accessibility.AXNode[]}>();
+      connection.setSuccessHandler('Accessibility.getChildAXNodes', () => response.promise);
+      const children = model.requestAXChildren(PARENT_ID);
+
+      model.clear();
+      response.resolve({nodes: [CHILD_NODE]});
+      await children;
+
+      assert.isNull(model.axNodeForId(CHILD_ID));
+    });
   });
 
   describe('axNodeToText', function() {

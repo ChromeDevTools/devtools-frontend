@@ -292,6 +292,7 @@ export class AccessibilityModel extends SDKModel<EventTypes> implements Protocol
     this.#axIdToAXNode.clear();
     this.#backendDOMNodeIdToAXNode.clear();
     this.#frameIdToAXNode.clear();
+    this.#pendingChildRequests.clear();
   }
 
   override async resumeModel(): Promise<void> {
@@ -365,9 +366,13 @@ export class AccessibilityModel extends SDKModel<EventTypes> implements Protocol
       const request = this.agent.invoke_getChildAXNodes({id: nodeId, frameId});
       this.#pendingChildRequests.set(nodeId, request);
       const result = await request;
-      if (!result.getError()) {
-        this.#createNodesFromPayload(result.nodes);
+      // The entry is gone if the model was cleared while the request was
+      // pending. The nodes in the response are stale in that case.
+      if (this.#pendingChildRequests.get(nodeId) === request) {
         this.#pendingChildRequests.delete(nodeId);
+        if (!result.getError()) {
+          this.#createNodesFromPayload(result.nodes);
+        }
       }
     }
     return this.#axIdToAXNode.get(nodeId)?.children() ?? [];

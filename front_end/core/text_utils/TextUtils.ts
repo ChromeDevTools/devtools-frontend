@@ -268,7 +268,7 @@ export const detectIndentation = function(lines: Iterable<string>): string|null 
     }
   }
 
-  if (tabs > mostFrequentDelta) {
+  if (tabs > highestFrequency) {
     // If more lines start with tabs than any other indentation,
     // we assume that the document was written with tab indentation
     // in mind. This differs from the original algorithm.

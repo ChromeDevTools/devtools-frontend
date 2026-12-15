@@ -693,6 +693,12 @@ function isMinified(text) {
                          '\t');
     });
 
+    it('detects space indentation when fewer lines start with a tab than use the space indentation', () => {
+      // Four indentation steps of two spaces, and three lines that start with a tab.
+      const lines = ['a {', '  b {', '    c', '  }', '}', '\tx', '\ty', '\tz'];
+      assert.strictEqual(detectIndentation(lines), '  ');
+    });
+
     it('correctly detects 1-space indentation', () => {
       assert.strictEqual(detectIndentation(`/**
  * Heuristic to check whether a given text was likely minified. Intended to

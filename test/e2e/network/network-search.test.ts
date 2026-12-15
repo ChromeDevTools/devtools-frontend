@@ -16,8 +16,12 @@ const SIMPLE_PAGE_URL = 'requests.html?num=1';
 
 describe('The Network Tab search', function() {
   async function performSearch(devToolsPage: DevToolsPage, query: string, isRegex?: boolean, ignoreCase?: boolean) {
-    const searchInput = await devToolsPage.waitFor('.search-toolbar-input');
-    await searchInput.focus();
+    // The search view focuses its input and selects the text in it shortly
+    // after it opens. Typing before that loses the characters typed so far.
+    const searchInput = await devToolsPage.waitForFunction(async () => {
+      const activeElement = await devToolsPage.activeElement();
+      return await devToolsPage.hasClass(activeElement, 'search-toolbar-input') ? activeElement : undefined;
+    }, undefined, 'Waiting for the search view to focus its input');
     // Insert the query atomically instead of typing character-by-character:
     // SearchView.toggle() focuses and selects the input asynchronously after
     // updateComplete, which can select a partially typed prefix mid-type().

@@ -51,6 +51,34 @@ export function shouldIncludeFrontendInNode(options: FrontendNodeRoutingOptions)
 }
 
 /**
+ * Returns the default repository-relative test paths when `./dt test` runs
+ * without explicit positional arguments or `--changed`.
+ *
+ * Under `--node-unit-tests`, omits `test/e2e` so bare invocations do not start
+ * the E2E suite.
+ */
+export function defaultTestPaths(options: {nodeUnitTests: boolean}): readonly string[] {
+  return options.nodeUnitTests ? ['front_end'] : ['front_end', 'test/e2e'];
+}
+
+/**
+ * Returns whether a test suite is active for the given runner flags.
+ *
+ * `--node-unit-tests` disables browser-backed `front_end` suites (`unit` and
+ * `api`) while keeping `node-unit` (and `scripts` under `--changed`) active.
+ * `--changed` restricts execution to `FAST_CHANGED_SUITES`.
+ */
+export function isSuiteActive(suiteName: SuiteName, options: {nodeUnitTests: boolean, changed: boolean}): boolean {
+  if (options.nodeUnitTests && (suiteName === 'unit' || suiteName === 'api')) {
+    return false;
+  }
+  if (options.changed && !FAST_CHANGED_SUITES.has(suiteName)) {
+    return false;
+  }
+  return true;
+}
+
+/**
  * Controls how `test/run.ts` handles a test file (passed on the CLI or discovered by
  * `--changed`, as opposed to a glob expansion like `front_end/**\/*.test.ts`) that does not
  * belong to any active suite.

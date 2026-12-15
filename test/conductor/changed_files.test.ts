@@ -13,12 +13,14 @@ import {pathToFileURL} from 'node:url';
 import {
   buildUnmatchedTestPolicy,
   classifyUnmatchedTest,
+  defaultTestPaths,
   discoverChangedFiles,
   formatFailureOutput,
   formatReplayCommand,
   isCandidateTestFile,
   isFrontendPropertyTestPath,
   isHarnessFixturePath,
+  isSuiteActive,
   resolveChangedTestFiles,
   shouldIncludeFrontendInNode,
   type TestRunnerSummary,
@@ -356,6 +358,53 @@ describe('changed_files', () => {
         isLuci: true,
         isolatedScriptTestOutput: '/tmp/output.json',
       }));
+    });
+  });
+
+  describe('defaultTestPaths', () => {
+    it('defaults to front_end and test/e2e when --node-unit-tests is not set', () => {
+      assert.deepEqual(defaultTestPaths({nodeUnitTests: false}), ['front_end', 'test/e2e']);
+    });
+
+    it('defaults to front_end only when --node-unit-tests is set', () => {
+      assert.deepEqual(defaultTestPaths({nodeUnitTests: true}), ['front_end']);
+    });
+  });
+
+  describe('isSuiteActive', () => {
+    it('keeps all suites active when no filter flags are set', () => {
+      const flags = {nodeUnitTests: false, changed: false};
+      assert.isTrue(isSuiteActive('unit', flags));
+      assert.isTrue(isSuiteActive('api', flags));
+      assert.isTrue(isSuiteActive('node-unit', flags));
+      assert.isTrue(isSuiteActive('e2e', flags));
+      assert.isTrue(isSuiteActive('scripts', flags));
+    });
+
+    it('disables unit and api under --node-unit-tests while keeping node-unit and scripts active', () => {
+      const flags = {nodeUnitTests: true, changed: false};
+      assert.isFalse(isSuiteActive('unit', flags));
+      assert.isFalse(isSuiteActive('api', flags));
+      assert.isTrue(isSuiteActive('node-unit', flags));
+      assert.isTrue(isSuiteActive('scripts', flags));
+    });
+
+    it('restricts active suites to fast suites under --changed', () => {
+      const flags = {nodeUnitTests: false, changed: true};
+      assert.isTrue(isSuiteActive('unit', flags));
+      assert.isTrue(isSuiteActive('node-unit', flags));
+      assert.isTrue(isSuiteActive('scripts', flags));
+      assert.isFalse(isSuiteActive('api', flags));
+      assert.isFalse(isSuiteActive('e2e', flags));
+    });
+
+    it('keeps only node-unit and scripts active when --changed and --node-unit-tests are combined', () => {
+      const flags = {nodeUnitTests: true, changed: true};
+      assert.isFalse(isSuiteActive('unit', flags));
+      assert.isFalse(isSuiteActive('api', flags));
+      assert.isFalse(isSuiteActive('e2e', flags));
+      assert.isTrue(isSuiteActive('node-unit', flags));
+      assert.isTrue(isSuiteActive('scripts', flags));
     });
   });
 

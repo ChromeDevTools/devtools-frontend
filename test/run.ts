@@ -12,11 +12,12 @@ import unparse from 'yargs-unparser';
 import {
   buildUnmatchedTestPolicy,
   classifyUnmatchedTest,
+  defaultTestPaths,
   discoverChangedFiles,
-  FAST_CHANGED_SUITES,
   formatFailureOutput,
   formatReplayCommand,
   isHarnessFixturePath,
+  isSuiteActive,
   resolveChangedTestFiles,
   shouldIncludeFrontendInNode,
   type SuiteName,
@@ -666,18 +667,13 @@ function selectSuites(): {activeSuites: TestSuite[], excludedSuites: TestSuite[]
     new MochaTests('perf', path.join(GEN_DIR, 'test/perf')),
     new ScriptTests(firstScriptDir, ...restScriptDirs),
   ];
-  const isSuiteActive = (suite: TestSuite): boolean => {
-    if (options['node-unit-tests'] && suite.suiteName === 'unit') {
-      return false;
-    }
-    if (options['changed'] && !FAST_CHANGED_SUITES.has(suite.suiteName)) {
-      return false;
-    }
-    return true;
+  const suiteFilterOptions = {
+    nodeUnitTests: Boolean(options['node-unit-tests']),
+    changed: Boolean(options['changed']),
   };
   return {
-    activeSuites: allSuites.filter(isSuiteActive),
-    excludedSuites: allSuites.filter(suite => !isSuiteActive(suite)),
+    activeSuites: allSuites.filter(suite => isSuiteActive(suite.suiteName, suiteFilterOptions)),
+    excludedSuites: allSuites.filter(suite => !isSuiteActive(suite.suiteName, suiteFilterOptions)),
   };
 }
 
@@ -692,12 +688,13 @@ function matchTestsToSuites(params: {
   input: {kind: 'changed', testIds: TestId[]}|{kind: 'explicit', rawTests: string[]},
   activeSuites: TestSuite[],
   excludedSuites: TestSuite[],
+  nodeUnitTests: boolean,
 }): {
   suites: Map<TestSuite, TestId[]>,
   skippedTestFiles: string[],
   inputErrors: string[],
 } {
-  const {input, activeSuites, excludedSuites} = params;
+  const {input, activeSuites, excludedSuites, nodeUnitTests} = params;
   const isChanged = input.kind === 'changed';
   const inputErrors: string[] = [];
   const recordInputError = (message: string): void => {
@@ -710,8 +707,8 @@ function matchTestsToSuites(params: {
     resolvedInputs = input.testIds.map(testId => ({testId, fromGlob: false}));
   } else {
     const isGlob = (value: string): boolean => /[*?[{]/.test(value);
-    const tests =
-        input.rawTests.length > 0 ? input.rawTests : ['front_end', 'test/e2e'].map(f => path.join(SOURCE_ROOT, f));
+    const tests = input.rawTests.length > 0 ? input.rawTests :
+                                              defaultTestPaths({nodeUnitTests}).map(f => path.join(SOURCE_ROOT, f));
     const expanded = tests.flatMap(t => {
       if (TEST_ID_REGEX.test(t) || !isGlob(t)) {
         return [{rawInput: t, fromGlob: false}];
@@ -871,6 +868,7 @@ function main() {
     input: changedTestIds ? {kind: 'changed', testIds: changedTestIds} : {kind: 'explicit', rawTests},
     activeSuites,
     excludedSuites,
+    nodeUnitTests: Boolean(options['node-unit-tests']),
   });
   const {runs, allPassed} = executeSuites(suites, summaryJsonPath);
 

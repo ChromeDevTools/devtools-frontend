@@ -49,17 +49,11 @@ export class PreloadingModel extends SDKModel<EventTypes> {
       this.#lastPrimaryPageModel = target.targetManager().primaryPageTarget()?.model(PreloadingModel) || null;
     }
 
-    target.targetManager().addModelListener(ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged,
-                                            this.#onPrimaryPageChanged, this);
-  }
-
-  override dispose(): void {
-    super.dispose();
-
-    this.target().targetManager().removeModelListener(ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged,
-                                                      this.#onPrimaryPageChanged, this);
-
-    void this.#agent.invoke_disable();
+    this.registerDeferred(() => {
+      void this.#agent.invoke_disable();
+    });
+    this.registerDisposable(target.targetManager().addModelListener(
+        ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged, this.#onPrimaryPageChanged, this));
   }
 
   reset(): void {

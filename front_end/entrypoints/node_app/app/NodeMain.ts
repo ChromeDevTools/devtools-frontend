@@ -66,8 +66,13 @@ export class NodeChildTargetManager extends SDK.SDKModel.SDKModel<void> implemen
     parentTarget.registerTargetDispatcher(this);
     void this.#targetAgent.invoke_setDiscoverTargets({discover: true});
 
-    Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(
-        Host.InspectorFrontendHostAPI.Events.DevicesDiscoveryConfigChanged, this.#devicesDiscoveryConfigChanged, this);
+    this.registerDisposable(Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(
+        Host.InspectorFrontendHostAPI.Events.DevicesDiscoveryConfigChanged, this.#devicesDiscoveryConfigChanged, this));
+    this.registerDeferred(() => {
+      for (const sessionId of this.#childTargets.keys()) {
+        this.detachedFromTarget({sessionId});
+      }
+    });
     Host.InspectorFrontendHost.InspectorFrontendHostInstance.setDevicesUpdatesEnabled(false);
     Host.InspectorFrontendHost.InspectorFrontendHostInstance.setDevicesUpdatesEnabled(true);
   }
@@ -82,15 +87,6 @@ export class NodeChildTargetManager extends SDK.SDKModel.SDKModel<void> implemen
       }
     }
     void this.#targetAgent.invoke_setRemoteLocations({locations});
-  }
-
-  override dispose(): void {
-    Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.removeEventListener(
-        Host.InspectorFrontendHostAPI.Events.DevicesDiscoveryConfigChanged, this.#devicesDiscoveryConfigChanged, this);
-
-    for (const sessionId of this.#childTargets.keys()) {
-      this.detachedFromTarget({sessionId});
-    }
   }
 
   targetCreated({targetInfo}: Protocol.Target.TargetCreatedEvent): void {

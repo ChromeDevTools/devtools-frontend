@@ -58,6 +58,12 @@ export class ChildTargetManager extends SDKModel<EventTypes> implements Protocol
       void this.#targetAgent.invoke_setDiscoverTargets({discover: true});
       void this.#targetAgent.invoke_setRemoteLocations({locations: [{host: 'localhost', port: 9229}]});
     }
+
+    this.registerDeferred(() => {
+      for (const sessionId of this.#childTargetsBySessionId.keys()) {
+        this.detachedFromTarget({sessionId});
+      }
+    });
   }
 
   static install(attachCallback?: ((arg0: {
@@ -78,12 +84,6 @@ export class ChildTargetManager extends SDKModel<EventTypes> implements Protocol
 
   override async resumeModel(): Promise<void> {
     await this.#targetAgent.invoke_setAutoAttach({autoAttach: true, waitForDebuggerOnStart: true, flatten: true});
-  }
-
-  override dispose(): void {
-    for (const sessionId of this.#childTargetsBySessionId.keys()) {
-      this.detachedFromTarget({sessionId});
-    }
   }
 
   targetCreated({targetInfo}: Protocol.Target.TargetCreatedEvent): void {

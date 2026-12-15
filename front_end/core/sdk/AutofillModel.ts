@@ -22,14 +22,9 @@ export class AutofillModel extends SDKModel<EventTypes> implements ProtocolProxy
     const settings = this.target().targetManager().settings;
     this.#showTestAddressesInAutofillMenu =
         settings.createSetting('show-test-addresses-in-autofill-menu-on-event', false);
-    this.#showTestAddressesInAutofillMenu.addChangeListener(this.#setTestAddresses, this);
+    this.registerDisposable(this.#showTestAddressesInAutofillMenu.addChangeListener(this.#setTestAddresses, this));
     target.registerAutofillDispatcher(this);
     this.enable();
-  }
-
-  override dispose(): void {
-    this.#showTestAddressesInAutofillMenu.removeChangeListener(this.#setTestAddresses, this);
-    super.dispose();
   }
 
   #setTestAddresses(): void {

@@ -23,6 +23,9 @@ export class IssuesModel extends SDKModel<EventTypes> implements ProtocolProxyAp
 
   constructor(target: Target) {
     super(target);
+    this.registerDeferred(() => {
+      this.#disposed = true;
+    });
     void this.#ensureEnabled();
   }
 
@@ -39,11 +42,6 @@ export class IssuesModel extends SDKModel<EventTypes> implements ProtocolProxyAp
 
   issueAdded(issueAddedEvent: Protocol.Audits.IssueAddedEvent): void {
     this.dispatchEventToListeners(Events.ISSUE_ADDED, {issuesModel: this, inspectorIssue: issueAddedEvent.issue});
-  }
-
-  override dispose(): void {
-    super.dispose();
-    this.#disposed = true;
   }
 
   getTargetIfNotDisposed(): Target|null {

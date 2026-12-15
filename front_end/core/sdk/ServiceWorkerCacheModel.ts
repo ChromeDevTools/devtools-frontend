@@ -50,6 +50,12 @@ export class ServiceWorkerCacheModel extends SDKModel<EventTypes> implements Pro
     this.#storageAgent = target.storageAgent();
     this.#storageBucketModel = (target.model(StorageBucketsModel) as StorageBucketsModel);
     this.#console = target.targetManager().getConsole();
+    this.registerDeferred(() => {
+      for (const cache of this.#caches.values()) {
+        this.cacheRemoved(cache);
+      }
+      this.#caches.clear();
+    });
   }
 
   enable(): void {
@@ -57,9 +63,10 @@ export class ServiceWorkerCacheModel extends SDKModel<EventTypes> implements Pro
       return;
     }
 
-    this.#storageBucketModel.addEventListener(StorageBucketsModelEvents.BUCKET_ADDED, this.storageBucketAdded, this);
-    this.#storageBucketModel.addEventListener(
-        StorageBucketsModelEvents.BUCKET_REMOVED, this.storageBucketRemoved, this);
+    this.registerDisposable(this.#storageBucketModel.addEventListener(StorageBucketsModelEvents.BUCKET_ADDED,
+                                                                      this.storageBucketAdded, this));
+    this.registerDisposable(this.#storageBucketModel.addEventListener(StorageBucketsModelEvents.BUCKET_REMOVED,
+                                                                      this.storageBucketRemoved, this));
 
     for (const storageBucket of this.#storageBucketModel.getBuckets()) {
       this.addStorageBucket(storageBucket.bucket);
@@ -123,19 +130,6 @@ export class ServiceWorkerCacheModel extends SDKModel<EventTypes> implements Pro
 
   caches(): Cache[] {
     return [...this.#caches.values()];
-  }
-
-  override dispose(): void {
-    for (const cache of this.#caches.values()) {
-      this.cacheRemoved(cache);
-    }
-    this.#caches.clear();
-    if (this.#enabled) {
-      this.#storageBucketModel.removeEventListener(
-          StorageBucketsModelEvents.BUCKET_ADDED, this.storageBucketAdded, this);
-      this.#storageBucketModel.removeEventListener(
-          StorageBucketsModelEvents.BUCKET_REMOVED, this.storageBucketRemoved, this);
-    }
   }
 
   private addStorageBucket(storageBucket: Protocol.Storage.StorageBucket): void {

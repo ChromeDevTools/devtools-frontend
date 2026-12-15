@@ -1691,8 +1691,6 @@ export class DOMModel extends SDKModel<EventTypes> {
   #searchGeneration = 0;
   #topLayerThrottler = new Common.Throttler.Throttler(100);
   #topLayerNodes: DOMNode[] = [];
-  #resourceTreeModel: ResourceTreeModel|null = null;
-
   constructor(target: Target) {
     super(target);
 
@@ -1701,8 +1699,15 @@ export class DOMModel extends SDKModel<EventTypes> {
     target.registerDOMDispatcher(new DOMDispatcher(this));
     this.runtimeModelInternal = (target.model(RuntimeModel) as RuntimeModel);
 
-    this.#resourceTreeModel = target.model(ResourceTreeModel);
-    this.#resourceTreeModel?.addEventListener(ResourceTreeModelEvents.DocumentOpened, this.#onDocumentOpened, this);
+    const resourceTreeModel = target.model(ResourceTreeModel);
+    if (resourceTreeModel) {
+      this.registerDisposable(
+          resourceTreeModel.addEventListener(ResourceTreeModelEvents.DocumentOpened, this.#onDocumentOpened, this));
+    }
+
+    this.registerDeferred(() => {
+      this.#undoStack().dispose(this);
+    });
 
     if (!target.suspended()) {
       void this.agent.invoke_enable({});
@@ -2320,11 +2325,6 @@ export class DOMModel extends SDKModel<EventTypes> {
 
   override async resumeModel(): Promise<void> {
     await this.agent.invoke_enable({});
-  }
-
-  override dispose(): void {
-    this.#resourceTreeModel?.removeEventListener(ResourceTreeModelEvents.DocumentOpened, this.#onDocumentOpened, this);
-    this.#undoStack().dispose(this);
   }
 
   // TODO(crbug.com/493763857): Remove fallback once all unit tests use TestUniverse.

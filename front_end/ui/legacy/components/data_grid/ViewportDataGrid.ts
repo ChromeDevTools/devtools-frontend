@@ -5,11 +5,8 @@
 import * as Common from '../../../../core/common/common.js';
 import * as Platform from '../../../../core/platform/platform.js';
 import type * as TextUtils from '../../../../core/text_utils/text_utils.js';
-import * as RenderCoordinator from '../../../components/render_coordinator/render_coordinator.js';
 
 import {type DataGridData, DataGridImpl, DataGridNode, Events as DataGridEvents, type Parameters} from './DataGrid.js';
-
-let nextId = 0;
 
 const ViewportDataGridBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof DataGridImpl> =
     Common.ObjectWrapper.eventMixin(
@@ -36,7 +33,8 @@ export class ViewportDataGrid<T> extends ViewportDataGridBase<ViewportDataGridNo
   private firstVisibleIsStriped: boolean;
   private isStriped: boolean;
   private filters: readonly TextUtils.TextUtils.ParsedFilter[] = [];
-  private id = nextId++;
+  private updateScheduled = false;
+  private updateGeneration = 0;
 
   constructor(dataGridParameters: Parameters) {
     super(dataGridParameters);
@@ -92,6 +90,12 @@ export class ViewportDataGrid<T> extends ViewportDataGridBase<ViewportDataGridNo
     super.onResize();
   }
 
+  override willHide(): void {
+    this.updateScheduled = false;
+    ++this.updateGeneration;
+    super.willHide();
+  }
+
   setEnableAutoScrollToBottom(stick: boolean): void {
     this.keepScrollingToBottom = this.enableAutoScrollToBottom = stick;
   }
@@ -108,7 +112,21 @@ export class ViewportDataGrid<T> extends ViewportDataGridBase<ViewportDataGridNo
 
   scheduleUpdate(isFromUser?: boolean): void {
     this.updateIsFromUser = this.updateIsFromUser || Boolean(isFromUser);
-    void RenderCoordinator.write(`ViewportDataGrid.render ${this.id}`, this.update.bind(this));
+    if (this.updateScheduled) {
+      return;
+    }
+    this.updateScheduled = true;
+    const generation = ++this.updateGeneration;
+    window.requestAnimationFrame(() => {
+      if (generation !== this.updateGeneration) {
+        return;
+      }
+      this.updateScheduled = false;
+      if (!this.element.isConnected) {
+        return;
+      }
+      this.update();
+    });
   }
 
   // TODO(allada) This should be fixed to never be needed. It is needed right now for network because removing
@@ -230,6 +248,8 @@ export class ViewportDataGrid<T> extends ViewportDataGridBase<ViewportDataGridNo
 
   // The datagrids assume a fixed height of rows, typically 20px. see nodeSelfHeight() and calculateVisibleNodes().
   private update(): void {
+    this.updateScheduled = false;
+    ++this.updateGeneration;
     // Visual height of visible data rows
     const clientHeight = this.scrollContainer.clientHeight - this.headerHeightInScroller();
     // The hypothetical height of all data rows summed.

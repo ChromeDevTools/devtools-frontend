@@ -11,13 +11,12 @@ import * as SDK from '../../core/sdk/sdk.js';
 import type * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {registerNoopActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {activate, getMainFrame, navigate} from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Coverage from './coverage.js';
@@ -145,7 +144,7 @@ describe('CoverageView', () => {
     sinon.assert.notCalled(startSpy);
 
     await view.startRecording({reload: false, jsCoveragePerBlock: false});
-    await RenderCoordinator.done();
+    await doubleRaf();
     assert.isFalse(isShowingLandingPage(view));
     assert.isTrue(isShowingResults(view));
     assert.isFalse(isShowingPrerenderPage(view));
@@ -190,7 +189,7 @@ describe('CoverageView', () => {
     sinon.assert.notCalled(startSpy);
 
     await view.startRecording({reload: false, jsCoveragePerBlock: false});
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
     assert.isFalse(isShowingLandingPage(view));
     assert.isTrue(isShowingResults(view));
     assert.isFalse(isShowingPrerenderPage(view));
@@ -200,7 +199,7 @@ describe('CoverageView', () => {
     // Create 2nd target for the prerendered frame.
     const {startSpy: startSpy2, stopSpy: stopSpy2, target: target2} = setupTargetAndModels();
     activate(target2);
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
     assert.isFalse(isShowingLandingPage(view));
     assert.isFalse(isShowingResults(view));
     assert.isTrue(isShowingPrerenderPage(view));
@@ -394,7 +393,7 @@ describe('CoverageView', () => {
     // Record and verify Session 1.
     await view.startRecording({reload: false, jsCoveragePerBlock: false});
     await view.stopRecording();
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const resultsWidget1 = view.contentElement.querySelector('.results');
     assert.exists(resultsWidget1);
@@ -425,7 +424,7 @@ describe('CoverageView', () => {
 
     await view.startRecording({reload: false, jsCoveragePerBlock: false});
     await view.stopRecording();
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const resultsWidget2 = view.contentElement.querySelector('.results');
     assert.exists(resultsWidget2);
@@ -443,11 +442,11 @@ describe('CoverageView', () => {
 
     // Clear the coverage and record Session 3.
     view.clear();
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     await view.startRecording({reload: false, jsCoveragePerBlock: false});
     await view.stopRecording();
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const resultsWidget3 = view.contentElement.querySelector('.results');
     assert.exists(resultsWidget3);
@@ -498,7 +497,7 @@ describe('CoverageView', () => {
     const coverageModel2 = target2.model(Coverage.CoverageModel.CoverageModel);
     assert.exists(coverageModel2);
     activate(target2);
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
 
     assert.strictEqual(coverageModel.listeners?.get(Coverage.CoverageModel.Events.SourceMapResolved)?.size ?? 0, 0);
     assert.strictEqual(coverageModel2.listeners?.get(Coverage.CoverageModel.Events.SourceMapResolved)?.size ?? 0, 1);
@@ -519,7 +518,7 @@ describe('CoverageView', () => {
 
     const {target: target2} = setupTargetAndModels();
     activate(target2);
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
 
     sinon.assert.calledOnce(disposeSpy);
 

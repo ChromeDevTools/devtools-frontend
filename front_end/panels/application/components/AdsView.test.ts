@@ -11,7 +11,7 @@ import * as Platform from '../../../core/platform/platform.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import type * as Protocol from '../../../generated/protocol.js';
 import {findMenuItemWithLabel, getMenuItemLabels} from '../../../testing/ContextMenuHelpers.js';
-import {raf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
+import {doubleRaf, raf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {cleanTestDOM} from '../../../testing/DOMHooks.js';
 import {createTarget} from '../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
@@ -28,7 +28,6 @@ import {
 } from '../../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import type * as Components from '../../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 
@@ -131,20 +130,14 @@ describe('AdsView', () => {
 
   afterEach(async () => {
     cleanTestDOM();
-    await raf();
-    await RenderCoordinator.done();
-    // Flush RenderCoordinator's DEADLOCK_TIMEOUT (1500ms).
-    // RenderCoordinator sets a 1500ms timeout to detect deadlocks. When using fake timers,
-    // this timeout is tracked by TrackAsyncOperations. If we don't advance the clock,
-    // the test runner will fail, complaining about a dangling setTimeout promise.
-    clock.tick(1500);
+    await doubleRaf();
     globalThis.ResizeObserver = originalResizeObserver;
   });
 
   it('renders initial state correctly', async () => {
     const panel = new ApplicationComponents.AdsView.AdsView();
     await panel.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
     assert.include(panel.contentElement.textContent, 'Viewport ad density');
     assert.include(panel.contentElement.textContent, '0%');
     assert.include(panel.contentElement.textContent, '0.00%');
@@ -160,7 +153,7 @@ describe('AdsView', () => {
 
     // Wait for the initial poll to resolve
     await panel.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     assert.include(panel.contentElement.textContent, '10%');
     assert.include(panel.contentElement.textContent, '5.00%');
@@ -181,7 +174,7 @@ describe('AdsView', () => {
 
     // Wait for the initial poll to resolve
     await panel.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
     assert.include(panel.contentElement.textContent, '10%');  // verify data was loaded
 
     // Simulate primary page changed, but first update the mock to return 0
@@ -209,7 +202,7 @@ describe('AdsView', () => {
     });
 
     await panel.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
     // Should be reset to 0s
     assert.include(panel.contentElement.textContent, 'Viewport ad density');
     assert.include(panel.contentElement.textContent, '0%');
@@ -273,7 +266,7 @@ describe('AdsView', () => {
 
     // Wait for the initial poll and subsequent async element ID fetches to resolve
     await panel.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     assert.include(panel.contentElement.textContent, 'Ad iframes (total 2)');
     assert.include(panel.contentElement.textContent, 'ad-iframe-frame-1');
@@ -287,7 +280,7 @@ describe('AdsView', () => {
     // Wait for the next poll
     await clock.tickAsync(600);
     await panel.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     assert.include(panel.contentElement.textContent, 'Ad iframes (total 1)');
     assert.notInclude(panel.contentElement.textContent, 'https://example.com');
@@ -347,7 +340,7 @@ describe('AdsView', () => {
 
     // Wait for the initial poll and subsequent async element ID fetches to resolve
     await panel.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const dataGrid = panel.contentElement.querySelector('devtools-data-grid');
     assert.isNotNull(dataGrid);
@@ -366,7 +359,7 @@ describe('AdsView', () => {
     // First click sorts ascending by default (50, 100, meaning frame-2 then frame-1)
     cpuTimeHeader.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true}));
     await panel.updateComplete;
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
     rows = Array.from(internalDataGrid.querySelectorAll('tbody tr.data-grid-data-grid-node'));
     assert.include(rows[0].textContent, 'frame-2');
     assert.include(rows[1].textContent, 'frame-1');
@@ -374,7 +367,7 @@ describe('AdsView', () => {
     // Second click sorts descending (100, 50, meaning frame-1 then frame-2)
     cpuTimeHeader.dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true}));
     await panel.updateComplete;
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
     rows = Array.from(internalDataGrid.querySelectorAll('tbody tr.data-grid-data-grid-node'));
     assert.include(rows[0].textContent, 'frame-1');
     assert.include(rows[1].textContent, 'frame-2');
@@ -386,12 +379,12 @@ describe('AdsView', () => {
     const panel = new ApplicationComponents.AdsView.AdsView();
     renderElementIntoDOM(panel);
     await panel.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const setting = Common.Settings.Settings.instance().resolve(SDK.SDKSettings.showAdHighlightsSettingDescriptor);
     setting.set(false);
     await panel.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const devtoolsCheckbox = panel.contentElement.querySelector('devtools-checkbox');
     assert.isNotNull(devtoolsCheckbox);
@@ -400,7 +393,7 @@ describe('AdsView', () => {
     // Click the checkbox
     devtoolsCheckbox.click();
     await panel.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     assert.isTrue(setting.get(), 'Setting should be true after checking the box');
     assert.isTrue(devtoolsCheckbox.checked, 'Checkbox should be checked after click');
@@ -893,7 +886,7 @@ describe('AdsView', () => {
     // The data grid shows a copy of each row. Returns the copy of the given
     // row, which is the row that the user sees.
     async function shownAdFrameRow(row: Element): Promise<Element> {
-      await RenderCoordinator.done();
+      await doubleRaf();
       const shownRow = row.closest('devtools-data-grid')?.shadowRoot?.querySelector('tr.data-grid-data-grid-node');
       assert.exists(shownRow);
       return shownRow;
@@ -1027,7 +1020,7 @@ describe('AdsView', () => {
     renderElementIntoDOM(panel);
 
     await panel.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     assert.include(panel.contentElement.textContent, 'Ad scripts (total 2)');
     assert.include(panel.contentElement.textContent, 'https://example.com/ad.js');
@@ -1097,7 +1090,7 @@ describe('AdsView', () => {
     renderElementIntoDOM(panel);
 
     await panel.updateComplete;
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
 
     const dataGrid = panel.contentElement.querySelector('.ad-scripts-data-grid');
     assert.isNotNull(dataGrid);
@@ -1164,7 +1157,7 @@ describe('AdsView', () => {
 
     // Verify clicking the ancestor script links inside the rendered DataGrid shadow DOM tooltip triggers the link action.
     await Promise.all([linkComponent1.updateComplete, linkComponent2.updateComplete]);
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const linkifierClass = linkComponent1.linkifier.constructor as typeof Components.Linkifier.Linkifier;
     const invokeFirstActionStub = sinon.stub(linkifierClass, 'invokeFirstAction').returns(true);
@@ -1187,7 +1180,7 @@ describe('AdsView', () => {
     renderElementIntoDOM(panel);
 
     await panel.updateComplete;
-    await RenderCoordinator.done();
+    await doubleRaf();
 
     const dataGrid = panel.contentElement.querySelector('.ad-scripts-data-grid');
     const styles = dataGrid!.shadowRoot!.querySelectorAll('style');

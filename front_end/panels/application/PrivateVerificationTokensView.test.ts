@@ -10,13 +10,12 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import {getValuesOfAllBodyRows} from '../../testing/DataGridHelpers.js';
-import {dispatchClickEvent, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {dispatchClickEvent, doubleRaf, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Application from './application.js';
@@ -452,7 +451,7 @@ describe('PrivateVerificationTokensView', () => {
 
     it('filters displayed rows according to filters', async () => {
       const container = await renderWithTokens();
-      await RenderCoordinator.done({waitForWork: true});
+      await doubleRaf();
 
       const dataGrid = container.querySelector('devtools-data-grid');
       assert.isNotNull(dataGrid);
@@ -461,7 +460,7 @@ describe('PrivateVerificationTokensView', () => {
 
       DEFAULT_VIEW({...defaultInput, tokens, filters: [{key: 'issuer', text: 'issuer.org', negative: false}]},
                    undefined, container);
-      await RenderCoordinator.done({waitForWork: true});
+      await doubleRaf();
 
       const filteredRows = getValuesOfAllBodyRows(dataGrid.shadowRoot);
       assert.lengthOf(filteredRows, 1);

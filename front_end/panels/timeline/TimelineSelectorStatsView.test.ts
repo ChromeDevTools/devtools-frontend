@@ -18,7 +18,6 @@ import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Timeline from './timeline.js';
@@ -77,7 +76,6 @@ describe('TimelineSelectorStatsView', function() {
     // Wait for TimelineSelectorStatsView.#aggregateEvents() and DataGrid rendering.
     let dataGrid: Element|null = null;
     for (let i = 0; i < 30; ++i) {
-      await RenderCoordinator.done({waitForWork: true});
       await UI.Widget.Widget.allUpdatesComplete;
       await raf();
       dataGrid = detailsView.element.querySelector('devtools-data-grid');

@@ -5,10 +5,9 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
+import {raf, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
-import * as RenderCoordinator from '../../../components/render_coordinator/render_coordinator.js';
 
 import * as DataGrid from './data_grid.js';
 
@@ -299,7 +298,7 @@ describe('ViewportDataGrid', () => {
 
       root.removeChildren();
       assert.deepEqual(dumpAndValidateTree(root), []);
-      await RenderCoordinator.done();
+      await raf();
     });
 
     it('updates visible viewport rows across scrolling modes', async () => {
@@ -358,7 +357,7 @@ describe('ViewportDataGrid', () => {
       // Disabling the stripes.
       dataGrid.setStriped(false);
       assert.strictEqual(dataGrid.element.classList.value, 'data-grid');
-      await RenderCoordinator.done();
+      await raf();
     });
   });
 });

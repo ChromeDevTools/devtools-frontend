@@ -19,7 +19,7 @@ import {
   getContextMenuForElement,
   getMenu,
 } from '../../testing/ContextMenuHelpers.js';
-import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {
   createTarget,
   deinitializeGlobalVars,
@@ -31,7 +31,6 @@ import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {StubParsedErrorStackTrace, StubStackTrace} from '../../testing/StackTraceHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as ProtocolMonitor from '../protocol_monitor/protocol_monitor.js';
 
@@ -104,7 +103,7 @@ describe('WebMCPView (View)', () => {
                  undefined, target);
 
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
     const grid = target.querySelector('devtools-data-grid');
     assert.isNotNull(grid);
     const shadowRoot = grid.shadowRoot;
@@ -157,7 +156,7 @@ describe('WebMCPView (View)', () => {
                  undefined, target);
 
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
     const grid = target.querySelector('devtools-data-grid');
     assert.isNotNull(grid);
     const shadowRoot = grid.shadowRoot;
@@ -226,7 +225,7 @@ describe('WebMCPView (View)', () => {
                  undefined, target);
 
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
 
     const grid = target.querySelector('devtools-data-grid');
     assert.isNotNull(grid);
@@ -352,7 +351,7 @@ describe('WebMCPView (View)', () => {
     const grid = target.querySelector('devtools-data-grid');
     assert.isNotNull(grid);
 
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
 
     const row = grid.shadowRoot?.querySelector('tbody tr.selected') as HTMLElement;
     assert.isNotNull(row);
@@ -638,7 +637,7 @@ describe('WebMCPView (View)', () => {
     assert.isNotNull(dataGrid);
 
     // Wait for the data grid to fully render its shadow DOM and internal legacy grid
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
 
     const nameCell = dataGrid.shadowRoot?.querySelector('.name-cell') as HTMLElement;
     assert.isNotNull(nameCell);

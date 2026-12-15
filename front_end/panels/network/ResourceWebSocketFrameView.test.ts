@@ -7,11 +7,10 @@ import {describe, it} from 'mocha';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import {getAllRows} from '../../testing/DataGridHelpers.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 
 import * as Network from './network.js';
 
@@ -28,7 +27,7 @@ describe('ResourceWebSocketFrameView', () => {
     const view = new Network.ResourceWebSocketFrameView.ResourceWebSocketFrameView(request);
     renderElementIntoDOM(view, {includeCommonStyles: true, height: 400});
     await view.updateComplete;
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
 
     const gridRoot = view.contentElement.querySelector('devtools-data-grid')?.shadowRoot;
     assert.exists(gridRoot);

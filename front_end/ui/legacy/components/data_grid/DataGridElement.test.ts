@@ -9,13 +9,13 @@ import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import {
+  doubleRaf,
   getElementWithinComponent,
   renderElementIntoDOM,
 } from '../../../../testing/DOMHelpers.js';
 import {createFakeSetting} from '../../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
-import * as RenderCoordinator from '../../../../ui/components/render_coordinator/render_coordinator.js';
 import * as Lit from '../../../../ui/lit/lit.js';
 import * as UI from '../../legacy.js';
 
@@ -65,11 +65,7 @@ describe('DataGrid', () => {
   async function renderDataGrid(template: Lit.TemplateResult): Promise<HTMLElement> {
     render(template, container, {host: {}});
     const element = container.querySelector('devtools-data-grid')!;
-    if (element?.getAttribute('row-height') === 'auto') {
-      await RenderCoordinator.done();
-    } else {
-      await RenderCoordinator.done({waitForWork: true});
-    }
+    await doubleRaf();
     return element;
   }
 
@@ -421,7 +417,7 @@ describe('DataGrid', () => {
     // Expand parent row.
     liveAnnouncerAlertStub.resetHistory();
     sendKeydown(element, 'ArrowRight');
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
     assert.strictEqual(
         getAlertAnnouncement(element)[0],
         'Level 1, Column 1: Parent Value 1, Column 2: Parent Value 2, collapsed');
@@ -621,7 +617,7 @@ describe('DataGrid', () => {
     cellToUpdate.textContent = 'Value 5';
 
     // wait for mutation observer to pick it up and re-render
-    await RenderCoordinator.done({waitForWork: true});
+    await doubleRaf();
 
     // After re-sort, order is Value 3, Value 5. Selection was on "Value 3".
     // It remains on it, which is now the first row.
@@ -732,7 +728,7 @@ describe('DataGrid', () => {
       const dataGridElement = shadowRoot!.querySelector('.data-grid');
       assert.isNotNull(dataGridElement);
       // Wait for rendering
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       assert.isNull(shadowRoot!.querySelector('th.column-1-column'));
       assert.isNotNull(shadowRoot!.querySelector('th.column-2-column'));

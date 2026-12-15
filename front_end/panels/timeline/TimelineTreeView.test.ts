@@ -8,14 +8,13 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Trace from '../../models/trace/trace.js';
-import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {deinitializeGlobalVars, initializeGlobalVars} from '../../testing/EnvironmentHelpers.js';
 import {allThreadEntriesInTrace, renderWidgetInVbox} from '../../testing/TraceHelpers.js';
 import {makeCompleteEvent} from '../../testing/TraceHelpersCore.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -143,7 +142,7 @@ describe('TimelineTreeView', function() {
       eventTreeView.setRange(startTime, endTime);
       eventTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
       await UI.Widget.Widget.allUpdatesComplete;
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       const thirdEvent = consoleTimings.find(event => event.name === 'third console time');
       assert.isOk(thirdEvent);
@@ -156,14 +155,14 @@ describe('TimelineTreeView', function() {
       assert.isNotNull(durationSelect);
       durationSelect.value = '0';
       durationSelect.dispatchEvent(new Event('change'));
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       assert.strictEqual(eventTreeView.lastSelectedNode()?.event, thirdEvent);
 
       const firstEvent = consoleTimings.find(event => event.name === 'first console time');
       assert.isOk(firstEvent);
       eventTreeView.activeSelection = Timeline.TimelineSelection.selectionFromEvent(firstEvent);
-      await RenderCoordinator.done();
+      await doubleRaf();
       const selectedNode = eventTreeView.dataGrid.selectedNode;
       assert.instanceOf(selectedNode, Timeline.TimelineTreeView.GridNode);
       assert.strictEqual(selectedNode.profileNode.event, firstEvent);
@@ -182,7 +181,7 @@ describe('TimelineTreeView', function() {
       eventTreeView.setRange(startTime, endTime);
       eventTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
       await UI.Widget.Widget.allUpdatesComplete;
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       const gridNodeForEventSpy = sinon.spy(eventTreeView, 'gridNodeForEvent');
       const firstEvent = consoleTimings.find(event => event.name === 'first console time');
@@ -196,7 +195,7 @@ describe('TimelineTreeView', function() {
       assert.isNull(eventTreeView.dataGridElementForEvent(secondEvent));
 
       eventTreeView.activeSelection = Timeline.TimelineSelection.selectionFromEvent(firstEvent);
-      await RenderCoordinator.done();
+      await doubleRaf();
       let selectedNode = eventTreeView.dataGrid.selectedNode;
       assert.instanceOf(selectedNode, Timeline.TimelineTreeView.GridNode);
       assert.strictEqual(selectedNode.profileNode.event, firstEvent);
@@ -210,7 +209,7 @@ describe('TimelineTreeView', function() {
 
       // Selecting another top-level event narrows/refreshes without grid walks.
       eventTreeView.activeSelection = Timeline.TimelineSelection.selectionFromEvent(thirdEvent);
-      await RenderCoordinator.done();
+      await doubleRaf();
       selectedNode = eventTreeView.dataGrid.selectedNode;
       assert.instanceOf(selectedNode, Timeline.TimelineTreeView.GridNode);
       assert.strictEqual(selectedNode.profileNode.event, thirdEvent);
@@ -238,7 +237,7 @@ describe('TimelineTreeView', function() {
       eventTreeView.setRange(startTime, endTime);
       eventTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
       await UI.Widget.Widget.allUpdatesComplete;
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       const durationSelect = eventTreeView.contentElement.querySelector<HTMLSelectElement>('select');
       assert.isNotNull(durationSelect);
@@ -259,7 +258,7 @@ describe('TimelineTreeView', function() {
       assert.exists(selectedRow);
       selectedRow.select();
       await UI.Widget.Widget.allUpdatesComplete;
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       const initialSidebar = eventTreeView.contentElement.querySelector('[slot="sidebar"]');
       assert.exists(initialSidebar);
@@ -270,7 +269,7 @@ describe('TimelineTreeView', function() {
 
       eventTreeView.show(container);
       await UI.Widget.Widget.allUpdatesComplete;
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       const reshownSidebar = eventTreeView.contentElement.querySelector('[slot="sidebar"]');
       assert.exists(reshownSidebar);
@@ -315,7 +314,7 @@ describe('TimelineTreeView', function() {
       bottomUpTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: mapper};
 
       await UI.Widget.Widget.allUpdatesComplete;
-      await RenderCoordinator.done();
+      await doubleRaf();
       // Ensure the datagrid or row does not have focus. If a row is focused,
       // Chromium can match :focus-visible (if previous tests in the runner
       // dispatched keyboard events), rendering a focus ring outline and
@@ -351,7 +350,7 @@ describe('TimelineTreeView', function() {
       bottomUpTreeView.maxRows = 2;
       bottomUpTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: mapper};
 
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       assert.lengthOf(bottomUpTreeView.dataGrid.rootNode().children, 2);
     });
@@ -395,7 +394,7 @@ describe('TimelineTreeView', function() {
       callTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
 
       await UI.Widget.Widget.allUpdatesComplete;
-      await RenderCoordinator.done();
+      await doubleRaf();
       await assertScreenshot('timeline/call_tree_view.png');
 
       const tree = callTreeView.buildTree();
@@ -421,7 +420,7 @@ describe('TimelineTreeView', function() {
       callTreeView.setRange(startTime, endTime);
       callTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
 
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       const rootNode = callTreeView.dataGrid.rootNode();
       assert.isAbove(rootNode.children.length, 0);
@@ -450,7 +449,7 @@ describe('TimelineTreeView', function() {
 
       // Attaching and showing the widget triggers a refresh for dirty state.
       renderWidgetInVbox(callTreeView, {flexAuto: true});
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       assert.isAbove(callTreeView.dataGrid.rootNode().children.length, 0);
       callTreeView.detach();
@@ -466,7 +465,7 @@ describe('TimelineTreeView', function() {
       renderElementIntoDOM(callTreeView);
       callTreeView.setRange(startTime, endTime);
       callTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       for (let i = 0; i < 3; ++i) {
         callTreeView.detach();
@@ -520,7 +519,7 @@ describe('TimelineTreeView', function() {
       callTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
       callTreeView.activeSelection = Timeline.TimelineSelection.selectionFromRangeMilliSeconds(startTime, endTime);
       await UI.Widget.Widget.allUpdatesComplete;
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       assert.isNull(sidebar.querySelector('.empty-state'));
       assert.isNotNull(sidebar.querySelector('devtools-data-grid'));
@@ -536,7 +535,7 @@ describe('TimelineTreeView', function() {
       callTreeView.textFilter().setRegExp(null);
       callTreeView.refreshTree();
       await UI.Widget.Widget.allUpdatesComplete;
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       assert.isNull(sidebar.querySelector('.empty-state'));
       assert.isNotNull(sidebar.querySelector('devtools-data-grid'));
@@ -554,7 +553,7 @@ describe('TimelineTreeView', function() {
       renderWidgetInVbox(callTreeView, {flexAuto: true});
       callTreeView.setRange(startTime, endTime);
       callTreeView.model = {selectedEvents: consoleTimings, parsedTrace, entityMapper: null};
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       const firstEvent = consoleTimings.find(event => event.name === 'first console time');
       const secondEvent = consoleTimings.find(event => event.name === 'second console time');
@@ -598,7 +597,7 @@ describe('TimelineTreeView', function() {
         entityMapper: null,
       };
       await UI.Widget.Widget.allUpdatesComplete;
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       const sidebar = callTreeView.contentElement.querySelector('[slot="sidebar"]');
       assert.exists(sidebar);
@@ -1137,7 +1136,7 @@ describe('TimelineTreeView', function() {
         entityMapper: null,
       };
       await UI.Widget.Widget.allUpdatesComplete;
-      await RenderCoordinator.done();
+      await doubleRaf();
 
       const sidebar = callTreeView.contentElement.querySelector('[slot="sidebar"]');
       assert.exists(sidebar);

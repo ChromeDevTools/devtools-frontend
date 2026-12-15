@@ -17,7 +17,6 @@ generate_css("css_files") {
     "cssQuery.css",
     "cssVariableValueView.css",
     "elementsBreadcrumbs.css",
-    "elementsTreeExpandButton.css",
     "queryContainer.css",
     "stylePropertyEditor.css",
   ]
@@ -36,7 +35,6 @@ devtools_ui_module("components") {
     "ComputedStyleTrace.ts",
     "ElementsBreadcrumbs.ts",
     "ElementsBreadcrumbsUtils.ts",
-    "ElementsTreeExpandButton.ts",
     "QueryContainer.ts",
     "StylePropertyEditor.ts",
   ]
@@ -87,7 +85,6 @@ devtools_ui_module("unittests") {
     "ComputedStyleProperty.test.ts",
     "ComputedStyleTrace.test.ts",
     "ElementsBreadcrumbs.test.ts",
-    "ElementsTreeExpandButton.test.ts",
     "QueryContainer.test.ts",
     "StylePropertyEditor.test.ts",
   ]

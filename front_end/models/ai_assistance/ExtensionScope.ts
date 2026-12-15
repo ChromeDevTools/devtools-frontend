@@ -386,7 +386,7 @@ export class ExtensionScope {
   }
 
   async sanitizedStyleChanges(selector: string, styles: Record<string, string>): Promise<Record<string, string>> {
-    const sanitizedStyles = await sanitizeStyleChanges(selector, styles);
+    const {styles: sanitizedStyles} = await sanitizeStyleChanges(selector, styles);
 
     if (Object.keys(sanitizedStyles).length === 0) {
       throw new Error(

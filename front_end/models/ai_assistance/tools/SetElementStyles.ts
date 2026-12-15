@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 import * as Host from '../../../core/host/host.js';
-import * as Platform from '../../../core/platform/platform.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import type * as Protocol from '../../../generated/protocol.js';
 import type {FunctionHandlerOptions} from '../agents/AiAgent.js';
@@ -11,6 +10,7 @@ import type {ChangeManager} from '../ChangeManager.js';
 import {
   adoptStyleSheetInShadowRoot,
   removeInlineStyleProperties,
+  type SanitizedStyleChanges,
   sanitizeStyleChanges,
 } from '../DOMHelpers.js';
 import {ExtensionScope} from '../ExtensionScope.js';
@@ -147,9 +147,7 @@ export class SetElementStylesTool implements DataTool<
       return {error: 'Error: No style properties provided.'};
     }
 
-    const styles = Platform.StringUtilities.toKebabCaseKeys(
-        Object.fromEntries(params.styleProperties.map(p => [p.name, p.value])),
-    );
+    const styles = Object.fromEntries(params.styleProperties.map(p => [p.name, p.value]));
 
     const maybeResolvedNodes = await Promise.all(
         params.elements.map(
@@ -167,20 +165,14 @@ export class SetElementStylesTool implements DataTool<
       resolvedNodes.push(resolved);
     }
 
-    const appliedProperties = new Set<string>();
-    const ignoredProperties = new Set<string>();
+    const nodeResults: SanitizedStyleChanges[] = [];
     try {
       for (const resolvedNode of resolvedNodes) {
         const nodeResult = await this.#applyStyleChangesToNode(resolvedNode, styles, context.changeManager);
         if ('error' in nodeResult) {
           return nodeResult;
         }
-        for (const prop of nodeResult.applied) {
-          appliedProperties.add(prop);
-        }
-        for (const prop of nodeResult.ignored) {
-          ignoredProperties.add(prop);
-        }
+        nodeResults.push(nodeResult);
       }
     } catch (error) {
       return {
@@ -188,16 +180,30 @@ export class SetElementStylesTool implements DataTool<
       };
     }
 
-    if (ignoredProperties.size > 0) {
-      return {
-        result: `Successfully updated styles (${
-                [...appliedProperties].join(
-                    ', ')}). The following properties were ignored because they are invalid CSS or contain disallowed URL functions (url(), image-set(), src()): ${
-                [...ignoredProperties].join(', ')}.`,
-      };
+    const ignored = this.#describeIgnored(
+        [...new Set(nodeResults.flatMap(r => r.invalid))],
+        [...new Set(nodeResults.flatMap(r => r.disallowed))],
+    );
+    if (!ignored) {
+      return {result: 'Successfully updated styles.'};
     }
+    return {
+      result: `Successfully updated styles (${
+              [...new Set(nodeResults.flatMap(r => Object.keys(r.styles)))].join(', ')}). ${ignored}`,
+    };
+  }
 
-    return {result: 'Successfully updated styles.'};
+  #describeIgnored(invalid: string[], disallowed: string[]): string {
+    const sentences: string[] = [];
+    if (invalid.length > 0) {
+      sentences.push(`Ignored invalid CSS property names or values: ${invalid.join(', ')}.`);
+    }
+    if (disallowed.length > 0) {
+      sentences.push(
+          `Ignored disallowed values containing url(), image-set(), src(), backslash escapes, or /* comments: ${
+              disallowed.join(', ')}.`);
+    }
+    return sentences.join(' ');
   }
 
   /**
@@ -208,7 +214,7 @@ export class SetElementStylesTool implements DataTool<
       resolvedNode: SDK.DOMModel.DOMNode,
       styles: Record<string, string>,
       changeManager: ChangeManager,
-      ): Promise<{error: string}|{applied: string[], ignored: string[]}> {
+      ): Promise<{error: string}|SanitizedStyleChanges> {
     const domModel = resolvedNode.domModel();
     const cssModel = domModel.cssModel();
     const frameId =
@@ -230,15 +236,13 @@ export class SetElementStylesTool implements DataTool<
     }
     const selector = ExtensionScope.getSelectorForElement(resolvedNode, matchedStyles);
 
-    const sanitizedStyles = await sanitizeStyleChanges(selector, styles);
-    const applied = Object.keys(sanitizedStyles);
-    if (applied.length === 0) {
+    const sanitized = await sanitizeStyleChanges(selector, styles);
+    const sanitizedStyles = sanitized.styles;
+    if (Object.keys(sanitizedStyles).length === 0) {
       return {
-        error:
-            'Error: None of the suggested CSS properties or their values for selector were considered valid or permitted (URL functions such as url(), image-set(), and src() are not allowed). Please ensure property names are correct and values match the expected format for those properties.',
+        error: 'Error: No styles were applied. ' + this.#describeIgnored(sanitized.invalid, sanitized.disallowed),
       };
     }
-    const ignored = Object.keys(styles).filter(key => !(key in sanitizedStyles));
 
     // Reuse an existing AI style class if present to prevent appending
     // duplicates on successive tool calls against the same element.
@@ -283,6 +287,6 @@ export class SetElementStylesTool implements DataTool<
       }
     }
 
-    return {applied, ignored};
+    return sanitized;
   }
 }

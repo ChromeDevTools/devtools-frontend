@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 import * as Common from '../../core/common/common.js';
-import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 
@@ -74,10 +73,8 @@ export class ChangeManager {
     const stylesheetId = await this.#getStylesheet(cssModel, frameId);
     const changes = this.#stylesheetChanges.get(stylesheetId) || [];
     const existingChange = changes.find(c => c.className === change.className);
-    // Make sure teh styles are real CSS values.
-    const stylesKebab = Platform.StringUtilities.toKebabCaseKeys(change.styles);
     if (existingChange) {
-      Object.assign(existingChange.styles, stylesKebab);
+      Object.assign(existingChange.styles, change.styles);
       // This combines all style changes for a given element,
       // regardless of the conversation they originated from, into a single rule.
       // While separating these changes by conversation would be ideal,
@@ -85,10 +82,7 @@ export class ChangeManager {
       // This workaround avoids that crash.
       existingChange.groupId = change.groupId;
     } else {
-      changes.push({
-        ...change,
-        styles: stylesKebab,
-      });
+      changes.push({...change, styles: {...change.styles}});
     }
     const content = this.#formatChangesForInspectorStylesheet(changes);
     await cssModel.setStyleSheetText(stylesheetId, content, true);

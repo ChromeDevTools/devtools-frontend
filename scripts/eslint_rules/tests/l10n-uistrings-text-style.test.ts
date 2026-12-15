@@ -21,6 +21,14 @@ new RuleTester().run('l10n-uistrings-text-style', rule, {
       code: 'const UIStrings = { foo: \'Click \\\'Add\\\'\' } as const;',
     },
     {
+      name: 'allows straight double quotes around placeholder',
+      code: 'const UIStrings = { foo: \'Profile "{PH1}" started\' } as const;',
+    },
+    {
+      name: 'allows single-quoted placeholder inside locked backtick code span',
+      code: 'const UIStrings = { foo: \'Use `\\\'{PH1}\\\'` syntax\' } as const;',
+    },
+    {
       name: 'allows uppercase URL',
       code: 'const UIStrings = { foo: \'Enter a URL\' } as const;',
     },
@@ -202,6 +210,62 @@ new RuleTester().run('l10n-uistrings-text-style', rule, {
             PH1: 'can’t',
             PH2: 'cannot',
             PH3: 'Value `cannot` be empty and cannot be null',
+          },
+        },
+      ],
+    },
+    {
+      name: 'disallows single-quoted placeholder in single-quoted string and auto-fixes to double quotes',
+      code: 'const UIStrings = { foo: \'Profile \\\'{PH1}\\\' started\' } as const;',
+      output: 'const UIStrings = { foo: \'Profile "{PH1}" started\' } as const;',
+      errors: [
+        {
+          messageId: 'noSingleQuotedPlaceholder',
+          data: {
+            PH1: '{PH1}',
+            PH2: 'Profile \'{PH1}\' started',
+          },
+        },
+      ],
+    },
+    {
+      name: 'disallows single-quoted placeholder in double-quoted string and auto-fixes with escaped double quotes',
+      code: 'const UIStrings = { foo: "Profile \'{PH1}\' started" } as const;',
+      output: 'const UIStrings = { foo: "Profile \\"{PH1}\\" started" } as const;',
+      errors: [
+        {
+          messageId: 'noSingleQuotedPlaceholder',
+          data: {
+            PH1: '{PH1}',
+            PH2: 'Profile \'{PH1}\' started',
+          },
+        },
+      ],
+    },
+    {
+      name: 'disallows doubled single-quoted placeholder (ICU-escaped) and auto-fixes to double quotes',
+      code: 'const UIStrings = { foo: \'Profile \\\'\\\'{PH1}\\\'\\\' started\' } as const;',
+      output: 'const UIStrings = { foo: \'Profile "{PH1}" started\' } as const;',
+      errors: [
+        {
+          messageId: 'noSingleQuotedPlaceholder',
+          data: {
+            PH1: '{PH1}',
+            PH2: 'Profile \'\'{PH1}\'\' started',
+          },
+        },
+      ],
+    },
+    {
+      name: 'preserves backtick code spans when auto-fixing single-quoted placeholders',
+      code: 'const UIStrings = { foo: \'Keep `\\\'{PH1}\\\'` and fix \\\'{PH2}\\\'\' } as const;',
+      output: 'const UIStrings = { foo: \'Keep `\\\'{PH1}\\\'` and fix "{PH2}"\' } as const;',
+      errors: [
+        {
+          messageId: 'noSingleQuotedPlaceholder',
+          data: {
+            PH1: '{PH2}',
+            PH2: 'Keep `\'{PH1}\'` and fix \'{PH2}\'',
           },
         },
       ],

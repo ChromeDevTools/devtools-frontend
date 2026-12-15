@@ -13,6 +13,9 @@ const THREE_DOTS_REGEX = /\.\.\./;
 const THREE_DOTS_OUTSIDE_BACKTICKS_REGEX = /(`[^`]*`)|\.\.\./g;
 const PLACEHOLDER_REGEX = /\{[^{}]+\}/g;
 const BACKTICK_CODE_REGEX = /`[^`]+`/g;
+const SINGLE_QUOTED_PLACEHOLDER_REGEX = /'+(\{[^{}]+\})'+/;
+const SINGLE_QUOTED_PLACEHOLDER_SINGLE_LIT_REGEX = /(`[^`]*`)|(?:\\')+(\{[^{}]+\})(?:\\')+/g;
+const SINGLE_QUOTED_PLACEHOLDER_DOUBLE_LIT_REGEX = /(`[^`]*`)|'+(\{[^{}]+\})'+/g;
 const URL_REGEX = /\burl\b/gi;
 
 const CONTRACTIONS_MAP: Record<string, string> = {
@@ -66,6 +69,8 @@ export default createRule({
       singlePlaceholderPhrase: 'Single placeholder-only phrases are not allowed. Use i18n.i18n.lockedString instead.',
       useCurlyApostrophe: 'Use curly apostrophe (’) instead of straight apostrophe (\') in "{{PH1}}".',
       useStraightDoubleQuote: 'Use straight double quote (") instead of curly double quote in "{{PH1}}".',
+      noSingleQuotedPlaceholder:
+          'Use straight double quotes (") instead of single quotes (\') around placeholder "{{PH1}}" in "{{PH2}}".',
       useUnicodeEllipsis: 'Use Unicode ellipsis (…) instead of three dots (...) in "{{PH1}}".',
       useUppercaseUrl: 'Use all-uppercase "URL" instead of "{{PH1}}" in "{{PH2}}".',
       useContraction: 'Use contraction "{{PH1}}" instead of "{{PH2}}" in "{{PH3}}".',
@@ -131,8 +136,38 @@ export default createRule({
             });
           }
 
-          // Strip placeholders like {url} or {PH1} and code spans in backticks like `url:a.com`
+          // Strip code spans in backticks like `url:a.com`
           const textWithoutCode = propertyValue.replace(BACKTICK_CODE_REGEX, '');
+          const singleQuotedPlaceholderMatch = textWithoutCode.match(SINGLE_QUOTED_PLACEHOLDER_REGEX);
+          if (singleQuotedPlaceholderMatch) {
+            context.report({
+              node: valueNode,
+              messageId: 'noSingleQuotedPlaceholder',
+              data: {
+                PH1: singleQuotedPlaceholderMatch[1],
+                PH2: propertyValue,
+              },
+              fix(fixer) {
+                const rawText = context.sourceCode.getText(valueNode);
+                const isDoubleQuoted = rawText.startsWith('"');
+                const quote = isDoubleQuoted ? '\\"' : '"';
+                const regex = isDoubleQuoted ? SINGLE_QUOTED_PLACEHOLDER_DOUBLE_LIT_REGEX :
+                                               SINGLE_QUOTED_PLACEHOLDER_SINGLE_LIT_REGEX;
+                const fixedText = rawText.replace(
+                    regex,
+                    function(_match, backtickGroup: string|undefined, placeholder: string|undefined) {
+                      if (backtickGroup) {
+                        return backtickGroup;
+                      }
+                      return `${quote}${placeholder}${quote}`;
+                    },
+                );
+                return fixer.replaceText(valueNode, fixedText);
+              },
+            });
+          }
+
+          // Strip placeholders like {url} or {PH1}
           const textWithoutCodeAndPlaceholders = textWithoutCode.replace(PLACEHOLDER_REGEX, '');
           if (THREE_DOTS_REGEX.test(textWithoutCodeAndPlaceholders)) {
             context.report({

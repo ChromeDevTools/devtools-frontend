@@ -76,7 +76,7 @@ export const setIgnoreListPattern = async(devToolsPage: DevToolsPage, pattern: s
   await devToolsPage.clickElement(textBox);
   await textBox.type(pattern);
   await textBox.type('\n');
-  await devToolsPage.waitFor(`[title="Ignore scripts whose names match '${pattern}'"]`);
+  await devToolsPage.waitFor(`[title='Ignore scripts whose names match "${pattern}"']`);
   await closeSettings(devToolsPage);
 };
 

@@ -69,9 +69,9 @@ import {WritableProfileHeader} from './WritableProfileHeader.js';
 const UIStrings = {
   /**
    * @description Error message when attempting to load an unsupported profile file format.
-   * @example {'.js', '.json'} PH1
+   * @example {".js", ".json"} PH1
    */
-  cantLoadFileSupportedFile: 'Can’t load file. Supported file extensions: \'\'{PH1}\'\'.',
+  cantLoadFileSupportedFile: 'Can’t load file. Supported file extensions: {PH1}.',
   /**
    * @description Error message when trying to load a profile while a recording is currently active.
    */
@@ -617,7 +617,7 @@ export class ProfilesPanel extends UI.Panel.Panel implements DataDisplayDelegate
     if (!profileType) {
       const extensions = new Set(this.profileTypes.map(type => type.fileExtension()).filter(ext => ext));
       Common.Console.Console.instance().error(
-          i18nString(UIStrings.cantLoadFileSupportedFile, {PH1: Array.from(extensions).join('\', \'')}));
+          i18nString(UIStrings.cantLoadFileSupportedFile, {PH1: Array.from(extensions, ext => `"${ext}"`).join(', ')}));
       return;
     }
 

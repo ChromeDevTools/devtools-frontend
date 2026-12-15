@@ -71,7 +71,7 @@ const UIStrings = {
    * @description Pattern title in Framework Ignore List settings tab of the Settings.
    * @example {ad.*?} PH1
    */
-  ignoreScriptsWhoseNamesMatchS: 'Ignore scripts whose names match \'\'{PH1}\'\'',
+  ignoreScriptsWhoseNamesMatchS: 'Ignore scripts whose names match "{PH1}"',
   /**
    * @description ARIA accessible name in Framework Ignore List settings tab of the Settings. It labels the input
    * field used to add new or edit existing regular expressions that match file names to ignore in the debugger.

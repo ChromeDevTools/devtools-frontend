@@ -107,7 +107,7 @@ export class LighthousePanel extends UI.Panel.Panel {
     this.controller.addEventListener(Events.AuditProgressChanged, this.refreshStatusUI.bind(this));
 
     this.renderToolbar();
-    this.auditResultsElement = this.contentElement.createChild('div', 'lighthouse-results-container');
+    this.auditResultsElement = this.contentElement.createChild('div', 'lighthouse-results-container vbox');
     this.auditResultsElement.addEventListener('keydown', this.onKeyDown.bind(this));
     this.renderStartView();
 

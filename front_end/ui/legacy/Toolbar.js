@@ -156,10 +156,10 @@ export class Toolbar extends HTMLElement {
             item.setCompactLayout(enable);
         }
     }
-    static createActionButton(actionOrActionId, options = {}) {
+    static createActionButton(actionOrActionId, options) {
         const action = typeof actionOrActionId === 'string' ? ActionRegistry.instance().getAction(actionOrActionId) : actionOrActionId;
         const button = action.toggleable() ? makeToggle() : makeButton();
-        if (options.label) {
+        if (options?.label) {
             button.setText(options.label() || action.title());
         }
         const handler = () => {

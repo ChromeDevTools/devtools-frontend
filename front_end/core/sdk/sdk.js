@@ -23281,10 +23281,13 @@ var SourceMap = class _SourceMap {
     return { range, sourceRange, sourceURL };
   }
   /**
-   * @returns the range mappings of {@link sourceURL} that cover the given original position,
-   *          ordered by their start position.
+   * @returns the range mappings of {@link sourceURL} that may overlap the original positions
+   *          from {@link fromLine}:{@link fromColumn} up to {@link toLine}:{@link toColumn},
+   *          ordered by their start position. These are all the range mappings that start at
+   *          or before the `to` position and end after the `from` one, plus possibly some that
+   *          end earlier, so callers still have to check each record.
    */
-  #findCoveringRangeMappings(sourceURL, lineNumber, columnNumber) {
+  #findCandidateRangeMappings(sourceURL, fromLine, fromColumn, toLine, toColumn) {
     this.#ensureSourceMapProcessed();
     const records = this.#sourceInfoByURL.get(sourceURL)?.rangeMappings;
     if (!records) {
@@ -23293,19 +23296,24 @@ var SourceMap = class _SourceMap {
     let index = Platform7.ArrayUtilities.upperBound(
       records,
       void 0,
-      (_, record) => comparePositions3(lineNumber, columnNumber, record.startLine, record.startColumn)
+      (_, record) => comparePositions3(toLine, toColumn, record.startLine, record.startColumn)
     );
-    const covering = [];
+    const candidates = [];
     while (index > 0) {
       const record = records[--index];
-      if (comparePositions3(lineNumber, columnNumber, record.maxEndLine, record.maxEndColumn) >= 0) {
+      if (comparePositions3(fromLine, fromColumn, record.maxEndLine, record.maxEndColumn) >= 0) {
         break;
       }
-      if (comparePositions3(lineNumber, columnNumber, record.endLine, record.endColumn) < 0) {
-        covering.unshift(record);
-      }
+      candidates.unshift(record);
     }
-    return covering;
+    return candidates;
+  }
+  /**
+   * @returns the range mappings of {@link sourceURL} that cover the given original position,
+   *          ordered by their start position.
+   */
+  #findCoveringRangeMappings(sourceURL, lineNumber, columnNumber) {
+    return this.#findCandidateRangeMappings(sourceURL, lineNumber, columnNumber, lineNumber, columnNumber).filter((record) => comparePositions3(lineNumber, columnNumber, record.endLine, record.endColumn) < 0);
   }
   /**
    * @returns the entry describing the given original position within the range mapping, which
@@ -23356,24 +23364,14 @@ var SourceMap = class _SourceMap {
    *          regular entries.
    */
   #sourceLineMappingFromRangeMappings(sourceURL, lineNumber, columnNumber) {
-    this.#ensureSourceMapProcessed();
-    const records = this.#sourceInfoByURL.get(sourceURL)?.rangeMappings;
-    if (!records) {
-      return null;
-    }
-    let index = Platform7.ArrayUtilities.upperBound(records, lineNumber, (line, record) => line - record.startLine);
     let best = null;
-    while (index > 0) {
-      const record = records[--index];
-      if (comparePositions3(lineNumber, 0, record.maxEndLine, record.maxEndColumn) >= 0) {
-        break;
-      }
+    for (const record of this.#findCandidateRangeMappings(sourceURL, lineNumber, 0, lineNumber, UNBOUNDED)) {
       const column = rangeMappingColumnOnLine(record, lineNumber, columnNumber);
       if (column === null) {
         continue;
       }
       const candidate = this.#reverseEntryForRangeMapping(record, lineNumber, column);
-      best = best === null ? candidate : betterSourceLineCandidate(candidate, best, columnNumber);
+      best = best === null ? candidate : betterSourceLineCandidate(best, candidate, columnNumber);
     }
     return best;
   }
@@ -23457,6 +23455,22 @@ var SourceMap = class _SourceMap {
       ranges.sort(TextUtils15.TextRange.TextRange.comparator);
     }
     return ranges;
+  }
+  /**
+   * @returns the ranges of the source identified by the {@link sourceURL} that are covered by
+   *          a range mapping, considered `[start,end[`. A range mapping that reaches until the
+   *          end of the generated code ends at {@link UNBOUNDED}, as the length of the original
+   *          source is not necessarily known.
+   */
+  rangeMappedSourceRanges(sourceURL) {
+    this.#ensureSourceMapProcessed();
+    const records = this.#sourceInfoByURL.get(sourceURL)?.rangeMappings ?? [];
+    return records.map((record) => new TextUtils15.TextRange.TextRange(
+      record.startLine,
+      record.startColumn,
+      record.endLine,
+      record.endColumn
+    ));
   }
   mappings() {
     this.#ensureSourceMapProcessed();
@@ -23777,11 +23791,17 @@ var SourceMap = class _SourceMap {
     if (reverseMappings.length === 0) {
       return [];
     }
+    const intersections = this.#intersectRangeMappings(url, textRange);
     let startReverseIndex = Platform7.ArrayUtilities.lowerBound(reverseMappings, textRange, ({ startLine, startColumn }, index) => {
       const { sourceLineNumber, sourceColumnNumber } = mappings[index];
       return startLine - sourceLineNumber || startColumn - sourceColumnNumber;
     });
-    while (startReverseIndex === reverseMappings.length || startReverseIndex > 0 && (mappings[reverseMappings[startReverseIndex]].sourceLineNumber > textRange.startLine || mappings[reverseMappings[startReverseIndex]].sourceColumnNumber > textRange.startColumn)) {
+    while (startReverseIndex === reverseMappings.length || startReverseIndex > 0 && comparePositions3(
+      mappings[reverseMappings[startReverseIndex]].sourceLineNumber,
+      mappings[reverseMappings[startReverseIndex]].sourceColumnNumber,
+      textRange.startLine,
+      textRange.startColumn
+    ) > 0) {
       startReverseIndex--;
     }
     let endReverseIndex = startReverseIndex + 1;
@@ -23795,6 +23815,9 @@ var SourceMap = class _SourceMap {
     const ranges = [];
     for (let reverseIndex = startReverseIndex; reverseIndex < endReverseIndex; ++reverseIndex) {
       const startIndex = reverseMappings[reverseIndex], endIndex = startIndex + 1;
+      if (mappings[startIndex].isRangeMapping) {
+        continue;
+      }
       const range = TextUtils15.TextRange.TextRange.createUnboundedFromLocation(
         mappings[startIndex].lineNumber,
         mappings[startIndex].columnNumber
@@ -23804,6 +23827,17 @@ var SourceMap = class _SourceMap {
         range.endColumn = mappings[endIndex].columnNumber;
       }
       ranges.push(range);
+    }
+    for (const { record, intersection } of intersections) {
+      const entry = mappings[record.mappingIndex];
+      const start = interpolateGeneratedPosition(entry, intersection.startLine, intersection.startColumn);
+      const end = intersection.endLine === UNBOUNDED ? { lineNumber: UNBOUNDED, columnNumber: UNBOUNDED } : interpolateGeneratedPosition(entry, intersection.endLine, intersection.endColumn);
+      ranges.push(
+        new TextUtils15.TextRange.TextRange(start.lineNumber, start.columnNumber, end.lineNumber, end.columnNumber)
+      );
+    }
+    if (ranges.length === 0) {
+      return [];
     }
     ranges.sort(TextUtils15.TextRange.TextRange.comparator);
     let j = 0;
@@ -23817,6 +23851,26 @@ var SourceMap = class _SourceMap {
     }
     ranges.length = j + 1;
     return ranges;
+  }
+  /**
+   * @returns the range mappings of {@link url} that overlap the {@link textRange}, each with
+   *          the part of the {@link textRange} it covers.
+   */
+  #intersectRangeMappings(url, textRange) {
+    const intersections = [];
+    for (const record of this.#findCandidateRangeMappings(
+      url,
+      textRange.startLine,
+      textRange.startColumn,
+      textRange.endLine,
+      textRange.endColumn
+    )) {
+      const intersection = intersectRangeMapping(record, textRange);
+      if (intersection) {
+        intersections.push({ record, intersection });
+      }
+    }
+    return intersections;
   }
   mapsOrigin() {
     const mappings = this.mappings();
@@ -23952,6 +24006,15 @@ function betterSourceLineCandidate(a, b, columnNumber) {
     return a.sourceColumnNumber <= b.sourceColumnNumber ? a : b;
   }
   return a.sourceColumnNumber >= b.sourceColumnNumber ? a : b;
+}
+function intersectRangeMapping(record, textRange) {
+  if (textRange.isEmpty()) {
+    const covered = comparePositions3(record.startLine, record.startColumn, textRange.startLine, textRange.startColumn) <= 0 && comparePositions3(textRange.startLine, textRange.startColumn, record.endLine, record.endColumn) < 0;
+    return covered ? textRange : null;
+  }
+  const recordRange = new TextUtils15.TextRange.TextRange(record.startLine, record.startColumn, record.endLine, record.endColumn);
+  const intersection = textRange.intersection(recordRange);
+  return intersection.isEmpty() ? null : intersection;
 }
 function asRangeMapping(entry) {
   return new SourceMapEntry(
@@ -35488,7 +35551,8 @@ var FULL_FIDELITY_RESEND_TYPES = /* @__PURE__ */ new Set([
 var PARTIAL_FIDELITY_RESEND_TYPES = /* @__PURE__ */ new Set([
   Common27.ResourceType.resourceTypes.Document,
   Common27.ResourceType.resourceTypes.Prefetch,
-  Common27.ResourceType.resourceTypes.Ping
+  Common27.ResourceType.resourceTypes.Ping,
+  Common27.ResourceType.resourceTypes.Other
 ]);
 var RESEND_EXCLUDED_HEADERS = /* @__PURE__ */ new Set([
   "host",

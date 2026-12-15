@@ -64,6 +64,95 @@ function createOutcomeRecorder(surfaceHistogram) {
         UserMetrics.userMetrics.aiClientRequestResult(result, surfaceHistogram);
     };
 }
+const STREAM_DELIMITER_CHARS = new Set([' ', '\t', '\r', '\n', '[', ',', ']']);
+/**
+ * Reads complete `{...}` JSON objects from a stream that can split text anywhere.
+ *
+ * The browser sends raw network pieces, so one JSON object can arrive across
+ * multiple `push()` calls. For example:
+ *   push('[{"text":"Hi"}, {"text":"if (x) {') -> returns [{text: 'Hi'}], keeps '{"text":"if (x) {'
+ *   push(' return 1; }"}]')                   -> returns [{text: 'if (x) { return 1; }'}]
+ *
+ * We count `{` and `}` outside quotes so braces inside text (like `"if (x) {"`)
+ * do not close an object early. Call `finish()` when the stream ends to catch
+ * any cut-off object still left in the buffer.
+ */
+export class JsonObjectStreamParser {
+    // Unfinished object text waiting for the next chunk.
+    #buffer = '';
+    // Count of open `{` minus `}` outside strings. 0 means we are between objects.
+    #braceDepth = 0;
+    // True while reading inside `"..."`, where `{` and `}` are plain text.
+    #inString = false;
+    // True right after `\` inside a string so `\"` does not end the string.
+    #escaped = false;
+    push(chunk) {
+        // Start scanning at the new text; everything before it was already scanned.
+        const startIndex = this.#buffer.length;
+        this.#buffer += chunk;
+        const parsed = [];
+        // Index right after the last parsed object or skipped `[`, `,`, `]`, or space.
+        // When `{` starts an object, `consumedUntil` already points at that `{`.
+        let consumedUntil = 0;
+        for (let i = startIndex; i < this.#buffer.length; ++i) {
+            const ch = this.#buffer[i];
+            if (this.#inString) {
+                // Inside quotes, only `\` escapes and the closing `"` matter.
+                if (this.#escaped) {
+                    this.#escaped = false;
+                }
+                else if (ch === '\\') {
+                    this.#escaped = true;
+                }
+                else if (ch === '"') {
+                    this.#inString = false;
+                }
+                continue;
+            }
+            if (this.#braceDepth === 0) {
+                // Outside an object, skip whitespace and array brackets/commas (`[`, `,`, `]`).
+                if (ch === '{') {
+                    this.#braceDepth = 1;
+                }
+                else if (STREAM_DELIMITER_CHARS.has(ch)) {
+                    consumedUntil = i + 1;
+                }
+                else {
+                    throw new StreamChunkParseError('Cannot parse chunk: ' + this.#buffer.slice(consumedUntil));
+                }
+                continue;
+            }
+            if (ch === '"') {
+                this.#inString = true;
+            }
+            else if (ch === '{') {
+                ++this.#braceDepth;
+            }
+            else if (ch === '}' && --this.#braceDepth === 0) {
+                const raw = this.#buffer.slice(consumedUntil, i + 1);
+                consumedUntil = i + 1;
+                try {
+                    parsed.push(JSON.parse(raw));
+                }
+                catch (error) {
+                    throw new StreamChunkParseError('Cannot parse chunk: ' + raw, { cause: error });
+                }
+            }
+        }
+        // Keep only an unfinished object for the next `push()`.
+        if (consumedUntil > 0) {
+            this.#buffer = this.#buffer.slice(consumedUntil);
+        }
+        return parsed;
+    }
+    finish() {
+        // `push()` removes every complete object and skipped delimiter, so any
+        // text left here means the stream ended mid-object.
+        if (this.#buffer.length > 0) {
+            throw new StreamChunkParseError('Cannot parse chunk: ' + this.#buffer);
+        }
+    }
+}
 export class AidaClient {
     // Delegate client
     #gcaClient = new GcaClient.GcaClient();
@@ -198,10 +287,14 @@ export class AidaClient {
         const functionCalls = [];
         let metadata = { rpcGlobalId: 0 };
         let finishReason;
-        while ((chunk = await stream.read())) {
+        const parser = new JsonObjectStreamParser();
+        while ((chunk = await stream.read()) !== null) {
             debugLog('doConversation stream chunk:', chunk);
             let textUpdated = false;
-            const results = this.#parseAndTranslate(chunk);
+            const rawObjects = parser.push(chunk);
+            const results = this.#gcaClient.enabled() ?
+                rawObjects.flatMap(gcaChunkResponseToAidaChunkResponse) :
+                rawObjects;
             for (const result of results) {
                 // Later chunks (e.g. a trailing metadata-only chunk) may omit `finishReason`, so keep the previous one.
                 finishReason = result.finishReason ?? finishReason;
@@ -255,6 +348,7 @@ export class AidaClient {
                 };
             }
         }
+        parser.finish();
         // A non-block reason, e.g. MAX_TOKENS, fails the request only if the stream produced no output.
         if (finishReason && !text.length && !functionCalls.length) {
             throw mapError({ status: finishReason, message: `GCA response finished with ${finishReason}` });
@@ -265,39 +359,6 @@ export class AidaClient {
             functionCalls: functionCalls.length ? functionCalls : undefined,
             completed: true,
         };
-    }
-    #parseAndTranslate(chunk) {
-        const results = this.#parseStreamChunk(chunk);
-        if (this.#gcaClient.enabled()) {
-            return results.flatMap(gcaChunkResponseToAidaChunkResponse);
-        }
-        return results;
-    }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    #parseStreamChunk(chunk) {
-        // The streamed response is a JSON array of objects, split at the object
-        // boundary. Therefore each chunk may start with `[` or `,` and possibly
-        // followed by `]`. Each chunk may include one or more objects, so we
-        // make sure that each chunk becomes a well-formed JSON array when we
-        // parse it by adding `[` and `]` and removing `,` where appropriate.
-        if (!chunk.length) {
-            return [];
-        }
-        if (chunk.startsWith(',')) {
-            chunk = chunk.slice(1);
-        }
-        if (!chunk.startsWith('[')) {
-            chunk = '[' + chunk;
-        }
-        if (!chunk.endsWith(']')) {
-            chunk = chunk + ']';
-        }
-        try {
-            return JSON.parse(chunk);
-        }
-        catch (error) {
-            throw new StreamChunkParseError('Cannot parse chunk: ' + chunk, { cause: error });
-        }
     }
     registerClientEvent(clientEvent) {
         if (this.#gcaClient.enabled()) {

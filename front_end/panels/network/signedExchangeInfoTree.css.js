@@ -14,7 +14,7 @@ export default `/*
 }
 
 .tree-outline > ol {
-  padding-bottom: 5px;
+  padding-bottom: var(--sys-size-3);
   border-bottom: solid var(--sys-size-1) var(--sys-color-divider);
 }
 
@@ -25,17 +25,17 @@ export default `/*
   margin-top: calc(-1 * var(--sys-size-1));
   display: flex;
   align-items: center;
-  height: 26px;
+  height: var(--sys-size-12);
 }
 
 .tree-outline li {
-  padding-left: 5px;
+  padding-left: var(--sys-size-3);
   line-height: var(--sys-size-9);
 }
 
 .tree-outline li:not(.parent) {
   display: block;
-  margin-left: 10px;
+  margin-left: var(--sys-size-5);
 }
 
 .tree-outline li:not(.parent)::before {
@@ -65,7 +65,7 @@ export default `/*
 
 .tree-outline .header-toggle {
   display: inline;
-  margin-left: 30px;
+  margin-left: var(--sys-size-12);
   font-weight: normal;
   color: var(--sys-color-state-disabled);
 }

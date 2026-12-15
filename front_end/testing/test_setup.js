@@ -14,7 +14,7 @@ import * as Trace from '../models/trace/trace.js';
 import * as TraceSourceMapsResolver from '../models/trace_source_maps_resolver/trace_source_maps_resolver.js';
 import * as UI from '../ui/legacy/legacy.js';
 import * as ThemeSupport from '../ui/legacy/theme_support/theme_support.js';
-import { takeRequestedA11yAudit } from './AxeHelpers.js';
+import { isA11yAuditEnabled, takeRequestedA11yAudit } from './AxeHelpers.js';
 import { assertTestDOMIsAccessible } from './DOMHelpers.js';
 import { cleanTestDOM, setupTestDOM } from './DOMHooks.js';
 import { createFakeSetting, resetHostConfig } from './EnvironmentHelpers.js';
@@ -93,11 +93,11 @@ afterEach(async function () {
             errors.push(err);
         }
     };
-    // Opt-in axe audit of the rendered test DOM (`renderElementIntoDOM(el, {auditA11y: true})`),
-    // only for passing tests and before teardown.
+    // Opt-in axe audit of the rendered test DOM (`./dt test --audit-a11y` or
+    // `renderElementIntoDOM(el, {auditA11y: true})`), only for passing tests and before teardown.
     // axe-core schedules real timers, so settle and restore Sinon fake timers first.
     const requestedAudit = takeRequestedA11yAudit();
-    if (this.currentTest?.state === 'passed' && requestedAudit) {
+    if (this.currentTest?.state === 'passed' && (requestedAudit || isA11yAuditEnabled())) {
         // Raise the shared hook timeout only while auditing, and never re-enable it in debug mode (0).
         const previousTimeout = this.timeout();
         if (previousTimeout > 0 && previousTimeout < A11Y_AUDIT_TIMEOUT_MS) {

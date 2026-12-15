@@ -8,9 +8,6 @@ import type { Client } from './TimelineController.js';
  */
 export declare class TimelineLoader {
     #private;
-    private client;
-    private canceledCallback;
-    private filter;
     constructor(client: Client);
     static loadFromParsedJsonFile(contents: ParsedJSONFile, client: Client): TimelineLoader;
     static loadFromEvents(events: Trace.Types.Events.Event[], client: Client): TimelineLoader;
@@ -19,9 +16,7 @@ export declare class TimelineLoader {
     static loadFromURL(url: Platform.DevToolsPath.UrlString, client: Client): Promise<TimelineLoader>;
     addEvents(events: readonly Trace.Types.Events.Event[], metadata: Trace.Types.File.MetaData | null): Promise<void>;
     cancel(): Promise<void>;
-    private reportErrorAndCancelLoading;
     complete(): Promise<void>;
-    private finalizeTrace;
     traceLoaded(): Promise<LoadingState>;
 }
 /**

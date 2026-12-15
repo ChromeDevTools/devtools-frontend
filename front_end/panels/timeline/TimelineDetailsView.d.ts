@@ -111,7 +111,9 @@ export declare class TimelineDetailsPane extends TimelineDetailsPaneBase {
     setModel(data: TimelineDetailsModel): Promise<void>;
     /**
      * Updates the UI shown in the Summary tab. If the summary tab is not
-     * currently selected, the update is deferred until the tab becomes active.
+     * currently selected while a trace is loaded, the update is deferred until
+     * the tab becomes active. Clearing (`!this.#parsedTrace`) commits immediately
+     * even when another tab is active.
      */
     private updateSummaryPane;
     private updateContents;

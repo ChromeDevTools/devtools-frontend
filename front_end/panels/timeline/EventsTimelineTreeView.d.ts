@@ -9,7 +9,6 @@ type EventsTreeViewDelegate = Pick<TimelineModeViewDelegate, 'highlightEvent'>;
 export declare class EventsTimelineTreeView extends TimelineTreeView {
     #private;
     private readonly filtersControl;
-    private currentTree;
     constructor(element?: HTMLElement, delegate?: EventsTreeViewDelegate, view?: View);
     constructor(delegate: EventsTreeViewDelegate, view?: View);
     constructor(element?: HTMLElement, view?: View);

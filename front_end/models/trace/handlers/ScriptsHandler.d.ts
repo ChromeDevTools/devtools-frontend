@@ -11,6 +11,8 @@ export interface Script {
     scriptId: Protocol.Runtime.ScriptId;
     frame: string;
     ts: Types.Timing.Micro;
+    pid?: Types.Events.ProcessID;
+    tid?: Types.Events.ThreadID;
     inline: boolean;
     url?: string;
     sourceUrl?: string;

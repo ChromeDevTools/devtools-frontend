@@ -558,18 +558,24 @@ export class Linkifier extends Common.ObjectWrapper.ObjectWrapper {
         return link;
     }
     /** Renders a link that reveals `revealable` when clicked. */
-    static renderRevealable(revealable, text, fallbackHref, options = {}) {
-        return Linkifier.renderLink(text, options.className || '', {
+    static renderRevealable(revealable, text, fallbackHref, options) {
+        return Linkifier.renderLink(text, options?.className || '', {
             maxLength: UI.UIUtils.MaxLengthForDisplayedURLs,
             href: fallbackHref,
-            title: options.title,
-            jslogContext: options.jslogContext,
-            onRef: options.onRef,
+            title: options?.title,
+            jslogContext: options?.jslogContext,
+            onRef: options?.onRef,
             revealable,
         });
     }
-    static renderLink(text, className, options = {}) {
-        const { maxLength, title, href, preventClick, tabStop, bypassURLTrimming, jslogContext } = options;
+    static renderLink(text, className, options) {
+        const maxLength = options?.maxLength;
+        const title = options?.title;
+        const href = options?.href;
+        const preventClick = options?.preventClick;
+        const tabStop = options?.tabStop;
+        const bypassURLTrimming = options?.bypassURLTrimming;
+        const jslogContext = options?.jslogContext;
         const classes = {
             'devtools-link': true,
             'text-button': !preventClick,
@@ -595,7 +601,7 @@ export class Linkifier extends Common.ObjectWrapper.ObjectWrapper {
                 if (!link) {
                     return;
                 }
-                options.onRef?.(link);
+                options?.onRef?.(link);
                 if (text instanceof HTMLElement) {
                     link.appendChild(text);
                 }
@@ -608,13 +614,13 @@ export class Linkifier extends Common.ObjectWrapper.ObjectWrapper {
                     Linkifier.setTrimmedText(link, text, maxLength);
                 }
                 const linkInfo = {
-                    url: options.href,
-                    lineNumber: options.lineNumber,
-                    columnNumber: options.columnNumber,
-                    userMetric: options.userMetric,
-                    allowPrivileged: options.allowPrivileged,
-                    initiatorId: options.initiatorId,
-                    revealable: options.revealable,
+                    url: options?.href,
+                    lineNumber: options?.lineNumber,
+                    columnNumber: options?.columnNumber,
+                    userMetric: options?.userMetric,
+                    allowPrivileged: options?.allowPrivileged,
+                    initiatorId: options?.initiatorId,
+                    revealable: options?.revealable,
                 };
                 infoByAnchor.set(link, linkInfo);
             });
@@ -643,7 +649,7 @@ export class Linkifier extends Common.ObjectWrapper.ObjectWrapper {
     /**
      * @deprecated use renderLink.
      */
-    static createLink(text, className, options = {}) {
+    static createLink(text, className, options) {
         const container = document.createDocumentFragment();
         render(Linkifier.renderLink(text, className, options), container);
         const link = container.firstElementChild;

@@ -66,18 +66,7 @@ export class ExtensionScope {
             name: FREESTYLER_BINDING_NAME,
         });
     }
-    async #simpleEval(context, expression, returnByValue = true) {
-        const response = await context.evaluateWithSelectedFrameFallback({
-            expression,
-            replMode: true,
-            includeCommandLineAPI: false,
-            returnByValue,
-            silent: false,
-            generatePreview: false,
-            allowUnsafeEvalBlockedByCSP: true,
-            throwOnSideEffect: false,
-        }, 
-        /* userGesture */ false, /* awaitPromise */ true);
+    #unwrapEvaluationResult(response) {
         if (!response) {
             throw new Error('Response is not found');
         }
@@ -89,6 +78,33 @@ export class ExtensionScope {
             throw new Error(exceptionDescription || 'JS exception');
         }
         return response;
+    }
+    async #simpleEval(context, expression) {
+        const response = await context.evaluateWithSelectedFrameFallback({
+            expression,
+            replMode: true,
+            includeCommandLineAPI: false,
+            returnByValue: true,
+            silent: false,
+            generatePreview: false,
+            allowUnsafeEvalBlockedByCSP: true,
+            throwOnSideEffect: false,
+        }, 
+        /* userGesture */ false, 
+        /* awaitPromise */ true);
+        return this.#unwrapEvaluationResult(response);
+    }
+    async #callOnContext(context, functionDeclaration, args, returnByValue = true) {
+        const response = await context.callFunctionOn({
+            functionDeclaration,
+            arguments: args,
+            returnByValue,
+            allowUnsafeEvalBlockedByCSP: true,
+            throwOnSideEffect: false,
+            userGesture: false,
+            awaitPromise: true,
+        });
+        return this.#unwrapEvaluationResult(response);
     }
     static getStyleRuleFromMatchesStyles(matchedStyles) {
         for (const style of matchedStyles.nodeStyles()) {
@@ -237,8 +253,8 @@ export class ExtensionScope {
                 throw new Error('CSSModel is not found');
             }
             const [args, element] = await Promise.all([
-                this.#simpleEval(executionContext, `freestyler.getArgs(${id})`),
-                this.#simpleEval(executionContext, `freestyler.getElement(${id})`, false),
+                this.#callOnContext(executionContext, 'function(id) { return globalThis.freestyler.getArgs(id); }', [{ value: id }]),
+                this.#callOnContext(executionContext, 'function(id) { return globalThis.freestyler.getElement(id); }', [{ value: id }], false),
             ]);
             const arg = JSON.parse(args.object.value);
             // @ts-expect-error RegExp.escape exist on Chrome 136 and after
@@ -266,10 +282,11 @@ export class ExtensionScope {
                     className: arg.className,
                     styles: sanitizedStyles,
                 });
-                await this.#simpleEval(executionContext, `freestyler.respond(${id}, ${JSON.stringify(styleChanges)})`);
+                await this.#callOnContext(executionContext, 'function(id, styleChanges) { globalThis.freestyler.respond(id, styleChanges); }', [{ value: id }, { value: styleChanges }]);
             }
             catch (error) {
-                await this.#simpleEval(executionContext, `freestyler.respond(${id}, new Error("${error?.message}"))`);
+                const message = error instanceof Error ? error.message : String(error?.message ?? '');
+                await this.#callOnContext(executionContext, 'function(id, message) { globalThis.freestyler.respond(id, new Error(message)); }', [{ value: id }, { value: message }]);
             }
         });
     }

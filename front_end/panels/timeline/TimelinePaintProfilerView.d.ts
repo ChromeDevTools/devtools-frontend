@@ -49,11 +49,9 @@ export type TimelinePaintImageViewFunction = (input: TimelinePaintImageViewInput
 export declare const IMAGE_VIEW_DEFAULT_VIEW: TimelinePaintImageViewFunction;
 export declare class TimelinePaintImageView extends UI.Widget.Widget {
     #private;
-    private transformController;
     constructor(element?: HTMLElement, view?: TimelinePaintImageViewFunction);
     wasShown(): void;
     onResize(): void;
-    private updateImagePosition;
     set imageURL(imageURL: string | undefined);
     get imageURL(): string | undefined;
     set maskRectangle(maskRectangle: Protocol.DOM.Rect | null);

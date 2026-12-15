@@ -61,7 +61,7 @@
     "../../../../../../front_end/panels/sources/FilteredUISourceCodeListProvider.test.ts",
     "../../../../../../front_end/panels/sources/NavigatorView.test.ts",
     "../../../../../../front_end/panels/sources/OutlineQuickOpen.test.ts",
-    "../../../../../../front_end/panels/sources/PersistenceAction.test.ts",
+    "../../../../../../front_end/panels/sources/PersistenceActions.test.ts",
     "../../../../../../front_end/panels/sources/ResourceOriginPlugin.test.ts",
     "../../../../../../front_end/panels/sources/ScopeChainSidebarPane.test.ts",
     "../../../../../../front_end/panels/sources/SnippetsPlugin.test.ts",

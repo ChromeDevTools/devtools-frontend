@@ -34,7 +34,7 @@ export default `/*
 
 .adorner-reveal {
   vertical-align: middle;
-  margin: 0 3px;
+  margin: 0 var(--sys-size-2);
 }
 
 .adorner-with-icon {
@@ -83,9 +83,9 @@ select {
 }
 
 .elements-gutter-decoration {
-  height: 9px;
-  width: 9px;
-  border-radius: 5px;
+  height: var(--sys-size-5);
+  width: var(--sys-size-5);
+  border-radius: var(--sys-shape-corner-full);
   border: var(--sys-size-1) solid var(--decoration-color); /* stylelint-disable-line plugin/use_theme_colors */
   background-color: var(--decoration-color); /* stylelint-disable-line plugin/use_theme_colors */
 }
@@ -95,8 +95,8 @@ select {
   position: absolute;
   top: 0;
   left: var(--sys-size-1);
-  width: 15px;
-  height: 15px;
+  width: var(--sys-size-8);
+  height: var(--sys-size-8);
   align-items: center;
 }
 
@@ -188,9 +188,9 @@ select {
 li.hovered:not(.always-parent) + ol.children,
 li.shadow-root + ol.children,
 li.selected:not(.always-parent) + ol.children {
-  background: linear-gradient(to right, var(--override-indentation-level-border-color), var(--override-indentation-level-border-color) 0.5px, transparent 0);
-  background-position-x: 5px;
-  background-size: 0.5px 100%;
+  background: linear-gradient(to right, var(--override-indentation-level-border-color), var(--override-indentation-level-border-color) var(--sys-size-1), transparent 0);
+  background-position-x: var(--sys-size-5);
+  background-size: var(--sys-size-1) 100%;
   background-repeat: no-repeat;
 }
 
@@ -256,8 +256,8 @@ li.shadow-root + ol.children {
 }
 
 .elements-disclosure.elements-tree-truncated {
-  /* 1.36 is the line-height, 15px is the min-height */
-  max-height: calc(var(--max-rows) * 1.36em + 5px);
+  /* 1.36em matches the row line-height plus a --sys-size-4 bottom buffer. */
+  max-height: calc(var(--max-rows) * 1.36em + var(--sys-size-4));
   overflow: hidden;
 }
 
@@ -283,17 +283,17 @@ li.shadow-root + ol.children {
   margin: 0;
   min-width: 100%;
   min-height: 100%;
-  padding: 0 0 0 2px;
+  padding: 0 0 0 var(--sys-size-2);
 }
 
 .tree-outline-disclosure li {
-  padding: 1px 0 0 14px;
-  margin-left: -2px;
+  padding: var(--sys-size-1) 0 0 var(--sys-size-7);
+  margin-left: calc(-1 * var(--sys-size-2));
   word-break: normal;
   position: relative;
-  min-height: 15px;
+  min-height: var(--sys-size-8);
   line-height: 1.36;
-  min-width: 200px;
+  min-width: var(--sys-size-25);
   text-overflow: clip;
   white-space: inherit;
 }
@@ -318,23 +318,23 @@ li.shadow-root + ol.children {
 }
 
 .tree-outline-disclosure li.parent:not(.always-parent) {
-  margin-left: -12px;
+  margin-left: calc(-1 * var(--sys-size-6));
 }
 
 .tree-outline-disclosure > ol > li.parent:only-of-type:not(.expanded) {
-  margin-top: 2px;
+  margin-top: var(--sys-size-2);
 }
 
 .tree-outline-disclosure li.parent:not(.always-parent)::before {
   box-sizing: border-box;
   user-select: none;
   mask-image: var(--image-file-arrow-collapse);
-  height: 14px;
-  width: 14px;
+  height: var(--sys-size-7);
+  width: var(--sys-size-7);
   content: "\\A0\\A0";
   color: transparent;
   text-shadow: none;
-  margin: 0 var(--sys-size-2) 0 -3px;
+  margin: 0 var(--sys-size-2) 0 calc(-1 * var(--sys-size-3));
   background-color: var(--icon-default);
   flex-shrink: 0;
 }
@@ -358,15 +358,15 @@ li.shadow-root + ol.children {
 }
 
 .tree-outline-disclosure li .webkit-html-tag.close {
-  margin-left: -12px;
+  margin-left: calc(-1 * var(--sys-size-6));
 }
 
 .tree-outline-disclosure .gutter-container {
   position: absolute;
   top: 0;
   left: 0;
-  width: 15px;
-  height: 15px;
+  width: var(--sys-size-8);
+  height: var(--sys-size-8);
   z-index: 1;
 }
 
@@ -388,10 +388,10 @@ li.shadow-root + ol.children {
   overflow: visible;
   max-height: var(--sys-size-6);
   vertical-align: top;
-  margin-top: -1px;
+  margin-top: calc(-1 * var(--sys-size-1));
   position: absolute;
   right: var(--sys-size-3);
-  bottom: 5px;
+  bottom: var(--sys-size-3);
   z-index: 999;
 }
 
@@ -424,8 +424,8 @@ li.shadow-root + ol.children {
 
 .tree-outline-disclosure li.elements-drag-over .selection {
   display: block;
-  margin-top: -2px;
-  border-top: 2px solid var(--sys-color-primary);
+  margin-top: calc(-1 * var(--sys-size-2));
+  border-top: var(--sys-size-2) solid var(--sys-color-primary);
 }
 
 .tree-outline-disclosure .elements-tree-outline:not(.hide-selection-when-blurred) .selection {
@@ -434,16 +434,16 @@ li.shadow-root + ol.children {
 
 .tree-outline-disclosure li.hovered:not(.selected) .selection {
   display: block;
-  left: 3px;
-  right: 3px;
+  left: var(--sys-size-2);
+  right: var(--sys-size-2);
   background-color: var(--sys-color-state-hover-on-subtle);
-  border-radius: 5px;
+  border-radius: var(--sys-shape-corner-extra-small);
 }
 
 .tree-outline-disclosure .elements-tree-outline.hide-selection-when-blurred .selected:focus-visible .highlight > * {
   background: var(--sys-color-state-focus-highlight);
-  border-radius: 2px;
-  outline: 2px solid var(--sys-color-state-focus-ring);
+  border-radius: var(--sys-size-2);
+  outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
 }
 
 .tree-outline-disclosure .elements-tree-outline:not(.hide-selection-when-blurred) li.selected:focus .selection {
@@ -456,7 +456,7 @@ li.shadow-root + ol.children {
 
 .tree-outline-disclosure ol {
   list-style-type: none;
-  padding-inline-start: 12px;
+  padding-inline-start: var(--sys-size-6);
   margin: 0;
 }
 
@@ -470,7 +470,7 @@ li.shadow-root + ol.children {
 }
 
 .tree-outline-disclosure li.in-clipboard .highlight {
-  outline: 1px dotted var(--sys-color-divider);
+  outline: var(--sys-size-1) dotted var(--sys-color-divider);
 }
 
 /*# sourceURL=${import.meta.resolve('./domTreeWidget.css')} */`;

@@ -113,9 +113,9 @@ const CWV_METRICS_VIEW = (input, _output, target) => {
         }
         else if (metric === 'LCP') {
             const micros = value;
-            const { text, element } = NumberWithUnit.formatMicroSecondsAsSeconds(micros);
+            const { text, template } = NumberWithUnit.formatMicroSecondsAsSeconds(micros);
             valueText = text;
-            valueDisplay = element;
+            valueDisplay = template;
             classification =
                 Trace.Handlers.ModelHandlers.PageLoadMetrics.scoreClassificationForLargestContentfulPaint(micros);
         }
@@ -125,9 +125,9 @@ const CWV_METRICS_VIEW = (input, _output, target) => {
         }
         else if (metric === 'INP') {
             const micros = value;
-            const { text, element } = NumberWithUnit.formatMicroSecondsAsMillisFixed(micros);
+            const { text, template } = NumberWithUnit.formatMicroSecondsAsMillisFixed(micros);
             valueText = text;
-            valueDisplay = element;
+            valueDisplay = template;
             classification =
                 Trace.Handlers.ModelHandlers.UserInteractions.scoreClassificationForInteractionToNextPaint(micros);
         }

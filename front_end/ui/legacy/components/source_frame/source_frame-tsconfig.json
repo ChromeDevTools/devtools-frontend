@@ -50,7 +50,6 @@
     "../../../../../../../../front_end/ui/legacy/components/source_frame/FontView.ts",
     "../../../../../../../../front_end/ui/legacy/components/source_frame/ImageView.ts",
     "../../../../../../../../front_end/ui/legacy/components/source_frame/JSONView.ts",
-    "../../../../../../../../front_end/ui/legacy/components/source_frame/PreviewFactory.ts",
     "../../../../../../../../front_end/ui/legacy/components/source_frame/ResourceSourceFrame.ts",
     "../../../../../../../../front_end/ui/legacy/components/source_frame/SourceFrame.ts",
     "../../../../../../../../front_end/ui/legacy/components/source_frame/XMLView.ts",

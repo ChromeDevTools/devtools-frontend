@@ -30,9 +30,9 @@ import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as JSON5 from '../../third_party/json5/json5.js';
-import * as SourceFrame from '../../ui/legacy/components/source_frame/source_frame.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
+import * as PanelsCommon from '../common/common.js';
 import { KeyValueStorageItemsView } from './KeyValueStorageItemsView.js';
 const UIStrings = {
     /**
@@ -95,7 +95,7 @@ export class ExtensionStorageItemsView extends KeyValueStorageItemsView {
         const url = 'extension-storage://' + this.#extensionStorage.extensionId + '/' + this.#extensionStorage.storageArea +
             '/preview/' + key;
         const provider = TextUtils.StaticContentProvider.StaticContentProvider.fromString(url, Common.ResourceType.resourceTypes.XHR, value);
-        return SourceFrame.PreviewFactory.PreviewFactory.createPreview(provider, 'text/plain');
+        return PanelsCommon.PreviewFactory.PreviewFactory.createPreview(provider, 'text/plain');
     }
     setStorage(extensionStorage) {
         this.#extensionStorage = extensionStorage;

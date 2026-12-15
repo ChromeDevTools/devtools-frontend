@@ -10,9 +10,11 @@ export default `/*
  */
 
 .call-frame-warnings-message {
+  position: relative;
   text-align: center;
   font-style: italic;
   padding: var(--sys-size-3);
+  line-height: var(--sys-typescale-body4-line-height);
   color: var(--sys-color-on-surface-yellow);
   background-color: var(--sys-color-surface-yellow);
 }
@@ -28,7 +30,7 @@ export default `/*
 }
 
 .show-more-message > .link {
-  margin-left: 5px;
+  margin-left: var(--sys-size-3);
 }
 
 .show-more-message {
@@ -43,10 +45,14 @@ export default `/*
 }
 
 .call-frame-item {
-  padding: 3px var(--sys-size-5) 3px var(--sys-size-9);
+  /* Split the space between min-height (--sys-size-10) and --sys-typescale-body4-line-height
+     evenly into top and bottom padding. */
+  --call-frame-padding-block: calc((var(--sys-size-10) - var(--sys-typescale-body4-line-height)) / 2);
+
+  padding: var(--call-frame-padding-block) var(--sys-size-5) var(--call-frame-padding-block) var(--sys-size-9);
   position: relative;
-  min-height: 18px;
-  line-height: 15px;
+  min-height: var(--sys-size-10);
+  line-height: var(--sys-typescale-body4-line-height);
   display: flex;
   flex-wrap: wrap;
 }
@@ -74,8 +80,8 @@ export default `/*
   font-weight: bold;
   color: var(--sys-color-on-surface);
   background-color: var(--sys-color-cdt-base-container);
-  margin-left: -5px;
-  padding: 0 5px;
+  margin-left: calc(-1 * var(--sys-size-3));
+  padding: 0 var(--sys-size-3);
   z-index: 1;
 }
 
@@ -91,7 +97,7 @@ export default `/*
 .call-frame-location {
   color: var(--sys-color-token-subtle);
   margin-left: auto;
-  padding: 0 10px;
+  padding: 0 var(--sys-size-6) 0 var(--sys-size-5);
 }
 
 .async-header::before {
@@ -111,7 +117,9 @@ export default `/*
 .selected-call-frame-icon {
   display: none;
   position: absolute;
-  top: 3px;
+  /* Center the small icon (--sys-size-7) within the single-line .call-frame-item padding box
+     (--sys-size-10), keeping it aligned on the first line of wrapped rows. */
+  top: calc((var(--sys-size-10) - var(--sys-size-7)) / 2);
   left: var(--sys-size-3);
 }
 
@@ -122,8 +130,15 @@ export default `/*
 .call-frame-warning-icon {
   display: block;
   position: absolute;
-  top: 3px;
+  /* Center the small icon (--sys-size-7) within the single-line .call-frame-item padding box
+     (--sys-size-10), keeping it aligned on the first line of wrapped rows. */
+  top: calc((var(--sys-size-10) - var(--sys-size-7)) / 2);
   right: var(--sys-size-3);
+}
+
+.call-frame-warnings-message .call-frame-warning-icon {
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 @media (forced-colors: active) {

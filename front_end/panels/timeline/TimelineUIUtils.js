@@ -931,15 +931,15 @@ export class TimelineUIUtils {
             contentHelper.appendTextRow(i18nString(UIStrings.duration), timeStr);
         }
         if (Trace.Types.Events.isPerformanceMark(event) && event.args.data?.detail) {
-            const detailContainer = TimelineUIUtils.renderObjectJson(JSON.parse(event.args.data?.detail));
+            const detailContainer = TimelineUIUtils.#renderObjectJson(JSON.parse(event.args.data?.detail));
             contentHelper.appendElementRow(i18nString(UIStrings.details), detailContainer);
         }
         if (Trace.Types.Events.isSyntheticUserTiming(event) && event.args?.data?.beginEvent.args.detail) {
-            const detailContainer = TimelineUIUtils.renderObjectJson(JSON.parse(event.args?.data?.beginEvent.args.detail));
+            const detailContainer = TimelineUIUtils.#renderObjectJson(JSON.parse(event.args?.data?.beginEvent.args.detail));
             contentHelper.appendElementRow(i18nString(UIStrings.details), detailContainer);
         }
         if (parsedTrace.data.Meta.traceIsGeneric) {
-            TimelineUIUtils.renderEventJson(event, contentHelper);
+            TimelineUIUtils.#renderEventJson(event, contentHelper);
             return contentHelper.fragment;
         }
         if (Trace.Types.Events.isNavigationStart(event)) {
@@ -995,7 +995,7 @@ export class TimelineUIUtils {
                 }
                 if (Object.keys(userDetail).length) {
                     // E.g., performance.measure(name, {detail: {important: 42, devtools: {}}})
-                    const detailContainer = TimelineUIUtils.renderObjectJson(userDetail);
+                    const detailContainer = TimelineUIUtils.#renderObjectJson(userDetail);
                     contentHelper.appendElementRow(i18nString(UIStrings.details), detailContainer);
                 }
             }
@@ -1003,7 +1003,7 @@ export class TimelineUIUtils {
             if (event.devtoolsObj.properties) {
                 for (const [key, value] of event.devtoolsObj.properties || []) {
                     const renderedValue = typeof value === 'string' ? TimelineUIUtils.parseStringForLinks(value) :
-                        TimelineUIUtils.renderObjectJson(value);
+                        TimelineUIUtils.#renderObjectJson(value);
                     contentHelper.appendElementRow(key, renderedValue);
                 }
             }
@@ -1391,10 +1391,10 @@ export class TimelineUIUtils {
             await TimelineUIUtils.generateCauses(event, contentHelper, parsedTrace);
         }
         if (TimelineUIUtils.getGetDebugModeEnabled()) {
-            TimelineUIUtils.renderEventJson(event, contentHelper);
+            TimelineUIUtils.#renderEventJson(event, contentHelper);
         }
         const stats = {};
-        const showPieChart = canShowPieChart && TimelineUIUtils.aggregatedStatsForTraceEvent(stats, parsedTrace, event);
+        const showPieChart = canShowPieChart && TimelineUIUtils.#aggregatedStatsForTraceEvent(stats, parsedTrace, event);
         if (showPieChart) {
             contentHelper.addSection(i18nString(UIStrings.aggregatedTime));
             const pieChart = TimelineUIUtils.generatePieChart(stats, TimelineUIUtils.eventStyle(event).category, selfTime);
@@ -1402,17 +1402,17 @@ export class TimelineUIUtils {
         }
         return contentHelper.fragment;
     }
-    static renderEventJson(event, contentHelper) {
+    static #renderEventJson(event, contentHelper) {
         contentHelper.addSection(i18nString(UIStrings.traceEvent));
         contentHelper.appendElementRow('eventKey', new Trace.EventsSerializer.EventsSerializer().keyForEvent(event) ?? '?');
         const eventWithArgsFirst = {
             ...{ args: event.args },
             ...event,
         };
-        const highlightedJson = TimelineUIUtils.renderObjectJson(eventWithArgsFirst);
+        const highlightedJson = TimelineUIUtils.#renderObjectJson(eventWithArgsFirst);
         contentHelper.appendElementRow('', highlightedJson);
     }
-    static renderObjectJson(obj) {
+    static #renderObjectJson(obj) {
         const indentLength = Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).get().length;
         // Elide if the data is huge. Then remove the initial new-line for a denser UI
         const eventStr = JSON.stringify(obj, null, indentLength).slice(0, 10_000).replace(/{\n  /, '{ ');
@@ -1470,7 +1470,7 @@ export class TimelineUIUtils {
                 const traceElement = await contentHelper.createChildStackTraceElement(TimelineUIUtils.stackTraceFromCallFrames(stackTrace), isFreshOrEnhanced);
                 contentHelper.appendSectionWithBodyIfExists(initiatorStackLabel, { body: traceElement });
             }
-            const link = this.createEntryLink(initiator);
+            const link = this.#createEntryLink(initiator);
             contentHelper.appendElementRow(i18nString(UIStrings.initiatedBy), link);
             const { startTime: initiatorStartTime } = Trace.Helpers.Timing.eventTimingsMilliSeconds(initiator);
             const delay = startTime - initiatorStartTime;
@@ -1479,17 +1479,17 @@ export class TimelineUIUtils {
         if (initiatorFor) {
             // If the event is an initiator for some entries, add links to reveal them.
             // Add space between each link if it's not last
-            const links = html `<div>${initiatorFor.map((initiator, i) => html `${this.createEntryLink(initiator)}${i < initiatorFor.length - 1 ? ' ' : nothing}`)}</div>`;
+            const links = html `<div>${initiatorFor.map((initiator, i) => html `${this.#createEntryLink(initiator)}${i < initiatorFor.length - 1 ? ' ' : nothing}`)}</div>`;
             contentHelper.appendElementRow(UIStrings.initiatorFor, links);
         }
         if (invalidations?.length) {
             const totalInvalidations = parsedTrace.data.Invalidations.invalidationCountForEvent.get(event) ??
                 0; // Won't be 0, but saves us dealing with undefined.
             contentHelper.addSection(i18nString(UIStrings.invalidations, { PH1: totalInvalidations }));
-            await TimelineUIUtils.generateInvalidationsList(invalidations, contentHelper);
+            await TimelineUIUtils.#generateInvalidationsList(invalidations, contentHelper);
         }
     }
-    static createEntryLink(entry) {
+    static #createEntryLink(entry) {
         const traceBoundsState = TraceBounds.TraceBounds.BoundsManager.instance().state();
         if (!traceBoundsState) {
             console.error('Tried to link to an entry without any traceBoundsState. This should never happen.');
@@ -1526,7 +1526,7 @@ export class TimelineUIUtils {
         })}
         @click=${selectEntry}>${text}</button>`;
     }
-    static async generateInvalidationsList(invalidations, contentHelper) {
+    static async #generateInvalidationsList(invalidations, contentHelper) {
         const { groupedByReason, backendNodeIds } = TimelineComponents.DetailsView.generateInvalidationsList(invalidations);
         let relatedNodesMap = null;
         const target = SDK.TargetManager.TargetManager.instance().primaryPageTarget();
@@ -1535,10 +1535,10 @@ export class TimelineUIUtils {
             relatedNodesMap = await domModel.pushNodesByBackendIdsToFrontend(backendNodeIds);
         }
         Object.keys(groupedByReason).forEach(reason => {
-            TimelineUIUtils.generateInvalidationsForReason(reason, groupedByReason[reason], relatedNodesMap, contentHelper);
+            TimelineUIUtils.#generateInvalidationsForReason(reason, groupedByReason[reason], relatedNodesMap, contentHelper);
         });
     }
-    static generateInvalidationsForReason(reason, invalidations, relatedNodesMap, contentHelper) {
+    static #generateInvalidationsForReason(reason, invalidations, relatedNodesMap, contentHelper) {
         function nodeForInvalidation(invalidation) {
             return (invalidation.args.data.nodeId && relatedNodesMap) ?
                 relatedNodesMap.get(invalidation.args.data.nodeId) ?? null :
@@ -1584,7 +1584,7 @@ export class TimelineUIUtils {
         }
     }
     /** Populates the passed object then returns true/false if it makes sense to show the pie chart */
-    static aggregatedStatsForTraceEvent(total, parsedTrace, event) {
+    static #aggregatedStatsForTraceEvent(total, parsedTrace, event) {
         const node = parsedTrace.data.Renderer.entryToNode.get(event);
         if (!node) {
             return false;

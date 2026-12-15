@@ -199,8 +199,9 @@ export declare class TimelineTreeView extends TimelineTreeViewBase implements UI
      * Refreshes the tree. By default, it will only do this
      * if the tree view is currently showing - as in the UI we
      * have multiple trees and we only want to refresh the
-     * active one. Pass `true` into this function to force a
-     * refresh regardless.
+     * active one. Clearing (`!this.#parsedTrace`) always runs
+     * even when hidden so background tabs release trace references.
+     * Pass `true` into this function to force a refresh regardless.
      */
     refreshTree(forceRefresh?: boolean): void;
     buildTree(): Trace.Extras.TraceTree.Node;

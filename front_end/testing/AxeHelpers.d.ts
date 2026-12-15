@@ -52,6 +52,8 @@ export interface A11yAuditOptions {
         enabled: boolean;
     }>;
 }
+/** Returns whether `./dt test --audit-a11y` enabled auditing for every unit test. */
+export declare function isA11yAuditEnabled(): boolean;
 /**
  * Asks the root `afterEach` hook to audit the test DOM of the current test before teardown,
  * even without `--audit-a11y`. Called by `renderElementIntoDOM(el, {auditA11y: true})`.

@@ -68,7 +68,6 @@ const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 export class EventsTimelineTreeView extends TimelineTreeView {
     filtersControl;
     #delegate;
-    currentTree;
     #eventToTreeNode = new WeakMap();
     constructor(elementOrDelegate, delegateOrView, view = DEFAULT_VIEW) {
         const element = elementOrDelegate instanceof HTMLElement ? elementOrDelegate : undefined;
@@ -98,8 +97,7 @@ export class EventsTimelineTreeView extends TimelineTreeView {
     }
     buildTree() {
         this.#eventToTreeNode = new WeakMap();
-        this.currentTree = this.buildTopDownTree(true, null);
-        return this.currentTree;
+        return this.buildTopDownTree(true, null);
     }
     indexTreeNode(node) {
         if (node.event) {

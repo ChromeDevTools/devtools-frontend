@@ -158,7 +158,7 @@ export class TimelineEventOverviewNetwork extends TimelineEventOverview {
 }
 const categoryToIndex = new WeakMap();
 export class TimelineEventOverviewCPUActivity extends TimelineEventOverview {
-    backgroundCanvas;
+    #backgroundCanvas;
     #parsedTrace;
     #drawn = false;
     #start;
@@ -174,7 +174,7 @@ export class TimelineEventOverviewCPUActivity extends TimelineEventOverview {
         if (!output.backgroundCanvas) {
             throw new Error('Could not create background canvas');
         }
-        this.backgroundCanvas = output.backgroundCanvas;
+        this.#backgroundCanvas = output.backgroundCanvas;
         this.#start = Trace.Helpers.Timing.traceWindowMilliSeconds(parsedTrace.data.Meta.traceBounds).min;
         this.#end = Trace.Helpers.Timing.traceWindowMilliSeconds(parsedTrace.data.Meta.traceBounds).max;
     }
@@ -197,8 +197,8 @@ export class TimelineEventOverviewCPUActivity extends TimelineEventOverview {
     resetCanvas() {
         super.resetCanvas();
         this.#drawn = false;
-        this.backgroundCanvas.width = this.element.clientWidth * window.devicePixelRatio;
-        this.backgroundCanvas.height = this.element.clientHeight * window.devicePixelRatio;
+        this.#backgroundCanvas.width = this.element.clientWidth * window.devicePixelRatio;
+        this.#backgroundCanvas.height = this.element.clientHeight * window.devicePixelRatio;
     }
     #draw(parsedTrace) {
         const quantSizePx = 4 * window.devicePixelRatio;
@@ -282,7 +282,7 @@ export class TimelineEventOverviewCPUActivity extends TimelineEventOverview {
                 context.stroke(paths[i]);
             }
         };
-        const backgroundContext = (this.backgroundCanvas.getContext('2d'));
+        const backgroundContext = (this.#backgroundCanvas.getContext('2d'));
         if (!backgroundContext) {
             throw new Error('Could not find 2d canvas');
         }
@@ -396,18 +396,18 @@ export class TimelineEventOverviewResponsiveness extends TimelineEventOverview {
     }
 }
 export class TimelineFilmStripOverview extends TimelineEventOverview {
-    frameToImagePromise;
-    lastFrame = null;
-    lastElement;
-    drawGeneration;
-    emptyImage;
+    #frameToImagePromise;
+    #lastFrame = null;
+    #lastElement;
+    #drawGeneration;
+    #emptyImage;
     #filmStrip = null;
     constructor(filmStrip) {
         super('filmstrip', null, { jslog: `${VisualLogging.section('film-strip')}` });
-        this.frameToImagePromise = new Map();
+        this.#frameToImagePromise = new Map();
         this.#filmStrip = filmStrip;
-        this.lastFrame = null;
-        this.lastElement = null;
+        this.#lastFrame = null;
+        this.#lastElement = null;
         this.reset();
     }
     update(customStartTime, customEndTime) {
@@ -424,9 +424,9 @@ export class TimelineFilmStripOverview extends TimelineEventOverview {
             return;
         }
         const drawGeneration = Symbol('drawGeneration');
-        this.drawGeneration = drawGeneration;
-        void this.imageByFrame(frames[0]).then(image => {
-            if (this.drawGeneration !== drawGeneration) {
+        this.#drawGeneration = drawGeneration;
+        void this.#imageByFrame(frames[0]).then(image => {
+            if (this.#drawGeneration !== drawGeneration) {
                 return;
             }
             if (!image?.naturalWidth || !image.naturalHeight) {
@@ -435,21 +435,21 @@ export class TimelineFilmStripOverview extends TimelineEventOverview {
             const imageHeight = this.height() - 2 * TimelineFilmStripOverview.PADDING;
             const imageWidth = Math.ceil(imageHeight * image.naturalWidth / image.naturalHeight);
             const popoverScale = Math.min(200 / image.naturalWidth, 1);
-            this.emptyImage = new Image(image.naturalWidth * popoverScale, image.naturalHeight * popoverScale);
-            this.drawFrames(imageWidth, imageHeight, customStartTime, customEndTime);
+            this.#emptyImage = new Image(image.naturalWidth * popoverScale, image.naturalHeight * popoverScale);
+            this.#drawFrames(imageWidth, imageHeight, customStartTime, customEndTime);
         });
     }
-    async imageByFrame(frame) {
-        let imagePromise = this.frameToImagePromise.get(frame);
+    async #imageByFrame(frame) {
+        let imagePromise = this.#frameToImagePromise.get(frame);
         if (!imagePromise) {
             // TODO(paulirish): Adopt Util.ImageCache
             const uri = Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(frame.screenshotEvent);
             imagePromise = UI.UIUtils.loadImage(uri);
-            this.frameToImagePromise.set(frame, imagePromise);
+            this.#frameToImagePromise.set(frame, imagePromise);
         }
         return await imagePromise;
     }
-    drawFrames(imageWidth, imageHeight, customStartTime, customEndTime) {
+    #drawFrames(imageWidth, imageHeight, customStartTime, customEndTime) {
         if (!imageWidth) {
             return;
         }
@@ -462,7 +462,7 @@ export class TimelineFilmStripOverview extends TimelineEventOverview {
         const spanTime = customEndTime ? customEndTime - zeroTime : Trace.Helpers.Timing.microToMilli(this.#filmStrip.spanTime);
         const scale = spanTime / width;
         const context = this.context();
-        const drawGeneration = this.drawGeneration;
+        const drawGeneration = this.#drawGeneration;
         context.beginPath();
         for (let x = padding; x < width; x += imageWidth + 2 * padding) {
             const time = Trace.Types.Timing.Milli(zeroTime + (x + imageWidth / 2) * scale);
@@ -472,13 +472,13 @@ export class TimelineFilmStripOverview extends TimelineEventOverview {
                 continue;
             }
             context.rect(x - 0.5, 0.5, imageWidth + 1, imageHeight + 1);
-            void this.imageByFrame(frame).then(drawFrameImage.bind(this, x));
+            void this.#imageByFrame(frame).then(drawFrameImage.bind(this, x));
         }
         context.strokeStyle = '#ddd';
         context.stroke();
         function drawFrameImage(x, image) {
             // Ignore draws deferred from a previous update call.
-            if (this.drawGeneration !== drawGeneration || !image) {
+            if (this.#drawGeneration !== drawGeneration || !image) {
                 return;
             }
             context.drawImage(image, x, 1, imageWidth, imageHeight);
@@ -495,10 +495,10 @@ export class TimelineFilmStripOverview extends TimelineEventOverview {
         const timeMilliSeconds = calculator.positionToTime(x);
         const timeMicroSeconds = Trace.Helpers.Timing.milliToMicro(timeMilliSeconds);
         const frame = Trace.Extras.FilmStrip.frameClosestToTimestamp(this.#filmStrip, timeMicroSeconds);
-        if (frame === this.lastFrame) {
-            return this.lastElement;
+        if (frame === this.#lastFrame) {
+            return this.#lastElement;
         }
-        const imagePromise = frame ? this.imageByFrame(frame) : Promise.resolve(this.emptyImage);
+        const imagePromise = frame ? this.#imageByFrame(frame) : Promise.resolve(this.#emptyImage);
         const image = await imagePromise;
         const fragment = document.createDocumentFragment();
         FILM_STRIP_INFO_VIEW({
@@ -508,14 +508,14 @@ export class TimelineFilmStripOverview extends TimelineEventOverview {
             height: image?.hasAttribute('height') ? image.height : undefined,
         }, undefined, fragment);
         const element = fragment.firstElementChild;
-        this.lastFrame = frame;
-        this.lastElement = element;
+        this.#lastFrame = frame;
+        this.#lastElement = element;
         return element;
     }
     reset() {
-        this.lastFrame = null;
-        this.lastElement = null;
-        this.frameToImagePromise = new Map();
+        this.#lastFrame = null;
+        this.#lastElement = null;
+        this.#frameToImagePromise = new Map();
     }
     static PADDING = 2;
 }
@@ -623,39 +623,39 @@ export class TimelineEventOverviewMemory extends TimelineEventOverview {
     }
 }
 export class Quantizer {
-    lastTime;
-    quantDuration;
-    callback;
-    counters;
-    remainder;
+    #lastTime;
+    #quantDuration;
+    #callback;
+    #counters;
+    #remainder;
     constructor(startTime, quantDuration, callback) {
-        this.lastTime = startTime;
-        this.quantDuration = quantDuration;
-        this.callback = callback;
-        this.counters = [];
-        this.remainder = quantDuration;
+        this.#lastTime = startTime;
+        this.#quantDuration = quantDuration;
+        this.#callback = callback;
+        this.#counters = [];
+        this.#remainder = quantDuration;
     }
     appendInterval(time, group) {
-        let interval = time - this.lastTime;
-        if (interval <= this.remainder) {
-            this.counters[group] = (this.counters[group] || 0) + interval;
-            this.remainder -= interval;
-            this.lastTime = time;
+        let interval = time - this.#lastTime;
+        if (interval <= this.#remainder) {
+            this.#counters[group] = (this.#counters[group] || 0) + interval;
+            this.#remainder -= interval;
+            this.#lastTime = time;
             return;
         }
-        this.counters[group] = (this.counters[group] || 0) + this.remainder;
-        this.callback(this.counters);
-        interval -= this.remainder;
-        while (interval >= this.quantDuration) {
+        this.#counters[group] = (this.#counters[group] || 0) + this.#remainder;
+        this.#callback(this.#counters);
+        interval -= this.#remainder;
+        while (interval >= this.#quantDuration) {
             const counters = [];
-            counters[group] = this.quantDuration;
-            this.callback(counters);
-            interval -= this.quantDuration;
+            counters[group] = this.#quantDuration;
+            this.#callback(counters);
+            interval -= this.#quantDuration;
         }
-        this.counters = [];
-        this.counters[group] = interval;
-        this.lastTime = time;
-        this.remainder = this.quantDuration - interval;
+        this.#counters = [];
+        this.#counters[group] = interval;
+        this.#lastTime = time;
+        this.#remainder = this.#quantDuration - interval;
     }
 }
 //# sourceMappingURL=TimelineEventOverview.js.map

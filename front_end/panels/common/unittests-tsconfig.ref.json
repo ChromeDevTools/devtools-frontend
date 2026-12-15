@@ -22,6 +22,7 @@
     "../../../../../../front_end/panels/common/ExtensionPanel.test.ts",
     "../../../../../../front_end/panels/common/ExtensionServer.test.ts",
     "../../../../../../front_end/panels/common/GdpSignUpDialog.test.ts",
+    "../../../../../../front_end/panels/common/PreviewFactory.test.ts",
     "../../../../../../front_end/panels/common/StateChangesStatusBarPills.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
@@ -103,6 +104,9 @@
     },
     {
       "path": "../../ui/legacy/components/object_ui/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../ui/legacy/components/source_frame/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../ui/legacy/components/utils/bundle-tsconfig.ref.json"

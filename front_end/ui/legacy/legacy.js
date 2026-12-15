@@ -14210,10 +14210,10 @@ var Toolbar = class _Toolbar extends HTMLElement {
       item8.setCompactLayout(enable);
     }
   }
-  static createActionButton(actionOrActionId, options = {}) {
+  static createActionButton(actionOrActionId, options) {
     const action6 = typeof actionOrActionId === "string" ? ActionRegistry.instance().getAction(actionOrActionId) : actionOrActionId;
     const button = action6.toggleable() ? makeToggle() : makeButton();
-    if (options.label) {
+    if (options?.label) {
       button.setText(options.label() || action6.title());
     }
     const handler = () => {
@@ -17998,8 +17998,9 @@ function focusChanged(event) {
   const element = document2 ? deepActiveElement(document2) : null;
   updateWidgetfocusWidgetForNode(element);
 }
-function createShadowRootWithCoreStyles(element, options = {}) {
-  const { cssFile, delegatesFocus } = options;
+function createShadowRootWithCoreStyles(element, options) {
+  const cssFile = options?.cssFile;
+  const delegatesFocus = options?.delegatesFocus;
   const shadowRoot = element.attachShadow({ mode: "open", delegatesFocus });
   appendStyle(shadowRoot, inspectorCommon_css_default, Buttons7.textButtonStyles);
   if (Array.isArray(cssFile)) {

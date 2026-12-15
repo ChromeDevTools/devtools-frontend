@@ -7,18 +7,6 @@ import { CompatibilityTracksAppender, type DrawOverride } from './CompatibilityT
 import { type TimelineSelection } from './TimelineSelection.js';
 export declare class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements PerfUI.FlameChart.FlameChartDataProvider {
     #private;
-    private droppedFramePattern;
-    private partialFramePattern;
-    private currentLevel;
-    private compatibilityTracksAppender;
-    private parsedTrace;
-    private timeSpan;
-    private readonly framesGroupStyle;
-    private readonly screenshotsGroupStyle;
-    private entryData;
-    private entryTypeByLevel;
-    private entryIndexToTitle;
-    private lastSelection;
     constructor();
     connectImageCache(): void;
     disconnectImageCache(): void;
@@ -84,12 +72,8 @@ export declare class TimelineFlameChartDataProvider extends Common.ObjectWrapper
     preparePopoverForCollapsedArrow(entryIndex: number): TemplateResult | null;
     getDrawOverride(entryIndex: number): DrawOverride | undefined;
     entryColor(entryIndex: number): string;
-    private preparePatternCanvas;
-    private drawFrame;
-    private drawScreenshot;
     decorateEntry(entryIndex: number, context: CanvasRenderingContext2D, _text: string | null, barX: number, barY: number, barWidth: number, barHeight: number, _unclippedBarX: number, _timeToPixelRatio: number, transformColor: (color: string) => string): boolean;
     forceDecoration(entryIndex: number): boolean;
-    private appendHeader;
     createSelection(entryIndex: number): TimelineSelection | null;
     formatValue(value: number, precision?: number): string;
     groupForEvent(entryIndex: number): PerfUI.FlameChart.Group | null;

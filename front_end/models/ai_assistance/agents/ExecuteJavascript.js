@@ -86,8 +86,8 @@ export class JavascriptExecutor {
                 error: 'Error: Cannot evaluate JavaScript because the execution is paused on a breakpoint.',
             };
         }
-        const scope = this.#options.createExtensionScope(this.#options.changes);
-        await scope.install();
+        const scope = this.#options.createExtensionScope?.(this.#options.changes);
+        await scope?.install();
         try {
             let throwOnSideEffect = true;
             if (options?.approved) {
@@ -123,7 +123,7 @@ export class JavascriptExecutor {
             };
         }
         finally {
-            await scope.uninstall();
+            await scope?.uninstall();
         }
     }
     async generateObservation(action, { throwOnSideEffect, }) {

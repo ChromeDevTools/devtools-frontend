@@ -433,7 +433,7 @@ var breakpointEditDialog_css_default = `/*
   z-index: 30;
   padding: var(--sys-size-3);
   background-color: var(--sys-color-surface3);
-  border-radius: 7px;
+  border-radius: var(--sys-shape-corner-small);
   border: var(--sys-size-2) solid var(--sys-color-divider);
   width: 90%;
   pointer-events: auto;
@@ -443,16 +443,16 @@ var breakpointEditDialog_css_default = `/*
   border-radius: 0;
   z-index: 30;
   background-color: var(--sys-color-surface3);
-  width: 555px;
+  width: var(--sys-size-35);
   pointer-events: auto;
   margin-left: calc(-1 * var(--sys-size-1));
-  padding: 0 10px 10px 5px;
+  padding: 0 0 var(--sys-size-5) var(--sys-size-4);
   border: var(--sys-size-1) solid var(--sys-color-divider);
 }
 
 :host-context(.sources-edit-breakpoint-dialog) .condition-editor {
   background-color: var(--sys-color-cdt-base-container);
-  margin: 0 var(--sys-size-4) var(--sys-size-9) 3px;
+  margin: 0 var(--sys-size-4) var(--sys-size-9) var(--sys-size-2);
 }
 
 :host-context(.sources-edit-breakpoint-dialog) .source-frame-breakpoint-toolbar {
@@ -464,7 +464,7 @@ var breakpointEditDialog_css_default = `/*
 .devtools-link {
   font-family: var(--default-font-family);
   font-size: var(--sys-typescale-body4-size);
-  margin: 0 3px;
+  margin: 0 var(--sys-size-2);
 }
 
 :host-context(.sources-edit-breakpoint-dialog) devtools-icon.link-icon {
@@ -2137,9 +2137,11 @@ var callStackSidebarPane_css_default = `/*
  */
 
 .call-frame-warnings-message {
+  position: relative;
   text-align: center;
   font-style: italic;
   padding: var(--sys-size-3);
+  line-height: var(--sys-typescale-body4-line-height);
   color: var(--sys-color-on-surface-yellow);
   background-color: var(--sys-color-surface-yellow);
 }
@@ -2155,7 +2157,7 @@ var callStackSidebarPane_css_default = `/*
 }
 
 .show-more-message > .link {
-  margin-left: 5px;
+  margin-left: var(--sys-size-3);
 }
 
 .show-more-message {
@@ -2170,10 +2172,14 @@ var callStackSidebarPane_css_default = `/*
 }
 
 .call-frame-item {
-  padding: 3px var(--sys-size-5) 3px var(--sys-size-9);
+  /* Split the space between min-height (--sys-size-10) and --sys-typescale-body4-line-height
+     evenly into top and bottom padding. */
+  --call-frame-padding-block: calc((var(--sys-size-10) - var(--sys-typescale-body4-line-height)) / 2);
+
+  padding: var(--call-frame-padding-block) var(--sys-size-5) var(--call-frame-padding-block) var(--sys-size-9);
   position: relative;
-  min-height: 18px;
-  line-height: 15px;
+  min-height: var(--sys-size-10);
+  line-height: var(--sys-typescale-body4-line-height);
   display: flex;
   flex-wrap: wrap;
 }
@@ -2201,8 +2207,8 @@ var callStackSidebarPane_css_default = `/*
   font-weight: bold;
   color: var(--sys-color-on-surface);
   background-color: var(--sys-color-cdt-base-container);
-  margin-left: -5px;
-  padding: 0 5px;
+  margin-left: calc(-1 * var(--sys-size-3));
+  padding: 0 var(--sys-size-3);
   z-index: 1;
 }
 
@@ -2218,7 +2224,7 @@ var callStackSidebarPane_css_default = `/*
 .call-frame-location {
   color: var(--sys-color-token-subtle);
   margin-left: auto;
-  padding: 0 10px;
+  padding: 0 var(--sys-size-6) 0 var(--sys-size-5);
 }
 
 .async-header::before {
@@ -2238,7 +2244,9 @@ var callStackSidebarPane_css_default = `/*
 .selected-call-frame-icon {
   display: none;
   position: absolute;
-  top: 3px;
+  /* Center the small icon (--sys-size-7) within the single-line .call-frame-item padding box
+     (--sys-size-10), keeping it aligned on the first line of wrapped rows. */
+  top: calc((var(--sys-size-10) - var(--sys-size-7)) / 2);
   left: var(--sys-size-3);
 }
 
@@ -2249,8 +2257,15 @@ var callStackSidebarPane_css_default = `/*
 .call-frame-warning-icon {
   display: block;
   position: absolute;
-  top: 3px;
+  /* Center the small icon (--sys-size-7) within the single-line .call-frame-item padding box
+     (--sys-size-10), keeping it aligned on the first line of wrapped rows. */
+  top: calc((var(--sys-size-10) - var(--sys-size-7)) / 2);
   right: var(--sys-size-3);
+}
+
+.call-frame-warnings-message .call-frame-warning-icon {
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 @media (forced-colors: active) {
@@ -5210,8 +5225,8 @@ var debuggerPausedMessage_css_default = `/*
 
 .paused-status {
   margin: var(--sys-size-4);
-  padding: var(--sys-size-3) 10px;
-  border-radius: 10px;
+  padding: var(--sys-size-3) var(--sys-size-5);
+  border-radius: var(--sys-shape-corner-small);
   background-color: var(--sys-color-yellow-container);
   color: var(--sys-color-on-yellow-container);
 }
@@ -5221,14 +5236,19 @@ var debuggerPausedMessage_css_default = `/*
   color: var(--sys-color-on-surface-error);
 }
 
+.status-main,
+.status-sub:not(:empty) {
+  /* devtools-icon.medium width (--sys-size-8) minus left offset (--sys-size-1) plus icon-to-text gap (--sys-size-3) */
+  padding-left: calc(var(--sys-size-8) - var(--sys-size-1) + var(--sys-size-3));
+}
+
 .status-main {
-  padding-left: 18px;
+  line-height: var(--sys-typescale-body4-line-height);
   position: relative;
 }
 
 .status-sub:not(:empty) {
-  padding-left: 15px;
-  padding-top: 5px;
+  padding-top: var(--sys-size-3);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -5242,15 +5262,17 @@ var debuggerPausedMessage_css_default = `/*
 
 .paused-status.error-reason .status-sub {
   color: var(--sys-color-error);
-  line-height: 11px;
-  max-height: 27px;
+  line-height: var(--sys-typescale-monospace-line-height);
+  /* 4px padding-top plus 2 lines of monospace error text (box-sizing: border-box) */
+  max-height: calc(var(--sys-size-3) + 2 * var(--sys-typescale-monospace-line-height) * var(--monospace-font-size));
   user-select: text;
 }
 
 devtools-icon {
   position: absolute;
   left: calc(-1 * var(--sys-size-1));
-  top: calc(-1 * var(--sys-size-1));
+  /* Center devtools-icon.medium (--sys-size-8) vertically with the first line of .status-main */
+  top: calc((var(--sys-typescale-body4-line-height) - var(--sys-size-8)) / 2);
 }
 
 devtools-icon[name="info"] {

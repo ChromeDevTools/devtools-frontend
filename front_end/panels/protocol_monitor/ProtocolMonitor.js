@@ -229,8 +229,9 @@ export const DEFAULT_VIEW = (input, output, target) => {
                         </td>
                         <td data-value=${message.elapsedTime || 0}>
                           ${!('id' in message) ? '' :
-        message.elapsedTime ? i18nString(UIStrings.sMs, { PH1: String(message.elapsedTime) })
-            : '(pending)'}
+        message.elapsedTime !== undefined ?
+            i18nString(UIStrings.sMs, { PH1: String(message.elapsedTime) }) :
+            '(pending)'}
                         </td>
                         <td data-value=${message.requestTime}>${i18nString(UIStrings.sMs, { PH1: String(message.requestTime) })}</td>
                         <td>${targetToString(message.target)}</td>

@@ -10,6 +10,10 @@ export default `/*
  */
 
 @scope to (devtools-widget > *) {
+  .performance-card {
+    padding: var(--sys-size-3);
+  }
+
   .bold {
     font-weight: bold;
   }
@@ -23,12 +27,15 @@ export default `/*
     color: var(--sys-color-token-subtle);
   }
 
-  .priority-row {
-    margin-left: 15px;
+  /* Align text-only rows with timing labels after .indicator width (--sys-size-6) + gap (--sys-size-3). */
+  .priority-row,
+  .throttled-row,
+  .render-blocking,
+  .redirects-row {
+    margin-left: calc(var(--sys-size-6) + var(--sys-size-3));
   }
 
   .throttled-row {
-    margin-left: 15px;
     color: var(--sys-color-yellow);
   }
 
@@ -48,13 +55,12 @@ export default `/*
   }
 
   .render-blocking {
-    margin-left: 15px;
     color: var(--sys-color-error);
   }
 
   .divider {
     border-top: var(--sys-size-1) solid var(--sys-color-divider);
-    margin: 5px 0;
+    margin: var(--sys-size-3) 0;
   }
 
   .timings-row {
@@ -67,7 +73,7 @@ export default `/*
     display: inline-block;
     width: var(--sys-size-6);
     height: var(--sys-size-4);
-    margin-right: 5px;
+    margin-right: var(--sys-size-3);
     border: var(--sys-size-1) solid var(--sys-color-on-surface-subtle);
     box-sizing: border-box;
   }
@@ -88,7 +94,8 @@ export default `/*
     /* .indicator width (--sys-size-6) minus 1px border (--sys-size-1) on the open right side. */
     width: calc(var(--sys-size-6) - var(--sys-size-1));
     height: var(--sys-size-4);
-    margin-right: 5px;
+    /* .indicator gap (--sys-size-3) plus omitted 1px border (--sys-size-1) so labels align with .indicator. */
+    margin-right: calc(var(--sys-size-3) + var(--sys-size-1));
     border-left: var(--sys-size-1) solid var(--sys-color-on-surface-subtle);
     box-sizing: border-box;
   }
@@ -99,7 +106,8 @@ export default `/*
     /* .indicator width (--sys-size-6) minus 1px border (--sys-size-1) on the open left side. */
     width: calc(var(--sys-size-6) - var(--sys-size-1));
     height: var(--sys-size-4);
-    margin-right: 5px;
+    /* .indicator gap (--sys-size-3) plus omitted 1px border (--sys-size-1) so labels align with .indicator. */
+    margin-right: calc(var(--sys-size-3) + var(--sys-size-1));
     border-right: var(--sys-size-1) solid var(--sys-color-on-surface-subtle);
     box-sizing: border-box;
   }
@@ -107,7 +115,8 @@ export default `/*
   .horizontal {
     background-color: var(--sys-color-on-surface-subtle);
     height: var(--sys-size-1);
-    width: 10px;
+    /* .whisker-left/.whisker-right inner width: .indicator width (--sys-size-6) minus 2 * 1px border (--sys-size-1). */
+    width: calc(var(--sys-size-6) - 2 * var(--sys-size-1));
     align-self: center;
   }
 
@@ -115,7 +124,7 @@ export default `/*
     /* Push the time to right. */
     margin-left: auto;
     display: inline-block;
-    padding-left: 10px;
+    padding-left: var(--sys-size-5);
   }
 
   .timings-row--duration {
@@ -130,10 +139,6 @@ export default `/*
     &.throttled {
       color: var(--sys-color-yellow);
     }
-  }
-
-  .redirects-row {
-    margin-left: 15px;
   }
 }
 

@@ -13,13 +13,14 @@ const lockedString = i18n.i18n.lockedString;
 /**
  * A tool that lists readable text network source files in the workspace, excluding Fetch/XHR responses and binary
  * assets, with first-party sources listed before vendor dependency paths. Each file is returned with its displayName
- * and a unique session-based numeric ID. The output is a semicolon-delimited list with an `id;name` header, plus an
- * omitted-count footer when binary files are skipped.
+ * and a unique session-based numeric ID. The output is a semicolon-delimited list with an `id;name` header, paginated
+ * via `pageIdx` into fixed-size pages for large workspaces, plus an omitted-count footer on the first page when binary
+ * files are skipped.
  */
 export class ListSourcesTool {
     name = "listSources" /* ToolName.LIST_SOURCES */;
     permissionPrompt = "never" /* PermissionPrompt.NEVER */;
-    description = 'Lists deployed and authored source files in the workspace (including source-mapped files) with their display name and unique numeric ID.';
+    description = 'Lists deployed and authored source files in the workspace (including source-mapped files) matching the active origin with their display name and unique numeric ID. Large workspaces are returned in pages.';
     static lastSourceId = 0;
     static uiSourceCodeId = new WeakMap();
     static idToUiSourceCode = new Map();
@@ -113,42 +114,72 @@ export class ListSourcesTool {
     parameters = {
         type: 6 /* Host.AidaClient.ParametersTypes.OBJECT */,
         description: '',
-        nullable: true,
+        nullable: false,
         required: [],
-        properties: {},
+        properties: {
+            pageIdx: {
+                type: 3 /* Host.AidaClient.ParametersTypes.INTEGER */,
+                description: 'Page index to return (0-based). Omit to return the first page, or pass the next pageIdx from a truncated listing.',
+                nullable: true,
+            },
+        },
     };
-    displayInfoFromArgs() {
+    displayInfoFromArgs(args) {
+        if (typeof args?.pageIdx === 'number' && Number.isInteger(args.pageIdx) && args.pageIdx >= 0) {
+            return {
+                title: lockedString(`${UIStringsNotTranslate.listingSources} (page ${args.pageIdx + 1})`),
+                action: `listSources({pageIdx: ${args.pageIdx}})`,
+            };
+        }
         return {
             title: lockedString(UIStringsNotTranslate.listingSources),
             action: 'listSources()',
         };
     }
-    async handler(_params, context) {
+    async handler(params, context) {
         const originLock = context.getOriginLock();
         const originResult = resolveOriginFromLock(originLock);
         if ('error' in originResult) {
             return originResult;
         }
         const { files, omittedBinaryCount } = ListSourcesTool.getUISourceCodes(originLock);
+        if (files.length === 0) {
+            const lines = ['No source files found for the current origin.'];
+            if (omittedBinaryCount > 0) {
+                lines.push(formatOmittedBinaryFooter(omittedBinaryCount));
+            }
+            return { result: lines.join('\n') };
+        }
+        const pageIdx = params?.pageIdx ?? 0;
+        const totalPages = Math.ceil(files.length / PAGE_SIZE);
+        if (!Number.isInteger(pageIdx) || pageIdx < 0 || pageIdx >= totalPages) {
+            return { error: `Invalid pageIdx. Must be an integer between 0 and ${totalPages - 1}.` };
+        }
         const sortedFiles = sortSourcesForListing(files);
-        const lines = sortedFiles.length === 0 ? ['No source files found for the current origin.'] : [
+        const start = pageIdx * PAGE_SIZE;
+        const pageFiles = sortedFiles.slice(start, start + PAGE_SIZE);
+        const lines = [
             'id;name',
-            ...sortedFiles.map(file => {
+            ...pageFiles.map(file => {
                 const id = ListSourcesTool.uiSourceCodeId.get(file) ?? 0;
                 return `${id};${formatSourceName(file, originResult.origin)}`;
             }),
         ];
-        if (omittedBinaryCount > 0) {
-            lines.push(`(Omitted ${omittedBinaryCount} binary image/font/media/wasm files; load the network skill and call listNetworkRequests to inspect binary asset URLs.)`);
+        if (totalPages > 1) {
+            const tail = pageIdx + 1 < totalPages ? `pass pageIdx: ${pageIdx + 1} to listSources for the next page.` : 'end of list.';
+            lines.push(`(Showing files ${start + 1}-${start + pageFiles.length} of ${sortedFiles.length}, page ${pageIdx + 1} of ${totalPages}; ${tail})`);
         }
-        const result = lines.join('\n');
-        if (sortedFiles.length === 0) {
-            return { result };
+        if (omittedBinaryCount > 0 && pageIdx === 0) {
+            lines.push(formatOmittedBinaryFooter(omittedBinaryCount));
         }
-        const widget = sortedFiles.length === 1 ? { name: 'SOURCE_FILE', data: { uiSourceCode: sortedFiles[0] } } :
-            { name: 'SOURCE_FILES_LIST', data: { uiSourceCodes: sortedFiles } };
-        return { result, widgets: [widget] };
+        const widget = pageFiles.length === 1 ? { name: 'SOURCE_FILE', data: { uiSourceCode: pageFiles[0] } } :
+            { name: 'SOURCE_FILES_LIST', data: { uiSourceCodes: pageFiles } };
+        return { result: lines.join('\n'), widgets: [widget] };
     }
+}
+const PAGE_SIZE = 100;
+function formatOmittedBinaryFooter(omittedBinaryCount) {
+    return `(Omitted ${omittedBinaryCount} binary image/font/media/wasm files; load the network skill and call listNetworkRequests to inspect binary asset URLs.)`;
 }
 const VENDOR_PATH_PATTERN = /(?:^|\/)node_modules\/|^webpack:\/\/\/~\/|(?:^|\/)\.vite\/deps\//i;
 /**

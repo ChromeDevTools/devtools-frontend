@@ -1,5 +1,6 @@
 import * as Platform from '../../../core/platform/platform.js';
 import type * as Trace from '../../../models/trace/trace.js';
+import { type LitTemplate, type TemplateResult } from '../../../ui/lit/lit.js';
 import type { CompareRating } from './MetricCompareStrings.js';
 export declare enum NetworkCategory {
     DOC = "Doc",
@@ -26,15 +27,15 @@ export declare function rateMetric(value: number, thresholds: MetricThresholds):
  */
 export declare function renderMetricValue(jslogContext: string, value: number | undefined, thresholds: MetricThresholds, format: (value: number) => string, options?: {
     dim?: boolean;
-}): HTMLElement;
+}): TemplateResult;
 export interface NumberWithUnitString {
-    element: HTMLElement;
+    template: LitTemplate;
     text: string;
 }
 /**
  * These methods format numbers with units in a way that allows the unit portion to be styled specifically.
- * They return a text string (the usual string resulting from formatting a number), and an HTMLSpanElement.
- * The element contains the formatted number, with a nested span element for the unit portion: `.unit`.
+ * They return a text string (the usual string resulting from formatting a number), and a LitTemplate that renders
+ * a `<span>` element containing the formatted number, with a nested span element for the unit portion: `.unit`.
  *
  * This formatting is locale-aware. This is accomplished by utilizing the fact that UIStrings passthru
  * markdown link syntax: `[text that will be translated](not translated)`. The result

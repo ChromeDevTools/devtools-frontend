@@ -15209,16 +15209,16 @@ var UIStrings9 = {
 var str_9 = i18n18.i18n.registerUIStrings("panels/elements/ColorSwatchPopoverIcon.ts", UIStrings9);
 var i18nString9 = i18n18.i18n.getLocalizedString.bind(void 0, str_9);
 var BezierPopoverIcon = class {
-  propertyData;
-  swatchPopoverHelper;
-  swatch;
-  match;
-  context;
-  boundBezierChanged;
-  boundOnScroll;
-  bezierEditor;
-  scrollerElement;
-  originalPropertyText;
+  #propertyData;
+  #swatchPopoverHelper;
+  #swatch;
+  #match;
+  #context;
+  #boundBezierChanged;
+  #boundOnScroll;
+  #bezierEditor;
+  #scrollerElement;
+  #originalPropertyText;
   constructor({
     propertyData,
     swatchPopoverHelper,
@@ -15226,43 +15226,43 @@ var BezierPopoverIcon = class {
     match,
     context
   }) {
-    this.propertyData = propertyData;
-    this.swatchPopoverHelper = swatchPopoverHelper;
-    this.swatch = swatch;
-    this.match = match;
-    this.context = context;
-    UI12.Tooltip.Tooltip.install(this.swatch, i18nString9(UIStrings9.openCubicBezierEditor));
-    this.swatch.addEventListener("click", this.iconClick.bind(this), false);
-    this.swatch.addEventListener("keydown", this.iconClick.bind(this), false);
-    this.swatch.addEventListener("mousedown", (event) => event.consume(), false);
-    this.boundBezierChanged = this.bezierChanged.bind(this);
-    this.boundOnScroll = this.onScroll.bind(this);
+    this.#propertyData = propertyData;
+    this.#swatchPopoverHelper = swatchPopoverHelper;
+    this.#swatch = swatch;
+    this.#match = match;
+    this.#context = context;
+    UI12.Tooltip.Tooltip.install(this.#swatch, i18nString9(UIStrings9.openCubicBezierEditor));
+    this.#swatch.addEventListener("click", this.#iconClick.bind(this), false);
+    this.#swatch.addEventListener("keydown", this.#iconClick.bind(this), false);
+    this.#swatch.addEventListener("mousedown", (event) => event.consume(), false);
+    this.#boundBezierChanged = this.#bezierChanged.bind(this);
+    this.#boundOnScroll = this.#onScroll.bind(this);
   }
-  iconClick(event) {
+  #iconClick(event) {
     if (event instanceof KeyboardEvent && !Platform5.KeyboardUtilities.isEnterOrSpaceKey(event)) {
       return;
     }
     event.consume(true);
-    if (this.swatchPopoverHelper.isShowing()) {
-      this.swatchPopoverHelper.hide(true);
+    if (this.#swatchPopoverHelper.isShowing()) {
+      this.#swatchPopoverHelper.hide(true);
       return;
     }
-    const text = this.context.edits?.getEdit(this.match) ?? this.context.matchedResult.getComputedText(this.match.node);
+    const text = this.#context.edits?.getEdit(this.#match) ?? this.#context.matchedResult.getComputedText(this.#match.node);
     const model = InlineEditor3.AnimationTimingModel.AnimationTimingModel.parse(text) || InlineEditor3.AnimationTimingModel.LINEAR_BEZIER;
-    this.bezierEditor = new InlineEditor3.BezierEditor.BezierEditor(model);
-    this.bezierEditor.element.addEventListener(
+    this.#bezierEditor = new InlineEditor3.BezierEditor.BezierEditor(model);
+    this.#bezierEditor.element.addEventListener(
       InlineEditor3.BezierEditor.BezierChangedEvent.eventName,
-      this.boundBezierChanged
+      this.#boundBezierChanged
     );
-    this.swatchPopoverHelper.show(this.bezierEditor, this.swatch, this.onPopoverHidden.bind(this));
-    this.scrollerElement = this.swatch.enclosingNodeOrSelfWithClass("style-panes-wrapper");
-    if (this.scrollerElement) {
-      this.scrollerElement.addEventListener("scroll", this.boundOnScroll, false);
+    this.#swatchPopoverHelper.show(this.#bezierEditor, this.#swatch, this.#onPopoverHidden.bind(this));
+    this.#scrollerElement = this.#swatch.enclosingNodeOrSelfWithClass("style-panes-wrapper");
+    if (this.#scrollerElement) {
+      this.#scrollerElement.addEventListener("scroll", this.#boundOnScroll, false);
     }
-    this.originalPropertyText = this.propertyData.property.propertyText;
-    this.propertyData.stylesContainer().setEditingStyle(true);
+    this.#originalPropertyText = this.#propertyData.property.propertyText;
+    this.#propertyData.stylesContainer().setEditingStyle(true);
     const uiLocation = Bindings4.CSSWorkspaceBinding.CSSWorkspaceBinding.instance().propertyUILocation(
-      this.propertyData.property,
+      this.#propertyData.property,
       false
       /* forName */
     );
@@ -15274,29 +15274,29 @@ var BezierPopoverIcon = class {
       );
     }
   }
-  bezierChanged(event) {
-    this.swatch.dispatchEvent(new ValueEditEvent(event.data));
-    this.context.recordEdit(this.match, event.data);
-    void this.propertyData.applyStyleText(this.propertyData.renderedPropertyText(), false);
+  #bezierChanged(event) {
+    this.#swatch.dispatchEvent(new ValueEditEvent(event.data));
+    this.#context.recordEdit(this.#match, event.data);
+    void this.#propertyData.applyStyleText(this.#propertyData.renderedPropertyText(), false);
   }
-  onScroll(_event) {
-    this.swatchPopoverHelper.hide(true);
+  #onScroll(_event) {
+    this.#swatchPopoverHelper.hide(true);
   }
-  onPopoverHidden(commitEdit) {
-    if (this.scrollerElement) {
-      this.scrollerElement.removeEventListener("scroll", this.boundOnScroll, false);
+  #onPopoverHidden(commitEdit) {
+    if (this.#scrollerElement) {
+      this.#scrollerElement.removeEventListener("scroll", this.#boundOnScroll, false);
     }
-    if (this.bezierEditor) {
-      this.bezierEditor.element.removeEventListener(
+    if (this.#bezierEditor) {
+      this.#bezierEditor.element.removeEventListener(
         InlineEditor3.BezierEditor.BezierChangedEvent.eventName,
-        this.boundBezierChanged
+        this.#boundBezierChanged
       );
     }
-    this.bezierEditor = void 0;
-    const propertyText = commitEdit ? this.propertyData.renderedPropertyText() : this.originalPropertyText || "";
-    void this.propertyData.applyStyleText(propertyText, true);
-    this.propertyData.stylesContainer().setEditingStyle(false);
-    delete this.originalPropertyText;
+    this.#bezierEditor = void 0;
+    const propertyText = commitEdit ? this.#propertyData.renderedPropertyText() : this.#originalPropertyText || "";
+    void this.#propertyData.applyStyleText(propertyText, true);
+    this.#propertyData.stylesContainer().setEditingStyle(false);
+    this.#originalPropertyText = void 0;
   }
 };
 var ColorSwatchPopoverIconEvents = /* @__PURE__ */ ((ColorSwatchPopoverIconEvents2) => {
@@ -15304,35 +15304,35 @@ var ColorSwatchPopoverIconEvents = /* @__PURE__ */ ((ColorSwatchPopoverIconEvent
   return ColorSwatchPopoverIconEvents2;
 })(ColorSwatchPopoverIconEvents || {});
 var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common6.ObjectWrapper.ObjectWrapper {
-  propertyData;
-  swatchPopoverHelper;
-  swatch;
-  contrastInfo;
-  boundSpectrumChanged;
-  boundSpectrumResized;
-  boundOnScroll;
-  spectrum;
-  scrollerElement;
-  originalPropertyText;
+  #propertyData;
+  #swatchPopoverHelper;
+  #swatch;
+  #contrastInfo;
+  #boundSpectrumChanged;
+  #boundSpectrumResized;
+  #boundOnScroll;
+  #spectrum;
+  #scrollerElement;
+  #originalPropertyText;
   constructor(propertyData, swatchPopoverHelper, swatch) {
     super();
-    this.propertyData = propertyData;
-    this.swatchPopoverHelper = swatchPopoverHelper;
-    this.swatch = swatch;
-    this.swatch.addEventListener(InlineEditor3.ColorSwatch.ClickEvent.eventName, this.iconClick.bind(this));
-    this.contrastInfo = null;
-    this.boundSpectrumChanged = this.spectrumChanged.bind(this);
-    this.boundSpectrumResized = this.spectrumResized.bind(this);
-    this.boundOnScroll = this.onScroll.bind(this);
+    this.#propertyData = propertyData;
+    this.#swatchPopoverHelper = swatchPopoverHelper;
+    this.#swatch = swatch;
+    this.#swatch.addEventListener(InlineEditor3.ColorSwatch.ClickEvent.eventName, this.#iconClick.bind(this));
+    this.#contrastInfo = null;
+    this.#boundSpectrumChanged = this.#spectrumChanged.bind(this);
+    this.#boundSpectrumResized = this.#spectrumResized.bind(this);
+    this.#boundOnScroll = this.#onScroll.bind(this);
   }
-  generateCSSVariablesPalette() {
-    const matchedStyles = this.propertyData.matchedStyles();
-    const style = this.propertyData.property.ownerStyle;
+  #generateCSSVariablesPalette() {
+    const matchedStyles = this.#propertyData.matchedStyles();
+    const style = this.#propertyData.property.ownerStyle;
     const cssVariables = matchedStyles.availableCSSVariables(style);
     const colors = [];
     const colorNames = [];
     for (const cssVariable of cssVariables) {
-      if (cssVariable === this.propertyData.property.name) {
+      if (cssVariable === this.#propertyData.property.name) {
         continue;
       }
       const value5 = matchedStyles.computeCSSVariable(style, cssVariable);
@@ -15349,38 +15349,44 @@ var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common6.Objec
     return { title: "CSS Variables", mutable: false, matchUserFormat: true, colors, colorNames };
   }
   setContrastInfo(contrastInfo) {
-    this.contrastInfo = contrastInfo;
+    this.#contrastInfo = contrastInfo;
   }
-  iconClick(event) {
+  #iconClick(event) {
     event.consume(true);
     this.showPopover();
   }
   async toggleEyeDropper() {
-    await this.spectrum?.toggleColorPicker();
+    await this.#spectrum?.toggleColorPicker();
   }
   showPopover() {
-    if (this.swatchPopoverHelper.isShowing()) {
-      this.swatchPopoverHelper.hide(true);
+    if (this.#swatchPopoverHelper.isShowing()) {
+      this.#swatchPopoverHelper.hide(true);
       return;
     }
-    const color = this.swatch.color;
+    const color = this.#swatch.color;
     if (!color) {
       return;
     }
-    this.spectrum = new ColorPicker2.Spectrum.Spectrum(this.contrastInfo);
-    this.spectrum.color = color;
-    this.spectrum.addPalette(this.generateCSSVariablesPalette());
-    this.spectrum.element.addEventListener(ColorPicker2.Spectrum.SizeChangedEvent.eventName, this.boundSpectrumResized);
-    this.spectrum.element.addEventListener(ColorPicker2.Spectrum.ColorChangedEvent.eventName, this.boundSpectrumChanged);
-    this.swatchPopoverHelper.show(this.spectrum, this.swatch, this.onPopoverHidden.bind(this));
-    this.scrollerElement = this.swatch.enclosingNodeOrSelfWithClass("style-panes-wrapper");
-    if (this.scrollerElement) {
-      this.scrollerElement.addEventListener("scroll", this.boundOnScroll, false);
+    this.#spectrum = new ColorPicker2.Spectrum.Spectrum(this.#contrastInfo);
+    this.#spectrum.color = color;
+    this.#spectrum.addPalette(this.#generateCSSVariablesPalette());
+    this.#spectrum.element.addEventListener(
+      ColorPicker2.Spectrum.SizeChangedEvent.eventName,
+      this.#boundSpectrumResized
+    );
+    this.#spectrum.element.addEventListener(
+      ColorPicker2.Spectrum.ColorChangedEvent.eventName,
+      this.#boundSpectrumChanged
+    );
+    this.#swatchPopoverHelper.show(this.#spectrum, this.#swatch, this.#onPopoverHidden.bind(this));
+    this.#scrollerElement = this.#swatch.enclosingNodeOrSelfWithClass("style-panes-wrapper");
+    if (this.#scrollerElement) {
+      this.#scrollerElement.addEventListener("scroll", this.#boundOnScroll, false);
     }
-    this.originalPropertyText = this.propertyData.property.propertyText;
-    this.propertyData.stylesContainer().setEditingStyle(true);
+    this.#originalPropertyText = this.#propertyData.property.propertyText;
+    this.#propertyData.stylesContainer().setEditingStyle(true);
     const uiLocation = Bindings4.CSSWorkspaceBinding.CSSWorkspaceBinding.instance().propertyUILocation(
-      this.propertyData.property,
+      this.#propertyData.property,
       false
       /* forName */
     );
@@ -15393,13 +15399,13 @@ var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common6.Objec
     }
     UI12.Context.Context.instance().setFlavor(_ColorSwatchPopoverIcon, this);
   }
-  spectrumResized() {
-    this.swatchPopoverHelper.reposition();
+  #spectrumResized() {
+    this.#swatchPopoverHelper.reposition();
   }
-  async spectrumChanged(event) {
+  async #spectrumChanged(event) {
     const getColor = (colorText) => {
       const color2 = Common6.Color.parse(colorText);
-      const customProperty = this.spectrum?.colorName()?.startsWith("--") && `var(${this.spectrum.colorName()})`;
+      const customProperty = this.#spectrum?.colorName()?.startsWith("--") && `var(${this.#spectrum.colorName()})`;
       if (!color2 || !customProperty) {
         return color2;
       }
@@ -15440,31 +15446,31 @@ var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common6.Objec
     if (!color) {
       return;
     }
-    this.swatch.renderColor(color);
+    this.#swatch.renderColor(color);
     this.dispatchEventToListeners("colorchanged" /* COLOR_CHANGED */, color);
   }
-  onScroll(_event) {
-    this.swatchPopoverHelper.hide(true);
+  #onScroll(_event) {
+    this.#swatchPopoverHelper.hide(true);
   }
-  onPopoverHidden(commitEdit) {
-    if (this.scrollerElement) {
-      this.scrollerElement.removeEventListener("scroll", this.boundOnScroll, false);
+  #onPopoverHidden(commitEdit) {
+    if (this.#scrollerElement) {
+      this.#scrollerElement.removeEventListener("scroll", this.#boundOnScroll, false);
     }
-    if (this.spectrum) {
-      this.spectrum.element.removeEventListener(
+    if (this.#spectrum) {
+      this.#spectrum.element.removeEventListener(
         ColorPicker2.Spectrum.SizeChangedEvent.eventName,
-        this.boundSpectrumResized
+        this.#boundSpectrumResized
       );
-      this.spectrum.element.removeEventListener(
+      this.#spectrum.element.removeEventListener(
         ColorPicker2.Spectrum.ColorChangedEvent.eventName,
-        this.boundSpectrumChanged
+        this.#boundSpectrumChanged
       );
     }
-    this.spectrum = void 0;
-    const propertyText = commitEdit ? this.propertyData.renderedPropertyText() : this.originalPropertyText || "";
-    void this.propertyData.applyStyleText(propertyText, true);
-    this.propertyData.stylesContainer().setEditingStyle(false);
-    delete this.originalPropertyText;
+    this.#spectrum = void 0;
+    const propertyText = commitEdit ? this.#propertyData.renderedPropertyText() : this.#originalPropertyText || "";
+    void this.#propertyData.applyStyleText(propertyText, true);
+    this.#propertyData.stylesContainer().setEditingStyle(false);
+    this.#originalPropertyText = void 0;
     UI12.Context.Context.instance().setFlavor(_ColorSwatchPopoverIcon, null);
   }
 };
@@ -15473,39 +15479,42 @@ var ShadowEvents = /* @__PURE__ */ ((ShadowEvents2) => {
   return ShadowEvents2;
 })(ShadowEvents || {});
 var ShadowSwatchPopoverHelper = class extends Common6.ObjectWrapper.ObjectWrapper {
-  propertyData;
-  swatchPopoverHelper;
-  boundShadowChanged;
-  boundOnScroll;
-  cssShadowEditor;
-  scrollerElement;
-  originalPropertyText;
+  #propertyData;
+  #swatchPopoverHelper;
+  #boundShadowChanged;
+  #boundOnScroll;
+  #cssShadowEditor;
+  #scrollerElement;
+  #originalPropertyText;
   constructor(propertyData, swatchPopoverHelper) {
     super();
-    this.propertyData = propertyData;
-    this.swatchPopoverHelper = swatchPopoverHelper;
-    this.boundShadowChanged = this.shadowChanged.bind(this);
-    this.boundOnScroll = this.onScroll.bind(this);
+    this.#propertyData = propertyData;
+    this.#swatchPopoverHelper = swatchPopoverHelper;
+    this.#boundShadowChanged = this.#shadowChanged.bind(this);
+    this.#boundOnScroll = this.#onScroll.bind(this);
   }
   showPopover(shadowSwatch) {
-    if (this.swatchPopoverHelper.isShowing()) {
-      this.swatchPopoverHelper.hide(true);
+    if (this.#swatchPopoverHelper.isShowing()) {
+      this.#swatchPopoverHelper.hide(true);
       return;
     }
     const iconElement = shadowSwatch.iconElement();
-    this.cssShadowEditor = new InlineEditor3.CSSShadowEditor.CSSShadowEditor();
-    this.cssShadowEditor.element.classList.toggle("with-padding", true);
-    this.cssShadowEditor.setModel(shadowSwatch.model());
-    this.cssShadowEditor.addEventListener(InlineEditor3.CSSShadowEditor.Events.SHADOW_CHANGED, this.boundShadowChanged);
-    this.swatchPopoverHelper.show(this.cssShadowEditor, iconElement, this.onPopoverHidden.bind(this));
-    this.scrollerElement = iconElement.enclosingNodeOrSelfWithClass("style-panes-wrapper");
-    if (this.scrollerElement) {
-      this.scrollerElement.addEventListener("scroll", this.boundOnScroll, false);
+    this.#cssShadowEditor = new InlineEditor3.CSSShadowEditor.CSSShadowEditor();
+    this.#cssShadowEditor.element.classList.toggle("with-padding", true);
+    this.#cssShadowEditor.setModel(shadowSwatch.model());
+    this.#cssShadowEditor.addEventListener(
+      InlineEditor3.CSSShadowEditor.Events.SHADOW_CHANGED,
+      this.#boundShadowChanged
+    );
+    this.#swatchPopoverHelper.show(this.#cssShadowEditor, iconElement, this.#onPopoverHidden.bind(this));
+    this.#scrollerElement = iconElement.enclosingNodeOrSelfWithClass("style-panes-wrapper");
+    if (this.#scrollerElement) {
+      this.#scrollerElement.addEventListener("scroll", this.#boundOnScroll, false);
     }
-    this.originalPropertyText = this.propertyData.property.propertyText;
-    this.propertyData.stylesContainer().setEditingStyle(true);
+    this.#originalPropertyText = this.#propertyData.property.propertyText;
+    this.#propertyData.stylesContainer().setEditingStyle(true);
     const uiLocation = Bindings4.CSSWorkspaceBinding.CSSWorkspaceBinding.instance().propertyUILocation(
-      this.propertyData.property,
+      this.#propertyData.property,
       false
       /* forName */
     );
@@ -15517,27 +15526,27 @@ var ShadowSwatchPopoverHelper = class extends Common6.ObjectWrapper.ObjectWrappe
       );
     }
   }
-  shadowChanged(event) {
+  #shadowChanged(event) {
     this.dispatchEventToListeners("shadowChanged" /* SHADOW_CHANGED */, event.data);
   }
-  onScroll(_event) {
-    this.swatchPopoverHelper.hide(true);
+  #onScroll(_event) {
+    this.#swatchPopoverHelper.hide(true);
   }
-  onPopoverHidden(commitEdit) {
-    if (this.scrollerElement) {
-      this.scrollerElement.removeEventListener("scroll", this.boundOnScroll, false);
+  #onPopoverHidden(commitEdit) {
+    if (this.#scrollerElement) {
+      this.#scrollerElement.removeEventListener("scroll", this.#boundOnScroll, false);
     }
-    if (this.cssShadowEditor) {
-      this.cssShadowEditor.removeEventListener(
+    if (this.#cssShadowEditor) {
+      this.#cssShadowEditor.removeEventListener(
         InlineEditor3.CSSShadowEditor.Events.SHADOW_CHANGED,
-        this.boundShadowChanged
+        this.#boundShadowChanged
       );
     }
-    this.cssShadowEditor = void 0;
-    const propertyText = commitEdit ? this.propertyData.renderedPropertyText() : this.originalPropertyText || "";
-    void this.propertyData.applyStyleText(propertyText, true);
-    this.propertyData.stylesContainer().setEditingStyle(false);
-    delete this.originalPropertyText;
+    this.#cssShadowEditor = void 0;
+    const propertyText = commitEdit ? this.#propertyData.renderedPropertyText() : this.#originalPropertyText || "";
+    void this.#propertyData.applyStyleText(propertyText, true);
+    this.#propertyData.stylesContainer().setEditingStyle(false);
+    this.#originalPropertyText = void 0;
   }
 };
 
@@ -20585,7 +20594,7 @@ var domTreeWidget_css_default = `/*
 
 .adorner-reveal {
   vertical-align: middle;
-  margin: 0 3px;
+  margin: 0 var(--sys-size-2);
 }
 
 .adorner-with-icon {
@@ -20634,9 +20643,9 @@ select {
 }
 
 .elements-gutter-decoration {
-  height: 9px;
-  width: 9px;
-  border-radius: 5px;
+  height: var(--sys-size-5);
+  width: var(--sys-size-5);
+  border-radius: var(--sys-shape-corner-full);
   border: var(--sys-size-1) solid var(--decoration-color); /* stylelint-disable-line plugin/use_theme_colors */
   background-color: var(--decoration-color); /* stylelint-disable-line plugin/use_theme_colors */
 }
@@ -20646,8 +20655,8 @@ select {
   position: absolute;
   top: 0;
   left: var(--sys-size-1);
-  width: 15px;
-  height: 15px;
+  width: var(--sys-size-8);
+  height: var(--sys-size-8);
   align-items: center;
 }
 
@@ -20739,9 +20748,9 @@ select {
 li.hovered:not(.always-parent) + ol.children,
 li.shadow-root + ol.children,
 li.selected:not(.always-parent) + ol.children {
-  background: linear-gradient(to right, var(--override-indentation-level-border-color), var(--override-indentation-level-border-color) 0.5px, transparent 0);
-  background-position-x: 5px;
-  background-size: 0.5px 100%;
+  background: linear-gradient(to right, var(--override-indentation-level-border-color), var(--override-indentation-level-border-color) var(--sys-size-1), transparent 0);
+  background-position-x: var(--sys-size-5);
+  background-size: var(--sys-size-1) 100%;
   background-repeat: no-repeat;
 }
 
@@ -20807,8 +20816,8 @@ li.shadow-root + ol.children {
 }
 
 .elements-disclosure.elements-tree-truncated {
-  /* 1.36 is the line-height, 15px is the min-height */
-  max-height: calc(var(--max-rows) * 1.36em + 5px);
+  /* 1.36em matches the row line-height plus a --sys-size-4 bottom buffer. */
+  max-height: calc(var(--max-rows) * 1.36em + var(--sys-size-4));
   overflow: hidden;
 }
 
@@ -20834,17 +20843,17 @@ li.shadow-root + ol.children {
   margin: 0;
   min-width: 100%;
   min-height: 100%;
-  padding: 0 0 0 2px;
+  padding: 0 0 0 var(--sys-size-2);
 }
 
 .tree-outline-disclosure li {
-  padding: 1px 0 0 14px;
-  margin-left: -2px;
+  padding: var(--sys-size-1) 0 0 var(--sys-size-7);
+  margin-left: calc(-1 * var(--sys-size-2));
   word-break: normal;
   position: relative;
-  min-height: 15px;
+  min-height: var(--sys-size-8);
   line-height: 1.36;
-  min-width: 200px;
+  min-width: var(--sys-size-25);
   text-overflow: clip;
   white-space: inherit;
 }
@@ -20869,23 +20878,23 @@ li.shadow-root + ol.children {
 }
 
 .tree-outline-disclosure li.parent:not(.always-parent) {
-  margin-left: -12px;
+  margin-left: calc(-1 * var(--sys-size-6));
 }
 
 .tree-outline-disclosure > ol > li.parent:only-of-type:not(.expanded) {
-  margin-top: 2px;
+  margin-top: var(--sys-size-2);
 }
 
 .tree-outline-disclosure li.parent:not(.always-parent)::before {
   box-sizing: border-box;
   user-select: none;
   mask-image: var(--image-file-arrow-collapse);
-  height: 14px;
-  width: 14px;
+  height: var(--sys-size-7);
+  width: var(--sys-size-7);
   content: "\\A0\\A0";
   color: transparent;
   text-shadow: none;
-  margin: 0 var(--sys-size-2) 0 -3px;
+  margin: 0 var(--sys-size-2) 0 calc(-1 * var(--sys-size-3));
   background-color: var(--icon-default);
   flex-shrink: 0;
 }
@@ -20909,15 +20918,15 @@ li.shadow-root + ol.children {
 }
 
 .tree-outline-disclosure li .webkit-html-tag.close {
-  margin-left: -12px;
+  margin-left: calc(-1 * var(--sys-size-6));
 }
 
 .tree-outline-disclosure .gutter-container {
   position: absolute;
   top: 0;
   left: 0;
-  width: 15px;
-  height: 15px;
+  width: var(--sys-size-8);
+  height: var(--sys-size-8);
   z-index: 1;
 }
 
@@ -20939,10 +20948,10 @@ li.shadow-root + ol.children {
   overflow: visible;
   max-height: var(--sys-size-6);
   vertical-align: top;
-  margin-top: -1px;
+  margin-top: calc(-1 * var(--sys-size-1));
   position: absolute;
   right: var(--sys-size-3);
-  bottom: 5px;
+  bottom: var(--sys-size-3);
   z-index: 999;
 }
 
@@ -20975,8 +20984,8 @@ li.shadow-root + ol.children {
 
 .tree-outline-disclosure li.elements-drag-over .selection {
   display: block;
-  margin-top: -2px;
-  border-top: 2px solid var(--sys-color-primary);
+  margin-top: calc(-1 * var(--sys-size-2));
+  border-top: var(--sys-size-2) solid var(--sys-color-primary);
 }
 
 .tree-outline-disclosure .elements-tree-outline:not(.hide-selection-when-blurred) .selection {
@@ -20985,16 +20994,16 @@ li.shadow-root + ol.children {
 
 .tree-outline-disclosure li.hovered:not(.selected) .selection {
   display: block;
-  left: 3px;
-  right: 3px;
+  left: var(--sys-size-2);
+  right: var(--sys-size-2);
   background-color: var(--sys-color-state-hover-on-subtle);
-  border-radius: 5px;
+  border-radius: var(--sys-shape-corner-extra-small);
 }
 
 .tree-outline-disclosure .elements-tree-outline.hide-selection-when-blurred .selected:focus-visible .highlight > * {
   background: var(--sys-color-state-focus-highlight);
-  border-radius: 2px;
-  outline: 2px solid var(--sys-color-state-focus-ring);
+  border-radius: var(--sys-size-2);
+  outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
 }
 
 .tree-outline-disclosure .elements-tree-outline:not(.hide-selection-when-blurred) li.selected:focus .selection {
@@ -21007,7 +21016,7 @@ li.shadow-root + ol.children {
 
 .tree-outline-disclosure ol {
   list-style-type: none;
-  padding-inline-start: 12px;
+  padding-inline-start: var(--sys-size-6);
   margin: 0;
 }
 
@@ -21021,7 +21030,7 @@ li.shadow-root + ol.children {
 }
 
 .tree-outline-disclosure li.in-clipboard .highlight {
-  outline: 1px dotted var(--sys-color-divider);
+  outline: var(--sys-size-1) dotted var(--sys-color-divider);
 }
 
 /*# sourceURL=${import.meta.resolve("./domTreeWidget.css")} */`;
@@ -24453,30 +24462,30 @@ var DEFAULT_VIEW13 = (input, output, target) => {
 var MetricsSidebarPane = class extends ElementsSidebarPane {
   originalPropertyData;
   previousPropertyDataCandidate;
-  inlineStyle;
-  highlightMode;
-  computedStyle;
-  boxModelInternal = null;
-  isEditingMetrics;
-  view;
+  #inlineStyle;
+  #highlightMode;
+  #computedStyle;
+  #boxModelInternal = null;
+  #isEditingMetrics = false;
+  #view;
   constructor(computedStyleModel, view = DEFAULT_VIEW13) {
     super(computedStyleModel, { useShadowDom: "pure" });
     this.originalPropertyData = null;
     this.previousPropertyDataCandidate = null;
-    this.inlineStyle = null;
-    this.highlightMode = "";
-    this.computedStyle = null;
-    this.boxModelInternal = null;
-    this.view = view;
+    this.#inlineStyle = null;
+    this.#highlightMode = "";
+    this.#computedStyle = null;
+    this.#boxModelInternal = null;
+    this.#view = view;
   }
   async performUpdate() {
-    if (this.isEditingMetrics) {
+    if (this.#isEditingMetrics) {
       return await Promise.resolve();
     }
     const node = this.node();
     const cssModel = this.cssModel();
     if (!node || node.nodeType() !== Node.ELEMENT_NODE || !cssModel) {
-      this.view(
+      this.#view(
         {
           style: /* @__PURE__ */ new Map(),
           highlightedMode: "",
@@ -24502,55 +24511,55 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
       cssModel.getInlineStyles(node.id)
     ]);
     if (!style || this.node() !== node) {
-      this.computedStyle = null;
-      this.boxModelInternal = null;
+      this.#computedStyle = null;
+      this.#boxModelInternal = null;
       return;
     }
-    this.computedStyle = style;
-    this.boxModelInternal = boxModel;
+    this.#computedStyle = style;
+    this.#boxModelInternal = boxModel;
     if (inlineStyleResult && this.node() === node) {
-      this.inlineStyle = inlineStyleResult.inlineStyle;
+      this.#inlineStyle = inlineStyleResult.inlineStyle;
     }
-    this.updateMetrics(style, "all", boxModel);
+    this.#updateMetrics(style, "all", boxModel);
   }
   onCSSModelChanged() {
     this.requestUpdate();
   }
-  getPropertyValueAsPx(style, propertyName) {
+  #getPropertyValueAsPx(style, propertyName) {
     const propertyValue = style.get(propertyName);
     if (!propertyValue) {
       return 0;
     }
     return Number(propertyValue.replace(/px$/, "") || 0);
   }
-  getBox(computedStyle, componentName) {
+  #getBox(computedStyle, componentName) {
     const suffix = componentName === "border" ? "-width" : "";
-    const left = this.getPropertyValueAsPx(computedStyle, componentName + "-left" + suffix);
-    const top = this.getPropertyValueAsPx(computedStyle, componentName + "-top" + suffix);
-    const right = this.getPropertyValueAsPx(computedStyle, componentName + "-right" + suffix);
-    const bottom = this.getPropertyValueAsPx(computedStyle, componentName + "-bottom" + suffix);
+    const left = this.#getPropertyValueAsPx(computedStyle, componentName + "-left" + suffix);
+    const top = this.#getPropertyValueAsPx(computedStyle, componentName + "-top" + suffix);
+    const right = this.#getPropertyValueAsPx(computedStyle, componentName + "-right" + suffix);
+    const bottom = this.#getPropertyValueAsPx(computedStyle, componentName + "-bottom" + suffix);
     return { left, top, right, bottom };
   }
-  highlightDOMNode(showHighlight, mode) {
+  #highlightDOMNode(showHighlight, mode) {
     const node = this.node();
     if (showHighlight && node) {
-      if (this.highlightMode === mode) {
+      if (this.#highlightMode === mode) {
         return;
       }
-      this.highlightMode = mode;
+      this.#highlightMode = mode;
       node.highlight(mode);
     } else {
-      this.highlightMode = "";
+      this.#highlightMode = "";
       SDK17.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK17.TargetManager.TargetManager.instance());
     }
-    if (this.computedStyle) {
-      this.updateMetrics(this.computedStyle, mode, this.boxModelInternal);
+    if (this.#computedStyle) {
+      this.#updateMetrics(this.#computedStyle, mode, this.#boxModelInternal);
     }
   }
   /**
    * Checks whether the array represents a valid Protocol.DOM.Quad (8 coordinates: 4 corner points).
    */
-  isDOMQuad(quad) {
+  #isDOMQuad(quad) {
     return Boolean(quad && quad.length === 8);
   }
   /**
@@ -24566,7 +24575,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
    * Averaging the top and bottom edges gives the rendered width, which accounts for scrollbars and handles
    * rotated or skewed elements.
    */
-  computeQuadWidth(quad) {
+  #computeQuadWidth(quad) {
     const topWidth = Math.hypot(quad[2] - quad[0], quad[3] - quad[1]);
     const bottomWidth = Math.hypot(quad[4] - quad[6], quad[5] - quad[7]);
     return (topWidth + bottomWidth) / 2;
@@ -24578,7 +24587,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
    * Averaging the left and right edges gives the rendered height, which accounts for scrollbars and handles
    * rotated or skewed elements.
    */
-  computeQuadHeight(quad) {
+  #computeQuadHeight(quad) {
     const leftHeight = Math.hypot(quad[6] - quad[0], quad[7] - quad[1]);
     const rightHeight = Math.hypot(quad[4] - quad[2], quad[5] - quad[3]);
     return (leftHeight + rightHeight) / 2;
@@ -24590,9 +24599,9 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
    *   (which getComputedStyle does not subtract).
    * - Branch 2: Fallback to parsing the CSS 'width' property from getComputedStyle.
    */
-  getContentAreaWidthPx(style, boxModel) {
-    if (boxModel && this.isDOMQuad(boxModel.content)) {
-      const width2 = this.computeQuadWidth(boxModel.content);
+  #getContentAreaWidthPx(style, boxModel) {
+    if (boxModel && this.#isDOMQuad(boxModel.content)) {
+      const width2 = this.#computeQuadWidth(boxModel.content);
       return Platform9.NumberUtilities.toFixedIfFloating(width2.toString());
     }
     let width = style.get("width");
@@ -24602,8 +24611,8 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
     width = width.replace(/px$/, "");
     const widthValue = Number(width);
     if (!isNaN(widthValue) && style.get("box-sizing") === "border-box") {
-      const borderBox = this.getBox(style, "border");
-      const paddingBox = this.getBox(style, "padding");
+      const borderBox = this.#getBox(style, "border");
+      const paddingBox = this.#getBox(style, "padding");
       width = (widthValue - borderBox.left - borderBox.right - paddingBox.left - paddingBox.right).toString();
     }
     return Platform9.NumberUtilities.toFixedIfFloating(width);
@@ -24615,9 +24624,9 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
    *   (which getComputedStyle does not subtract).
    * - Branch 2: Fallback to parsing the CSS 'height' property from getComputedStyle.
    */
-  getContentAreaHeightPx(style, boxModel) {
-    if (boxModel && this.isDOMQuad(boxModel.content)) {
-      const height2 = this.computeQuadHeight(boxModel.content);
+  #getContentAreaHeightPx(style, boxModel) {
+    if (boxModel && this.#isDOMQuad(boxModel.content)) {
+      const height2 = this.#computeQuadHeight(boxModel.content);
       return Platform9.NumberUtilities.toFixedIfFloating(height2.toString());
     }
     let height = style.get("height");
@@ -24627,22 +24636,22 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
     height = height.replace(/px$/, "");
     const heightValue = Number(height);
     if (!isNaN(heightValue) && style.get("box-sizing") === "border-box") {
-      const borderBox = this.getBox(style, "border");
-      const paddingBox = this.getBox(style, "padding");
+      const borderBox = this.#getBox(style, "border");
+      const paddingBox = this.#getBox(style, "padding");
       height = (heightValue - borderBox.top - borderBox.bottom - paddingBox.top - paddingBox.bottom).toString();
     }
     return Platform9.NumberUtilities.toFixedIfFloating(height);
   }
-  updateMetrics(style, highlightedMode = "all", boxModel) {
-    const boxModelToUse = boxModel ?? this.boxModelInternal;
-    this.view(
+  #updateMetrics(style, highlightedMode = "all", boxModel) {
+    const boxModelToUse = boxModel ?? this.#boxModelInternal;
+    this.#view(
       {
         style,
         highlightedMode,
         node: this.node(),
-        contentWidth: this.getContentAreaWidthPx(style, boxModelToUse),
-        contentHeight: this.getContentAreaHeightPx(style, boxModelToUse),
-        onHighlightNode: this.highlightDOMNode.bind(this),
+        contentWidth: this.#getContentAreaWidthPx(style, boxModelToUse),
+        contentHeight: this.#getContentAreaHeightPx(style, boxModelToUse),
+        onHighlightNode: this.#highlightDOMNode.bind(this),
         onStartEditing: this.startEditing.bind(this)
       },
       void 0,
@@ -24655,19 +24664,19 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
     }
     const context = { box, styleProperty, computedStyle, keyDownHandler: () => {
     } };
-    const boundKeyDown = this.handleKeyDown.bind(this, context);
+    const boundKeyDown = this.#handleKeyDown.bind(this, context);
     context.keyDownHandler = boundKeyDown;
     targetElement.addEventListener("keydown", boundKeyDown, false);
-    this.isEditingMetrics = true;
-    const config = new UI20.InplaceEditor.Config(this.editingCommitted.bind(this), this.editingCancelled.bind(this), context);
+    this.#isEditingMetrics = true;
+    const config = new UI20.InplaceEditor.Config(this.#editingCommitted.bind(this), this.editingCancelled.bind(this), context);
     UI20.InplaceEditor.InplaceEditor.startEditing(targetElement, config);
     const selection = targetElement.getComponentSelection();
     selection?.selectAllChildren(targetElement);
   }
-  handleKeyDown(context, event) {
+  #handleKeyDown(context, event) {
     const element = event.currentTarget;
     function finishHandler(originalValue, replacementString) {
-      this.applyUserInput(element, replacementString, originalValue, context, false);
+      this.#applyUserInput(element, replacementString, originalValue, context, false);
     }
     function customNumberHandler(prefix, number, suffix) {
       if (context.styleProperty !== "margin" && number < 0) {
@@ -24687,17 +24696,17 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
     this.originalPropertyData = null;
     this.previousPropertyDataCandidate = null;
     element.removeEventListener("keydown", context.keyDownHandler, false);
-    delete this.isEditingMetrics;
+    this.#isEditingMetrics = false;
   }
   editingCancelled(element, context) {
-    if (this.inlineStyle) {
+    if (this.#inlineStyle) {
       if (!this.originalPropertyData) {
-        const pastLastSourcePropertyIndex = this.inlineStyle.pastLastSourcePropertyIndex();
+        const pastLastSourcePropertyIndex = this.#inlineStyle.pastLastSourcePropertyIndex();
         if (pastLastSourcePropertyIndex) {
-          void this.inlineStyle.allProperties()[pastLastSourcePropertyIndex - 1].setText("", false);
+          void this.#inlineStyle.allProperties()[pastLastSourcePropertyIndex - 1].setText("", false);
         }
       } else {
-        void this.inlineStyle.allProperties()[this.originalPropertyData.index].setText(
+        void this.#inlineStyle.allProperties()[this.originalPropertyData.index].setText(
           this.originalPropertyData.propertyText || "",
           false
         );
@@ -24706,8 +24715,8 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
     this.editingEnded(element, context);
     this.requestUpdate();
   }
-  applyUserInput(element, userInput, previousContent, context, commitEditor) {
-    if (!this.inlineStyle) {
+  #applyUserInput(element, userInput, previousContent, context, commitEditor) {
+    if (!this.#inlineStyle) {
       return this.editingCancelled(element, context);
     }
     if (commitEditor && userInput === previousContent) {
@@ -24731,8 +24740,8 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
         );
         return;
       }
-      const borderBox = this.getBox(computedStyle, "border");
-      const paddingBox = this.getBox(computedStyle, "padding");
+      const borderBox = this.#getBox(computedStyle, "border");
+      const paddingBox = this.#getBox(computedStyle, "padding");
       let userValuePx = Number(userInput.replace(/px$/, ""));
       if (isNaN(userValuePx)) {
         return;
@@ -24745,7 +24754,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
       userInput = userValuePx + "px";
     }
     this.previousPropertyDataCandidate = null;
-    const allProperties = this.inlineStyle.allProperties();
+    const allProperties = this.#inlineStyle.allProperties();
     for (let i = 0; i < allProperties.length; ++i) {
       const property = allProperties[i];
       if (property.name !== context.styleProperty || property.parsedOk && !property.activeInStyle()) {
@@ -24755,7 +24764,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
       property.setValue(userInput, commitEditor, true, callback.bind(this));
       return;
     }
-    this.inlineStyle.appendProperty(context.styleProperty, userInput, callback.bind(this));
+    this.#inlineStyle.appendProperty(context.styleProperty, userInput, callback.bind(this));
     function callback(success) {
       if (!success) {
         return;
@@ -24763,21 +24772,21 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
       if (!this.originalPropertyData) {
         this.originalPropertyData = this.previousPropertyDataCandidate;
       }
-      if (this.highlightMode) {
+      if (this.#highlightMode) {
         const node = this.node();
         if (!node) {
           return;
         }
-        node.highlight(this.highlightMode);
+        node.highlight(this.#highlightMode);
       }
       if (commitEditor) {
         this.requestUpdate();
       }
     }
   }
-  editingCommitted(element, userInput, previousContent, context) {
+  #editingCommitted(element, userInput, previousContent, context) {
     this.editingEnded(element, context);
-    this.applyUserInput(element, userInput, previousContent, context, true);
+    this.#applyUserInput(element, userInput, previousContent, context, true);
   }
 };
 

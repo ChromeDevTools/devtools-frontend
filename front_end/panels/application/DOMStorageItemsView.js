@@ -31,9 +31,9 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
-import * as SourceFrame from '../../ui/legacy/components/source_frame/source_frame.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
+import * as PanelsCommon from '../common/common.js';
 import { KeyValueStorageItemsView } from './KeyValueStorageItemsView.js';
 const UIStrings = {
     /**
@@ -70,7 +70,7 @@ export class DOMStorageItemsView extends KeyValueStorageItemsView {
         const protocol = this.#domStorage.isLocalStorage ? 'localstorage' : 'sessionstorage';
         const url = `${protocol}://${key}`;
         const provider = TextUtils.StaticContentProvider.StaticContentProvider.fromString(url, Common.ResourceType.resourceTypes.XHR, value);
-        return SourceFrame.PreviewFactory.PreviewFactory.createPreview(provider, 'text/plain');
+        return PanelsCommon.PreviewFactory.PreviewFactory.createPreview(provider, 'text/plain');
     }
     setStorage(domStorage) {
         Common.EventTarget.removeEventListeners(this.#eventListeners);

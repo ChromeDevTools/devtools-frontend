@@ -41,6 +41,7 @@ import { createIcon } from '../../ui/kit/kit.js';
 import * as SourceFrame from '../../ui/legacy/components/source_frame/source_frame.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { Directives, html, render } from '../../ui/lit/lit.js';
+import * as PanelsCommon from '../common/common.js';
 import { ApplicationPanelTreeElement, ExpandableApplicationPanelTreeElement } from './ApplicationPanelTreeElement.js';
 import { AppManifestView } from './AppManifestView.js';
 import { BackForwardCacheTreeElement } from './BackForwardCacheTreeElement.js';
@@ -2183,7 +2184,7 @@ export class FrameResourceTreeElement extends ApplicationPanelTreeElement {
         if (this.previewPromise) {
             return this.previewPromise;
         }
-        const viewPromise = SourceFrame.PreviewFactory.PreviewFactory.createPreview(this.resource, this.resource.mimeType);
+        const viewPromise = PanelsCommon.PreviewFactory.PreviewFactory.createPreview(this.resource, this.resource.mimeType);
         this.previewPromise = viewPromise.then(view => view ?? new UI.EmptyWidget.EmptyWidget('', this.resource.url));
         return this.previewPromise;
     }

@@ -3736,6 +3736,63 @@ var LinkDecorator = class extends Common5.ObjectWrapper.ObjectWrapper {
   }
 };
 
+// ../../front_end/panels/common/PreviewFactory.ts
+var PreviewFactory_exports = {};
+__export(PreviewFactory_exports, {
+  PreviewFactory: () => PreviewFactory
+});
+import * as Common6 from "../../core/common/common.js";
+import * as i18n13 from "../../core/i18n/i18n.js";
+import * as TextUtils2 from "../../core/text_utils/text_utils.js";
+import * as SourceFrame from "../../ui/legacy/components/source_frame/source_frame.js";
+import * as UI7 from "../../ui/legacy/legacy.js";
+var UIStrings5 = {
+  /**
+   * @description Text shown in the empty widget when data fails to load in the preview factory of the Sources panel.
+   */
+  failedToLoadData: "Failed to load data",
+  /**
+   * @description Text shown in the empty widget when there is no content to preview in the preview factory of the Sources panel.
+   */
+  nothingToPreview: "Nothing to preview"
+};
+var str_5 = i18n13.i18n.registerUIStrings("panels/common/PreviewFactory.ts", UIStrings5);
+var i18nString5 = i18n13.i18n.getLocalizedString.bind(void 0, str_5);
+var PreviewFactory = class {
+  static async createPreview(provider, mimeType) {
+    let resourceType = Common6.ResourceType.ResourceType.fromMimeType(mimeType);
+    if (resourceType === Common6.ResourceType.resourceTypes.Other) {
+      resourceType = provider.contentType();
+    }
+    switch (resourceType) {
+      case Common6.ResourceType.resourceTypes.Image:
+        return new SourceFrame.ImageView.ImageView(mimeType, provider);
+      case Common6.ResourceType.resourceTypes.Font:
+        return new SourceFrame.FontView.FontView(mimeType, provider);
+    }
+    const contentData = await provider.requestContentData();
+    if (TextUtils2.ContentData.ContentData.isError(contentData)) {
+      return new UI7.EmptyWidget.EmptyWidget(i18nString5(UIStrings5.failedToLoadData), contentData.error);
+    }
+    if (!contentData.isTextContent) {
+      return null;
+    }
+    if (!contentData.text) {
+      return new UI7.EmptyWidget.EmptyWidget(i18nString5(UIStrings5.nothingToPreview), "");
+    }
+    const parsedXML = SourceFrame.XMLView.XMLView.parseXML(contentData.text, contentData.mimeType);
+    if (parsedXML) {
+      return SourceFrame.XMLView.XMLView.createSearchableView(parsedXML);
+    }
+    const jsonView = await SourceFrame.JSONView.JSONView.createView(contentData.text);
+    if (jsonView) {
+      return jsonView;
+    }
+    const highlighterType = mimeType.replace(/;.*/, "") || provider.contentType().canonicalMimeType();
+    return SourceFrame.ResourceSourceFrame.ResourceSourceFrame.createSearchableView(provider, highlighterType);
+  }
+};
+
 // ../../front_end/panels/common/DOMLinkifier.ts
 var DOMLinkifier_exports = {};
 __export(DOMLinkifier_exports, {
@@ -3743,10 +3800,10 @@ __export(DOMLinkifier_exports, {
   DeferredDOMNodeLink: () => DeferredDOMNodeLink,
   Linkifier: () => Linkifier3
 });
-import * as Common6 from "../../core/common/common.js";
-import * as i18n13 from "../../core/i18n/i18n.js";
+import * as Common7 from "../../core/common/common.js";
+import * as i18n15 from "../../core/i18n/i18n.js";
 import * as SDK4 from "../../core/sdk/sdk.js";
-import * as UI7 from "../../ui/legacy/legacy.js";
+import * as UI8 from "../../ui/legacy/legacy.js";
 import { Directives as Directives5, html as html8, nothing as nothing4, render as render7 } from "../../ui/lit/lit.js";
 import * as VisualLogging2 from "../../ui/visual_logging/visual_logging.js";
 
@@ -3810,8 +3867,8 @@ var domLinkifier_css_default = `/*
 
 // ../../front_end/panels/common/DOMLinkifier.ts
 var { classMap, ifDefined: ifDefined2 } = Directives5;
-var { widget: widget3 } = UI7.Widget;
-var UIStrings5 = {
+var { widget: widget3 } = UI8.Widget;
+var UIStrings6 = {
   /**
    * @description Text displayed when trying to create a link to a node in the UI, but the node
    * location could not be found so we display this placeholder instead. Node refers to a DOM node.
@@ -3819,8 +3876,8 @@ var UIStrings5 = {
    */
   node: "<node>"
 };
-var str_5 = i18n13.i18n.registerUIStrings("panels/common/DOMLinkifier.ts", UIStrings5);
-var i18nString5 = i18n13.i18n.getLocalizedString.bind(void 0, str_5);
+var str_6 = i18n15.i18n.registerUIStrings("panels/common/DOMLinkifier.ts", UIStrings6);
+var i18nString6 = i18n15.i18n.getLocalizedString.bind(void 0, str_6);
 var DEFAULT_VIEW6 = (input, _output, target) => {
   render7(html8`${input.tagName || input.pseudo ? html8`
     <style>${domLinkifier_css_default}</style>
@@ -3846,9 +3903,9 @@ var DEFAULT_VIEW6 = (input, _output, target) => {
     ...input.classes.map((className) => html8`<span class="extra node-label-class">.${className}</span>`),
     input.pseudo ? html8`<span class="extra node-label-pseudo">${input.pseudo}</span>` : nothing4
   ]}</button>
-    </span>` : i18nString5(UIStrings5.node)}`, target);
+    </span>` : i18nString6(UIStrings6.node)}`, target);
 };
-var DOMNodeLink = class extends UI7.Widget.Widget {
+var DOMNodeLink = class extends UI8.Widget.Widget {
   #node = void 0;
   #options = void 0;
   #view;
@@ -3883,7 +3940,7 @@ var DOMNodeLink = class extends UI7.Widget.Widget {
       preventKeyboardFocus: options.preventKeyboardFocus,
       classes: [],
       onClick: () => {
-        void Common6.Revealer.reveal(this.#node);
+        void Common7.Revealer.reveal(this.#node);
         void this.#node?.scrollIntoView();
         options.onClick?.();
         return false;
@@ -3956,7 +4013,7 @@ var DEFERRED_DEFAULT_VIEW = (input, _output, target) => {
         <slot>${input.textContent ?? nothing4}</slot>
       </button>`, target);
 };
-var DeferredDOMNodeLink = class extends UI7.Widget.Widget {
+var DeferredDOMNodeLink = class extends UI8.Widget.Widget {
   #deferredNode = void 0;
   #options = void 0;
   #styleSheetId = void 0;
@@ -4000,12 +4057,12 @@ var DeferredDOMNodeLink = class extends UI7.Widget.Widget {
           if (node && this.#styleSheetId) {
             for (const adoptedStyle of node.adoptedStyleSheetsForNode) {
               if (adoptedStyle.id === this.#styleSheetId) {
-                void Common6.Revealer.reveal(adoptedStyle);
+                void Common7.Revealer.reveal(adoptedStyle);
                 return;
               }
             }
           }
-          void Common6.Revealer.reveal(node);
+          void Common7.Revealer.reveal(node);
           void node?.scrollIntoView();
           this.#options?.onClick?.();
         });
@@ -4045,12 +4102,12 @@ __export(CommentThreadWidget_exports, {
 import "../../ui/components/spinners/spinners.js";
 import "../../ui/components/tooltips/tooltips.js";
 import * as Host5 from "../../core/host/host.js";
-import * as i18n15 from "../../core/i18n/i18n.js";
+import * as i18n17 from "../../core/i18n/i18n.js";
 import * as SDK5 from "../../core/sdk/sdk.js";
 import * as Buttons4 from "../../ui/components/buttons/buttons.js";
 import * as Input from "../../ui/components/input/input.js";
 import * as MarkdownView from "../../ui/components/markdown_view/markdown_view.js";
-import * as UI8 from "../../ui/legacy/legacy.js";
+import * as UI9 from "../../ui/legacy/legacy.js";
 import * as Lit2 from "../../ui/lit/lit.js";
 import * as VisualLogging3 from "../../ui/visual_logging/visual_logging.js";
 
@@ -4313,8 +4370,8 @@ var commentThreadWidget_css_default = `/*
 
 // ../../front_end/panels/common/CommentThreadWidget.ts
 var { html: html9, render: render8, Directives: { classMap: classMap2, createRef, ref: ref2 } } = Lit2;
-var { widget: widget4 } = UI8.Widget;
-var UIStrings6 = {
+var { widget: widget4 } = UI9.Widget;
+var UIStrings7 = {
   /**
    * @description Text next to the checkmark in the comment thread header indicating that comments have been sent to
    * the agent.
@@ -4385,9 +4442,9 @@ var UIStringsNotTranslate2 = {
    */
   inputDisclaimer: "Comments and content attached to comments, and DOM/CSS changes recorded in the comment mode are sent to the connected third-party agent to assist with debugging and code updates"
 };
-var str_6 = i18n15.i18n.registerUIStrings("panels/common/CommentThreadWidget.ts", UIStrings6);
-var i18nString6 = i18n15.i18n.getLocalizedString.bind(void 0, str_6);
-var lockedString3 = i18n15.i18n.lockedString;
+var str_7 = i18n17.i18n.registerUIStrings("panels/common/CommentThreadWidget.ts", UIStrings7);
+var i18nString7 = i18n17.i18n.getLocalizedString.bind(void 0, str_7);
+var lockedString3 = i18n17.i18n.lockedString;
 function inputDisclaimer() {
   return lockedString3(UIStringsNotTranslate2.inputDisclaimer);
 }
@@ -4396,9 +4453,9 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
   const showCommentInput = !hasComment || input.isEditing;
   let buttonText;
   if (input.isEditing) {
-    buttonText = i18nString6(UIStrings6.save);
+    buttonText = i18nString7(UIStrings7.save);
   } else {
-    buttonText = input.isQueueModifierPressed ? i18nString6(UIStrings6.queueComment) : i18nString6(UIStrings6.sendToAgent);
+    buttonText = input.isQueueModifierPressed ? i18nString7(UIStrings7.queueComment) : i18nString7(UIStrings7.sendToAgent);
   }
   const submit = (queue) => {
     if (input.isEditing) {
@@ -4421,7 +4478,7 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
           return html9`
             <div class="working-status">
               <devtools-spinner></devtools-spinner>
-              <span>${i18nString6(UIStrings6.working)}</span>
+              <span>${i18nString7(UIStrings7.working)}</span>
             </div>
           `;
         }
@@ -4430,9 +4487,9 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
             <devtools-icon
               class="check-icon"
               name="checkmark"
-              aria-label=${i18nString6(UIStrings6.sentCheckmark)}>
+              aria-label=${i18nString7(UIStrings7.sentCheckmark)}>
             </devtools-icon>
-            <span>${i18nString6(UIStrings6.sent)}</span>
+            <span>${i18nString7(UIStrings7.sent)}</span>
           </div>
         `;
       // clang-format on
@@ -4440,11 +4497,11 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
         return html9`
           <devtools-button
             class="delete-button"
-            aria-label=${i18nString6(UIStrings6.deleteQueuedComment)}
+            aria-label=${i18nString7(UIStrings7.deleteQueuedComment)}
             .iconName=${"bin"}
             .variant=${Buttons4.Button.Variant.ICON}
             .size=${Buttons4.Button.Size.SMALL}
-            .title=${i18nString6(UIStrings6.deleteQueuedComment)}
+            .title=${i18nString7(UIStrings7.deleteQueuedComment)}
             @click=${input.onDeleteQueuedComment}
           ></devtools-button>
         `;
@@ -4474,18 +4531,18 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
           autofocus
           class="devtools-text-input input"
           rows="1"
-          aria-label=${i18nString6(UIStrings6.commentInputAriaLabel)}
+          aria-label=${i18nString7(UIStrings7.commentInputAriaLabel)}
           .value=${input.commentText}
           @input=${input.onCommentTextChange}
           @keydown=${(event) => {
-    const queueModifier = UI8.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event);
+    const queueModifier = UI9.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event);
     input.onQueueModifierChange(queueModifier);
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
       submit(queueModifier);
     }
   }}
-          @keyup=${(event) => input.onQueueModifierChange(UI8.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event))}
+          @keyup=${(event) => input.onQueueModifierChange(UI9.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event))}
           @blur=${() => input.onQueueModifierChange(false)}
           jslog=${VisualLogging3.textField("comments-input").track({ keydown: "Enter" })}
           placeholder=${input.placeholder}
@@ -4514,7 +4571,7 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
     event.preventDefault();
   }}
             @click=${(event) => submit(
-    input.isQueueModifierPressed || UI8.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event)
+    input.isQueueModifierPressed || UI9.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event)
   )}
             jslog=${VisualLogging3.action("comments-send-to-agent").track({ click: true })}>
             ${buttonText}
@@ -4523,7 +4580,7 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
       ` : html9`<div class="thread-body">${input.comments.map((comment) => comment.author === "DEVELOPER" ? input.status === "ACTIVE" ? html9`
             <button class="comment-text"
               autofocus
-              title=${i18nString6(UIStrings6.editQueuedComment)}
+              title=${i18nString7(UIStrings7.editQueuedComment)}
               @click=${() => input.onSetEditMode(true)}
               jslog=${VisualLogging3.action("comments-edit-queued-comment").track({ click: true })}
             >${comment.text}</button>
@@ -4533,7 +4590,7 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
           <div class="agent-response">
             <div class="elbow"></div>
             <div class="response-content">
-              <div class="response-header">${i18nString6(UIStrings6.response)}</div>
+              <div class="response-header">${i18nString7(UIStrings7.response)}</div>
               ${MarkdownView.MarkdownView.renderTextAsMarkdown(
     comment.text,
     new MarkdownView.MarkdownView.MarkdownInsightRenderer()
@@ -4545,13 +4602,13 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
 
       ${input.elementRemoved ? html9`
         <div class="element-removed-banner" role="status">
-          <span>${i18nString6(UIStrings6.elementNoLongerAvailable)}</span>
+          <span>${i18nString7(UIStrings7.elementNoLongerAvailable)}</span>
         </div>
       ` : Lit2.nothing}
     </div>
   `, target);
 };
-var CommentThreadWidget = class extends UI8.Widget.Widget {
+var CommentThreadWidget = class extends UI9.Widget.Widget {
   title = { text: "" };
   #comments = [];
   #commentText = "";
@@ -4662,8 +4719,8 @@ var CommentThreadWidget = class extends UI8.Widget.Widget {
       title: this.title,
       comments: this.#comments,
       commentText: this.#commentText,
-      placeholder: i18nString6(UIStrings6.queueCommentsPlaceholder, { PH1: Host5.Platform.isMac() ? "\u2318" : "Ctrl" }),
-      queueCommentDescription: i18nString6(UIStrings6.queueCommentAriaDescription, { PH1: Host5.Platform.isMac() ? "Command" : "Ctrl" }),
+      placeholder: i18nString7(UIStrings7.queueCommentsPlaceholder, { PH1: Host5.Platform.isMac() ? "\u2318" : "Ctrl" }),
+      queueCommentDescription: i18nString7(UIStrings7.queueCommentAriaDescription, { PH1: Host5.Platform.isMac() ? "Command" : "Ctrl" }),
       isQueueModifierPressed: this.#isQueueModifierPressed,
       elementRemoved: this.#elementRemoved,
       textAreaRef: this.#textAreaRef,
@@ -4714,11 +4771,11 @@ __export(CommentsOverlayWidget_exports, {
   ContextMenuProvider: () => ContextMenuProvider,
   ThreadRevealer: () => ThreadRevealer
 });
-import * as i18n17 from "../../core/i18n/i18n.js";
+import * as i18n19 from "../../core/i18n/i18n.js";
 import * as Root2 from "../../core/root/root.js";
 import * as CommentManager from "../../models/comment_manager/comment_manager.js";
 import * as Comments from "../../ui/comments/comments.js";
-import * as UI9 from "../../ui/legacy/legacy.js";
+import * as UI10 from "../../ui/legacy/legacy.js";
 import * as Lit3 from "../../ui/lit/lit.js";
 
 // gen/front_end/panels/common/commentsOverlay.css.js
@@ -4814,14 +4871,14 @@ var commentsOverlay_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./commentsOverlay.css")} */`;
 
 // ../../front_end/panels/common/CommentsOverlayWidget.ts
-var UIStrings7 = {
+var UIStrings8 = {
   /**
    * @description Context menu item that creates a comment anchored to the right-clicked part of the DevTools UI.
    */
   addComment: "Add comment"
 };
-var str_7 = i18n17.i18n.registerUIStrings("panels/common/CommentsOverlayWidget.ts", UIStrings7);
-var i18nString7 = i18n17.i18n.getLocalizedString.bind(void 0, str_7);
+var str_8 = i18n19.i18n.registerUIStrings("panels/common/CommentsOverlayWidget.ts", UIStrings8);
+var i18nString8 = i18n19.i18n.getLocalizedString.bind(void 0, str_8);
 var {
   html: html10,
   render: render9,
@@ -4939,7 +4996,7 @@ var DEFAULT_VIEW8 = (input, _output, target) => {
               @mouseleave=${item3.isHoverPreview ? input.onPopupMouseLeave : nothing6}
               @mousedown=${item3.isHoverPreview ? input.onPopupInteract : nothing6}
               @focusin=${item3.isHoverPreview ? input.onPopupInteract : nothing6}>
-              ${UI9.Widget.widget(CommentThreadWidget, {
+              ${UI10.Widget.widget(CommentThreadWidget, {
         title: item3.title,
         comments: [...item3.thread.comments],
         status: item3.thread.status,
@@ -4963,7 +5020,7 @@ function isEventInsidePopupOrPin(event) {
   const target = composedTarget instanceof Element ? composedTarget : event.target;
   return target instanceof Element && Boolean(Comments.CommentAnchorResolver.closestAcrossShadow(target, ".comment-popup-widget, .comment-pin"));
 }
-var CommentsOverlayWidget = class extends UI9.Widget.Widget {
+var CommentsOverlayWidget = class extends UI10.Widget.Widget {
   static INJECT = [CommentManager.CommentManager.CommentManager];
   #view;
   #commentManager;
@@ -5166,7 +5223,7 @@ var CommentsOverlayWidget = class extends UI9.Widget.Widget {
       this.#setActiveThreadId(null);
     }
     this.#updateDocumentListeners();
-    const action5 = UI9.ActionRegistry.ActionRegistry.instance().getAction(
+    const action5 = UI10.ActionRegistry.ActionRegistry.instance().getAction(
       "comments.toggle-comment-mode"
     );
     action5?.setToggled(isModeActive);
@@ -5255,7 +5312,7 @@ var CommentsOverlayWidget = class extends UI9.Widget.Widget {
    * Escape exits comment mode. Open dialogs keep handling their own Escape.
    */
   #onKeyDown = (event) => {
-    if (event.key !== "Escape" || event.isComposing || !UI9.KeyboardShortcut.KeyboardShortcut.hasNoModifiers(event) || UI9.Dialog.Dialog.hasInstance()) {
+    if (event.key !== "Escape" || event.isComposing || !UI10.KeyboardShortcut.KeyboardShortcut.hasNoModifiers(event) || UI10.Dialog.Dialog.hasInstance()) {
       return;
     }
     if (this.#activeThreadId) {
@@ -5433,8 +5490,8 @@ function getOrCreateOverlayWidget(commentManager) {
 var ThreadRevealer = class {
   async reveal({ thread, position }) {
     const panelId = Comments.CommentAnchorResolver.extractPanelId(thread.anchor.vePath);
-    if (panelId && UI9.InspectorView.InspectorView.instance().hasPanel(panelId)) {
-      await UI9.ViewManager.ViewManager.instance().showView(panelId, true, true);
+    if (panelId && UI10.InspectorView.InspectorView.instance().hasPanel(panelId)) {
+      await UI10.ViewManager.ViewManager.instance().showView(panelId, true, true);
     }
     const element = Comments.CommentAnchorResolver.rematchCommentAnchor(thread);
     thread.setOrphaned(!element);
@@ -5446,12 +5503,12 @@ var ThreadRevealer = class {
   }
 };
 function revealCommentsDrawerView(enteringCommentMode) {
-  const viewManager = UI9.ViewManager.ViewManager.instance();
+  const viewManager = UI10.ViewManager.ViewManager.instance();
   if (!viewManager.hasView(COMMENTS_VIEW_ID)) {
     return;
   }
   if (enteringCommentMode) {
-    if (!UI9.InspectorView.InspectorView.maybeGetInspectorViewInstance()?.drawerVisible()) {
+    if (!UI10.InspectorView.InspectorView.maybeGetInspectorViewInstance()?.drawerVisible()) {
       return;
     }
     void viewManager.resolveLocation(viewManager.locationNameForViewId(COMMENTS_VIEW_ID)).then((location) => {
@@ -5510,13 +5567,13 @@ var ContextMenuProvider = class {
     if (menusWithAddComment.has(contextMenu) || !Root2.Runtime.hostConfig.devToolsComments?.enabled || !(target instanceof HTMLElement) || !(event instanceof MouseEvent)) {
       return;
     }
-    const commentManager = UI9.Widget.lookupUniverseForElement(target)?.commentManager;
+    const commentManager = UI10.Widget.lookupUniverseForElement(target)?.commentManager;
     const coordinates = { clientX: event.clientX, clientY: event.clientY };
     if (!commentManager?.isAgentAttached() || !Comments.CommentAnchorResolver.resolveCommentAnchorElement(target, coordinates)) {
       return;
     }
     menusWithAddComment.add(contextMenu);
-    contextMenu.annotationSection().appendItem(i18nString7(UIStrings7.addComment), () => {
+    contextMenu.annotationSection().appendItem(i18nString8(UIStrings8.addComment), () => {
       setCommentModeByUser(commentManager, true);
       getOrCreateOverlayWidget(commentManager).addCommentAt(target, coordinates);
     }, { jslogContext: "add-comment" });
@@ -5529,9 +5586,9 @@ var ButtonProvider = class {
     this.#commentManager = commentManager ?? Root2.DevToolsContext.globalInstance().get(
       CommentManager.CommentManager.CommentManager
     );
-    const action5 = UI9.ActionRegistry.ActionRegistry.instance().getAction("comments.toggle-comment-mode");
+    const action5 = UI10.ActionRegistry.ActionRegistry.instance().getAction("comments.toggle-comment-mode");
     action5.setEnabled(this.#commentManager.isAgentAttached());
-    this.#button = UI9.Toolbar.Toolbar.createActionButton(action5);
+    this.#button = UI10.Toolbar.Toolbar.createActionButton(action5);
     this.#button.setVisible(this.#commentManager.isAgentAttached());
     this.#commentManager.addEventListener(
       CommentManager.CommentManager.Events.AGENT_ATTACHED_CHANGED,
@@ -5552,9 +5609,9 @@ __export(CommentsStatusBarPill_exports, {
   CommentsStatusBarPill: () => CommentsStatusBarPill,
   DEFAULT_VIEW: () => DEFAULT_VIEW9
 });
-import * as i18n19 from "../../core/i18n/i18n.js";
+import * as i18n21 from "../../core/i18n/i18n.js";
 import * as CommentManager3 from "../../models/comment_manager/comment_manager.js";
-import * as UI10 from "../../ui/legacy/legacy.js";
+import * as UI11 from "../../ui/legacy/legacy.js";
 import * as Lit4 from "../../ui/lit/lit.js";
 import * as VisualLogging4 from "../../ui/visual_logging/visual_logging.js";
 
@@ -5593,7 +5650,7 @@ var commentsStatusBarPill_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./commentsStatusBarPill.css")} */`;
 
 // ../../front_end/panels/common/CommentsStatusBarPill.ts
-var UIStrings8 = {
+var UIStrings9 = {
   /**
    * @description Button text for the comments status bar pill. Clicking it opens the Comments panel.
    */
@@ -5605,8 +5662,8 @@ var UIStrings8 = {
    */
   viewCommentsWithCount: "View comments ({PH1})"
 };
-var str_8 = i18n19.i18n.registerUIStrings("panels/common/CommentsStatusBarPill.ts", UIStrings8);
-var i18nString8 = i18n19.i18n.getLocalizedString.bind(void 0, str_8);
+var str_9 = i18n21.i18n.registerUIStrings("panels/common/CommentsStatusBarPill.ts", UIStrings9);
+var i18nString9 = i18n21.i18n.getLocalizedString.bind(void 0, str_9);
 var { html: html11, render: render10 } = Lit4;
 var DEFAULT_VIEW9 = (input, _output, target) => {
   const tooltip = input.threads.flatMap((thread) => thread.comments.map((comment) => comment.text)).join("\n");
@@ -5616,11 +5673,11 @@ var DEFAULT_VIEW9 = (input, _output, target) => {
       <button
         class="devtools-pill"
         title=${tooltip}
-        aria-label=${input.unseenResponseCount > 0 ? i18nString8(UIStrings8.viewCommentsWithCount, { PH1: input.unseenResponseCount }) : i18nString8(UIStrings8.viewComments)}
+        aria-label=${input.unseenResponseCount > 0 ? i18nString9(UIStrings9.viewCommentsWithCount, { PH1: input.unseenResponseCount }) : i18nString9(UIStrings9.viewComments)}
         ?disabled=${input.disabled}
         @click=${input.onPillClick}
         jslog=${VisualLogging4.action("comments-status-bar-pill").track({ click: true })}>
-        <span>${i18nString8(UIStrings8.viewComments)}</span>
+        <span>${i18nString9(UIStrings9.viewComments)}</span>
         ${input.unseenResponseCount > 0 ? html11`
           <span class="comments-counter-badge">${input.unseenResponseCount}</span>
         ` : Lit4.nothing}
@@ -5628,7 +5685,7 @@ var DEFAULT_VIEW9 = (input, _output, target) => {
     `}
   `, target);
 };
-var CommentsStatusBarPill = class extends UI10.Widget.Widget {
+var CommentsStatusBarPill = class extends UI11.Widget.Widget {
   static INJECT = [CommentManager3.CommentManager.CommentManager];
   #view;
   #commentManager;
@@ -5677,7 +5734,7 @@ var CommentsStatusBarPill = class extends UI10.Widget.Widget {
     this.#view(viewInput, void 0, this.contentElement);
   }
   #handlePillClick = () => {
-    void UI10.ViewManager.ViewManager.instance().showView("comments");
+    void UI11.ViewManager.ViewManager.instance().showView("comments");
   };
 };
 
@@ -5687,11 +5744,11 @@ __export(StateChangesStatusBarPills_exports, {
   DEFAULT_VIEW: () => DEFAULT_VIEW10,
   StateChangesStatusBarPills: () => StateChangesStatusBarPills
 });
-import * as i18n21 from "../../core/i18n/i18n.js";
+import * as i18n23 from "../../core/i18n/i18n.js";
 import * as DevToolsState from "../../models/devtools_state/devtools_state.js";
 import * as EmulationModel from "../../models/emulation/emulation.js";
 import * as Buttons5 from "../../ui/components/buttons/buttons.js";
-import * as UI11 from "../../ui/legacy/legacy.js";
+import * as UI12 from "../../ui/legacy/legacy.js";
 import { Directives as Directives6, html as html12, nothing as nothing8, render as render11 } from "../../ui/lit/lit.js";
 import * as VisualLogging5 from "../../ui/visual_logging/visual_logging.js";
 
@@ -5773,7 +5830,7 @@ var stateChangesStatusBarPills_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./stateChangesStatusBarPills.css")} */`;
 
 // ../../front_end/panels/common/StateChangesStatusBarPills.ts
-var UIStrings9 = {
+var UIStrings10 = {
   /**
    * @description Text of a pill in the status bar at the bottom of DevTools. The pill tells the user
    * that the CPU of the inspected page is throttled. The placeholder is the slowdown factor of the CPU.
@@ -5886,10 +5943,10 @@ var UIStrings9 = {
    */
   resetAll: "Reset all"
 };
-var str_9 = i18n21.i18n.registerUIStrings("panels/common/StateChangesStatusBarPills.ts", UIStrings9);
-var i18nString9 = i18n21.i18n.getLocalizedString.bind(void 0, str_9);
+var str_10 = i18n23.i18n.registerUIStrings("panels/common/StateChangesStatusBarPills.ts", UIStrings10);
+var i18nString10 = i18n23.i18n.getLocalizedString.bind(void 0, str_10);
 var { classMap: classMap4, ifDefined: ifDefined3, ref: ref3, repeat: repeat4 } = Directives6;
-var cpuThrottlingRateFormatter = i18n21.NumberFormatter.defineFormatter({ maximumFractionDigits: 1 });
+var cpuThrottlingRateFormatter = i18n23.NumberFormatter.defineFormatter({ maximumFractionDigits: 1 });
 function appendPillMenuItems(section2, menuItems) {
   for (const item3 of menuItems) {
     section2.appendItem(item3.title, item3.onSelect, {
@@ -5900,7 +5957,7 @@ function appendPillMenuItems(section2, menuItems) {
 function openPillMenu(event, pill, onOpen, onClosed) {
   const button = event.currentTarget;
   const rect = button.getBoundingClientRect();
-  const menu = new UI11.ContextMenu.ContextMenu(event, {
+  const menu = new UI12.ContextMenu.ContextMenu(event, {
     x: rect.left,
     y: rect.bottom,
     onSoftMenuClosed: onClosed
@@ -5912,7 +5969,7 @@ function openPillMenu(event, pill, onOpen, onClosed) {
 function openShowMoreMenu(event, overflowPills, onOpen, onClosed) {
   const button = event.currentTarget;
   const rect = button.getBoundingClientRect();
-  const menu = new UI11.ContextMenu.ContextMenu(event, {
+  const menu = new UI12.ContextMenu.ContextMenu(event, {
     x: rect.left,
     y: rect.bottom,
     onSoftMenuClosed: onClosed
@@ -5922,11 +5979,11 @@ function openShowMoreMenu(event, overflowPills, onOpen, onClosed) {
     if (pill.menuItems.length > 0) {
       appendPillMenuItems(subMenu.defaultSection(), pill.menuItems);
     } else {
-      subMenu.defaultSection().appendItem(i18nString9(UIStrings9.inspectMenuItem), pill.onReveal, {
+      subMenu.defaultSection().appendItem(i18nString10(UIStrings10.inspectMenuItem), pill.onReveal, {
         jslogContext: "inspect"
       });
     }
-    subMenu.defaultSection().appendItem(i18nString9(UIStrings9.resetMenuItem), pill.onReset, {
+    subMenu.defaultSection().appendItem(i18nString10(UIStrings10.resetMenuItem), pill.onReset, {
       jslogContext: "reset"
     });
   }
@@ -6003,8 +6060,8 @@ var DEFAULT_VIEW10 = (input, output, target) => {
         .iconName=${"chevron-double-right"}
         .variant=${Buttons5.Button.Variant.ICON}
         .size=${Buttons5.Button.Size.SMALL}
-        .title=${i18nString9(UIStrings9.morePills)}
-        .accessibleLabel=${i18nString9(UIStrings9.morePills)}
+        .title=${i18nString10(UIStrings10.morePills)}
+        .accessibleLabel=${i18nString10(UIStrings10.morePills)}
         .accessibleExpanded=${input.showMoreMenuOpen}
         .jslogContext=${"more"}
         @click=${(event) => openShowMoreMenu(event, overflowPills, input.onShowMoreMenuOpen, input.onShowMoreMenuClosed)}></devtools-button>
@@ -6015,31 +6072,31 @@ var DEFAULT_VIEW10 = (input, output, target) => {
   })}
         class="reset-all"
         .variant=${Buttons5.Button.Variant.TEXT}
-        .title=${i18nString9(UIStrings9.resetAll)}
+        .title=${i18nString10(UIStrings10.resetAll)}
         .jslogContext=${"state-reset-all"}
-        @click=${input.onResetAll}>${i18nString9(UIStrings9.resetAll)}</devtools-button>
+        @click=${input.onResetAll}>${i18nString10(UIStrings10.resetAll)}</devtools-button>
     `}
   `, target, { container: { attributes: { jslog: `${VisualLogging5.section("state-changes")}` } } });
 };
 var PILL_CONFIGS = {
   [DevToolsState.State.StateKind.CPU_THROTTLING]: {
-    title: (value) => i18nString9(UIStrings9.cpuThrottling, { PH1: cpuThrottlingRateFormatter.format(Number(value)) }),
-    resetTitle: () => i18nString9(UIStrings9.stopCpuThrottling)
+    title: (value) => i18nString10(UIStrings10.cpuThrottling, { PH1: cpuThrottlingRateFormatter.format(Number(value)) }),
+    resetTitle: () => i18nString10(UIStrings10.stopCpuThrottling)
   },
   [DevToolsState.State.StateKind.NETWORK_THROTTLING]: {
-    title: (value) => i18nString9(UIStrings9.networkThrottling, { PH1: String(value) }),
-    resetTitle: () => i18nString9(UIStrings9.resetNetworkThrottling)
+    title: (value) => i18nString10(UIStrings10.networkThrottling, { PH1: String(value) }),
+    resetTitle: () => i18nString10(UIStrings10.resetNetworkThrottling)
   },
   [DevToolsState.State.StateKind.USER_AGENT]: {
     title: (value) => {
       const preset = EmulationModel.UserAgentGroups.findUserAgentPreset(String(value));
-      return i18nString9(UIStrings9.userAgent, { PH1: preset?.title ?? i18nString9(UIStrings9.customUserAgent) });
+      return i18nString10(UIStrings10.userAgent, { PH1: preset?.title ?? i18nString10(UIStrings10.customUserAgent) });
     },
-    resetTitle: () => i18nString9(UIStrings9.resetUserAgent)
+    resetTitle: () => i18nString10(UIStrings10.resetUserAgent)
   },
   [DevToolsState.State.StateKind.LOCAL_OVERRIDES]: {
-    title: (value) => i18nString9(UIStrings9.localOverrides, { PH1: value.length }),
-    resetTitle: () => i18nString9(UIStrings9.disableLocalOverrides),
+    title: (value) => i18nString10(UIStrings10.localOverrides, { PH1: value.length }),
+    resetTitle: () => i18nString10(UIStrings10.disableLocalOverrides),
     menuItems: (value, stateManager) => value.map((file) => ({
       title: file,
       jslogContext: "devtools-override",
@@ -6047,20 +6104,20 @@ var PILL_CONFIGS = {
     }))
   },
   [DevToolsState.State.StateKind.CACHE_DISABLED]: {
-    title: () => i18nString9(UIStrings9.cacheDisabled),
-    resetTitle: () => i18nString9(UIStrings9.enableCache)
+    title: () => i18nString10(UIStrings10.cacheDisabled),
+    resetTitle: () => i18nString10(UIStrings10.enableCache)
   },
   [DevToolsState.State.StateKind.JAVASCRIPT_DISABLED]: {
-    title: () => i18nString9(UIStrings9.javaScriptDisabled),
-    resetTitle: () => i18nString9(UIStrings9.enableJavaScript)
+    title: () => i18nString10(UIStrings10.javaScriptDisabled),
+    resetTitle: () => i18nString10(UIStrings10.enableJavaScript)
   }
 };
 var RENDERING_MENU_ITEM_TITLES = {
-  [DevToolsState.State.StateKind.AUTO_DARK_MODE]: () => i18nString9(UIStrings9.enableAutoDarkMode),
-  [DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME]: () => i18nString9(UIStrings9.emulateCssMediaFeature, { PH1: "prefers-color-scheme" }),
-  [DevToolsState.State.StateKind.FORCED_COLORS]: () => i18nString9(UIStrings9.emulateCssMediaFeature, { PH1: "forced-colors" }),
-  [DevToolsState.State.StateKind.PREFERS_CONTRAST]: () => i18nString9(UIStrings9.emulateCssMediaFeature, { PH1: "prefers-contrast" }),
-  [DevToolsState.State.StateKind.PREFERS_REDUCED_MOTION]: () => i18nString9(UIStrings9.emulateCssMediaFeature, { PH1: "prefers-reduced-motion" })
+  [DevToolsState.State.StateKind.AUTO_DARK_MODE]: () => i18nString10(UIStrings10.enableAutoDarkMode),
+  [DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME]: () => i18nString10(UIStrings10.emulateCssMediaFeature, { PH1: "prefers-color-scheme" }),
+  [DevToolsState.State.StateKind.FORCED_COLORS]: () => i18nString10(UIStrings10.emulateCssMediaFeature, { PH1: "forced-colors" }),
+  [DevToolsState.State.StateKind.PREFERS_CONTRAST]: () => i18nString10(UIStrings10.emulateCssMediaFeature, { PH1: "prefers-contrast" }),
+  [DevToolsState.State.StateKind.PREFERS_REDUCED_MOTION]: () => i18nString10(UIStrings10.emulateCssMediaFeature, { PH1: "prefers-reduced-motion" })
 };
 function countFittingPills(pillWidths, maxWidth, gap) {
   let usedWidth = 0;
@@ -6072,7 +6129,7 @@ function countFittingPills(pillWidths, maxWidth, gap) {
   }
   return pillWidths.length;
 }
-var StateChangesStatusBarPills = class extends UI11.Widget.Widget {
+var StateChangesStatusBarPills = class extends UI12.Widget.Widget {
   static INJECT = [DevToolsState.StateManager.StateManager];
   #view;
   #viewOutput = {};
@@ -6207,8 +6264,8 @@ var StateChangesStatusBarPills = class extends UI11.Widget.Widget {
   #toRenderingPill(kinds) {
     return {
       id: "rendering",
-      title: i18nString9(UIStrings9.rendering, { PH1: kinds.length }),
-      resetTitle: i18nString9(UIStrings9.resetRendering),
+      title: i18nString10(UIStrings10.rendering, { PH1: kinds.length }),
+      resetTitle: i18nString10(UIStrings10.resetRendering),
       onReveal: () => void this.#stateManager.reveal(kinds[0]),
       onReset: () => {
         for (const kind of kinds) {
@@ -6237,6 +6294,7 @@ export {
   ExtensionView_exports as ExtensionView,
   GdpSignUpDialog,
   PersistenceUtils_exports as PersistenceUtils,
+  PreviewFactory_exports as PreviewFactory,
   StateChangesStatusBarPills_exports as StateChangesStatusBarPills
 };
 //# sourceMappingURL=common.js.map

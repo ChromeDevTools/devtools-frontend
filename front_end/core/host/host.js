@@ -26,6 +26,7 @@ __export(AidaClient_exports, {
   Events: () => Events2,
   FunctionalityType: () => FunctionalityType,
   HostConfigTracker: () => HostConfigTracker,
+  JsonObjectStreamParser: () => JsonObjectStreamParser,
   ParametersTypes: () => ParametersTypes,
   Rating: () => Rating,
   Reason: () => Reason,
@@ -3558,6 +3559,68 @@ function createOutcomeRecorder(surfaceHistogram) {
     userMetrics.aiClientRequestResult(result, surfaceHistogram);
   };
 }
+var STREAM_DELIMITER_CHARS = /* @__PURE__ */ new Set([" ", "	", "\r", "\n", "[", ",", "]"]);
+var JsonObjectStreamParser = class {
+  // Unfinished object text waiting for the next chunk.
+  #buffer = "";
+  // Count of open `{` minus `}` outside strings. 0 means we are between objects.
+  #braceDepth = 0;
+  // True while reading inside `"..."`, where `{` and `}` are plain text.
+  #inString = false;
+  // True right after `\` inside a string so `\"` does not end the string.
+  #escaped = false;
+  push(chunk) {
+    const startIndex = this.#buffer.length;
+    this.#buffer += chunk;
+    const parsed = [];
+    let consumedUntil = 0;
+    for (let i = startIndex; i < this.#buffer.length; ++i) {
+      const ch = this.#buffer[i];
+      if (this.#inString) {
+        if (this.#escaped) {
+          this.#escaped = false;
+        } else if (ch === "\\") {
+          this.#escaped = true;
+        } else if (ch === '"') {
+          this.#inString = false;
+        }
+        continue;
+      }
+      if (this.#braceDepth === 0) {
+        if (ch === "{") {
+          this.#braceDepth = 1;
+        } else if (STREAM_DELIMITER_CHARS.has(ch)) {
+          consumedUntil = i + 1;
+        } else {
+          throw new StreamChunkParseError("Cannot parse chunk: " + this.#buffer.slice(consumedUntil));
+        }
+        continue;
+      }
+      if (ch === '"') {
+        this.#inString = true;
+      } else if (ch === "{") {
+        ++this.#braceDepth;
+      } else if (ch === "}" && --this.#braceDepth === 0) {
+        const raw = this.#buffer.slice(consumedUntil, i + 1);
+        consumedUntil = i + 1;
+        try {
+          parsed.push(JSON.parse(raw));
+        } catch (error) {
+          throw new StreamChunkParseError("Cannot parse chunk: " + raw, { cause: error });
+        }
+      }
+    }
+    if (consumedUntil > 0) {
+      this.#buffer = this.#buffer.slice(consumedUntil);
+    }
+    return parsed;
+  }
+  finish() {
+    if (this.#buffer.length > 0) {
+      throw new StreamChunkParseError("Cannot parse chunk: " + this.#buffer);
+    }
+  }
+};
 var AidaClient = class {
   // Delegate client
   #gcaClient = new GcaClient();
@@ -3694,10 +3757,12 @@ var AidaClient = class {
     const functionCalls = [];
     let metadata = { rpcGlobalId: 0 };
     let finishReason;
-    while (chunk = await stream.read()) {
+    const parser = new JsonObjectStreamParser();
+    while ((chunk = await stream.read()) !== null) {
       debugLog("doConversation stream chunk:", chunk);
       let textUpdated = false;
-      const results = this.#parseAndTranslate(chunk);
+      const rawObjects = parser.push(chunk);
+      const results = this.#gcaClient.enabled() ? rawObjects.flatMap(gcaChunkResponseToAidaChunkResponse) : rawObjects;
       for (const result of results) {
         finishReason = result.finishReason ?? finishReason;
         if (result.metadata) {
@@ -3744,6 +3809,7 @@ var AidaClient = class {
         };
       }
     }
+    parser.finish();
     if (finishReason && !text.length && !functionCalls.length) {
       throw mapError({ status: finishReason, message: `GCA response finished with ${finishReason}` });
     }
@@ -3753,33 +3819,6 @@ var AidaClient = class {
       functionCalls: functionCalls.length ? functionCalls : void 0,
       completed: true
     };
-  }
-  #parseAndTranslate(chunk) {
-    const results = this.#parseStreamChunk(chunk);
-    if (this.#gcaClient.enabled()) {
-      return results.flatMap(gcaChunkResponseToAidaChunkResponse);
-    }
-    return results;
-  }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  #parseStreamChunk(chunk) {
-    if (!chunk.length) {
-      return [];
-    }
-    if (chunk.startsWith(",")) {
-      chunk = chunk.slice(1);
-    }
-    if (!chunk.startsWith("[")) {
-      chunk = "[" + chunk;
-    }
-    if (!chunk.endsWith("]")) {
-      chunk = chunk + "]";
-    }
-    try {
-      return JSON.parse(chunk);
-    } catch (error) {
-      throw new StreamChunkParseError("Cannot parse chunk: " + chunk, { cause: error });
-    }
   }
   registerClientEvent(clientEvent) {
     if (this.#gcaClient.enabled()) {

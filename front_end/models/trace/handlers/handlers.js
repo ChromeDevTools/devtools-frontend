@@ -6938,7 +6938,7 @@ function handleEvent25(event) {
     return Platform14.MapUtilities.getWithDefault(
       scriptById,
       key,
-      () => ({ isolate, scriptId, frame: "", ts: event.ts })
+      () => ({ isolate, scriptId, frame: "", ts: event.ts, pid: event.pid, tid: event.tid })
     );
   };
   if (Types26.Events.isRundownScriptCompiled(event) && event.args.data) {

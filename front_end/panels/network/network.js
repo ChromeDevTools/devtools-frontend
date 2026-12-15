@@ -6811,8 +6811,8 @@ var RequestHeadersView_css_default = `/*
     background-color: var(--sys-color-surface1);
     border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
     border-top: var(--sys-size-1) solid var(--sys-color-divider);
-    line-height: 25px;
-    padding: 0 5px;
+    line-height: var(--sys-typescale-body1-line-height);
+    padding: 0 var(--sys-size-3);
   }
 
   .header::marker {
@@ -6841,13 +6841,18 @@ var RequestHeadersView_css_default = `/*
     display: revert;
   }
 
+  details[open] .header-grid-container > .hide-when-closed {
+    display: flex;
+    align-items: center;
+  }
+
   details summary input {
     vertical-align: middle;
   }
 
   .row {
     display: flex;
-    line-height: 18px;
+    line-height: var(--sys-typescale-body3-5-line-height);
     padding-left: var(--sys-size-5);
     gap: var(--sys-size-6);
     user-select: text;
@@ -6953,10 +6958,11 @@ var RequestHeadersView_css_default = `/*
 
   .header-grid-container {
     display: inline-grid;
-    grid-template-columns: 156px 50px 1fr;
+    grid-template-columns: var(--sys-size-23) var(--sys-size-17) 1fr;
     gap: var(--sys-size-3);
+    align-items: center;
     /* Make this fit into the same line as the summary marker */
-    width: calc(100% - 15px);
+    width: calc(100% - var(--sys-size-8));
   }
 
   .header-grid-container div:last-child {
@@ -6973,7 +6979,7 @@ var RequestHeadersView_css_default = `/*
   }
 
   devtools-link .inline-icon {
-    padding-right: 3px;
+    padding-right: var(--sys-size-3);
     vertical-align: middle;
   }
 
@@ -6984,9 +6990,9 @@ var RequestHeadersView_css_default = `/*
     height: var(--sys-size-4);
     border-radius: var(--sys-shape-corner-full);
     outline: var(--sys-size-1) solid var(--icon-gap-toolbar);
-    left: 9px;
+    left: var(--sys-size-5);
     position: absolute;
-    top: 11px;
+    top: var(--sys-size-6);
     z-index: 1;
   }
 
@@ -6995,10 +7001,6 @@ var RequestHeadersView_css_default = `/*
     align-items: center;
     vertical-align: middle;
     gap: var(--sys-size-3);
-  }
-
-  summary devtools-checkbox {
-    margin-top: var(--sys-size-1);
   }
 
   .backend-link-button {
@@ -17506,7 +17508,7 @@ var signedExchangeInfoTree_css_default = `/*
 }
 
 .tree-outline > ol {
-  padding-bottom: 5px;
+  padding-bottom: var(--sys-size-3);
   border-bottom: solid var(--sys-size-1) var(--sys-color-divider);
 }
 
@@ -17517,17 +17519,17 @@ var signedExchangeInfoTree_css_default = `/*
   margin-top: calc(-1 * var(--sys-size-1));
   display: flex;
   align-items: center;
-  height: 26px;
+  height: var(--sys-size-12);
 }
 
 .tree-outline li {
-  padding-left: 5px;
+  padding-left: var(--sys-size-3);
   line-height: var(--sys-size-9);
 }
 
 .tree-outline li:not(.parent) {
   display: block;
-  margin-left: 10px;
+  margin-left: var(--sys-size-5);
 }
 
 .tree-outline li:not(.parent)::before {
@@ -17557,7 +17559,7 @@ var signedExchangeInfoTree_css_default = `/*
 
 .tree-outline .header-toggle {
   display: inline;
-  margin-left: 30px;
+  margin-left: var(--sys-size-12);
   font-weight: normal;
   color: var(--sys-color-state-disabled);
 }

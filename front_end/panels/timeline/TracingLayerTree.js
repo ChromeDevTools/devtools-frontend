@@ -5,22 +5,22 @@
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 export class TracingLayerTree extends SDK.LayerTreeBase.LayerTreeBase {
-    tileById = new Map();
-    paintProfilerModel;
+    #tileById = new Map();
+    #paintProfilerModel;
     constructor(target) {
         super(target);
-        this.paintProfilerModel = target?.model(SDK.PaintProfiler.PaintProfilerModel) ?? null;
+        this.#paintProfilerModel = target?.model(SDK.PaintProfiler.PaintProfilerModel) ?? null;
     }
     async setLayers(root, layers, paints) {
         const idsToResolve = new Set();
         if (root) {
             // This is a legacy code path for compatibility, as cc is removing
             // layer tree hierarchy, this code will eventually be removed.
-            this.extractNodeIdsToResolve(idsToResolve, {}, root);
+            this.#extractNodeIdsToResolve(idsToResolve, {}, root);
         }
         else if (layers) {
             for (let i = 0; i < layers.length; ++i) {
-                this.extractNodeIdsToResolve(idsToResolve, {}, layers[i]);
+                this.#extractNodeIdsToResolve(idsToResolve, {}, layers[i]);
             }
         }
         await this.resolveBackendNodeIds(idsToResolve);
@@ -44,16 +44,16 @@ export class TracingLayerTree extends SDK.LayerTreeBase.LayerTreeBase {
                 }
             }
         }
-        this.setPaints(paints);
+        this.#setPaints(paints);
     }
     setTiles(tiles) {
-        this.tileById = new Map();
+        this.#tileById = new Map();
         for (const tile of tiles) {
-            this.tileById.set(tile.id, tile);
+            this.#tileById.set(tile.id, tile);
         }
     }
     pictureForRasterTile(tileId) {
-        const tile = this.tileById.get('cc::Tile/' + tileId);
+        const tile = this.#tileById.get('cc::Tile/' + tileId);
         if (!tile) {
             Common.Console.Console.instance().error(`Tile ${tileId} is missing`);
             return Promise.resolve(null);
@@ -65,7 +65,7 @@ export class TracingLayerTree extends SDK.LayerTreeBase.LayerTreeBase {
         }
         return layer.pictureForRect(tile.content_rect);
     }
-    setPaints(paints) {
+    #setPaints(paints) {
         for (let i = 0; i < paints.length; ++i) {
             const layer = this.layersById.get(paints[i].layerId());
             if (layer) {
@@ -79,7 +79,7 @@ export class TracingLayerTree extends SDK.LayerTreeBase.LayerTreeBase {
             layer.reset(payload);
         }
         else {
-            layer = new TracingLayer(this.paintProfilerModel, payload);
+            layer = new TracingLayer(this.#paintProfilerModel, payload);
         }
         this.layersById.set(payload.layer_id, layer);
         if (payload.owner_node) {
@@ -93,13 +93,13 @@ export class TracingLayerTree extends SDK.LayerTreeBase.LayerTreeBase {
         }
         return layer;
     }
-    extractNodeIdsToResolve(nodeIdsToResolve, seenNodeIds, payload) {
+    #extractNodeIdsToResolve(nodeIdsToResolve, seenNodeIds, payload) {
         const backendNodeId = payload.owner_node;
         if (backendNodeId && !this.backendNodeIdToNode().has(backendNodeId)) {
             nodeIdsToResolve.add(backendNodeId);
         }
         for (let i = 0; payload.children && i < payload.children.length; ++i) {
-            this.extractNodeIdsToResolve(nodeIdsToResolve, seenNodeIds, payload.children[i]);
+            this.#extractNodeIdsToResolve(nodeIdsToResolve, seenNodeIds, payload.children[i]);
         }
     }
 }
@@ -129,9 +129,9 @@ export class TracingFrameLayerTree {
     }
 }
 export class TracingLayer {
-    parentLayerId;
+    #parentLayerId;
     parentInternal;
-    layerId;
+    #layerId;
     #node;
     #offsetX;
     #offsetY;
@@ -141,15 +141,15 @@ export class TracingLayer {
     #quad;
     #scrollRects;
     #gpuMemoryUsage;
-    paints;
-    compositingReasons;
-    compositingReasonIds;
+    #paints;
+    #compositingReasons;
+    #compositingReasonIds;
     #drawsContent;
-    paintProfilerModel;
+    #paintProfilerModel;
     constructor(paintProfilerModel, payload) {
-        this.parentLayerId = null;
+        this.#parentLayerId = null;
         this.parentInternal = null;
-        this.layerId = '';
+        this.#layerId = '';
         this.#node = null;
         this.#offsetX = -1;
         this.#offsetY = -1;
@@ -159,36 +159,36 @@ export class TracingLayer {
         this.#quad = [];
         this.#scrollRects = [];
         this.#gpuMemoryUsage = -1;
-        this.paints = [];
-        this.compositingReasons = [];
-        this.compositingReasonIds = [];
+        this.#paints = [];
+        this.#compositingReasons = [];
+        this.#compositingReasonIds = [];
         this.#drawsContent = false;
-        this.paintProfilerModel = paintProfilerModel;
+        this.#paintProfilerModel = paintProfilerModel;
         this.reset(payload);
     }
     reset(payload) {
         this.#node = null;
-        this.layerId = String(payload.layer_id);
+        this.#layerId = String(payload.layer_id);
         this.#offsetX = payload.position[0];
         this.#offsetY = payload.position[1];
         this.#width = payload.bounds.width;
         this.#height = payload.bounds.height;
         this.#children = [];
-        this.parentLayerId = null;
+        this.#parentLayerId = null;
         this.parentInternal = null;
         this.#quad = payload.layer_quad || [];
-        this.createScrollRects(payload);
-        this.compositingReasons = payload.compositing_reasons || [];
-        this.compositingReasonIds = payload.compositing_reason_ids || [];
+        this.#createScrollRects(payload);
+        this.#compositingReasons = payload.compositing_reasons || [];
+        this.#compositingReasonIds = payload.compositing_reason_ids || [];
         this.#drawsContent = Boolean(payload.draws_content);
         this.#gpuMemoryUsage = payload.gpu_memory_usage;
-        this.paints = [];
+        this.#paints = [];
     }
     id() {
-        return this.layerId;
+        return this.#layerId;
     }
     parentId() {
-        return this.parentLayerId;
+        return this.#parentLayerId;
     }
     parent() {
         return this.parentInternal;
@@ -206,7 +206,7 @@ export class TracingLayer {
         }
         this.#children.push(child);
         child.parentInternal = this;
-        child.parentLayerId = this.layerId;
+        child.#parentLayerId = this.#layerId;
     }
     setNode(node) {
         this.#node = node;
@@ -264,11 +264,11 @@ export class TracingLayer {
         return this.#gpuMemoryUsage;
     }
     snapshots() {
-        return this.paints.map(async (paint) => {
-            if (!this.paintProfilerModel) {
+        return this.#paints.map(async (paint) => {
+            if (!this.#paintProfilerModel) {
                 return null;
             }
-            const snapshot = await getPaintProfilerSnapshot(this.paintProfilerModel, paint);
+            const snapshot = await getPaintProfilerSnapshot(this.#paintProfilerModel, paint);
             if (!snapshot) {
                 return null;
             }
@@ -277,17 +277,17 @@ export class TracingLayer {
         });
     }
     async pictureForRect(targetRect) {
-        return await Promise.all(this.paints.map(paint => paint.picture())).then(pictures => {
+        return await Promise.all(this.#paints.map(paint => paint.picture())).then(pictures => {
             const filteredPictures = pictures.filter(picture => picture && rectsOverlap(picture.rect, targetRect));
             const fragments = filteredPictures.map(picture => ({ x: picture.rect[0], y: picture.rect[1], picture: picture.serializedPicture }));
-            if (!fragments.length || !this.paintProfilerModel) {
+            if (!fragments.length || !this.#paintProfilerModel) {
                 return null;
             }
             const x0 = fragments.reduce((min, item) => Math.min(min, item.x), Infinity);
             const y0 = fragments.reduce((min, item) => Math.min(min, item.y), Infinity);
             // Rect is in layer content coordinates, make it relative to picture by offsetting to the top left corner.
             const rect = { x: targetRect[0] - x0, y: targetRect[1] - y0, width: targetRect[2], height: targetRect[3] };
-            return this.paintProfilerModel.loadSnapshotFromFragments(fragments).then(snapshot => snapshot ? { rect, snapshot } : null);
+            return this.#paintProfilerModel.loadSnapshotFromFragments(fragments).then(snapshot => snapshot ? { rect, snapshot } : null);
         });
         function segmentsOverlap(a1, a2, b1, b2) {
             console.assert(a1 <= a2 && b1 <= b2, 'segments should be specified as ordered pairs');
@@ -298,22 +298,22 @@ export class TracingLayer {
                 segmentsOverlap(a[1], a[1] + a[3], b[1], b[1] + b[3]);
         }
     }
-    scrollRectsFromParams(params, type) {
+    #scrollRectsFromParams(params, type) {
         return { rect: { x: params[0], y: params[1], width: params[2], height: params[3] }, type };
     }
-    createScrollRects(payload) {
+    #createScrollRects(payload) {
         const nonPayloadScrollRects = [];
         if (payload.non_fast_scrollable_region) {
-            nonPayloadScrollRects.push(this.scrollRectsFromParams(payload.non_fast_scrollable_region, 'NonFastScrollable'));
+            nonPayloadScrollRects.push(this.#scrollRectsFromParams(payload.non_fast_scrollable_region, 'NonFastScrollable'));
         }
         if (payload.touch_event_handler_region) {
-            nonPayloadScrollRects.push(this.scrollRectsFromParams(payload.touch_event_handler_region, "TouchEventHandler" /* Protocol.LayerTree.ScrollRectType.TouchEventHandler */));
+            nonPayloadScrollRects.push(this.#scrollRectsFromParams(payload.touch_event_handler_region, "TouchEventHandler" /* Protocol.LayerTree.ScrollRectType.TouchEventHandler */));
         }
         if (payload.wheel_event_handler_region) {
-            nonPayloadScrollRects.push(this.scrollRectsFromParams(payload.wheel_event_handler_region, "WheelEventHandler" /* Protocol.LayerTree.ScrollRectType.WheelEventHandler */));
+            nonPayloadScrollRects.push(this.#scrollRectsFromParams(payload.wheel_event_handler_region, "WheelEventHandler" /* Protocol.LayerTree.ScrollRectType.WheelEventHandler */));
         }
         if (payload.scroll_event_handler_region) {
-            nonPayloadScrollRects.push(this.scrollRectsFromParams(payload.scroll_event_handler_region, "RepaintsOnScroll" /* Protocol.LayerTree.ScrollRectType.RepaintsOnScroll */));
+            nonPayloadScrollRects.push(this.#scrollRectsFromParams(payload.scroll_event_handler_region, "RepaintsOnScroll" /* Protocol.LayerTree.ScrollRectType.RepaintsOnScroll */));
         }
         // SDK.LayerBaseTree.Layer.ScrollRectType and Protocol.LayerTree.ScrollRectType are the
         // same type, but we need to use the indirection of the nonPayloadScrollRects since
@@ -321,13 +321,13 @@ export class TracingLayer {
         this.#scrollRects = nonPayloadScrollRects;
     }
     addPaintEvent(paint) {
-        this.paints.push(paint);
+        this.#paints.push(paint);
     }
     requestCompositingReasons() {
-        return Promise.resolve(this.compositingReasons);
+        return Promise.resolve(this.#compositingReasons);
     }
     requestCompositingReasonIds() {
-        return Promise.resolve(this.compositingReasonIds);
+        return Promise.resolve(this.#compositingReasonIds);
     }
     drawsContent() {
         return this.#drawsContent;

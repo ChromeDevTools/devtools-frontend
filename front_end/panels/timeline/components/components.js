@@ -3211,7 +3211,9 @@ var Runtime;
 
 // ../../front_end/panels/timeline/components/Utils.ts
 import * as ThemeSupport from "../../../ui/legacy/theme_support/theme_support.js";
+import { Directives as Directives2, html as html2 } from "../../../ui/lit/lit.js";
 import * as VisualLogging2 from "../../../ui/visual_logging/visual_logging.js";
+var { classMap } = Directives2;
 var UIStrings2 = {
   /**
    * @description Short formatted milliseconds string in the Performance panel.
@@ -3308,21 +3310,16 @@ function rateMetric(value2, thresholds) {
   return "poor";
 }
 function renderMetricValue(jslogContext, value2, thresholds, format, options) {
-  const metricValueEl = document.createElement("span");
-  metricValueEl.classList.add("metric-value");
   if (value2 === void 0) {
-    metricValueEl.classList.add("waiting");
-    metricValueEl.textContent = "-";
-    return metricValueEl;
+    return html2`<span class="metric-value waiting">-</span>`;
   }
-  metricValueEl.textContent = format(value2);
   const rating = rateMetric(value2, thresholds);
-  metricValueEl.classList.add(rating);
-  metricValueEl.setAttribute("jslog", `${VisualLogging2.section(jslogContext)}`);
-  if (options?.dim) {
-    metricValueEl.classList.add("dim");
-  }
-  return metricValueEl;
+  const classes = classMap({
+    "metric-value": true,
+    [rating]: true,
+    dim: Boolean(options?.dim)
+  });
+  return html2`<span class=${classes} jslog=${VisualLogging2.section(jslogContext)}>${format(value2)}</span>`;
 }
 var NumberWithUnit;
 ((NumberWithUnit2) => {
@@ -3341,46 +3338,30 @@ var NumberWithUnit;
   }
   NumberWithUnit2.parse = parse;
   function formatMicroSecondsAsSeconds(time) {
-    const element = document.createElement("span");
-    element.classList.add("number-with-unit");
     const milliseconds = Platform.Timing.microSecondsToMilliSeconds(time);
     const seconds = Platform.Timing.milliSecondsToSeconds(milliseconds);
     const text = i18nString2(UIStrings2.fs, { PH1: seconds.toFixed(2) });
     const result = parse(text);
     if (!result) {
-      element.textContent = i18n3.TimeUtilities.formatMicroSecondsAsSeconds(time);
-      return { text, element };
+      const fallback = i18n3.TimeUtilities.formatMicroSecondsAsSeconds(time);
+      return { text, template: html2`<span class="number-with-unit">${fallback}</span>` };
     }
     const { firstPart, unitPart, lastPart } = result;
-    if (firstPart) {
-      element.append(firstPart);
-    }
-    element.createChild("span", "unit").textContent = unitPart;
-    if (lastPart) {
-      element.append(lastPart);
-    }
-    return { text: element.textContent, element };
+    const template = html2`<span class="number-with-unit">${firstPart}<span class="unit">${unitPart}</span>${lastPart}</span>`;
+    return { text: `${firstPart}${unitPart}${lastPart}`, template };
   }
   NumberWithUnit2.formatMicroSecondsAsSeconds = formatMicroSecondsAsSeconds;
   function formatMicroSecondsAsMillisFixed(time, fractionDigits = 0) {
-    const element = document.createElement("span");
-    element.classList.add("number-with-unit");
     const milliseconds = Platform.Timing.microSecondsToMilliSeconds(time);
     const text = i18nString2(UIStrings2.fms, { PH1: milliseconds.toFixed(fractionDigits) });
     const result = parse(text);
     if (!result) {
-      element.textContent = i18n3.TimeUtilities.formatMicroSecondsAsMillisFixed(time);
-      return { text, element };
+      const fallback = i18n3.TimeUtilities.formatMicroSecondsAsMillisFixed(time);
+      return { text, template: html2`<span class="number-with-unit">${fallback}</span>` };
     }
     const { firstPart, unitPart, lastPart } = result;
-    if (firstPart) {
-      element.append(firstPart);
-    }
-    element.createChild("span", "unit").textContent = unitPart;
-    if (lastPart) {
-      element.append(lastPart);
-    }
-    return { text: element.textContent, element };
+    const template = html2`<span class="number-with-unit">${firstPart}<span class="unit">${unitPart}</span>${lastPart}</span>`;
+    return { text: `${firstPart}${unitPart}${lastPart}`, template };
   }
   NumberWithUnit2.formatMicroSecondsAsMillisFixed = formatMicroSecondsAsMillisFixed;
 })(NumberWithUnit || (NumberWithUnit = {}));
@@ -3431,7 +3412,7 @@ function isFieldWorseThanLocal(local, field) {
 }
 
 // ../../front_end/panels/timeline/components/CWVMetrics.ts
-var { html: html2 } = Lit2.StaticHtml;
+var { html: html3 } = Lit2.StaticHtml;
 var UIStrings3 = {
   /**
    * @description Tooltip and aria label for a metric value indicating its score classification in the Performance panel.
@@ -3533,24 +3514,24 @@ var CWV_METRICS_VIEW = (input, _output, target) => {
       classification = Trace2.Handlers.ModelHandlers.PageLoadMetrics.ScoreClassification.UNCLASSIFIED;
     } else if (metric === "LCP") {
       const micros = value2;
-      const { text, element } = NumberWithUnit.formatMicroSecondsAsSeconds(micros);
+      const { text, template } = NumberWithUnit.formatMicroSecondsAsSeconds(micros);
       valueText = text;
-      valueDisplay = element;
+      valueDisplay = template;
       classification = Trace2.Handlers.ModelHandlers.PageLoadMetrics.scoreClassificationForLargestContentfulPaint(micros);
     } else if (metric === "CLS") {
       valueText = valueDisplay = value2 ? value2.toFixed(2) : "0";
       classification = Trace2.Handlers.ModelHandlers.LayoutShifts.scoreClassificationForLayoutShift(value2);
     } else if (metric === "INP") {
       const micros = value2;
-      const { text, element } = NumberWithUnit.formatMicroSecondsAsMillisFixed(micros);
+      const { text, template } = NumberWithUnit.formatMicroSecondsAsMillisFixed(micros);
       valueText = text;
-      valueDisplay = element;
+      valueDisplay = template;
       classification = Trace2.Handlers.ModelHandlers.UserInteractions.scoreClassificationForInteractionToNextPaint(micros);
     } else {
       Platform2.TypeScriptUtilities.assertNever(metric, `Unexpected metric ${metric}`);
     }
     const title = value2 !== null ? i18nString3(UIStrings3.metricScore, { PH1: metric, PH2: valueText, PH3: classification }) : i18nString3(UIStrings3.metricScoreUnavailable, { PH1: metric });
-    return html2`
+    return html3`
       <button class="metric"
         @click=${relevantEvent ? onClickMetric.bind(relevantEvent) : null}
         title=${title}
@@ -3565,12 +3546,12 @@ var CWV_METRICS_VIEW = (input, _output, target) => {
   const clsEl = renderMetricValue2("CLS", local?.cls?.value ?? null, local?.cls?.worstClusterEvent ?? null);
   const navigation = parsedTrace?.insights?.get(insightSetKey ?? "")?.navigation;
   const isSoftNav = navigation && Trace2.Types.Events.isSoftNavigationStart(navigation);
-  const softNavBadgeTemplate = isSoftNav ? html2`
+  const softNavBadgeTemplate = isSoftNav ? html3`
     <div class="metrics-row soft-nav-badge-row">
       <span class="badge">SOFT NAV</span>
     </div>
   ` : Lit2.nothing;
-  const localMetricsTemplateResult = html2`
+  const localMetricsTemplateResult = html3`
     <div class="metrics-row">
       <span>${lcpEl}</span>
       <span>${inpEl}</span>
@@ -3578,7 +3559,7 @@ var CWV_METRICS_VIEW = (input, _output, target) => {
       <span class="row-label">Local</span>
     </div>
     ${!field ? softNavBadgeTemplate : Lit2.nothing}
-    ${!field && input.skipBottomBorder ? Lit2.nothing : html2`<span class="row-border"></span>`}
+    ${!field && input.skipBottomBorder ? Lit2.nothing : html3`<span class="row-border"></span>`}
   `;
   let fieldMetricsTemplateResult;
   if (field) {
@@ -3590,7 +3571,7 @@ var CWV_METRICS_VIEW = (input, _output, target) => {
     if (lcp?.pageScope === "url" || inp?.pageScope === "url") {
       scope = i18nString3(UIStrings3.urlOption);
     }
-    fieldMetricsTemplateResult = html2`
+    fieldMetricsTemplateResult = html3`
       <div class="metrics-row">
         <span>${lcpEl2}</span>
         <span>${inpEl2}</span>
@@ -3598,12 +3579,12 @@ var CWV_METRICS_VIEW = (input, _output, target) => {
         <span class="row-label">${i18nString3(UIStrings3.fieldScoreLabel, { PH1: scope })}</span>
       </div>
       ${softNavBadgeTemplate}
-      ${input.skipBottomBorder ? Lit2.nothing : html2`<span class="row-border"></span>`}
+      ${input.skipBottomBorder ? Lit2.nothing : html3`<span class="row-border"></span>`}
     `;
   }
   let fieldIsDifferentEl;
   if (showFieldMismatchNotice) {
-    fieldIsDifferentEl = html2`
+    fieldIsDifferentEl = html3`
       <div class="field-mismatch-notice" jslog=${VisualLogging3.section("timeline.insights.field-mismatch")}>
         <h3>${i18nString3(UIStrings3.fieldMismatchTitle)}</h3>
         <devtools-button
@@ -3618,7 +3599,7 @@ var CWV_METRICS_VIEW = (input, _output, target) => {
     `;
   }
   const classes = { metrics: true, "metrics--field": Boolean(fieldMetricsTemplateResult) };
-  const metricsTableEl = html2`<div class=${Lit2.Directives.classMap(classes)}>
+  const metricsTableEl = html3`<div class=${Lit2.Directives.classMap(classes)}>
     <div class="metrics-row">
       <span class="metric-label">LCP</span>
       <span class="metric-label">INP</span>
@@ -3629,7 +3610,7 @@ var CWV_METRICS_VIEW = (input, _output, target) => {
     ${fieldMetricsTemplateResult}
   </div>`;
   Lit2.render(
-    html2`
+    html3`
     <style>${cwvMetrics_css_default}</style>
     <style>${metricValueStyles_css_default}</style>
     ${metricsTableEl}
@@ -3707,7 +3688,7 @@ import * as i18n7 from "../../../core/i18n/i18n.js";
 import * as Platform3 from "../../../core/platform/platform.js";
 import * as Trace3 from "../../../models/trace/trace.js";
 import {
-  html as html3,
+  html as html4,
   i18nTemplate as unboundI18nTemplate,
   nothing as nothing3,
   render as render3
@@ -3776,13 +3757,13 @@ var i18nTemplate = unboundI18nTemplate.bind(void 0, str_4);
 function renderWarningElements(input, _output, target) {
   const duration = Trace3.Helpers.Timing.microToMilli(Trace3.Types.Timing.Micro(input.event.dur || 0));
   render3(
-    html3`${input.warnings.map((warning) => {
+    html4`${input.warnings.map((warning) => {
       switch (warning) {
         case "FORCED_REFLOW": {
-          const forcedReflowLink = html3`<devtools-link
+          const forcedReflowLink = html4`<devtools-link
                 href="https://developers.google.com/web/fundamentals/performance/rendering/avoid-large-complex-layouts-and-layout-thrashing#avoid-forced-synchronous-layouts"
                 jslogcontext="forced-reflow">${i18nString4(UIStrings4.forcedReflow)}</devtools-link>`;
-          return html3`<span>${i18nTemplate(UIStrings4.sIsALikelyPerformanceBottleneck, { PH1: forcedReflowLink })}</span>`;
+          return html4`<span>${i18nTemplate(UIStrings4.sIsALikelyPerformanceBottleneck, { PH1: forcedReflowLink })}</span>`;
         }
         case "IDLE_CALLBACK_OVER_TIME": {
           if (!Trace3.Types.Events.isFireIdleCallback(input.event)) {
@@ -3792,22 +3773,22 @@ function renderWarningElements(input, _output, target) {
             (duration || 0) - input.event.args.data["allottedMilliseconds"],
             true
           );
-          return html3`<span>${i18nString4(UIStrings4.idleCallbackExecutionExtended, { PH1: exceededMs })}</span>`;
+          return html4`<span>${i18nString4(UIStrings4.idleCallbackExecutionExtended, { PH1: exceededMs })}</span>`;
         }
         case "LONG_TASK": {
-          const longTaskLink = html3`<devtools-link
+          const longTaskLink = html4`<devtools-link
                 href="https://web.dev/optimize-long-tasks/"
                 jslogcontext="long-tasks">${i18nString4(UIStrings4.longTask)}</devtools-link>`;
-          return html3`<span>${i18nTemplate(UIStrings4.sTookS, {
+          return html4`<span>${i18nTemplate(UIStrings4.sTookS, {
             PH1: longTaskLink,
             PH2: i18n7.TimeUtilities.millisToString(duration || 0, true)
           })}</span>`;
         }
         case "LONG_INTERACTION": {
-          const longInteractionINPLink = html3`<devtools-link
+          const longInteractionINPLink = html4`<devtools-link
                 href="https://web.dev/inp"
                 jslogcontext="long-interaction">${i18nString4(UIStrings4.longInteractionINP)}</devtools-link>`;
-          return html3`<span>${i18nTemplate(UIStrings4.sIsLikelyPoorPageResponsiveness, {
+          return html4`<span>${i18nTemplate(UIStrings4.sIsLikelyPoorPageResponsiveness, {
             PH1: longInteractionINPLink
           })}</span>`;
         }
@@ -3915,7 +3896,7 @@ import * as Platform4 from "../../../core/platform/platform.js";
 import * as Buttons2 from "../../../ui/components/buttons/buttons.js";
 import * as Dialogs from "../../../ui/components/dialogs/dialogs.js";
 import * as UI3 from "../../../ui/legacy/legacy.js";
-import { html as html4, nothing as nothing4, render as render4 } from "../../../ui/lit/lit.js";
+import { html as html5, nothing as nothing4, render as render4 } from "../../../ui/lit/lit.js";
 
 // gen/front_end/panels/timeline/components/exportTraceOptions.css.js
 var exportTraceOptions_css_default = `/*
@@ -4063,7 +4044,7 @@ function accessibleLabelForInfoCheckbox(checkboxId) {
 }
 var DEFAULT_VIEW2 = (input, _output, target) => {
   const renderCheckbox = (checkboxId, title, checked, jslogContext, disabled = false) => {
-    return html4`
+    return html5`
       <div class='export-trace-options-row'>
         <devtools-checkbox
           title=${title}
@@ -4077,7 +4058,7 @@ var DEFAULT_VIEW2 = (input, _output, target) => {
     }}>
           ${title}
         </devtools-checkbox>
-        ${checkboxesWithInfoDialog.has(checkboxId) ? html4`
+        ${checkboxesWithInfoDialog.has(checkboxId) ? html5`
           <devtools-button
             aria-details=${`export-trace-tooltip-${checkboxId}`}
             .accessibleLabel=${accessibleLabelForInfoCheckbox(checkboxId)}
@@ -4094,7 +4075,7 @@ var DEFAULT_VIEW2 = (input, _output, target) => {
       return nothing4;
     }
     const privacyInfo = checkboxId === "resource-content" ? i18nString5(UIStrings5.resourceContentPrivacyInfo) : i18nString5(UIStrings5.sourceMapsContentPrivacyInfo);
-    return html4`
+    return html5`
       <devtools-tooltip
         variant="rich"
         id=${`export-trace-tooltip-${checkboxId}`}
@@ -4105,7 +4086,7 @@ var DEFAULT_VIEW2 = (input, _output, target) => {
       </devtools-tooltip>
     `;
   };
-  render4(html4`
+  render4(html5`
     <style>${exportTraceOptions_css_default}</style>
     <devtools-button-dialog
       class="export-trace-dialog"
@@ -4311,7 +4292,6 @@ import * as i18n13 from "../../../core/i18n/i18n.js";
 import * as CrUXManager5 from "../../../models/crux-manager/crux-manager.js";
 import * as Buttons3 from "../../../ui/components/buttons/buttons.js";
 import * as Dialogs2 from "../../../ui/components/dialogs/dialogs.js";
-import * as ComponentHelpers from "../../../ui/components/helpers/helpers.js";
 import * as Input2 from "../../../ui/components/input/input.js";
 import * as uiI18n from "../../../ui/i18n/i18n.js";
 import * as UI5 from "../../../ui/legacy/legacy.js";
@@ -4468,7 +4448,7 @@ var originMap_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./originMap.css")} */`;
 
 // ../../front_end/panels/timeline/components/OriginMap.ts
-var { html: html5 } = Lit3;
+var { html: html6 } = Lit3;
 var UIStrings6 = {
   /**
    * @description Column header for development origin in the origin mapping table of the Performance panel.
@@ -4511,7 +4491,7 @@ async function renderOriginWarning(input, url) {
   if (hasFieldData) {
     return Lit3.nothing;
   }
-  return html5`
+  return html6`
     <devtools-icon
       class="origin-warning-icon"
       name="warning-filled"
@@ -4521,7 +4501,7 @@ async function renderOriginWarning(input, url) {
 }
 function renderItem(input, originMapping, index) {
   const warningIcon = Lit3.Directives.until(renderOriginWarning(input, originMapping.productionOrigin));
-  return html5`
+  return html6`
     <tr data-index=${index} @edit=${input.onCommitEdit} @delete=${input.onRemoveItemRequested}>
       <td data-value=${originMapping.developmentOrigin}>
         <div class="origin" title=${originMapping.developmentOrigin}>${originMapping.developmentOrigin}</div>
@@ -4538,7 +4518,7 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
     Lit3.render(Lit3.nothing, target);
     return;
   }
-  Lit3.render(html5`
+  Lit3.render(html6`
     <style>${originMap_css_default}</style>
     <devtools-data-grid striped inline deletable
         @click=${(e) => {
@@ -4551,14 +4531,14 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
           <th id=${PROD_ORIGIN_CONTROL} editable weight="1">${i18nString6(UIStrings6.productionOrigin)}</th>
         </tr>
         ${input.mappings.map((mapping, index) => renderItem(input, mapping, index))}
-        ${input.prefillDevelopmentOrigin ? html5`
+        ${input.prefillDevelopmentOrigin ? html6`
           <tr placeholder>
             <td>${input.prefillDevelopmentOrigin}</td>
             <td></td>
           </tr>` : Lit3.nothing}
       </table>
     </devtools-data-grid>
-    ${input.errorMessage ? html5`<div class="error-message">${input.errorMessage}</div>` : Lit3.nothing}
+    ${input.errorMessage ? html6`<div class="error-message">${input.errorMessage}</div>` : Lit3.nothing}
   `, target);
 };
 var OriginMap = class extends UI4.Widget.VBox {
@@ -4766,7 +4746,7 @@ var UIStrings7 = {
 };
 var str_7 = i18n13.i18n.registerUIStrings("panels/timeline/components/FieldSettingsDialog.ts", UIStrings7);
 var i18nString7 = i18n13.i18n.getLocalizedString.bind(void 0, str_7);
-var { html: html6, nothing: nothing6, Directives: { ifDefined } } = Lit4;
+var { html: html7, nothing: nothing6, Directives: { ifDefined } } = Lit4;
 var { widget, widgetRef } = UI5.Widget;
 var ShowDialog = class _ShowDialog extends Event {
   static eventName = "showdialog";
@@ -4805,7 +4785,7 @@ var FieldSettingsDialog = class extends HTMLElement {
     });
   }
   #onSettingsChanged() {
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
   async #urlHasFieldData(url) {
     const cruxManager = CrUXManager5.CrUXManager.instance();
@@ -4822,13 +4802,13 @@ var FieldSettingsDialog = class extends HTMLElement {
       const origin = this.#getOrigin(this.#urlOverride);
       if (!origin) {
         this.#urlOverrideWarning = i18nString7(UIStrings7.invalidOrigin, { PH1: this.#urlOverride });
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+        this.#render();
         return;
       }
       const hasFieldData = await this.#urlHasFieldData(this.#urlOverride);
       if (!hasFieldData) {
         this.#urlOverrideWarning = i18nString7(UIStrings7.doesNotHaveSufficientData);
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+        this.#render();
         return;
       }
     }
@@ -4841,7 +4821,7 @@ var FieldSettingsDialog = class extends HTMLElement {
     }
     this.#resetToSettingState();
     void this.#dialog.setDialogVisible(true);
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
     this.dispatchEvent(new ShowDialog());
   }
   #closeDialog(evt) {
@@ -4852,18 +4832,18 @@ var FieldSettingsDialog = class extends HTMLElement {
     if (evt) {
       evt.stopImmediatePropagation();
     }
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
   connectedCallback() {
     this.#configSetting.addChangeListener(this.#onSettingsChanged, this);
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
   disconnectedCallback() {
     this.#configSetting.removeChangeListener(this.#onSettingsChanged, this);
   }
   #renderOpenButton() {
     if (this.#configSetting.get().enabled) {
-      return html6`
+      return html7`
         <devtools-button
           class="config-button"
           @click=${this.#showDialog}
@@ -4875,7 +4855,7 @@ var FieldSettingsDialog = class extends HTMLElement {
         >${i18nString7(UIStrings7.configure)}</devtools-button>
       `;
     }
-    return html6`
+    return html7`
       <devtools-button
         class="setup-button"
         @click=${this.#showDialog}
@@ -4889,7 +4869,7 @@ var FieldSettingsDialog = class extends HTMLElement {
     `;
   }
   #renderEnableButton() {
-    return html6`
+    return html7`
       <devtools-button
         @click=${() => {
       void this.#submit(true);
@@ -4906,7 +4886,7 @@ var FieldSettingsDialog = class extends HTMLElement {
   }
   #renderDisableButton() {
     const label = this.#configSetting.get().enabled ? i18nString7(UIStrings7.optOut) : i18nString7(UIStrings7.cancel);
-    return html6`
+    return html7`
       <devtools-button
         @click=${() => {
       void this.#submit(false);
@@ -4925,14 +4905,14 @@ var FieldSettingsDialog = class extends HTMLElement {
     const input = event.target;
     this.#urlOverride = input.value;
     this.#urlOverrideWarning = "";
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
   #onUrlOverrideEnabledChange(event) {
     event.stopPropagation();
     const input = event.target;
     this.#urlOverrideEnabled = input.checked;
     this.#urlOverrideWarning = "";
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
   #getOrigin(url) {
     try {
@@ -4942,7 +4922,7 @@ var FieldSettingsDialog = class extends HTMLElement {
     }
   }
   #renderOriginMapGrid() {
-    return html6`
+    return html7`
       <div class="origin-mapping-description">${i18nString7(UIStrings7.mapDevelopmentOrigins)}</div>
       <devtools-widget ${widget(OriginMap)} ${widgetRef(OriginMap, (el) => {
       this.#originMap = el;
@@ -4962,7 +4942,7 @@ var FieldSettingsDialog = class extends HTMLElement {
     `;
   }
   #render = () => {
-    const output = html6`
+    const output = html7`
       <style>${fieldSettingsDialog_css_default}</style>
       <style>${Input2.textInputStyles}</style>
       <div class="open-button-section">${this.#renderOpenButton()}</div>
@@ -4985,7 +4965,7 @@ var FieldSettingsDialog = class extends HTMLElement {
       str_7,
       UIStrings7.fetchAggregated,
       {
-        PH1: html6`<devtools-link
+        PH1: html7`<devtools-link
                   href="https://developer.chrome.com/docs/crux"
                   >${i18n13.i18n.lockedString("Chrome UX Report")}</devtools-link
                 >`
@@ -5017,7 +4997,7 @@ var FieldSettingsDialog = class extends HTMLElement {
                 .value=${this.#urlOverride}
                 placeholder=${ifDefined(this.#urlOverrideEnabled ? i18nString7(UIStrings7.url) : void 0)}
               />
-              ${this.#urlOverrideWarning ? html6`<div class="warning" role="alert" aria-label=${this.#urlOverrideWarning}>${this.#urlOverrideWarning}</div>` : nothing6}
+              ${this.#urlOverrideWarning ? html7`<div class="warning" role="alert" aria-label=${this.#urlOverrideWarning}>${this.#urlOverrideWarning}</div>` : nothing6}
             </div>
           </details>
           <div class="buttons-section">
@@ -5111,8 +5091,8 @@ var ignoreListSetting_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./ignoreListSetting.css")} */`;
 
 // ../../front_end/panels/timeline/components/IgnoreListSetting.ts
-var { html: html7, Directives: Directives5 } = Lit5;
-var { live } = Directives5;
+var { html: html8, Directives: Directives6 } = Lit5;
+var { live } = Directives6;
 var UIStrings8 = {
   /**
    * @description Tooltip text for the button to open the ignore list settings dialog in the Performance panel.
@@ -5163,7 +5143,7 @@ var DEFAULT_VIEW4 = (input, output, target) => {
   } = input;
   function renderItem2(regex, index) {
     const helpText = i18nString8(UIStrings8.ignoreScriptsWhoseNamesMatchS, { regex: regex.pattern });
-    return html7`
+    return html8`
       <div class='regex-row'>
         <devtools-checkbox title=${helpText} aria-label=${helpText} .checked=${!regex.disabled}
           @change=${(event) => onExistingRegexEnableToggle(regex, event.currentTarget.checked)}
@@ -5180,7 +5160,7 @@ var DEFAULT_VIEW4 = (input, output, target) => {
       </div>
     `;
   }
-  Lit5.render(html7`
+  Lit5.render(html8`
     <style>${ignoreListSetting_css_default}</style>
     <devtools-button-dialog
       @contextmenu=${(e) => e.stopPropagation()}
@@ -5397,7 +5377,7 @@ var interactionBreakdown_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./interactionBreakdown.css")} */`;
 
 // ../../front_end/panels/timeline/components/InteractionBreakdown.ts
-var { html: html8 } = Lit6;
+var { html: html9 } = Lit6;
 var UIStrings9 = {
   /**
    * @description Label for the input delay phase of an interaction event in the event details view of the Performance panel.
@@ -5420,7 +5400,7 @@ var DEFAULT_VIEW5 = (input, output, target) => {
   const mainThreadTime = i18n17.TimeUtilities.formatMicroSecondsAsMillisFixed(entry.mainThreadHandling);
   const presentationDelay = i18n17.TimeUtilities.formatMicroSecondsAsMillisFixed(entry.presentationDelay);
   Lit6.render(
-    html8`<style>${interactionBreakdown_css_default}</style>
+    html9`<style>${interactionBreakdown_css_default}</style>
       <ul class="breakdown">
         <li data-entry="input-delay">${i18nString9(UIStrings9.inputDelay)}<span class="value">${inputDelay}</span></li>
         <li data-entry="processing-duration">${i18nString9(UIStrings9.processingDuration)}<span class="value">${mainThreadTime}</span></li>
@@ -5597,7 +5577,7 @@ var layoutShiftDetails_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./layoutShiftDetails.css")} */`;
 
 // ../../front_end/panels/timeline/components/LayoutShiftDetails.ts
-var { html: html9, render: render9 } = Lit7;
+var { html: html10, render: render9 } = Lit7;
 var MAX_URL_LENGTH = 20;
 var UIStrings10 = {
   /**
@@ -5721,7 +5701,7 @@ var DEFAULT_VIEW6 = (input, _output, target) => {
     return;
   }
   const title = Trace5.Name.forEntry(input.event);
-  render9(html9`
+  render9(html10`
         <style>${layoutShiftDetails_css_default}</style>
 
       <div class="layout-shift-summary-details">
@@ -5771,15 +5751,15 @@ function renderLayoutShiftDetails(layoutShift, insightSets, parsedTrace, isFresh
   const parentCluster = clsInsight.clusters.find((cluster) => {
     return cluster.events.find((event) => event === layoutShift);
   });
-  return html9`
+  return html10`
       <table class="layout-shift-details-table" jslog=${VisualLogging5.section("layout-shift-details")}>
         <thead class="table-title">
           <tr>
             <th>${i18nString10(UIStrings10.startTime)}</th>
             <th>${i18nString10(UIStrings10.shiftScore)}</th>
-            ${hasShiftedElements ? html9`
+            ${hasShiftedElements ? html10`
               <th>${i18nString10(UIStrings10.elementsShifted)}</th>` : Lit7.nothing}
-            ${hasCulprits ? html9`
+            ${hasCulprits ? html10`
               <th>${i18nString10(UIStrings10.culprit)}</th> ` : Lit7.nothing}
           </tr>
         </thead>
@@ -5800,14 +5780,14 @@ function renderLayoutShiftClusterDetails(cluster, insightSets, parsedTrace, onEv
   }
   const clusterCulprits = Array.from(clsInsight.shifts.entries()).filter(([key]) => cluster.events.includes(key)).map(([, value2]) => value2).flatMap((x) => Object.values(x)).flat();
   const hasCulprits = Boolean(clusterCulprits.length);
-  return html9`
+  return html10`
     <table class="layout-shift-details-table" jslog=${VisualLogging5.section("layout-shift-details")}>
       <thead class="table-title">
         <tr>
           <th>${i18nString10(UIStrings10.startTime)}</th>
           <th>${i18nString10(UIStrings10.shiftScore)}</th>
           <th>${i18nString10(UIStrings10.elementsShifted)}</th>
-          ${hasCulprits ? html9`
+          ${hasCulprits ? html10`
             <th>${i18nString10(UIStrings10.culprit)}</th> ` : Lit7.nothing}
         </tr>
       </thead>
@@ -5834,17 +5814,17 @@ function renderShiftRow(currentShift, userHasSingleShiftSelected, parsedTrace, e
   const hasCulprits = Boolean(
     rootCauses && (rootCauses.webFonts.length || rootCauses.iframes.length || rootCauses.nonCompositedAnimations.length || rootCauses.unsizedImages.length)
   );
-  return html9`
+  return html10`
       <tr class="shift-row" data-ts=${currentShift.ts} jslog=${VisualLogging5.tableRow("shift-row")}>
         <td>${renderStartTime(currentShift, userHasSingleShiftSelected, parsedTrace, onEventClick)}</td>
         <td>${score.toFixed(4)}</td>
-        ${elementsShifted.length ? html9`
+        ${elementsShifted.length ? html10`
           <td>
             <div class="elements-shifted">
               ${renderShiftedElements(currentShift, elementsShifted)}
             </div>
           </td>` : Lit7.nothing}
-        ${hasCulprits ? html9`
+        ${hasCulprits ? html10`
           <td class="culprits">
             ${rootCauses?.webFonts.map((fontReq) => renderFontRequest(fontReq))}
             ${rootCauses?.iframes.map((iframe) => renderIframe(iframe))}
@@ -5856,10 +5836,10 @@ function renderShiftRow(currentShift, userHasSingleShiftSelected, parsedTrace, e
 function renderStartTime(shift, userHasSingleShiftSelected, parsedTrace, onEventClick) {
   const ts = Trace5.Types.Timing.Micro(shift.ts - parsedTrace.data.Meta.traceBounds.min);
   if (userHasSingleShiftSelected) {
-    return html9`${i18n19.TimeUtilities.preciseMillisToString(Helpers5.Timing.microToMilli(ts))}`;
+    return html10`${i18n19.TimeUtilities.preciseMillisToString(Helpers5.Timing.microToMilli(ts))}`;
   }
   const shiftTs = i18n19.TimeUtilities.formatMicroSecondsTime(ts);
-  return html9`
+  return html10`
          <button type="button" class="timeline-link" @click=${() => onEventClick(shift)}>${i18nString10(UIStrings10.layoutShift, { PH1: shiftTs })}</button>`;
 }
 function renderParentCluster(cluster, onEventClick, parsedTrace) {
@@ -5868,12 +5848,12 @@ function renderParentCluster(cluster, onEventClick, parsedTrace) {
   }
   const ts = Trace5.Types.Timing.Micro(cluster.ts - (parsedTrace.data.Meta.traceBounds.min ?? 0));
   const clusterTs = i18n19.TimeUtilities.formatMicroSecondsTime(ts);
-  return html9`
+  return html10`
       <span class="parent-cluster">${i18nString10(UIStrings10.parentCluster)}:<button type="button" class="timeline-link parent-cluster-link" @click=${() => onEventClick(cluster)}>${i18nString10(UIStrings10.cluster, { PH1: clusterTs })}</button>
       </span>`;
 }
 function renderShiftedElements(shift, elementsShifted) {
-  return html9`
+  return html10`
       ${elementsShifted?.map((el) => {
     if (el.node_id !== void 0) {
       return Insights3.NodeLink.nodeLink({
@@ -5890,7 +5870,7 @@ function renderAnimation(failure, onEventClick) {
   if (!event) {
     return Lit7.nothing;
   }
-  return html9`
+  return html10`
         <span class="culprit">
         <span class="culprit-type">${i18nString10(UIStrings10.nonCompositedAnimation)}: </span>
         <button type="button" class="culprit-value timeline-link" @click=${() => onEventClick(event)}>${i18nString10(UIStrings10.animation)}</button>
@@ -5902,7 +5882,7 @@ function renderUnsizedImage(frame, unsizedImage) {
     frame,
     fallbackUrl: unsizedImage.paintImageEvent.args.data.url
   });
-  return html9`
+  return html10`
     <span class="culprit">
       <span class="culprit-type">${i18nString10(UIStrings10.unsizedImage)}: </span>
       <span class="culprit-value">${nodeLinkEl}</span>
@@ -5910,7 +5890,7 @@ function renderUnsizedImage(frame, unsizedImage) {
 }
 function renderFontRequest(request) {
   const linkifiedURL = linkifyURL(request.args.data.url);
-  return html9`
+  return html10`
       <span class="culprit">
         <span class="culprit-type">${i18nString10(UIStrings10.fontRequest)}: </span>
         <span class="culprit-value">${linkifiedURL}</span>
@@ -5932,7 +5912,7 @@ function renderIframe(iframeRootCause) {
   } else {
     el = linkifyURL(iframeRootCause.url);
   }
-  return html9`
+  return html10`
       <span class="culprit">
         <span class="culprit-type"> ${i18nString10(UIStrings10.injectedIframe)}: </span>
         <span class="culprit-value">${el}</span>
@@ -5957,7 +5937,7 @@ import * as EmulationModel from "../../../models/emulation/emulation.js";
 import * as LiveMetrics from "../../../models/live-metrics/live-metrics.js";
 import * as Trace6 from "../../../models/trace/trace.js";
 import * as Buttons6 from "../../../ui/components/buttons/buttons.js";
-import * as uiI18n3 from "../../../ui/i18n/i18n.js";
+import * as uiI18n2 from "../../../ui/i18n/i18n.js";
 import * as UI10 from "../../../ui/legacy/legacy.js";
 import * as Lit8 from "../../../ui/lit/lit.js";
 import * as VisualLogging7 from "../../../ui/visual_logging/visual_logging.js";
@@ -6385,7 +6365,7 @@ import * as CrUXManager7 from "../../../models/crux-manager/crux-manager.js";
 import * as Buttons5 from "../../../ui/components/buttons/buttons.js";
 import * as UIHelpers from "../../../ui/helpers/helpers.js";
 import * as UI9 from "../../../ui/legacy/legacy.js";
-import { html as html10, nothing as nothing8, render as render10 } from "../../../ui/lit/lit.js";
+import { html as html11, nothing as nothing8, render as render10 } from "../../../ui/lit/lit.js";
 import * as VisualLogging6 from "../../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/timeline/components/metricCard.css.js
@@ -6583,7 +6563,7 @@ details.environment-recs[open] > summary::before {
 
 // ../../front_end/panels/timeline/components/MetricCompareStrings.ts
 import * as i18n21 from "../../../core/i18n/i18n.js";
-import * as uiI18n2 from "../../../ui/i18n/i18n.js";
+import { i18nTemplate as i18nTemplate2 } from "../../../ui/lit/lit.js";
 var UIStrings11 = {
   /**
    * @description Text block that compares a local metric value to real user experiences. "local" refers to a developers local testing environment.
@@ -6738,40 +6718,40 @@ function renderCompareText(options) {
     PH2: options.localValue
   };
   if (rating === "good" && compare === "better") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.goodBetterCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.goodBetterCompare, values);
   }
   if (rating === "good" && compare === "worse") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.goodWorseCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.goodWorseCompare, values);
   }
   if (rating === "good" && compare === "similar") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.goodSimilarCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.goodSimilarCompare, values);
   }
   if (rating === "good" && !compare) {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.goodSummarized, values);
+    return i18nTemplate2(str_11, UIStrings11.goodSummarized, values);
   }
   if (rating === "needs-improvement" && compare === "better") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.needsImprovementBetterCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.needsImprovementBetterCompare, values);
   }
   if (rating === "needs-improvement" && compare === "worse") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.needsImprovementWorseCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.needsImprovementWorseCompare, values);
   }
   if (rating === "needs-improvement" && compare === "similar") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.needsImprovementSimilarCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.needsImprovementSimilarCompare, values);
   }
   if (rating === "needs-improvement" && !compare) {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.needsImprovementSummarized, values);
+    return i18nTemplate2(str_11, UIStrings11.needsImprovementSummarized, values);
   }
   if (rating === "poor" && compare === "better") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.poorBetterCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.poorBetterCompare, values);
   }
   if (rating === "poor" && compare === "worse") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.poorWorseCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.poorWorseCompare, values);
   }
   if (rating === "poor" && compare === "similar") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.poorSimilarCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.poorSimilarCompare, values);
   }
   if (rating === "poor" && !compare) {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.poorSummarized, values);
+    return i18nTemplate2(str_11, UIStrings11.poorSummarized, values);
   }
   throw new Error("Compare string not found");
 }
@@ -6784,40 +6764,40 @@ function renderDetailedCompareText(options) {
     PH4: options.percent
   };
   if (localRating === "good" && fieldRating === "good") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.goodGoodDetailedCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.goodGoodDetailedCompare, values);
   }
   if (localRating === "good" && fieldRating === "needs-improvement") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.goodNeedsImprovementDetailedCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.goodNeedsImprovementDetailedCompare, values);
   }
   if (localRating === "good" && fieldRating === "poor") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.goodPoorDetailedCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.goodPoorDetailedCompare, values);
   }
   if (localRating === "good" && !fieldRating) {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.goodSummarized, values);
+    return i18nTemplate2(str_11, UIStrings11.goodSummarized, values);
   }
   if (localRating === "needs-improvement" && fieldRating === "good") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.needsImprovementGoodDetailedCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.needsImprovementGoodDetailedCompare, values);
   }
   if (localRating === "needs-improvement" && fieldRating === "needs-improvement") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.needsImprovementNeedsImprovementDetailedCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.needsImprovementNeedsImprovementDetailedCompare, values);
   }
   if (localRating === "needs-improvement" && fieldRating === "poor") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.needsImprovementPoorDetailedCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.needsImprovementPoorDetailedCompare, values);
   }
   if (localRating === "needs-improvement" && !fieldRating) {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.needsImprovementSummarized, values);
+    return i18nTemplate2(str_11, UIStrings11.needsImprovementSummarized, values);
   }
   if (localRating === "poor" && fieldRating === "good") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.poorGoodDetailedCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.poorGoodDetailedCompare, values);
   }
   if (localRating === "poor" && fieldRating === "needs-improvement") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.poorNeedsImprovementDetailedCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.poorNeedsImprovementDetailedCompare, values);
   }
   if (localRating === "poor" && fieldRating === "poor") {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.poorPoorDetailedCompare, values);
+    return i18nTemplate2(str_11, UIStrings11.poorPoorDetailedCompare, values);
   }
   if (localRating === "poor" && !fieldRating) {
-    return uiI18n2.getFormatLocalizedString(str_11, UIStrings11.poorSummarized, values);
+    return i18nTemplate2(str_11, UIStrings11.poorSummarized, values);
   }
   throw new Error("Detailed compare string not found");
 }
@@ -7019,7 +6999,7 @@ var DEFAULT_VIEW7 = (input, output, target) => {
   function renderCompareString() {
     if (localValue === void 0) {
       if (metric === "INP") {
-        return html10`
+        return html11`
           <div class="compare-text">${i18nString11(UIStrings12.interactToMeasure)}</div>
         `;
       }
@@ -7034,7 +7014,7 @@ var DEFAULT_VIEW7 = (input, output, target) => {
       getFormatFn(metric),
       { dim: true }
     );
-    return html10`
+    return html11`
       <div class="compare-text">
         ${renderCompareText({
       metric: i18n23.i18n.lockedString(metric),
@@ -7074,10 +7054,10 @@ var DEFAULT_VIEW7 = (input, output, target) => {
     if (!recs.length) {
       return nothing8;
     }
-    return html10`
+    return html11`
       <details class="environment-recs">
         <summary>${i18nString11(UIStrings12.considerTesting)}</summary>
-        <ul class="environment-recs-list">${recs.map((rec) => html10`<li>${rec}</li>`)}</ul>
+        <ul class="environment-recs-list">${recs.map((rec) => html11`<li>${rec}</li>`)}</ul>
       </details>
     `;
   }
@@ -7087,7 +7067,7 @@ var DEFAULT_VIEW7 = (input, output, target) => {
   function renderDetailedCompareString() {
     if (localValue === void 0) {
       if (metric === "INP") {
-        return html10`
+        return html11`
           <div class="detailed-compare-text">${i18nString11(UIStrings12.interactToMeasure)}</div>
         `;
       }
@@ -7109,7 +7089,7 @@ var DEFAULT_VIEW7 = (input, output, target) => {
       getFormatFn(metric),
       { dim: true }
     );
-    return html10`
+    return html11`
       <div class="detailed-compare-text">${renderDetailedCompareText({
       metric: i18n23.i18n.lockedString(metric),
       localRating,
@@ -7124,26 +7104,26 @@ var DEFAULT_VIEW7 = (input, output, target) => {
     const fieldEnabled2 = CrUXManager7.CrUXManager.instance().getConfigSetting().get().enabled;
     const format = getFormatFn(metric);
     const thresholds2 = getThresholds(metric);
-    const goodLabel = html10`
+    const goodLabel = html11`
       <div class="bucket-label">
         <span>${i18nString11(UIStrings12.good)}</span>
         <span class="bucket-range"> ${i18nString11(UIStrings12.leqRange, { PH1: format(thresholds2[0]) })}</span>
       </div>
     `;
-    const needsImprovementLabel = html10`
+    const needsImprovementLabel = html11`
       <div class="bucket-label">
         <span>${i18nString11(UIStrings12.needsImprovement)}</span>
         <span class="bucket-range"> ${i18nString11(UIStrings12.betweenRange, { PH1: format(thresholds2[0]), PH2: format(thresholds2[1]) })}</span>
       </div>
     `;
-    const poorLabel = html10`
+    const poorLabel = html11`
       <div class="bucket-label">
         <span>${i18nString11(UIStrings12.poor)}</span>
         <span class="bucket-range"> ${i18nString11(UIStrings12.gtRange, { PH1: format(thresholds2[1]) })}</span>
       </div>
     `;
     if (!fieldEnabled2) {
-      return html10`
+      return html11`
         <div class="bucket-summaries">
           ${goodLabel}
           ${needsImprovementLabel}
@@ -7151,7 +7131,7 @@ var DEFAULT_VIEW7 = (input, output, target) => {
         </div>
       `;
     }
-    return html10`
+    return html11`
       <div class="bucket-summaries histogram" jslog=${VisualLogging6.canvas("metric-histogram")}>
         ${goodLabel}
         <div class="histogram-bar good-bg" style="width: ${getBarWidthForRating(input.histogram, "good")}"></div>
@@ -7167,13 +7147,13 @@ var DEFAULT_VIEW7 = (input, output, target) => {
   }
   function renderSubpartTable(subparts) {
     const hasFieldData = subparts.every((subpart) => subpart[2] !== void 0);
-    return html10`
+    return html11`
       <hr class="divider">
       <div class="subpart-table" role="table">
         <div class="subpart-table-row subpart-table-header-row" role="row">
           <div role="columnheader" style="grid-column: 1">${i18nString11(UIStrings12.subpart)}</div>
           <div role="columnheader" class="subpart-table-value" style="grid-column: 2">${i18nString11(UIStrings12.localValue)}</div>
-          ${hasFieldData ? html10`
+          ${hasFieldData ? html11`
             <div
               role="columnheader"
               class="subpart-table-value"
@@ -7181,11 +7161,11 @@ var DEFAULT_VIEW7 = (input, output, target) => {
               title=${i18nString11(UIStrings12.field75thPercentile)}>${i18nString11(UIStrings12.fieldP75)}</div>
           ` : nothing8}
         </div>
-        ${subparts.map((subpart) => html10`
+        ${subparts.map((subpart) => html11`
           <div class="subpart-table-row" role="row" jslog=${VisualLogging6.tableRow("metric-subpart")}>
             <div role="cell">${subpart[0]}</div>
             <div role="cell" class="subpart-table-value">${i18n23.TimeUtilities.preciseMillisToString(subpart[1])}</div>
-            ${subpart[2] !== void 0 ? html10`
+            ${subpart[2] !== void 0 ? html11`
               <div role="cell" class="subpart-table-value">${i18n23.TimeUtilities.preciseMillisToString(subpart[2])}</div>
             ` : nothing8}
           </div>
@@ -7199,7 +7179,7 @@ var DEFAULT_VIEW7 = (input, output, target) => {
   const formatFn = getFormatFn(metric);
   const localValueEl = renderMetricValue(getMetricValueLogContext(true), localValue, thresholds, formatFn);
   const fieldValueEl = renderMetricValue(getMetricValueLogContext(false), fieldValue, thresholds, formatFn);
-  render10(html10`
+  render10(html11`
       <style>${metricCard_css_default}</style>
       <style>${metricValueStyles_css_default}</style>
       <div class="metric-card" jslog=${VisualLogging6.section(Platform6.StringUtilities.toKebabCase(metric))}>
@@ -7216,9 +7196,9 @@ var DEFAULT_VIEW7 = (input, output, target) => {
         <div tabindex="0" class="metric-values-section" aria-details="tooltip">
           <div class="metric-source-block">
             <div class="metric-source-value" id="local-value">${localValueEl}</div>
-            ${fieldEnabled ? html10`<div class="metric-source-label">${i18nString11(UIStrings12.localValue)}</div>` : nothing8}
+            ${fieldEnabled ? html11`<div class="metric-source-label">${i18nString11(UIStrings12.localValue)}</div>` : nothing8}
           </div>
-          ${fieldEnabled ? html10`
+          ${fieldEnabled ? html11`
             <div class="metric-source-block">
               <div class="metric-source-value" id="field-value">${fieldValueEl}</div>
               <div class="metric-source-label">${i18nString11(UIStrings12.field75thPercentile)}</div>
@@ -7238,9 +7218,9 @@ var DEFAULT_VIEW7 = (input, output, target) => {
             ${localValue && input.subparts ? renderSubpartTable(input.subparts) : nothing8}
           </div>
         </devtools-tooltip>
-        ${fieldEnabled ? html10`<hr class="divider">` : nothing8}
+        ${fieldEnabled ? html11`<hr class="divider">` : nothing8}
         ${renderCompareString()}
-        ${input.warnings?.map((warning) => html10`
+        ${input.warnings?.map((warning) => html11`
           <div class="warning">${warning}</div>
         `)}
         ${renderEnvironmentRecommendations()}
@@ -7347,7 +7327,7 @@ var MetricCard = class extends UI9.Widget.VBox {
 };
 
 // ../../front_end/panels/timeline/components/LiveMetricsView.ts
-var { html: html11, nothing: nothing10, Directives: { live: live2 } } = Lit8;
+var { html: html12, nothing: nothing10, Directives: { live: live2 } } = Lit8;
 var { widget: widget2 } = UI10.Widget;
 var DEVICE_OPTION_LIST = ["AUTO", ...CrUXManager9.DEVICE_SCOPE_LIST];
 var RTT_MINIMUM = 60;
@@ -7728,7 +7708,7 @@ function renderLcpCard(input) {
   const nodeLink = input.lcpValue?.nodeRef && PanelsCommon.DOMLinkifier.Linkifier.instance().linkify(input.lcpValue?.nodeRef);
   const subparts = input.lcpValue?.subparts;
   const fieldSubparts = getLcpFieldSubparts(input.cruxManager);
-  return html11`
+  return html12`
     <devtools-widget ${widget2(MetricCard, {
     metric: "LCP",
     localValue: input.lcpValue?.value,
@@ -7742,7 +7722,7 @@ function renderLcpCard(input) {
       [i18nString12(UIStrings13.elementRenderDelay), subparts.elementRenderDelay, fieldSubparts?.elementRenderDelay]
     ]
   })}>
-      ${nodeLink ? html11`
+      ${nodeLink ? html12`
           <div class="related-info" slot="extra-info">
             <span class="related-info-label">${i18nString12(UIStrings13.lcpElement)}</span>
             <span class="related-info-link">
@@ -7757,7 +7737,7 @@ function renderClsCard(input) {
   const fieldData = input.cruxManager.getSelectedFieldMetricData("cumulative_layout_shift");
   const clusterIds = new Set(input.clsValue?.clusterShiftIds || []);
   const clusterIsVisible = clusterIds.size > 0 && input.layoutShifts.some((layoutShift) => clusterIds.has(layoutShift.uniqueLayoutShiftId));
-  return html11`
+  return html12`
     <devtools-widget ${widget2(MetricCard, {
     metric: "CLS",
     localValue: input.clsValue?.value,
@@ -7765,7 +7745,7 @@ function renderClsCard(input) {
     histogram: fieldData?.histogram,
     warnings: input.clsValue?.warnings
   })}>
-      ${clusterIsVisible ? html11`
+      ${clusterIsVisible ? html12`
         <div class="related-info" slot="extra-info">
           <span class="related-info-label">${i18nString12(UIStrings13.worstCluster)}</span>
           <button
@@ -7783,7 +7763,7 @@ function renderInpCard(input) {
   const fieldData = input.cruxManager.getSelectedFieldMetricData("interaction_to_next_paint");
   const subparts = input.inpValue?.subparts;
   const interaction = input.inpValue?.interactionId ? input.interactions.get(input.inpValue.interactionId) : void 0;
-  return html11`
+  return html12`
     <devtools-widget ${widget2(MetricCard, {
     metric: "INP",
     localValue: input.inpValue?.value,
@@ -7796,7 +7776,7 @@ function renderInpCard(input) {
       [i18nString12(UIStrings13.presentationDelay), subparts.presentationDelay]
     ]
   })}>
-      ${interaction ? html11`
+      ${interaction ? html12`
         <div class="related-info" slot="extra-info">
           <span class="related-info-label">${i18nString12(UIStrings13.inpInteractionLink)}</span>
           <button
@@ -7814,7 +7794,7 @@ function renderRecordAction(action4) {
   function onClick() {
     void action4.execute();
   }
-  return html11`
+  return html12`
     <div class="record-action">
       <devtools-button @click=${onClick} .data=${{
     variant: Buttons6.Button.Variant.TEXT,
@@ -7833,10 +7813,10 @@ function renderRecordingSettings(input) {
   const fieldEnabled = input.cruxManager.getConfigSetting().get().enabled;
   const deviceRec = getDeviceRec(input.cruxManager) || i18nString12(UIStrings13.notEnoughData);
   const networkRec = getNetworkRecTitle(input.cruxManager) || i18nString12(UIStrings13.notEnoughData);
-  return html11`
+  return html12`
     <h3 class="card-title">${i18nString12(UIStrings13.environmentSettings)}</h3>
     <div class="device-toolbar-description">${Insights4.Helpers.md(i18nString12(UIStrings13.useDeviceToolbar))}</div>
-    ${fieldEnabled ? html11`
+    ${fieldEnabled ? html12`
       <ul class="environment-recs-list">
         <li>${i18nString12(UIStrings13.device)} <span class="environment-rec">${deviceRec}</span></li>
         <li>${i18nString12(UIStrings13.network)} <span class="environment-rec">${networkRec}</span></li>
@@ -7880,7 +7860,7 @@ function renderPageScopeSetting(input) {
   const buttonTitle = input.cruxManager.fieldPageScope === "url" ? urlLabel : originLabel;
   const accessibleTitle = i18nString12(UIStrings13.showFieldDataForPage, { PH1: buttonTitle });
   const shouldDisable = !input.cruxManager.pageResult?.["url-ALL"] && !input.cruxManager.pageResult?.["origin-ALL"];
-  return html11`
+  return html12`
     <select
       id="page-scope-select"
       class="field-data-option"
@@ -7919,7 +7899,7 @@ function renderDeviceScopeSetting(input) {
   const shouldDisable = !input.cruxManager.getFieldResponse(input.cruxManager.fieldPageScope, "ALL");
   const currentDeviceLabel = getLabelForDeviceOption(input.cruxManager, input.cruxManager.fieldDeviceOption);
   const accessibleTitle = i18nString12(UIStrings13.showFieldDataForDevice, { PH1: currentDeviceLabel });
-  return html11`
+  return html12`
     <label class="field-data-option">
       ${i18nString12(UIStrings13.device)}
       <select
@@ -7932,7 +7912,7 @@ function renderDeviceScopeSetting(input) {
         jslog=${VisualLogging7.dropDown("device-scope").track({ change: true })}
       >
         ${DEVICE_OPTION_LIST.map((deviceOption) => {
-    return html11`
+    return html12`
             <option
               value=${deviceOption}
               .selected=${input.cruxManager.fieldDeviceOption === deviceOption}
@@ -7962,7 +7942,7 @@ function renderFieldDataHistoryLink(cruxManager) {
   const device = cruxManager.getSelectedDeviceScope();
   tmp.searchParams.set("device", device);
   const cruxVis = `${tmp.origin}/#/${tmp.search}`;
-  return html11`
+  return html12`
       (<devtools-link href=${cruxVis}
                class="local-field-link"
                title=${i18nString12(UIStrings13.fieldDataHistoryTooltip)}
@@ -7974,12 +7954,12 @@ function renderCollectionPeriod(cruxManager) {
   const dateText = range || i18nString12(UIStrings13.notEnoughData);
   const fieldDataHistoryLink = range ? renderFieldDataHistoryLink(cruxManager) : Lit8.nothing;
   const warnings = cruxManager.pageResult?.warnings || [];
-  return html11`
+  return html12`
     <div class="field-data-message">
-      <div>${uiI18n3.getFormatLocalizedStringTemplate(str_13, UIStrings13.collectionPeriod, {
-    PH1: html11`<span class="collection-period-range">${dateText}</span>`
+      <div>${uiI18n2.getFormatLocalizedStringTemplate(str_13, UIStrings13.collectionPeriod, {
+    PH1: html12`<span class="collection-period-range">${dateText}</span>`
   })} ${fieldDataHistoryLink}</div>
-      ${warnings.map((warning) => html11`
+      ${warnings.map((warning) => html12`
         <div class="field-data-warning">${warning}</div>
       `)}
     </div>
@@ -7989,12 +7969,12 @@ function renderFieldDataMessage(cruxManager) {
   if (cruxManager.getConfigSetting().get().enabled) {
     return renderCollectionPeriod(cruxManager);
   }
-  return html11`
+  return html12`
     <div class="field-data-message">
-      ${uiI18n3.getFormatLocalizedStringTemplate(
+      ${uiI18n2.getFormatLocalizedStringTemplate(
     str_13,
     UIStrings13.seeHowYourLocalMetricsCompare,
-    { PH1: html11`<devtools-link href="https://developer.chrome.com/docs/crux">${i18n25.i18n.lockedString("Chrome UX Report")}</devtools-link>` }
+    { PH1: html12`<devtools-link href="https://developer.chrome.com/docs/crux">${i18n25.i18n.lockedString("Chrome UX Report")}</devtools-link>` }
   )}
     </div>
   `;
@@ -8020,7 +8000,7 @@ function renderInteractionsLog(input, output) {
   if (!input.interactions.size) {
     return Lit8.nothing;
   }
-  return html11`
+  return html12`
     <ol class="log"
       slot="interactions-log-content"
       ${Lit8.Directives.ref((el) => {
@@ -8044,17 +8024,17 @@ function renderInteractionsLog(input, output) {
     );
     const isP98Excluded = input.inpValue && input.inpValue.value < interaction.duration;
     const isInp = input.inpValue?.interactionId === interaction.interactionId;
-    return html11`
+    return html12`
           <li id=${interaction.interactionId} class="log-item interaction" tabindex="-1">
             <details>
               <summary>
                 <span class="interaction-type">
-                  ${interaction.interactionType} ${isInp ? html11`<span class="interaction-inp-chip" title=${i18nString12(UIStrings13.inpInteraction)}>INP</span>` : nothing10}
+                  ${interaction.interactionType} ${isInp ? html12`<span class="interaction-inp-chip" title=${i18nString12(UIStrings13.inpInteraction)}>INP</span>` : nothing10}
                 </span>
                 <span class="interaction-node">
                   ${widget2(PanelsCommon.DOMLinkifier.DOMNodeLink, { node: interaction.nodeRef })}
                 </span>
-                ${isP98Excluded ? html11`<devtools-icon
+                ${isP98Excluded ? html12`<devtools-icon
                   class="interaction-info"
                   name="info"
                   title=${i18nString12(UIStrings13.interactionExcluded)}
@@ -8065,7 +8045,7 @@ function renderInteractionsLog(input, output) {
                 <div class="subpart-table-row subpart-table-header-row" role="row">
                   <div role="columnheader">${i18nString12(UIStrings13.subpart)}</div>
                   <div role="columnheader">
-                    ${interaction.longAnimationFrameTimings.length ? html11`
+                    ${interaction.longAnimationFrameTimings.length ? html12`
                        <button
                          class="log-extra-details-button"
                          title=${i18nString12(UIStrings13.logToConsole)}
@@ -8098,7 +8078,7 @@ function renderLayoutShiftsLog(input, output) {
   if (!input.layoutShifts.length) {
     return Lit8.nothing;
   }
-  return html11`
+  return html12`
     <ol class="log"
       slot="layout-shifts-log-content"
       ${Lit8.Directives.ref((el) => {
@@ -8122,11 +8102,11 @@ function renderLayoutShiftsLog(input, output) {
       (v) => v.toFixed(4),
       { dim: true }
     );
-    return html11`
+    return html12`
           <li id=${layoutShift.uniqueLayoutShiftId} class="log-item layout-shift" tabindex="-1">
             <div class="layout-shift-score">Layout shift score: ${metricValue}</div>
             <div class="layout-shift-nodes">
-              ${layoutShift.affectedNodeRefs.map((node) => html11`
+              ${layoutShift.affectedNodeRefs.map((node) => html12`
                 <div class="layout-shift-node">
                   ${widget2(PanelsCommon.DOMLinkifier.DOMNodeLink, { node })}
                 </div>
@@ -8139,7 +8119,7 @@ function renderLayoutShiftsLog(input, output) {
   `;
 }
 function renderLogSection(input, output) {
-  return html11`
+  return html12`
     <section
       class="logs-section"
       aria-label=${i18nString12(UIStrings13.eventLogs)}
@@ -8154,7 +8134,7 @@ function renderLogSection(input, output) {
   `;
 }
 function renderNodeView(input) {
-  return html11`
+  return html12`
     <style>${liveMetricsView_css_default}</style>
     <style>${metricValueStyles_css_default}</style>
     <div class="node-view">
@@ -8174,7 +8154,7 @@ var DEFAULT_VIEW8 = (input, output, target) => {
   const fieldEnabled = input.cruxManager.getConfigSetting().get().enabled;
   const liveMetricsTitle = fieldEnabled ? i18nString12(UIStrings13.localAndFieldMetrics) : i18nString12(UIStrings13.localMetrics);
   const helpLink = "https://web.dev/articles/lab-and-field-data-differences#lab_data_versus_field_data";
-  const outputTemplate = html11`
+  const outputTemplate = html12`
     <style>${liveMetricsView_css_default}</style>
     <style>${metricValueStyles_css_default}</style>
     <div class="container">
@@ -8182,7 +8162,7 @@ var DEFAULT_VIEW8 = (input, output, target) => {
         <main class="live-metrics">
           <div class="section-header">
             <h2 class="section-title">${liveMetricsTitle}</h2>
-            ${input.navigationType === "soft-navigation" ? html11`<span class="badge">${i18nString12(UIStrings13.softNavigationPillText)}</span>` : nothing10}
+            ${input.navigationType === "soft-navigation" ? html12`<span class="badge">${i18nString12(UIStrings13.softNavigationPillText)}</span>` : nothing10}
           </div>
           <div class="metric-cards">
             <div id="lcp">
@@ -8401,7 +8381,7 @@ var LiveMetricsView = class extends UI10.Widget.Widget {
   }
 };
 var LIVE_METRICS_LOGS_VIEW = (input, output, target) => {
-  Lit8.render(html11`
+  Lit8.render(html12`
     <style>
       /* Any children of the root element will be matched to the slots defined within the container
          widget's shadow DOM. */
@@ -8639,6 +8619,10 @@ var networkRequestTooltip_css_default = `/*
  */
 
 @scope to (devtools-widget > *) {
+  .performance-card {
+    padding: var(--sys-size-3);
+  }
+
   .bold {
     font-weight: bold;
   }
@@ -8652,12 +8636,15 @@ var networkRequestTooltip_css_default = `/*
     color: var(--sys-color-token-subtle);
   }
 
-  .priority-row {
-    margin-left: 15px;
+  /* Align text-only rows with timing labels after .indicator width (--sys-size-6) + gap (--sys-size-3). */
+  .priority-row,
+  .throttled-row,
+  .render-blocking,
+  .redirects-row {
+    margin-left: calc(var(--sys-size-6) + var(--sys-size-3));
   }
 
   .throttled-row {
-    margin-left: 15px;
     color: var(--sys-color-yellow);
   }
 
@@ -8677,13 +8664,12 @@ var networkRequestTooltip_css_default = `/*
   }
 
   .render-blocking {
-    margin-left: 15px;
     color: var(--sys-color-error);
   }
 
   .divider {
     border-top: var(--sys-size-1) solid var(--sys-color-divider);
-    margin: 5px 0;
+    margin: var(--sys-size-3) 0;
   }
 
   .timings-row {
@@ -8696,7 +8682,7 @@ var networkRequestTooltip_css_default = `/*
     display: inline-block;
     width: var(--sys-size-6);
     height: var(--sys-size-4);
-    margin-right: 5px;
+    margin-right: var(--sys-size-3);
     border: var(--sys-size-1) solid var(--sys-color-on-surface-subtle);
     box-sizing: border-box;
   }
@@ -8717,7 +8703,8 @@ var networkRequestTooltip_css_default = `/*
     /* .indicator width (--sys-size-6) minus 1px border (--sys-size-1) on the open right side. */
     width: calc(var(--sys-size-6) - var(--sys-size-1));
     height: var(--sys-size-4);
-    margin-right: 5px;
+    /* .indicator gap (--sys-size-3) plus omitted 1px border (--sys-size-1) so labels align with .indicator. */
+    margin-right: calc(var(--sys-size-3) + var(--sys-size-1));
     border-left: var(--sys-size-1) solid var(--sys-color-on-surface-subtle);
     box-sizing: border-box;
   }
@@ -8728,7 +8715,8 @@ var networkRequestTooltip_css_default = `/*
     /* .indicator width (--sys-size-6) minus 1px border (--sys-size-1) on the open left side. */
     width: calc(var(--sys-size-6) - var(--sys-size-1));
     height: var(--sys-size-4);
-    margin-right: 5px;
+    /* .indicator gap (--sys-size-3) plus omitted 1px border (--sys-size-1) so labels align with .indicator. */
+    margin-right: calc(var(--sys-size-3) + var(--sys-size-1));
     border-right: var(--sys-size-1) solid var(--sys-color-on-surface-subtle);
     box-sizing: border-box;
   }
@@ -8736,7 +8724,8 @@ var networkRequestTooltip_css_default = `/*
   .horizontal {
     background-color: var(--sys-color-on-surface-subtle);
     height: var(--sys-size-1);
-    width: 10px;
+    /* .whisker-left/.whisker-right inner width: .indicator width (--sys-size-6) minus 2 * 1px border (--sys-size-1). */
+    width: calc(var(--sys-size-6) - 2 * var(--sys-size-1));
     align-self: center;
   }
 
@@ -8744,7 +8733,7 @@ var networkRequestTooltip_css_default = `/*
     /* Push the time to right. */
     margin-left: auto;
     display: inline-block;
-    padding-left: 10px;
+    padding-left: var(--sys-size-5);
   }
 
   .timings-row--duration {
@@ -8759,10 +8748,6 @@ var networkRequestTooltip_css_default = `/*
     &.throttled {
       color: var(--sys-color-yellow);
     }
-  }
-
-  .redirects-row {
-    margin-left: 15px;
   }
 }
 
@@ -8783,7 +8768,7 @@ import * as PerfUI from "../../../ui/legacy/components/perf_ui/perf_ui.js";
 import * as UI11 from "../../../ui/legacy/legacy.js";
 import * as Lit9 from "../../../ui/lit/lit.js";
 import * as TimelineUtils from "../utils/utils.js";
-var { html: html12, nothing: nothing12, Directives: { classMap, ifDefined: ifDefined2 } } = Lit9;
+var { html: html13, nothing: nothing12, Directives: { classMap: classMap2, ifDefined: ifDefined2 } } = Lit9;
 var { widget: widget3 } = UI11.Widget;
 var MAX_URL_LENGTH2 = 60;
 var UIStrings14 = {
@@ -8840,7 +8825,7 @@ var DEFAULT_VIEW9 = (input, output, target) => {
   const entity = entityMapper ? entityMapper.entityForEvent(networkRequest) : null;
   const originWithEntity = TimelineUtils.Helpers.formatOriginWithEntity(url, entity, true);
   const redirectsHtml = NetworkRequestTooltip.renderRedirects(networkRequest);
-  Lit9.render(html12`
+  Lit9.render(html13`
     <style>${networkRequestTooltip_css_default}</style>
     <div class="performance-card">
       <div class="url">${Platform8.StringUtilities.trimMiddle(url.href.replace(url.origin, ""), MAX_URL_LENGTH2)}</div>
@@ -8852,16 +8837,16 @@ var DEFAULT_VIEW9 = (input, output, target) => {
         </span>${networkResourceCategory(networkRequest)}
       </div>
       <div class="priority-row">${i18nString13(UIStrings14.priority)}: ${NetworkRequestTooltip.renderPriorityValue(networkRequest)}</div>
-      ${throttlingTitle ? html12`
+      ${throttlingTitle ? html13`
         <div class="throttled-row">
           ${i18nString13(UIStrings14.wasThrottled, { PH1: throttlingTitle })}
         </div>` : nothing12}
-      ${Trace7.Helpers.Network.isSyntheticNetworkRequestEventRenderBlocking(networkRequest) ? html12`<div class="render-blocking"> ${i18nString13(UIStrings14.renderBlocking)} </div>` : Lit9.nothing}
+      ${Trace7.Helpers.Network.isSyntheticNetworkRequestEventRenderBlocking(networkRequest) ? html13`<div class="render-blocking"> ${i18nString13(UIStrings14.renderBlocking)} </div>` : Lit9.nothing}
       <div class="divider"></div>
 
       ${NetworkRequestTooltip.renderTimings(networkRequest)}
 
-      ${redirectsHtml ? html12`
+      ${redirectsHtml ? html13`
         <div class="divider"></div>
         ${redirectsHtml}
       ` : Lit9.nothing}
@@ -8870,7 +8855,7 @@ var DEFAULT_VIEW9 = (input, output, target) => {
 };
 var NetworkRequestTooltip = class _NetworkRequestTooltip extends UI11.Widget.Widget {
   static createWidgetElement(request, entityMapper) {
-    return html12`${widget3(_NetworkRequestTooltip, { networkRequest: request, entityMapper })}`;
+    return html13`${widget3(_NetworkRequestTooltip, { networkRequest: request, entityMapper })}`;
   }
   #view;
   #networkRequest;
@@ -8889,9 +8874,9 @@ var NetworkRequestTooltip = class _NetworkRequestTooltip extends UI11.Widget.Wid
   }
   static renderPriorityValue(networkRequest) {
     if (networkRequest.args.data.priority === networkRequest.args.data.initialPriority) {
-      return html12`${PerfUI.NetworkPriorities.uiLabelForNetworkPriority(networkRequest.args.data.priority)}`;
+      return html13`${PerfUI.NetworkPriorities.uiLabelForNetworkPriority(networkRequest.args.data.priority)}`;
     }
-    return html12`${PerfUI.NetworkPriorities.uiLabelForNetworkPriority(networkRequest.args.data.initialPriority)}
+    return html13`${PerfUI.NetworkPriorities.uiLabelForNetworkPriority(networkRequest.args.data.initialPriority)}
         <devtools-icon name="arrow-forward" class="priority"></devtools-icon>
         ${PerfUI.NetworkPriorities.uiLabelForNetworkPriority(networkRequest.args.data.priority)}`;
   }
@@ -8915,20 +8900,20 @@ var NetworkRequestTooltip = class _NetworkRequestTooltip extends UI11.Widget.Wid
     const throttledTitle = wasThrottled ? i18nString13(UIStrings14.wasThrottled, {
       PH1: typeof wasThrottled.conditions.title === "string" ? wasThrottled.conditions.title : wasThrottled.conditions.title()
     }) : void 0;
-    const leftWhisker = html12`<span class="whisker-left"> <span class="horizontal"></span> </span>`;
-    const rightWhisker = html12`<span class="whisker-right"> <span class="horizontal"></span> </span>`;
-    const classes = classMap({
+    const leftWhisker = html13`<span class="whisker-left"> <span class="horizontal"></span> </span>`;
+    const rightWhisker = html13`<span class="whisker-right"> <span class="horizontal"></span> </span>`;
+    const classes = classMap2({
       ["timings-row timings-row--duration"]: true,
       throttled: Boolean(wasThrottled?.urlPattern)
     });
-    return html12`
+    return html13`
       <div
         class=${classes}
         title=${ifDefined2(throttledTitle)}>
-        ${wasThrottled?.urlPattern ? html12`<devtools-icon
+        ${wasThrottled?.urlPattern ? html13`<devtools-icon
           class=indicator
           name=watch
-          ></devtools-icon>` : html12`<span class="indicator"></span>`}
+          ></devtools-icon>` : html13`<span class="indicator"></span>`}
         ${i18nString13(UIStrings14.duration)}
          <span class="time"> ${i18n27.TimeUtilities.formatMicroSecondsTime(networkRequest.dur)} </span>
       </div>
@@ -8957,15 +8942,15 @@ var NetworkRequestTooltip = class _NetworkRequestTooltip extends UI11.Widget.Wid
   static renderRedirects(networkRequest) {
     const redirectRows = [];
     if (networkRequest.args.data.redirects.length > 0) {
-      redirectRows.push(html12`
+      redirectRows.push(html13`
         <div class="redirects-row">
           ${i18nString13(UIStrings14.redirects)}
         </div>
       `);
       for (const redirect of networkRequest.args.data.redirects) {
-        redirectRows.push(html12`<div class="redirects-row"> ${redirect.url}</div>`);
+        redirectRows.push(html13`<div class="redirects-row"> ${redirect.url}</div>`);
       }
-      return html12`${redirectRows}`;
+      return html13`${redirectRows}`;
     }
     return null;
   }
@@ -8994,7 +8979,7 @@ var NetworkRequestTooltip = class _NetworkRequestTooltip extends UI11.Widget.Wid
 };
 
 // ../../front_end/panels/timeline/components/NetworkRequestDetails.ts
-var { html: html13, render: render13 } = Lit10;
+var { html: html14, render: render13 } = Lit10;
 var MAX_URL_LENGTH3 = 100;
 var UIStrings15 = {
   /**
@@ -9154,7 +9139,7 @@ var DEFAULT_VIEW10 = (input, _output, target) => {
   const { request } = input;
   const { data } = request.args;
   const redirectsHtml = NetworkRequestTooltip.renderRedirects(request);
-  render13(html13`
+  render13(html14`
         <style>${networkRequestDetails_css_default}</style>
         <style>${networkRequestTooltip_css_default}</style>
 
@@ -9187,7 +9172,7 @@ var DEFAULT_VIEW10 = (input, _output, target) => {
               </div>
             </div>
             ${renderServerTimings(input.serverTimings)}
-            ${redirectsHtml ? html13`
+            ${redirectsHtml ? html14`
               <div class="column-divider"></div>
               <div class="network-request-details-col redirect-details">
                 ${redirectsHtml}
@@ -9203,7 +9188,7 @@ function renderTitle(request) {
   const style = {
     backgroundColor: `${colorForNetworkRequest(request)}`
   };
-  return html13`
+  return html14`
     <div class="network-request-details-title">
       <div style=${Lit10.Directives.styleMap(style)}></div>
       ${i18nString14(UIStrings15.networkRequest)}
@@ -9227,14 +9212,14 @@ function renderURL(request) {
       contextMenu.appendApplicableItems(networkRequest);
       void contextMenu.show();
     });
-    const urlElement = html13`
+    const urlElement = html14`
         ${linkifiedURL}
         <devtools-request-link-icon .data=${{ request: networkRequest.networkRequest }}>
         </devtools-request-link-icon>
       `;
-    return html13`<div class="network-request-details-item">${urlElement}</div>`;
+    return html14`<div class="network-request-details-item">${urlElement}</div>`;
   }
-  return html13`<div class="network-request-details-item">${linkifiedURL}</div>`;
+  return html14`<div class="network-request-details-item">${linkifiedURL}</div>`;
 }
 async function renderPreviewElement(request, target, previewElementsCache) {
   if (!request.args.data.url || !target) {
@@ -9258,7 +9243,7 @@ async function renderPreviewElement(request, target, previewElementsCache) {
   }
   const requestPreviewElement = previewElementsCache.get(request);
   if (requestPreviewElement) {
-    return html13`
+    return html14`
       <div class="network-request-details-col">${requestPreviewElement}</div>
       <div class="column-divider"></div>`;
   }
@@ -9268,7 +9253,7 @@ function renderRow(title, value2) {
   if (!value2) {
     return Lit10.nothing;
   }
-  return html13`
+  return html14`
       <div class="network-request-details-row" jslog=${VisualLogging8.item("detail-row")}>
         <div class="title">${title}</div>
         <div class="value">${value2}</div>
@@ -9326,7 +9311,7 @@ function renderServerTimings(timings) {
   if (!timings || timings.length === 0) {
     return Lit10.nothing;
   }
-  return html13`
+  return html14`
     <div class="column-divider"></div>
     <div class="network-request-details-col server-timings">
       <div class="server-timing-column-header">${i18nString14(UIStrings15.serverTiming)}</div>
@@ -9334,7 +9319,7 @@ function renderServerTimings(timings) {
       <div class="server-timing-column-header">${i18nString14(UIStrings15.time)}</div>
       ${timings.map((timing) => {
     const classes = timing.metric.startsWith("(c") ? "synthetic value" : "value";
-    return html13`
+    return html14`
           <div class=${classes}>${timing.metric || "-"}</div>
           <div class=${classes}>${timing.description || "-"}</div>
           <div class=${classes}>${timing.value || "-"}</div>
@@ -9373,7 +9358,7 @@ function renderInitiatedBy(request, parsedTrace, target, linkifier) {
   if (!link) {
     return Lit10.nothing;
   }
-  return html13`
+  return html14`
       <div class="network-request-details-item">
         <div class="title">${i18nString14(UIStrings15.initiatedBy)}</div>
         <div class="value focusable-outline">${link}</div>
@@ -9429,11 +9414,11 @@ var networkTrackWidget_css_default = `/* Copyright 2026 The Chromium Authors
 /*# sourceURL=${import.meta.resolve("./networkTrackWidget.css")} */`;
 
 // ../../front_end/panels/timeline/components/NetworkTrackWidget.ts
-var { html: html14, render: render14 } = Lit11;
+var { html: html15, render: render14 } = Lit11;
 var { widget: widget4 } = UI13.Widget;
 var DEFAULT_VIEW11 = (input, _output, target) => {
   render14(
-    html14`
+    html15`
       <style>${networkTrackWidget_css_default}</style>
       <devtools-widget
         class="container"
@@ -9599,7 +9584,7 @@ var relatedInsightChips_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./relatedInsightChips.css")} */`;
 
 // ../../front_end/panels/timeline/components/RelatedInsightChips.ts
-var { html: html15, render: render15 } = Lit12;
+var { html: html16, render: render15 } = Lit12;
 var UIStrings16 = {
   /**
    * @description Prefix shown next to related insight chips in the Performance panel.
@@ -9651,7 +9636,7 @@ var DEFAULT_VIEW12 = (input, _output, target) => {
     return;
   }
   const insightMessages = relatedInsights.flatMap((insight) => {
-    return insight.messages.map((message) => html15`
+    return insight.messages.map((message) => html16`
           <li class="insight-message-box">
             <button type="button" @click=${(event) => {
       event.preventDefault();
@@ -9666,7 +9651,7 @@ var DEFAULT_VIEW12 = (input, _output, target) => {
         `);
   });
   const insightChips = relatedInsights.flatMap((insight) => {
-    return [html15`
+    return [html16`
           <li class="insight-chip">
             <button type="button" @click=${(event) => {
       event.preventDefault();
@@ -9679,7 +9664,7 @@ var DEFAULT_VIEW12 = (input, _output, target) => {
         `];
   });
   render15(
-    html15`<style>${relatedInsightChips_css_default}</style>
+    html16`<style>${relatedInsightChips_css_default}</style>
         <ul>${insightMessages}</ul>
         <ul>${insightChips}</ul>`,
     target
@@ -9702,7 +9687,7 @@ __export(Sidebar_exports, {
 import * as Common6 from "../../../core/common/common.js";
 import * as i18n37 from "../../../core/i18n/i18n.js";
 import * as UI18 from "../../../ui/legacy/legacy.js";
-import { Directives as Directives12, html as html19, render as render19 } from "../../../ui/lit/lit.js";
+import { Directives as Directives13, html as html20, render as render19 } from "../../../ui/lit/lit.js";
 import * as Insights9 from "./insights/insights.js";
 
 // ../../front_end/panels/timeline/components/SidebarAnnotationsTab.ts
@@ -9835,7 +9820,7 @@ var sidebarAnnotationsTab_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./sidebarAnnotationsTab.css")} */`;
 
 // ../../front_end/panels/timeline/components/SidebarAnnotationsTab.ts
-var { html: html16, render: render16 } = Lit13;
+var { html: html17, render: render16 } = Lit13;
 var diagramImageUrl = new URL("../../../Images/performance-panel-diagram.svg", import.meta.url).toString();
 var entryLabelImageUrl = new URL("../../../Images/performance-panel-entry-label.svg", import.meta.url).toString();
 var timeRangeImageUrl = new URL("../../../Images/performance-panel-time-range.svg", import.meta.url).toString();
@@ -10062,7 +10047,7 @@ function renderAnnotationIdentifier(annotation, annotationEntryToColorMap) {
         backgroundColor,
         color
       };
-      return html16`
+      return html17`
             <span class="annotation-identifier" style=${Lit13.Directives.styleMap(styleForAnnotationIdentifier)}>
               ${entryName}
             </span>
@@ -10072,7 +10057,7 @@ function renderAnnotationIdentifier(annotation, annotationEntryToColorMap) {
       const minTraceBoundsMilli = TraceBounds3.TraceBounds.BoundsManager.instance().state()?.milli.entireTraceBounds.min ?? 0;
       const timeRangeStartInMs = Math.round(Trace10.Helpers.Timing.microToMilli(annotation.bounds.min) - minTraceBoundsMilli);
       const timeRangeEndInMs = Math.round(Trace10.Helpers.Timing.microToMilli(annotation.bounds.max) - minTraceBoundsMilli);
-      return html16`
+      return html17`
             <span class="annotation-identifier time-range">
               ${timeRangeStartInMs} - ${timeRangeEndInMs} ms
             </span>
@@ -10086,7 +10071,7 @@ function renderAnnotationIdentifier(annotation, annotationEntryToColorMap) {
         backgroundColor: fromBackgroundColor,
         color: fromTextColor
       };
-      return html16`
+      return html17`
         <div class="entries-link">
           <span class="annotation-identifier" style=${Lit13.Directives.styleMap(styleForFromAnnotationIdentifier)}>
             ${entryFromName}
@@ -10110,7 +10095,7 @@ function renderEntryToIdentifier(annotation, annotationEntryToColorMap) {
       backgroundColor: toBackgroundColor,
       color: toTextColor
     };
-    return html16`
+    return html17`
       <span class="annotation-identifier" style=${Lit13.Directives.styleMap(styleForToAnnotationIdentifier)}>
         ${entryToName}
       </span>`;
@@ -10130,7 +10115,7 @@ function jslogForAnnotation(annotation) {
   }
 }
 function renderTutorial() {
-  return html16`<div class="annotation-tutorial-container">
+  return html17`<div class="annotation-tutorial-container">
     ${i18nString16(UIStrings17.annotationGetStarted)}
       <div class="tutorial-card">
         <div class="tutorial-image"><img src=${entryLabelImageUrl} alt=""></div>
@@ -10156,13 +10141,13 @@ function renderTutorial() {
 }
 var DEFAULT_VIEW13 = (input, _output, target) => {
   render16(
-    html16`
+    html17`
       <style>${sidebarAnnotationsTab_css_default}</style>
       <span class="annotations">
-        ${input.annotations.length === 0 ? renderTutorial() : html16`
+        ${input.annotations.length === 0 ? renderTutorial() : html17`
             ${input.annotations.map((annotation) => {
       const label = detailedAriaDescriptionForAnnotation(annotation);
-      return html16`
+      return html17`
                 <div class="annotation-container"
                   @click=${() => input.onAnnotationClick(annotation)}
                   @mouseover=${() => annotation.type === "ENTRY_LABEL" ? input.onAnnotationHover(annotation) : null}
@@ -10322,7 +10307,7 @@ var sidebarSingleInsightSet_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./sidebarSingleInsightSet.css")} */`;
 
 // ../../front_end/panels/timeline/components/SidebarSingleInsightSet.ts
-var { html: html17 } = Lit14.StaticHtml;
+var { html: html18 } = Lit14.StaticHtml;
 var INSIGHT_NAME_TO_COMPONENT = {
   Cache: Insights6.Cache.Cache,
   CharacterSet: Insights6.CharacterSet.CharacterSet,
@@ -10366,14 +10351,14 @@ var DEFAULT_VIEW14 = (input, output, target) => {
     if (!insightSetKey || !parsedTrace) {
       return Lit14.nothing;
     }
-    return html17`${widget5(CWVMetrics, { data: { insightSetKey, parsedTrace } })}`;
+    return html18`${widget5(CWVMetrics, { data: { insightSetKey, parsedTrace } })}`;
   }
   function renderInsights() {
     const shownInsightTemplates = shownInsights.map(renderInsightComponent);
     const passedInsightsTemplates = passedInsights.map(renderInsightComponent);
-    return html17`
+    return html18`
       ${shownInsightTemplates}
-      ${passedInsightsTemplates.length ? html17`
+      ${passedInsightsTemplates.length ? html18`
         <details class="passed-insights-section">
           <summary>${i18nString17(UIStrings18.passedInsights, {
       PH1: passedInsightsTemplates.length
@@ -10383,7 +10368,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
       ` : Lit14.nothing}
     `;
   }
-  Lit14.render(html17`
+  Lit14.render(html18`
     <style>${sidebarSingleInsightSet_css_default}</style>
     <div class="navigation">
       ${renderMetrics()}
@@ -10471,11 +10456,11 @@ var SidebarSingleInsightSet = class _SidebarSingleInsightSet extends UI16.Widget
     };
     const items = [{ componentClass, widgetConfig }];
     const output = Lit14.Directives.repeat(items, (data) => data.widgetConfig.model, (data) => {
-      return html17`<devtools-widget class="insight-component-widget" ?highlight-insight=${isActiveInsight && this.#isActiveInsightHighlighted}
+      return html18`<devtools-widget class="insight-component-widget" ?highlight-insight=${isActiveInsight && this.#isActiveInsightHighlighted}
         ${widget5(data.componentClass, data.widgetConfig)}
       ></devtools-widget>`;
     });
-    return html17`${output}`;
+    return html18`${output}`;
   }
   performUpdate() {
     const {
@@ -10507,7 +10492,7 @@ var SidebarSingleInsightSet = class _SidebarSingleInsightSet extends UI16.Widget
 };
 
 // ../../front_end/panels/timeline/components/SidebarInsightsTab.ts
-var { html: html18 } = Lit15;
+var { html: html19 } = Lit15;
 var { widget: widget6 } = UI17.Widget;
 var DEFAULT_VIEW15 = (input, output, target) => {
   const {
@@ -10527,7 +10512,7 @@ var DEFAULT_VIEW15 = (input, output, target) => {
     return;
   }
   const hasMultipleInsightSets = insights.size > 1;
-  Lit15.render(html18`
+  Lit15.render(html19`
     <style>${sidebarInsightsTab_css_default}</style>
     <div class="insight-sets-wrapper">
       ${[...insights.values()].map((insightSet, index) => {
@@ -10539,14 +10524,14 @@ var DEFAULT_VIEW15 = (input, output, target) => {
       parsedTrace
     };
     const selected = insightSet === activeInsightSet;
-    const contents = html18`
+    const contents = html19`
           <devtools-widget
             data-insight-set-key=${id}
             ${widget6(SidebarSingleInsightSet, { data })}
           ></devtools-widget>
         `;
     if (hasMultipleInsightSets) {
-      return html18`<details ?open=${selected}>
+      return html19`<details ?open=${selected}>
             <summary
               @click=${() => onInsightSetToggled(insightSet)}
               @mouseenter=${() => onInsightSetHovered(insightSet)}
@@ -10576,7 +10561,7 @@ function renderZoomButton(insightSetToggled) {
     "zoom-icon": true,
     active: insightSetToggled
   });
-  return html18`
+  return html19`
   <div class=${classes}>
       <devtools-button .data=${{
     variant: Buttons7.Button.Variant.ICON,
@@ -10590,7 +10575,7 @@ function renderDropdownIcon(insightSetToggled) {
     "dropdown-icon": true,
     active: insightSetToggled
   });
-  return html18`
+  return html19`
     <div class=${containerClasses}>
       <devtools-button .data=${{
     variant: Buttons7.Button.Variant.ICON,
@@ -10703,7 +10688,7 @@ var SidebarInsightsTab = class _SidebarInsightsTab extends UI17.Widget.Widget {
 };
 
 // ../../front_end/panels/timeline/components/Sidebar.ts
-var { ifDefined: ifDefined3 } = Directives12;
+var { ifDefined: ifDefined3 } = Directives13;
 var { widget: widget7, widgetRef: widgetRef2 } = UI18.Widget;
 var UIStrings19 = {
   /**
@@ -10756,7 +10741,7 @@ var DEFAULT_SIDEBAR_TAB = "insights" /* INSIGHTS */;
 var DEFAULT_SIDEBAR_WIDTH_PX = 240;
 var MIN_SIDEBAR_WIDTH_PX = 170;
 var DEFAULT_VIEW16 = (input, output, target) => {
-  render19(html19`
+  render19(html20`
     <devtools-tabbed-pane
       @select=${(event) => {
     if (event.detail.isUserGesture) {
@@ -11102,7 +11087,7 @@ var timelineSummary_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./timelineSummary.css")} */`;
 
 // ../../front_end/panels/timeline/components/TimelineSummary.ts
-var { render: render20, html: html20 } = Lit16;
+var { render: render20, html: html21 } = Lit16;
 var UIStrings20 = {
   /**
    * @description Label for total duration in the summary view of the Performance panel.
@@ -11122,7 +11107,7 @@ var CATEGORY_SUMMARY_DEFAULT_VIEW = (input, _output, target) => {
     "timeline-summary": true,
     "is-in-ai-widget": Boolean(input.isInAIWidget)
   });
-  render20(html20`
+  render20(html21`
         <style>${timelineSummary_css_default}</style>
         <style>@scope to (devtools-widget > *) { ${UI19.inspectorCommonStyles} }</style>
         <style>@scope to (devtools-widget > *) { ${Buttons8.textButtonStyles} }</style>
@@ -11130,7 +11115,7 @@ var CATEGORY_SUMMARY_DEFAULT_VIEW = (input, _output, target) => {
             <div class="summary-range">${i18nString19(UIStrings20.rangeSS, { PH1: i18n39.TimeUtilities.millisToString(input.rangeStart), PH2: i18n39.TimeUtilities.millisToString(input.rangeEnd) })}</div>
             <div class="category-summary">
                 ${input.categories.map((category) => {
-    return html20`
+    return html21`
                         <div class="category-row" jslog=${VisualLogging10.item(category.name || Platform10.StringUtilities.toKebabCase(category.title))}>
                         <div class="category-swatch" style="background-color: ${category.color};"></div>
                         <div class="category-name">${category.title}</div>
@@ -11191,13 +11176,13 @@ var CategorySummary = class extends UI19.Widget.Widget {
 };
 
 // ../../front_end/panels/timeline/components/TimelineRangeSummaryView.ts
-var { render: render21, html: html21 } = Lit17;
+var { render: render21, html: html22 } = Lit17;
 var { widget: widget8 } = UI20.Widget;
 var categoryBreakdownCache = /* @__PURE__ */ new WeakMap();
 var TIMELINE_RANGE_SUMMARY_VIEW_DEFAULT_VIEW = (input, _output, target) => {
   const { parsedTrace, events, startTime, endTime } = input;
   if (!events || !parsedTrace) {
-    render21(html21`<div class="timeline-details-range-summary"></div>`, target);
+    render21(html22`<div class="timeline-details-range-summary"></div>`, target);
     return;
   }
   const minBoundsMilli = Trace13.Helpers.Timing.microToMilli(parsedTrace.data.Meta.traceBounds.min);
@@ -11221,7 +11206,7 @@ var TIMELINE_RANGE_SUMMARY_VIEW_DEFAULT_VIEW = (input, _output, target) => {
     categories.push({ value: value2, color: category.getCSSValue(), title: category.title, name: category.name });
   }
   categories.sort((a, b) => b.value - a.value);
-  render21(html21`
+  render21(html22`
     <style>${timelineRangeSummaryView_css_default}</style>
     <div class="timeline-details-range-summary">
       <devtools-widget class="timeline-summary"

@@ -1,14 +1,18 @@
 import * as Host from '../../../core/host/host.js';
 import type * as SDK from '../../../core/sdk/sdk.js';
 import * as Workspace from '../../workspace/workspace.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, type OriginLockState, PermissionPrompt, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, type OriginLockState, PermissionPrompt, type ToolArgs, ToolName } from './Tool.js';
+export interface ListSourcesArgs extends ToolArgs {
+    pageIdx?: number | null;
+}
 /**
  * A tool that lists readable text network source files in the workspace, excluding Fetch/XHR responses and binary
  * assets, with first-party sources listed before vendor dependency paths. Each file is returned with its displayName
- * and a unique session-based numeric ID. The output is a semicolon-delimited list with an `id;name` header, plus an
- * omitted-count footer when binary files are skipped.
+ * and a unique session-based numeric ID. The output is a semicolon-delimited list with an `id;name` header, paginated
+ * via `pageIdx` into fixed-size pages for large workspaces, plus an omitted-count footer on the first page when binary
+ * files are skipped.
  */
-export declare class ListSourcesTool implements DataTool<Record<string, never>, string, BaseToolCapability & OriginLockCapability> {
+export declare class ListSourcesTool implements DataTool<ListSourcesArgs, string, BaseToolCapability & OriginLockCapability> {
     readonly name: ToolName;
     readonly permissionPrompt: PermissionPrompt;
     readonly description: string;
@@ -33,12 +37,12 @@ export declare class ListSourcesTool implements DataTool<Record<string, never>, 
         omittedBinaryCount: number;
     };
     static getSourceById(id: number, originLock: OriginLockState): Workspace.UISourceCode.UISourceCode | undefined;
-    readonly parameters: Host.AidaClient.FunctionObjectParam<never>;
-    displayInfoFromArgs(): {
+    readonly parameters: Host.AidaClient.FunctionObjectParam<keyof ListSourcesArgs>;
+    displayInfoFromArgs(args?: ListSourcesArgs): {
         title: string;
         action: string;
     };
-    handler(_params: Record<string, never>, context: BaseToolCapability & OriginLockCapability): Promise<DataHandlerResult<string>>;
+    handler(params: ListSourcesArgs, context: BaseToolCapability & OriginLockCapability): Promise<DataHandlerResult<string>>;
 }
 /**
  * Formats a source file name for display in the `listSources` and `searchInSources` outputs.

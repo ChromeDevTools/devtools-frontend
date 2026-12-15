@@ -4159,8 +4159,8 @@ var JavascriptExecutor = class {
         error: "Error: Cannot evaluate JavaScript because the execution is paused on a breakpoint."
       };
     }
-    const scope = this.#options.createExtensionScope(this.#options.changes);
-    await scope.install();
+    const scope = this.#options.createExtensionScope?.(this.#options.changes);
+    await scope?.install();
     try {
       let throwOnSideEffect = true;
       if (options?.approved) {
@@ -4192,7 +4192,7 @@ var JavascriptExecutor = class {
         result: result.observation
       };
     } finally {
-      await scope.uninstall();
+      await scope?.uninstall();
     }
   }
   async generateObservation(action, {
@@ -4316,23 +4316,7 @@ var ExtensionScope = class _ExtensionScope {
       name: FREESTYLER_BINDING_NAME
     });
   }
-  async #simpleEval(context, expression, returnByValue = true) {
-    const response = await context.evaluateWithSelectedFrameFallback(
-      {
-        expression,
-        replMode: true,
-        includeCommandLineAPI: false,
-        returnByValue,
-        silent: false,
-        generatePreview: false,
-        allowUnsafeEvalBlockedByCSP: true,
-        throwOnSideEffect: false
-      },
-      /* userGesture */
-      false,
-      /* awaitPromise */
-      true
-    );
+  #unwrapEvaluationResult(response) {
     if (!response) {
       throw new Error("Response is not found");
     }
@@ -4344,6 +4328,37 @@ var ExtensionScope = class _ExtensionScope {
       throw new Error(exceptionDescription || "JS exception");
     }
     return response;
+  }
+  async #simpleEval(context, expression) {
+    const response = await context.evaluateWithSelectedFrameFallback(
+      {
+        expression,
+        replMode: true,
+        includeCommandLineAPI: false,
+        returnByValue: true,
+        silent: false,
+        generatePreview: false,
+        allowUnsafeEvalBlockedByCSP: true,
+        throwOnSideEffect: false
+      },
+      /* userGesture */
+      false,
+      /* awaitPromise */
+      true
+    );
+    return this.#unwrapEvaluationResult(response);
+  }
+  async #callOnContext(context, functionDeclaration, args, returnByValue = true) {
+    const response = await context.callFunctionOn({
+      functionDeclaration,
+      arguments: args,
+      returnByValue,
+      allowUnsafeEvalBlockedByCSP: true,
+      throwOnSideEffect: false,
+      userGesture: false,
+      awaitPromise: true
+    });
+    return this.#unwrapEvaluationResult(response);
   }
   static getStyleRuleFromMatchesStyles(matchedStyles) {
     for (const style of matchedStyles.nodeStyles()) {
@@ -4465,8 +4480,17 @@ var ExtensionScope = class _ExtensionScope {
         throw new Error("CSSModel is not found");
       }
       const [args, element] = await Promise.all([
-        this.#simpleEval(executionContext, `freestyler.getArgs(${id})`),
-        this.#simpleEval(executionContext, `freestyler.getElement(${id})`, false)
+        this.#callOnContext(
+          executionContext,
+          "function(id) { return globalThis.freestyler.getArgs(id); }",
+          [{ value: id }]
+        ),
+        this.#callOnContext(
+          executionContext,
+          "function(id) { return globalThis.freestyler.getElement(id); }",
+          [{ value: id }],
+          false
+        )
       ]);
       const arg = JSON.parse(args.object.value);
       if (!arg.className.match(new RegExp(`${RegExp.escape(AI_ASSISTANCE_CSS_CLASS_NAME)}-\\d`))) {
@@ -4491,9 +4515,18 @@ var ExtensionScope = class _ExtensionScope {
           className: arg.className,
           styles: sanitizedStyles
         });
-        await this.#simpleEval(executionContext, `freestyler.respond(${id}, ${JSON.stringify(styleChanges)})`);
+        await this.#callOnContext(
+          executionContext,
+          "function(id, styleChanges) { globalThis.freestyler.respond(id, styleChanges); }",
+          [{ value: id }, { value: styleChanges }]
+        );
       } catch (error) {
-        await this.#simpleEval(executionContext, `freestyler.respond(${id}, new Error("${error?.message}"))`);
+        const message = error instanceof Error ? error.message : String(error?.message ?? "");
+        await this.#callOnContext(
+          executionContext,
+          "function(id, message) { globalThis.freestyler.respond(id, new Error(message)); }",
+          [{ value: id }, { value: message }]
+        );
       }
     });
   }
@@ -8658,7 +8691,7 @@ var lockedString7 = i18n15.i18n.lockedString;
 var ListSourcesTool = class _ListSourcesTool {
   name = "listSources" /* LIST_SOURCES */;
   permissionPrompt = "never" /* NEVER */;
-  description = "Lists deployed and authored source files in the workspace (including source-mapped files) with their display name and unique numeric ID.";
+  description = "Lists deployed and authored source files in the workspace (including source-mapped files) matching the active origin with their display name and unique numeric ID. Large workspaces are returned in pages.";
   static lastSourceId = 0;
   static uiSourceCodeId = /* @__PURE__ */ new WeakMap();
   static idToUiSourceCode = /* @__PURE__ */ new Map();
@@ -8747,42 +8780,72 @@ var ListSourcesTool = class _ListSourcesTool {
   parameters = {
     type: Host9.AidaClient.ParametersTypes.OBJECT,
     description: "",
-    nullable: true,
+    nullable: false,
     required: [],
-    properties: {}
+    properties: {
+      pageIdx: {
+        type: Host9.AidaClient.ParametersTypes.INTEGER,
+        description: "Page index to return (0-based). Omit to return the first page, or pass the next pageIdx from a truncated listing.",
+        nullable: true
+      }
+    }
   };
-  displayInfoFromArgs() {
+  displayInfoFromArgs(args) {
+    if (typeof args?.pageIdx === "number" && Number.isInteger(args.pageIdx) && args.pageIdx >= 0) {
+      return {
+        title: lockedString7(`${UIStringsNotTranslate3.listingSources} (page ${args.pageIdx + 1})`),
+        action: `listSources({pageIdx: ${args.pageIdx}})`
+      };
+    }
     return {
       title: lockedString7(UIStringsNotTranslate3.listingSources),
       action: "listSources()"
     };
   }
-  async handler(_params, context) {
+  async handler(params, context) {
     const originLock = context.getOriginLock();
     const originResult = resolveOriginFromLock(originLock);
     if ("error" in originResult) {
       return originResult;
     }
     const { files, omittedBinaryCount } = _ListSourcesTool.getUISourceCodes(originLock);
+    if (files.length === 0) {
+      const lines2 = ["No source files found for the current origin."];
+      if (omittedBinaryCount > 0) {
+        lines2.push(formatOmittedBinaryFooter(omittedBinaryCount));
+      }
+      return { result: lines2.join("\n") };
+    }
+    const pageIdx = params?.pageIdx ?? 0;
+    const totalPages = Math.ceil(files.length / PAGE_SIZE);
+    if (!Number.isInteger(pageIdx) || pageIdx < 0 || pageIdx >= totalPages) {
+      return { error: `Invalid pageIdx. Must be an integer between 0 and ${totalPages - 1}.` };
+    }
     const sortedFiles = sortSourcesForListing(files);
-    const lines = sortedFiles.length === 0 ? ["No source files found for the current origin."] : [
+    const start = pageIdx * PAGE_SIZE;
+    const pageFiles = sortedFiles.slice(start, start + PAGE_SIZE);
+    const lines = [
       "id;name",
-      ...sortedFiles.map((file) => {
+      ...pageFiles.map((file) => {
         const id = _ListSourcesTool.uiSourceCodeId.get(file) ?? 0;
         return `${id};${formatSourceName(file, originResult.origin)}`;
       })
     ];
-    if (omittedBinaryCount > 0) {
-      lines.push(`(Omitted ${omittedBinaryCount} binary image/font/media/wasm files; load the network skill and call listNetworkRequests to inspect binary asset URLs.)`);
+    if (totalPages > 1) {
+      const tail = pageIdx + 1 < totalPages ? `pass pageIdx: ${pageIdx + 1} to listSources for the next page.` : "end of list.";
+      lines.push(`(Showing files ${start + 1}-${start + pageFiles.length} of ${sortedFiles.length}, page ${pageIdx + 1} of ${totalPages}; ${tail})`);
     }
-    const result = lines.join("\n");
-    if (sortedFiles.length === 0) {
-      return { result };
+    if (omittedBinaryCount > 0 && pageIdx === 0) {
+      lines.push(formatOmittedBinaryFooter(omittedBinaryCount));
     }
-    const widget = sortedFiles.length === 1 ? { name: "SOURCE_FILE", data: { uiSourceCode: sortedFiles[0] } } : { name: "SOURCE_FILES_LIST", data: { uiSourceCodes: sortedFiles } };
-    return { result, widgets: [widget] };
+    const widget = pageFiles.length === 1 ? { name: "SOURCE_FILE", data: { uiSourceCode: pageFiles[0] } } : { name: "SOURCE_FILES_LIST", data: { uiSourceCodes: pageFiles } };
+    return { result: lines.join("\n"), widgets: [widget] };
   }
 };
+var PAGE_SIZE = 100;
+function formatOmittedBinaryFooter(omittedBinaryCount) {
+  return `(Omitted ${omittedBinaryCount} binary image/font/media/wasm files; load the network skill and call listNetworkRequests to inspect binary asset URLs.)`;
+}
 var VENDOR_PATH_PATTERN = /(?:^|\/)node_modules\/|^webpack:\/\/\/~\/|(?:^|\/)\.vite\/deps\//i;
 function sortSourcesForListing(files) {
   const firstParty = [];
@@ -16395,7 +16458,7 @@ var skill4 = {
     "listSources",
     "getSourceContent"
   ],
-  "instructions": '# Tools & Workflow\n\n1. **Search Source Content (`searchInSources`)**:\n   - Prefer `searchInSources` to locate strings, identifiers, endpoints, or handlers before calling `getSourceContent`.\n   - Omit `id` to search across all workspace sources matching the active origin; this returns `# id;name` headers and `line;offset;preview` rows directly without requiring `listSources` first.\n   - Pass `id` (from `# Selected file`, `listSources`, or a previous `searchInSources` call) to search a single file with a higher per-file match cap.\n   - Each match\'s `offset` marks the exact 0-based start of the match, and `getSourceContent` reads 5,000 characters forward from `offset`. Pass `id` with `offset` directly (or `Math.max(0, offset - 500)` when surrounding code before the match is needed) instead of sequentially paging from offset `0`.\n\n2. **Discover Files (`listSources`)**:\n   - Call `listSources` to retrieve all deployed and authored source files (including source-mapped files) in the workspace matching the active origin.\n   - The output is formatted as `id;name` lines. Same-origin `http(s)` files omit the locked origin scheme and host (e.g. `/assets/app.js`, `/(index)`), while virtual source-map files retain their scheme (e.g. `webpack:///./src/index.ts`).\n\n3. **Inspect File Content (`getSourceContent`)**:\n   - Call `getSourceContent` with the numeric `id` and an optional `offset` (a 0-based character index from the start of the file, defaulting to `0`) to retrieve the source code.\n   - Long files are returned in parts. If a result ends with a "Content truncated" notice, call `getSourceContent` again with the same `id` and the `offset` from the notice to read the next part. Do not repeat a call with the same `id` and `offset`; it returns the same content.\n   - If `# Selected file` includes a `File ID`, it already contains the start of that file (`offset: 0`): do not call `getSourceContent` without an offset or with `offset: 0` for that `File ID`. If `# Selected file` ends with a "Content truncated" notice, call `getSourceContent` directly with that `File ID` and the `offset` from the notice without calling `listSources` first.\n   - Parts are split by character count, so a part can end or start partway through a line or token. Do not treat text cut at a part boundary as a syntax error; read the next part instead.\n\n# Considerations\n\n* Provide clean code snippets with direct line references where helpful.\n* **Internal IDs**: `File ID` and `id` values are internal DevTools lookup keys; refer to files by name or URL and never output raw `File ID` or `id` values as text.\n* **Uncached Files**: If `getSourceContent` or `searchInSources` fails because a resource was not cached (for example, when DevTools was opened after the page loaded), do not retry the same `id`. If that file\'s raw source is needed, ask the user to reload the page with DevTools open and try again.\n* Redact sensitive personal data, secrets, or API keys found in source files.'
+  "instructions": '# Tools & Workflow\n\n1. **Search Source Content (`searchInSources`)**:\n   - Prefer `searchInSources` to locate strings, identifiers, endpoints, or handlers before calling `getSourceContent`.\n   - Omit `id` to search across all workspace sources matching the active origin; this returns `# id;name` headers and `line;offset;preview` rows directly without requiring `listSources` first.\n   - Pass `id` (from `# Selected file`, `listSources`, or a previous `searchInSources` call) to search a single file with a higher per-file match cap.\n   - Each match\'s `offset` marks the exact 0-based start of the match, and `getSourceContent` reads 5,000 characters forward from `offset`. Pass `id` with `offset` directly (or `Math.max(0, offset - 500)` when surrounding code before the match is needed) instead of sequentially paging from offset `0`.\n\n2. **Discover Files (`listSources`)**:\n   - Call `listSources` when you need to browse file names or workspace structure rather than search file contents.\n   - The output is formatted as `id;name` lines. Same-origin `http(s)` files omit the locked origin scheme and host (e.g. `/assets/app.js`, `/(index)`), while virtual source-map files retain their scheme (e.g. `webpack:///./src/index.ts`).\n\n3. **Inspect File Content (`getSourceContent`)**:\n   - Call `getSourceContent` with the numeric `id` and an optional `offset` (a 0-based character index from the start of the file, defaulting to `0`) to retrieve the source code.\n   - Long files are returned in parts. If a result ends with a "Content truncated" notice, call `getSourceContent` again with the same `id` and the `offset` from the notice to read the next part. Do not repeat a call with the same `id` and `offset`; it returns the same content.\n   - If `# Selected file` includes a `File ID`, it already contains the start of that file (`offset: 0`): do not call `getSourceContent` without an offset or with `offset: 0` for that `File ID`. If `# Selected file` ends with a "Content truncated" notice, call `getSourceContent` directly with that `File ID` and the `offset` from the notice without calling `listSources` first.\n   - Parts are split by character count, so a part can end or start partway through a line or token. Do not treat text cut at a part boundary as a syntax error; read the next part instead.\n\n# Considerations\n\n* Provide clean code snippets with direct line references where helpful.\n* **Internal IDs**: `File ID` and `id` values are internal DevTools lookup keys; refer to files by name or URL and never output raw `File ID` or `id` values as text.\n* **Uncached Files**: If `getSourceContent` or `searchInSources` fails because a resource was not cached (for example, when DevTools was opened after the page loaded), do not retry the same `id`. If that file\'s raw source is needed, ask the user to reload the page with DevTools open and try again.\n* Redact sensitive personal data, secrets, or API keys found in source files.'
 };
 
 // gen/front_end/models/ai_assistance/skills/storage.skill.js
@@ -16887,9 +16950,6 @@ ${instructions}`);
     }
     return this.#getDefaultExecutionContextNode();
   }
-  #createExtensionScope(changes) {
-    return new ExtensionScope(changes, this.sessionId, this.#getExecutionContextNode());
-  }
   /**
    * Registers a tool declaration on AiAgent with the capability context.
    * Deduplication across skills is handled by #syncDeclaredFunctions().
@@ -16904,7 +16964,6 @@ ${instructions}`);
       handler: (args, options) => {
         const context = {
           changeManager: this.#changes,
-          createExtensionScope: this.#createExtensionScope.bind(this),
           execJs: this.#execJs,
           getExecutionContextNode: () => this.#getExecutionContextNode(),
           getTarget: () => this.#getTarget(),

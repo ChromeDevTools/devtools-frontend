@@ -129,6 +129,13 @@ export declare class SourceMap {
     sourceLineMapping(sourceURL: Platform.DevToolsPath.UrlString, lineNumber: number, columnNumber: number): SourceMapEntry | null;
     findReverseEntries(sourceURL: Platform.DevToolsPath.UrlString, lineNumber: number, columnNumber: number, filterContiguous?: boolean): SourceMapEntry[];
     findReverseRanges(sourceURL: Platform.DevToolsPath.UrlString, lineNumber: number, columnNumber: number): TextUtils.TextRange.TextRange[];
+    /**
+     * @returns the ranges of the source identified by the {@link sourceURL} that are covered by
+     *          a range mapping, considered `[start,end[`. A range mapping that reaches until the
+     *          end of the generated code ends at {@link UNBOUNDED}, as the length of the original
+     *          source is not necessarily known.
+     */
+    rangeMappedSourceRanges(sourceURL: Platform.DevToolsPath.UrlString): TextUtils.TextRange.TextRange[];
     mappings(): SourceMapEntry[];
     /**
      * Finds all the reverse mappings that intersect with the given `textRange` within the

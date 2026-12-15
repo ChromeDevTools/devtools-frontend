@@ -29,7 +29,7 @@ export declare const MAX_OBSERVATION_BYTE_LENGTH = 8000;
 export interface JavascriptExecutorOptions {
     readonly executionMode: Root.Runtime.HostConfigFreestylerExecutionMode;
     readonly getContextNode: () => SDK.DOMModel.DOMNode | null;
-    readonly createExtensionScope: (changes: ChangeManager) => {
+    readonly createExtensionScope?: (changes: ChangeManager) => {
         install(): Promise<void>;
         uninstall(): Promise<void>;
     };

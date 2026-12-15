@@ -6,7 +6,7 @@ import * as RenderCoordinator from '../ui/components/render_coordinator/render_c
 import * as UI from '../ui/legacy/legacy.js';
 import { renderElementIntoDOM } from './DOMHelpers.js';
 import { registerActions, } from './GlobalUniverseHelpers.js';
-export async function createNetworkPanelForMockConnection() {
+export function registerNetworkPanelActions() {
     registerActions([
         {
             actionId: 'network.clear',
@@ -35,6 +35,9 @@ export async function createNetworkPanelForMockConnection() {
             title: () => 'Search',
         },
     ]);
+}
+export async function createNetworkPanelForMockConnection() {
+    registerNetworkPanelActions();
     const networkPanel = Network.NetworkPanel.NetworkPanel.instance({ forceNew: true, displayScreenshotDelay: 0 });
     renderElementIntoDOM(networkPanel, { allowMultipleChildren: true });
     await RenderCoordinator.done();

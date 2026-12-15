@@ -2763,9 +2763,10 @@ var Runtime;
 // ../../front_end/panels/application/ApplicationPanelSidebar.ts
 import * as AiAssistance2 from "../../models/ai_assistance/ai_assistance.js";
 import { createIcon as createIcon10 } from "../../ui/kit/kit.js";
-import * as SourceFrame6 from "../../ui/legacy/components/source_frame/source_frame.js";
+import * as SourceFrame4 from "../../ui/legacy/components/source_frame/source_frame.js";
 import * as UI32 from "../../ui/legacy/legacy.js";
 import { Directives as Directives10, html as html22, render as render23 } from "../../ui/lit/lit.js";
+import * as PanelsCommon3 from "../common/common.js";
 
 // ../../front_end/panels/application/ApplicationPanelTreeElement.ts
 var ApplicationPanelTreeElement_exports = {};
@@ -13209,7 +13210,7 @@ import "../../ui/legacy/legacy.js";
 import * as Common16 from "../../core/common/common.js";
 import * as Platform9 from "../../core/platform/platform.js";
 import * as SDK22 from "../../core/sdk/sdk.js";
-import * as SourceFrame5 from "../../ui/legacy/components/source_frame/source_frame.js";
+import * as SourceFrame3 from "../../ui/legacy/components/source_frame/source_frame.js";
 import * as UI26 from "../../ui/legacy/legacy.js";
 import { nothing as nothing11, render as render19 } from "../../ui/lit/lit.js";
 import * as VisualLogging18 from "../../ui/visual_logging/visual_logging.js";
@@ -14912,9 +14913,9 @@ import * as i18n49 from "../../core/i18n/i18n.js";
 import * as SDK21 from "../../core/sdk/sdk.js";
 import * as TextUtils6 from "../../core/text_utils/text_utils.js";
 import * as AiAssistanceModel2 from "../../models/ai_assistance/ai_assistance.js";
-import * as SourceFrame3 from "../../ui/legacy/components/source_frame/source_frame.js";
 import * as UI24 from "../../ui/legacy/legacy.js";
 import * as VisualLogging16 from "../../ui/visual_logging/visual_logging.js";
+import * as PanelsCommon from "../common/common.js";
 
 // ../../front_end/panels/application/KeyValueStorageItemsView.ts
 var KeyValueStorageItemsView_exports = {};
@@ -15346,7 +15347,7 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
       Common14.ResourceType.resourceTypes.XHR,
       value
     );
-    return SourceFrame3.PreviewFactory.PreviewFactory.createPreview(
+    return PanelsCommon.PreviewFactory.PreviewFactory.createPreview(
       provider,
       "text/plain"
     );
@@ -15494,9 +15495,9 @@ import * as Common15 from "../../core/common/common.js";
 import * as i18n51 from "../../core/i18n/i18n.js";
 import * as TextUtils7 from "../../core/text_utils/text_utils.js";
 import * as JSON5 from "../../third_party/json5/json5.js";
-import * as SourceFrame4 from "../../ui/legacy/components/source_frame/source_frame.js";
 import * as UI25 from "../../ui/legacy/legacy.js";
 import * as VisualLogging17 from "../../ui/visual_logging/visual_logging.js";
+import * as PanelsCommon2 from "../common/common.js";
 var UIStrings26 = {
   /**
    * @description Accessible name for the extension storage items datagrid in the Application panel.
@@ -15565,7 +15566,7 @@ var ExtensionStorageItemsView = class extends KeyValueStorageItemsView {
       Common15.ResourceType.resourceTypes.XHR,
       value
     );
-    return SourceFrame4.PreviewFactory.PreviewFactory.createPreview(
+    return PanelsCommon2.PreviewFactory.PreviewFactory.createPreview(
       provider,
       "text/plain"
     );
@@ -15737,9 +15738,9 @@ var ResourcesPanel = class _ResourcesPanel extends UI26.Panel.PanelWithSidebar {
   }
   static shouldCloseOnReset(view) {
     const viewClassesToClose = [
-      SourceFrame5.ResourceSourceFrame.ResourceSourceFrame,
-      SourceFrame5.ImageView.ImageView,
-      SourceFrame5.FontView.FontView,
+      SourceFrame3.ResourceSourceFrame.ResourceSourceFrame,
+      SourceFrame3.ImageView.ImageView,
+      SourceFrame3.FontView.FontView,
       StorageItemsToolbar
     ];
     return viewClassesToClose.some((type) => view instanceof type);
@@ -15929,7 +15930,7 @@ devtools-report-section:has(.quota-override-error:empty) {
 
 .clear-site-data-checkboxes-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--sys-size-27), 1fr));
   gap: var(--sys-size-5) var(--sys-size-10);
   align-items: start;
 }
@@ -15953,9 +15954,9 @@ devtools-report-section:has(.quota-override-error:empty) {
   display: flex;
   flex: auto;
   margin-right: var(--sys-size-3);
-  max-width: 200px;
-  min-width: 50px;
-  min-height: 19px;
+  max-width: var(--sys-size-26);
+  min-width: var(--sys-size-16);
+  min-height: var(--sys-size-9);
   padding-left: var(--sys-size-3);
 
   &:focus {
@@ -15968,7 +15969,7 @@ devtools-report-section:has(.quota-override-error:empty) {
 }
 
 .quota-override-error:not(:empty) {
-  padding-top: 10px;
+  padding-top: var(--sys-size-5);
   color: var(--sys-color-error);
 }
 
@@ -15981,7 +15982,7 @@ devtools-report-section:has(.quota-override-error:empty) {
 }
 
 .clear-storage-header {
-  min-width: 400px;
+  min-width: var(--sys-size-32);
   /* Keep in sync with ui/legacy/checkboxTextLabel.css (12px input, 6px margins). */
   --nested-checkbox-indent: var(--sys-size-11);
 }
@@ -20975,7 +20976,7 @@ var FrameResourceTreeElement = class extends ApplicationPanelTreeElement {
     if (this.previewPromise) {
       return this.previewPromise;
     }
-    const viewPromise = SourceFrame6.PreviewFactory.PreviewFactory.createPreview(this.resource, this.resource.mimeType);
+    const viewPromise = PanelsCommon3.PreviewFactory.PreviewFactory.createPreview(this.resource, this.resource.mimeType);
     this.previewPromise = viewPromise.then((view) => view ?? new UI32.EmptyWidget.EmptyWidget("", this.resource.url));
     return this.previewPromise;
   }
@@ -21023,7 +21024,7 @@ var FrameResourceTreeElement = class extends ApplicationPanelTreeElement {
   async revealResource(lineNumber, columnNumber) {
     this.revealAndSelect(true);
     const view = await this.panel.scheduleShowView(this.preparePreview());
-    if (!(view instanceof SourceFrame6.ResourceSourceFrame.ResourceSourceFrame) || typeof lineNumber !== "number") {
+    if (!(view instanceof SourceFrame4.ResourceSourceFrame.ResourceSourceFrame) || typeof lineNumber !== "number") {
       return;
     }
     view.revealPosition({ lineNumber, columnNumber }, true);

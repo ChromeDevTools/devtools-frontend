@@ -6935,6 +6935,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Linked to source map: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Failed to load data"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Nothing to preview"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Cache disabled"
   },
@@ -18595,12 +18601,6 @@
   },
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Find"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Failed to load data"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Nothing to preview"
   },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Find"

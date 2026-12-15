@@ -2479,16 +2479,6 @@ var SearchableJsonView = class extends UI5.SearchableView.SearchableView {
   }
 };
 
-// ../../front_end/ui/legacy/components/source_frame/PreviewFactory.ts
-var PreviewFactory_exports = {};
-__export(PreviewFactory_exports, {
-  PreviewFactory: () => PreviewFactory
-});
-import * as Common4 from "../../../../core/common/common.js";
-import * as i18n13 from "../../../../core/i18n/i18n.js";
-import * as TextUtils8 from "../../../../core/text_utils/text_utils.js";
-import * as UI7 from "../../legacy.js";
-
 // ../../front_end/ui/legacy/components/source_frame/XMLView.ts
 var XMLView_exports = {};
 __export(XMLView_exports, {
@@ -2915,60 +2905,11 @@ var XMLView = class _XMLView extends UI6.Widget.Widget {
     return true;
   }
 };
-
-// ../../front_end/ui/legacy/components/source_frame/PreviewFactory.ts
-var UIStrings7 = {
-  /**
-   * @description Text shown in the empty widget when data fails to load in the preview factory of the Sources panel.
-   */
-  failedToLoadData: "Failed to load data",
-  /**
-   * @description Text shown in the empty widget when there is no content to preview in the preview factory of the Sources panel.
-   */
-  nothingToPreview: "Nothing to preview"
-};
-var str_7 = i18n13.i18n.registerUIStrings("ui/legacy/components/source_frame/PreviewFactory.ts", UIStrings7);
-var i18nString7 = i18n13.i18n.getLocalizedString.bind(void 0, str_7);
-var PreviewFactory = class {
-  static async createPreview(provider, mimeType) {
-    let resourceType = Common4.ResourceType.ResourceType.fromMimeType(mimeType);
-    if (resourceType === Common4.ResourceType.resourceTypes.Other) {
-      resourceType = provider.contentType();
-    }
-    switch (resourceType) {
-      case Common4.ResourceType.resourceTypes.Image:
-        return new ImageView(mimeType, provider);
-      case Common4.ResourceType.resourceTypes.Font:
-        return new FontView(mimeType, provider);
-    }
-    const contentData = await provider.requestContentData();
-    if (TextUtils8.ContentData.ContentData.isError(contentData)) {
-      return new UI7.EmptyWidget.EmptyWidget(i18nString7(UIStrings7.failedToLoadData), contentData.error);
-    }
-    if (!contentData.isTextContent) {
-      return null;
-    }
-    if (!contentData.text) {
-      return new UI7.EmptyWidget.EmptyWidget(i18nString7(UIStrings7.nothingToPreview), "");
-    }
-    const parsedXML = XMLView.parseXML(contentData.text, contentData.mimeType);
-    if (parsedXML) {
-      return XMLView.createSearchableView(parsedXML);
-    }
-    const jsonView = await JSONView.createView(contentData.text);
-    if (jsonView) {
-      return jsonView;
-    }
-    const highlighterType = mimeType.replace(/;.*/, "") || provider.contentType().canonicalMimeType();
-    return ResourceSourceFrame.createSearchableView(provider, highlighterType);
-  }
-};
 export {
   BinaryResourceViewFactory_exports as BinaryResourceViewFactory,
   FontView_exports as FontView,
   ImageView_exports as ImageView,
   JSONView_exports as JSONView,
-  PreviewFactory_exports as PreviewFactory,
   ResourceSourceFrame_exports as ResourceSourceFrame,
   SourceFrame_exports as SourceFrame,
   XMLView_exports as XMLView

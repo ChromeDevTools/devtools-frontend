@@ -68,6 +68,7 @@ import { AnnotationModifiedEvent, ModificationsManager } from './ModificationsMa
 import * as Overlays from './overlays/overlays.js';
 import { traceJsonGenerator } from './SaveFileFormatter.js';
 import { StatusDialog } from './StatusDialog.js';
+import { isWorkerTargetOfInspectedPage } from './TargetForEvent.js';
 import { TimelineController } from './TimelineController.js';
 import { Tab } from './TimelineDetailsView.js';
 import { TimelineFlameChartView } from './TimelineFlameChartView.js';
@@ -2627,6 +2628,12 @@ export class TimelinePanel extends TimelinePanelBase {
      */
     async #retainSourceMapsForEnhancedTrace(parsedTrace, metadata, sourceMapPromisesByUrl) {
         const debuggerModelForFrameId = this.#getDebuggerModelForFrameId();
+        const workerIdByProcessAndThread = new Map();
+        for (const sessionEvent of parsedTrace.data.Workers.workerSessionIdEvents) {
+            if (sessionEvent.args.data) {
+                workerIdByProcessAndThread.set(`${sessionEvent.pid}:${sessionEvent.args.data.workerThreadId}`, sessionEvent.args.data.workerId);
+            }
+        }
         const handleScript = async (script) => {
             if (script.sourceMapUrlElided) {
                 if (metadata.sourceMaps?.find(m => m.url === script.url)) {
@@ -2659,21 +2666,37 @@ export class TimelinePanel extends TimelinePanelBase {
             // which means the raw source map is present (assuming `script.sourceMap` is too).
             let rawSourceMap = script.sourceMap?.json();
             // If the raw map is not present, reuse an existing fetch from #createSourceMapResolver
-            // or start a new one using the frame's target (or primaryPageTarget fallback) so CSP is enforced.
+            // or start a new one only if the script's frame or worker target is still live.
             if (!rawSourceMap) {
-                let payloadPromise = sourceMapPromisesByUrl.get(sourceMapUrl);
-                if (!payloadPromise) {
-                    // Resolve the frame's target or fall back to primaryPageTarget so CSP is enforced.
-                    const target = debuggerModelForFrameId.get(script.frame)?.target() ?? this.#targetManager.primaryPageTarget();
-                    const initiator = {
-                        target,
-                        frameId: script.frame,
-                        initiatorUrl: script.url,
-                    };
-                    payloadPromise = SDK.SourceMapManager.tryLoadSourceMap(this.#resourceLoader, sourceMapUrl, initiator);
-                    sourceMapPromisesByUrl.set(sourceMapUrl, payloadPromise);
+                let target = debuggerModelForFrameId.get(script.frame)?.target();
+                let frameId = script.frame;
+                if (!target && !script.frame && script.pid !== undefined && script.tid !== undefined) {
+                    const workerId = workerIdByProcessAndThread.get(`${script.pid}:${script.tid}`);
+                    const workerTarget = workerId ? this.#targetManager.targetById(workerId) : null;
+                    if (workerTarget && isWorkerTargetOfInspectedPage(workerTarget, this.#targetManager)) {
+                        const debuggerModel = workerTarget.model(SDK.DebuggerModel.DebuggerModel);
+                        const sdkScript = debuggerModel?.scriptForId(script.scriptId);
+                        if (debuggerModel && sdkScript && (!script.url || script.url === sdkScript.sourceURL)) {
+                            rawSourceMap =
+                                (await debuggerModel.sourceMapManager().sourceMapForClientPromise(sdkScript))?.json() ?? undefined;
+                        }
+                        target = workerTarget;
+                        frameId = null;
+                    }
                 }
-                rawSourceMap = (await payloadPromise) ?? undefined;
+                if (!rawSourceMap && target) {
+                    let payloadPromise = sourceMapPromisesByUrl.get(sourceMapUrl);
+                    if (!payloadPromise) {
+                        const initiator = {
+                            target,
+                            frameId,
+                            initiatorUrl: script.url,
+                        };
+                        payloadPromise = SDK.SourceMapManager.tryLoadSourceMap(this.#resourceLoader, sourceMapUrl, initiator);
+                        sourceMapPromisesByUrl.set(sourceMapUrl, payloadPromise);
+                    }
+                    rawSourceMap = (await payloadPromise) ?? undefined;
+                }
             }
             if (rawSourceMap && !metadata.sourceMaps?.find(m => m.sourceMapUrl === sourceMapUrl)) {
                 metadata.sourceMaps?.push({ url: script.url, sourceMapUrl, sourceMap: rawSourceMap });
@@ -2693,7 +2716,6 @@ export class TimelinePanel extends TimelinePanelBase {
     #createSourceMapResolver(isFreshRecording, metadata, sourceMapPromisesByUrl) {
         const debuggerModelForFrameId = this.#getDebuggerModelForFrameId();
         const resourceLoader = this.#resourceLoader;
-        const targetManager = this.#targetManager;
         async function getExistingSourceMap(frame, scriptId, scriptUrl) {
             const debuggerModel = debuggerModelForFrameId.get(frame);
             if (!debuggerModel) {
@@ -2739,19 +2761,17 @@ export class TimelinePanel extends TimelinePanelBase {
             }
             // In all other cases, fetch the source map.
             //
-            // 1) data urls
-            // 2) fresh recording + source map not for active frame
-            //
-            // For example, since the debugger model is disable during recording, any
-            // non-final navigations during the trace will never have their source maps
-            // fetched by the debugger model. That's only ever done here.
+            // 1) data urls (decoded locally, no network request)
+            // 2) fresh recording + live frame whose source map was not already fetched by the debugger model
+            const target = isDataUrl ? null : (debuggerModelForFrameId.get(frame)?.target() ?? null);
+            if (!isDataUrl && !target) {
+                return null;
+            }
             // Reuse any in-flight or completed fetch for the same sourceMapUrl across trace
             // parsing and #retainSourceMapsForEnhancedTrace so duplicate or failed fetches
             // are not repeated.
             let payloadPromise = sourceMapPromisesByUrl.get(sourceMapUrl);
             if (!payloadPromise) {
-                // Fall back to primaryPageTarget for departed frames so the page's CSP is enforced.
-                const target = debuggerModelForFrameId.get(frame)?.target() ?? targetManager.primaryPageTarget();
                 const initiator = {
                     target,
                     frameId: frame,

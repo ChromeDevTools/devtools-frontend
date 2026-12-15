@@ -29,7 +29,7 @@ devtools-report-section:has(.quota-override-error:empty) {
 
 .clear-site-data-checkboxes-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--sys-size-27), 1fr));
   gap: var(--sys-size-5) var(--sys-size-10);
   align-items: start;
 }
@@ -53,9 +53,9 @@ devtools-report-section:has(.quota-override-error:empty) {
   display: flex;
   flex: auto;
   margin-right: var(--sys-size-3);
-  max-width: 200px;
-  min-width: 50px;
-  min-height: 19px;
+  max-width: var(--sys-size-26);
+  min-width: var(--sys-size-16);
+  min-height: var(--sys-size-9);
   padding-left: var(--sys-size-3);
 
   &:focus {
@@ -68,7 +68,7 @@ devtools-report-section:has(.quota-override-error:empty) {
 }
 
 .quota-override-error:not(:empty) {
-  padding-top: 10px;
+  padding-top: var(--sys-size-5);
   color: var(--sys-color-error);
 }
 
@@ -81,7 +81,7 @@ devtools-report-section:has(.quota-override-error:empty) {
 }
 
 .clear-storage-header {
-  min-width: 400px;
+  min-width: var(--sys-size-32);
   /* Keep in sync with ui/legacy/checkboxTextLabel.css (12px input, 6px margins). */
   --nested-checkbox-indent: var(--sys-size-11);
 }

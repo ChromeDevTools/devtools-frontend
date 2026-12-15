@@ -170,6 +170,12 @@ export const A11Y_AUDIT_RULE_OVERRIDES = {
     'aria-toggle-field-name': { enabled: true },
 };
 let requestedAudit = null;
+/** Returns whether `./dt test --audit-a11y` enabled auditing for every unit test. */
+export function isA11yAuditEnabled() {
+    // eslint-disable-next-line @typescript-eslint/naming-convention
+    const karma = globalThis.__karma__;
+    return karma?.config?.auditA11y === true;
+}
 /**
  * Asks the root `afterEach` hook to audit the test DOM of the current test before teardown,
  * even without `--audit-a11y`. Called by `renderElementIntoDOM(el, {auditA11y: true})`.

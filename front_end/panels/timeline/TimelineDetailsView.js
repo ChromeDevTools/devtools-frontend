@@ -170,7 +170,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
             };
             // clang-format off
             return html `
-        ${Directives.until(renderSelectedEventDetails(summaryInput))}
+        ${input.summary.selectedEvent ? Directives.until(renderSelectedEventDetails(summaryInput)) : nothing}
         ${input.summary.selectedRange ? generateRangeSummaryDetails(summaryInput) : nothing}
         <devtools-widget data-related-insight-chips ${widget(TimelineComponents.RelatedInsightChips.RelatedInsightChips, {
                 activeEvent: input.summary.selectedEvent,
@@ -486,21 +486,20 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
     async setModel(data) {
         this.#modelInput = data;
         this.#parsedTrace = data.parsedTrace;
-        if (data.parsedTrace) {
-            this.#summary.filmStrip = Trace.Extras.FilmStrip.fromHandlerData(data.parsedTrace.data);
-            this.#entityMapper = data.entityMapper ?? new Trace.EntityMapper.EntityMapper(data.parsedTrace);
-        }
-        else {
-            this.#summary.filmStrip = null;
-            this.#entityMapper = null;
-        }
-        this.#summary.selectedEvent = null;
-        this.#summary.selectedRange = null;
+        this.#entityMapper =
+            data.parsedTrace ? (data.entityMapper ?? new Trace.EntityMapper.EntityMapper(data.parsedTrace)) : null;
         this.#selectedEvents = data.selectedEvents;
         this.#eventToRelatedInsightsMap = data.eventToRelatedInsightsMap;
-        this.#summary.eventToRelatedInsightsMap = this.#eventToRelatedInsightsMap;
-        this.#summary.parsedTrace = this.#parsedTrace;
-        this.#summary.entityMapper = this.#entityMapper;
+        this.#summary = {
+            selectedEvent: null,
+            selectedRange: null,
+            eventToRelatedInsightsMap: data.eventToRelatedInsightsMap,
+            parsedTrace: data.parsedTrace,
+            entityMapper: this.#entityMapper,
+            target: null,
+            linkifier: null,
+            filmStrip: data.parsedTrace ? Trace.Extras.FilmStrip.fromHandlerData(data.parsedTrace.data) : null,
+        };
         this.#closeExtraTabs();
         this.#rangeSelections.clear();
         this.#treeViewModel = {
@@ -508,6 +507,10 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
             parsedTrace: data.parsedTrace,
             entityMapper: this.#entityMapper,
         };
+        this.#debouncedUpdateContentsFromWindow.cancel();
+        this.#hasPendingWindowUpdate = false;
+        this.#detailsLinkifier.reset();
+        this.#selection = null;
         this.requestUpdate();
         // `setSelection(null)` short-circuits without updating the summary pane when any
         // of these dependencies are missing, so trigger the update directly.
@@ -518,11 +521,13 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
     }
     /**
      * Updates the UI shown in the Summary tab. If the summary tab is not
-     * currently selected, the update is deferred until the tab becomes active.
+     * currently selected while a trace is loaded, the update is deferred until
+     * the tab becomes active. Clearing (`!this.#parsedTrace`) commits immediately
+     * even when another tab is active.
      */
     async updateSummaryPane() {
         this.requestUpdate();
-        if (this.#selectedTab() !== Tab.Details) {
+        if (this.#parsedTrace && this.#selectedTab() !== Tab.Details) {
             this.#summaryNeedsUpdate = true;
             return;
         }

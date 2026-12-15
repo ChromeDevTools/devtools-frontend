@@ -2823,8 +2823,8 @@ var positionAreaEditor_css_default = `/*
   .property {
     display: flex;
     gap: var(--sys-size-2);
-    line-height: 16px;
-    height: 32px;
+    line-height: var(--sys-typescale-body4-line-height);
+    height: var(--sys-size-13);
     padding-bottom: var(--sys-size-3);
     overflow-wrap: break-word;
     flex-shrink: 0;
@@ -2853,13 +2853,13 @@ var positionAreaEditor_css_default = `/*
     --x-end: attr(data-x-end type(<number>));
     --y-start: attr(data-y-start type(<number>));
     --y-end: attr(data-y-end type(<number>));
-    --box-size: 28px;
+    --box-size: var(--sys-size-12);
 
     position: relative;
     display: grid;
     grid-template-columns: repeat(3, var(--box-size));
     grid-template-rows: repeat(3, var(--box-size));
-    gap: 4px;
+    gap: var(--sys-size-3);
     margin: var(--sys-size-6) auto var(--sys-size-9);
     touch-action: none;
     user-select: none;
@@ -2877,11 +2877,11 @@ var positionAreaEditor_css_default = `/*
       );
       min-width: var(--box-size);
       min-height: var(--box-size);
-      outline: 1px solid var(--sys-color-neutral-outline);
+      outline: var(--sys-size-1) solid var(--sys-color-neutral-outline);
 
       &:focus-visible {
-        outline: 1px solid var(--sys-color-state-focus-ring);
-        outline-offset: -1px;
+        outline: var(--sys-size-1) solid var(--sys-color-state-focus-ring);
+        outline-offset: calc(-1 * var(--sys-size-1));
         z-index: 2;
       }
     }
@@ -2889,10 +2889,10 @@ var positionAreaEditor_css_default = `/*
     &::after {
       content: '';
       position: absolute;
-      inset: -2px;
+      inset: calc(-1 * var(--sys-size-2));
       grid-column: calc(var(--x-start) + 1) / calc(var(--x-end) + 2);
       grid-row: calc(var(--y-start) + 1) / calc(var(--y-end) + 2);
-      border: 2px solid var(--sys-color-primary);
+      border: var(--sys-size-2) solid var(--sys-color-primary);
       pointer-events: none;
       z-index: 1;
     }
@@ -2950,7 +2950,7 @@ var positionAreaEditor_css_default = `/*
     & > label {
       box-sizing: border-box;
       display: inline-block;
-      padding: 3px var(--sys-size-4);
+      padding: var(--sys-size-3) var(--sys-size-4);
       border-radius: var(--sys-shape-corner-extra-small);
       outline: var(--sys-size-1) solid var(--sys-color-neutral-outline);
       outline-offset: calc(-1 * var(--sys-size-1));
@@ -2982,11 +2982,11 @@ var positionAreaEditor_css_default = `/*
     flex-direction: row;
 
     & > :first-child {
-      border-radius: 3px 0 0 3px;
+      border-radius: var(--sys-shape-corner-extra-small) 0 0 var(--sys-shape-corner-extra-small);
     }
 
     & > :last-child {
-      border-radius: 0 3px 3px 0;
+      border-radius: 0 var(--sys-shape-corner-extra-small) var(--sys-shape-corner-extra-small) 0;
     }
 
     &.justify-self devtools-icon {

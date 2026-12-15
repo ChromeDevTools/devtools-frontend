@@ -2480,7 +2480,7 @@ var DEFAULT_VIEW2 = (input, output, target) => {
                           ${message.result ? html2`<code>${JSON.stringify(message.result)}</code>` : message.error ? html2`<code>${JSON.stringify(message.error)}</code>` : "id" in message ? "(pending)" : ""}
                         </td>
                         <td data-value=${message.elapsedTime || 0}>
-                          ${!("id" in message) ? "" : message.elapsedTime ? i18nString2(UIStrings2.sMs, { PH1: String(message.elapsedTime) }) : "(pending)"}
+                          ${!("id" in message) ? "" : message.elapsedTime !== void 0 ? i18nString2(UIStrings2.sMs, { PH1: String(message.elapsedTime) }) : "(pending)"}
                         </td>
                         <td data-value=${message.requestTime}>${i18nString2(UIStrings2.sMs, { PH1: String(message.requestTime) })}</td>
                         <td>${targetToString(message.target)}</td>

@@ -269,7 +269,7 @@ export const IMAGE_VIEW_DEFAULT_VIEW = (input, _output, target) => {
     // clang-format on
 };
 export class TimelinePaintImageView extends UI.Widget.Widget {
-    transformController;
+    #transformController;
     #maskRectangle = null;
     #inputData = {
         maskElementHidden: true,
@@ -283,8 +283,8 @@ export class TimelinePaintImageView extends UI.Widget.Widget {
     constructor(element, view = IMAGE_VIEW_DEFAULT_VIEW) {
         super(element);
         this.#view = view;
-        this.transformController = new LayerViewer.TransformController.TransformController((this.contentElement), true);
-        this.transformController.addEventListener("TransformChanged" /* LayerViewer.TransformController.Events.TRANSFORM_CHANGED */, this.updateImagePosition, this);
+        this.#transformController = new LayerViewer.TransformController.TransformController((this.contentElement), true);
+        this.#transformController.addEventListener("TransformChanged" /* LayerViewer.TransformController.Events.TRANSFORM_CHANGED */, this.#updateImagePosition, this);
     }
     wasShown() {
         super.wasShown();
@@ -292,9 +292,9 @@ export class TimelinePaintImageView extends UI.Widget.Widget {
     }
     onResize() {
         this.requestUpdate();
-        this.updateImagePosition();
+        this.#updateImagePosition();
     }
-    updateImagePosition() {
+    #updateImagePosition() {
         if (!this.#imageElementDimensions) {
             return;
         }
@@ -318,19 +318,19 @@ export class TimelinePaintImageView extends UI.Widget.Widget {
             };
         }
         this.#inputData.maskElementStyle = newMaskStyle;
-        if (!this.transformController) {
+        if (!this.#transformController) {
             return;
         }
-        this.transformController.setScaleConstraints(0.5, 10 / scale);
+        this.#transformController.setScaleConstraints(0.5, 10 / scale);
         let matrix = new WebKitCSSMatrix()
-            .scale(this.transformController.scale(), this.transformController.scale())
+            .scale(this.#transformController.scale(), this.#transformController.scale())
             .translate(clientWidth / 2, clientHeight / 2)
             .scale(scale, scale)
             .translate(-width / 2, -height / 2);
         const bounds = Geometry.boundsForTransformedPoints(matrix, [0, 0, 0, width, height, 0]);
-        this.transformController.clampOffsets(paddingX - bounds.maxX, clientWidth - paddingX - bounds.minX, 0, 0);
+        this.#transformController.clampOffsets(paddingX - bounds.maxX, clientWidth - paddingX - bounds.minX, 0, 0);
         matrix = new WebKitCSSMatrix()
-            .translate(this.transformController.offsetX(), this.transformController.offsetY())
+            .translate(this.#transformController.offsetX(), this.#transformController.offsetY())
             .multiply(matrix);
         const oldTransform = this.#inputData.imageContainerWebKitTransform;
         const newTransform = matrix.toString();
@@ -360,7 +360,7 @@ export class TimelinePaintImageView extends UI.Widget.Widget {
         }
         this.#maskRectangle = maskRectangle;
         this.#inputData.maskElementHidden = !maskRectangle;
-        this.updateImagePosition();
+        this.#updateImagePosition();
         this.requestUpdate();
     }
     get maskRectangle() {
@@ -368,7 +368,7 @@ export class TimelinePaintImageView extends UI.Widget.Widget {
     }
     #onImageLoaded = (naturalWidth, naturalHeight) => {
         this.#imageElementDimensions = { naturalHeight, naturalWidth };
-        this.updateImagePosition();
+        this.#updateImagePosition();
     };
     showImage(imageURL) {
         this.imageURL = imageURL;

@@ -127,6 +127,7 @@ const PARTIAL_FIDELITY_RESEND_TYPES = new Set([
     Common.ResourceType.resourceTypes.Document,
     Common.ResourceType.resourceTypes.Prefetch,
     Common.ResourceType.resourceTypes.Ping,
+    Common.ResourceType.resourceTypes.Other,
 ]);
 /**
  * Headers excluded when resending via fetch(): headers set automatically by

@@ -3,14 +3,10 @@ import * as Protocol from '../../generated/protocol.js';
 import type * as Trace from '../../models/trace/trace.js';
 export declare class TracingLayerTree extends SDK.LayerTreeBase.LayerTreeBase {
     #private;
-    private tileById;
-    private paintProfilerModel;
     constructor(target: SDK.Target.Target | null);
     setLayers(root: TracingLayerPayload | null, layers: TracingLayerPayload[] | null, paints: Trace.Types.Events.LegacyLayerPaintEvent[]): Promise<void>;
     setTiles(tiles: TracingLayerTile[]): void;
     pictureForRasterTile(tileId: string): Promise<SDK.PaintProfiler.SnapshotWithRect | null>;
-    private setPaints;
-    private extractNodeIdsToResolve;
 }
 export declare class TracingFrameLayerTree {
     #private;
@@ -20,13 +16,7 @@ export declare class TracingFrameLayerTree {
 }
 export declare class TracingLayer implements SDK.LayerTreeBase.Layer {
     #private;
-    private parentLayerId;
     parentInternal: SDK.LayerTreeBase.Layer | null;
-    private layerId;
-    private paints;
-    private compositingReasons;
-    private compositingReasonIds;
-    private paintProfilerModel;
     constructor(paintProfilerModel: SDK.PaintProfiler.PaintProfilerModel | null, payload: TracingLayerPayload);
     reset(payload: TracingLayerPayload): void;
     id(): string;
@@ -53,8 +43,6 @@ export declare class TracingLayer implements SDK.LayerTreeBase.Layer {
     gpuMemoryUsage(): number;
     snapshots(): Array<Promise<SDK.PaintProfiler.SnapshotWithRect | null>>;
     pictureForRect(targetRect: number[]): Promise<SDK.PaintProfiler.SnapshotWithRect | null>;
-    private scrollRectsFromParams;
-    private createScrollRects;
     addPaintEvent(paint: Trace.Types.Events.LegacyLayerPaintEvent): void;
     requestCompositingReasons(): Promise<string[]>;
     requestCompositingReasonIds(): Promise<string[]>;

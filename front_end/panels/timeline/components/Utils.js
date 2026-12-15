@@ -1,11 +1,12 @@
 // Copyright 2024 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api */
 import * as i18n from '../../../core/i18n/i18n.js';
 import * as Platform from '../../../core/platform/platform.js';
 import * as ThemeSupport from '../../../ui/legacy/theme_support/theme_support.js';
+import { Directives, html } from '../../../ui/lit/lit.js';
 import * as VisualLogging from '../../../ui/visual_logging/visual_logging.js';
+const { classMap } = Directives;
 const UIStrings = {
     /**
      * @description Short formatted milliseconds string in the Performance panel.
@@ -117,29 +118,24 @@ export function rateMetric(value, thresholds) {
  * Ensure to also include `metricValueStyles.css` when generating metric value elements.
  */
 export function renderMetricValue(jslogContext, value, thresholds, format, options) {
-    const metricValueEl = document.createElement('span');
-    metricValueEl.classList.add('metric-value');
     if (value === undefined) {
-        metricValueEl.classList.add('waiting');
-        metricValueEl.textContent = '-';
-        return metricValueEl;
+        return html `<span class="metric-value waiting">-</span>`;
     }
-    metricValueEl.textContent = format(value);
     const rating = rateMetric(value, thresholds);
-    metricValueEl.classList.add(rating);
+    const classes = classMap({
+        'metric-value': true,
+        [rating]: true,
+        dim: Boolean(options?.dim),
+    });
     // Ensure we log impressions of each section. We purposefully add this here
     // because if we don't have field data (dealt with in the undefined branch
     // above), we do not want to log an impression on it.
-    metricValueEl.setAttribute('jslog', `${VisualLogging.section(jslogContext)}`);
-    if (options?.dim) {
-        metricValueEl.classList.add('dim');
-    }
-    return metricValueEl;
+    return html `<span class=${classes} jslog=${VisualLogging.section(jslogContext)}>${format(value)}</span>`;
 }
 /**
  * These methods format numbers with units in a way that allows the unit portion to be styled specifically.
- * They return a text string (the usual string resulting from formatting a number), and an HTMLSpanElement.
- * The element contains the formatted number, with a nested span element for the unit portion: `.unit`.
+ * They return a text string (the usual string resulting from formatting a number), and a LitTemplate that renders
+ * a `<span>` element containing the formatted number, with a nested span element for the unit portion: `.unit`.
  *
  * This formatting is locale-aware. This is accomplished by utilizing the fact that UIStrings passthru
  * markdown link syntax: `[text that will be translated](not translated)`. The result
@@ -174,48 +170,32 @@ export var NumberWithUnit;
     }
     NumberWithUnit.parse = parse;
     function formatMicroSecondsAsSeconds(time) {
-        const element = document.createElement('span');
-        element.classList.add('number-with-unit');
         const milliseconds = Platform.Timing.microSecondsToMilliSeconds(time);
         const seconds = Platform.Timing.milliSecondsToSeconds(milliseconds);
         const text = i18nString(UIStrings.fs, { PH1: (seconds).toFixed(2) });
         const result = parse(text);
         if (!result) {
             // Some sort of problem with parsing, so fallback to not marking up the unit.
-            element.textContent = i18n.TimeUtilities.formatMicroSecondsAsSeconds(time);
-            return { text, element };
+            const fallback = i18n.TimeUtilities.formatMicroSecondsAsSeconds(time);
+            return { text, template: html `<span class="number-with-unit">${fallback}</span>` };
         }
         const { firstPart, unitPart, lastPart } = result;
-        if (firstPart) {
-            element.append(firstPart);
-        }
-        element.createChild('span', 'unit').textContent = unitPart;
-        if (lastPart) {
-            element.append(lastPart);
-        }
-        return { text: element.textContent, element };
+        const template = html `<span class="number-with-unit">${firstPart}<span class="unit">${unitPart}</span>${lastPart}</span>`;
+        return { text: `${firstPart}${unitPart}${lastPart}`, template };
     }
     NumberWithUnit.formatMicroSecondsAsSeconds = formatMicroSecondsAsSeconds;
     function formatMicroSecondsAsMillisFixed(time, fractionDigits = 0) {
-        const element = document.createElement('span');
-        element.classList.add('number-with-unit');
         const milliseconds = Platform.Timing.microSecondsToMilliSeconds(time);
         const text = i18nString(UIStrings.fms, { PH1: (milliseconds).toFixed(fractionDigits) });
         const result = parse(text);
         if (!result) {
             // Some sort of problem with parsing, so fallback to not marking up the unit.
-            element.textContent = i18n.TimeUtilities.formatMicroSecondsAsMillisFixed(time);
-            return { text, element };
+            const fallback = i18n.TimeUtilities.formatMicroSecondsAsMillisFixed(time);
+            return { text, template: html `<span class="number-with-unit">${fallback}</span>` };
         }
         const { firstPart, unitPart, lastPart } = result;
-        if (firstPart) {
-            element.append(firstPart);
-        }
-        element.createChild('span', 'unit').textContent = unitPart;
-        if (lastPart) {
-            element.append(lastPart);
-        }
-        return { text: element.textContent, element };
+        const template = html `<span class="number-with-unit">${firstPart}<span class="unit">${unitPart}</span>${lastPart}</span>`;
+        return { text: `${firstPart}${unitPart}${lastPart}`, template };
     }
     NumberWithUnit.formatMicroSecondsAsMillisFixed = formatMicroSecondsAsMillisFixed;
 })(NumberWithUnit || (NumberWithUnit = {}));

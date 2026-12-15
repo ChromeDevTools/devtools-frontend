@@ -19,6 +19,7 @@ interface LinkifyLocationOptions {
 }
 type TimeRangeCategoryStats = Record<string, number>;
 export declare class TimelineUIUtils {
+    #private;
     static getGetDebugModeEnabled(): boolean;
     static frameDisplayName(frame: Protocol.Runtime.CallFrame): string;
     static testContentMatching(traceEvent: Trace.Types.Events.Event, regExp: RegExp, handlerData?: Trace.Handlers.Types.HandlerData): boolean;
@@ -48,16 +49,9 @@ export declare class TimelineUIUtils {
      */
     static parseStringForLinks(rawString: string): LitTemplate;
     static buildTraceEventDetails(parsedTrace: Trace.TraceModel.ParsedTrace, event: Trace.Types.Events.Event, linkifier: LegacyComponents.Linkifier.Linkifier, canShowPieChart: boolean, entityMapper: Trace.EntityMapper.EntityMapper | null): Promise<DocumentFragment>;
-    private static renderEventJson;
-    private static renderObjectJson;
     static stackTraceFromCallFrames(callFrames: Protocol.Runtime.CallFrame[] | Trace.Types.Events.CallFrame[]): Protocol.Runtime.StackTrace;
     /** This renders a stack trace... and other cool stuff. */
     static generateCauses(event: Trace.Types.Events.Event, contentHelper: TimelineDetailsContentHelper, parsedTrace: Trace.TraceModel.ParsedTrace): Promise<void>;
-    private static createEntryLink;
-    private static generateInvalidationsList;
-    private static generateInvalidationsForReason;
-    /** Populates the passed object then returns true/false if it makes sense to show the pie chart */
-    private static aggregatedStatsForTraceEvent;
     static buildPicturePreviewContent(parsedTrace: Trace.TraceModel.ParsedTrace, event: Trace.Types.Events.Paint, target: SDK.Target.Target): Promise<LitTemplate | null>;
     /**
      * PerfUI.TimelineOverviewPane positions and dims the markers imperatively,

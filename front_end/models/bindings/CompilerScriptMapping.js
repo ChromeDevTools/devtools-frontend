@@ -366,8 +366,53 @@ export class CompilerScriptMapping {
                 }
                 mappedLines.add(entry.sourceLineNumber);
             }
+            // A range mapping covers every line of the original source it spans, not just the one
+            // its entry starts on.
+            const ranges = sourceMap.rangeMappedSourceRanges(uiSourceCode.url());
+            if (ranges.length === 0) {
+                continue;
+            }
+            for (const range of ranges) {
+                const { startLine } = range;
+                let { endLine, endColumn } = range;
+                if (endLine === SDK.SourceMap.UNBOUNDED) {
+                    // Only the last mapping can be unbounded, so this runs at most once per source map.
+                    ({ lineNumber: endLine, columnNumber: endColumn } =
+                        this.#endOfTrailingRangeMapping(sourceMap, uiSourceCode.url()) ??
+                            { lineNumber: startLine, columnNumber: SDK.SourceMap.UNBOUNDED });
+                }
+                // The end is exclusive, so a range ending in column 0 stops short of its end line.
+                const lastLine = endColumn === 0 ? endLine - 1 : endLine;
+                for (let line = startLine; line <= lastLine; ++line) {
+                    mappedLines.add(line);
+                }
+            }
         }
         return mappedLines;
+    }
+    /**
+     * A range mapping that reaches until the end of the generated code has no end in the source
+     * map itself.
+     *
+     * @returns where that range mapping ends in the original source identified by the
+     *          {@link sourceURL}: where the end of the generated script maps to if the script is
+     *          known, otherwise the end of the source if the {@link sourceMap} embeds it, otherwise
+     *          `null`.
+     */
+    #endOfTrailingRangeMapping(sourceMap, sourceURL) {
+        const script = this.#sourceMapManager.clientForSourceMap(sourceMap);
+        if (script) {
+            const end = script.rawLocationToRelativeLocation({ lineNumber: script.endLine, columnNumber: script.endColumn });
+            const entry = sourceMap.findEntry(end.lineNumber, end.columnNumber);
+            if (entry?.isRangeMapping && entry.sourceURL === sourceURL) {
+                return { lineNumber: entry.sourceLineNumber, columnNumber: entry.sourceColumnNumber };
+            }
+        }
+        const content = sourceMap.embeddedContentByURL(sourceURL);
+        if (content !== null) {
+            return { lineNumber: new TextUtils.Text.Text(content).lineCount() - 1, columnNumber: SDK.SourceMap.UNBOUNDED };
+        }
+        return null;
     }
     /**
      * Invoked by the {@link SDK.SourceMapManager.SourceMapManager} whenever it starts loading the

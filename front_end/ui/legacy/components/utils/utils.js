@@ -1001,18 +1001,24 @@ var Linkifier = class _Linkifier extends Common2.ObjectWrapper.ObjectWrapper {
     return link3;
   }
   /** Renders a link that reveals `revealable` when clicked. */
-  static renderRevealable(revealable, text, fallbackHref, options = {}) {
-    return _Linkifier.renderLink(text, options.className || "", {
+  static renderRevealable(revealable, text, fallbackHref, options) {
+    return _Linkifier.renderLink(text, options?.className || "", {
       maxLength: UI.UIUtils.MaxLengthForDisplayedURLs,
       href: fallbackHref,
-      title: options.title,
-      jslogContext: options.jslogContext,
-      onRef: options.onRef,
+      title: options?.title,
+      jslogContext: options?.jslogContext,
+      onRef: options?.onRef,
       revealable
     });
   }
-  static renderLink(text, className, options = {}) {
-    const { maxLength, title, href, preventClick, tabStop, bypassURLTrimming, jslogContext } = options;
+  static renderLink(text, className, options) {
+    const maxLength = options?.maxLength;
+    const title = options?.title;
+    const href = options?.href;
+    const preventClick = options?.preventClick;
+    const tabStop = options?.tabStop;
+    const bypassURLTrimming = options?.bypassURLTrimming;
+    const jslogContext = options?.jslogContext;
     const classes = {
       "devtools-link": true,
       "text-button": !preventClick,
@@ -1037,7 +1043,7 @@ var Linkifier = class _Linkifier extends Common2.ObjectWrapper.ObjectWrapper {
         if (!link3) {
           return;
         }
-        options.onRef?.(link3);
+        options?.onRef?.(link3);
         if (text instanceof HTMLElement) {
           link3.appendChild(text);
         } else if (bypassURLTrimming) {
@@ -1048,13 +1054,13 @@ var Linkifier = class _Linkifier extends Common2.ObjectWrapper.ObjectWrapper {
           _Linkifier.setTrimmedText(link3, text, maxLength);
         }
         const linkInfo = {
-          url: options.href,
-          lineNumber: options.lineNumber,
-          columnNumber: options.columnNumber,
-          userMetric: options.userMetric,
-          allowPrivileged: options.allowPrivileged,
-          initiatorId: options.initiatorId,
-          revealable: options.revealable
+          url: options?.href,
+          lineNumber: options?.lineNumber,
+          columnNumber: options?.columnNumber,
+          userMetric: options?.userMetric,
+          allowPrivileged: options?.allowPrivileged,
+          initiatorId: options?.initiatorId,
+          revealable: options?.revealable
         };
         infoByAnchor.set(link3, linkInfo);
       });
@@ -1081,7 +1087,7 @@ var Linkifier = class _Linkifier extends Common2.ObjectWrapper.ObjectWrapper {
   /**
    * @deprecated use renderLink.
    */
-  static createLink(text, className, options = {}) {
+  static createLink(text, className, options) {
     const container = document.createDocumentFragment();
     render(_Linkifier.renderLink(text, className, options), container);
     const link3 = container.firstElementChild;

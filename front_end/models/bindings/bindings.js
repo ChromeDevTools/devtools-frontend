@@ -666,8 +666,47 @@ var CompilerScriptMapping = class {
         }
         mappedLines.add(entry.sourceLineNumber);
       }
+      const ranges = sourceMap.rangeMappedSourceRanges(uiSourceCode.url());
+      if (ranges.length === 0) {
+        continue;
+      }
+      for (const range of ranges) {
+        const { startLine } = range;
+        let { endLine, endColumn } = range;
+        if (endLine === SDK2.SourceMap.UNBOUNDED) {
+          ({ lineNumber: endLine, columnNumber: endColumn } = this.#endOfTrailingRangeMapping(sourceMap, uiSourceCode.url()) ?? { lineNumber: startLine, columnNumber: SDK2.SourceMap.UNBOUNDED });
+        }
+        const lastLine = endColumn === 0 ? endLine - 1 : endLine;
+        for (let line = startLine; line <= lastLine; ++line) {
+          mappedLines.add(line);
+        }
+      }
     }
     return mappedLines;
+  }
+  /**
+   * A range mapping that reaches until the end of the generated code has no end in the source
+   * map itself.
+   *
+   * @returns where that range mapping ends in the original source identified by the
+   *          {@link sourceURL}: where the end of the generated script maps to if the script is
+   *          known, otherwise the end of the source if the {@link sourceMap} embeds it, otherwise
+   *          `null`.
+   */
+  #endOfTrailingRangeMapping(sourceMap, sourceURL) {
+    const script = this.#sourceMapManager.clientForSourceMap(sourceMap);
+    if (script) {
+      const end = script.rawLocationToRelativeLocation({ lineNumber: script.endLine, columnNumber: script.endColumn });
+      const entry = sourceMap.findEntry(end.lineNumber, end.columnNumber);
+      if (entry?.isRangeMapping && entry.sourceURL === sourceURL) {
+        return { lineNumber: entry.sourceLineNumber, columnNumber: entry.sourceColumnNumber };
+      }
+    }
+    const content = sourceMap.embeddedContentByURL(sourceURL);
+    if (content !== null) {
+      return { lineNumber: new TextUtils2.Text.Text(content).lineCount() - 1, columnNumber: SDK2.SourceMap.UNBOUNDED };
+    }
+    return null;
   }
   /**
    * Invoked by the {@link SDK.SourceMapManager.SourceMapManager} whenever it starts loading the

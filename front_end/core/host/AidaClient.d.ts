@@ -5,6 +5,23 @@ export * from './AidaClientTypes.js';
 export { AidaAbortError, AidaBlockError, AidaClientError, AidaInvalidJsonResponseError, AidaPayloadTooLargeError, AidaPermissionDeniedError, AidaQuotaError, AidaTimeoutError, AidaUnknownError, isPayloadTooLargeError, isQuotaError, mapError, } from './AidaErrors.js';
 export declare const CLIENT_NAME = "CHROME_DEVTOOLS";
 export declare const SERVICE_NAME = "aidaService";
+/**
+ * Reads complete `{...}` JSON objects from a stream that can split text anywhere.
+ *
+ * The browser sends raw network pieces, so one JSON object can arrive across
+ * multiple `push()` calls. For example:
+ *   push('[{"text":"Hi"}, {"text":"if (x) {') -> returns [{text: 'Hi'}], keeps '{"text":"if (x) {'
+ *   push(' return 1; }"}]')                   -> returns [{text: 'if (x) { return 1; }'}]
+ *
+ * We count `{` and `}` outside quotes so braces inside text (like `"if (x) {"`)
+ * do not close an object early. Call `finish()` when the stream ends to catch
+ * any cut-off object still left in the buffer.
+ */
+export declare class JsonObjectStreamParser {
+    #private;
+    push(chunk: string): unknown[];
+    finish(): void;
+}
 export declare class AidaClient {
     #private;
     static buildConsoleInsightsRequest(input: string): DoConversationRequest;

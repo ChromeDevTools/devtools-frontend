@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import '../../ui/kit/kit.js';
+
 import {assert} from 'chai';
 import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
@@ -10,12 +12,13 @@ import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
-import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
 import {registerNoopActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
+import * as CodeMirror from '../../third_party/codemirror.next/codemirror.next.js';
 import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Settings from '../../ui/settings/settings.js';
@@ -285,5 +288,66 @@ describe('ConsoleContextSelector', () => {
 
     consolePrompt.aiCodeCompletionConfig = undefined;
     sinon.assert.calledOnce(secondProvider.dispose);
+  });
+});
+
+describe('view', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+
+  function renderPromptView(
+      {doc, previewText, eagerEvalEnabled = true, isIncomplete = false}:
+          {doc: string, previewText?: string, eagerEvalEnabled?: boolean, isIncomplete?: boolean}): void {
+    const promptContainer = document.createElement('div');
+    promptContainer.id = 'console-prompt';
+    promptContainer.className = 'source-code';
+    promptContainer.style.position = 'relative';
+    promptContainer.style.margin = '0 var(--sys-size-10) 0 var(--sys-size-9)';
+
+    const target = document.createElement('devtools-widget');
+    target.classList.add('widget');
+    promptContainer.appendChild(target);
+
+    renderElementIntoDOM(promptContainer, {
+      includeCommonStyles: true,
+      width: 400,
+      height: 120,
+    });
+
+    const preview = previewText !== undefined ? document.createDocumentFragment() : null;
+    if (preview && previewText !== undefined) {
+      const span = document.createElement('span');
+      span.textContent = previewText;
+      preview.appendChild(span);
+    }
+
+    const editorState = CodeMirror.EditorState.create({
+      doc,
+      extensions: [TextEditor.Config.baseConfiguration(doc)],
+    });
+
+    Console.ConsolePrompt.DEFAULT_VIEW(
+        {
+          editorState,
+          eagerEvalEnabled,
+          preview,
+          isIncomplete,
+          onBelowEditorClick: () => {},
+        },
+        {},
+        target,
+    );
+  }
+
+  it('renders prompt icon and eager preview aligned in the left gutter', async () => {
+    renderPromptView({doc: '1 + 2', previewText: '3'});
+    await doubleRaf();
+    await assertScreenshot('console/console_prompt_eager_preview.png');
+  });
+
+  it('renders incomplete prompt icon state', async () => {
+    renderPromptView({doc: '1 +', isIncomplete: true});
+    await doubleRaf();
+    await assertScreenshot('console/console_prompt_incomplete.png');
   });
 });

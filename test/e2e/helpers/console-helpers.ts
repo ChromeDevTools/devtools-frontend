@@ -222,18 +222,25 @@ export async function getStructuredConsoleMessages(devToolsPage: DevToolsPage): 
   // Get console messages that were logged.
   await devToolsPage.waitFor(CONSOLE_MESSAGES_SELECTOR, undefined, asyncScope);
 
+  await expectVeEvents(devToolsPage, [veImpressionForConsoleMessage()], await veRoot(devToolsPage));
+
   // Ensure all messages are populated.
   await asyncScope.exec(() => devToolsPage.page.waitForFunction((selector: string, stackTraceSelector: string) => {
-    return Array.from(document.querySelectorAll(selector)).every(message => {
-      // Messages with a stack trace need to wait for the stack trace to show up.
-      const stackTrace = message.querySelector(stackTraceSelector);
-      if (stackTrace) {
-        return Boolean(stackTrace.shadowRoot?.querySelector('tbody'));
+    return Array.from(document.querySelectorAll(selector)).every(wrapper => {
+      const message = wrapper.querySelector('.console-message-text');
+      if (message && message.childNodes.length === 0) {
+        return false;
       }
-      return message.childNodes.length > 0;
+      // Messages with a stack trace need to wait for the stack trace to show up.
+      if (wrapper.querySelector('.console-message-expand-icon')) {
+        const stackTrace = wrapper.querySelector(stackTraceSelector);
+        if (stackTrace) {
+          return Boolean(stackTrace.shadowRoot?.querySelector('tbody'));
+        }
+      }
+      return true;
     });
-  }, {timeout: 0}, CONSOLE_ALL_MESSAGES_SELECTOR, HIDDEN_STACK_TRACE_SELECTOR));
-  await expectVeEvents(devToolsPage, [veImpressionForConsoleMessage()], await veRoot(devToolsPage));
+  }, {timeout: 0}, CONSOLE_MESSAGE_WRAPPER_SELECTOR, HIDDEN_STACK_TRACE_SELECTOR));
 
   return await devToolsPage.evaluate((selector: string, stackTraceSelector: string) => {
     return Array.from(document.querySelectorAll(selector)).map(wrapper => {

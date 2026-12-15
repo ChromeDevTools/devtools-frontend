@@ -2,12 +2,10 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import {assert} from 'chai';
-
 import {describe, it} from '../conductor/mocha-interface.js';
 import {
   checkCommandStacktrace,
-  getCurrentConsoleMessages,
+  CONSOLE_ALL_MESSAGES_SELECTOR,
   navigateToConsoleTab,
   typeIntoConsoleAndWaitForResult,
 } from '../helpers/console-helpers.js';
@@ -68,20 +66,25 @@ describe('The Console Tab', () => {
       `,
                                  2, 0);
 
+    const expectedMessages = [
+      'A bad HTTP response code (404) was received when fetching the script.',
+      `Uncaught (in promise) TypeError: Failed to register a ServiceWorker for scope ('https://localhost:${
+          inspectedPage.serverPort}/test/e2e/resources/console/') with script ('https://localhost:${
+          inspectedPage
+              .serverPort}/test/e2e/resources/console/404'): A bad HTTP response code (404) was received when fetching the script.`,
+    ];
     await typeIntoConsoleAndWaitForResult(devToolsPage, 'await promiseTest9();', 3, undefined);
-    const lastMessages = (await getCurrentConsoleMessages(devToolsPage, false, undefined, undefined)).slice(-2);
-    assert.include(
-        lastMessages,
-        'A bad HTTP response code (404) was received when fetching the script.',
-        'Error message was not displayed correctly for promiseTest9',
-    );
-    assert.include(
-        lastMessages,
-        `Uncaught (in promise) TypeError: Failed to register a ServiceWorker for scope ('https://localhost:${
-            inspectedPage.serverPort}/test/e2e/resources/console/') with script ('https://localhost:${
-            inspectedPage
-                .serverPort}/test/e2e/resources/console/404'): A bad HTTP response code (404) was received when fetching the script.`,
-        'Error message was not displayed correctly for promiseTest9',
-    );
+    await devToolsPage.waitForFunction(async logger => {
+      const lastMessages =
+          (await devToolsPage.evaluate(
+               selector => Array.from(document.querySelectorAll(selector)).map(message => message.deepTextContent()),
+               CONSOLE_ALL_MESSAGES_SELECTOR))
+              .slice(-3);
+      if (expectedMessages.every(expected => lastMessages.includes(expected))) {
+        return true;
+      }
+      logger.log(`promiseTest9 messages: ${JSON.stringify(lastMessages)}`);
+      return false;
+    });
   });
 });

@@ -3010,6 +3010,32 @@ describe('MultitargetNetworkManager', () => {
 
     assert.isFalse(cacheDisabledSetting.get());
   });
+
+  it('calls no interceptor after one has responded', async () => {
+    const {multitargetNetworkManager} = universe;
+    const target = universe.createTarget({});
+    const pattern = {urlPattern: '*', requestStage: Protocol.Fetch.RequestStage.Response};
+    const respondingInterceptor =
+        sinon.spy(async (request: SDK.NetworkManager.InterceptedRequest) => request.continueRequestWithoutChange());
+    const laterInterceptor = sinon.spy(async () => {});
+    await multitargetNetworkManager.setInterceptionHandlerForPatterns([pattern], respondingInterceptor);
+    await multitargetNetworkManager.setInterceptionHandlerForPatterns([pattern], laterInterceptor);
+    const request: Protocol.Network.Request = {
+      url: 'https://example.test/',
+      method: 'GET',
+      headers: {},
+      initialPriority: Protocol.Network.ResourcePriority.Medium,
+      referrerPolicy: Protocol.Network.RequestReferrerPolicy.Origin,
+    };
+    const requestWithoutNetworkRequest = new SDK.NetworkManager.InterceptedRequest(
+        multitargetNetworkManager, target.fetchAgent(), request, Protocol.Network.ResourceType.Document,
+        'fetch-request' as Protocol.Fetch.RequestId, null);
+
+    await multitargetNetworkManager.requestIntercepted(requestWithoutNetworkRequest);
+
+    sinon.assert.calledOnce(respondingInterceptor);
+    sinon.assert.notCalled(laterInterceptor);
+  });
 });
 
 describe('RequestURLPattern', () => {

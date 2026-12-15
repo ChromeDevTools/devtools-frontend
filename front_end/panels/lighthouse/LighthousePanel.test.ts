@@ -11,7 +11,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
-import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -737,6 +737,84 @@ describe('LighthousePanel', () => {
     await instance.handleRunCancel();
 
     sinon.assert.calledOnce(recomputeSpy);
+    instance.detach();
+  });
+
+  it('renders start view with settings pane expanded', async () => {
+    const showSettingsSetting =
+        Common.Settings.Settings.instance().createSetting('lighthouse-show-settings-toolbar', false);
+    showSettingsSetting.set(true);
+    const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+    renderElementIntoDOM(instance, {includeCommonStyles: true, width: 800, height: 400});
+    // `.panel` sets `position: absolute; inset: 0;`, so anchor it to the test container and re-measure.
+    assert.instanceOf(instance.element.parentElement, HTMLElement);
+    instance.element.parentElement.style.position = 'relative';
+    instance.doResize();
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    const settingsPane = instance.contentElement.querySelector<HTMLElement>('.lighthouse-settings-pane');
+    assert.instanceOf(settingsPane, HTMLElement);
+    assert.isFalse(settingsPane.hidden);
+
+    await assertScreenshot('lighthouse/lighthouse_panel_start_view_settings.png');
+    instance.detach();
+  });
+
+  it('renders a completed report', async () => {
+    // Keep the report selector label deterministic across timezones.
+    sinon.stub(Date.prototype, 'toLocaleTimeString').returns('12:00:00 PM');
+    const fcpAudit: LighthouseModel.ReporterTypes.AuditResultJSON = {
+      id: 'first-contentful-paint',
+      title: 'First Contentful Paint',
+      description: 'First Contentful Paint marks the time at which the first text or image is painted.',
+      score: 0.9,
+      scoreDisplayMode: 'numeric',
+      displayValue: '0.8 s',
+      error: false,
+    };
+    const categories: Partial<LighthouseModel.ReporterTypes.ReportJSON['categories']> = {
+      performance: {
+        id: 'performance',
+        title: 'Performance',
+        score: 0.9,
+        manualDescription: '',
+        auditRefs: [{id: fcpAudit.id, score: fcpAudit.score, weight: 1, group: 'metrics', result: fcpAudit}],
+      },
+    };
+    const runnerResult: LighthouseModel.ReporterTypes.RunnerResult = {
+      ...LH_REPORT,
+      lhr: {
+        ...LH_REPORT.lhr,
+        finalDisplayedUrl: 'https://example.com/report',
+        audits: {[fcpAudit.id]: fcpAudit},
+        categories: categories as LighthouseModel.ReporterTypes.ReportJSON['categories'],
+        categoryGroups: {
+          metrics: {title: 'Metrics'},
+        },
+      },
+    };
+    (protocolService.collectLighthouseResults as sinon.SinonStub).resolves(runnerResult);
+
+    const instance = Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+    renderElementIntoDOM(instance, {includeCommonStyles: true, width: 800, height: 400});
+    // `.panel` sets `position: absolute; inset: 0;`, so anchor it to the test container and re-measure.
+    assert.instanceOf(instance.element.parentElement, HTMLElement);
+    instance.element.parentElement.style.position = 'relative';
+    instance.doResize();
+    await instance.handleCompleteRun();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const lhRoot = instance.contentElement.querySelector<HTMLElement>('.lighthouse-results-container .lh-root');
+    assert.instanceOf(lhRoot, HTMLElement);
+    // Override third-party Lighthouse report fonts with Karma's deterministic ahem font.
+    lhRoot.style.setProperty('--report-font-family', 'ahem');
+    lhRoot.style.setProperty('--report-font-family-monospace', 'ahem');
+    await raf();
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    await assertScreenshot('lighthouse/lighthouse_panel_report.png');
     instance.detach();
   });
 });

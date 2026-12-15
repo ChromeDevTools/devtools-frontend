@@ -1299,7 +1299,6 @@ export default defineConfig([
             'front_end/panels/timeline/ThirdPartyTreeView.ts',
             'front_end/panels/timeline/TimelinePanel.ts',
             'front_end/panels/timeline/TimelineTreeView.ts',
-            'front_end/ui/legacy/FilterBar.ts',
             'front_end/ui/legacy/components/data_grid/DataGrid.ts',
             'front_end/ui/legacy/components/perf_ui/TimelineGrid.ts',
           ],

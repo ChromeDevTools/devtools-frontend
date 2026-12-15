@@ -24,7 +24,6 @@ import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {debuggerCallFrame, protocolCallFrame, StubStackTrace} from '../../testing/StackTraceHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Sources from './sources.js';
@@ -72,7 +71,6 @@ describe('CallStackSidebarPane', () => {
       await pane.updateComplete;
     }
     await UI.Widget.Widget.allUpdatesComplete;
-    await RenderCoordinator.done();
     Sources.CallStackSidebarPane.CallStackSidebarPane.removeInstance();
   });
 

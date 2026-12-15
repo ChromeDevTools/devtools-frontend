@@ -33,7 +33,6 @@ import {
   createContentProviderUISourceCode,
   setupMockedUISourceCode,
 } from '../../testing/UISourceCodeHelpers.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Sources from './sources.js';
@@ -158,7 +157,6 @@ async function createAndInitializeBreakpointsView(options?: Parameters<typeof re
   // Force creation of a new BreakpointsView singleton so that it gets correctly re-wired with
   // the current controller singleton (to pick up the latest breakpoint state).
   const component = Sources.BreakpointsView.BreakpointsView.instance({forceNew: true});
-  await RenderCoordinator.done();  // Wait until the initial rendering finishes.
   renderElementIntoDOM(component, options);
   await component.updateComplete;
   return component;
@@ -175,7 +173,6 @@ async function renderNoBreakpoints({pauseOnUncaughtExceptions, pauseOnCaughtExce
     pauseOnCaughtExceptions,
     groups: [],
   };
-  await RenderCoordinator.done();
   await component.updateComplete;
   return component;
 }
@@ -216,7 +213,6 @@ async function renderSingleBreakpoint(
   };
 
   component.data = data;
-  await RenderCoordinator.done();
   await component.updateComplete;
   return {component, data};
 }
@@ -291,7 +287,6 @@ async function renderMultipleBreakpoints(): Promise<{
     ],
   };
   component.data = data;
-  await RenderCoordinator.done();
   await component.updateComplete;
   return {component, data};
 }
@@ -339,7 +334,7 @@ function hover(component: Sources.BreakpointsView.BreakpointsView, selector: str
   // Dispatch a mouse over.
   component.contentElement.querySelector(selector)?.dispatchEvent(new Event('mouseover'));
   // Wait until the re-rendering has happened.
-  return RenderCoordinator.done();
+  return component.updateComplete;
 }
 
 describe('BreakpointsSidebarController', () => {
@@ -1032,7 +1027,6 @@ describe('BreakpointsView', () => {
     const item = findMenuItemWithLabel(menu.viewSection(), 'Collapse all');
     assert.exists(item);
     menu.invokeHandler(item.id());
-    await RenderCoordinator.done();
     await component.updateComplete;
 
     for (const group of expandedGroups) {
@@ -1132,7 +1126,6 @@ describe('BreakpointsView', () => {
       ],
     };
     component.data = data;
-    await RenderCoordinator.done();
     await component.updateComplete;
 
     assert.isNotNull(component.contentElement);
@@ -1307,7 +1300,6 @@ describe('BreakpointsView', () => {
       // Make sure that at least one breakpoint is enabled.
       data.groups[0].breakpointItems[0].status = Sources.BreakpointsView.BreakpointStatus.ENABLED;
       component.data = data;
-      await RenderCoordinator.done();
       await component.updateComplete;
 
       await hover(component, SUMMARY_SELECTOR);
@@ -1331,7 +1323,6 @@ describe('BreakpointsView', () => {
       }
 
       component.data = data;
-      await RenderCoordinator.done();
       await component.updateComplete;
 
       await hover(component, SUMMARY_SELECTOR);
@@ -1356,7 +1347,6 @@ describe('BreakpointsView', () => {
         data.groups[0].breakpointItems[i].status = Sources.BreakpointsView.BreakpointStatus.ENABLED;
       }
       component.data = data;
-      await RenderCoordinator.done();
       await component.updateComplete;
 
       await hover(component, SUMMARY_SELECTOR);
@@ -1386,7 +1376,6 @@ describe('BreakpointsView', () => {
         data.groups[0].breakpointItems[i].status = Sources.BreakpointsView.BreakpointStatus.DISABLED;
       }
       component.data = data;
-      await RenderCoordinator.done();
       await component.updateComplete;
 
       await hover(component, SUMMARY_SELECTOR);
@@ -1434,7 +1423,7 @@ describe('BreakpointsView', () => {
     };
 
     component.data = data;
-    await RenderCoordinator.done();
+    await component.updateComplete;
     assert.isNotNull(component.contentElement);
 
     await hover(component, BREAKPOINT_ITEM_SELECTOR);
@@ -1706,7 +1695,6 @@ describe('BreakpointsView', () => {
         ],
       };
       component.data = data;
-      await RenderCoordinator.done();
       await component.updateComplete;
       return {component, data};
     }
@@ -1733,7 +1721,6 @@ describe('BreakpointsView', () => {
         // Focus on second group by clicking on it, then press Home button.
         dispatchClickEvent(secondGroupsSummary);
         dispatchKeyDownEvent(secondGroupsSummary, {key: 'Home', bubbles: true});
-        await RenderCoordinator.done();
 
         const selected = component.contentElement.querySelector(TABBABLE_SELECTOR);
         assert.instanceOf(selected, HTMLElement);
@@ -1753,7 +1740,6 @@ describe('BreakpointsView', () => {
         // Focus on the pause-on-exceptions line by clicking on it, then press End key.
         dispatchClickEvent(pauseOnUncaughtExceptions);
         dispatchKeyDownEvent(pauseOnUncaughtExceptions, {key: 'End', bubbles: true});
-        await RenderCoordinator.done();
 
         const selected = component.contentElement.querySelector(TABBABLE_SELECTOR);
         assert.instanceOf(selected, HTMLElement);
@@ -1769,7 +1755,7 @@ describe('BreakpointsView', () => {
         // Expand the last group.
         data.groups[1].expanded = true;
         component.data = data;
-        await RenderCoordinator.done();
+        await component.updateComplete;
 
         assert.isNotNull(component.contentElement);
         const firstGroupSummary = component.contentElement.querySelector(SUMMARY_SELECTOR);
@@ -1778,7 +1764,6 @@ describe('BreakpointsView', () => {
         // First focus on the first group by clicking on it, then press the End button.
         dispatchClickEvent(firstGroupSummary);
         dispatchKeyDownEvent(firstGroupSummary, {key: 'End', bubbles: true});
-        await RenderCoordinator.done();
 
         const selected = component.contentElement.querySelector(TABBABLE_SELECTOR);
         assert.instanceOf(selected, HTMLElement);
@@ -1803,7 +1788,6 @@ describe('BreakpointsView', () => {
            // Focus on the pause on exception, and navigate one down.
            dispatchClickEvent(pauseOnCaughtException);
            dispatchKeyDownEvent(pauseOnCaughtException, {key: 'ArrowDown', bubbles: true});
-           await RenderCoordinator.done();
 
            const selected = component.contentElement.querySelector(TABBABLE_SELECTOR);
            const firstSummary = component.contentElement.querySelector(`${DETAILS_SELECTOR} > ${SUMMARY_SELECTOR}`);
@@ -1824,7 +1808,6 @@ describe('BreakpointsView', () => {
            // Focus on the collapsed group and collapse it by clicking on it. Then navigate down.
            dispatchClickEvent(collapsedGroupSummary);
            dispatchKeyDownEvent(collapsedGroupSummary, {key: 'ArrowDown', bubbles: true});
-           await RenderCoordinator.done();
 
            const selected = component.contentElement.querySelector(TABBABLE_SELECTOR);
            assert.instanceOf(selected, HTMLElement);
@@ -1846,7 +1829,6 @@ describe('BreakpointsView', () => {
         // Focus on the expanded group and collapse it by clicking on it. Then navigate down.
         dispatchClickEvent(firstGroupSummary);
         dispatchKeyDownEvent(firstGroupSummary, {key: 'ArrowDown', bubbles: true});
-        await RenderCoordinator.done();
 
         const selected = component.contentElement.querySelector(TABBABLE_SELECTOR);
         assert.instanceOf(selected, HTMLElement);
@@ -1869,7 +1851,6 @@ describe('BreakpointsView', () => {
         // Focus on the first breakpoint item. Then navigate up.
         dispatchClickEvent(firstBreakpointItem);
         dispatchKeyDownEvent(firstBreakpointItem, {key: 'ArrowDown', bubbles: true});
-        await RenderCoordinator.done();
 
         const selected = component.contentElement.querySelector(TABBABLE_SELECTOR);
         assert.instanceOf(selected, HTMLElement);
@@ -1891,7 +1872,6 @@ describe('BreakpointsView', () => {
         // Focus on the summary element.
         dispatchClickEvent(firstSummary);
         dispatchKeyDownEvent(firstSummary, {key: 'ArrowUp', bubbles: true});
-        await RenderCoordinator.done();
 
         const selected = component.contentElement.querySelector(TABBABLE_SELECTOR);
         const pauseOnUncaughtExceptions = component.contentElement.querySelector(PAUSE_ON_CAUGHT_EXCEPTIONS_SELECTOR);
@@ -1912,7 +1892,6 @@ describe('BreakpointsView', () => {
         // Focus on first breakpoint item. Then navigate up.
         dispatchClickEvent(firstBreakpointItem);
         dispatchKeyDownEvent(firstBreakpointItem, {key: 'ArrowUp', bubbles: true});
-        await RenderCoordinator.done();
 
         const selected = component.contentElement.querySelector(TABBABLE_SELECTOR);
         assert.instanceOf(selected, HTMLElement);
@@ -1936,7 +1915,6 @@ describe('BreakpointsView', () => {
         // Focus on last breakpoint item. Then navigate up.
         dispatchClickEvent(lastBreakpointItem);
         dispatchKeyDownEvent(lastBreakpointItem, {key: 'ArrowUp', bubbles: true});
-        await RenderCoordinator.done();
 
         const selected = component.contentElement.querySelector(TABBABLE_SELECTOR);
         assert.instanceOf(selected, HTMLElement);
@@ -1956,7 +1934,6 @@ describe('BreakpointsView', () => {
         // Focus on the group. Then navigate up.
         dispatchClickEvent(secondGroupSummary);
         dispatchKeyDownEvent(secondGroupSummary, {key: 'ArrowUp', bubbles: true});
-        await RenderCoordinator.done();
 
         const selected = component.contentElement.querySelector(TABBABLE_SELECTOR);
         assert.instanceOf(selected, HTMLElement);
@@ -2021,7 +1998,6 @@ describe('BreakpointsView', () => {
       };
 
       component.data = data;
-      await RenderCoordinator.done();
       await component.updateComplete;
       return component;
     }

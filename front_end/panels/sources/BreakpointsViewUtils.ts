@@ -100,10 +100,9 @@ function findNextNodeForPauseOnExceptions(target: HTMLElement, key: Platform.Key
   return nextNode;
 }
 
-export async function findNextNodeForKeyboardNavigation(
+export function findNextNodeForKeyboardNavigation(
     target: HTMLElement, key: Platform.KeyboardUtilities.ArrowKey,
-    setGroupExpandedStateCallback: (detailsElement: HTMLDetailsElement, expanded: boolean) =>
-        Promise<unknown>): Promise<HTMLElement|null> {
+    setGroupExpandedStateCallback: (detailsElement: HTMLDetailsElement, expanded: boolean) => void): HTMLElement|null {
   if (domNodeIsPauseOnExceptionsNode(target)) {
     return findNextNodeForPauseOnExceptions(target, key);
   }
@@ -120,7 +119,7 @@ export async function findNextNodeForKeyboardNavigation(
       if (domNodeIsSummaryNode(target)) {
         // On a summary node, collapse if group is expanded.
         if (groupIsExpanded(detailsElement)) {
-          await setGroupExpandedStateCallback(detailsElement, false);
+          setGroupExpandedStateCallback(detailsElement, false);
         }
       } else {
         // On a breakpoint item node, navigate up to the summary node.
@@ -135,7 +134,7 @@ export async function findNextNodeForKeyboardNavigation(
         if (groupIsExpanded(detailsElement)) {
           return getFirstBreakpointItemInGroup(detailsElement);
         }
-        await setGroupExpandedStateCallback(detailsElement, true);
+        setGroupExpandedStateCallback(detailsElement, true);
       }
       break;
     }

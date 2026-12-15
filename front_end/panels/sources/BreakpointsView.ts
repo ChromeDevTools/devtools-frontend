@@ -14,7 +14,6 @@ import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as Breakpoints from '../../models/breakpoints/breakpoints.js';
 import * as Workspace from '../../models/workspace/workspace.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
@@ -507,7 +506,7 @@ export interface BreakpointItemDetails {
 
 export interface BreakpointsViewInput {
   clickHandler: (event: Event) => void;
-  keyDownHandler: (event: KeyboardEvent) => Promise<void>;
+  keyDownHandler: (event: KeyboardEvent) => void;
   pauseOnUncaughtExceptions: boolean;
   onPauseOnUncaughtExceptionsStateChanged: (event: Event) => void;
   pauseOnCaughtExceptions: boolean;
@@ -740,9 +739,9 @@ export class BreakpointsView extends UI.Widget.VBox {
     }
   }
 
-  async #clickHandler(event: Event): Promise<void> {
+  #clickHandler(event: Event): void {
     const currentTarget = event.currentTarget as HTMLElement;
-    await this.#setSelected(currentTarget);
+    this.#setSelected(currentTarget);
     event.consume();
   }
 
@@ -757,9 +756,9 @@ export class BreakpointsView extends UI.Widget.VBox {
     void this.#controller.expandedStateChanged(group.url, group.expanded);
   }
 
-  async #groupClickHandler(event: Event): Promise<void> {
+  #groupClickHandler(event: Event): void {
     const selected = event.currentTarget as HTMLElement;
-    await this.#setSelected(selected);
+    this.#setSelected(selected);
     // Record the metric for expanding/collapsing in the click handler,
     // as we only then get the number of expand/collapse actions that were
     // initiated by the user.
@@ -789,9 +788,9 @@ export class BreakpointsView extends UI.Widget.VBox {
     event.consume();
   }
 
-  async #itemClickHandler(event: Event): Promise<void> {
+  #itemClickHandler(event: Event): void {
     const target = event.currentTarget as HTMLDivElement;
-    await this.#setSelected(target);
+    this.#setSelected(target);
     event.consume();
   }
 
@@ -811,68 +810,66 @@ export class BreakpointsView extends UI.Widget.VBox {
     event.consume();
   }
 
-  async #keyDownHandler(event: KeyboardEvent): Promise<void> {
+  #keyDownHandler(event: KeyboardEvent): void {
     if (!event.target || !(event.target instanceof HTMLElement)) {
       return;
     }
 
     if (event.key === 'Home' || event.key === 'End') {
       event.consume(true);
-      return await this.#handleHomeOrEndKey(event.key);
+      this.#handleHomeOrEndKey(event.key);
+      return;
     }
     if (Platform.KeyboardUtilities.keyIsArrowKey(event.key)) {
       event.consume(true);
-      return await this.#handleArrowKey(event.key, event.target);
+      this.#handleArrowKey(event.key, event.target);
+      return;
     }
     if (Platform.KeyboardUtilities.isEnterOrSpaceKey(event)) {
       const currentTarget = event.currentTarget as HTMLElement;
-      await this.#setSelected(currentTarget);
+      this.#setSelected(currentTarget);
       const checkbox = currentTarget.querySelector<UI.UIUtils.CheckboxLabel>('devtools-checkbox');
       if (checkbox) {
         checkbox.click();
       }
       event.consume();
     }
-    return;
   }
 
-  async #setSelected(element: HTMLElement|null): Promise<void> {
+  #setSelected(element: HTMLElement|null): void {
     if (!element) {
       return;
     }
-    void RenderCoordinator.write('BreakpointsView focus on selected element', () => {
-      const prevSelected = this.contentElement.querySelector('[tabindex="0"]');
-      prevSelected?.setAttribute('tabindex', '-1');
-      element.setAttribute('tabindex', '0');
-      element.focus();
-    });
+    const prevSelected = this.contentElement.querySelector('[tabindex="0"]');
+    prevSelected?.setAttribute('tabindex', '-1');
+    element.setAttribute('tabindex', '0');
+    element.focus();
   }
 
-  async #handleArrowKey(key: Platform.KeyboardUtilities.ArrowKey, target: HTMLElement): Promise<void> {
-    const setGroupExpandedState = (detailsElement: HTMLDetailsElement, expanded: boolean): Promise<void> => {
+  #handleArrowKey(key: Platform.KeyboardUtilities.ArrowKey, target: HTMLElement): void {
+    const setGroupExpandedState = (detailsElement: HTMLDetailsElement, expanded: boolean): void => {
       if (expanded) {
-        return RenderCoordinator.write('BreakpointsView expand', () => {
-          detailsElement.setAttribute('open', '');
-        });
-      }
-      return RenderCoordinator.write('BreakpointsView expand', () => {
+        detailsElement.setAttribute('open', '');
+      } else {
         detailsElement.removeAttribute('open');
-      });
+      }
     };
-    const nextNode = await findNextNodeForKeyboardNavigation(target, key, setGroupExpandedState);
-    return await this.#setSelected(nextNode);
+    const nextNode = findNextNodeForKeyboardNavigation(target, key, setGroupExpandedState);
+    this.#setSelected(nextNode);
   }
 
-  async #handleHomeOrEndKey(key: 'Home'|'End'): Promise<void> {
+  #handleHomeOrEndKey(key: 'Home'|'End'): void {
     if (key === 'Home') {
       const pauseOnExceptionsNode = this.contentElement.querySelector<HTMLElement>('[data-first-pause]');
-      return await this.#setSelected(pauseOnExceptionsNode);
+      this.#setSelected(pauseOnExceptionsNode);
+      return;
     }
     if (key === 'End') {
       const numGroups = this.#breakpointGroups.length;
       if (numGroups === 0) {
         const lastPauseOnExceptionsNode = this.contentElement.querySelector<HTMLElement>('[data-last-pause]');
-        return await this.#setSelected(lastPauseOnExceptionsNode);
+        this.#setSelected(lastPauseOnExceptionsNode);
+        return;
       }
       const lastGroupIndex = numGroups - 1;
       const lastGroup = this.#breakpointGroups[lastGroupIndex];
@@ -880,10 +877,11 @@ export class BreakpointsView extends UI.Widget.VBox {
       if (lastGroup.expanded) {
         const lastBreakpointItem =
             this.contentElement.querySelector<HTMLElement>('[data-last-group] > [data-last-breakpoint]');
-        return await this.#setSelected(lastBreakpointItem);
+        this.#setSelected(lastBreakpointItem);
+        return;
       }
       const lastGroupSummaryElement = this.contentElement.querySelector<HTMLElement>('[data-last-group] > summary');
-      return await this.#setSelected(lastGroupSummaryElement);
+      this.#setSelected(lastGroupSummaryElement);
     }
   }
 

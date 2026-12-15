@@ -1140,7 +1140,7 @@ export class NetworkLogView extends NetworkLogViewBase implements
   }
 
   static #requestSizeLargerThanFilter(value: number, request: SDK.NetworkRequest.NetworkRequest): boolean {
-    return request.transferSize >= value;
+    return request.transferSize > value;
   }
 
   static #statusCodeFilter(value: string, request: SDK.NetworkRequest.NetworkRequest): boolean {

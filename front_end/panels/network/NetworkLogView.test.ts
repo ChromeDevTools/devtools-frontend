@@ -1049,6 +1049,19 @@ describe('NetworkLogView', () => {
     ]);
   });
 
+  it('excludes requests at the larger-than threshold', () => {
+    for (const size of [99, 100, 101]) {
+      createNetworkRequest(`https://example.com/${size}`, {target}).setTransferSize(size);
+    }
+
+    const filterBar = new UI.FilterBar.FilterBar('network-panel', true);
+    networkLogView = createNetworkLogView(filterBar);
+    networkLogView.setTextFilterValue('larger-than:100');
+    renderElementIntoDOM(networkLogView);
+
+    assert.deepEqual(networkLogView.flatNodesList().map(node => node.request()?.transferSize), [101]);
+  });
+
   it('can apply filter - is:preloaded', async () => {
     const urlPreloaded = urlString`https://example.com/preloaded`;
     const urlNotPreloaded = urlString`https://example.com/not-preloaded`;

@@ -9,6 +9,7 @@ import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
+import {getHeaderCells} from '../../testing/DataGridHelpers.js';
 import {dispatchClickEvent, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -135,6 +136,7 @@ describe('ResourceDirectSocketChunkView', () => {
     chunkView = await renderView(request);
     await chunkView.updateComplete;
 
+    assert.deepEqual(getGridHeaderText(chunkView), ['Data', 'Address', 'Port', 'Length', 'Time']);
     await assertGridData(chunkView, [
       ['c29tZSBkYXRh', '192.168.0.1', '12345', '9\xA0B', '22:13:20.123'],
       ['c29tZSBkYXRhIDI=', '134.168.0.1', '54321', '11\xA0B', '22:13:21.456'],
@@ -321,6 +323,12 @@ function getInnerTextOfGrid(view: Network.ResourceDirectSocketChunkView.Resource
     const cells = Array.from(row.querySelectorAll('td')).filter(c => !c.classList.contains('corner'));
     return cells.map(cell => (cell.innerText || cell.textContent || '').trim());
   });
+}
+
+function getGridHeaderText(view: Network.ResourceDirectSocketChunkView.ResourceDirectSocketChunkView): string[] {
+  const grid = getDataGridForTest(view.contentElement);
+  assert.isNotNull(grid.shadowRoot);
+  return getHeaderCells(grid.shadowRoot).map(({textContent}) => textContent.trim());
 }
 
 async function assertGridData(view: Network.ResourceDirectSocketChunkView.ResourceDirectSocketChunkView,

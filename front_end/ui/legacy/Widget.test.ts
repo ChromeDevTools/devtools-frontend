@@ -1677,4 +1677,466 @@ describe('Widget', () => {
       assert.isFalse(widget.isShowing());
     });
   });
+
+  describe('disposable lifecycle management', () => {
+    it('disposes mount-scoped disposables on hide/detach and prevents duplicate listeners across panel switches',
+       () => {
+         const emitter = new Common.ObjectWrapper.ObjectWrapper<{ping: void}>();
+         const mountPingStub = sinon.stub();
+         const mountCleanupStub = sinon.stub();
+
+         class SubscribingWidget extends Widget {
+           override wasShown(): void {
+             super.wasShown();
+             this.registerMountDisposable(emitter.addEventListener('ping', mountPingStub));
+             this.registerMountDeferred(mountCleanupStub);
+           }
+         }
+
+         const widget = new SubscribingWidget();
+
+         // First show: registers 1 mount listener.
+         renderElementIntoDOM(widget);
+         assert.isTrue(emitter.hasEventListeners('ping'));
+         emitter.dispatchEventToListeners('ping');
+         sinon.assert.calledOnce(mountPingStub);
+
+         // Hide widget (simulating panel switch away): mount disposables disposed.
+         widget.hideWidget();
+         assert.isFalse(emitter.hasEventListeners('ping'));
+         sinon.assert.calledOnce(mountCleanupStub);
+         emitter.dispatchEventToListeners('ping');
+         sinon.assert.calledOnce(mountPingStub);
+
+         // Re-show widget (simulating panel switch back): registers exactly 1 fresh mount listener (no duplicates).
+         widget.showWidget();
+         assert.isTrue(emitter.hasEventListeners('ping'));
+         emitter.dispatchEventToListeners('ping');
+         sinon.assert.calledTwice(mountPingStub);
+
+         // Detach widget: mount disposables disposed again.
+         widget.detach();
+         assert.isFalse(emitter.hasEventListeners('ping'));
+         sinon.assert.calledTwice(mountCleanupStub);
+       });
+
+    it('throws when registerMountDisposable or registerMountDeferred is called while the widget is not showing', () => {
+      const emitter = new Common.ObjectWrapper.ObjectWrapper<{ping: void}>();
+
+      class InvalidWidget extends Widget {
+        registerDisposableNow(): void {
+          this.registerMountDisposable(emitter.addEventListener('ping', () => {}));
+        }
+
+        registerDeferredNow(): void {
+          this.registerMountDeferred(() => {});
+        }
+      }
+
+      const widget = new InvalidWidget();
+      assert.throws(() => widget.registerDisposableNow(),
+                    /registerMountDisposable\(\) must only be called while the widget is showing/);
+      assert.throws(() => widget.registerDeferredNow(),
+                    /registerMountDeferred\(\) must only be called while the widget is showing/);
+
+      renderElementIntoDOM(widget);
+      widget.hideWidget();
+      assert.throws(() => widget.registerDisposableNow(),
+                    /registerMountDisposable\(\) must only be called while the widget is showing/);
+      assert.throws(() => widget.registerDeferredNow(),
+                    /registerMountDeferred\(\) must only be called while the widget is showing/);
+      widget.detach();
+    });
+
+    it('disposes mount disposables even if wasHidden() throws', () => {
+      const mountCleanup = sinon.stub();
+
+      class ThrowingWasHiddenWidget extends Widget {
+        override wasShown(): void {
+          super.wasShown();
+          this.registerMountDeferred(mountCleanup);
+        }
+
+        override wasHidden(): void {
+          throw new Error('wasHidden failed');
+        }
+      }
+
+      const widget = new ThrowingWasHiddenWidget();
+      renderElementIntoDOM(widget);
+
+      assert.throws(() => widget.hideWidget(), /wasHidden failed/);
+      sinon.assert.calledOnce(mountCleanup);
+      widget.detach();
+    });
+
+    it('disposes sibling and parent mount disposables when a child throws during hide or detach', () => {
+      const parentMountCleanup = sinon.stub();
+      const throwingChildMountCleanup = sinon.stub();
+      const siblingMountCleanup = sinon.stub();
+
+      class ParentWidget extends Widget {
+        override wasShown(): void {
+          super.wasShown();
+          this.registerMountDeferred(parentMountCleanup);
+        }
+      }
+
+      class ThrowingChildWidget extends Widget {
+        override wasShown(): void {
+          super.wasShown();
+          this.registerMountDeferred(throwingChildMountCleanup);
+        }
+
+        override wasHidden(): void {
+          throw new Error('child wasHidden failed');
+        }
+      }
+
+      class SiblingChildWidget extends Widget {
+        override wasShown(): void {
+          super.wasShown();
+          this.registerMountDeferred(siblingMountCleanup);
+        }
+      }
+
+      const parent = new ParentWidget();
+      renderElementIntoDOM(parent);
+
+      const throwingChild = new ThrowingChildWidget();
+      throwingChild.show(parent.contentElement);
+
+      const siblingChild = new SiblingChildWidget();
+      siblingChild.show(parent.contentElement);
+
+      // Hide: child throws in wasHidden(), but its own, its sibling's, and the parent's mount disposables all run.
+      assert.throws(() => parent.hideWidget(), /child wasHidden failed/);
+      sinon.assert.calledOnce(throwingChildMountCleanup);
+      sinon.assert.calledOnce(siblingMountCleanup);
+      sinon.assert.calledOnce(parentMountCleanup);
+
+      // Re-show and detach: same guarantee on detach().
+      parent.showWidget();
+      assert.throws(() => parent.detach(), /child wasHidden failed/);
+      sinon.assert.calledTwice(throwingChildMountCleanup);
+      sinon.assert.calledTwice(siblingMountCleanup);
+      sinon.assert.calledTwice(parentMountCleanup);
+    });
+
+    it('disposes mount disposables when willHide() throws during detach', () => {
+      const parentMountCleanup = sinon.stub();
+      const childMountCleanup = sinon.stub();
+
+      class ThrowingWillHideParent extends Widget {
+        override wasShown(): void {
+          super.wasShown();
+          this.registerMountDeferred(parentMountCleanup);
+        }
+
+        override willHide(): void {
+          super.willHide();
+          throw new Error('willHide failed');
+        }
+      }
+
+      class ChildWidget extends Widget {
+        override wasShown(): void {
+          super.wasShown();
+          this.registerMountDeferred(childMountCleanup);
+        }
+      }
+
+      const parent = new ThrowingWillHideParent();
+      renderElementIntoDOM(parent);
+      const child = new ChildWidget();
+      child.show(parent.contentElement);
+
+      assert.throws(() => parent.detach(), /willHide failed/);
+      sinon.assert.calledOnce(parentMountCleanup);
+      sinon.assert.calledOnce(childMountCleanup);
+    });
+
+    it('chains errors into a SuppressedError when both wasHidden() and a mount disposer throw', () => {
+      const wasHiddenError = new Error('wasHidden failed');
+      const disposerError = new Error('mount disposer failed');
+
+      class DoubleThrowingWidget extends Widget {
+        override wasShown(): void {
+          super.wasShown();
+          this.registerMountDeferred(() => {
+            throw disposerError;
+          });
+        }
+
+        override wasHidden(): void {
+          throw wasHiddenError;
+        }
+      }
+
+      const widget = new DoubleThrowingWidget();
+      renderElementIntoDOM(widget);
+
+      let caught: unknown;
+      try {
+        widget.hideWidget();
+      } catch (error) {
+        caught = error;
+      }
+
+      assert.instanceOf(caught, SuppressedError);
+      assert.strictEqual((caught as SuppressedError).suppressed, wasHiddenError);
+      assert.strictEqual((caught as SuppressedError).error, disposerError);
+      widget.detach();
+    });
+
+    it('keeps fresh mount disposables if a mount disposer re-entrantly calls showWidget()', () => {
+      const cleanupStubs: sinon.SinonStub[] = [];
+      let shouldReenter = true;
+
+      class ReentrantWidget extends Widget {
+        override wasShown(): void {
+          super.wasShown();
+          const cleanupStub = sinon.stub();
+          cleanupStubs.push(cleanupStub);
+          this.registerMountDeferred(cleanupStub);
+          this.registerMountDeferred(() => {
+            if (shouldReenter) {
+              shouldReenter = false;
+              this.showWidget();
+            }
+          });
+        }
+      }
+
+      const widget = new ReentrantWidget();
+      renderElementIntoDOM(widget);
+      assert.lengthOf(cleanupStubs, 1);
+
+      // Hiding triggers the mount disposer which re-shows the widget; the old cleanup runs,
+      // while the fresh cleanup registered during re-show must remain undisposed.
+      widget.hideWidget();
+      assert.isTrue(widget.isShowing());
+      assert.lengthOf(cleanupStubs, 2);
+      sinon.assert.calledOnce(cleanupStubs[0]);
+      sinon.assert.notCalled(cleanupStubs[1]);
+
+      // A second hide now cleanly disposes the fresh mount stack.
+      widget.hideWidget();
+      assert.isFalse(widget.isShowing());
+      sinon.assert.calledOnce(cleanupStubs[0]);
+      sinon.assert.calledOnce(cleanupStubs[1]);
+      widget.detach();
+    });
+
+    it('disposes mount disposables on detach when setHideOnDetach() is enabled', () => {
+      const emitter = new Common.ObjectWrapper.ObjectWrapper<{ping: void}>();
+      const pingStub = sinon.stub();
+
+      class HideOnDetachWidget extends Widget {
+        constructor() {
+          super();
+          this.setHideOnDetach();
+        }
+
+        override wasShown(): void {
+          super.wasShown();
+          this.registerMountDisposable(emitter.addEventListener('ping', pingStub));
+        }
+      }
+
+      const container = document.createElement('div');
+      renderElementIntoDOM(container);
+      const widget = new HideOnDetachWidget();
+      widget.markAsRoot();
+      widget.show(container);
+      assert.isTrue(emitter.hasEventListeners('ping'));
+
+      // Detach keeps the element in the DOM due to hideOnDetach, but must still dispose mount disposables.
+      widget.detach();
+      assert.isTrue(widget.element.isConnected);
+      assert.isFalse(emitter.hasEventListeners('ping'));
+
+      // Re-showing registers a fresh listener without duplicates.
+      widget.show(container);
+      assert.isTrue(emitter.hasEventListeners('ping'));
+      emitter.dispatchEventToListeners('ping');
+      sinon.assert.calledOnce(pingStub);
+
+      widget.detach(/* overrideHideOnDetach= */ true);
+      assert.isFalse(emitter.hasEventListeners('ping'));
+    });
+
+    it('disposes and re-registers mount disposables across TabbedPane tab switches and tab close', () => {
+      const emitter = new Common.ObjectWrapper.ObjectWrapper<{ping: void}>();
+      const tab1PingStub = sinon.stub();
+      const tab2PingStub = sinon.stub();
+
+      class TabWidget extends Widget {
+        readonly #stub: sinon.SinonStub;
+
+        constructor(stub: sinon.SinonStub) {
+          super();
+          this.#stub = stub;
+        }
+
+        override wasShown(): void {
+          super.wasShown();
+          this.registerMountDisposable(emitter.addEventListener('ping', this.#stub));
+        }
+      }
+
+      const tabbedPane = new UI.TabbedPane.TabbedPane();
+      renderElementIntoDOM(tabbedPane);
+
+      const tab1 = new TabWidget(tab1PingStub);
+      const tab2 = new TabWidget(tab2PingStub);
+      tabbedPane.appendTab('tab1', 'Tab 1', tab1);
+      tabbedPane.appendTab('tab2', 'Tab 2', tab2);
+      tabbedPane.selectTab('tab1');
+
+      emitter.dispatchEventToListeners('ping');
+      sinon.assert.calledOnce(tab1PingStub);
+      sinon.assert.notCalled(tab2PingStub);
+
+      // Switch to tab2: tab1 mount disposable is disposed, tab2 registers its listener.
+      tabbedPane.selectTab('tab2');
+      emitter.dispatchEventToListeners('ping');
+      sinon.assert.calledOnce(tab1PingStub);
+      sinon.assert.calledOnce(tab2PingStub);
+
+      // Switch back to tab1: tab2 disposed, tab1 gets a single fresh listener.
+      tabbedPane.selectTab('tab1');
+      emitter.dispatchEventToListeners('ping');
+      sinon.assert.calledTwice(tab1PingStub);
+      sinon.assert.calledOnce(tab2PingStub);
+
+      // Close tab1: tab1's mount disposable is disposed and tab2 is automatically selected.
+      tabbedPane.closeTab('tab1');
+      emitter.dispatchEventToListeners('ping');
+      sinon.assert.calledTwice(tab1PingStub);
+      sinon.assert.calledTwice(tab2PingStub);
+
+      // Close tab2: all mount disposables are disposed.
+      tabbedPane.closeTab('tab2');
+      assert.isFalse(emitter.hasEventListeners('ping'));
+      tabbedPane.detach();
+    });
+
+    it('disposes and re-registers mount disposables across SplitWidget sidebar hide and show', () => {
+      const emitter = new Common.ObjectWrapper.ObjectWrapper<{ping: void}>();
+      const sidebarPingStub = sinon.stub();
+
+      class SidebarWidget extends Widget {
+        override wasShown(): void {
+          super.wasShown();
+          this.registerMountDisposable(emitter.addEventListener('ping', sidebarPingStub));
+        }
+      }
+
+      const splitWidget = new UI.SplitWidget.SplitWidget(true, false);
+      splitWidget.setMainWidget(new Widget());
+      splitWidget.setSidebarWidget(new SidebarWidget());
+      renderElementIntoDOM(splitWidget);
+
+      assert.isTrue(emitter.hasEventListeners('ping'));
+      emitter.dispatchEventToListeners('ping');
+      sinon.assert.calledOnce(sidebarPingStub);
+
+      splitWidget.hideSidebar();
+      assert.isFalse(emitter.hasEventListeners('ping'));
+
+      splitWidget.showBoth();
+      assert.isTrue(emitter.hasEventListeners('ping'));
+      emitter.dispatchEventToListeners('ping');
+      sinon.assert.calledTwice(sidebarPingStub);
+
+      splitWidget.detach();
+      assert.isFalse(emitter.hasEventListeners('ping'));
+    });
+
+    it('disposes and re-registers mount disposables on a Lit <devtools-widget> across parent detach and reconnect',
+       () => {
+         const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+         const emitter = new Common.ObjectWrapper.ObjectWrapper<{ping: void}>();
+         const pingStub = sinon.stub();
+
+         class LitChildWidget extends Widget {
+           override wasShown(): void {
+             super.wasShown();
+             this.registerMountDisposable(emitter.addEventListener('ping', pingStub));
+           }
+         }
+
+         const container = document.createElement('div');
+         renderElementIntoDOM(container);
+
+         const parent = new Widget();
+         parent.markAsRoot();
+         parent.show(container);
+
+         Lit.render(html`<devtools-widget ${UI.Widget.widget(LitChildWidget)}></devtools-widget>`,
+                    parent.contentElement);
+         assert.isTrue(emitter.hasEventListeners('ping'));
+         emitter.dispatchEventToListeners('ping');
+         sinon.assert.calledOnce(pingStub);
+
+         // Detach parent and flush WidgetElement's 0ms disconnect timer.
+         parent.detach();
+         clock.tick(0);
+         assert.isFalse(emitter.hasEventListeners('ping'));
+
+         // Re-show parent: Lit child reconnects and registers exactly 1 fresh listener.
+         parent.show(container);
+         assert.isTrue(emitter.hasEventListeners('ping'));
+         emitter.dispatchEventToListeners('ping');
+         sinon.assert.calledTwice(pingStub);
+
+         parent.detach();
+         clock.tick(0);
+         assert.isFalse(emitter.hasEventListeners('ping'));
+       });
+
+    it('avoids unnecessary DisposableStack allocations for lazy init, leaf widgets, and hidden parents', () => {
+      const stackSpy = sinon.spy(globalThis, 'DisposableStack');
+
+      // Construction does not eagerly allocate a DisposableStack.
+      const parent = new Widget();
+      const children = Array.from({length: 5}, () => new Widget());
+      sinon.assert.notCalled(stackSpy);
+
+      renderElementIntoDOM(parent);
+      for (const child of children) {
+        child.show(parent.contentElement);
+      }
+      sinon.assert.notCalled(stackSpy);
+
+      // Hiding a parent with 5 leaf children (no mount disposables) allocates only 2 stacks:
+      // 1 in #hideWidget() + 1 in parent.processWasHidden(), and 0 for the 5 leaf children.
+      parent.hideWidget();
+      sinon.assert.calledTwice(stackSpy);
+
+      // Detaching or hiding a child inside an already-hidden parent allocates 0 stacks.
+      stackSpy.resetHistory();
+      children[0].hideWidget();
+      children[1].detach();
+      parent.detach();
+      sinon.assert.notCalled(stackSpy);
+
+      // Lazily allocates 1 stack on first mount registration, not on subsequent registrations.
+      class MountSubscribingWidget extends Widget {
+        override wasShown(): void {
+          super.wasShown();
+          this.registerMountDeferred(() => {});
+          this.registerMountDeferred(() => {});
+        }
+      }
+
+      const subscribingWidget = new MountSubscribingWidget();
+      sinon.assert.notCalled(stackSpy);
+      renderElementIntoDOM(subscribingWidget);
+      sinon.assert.calledOnce(stackSpy);
+
+      subscribingWidget.detach();
+    });
+  });
 });

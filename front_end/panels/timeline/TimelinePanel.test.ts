@@ -1238,6 +1238,25 @@ describe('TimelinePanel', function() {
        assert.isTrue(timeline.getFlameChart().isShowing());
      });
 
+  it('mounts the minimap and the flame chart when the panel leaves the landing page', async () => {
+    assert.isNull(timeline.element.querySelector('devtools-widget[data-timeline-minimap]'));
+    assert.isNull(timeline.element.querySelector('devtools-widget[data-timeline-flamechart]'));
+
+    await timeline.loadingStarted();
+
+    assert.isNotNull(timeline.element.querySelector('devtools-widget[data-timeline-minimap]'));
+    assert.isNotNull(timeline.element.querySelector('devtools-widget[data-timeline-flamechart]'));
+  });
+
+  it('mounts a hidden flame chart on demand on the landing page', () => {
+    assert.isNull(timeline.element.querySelector('devtools-widget[data-timeline-flamechart]'));
+
+    const flameChart = timeline.getFlameChart();
+
+    assert.instanceOf(flameChart, Timeline.TimelineFlameChartView.TimelineFlameChartView);
+    assert.isFalse(flameChart.isShowing());
+  });
+
   it('ignores unrelated window messages when launching a rehydrated session', async function() {
     sinon.stub(window, 'open').returns(window);
     const postMessageStub = sinon.stub(window, 'postMessage');
@@ -1598,7 +1617,7 @@ describe('TimelinePanel', function() {
       assert.strictEqual(recordButton.getAttribute('jslog'), jslogBefore);
     });
 
-    it('renders split view and child widgets in DEFAULT_SPLIT_PANE_VIEW', () => {
+    function renderSplitPaneView(mountTraceView: boolean): UI.Widget.Widget {
       const host = new UI.Widget.Widget();
       renderElementIntoDOM(host, {allowMultipleChildren: true});
       const noop = (): void => {};
@@ -1610,6 +1629,7 @@ describe('TimelinePanel', function() {
         parsedTrace: null,
         annotationsData: {annotations: [], annotationEntryToColorMap: new Map()},
         showLandingPage: true,
+        mountTraceView,
         statusDialog: null,
         onOverviewMouseMove: noop,
         onOverviewMouseLeave: noop,
@@ -1629,11 +1649,27 @@ describe('TimelinePanel', function() {
         onSidebarShowModeChanged: noop,
       },
                                                      undefined, host.contentElement);
+      return host;
+    }
+
+    it('renders split view and child widgets in DEFAULT_SPLIT_PANE_VIEW', () => {
+      const host = renderSplitPaneView(/* mountTraceView= */ true);
       const splitView = host.contentElement.querySelector<UI.SplitWidget.SplitWidgetElement>('devtools-split-view');
       assert.instanceOf(splitView?.getWidget(), UI.SplitWidget.SplitWidget);
       const searchableEl = host.contentElement.querySelector<UI.Widget.WidgetElement<UI.SearchableView.SearchableView>>(
           'devtools-widget.searchable-view');
       assert.instanceOf(searchableEl?.getWidget(), UI.SearchableView.SearchableView);
+      assert.isNotNull(host.contentElement.querySelector('devtools-widget[data-timeline-minimap]'));
+      assert.isNotNull(host.contentElement.querySelector('devtools-widget[data-timeline-flamechart]'));
+      assert.isNotNull(host.contentElement.querySelector('.timeline-landing-page'));
+      host.detach();
+    });
+
+    it('renders no minimap or flame chart in DEFAULT_SPLIT_PANE_VIEW when the trace view is not mounted', () => {
+      const host = renderSplitPaneView(/* mountTraceView= */ false);
+      assert.isNull(host.contentElement.querySelector('devtools-widget[data-timeline-minimap]'));
+      assert.isNull(host.contentElement.querySelector('devtools-widget.searchable-view'));
+      assert.isNull(host.contentElement.querySelector('devtools-widget[data-timeline-flamechart]'));
       assert.isNotNull(host.contentElement.querySelector('.timeline-landing-page'));
       host.detach();
     });
@@ -1690,6 +1726,7 @@ describe('TimelinePanel', function() {
         parsedTrace: null,
         annotationsData: {annotations: [], annotationEntryToColorMap: new Map()},
         showLandingPage: true,
+        mountTraceView: true,
         statusDialog: null,
         onOverviewMouseMove: noop,
         onOverviewMouseLeave: noop,
@@ -1786,6 +1823,7 @@ describe('TimelinePanel', function() {
       assert.isFalse(view.input.isViewingTrace);
       assert.isFalse(view.input.showSidebarToggleButton);
       assert.isFalse(view.input.thirdPartyCheckboxDisabled);
+      assert.isFalse(view.input.mountTraceView);
     });
 
     it('updates thirdPartyCheckboxDisabled asynchronously via set3PCheckboxDisabled', async () => {
@@ -1806,6 +1844,7 @@ describe('TimelinePanel', function() {
       assert.isTrue(loadedInput.navigationSettingInitialized);
       assert.isNotNull(loadedInput.parsedTrace);
       assert.isFalse(loadedInput.showLandingPage);
+      assert.isTrue(loadedInput.mountTraceView);
     });
 
     it('resets trace viewing state on onClearClick', async function() {
@@ -1821,6 +1860,7 @@ describe('TimelinePanel', function() {
       assert.isFalse(clearedInput.showSidebarToggleButton);
       assert.isNull(clearedInput.parsedTrace);
       assert.isTrue(clearedInput.showLandingPage);
+      assert.isTrue(clearedInput.mountTraceView);
     });
 
     it('projects statusDialog config when loading starts', async () => {
@@ -1829,6 +1869,7 @@ describe('TimelinePanel', function() {
       await panel.loadingStarted();
       const loadingInput = await view.nextInput;
       assert.isFalse(loadingInput.showLandingPage);
+      assert.isTrue(loadingInput.mountTraceView);
       assert.isNotNull(loadingInput.statusDialog);
       assert.strictEqual(loadingInput.statusDialog?.progressPercent, 0);
     });

@@ -32,6 +32,7 @@ Zooming, panning, and minimap interactions all update the active time ranges tra
 
 - `TimelineMiniMap` (Performance panel only) listens to `TimelineOverviewPane` events. On `OverviewPaneBreadcrumbAdded` (or `RemoveBreadcrumb` from the Breadcrumbs component), it updates both `minimapTraceBounds` and `timelineTraceWindow` on `TraceBounds`. It re-emits `OverviewPaneWindowChanged` to `TimelinePanel` so `TimelinePanel` remains the single place handling global window changes. It also subscribes to `TraceBounds` updates and pushes new bounds back to `TimelineOverviewPane`.
 - `TimelinePanel` initializes `TraceBounds` via `resetWithNewBounds()` when a trace is loaded or recorded, and updates `timelineTraceWindow` in response to `OverviewPaneWindowChanged`.
+- `TimelinePanel` mounts `TimelineMiniMap` and `TimelineFlameChartView` when it first leaves the landing page (a recording or a trace load starts) or on `getFlameChart()`, so that opening the panel stays cheap. Code that can run on the landing page must not assume that these widgets exist.
 - Other views that depend on the active time range subscribe directly to `TraceBounds.BoundsManager`.
 
 ## Serializing and Deserializing Events

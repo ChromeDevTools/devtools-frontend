@@ -16,6 +16,7 @@ node_ts_library("implementation") {
   ts_deps = [
     "../../conductor:core",
     "../../conductor:implementation",
+    "../../shared:css_coverage",
     "../shared",
   ]
   sources = [

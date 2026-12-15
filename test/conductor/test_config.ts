@@ -47,6 +47,7 @@ interface Config {
   debug: boolean;
   headless: boolean;
   coverage: boolean;
+  cssCoverage: boolean;
   repetitions: number;
   onDiff: {update: boolean|string[], throw: boolean};
   shuffleSeed?: number;
@@ -228,6 +229,7 @@ export const TestConfig: Config = {
   debug: options['debug'],
   headless: options['headless'] === undefined ? !options['debug'] : options['headless'],
   coverage: options['coverage'],
+  cssCoverage: options['css-coverage'],
   repetitions,
   onDiff: {
     update: onDiffUpdateAll || onDiffUpdateSelected,

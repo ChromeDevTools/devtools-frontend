@@ -45,6 +45,7 @@ describe('conductor CLI configuration', () => {
     interface EvaluatedTestConfig {
       mochaGrep: {fgrep?: string, invert?: boolean};
       artifactsDir: string;
+      cssCoverage: boolean;
       jobs?: number;
       timeout?: number;
       shuffleSeed?: number;
@@ -52,10 +53,8 @@ describe('conductor CLI configuration', () => {
       auditA11y: boolean;
     }
 
-    function runTestConfigProcess(
-        cliArgs: string[],
-        shuffleInput: string[] = [],
-        ): childProcess.SpawnSyncReturns<string> {
+    function runTestConfigProcess(cliArgs: string[],
+                                  shuffleInput: string[] = []): childProcess.SpawnSyncReturns<string> {
       const testConfigUrl = pathToFileURL(path.join(DEVTOOLS_SOURCE_ROOT, 'test', 'conductor', 'test_config.ts')).href;
       const script = [
         `import {register} from 'node:module';`,
@@ -65,6 +64,7 @@ describe('conductor CLI configuration', () => {
         `process.stdout.write(JSON.stringify({`,
         `  mochaGrep: TestConfig.mochaGrep,`,
         `  artifactsDir: TestConfig.artifactsDir,`,
+        `  cssCoverage: TestConfig.cssCoverage,`,
         `  jobs: TestConfig.jobs,`,
         `  timeout: TestConfig.timeout,`,
         `  shuffleSeed: TestConfig.shuffleSeed,`,
@@ -102,6 +102,11 @@ describe('conductor CLI configuration', () => {
     it('leaves auditA11y off unless --audit-a11y is passed', () => {
       assert.isFalse(evaluateTestConfig([]).auditA11y);
       assert.isTrue(evaluateTestConfig(['--audit-a11y']).auditA11y);
+    });
+
+    it('parses --css-coverage into TestConfig.cssCoverage', () => {
+      assert.isFalse(evaluateTestConfig([]).cssCoverage);
+      assert.isTrue(evaluateTestConfig(['--css-coverage']).cssCoverage);
     });
 
     it('parses --jobs into TestConfig.jobs', () => {

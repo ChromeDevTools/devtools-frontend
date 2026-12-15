@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import type * as Mocha from 'mocha';
+import * as path from 'node:path';
 import * as puppeteer from 'puppeteer-core';
 
 import {querySelectorShadowTextAll, querySelectorShadowTextOne} from '../../conductor/custom-query-handlers.js';
@@ -10,6 +11,7 @@ import type {TestStateProvider} from '../../conductor/mocha-interface-helpers.js
 import {ScreenshotError} from '../../conductor/screenshot-error.js';
 import {TestConfig} from '../../conductor/test_config.js';
 import {startServer} from '../../conductor/test_server.js';
+import {CssCoverageCollector, E2E_COVERAGE_FILENAME} from '../../shared/css-coverage.js';
 import {
   type BrowserSettings,
   type BrowserWrapper,
@@ -131,8 +133,11 @@ export class StateProvider implements TestStateProvider<E2EState, SuiteSettings>
    * that require the same settings.
    */
   protected settingToBrowser: Map<string, BrowserWrapper> = new Map<string, BrowserWrapper>();
+  readonly #cssCoverageCollector: CssCoverageCollector|null;
 
   protected constructor() {
+    this.#cssCoverageCollector =
+        new.target === StateProvider && TestConfig.cssCoverage ? new CssCoverageCollector('e2e') : null;
   }
 
   registerSuiteSettings(suite: Mocha.Suite, suiteSettings: SuiteSettings): void {
@@ -193,6 +198,11 @@ export class StateProvider implements TestStateProvider<E2EState, SuiteSettings>
     const browsingContext = await this.browsingContext(browser);
     const inspectedPage = await this.setupInspectedPage(browsingContext, StateProvider.serverPort);
     const devToolsPage = await this.devToolsPage(inspectedPage, settings);
+    if (this.#cssCoverageCollector) {
+      const collector = this.#cssCoverageCollector;
+      await collector.attachToPage(devToolsPage.page);
+      devToolsPage.onBeforeReload = () => collector.collectDelta();
+    }
     const state: E2EState = {
       devToolsPage,
       inspectedPage,
@@ -226,11 +236,22 @@ export class StateProvider implements TestStateProvider<E2EState, SuiteSettings>
   }
 
   async cleanupState(state: E2EState): Promise<void> {
+    await this.#cssCoverageCollector?.detachPage(state.devToolsPage.page);
     try {
       await state.browsingContext.close();
     } catch (e) {
       console.error('Unexpected error closing browsing context during cleanup', e);
     }
+  }
+
+  async finalizeCssCoverage(): Promise<void> {
+    if (!this.#cssCoverageCollector) {
+      return;
+    }
+    const outputPath = path.join(TestConfig.artifactsDir, E2E_COVERAGE_FILENAME);
+    await this.#cssCoverageCollector.stopAndWriteReport(outputPath);
+    // eslint-disable-next-line no-console
+    console.log(`[CSS Coverage] Wrote report to ${outputPath}`);
   }
 
   async onTestError(state: E2EState|undefined, error: Error): Promise<Error> {

@@ -37,6 +37,8 @@ generated_file("tsconfigs") {
     "../harness",
     "../perf:tests",
     "../shared",
+    "../shared:css_coverage",
+    "../shared:unittests",
     "../unit:karma",
     "../unit:mocha",
   ]

@@ -97,6 +97,7 @@ export interface CommandLineOptions {
   debug: boolean;
   headless?: boolean;
   coverage: boolean;
+  'css-coverage': boolean;
   'artifacts-dir'?: string;
   'chrome-binary'?: string;
   'enable-features'?: string|string[];
@@ -149,6 +150,12 @@ export function commandLineArgs<T = Record<string, unknown>>(yargs: Yargs.Argv<T
         type: 'boolean',
         default: false,
         desc: 'Enable coverage reporting',
+      })
+      .option('css-coverage', {
+        type: 'boolean',
+        default: false,
+        desc:
+            'Enable CSS rule usage coverage reporting (saves css-coverage-unit.json / css-coverage-e2e.json to artifacts-dir)',
       })
       .option('artifacts-dir', {
         type: 'string',

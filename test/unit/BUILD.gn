@@ -40,6 +40,7 @@ node_ts_library("karma") {
     "../conductor:core",
     "../conductor:implementation",
     "../shared",
+    "../shared:css_coverage",
   ]
   data_deps = [
     ":context",

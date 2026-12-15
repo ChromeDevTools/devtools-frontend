@@ -49,6 +49,7 @@ export const SCRIPT_TEST_DIRECTORIES: readonly string[] = [
   'scripts/ai_assistance',
   'test/ai_evals/report',
   'test/conductor',
+  'test/shared',
   'scripts/verify_cl/tests',
 ];
 
@@ -169,6 +170,7 @@ export function resolveBuildTestId(spec: string): string {
     'scripts/',
     'test/ai_evals/report/',
     'test/conductor/',
+    'test/shared/',
   ].some(dir => normalizedFile.startsWith(dir));
   if (isScriptTest) {
     const absoluteFile = path.join(SOURCE_ROOT, file);

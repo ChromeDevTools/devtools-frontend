@@ -232,6 +232,34 @@ typescript_diff_types_inputs = [
   devtools_location_prepend + "node_modules/diff/package.json",
 ]
 
+typescript_postcss_types_inputs = [
+  devtools_location_prepend + "node_modules/postcss/lib/at-rule.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/comment.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/container.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/css-syntax-error.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/declaration.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/document.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/fromJSON.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/input.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/lazy-result.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/list.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/no-work-result.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/node.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/parse.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/postcss.d.mts",
+  devtools_location_prepend + "node_modules/postcss/lib/postcss.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/previous-map.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/processor.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/result.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/root.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/rule.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/stringifier.d.ts",
+  devtools_location_prepend + "node_modules/postcss/lib/warning.d.ts",
+  devtools_location_prepend + "node_modules/postcss/package.json",
+  devtools_location_prepend + "node_modules/source-map-js/package.json",
+  devtools_location_prepend + "node_modules/source-map-js/source-map.d.ts",
+]
+
 typescript_puppeteer_types_inputs = [
   devtools_location_prepend + "node_modules/puppeteer-core/package.json",
   devtools_location_prepend + "node_modules/devtools-protocol/package.json",

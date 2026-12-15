@@ -9,6 +9,10 @@ import {stopServer} from '../../conductor/test_server.js';
 import {StateProvider} from './state-provider.js';
 
 export async function mochaGlobalTeardown(this: Mocha.Suite): Promise<void> {
-  await StateProvider.instance.closeBrowsers();
-  stopServer();
+  try {
+    await StateProvider.instance.finalizeCssCoverage();
+  } finally {
+    await StateProvider.instance.closeBrowsers();
+    stopServer();
+  }
 }

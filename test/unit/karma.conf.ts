@@ -19,11 +19,27 @@ import {loadTests, logShuffleSeed, TestConfig} from '../../test/conductor/test_c
 import {getSkippedTests, isExpectedResult} from '../../test/conductor/test_expectations.js';
 import {TEST_ID_REGEX} from '../../test/conductor/test_expectations_matcher.js';
 import {ScreenshotError, ScreenshotErrorReporter} from '../conductor/screenshot-error.js';
+import {CssCoverageCollector, UNIT_COVERAGE_FILENAME} from '../shared/css-coverage.js';
 import {areScreenshotsSupported, assertElementScreenshotUnchanged} from '../shared/screenshots.js';
 
 const require = createRequire(import.meta.url);
 
 const COVERAGE_OUTPUT_DIRECTORY = 'karma-coverage';
+
+const cssCoverageCollector = TestConfig.cssCoverage ? new CssCoverageCollector('unit') : null;
+let cssCoverageFinalizePromise: Promise<void>|null = null;
+
+function finalizeCssCoverage(): Promise<void> {
+  if (!cssCoverageCollector) {
+    return Promise.resolve();
+  }
+  cssCoverageFinalizePromise ??= (async () => {
+    const outputPath = path.join(TestConfig.artifactsDir, UNIT_COVERAGE_FILENAME);
+    await cssCoverageCollector.stopAndWriteReport(outputPath);
+    process.stdout.write(`\n[CSS Coverage] Wrote report to ${outputPath}\n`);
+  })();
+  return cssCoverageFinalizePromise;
+}
 
 if (TestConfig.tests.length === 0) {
   TestConfig.tests.push(
@@ -54,6 +70,9 @@ function* reporters() {
   }
   if (TestConfig.coverage) {
     yield 'coverage';
+  }
+  if (TestConfig.cssCoverage) {
+    yield 'css-coverage';
   }
   yield 'failure-summary';
 }
@@ -179,8 +198,16 @@ const CustomChrome = function(this: any, _baseBrowserDecorator: unknown, args: B
                 ScreenshotError.errors.push(error);
               }
               return `ScreenshotError: ${error.message}`;
+            } finally {
+              if (cssCoverageCollector) {
+                await cssCoverageCollector.collectScreenshotCoverage();
+              }
             }
           });
+      if (cssCoverageCollector) {
+        await page.exposeFunction('collectCssCoverage', () => cssCoverageCollector.collectDelta());
+        await page.exposeFunction('stopAndSaveCssCoverage', () => finalizeCssCoverage());
+      }
     }
 
     async function disableAnimations(page: Page) {
@@ -189,10 +216,15 @@ const CustomChrome = function(this: any, _baseBrowserDecorator: unknown, args: B
       await session.send('Animation.setPlaybackRate', {playbackRate: 30_000});
     }
 
-    await Promise.all([
-      setupBindings(page),
-      disableAnimations(page),
-    ]);
+    async function setupPage(targetPage: Page) {
+      await Promise.all([
+        setupBindings(targetPage),
+        disableAnimations(targetPage),
+        ...(cssCoverageCollector ? [cssCoverageCollector.attachToPage(targetPage)] : []),
+      ]);
+    }
+
+    await setupPage(page);
 
     browser.on('targetcreated', async (target: Target) => {
       if (target.type() === 'page') {
@@ -200,10 +232,7 @@ const CustomChrome = function(this: any, _baseBrowserDecorator: unknown, args: B
         if (!page) {
           return;
         }
-        await Promise.all([
-          setupBindings(page),
-          disableAnimations(page),
-        ]);
+        await setupPage(page);
       }
     });
 
@@ -512,6 +541,19 @@ const FailureSummaryReporter = function(this: any, baseReporterDecorator: any) {
 };
 FailureSummaryReporter.$inject = ['baseReporterDecorator'];
 
+const CssCoverageReporter = function(this: any, baseReporterDecorator: any) {
+  baseReporterDecorator(this);
+
+  this.onExit = function(done: () => void) {
+    void finalizeCssCoverage()
+        .catch(err => {
+          console.error('[CSS Coverage] Failed to write report:', err);
+        })
+        .finally(done);
+  };
+};
+CssCoverageReporter.$inject = ['baseReporterDecorator'];
+
 const coveragePreprocessors = TestConfig.coverage ? {
   [path.join(GEN_DIR, 'front_end/!(third_party)/**/!(*.test).{js,mjs}')]: ['coverage'],
   [path.join(GEN_DIR, 'inspector_overlay/**/*.{js,mjs}')]: ['coverage'],
@@ -755,6 +797,7 @@ export default function(config: any): void {
       {'reporter:progress-diff': ['type', ProgressWithDiffReporter]},
       {'reporter:test-expectations': ['type', TestExpectationsReporter]},
       {'reporter:failure-summary': ['type', FailureSummaryReporter]},
+      {'reporter:css-coverage': ['type', CssCoverageReporter]},
       {'middleware:snapshotTester': ['factory', snapshotTesterFactory]},
     ],
 

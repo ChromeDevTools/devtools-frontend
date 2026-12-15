@@ -23,11 +23,15 @@ export class CookieModel extends SDKModel<EventTypes> {
   constructor(target: Target) {
     super(target);
 
-    target.model(ResourceTreeModel)
-        ?.addEventListener(ResourceTreeModelEvents.PrimaryPageChanged, this.#onPrimaryPageChanged, this);
-    target.model(NetworkManager)
-        ?.addEventListener(NetworkManagerEvents.ResponseReceived, this.#onResponseReceived, this);
-    target.model(NetworkManager)?.addEventListener(NetworkManagerEvents.LoadingFinished, this.#onLoadingFinished, this);
+    this.registerDisposable(
+        target.model(ResourceTreeModel)
+            ?.addEventListener(ResourceTreeModelEvents.PrimaryPageChanged, this.#onPrimaryPageChanged, this));
+    this.registerDisposable(
+        target.model(NetworkManager)
+            ?.addEventListener(NetworkManagerEvents.ResponseReceived, this.#onResponseReceived, this));
+    this.registerDisposable(
+        target.model(NetworkManager)
+            ?.addEventListener(NetworkManagerEvents.LoadingFinished, this.#onLoadingFinished, this));
   }
 
   addBlockedCookie(cookie: Cookie, blockedReasons: BlockedReason[]|null): void {

@@ -60,9 +60,10 @@ export class StorageBucketsModel extends SDKModel<EventTypes> implements Protoco
     }
 
     if (this.#storageKeyManager) {
-      this.#storageKeyManager.addEventListener(StorageKeyManagerEvents.STORAGE_KEY_ADDED, this.#storageKeyAdded, this);
-      this.#storageKeyManager.addEventListener(StorageKeyManagerEvents.STORAGE_KEY_REMOVED, this.#storageKeyRemoved,
-                                               this);
+      this.registerDisposable(this.#storageKeyManager.addEventListener(StorageKeyManagerEvents.STORAGE_KEY_ADDED,
+                                                                       this.#storageKeyAdded, this));
+      this.registerDisposable(this.#storageKeyManager.addEventListener(StorageKeyManagerEvents.STORAGE_KEY_REMOVED,
+                                                                       this.#storageKeyRemoved, this));
       for (const storageKey of this.#storageKeyManager.storageKeys()) {
         this.#addStorageKey(storageKey);
       }

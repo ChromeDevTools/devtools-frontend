@@ -240,7 +240,8 @@ export class AnimationModel extends SDKModel<EventTypes> {
     }
 
     const resourceTreeModel = (target.model(ResourceTreeModel) as ResourceTreeModel);
-    resourceTreeModel.addEventListener(ResourceTreeModelEvents.PrimaryPageChanged, this.#reset, this);
+    this.registerDisposable(
+        resourceTreeModel.addEventListener(ResourceTreeModelEvents.PrimaryPageChanged, this.#reset, this));
 
     this.#flushPendingAnimations = Common.Debouncer.debounce(() => {
       while (this.#pendingAnimations.size) {

@@ -276,14 +276,14 @@ export class AccessibilityModel extends SDKModel<EventTypes> implements Protocol
 
     const domModel = target.model(DOMModel);
     if (domModel) {
-      domModel.addEventListener(DOMModelEvents.NodeRemoved, () => {
+      this.registerDisposable(domModel.addEventListener(DOMModelEvents.NodeRemoved, () => {
         this.clear();
         this.dispatchEventToListeners(Events.TREE_UPDATED, {});
-      });
-      domModel.addEventListener(DOMModelEvents.NodeInserted, () => {
+      }));
+      this.registerDisposable(domModel.addEventListener(DOMModelEvents.NodeInserted, () => {
         this.clear();
         this.dispatchEventToListeners(Events.TREE_UPDATED, {});
-      });
+      }));
     }
   }
 

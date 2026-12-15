@@ -227,6 +227,18 @@ describe('NetworkPanel', () => {
       assert.strictEqual(document.activeElement, throttlingSelect);
       sinon.assert.calledOnceWithExactly(highlightStub, throttlingSelect);
     });
+
+    it('keeps filter bar styles and all filter controls inside .filter-bar', async () => {
+      await UI.Widget.Widget.allUpdatesComplete;
+      const filterBar = networkPanel.element.querySelector<HTMLElement>('.filter-bar');
+      assert.isNotNull(filterBar);
+      assert.isNotNull(filterBar.querySelector('style'));
+      assert.isNotNull(filterBar.querySelector('.text-filter'));
+      assert.isNotNull(filterBar.querySelector('.filter-checkbox-filter'));
+      assert.isNotNull(filterBar.querySelector('.dropdown-filterbar'));
+      assert.isNotNull(filterBar.querySelector('.filter-bitset-filter'));
+      assert.strictEqual(getComputedStyle(filterBar).flexWrap, 'wrap');
+    });
   });
 
   describe('view', () => {

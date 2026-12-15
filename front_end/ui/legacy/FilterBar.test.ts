@@ -5,6 +5,8 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
+import * as Common from '../../core/common/common.js';
+import * as i18n from '../../core/i18n/i18n.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -54,5 +56,69 @@ describe('NamedBitSetFilterUI', () => {
     filter.click();
 
     assert.isFalse(namedBitSetFilterUI.accept('test'));
+  });
+});
+
+describe('FilterBar', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+
+  it('preserves required CSS and single-row filter layout across clear() when mounted declaratively', async () => {
+    const container = document.createElement('div');
+    container.style.width = '800px';
+    renderElementIntoDOM(container, {includeCommonStyles: true});
+
+    let filterBar!: UI.FilterBar.FilterBar;
+    // clang-format off
+    render(html`
+          <devtools-widget
+            ${UI.Widget.widget(el => new UI.FilterBar.FilterBar('test-filter-bar', true, el))}
+            ${UI.Widget.widgetRef(UI.FilterBar.FilterBar, widget => {
+              filterBar = widget;
+            })}
+          ></devtools-widget>
+        `, container);
+    // clang-format on
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const staleSetting = Common.Settings.Settings.instance().createSetting('test-filter-bar-stale', false);
+    const staleFilter = new UI.FilterBar.CheckboxFilterUI(i18n.i18n.lockedString('Stale'), true, staleSetting);
+    filterBar.addFilter(staleFilter);
+    filterBar.addDivider();
+
+    let changedCount = 0;
+    filterBar.addEventListener(UI.FilterBar.FilterBarEvents.CHANGED, () => {
+      changedCount++;
+    });
+
+    const setting = Common.Settings.Settings.instance().createSetting('test-filter-bar-invert', false);
+    const checkboxFilter = new UI.FilterBar.CheckboxFilterUI(i18n.i18n.lockedString('Invert'), true, setting);
+    const bitsetItems: UI.FilterBar.Item[] = [
+      {name: 'xhr', label: () => 'Fetch/XHR', title: 'Fetch/XHR', jslogContext: 'xhr'},
+      {name: 'js', label: () => 'JS', title: 'JS', jslogContext: 'js'},
+    ];
+    const bitsetFilter = new UI.FilterBar.NamedBitSetFilterUI(bitsetItems);
+
+    filterBar.clear();
+    assert.isNull(staleFilter.element().parentElement);
+    assert.isNull(filterBar.element.querySelector('.filter-divider'));
+    staleFilter.dispatchEventToListeners(UI.FilterBar.FilterUIEvents.FILTER_CHANGED);
+    assert.strictEqual(changedCount, 0);
+
+    filterBar.addFilter(checkboxFilter);
+    filterBar.addDivider();
+    filterBar.addFilter(bitsetFilter);
+
+    assert.isNotNull(filterBar.element.querySelector('style'));
+    assert.strictEqual(checkboxFilter.element().parentElement, filterBar.element);
+    assert.strictEqual(bitsetFilter.element().parentElement, filterBar.element);
+    assert.isNotNull(filterBar.element.querySelector('.filter-divider'));
+    assert.strictEqual(getComputedStyle(filterBar.element).flexWrap, 'wrap');
+    // `.filter-bitset-filter` specifies `inline-flex`, which CSS flexbox blockifies to `flex` as a flex item.
+    assert.strictEqual(getComputedStyle(bitsetFilter.element()).display, 'flex');
+    assert.strictEqual(
+        Math.round(checkboxFilter.element().getBoundingClientRect().top),
+        Math.round(bitsetFilter.element().getBoundingClientRect().top),
+    );
   });
 });

@@ -1089,7 +1089,6 @@ grd_files_unbundled_sources = [
   "front_end/core/text_utils/WasmDisassembly.js",
   "front_end/entrypoints/formatter_worker/AcornTokenizer.js",
   "front_end/entrypoints/formatter_worker/CSSFormatter.js",
-  "front_end/entrypoints/formatter_worker/CSSRuleParser.js",
   "front_end/entrypoints/formatter_worker/ESTreeWalker.js",
   "front_end/entrypoints/formatter_worker/FormattedContentBuilder.js",
   "front_end/entrypoints/formatter_worker/FormatterWorker.js",

@@ -25,9 +25,6 @@ Platform.HostRuntime.HOST_RUNTIME.workerScope.onmessage = function(event): void 
       Platform.HostRuntime.HOST_RUNTIME.workerScope.postMessage(
           FormatterWorker.FormatterWorker.format(params.mimeType, params.content, params.indentString));
       break;
-    case FormatterActions.PARSE_CSS:
-      FormatterWorker.CSSRuleParser.parseCSS(params.content, self.postMessage);
-      break;
     case FormatterActions.JAVASCRIPT_SUBSTITUTE: {
       let result: string|{error: string};
       try {

@@ -6,15 +6,10 @@ import * as Platform from '../../core/platform/platform.js';
 import * as FormatterActions from '../../entrypoints/formatter_actions/formatter_actions.js';
 
 export {
-  type CSSAtRule,
-  type CSSProperty,
-  type CSSRule,
-  type CSSStyleRule,
   DefinitionKind,
   ScopeKind,
   type ScopeTreeNode,
   type ScopeVariableMapping,
-  type TextRange,
 } from '../../entrypoints/formatter_actions/formatter_actions.js';
 
 let formatterWorkerPoolInstance: FormatterWorkerPool|undefined;
@@ -89,10 +84,6 @@ export class FormatterWorkerPool {
     if (!task) {
       return;
     }
-    if (task.isChunked && event.data && !event.data['isLastChunk']) {
-      task.callback(event.data);
-      return;
-    }
 
     this.#workerTasks.set(worker, null);
     this.#processNextTask();
@@ -113,27 +104,10 @@ export class FormatterWorkerPool {
     }
   }
 
-  #runChunkedTask(methodName: string, params: Record<string, string>,
-                  callback: (arg0: boolean, arg1: unknown) => void): void {
-    const task = new Task(methodName, params, onData, () => onData(null), true);
-    this.#taskQueue.push(task);
-    this.#processNextTask();
-
-    function onData(data: Object|null): void {
-      if (!data) {
-        callback(true, null);
-        return;
-      }
-      const isLastChunk = 'isLastChunk' in data && Boolean(data['isLastChunk']);
-      const chunk = 'chunk' in data && data['chunk'];
-      callback(isLastChunk, chunk);
-    }
-  }
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   #runTask(methodName: FormatterActions.FormatterActions, params: Record<string, unknown>): Promise<any> {
     return new Promise((resolve, reject) => {
-      const task = new Task(methodName, params, resolve, reject, false);
+      const task = new Task(methodName, params, resolve, reject);
       this.#taskQueue.push(task);
       this.#processNextTask();
     });
@@ -163,15 +137,6 @@ export class FormatterWorkerPool {
     return this.#runTask(FormatterActions.FormatterActions.JAVASCRIPT_SCOPE_TREE, {content: expression, sourceType})
         .then(result => result || null);
   }
-
-  parseCSS(content: string, callback: (arg0: boolean, arg1: FormatterActions.CSSRule[]) => void): void {
-    this.#runChunkedTask(FormatterActions.FormatterActions.PARSE_CSS, {content}, onDataChunk);
-
-    function onDataChunk(isLastChunk: boolean, data: unknown): void {
-      const rules = (data || []) as FormatterActions.CSSRule[];
-      callback(isLastChunk, rules);
-    }
-  }
 }
 
 class Task {
@@ -179,15 +144,12 @@ class Task {
   params: unknown;
   callback: (arg0: MessageEvent|null) => void;
   errorCallback: (arg0: Event) => void;
-  isChunked: boolean|undefined;
-  constructor(
-      method: string, params: unknown, callback: (arg0: MessageEvent|null) => void,
-      errorCallback: (arg0: Event) => void, isChunked?: boolean) {
+  constructor(method: string, params: unknown, callback: (arg0: MessageEvent|null) => void,
+              errorCallback: (arg0: Event) => void) {
     this.method = method;
     this.params = params;
     this.callback = callback;
     this.errorCallback = errorCallback;
-    this.isChunked = isChunked;
   }
 }
 

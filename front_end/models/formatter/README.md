@@ -3,7 +3,7 @@
 ## Overview
 
 This module owns the main-thread bridge to the formatter worker pool. It queues
-worker tasks for code formatting, CSS parsing, JavaScript scope trees, and
+worker tasks for code formatting, JavaScript scope trees, and
 variable substitution, and maps lines and columns between original and formatted
 code. The formatters, parsers, and worker entrypoint live in
 `entrypoints/formatter_worker`, and shared message types live in
@@ -106,17 +106,16 @@ names and payload shapes once in
 from `FormatterWorkerPool.ts`.
 
 ```ts
-// ❌ BAD: local copy in FormatterWorkerPool.ts can drift from CSSRuleParser.ts.
-export interface CSSAtRule {
-  atRule: string;
-  lineNumber: number;
-  columnNumber: number;
+// ❌ BAD: local copy in FormatterWorkerPool.ts can drift from formatter_worker.
+export interface ScopeTreeNode {
+  start: number;
+  end: number;
 }
 ```
 
 ```ts
 // ✅ GOOD: single definition in formatter_actions, re-exported from FormatterWorkerPool.ts.
-export {type CSSAtRule, type CSSRule, type ScopeTreeNode} from
+export {type ScopeTreeNode, type ScopeVariableMapping} from
     '../../entrypoints/formatter_actions/formatter_actions.js';
 ```
 

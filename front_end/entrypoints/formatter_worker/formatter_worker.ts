@@ -8,7 +8,6 @@ import '../../third_party/codemirror/package/mode/xml/xml.mjs';
 import '../../third_party/codemirror/package/mode/javascript/javascript.mjs';
 
 import * as CSSFormatter from './CSSFormatter.js';
-import * as CSSRuleParser from './CSSRuleParser.js';
 import * as FormattedContentBuilder from './FormattedContentBuilder.js';
 import * as FormatterWorker from './FormatterWorker.js';
 import * as HTMLFormatter from './HTMLFormatter.js';
@@ -19,7 +18,6 @@ import * as Substitute from './Substitute.js';
 
 export {
   CSSFormatter,
-  CSSRuleParser,
   FormattedContentBuilder,
   FormatterWorker,
   HTMLFormatter,

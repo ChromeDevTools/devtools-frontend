@@ -16,7 +16,6 @@ devtools_foundation_module("formatter_worker") {
   sources = [
     "AcornTokenizer.ts",
     "CSSFormatter.ts",
-    "CSSRuleParser.ts",
     "ESTreeWalker.ts",
     "FormattedContentBuilder.ts",
     "FormatterWorker.ts",

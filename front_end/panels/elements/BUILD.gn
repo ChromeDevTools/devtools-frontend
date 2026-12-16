@@ -37,6 +37,7 @@ devtools_ui_module("elements") {
     "CSSSpecificityBreakdown.ts",
     "CSSValueTraceView.ts",
     "ClassesPaneWidget.ts",
+    "ColorMixSwatch.ts",
     "ColorSwatchPopoverIcon.ts",
     "ComputedStyleWidget.ts",
     "DOMPath.ts",
@@ -176,6 +177,7 @@ devtools_ui_module("unittests") {
     "CSSSpecificityBreakdown.test.ts",
     "CSSValueTraceView.test.ts",
     "ClassesPaneWidget.test.ts",
+    "ColorMixSwatch.test.ts",
     "ColorSwatchPopoverIcon.test.ts",
     "ComputedStyleWidget.test.ts",
     "DOMPath.test.ts",
@@ -240,4 +242,5 @@ devtools_ui_module("unittests") {
     "../utils:bundle",
     "components:bundle",
   ]
+  deps = [ ":css_files" ]
 }

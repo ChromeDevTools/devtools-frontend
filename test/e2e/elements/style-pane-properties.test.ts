@@ -526,7 +526,7 @@ describe('The Styles pane', () => {
          </style>`);
     await waitForElementsStyleSection(devToolsPage, undefined);
 
-    await devToolsPage.hover('devtools-color-mix-swatch');
+    await devToolsPage.hover('.color-mix-swatch');
 
     const infobox =
         await devToolsPage.waitFor('[aria-label="CSS property value: color-mix(in srgb, red, blue)"] :popover-open');

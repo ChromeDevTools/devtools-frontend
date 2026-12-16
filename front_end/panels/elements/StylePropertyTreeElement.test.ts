@@ -264,7 +264,7 @@ describe('StylePropertyTreeElement', () => {
         const stylePropertyTreeElement = getTreeElement('color', 'color-mix(in srgb, red, blue)');
         await updateTitle(stylePropertyTreeElement);
 
-        const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-color-mix-swatch');
+        const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('.color-mix-swatch');
         const colorSwatches =
             Array.from(stylePropertyTreeElement.valueElement?.querySelectorAll('devtools-color-swatch') || []);
         assert.exists(colorMixSwatch);
@@ -278,10 +278,10 @@ describe('StylePropertyTreeElement', () => {
           const stylePropertyTreeElement = getTreeElement('color', value);
           await updateTitle(stylePropertyTreeElement);
 
-          const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-color-mix-swatch');
-          assert.exists(colorMixSwatch);
-          assert.strictEqual(colorMixSwatch.getText(), value);
-          assert.strictEqual(stylePropertyTreeElement.valueElement?.textContent, value);
+          const colorMixSwatchEl = stylePropertyTreeElement.valueElement?.querySelector('.color-mix-swatch');
+          assert.exists(colorMixSwatchEl);
+          assert.strictEqual(colorMixSwatchEl.getAttribute('aria-label'), value);
+          assert.strictEqual(stylePropertyTreeElement.valueElement?.innerText, value);
         });
       }
 
@@ -290,21 +290,21 @@ describe('StylePropertyTreeElement', () => {
         await updateTitle(stylePropertyTreeElement);
         assert.exists(stylePropertyTreeElement.valueElement);
 
-        const colorMixSwatch = stylePropertyTreeElement.valueElement.querySelector('devtools-color-mix-swatch');
-        assert.exists(colorMixSwatch);
+        const colorMixSwatchEl = stylePropertyTreeElement.valueElement.querySelector('.color-mix-swatch');
+        assert.exists(colorMixSwatchEl);
         const colorSwatches = stylePropertyTreeElement.valueElement.querySelectorAll('devtools-color-swatch');
         assert.lengthOf(colorSwatches, 3);
         const newColor = Common.Color.parse('#0000ff');
         assert.exists(newColor);
         colorSwatches[2].setColor(newColor);
-        assert.strictEqual(colorMixSwatch.getText(), 'color-mix(in srgb, red, red, #0000ff)');
+        assert.strictEqual(colorMixSwatchEl.getAttribute('aria-label'), 'color-mix(in srgb, red, red, #0000ff)');
       });
 
       it('should show color mix swatch when color-mix is used with a known variable as color', async () => {
         const stylePropertyTreeElement = getTreeElement('color', 'color-mix(in srgb, var(--a), var(--b))');
         await updateTitle(stylePropertyTreeElement);
 
-        const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-color-mix-swatch');
+        const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('.color-mix-swatch');
         const cssVarSwatches =
             Array.from(stylePropertyTreeElement.valueElement?.querySelectorAll<HTMLElement>('.link-swatch') || []);
         assert.exists(colorMixSwatch);
@@ -316,7 +316,7 @@ describe('StylePropertyTreeElement', () => {
         const stylePropertyTreeElement = getTreeElement('color', 'color-mix(in srgb, var(--unknown-a), var(--b))');
         await updateTitle(stylePropertyTreeElement);
 
-        const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-color-mix-swatch');
+        const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('.color-mix-swatch');
         assert.isNull(colorMixSwatch);
       });
 
@@ -326,7 +326,7 @@ describe('StylePropertyTreeElement', () => {
                getTreeElement('color', 'color-mix(in lch var(--space), var(--a), var(--b))');
            await updateTitle(stylePropertyTreeElement);
 
-           const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-color-mix-swatch');
+           const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('.color-mix-swatch');
            assert.exists(colorMixSwatch);
          });
 
@@ -336,7 +336,7 @@ describe('StylePropertyTreeElement', () => {
                getTreeElement('color', 'color-mix(in lch var(--garbage-space), var(--a), var(--b))');
            await updateTitle(stylePropertyTreeElement);
 
-           const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-color-mix-swatch');
+           const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('.color-mix-swatch');
            assert.exists(colorMixSwatch);
          });
 
@@ -347,7 +347,7 @@ describe('StylePropertyTreeElement', () => {
 
            await updateTitle(stylePropertyTreeElement);
 
-           const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-color-mix-swatch');
+           const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('.color-mix-swatch');
            assert.isNull(colorMixSwatch);
          });
 
@@ -356,7 +356,7 @@ describe('StylePropertyTreeElement', () => {
         stylePropertyTreeElement.treeOutline = new LegacyUI.TreeOutline.TreeOutline();
 
         await updateTitle(stylePropertyTreeElement);
-        const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-color-mix-swatch');
+        const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('.color-mix-swatch');
         assert.exists(colorMixSwatch);
 
         const tooltip = stylePropertyTreeElement.valueElement?.querySelector<Tooltips.Tooltip.Tooltip>(
@@ -370,7 +370,7 @@ describe('StylePropertyTreeElement', () => {
         const stylePropertyTreeElement = getTreeElement('color', 'color-mix(in srgb, oklch(.5 .5 .5) 50%, yellow)');
 
         await updateTitle(stylePropertyTreeElement);
-        const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-color-mix-swatch');
+        const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('.color-mix-swatch');
         assert.exists(colorMixSwatch);
 
         const tooltip = stylePropertyTreeElement.valueElement?.querySelector<Tooltips.Tooltip.Tooltip>(
@@ -386,28 +386,22 @@ describe('StylePropertyTreeElement', () => {
 
         assert.exists(stylePropertyTreeElement.valueElement);
 
-        const [outerColorMix, innerColorMix] =
-            Array.from(stylePropertyTreeElement.valueElement.querySelectorAll('devtools-color-mix-swatch'));
-        assert.exists(outerColorMix);
-        assert.exists(innerColorMix);
-        const handler = sinon.fake();
-        outerColorMix.addEventListener(InlineEditor.ColorMixSwatch.ColorMixChangedEvent.eventName, handler);
-        assert.strictEqual(outerColorMix.getText(), 'color-mix(in srgb, color-mix(in oklch, red, green), blue)');
-        assert.strictEqual(innerColorMix.getText(), 'color-mix(in oklch, red, green)');
-        innerColorMix.setColor(0, 'blue');
-        assert.deepEqual(handler.args[0][0].data, {text: 'color-mix(in srgb, color-mix(in oklch, blue, green), blue)'});
-        assert.strictEqual(outerColorMix.getText(), 'color-mix(in srgb, color-mix(in oklch, blue, green), blue)');
+        const [outerColorMixEl, innerColorMixEl] =
+            Array.from(stylePropertyTreeElement.valueElement.querySelectorAll('.color-mix-swatch'));
+        assert.exists(outerColorMixEl);
+        assert.exists(innerColorMixEl);
+        assert.strictEqual(outerColorMixEl.getAttribute('aria-label'),
+                           'color-mix(in srgb, color-mix(in oklch, red, green), blue)');
+        assert.strictEqual(innerColorMixEl.getAttribute('aria-label'), 'color-mix(in oklch, red, green)');
 
-        // setColor does not actually update the rendered color swatches or the textContent, which is why the first
-        // color is still red here.
         const colorSwatch = stylePropertyTreeElement.valueElement.querySelector('devtools-color-swatch');
         assert.isOk(colorSwatch);
         const newColor = colorSwatch.color?.as(Common.Color.Format.HEX);
         assert.isOk(newColor);
         colorSwatch.setColor(newColor);
-        assert.strictEqual(outerColorMix.getText(), 'color-mix(in srgb, color-mix(in oklch, #ff0000, green), blue)');
-        assert.deepEqual(
-            handler.args[1][0].data, {text: 'color-mix(in srgb, color-mix(in oklch, #ff0000, green), blue)'});
+        assert.strictEqual(innerColorMixEl.getAttribute('aria-label'), 'color-mix(in oklch, #ff0000, green)');
+        assert.strictEqual(outerColorMixEl.getAttribute('aria-label'),
+                           'color-mix(in srgb, color-mix(in oklch, #ff0000, green), blue)');
       });
 
       for (const value of ['color-mix(in srgb, black, white)', 'color-mix(in srgb, black, white, grey)']) {
@@ -447,7 +441,7 @@ describe('StylePropertyTreeElement', () => {
           await updateTitle(stylePropertyTreeElement);
 
           assert.exists(stylePropertyTreeElement.valueElement);
-          assert.isNull(stylePropertyTreeElement.valueElement.querySelector('devtools-color-mix-swatch'));
+          assert.isNull(stylePropertyTreeElement.valueElement.querySelector('.color-mix-swatch'));
           assert.lengthOf(stylePropertyTreeElement.valueElement.querySelectorAll('devtools-color-swatch'), 3);
         }
       });
@@ -555,7 +549,7 @@ describe('StylePropertyTreeElement', () => {
             Elements.PropertyRenderer.Renderer.renderValueElement(property, matchedResult, renderers, context);
         renderElementIntoDOM(substituted, {allowMultipleChildren: true});
         await LegacyUI.Widget.Widget.allUpdatesComplete;
-        assert.exists(substituted.querySelector('devtools-color-mix-swatch'));
+        assert.exists(substituted.querySelector('.color-mix-swatch'));
         assert.isFalse(context.nextSubstitution());
 
         assert.isTrue(context.nextEvaluation());
@@ -601,7 +595,7 @@ describe('StylePropertyTreeElement', () => {
             Elements.PropertyRenderer.Renderer.renderValueElement(property, matchedResult, renderers, context);
         renderElementIntoDOM(substituted, {allowMultipleChildren: true});
         await LegacyUI.Widget.Widget.allUpdatesComplete;
-        assert.exists(substituted.querySelector('devtools-color-mix-swatch'));
+        assert.exists(substituted.querySelector('.color-mix-swatch'));
         assert.isFalse(context.nextSubstitution());
 
         assert.isTrue(context.nextEvaluation());
@@ -1887,7 +1881,7 @@ describe('StylePropertyTreeElement', () => {
         assert.exists(stylePropertyTreeElement.valueElement);
         assert.instanceOf(stylePropertyTreeElement.valueElement.firstElementChild?.firstElementChild?.firstElementChild,
                           InlineEditor.Swatches.CSSShadowSwatch);
-        const swatches = stylePropertyTreeElement.valueElement.querySelectorAll('devtools-color-mix-swatch');
+        const swatches = stylePropertyTreeElement.valueElement.querySelectorAll('.color-mix-swatch');
         assert.lengthOf(swatches, 1);
       });
     }

@@ -12,7 +12,6 @@ import("../../visibility.gni")
 generate_css("css_files") {
   sources = [
     "bezierEditor.css",
-    "colorMixSwatch.css",
     "colorSwatch.css",
     "cssAngle.css",
     "cssAngleEditor.css",
@@ -36,7 +35,6 @@ devtools_ui_module("inline_editor") {
     "CSSAngleUtils.ts",
     "CSSLinearEasingModel.ts",
     "CSSShadowEditor.ts",
-    "ColorMixSwatch.ts",
     "ColorSwatch.ts",
     "InlineEditorUtils.ts",
     "PositionAreaEditor.ts",
@@ -92,7 +90,6 @@ devtools_ui_module("unittests") {
     "CSSAngle.test.ts",
     "CSSLinearEasingModel.test.ts",
     "CSSShadowEditor.test.ts",
-    "ColorMixSwatch.test.ts",
     "ColorSwatch.test.ts",
     "PositionAreaEditor.test.ts",
   ]

@@ -32,6 +32,12 @@ import * as SettingsUI from '../../ui/settings/settings.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import {
+  type ColorMixSwatchInput,
+  mixedColor,
+  renderColorMixSwatch,
+  serializeColorMix,
+} from './ColorMixSwatch.js';
+import {
   BezierPopoverIcon,
   ColorSwatchPopoverIcon,
   ColorSwatchPopoverIconEvents,
@@ -970,6 +976,10 @@ export class LightDarkColorRenderer extends LightDarkColorRendererBase {
   }
 }
 
+const COLOR_MIX_VIEW = (input: ColorMixSwatchInput, _output: undefined, target: HTMLElement): void => {
+  render(renderColorMixSwatch(input), target);
+};
+
 const ColorMixRendererBase: RendererBase<SDK.CSSPropertyParserMatchers.ColorMixMatch> =
     rendererBase(SDK.CSSPropertyParserMatchers.ColorMixMatch);
 // clang-format off
@@ -999,15 +1009,26 @@ export class ColorMixRenderer extends ColorMixRendererBase {
 
     const colors = match.items.map(() => '');
     const origins = match.items.map(() => new Set<SDK.CSSPropertyParser.Match>());
-    let mixSwatch: InlineEditor.ColorMixSwatch.ColorMixSwatch|null = null;
+    let swatchContainer: HTMLElement|undefined;
+    let space = '';
+    let itemTexts: string[] = [];
+    const tooltipId = context.tracing ? undefined : getTooltipId(this.#propertyData, 'color-mix') ?? undefined;
     const items = match.items.map(
         (item, i) => Renderer.render(item, childTracingContexts?.at(i)?.renderingContext(context) ?? context, {
           onColor: (color, origin) => {
             origins[i].add(origin);
-            colors[i] = color ? colorToText(color) : '';
-            if (colors[i]) {
-              mixSwatch?.setColor(i, colors[i]);
+            const nextColor = color ? colorToText(color) : '';
+            if (swatchContainer && nextColor && colors[i] !== nextColor) {
+              if (colors[i]) {
+                itemTexts[i] = itemTexts[i].replace(colors[i], nextColor);
+              }
+              colors[i] = nextColor;
+              const updatedText = serializeColorMix(space, itemTexts);
+              COLOR_MIX_VIEW({colorMixText: updatedText, colors, tooltipId}, undefined, swatchContainer);
+              context.callbacks.onColor?.(updatedText, match);
+              return;
             }
+            colors[i] = nextColor;
           },
         }));
     const contentChild = html`<span>${
@@ -1025,9 +1046,9 @@ export class ColorMixRenderer extends ColorMixRendererBase {
       return contentChild;
     }
 
-    const space = match.space.map(space => context.matchedResult.getComputedText(space)).join(' ');
-    const itemTexts = match.items.map(item => item.map(node => context.matchedResult.getComputedText(node)).join(' '));
-    const colorMixText = InlineEditor.ColorMixSwatch.serializeColorMix(space, itemTexts);
+    space = match.space.map(space => context.matchedResult.getComputedText(space)).join(' ');
+    itemTexts = match.items.map(item => item.map(node => context.matchedResult.getComputedText(node)).join(' '));
+    const colorMixText = serializeColorMix(space, itemTexts);
 
     const nodeId = this.#stylesContainer.node()?.id;
     if (nodeId !== undefined && childTracingContexts) {
@@ -1063,35 +1084,30 @@ export class ColorMixRenderer extends ColorMixRendererBase {
       context.callbacks.onColor?.(null, match);
       return contentChild;
     }
-    const swatch = new InlineEditor.ColorMixSwatch.ColorMixSwatch();
-    mixSwatch = swatch;
-    swatch.setColorMix(space, itemTexts);
-    colors.forEach((color, i) => swatch.setColor(i, color));
-    swatch.tabIndex = -1;
-    UI.ARIAUtils.setLabel(swatch, colorMixText);
     const {onColor} = context.callbacks;
     if (onColor) {
-      onColor(swatch.getText(), match);
-      swatch.addEventListener(InlineEditor.ColorMixSwatch.ColorMixChangedEvent.eventName,
-                              ev => onColor(ev.data.text, match));
+      onColor(colorMixText, match);
     }
 
-    if (context.tracing) {
-      return html`${swatch}${contentChild}`;
-    }
-
-    const tooltipId = getTooltipId(this.#propertyData, 'color-mix');
-    if (!tooltipId) {
-      return html`${swatch}${contentChild}`;
-    }
-    swatch.setAttribute('aria-details', tooltipId);
     // clang-format off
-    return html`${swatch}${contentChild}<devtools-tooltip
+    const swatchTemplate = html`<span
+        style="display: contents"
+        ${Directives.ref(el => {
+          swatchContainer = el as HTMLElement|undefined;
+          if (swatchContainer) {
+            COLOR_MIX_VIEW({colorMixText, colors, tooltipId}, undefined, swatchContainer);
+          }
+        })}
+      ></span>`;
+    if (!tooltipId) {
+      return html`${swatchTemplate}${contentChild}`;
+    }
+    return html`${swatchTemplate}${contentChild}<devtools-tooltip
         id=${tooltipId}
         variant=rich
         jslogContext=elements.css-color-mix
       >${ifExpanded(() => {
-        const color = swatch.mixedColor();
+        const color = mixedColor(swatchContainer?.querySelector('.color-mix-swatch') ?? null);
         if (!color) {
           return nothing;
         }

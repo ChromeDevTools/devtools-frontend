@@ -89,16 +89,68 @@ describe('DOMTreeContextMenu', () => {
       assert.exists(contextMenu);
 
       const descriptor = contextMenu.buildDescriptor() as UI.SoftContextMenu.SoftContextMenuDescriptor;
-      const labels = getFlatLabels(descriptor.subItems as UI.SoftContextMenu.SoftContextMenuDescriptor[]);
+      const topLevelItems = descriptor.subItems as UI.SoftContextMenu.SoftContextMenuDescriptor[];
+      const labels = getFlatLabels(topLevelItems);
       assert.include(labels, 'Cut');
+      assert.include(labels, 'Copy element');
       assert.include(labels, 'Copy');
       assert.include(labels, 'Hide element');
       assert.include(labels, 'Delete element');
       assert.include(labels, 'Scroll into view');
       assert.include(labels, 'Focus');
       assert.include(labels, 'Add attribute');
+
+      // Copy element is promoted to the top-level menu while remaining copy actions stay in the Copy submenu.
+      const topLevelCopyElement = topLevelItems.find(item => item.label === 'Copy element');
+      assert.exists(topLevelCopyElement);
+      assert.strictEqual(topLevelCopyElement.jslogContext, 'copy-element');
+
+      const copySubMenu = topLevelItems.find(item => item.label === 'Copy');
+      assert.exists(copySubMenu);
+      const copySubMenuLabels = getFlatLabels(copySubMenu.subItems as UI.SoftContextMenu.SoftContextMenuDescriptor[]);
+      assert.notInclude(copySubMenuLabels, 'Copy element');
+      assert.includeMembers(copySubMenuLabels,
+                            ['Copy outerHTML', 'Copy selector', 'Copy JS path', 'Copy styles', 'Copy XPath']);
     } finally {
       contextMenu?.discard();
+      domTree.detach();
+    }
+  });
+
+  it('invokes performCopyOrCut from top-level Copy element on an element node', async () => {
+    const domTree = new Elements.DOMTreeWidget.DOMTreeWidget();
+    let elementMenu: UI.ContextMenu.ContextMenu|undefined;
+    try {
+      const elementNode = createTestNode();
+      const copyOrCutSpy = sinon.spy(domTree, 'performCopyOrCut');
+      elementMenu = await domTree.showContextMenu(elementNode, createContextMenuEvent());
+      assert.exists(elementMenu);
+      const elementDescriptor = elementMenu.buildDescriptor() as UI.SoftContextMenu.SoftContextMenuDescriptor;
+      const topLevelCopyElement = (elementDescriptor.subItems as UI.SoftContextMenu.SoftContextMenuDescriptor[])
+                                      .find(item => item.label === 'Copy element');
+      assert.exists(topLevelCopyElement?.id);
+      elementMenu.invokeHandler(topLevelCopyElement.id);
+      sinon.assert.calledOnceWithExactly(copyOrCutSpy, false, elementNode, true);
+    } finally {
+      elementMenu?.discard();
+      domTree.detach();
+    }
+  });
+
+  it('keeps top-level Copy element and omits an empty Copy submenu on shadow roots', () => {
+    const domTree = new Elements.DOMTreeWidget.DOMTreeWidget();
+    let shadowMenu: UI.ContextMenu.ContextMenu|undefined;
+    try {
+      const shadowRoot = createTestNode(Node.DOCUMENT_FRAGMENT_NODE);
+      sinon.stub(shadowRoot, 'isShadowRoot').returns(true);
+      shadowMenu = new UI.ContextMenu.ContextMenu(createContextMenuEvent());
+      Elements.DOMTreeContextMenu.populateNodeContextMenu(shadowMenu, domTree, shadowRoot);
+      const shadowDescriptor = shadowMenu.buildDescriptor() as UI.SoftContextMenu.SoftContextMenuDescriptor;
+      const shadowTopLevel = shadowDescriptor.subItems as UI.SoftContextMenu.SoftContextMenuDescriptor[];
+      assert.exists(shadowTopLevel.find(item => item.label === 'Copy element'));
+      assert.isUndefined(shadowTopLevel.find(item => item.label === 'Copy'));
+    } finally {
+      shadowMenu?.discard();
       domTree.detach();
     }
   });

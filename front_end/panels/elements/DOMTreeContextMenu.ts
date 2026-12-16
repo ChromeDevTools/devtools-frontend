@@ -150,34 +150,36 @@ export function populateNodeContextMenu(
                                                        {disabled: !isEditable, jslogContext: 'cut'});
   menuItem.setShortcut(createShortcut('X', modifier));
 
-  // Place it here so that all "Copy"-ing items stick together.
-  const copyMenu = contextMenu.clipboardSection().appendSubMenuItem(i18nString(UIStrings.copy), false, 'copy');
-  const section = copyMenu.section();
-  if (!isShadowRoot) {
-    menuItem =
-        section.appendItem(i18nString(UIStrings.copyOuterhtml), () => domTreeWidget.performCopyOrCut(false, domNode),
-                           {jslogContext: 'copy-outer-html'});
-    menuItem.setShortcut(createShortcut('V', modifier));
-  }
-  if (domNode.nodeType() === Node.ELEMENT_NODE) {
-    section.appendItem(i18nString(UIStrings.copySelector), () => domTreeWidget.copyCSSPath(domNode),
-                       {jslogContext: 'copy-selector'});
-    section.appendItem(i18nString(UIStrings.copyJsPath), () => domTreeWidget.copyJSPath(domNode),
-                       {disabled: !canGetJSPath(domNode), jslogContext: 'copy-js-path'});
-    section.appendItem(i18nString(UIStrings.copyStyles), () => void domTreeWidget.copyStyles(domNode),
-                       {jslogContext: 'elements.copy-styles'});
-  }
-  if (!isShadowRoot) {
-    section.appendItem(i18nString(UIStrings.copyXpath), () => void domTreeWidget.copyXPath(domNode),
-                       {jslogContext: 'copy-xpath'});
-    section.appendItem(i18nString(UIStrings.copyFullXpath), () => void domTreeWidget.copyFullXPath(domNode),
-                       {jslogContext: 'copy-full-xpath'});
-  }
-
-  menuItem = copyMenu.clipboardSection().appendItem(i18nString(UIStrings.copyElement),
-                                                    () => domTreeWidget.performCopyOrCut(false, domNode, true),
-                                                    {jslogContext: 'copy-element'});
+  menuItem = contextMenu.clipboardSection().appendItem(i18nString(UIStrings.copyElement),
+                                                       () => domTreeWidget.performCopyOrCut(false, domNode, true),
+                                                       {jslogContext: 'copy-element'});
   menuItem.setShortcut(createShortcut('C', modifier));
+
+  // Keep the Copy submenu for outerHTML, selector, JS path, styles, and XPath.
+  if (!isShadowRoot || domNode.nodeType() === Node.ELEMENT_NODE) {
+    const copyMenu = contextMenu.clipboardSection().appendSubMenuItem(i18nString(UIStrings.copy), false, 'copy');
+    const section = copyMenu.section();
+    if (!isShadowRoot) {
+      menuItem =
+          section.appendItem(i18nString(UIStrings.copyOuterhtml), () => domTreeWidget.performCopyOrCut(false, domNode),
+                             {jslogContext: 'copy-outer-html'});
+      menuItem.setShortcut(createShortcut('V', modifier));
+    }
+    if (domNode.nodeType() === Node.ELEMENT_NODE) {
+      section.appendItem(i18nString(UIStrings.copySelector), () => domTreeWidget.copyCSSPath(domNode),
+                         {jslogContext: 'copy-selector'});
+      section.appendItem(i18nString(UIStrings.copyJsPath), () => domTreeWidget.copyJSPath(domNode),
+                         {disabled: !canGetJSPath(domNode), jslogContext: 'copy-js-path'});
+      section.appendItem(i18nString(UIStrings.copyStyles), () => void domTreeWidget.copyStyles(domNode),
+                         {jslogContext: 'elements.copy-styles'});
+    }
+    if (!isShadowRoot) {
+      section.appendItem(i18nString(UIStrings.copyXpath), () => void domTreeWidget.copyXPath(domNode),
+                         {jslogContext: 'copy-xpath'});
+      section.appendItem(i18nString(UIStrings.copyFullXpath), () => void domTreeWidget.copyFullXPath(domNode),
+                         {jslogContext: 'copy-full-xpath'});
+    }
+  }
 
   if (!isShadowRoot) {
     // Duplicate element, disabled on root element and ShadowDOM.

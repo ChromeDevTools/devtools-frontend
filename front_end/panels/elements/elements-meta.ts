@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import * as Common from '../../core/common/common.js';
+import * as Host from '../../core/host/host.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
@@ -142,6 +143,14 @@ const UIStrings = {
    * @description Title/tooltip of an action in the elements panel to toggle element search on/off.
    */
   selectAnElementInThePageTo: 'Select an element in the page to inspect it',
+  /**
+   * @description Tooltip for the inspect element button in the main toolbar on Windows and Linux.
+   */
+  selectAnElementInThePageToTooltip: 'Select an element in the page to inspect it (Alt+Click to keep inspecting)',
+  /**
+   * @description Tooltip for the inspect element button in the main toolbar on Mac.
+   */
+  selectAnElementInThePageToTooltipMac: 'Select an element in the page to inspect it (Option+Click to keep inspecting)',
   /**
    * @description Title/tooltip of an action in the Elements panel to add a new style rule.
    */
@@ -723,10 +732,14 @@ UI.Toolbar.registerToolbarItem({
   location: UI.Toolbar.ToolbarItemLocation.STYLES_SIDEBARPANE_TOOLBAR,
 });
 
+const selectAnElementInThePageToTooltip = i18nLazyString(UIStrings.selectAnElementInThePageToTooltip);
+const selectAnElementInThePageToTooltipMac = i18nLazyString(UIStrings.selectAnElementInThePageToTooltipMac);
+
 UI.Toolbar.registerToolbarItem({
   actionId: 'elements.toggle-element-search',
   location: UI.Toolbar.ToolbarItemLocation.MAIN_TOOLBAR_LEFT,
   order: 0,
+  tooltip: () => Host.Platform.isMac() ? selectAnElementInThePageToTooltipMac() : selectAnElementInThePageToTooltip(),
 });
 
 SettingsUI.SettingUIRegistration.register(SettingsUI.ElementsSettings.showFrameworkListenersSettingDescriptor, {

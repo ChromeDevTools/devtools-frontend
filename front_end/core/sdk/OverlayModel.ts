@@ -859,7 +859,7 @@ export class OverlayModel extends SDKModel<EventTypes> implements ProtocolProxyA
     OverlayModel.inspectNodeHandler = handler;
   }
 
-  inspectNodeRequested({backendNodeId}: Protocol.Overlay.InspectNodeRequestedEvent): void {
+  inspectNodeRequested({backendNodeId, modifiers}: Protocol.Overlay.InspectNodeRequestedEvent): void {
     const deferredNode = new DeferredDOMNode(this.target(), backendNodeId);
     if (OverlayModel.inspectNodeHandler) {
       void deferredNode.resolvePromise().then(node => {
@@ -870,16 +870,17 @@ export class OverlayModel extends SDKModel<EventTypes> implements ProtocolProxyA
     } else {
       void Common.Revealer.reveal(deferredNode);
     }
-    this.dispatchEventToListeners(Events.EXITED_INSPECT_MODE);
+    this.dispatchEventToListeners(Events.EXITED_INSPECT_MODE,
+                                  {reason: InspectModeExitReason.NODE_INSPECTED, modifiers});
   }
 
   screenshotRequested({viewport}: Protocol.Overlay.ScreenshotRequestedEvent): void {
     this.dispatchEventToListeners(Events.SCREENSHOT_REQUESTED, viewport);
-    this.dispatchEventToListeners(Events.EXITED_INSPECT_MODE);
+    this.dispatchEventToListeners(Events.EXITED_INSPECT_MODE, {reason: InspectModeExitReason.SCREENSHOT});
   }
 
   inspectModeCanceled(): void {
-    this.dispatchEventToListeners(Events.EXITED_INSPECT_MODE);
+    this.dispatchEventToListeners(Events.EXITED_INSPECT_MODE, {reason: InspectModeExitReason.CANCELED});
   }
 
   static inspectNodeHandler: ((node: DOMNode) => Promise<void>)|null = null;
@@ -1032,9 +1033,24 @@ export interface ChangedNodeId {
   enabled: boolean;
 }
 
+export const enum InspectModeExitReason {
+  NODE_INSPECTED = 'node-inspected',
+  SCREENSHOT = 'screenshot',
+  CANCELED = 'canceled',
+}
+
+export interface InspectModeExitData {
+  reason: InspectModeExitReason;
+  /**
+   * CDP modifier bitfield (Alt=1, Ctrl=2, Meta/Command=4, Shift=8), present
+   * when inspection was triggered by an input event.
+   */
+  modifiers?: number;
+}
+
 export interface EventTypes {
   [Events.INSPECT_MODE_WILL_BE_TOGGLED]: OverlayModel;
-  [Events.EXITED_INSPECT_MODE]: void;
+  [Events.EXITED_INSPECT_MODE]: InspectModeExitData;
   [Events.HIGHLIGHT_NODE_REQUESTED]: DOMNode;
   [Events.SCREENSHOT_REQUESTED]: Protocol.Page.Viewport;
   [Events.PERSISTENT_GRID_OVERLAY_STATE_CHANGED]: ChangedNodeId;

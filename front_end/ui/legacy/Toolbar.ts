@@ -192,8 +192,9 @@ export class Toolbar extends HTMLElement {
 
     function makeButton(): ToolbarButton {
       const button = new ToolbarButton(action.title(), action.icon(), undefined, action.id());
-      if (action.title()) {
-        Tooltip.installWithActionBinding(button.element, action.title(), action.id());
+      const tooltip = options?.tooltip ? options.tooltip() : action.title();
+      if (tooltip) {
+        Tooltip.installWithActionBinding(button.element, tooltip, action.id());
       }
       return button;
     }
@@ -211,7 +212,10 @@ export class Toolbar extends HTMLElement {
         toggleButton.setToggled(action.toggled());
         if (action.title()) {
           toggleButton.setTitle(action.title());
-          Tooltip.installWithActionBinding(toggleButton.element, action.title(), action.id());
+        }
+        const tooltip = options?.tooltip ? options.tooltip() : action.title();
+        if (tooltip) {
+          Tooltip.installWithActionBinding(toggleButton.element, tooltip, action.id());
         }
       }
     }
@@ -357,12 +361,12 @@ export class Toolbar extends HTMLElement {
 
     const filtered = extensions.filter(e => e.location === location);
     const items = await Promise.all(filtered.map(extension => {
-      const {separator, actionId, label, loadItem} = extension;
+      const {separator, actionId, label, tooltip, loadItem} = extension;
       if (separator) {
         return new ToolbarSeparator();
       }
       if (actionId) {
-        return Toolbar.createActionButton(actionId, {label});
+        return Toolbar.createActionButton(actionId, {label, tooltip});
       }
       // TODO(crbug.com/1134103) constratint the case checked with this if using TS type definitions once UI is TS-authored.
       if (!loadItem) {
@@ -383,6 +387,7 @@ customElements.define('devtools-toolbar', Toolbar);
 
 export interface ToolbarButtonOptions {
   label?: () => Platform.UIString.LocalizedString;
+  tooltip?: () => Platform.UIString.LocalizedString;
 }
 
 // We need any here because Common.ObjectWrapper.ObjectWrapper is invariant in T.
@@ -1373,6 +1378,7 @@ export interface ToolbarItemRegistration {
   location: ToolbarItemLocation;
   separator?: boolean;
   label?: () => Platform.UIString.LocalizedString;
+  tooltip?: () => Platform.UIString.LocalizedString;
   actionId?: string;
   condition?: Root.Runtime.Condition;
   loadItem?: (() => Promise<Provider>);

@@ -12,6 +12,9 @@ import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import {ElementsPanel} from './ElementsPanel.js';
 
+// Matches CDP Input/Overlay modifier bitfield: Alt=1, Ctrl=2, Meta/Command=4, Shift=8.
+const ALT_MODIFIER = 1;
+
 let inspectElementModeController: InspectElementModeController;
 
 export class InspectElementModeController implements SDK.TargetManager.SDKModelObserver<SDK.OverlayModel.OverlayModel> {
@@ -24,9 +27,9 @@ export class InspectElementModeController implements SDK.TargetManager.SDKModelO
     this.#mode = Protocol.Overlay.InspectMode.None;
     SDK.TargetManager.TargetManager.instance().addEventListener(SDK.TargetManager.Events.SUSPEND_STATE_CHANGED,
                                                                 this.#suspendStateChanged, this);
-    SDK.TargetManager.TargetManager.instance().addModelListener(
-        SDK.OverlayModel.OverlayModel, SDK.OverlayModel.Events.EXITED_INSPECT_MODE,
-        () => this.#setMode(Protocol.Overlay.InspectMode.None), undefined, {scoped: true});
+    SDK.TargetManager.TargetManager.instance().addModelListener(SDK.OverlayModel.OverlayModel,
+                                                                SDK.OverlayModel.Events.EXITED_INSPECT_MODE,
+                                                                this.#onExitedInspectMode, this, {scoped: true});
     SDK.OverlayModel.OverlayModel.setInspectNodeHandler(this.#inspectNode.bind(this));
     SDK.TargetManager.TargetManager.instance().observeModels(SDK.OverlayModel.OverlayModel, this, {scoped: true});
 
@@ -89,6 +92,15 @@ export class InspectElementModeController implements SDK.TargetManager.SDKModelO
 
   captureScreenshotMode(): void {
     this.#setMode(Protocol.Overlay.InspectMode.CaptureAreaScreenshot);
+  }
+
+  #onExitedInspectMode(event: Common.EventTarget.EventTargetEvent<SDK.OverlayModel.InspectModeExitData>): void {
+    const {reason, modifiers = 0} = event.data;
+    if (reason === SDK.OverlayModel.InspectModeExitReason.NODE_INSPECTED && (modifiers & ALT_MODIFIER) !== 0 &&
+        !UI.Context.Context.instance().flavor(Common.ReturnToPanel.ReturnToPanelFlavor)) {
+      return;
+    }
+    this.#setMode(Protocol.Overlay.InspectMode.None);
   }
 
   #setMode(mode: Protocol.Overlay.InspectMode): void {

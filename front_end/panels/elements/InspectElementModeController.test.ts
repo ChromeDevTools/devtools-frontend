@@ -77,14 +77,132 @@ describe('InspectElementModeController', () => {
           assert.isTrue(expectToggle);
         })));
     outOfScopeTarget.model(SDK.OverlayModel.OverlayModel)
-        ?.dispatchEventToListeners(SDK.OverlayModel.Events.EXITED_INSPECT_MODE);
+        ?.dispatchEventToListeners(SDK.OverlayModel.Events.EXITED_INSPECT_MODE, {
+          reason: SDK.OverlayModel.InspectModeExitReason.NODE_INSPECTED,
+        });
 
     await new Promise<void>(resolve => queueMicrotask(resolve));
 
     expectToggle = true;
     inScopeTarget.model(SDK.OverlayModel.OverlayModel)
-        ?.dispatchEventToListeners(SDK.OverlayModel.Events.EXITED_INSPECT_MODE);
+        ?.dispatchEventToListeners(SDK.OverlayModel.Events.EXITED_INSPECT_MODE, {
+          reason: SDK.OverlayModel.InspectModeExitReason.NODE_INSPECTED,
+        });
     await modeToggles;
+  });
+
+  it('keeps inspect mode active when Alt/Option modifier is held during node pick and exits on plain pick',
+     async () => {
+       const overlayModel = inScopeTarget.model(SDK.OverlayModel.OverlayModel)!;
+       const setInspectModeSpy = sinon.spy(overlayModel, 'setInspectMode');
+
+       modeController.toggleInspectMode();
+       await Promise.all([onModeToggle(inScopeTarget), onModeToggle(inScopeSubTarget)]);
+       assert.isTrue(overlayModel.inspectModeEnabled());
+
+       // Alt+Click (bit 1) keeps inspect mode enabled.
+       setInspectModeSpy.resetHistory();
+       overlayModel.dispatchEventToListeners(SDK.OverlayModel.Events.EXITED_INSPECT_MODE, {
+         reason: SDK.OverlayModel.InspectModeExitReason.NODE_INSPECTED,
+         modifiers: 1,
+       });
+       assert.isTrue(overlayModel.inspectModeEnabled());
+       sinon.assert.notCalled(setInspectModeSpy);
+
+       // Alt+Shift+Click (bits 1 | 8) also keeps inspect mode enabled.
+       overlayModel.dispatchEventToListeners(SDK.OverlayModel.Events.EXITED_INSPECT_MODE, {
+         reason: SDK.OverlayModel.InspectModeExitReason.NODE_INSPECTED,
+         modifiers: 9,
+       });
+       assert.isTrue(overlayModel.inspectModeEnabled());
+       sinon.assert.notCalled(setInspectModeSpy);
+
+       // A subsequent click without Alt exits inspect mode.
+       const exited = Promise.all([onModeToggle(inScopeTarget), onModeToggle(inScopeSubTarget)]);
+       overlayModel.dispatchEventToListeners(SDK.OverlayModel.Events.EXITED_INSPECT_MODE, {
+         reason: SDK.OverlayModel.InspectModeExitReason.NODE_INSPECTED,
+         modifiers: 0,
+       });
+       await exited;
+       assert.isFalse(overlayModel.inspectModeEnabled());
+     });
+
+  it('exits inspect mode on cancel after an Alt/Option pick', async () => {
+    const overlayModel = inScopeTarget.model(SDK.OverlayModel.OverlayModel)!;
+
+    modeController.toggleInspectMode();
+    await Promise.all([onModeToggle(inScopeTarget), onModeToggle(inScopeSubTarget)]);
+    assert.isTrue(overlayModel.inspectModeEnabled());
+
+    overlayModel.dispatchEventToListeners(SDK.OverlayModel.Events.EXITED_INSPECT_MODE, {
+      reason: SDK.OverlayModel.InspectModeExitReason.NODE_INSPECTED,
+      modifiers: 1,
+    });
+    assert.isTrue(overlayModel.inspectModeEnabled());
+
+    const exitedOnCancel = Promise.all([onModeToggle(inScopeTarget), onModeToggle(inScopeSubTarget)]);
+    overlayModel.dispatchEventToListeners(SDK.OverlayModel.Events.EXITED_INSPECT_MODE, {
+      reason: SDK.OverlayModel.InspectModeExitReason.CANCELED,
+    });
+    await exitedOnCancel;
+    assert.isFalse(overlayModel.inspectModeEnabled());
+  });
+
+  it('exits inspect mode on Escape after an Alt/Option pick', async () => {
+    const overlayModel = inScopeTarget.model(SDK.OverlayModel.OverlayModel)!;
+
+    modeController.toggleInspectMode();
+    await Promise.all([onModeToggle(inScopeTarget), onModeToggle(inScopeSubTarget)]);
+    overlayModel.dispatchEventToListeners(SDK.OverlayModel.Events.EXITED_INSPECT_MODE, {
+      reason: SDK.OverlayModel.InspectModeExitReason.NODE_INSPECTED,
+      modifiers: 1,
+    });
+    assert.isTrue(overlayModel.inspectModeEnabled());
+
+    const exitedOnEsc = Promise.all([onModeToggle(inScopeTarget), onModeToggle(inScopeSubTarget)]);
+    document.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Escape',
+      keyCode: UI.KeyboardShortcut.Keys.Esc.code,
+      bubbles: true,
+      cancelable: true,
+    }));
+    await exitedOnEsc;
+    assert.isFalse(overlayModel.inspectModeEnabled());
+  });
+
+  it('exits inspect mode on screenshot', async () => {
+    const overlayModel = inScopeTarget.model(SDK.OverlayModel.OverlayModel)!;
+
+    modeController.toggleInspectMode();
+    await Promise.all([onModeToggle(inScopeTarget), onModeToggle(inScopeSubTarget)]);
+    assert.isTrue(overlayModel.inspectModeEnabled());
+
+    const exitedOnScreenshot = Promise.all([onModeToggle(inScopeTarget), onModeToggle(inScopeSubTarget)]);
+    overlayModel.dispatchEventToListeners(SDK.OverlayModel.Events.EXITED_INSPECT_MODE, {
+      reason: SDK.OverlayModel.InspectModeExitReason.SCREENSHOT,
+    });
+    await exitedOnScreenshot;
+    assert.isFalse(overlayModel.inspectModeEnabled());
+  });
+
+  it('exits inspect mode when ReturnToPanelFlavor is set even with Alt held', async () => {
+    const overlayModel = inScopeTarget.model(SDK.OverlayModel.OverlayModel)!;
+
+    modeController.toggleInspectMode();
+    await Promise.all([onModeToggle(inScopeTarget), onModeToggle(inScopeSubTarget)]);
+    UI.Context.Context.instance().setFlavor(Common.ReturnToPanel.ReturnToPanelFlavor,
+                                            new Common.ReturnToPanel.ReturnToPanelFlavor('freestyler'));
+    try {
+      const exitedForReturnToPanel = Promise.all([onModeToggle(inScopeTarget), onModeToggle(inScopeSubTarget)]);
+      overlayModel.dispatchEventToListeners(SDK.OverlayModel.Events.EXITED_INSPECT_MODE, {
+        reason: SDK.OverlayModel.InspectModeExitReason.NODE_INSPECTED,
+        modifiers: 1,
+      });
+      await exitedForReturnToPanel;
+      assert.isFalse(overlayModel.inspectModeEnabled());
+    } finally {
+      UI.Context.Context.instance().setFlavor(Common.ReturnToPanel.ReturnToPanelFlavor, null);
+    }
   });
 });
 

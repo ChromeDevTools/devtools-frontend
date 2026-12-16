@@ -4,21 +4,27 @@
 
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
+import sinon from 'sinon';
 
 import * as Common from '../../../../core/common/common.js';
 import {
   findMenuItemWithLabel,
+  getMenu,
   getMenuForShiftClick,
   getMenuItemLabels,
 } from '../../../../testing/ContextMenuHelpers.js';
 import {
   dispatchClickEvent,
+  dispatchKeyDownEvent,
   renderElementIntoDOM,
 } from '../../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
+import {createViewFunctionStub} from '../../../../testing/ViewFunctionHelpers.js';
 import type * as UI from '../../legacy.js';
 
 import * as InlineEditor from './inline_editor.js';
+
+const {ColorSwatch, ClickEvent, DEFAULT_VIEW} = InlineEditor.ColorSwatch;
 
 function assertSwatch(
     swatch: InlineEditor.ColorSwatch.ColorSwatch, expected: {backgroundColor?: string, tooltip?: string}) {
@@ -47,6 +53,30 @@ function createSwatch(color: Common.Color.Color|string, tooltip?: string) {
 
 function getClickTarget(swatch: InlineEditor.ColorSwatch.ColorSwatch) {
   return swatch.shadowRoot!.querySelector('.color-swatch-inner')!;
+}
+
+function parseColor(text: string): Common.Color.Color {
+  const color = Common.Color.parse(text);
+  assert.exists(color);
+  return color;
+}
+
+function renderView(input: Partial<InlineEditor.ColorSwatch.ViewInput> = {}) {
+  const target = renderElementIntoDOM(document.createElement('div'));
+  const output: InlineEditor.ColorSwatch.ViewOutput = {};
+  const onClick = sinon.stub<[], void>();
+  const onColorFormatChanged = sinon.stub<[Common.Color.Color], void>();
+  const viewInput: InlineEditor.ColorSwatch.ViewInput = {
+    color: parseColor('red'),
+    backgroundColor: 'red',
+    tooltip: 'Tooltip',
+    readonly: false,
+    onClick,
+    onColorFormatChanged,
+    ...input,
+  };
+  DEFAULT_VIEW(viewInput, output, target);
+  return {target, output, onClick, onColorFormatChanged};
 }
 
 describe('ColorSwatch', () => {
@@ -262,5 +292,244 @@ describe('ColorSwatch', () => {
     const target = getClickTarget(swatch);
     const menu = getMenuForShiftClick(target);
     assert.notExists(menu);
+  });
+
+  it('dispatches an event when Enter is pressed on the swatch', () => {
+    const swatch = createSwatch('red');
+    const onClick = sinon.spy();
+    swatch.addEventListener(ClickEvent.eventName, onClick);
+
+    dispatchKeyDownEvent(swatch, {key: 'Enter'});
+    dispatchKeyDownEvent(swatch, {key: 'a'});
+    dispatchKeyDownEvent(swatch, {key: 'Enter', isComposing: true});
+
+    sinon.assert.calledOnce(onClick);
+  });
+
+  it('returns the anchor box of the rendered swatch', () => {
+    const swatch = new ColorSwatch();
+    renderElementIntoDOM(swatch);
+    assert.isNull(swatch.anchorBox);
+
+    swatch.renderColor(parseColor('red'));
+
+    assert.exists(swatch.anchorBox);
+  });
+
+  describe('presenter', () => {
+    it('passes the color, tooltip and readonly state to the view', () => {
+      const view = createViewFunctionStub(ColorSwatch);
+      const swatch = new ColorSwatch('Custom tooltip', view);
+      const color = parseColor('#ff0000');
+
+      swatch.renderColor(color);
+
+      sinon.assert.calledOnce(view);
+      assert.strictEqual(view.input.color, color);
+      assert.strictEqual(view.input.backgroundColor, '#ff0000');
+      assert.strictEqual(view.input.tooltip, 'Custom tooltip');
+      assert.isFalse(view.input.readonly);
+    });
+
+    it('re-renders when the readonly state changes after a color is set', () => {
+      const view = createViewFunctionStub(ColorSwatch);
+      const swatch = new ColorSwatch(undefined, view);
+
+      swatch.setReadonly(true);
+      sinon.assert.notCalled(view);
+
+      swatch.color = parseColor('red');
+      assert.isTrue(view.input.readonly);
+      swatch.setReadonly(true);
+      swatch.setReadonly(false);
+
+      sinon.assert.callCount(view, 2);
+      assert.isFalse(view.input.readonly);
+    });
+
+    it('dispatches a click event when the view reports a click', () => {
+      const view = createViewFunctionStub(ColorSwatch);
+      const swatch = new ColorSwatch(undefined, view);
+      swatch.renderColor(parseColor('red'));
+      const onClick = sinon.spy();
+      swatch.addEventListener(ClickEvent.eventName, onClick);
+
+      view.input.onClick();
+
+      sinon.assert.calledOnce(onClick);
+    });
+
+    it('ignores clicks reported by the view when it is readonly', () => {
+      const view = createViewFunctionStub(ColorSwatch);
+      const swatch = new ColorSwatch(undefined, view);
+      swatch.renderColor(parseColor('red'));
+      swatch.setReadonly(true);
+      const onClick = sinon.spy();
+      swatch.addEventListener(ClickEvent.eventName, onClick);
+
+      view.input.onClick();
+
+      sinon.assert.notCalled(onClick);
+    });
+
+    it('dispatches a color format changed event when the view reports a format change', () => {
+      const view = createViewFunctionStub(ColorSwatch);
+      const swatch = new ColorSwatch(undefined, view);
+      swatch.renderColor(parseColor('red'));
+      const onFormatChanged = sinon.spy();
+      swatch.addEventListener(InlineEditor.ColorSwatch.ColorFormatChangedEvent.eventName, onFormatChanged);
+      const newColor = parseColor('#ff0000');
+
+      view.input.onColorFormatChanged(newColor);
+
+      sinon.assert.calledOnce(onFormatChanged);
+      assert.strictEqual(onFormatChanged.firstCall.args[0].data.color, newColor);
+    });
+
+    it('dispatches a color changed event from setColor', () => {
+      const view = createViewFunctionStub(ColorSwatch);
+      const swatch = new ColorSwatch(undefined, view);
+      const onColorChanged = sinon.spy();
+      swatch.addEventListener(InlineEditor.ColorSwatch.ColorChangedEvent.eventName, onColorChanged);
+      const color = parseColor('blue');
+
+      swatch.setColor(color);
+
+      assert.strictEqual(swatch.color, color);
+      assert.strictEqual(view.input.backgroundColor, 'blue');
+      sinon.assert.calledOnce(onColorChanged);
+    });
+
+    it('reads the anchor box from the view output', () => {
+      const anchorBox = new AnchorBox(1, 2, 3, 4);
+      const view = createViewFunctionStub(ColorSwatch, {getAnchorBox: () => anchorBox});
+      const swatch = new ColorSwatch(undefined, view);
+
+      swatch.renderColor(parseColor('red'));
+
+      assert.strictEqual(swatch.anchorBox, anchorBox);
+    });
+  });
+
+  describe('view', () => {
+    it('renders the swatch with the color and tooltip', () => {
+      const {target} = renderView({backgroundColor: 'rgb(0, 0, 255)', tooltip: 'Pick a color'});
+
+      const swatch = target.querySelector<HTMLElement>('.color-swatch');
+      assert.exists(swatch);
+      assert.strictEqual(swatch.title, 'Pick a color');
+      assert.isFalse(swatch.classList.contains('readonly'));
+      const inner = target.querySelector<HTMLElement>('.color-swatch-inner');
+      assert.exists(inner);
+      assert.strictEqual(inner.style.backgroundColor, 'rgb(0, 0, 255)');
+    });
+
+    it('adds the readonly class to readonly swatches', () => {
+      const {target} = renderView({readonly: true});
+
+      assert.isTrue(target.querySelector('.color-swatch')?.classList.contains('readonly'));
+    });
+
+    it('reports clicks on the swatch', () => {
+      const {target, onClick} = renderView();
+      const inner = target.querySelector('.color-swatch-inner');
+      assert.exists(inner);
+
+      dispatchClickEvent(inner);
+
+      sinon.assert.calledOnce(onClick);
+    });
+
+    it('opens the format picker on shift-click and reports the selected color', () => {
+      const {target, onClick, onColorFormatChanged} = renderView({color: parseColor('#ff0000')});
+      const inner = target.querySelector('.color-swatch-inner');
+      assert.exists(inner);
+
+      const menu = getMenuForShiftClick(inner);
+
+      sinon.assert.notCalled(onClick);
+      assert.exists(menu);
+      const item = findMenuItemWithLabel(menu.section('legacy'), 'red');
+      assert.exists(item);
+      menu.invokeHandler(item.id());
+      sinon.assert.calledOnce(onColorFormatChanged);
+      assert.strictEqual(onColorFormatChanged.firstCall.args[0].asString(), 'red');
+    });
+
+    it('ignores clicks on readonly swatches', () => {
+      const {target, onClick} = renderView({readonly: true});
+      const inner = target.querySelector('.color-swatch-inner');
+      assert.exists(inner);
+
+      dispatchClickEvent(inner);
+      const menu = getMenuForShiftClick(inner);
+
+      sinon.assert.notCalled(onClick);
+      assert.notExists(menu);
+    });
+
+    it('activates on Enter and Space keys and ignores composition events', () => {
+      const {target, onClick} = renderView({color: parseColor('#ff0000')});
+
+      dispatchKeyDownEvent(target, {key: 'Enter'});
+      dispatchKeyDownEvent(target, {key: ' '});
+      dispatchKeyDownEvent(target, {key: 'a'});
+      dispatchKeyDownEvent(target, {key: 'Enter', isComposing: true});
+
+      sinon.assert.calledTwice(onClick);
+    });
+
+    it('opens the format picker when activated with the Shift key', () => {
+      const {target, onClick} = renderView({color: parseColor('#ff0000')});
+
+      const menu = getMenu(() => {
+        dispatchKeyDownEvent(target, {key: 'Enter', shiftKey: true});
+      });
+      assert.exists(menu);
+      sinon.assert.notCalled(onClick);
+    });
+
+    it('ignores key presses on readonly swatches', () => {
+      const {target, onClick} = renderView({readonly: true});
+
+      dispatchKeyDownEvent(target, {key: 'Enter'});
+      const menu = getMenu(() => {
+        dispatchKeyDownEvent(target, {key: ' ', shiftKey: true});
+      });
+
+      sinon.assert.notCalled(onClick);
+      assert.notExists(menu);
+    });
+
+    it('ignores clicks with the secondary button', () => {
+      const {target, onClick} = renderView();
+      const inner = target.querySelector('.color-swatch-inner');
+      assert.exists(inner);
+
+      dispatchClickEvent(inner, {button: 2});
+
+      sinon.assert.notCalled(onClick);
+    });
+
+    it('stops propagation of mousedown and dblclick events', () => {
+      const {target} = renderView();
+      const inner = target.querySelector('.color-swatch-inner');
+      assert.exists(inner);
+      const onTargetEvent = sinon.spy();
+      target.addEventListener('mousedown', onTargetEvent);
+      target.addEventListener('dblclick', onTargetEvent);
+
+      inner.dispatchEvent(new MouseEvent('mousedown', {bubbles: true}));
+      inner.dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
+
+      sinon.assert.notCalled(onTargetEvent);
+    });
+
+    it('exposes the anchor box of the swatch', () => {
+      const {output} = renderView();
+
+      assert.exists(output.getAnchorBox);
+      assert.exists(output.getAnchorBox());
+    });
   });
 });

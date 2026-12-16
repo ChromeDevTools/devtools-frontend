@@ -3,15 +3,18 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {describe, it} from 'mocha';
+import {afterEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as HeapSnapshotModel from '../../models/heap_snapshot/heap_snapshot.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -19,6 +22,7 @@ import * as Profiler from './profiler.js';
 
 describe('HeapSnapshotView', () => {
   setupLocaleHooks();
+  setupRuntimeHooks();
   setupGlobalTestUniverseHooks();
   const {
     ALLOCATION_STACK_DEFAULT_VIEW,
@@ -546,6 +550,171 @@ describe('HeapSnapshotView', () => {
       stackView.clear();
       assert.isUndefined((await view.nextInput).frames);
       stackView.detach();
+    });
+  });
+
+  describe('HeapSnapshot loader', () => {
+    const HEAP_SNAPSHOT_MOCK_RAW = {
+      snapshot: {
+        meta: {
+          node_fields: ['type', 'name', 'id', 'self_size', 'retained_size', 'dominator', 'edge_count'],
+          node_types: [['hidden', 'object'], '', '', '', '', '', ''],
+          edge_fields: ['type', 'name_or_index', 'to_node'],
+          edge_types: [['element', 'property', 'shortcut'], '', ''],
+          location_fields: ['object_index', 'script_id', 'line', 'column'],
+          trace_function_info_fields: ['function_id', 'name', 'script_name', 'script_id', 'line', 'column'],
+          trace_node_fields: ['id', 'function_info_index', 'count', 'size', 'children'],
+        },
+        node_count: 6,
+        edge_count: 7,
+        trace_function_count: 1,
+      },
+      nodes: [
+        0, 0, 1, 0, 20, 0, 2, 1, 1, 2, 2, 2, 0,  2, 1, 2, 3, 3, 8, 0,  2,
+        1, 3, 4, 4, 10, 0, 1, 1, 4, 5, 5, 5, 14, 0, 1, 5, 6, 6, 6, 21, 0,
+      ],
+      edges: [1, 6, 7, 1, 7, 14, 0, 1, 14, 1, 8, 21, 1, 9, 21, 1, 10, 28, 1, 11, 35],
+      trace_function_infos: [0, 2, 1, 0, 0, 0],
+      trace_tree: [1, 0, 0, 0, []],
+      locations: [0, 1, 2, 3, 18, 2, 3, 4],
+      strings: ['', 'A', 'B', 'C', 'D', 'E', 'a', 'b', 'ac', 'bc', 'bd', 'ce'],
+    };
+    const sourceStringified = JSON.stringify(HEAP_SNAPSHOT_MOCK_RAW);
+    const partSize = sourceStringified.length >> 3;
+
+    let activeProfileType: Profiler.HeapSnapshotView.HeapSnapshotProfileType|null = null;
+
+    function createProfileType(): Profiler.HeapSnapshotView.HeapSnapshotProfileType {
+      const profileType = new HeapSnapshotProfileType();
+      activeProfileType = profileType;
+      return profileType;
+    }
+
+    afterEach(() => {
+      activeProfileType?.reset();
+      activeProfileType = null;
+    });
+
+    function setupMockHeapProfilerConnection(progressValues: number[]): SDK.HeapProfilerModel.HeapProfilerModel {
+      const connection = new MockCDPConnection();
+      connection.setSuccessHandler('HeapProfiler.enable', () => ({}));
+      connection.setSuccessHandler('HeapProfiler.takeHeapSnapshot', params => {
+        if (params?.reportProgress) {
+          for (const done of progressValues) {
+            connection.dispatchEvent('HeapProfiler.reportHeapSnapshotProgress',
+                                     {done, total: 100, finished: done === 100}, undefined);
+          }
+        }
+        for (let i = 0, l = sourceStringified.length; i < l; i += partSize) {
+          connection.dispatchEvent('HeapProfiler.addHeapSnapshotChunk',
+                                   {chunk: sourceStringified.slice(i, i + partSize)}, undefined);
+        }
+        return {};
+      });
+      const target = createTarget({connection});
+      const heapProfilerModel = target.model(SDK.HeapProfilerModel.HeapProfilerModel);
+      assert.exists(heapProfilerModel);
+      UI.Context.Context.instance().setFlavor(SDK.HeapProfilerModel.HeapProfilerModel, heapProfilerModel);
+      return heapProfilerModel;
+    }
+
+    it('exposes heap snapshot profile type metadata', () => {
+      const profileType = createProfileType();
+
+      assert.strictEqual(profileType.fileExtension(), '.heapsnapshot');
+      assert.strictEqual(profileType.buttonTooltip, 'Take heap snapshot');
+      assert.isTrue(profileType.isInstantProfile());
+      assert.strictEqual(profileType.treeItemTitle, 'Heap snapshots');
+      assert.strictEqual(profileType.description,
+                         'See the memory distribution of JavaScript objects and related DOM nodes');
+    });
+
+    it('saves a captured heap snapshot to a file with identical serialized JSON', async () => {
+      const profileType = createProfileType();
+
+      const {promise: blobPromise, resolve: resolveBlob} = Promise.withResolvers<Blob>();
+      const {promise: clickPromise, resolve: resolveClick} = Promise.withResolvers<string>();
+
+      sinon.stub(URL, 'createObjectURL').callsFake(obj => {
+        assert.instanceOf(obj, Blob);
+        resolveBlob(obj);
+        return 'blob:mock-url';
+      });
+      const revokeObjectURLSpy = sinon.spy(URL, 'revokeObjectURL');
+      const clickStub = sinon.stub(HTMLAnchorElement.prototype, 'click').callsFake(function(this: HTMLAnchorElement) {
+        resolveClick(this.download);
+      });
+
+      const heapProfilerModel = setupMockHeapProfilerConnection([50, 100]);
+      const statusUpdates: Array<string|null> = [];
+      const {promise: headerPromise, resolve: resolveHeader} =
+          Promise.withResolvers<Profiler.ProfileHeader.ProfileHeader>();
+      profileType.addEventListener(Profiler.ProfileHeader.ProfileEvents.ADD_PROFILE_HEADER, event => {
+        resolveHeader(event.data);
+        event.data.addEventListener(Profiler.ProfileHeader.Events.UPDATE_STATUS, statusEvent => {
+          statusUpdates.push(statusEvent.data.subtitle);
+        });
+      });
+
+      const snapshotReceivedPromise =
+          profileType.once(Profiler.HeapSnapshotView.HeapSnapshotProfileTypeEvents.SNAPSHOT_RECEIVED);
+      await profileType.takeHeapSnapshot();
+      const profileHeader = await headerPromise;
+      assert.instanceOf(profileHeader, HeapProfileHeader);
+
+      assert.strictEqual(profileHeader.heapProfilerModel(), heapProfilerModel);
+      assert.strictEqual(profileHeader.profileType(), profileType);
+      assert.include(profileType.getProfiles(), profileHeader);
+      assert.includeMembers(statusUpdates, ['Snapshotting…', '50%', '100%', 'Loading…']);
+
+      await profileHeader.saveToFile();
+      const [capturedBlob, capturedDownloadName] = await Promise.all([blobPromise, clickPromise]);
+      await snapshotReceivedPromise;
+
+      const savedSnapshotData = await capturedBlob.text();
+      assert.strictEqual(savedSnapshotData, sourceStringified);
+      assert.match(capturedDownloadName, /^Heap-\d{8}T\d{6}\.heapsnapshot$/);
+      sinon.assert.calledOnce(clickStub);
+      sinon.assert.calledOnceWithExactly(revokeObjectURLSpy, 'blob:mock-url');
+      assert.isEmpty(Common.Console.Console.instance().messages());
+    });
+
+    it('loads a heap snapshot from a File through the worker', async () => {
+      const profileType = createProfileType();
+
+      const snapshotReceivedPromise =
+          profileType.once(Profiler.HeapSnapshotView.HeapSnapshotProfileTypeEvents.SNAPSHOT_RECEIVED);
+      const file = new File([sourceStringified], 'mock.heapsnapshot', {type: 'text/plain'});
+
+      const loadError = await profileType.loadFromFile(file);
+      assert.isNull(loadError);
+
+      const loadedProfile = await snapshotReceivedPromise;
+      assert.instanceOf(loadedProfile, HeapProfileHeader);
+      assert.isNull(loadedProfile.heapProfilerModel());
+      assert.strictEqual(loadedProfile.title, 'mock');
+      assert.isTrue(loadedProfile.fromFile());
+      assert.isFalse(loadedProfile.canSaveToFile());
+      const snapshotProxy = await loadedProfile.loadPromise;
+      assert.strictEqual(snapshotProxy.nodeCount, 6);
+      assert.isEmpty(Common.Console.Console.instance().messages());
+    });
+
+    it('reports a captured heap snapshot as saveable rather than loaded from file', async () => {
+      const profileType = createProfileType();
+      setupMockHeapProfilerConnection([100]);
+
+      const snapshotReceivedPromise =
+          profileType.once(Profiler.HeapSnapshotView.HeapSnapshotProfileTypeEvents.SNAPSHOT_RECEIVED);
+      await profileType.takeHeapSnapshot();
+
+      const receivedProfile = await snapshotReceivedPromise;
+      assert.instanceOf(receivedProfile, HeapProfileHeader);
+      assert.isFalse(receivedProfile.fromFile());
+      assert.isTrue(receivedProfile.canSaveToFile());
+      assert.strictEqual(receivedProfile.title, 'Snapshot 1');
+      assert.strictEqual((await receivedProfile.loadPromise).nodeCount, 6);
+      assert.isEmpty(Common.Console.Console.instance().messages());
     });
   });
 });

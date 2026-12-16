@@ -314,6 +314,68 @@ describe('ProfilesPanel', () => {
       assert.instanceOf(fileSelector, HTMLInputElement);
       assert.strictEqual(fileSelector.type, 'file');
     });
+
+    it('dispatches loadFromFile to the matching profile type for .heapsnapshot files', async () => {
+      const {panel} = createPanel();
+      const heapSnapshotType = ProfilesPanel.registry.heapSnapshotProfileType;
+      const snapshotReceived =
+          heapSnapshotType.once(Profiler.HeapSnapshotView.HeapSnapshotProfileTypeEvents.SNAPSHOT_RECEIVED);
+      const snapshotJson = JSON.stringify({
+        snapshot: {
+          meta: {
+            node_fields: ['type', 'name', 'id', 'self_size', 'retained_size', 'dominator', 'edge_count'],
+            node_types: [['hidden'], '', '', '', '', '', ''],
+            edge_fields: ['type', 'name_or_index', 'to_node'],
+            edge_types: [['element'], '', ''],
+          },
+          node_count: 1,
+          edge_count: 0,
+        },
+        nodes: [0, 0, 1, 0, 0, 0, 0],
+        edges: [],
+        strings: [''],
+      });
+      const file = new File([snapshotJson], 'mock.heapsnapshot', {type: 'text/plain'});
+
+      try {
+        await panel.loadFromFile(file);
+        const loadedProfile = await snapshotReceived;
+        assert.instanceOf(loadedProfile, Profiler.HeapSnapshotView.HeapProfileHeader);
+        assert.strictEqual(loadedProfile.title, 'mock');
+        assert.isTrue(loadedProfile.fromFile());
+        assert.isFalse(loadedProfile.canSaveToFile());
+        assert.include(heapSnapshotType.getProfiles(), loadedProfile);
+        const snapshotProxy = await loadedProfile.loadPromise;
+        function waitForMethodCall<TArgs extends unknown[], TResult>(
+            stub: sinon.SinonStub<TArgs, Promise<TResult>>,
+            impl: (...args: TArgs) => Promise<TResult>,
+            ): Promise<TResult> {
+          const {promise, resolve} = Promise.withResolvers<TResult>();
+          stub.callsFake((...args: TArgs) => {
+            const result = impl(...args);
+            resolve(result);
+            return result;
+          });
+          return promise;
+        }
+        const getStatistics = snapshotProxy.getStatistics.bind(snapshotProxy);
+        const getNativeContextSizes = snapshotProxy.getNativeContextSizes.bind(snapshotProxy);
+        const aggregatesWithFilter = snapshotProxy.aggregatesWithFilter.bind(snapshotProxy);
+        const populateSettled = Promise.all([
+          waitForMethodCall(sinon.stub(snapshotProxy, 'getStatistics'), getStatistics),
+          waitForMethodCall(sinon.stub(snapshotProxy, 'getNativeContextSizes'), getNativeContextSizes),
+          waitForMethodCall(sinon.stub(snapshotProxy, 'aggregatesWithFilter'), aggregatesWithFilter),
+        ]);
+        panel.showProfile(loadedProfile);
+        assert.strictEqual(panel.visibleView, panel.viewForProfile(loadedProfile));
+        // Await HeapSnapshotView.populate() worker RPCs before reset() terminates the worker.
+        await Promise.all([panel.updateComplete, populateSettled]);
+        await UI.Widget.Widget.allUpdatesComplete;
+        await panel.updateComplete;
+      } finally {
+        heapSnapshotType.reset();
+      }
+    });
   });
 
   it('renders the launcher view and selects the launcher item with the default view', async () => {

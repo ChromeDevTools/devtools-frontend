@@ -4593,3 +4593,154 @@ describe('network HAR, onRequestFinished, and getContent', () => {
     assert.deepEqual(errorContent, {content: null, encoding: ''});
   });
 });
+
+describe('inspectedWindow.eval content script context', () => {
+  const context = setupDevtoolsExtensionHooks();
+  const inspectedUrl = urlString`http://example.com/index.html`;
+  const evaluatedCalls: Array<
+      Pick<Protocol.Runtime.EvaluateRequest, 'expression'|'uniqueContextId'|'returnByValue'|'includeCommandLineAPI'>> =
+      [];
+  let frame: SDK.ResourceTreeModel.ResourceTreeFrame;
+  let runtimeModel: SDK.RuntimeModel.RuntimeModel;
+
+  beforeEach(() => {
+    evaluatedCalls.length = 0;
+    const backend = getBackend(context);
+    const target = backend.createTarget({type: SDK.Target.Type.FRAME});
+    frame = getMainFrame(target, {url: inspectedUrl});
+    target.setInspectedURL(inspectedUrl);
+
+    const model = target.model(SDK.RuntimeModel.RuntimeModel);
+    assert.exists(model);
+    runtimeModel = model;
+
+    backend.cdpConnection.setSuccessHandler('Runtime.evaluate', params => {
+      evaluatedCalls.push({
+        expression: params.expression,
+        uniqueContextId: params.uniqueContextId,
+        returnByValue: params.returnByValue,
+        includeCommandLineAPI: params.includeCommandLineAPI,
+      });
+      if (params.expression === 'whereAmI' && params.uniqueContextId === 'main-world-context') {
+        return {result: {type: Protocol.Runtime.RemoteObjectType.String, value: 'main world'}};
+      }
+      if (params.expression === 'whereAmI' && params.uniqueContextId === 'content-script-context') {
+        return {result: {type: Protocol.Runtime.RemoteObjectType.String, value: 'brave new world'}};
+      }
+      return {result: {type: Protocol.Runtime.RemoteObjectType.Undefined}};
+    });
+  });
+
+  function evalInInspectedWindow(options?: {useContentScriptContext?: boolean}):
+      Promise<{value: unknown, isException: unknown}> {
+    return new Promise(resolve => {
+      const callback = (value: unknown, isException: unknown): void => resolve({value, isException});
+      if (options === undefined) {
+        context.chrome.devtools!.inspectedWindow.eval('whereAmI', callback);
+      } else {
+        context.chrome.devtools!.inspectedWindow.eval('whereAmI', options, callback);
+      }
+    });
+  }
+
+  describe('with content script context', () => {
+    beforeEach(() => {
+      runtimeModel.executionContextCreated({
+        id: 1 as Protocol.Runtime.ExecutionContextId,
+        origin: 'http://example.com',
+        name: '',
+        uniqueId: 'main-world-context',
+        auxData: {frameId: frame.id, isDefault: true},
+      });
+      runtimeModel.executionContextCreated({
+        id: 2 as Protocol.Runtime.ExecutionContextId,
+        origin: getExtensionOrigin(),
+        name: 'Content Script',
+        uniqueId: 'content-script-context',
+        auxData: {frameId: frame.id, isDefault: false},
+      });
+    });
+
+    it('evaluates in main world when options are omitted', async () => {
+      const result = await evalInInspectedWindow();
+      assert.deepEqual(result, {value: 'main world', isException: undefined});
+      assert.deepEqual(evaluatedCalls, [{
+                         expression: 'whereAmI',
+                         uniqueContextId: 'main-world-context',
+                         returnByValue: true,
+                         includeCommandLineAPI: true,
+                       }]);
+    });
+
+    it('evaluates in main world when useContentScriptContext is false', async () => {
+      const result = await evalInInspectedWindow({useContentScriptContext: false});
+      assert.deepEqual(result, {value: 'main world', isException: undefined});
+      assert.deepEqual(evaluatedCalls, [{
+                         expression: 'whereAmI',
+                         uniqueContextId: 'main-world-context',
+                         returnByValue: true,
+                         includeCommandLineAPI: true,
+                       }]);
+    });
+
+    it('evaluates in content script isolated world when useContentScriptContext is true', async () => {
+      const result = await evalInInspectedWindow({useContentScriptContext: true});
+      assert.deepEqual(result, {value: 'brave new world', isException: undefined});
+      assert.deepEqual(evaluatedCalls, [{
+                         expression: 'whereAmI',
+                         uniqueContextId: 'content-script-context',
+                         returnByValue: true,
+                         includeCommandLineAPI: true,
+                       }]);
+    });
+  });
+
+  describe('without matching content script context', () => {
+    const extensionOrigin = getExtensionOrigin();
+    expectConsoleLogs({
+      warn: [`The JavaScript context ${extensionOrigin} was not found in the frame ${inspectedUrl}`],
+      error: [`Extension server error: Object not found: ${extensionOrigin}`],
+    });
+
+    it('returns E_NOTFOUND when useContentScriptContext is true', async () => {
+      runtimeModel.executionContextCreated({
+        id: 1 as Protocol.Runtime.ExecutionContextId,
+        origin: extensionOrigin,
+        name: '',
+        uniqueId: 'default-extension-context',
+        auxData: {frameId: frame.id, isDefault: true},
+      });
+      runtimeModel.executionContextCreated({
+        id: 2 as Protocol.Runtime.ExecutionContextId,
+        origin: 'http://example.com',
+        name: 'Other Isolated Context',
+        uniqueId: 'other-origin-isolated-context',
+        auxData: {frameId: frame.id, isDefault: false},
+      });
+      runtimeModel.executionContextCreated({
+        id: 3 as Protocol.Runtime.ExecutionContextId,
+        origin: extensionOrigin,
+        name: 'Other Frame Isolated Context',
+        uniqueId: 'other-frame-isolated-context',
+        auxData: {frameId: 'other-frame' as Protocol.Page.FrameId, isDefault: false},
+      });
+      const warnSpy = sinon.spy(console, 'warn');
+      const errorSpy = sinon.spy(console, 'error');
+
+      const result = await evalInInspectedWindow({useContentScriptContext: true});
+      assert.deepEqual(evaluatedCalls, []);
+      assert.deepEqual(result, {
+        value: undefined,
+        isException: {
+          code: 'E_NOTFOUND',
+          description: 'Object not found: %s',
+          details: [extensionOrigin],
+          isError: true,
+        },
+      });
+      sinon.assert.calledOnceWithExactly(
+          warnSpy, `The JavaScript context ${extensionOrigin} was not found in the frame ${inspectedUrl}`);
+      sinon.assert.calledOnceWithExactly(errorSpy, `Extension server error: Object not found: ${extensionOrigin}`);
+    });
+  });
+});

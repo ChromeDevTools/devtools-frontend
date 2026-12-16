@@ -133,6 +133,10 @@
   font-weight: bold;
 }
 
+.heap-snapshot-view td.name-column .profile-node-file {
+  max-width: 75%;
+}
+
 @keyframes fadeInOut {
   0% {
     transform: rotate(0);

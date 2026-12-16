@@ -15,6 +15,7 @@ import * as Bindings from '../../../../models/bindings/bindings.js';
 import * as Breakpoints from '../../../../models/breakpoints/breakpoints.js';
 import * as Workspace from '../../../../models/workspace/workspace.js';
 import {findMenuItemWithLabel} from '../../../../testing/ContextMenuHelpers.js';
+import {renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
 import {createTarget} from '../../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
@@ -1150,5 +1151,31 @@ describe('Linkifier duplicate sourceURL eviction', () => {
                      {text: 'a.js:1', url: 'https://example.com/a.js', lineNumber: 0, columnNumber: 8});
     assert.deepEqual(readAnchorLocation(anchor2),
                      {text: 'b.js:1', url: 'https://example.com/b.js', lineNumber: 0, columnNumber: 8});
+  });
+});
+
+describe('ScriptLocationLink', () => {
+  setupGlobalTestUniverseHooks();
+
+  it('recreates its linkifier and re-renders when shown again after detach', async () => {
+    const view = sinon.spy();
+    const element = document.createElement('div');
+    const widget = new Components.Linkifier.ScriptLocationLink(element, view);
+
+    renderElementIntoDOM(widget);
+    widget.requestUpdate();
+    await widget.updateComplete;
+    const firstLinkifier = widget.linkifier;
+    const disposeSpy = sinon.spy(firstLinkifier, 'dispose');
+    sinon.assert.calledOnce(view);
+
+    widget.detach();
+    sinon.assert.calledOnce(disposeSpy);
+
+    renderElementIntoDOM(widget);
+    await widget.updateComplete;
+    assert.notStrictEqual(widget.linkifier, firstLinkifier);
+    sinon.assert.calledTwice(view);
+    assert.strictEqual(view.secondCall.args[0].linkifier, widget.linkifier);
   });
 });

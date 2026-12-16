@@ -6,9 +6,16 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Platform from '../../core/platform/platform.js';
+import * as SDK from '../../core/sdk/sdk.js';
+import type * as Protocol from '../../generated/protocol.js';
 import * as HeapSnapshotModel from '../../models/heap_snapshot/heap_snapshot.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import * as Components from '../../ui/legacy/components/utils/utils.js';
+import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Profiler from './profiler.js';
 
@@ -50,6 +57,7 @@ function objectCellInput(overrides: Partial<Profiler.HeapSnapshotGridNodes.Objec
 
 describe('HeapSnapshotGridNodes', () => {
   setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
 
   describe('view', () => {
     function renderSingleCell(cell: Profiler.HeapSnapshotGridNodes.CellViewInput): HTMLTableCellElement {
@@ -172,6 +180,49 @@ describe('HeapSnapshotGridNodes', () => {
       assert.deepEqual([...target.classList], ['countDelta-column', 'numeric-column']);
       assert.strictEqual(target.textContent, '+12');
       assert.isNull(target.querySelector('.objects-count'));
+    });
+
+    it('renders an allocation name cell without a script location', () => {
+      const target = renderSingleCell({type: 'allocation-name', name: 'foo', scriptLocation: null, indent: 0});
+
+      assert.strictEqual(target.textContent, 'foo');
+      assert.isNull(target.querySelector('devtools-widget'));
+    });
+
+    it('renders the script location link before the allocation function name', async () => {
+      const scriptLocation = {
+        target: undefined,
+        scriptId: '1' as Protocol.Runtime.ScriptId,
+        sourceURL: Platform.DevToolsPath.urlString`https://example.com/script.js`,
+        lineNumber: 9,
+        options: {
+          columnNumber: 4,
+          className: 'profile-node-file',
+        },
+      };
+      const target = renderSingleCell({
+        type: 'allocation-name',
+        name: 'foo',
+        scriptLocation,
+        indent: 0,
+      });
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const widgetElement = target.firstElementChild;
+      assert.strictEqual(widgetElement?.localName, 'devtools-widget');
+      assert.strictEqual(target.childElementCount, 1);
+      const linkWidget = UI.Widget.Widget.get(widgetElement!);
+      assert.instanceOf(linkWidget, Components.Linkifier.ScriptLocationLink);
+      assert.strictEqual(linkWidget.target, scriptLocation.target);
+      assert.strictEqual(linkWidget.scriptId, scriptLocation.scriptId);
+      assert.strictEqual(linkWidget.sourceURL, scriptLocation.sourceURL);
+      assert.strictEqual(linkWidget.lineNumber, scriptLocation.lineNumber);
+      assert.strictEqual(linkWidget.options, scriptLocation.options);
+      const link = widgetElement?.querySelector('.devtools-link');
+      assert.exists(link);
+      assert.isTrue(link.classList.contains('profile-node-file'));
+      assert.strictEqual(link.textContent, 'example.com/script.js:10');
+      assert.strictEqual(target.textContent, 'example.com/script.js:10foo');
     });
   });
 
@@ -343,6 +394,64 @@ describe('HeapSnapshotGridNodes', () => {
       assert.isTrue(div.classList.contains('unreachable-ancestor-node'));
       assert.isNull(cell.querySelector('.heap-object-source-link'));
       assert.isUndefined(node.linkElement);
+    });
+  });
+
+  describe('AllocationGridNode', () => {
+    function createNode(scriptId: number, heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel|null = null):
+        Profiler.HeapSnapshotGridNodes.AllocationGridNode {
+      const dataGrid =
+          new Profiler.HeapSnapshotDataGrids.AllocationDataGrid(heapProfilerModel, createDataDisplayDelegate());
+      dataGrid.snapshot = createSnapshot(2048);
+      const allocationNode = new HeapSnapshotModel.HeapSnapshotModel.SerializedAllocationNode(
+          1, 'allocFoo', 'https://example.com/app.js', scriptId, 10, 5, 3, 512, 2, 256, false);
+      const node = new Profiler.HeapSnapshotGridNodes.AllocationGridNode(dataGrid, allocationNode);
+      dataGrid.rootNode().appendChild(node);
+      return node;
+    }
+
+    it('produces an allocation-name cell with 0-based line and column when scriptId is present', () => {
+      const target = createTarget();
+      const heapProfilerModel = target.model(SDK.HeapProfilerModel.HeapProfilerModel);
+      assert.exists(heapProfilerModel);
+      const node = createNode(7, heapProfilerModel);
+
+      assert.deepEqual(node.cellViewInput('name'), {
+        type: 'allocation-name',
+        name: 'allocFoo',
+        scriptLocation: {
+          target,
+          scriptId: '7' as Protocol.Runtime.ScriptId,
+          sourceURL: Platform.DevToolsPath.urlString`https://example.com/app.js`,
+          lineNumber: 9,
+          options: {
+            columnNumber: 4,
+            className: 'profile-node-file',
+          },
+        },
+        indent: node.leftPadding,
+      });
+    });
+
+    it('omits scriptLocation when scriptId is 0', () => {
+      const node = createNode(0);
+
+      assert.deepEqual(node.cellViewInput('name'), {
+        type: 'allocation-name',
+        name: 'allocFoo',
+        scriptLocation: null,
+        indent: node.leftPadding,
+      });
+    });
+
+    it('produces a value cell for non-name columns', () => {
+      const node = createNode(0);
+
+      assert.deepEqual(node.cellViewInput('size'), {
+        type: 'value',
+        value: '512\xA0B',
+        tooltip: undefined,
+      });
     });
   });
 });

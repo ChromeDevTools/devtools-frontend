@@ -1451,11 +1451,21 @@ export class ScriptLocationLink extends UI.Widget.Widget {
   lineNumber?: number;
   options?: LinkifyOptions;
   linkifier: Linkifier = new Linkifier();
+  #disposed = false;
   #view: ScriptLocationView;
 
   constructor(element: HTMLElement, view: ScriptLocationView = DEFAULT_SCRIPT_LOCATION_VIEW) {
     super(element);
     this.#view = view;
+  }
+
+  override wasShown(): void {
+    super.wasShown();
+    if (this.#disposed) {
+      this.linkifier = new Linkifier();
+      this.#disposed = false;
+      this.requestUpdate();
+    }
   }
 
   override performUpdate(): void {
@@ -1464,5 +1474,6 @@ export class ScriptLocationLink extends UI.Widget.Widget {
 
   override onDetach(): void {
     this.linkifier.dispose();
+    this.#disposed = true;
   }
 }

@@ -2,8 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-/* eslint-disable @devtools/no-imperative-dom-api */
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 import '../../ui/kit/kit.js';
 
 import * as Common from '../../core/common/common.js';
@@ -13,6 +11,7 @@ import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as HeapSnapshotModel from '../../models/heap_snapshot/heap_snapshot.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
+import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
@@ -149,20 +148,6 @@ export interface ValueCellViewInput {
 }
 
 /**
- * A plain text cell, used for the constructor and diff nodes.
- */
-export interface TextCellViewInput {
-  type: 'text';
-  columnId: string;
-  text: string;
-  numeric: boolean;
-  disclosure: boolean;
-  indent: number;
-  /** The number of objects shown after the constructor name, or `null` if it is not shown. */
-  objectsCount: string|null;
-}
-
-/**
  * The edge name and separator shown before the object name in containment and retainer trees.
  */
 export interface ObjectCellPrefix {
@@ -197,7 +182,39 @@ export interface ObjectCellViewInput {
  */
 export type ObjectCellPrefixViewInput = Pick<ObjectCellViewInput, 'prefix'|'isCycledWithAncestor'|'isUnreachable'>;
 
-export type CellViewInput = ValueCellViewInput|ObjectCellViewInput|TextCellViewInput;
+/**
+ * A plain text cell, used for the constructor and diff nodes.
+ */
+export interface TextCellViewInput {
+  type: 'text';
+  columnId: string;
+  text: string;
+  numeric: boolean;
+  disclosure: boolean;
+  indent: number;
+  /** The number of objects shown after the constructor name, or `null` if it is not shown. */
+  objectsCount: string|null;
+}
+
+export interface AllocationScriptLocation {
+  target: SDK.Target.Target|undefined;
+  scriptId: Protocol.Runtime.ScriptId;
+  sourceURL: Platform.DevToolsPath.UrlString;
+  lineNumber: number;
+  options: Components.Linkifier.LinkifyOptions;
+}
+
+/**
+ * The function name cell of the allocation tree.
+ */
+export interface AllocationNameCellViewInput {
+  type: 'allocation-name';
+  name: string;
+  scriptLocation: AllocationScriptLocation|null;
+  indent: number;
+}
+
+export type CellViewInput = ValueCellViewInput|ObjectCellViewInput|TextCellViewInput|AllocationNameCellViewInput;
 
 export interface ViewInput {
   cells: readonly CellViewInput[];
@@ -217,22 +234,6 @@ function renderValueCell(input: ValueCellViewInput): LitTemplate {
       <div>
         <span title=${ifDefined(input.tooltip)}>${input.value}</span>
       </div>`}</td>`;
-  // clang-format on
-}
-
-function renderTextCell(input: TextCellViewInput): LitTemplate {
-  const classes = {
-    [`${input.columnId}-column`]: true,
-    disclosure: input.disclosure,
-    'numeric-column': input.numeric,
-  };
-  // clang-format off
-  return html`<td class=${classMap(classes)}
-                  style=${ifDefined(input.disclosure && input.indent ? `padding-left: ${input.indent}px` : undefined)}
-                  jslog=${VisualLogging.tableCell().track({click: true}).context(
-                      Platform.StringUtilities.toKebabCase(input.columnId))}>${input.text}${
-    input.objectsCount !== null ? html`
-      <span class="objects-count">×${input.objectsCount}</span>` : nothing}</td>`;
   // clang-format on
 }
 
@@ -272,6 +273,32 @@ function renderObjectCell(input: ObjectCellViewInput): LitTemplate {
   // clang-format on
 }
 
+function renderTextCell(input: TextCellViewInput): LitTemplate {
+  const classes = {
+    [`${input.columnId}-column`]: true,
+    disclosure: input.disclosure,
+    'numeric-column': input.numeric,
+  };
+  // clang-format off
+  return html`<td class=${classMap(classes)}
+                  style=${styleMap({'padding-left': input.disclosure && input.indent ? `${input.indent}px` : undefined})}
+                  jslog=${VisualLogging.tableCell().track({click: true}).context(
+                      Platform.StringUtilities.toKebabCase(input.columnId))}>${input.text}${
+    input.objectsCount !== null ? html`
+      <span class="objects-count">×${input.objectsCount}</span>` : nothing}</td>`;
+  // clang-format on
+}
+
+function renderAllocationNameCell(input: AllocationNameCellViewInput): LitTemplate {
+  const location = input.scriptLocation;
+  // clang-format off
+  return html`<td class="name-column disclosure"
+                  style=${styleMap({'padding-left': input.indent ? `${input.indent}px` : undefined})}
+                  jslog=${VisualLogging.tableCell().track({click: true}).context('name')}>${
+    location ? UI.Widget.widget(Components.Linkifier.ScriptLocationLink, location) : nothing}${input.name}</td>`;
+  // clang-format on
+}
+
 function renderCell(input: CellViewInput): LitTemplate {
   switch (input.type) {
     case 'value':
@@ -280,11 +307,16 @@ function renderCell(input: CellViewInput): LitTemplate {
       return renderObjectCell(input);
     case 'text':
       return renderTextCell(input);
+    case 'allocation-name':
+      return renderAllocationNameCell(input);
     default:
       Platform.assertNever(input, `Unknown cell type: ${JSON.stringify(input)}`);
   }
 }
 
+/**
+ * Renders the cells of a heap snapshot grid row into the `<tr>` element of the grid node.
+ */
 export const DEFAULT_VIEW: View = (input, _output, target) => {
   // clang-format off
   render(
@@ -424,7 +456,7 @@ export class HeapSnapshotGridNode extends HeapSnapshotGridNodeBase {
     return null;
   }
 
-  protected createCellsWithView(element: Element): void {
+  override createCells(element: Element): void {
     if (!this.dataGrid || !this.parent) {
       DEFAULT_VIEW({cells: []}, undefined, element as HTMLElement);
       return;
@@ -469,38 +501,6 @@ export class HeapSnapshotGridNode extends HeapSnapshotGridNodeBase {
     }
     const accessibleName = i18nString(UIStrings.genericStringsTwoPlaceholders, {PH1: value, PH2: percent});
     return {type: 'value', value, percent, tooltip, accessibleName};
-  }
-
-  createValueCell(columnId: string): HTMLElement {
-    const jslog = VisualLogging.tableCell('numeric-column').track({click: true});
-    const cell = document.createElement('td');
-    cell.className = 'numeric-column';
-    cell.setAttribute('jslog', jslog.toString());
-    const dataGrid = (this.dataGrid as HeapSnapshotSortableDataGrid);
-    if (dataGrid.snapshot && dataGrid.snapshot.totalSize !== 0) {
-      const value = this.data[columnId];
-      const percentColumn = columnId + '-percent';
-      const percent = this.data[percentColumn];
-      const tooltipColumn = `${columnId}-tooltip`;
-      const tooltip = this.data[tooltipColumn];
-      if (percent) {
-        render(html`
-          <div class="profile-multiple-values">
-            <span aria-hidden="true" title=${Directives.ifDefined(tooltip)}>${value}</span>
-            <span class="percent-column" aria-hidden="true">${percent}</span>
-          </div>`,
-               cell);
-        this.setCellAccessibleName(i18nString(UIStrings.genericStringsTwoPlaceholders, {PH1: value, PH2: percent}),
-                                   cell, columnId);
-      } else {
-        render(html`
-          <div>
-            <span title=${Directives.ifDefined(tooltip)}>${value}</span>
-          </div>`,
-               cell);
-      }
-    }
-    return cell;
   }
 
   override populate(): void {
@@ -791,10 +791,6 @@ export abstract class HeapSnapshotGenericObjectNode extends HeapSnapshotGridNode
       snapshotNodeIndex: this.snapshotNodeIndex,
       snapshotNodeId: this.snapshotNodeId,
     };
-  }
-
-  override createCells(element: Element): void {
-    this.createCellsWithView(element);
   }
 
   override cellViewInput(columnId: string): CellViewInput {
@@ -1335,10 +1331,6 @@ export class HeapSnapshotConstructorNode extends HeapSnapshotGridNode {
     return this.nameInternal.toLowerCase().indexOf(filterValue) === -1;
   }
 
-  override createCells(element: Element): void {
-    this.createCellsWithView(element);
-  }
-
   override cellViewInput(columnId: string): CellViewInput {
     if (columnId !== 'object') {
       return this.valueCellViewInput(columnId);
@@ -1507,10 +1499,6 @@ export class HeapSnapshotDiffNode extends HeapSnapshotGridNode {
         addedNodesProvider, deletedNodesProvider, this.addedCount, this.removedCount);
   }
 
-  override createCells(element: Element): void {
-    this.createCellsWithView(element);
-  }
-
   override cellViewInput(columnId: string): CellViewInput {
     return {
       type: 'text',
@@ -1581,11 +1569,16 @@ export class HeapSnapshotDiffNode extends HeapSnapshotGridNode {
 export class AllocationGridNode extends HeapSnapshotGridNode {
   override populated: boolean;
   readonly allocationNode: HeapSnapshotModel.HeapSnapshotModel.SerializedAllocationNode;
+  readonly #scriptLocationOptions: Components.Linkifier.LinkifyOptions;
 
   constructor(dataGrid: AllocationDataGrid, data: HeapSnapshotModel.HeapSnapshotModel.SerializedAllocationNode) {
     super(dataGrid, data.hasChildren);
     this.populated = false;
     this.allocationNode = data;
+    this.#scriptLocationOptions = {
+      columnNumber: data.column - 1,
+      className: 'profile-node-file',
+    };
     this.data = {
       liveCount: Platform.NumberUtilities.withThousandsSeparator(data.liveCount),
       count: Platform.NumberUtilities.withThousandsSeparator(data.count),
@@ -1636,27 +1629,32 @@ export class AllocationGridNode extends HeapSnapshotGridNode {
     }
   }
 
-  override createCell(columnId: string): HTMLElement {
+  override cellViewInput(columnId: string): CellViewInput {
     if (columnId !== 'name') {
-      return this.createValueCell(columnId);
+      return this.valueCellViewInput(columnId);
     }
 
-    const cell = super.createCell(columnId);
+    return {
+      type: 'allocation-name',
+      name: this.data.name,
+      scriptLocation: this.#scriptLocation(),
+      indent: this.leftPadding,
+    };
+  }
+
+  #scriptLocation(): AllocationScriptLocation|null {
     const allocationNode = this.allocationNode;
-    const heapProfilerModel = this.dataGridInternal.heapProfilerModel();
-    if (allocationNode.scriptId) {
-      const linkifier = (this.dataGridInternal as AllocationDataGrid).linkifier;
-      const urlElement = linkifier.linkifyScriptLocation(
-          heapProfilerModel ? heapProfilerModel.target() : null,
-          String(allocationNode.scriptId) as Protocol.Runtime.ScriptId,
-          allocationNode.scriptName as Platform.DevToolsPath.UrlString, allocationNode.line - 1, {
-            columnNumber: allocationNode.column - 1,
-            className: 'profile-node-file',
-          });
-      urlElement.style.maxWidth = '75%';
-      cell.insertBefore(urlElement, cell.firstChild);
+    if (!allocationNode.scriptId) {
+      return null;
     }
-    return cell;
+    const heapProfilerModel = this.dataGridInternal.heapProfilerModel();
+    return {
+      target: heapProfilerModel?.target() ?? undefined,
+      scriptId: String(allocationNode.scriptId) as Protocol.Runtime.ScriptId,
+      sourceURL: allocationNode.scriptName as Platform.DevToolsPath.UrlString,
+      lineNumber: allocationNode.line - 1,
+      options: this.#scriptLocationOptions,
+    };
   }
 
   allocationNodeId(): number {

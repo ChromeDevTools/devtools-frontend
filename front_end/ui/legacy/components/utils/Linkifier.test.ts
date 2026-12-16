@@ -18,6 +18,7 @@ import {findMenuItemWithLabel} from '../../../../testing/ContextMenuHelpers.js';
 import {createTarget} from '../../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../../../testing/MockConnection.js';
 import {MockDebuggerBackend} from '../../../../testing/MockScopeChain.js';
 import {
@@ -34,6 +35,7 @@ import {
 } from '../../../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../../../testing/RuntimeHelpers.js';
 import {stubFrame} from '../../../../testing/StackTraceHelpers.js';
+import {beforeEachWithTeardown} from '../../../../testing/TestTeardown.js';
 import {TestUniverse} from '../../../../testing/TestUniverse.js';
 import {render} from '../../../lit/lit.js';
 import * as UI from '../../legacy.js';
@@ -1001,5 +1003,152 @@ describe('LinkHandlerSettingUI', () => {
     const testOption = options.find(option => option.value === origin);
     assert.exists(testOption);
     assert.strictEqual(testOption.text, title);
+  });
+});
+
+describe('Linkifier duplicate sourceURL eviction', () => {
+  setupLocaleHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
+
+  let connection: MockCDPConnection;
+  let target: SDK.Target.Target;
+  let linkifier: Components.Linkifier.Linkifier;
+  let debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding;
+
+  beforeEachWithTeardown(
+      () => {
+        connection = new MockCDPConnection();
+        connection.setSuccessHandler('Debugger.enable',
+                                     () => ({debuggerId: 'DEBUGGER_ID' as Protocol.Runtime.UniqueDebuggerId}));
+        debuggerWorkspaceBinding = env.universe.debuggerWorkspaceBinding;
+        linkifier = new Components.Linkifier.Linkifier(100, false);
+        target = env.universe.createTarget({connection, url: FRAME_URL});
+        navigate(getMainFrame(target));
+      },
+      () => {
+        linkifier.dispose();
+      });
+
+  function readAnchorLocation(anchor: HTMLElement):
+      {text: string|null, url: string|undefined, lineNumber: number|undefined, columnNumber: number|undefined} {
+    const uiLocation = Components.Linkifier.Linkifier.uiLocation(anchor);
+    return {
+      text: anchor.textContent,
+      url: uiLocation?.uiSourceCode.url(),
+      lineNumber: uiLocation?.lineNumber,
+      columnNumber: uiLocation?.columnNumber,
+    };
+  }
+
+  function waitForLiveLocationUpdates(count: number): Promise<void> {
+    return new Promise(resolve => {
+      let remaining = count;
+      const descriptor = linkifier.addEventListener(Components.Linkifier.Events.LIVE_LOCATION_UPDATED, () => {
+        if (--remaining === 0) {
+          Common.EventTarget.removeEventListeners([descriptor]);
+          resolve();
+        }
+      });
+    });
+  }
+
+  function dispatchSourceUrlScript(scriptId: Protocol.Runtime.ScriptId, url: string, hash: string): void {
+    connection.dispatchEvent(
+        'Debugger.scriptParsed',
+        {
+          scriptId,
+          url,
+          startLine: 0,
+          startColumn: 0,
+          endLine: 0,
+          endColumn: 33,
+          buildId: '',
+          executionContextId,
+          executionContextAuxData: {isDefault: true, type: 'default', frameId: MAIN_FRAME_ID},
+          hash,
+          hasSourceURL: true,
+          isLiveEdit: false,
+          sourceMapURL: '',
+          isModule: false,
+          length: 33,
+          scriptLanguage: Protocol.Debugger.ScriptLanguage.JavaScript,
+          embedderName: '',
+        },
+        target.sessionId,
+    );
+  }
+
+  it('evicts an earlier script with the same //# sourceURL to a VM DefaultScriptMapping location', async () => {
+    dispatchSourceUrlScript(scriptId1, 'a.js', '890f1099f7d3e79363f630c7a8dc0b9584835ba397cd4e0ff65ff5e75d47633b');
+    const anchor1Initialized = waitForLiveLocationUpdates(1);
+    const anchor1 = linkifier.linkifyStackTraceTopFrame(target, {
+      callFrames: [{
+        functionName: '',
+        scriptId: scriptId1,
+        url: 'a.js',
+        lineNumber: 0,
+        columnNumber: 8,
+      }],
+    });
+    await anchor1Initialized;
+    await debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+
+    assert.deepEqual(readAnchorLocation(anchor1),
+                     {text: 'a.js:1', url: 'https://example.com/a.js', lineNumber: 0, columnNumber: 8});
+
+    const anchorsUpdated = waitForLiveLocationUpdates(2);
+    dispatchSourceUrlScript(scriptId2, 'a.js', '7a144a90860e49722dbf38dae4576d6122c78b3120fab30370f577b4079dad2d');
+    const anchor2 = linkifier.linkifyStackTraceTopFrame(target, {
+      callFrames: [{
+        functionName: '',
+        scriptId: scriptId2,
+        url: 'a.js',
+        lineNumber: 0,
+        columnNumber: 8,
+      }],
+    });
+    await anchorsUpdated;
+    await debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+
+    assert.deepEqual(readAnchorLocation(anchor1),
+                     {text: 'VM1 a.js:1', url: 'debugger:///VM1 a.js', lineNumber: 0, columnNumber: 8});
+    assert.deepEqual(readAnchorLocation(anchor2),
+                     {text: 'a.js:1', url: 'https://example.com/a.js', lineNumber: 0, columnNumber: 8});
+  });
+
+  it('does not evict an earlier script when a second script has a different //# sourceURL', async () => {
+    dispatchSourceUrlScript(scriptId1, 'a.js', '890f1099f7d3e79363f630c7a8dc0b9584835ba397cd4e0ff65ff5e75d47633b');
+    const anchor1Initialized = waitForLiveLocationUpdates(1);
+    const anchor1 = linkifier.linkifyStackTraceTopFrame(target, {
+      callFrames: [{
+        functionName: '',
+        scriptId: scriptId1,
+        url: 'a.js',
+        lineNumber: 0,
+        columnNumber: 8,
+      }],
+    });
+    await anchor1Initialized;
+    await debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+
+    dispatchSourceUrlScript(scriptId2, 'b.js', '7a144a90860e49722dbf38dae4576d6122c78b3120fab30370f577b4079dad2d');
+    const anchor2Initialized = waitForLiveLocationUpdates(1);
+    const anchor2 = linkifier.linkifyStackTraceTopFrame(target, {
+      callFrames: [{
+        functionName: '',
+        scriptId: scriptId2,
+        url: 'b.js',
+        lineNumber: 0,
+        columnNumber: 8,
+      }],
+    });
+    await anchor2Initialized;
+    await debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+
+    assert.deepEqual(readAnchorLocation(anchor1),
+                     {text: 'a.js:1', url: 'https://example.com/a.js', lineNumber: 0, columnNumber: 8});
+    assert.deepEqual(readAnchorLocation(anchor2),
+                     {text: 'b.js:1', url: 'https://example.com/b.js', lineNumber: 0, columnNumber: 8});
   });
 });

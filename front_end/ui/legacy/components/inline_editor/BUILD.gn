@@ -19,7 +19,6 @@ generate_css("css_files") {
     "cssAngleSwatch.css",
     "cssShadowEditor.css",
     "cssShadowSwatch.css",
-    "linkSwatch.css",
     "positionAreaEditor.css",
     "swatchPopover.css",
   ]
@@ -40,7 +39,6 @@ devtools_ui_module("inline_editor") {
     "ColorMixSwatch.ts",
     "ColorSwatch.ts",
     "InlineEditorUtils.ts",
-    "LinkSwatch.ts",
     "PositionAreaEditor.ts",
     "SwatchPopoverHelper.ts",
     "Swatches.ts",
@@ -96,7 +94,6 @@ devtools_ui_module("unittests") {
     "CSSShadowEditor.test.ts",
     "ColorMixSwatch.test.ts",
     "ColorSwatch.test.ts",
-    "LinkSwatch.test.ts",
     "PositionAreaEditor.test.ts",
   ]
 
@@ -106,7 +103,6 @@ devtools_ui_module("unittests") {
     "../../../../testing",
     "../../../geometry:bundle",
     "../../../legacy:bundle",
-    "../../../lit:bundle",
   ]
 }
 

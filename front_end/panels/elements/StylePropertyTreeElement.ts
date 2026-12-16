@@ -352,7 +352,7 @@ export class CSSWideKeywordRenderer extends CSSWideKeywordRendererBase {
       return html`${match.text}`;
     }
 
-    const swatch = InlineEditor.LinkSwatch.renderLinkSwatch({
+    const swatch = ElementsComponents.LinkSwatch.renderLinkSwatch({
       text: match.text,
       title: resolvedProperty ? undefined : i18nString(UIStrings.sIsNotDefined, {PH1: match.text}),
       isDefined: Boolean(resolvedProperty),
@@ -458,7 +458,7 @@ export class VariableRenderer extends VariableRendererBase {
     const varSwatch = html`<span
         data-title=${computedValue || ''}
         jslog=${VisualLogging.link('css-variable').track({click: true, hover: true})}>${
-          varCall ?? 'var'}(${InlineEditor.LinkSwatch.renderLinkSwatch({
+          varCall ?? 'var'}(${ElementsComponents.LinkSwatch.renderLinkSwatch({
             classes: 'css-var-link',
             tooltipId,
             text: match.name,
@@ -517,7 +517,7 @@ export class VariableNameRenderer extends VariableNameRendererBase {
 
     const tooltipId = getTooltipId(this.#propertyData, 'custom-property-var');
     // clang-format off
-    return html`${InlineEditor.LinkSwatch.renderLinkSwatch({
+    return html`${ElementsComponents.LinkSwatch.renderLinkSwatch({
         classes: 'css-var-link',
         tooltipId,
         text: match.text,
@@ -614,7 +614,7 @@ export class AttributeRenderer extends AttributeRendererBase {
     const varSwatch = html`<span
         data-title=${computedValue || ''}
         jslog=${VisualLogging.link('css-variable').track({click: true, hover: true})}
-        >${attrCall ?? 'attr'}(${InlineEditor.LinkSwatch.renderLinkSwatch({
+        >${attrCall ?? 'attr'}(${ElementsComponents.LinkSwatch.renderLinkSwatch({
           classes: attributeClass,
           tooltipId,
           text: match.name,
@@ -1277,7 +1277,7 @@ export class LinkableNameRenderer extends LinkableNameRendererBase {
   override render(match: SDK.CSSPropertyParserMatchers.LinkableNameMatch): LitTemplate {
     const {metric, jslogContext, ruleBlock, isDefined} = this.#getLinkData(match);
     // clang-format off
-    const swatch = InlineEditor.LinkSwatch.renderLinkSwatch({
+    const swatch = ElementsComponents.LinkSwatch.renderLinkSwatch({
       text: match.text,
       title: isDefined ? undefined : i18nString(UIStrings.sIsNotDefined, {PH1: match.text}),
       isDefined,
@@ -2028,7 +2028,7 @@ export class AnchorFunctionRenderer extends AnchorFunctionRendererBase {
 
     if (identifier) {
       // clang-format off
-      return html`${InlineEditor.LinkSwatch.renderLinkSwatch({
+      return html`${ElementsComponents.LinkSwatch.renderLinkSwatch({
         text: identifier,
         title: anchorNode ? undefined : i18nString(UIStrings.sIsNotDefined, {PH1: identifier}),
         isDefined: Boolean(anchorNode),
@@ -2402,7 +2402,7 @@ function getLinkableFunction(functionName: string, matchedStyles: SDK.CSSMatched
                              property: SDK.CSSProperty.CSSProperty, stylesContainer: StylesContainer): LitTemplate {
   const {registeredFunction, treeScopeDistance} = matchedStyles.getRegisteredFunction(functionName, property);
   const isDefined = Boolean(registeredFunction);
-  return InlineEditor.LinkSwatch.renderLinkSwatch({
+  return ElementsComponents.LinkSwatch.renderLinkSwatch({
     jslogContext: 'css-function',
     text: functionName,
     title: isDefined ? undefined : i18nString(UIStrings.sIsNotDefined, {PH1: functionName}),

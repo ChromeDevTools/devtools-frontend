@@ -6,13 +6,13 @@ import '../../../ui/components/tooltips/tooltips.js';
 
 import * as SDK from '../../../core/sdk/sdk.js';
 import type * as Tooltips from '../../../ui/components/tooltips/tooltips.js';
-import * as InlineEditor from '../../../ui/legacy/components/inline_editor/inline_editor.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 import * as Lit from '../../../ui/lit/lit.js';
 import * as VisualLogging from '../../../ui/visual_logging/visual_logging.js';
 
 import cssQueryStyles from './cssQuery.css.js';
 import {CSSVariableValueView, type RegisteredPropertyDetails} from './CSSVariableValueView.js';
+import {renderLinkSwatch} from './LinkSwatch.js';
 
 const {render, html} = Lit;
 const {widget} = UI.Widget;
@@ -81,7 +81,7 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
           const tooltipId =
               input.tooltipPrefix ? input.tooltipPrefix.get(index, variableName) : `css-query-${index}-${variableName}`;
           return html`
-            ${InlineEditor.LinkSwatch.renderLinkSwatch({
+            ${renderLinkSwatch({
               classes: 'css-var-link',
               tooltipId,
               text: variableName,

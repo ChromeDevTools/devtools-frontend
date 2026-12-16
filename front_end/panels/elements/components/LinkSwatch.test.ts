@@ -11,19 +11,19 @@ import {
   dispatchClickEvent,
   dispatchKeyDownEvent,
   renderElementIntoDOM,
-} from '../../../../testing/DOMHelpers.js';
-import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
-import * as Lit from '../../../lit/lit.js';
+} from '../../../testing/DOMHelpers.js';
+import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import * as Lit from '../../../ui/lit/lit.js';
 
-import * as InlineEditor from './inline_editor.js';
+import * as ElementsComponents from './components.js';
 
-function renderSwatch(input: Partial<InlineEditor.LinkSwatch.LinkSwatchInput> = {}, container?: HTMLElement) {
+function renderSwatch(input: Partial<ElementsComponents.LinkSwatch.LinkSwatchInput> = {}, container?: HTMLElement) {
   const target = container ?? document.createElement('div');
   if (!container) {
     renderElementIntoDOM(target);
   }
   const onLinkActivate = input.onLinkActivate ?? sinon.spy();
-  Lit.render(InlineEditor.LinkSwatch.renderLinkSwatch({
+  Lit.render(ElementsComponents.LinkSwatch.renderLinkSwatch({
     text: 'link',
     isDefined: true,
     onLinkActivate,

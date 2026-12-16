@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import * as Platform from '../../../../core/platform/platform.js';
-import * as Lit from '../../../lit/lit.js';
-import * as VisualLogging from '../../../visual_logging/visual_logging.js';
+import * as Platform from '../../../core/platform/platform.js';
+import * as Lit from '../../../ui/lit/lit.js';
+import * as VisualLogging from '../../../ui/visual_logging/visual_logging.js';
 
 import linkSwatchStyles from './linkSwatch.css.js';
 

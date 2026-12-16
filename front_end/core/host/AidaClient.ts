@@ -566,7 +566,7 @@ export function getClientFeatureName(feature: ClientFeature): string {
   return name;
 }
 
-export class HostConfigTracker extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export class HostConfigTracker extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
   #pollTimer?: ReturnType<typeof setTimeout>;
   #aidaAvailability?: AidaAccessPreconditions;
 
@@ -578,6 +578,9 @@ export class HostConfigTracker extends Common.ObjectWrapper.ObjectWrapper<EventT
     forceNew: boolean,
   } = {forceNew: false}): HostConfigTracker {
     if (!Root.DevToolsContext.globalInstance().has(HostConfigTracker) || forceNew) {
+      if (Root.DevToolsContext.globalInstance().has(HostConfigTracker)) {
+        Root.DevToolsContext.globalInstance().get(HostConfigTracker)[Symbol.dispose]();
+      }
       Root.DevToolsContext.globalInstance().set(
           HostConfigTracker,
           new HostConfigTracker(),
@@ -586,14 +589,14 @@ export class HostConfigTracker extends Common.ObjectWrapper.ObjectWrapper<EventT
     return Root.DevToolsContext.globalInstance().get(HostConfigTracker);
   }
 
-  dispose(): void {
+  [Symbol.dispose](): void {
     clearTimeout(this.#pollTimer);
     this.listeners = undefined;
   }
 
   static removeInstance(): void {
     if (Root.DevToolsContext.globalInstance().has(HostConfigTracker)) {
-      Root.DevToolsContext.globalInstance().get(HostConfigTracker).dispose();
+      Root.DevToolsContext.globalInstance().get(HostConfigTracker)[Symbol.dispose]();
       Root.DevToolsContext.globalInstance().delete(HostConfigTracker);
     }
   }

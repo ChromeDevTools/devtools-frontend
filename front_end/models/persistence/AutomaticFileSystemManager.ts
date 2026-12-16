@@ -32,7 +32,7 @@ export type AutomaticFileSystemAvailability = 'available'|'unavailable';
  *
  * @see http://go/chrome-devtools:automatic-workspace-folders-design
  */
-export class AutomaticFileSystemManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export class AutomaticFileSystemManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
   #automaticFileSystem: AutomaticFileSystem|null;
   #availability: AutomaticFileSystemAvailability = 'unavailable';
   #inspectorFrontendHost: Host.InspectorFrontendHostAPI.InspectorFrontendHostAPI;
@@ -98,7 +98,7 @@ export class AutomaticFileSystemManager extends Common.ObjectWrapper.ObjectWrapp
             'inspectorFrontendHost, and projectSettingsModel must be provided');
       }
       if (Root.DevToolsContext.globalInstance().has(AutomaticFileSystemManager)) {
-        Root.DevToolsContext.globalInstance().get(AutomaticFileSystemManager).dispose();
+        Root.DevToolsContext.globalInstance().get(AutomaticFileSystemManager)[Symbol.dispose]();
       }
       Root.DevToolsContext.globalInstance().set(
           AutomaticFileSystemManager,
@@ -116,12 +116,12 @@ export class AutomaticFileSystemManager extends Common.ObjectWrapper.ObjectWrapp
    */
   static removeInstance(): void {
     if (Root.DevToolsContext.globalInstance().has(AutomaticFileSystemManager)) {
-      Root.DevToolsContext.globalInstance().get(AutomaticFileSystemManager).dispose();
+      Root.DevToolsContext.globalInstance().get(AutomaticFileSystemManager)[Symbol.dispose]();
       Root.DevToolsContext.globalInstance().delete(AutomaticFileSystemManager);
     }
   }
 
-  dispose(): void {
+  [Symbol.dispose](): void {
     this.#inspectorFrontendHost.events.removeEventListener(
         Host.InspectorFrontendHostAPI.Events.FileSystemRemoved, this.#fileSystemRemoved, this);
     this.#projectSettingsModel.removeEventListener(

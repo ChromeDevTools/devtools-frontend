@@ -294,7 +294,7 @@ describe('CD4ABridge', () => {
       eventFired = true;
     });
 
-    bridge.dispose();
+    bridge[Symbol.dispose]();
 
     commentManager.createCommentThread(
         {

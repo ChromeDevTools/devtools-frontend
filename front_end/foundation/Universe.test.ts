@@ -261,7 +261,7 @@ describe('Universe', () => {
       supportsEmulation: false,
     });
 
-    const disposeSpy = sinon.spy(universe.isolatedFileSystemManager, 'dispose');
+    const disposeSpy = sinon.spy(universe.isolatedFileSystemManager, Symbol.dispose);
     universe.dispose();
 
     sinon.assert.calledOnce(disposeSpy);
@@ -414,7 +414,7 @@ describe('Universe', () => {
       const target = testUniverse.createTarget();
       return {
         targetDisposeSpy: sinon.spy(target, 'dispose'),
-        isolatedFsDisposeSpy: sinon.spy(testUniverse.isolatedFileSystemManager, 'dispose'),
+        isolatedFsDisposeSpy: sinon.spy(testUniverse.isolatedFileSystemManager, Symbol.dispose),
       };
     }
 
@@ -556,5 +556,33 @@ describe('Universe', () => {
     universe.stateManager.reset(DevToolsState.State.StateKind.PREFERS_COLOR_SCHEME);
     assert.deepEqual(universe.stateManager.nonDefaultStates(), []);
     universe.dispose();
+  });
+
+  it('disposes all context-managed Disposable services when Universe is disposed', () => {
+    const universe = new Foundation.Universe.Universe({
+      settingsCreationOptions: createSettingsCreationOptions(),
+      hostConfig: {devToolsComments: {enabled: true}} as Root.Runtime.HostConfig,
+      inspectorFrontendHost: Host.InspectorFrontendHost.InspectorFrontendHostInstance,
+      supportsEmulation: false,
+      initAutomaticFilesystem: true,
+    });
+
+    assert.isNotNull(universe.cd4aBridge);
+    assert.isNotNull(universe.automaticFileSystemManager);
+    const hostConfigTrackerSpy = sinon.spy(universe.hostConfigTracker, Symbol.dispose);
+    const cd4aBridgeSpy = sinon.spy(universe.cd4aBridge, Symbol.dispose);
+    const stateManagerSpy = sinon.spy(universe.stateManager, Symbol.dispose);
+    const isolatedFsSpy = sinon.spy(universe.isolatedFileSystemManager, Symbol.dispose);
+    const autoFsSpy = sinon.spy(universe.automaticFileSystemManager, Symbol.dispose);
+    const fileManagerSpy = sinon.spy(universe.fileManager, Symbol.dispose);
+
+    universe[Symbol.dispose]();
+
+    sinon.assert.calledOnce(hostConfigTrackerSpy);
+    sinon.assert.calledOnce(cd4aBridgeSpy);
+    sinon.assert.calledOnce(stateManagerSpy);
+    sinon.assert.calledOnce(isolatedFsSpy);
+    sinon.assert.calledOnce(autoFsSpy);
+    sinon.assert.calledOnce(fileManagerSpy);
   });
 });

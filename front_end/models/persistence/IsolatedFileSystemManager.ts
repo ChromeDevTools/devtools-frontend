@@ -26,7 +26,7 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('models/persistence/IsolatedFileSystemManager.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
-export class IsolatedFileSystemManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export class IsolatedFileSystemManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
   readonly #fileSystems: Map<Platform.DevToolsPath.UrlString, PlatformFileSystem>;
   private readonly callbacks: Map<number, (arg0: Platform.DevToolsPath.RawPathString[]) => void>;
   private readonly progresses: Map<number, Common.Progress.Progress>;
@@ -102,8 +102,7 @@ export class IsolatedFileSystemManager extends Common.ObjectWrapper.ObjectWrappe
     this.fileSystemsLoadedPromise = this.requestFileSystems();
   }
 
-  // TODO(crbug.com/542394587): Should be `Symbol.dispsoe`
-  dispose(): void {
+  [Symbol.dispose](): void {
     Common.EventTarget.removeEventListeners(this.#eventDescriptors);
   }
 
@@ -119,7 +118,7 @@ export class IsolatedFileSystemManager extends Common.ObjectWrapper.ObjectWrappe
     const console = opts.console ?? Common.Console.Console.instance();
     if (!Root.DevToolsContext.globalInstance().has(IsolatedFileSystemManager) || forceNew) {
       if (Root.DevToolsContext.globalInstance().has(IsolatedFileSystemManager)) {
-        Root.DevToolsContext.globalInstance().get(IsolatedFileSystemManager).dispose();
+        Root.DevToolsContext.globalInstance().get(IsolatedFileSystemManager)[Symbol.dispose]();
       }
       const instance = new IsolatedFileSystemManager(settings, console);
       Root.DevToolsContext.globalInstance().set(IsolatedFileSystemManager, instance);
@@ -130,7 +129,7 @@ export class IsolatedFileSystemManager extends Common.ObjectWrapper.ObjectWrappe
 
   static removeInstance(): void {
     if (Root.DevToolsContext.globalInstance().has(IsolatedFileSystemManager)) {
-      Root.DevToolsContext.globalInstance().get(IsolatedFileSystemManager).dispose();
+      Root.DevToolsContext.globalInstance().get(IsolatedFileSystemManager)[Symbol.dispose]();
     }
     Root.DevToolsContext.globalInstance().delete(IsolatedFileSystemManager);
   }

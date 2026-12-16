@@ -16,7 +16,7 @@ import {
  * The single place to read, reveal, reset, and listen to changes of the DevTools state. It delegates to providers so
  * callers do not depend on the parts of DevTools that own the underlying state.
  */
-export class StateManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export class StateManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
   readonly #providers: StateProvider[];
   readonly #eventListeners: Common.EventTarget.EventDescriptor[];
 
@@ -52,7 +52,7 @@ export class StateManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes>
     }
   }
 
-  dispose(): void {
+  [Symbol.dispose](): void {
     Common.EventTarget.removeEventListeners(this.#eventListeners);
     for (const provider of this.#providers) {
       provider.dispose();

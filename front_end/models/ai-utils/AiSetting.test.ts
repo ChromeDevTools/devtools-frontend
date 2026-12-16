@@ -33,7 +33,7 @@ describe('AiSetting', () => {
   });
 
   afterEach(() => {
-    hostConfigTracker.dispose();
+    hostConfigTracker[Symbol.dispose]();
   });
 
   it('reports disabled=false, unavailable=false, and empty disabledReasons when descriptor is available', () => {

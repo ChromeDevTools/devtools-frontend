@@ -112,7 +112,7 @@ describe('StateManager', () => {
     const second = new FakeProvider();
     const manager = new DevToolsState.StateManager.StateManager([first, second]);
 
-    manager.dispose();
+    manager[Symbol.dispose]();
 
     assert.strictEqual(first.disposeCalls, 1);
     assert.strictEqual(second.disposeCalls, 1);
@@ -124,7 +124,7 @@ describe('StateManager', () => {
     const listener = sinon.spy();
     manager.addEventListener(DevToolsState.State.Events.STATE_CHANGED, listener);
 
-    manager.dispose();
+    manager[Symbol.dispose]();
 
     first.dispatchEventToListeners(DevToolsState.State.Events.STATE_CHANGED, {
       kind: DevToolsState.State.StateKind.CACHE_DISABLED,

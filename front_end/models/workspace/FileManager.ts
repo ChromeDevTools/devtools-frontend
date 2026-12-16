@@ -12,7 +12,7 @@ export interface SaveCallbackParam {
   fileSystemPath?: Platform.DevToolsPath.RawPathString|Platform.DevToolsPath.UrlString;
 }
 
-export class FileManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export class FileManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
   readonly #saveCallbacks = new Map<
       Platform.DevToolsPath.RawPathString|Platform.DevToolsPath.UrlString, (arg0: SaveCallbackParam|null) => void>();
   readonly #eventDescriptors: Common.EventTarget.EventDescriptor[];
@@ -28,7 +28,7 @@ export class FileManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> 
     ];
   }
 
-  dispose(): void {
+  [Symbol.dispose](): void {
     Common.EventTarget.removeEventListeners(this.#eventDescriptors);
   }
 
@@ -36,7 +36,7 @@ export class FileManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> 
     const {forceNew} = opts;
     if (!Root.DevToolsContext.globalInstance().has(FileManager) || forceNew) {
       if (Root.DevToolsContext.globalInstance().has(FileManager)) {
-        Root.DevToolsContext.globalInstance().get(FileManager).dispose();
+        Root.DevToolsContext.globalInstance().get(FileManager)[Symbol.dispose]();
       }
       Root.DevToolsContext.globalInstance().set(FileManager, new FileManager());
     }
@@ -46,7 +46,7 @@ export class FileManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> 
 
   static removeInstance(): void {
     if (Root.DevToolsContext.globalInstance().has(FileManager)) {
-      Root.DevToolsContext.globalInstance().get(FileManager).dispose();
+      Root.DevToolsContext.globalInstance().get(FileManager)[Symbol.dispose]();
     }
     Root.DevToolsContext.globalInstance().delete(FileManager);
   }

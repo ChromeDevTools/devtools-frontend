@@ -315,7 +315,7 @@ describe('FileSystemWorkspaceBinding', () => {
       } finally {
         removeFileSystem();
         binding.dispose();
-        manager.dispose();
+        manager[Symbol.dispose]();
       }
     });
 
@@ -344,7 +344,7 @@ describe('FileSystemWorkspaceBinding', () => {
       } finally {
         removeFileSystem();
         binding.dispose();
-        manager.dispose();
+        manager[Symbol.dispose]();
       }
     });
 
@@ -364,7 +364,7 @@ describe('FileSystemWorkspaceBinding', () => {
         assert.isNull(workspace.uiSourceCodeForURL(fileURL));
       } finally {
         binding.dispose();
-        manager.dispose();
+        manager[Symbol.dispose]();
       }
     });
   });

@@ -39,7 +39,7 @@ export interface EventTypes {
  * Headless model bridge connecting DevTools comments subsystem to CD4A.
  * Provides serialization, transmission state tracking, and element reveal capabilities.
  */
-export class CD4ABridge extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export class CD4ABridge extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
   readonly #commentManager: CommentManager.CommentManager;
   readonly #targetManager?: SDK.TargetManager.TargetManager;
   readonly #networkLog?: Logs.NetworkLog.NetworkLog;
@@ -69,7 +69,7 @@ export class CD4ABridge extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
     ];
   }
 
-  dispose(): void {
+  [Symbol.dispose](): void {
     Common.EventTarget.removeEventListeners(this.#eventListeners);
   }
 

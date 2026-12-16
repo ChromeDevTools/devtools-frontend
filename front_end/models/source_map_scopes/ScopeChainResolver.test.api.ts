@@ -238,4 +238,287 @@ describe('ScopeChainResolver API Test', () => {
          Formatter.FormatterWorkerPool.FormatterWorkerPool.removeInstance();
        }
      });
+
+  it('resolves ES6 module, block, catch, strict local, closure, script, and global scopes',
+     async ({inspectedPage, universe}) => {
+       const primaryTarget = universe.targetManager.primaryPageTarget();
+       assert.isNotNull(primaryTarget);
+       const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
+       assert.isNotNull(debuggerModel);
+
+       await inspectedPage.goToHtml(`<!DOCTYPE html>
+<html>
+  <body>
+    <script type="module">
+    "use strict";
+
+    let globalLet = 41;
+    const globalConst = 42;
+
+    window.makeClosure = function(n)
+    {
+        let makeClosureBlockVar = "block." + n;
+        var makeClosureLocalVar = "local." + n;
+        {
+            let makeClosureDeeperBlockVar = "block.deep." + n;
+            var makeClosureDeeperLocalVar = "local.deep." + n;
+            return function innerFunction(x)
+            {
+                let innerFunctionBlockVar = x + 102;
+                var innerFunctionLocalVar = x + 2;
+                var negInf = -Infinity;
+                var negZero = 1 / negInf;
+                {
+                    let block1 = "block {...}";
+                    const const1 = 1;
+                    try {
+                        throw new Error("An exception");
+                    } catch (e) {
+                        let block2 = "catch(e) {...}";
+                        const const2 = 2;
+                        e.toString();
+                        debugger;
+                    }
+                }
+                return n + makeClosureLocalVar + x + innerFunctionLocalVar + innerFunctionBlockVar +
+                    makeClosureBlockVar + makeClosureDeeperBlockVar + makeClosureDeeperLocalVar;
+            }
+        }
+    }
+    </script>
+    <script>
+    let globalScriptLet = 41;
+    const globalScriptConst = 42;
+
+    function testFunction()
+    {
+        var f = makeClosure("TextParam");
+        f(2014);
+    }
+    </script>
+  </body>
+</html>`);
+
+       const paused = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
+       void inspectedPage.evaluate(() => {
+         setTimeout((window as unknown as {testFunction: () => void}).testFunction, 0);
+       });
+       await paused;
+
+       try {
+         const callFrame = debuggerModel.debuggerPausedDetails()?.callFrames[0];
+         assert.exists(callFrame);
+         const scopeChain = await universe.scopeChainResolver.resolveScopeChain(callFrame);
+         assert.deepEqual(
+             scopeChain.map(scope => ({
+                              type: scope.type(),
+                              typeName: scope.typeName(),
+                              name: scope.name(),
+                              description: scope.description(),
+                              extraProperties: scope.extraProperties().map(prop => ({
+                                                                             name: prop.name,
+                                                                             synthetic: prop.synthetic,
+                                                                             type: prop.value?.type,
+                                                                             description: prop.value?.description,
+                                                                           })),
+                            })),
+             [
+               {type: 'block', typeName: 'Block', name: 'innerFunction', description: '', extraProperties: []},
+               {type: 'catch', typeName: 'Catch block', name: 'innerFunction', description: '', extraProperties: []},
+               {type: 'block', typeName: 'Block', name: 'innerFunction', description: '', extraProperties: []},
+               {
+                 type: 'local',
+                 typeName: 'Local',
+                 name: 'innerFunction',
+                 description: '',
+                 extraProperties: [{name: 'this', synthetic: true, type: 'undefined', description: 'undefined'}],
+               },
+               {type: 'block', typeName: 'Block', name: 'window.makeClosure', description: '', extraProperties: []},
+               {type: 'closure', typeName: 'Closure', name: 'window.makeClosure', description: '', extraProperties: []},
+               {type: 'script', typeName: 'Script', name: undefined, description: '', extraProperties: []},
+               {type: 'global', typeName: 'Global', name: undefined, description: 'Window', extraProperties: []},
+             ]);
+
+         const readScopeProperties = async (scope: SDK.DebuggerModel.ScopeChainEntry) => {
+           const {properties} = await scope.object().getAllProperties(false, false);
+           return (properties ?? [])
+               .map(prop => ({
+                      name: prop.name,
+                      type: prop.value?.type,
+                      subtype: prop.value?.subtype,
+                      value: prop.value?.value,
+                      unserializableValue: prop.value?.unserializableValue(),
+                      description: prop.value?.description,
+                    }))
+               .sort((a, b) => a.name.localeCompare(b.name));
+         };
+
+         const [catchBlockScope, catchScope, outerBlockScope, localScope, closureBlockScope, closureScope, scriptScope,
+                globalScope] = scopeChain;
+
+         assert.deepEqual(await Promise.all([
+           catchBlockScope,
+           outerBlockScope,
+           localScope,
+           closureBlockScope,
+           closureScope,
+           scriptScope,
+         ].map(readScopeProperties)),
+                          [
+                            [
+                              {
+                                name: 'block2',
+                                type: 'string',
+                                subtype: undefined,
+                                value: 'catch(e) {...}',
+                                unserializableValue: undefined,
+                                description: 'catch(e) {...}',
+                              },
+                              {
+                                name: 'const2',
+                                type: 'number',
+                                subtype: undefined,
+                                value: 2,
+                                unserializableValue: undefined,
+                                description: '2',
+                              },
+                            ],
+                            [
+                              {
+                                name: 'block1',
+                                type: 'string',
+                                subtype: undefined,
+                                value: 'block {...}',
+                                unserializableValue: undefined,
+                                description: 'block {...}',
+                              },
+                              {
+                                name: 'const1',
+                                type: 'number',
+                                subtype: undefined,
+                                value: 1,
+                                unserializableValue: undefined,
+                                description: '1',
+                              },
+                            ],
+                            [
+                              {
+                                name: 'innerFunctionBlockVar',
+                                type: 'number',
+                                subtype: undefined,
+                                value: 2116,
+                                unserializableValue: undefined,
+                                description: '2116',
+                              },
+                              {
+                                name: 'innerFunctionLocalVar',
+                                type: 'number',
+                                subtype: undefined,
+                                value: 2016,
+                                unserializableValue: undefined,
+                                description: '2016',
+                              },
+                              {
+                                name: 'negInf',
+                                type: 'number',
+                                subtype: undefined,
+                                value: -Infinity,
+                                unserializableValue: '-Infinity',
+                                description: '-Infinity',
+                              },
+                              {
+                                name: 'negZero',
+                                type: 'number',
+                                subtype: undefined,
+                                value: -0,
+                                unserializableValue: '-0',
+                                description: '-0',
+                              },
+                              {
+                                name: 'x',
+                                type: 'number',
+                                subtype: undefined,
+                                value: 2014,
+                                unserializableValue: undefined,
+                                description: '2014',
+                              },
+                            ],
+                            [
+                              {
+                                name: 'makeClosureDeeperBlockVar',
+                                type: 'string',
+                                subtype: undefined,
+                                value: 'block.deep.TextParam',
+                                unserializableValue: undefined,
+                                description: 'block.deep.TextParam',
+                              },
+                            ],
+                            [
+                              {
+                                name: 'makeClosureBlockVar',
+                                type: 'string',
+                                subtype: undefined,
+                                value: 'block.TextParam',
+                                unserializableValue: undefined,
+                                description: 'block.TextParam',
+                              },
+                              {
+                                name: 'makeClosureDeeperLocalVar',
+                                type: 'string',
+                                subtype: undefined,
+                                value: 'local.deep.TextParam',
+                                unserializableValue: undefined,
+                                description: 'local.deep.TextParam',
+                              },
+                              {
+                                name: 'makeClosureLocalVar',
+                                type: 'string',
+                                subtype: undefined,
+                                value: 'local.TextParam',
+                                unserializableValue: undefined,
+                                description: 'local.TextParam',
+                              },
+                              {
+                                name: 'n',
+                                type: 'string',
+                                subtype: undefined,
+                                value: 'TextParam',
+                                unserializableValue: undefined,
+                                description: 'TextParam',
+                              },
+                            ],
+                            [
+                              {
+                                name: 'globalScriptConst',
+                                type: 'number',
+                                subtype: undefined,
+                                value: 42,
+                                unserializableValue: undefined,
+                                description: '42',
+                              },
+                              {
+                                name: 'globalScriptLet',
+                                type: 'number',
+                                subtype: undefined,
+                                value: 41,
+                                unserializableValue: undefined,
+                                description: '41',
+                              },
+                            ],
+                          ]);
+
+         const catchProps = await readScopeProperties(catchScope);
+         assert.deepEqual(catchProps.map(({name, type, subtype}) => ({name, type, subtype})),
+                          [{name: 'e', type: 'object', subtype: 'error'}]);
+         assert.match(catchProps[0]?.description ?? '',
+                      /^Error: An exception\n\s+at innerFunction \(.+\)\n\s+at testFunction \(.+\)$/);
+
+         assert.deepEqual({type: globalScope.object().type, description: globalScope.object().description},
+                          {type: 'object', description: 'Window'});
+       } finally {
+         if (debuggerModel.isPaused()) {
+           await debuggerModel.resume();
+         }
+       }
+     });
 });

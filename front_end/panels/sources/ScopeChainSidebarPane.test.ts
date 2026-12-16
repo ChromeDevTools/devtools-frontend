@@ -8,6 +8,7 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as SourceMapScopes from '../../models/source_map_scopes/source_map_scopes.js';
 import * as StackTrace from '../../models/stack_trace/stack_trace.js';
@@ -23,6 +24,7 @@ import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {stubFrame} from '../../testing/StackTraceHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
+import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Sources from './sources.js';
@@ -34,6 +36,7 @@ describe('ScopeChainSidebarPane', () => {
 
   let backend: MockDebuggerBackend;
   let target: SDK.Target.Target;
+  let linkifier: Components.Linkifier.Linkifier|undefined;
 
   beforeEach(() => {
     backend = new MockDebuggerBackend();
@@ -48,6 +51,8 @@ describe('ScopeChainSidebarPane', () => {
   });
 
   afterEach(async () => {
+    linkifier?.dispose();
+    linkifier = undefined;
     await deinitializeGlobalVars();
   });
 
@@ -227,4 +232,189 @@ describe('ScopeChainSidebarPane', () => {
       pendingProperties.resolve({properties: [], internalProperties: []});
     }
   });
+
+  async function pauseWithHarmonyScopes(): Promise<SDK.DebuggerModel.CallFrame> {
+    const script = await backend.addScript(target, {url: 'file:///tmp/harmony.js', content: 'debugger;'}, null);
+    const scopeChain: Protocol.Debugger.Scope[] = [
+      {
+        type: Protocol.Debugger.ScopeType.Block,
+        name: 'innerFunction',
+        object: {
+          ...backend.createSimpleRemoteObject([{name: 'block2', value: 2}]),
+          className: 'Object',
+          description: 'Object',
+        },
+      },
+      {
+        type: Protocol.Debugger.ScopeType.Catch,
+        name: 'innerFunction',
+        object: {
+          ...backend.createSimpleRemoteObject([{name: 'e', value: 1}]),
+          className: 'Object',
+          description: 'Object',
+        },
+      },
+      {
+        type: Protocol.Debugger.ScopeType.Block,
+        name: 'innerFunction',
+        object: {
+          ...backend.createSimpleRemoteObject([{name: 'block1', value: 1}]),
+          className: 'Object',
+          description: 'Object',
+        },
+      },
+      {
+        type: Protocol.Debugger.ScopeType.Local,
+        name: 'innerFunction',
+        object: {
+          ...backend.createSimpleRemoteObject([{name: 'x', value: 2014}]),
+          className: 'Object',
+          description: 'Object',
+        },
+      },
+      {
+        type: Protocol.Debugger.ScopeType.Block,
+        name: 'window.makeClosure',
+        object: {
+          ...backend.createSimpleRemoteObject([{name: 'makeClosureDeeperBlockVar', value: 3}]),
+          className: 'Object',
+          description: 'Object',
+        },
+      },
+      {
+        type: Protocol.Debugger.ScopeType.Closure,
+        name: 'window.makeClosure',
+        object: {
+          ...backend.createSimpleRemoteObject([{name: 'n', value: 4}]),
+          className: 'Object',
+          description: 'Object',
+        },
+      },
+      {
+        type: Protocol.Debugger.ScopeType.Script,
+        object: {
+          ...backend.createSimpleRemoteObject([{name: 'globalScriptConst', value: 42}]),
+          className: 'Object',
+          description: 'Object',
+        },
+      },
+      {
+        type: Protocol.Debugger.ScopeType.Global,
+        object: {
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          className: 'Window',
+          description: 'Window',
+        },
+      },
+    ];
+    backend.dispatchDebuggerPause(script, Protocol.Debugger.PausedEventReason.Other, 'innerFunction', scopeChain);
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+    assert.exists(debuggerModel);
+    const callFrame = debuggerModel.debuggerPausedDetails()?.callFrames[0];
+    assert.exists(callFrame);
+    return callFrame;
+  }
+
+  it('auto-expands scopes through Local and keeps post-Local Block, Closure, Script, and Global collapsed',
+     async () => {
+       const callFrame = await pauseWithHarmonyScopes();
+       const view = createViewFunctionStub(Sources.ScopeChainSidebarPane.ScopeChainSidebarPane);
+       const pane = new Sources.ScopeChainSidebarPane.ScopeChainSidebarPane(undefined, view);
+       renderElementIntoDOM(pane.contentElement);
+
+       const debuggableFrame = stubFrame<StackTrace.StackTrace.DebuggableFrame>({
+         sdkFrame: callFrame,
+         line: 0,
+         column: 0,
+       });
+       pane.flavorChanged(StackTrace.StackTrace.DebuggableFrameFlavor.for(debuggableFrame));
+
+       await view.nextInput;
+       while (!view.input.scopeChain) {
+         await view.nextInput;
+       }
+
+       const {scopeChain} = view.input;
+       assert.exists(scopeChain);
+       assert.deepEqual(
+           scopeChain.map(entry => ({
+                            type: entry.scope.type(),
+                            name: entry.scope.name(),
+                            description: entry.scope.description(),
+                            expanded: entry.objectTree.expanded,
+                          })),
+           [
+             {type: Protocol.Debugger.ScopeType.Block, name: 'innerFunction', description: '', expanded: true},
+             {type: Protocol.Debugger.ScopeType.Catch, name: 'innerFunction', description: '', expanded: true},
+             {type: Protocol.Debugger.ScopeType.Block, name: 'innerFunction', description: '', expanded: true},
+             {type: Protocol.Debugger.ScopeType.Local, name: 'innerFunction', description: '', expanded: true},
+             {type: Protocol.Debugger.ScopeType.Block, name: 'window.makeClosure', description: '', expanded: false},
+             {type: Protocol.Debugger.ScopeType.Closure, name: 'window.makeClosure', description: '', expanded: false},
+             {type: Protocol.Debugger.ScopeType.Script, name: undefined, description: '', expanded: false},
+             {type: Protocol.Debugger.ScopeType.Global, name: undefined, description: 'Window', expanded: false},
+           ]);
+
+       view.input.onToggle(scopeChain[5].objectTree, true);
+       const afterToggle = await view.nextInput;
+       assert.isTrue(afterToggle.scopeChain?.[5].objectTree.expanded);
+     });
+
+  it('renders Block, Catch, Local, Closure, Script, and Global section headers with Window subtitle only on Global',
+     async () => {
+       const callFrame = await pauseWithHarmonyScopes();
+       const scopes = await backend.universe.scopeChainResolver.resolveScopeChain(callFrame);
+       const scopeChain = scopes.map((scope, index) => {
+         const objectTree = new ObjectUI.ObjectPropertiesSection.ObjectTree(scope.object(), {
+           propertiesMode: ObjectUI.ObjectPropertiesSection.ObjectPropertiesMode.ALL,
+           readOnly: false,
+         });
+         objectTree.expanded = index <= 3;
+         return {scope, objectTree};
+       });
+
+       const container = renderElementIntoDOM(document.createElement('div'));
+       linkifier = new Components.Linkifier.Linkifier();
+       Sources.ScopeChainSidebarPane.DEFAULT_VIEW(
+           {
+             linkifier,
+             isPaused: true,
+             scopeChain,
+             onToggle: () => {},
+             onContextMenu: () => {},
+           },
+           undefined,
+           container,
+       );
+       await UI.Widget.Widget.allUpdatesComplete;
+       await raf();
+
+       const tree = container.querySelector('devtools-tree');
+       assert.exists(tree);
+       tree.flushPendingUpdatesForTesting();
+       const sections = tree.getInternalTreeOutlineForTest().rootElement().children();
+       assert.deepEqual(
+           sections.map(
+               section => ({
+                 ariaLabel: section.listItemElement.getAttribute('aria-label'),
+                 title: section.listItemElement.querySelector('.scope-chain-sidebar-pane-section-title')?.textContent,
+                 subtitle:
+                     section.listItemElement.querySelector('.scope-chain-sidebar-pane-section-subtitle')?.textContent,
+                 expanded: section.expanded,
+               })),
+           [
+             {ariaLabel: 'Block', title: 'Block', subtitle: '', expanded: true},
+             {ariaLabel: 'Catch block', title: 'Catch block', subtitle: '', expanded: true},
+             {ariaLabel: 'Block', title: 'Block', subtitle: '', expanded: true},
+             {ariaLabel: 'Local', title: 'Local', subtitle: '', expanded: true},
+             {ariaLabel: 'Block', title: 'Block', subtitle: '', expanded: false},
+             {
+               ariaLabel: 'Closure (window.makeClosure)',
+               title: 'Closure (window.makeClosure)',
+               subtitle: '',
+               expanded: false,
+             },
+             {ariaLabel: 'Script', title: 'Script', subtitle: '', expanded: false},
+             {ariaLabel: 'Global', title: 'Global', subtitle: 'Window', expanded: false},
+           ]);
+     });
 });

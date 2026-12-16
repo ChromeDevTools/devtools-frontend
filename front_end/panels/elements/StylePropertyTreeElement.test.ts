@@ -943,7 +943,7 @@ describe('StylePropertyTreeElement', () => {
       const angleElement = first.parentElement?.querySelector<HTMLElement>('.css-angle-widget');
       assert.exists(angleElement);
       const angle = LegacyUI.Widget.Widget.get(angleElement);
-      assert.instanceOf(angle, InlineEditor.CSSAngle.CSSAngle);
+      assert.instanceOf(angle, Elements.CSSAngle.CSSAngle);
       parts[0] = 'inset 12px 13px 14px 15px hsl(200deg, 50%, 25%)';
       edit('changing the hue', text(),
            () => angle.updateAngle({value: 200, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG}));
@@ -972,8 +972,8 @@ describe('StylePropertyTreeElement', () => {
       const [firstEl, secondEl] = valueElement.querySelectorAll<HTMLElement>('.css-angle-widget');
       const first = firstEl ? LegacyUI.Widget.Widget.get(firstEl) : undefined;
       const second = secondEl ? LegacyUI.Widget.Widget.get(secondEl) : undefined;
-      assert.instanceOf(first, InlineEditor.CSSAngle.CSSAngle);
-      assert.instanceOf(second, InlineEditor.CSSAngle.CSSAngle);
+      assert.instanceOf(first, Elements.CSSAngle.CSSAngle);
+      assert.instanceOf(second, Elements.CSSAngle.CSSAngle);
       const secondSwatch = secondEl.querySelector<HTMLElement>('.css-angle-swatch');
       assert.exists(secondSwatch);
 
@@ -1010,7 +1010,7 @@ describe('StylePropertyTreeElement', () => {
       const angleEl = valueElement.querySelector<HTMLElement>('.css-angle-widget');
       assert.exists(angleEl);
       const angle = LegacyUI.Widget.Widget.get(angleEl);
-      assert.instanceOf(angle, InlineEditor.CSSAngle.CSSAngle);
+      assert.instanceOf(angle, Elements.CSSAngle.CSSAngle);
       const angleSwatch = angleEl.querySelector<HTMLElement>('.css-angle-swatch');
       assert.exists(angleSwatch);
       const [first, second] = valueElement.querySelectorAll('devtools-color-swatch');
@@ -1635,7 +1635,7 @@ describe('StylePropertyTreeElement', () => {
       const angleEl = stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.css-angle-widget');
       assert.exists(angleEl);
       const angleSwatch = LegacyUI.Widget.Widget.get(angleEl);
-      assert.instanceOf(angleSwatch, InlineEditor.CSSAngle.CSSAngle);
+      assert.instanceOf(angleSwatch, Elements.CSSAngle.CSSAngle);
       angleSwatch.updateAngle({value: 130, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
       assert.strictEqual(colorSwatch.color?.asString(Common.Color.Format.HSL), 'hsl(130deg 50% 25%)');
       sinon.assert.calledOnce(eventHandler);
@@ -2582,7 +2582,7 @@ describe('StylePropertyTreeElement', () => {
       const angleEl = valueElement.querySelector<HTMLElement>('.css-angle-widget');
       assert.exists(angleEl);
       const angle = LegacyUI.Widget.Widget.get(angleEl);
-      assert.instanceOf(angle, InlineEditor.CSSAngle.CSSAngle);
+      assert.instanceOf(angle, Elements.CSSAngle.CSSAngle);
       return {angle, valueElement};
     }
 

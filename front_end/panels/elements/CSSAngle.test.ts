@@ -5,10 +5,11 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import {assertScreenshot, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
-import * as UI from '../../legacy.js';
+import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import * as InlineEditor from '../../ui/legacy/components/inline_editor/inline_editor.js';
+import * as UI from '../../ui/legacy/legacy.js';
 
-import * as InlineEditor from './inline_editor.js';
+import * as Elements from './elements.js';
 
 const assertPopoverOpen = (root: ParentNode) => assert.exists(root.querySelector('.popover'));
 const assertPopoverClosed = (root: ParentNode) => assert.notExists(root.querySelector('.popover'));
@@ -19,7 +20,7 @@ const assertAndGetSwatch = (root: ParentNode) => {
   return swatch;
 };
 
-const togglePopover = async (component: InlineEditor.CSSAngle.CSSAngle) => {
+const togglePopover = async (component: Elements.CSSAngle.CSSAngle) => {
   const swatch = assertAndGetSwatch(component.contentElement);
   swatch.click();
   await component.updateComplete;
@@ -35,7 +36,7 @@ const assertNewAngleFromEvent =
     };
 
 async function createAngleComponent(containingPane: HTMLElement = document.createElement('div'), render = true) {
-  const component = new InlineEditor.CSSAngle.CSSAngle();
+  const component = new Elements.CSSAngle.CSSAngle();
   component.angleText = '45deg';
   component.containingPane = containingPane;
   if (render) {

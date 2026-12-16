@@ -13,6 +13,7 @@ generate_css("css_files") {
     "accessibilityTreeView.css",
     "classesPaneWidget.css",
     "computedStyleWidget.css",
+    "cssAngle.css",
     "cssValueTraceView.css",
     "domTreeWidget.css",
     "elementStatePaneWidget.css",
@@ -32,6 +33,7 @@ devtools_ui_module("elements") {
     "AccessibilityTreeUtils.ts",
     "AccessibilityTreeView.ts",
     "AdoptedStyleSheetTreeElement.ts",
+    "CSSAngle.ts",
     "CSSRuleValidator.ts",
     "CSSRuleValidatorHelper.ts",
     "CSSShadowSwatch.ts",
@@ -175,6 +177,7 @@ devtools_ui_module("unittests") {
   sources = [
     "AccessibilityTreeView.test.ts",
     "AdoptedStyleSheetTreeElement.test.ts",
+    "CSSAngle.test.ts",
     "CSSRuleValidator.test.ts",
     "CSSShadowSwatch.test.ts",
     "CSSSpecificityBreakdown.test.ts",

@@ -14,6 +14,7 @@ import * as SettingsUI from '../../ui/settings/settings.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import type * as ElementsComponents from './components/components.js';
+import type {CSSAngle} from './CSSAngle.js';
 import {StylePropertiesSection} from './StylePropertiesSection.js';
 import type {StylePropertyData} from './StylePropertyTreeElement.js';
 import type {StylesContainer} from './StylesContainer.js';
@@ -54,7 +55,7 @@ const StandaloneStylesContainerBase: Common.ObjectWrapper.EventMixin<EventTypes,
     );
 
 export class StandaloneStylesContainer extends StandaloneStylesContainerBase implements StylesContainer {
-  activeCSSAngle: InlineEditor.CSSAngle.CSSAngle|null = null;
+  activeCSSAngle: CSSAngle|null = null;
   isEditingStyle = false;
   readonly sectionByElement: WeakMap<Node, StylePropertiesSection> = new WeakMap<Node, StylePropertiesSection>();
   #linkifier: Components.Linkifier.Linkifier|null = null;

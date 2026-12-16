@@ -2,25 +2,23 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import * as Platform from '../../../../core/platform/platform.js';
-import * as Lit from '../../../lit/lit.js';
-import * as UI from '../../legacy.js';
+import * as Platform from '../../core/platform/platform.js';
+import * as InlineEditor from '../../ui/legacy/components/inline_editor/inline_editor.js';
+import * as UI from '../../ui/legacy/legacy.js';
+import * as Lit from '../../ui/lit/lit.js';
 
 import cssAngleStyles from './cssAngle.css.js';
-import {CSSAngleEditor} from './CSSAngleEditor.js';
-import {renderCSSAngleSwatch} from './CSSAngleSwatch.js';
-import * as CSSAngleUtils from './CSSAngleUtils.js';
 
 const {render, html, nothing, Directives: {styleMap}} = Lit;
 const {widget} = UI.Widget;
 
-const DEFAULT_ANGLE: CSSAngleUtils.Angle = {
+const DEFAULT_ANGLE: InlineEditor.CSSAngleUtils.Angle = {
   value: 0,
-  unit: CSSAngleUtils.AngleUnit.RAD,
+  unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
 };
 
 export interface ViewInput {
-  angle: CSSAngleUtils.Angle;
+  angle: InlineEditor.CSSAngleUtils.Angle;
   popoverOpen: boolean;
   popoverStyleTop: string;
   popoverStyleLeft: string;
@@ -28,7 +26,7 @@ export interface ViewInput {
   onTogglePopover: () => void;
   onCycleUnit: () => void;
   onMinify: () => void;
-  onAngleUpdate: (angle: CSSAngleUtils.Angle) => void;
+  onAngleUpdate: (angle: InlineEditor.CSSAngleUtils.Angle) => void;
 }
 
 export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement): void => {
@@ -54,7 +52,7 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
         event.currentTarget.blur();
       }
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      const newAngle = CSSAngleUtils.getNewAngleFromEvent(input.angle, event);
+      const newAngle = InlineEditor.CSSAngleUtils.getNewAngleFromEvent(input.angle, event);
       if (newAngle) {
         input.onAngleUpdate(newAngle);
       }
@@ -67,7 +65,7 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
     <style>${cssAngleStyles}</style>
     <div class="css-angle" @focusout=${input.onMinify} @keydown=${onKeydown} tabindex="-1">
       <div class="preview">
-        ${renderCSSAngleSwatch(input.angle, {
+        ${InlineEditor.CSSAngleSwatch.renderCSSAngleSwatch(input.angle, {
           onClick: (event: MouseEvent) => {
             event.consume();
             onIconActivate(event.shiftKey);
@@ -80,7 +78,7 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
         <devtools-widget
           class="popover popover-css-angle"
           style=${styleMap({top: input.popoverStyleTop, left: input.popoverStyleLeft})}
-          ${widget(CSSAngleEditor, {angle: input.angle, onAngleUpdate: input.onAngleUpdate, background: input.contextualBackground})}
+          ${widget(InlineEditor.CSSAngleEditor.CSSAngleEditor, {angle: input.angle, onAngleUpdate: input.onAngleUpdate, background: input.contextualBackground})}
         ></devtools-widget>
       ` : nothing}
     </div>
@@ -90,8 +88,8 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
 
 export class CSSAngle extends UI.Widget.Widget {
   readonly #view: typeof DEFAULT_VIEW;
-  #angle: CSSAngleUtils.Angle = DEFAULT_ANGLE;
-  #displayedAngle: CSSAngleUtils.Angle = DEFAULT_ANGLE;
+  #angle: InlineEditor.CSSAngleUtils.Angle = DEFAULT_ANGLE;
+  #displayedAngle: InlineEditor.CSSAngleUtils.Angle = DEFAULT_ANGLE;
   #angleText = '';
   #propertyValue = '';
   #containingPane?: HTMLElement;
@@ -107,7 +105,7 @@ export class CSSAngle extends UI.Widget.Widget {
   };
   readonly #onCycleUnit = (): void => this.#displayNextUnit();
   readonly #onMinify = (): void => this.minify();
-  readonly #onAngleUpdate = (angle: CSSAngleUtils.Angle): void => this.updateAngle(angle);
+  readonly #onAngleUpdate = (angle: InlineEditor.CSSAngleUtils.Angle): void => this.updateAngle(angle);
 
   constructor(element?: HTMLElement, view: typeof DEFAULT_VIEW = DEFAULT_VIEW) {
     super(element);
@@ -122,7 +120,7 @@ export class CSSAngle extends UI.Widget.Widget {
     if (this.#angleText === angleText) {
       return;
     }
-    const parsedResult = CSSAngleUtils.parseText(angleText);
+    const parsedResult = InlineEditor.CSSAngleUtils.parseText(angleText);
     if (!parsedResult) {
       return;
     }
@@ -241,9 +239,9 @@ export class CSSAngle extends UI.Widget.Widget {
     this.propertyValue = value;
   }
 
-  updateAngle(angle: CSSAngleUtils.Angle): void {
-    this.#displayedAngle =
-        CSSAngleUtils.roundAngleByUnit(CSSAngleUtils.convertAngleUnit(angle, this.#displayedAngle.unit));
+  updateAngle(angle: InlineEditor.CSSAngleUtils.Angle): void {
+    this.#displayedAngle = InlineEditor.CSSAngleUtils.roundAngleByUnit(
+        InlineEditor.CSSAngleUtils.convertAngleUnit(angle, this.#displayedAngle.unit));
     this.#angle = this.#displayedAngle;
     this.#angleText = `${this.#angle.value}${this.#angle.unit}`;
     this.#onValueChanged?.(this.#angleText, this);
@@ -252,8 +250,9 @@ export class CSSAngle extends UI.Widget.Widget {
   }
 
   #displayNextUnit(): void {
-    const nextUnit = CSSAngleUtils.getNextUnit(this.#displayedAngle.unit);
-    this.#displayedAngle = CSSAngleUtils.roundAngleByUnit(CSSAngleUtils.convertAngleUnit(this.#angle, nextUnit));
+    const nextUnit = InlineEditor.CSSAngleUtils.getNextUnit(this.#displayedAngle.unit);
+    this.#displayedAngle =
+        InlineEditor.CSSAngleUtils.roundAngleByUnit(InlineEditor.CSSAngleUtils.convertAngleUnit(this.#angle, nextUnit));
     this.#angleText = `${this.#displayedAngle.value}${this.#displayedAngle.unit}`;
     this.#onUnitChanged?.(this.#angleText, this);
   }

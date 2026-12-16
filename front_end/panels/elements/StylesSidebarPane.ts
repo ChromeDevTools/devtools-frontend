@@ -59,6 +59,7 @@ import * as PanelsCommon from '../common/common.js';
 import * as PanelUtils from '../utils/utils.js';
 
 import * as ElementsComponents from './components/components.js';
+import type {CSSAngle} from './CSSAngle.js';
 import {ElementsPanel} from './ElementsPanel.js';
 import {ElementsSidebarPane} from './ElementsSidebarPane.js';
 import {ImagePreviewPopover} from './ImagePreviewPopover.js';
@@ -514,7 +515,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
   private readonly imagePreviewPopover: ImagePreviewPopover;
   #webCustomData?: WebCustomData;
 
-  activeCSSAngle: InlineEditor.CSSAngle.CSSAngle|null = null;
+  activeCSSAngle: CSSAngle|null = null;
   #updateAbortController?: AbortController;
   #updateComputedStylesAbortController?: AbortController;
 

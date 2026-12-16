@@ -37,6 +37,7 @@ import * as ClassesPaneWidget from './ClassesPaneWidget.js';
 import * as ColorMixSwatch from './ColorMixSwatch.js';
 import * as ColorSwatchPopoverIcon from './ColorSwatchPopoverIcon.js';
 import * as ComputedStyleWidget from './ComputedStyleWidget.js';
+import * as CSSAngle from './CSSAngle.js';
 import * as CSSRuleValidator from './CSSRuleValidator.js';
 import * as CSSShadowSwatch from './CSSShadowSwatch.js';
 import * as CSSSpecificityBreakdown from './CSSSpecificityBreakdown.js';
@@ -76,6 +77,7 @@ export {
   ColorMixSwatch,
   ColorSwatchPopoverIcon,
   ComputedStyleWidget,
+  CSSAngle,
   CSSRuleValidator,
   CSSShadowSwatch,
   CSSSpecificityBreakdown,

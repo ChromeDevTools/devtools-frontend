@@ -45,6 +45,7 @@ import {
   ShadowSwatchPopoverHelper,
 } from './ColorSwatchPopoverIcon.js';
 import * as ElementsComponents from './components/components.js';
+import {CSSAngle} from './CSSAngle.js';
 import {cssRuleValidatorsMap, type Hint} from './CSSRuleValidator.js';
 import {renderCSSShadowSwatch} from './CSSShadowSwatch.js';
 import {CSSValueTraceView} from './CSSValueTraceView.js';
@@ -1160,7 +1161,7 @@ const AngleRendererBase: RendererBase<SDK.CSSPropertyParserMatchers.AngleMatch> 
 export class AngleRenderer extends AngleRendererBase {
   // clang-format on
   readonly #propertyData: StylePropertyData|null;
-  readonly #onPopoverToggled = (open: boolean, cssAngle: InlineEditor.CSSAngle.CSSAngle): void => {
+  readonly #onPopoverToggled = (open: boolean, cssAngle: CSSAngle): void => {
     const section = this.#propertyData?.section();
     if (!section || !this.#propertyData) {
       return;
@@ -1202,7 +1203,7 @@ export class AngleRenderer extends AngleRendererBase {
         container && !context.matchedResult.hasUnresolvedSubstitutions(container.node) ? container.node : null;
     const initialPropertyValue = backgroundNode ? context.matchedResult.getComputedText(backgroundNode) : '';
 
-    const onValueChanged = async(value: string, cssAngle: InlineEditor.CSSAngle.CSSAngle): Promise<void> => {
+    const onValueChanged = async(value: string, cssAngle: CSSAngle): Promise<void> => {
       cssAngle.element.dispatchEvent(new ValueEditEvent(value));
       context.recordEdit(match, value);
       if (backgroundNode) {
@@ -1215,7 +1216,7 @@ export class AngleRenderer extends AngleRendererBase {
       await propertyData.applyStyleText(propertyData.renderedPropertyText(), false);
     };
 
-    const onUnitChanged = (value: string, cssAngle: InlineEditor.CSSAngle.CSSAngle): void => {
+    const onUnitChanged = (value: string, cssAngle: CSSAngle): void => {
       cssAngle.element.dispatchEvent(new ValueEditEvent(value));
       context.recordEdit(match, value);
     };
@@ -1225,7 +1226,7 @@ export class AngleRenderer extends AngleRendererBase {
       slot="icon"
       class="css-angle-widget"
       jslog=${VisualLogging.showStyleEditor().track({click: true}).context('css-angle')}
-      ${widget(InlineEditor.CSSAngle.CSSAngle, {
+      ${widget(CSSAngle, {
         angleText,
         containingPane,
         propertyValue: initialPropertyValue,

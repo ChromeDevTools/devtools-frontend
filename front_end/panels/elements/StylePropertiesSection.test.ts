@@ -2975,4 +2975,54 @@ describe('StylesPropertySection', () => {
     clock.tick(tooltip.hoverDelay);
     assert.isTrue(tooltip.open, 'Expected specificity tooltip to open on selector hover after editing');
   });
+
+  it('keeps the rule origin link clickable when an ancestor @media query is present', async () => {
+    const cssModel = createTarget({connection}).model(SDK.CSSModel.CSSModel);
+    assert.exists(cssModel);
+    const origin = Protocol.CSS.StyleSheetOrigin.Regular;
+    const styleSheetId = '0' as Protocol.DOM.StyleSheetId;
+    const range = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 10};
+    const matchedStyles = await getMatchedStylesWithStylesheet({
+      cssModel,
+      origin,
+      styleSheetId,
+      sourceURL: 'http://example.com/styles.css',
+      matchedPayload: [{
+        rule: {
+          selectorList: {selectors: [{text: 'body', range}], text: 'body'},
+          origin,
+          styleSheetId,
+          media: [{text: '(max-width: 1400px)', source: Protocol.CSS.CSSMediaSource.MediaRule, styleSheetId, range}],
+          ruleTypes: [Protocol.CSS.CSSRuleType.MediaRule],
+          style: {cssProperties: [{name: 'font-size', value: '36px'}], shorthandEntries: [], styleSheetId, range},
+        },
+        matchingSelectors: [0],
+      }],
+      connection,
+    });
+
+    const section = new Elements.StylePropertiesSection.StylePropertiesSection(
+        new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel), matchedStyles,
+        matchedStyles.nodeStyles()[0], 0, null, null, null);
+    const container = new UI.Widget.VBox({useShadowDom: true});
+    renderElementIntoDOM(container, {width: 400, height: 120});
+    Elements.StandaloneStylesContainer.DEFAULT_VIEW({sections: [section]}, undefined, container.contentElement);
+    await raf();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const subtitleLink = section.element.querySelector<HTMLElement>('.styles-section-subtitle .devtools-link');
+    assert.exists(subtitleLink);
+    const rect = subtitleLink.getBoundingClientRect();
+    assert.isAbove(rect.width, 0);
+    assert.isAbove(rect.height, 0);
+    const shadowRoot = container.element.shadowRoot;
+    assert.exists(shadowRoot);
+
+    const x = rect.left + rect.width / 2;
+    for (const y of [rect.top + 1, rect.top + rect.height / 2, rect.bottom - 1]) {
+      const hitTarget = shadowRoot.elementFromPoint(x, y);
+      assert.isTrue(subtitleLink.contains(hitTarget),
+                    `Expected rule origin link to receive hit test at y=${y}, got ${hitTarget?.outerHTML}`);
+    }
+  });
 });

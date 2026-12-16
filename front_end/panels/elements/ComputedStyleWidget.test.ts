@@ -16,7 +16,6 @@ import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createStubbedDomNodeWithModels} from '../../testing/StyleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
-import type * as TreeOutline from '../../ui/components/tree_outline/tree_outline.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {html} from '../../ui/lit/lit.js';
@@ -25,67 +24,67 @@ import * as Elements from './elements.js';
 
 const {urlString} = Platform.DevToolsPath;
 
-async function waitForTraceElement(treeOutline: TreeOutline.TreeOutline.TreeOutline<unknown>): Promise<HTMLElement> {
-  const element = treeOutline.shadowRoot?.querySelector<HTMLElement>('devtools-widget.computed-style-trace');
-  if (element) {
-    await UI.Widget.Widget.get(element)?.updateComplete;
-    return element;
-  }
-
-  return await new Promise<HTMLElement>(resolve => {
-    requestAnimationFrame(async () => {
-      const result = await waitForTraceElement(treeOutline);
-      resolve(result);
-    });
-  });
+async function expandAndWaitForTraceElement(tree: UI.TreeOutline.TreeViewElement): Promise<HTMLElement> {
+  const internalTree = tree.getInternalTreeOutlineForTest();
+  await internalTree.rootElement().expandRecursively(5);
+  await UI.Widget.Widget.allUpdatesComplete;
+  const element = internalTree.shadowRoot.querySelector<HTMLElement>('devtools-widget.computed-style-trace');
+  assert.exists(element, 'Expected trace element to be rendered');
+  await UI.Widget.Widget.get(element)?.updateComplete;
+  return element;
 }
 
-function getTreeOutline(widget: Elements.ComputedStyleWidget.ComputedStyleWidget):
-    TreeOutline.TreeOutline.TreeOutline<unknown> {
-  const treeOutline =
-      widget.contentElement.querySelector<TreeOutline.TreeOutline.TreeOutline<unknown>>('devtools-tree-outline');
-  assert.exists(treeOutline, 'TreeOutline not found');
-  return treeOutline;
+function getTree(widget: Elements.ComputedStyleWidget.ComputedStyleWidget): UI.TreeOutline.TreeViewElement {
+  const tree = widget.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+  assert.exists(tree, 'Tree not found');
+  return tree;
 }
 
-function getTopLevelTreeItems(widget: Elements.ComputedStyleWidget.ComputedStyleWidget): HTMLLIElement[] {
-  return [...getTreeOutline(widget).shadowRoot!.querySelectorAll<HTMLLIElement>(
-      'ul[role="tree"] > li[role="treeitem"]')];
+function getTopLevelTreeItems(widget: Elements.ComputedStyleWidget.ComputedStyleWidget): UI.TreeOutline.TreeElement[] {
+  return getTree(widget).getInternalTreeOutlineForTest().rootElement().children();
 }
 
 function isTopLevelTreeItemExpanded(widget: Elements.ComputedStyleWidget.ComputedStyleWidget, index: number): boolean {
   const item = getTopLevelTreeItems(widget)[index];
   assert.exists(item, `Expected top-level tree item at index ${index}`);
-  return item.getAttribute('aria-expanded') === 'true';
+  return item.expanded;
 }
 
 function getVisibleCategoryPropertyCount(widget: Elements.ComputedStyleWidget.ComputedStyleWidget,
                                          index: number): number {
   const item = getTopLevelTreeItems(widget)[index];
   assert.exists(item, `Expected top-level tree item at index ${index}`);
-  return item.querySelectorAll('devtools-widget.computed-style-property').length;
+  return item.childrenListElement.classList.contains('expanded') ?
+      item.childrenListElement.querySelectorAll('devtools-widget.computed-style-property').length :
+      0;
 }
 
 function setTopLevelTreeItemExpanded(widget: Elements.ComputedStyleWidget.ComputedStyleWidget, index: number,
                                      expanded: boolean): void {
-  if (isTopLevelTreeItemExpanded(widget, index) === expanded) {
-    return;
-  }
   const item = getTopLevelTreeItems(widget)[index];
   assert.exists(item, `Expected top-level tree item at index ${index}`);
-  item.querySelector<HTMLElement>('.arrow-icon')!.click();
+  if (expanded) {
+    item.expand();
+  } else {
+    item.collapse();
+  }
 }
 
 async function expandAllTreeItems(widget: Elements.ComputedStyleWidget.ComputedStyleWidget): Promise<void> {
-  await getTreeOutline(widget).expandRecursively(2);
+  for (const child of getTopLevelTreeItems(widget)) {
+    if (child.isExpandable()) {
+      child.expand();
+    }
+  }
 }
 
 function queryTraceElement(widget: Elements.ComputedStyleWidget.ComputedStyleWidget): HTMLElement|null {
-  return getTreeOutline(widget).shadowRoot!.querySelector<HTMLElement>('devtools-widget.computed-style-trace');
+  return getTree(widget).getInternalTreeOutlineForTest().shadowRoot.querySelector<HTMLElement>(
+      'devtools-widget.computed-style-trace');
 }
 
 function queryPropertyValueLink(widget: Elements.ComputedStyleWidget.ComputedStyleWidget): HTMLElement|null {
-  return getTreeOutline(widget).shadowRoot!.querySelector<HTMLElement>(
+  return getTree(widget).getInternalTreeOutlineForTest().shadowRoot.querySelector<HTMLElement>(
       'devtools-widget.computed-style-property [slot="value"] .devtools-link');
 }
 
@@ -130,30 +129,26 @@ function createWidgetWithMultipleProperties(
 type ComputedStylesTreeData =
     ViewFunctionStub<typeof Elements.ComputedStyleWidget.ComputedStyleWidget>['input']['treeData'];
 
-async function getDisplayedProperties(widgetOrTreeData: Elements.ComputedStyleWidget.ComputedStyleWidget|
-                                      ComputedStylesTreeData): Promise<string[]> {
-  let treeData: ComputedStylesTreeData;
+function getDisplayedProperties(widgetOrTreeData: Elements.ComputedStyleWidget.ComputedStyleWidget|
+                                ComputedStylesTreeData): string[] {
   if (widgetOrTreeData instanceof Elements.ComputedStyleWidget.ComputedStyleWidget) {
-    const treeOutline = widgetOrTreeData.contentElement.querySelector('devtools-tree-outline');
-    assert.exists(treeOutline, 'Tree outline not found');
-    treeData = treeOutline.data as ComputedStylesTreeData;
-  } else {
-    treeData = widgetOrTreeData;
+    const tree = widgetOrTreeData.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+    assert.exists(tree, 'Tree not found');
+    const propertyElements =
+        tree.getInternalTreeOutlineForTest().shadowRoot.querySelectorAll('devtools-widget.computed-style-property');
+    return Array.from(propertyElements, el => el.querySelector('[slot="name"]')?.textContent?.trim() ?? '');
   }
-  type TreeNodeData = {tag: 'property', propertyName: string}|{tag: 'category'};
   const matchedPropertyNames: string[] = [];
-  for (const node of treeData.tree) {
-    const data = node.treeNodeData as TreeNodeData;
+  for (const node of widgetOrTreeData.tree) {
+    const data = node.treeNodeData;
     if (data.tag === 'property') {
       matchedPropertyNames.push(data.propertyName);
       continue;
     }
     if (data.tag === 'category' && node.children) {
-      const children = await node.children();
-      for (const child of children) {
-        const childData = child.treeNodeData as TreeNodeData;
-        if (childData.tag === 'property') {
-          matchedPropertyNames.push(childData.propertyName);
+      for (const child of node.children) {
+        if (child.treeNodeData.tag === 'property') {
+          matchedPropertyNames.push(child.treeNodeData.propertyName);
         }
       }
     }
@@ -175,7 +170,10 @@ describe('ComputedStyleWidget', () => {
     function createDefaultViewInput(overrides: Partial<Elements.ComputedStyleWidget.ComputedStyleWidgetInput> = {}):
         Elements.ComputedStyleWidget.ComputedStyleWidgetInput {
       return {
-        treeData: {tree: [], compact: true, defaultRenderer: node => html`${node.id}`},
+        treeData: {tree: [], renderNode: node => html`${node.id}`},
+        expandedNodeIds: new Set(),
+        collapsedCategoryIds: new Set(),
+        onToggleExpand: () => {},
         isNarrow: false,
         hasMatches: true,
         showInheritedComputedStylePropertiesSetting:
@@ -193,8 +191,8 @@ describe('ComputedStyleWidget', () => {
     it('renders container class and toolbar when includeToolbar is true', () => {
       const target = document.createElement('div');
       renderElementIntoDOM(target);
-      Elements.ComputedStyleWidget.DEFAULT_VIEW(createDefaultViewInput({includeToolbar: true, hasMatches: true}), {},
-                                                target);
+      Elements.ComputedStyleWidget.DEFAULT_VIEW(createDefaultViewInput({includeToolbar: true, hasMatches: true}),
+                                                undefined, target);
       assert.isTrue(target.classList.contains('styles-sidebar-computed-style-widget'));
       assert.isNotNull(target.querySelector('devtools-toolbar'));
       assert.isNull(target.querySelector('.gray-info-message'));
@@ -203,8 +201,8 @@ describe('ComputedStyleWidget', () => {
     it('hides toolbar and shows no-matches message when hasMatches is false', () => {
       const target = document.createElement('div');
       renderElementIntoDOM(target);
-      Elements.ComputedStyleWidget.DEFAULT_VIEW(createDefaultViewInput({includeToolbar: false, hasMatches: false}), {},
-                                                target);
+      Elements.ComputedStyleWidget.DEFAULT_VIEW(createDefaultViewInput({includeToolbar: false, hasMatches: false}),
+                                                undefined, target);
       assert.isNull(target.querySelector('devtools-toolbar'));
       assert.isNotNull(target.querySelector('.gray-info-message'));
     });
@@ -213,7 +211,7 @@ describe('ComputedStyleWidget', () => {
       const target = document.createElement('div');
       renderElementIntoDOM(target);
       const onFilterChanged = sinon.spy();
-      Elements.ComputedStyleWidget.DEFAULT_VIEW(createDefaultViewInput({onFilterChanged}), {}, target);
+      Elements.ComputedStyleWidget.DEFAULT_VIEW(createDefaultViewInput({onFilterChanged}), undefined, target);
 
       const toolbarInput = target.querySelector('devtools-toolbar-input')!;
       toolbarInput.dispatchEvent(new CustomEvent('change', {detail: 'color'}));
@@ -224,7 +222,7 @@ describe('ComputedStyleWidget', () => {
       const target = document.createElement('div');
       renderElementIntoDOM(target);
       const onRegexToggled = sinon.spy();
-      Elements.ComputedStyleWidget.DEFAULT_VIEW(createDefaultViewInput({onRegexToggled}), {}, target);
+      Elements.ComputedStyleWidget.DEFAULT_VIEW(createDefaultViewInput({onRegexToggled}), undefined, target);
 
       const toolbarInput = target.querySelector('devtools-toolbar-input')!;
       toolbarInput.dispatchEvent(new CustomEvent('regextoggle', {detail: true}));
@@ -234,23 +232,10 @@ describe('ComputedStyleWidget', () => {
     it('applies computed-narrow class when isNarrow is true', () => {
       const target = document.createElement('div');
       renderElementIntoDOM(target);
-      Elements.ComputedStyleWidget.DEFAULT_VIEW(createDefaultViewInput({isNarrow: true}), {}, target);
+      Elements.ComputedStyleWidget.DEFAULT_VIEW(createDefaultViewInput({isNarrow: true}), undefined, target);
 
-      const treeOutline = target.querySelector('devtools-tree-outline')!;
-      assert.isTrue(treeOutline.classList.contains('computed-narrow'));
-    });
-
-    it('populates expandGroupLists callback on ViewOutput', async () => {
-      const target = document.createElement('div');
-      renderElementIntoDOM(target);
-      const output: Elements.ComputedStyleWidget.ViewOutput = {};
-      Elements.ComputedStyleWidget.DEFAULT_VIEW(createDefaultViewInput(), output, target);
-
-      const treeOutline = target.querySelector('devtools-tree-outline')!;
-      assert.isFunction(output.expandGroupLists);
-      const expandSpy = sinon.spy(treeOutline, 'expandRecursively');
-      await output.expandGroupLists?.();
-      sinon.assert.calledOnceWithExactly(expandSpy, 0);
+      const tree = target.querySelector('devtools-tree')!;
+      assert.isTrue(tree.classList.contains('computed-narrow'));
     });
   });
 
@@ -308,11 +293,8 @@ describe('ComputedStyleWidget', () => {
       computedStyleWidget.requestUpdate();
       await computedStyleWidget.updateComplete;
 
-      const treeOutline = computedStyleWidget.contentElement.querySelector('devtools-tree-outline') as
-          TreeOutline.TreeOutline.TreeOutline<unknown>;
-      await treeOutline.expandRecursively(2);
-
-      const traceElement = await waitForTraceElement(treeOutline);
+      const tree = computedStyleWidget.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree')!;
+      const traceElement = await expandAndWaitForTraceElement(tree);
       await UI.Widget.Widget.allUpdatesComplete;
       assert.strictEqual(traceElement?.innerText, 'red');
     });
@@ -324,11 +306,8 @@ describe('ComputedStyleWidget', () => {
       computedStyleWidget.requestUpdate();
       await computedStyleWidget.updateComplete;
 
-      const treeOutline = computedStyleWidget.contentElement.querySelector('devtools-tree-outline') as
-          TreeOutline.TreeOutline.TreeOutline<unknown>;
-      await treeOutline.expandRecursively(2);
-
-      const traceElement = await waitForTraceElement(treeOutline);
+      const tree = computedStyleWidget.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree')!;
+      const traceElement = await expandAndWaitForTraceElement(tree);
       const traceSelector = traceElement.shadowRoot?.querySelector('.trace-selector');
       assert.strictEqual(traceSelector?.textContent, '--animation-name animation');
     });
@@ -339,11 +318,8 @@ describe('ComputedStyleWidget', () => {
       computedStyleWidget.requestUpdate();
       await computedStyleWidget.updateComplete;
 
-      const treeOutline = computedStyleWidget.contentElement.querySelector('devtools-tree-outline') as
-          TreeOutline.TreeOutline.TreeOutline<unknown>;
-      await treeOutline.expandRecursively(2);
-
-      const traceElement = await waitForTraceElement(treeOutline);
+      const tree = computedStyleWidget.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree')!;
+      const traceElement = await expandAndWaitForTraceElement(tree);
       const traceSelector = traceElement.shadowRoot?.querySelector('.trace-selector');
       assert.strictEqual(traceSelector?.textContent, 'animation style');
     });
@@ -354,11 +330,8 @@ describe('ComputedStyleWidget', () => {
       computedStyleWidget.requestUpdate();
       await computedStyleWidget.updateComplete;
 
-      const treeOutline = computedStyleWidget.contentElement.querySelector('devtools-tree-outline') as
-          TreeOutline.TreeOutline.TreeOutline<unknown>;
-      await treeOutline.expandRecursively(2);
-
-      const traceElement = await waitForTraceElement(treeOutline);
+      const tree = computedStyleWidget.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree')!;
+      const traceElement = await expandAndWaitForTraceElement(tree);
       const traceSelector = traceElement.shadowRoot?.querySelector('.trace-selector');
       assert.strictEqual(traceSelector?.textContent, 'transitions style');
     });
@@ -371,11 +344,8 @@ describe('ComputedStyleWidget', () => {
       computedStyleWidget.requestUpdate();
       await computedStyleWidget.updateComplete;
 
-      const treeOutline = computedStyleWidget.contentElement.querySelector('devtools-tree-outline') as
-          TreeOutline.TreeOutline.TreeOutline<unknown>;
-      await treeOutline.expandRecursively(5);
-
-      const traceElement = await waitForTraceElement(treeOutline);
+      const tree = computedStyleWidget.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree')!;
+      const traceElement = await expandAndWaitForTraceElement(tree);
       const traceSelector = traceElement.shadowRoot?.querySelector('.trace-selector');
       assert.strictEqual(traceSelector?.textContent, '.container');
     });
@@ -386,11 +356,8 @@ describe('ComputedStyleWidget', () => {
       computedStyleWidget.requestUpdate();
       await computedStyleWidget.updateComplete;
 
-      const treeOutline = computedStyleWidget.contentElement.querySelector('devtools-tree-outline') as
-          TreeOutline.TreeOutline.TreeOutline<unknown>;
-      await treeOutline.expandRecursively(5);
-
-      const traceElement = await waitForTraceElement(treeOutline);
+      const tree = computedStyleWidget.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree')!;
+      const traceElement = await expandAndWaitForTraceElement(tree);
       const traceSelector = traceElement.shadowRoot?.querySelector('.trace-selector');
       assert.strictEqual(traceSelector?.textContent, 'element.style');
     });
@@ -487,9 +454,7 @@ describe('ComputedStyleWidget', () => {
       // In plain text mode, "display|height" is escaped and treated as a literal string.
       // No property name contains the literal character "|", so nothing matches.
       await computedStyleWidget.filterComputedStyles(new RegExp('display\\|height', 'i'));
-      const treeOutline = computedStyleWidget.contentElement.querySelector('devtools-tree-outline') as
-          TreeOutline.TreeOutline.TreeOutline<unknown>;
-      assert.lengthOf(treeOutline.data.tree, 0);
+      assert.lengthOf(getDisplayedProperties(computedStyleWidget), 0);
     });
 
     it('filters with regex OR when given a real regex', async () => {
@@ -504,7 +469,7 @@ describe('ComputedStyleWidget', () => {
 
       // When regex mode is on, "display|width" is a real regex OR.
       await computedStyleWidget.filterComputedStyles(new RegExp('display|width', 'i'));
-      const matchedPropertyNames = await getDisplayedProperties(computedStyleWidget);
+      const matchedPropertyNames = getDisplayedProperties(computedStyleWidget);
       assert.sameMembers(matchedPropertyNames, ['display', 'width']);
     });
   });
@@ -517,13 +482,12 @@ describe('ComputedStyleWidget', () => {
       computedStyleWidget.requestUpdate();
       await computedStyleWidget.updateComplete;
 
-      const propertyNames = await getDisplayedProperties(view.input.treeData);
+      const propertyNames = getDisplayedProperties(view.input.treeData);
       assert.deepEqual(propertyNames, ['order', 'order', 'order']);
 
       const propertyNodeIds: string[] = [];
       for (const category of view.input.treeData.tree) {
-        const children = await category.children?.() ?? [];
-        for (const child of children) {
+        for (const child of category.children ?? []) {
           propertyNodeIds.push(child.id);
         }
       }
@@ -560,12 +524,12 @@ describe('ComputedStyleWidget', () => {
       computedStyleWidget = createWidgetWithMultipleProperties(new Map([['order', '1']]), false, view);
       renderElementIntoDOM(computedStyleWidget);
       await computedStyleWidget.updateComplete;
-      assert.deepEqual(await getDisplayedProperties(view.input.treeData), ['order']);
+      assert.deepEqual(getDisplayedProperties(view.input.treeData), ['order']);
 
       Common.Settings.Settings.instance().createSetting('group-computed-styles', false).set(true);
       await computedStyleWidget.updateComplete;
 
-      assert.deepEqual(await getDisplayedProperties(view.input.treeData), ['order', 'order', 'order']);
+      assert.deepEqual(getDisplayedProperties(view.input.treeData), ['order', 'order', 'order']);
     });
   });
 
@@ -576,20 +540,20 @@ describe('ComputedStyleWidget', () => {
       ]);
       computedStyleWidget = createWidgetWithMultipleProperties(properties);
       await computedStyleWidget.updateComplete;
-      const treeOutline = computedStyleWidget.contentElement.querySelector('devtools-tree-outline');
-      assert.exists(treeOutline);
+      const tree = computedStyleWidget.contentElement.querySelector('devtools-tree');
+      assert.exists(tree);
 
       // Set width to 200px
       sinon.stub(computedStyleWidget.contentElement, 'offsetWidth').get(() => 200);
       computedStyleWidget.onResize();
       await computedStyleWidget.updateComplete;
-      assert.isTrue(treeOutline.classList.contains('computed-narrow'));
+      assert.isTrue(tree.classList.contains('computed-narrow'));
 
       // Set width to 300px
       sinon.stub(computedStyleWidget.contentElement, 'offsetWidth').get(() => 300);
       computedStyleWidget.onResize();
       await computedStyleWidget.updateComplete;
-      assert.isFalse(treeOutline.classList.contains('computed-narrow'));
+      assert.isFalse(tree.classList.contains('computed-narrow'));
     });
 
     it('does not apply the computed-narrow class when enableNarrowViewResizing is false', async () => {
@@ -599,14 +563,14 @@ describe('ComputedStyleWidget', () => {
       computedStyleWidget = createWidgetWithMultipleProperties(properties);
       computedStyleWidget.enableNarrowViewResizing = false;
       await computedStyleWidget.updateComplete;
-      const treeOutline = computedStyleWidget.contentElement.querySelector('devtools-tree-outline');
-      assert.exists(treeOutline);
+      const tree = computedStyleWidget.contentElement.querySelector('devtools-tree');
+      assert.exists(tree);
 
       // Set width to 200px
       sinon.stub(computedStyleWidget.contentElement, 'offsetWidth').get(() => 200);
       computedStyleWidget.onResize();
       await computedStyleWidget.updateComplete;
-      assert.isFalse(treeOutline.classList.contains('computed-narrow'));
+      assert.isFalse(tree.classList.contains('computed-narrow'));
     });
   });
 
@@ -628,12 +592,14 @@ describe('ComputedStyleWidget', () => {
     await computedStyleWidget.updateComplete;
     await raf();
 
-    const treeOutline = computedStyleWidget.contentElement.querySelector('devtools-tree-outline');
-    assert.exists(treeOutline);
-    const treeItems = treeOutline.shadowRoot?.querySelectorAll('li[role="treeitem"]');
+    const tree = computedStyleWidget.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+    assert.exists(tree);
+    const internalTree = tree.getInternalTreeOutlineForTest();
+    const treeItems = internalTree.shadowRoot.querySelectorAll<HTMLLIElement>('li[role="treeitem"]');
     assert.isNotEmpty(treeItems);
-    const focusableItem = treeOutline.shadowRoot?.querySelector('li[role="treeitem"][tabindex="0"]');
-    assert.isOk(focusableItem);
+    internalTree.focus();
+    assert.isTrue(treeItems[0].classList.contains('selected'));
+    assert.strictEqual(internalTree.shadowRoot.activeElement, treeItems[0]);
   });
 
   function createDeclaration(
@@ -886,8 +852,8 @@ describe('ComputedStyleWidget', () => {
       await waitForWidget(computedStyleWidget);
       const traceElement = queryTraceElement(computedStyleWidget);
       assert.exists(traceElement, 'Expected trace element to be rendered');
-      const renderedLink = traceElement.querySelector<HTMLElement>('[slot="trace-link"] .devtools-link');
-      assert.exists(renderedLink, 'Expected linkified rule origin element in trace-link slot');
+      const renderedLink = traceElement.shadowRoot?.querySelector<HTMLElement>('.trace-link .devtools-link');
+      assert.exists(renderedLink, 'Expected linkified rule origin element in trace-link');
       assert.strictEqual(renderedLink, liveLink, 'Expected live Linkifier element');
       const linkInfo = Components.Linkifier.Linkifier.linkInfo(renderedLink);
       assert.exists(linkInfo, 'Expected Linkifier WeakMap metadata to be preserved');
@@ -911,6 +877,92 @@ describe('ComputedStyleWidget', () => {
       const invokeSpy = sinon.stub(Components.Linkifier.Linkifier, 'invokeFirstAction').returns(true);
       renderedLink.click();
       sinon.assert.calledOnceWithExactly(invokeSpy, linkInfo);
+    });
+
+    it('re-expands a collapsed category when filtering in grouped mode', async () => {
+      Common.Settings.Settings.instance().createSetting('show-inherited-computed-style-properties', false).set(true);
+      computedStyleWidget = createWidgetWithMultipleProperties(new Map([
+                                                                 ['display', 'block'],
+                                                                 ['color', 'red'],
+                                                               ]),
+                                                               true);
+      await waitForWidget(computedStyleWidget);
+
+      setTopLevelTreeItemExpanded(computedStyleWidget, 0, false);
+      await waitForWidget(computedStyleWidget);
+      assert.isFalse(isTopLevelTreeItemExpanded(computedStyleWidget, 0));
+      assert.strictEqual(getVisibleCategoryPropertyCount(computedStyleWidget, 0), 0);
+
+      computedStyleWidget.filterText = 'display';
+      await waitForWidget(computedStyleWidget);
+      assert.lengthOf(getTopLevelTreeItems(computedStyleWidget), 1);
+      assert.isTrue(isTopLevelTreeItemExpanded(computedStyleWidget, 0));
+      assert.strictEqual(getVisibleCategoryPropertyCount(computedStyleWidget, 0), 1);
+    });
+
+    it('preserves expanded property trace state when traces disappear and reappear', async () => {
+      const {node} = createStubbedDomNodeWithModels({nodeId: 1});
+      const cssModel = sinon.createStubInstance(SDK.CSSModel.CSSModel);
+      const decl = createDeclaration(cssModel, 'color', 'red');
+      const savedTraces = new Map([['color', [decl.leadingProperties()[0]]]]);
+      const cssMatchedStyles = sinon.createStubInstance(SDK.CSSMatchedStyles.CSSMatchedStyles, {
+        node,
+        propertyState: SDK.CSSMatchedStyles.PropertyState.ACTIVE,
+        nodeStyles: [decl],
+      });
+
+      computedStyleWidget = new Elements.ComputedStyleWidget.ComputedStyleWidget();
+      renderElementIntoDOM(computedStyleWidget);
+      computedStyleWidget.nodeStyle = {node, computedStyle: new Map([['color', 'red']])};
+      computedStyleWidget.matchedStyles = cssMatchedStyles;
+      computedStyleWidget.propertyTraces = savedTraces;
+      await waitForWidget(computedStyleWidget);
+
+      setTopLevelTreeItemExpanded(computedStyleWidget, 0, true);
+      await waitForWidget(computedStyleWidget);
+      assert.isTrue(isTopLevelTreeItemExpanded(computedStyleWidget, 0));
+      assert.isNotNull(queryTraceElement(computedStyleWidget));
+
+      // Rebuild without a trace (e.g. switching to a node without a trace for this property).
+      computedStyleWidget.propertyTraces = new Map();
+      await waitForWidget(computedStyleWidget);
+      assert.isNull(queryTraceElement(computedStyleWidget));
+
+      // Rebuild with the trace restored: the property should still be expanded.
+      computedStyleWidget.propertyTraces = savedTraces;
+      await waitForWidget(computedStyleWidget);
+      assert.isTrue(isTopLevelTreeItemExpanded(computedStyleWidget, 0));
+      assert.isNotNull(queryTraceElement(computedStyleWidget));
+    });
+
+    it('renders multiple animation traces without rules or ranges with unique keys', async () => {
+      const {node} = createStubbedDomNodeWithModels({nodeId: 1});
+      const cssModel = sinon.createStubInstance(SDK.CSSModel.CSSModel);
+      const makeAnimationDecl = (value: string) =>
+          new SDK.CSSStyleDeclaration.CSSStyleDeclaration(cssModel, null, {
+            cssProperties: [{name: 'color', value, disabled: false, implicit: false, longhandProperties: []}],
+            shorthandEntries: [],
+          } as Protocol.CSS.CSSStyle,
+                                                          SDK.CSSStyleDeclaration.Type.Animation);
+      const decl1 = makeAnimationDecl('red');
+      const decl2 = makeAnimationDecl('blue');
+      const cssMatchedStyles = sinon.createStubInstance(SDK.CSSMatchedStyles.CSSMatchedStyles, {
+        node,
+        propertyState: SDK.CSSMatchedStyles.PropertyState.ACTIVE,
+        nodeStyles: [decl1, decl2],
+      });
+
+      const view = createViewFunctionStub(Elements.ComputedStyleWidget.ComputedStyleWidget);
+      computedStyleWidget = new Elements.ComputedStyleWidget.ComputedStyleWidget(undefined, view);
+      computedStyleWidget.nodeStyle = {node, computedStyle: new Map([['color', 'red']])};
+      computedStyleWidget.matchedStyles = cssMatchedStyles;
+      computedStyleWidget.propertyTraces =
+          new Map([['color', [decl1.leadingProperties()[0], decl2.leadingProperties()[0]]]]);
+      await view.nextInput;
+
+      const children = view.input.treeData.tree[0].children ?? [];
+      assert.lengthOf(children, 2);
+      assert.strictEqual(new Set(children.map(c => c.id)).size, 2);
     });
   });
 });

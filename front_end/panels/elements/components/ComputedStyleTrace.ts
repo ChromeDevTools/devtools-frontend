@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import * as UI from '../../../ui/legacy/legacy.js';
-import {Directives, html, render} from '../../../ui/lit/lit.js';
+import {Directives, html, type LitTemplate, render} from '../../../ui/lit/lit.js';
 import * as VisualLogging from '../../../ui/visual_logging/visual_logging.js';
 
 import computedStyleTraceStyles from './computedStyleTrace.css.js';
@@ -14,6 +14,7 @@ export interface ViewInput {
   selector: string;
   active: boolean;
   onNavigateToSource: () => void;
+  ruleOriginNode?: LitTemplate;
 }
 
 export type View = (input: ViewInput, output: undefined, target: HTMLElement|DocumentFragment) => void;
@@ -31,7 +32,7 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
       <button class="goto" @click=${onNavigateToSource} jslog=${VisualLogging.action('elements.jump-to-style').track({click: true})}></button>
       <slot name="trace-value" @click=${onNavigateToSource}></slot>
       <span class="trace-selector">${input.selector}</span>
-      <span class="trace-link"><slot name="trace-link"></slot></span>
+      <span class="trace-link">${input.ruleOriginNode ?? html`<slot name="trace-link"></slot>`}</span>
     </div>
   `, target, {container: {classes: ['computed-style-trace']}});
   // clang-format on
@@ -41,6 +42,7 @@ export class ComputedStyleTrace extends UI.Widget.Widget<ShadowRoot> {
   #selector = '';
   #active = false;
   #onNavigateToSource: () => void = () => {};
+  #ruleOriginNode?: LitTemplate;
   readonly #view: View;
 
   constructor(element?: HTMLElement, view: View = DEFAULT_VIEW) {
@@ -77,12 +79,21 @@ export class ComputedStyleTrace extends UI.Widget.Widget<ShadowRoot> {
     this.requestUpdate();
   }
 
+  set ruleOriginNode(ruleOriginNode: LitTemplate|undefined) {
+    if (ruleOriginNode === this.#ruleOriginNode) {
+      return;
+    }
+    this.#ruleOriginNode = ruleOriginNode;
+    this.requestUpdate();
+  }
+
   override performUpdate(): void {
     this.#view(
         {
           selector: this.#selector,
           active: this.#active,
           onNavigateToSource: this.#onNavigateToSource,
+          ruleOriginNode: this.#ruleOriginNode,
         },
         undefined,
         this.contentElement,

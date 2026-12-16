@@ -93,19 +93,27 @@ describe('The Computed pane', function() {
   it('remembers which properties that are expanded when re-rendering', async ({devToolsPage, inspectedPage}) => {
     await openComputedPane(devToolsPage, inspectedPage);
     await devToolsPage.pressKey('ArrowDown');
-    const colorProperty = await devToolsPage.waitFor(
-        'CSS property name: color CSS property value: rgb(255, 0, 102)', undefined, undefined, 'aria');
-    await devToolsPage.click('.arrow-icon', {
-      root: colorProperty,
-    });
+    const computedPane = await getComputedPanel(devToolsPage);
+    const findColorProperty = async (expectedValue: string) => {
+      const items = await computedPane.$$('pierce/ol.tree-outline > li[role="treeitem"]');
+      for (const item of items) {
+        const text = await item.evaluate(el => el.textContent ?? '');
+        if (text.includes('color') && text.includes(expectedValue)) {
+          return item;
+        }
+      }
+      return undefined;
+    };
+    const colorProperty = await devToolsPage.waitForFunction(() => findColorProperty('rgb(255, 0, 102)'));
+    await colorProperty.click();
+    await devToolsPage.pressKey('ArrowRight');
     const isExpandedBefore = await colorProperty.evaluate(element => element.ariaExpanded);
-    assert(isExpandedBefore);
+    assert.strictEqual(isExpandedBefore, 'true');
     await focusElementsTree(devToolsPage);
     await devToolsPage.pressKey('ArrowDown');
-    const colorPropertyAfter = await devToolsPage.waitFor(
-        'CSS property name: color CSS property value: rgb(0, 0, 0)', undefined, undefined, 'aria');
+    const colorPropertyAfter = await devToolsPage.waitForFunction(() => findColorProperty('rgb(0, 0, 0)'));
     const isExpandedAfter = await colorPropertyAfter.evaluate(element => element.ariaExpanded);
-    assert(isExpandedAfter);
+    assert.strictEqual(isExpandedAfter, 'true');
   });
 
   it('allows tracing to style rules (ported layout test)', async ({devToolsPage, inspectedPage}) => {
@@ -121,8 +129,11 @@ describe('The Computed pane', function() {
     await waitForPartialContentOfSelectedElementsNode(devToolsPage, '"id1"');
     await waitForNumberOfComputedProperties(devToolsPage, 2);
     const computedPane = await getComputedPanel(devToolsPage);
-    await computedPane.$$eval(
-        'pierce/.arrow-icon', elements => elements.map(element => (element as HTMLElement).click()));
+    const items = await computedPane.$$('pierce/ol.tree-outline > li[role="treeitem"]');
+    for (const item of items) {
+      await item.click();
+      await devToolsPage.pressKey('ArrowRight');
+    }
     const expectedPropId1 = [
       {
         name: '--a',
@@ -145,6 +156,7 @@ describe('The Computed pane', function() {
     ];
     await devToolsPage.waitForFunction(
         async () => JSON.stringify(await getComputedStyleProperties(devToolsPage)) === JSON.stringify(expectedPropId1));
+    await focusElementsTree(devToolsPage);
     await devToolsPage.pressKey('ArrowRight');
     await devToolsPage.pressKey('ArrowRight');
     await waitForPartialContentOfSelectedElementsNode(devToolsPage, '"id2"');

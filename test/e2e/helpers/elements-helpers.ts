@@ -654,20 +654,22 @@ export const getComputedStyleProperties = async(devToolsPage: DevToolsPage): Pro
   }>,
 }>> => {
   const computedPanel = await getComputedPanel(devToolsPage);
-  const allProperties = await computedPanel.$$('pierce/[role="treeitem"][aria-level="1"]');
+  const allProperties = await computedPanel.$$('pierce/ol.tree-outline > li[role="treeitem"]');
   const properties = [];
   for (const prop of allProperties) {
     const name = await prop.$eval('pierce/' + CSS_PROPERTY_NAME_SELECTOR, element => element.textContent);
     const value = await prop.$eval('pierce/' + CSS_PROPERTY_VALUE_SELECTOR, element => element.textContent);
-    const traceElements = await prop.$$('pierce/devtools-widget.computed-style-trace');
+    const childrenListHandle = await prop.evaluateHandle(
+        el => el.nextElementSibling?.matches('ol.children.expanded') ? el.nextElementSibling : null);
+    const childrenList = childrenListHandle.asElement();
+    const traceElements = childrenList ? await childrenList.$$('pierce/devtools-widget.computed-style-trace') : [];
     const trace = await Promise.all(traceElements.map(async element => {
       const value = await element.$eval('pierce/.value', element => element.textContent);
       const selector = await element.$eval('pierce/.trace-selector', element => element.textContent);
-      const link =
-          await element.$eval('pierce/.trace-link slot',
-                              slot => (slot as HTMLSlotElement).assignedNodes().map(node => node.textContent).join(''));
+      const link = await element.$eval('pierce/.trace-link', el => el.textContent ?? '');
       return {value, selector, link};
     }));
+    await childrenListHandle.dispose();
     properties.push({name, value, trace});
   }
   return properties;

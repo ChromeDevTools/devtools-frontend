@@ -39,7 +39,6 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as ComputedStyleModule from '../../models/computed_style/computed_style.js';
-import * as TreeOutline from '../../ui/components/tree_outline/tree_outline.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {Directives, html, type LitTemplate, nothing, render, type TemplateResult} from '../../ui/lit/lit.js';
@@ -51,8 +50,8 @@ import {categorizePropertyName, type Category, DefaultCategoryOrder} from './Pro
 import {Renderer, rendererBase, StringRenderer, URLRenderer} from './PropertyRenderer.js';
 import {StylePropertiesSection} from './StylePropertiesSection.js';
 
-const {classMap, ref} = Directives;
-const {bindToSetting} = UI.UIUtils;
+const {classMap, repeat} = Directives;
+const {bindToSetting, clonedRef} = UI.UIUtils;
 const {widget} = UI.Widget;
 
 const UIStrings = {
@@ -128,6 +127,9 @@ const createPropertyElement =
      activeProperty: SDK.CSSProperty.CSSProperty|undefined, onContextMenu: ((event: Event) => void),
      category?: Category): TemplateResult => {
       const {name, value} = renderPropertyContents(node, cache, propertyName, propertyValue, category);
+      // Insert pre-rendered DOM nodes directly into the cloned host via clonedRef
+      // so devtools-tree's template cloning does not strip event listeners or
+      // WeakMap-backed Linkifier metadata (e.g. URLRenderer links).
       // clang-format off
       return html`<devtools-widget
         class="computed-style-property"
@@ -140,9 +142,12 @@ const createPropertyElement =
             }
           },
         })}
+        ${clonedRef(el => {
+          if (el && (el.firstChild !== name || el.lastChild !== value || el.childNodes.length !== 2)) {
+            el.replaceChildren(name, value);
+          }
+        })}
         @contextmenu=${onContextMenu}>
-          ${name}
-          ${value}
       </devtools-widget>`;
       // clang-format on
     };
@@ -154,10 +159,9 @@ const createTraceElement =
       const valueElement =
           Renderer.renderValueElement(property, matchProperty(property.name, property.value),
                                       [new ColorRenderer(), new URLRenderer(null, node), new StringRenderer()]);
-      valueElement.slot = 'trace-value';
 
       const rule = (property.ownerStyle.parentRule as SDK.CSSRule.CSSStyleRule | null);
-      let ruleOriginNode;
+      let ruleOriginNode: LitTemplate|undefined;
       if (rule) {
         ruleOriginNode = StylePropertiesSection.createRuleOriginNode(matchedStyles, linkifier, rule);
       }
@@ -174,16 +178,22 @@ const createTraceElement =
 
       // The view adds the `computed-style-trace` class to the host when it
       // renders, so selectors only match traces whose shadow DOM is ready.
+      // Mount live value/link nodes via clonedRef so Linkifier listeners and
+      // WeakMap metadata survive devtools-tree template cloning.
       // clang-format off
       return html`<devtools-widget
         ${widget(ElementsComponents.ComputedStyleTrace.ComputedStyleTrace, {
           selector,
           active: !isPropertyOverloaded,
           onNavigateToSource: getBoundNavigateToSource(navigateToSource, property),
+          ruleOriginNode: ruleOriginNode ?? nothing,
         })}
         @contextmenu=${onContextMenu}>
-          ${valueElement}
-          <span slot="trace-link">${ruleOriginNode}</span>
+          <span slot="trace-value" ${clonedRef(el => {
+            if (el && (el.firstChild !== valueElement || el.childNodes.length !== 1)) {
+              el.replaceChildren(valueElement);
+            }
+          })}></span>
       </devtools-widget>`;
       // clang-format on
     };
@@ -252,8 +262,23 @@ export type ComputedStyleData = {
   name: string,
 };
 
+export interface ComputedStyleTreeNode {
+  id: string;
+  treeNodeData: ComputedStyleData;
+  jslogContext?: string;
+  children?: ComputedStyleTreeNode[];
+}
+
+export interface ComputedStyleTreeData {
+  tree: ComputedStyleTreeNode[];
+  renderNode: (node: ComputedStyleTreeNode) => TemplateResult;
+}
+
 export interface ComputedStyleWidgetInput {
-  treeData: TreeOutline.TreeOutline.TreeOutlineData<ComputedStyleData>;
+  treeData: ComputedStyleTreeData;
+  expandedNodeIds: ReadonlySet<string>;
+  collapsedCategoryIds: ReadonlySet<string>;
+  onToggleExpand: (nodeId: string, expanded: boolean, isCategory: boolean) => void;
   isNarrow: boolean;
   hasMatches: boolean;
   showInheritedComputedStylePropertiesSetting: Common.Settings.Setting<boolean>;
@@ -265,13 +290,35 @@ export interface ComputedStyleWidgetInput {
   includeToolbar: boolean;
 }
 
-export interface ViewOutput {
-  expandGroupLists?: () => Promise<void>;
-}
+export type View = (input: ComputedStyleWidgetInput, output: undefined, target: HTMLElement) => void;
 
-export type View = (input: ComputedStyleWidgetInput, output: ViewOutput, target: HTMLElement) => void;
+const renderTreeNode = (node: ComputedStyleTreeNode, renderNode: (node: ComputedStyleTreeNode) => TemplateResult,
+                        expandedNodeIds: ReadonlySet<string>, collapsedCategoryIds: ReadonlySet<string>,
+                        onToggleExpand: (nodeId: string, expanded: boolean, isCategory: boolean) =>
+                            void): LitTemplate => {
+  const isCategory = node.treeNodeData.tag === 'category';
+  const hasChildren = Boolean(node.children?.length);
+  const isOpen = hasChildren && (isCategory ? !collapsedCategoryIds.has(node.id) : expandedNodeIds.has(node.id));
+  // clang-format off
+      return html`
+        <li role="treeitem"
+            ?open=${isOpen}
+            @expand=${(event: CustomEvent<{expanded: boolean}>) =>
+                onToggleExpand(node.id, event.detail.expanded, isCategory)}
+            jslog-context=${node.jslogContext ?? nothing}>
+          ${renderNode(node)}
+          ${node.children?.length ? html`
+            <ul role="group">
+              ${isOpen ? repeat(node.children, child => child.id,
+                  child => renderTreeNode(
+                      child, renderNode, expandedNodeIds, collapsedCategoryIds, onToggleExpand)) : nothing}
+            </ul>
+          ` : nothing}
+        </li>`;
+  // clang-format on
+};
 
-export const DEFAULT_VIEW: View = (input, output, target) => {
+export const DEFAULT_VIEW: View = (input, _output, target) => {
   // clang-format off
   render(html`
     <style>${computedStyleWidgetStyles}</style>
@@ -298,17 +345,33 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
         </devtools-toolbar>
       </div>
       ` : nothing}
-    <devtools-tree-outline
+    <devtools-tree
+      ?hidden=${!input.hasMatches}
       class=${classMap({'computed-narrow': input.isNarrow})}
-      .data=${input.treeData}
-      ${ref(el => {
-        if (el instanceof TreeOutline.TreeOutline.TreeOutline) {
-          output.expandGroupLists = () => el.expandRecursively(0);
-        } else {
-          output.expandGroupLists = undefined;
-        }
-      })}
-    ></devtools-tree-outline>
+      .template=${html`
+        <style>
+          :host {
+            padding: 0;
+          }
+          .tree-outline {
+            padding: 0;
+          }
+          .tree-outline li {
+            min-height: var(--sys-size-6);
+          }
+          .tree-outline .tree-element-title {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+          }
+        </style>
+        <ul role="tree">
+          ${repeat(input.treeData.tree, node => node.id, node => renderTreeNode(
+              node, input.treeData.renderNode, input.expandedNodeIds, input.collapsedCategoryIds,
+              input.onToggleExpand))}
+        </ul>
+      `}
+    ></devtools-tree>
     ${!input.hasMatches ? html`<div class="gray-info-message">${i18nString(UIStrings.noMatchingProperty)}</div>` : nothing}
   `, target, {container: {classes: ['styles-sidebar-computed-style-widget']}});
   // clang-format on
@@ -350,19 +413,19 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
    */
   #propertyElementsCache = new Map<string, {name: Element, value: Element}>();
 
-  #treeData?: TreeOutline.TreeOutline.TreeOutlineData<ComputedStyleData>;
+  #treeData?: ComputedStyleTreeData;
   #treeDataDirty = true;
   #filterDirty = true;
-  #filteredTreeData: TreeOutline.TreeOutline.TreeOutlineData<ComputedStyleData> = {
+  #filteredTreeData: ComputedStyleTreeData = {
     tree: [],
-    compact: true,
-    defaultRenderer: node => html`${node.id}`,
+    renderNode: node => html`${node.id}`,
   };
+  #expandedNodeIds = new Set<string>();
+  #collapsedCategoryIds = new Set<string>();
   #hasMatches = true;
   #isNarrow = false;
   #enableNarrowViewResizing = true;
   readonly #view: View;
-  readonly #viewOutput: ViewOutput = {};
 
   /**
    * TODO(b/407751272): the state here is confusing (3 instance variables relating to filtering).
@@ -459,6 +522,7 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
     this.#filterText = nextFilterText;
     this.#filterIsRegex = nextFilterIsRegex;
     this.#filterRegex = this.#buildFilterRegex(this.#filterText);
+    this.#collapsedCategoryIds.clear();
     this.#filterDirty = true;
     this.requestUpdate();
   }
@@ -537,16 +601,14 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
     return this.#allowUserControl && this.#showInheritedComputedStylePropertiesSetting.get();
   }
 
-  override async performUpdate(): Promise<void> {
+  override performUpdate(): void {
     const nodeStyles = this.#nodeStyle;
     const matchedStyles = this.#matchedStyles;
-    let shouldExpandGroups = false;
     if (!nodeStyles || !matchedStyles) {
       this.#treeData = undefined;
       this.#filteredTreeData = {
         tree: [],
-        compact: true,
-        defaultRenderer: node => html`${node.id}`,
+        renderNode: node => html`${node.id}`,
       };
       this.#hasMatches = false;
       this.#treeDataDirty = false;
@@ -565,8 +627,7 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
       if (this.#filterDirty) {
         this.#filterDirty = false;
         if (shouldGroup) {
-          await this.#filterGroupLists();
-          shouldExpandGroups = true;
+          this.#filterGroupLists();
         } else {
           this.#filterAlphabeticalList();
         }
@@ -575,6 +636,9 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
 
     this.#view({
       treeData: this.#filteredTreeData,
+      expandedNodeIds: this.#expandedNodeIds,
+      collapsedCategoryIds: this.#collapsedCategoryIds,
+      onToggleExpand: this.#onToggleExpand.bind(this),
       isNarrow: this.#isNarrow,
       includeToolbar: this.#allowUserControl,
       hasMatches: this.#hasMatches,
@@ -585,11 +649,45 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
       filterIsRegex: this.#filterIsRegex,
       onRegexToggled: this.#onRegexToggled.bind(this),
     },
-               this.#viewOutput, this.contentElement);
+               undefined, this.contentElement);
+  }
 
-    if (shouldExpandGroups) {
-      await this.#viewOutput.expandGroupLists?.();
+  #onToggleExpand(nodeId: string, expanded: boolean, isCategory: boolean): void {
+    let changed = false;
+    if (isCategory) {
+      if (expanded) {
+        changed = this.#collapsedCategoryIds.delete(nodeId);
+      } else if (!this.#collapsedCategoryIds.has(nodeId)) {
+        this.#collapsedCategoryIds.add(nodeId);
+        changed = true;
+      }
+    } else if (expanded) {
+      if (!this.#expandedNodeIds.has(nodeId)) {
+        this.#expandedNodeIds.add(nodeId);
+        changed = true;
+      }
+    } else if (this.#hasChildrenInCurrentTree(nodeId)) {
+      changed = this.#expandedNodeIds.delete(nodeId);
     }
+    if (changed) {
+      this.requestUpdate();
+    }
+  }
+
+  #hasChildrenInCurrentTree(nodeId: string): boolean {
+    for (const node of this.#filteredTreeData.tree) {
+      if (node.id === nodeId) {
+        return Boolean(node.children?.length);
+      }
+      if (node.children) {
+        for (const child of node.children) {
+          if (child.id === nodeId) {
+            return Boolean(child.children?.length);
+          }
+        }
+      }
+    }
+    return false;
   }
 
   #rebuildAlphabeticalList(nodeStyle: ComputedStyleModule.ComputedStyleModel.ComputedStyle,
@@ -604,11 +702,10 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
     const tree = properties.map(
         property => this.buildTreeNode(propertyTraces, property.name, property.value, property.inherited));
 
-    const defaultRenderer = this.createTreeNodeRenderer(propertyTraces, node, matchedStyles);
+    const renderNode = this.createTreeNodeRenderer(propertyTraces, node, matchedStyles);
     this.#treeData = {
       tree,
-      compact: true,
-      defaultRenderer,
+      renderNode,
     };
   }
 
@@ -625,7 +722,7 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
 
     const propertiesByCategory = new Map<Category, ComputedStyleModule.ComputedStyleModel.ComputedStyleProperty[]>();
 
-    const tree: Array<TreeOutline.TreeOutlineUtils.TreeNode<ComputedStyleData>> = [];
+    const tree: ComputedStyleTreeNode[] = [];
     for (const property of properties) {
       const categories = categorizePropertyName(property.name);
       for (const category of categories) {
@@ -642,21 +739,25 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
         const propertyNodes =
             categoryProperties.map(property => this.buildTreeNode(propertyTraces, property.name, property.value,
                                                                   property.inherited, category));
-        tree.push({id: category, treeNodeData: {tag: 'category', name: category}, children: async () => propertyNodes});
+        tree.push({id: category, treeNodeData: {tag: 'category', name: category}, children: propertyNodes});
       }
     }
-    const defaultRenderer = this.createTreeNodeRenderer(propertyTraces, node, matchedStyles);
+    const renderNode = this.createTreeNodeRenderer(propertyTraces, node, matchedStyles);
     this.#treeData = {
       tree,
-      compact: true,
-      defaultRenderer,
+      renderNode,
     };
   }
 
-  private buildTraceNode(property: SDK.CSSProperty.CSSProperty,
-                         category?: Category): TreeOutline.TreeOutlineUtils.TreeNode<ComputedStyleData> {
+  private buildTraceNode(property: SDK.CSSProperty.CSSProperty, seenIds: Map<string, number>,
+                         category?: Category): ComputedStyleTreeNode {
     const rule = property.ownerStyle.parentRule;
-    const id = (rule?.origin || '') + ': ' + property.ownerStyle.styleSheetId + (property.range || property.name);
+    const location = property.range ? `${property.range.startLine}:${property.range.startColumn}` : property.name;
+    const baseId = `${rule?.origin ?? ''}:${property.ownerStyle.type}:${property.ownerStyle.animationName() ?? ''}:${
+        property.ownerStyle.styleSheetId ?? ''}:${location}`;
+    const occurrence = seenIds.get(baseId) ?? 0;
+    seenIds.set(baseId, occurrence + 1);
+    const id = occurrence > 0 ? `${baseId}#${occurrence}` : baseId;
     return {
       treeNodeData: {
         tag: 'traceElement',
@@ -671,8 +772,7 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
       propertyTraces: Map<string, SDK.CSSProperty.CSSProperty[]>,
       domNode: SDK.DOMModel.DOMNode,
       matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles,
-      ): (node: TreeOutline.TreeOutlineUtils.TreeNode<ComputedStyleData>,
-          state: {isExpanded: boolean}) => TemplateResult {
+      ): (node: ComputedStyleTreeNode) => TemplateResult {
     return node => {
       const data = node.treeNodeData;
       if (data.tag === 'property') {
@@ -699,8 +799,7 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
   }
 
   private buildTreeNode(propertyTraces: Map<string, SDK.CSSProperty.CSSProperty[]>, propertyName: string,
-                        propertyValue: string, isInherited: boolean,
-                        category?: Category): TreeOutline.TreeOutlineUtils.TreeNode<ComputedStyleData> {
+                        propertyValue: string, isInherited: boolean, category?: Category): ComputedStyleTreeNode {
     const treeNodeData: ComputedStyleData = {
       tag: 'property',
       propertyName,
@@ -718,11 +817,12 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
         id,
       };
     }
+    const seenTraceIds = new Map<string, number>();
     return {
       treeNodeData,
       jslogContext,
       id,
-      children: async () => trace.map(t => this.buildTraceNode(t, category)),
+      children: trace.map(t => this.buildTraceNode(t, seenTraceIds, category)),
     };
   }
 
@@ -780,12 +880,13 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
 
   async filterComputedStyles(regex: RegExp|null): Promise<void> {
     this.#filterRegex = regex;
+    this.#collapsedCategoryIds.clear();
     this.#filterDirty = true;
     this.requestUpdate();
     await this.updateComplete;
   }
 
-  private nodeFilter(node: TreeOutline.TreeOutlineUtils.TreeNode<ComputedStyleData>): boolean {
+  private nodeFilter(node: ComputedStyleTreeNode): boolean {
     const regex = this.#filterRegex;
     const data = node.treeNodeData;
     if (data.tag === 'property') {
@@ -802,34 +903,30 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
     const tree = this.#treeData.tree.filter(this.nodeFilter.bind(this));
     this.#filteredTreeData = {
       tree,
-      defaultRenderer: this.#treeData.defaultRenderer,
-      compact: this.#treeData.compact,
+      renderNode: this.#treeData.renderNode,
     };
     this.#hasMatches = Boolean(tree.length);
   }
 
-  async #filterGroupLists(): Promise<void> {
+  #filterGroupLists(): void {
     if (!this.#treeData) {
       return;
     }
-    const tree: Array<TreeOutline.TreeOutlineUtils.TreeNode<ComputedStyleData>> = [];
+    const tree: ComputedStyleTreeNode[] = [];
     for (const group of this.#treeData.tree) {
       const data = group.treeNodeData;
       if (data.tag !== 'category' || !group.children) {
         continue;
       }
-      const properties = await group.children();
-      const filteredChildren = properties.filter(this.nodeFilter.bind(this));
+      const filteredChildren = group.children.filter(this.nodeFilter.bind(this));
       if (filteredChildren.length) {
-        tree.push(
-            {id: data.name, treeNodeData: {tag: 'category', name: data.name}, children: async () => filteredChildren});
+        tree.push({id: data.name, treeNodeData: {tag: 'category', name: data.name}, children: filteredChildren});
       }
     }
 
     this.#filteredTreeData = {
       tree,
-      defaultRenderer: this.#treeData.defaultRenderer,
-      compact: this.#treeData.compact,
+      renderNode: this.#treeData.renderNode,
     };
     this.#hasMatches = Boolean(tree.length);
   }

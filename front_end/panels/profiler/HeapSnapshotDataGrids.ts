@@ -7,7 +7,6 @@ import * as i18n from '../../core/i18n/i18n.js';
 import type * as SDK from '../../core/sdk/sdk.js';
 import * as HeapSnapshotModel from '../../models/heap_snapshot/heap_snapshot.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
-import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import {
@@ -1020,7 +1019,6 @@ export class HeapSnapshotDiffDataGrid extends HeapSnapshotViewportDataGrid {
 }
 
 export class AllocationDataGrid extends HeapSnapshotViewportDataGrid {
-  readonly linkifierInternal: Components.Linkifier.Linkifier;
   topNodes?: HeapSnapshotModel.HeapSnapshotModel.SerializedAllocationNode[];
 
   constructor(
@@ -1042,15 +1040,6 @@ export class AllocationDataGrid extends HeapSnapshotViewportDataGrid {
     super(
         heapProfilerModel, dataDisplayDelegate,
         ({displayName: i18nString(UIStrings.allocation).toString(), columns} as DataGrid.DataGrid.Parameters));
-    this.linkifierInternal = new Components.Linkifier.Linkifier();
-  }
-
-  get linkifier(): Components.Linkifier.Linkifier {
-    return this.linkifierInternal;
-  }
-
-  dispose(): void {
-    this.linkifierInternal.reset();
   }
 
   override async setDataSource(snapshot: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy, _nodeIndex: number):

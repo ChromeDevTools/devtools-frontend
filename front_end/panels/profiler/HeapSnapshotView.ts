@@ -364,7 +364,6 @@ export interface ViewOutput {
   getNodeFilter?: (perspectiveType: PerspectiveType) => HeapSnapshotModel.HeapSnapshotModel.NodeFilter | undefined;
   revealObjectById?: (perspectiveType: PerspectiveType, snapshotObjectId: string) => Promise<HeapSnapshotGridNode|null>;
   gridNodeFromRow?: (row: Node) => HeapSnapshotGridNode | null;
-  disposeGrids?: () => void;
 }
 
 export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
@@ -563,9 +562,6 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
         currentState.allocationDataGrid?.dataGridNodeFromNode(row) ||
         currentState.retainmentDataGrid.dataGridNodeFromNode(row);
     return (node as HeapSnapshotGridNode | null) ?? null;
-  };
-  output.disposeGrids = () => {
-    currentState.allocationDataGrid?.dispose();
   };
 
   const mainWidget = input.perspectiveType === PerspectiveType.STATISTICS ?
@@ -1498,7 +1494,6 @@ export class HeapSnapshotView extends UI.View.SimpleView implements DataDisplayD
     this.popoverHelper.dispose();
     ++this.#allocationStackRequestId;
     this.#allocationStackFrames = undefined;
-    this.#viewOutput.disposeGrids?.();
     this.onStopTracking();
     for (const profile of this.#profilesWithTitleListener) {
       profile.removeEventListener(ProfileHeaderEvents.PROFILE_TITLE_CHANGED, this.updateControls, this);

@@ -506,13 +506,11 @@ describe('HeapSnapshotView', () => {
          const connectToolbarControls = sinon.spy();
          const resetRetainers = sinon.stub().resolves();
          const setConstructorSelectionRange = sinon.spy();
-         const disposeGrids = sinon.spy();
          const {presenter, view} = createStubbedPresenter({
            output: {
              connectToolbarControls,
              resetRetainers,
              setConstructorSelectionRange,
-             disposeGrids,
            },
          });
          const input = await view.nextInput;
@@ -532,7 +530,6 @@ describe('HeapSnapshotView', () => {
 
          presenter.detach();
          presenter.dispose();
-         sinon.assert.calledOnce(disposeGrids);
        });
 
     it('routes node and allocation selection and stack loading via ViewOutput and ViewInput', async () => {
@@ -673,7 +670,6 @@ describe('HeapSnapshotView', () => {
       assert.isNotNull(target.querySelector('devtools-split-view[resizer="heap-snapshot-allocation-resizer"]'));
       assert.isNotNull(target.querySelector('devtools-tabbed-pane#heap-snapshot-details-resizer'));
       assert.isNotNull(target.querySelector('#allocation-stack'));
-      output.disposeGrids?.();
     });
   });
 

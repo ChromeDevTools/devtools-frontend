@@ -475,6 +475,14 @@
       name: "AIPageContentPaidContentAnnotation",
       status: "stable"
     },
+    {
+      // Require PrePaint to have run before setting
+      // VisualRectFlag::kUseGeometryMapper in AIPageContentAgent.
+      // Killswitch for https://crbug.com/593895757. Landed in M161, remove
+      // after M162.
+      name: "AIPageContentRequirePrePaintCleanForGeometryMapper",
+      status: "stable",
+    },
     // Do not force content-visibility: auto display locks during AIPageContent
     // extraction, skipping locked off-screen content-visibility: auto subtrees.
     {
@@ -3159,13 +3167,6 @@
       name: "EventPseudoTargetViewTransitionName",
       status: "stable",
     },
-    {
-
-      // Kill-switch for https://chromestatus.com/feature/5153386492198912
-      // Added in M144, can be removed in M146.
-      name: "EventTimingInteractionCount",
-      status: "stable",
-    },
     // Interoperable dispatch timing for transitionrun and media query events.
     // https://chromestatus.com/feature/6312504658624512
     {
@@ -3753,6 +3754,12 @@
       status: "stable",
     },
     {
+      // Killswitch for forwarding BlurEventBehavior in multi-field temporal
+      // inputs (M161, https://crbug.com/595539929).
+      name: "ForwardBlurEventBehaviorInTemporalInputs",
+      status: "stable",
+    },
+    {
       // Flag for rolling out the standardized behavior where fetch calls are
       // rejected with the reason provided to the abort controller, if one was
       // provided. See crbug.com/502133195
@@ -3848,13 +3855,14 @@
       // GeometryUtils mixin.
       // https://drafts.csswg.org/cssom-view/#the-geometryutils-interface
       name: "GeometryUtils",
-      status: "experimental",
+      status: "stable",
     },
     {
       // GeometryUtils for CSSPseudoElement interface.
       // https://www.w3.org/TR/cssom-view-1/#the-geometryutils-interface
       name: "GeometryUtilsForCSSPseudoElement",
-      depends_on: ["CSSPseudoElementInterface"],
+      depends_on: ["CSSPseudoElementInterface", "GeometryUtils"],
+      settable_from_internals: true,
       status: "experimental",
     },
     {
@@ -4190,13 +4198,6 @@
       status: "experimental",
     },
     {
-      // Use orientation segmentation for hyphenation strings in vertical mixed
-      // text, so characters such as "+=" render sideways instead of upright.
-      // https://crbug.com/562849567
-      name: "HyphenVerticalOrientationFix",
-      status: "stable",
-    },
-    {
       name: "ICUCapitalization",
       status: "stable",
     },
@@ -4208,7 +4209,7 @@
     {
       // Killswitch for ignoring cross-origin `view` when computing MouseEvent
       // coordinates (pageX/pageY and layout zoom factor).
-      // crbug.com/502106465
+      // crbug.com/502106465, crbug.com/595857998
       name: "IgnoreCrossOriginViewInMouseEvent",
       status: "stable",
     },
@@ -4223,6 +4224,13 @@
     },
     {
       name: "ImageDataPixelFormat",
+      status: "stable",
+    },
+    {
+      // Kill switch for settling HTMLImageElement/SVGImageElement decode()
+      // promises in a task, as specified in
+      // https://html.spec.whatwg.org/multipage/embedded-content.html#dom-img-decode
+      name: "ImageDecodeSettleInTask",
       status: "stable",
     },
     {
@@ -5515,6 +5523,13 @@
       depends_on: ["CSSScrollSnapTypePair"],
     },
     {
+      // Kill switch for skipping `PageAnimator::ServiceScriptedAnimations()`
+      // steps and rescheduling on unpause while `Page::Paused()` is true.
+      // See https://crbug.com/589392156; remove in M163.
+      name: "PageAnimatorSkipWhenPaused",
+      status: "stable",
+    },
+    {
       name: "PagePopup",
       // Android does not have support for PagePopup
       status: {"Android": "", "iOS": "", "default": "stable"},
@@ -6216,6 +6231,14 @@
       // boundaries.
       // crbug.com/515272369
       name: "RetargetEventsInPointerEventLists",
+      status: "stable",
+    },
+    {
+      // Kill switch. If enabled, Event.target is retargeted against the
+      // document while default event handlers and activation behavior run, so
+      // that script run from there can't observe nodes in shadow trees.
+      // https://crbug.com/594581940. Added in M161, remove after M164.
+      name: "RetargetEventTargetInDefaultEventHandlers",
       status: "stable",
     },
     {
@@ -7375,10 +7398,6 @@
     },
     {
       name: "SvgFilterPaintsForHiddenContent",
-      status: "stable",
-    },
-    {
-      name: "SvgFilterUserSpaceViewportForSvg",
       status: "stable",
     },
     {

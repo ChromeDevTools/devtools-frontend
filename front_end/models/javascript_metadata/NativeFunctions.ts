@@ -9066,6 +9066,22 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
     signatures: [["type"]]
   },
   {
+    name: "getBoxQuads",
+    signatures: [["?options"]]
+  },
+  {
+    name: "convertQuadFromNode",
+    signatures: [["quad","from","?options"]]
+  },
+  {
+    name: "convertRectFromNode",
+    signatures: [["rect","from","?options"]]
+  },
+  {
+    name: "convertPointFromNode",
+    signatures: [["point","from","?options"]]
+  },
+  {
     name: "parseHTMLUnsafe",
     signatures: [["html","?options"]]
   },
@@ -9148,22 +9164,6 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
   {
     name: "Focusable",
     signatures: [["target","?options"],["focusable","?options"]]
-  },
-  {
-    name: "getBoxQuads",
-    signatures: [["?options"]]
-  },
-  {
-    name: "convertQuadFromNode",
-    signatures: [["quad","from","?options"]]
-  },
-  {
-    name: "convertRectFromNode",
-    signatures: [["rect","from","?options"]]
-  },
-  {
-    name: "convertPointFromNode",
-    signatures: [["point","from","?options"]]
   },
   {
     name: "MutationObserver",

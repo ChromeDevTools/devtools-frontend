@@ -12,6 +12,7 @@
     "@codemirror/lang-html": "6.4.10",
     "@codemirror/lang-java": "6.0.1",
     "@codemirror/lang-javascript": "6.2.1",
+    "@codemirror/lang-json": "6.0.2",
     "@codemirror/lang-less": "6.0.2",
     "@codemirror/lang-markdown": "6.2.2",
     "@codemirror/lang-php": "6.0.1",
@@ -40,7 +41,7 @@
     "@rollup/plugin-terser": "1.0.0",
     "rollup": "4.62.4",
     "rollup-plugin-dts": "6.1.1",
-    "terser": "5.48.0",
+    "terser": "5.51.4",
     "typescript": "5.9.2"
   }
 }

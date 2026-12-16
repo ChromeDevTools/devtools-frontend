@@ -181,6 +181,7 @@ devtools_ui_module("unittests") {
     "../../ui/components/dialogs:bundle",
     "../../ui/components/markdown_view:bundle",
     "../../ui/components/snackbars:bundle",
+    "../../ui/components/tooltips:bundle",
     "../../ui/kit:bundle",
     "../../ui/legacy:bundle",
     "../../ui/lit:bundle",

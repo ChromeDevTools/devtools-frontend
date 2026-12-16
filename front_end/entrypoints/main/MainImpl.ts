@@ -291,21 +291,17 @@ export class MainImpl {
     // Record the intended locale, regardless whether we are able to fetch it or not.
     Host.userMetrics.language(devToolsLocale.locale);
 
-    if (devToolsLocale.locale !== 'en-US') {
-      // Always load en-US locale data as a fallback. This is important, newly added
-      // strings won't have a translation. If fetching en-US.json fails, something
-      // is seriously wrong and the exception should bubble up.
-      await i18n.i18n.fetchAndRegisterLocaleData('en-US');
-    }
-
+    const requestedLocale = devToolsLocale.locale;
     try {
-      await i18n.i18n.fetchAndRegisterLocaleData(devToolsLocale.locale);
+      await i18n.i18n.fetchAndRegisterLocaleData(requestedLocale);
     } catch (error) {
-      console.warn(
-          `Unable to fetch & register locale data for '${devToolsLocale.locale}', falling back to 'en-US'. Cause: `,
-          error);
+      console.warn(`Unable to fetch & register locale data for '${requestedLocale}', falling back to 'en-US'. Cause: `,
+                   error);
       // Loading the actual locale data failed, tell DevTools to use 'en-US'.
       devToolsLocale.forceFallbackLocale();
+      if (requestedLocale !== 'en-US') {
+        await i18n.i18n.fetchAndRegisterLocaleData('en-US');
+      }
     }
   }
 

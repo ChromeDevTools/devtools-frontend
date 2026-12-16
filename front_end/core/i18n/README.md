@@ -44,13 +44,13 @@ const narrowBytes =
     i18n.NumberFormatter.defineFormatter({style: 'unit', unit: 'byte', unitDisplay: 'narrow'});
 ```
 
-### 2. Fix the locale once at startup and preload `'en-US'` before other locales
+### 2. Fix the locale once at startup and load `'en-US'` on fallback
 
 `RegisteredFileStrings` and `defineFormatter()` cache the first locale forever,
 so changing languages requires a reload. `fetchAndRegisterLocaleData()` does not
 normalize raw tags like `'de-AT'` and times out after 5 seconds. Resolve
-`DevToolsLocale` once before any lookup runs, and load `'en-US'` first so
-fallback lookups have data if another locale fetch fails.
+`DevToolsLocale` once before any lookup runs, and load `'en-US'` if fetching the
+selected locale fails so fallback lookups have data.
 
 ```ts
 // ❌ BAD: raw navigator.language can 404, and later lookups throw without 'en-US' registered.
@@ -62,14 +62,15 @@ try {
 ```
 
 ```ts
-// ✅ GOOD: MainImpl.requestAndRegisterLocaleData() registers 'en-US' before another locale.
-if (devToolsLocale.locale !== 'en-US') {
-  await i18n.i18n.fetchAndRegisterLocaleData('en-US');
-}
+// ✅ GOOD: MainImpl.requestAndRegisterLocaleData() registers 'en-US' when another locale fails.
+const requestedLocale = devToolsLocale.locale;
 try {
-  await i18n.i18n.fetchAndRegisterLocaleData(devToolsLocale.locale);
+  await i18n.i18n.fetchAndRegisterLocaleData(requestedLocale);
 } catch {
   devToolsLocale.forceFallbackLocale();
+  if (requestedLocale !== 'en-US') {
+    await i18n.i18n.fetchAndRegisterLocaleData('en-US');
+  }
 }
 ```
 

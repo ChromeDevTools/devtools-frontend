@@ -8,6 +8,7 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
+import * as i18n from '../../core/i18n/i18n.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
@@ -25,6 +26,7 @@ import {checkForPendingActivity} from '../../testing/TrackAsyncOperations.js';
 import {getVeHash} from '../../testing/VisualLoggingHelpers.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import * as SettingsUI from '../../ui/settings/settings.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import * as Main from './main.js';
@@ -517,5 +519,53 @@ describe('ClearConsoleAndNetworkActionDelegate', () => {
 
     sinon.assert.notCalled(requestClearMessagesSpy);
     sinon.assert.notCalled(resetNetworkLogSpy);
+  });
+});
+
+describe('MainImpl.requestAndRegisterLocaleData', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+
+  beforeEach(() => {
+    i18n.i18n.resetLocaleDataForTest();
+    registerTestTeardown(() => i18n.i18n.resetLocaleDataForTest());
+  });
+
+  it('fetches only the requested non-en-US locale when it succeeds', async () => {
+    Common.Settings.Settings.instance().resolve(SettingsUI.MainSettings.languageSettingDescriptor).set('de');
+    const fetchStub = sinon.stub(window, 'fetch').resolves(new Response('{}'));
+
+    await Main.MainImpl.MainImpl.prototype.requestAndRegisterLocaleData();
+
+    sinon.assert.calledOnce(fetchStub);
+    assert.include(String(fetchStub.firstCall.args[0]), '/de.json');
+    assert.strictEqual(i18n.DevToolsLocale.DevToolsLocale.instance().locale, 'de');
+  });
+
+  it('falls back to en-US and fetches en-US when a non-en-US locale fails', async () => {
+    Common.Settings.Settings.instance().resolve(SettingsUI.MainSettings.languageSettingDescriptor).set('de');
+    sinon.stub(console, 'warn');
+    const fetchStub = sinon.stub(window, 'fetch');
+    fetchStub.onFirstCall().rejects(new Error('network error'));
+    fetchStub.onSecondCall().resolves(new Response('{}'));
+
+    await Main.MainImpl.MainImpl.prototype.requestAndRegisterLocaleData();
+
+    sinon.assert.calledTwice(fetchStub);
+    assert.include(String(fetchStub.firstCall.args[0]), '/de.json');
+    assert.include(String(fetchStub.secondCall.args[0]), '/en-US.json');
+    assert.strictEqual(i18n.DevToolsLocale.DevToolsLocale.instance().locale, 'en-US');
+  });
+
+  it('does not retry en-US when fetching en-US itself fails', async () => {
+    Common.Settings.Settings.instance().resolve(SettingsUI.MainSettings.languageSettingDescriptor).set('en-US');
+    sinon.stub(console, 'warn');
+    const fetchStub = sinon.stub(window, 'fetch').rejects(new Error('network error'));
+
+    await Main.MainImpl.MainImpl.prototype.requestAndRegisterLocaleData();
+
+    sinon.assert.calledOnce(fetchStub);
+    assert.include(String(fetchStub.firstCall.args[0]), '/en-US.json');
+    assert.strictEqual(i18n.DevToolsLocale.DevToolsLocale.instance().locale, 'en-US');
   });
 });

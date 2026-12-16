@@ -110,6 +110,7 @@ ts_library("unittests") {
     ":bundle",
     "../../core/common:bundle",
     "../../core/host:bundle",
+    "../../core/i18n:bundle",
     "../../core/root:bundle",
     "../../core/sdk:bundle",
     "../../generated",
@@ -118,6 +119,7 @@ ts_library("unittests") {
     "../../testing",
     "../../ui/legacy:bundle",
     "../../ui/legacy/components/utils:bundle",
+    "../../ui/settings:bundle",
     "../../ui/visual_logging:bundle",
   ]
 }

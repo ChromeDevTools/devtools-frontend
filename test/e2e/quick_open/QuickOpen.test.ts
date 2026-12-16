@@ -7,10 +7,19 @@ import {assert} from 'chai';
 import {step} from '../../shared/helper.js';
 import {describe, it} from '../conductor/mocha-interface.js';
 import {
+  CONSOLE_ALL_MESSAGES_SELECTOR,
+  CONSOLE_TAB_SELECTOR,
+  CONSOLE_VIEW_SELECTOR,
+  getCurrentConsoleMessages,
+  waitForConsoleMessagesToBeNonEmpty,
+} from '../helpers/console-helpers.js';
+import {getAllRequestNames, openNetworkTab, waitForSomeRequestsToAppear} from '../helpers/network-helpers.js';
+import {
   getMenuItemAtPosition,
   getMenuItemTitleAtPosition,
   openFileQuickOpen,
   readQuickOpenResults,
+  runCommandWithQuickOpen,
   typeIntoQuickOpen,
 } from '../helpers/quick_open-helpers.js';
 import {setIgnoreListPattern, togglePreferenceInSettingsTab} from '../helpers/settings-helpers.js';
@@ -88,5 +97,25 @@ describe('Quick Open menu', () => {
     await typeIntoQuickOpen(devToolsPage, 'json', undefined);
     const list = await readQuickOpenResults(devToolsPage);
     assert.isFalse(list.includes('coffees.json'));
+  });
+
+  it('clears both Console and Network logs via Command Menu', async ({devToolsPage, inspectedPage}) => {
+    await inspectedPage.goToResource('network/fetch-json.html');
+    await inspectedPage.evaluate(() => console.warn('clear-both-marker'));
+
+    await devToolsPage.click(CONSOLE_TAB_SELECTOR);
+    await waitForConsoleMessagesToBeNonEmpty(devToolsPage, 1);
+    assert.include(await getCurrentConsoleMessages(devToolsPage, false), 'clear-both-marker');
+
+    await openNetworkTab(devToolsPage);
+    await waitForSomeRequestsToAppear(devToolsPage, 1);
+    assert.isNotEmpty(await getAllRequestNames(devToolsPage));
+
+    await runCommandWithQuickOpen(devToolsPage, 'Clear Console and Network');
+
+    await devToolsPage.waitForFunction(async () => (await getAllRequestNames(devToolsPage)).length === 0);
+    await devToolsPage.click(CONSOLE_TAB_SELECTOR);
+    await devToolsPage.waitFor(CONSOLE_VIEW_SELECTOR);
+    await devToolsPage.waitForNone(CONSOLE_ALL_MESSAGES_SELECTOR);
   });
 });

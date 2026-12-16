@@ -2878,6 +2878,7 @@ export const knownContextValues: Set<string> = new Set([
   'main-selected-tab',
   'main-tab-order',
   'main.chrome-restart-chrome',
+  'main.clear-console-and-network',
   'main.debug-reload',
   'main.next-tab',
   'main.previous-tab',

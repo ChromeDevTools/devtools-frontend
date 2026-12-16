@@ -11,6 +11,7 @@ import * as Host from '../../core/host/host.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
+import * as Logs from '../../models/logs/logs.js';
 import * as PanelCommon from '../../panels/common/common.js';
 import {getMenuForToolbarButton} from '../../testing/ContextMenuHelpers.js';
 import {dispatchKeyDownEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
@@ -487,5 +488,34 @@ describe('MainImpl VE logging startup', () => {
     await main.readyForTest();
 
     sinon.assert.notCalled(recordImpression);
+  });
+});
+
+describe('ClearConsoleAndNetworkActionDelegate', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+
+  it('clears both Console messages and Network log and announces completion', () => {
+    const requestClearMessagesSpy = sinon.spy(SDK.ConsoleModel.ConsoleModel, 'requestClearMessages');
+    const resetNetworkLogSpy = sinon.spy(Logs.NetworkLog.NetworkLog.instance(), 'reset');
+    const alertSpy = sinon.spy(UI.ARIAUtils.LiveAnnouncer, 'alert');
+
+    const delegate = new Main.MainImpl.ClearConsoleAndNetworkActionDelegate();
+    assert.isTrue(delegate.handleAction(UI.Context.Context.instance(), 'main.clear-console-and-network'));
+
+    sinon.assert.calledOnceWithExactly(requestClearMessagesSpy, SDK.TargetManager.TargetManager.instance());
+    sinon.assert.calledOnceWithExactly(resetNetworkLogSpy, true);
+    sinon.assert.calledOnceWithExactly(alertSpy, 'Console and Network cleared');
+  });
+
+  it('returns false for unrelated action IDs', () => {
+    const requestClearMessagesSpy = sinon.spy(SDK.ConsoleModel.ConsoleModel, 'requestClearMessages');
+    const resetNetworkLogSpy = sinon.spy(Logs.NetworkLog.NetworkLog.instance(), 'reset');
+
+    const delegate = new Main.MainImpl.ClearConsoleAndNetworkActionDelegate();
+    assert.isFalse(delegate.handleAction(UI.Context.Context.instance(), 'main.debug-reload'));
+
+    sinon.assert.notCalled(requestClearMessagesSpy);
+    sinon.assert.notCalled(resetNetworkLogSpy);
   });
 });

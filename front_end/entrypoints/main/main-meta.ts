@@ -276,6 +276,18 @@ const UIStrings = {
    * @description Command to toggle the drawer orientation.
    */
   toggleDrawerOrientation: 'Toggle drawer orientation',
+  /**
+   * @description Title of an action in the Command Menu that clears both the Console log and the Network log.
+   */
+  clearConsoleAndNetwork: 'Clear Console and Network',
+  /**
+   * @description A tag of the Clear Console and Network action that can be searched in the Command Menu.
+   */
+  clearTag: 'clear',
+  /**
+   * @description A tag of the Clear Console and Network action that can be searched in the Command Menu.
+   */
+  consoleTag: 'console',
 } as const;
 const str_ = i18n.i18n.registerUIStrings('entrypoints/main/main-meta.ts', UIStrings);
 const i18nLazyString = i18n.i18n.getLazilyComputedLocalizedString.bind(undefined, str_);
@@ -393,6 +405,23 @@ UI.ActionRegistration.registerActionExtension({
       shortcut: 'Alt+R',
     },
   ],
+});
+
+UI.ActionRegistration.registerActionExtension({
+  actionId: 'main.clear-console-and-network',
+  category: UI.ActionRegistration.ActionCategory.GLOBAL,
+  title: i18nLazyString(UIStrings.clearConsoleAndNetwork),
+  iconClass: UI.ActionRegistration.IconClass.CLEAR,
+  condition: () => !Root.Runtime.Runtime.isTraceApp(),
+  tags: [
+    i18nLazyString(UIStrings.clearTag),
+    i18nLazyString(UIStrings.consoleTag),
+    i18nLazyString(UIStrings.network),
+  ],
+  async loadActionDelegate() {
+    const Main = await loadMainModule();
+    return new Main.MainImpl.ClearConsoleAndNetworkActionDelegate();
+  },
 });
 
 UI.ActionRegistration.registerActionExtension({

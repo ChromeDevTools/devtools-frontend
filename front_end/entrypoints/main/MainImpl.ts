@@ -44,6 +44,7 @@ import * as AiAssistanceModel from '../../models/ai-utils/ai-utils.js';
 import * as Badges from '../../models/badges/badges.js';
 import * as CommentManager from '../../models/comment_manager/comment_manager.js';
 import * as CrUXManager from '../../models/crux-manager/crux-manager.js';
+import * as Logs from '../../models/logs/logs.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import * as PanelCommon from '../../panels/common/common.js';
@@ -122,6 +123,10 @@ const UIStrings = {
    * @description Title of the menu item in the customize and control menu leading to the Chrome DevTools for agents repository.
    */
   getChromeDevToolsForAgents: 'Give your agent access to `DevTools`',
+  /**
+   * @description Announcement text for screen readers when both the Console and Network logs are cleared.
+   */
+  consoleAndNetworkCleared: 'Console and Network cleared',
 } as const;
 const str_ = i18n.i18n.registerUIStrings('entrypoints/main/MainImpl.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
@@ -1047,6 +1052,19 @@ export class ReloadActionDelegate implements UI.ActionRegistration.ActionDelegat
       case 'main.debug-reload':
         Components.Reload.reload();
 
+        return true;
+    }
+    return false;
+  }
+}
+
+export class ClearConsoleAndNetworkActionDelegate implements UI.ActionRegistration.ActionDelegate {
+  handleAction(_context: UI.Context.Context, actionId: string): boolean {
+    switch (actionId) {
+      case 'main.clear-console-and-network':
+        SDK.ConsoleModel.ConsoleModel.requestClearMessages(SDK.TargetManager.TargetManager.instance());
+        Logs.NetworkLog.NetworkLog.instance().reset(true);
+        UI.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.consoleAndNetworkCleared));
         return true;
     }
     return false;

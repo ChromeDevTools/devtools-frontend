@@ -1297,7 +1297,6 @@ export default defineConfig([
           // New Light DOM widgets must wrap their styles in '@scope' (see docs/ui_engineering.md#styling).
           burndown: [
             'front_end/panels/ai_assistance/AiAssistancePanel.ts',
-            'front_end/panels/ai_assistance/components/ChatInput.ts',
             'front_end/panels/ai_assistance/components/RelevantDataDisclaimer.ts',
             'front_end/panels/application/ResourcesPanel.ts',
             'front_end/panels/console/ConsoleView.ts',

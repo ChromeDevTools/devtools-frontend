@@ -11,7 +11,6 @@ import * as AiAssistanceModel from '../../../models/ai_assistance/ai_assistance.
 import * as PanelsCommon from '../../../panels/common/common.js';
 import * as PanelUtils from '../../../panels/utils/utils.js';
 import * as Buttons from '../../../ui/components/buttons/buttons.js';
-import * as Input from '../../../ui/components/input/input.js';
 import * as Snackbars from '../../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 import * as Lit from '../../../ui/lit/lit.js';
@@ -210,7 +209,6 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
 
   // clang-format off
   Lit.render(html`
-    <style>${Input.textInputStyles}</style>
     <style>${chatInputStyles}</style>
     ${input.isReadOnly ?
       html`

@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import '../../../ui/kit/kit.js';
+
 import {assert} from 'chai';
 import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
@@ -9,7 +11,7 @@ import sinon from 'sinon';
 import type * as Platform from '../../../core/platform/platform.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as AiAssistanceModel from '../../../models/ai_assistance/ai_assistance.js';
-import {assertScreenshot, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {createTarget} from '../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
@@ -635,6 +637,77 @@ describe('ChatInput', () => {
           },
           undefined, target);
       await assertScreenshot('ai_assistance/chat_input_multimodal_disabled.png');
+    });
+
+    it('renders correctly with selected DOM node context and text', async () => {
+      const target = document.createElement('div');
+      renderElementIntoDOM(target, {includeCommonStyles: true});
+      const node = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+      node.nodeType.returns(Node.ELEMENT_NODE);
+      node.nodeNameInCorrectCase.returns('div');
+      node.getAttribute.withArgs('id').returns('main');
+      node.getAttribute.withArgs('class').returns('card');
+      node.classNames.returns(['card']);
+      const context = new AiAssistanceModel.DOMNodeContext.DOMNodeContext(node);
+      AiAssistance.ChatInput.DEFAULT_VIEW({
+        ...createDefaultViewInput(),
+        context,
+        isContextSelected: true,
+        inspectElementToggled: true,
+        textInputValue: 'Explain this element',
+        isTextInputEmpty: false,
+        multimodalInputEnabled: true,
+        uploadImageInputEnabled: true,
+        onContextRemoved: () => {},
+      },
+                                          undefined, target);
+      await doubleRaf();
+      await assertScreenshot('ai_assistance/chat_input_with_context.png');
+    });
+
+    it('renders correctly when disabled with unselected context', async () => {
+      const target = document.createElement('div');
+      renderElementIntoDOM(target, {includeCommonStyles: true});
+      const context = new MockContext();
+      AiAssistance.ChatInput.DEFAULT_VIEW({
+        ...createDefaultViewInput(),
+        isTextInputDisabled: true,
+        context,
+        isContextSelected: false,
+        onContextAdd: () => {},
+        multimodalInputEnabled: true,
+        uploadImageInputEnabled: true,
+      },
+                                          undefined, target);
+      await doubleRaf();
+      await assertScreenshot('ai_assistance/chat_input_disabled.png');
+    });
+
+    it('renders correctly in read-only state', async () => {
+      const target = document.createElement('div');
+      renderElementIntoDOM(target, {includeCommonStyles: true});
+      AiAssistance.ChatInput.DEFAULT_VIEW({
+        ...createDefaultViewInput(),
+        isReadOnly: true,
+      },
+                                          undefined, target);
+      await doubleRaf();
+      await assertScreenshot('ai_assistance/chat_input_read_only.png');
+    });
+
+    it('renders correctly when blocked by cross-origin', async () => {
+      const target = document.createElement('div');
+      renderElementIntoDOM(target, {includeCommonStyles: true});
+      AiAssistance.ChatInput.DEFAULT_VIEW({
+        ...createDefaultViewInput(),
+        blockedByCrossOrigin: true,
+        isTextInputDisabled: true,
+        multimodalInputEnabled: true,
+        uploadImageInputEnabled: true,
+      },
+                                          undefined, target);
+      await doubleRaf();
+      await assertScreenshot('ai_assistance/chat_input_cross_origin_blocked.png');
     });
 
     it('shows the context pill and calls onContextClick', async () => {

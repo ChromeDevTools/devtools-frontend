@@ -1,7 +1,6 @@
 // Copyright 2020 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 
 import * as Platform from '../../../../core/platform/platform.js';
 import * as Lit from '../../../lit/lit.js';
@@ -10,268 +9,286 @@ import * as UI from '../../legacy.js';
 import cssAngleStyles from './cssAngle.css.js';
 import {CSSAngleEditor} from './CSSAngleEditor.js';
 import {renderCSSAngleSwatch} from './CSSAngleSwatch.js';
-import {
-  type Angle,
-  AngleUnit,
-  convertAngleUnit,
-  getNewAngleFromEvent,
-  getNextUnit,
-  parseText,
-  roundAngleByUnit,
-} from './CSSAngleUtils.js';
-import {ValueChangedEvent} from './InlineEditorUtils.js';
+import * as CSSAngleUtils from './CSSAngleUtils.js';
 
-const {render, html} = Lit;
-const styleMap = Lit.Directives.styleMap;
+const {render, html, nothing, Directives: {styleMap}} = Lit;
+const {widget} = UI.Widget;
 
-export class PopoverToggledEvent extends Event {
-  static readonly eventName = 'popovertoggled';
-  data: {open: boolean};
-
-  constructor(open: boolean) {
-    super(PopoverToggledEvent.eventName, {});
-    this.data = {open};
-  }
-}
-
-export class UnitChangedEvent extends Event {
-  static readonly eventName = 'unitchanged';
-  data: {value: string};
-
-  constructor(value: string) {
-    super(UnitChangedEvent.eventName, {});
-    this.data = {value};
-  }
-}
-
-interface EventTypes {
-  [PopoverToggledEvent.eventName]: PopoverToggledEvent;
-  [UnitChangedEvent.eventName]: UnitChangedEvent;
-  [ValueChangedEvent.eventName]: ValueChangedEvent;
-}
-
-export interface CSSAngleData {
-  angleText: string;
-  containingPane: HTMLElement;
-}
-
-const DefaultAngle = {
+const DEFAULT_ANGLE: CSSAngleUtils.Angle = {
   value: 0,
-  unit: AngleUnit.RAD,
+  unit: CSSAngleUtils.AngleUnit.RAD,
 };
 
-export class CSSAngle extends HTMLElement {
-  private angle: Angle = DefaultAngle;
-  private displayedAngle: Angle = DefaultAngle;
-  private propertyValue = '';
-  private containingPane?: HTMLElement;
-  private angleElement: HTMLElement|null = null;
-  private swatchElement: HTMLElement|null = null;
-  private popoverOpen = false;
-  private popoverStyleTop = '';
-  private popoverStyleLeft = '';
-  private onMinifyingAction = this.minify.bind(this);
+export interface ViewInput {
+  angle: CSSAngleUtils.Angle;
+  popoverOpen: boolean;
+  popoverStyleTop: string;
+  popoverStyleLeft: string;
+  contextualBackground: string;
+  onTogglePopover: () => void;
+  onCycleUnit: () => void;
+  onMinify: () => void;
+  onAngleUpdate: (angle: CSSAngleUtils.Angle) => void;
+}
 
-  set data(data: CSSAngleData) {
-    const parsedResult = parseText(data.angleText);
+export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement): void => {
+  const onIconActivate = (shiftKey: boolean): void => {
+    if (shiftKey && !input.popoverOpen) {
+      input.onCycleUnit();
+    } else {
+      input.onTogglePopover();
+    }
+  };
+  const onKeydown = (event: KeyboardEvent): void => {
+    if (!input.popoverOpen) {
+      if (Platform.KeyboardUtilities.isEnterOrSpaceKey(event)) {
+        event.consume(true);
+        onIconActivate(event.shiftKey);
+      }
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.consume(true);
+      input.onMinify();
+      if (event.currentTarget instanceof HTMLElement) {
+        event.currentTarget.blur();
+      }
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      const newAngle = CSSAngleUtils.getNewAngleFromEvent(input.angle, event);
+      if (newAngle) {
+        input.onAngleUpdate(newAngle);
+      }
+      event.consume(true);
+    }
+  };
+  const consume = (event: MouseEvent): void => event.consume();
+  // clang-format off
+  render(html`
+    <style>${cssAngleStyles}</style>
+    <div class="css-angle" @focusout=${input.onMinify} @keydown=${onKeydown} tabindex="-1">
+      <div class="preview">
+        ${renderCSSAngleSwatch(input.angle, {
+          onClick: (event: MouseEvent) => {
+            event.consume();
+            onIconActivate(event.shiftKey);
+          },
+          onMousedown: consume,
+          onDblclick: consume,
+        })}
+      </div>
+      ${input.popoverOpen ? html`
+        <devtools-widget
+          class="popover popover-css-angle"
+          style=${styleMap({top: input.popoverStyleTop, left: input.popoverStyleLeft})}
+          ${widget(CSSAngleEditor, {angle: input.angle, onAngleUpdate: input.onAngleUpdate, background: input.contextualBackground})}
+        ></devtools-widget>
+      ` : nothing}
+    </div>
+  `, target, {container: {classes: ['css-angle-widget']}});
+  // clang-format on
+};
+
+export class CSSAngle extends UI.Widget.Widget {
+  readonly #view: typeof DEFAULT_VIEW;
+  #angle: CSSAngleUtils.Angle = DEFAULT_ANGLE;
+  #displayedAngle: CSSAngleUtils.Angle = DEFAULT_ANGLE;
+  #angleText = '';
+  #propertyValue = '';
+  #containingPane?: HTMLElement;
+  #popoverOpen = false;
+  #popoverStyleTop = '';
+  #popoverStyleLeft = '';
+  #onPopoverToggled?: (open: boolean, widget: CSSAngle) => void;
+  #onValueChanged?: (value: string, widget: CSSAngle) => void;
+  #onUnitChanged?: (value: string, widget: CSSAngle) => void;
+  readonly #onMinifyingAction = this.minify.bind(this);
+  readonly #onTogglePopover = (): void => {
+    this.#popoverOpen ? this.minify() : this.popOver();
+  };
+  readonly #onCycleUnit = (): void => this.#displayNextUnit();
+  readonly #onMinify = (): void => this.minify();
+  readonly #onAngleUpdate = (angle: CSSAngleUtils.Angle): void => this.updateAngle(angle);
+
+  constructor(element?: HTMLElement, view: typeof DEFAULT_VIEW = DEFAULT_VIEW) {
+    super(element);
+    this.#view = view;
+  }
+
+  get angleText(): string {
+    return this.#angleText;
+  }
+
+  set angleText(angleText: string) {
+    if (this.#angleText === angleText) {
+      return;
+    }
+    const parsedResult = CSSAngleUtils.parseText(angleText);
     if (!parsedResult) {
       return;
     }
-    this.angle = parsedResult;
-    this.displayedAngle = {...parsedResult};
-    this.containingPane = data.containingPane;
-    this.render();
+    this.#angleText = angleText;
+    this.#angle = parsedResult;
+    this.#displayedAngle = {...parsedResult};
+    this.requestUpdate();
   }
 
-  disconnectedCallback(): void {
-    this.unbindMinifyingAction();
+  get containingPane(): HTMLElement|undefined {
+    return this.#containingPane;
+  }
+
+  set containingPane(containingPane: HTMLElement|undefined) {
+    if (this.#containingPane === containingPane) {
+      return;
+    }
+    if (this.#popoverOpen) {
+      this.#unbindMinifyingAction();
+    }
+    this.#containingPane = containingPane;
+    if (this.#popoverOpen) {
+      this.#bindMinifyingAction();
+    }
+  }
+
+  get propertyValue(): string {
+    return this.#propertyValue;
+  }
+
+  set propertyValue(value: string) {
+    if (this.#propertyValue === value) {
+      return;
+    }
+    this.#propertyValue = value;
+    this.requestUpdate();
+  }
+
+  get onPopoverToggled(): ((open: boolean, widget: CSSAngle) => void)|undefined {
+    return this.#onPopoverToggled;
+  }
+
+  set onPopoverToggled(callback: ((open: boolean, widget: CSSAngle) => void)|undefined) {
+    this.#onPopoverToggled = callback;
+  }
+
+  get onValueChanged(): ((value: string, widget: CSSAngle) => void)|undefined {
+    return this.#onValueChanged;
+  }
+
+  set onValueChanged(callback: ((value: string, widget: CSSAngle) => void)|undefined) {
+    this.#onValueChanged = callback;
+  }
+
+  get onUnitChanged(): ((value: string, widget: CSSAngle) => void)|undefined {
+    return this.#onUnitChanged;
+  }
+
+  set onUnitChanged(callback: ((value: string, widget: CSSAngle) => void)|undefined) {
+    this.#onUnitChanged = callback;
+  }
+
+  override willHide(): void {
+    super.willHide();
+    this.minify();
   }
 
   // We bind and unbind mouse event listeners upon popping over and minifying,
   // because we anticipate most of the time this widget is minified even when
   // it's attached to the DOM tree.
   popOver(): void {
-    if (!this.containingPane) {
+    if (!this.#containingPane) {
       return;
     }
 
-    if (!this.angleElement) {
-      this.angleElement = this.querySelector<HTMLElement>('.css-angle');
-    }
-    if (!this.swatchElement) {
-      this.swatchElement = this.querySelector('.css-angle-swatch');
-    }
-    if (!this.angleElement || !this.swatchElement) {
+    const angleElement = this.contentElement.querySelector<HTMLElement>('.css-angle');
+    const swatchElement = this.contentElement.querySelector<HTMLElement>('.css-angle-swatch');
+    if (!angleElement || !swatchElement) {
       return;
     }
 
-    this.dispatchEvent(new PopoverToggledEvent(true));
-    this.bindMinifyingAction();
+    this.#onPopoverToggled?.(true, this);
+    this.#bindMinifyingAction();
 
-    const miniIconBottom = this.swatchElement.getBoundingClientRect().bottom;
-    const miniIconLeft = this.swatchElement.getBoundingClientRect().left;
+    const miniIconBottom = swatchElement.getBoundingClientRect().bottom;
+    const miniIconLeft = swatchElement.getBoundingClientRect().left;
     if (miniIconBottom && miniIconLeft) {
       // We offset mini icon's X and Y positions with the containing styles
       // pane's positions because DevTools' root SplitWidget's
       // sidebar slot, where most of the DevTools content lives,
       // has an offset of positions, which makes all of its children's DOMRect
       // positions to have this offset.
-      const offsetTop = this.containingPane.getBoundingClientRect().top;
-      const offsetLeft = this.containingPane.getBoundingClientRect().left;
-      this.popoverStyleTop = `${miniIconBottom - offsetTop}px`;
-      this.popoverStyleLeft = `${miniIconLeft - offsetLeft}px`;
+      const offsetTop = this.#containingPane.getBoundingClientRect().top;
+      const offsetLeft = this.#containingPane.getBoundingClientRect().left;
+      this.#popoverStyleTop = `${miniIconBottom - offsetTop}px`;
+      this.#popoverStyleLeft = `${miniIconLeft - offsetLeft}px`;
     }
 
-    this.popoverOpen = true;
-    this.render();
-    this.angleElement.focus();
-  }
-
-  override addEventListener<K extends keyof EventTypes>(
-      type: K, listener: (this: CSSAngle, ev: EventTypes[K]) => void,
-      options?: boolean|AddEventListenerOptions|undefined): void;
-  override addEventListener<K extends keyof HTMLElementEventMap>(
-      type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => void,
-      options?: boolean|AddEventListenerOptions|undefined): void;
-  override addEventListener(
-      type: string, listener: EventListenerOrEventListenerObject,
-      options?: boolean|AddEventListenerOptions|undefined): void {
-    super.addEventListener(type, listener, options);
+    this.#popoverOpen = true;
+    this.requestUpdate();
+    angleElement.focus();
   }
 
   minify(): void {
-    if (this.popoverOpen === false) {
+    if (!this.#popoverOpen) {
       return;
     }
 
-    this.popoverOpen = false;
-    this.dispatchEvent(new PopoverToggledEvent(false));
-    this.unbindMinifyingAction();
-    this.render();
+    this.#popoverOpen = false;
+    this.#onPopoverToggled?.(false, this);
+    this.#unbindMinifyingAction();
+    this.requestUpdate();
   }
 
   updateProperty(value: string): void {
     this.propertyValue = value;
-    this.render();
   }
 
-  updateAngle(angle: Angle): void {
-    this.displayedAngle = roundAngleByUnit(convertAngleUnit(angle, this.displayedAngle.unit));
-    this.angle = this.displayedAngle;
-    this.dispatchEvent(new ValueChangedEvent(`${this.angle.value}${this.angle.unit}`));
-    this.render();
+  updateAngle(angle: CSSAngleUtils.Angle): void {
+    this.#displayedAngle =
+        CSSAngleUtils.roundAngleByUnit(CSSAngleUtils.convertAngleUnit(angle, this.#displayedAngle.unit));
+    this.#angle = this.#displayedAngle;
+    this.#angleText = `${this.#angle.value}${this.#angle.unit}`;
+    this.#onValueChanged?.(this.#angleText, this);
+    // Update synchronously so dragging or holding a key does not lag behind.
+    this.performUpdate();
   }
 
-  private displayNextUnit(): void {
-    const nextUnit = getNextUnit(this.displayedAngle.unit);
-    this.displayedAngle = roundAngleByUnit(convertAngleUnit(this.angle, nextUnit));
-    this.dispatchEvent(new UnitChangedEvent(`${this.displayedAngle.value}${this.displayedAngle.unit}`));
+  #displayNextUnit(): void {
+    const nextUnit = CSSAngleUtils.getNextUnit(this.#displayedAngle.unit);
+    this.#displayedAngle = CSSAngleUtils.roundAngleByUnit(CSSAngleUtils.convertAngleUnit(this.#angle, nextUnit));
+    this.#angleText = `${this.#displayedAngle.value}${this.#displayedAngle.unit}`;
+    this.#onUnitChanged?.(this.#angleText, this);
   }
 
-  private bindMinifyingAction(): void {
-    document.addEventListener('mousedown', this.onMinifyingAction);
-    if (this.containingPane) {
-      this.containingPane.addEventListener('scroll', this.onMinifyingAction);
+  #bindMinifyingAction(): void {
+    document.addEventListener('mousedown', this.#onMinifyingAction);
+    if (this.#containingPane) {
+      this.#containingPane.addEventListener('scroll', this.#onMinifyingAction);
     }
   }
 
-  private unbindMinifyingAction(): void {
-    document.removeEventListener('mousedown', this.onMinifyingAction);
-    if (this.containingPane) {
-      this.containingPane.removeEventListener('scroll', this.onMinifyingAction);
+  #unbindMinifyingAction(): void {
+    document.removeEventListener('mousedown', this.#onMinifyingAction);
+    if (this.#containingPane) {
+      this.#containingPane.removeEventListener('scroll', this.#onMinifyingAction);
     }
   }
 
-  private onMiniIconClick(event: MouseEvent|KeyboardEvent): void {
-    event.stopPropagation();
-    if (event.shiftKey && !this.popoverOpen) {
-      this.displayNextUnit();
-      return;
-    }
-    this.popoverOpen ? this.minify() : this.popOver();
-  }
-
-  // Fix that the previous text will be selected when double-clicking the angle icon
-  private consume(event: MouseEvent): void {
-    event.stopPropagation();
-  }
-
-  private onKeydown(event: KeyboardEvent): void {
-    if (!this.popoverOpen) {
-      if (Platform.KeyboardUtilities.isEnterOrSpaceKey(event)) {
-        this.onMiniIconClick(event);
-        event.preventDefault();
-      }
-      return;
-    }
-
-    switch (event.key) {
-      case 'Escape':
-        event.stopPropagation();
-        this.minify();
-        this.blur();
-        break;
-      case 'ArrowUp':
-      case 'ArrowDown': {
-        const newAngle = getNewAngleFromEvent(this.angle, event);
-        if (newAngle) {
-          this.updateAngle(newAngle);
-        }
-        event.preventDefault();
-        break;
-      }
-    }
-  }
-
-  private render(): void {
-    // Disabled until https://crbug.com/1079231 is fixed.
-    // clang-format off
-    render(html`
-      <style>${cssAngleStyles}</style>
-      <div class="css-angle" @focusout=${this.minify} @keydown=${this.onKeydown} tabindex="-1">
-        <div class="preview">
-          ${renderCSSAngleSwatch(this.angle, {
-            onClick: this.onMiniIconClick.bind(this),
-            onMousedown: this.consume.bind(this),
-            onDblclick: this.consume.bind(this),
-          })}
-        </div>
-        ${this.popoverOpen ? this.renderPopover() : null}
-      </div>
-    `, this, {
-      host: this,
-    });
-    // clang-format on
-  }
-
-  private renderPopover(): Lit.TemplateResult {
+  override performUpdate(): void {
     let contextualBackground = '';
-    if (this.propertyValue && !this.propertyValue.match(/url\(.*\)/i)) {
-      contextualBackground = this.propertyValue;
+    if (this.#propertyValue && !this.#propertyValue.match(/url\(.*\)/i)) {
+      contextualBackground = this.#propertyValue;
     }
 
-    // Disabled until https://crbug.com/1079231 is fixed.
-    // clang-format off
-    return html`
-      <devtools-widget
-        class="popover popover-css-angle"
-        style=${styleMap({top: this.popoverStyleTop, left: this.popoverStyleLeft})}
-        ${UI.Widget.widget(CSSAngleEditor, {
-          angle: this.angle,
-          onAngleUpdate: (angle: Angle):void => {
-            this.updateAngle(angle);
-          },
-          background: contextualBackground,
-        })}>
-      </devtools-widget>`;
-    // clang-format on
-  }
-}
-
-customElements.define('devtools-css-angle', CSSAngle);
-
-declare global {
-  interface HTMLElementTagNameMap {
-    'devtools-css-angle': CSSAngle;
+    this.#view({
+      angle: this.#angle,
+      popoverOpen: this.#popoverOpen,
+      popoverStyleTop: this.#popoverStyleTop,
+      popoverStyleLeft: this.#popoverStyleLeft,
+      contextualBackground,
+      onTogglePopover: this.#onTogglePopover,
+      onCycleUnit: this.#onCycleUnit,
+      onMinify: this.#onMinify,
+      onAngleUpdate: this.#onAngleUpdate,
+    },
+               undefined, this.contentElement);
   }
 }

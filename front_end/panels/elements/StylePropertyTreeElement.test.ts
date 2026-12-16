@@ -941,8 +941,10 @@ describe('StylePropertyTreeElement', () => {
       // The shadow editor renders the colors of its shadow anew with every change, which discards edits made to them
       // before. In the app, opening the color picker closes the shadow editor, so the colors are only edited once the
       // shadow editor is done with the shadow here as well. For that reason, the swatches are looked up late.
-      const angle = first.parentElement?.querySelector('devtools-css-angle');
-      assert.exists(angle);
+      const angleElement = first.parentElement?.querySelector<HTMLElement>('.css-angle-widget');
+      assert.exists(angleElement);
+      const angle = LegacyUI.Widget.Widget.get(angleElement);
+      assert.instanceOf(angle, InlineEditor.CSSAngle.CSSAngle);
       parts[0] = 'inset 12px 13px 14px 15px hsl(200deg, 50%, 25%)';
       edit('changing the hue', text(),
            () => angle.updateAngle({value: 200, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG}));
@@ -968,10 +970,12 @@ describe('StylePropertyTreeElement', () => {
       const text = () => `transform: ${transform()}`;
       // The angles are the only renderers that edit this value.
       const {valueElement, check, edit, commit} = await renderEditable('transform', transform());
-      const [first, second] = valueElement.querySelectorAll('devtools-css-angle');
-      assert.exists(first);
-      assert.exists(second);
-      const secondSwatch = second.querySelector<HTMLElement>('.css-angle-swatch');
+      const [firstEl, secondEl] = valueElement.querySelectorAll<HTMLElement>('.css-angle-widget');
+      const first = firstEl ? LegacyUI.Widget.Widget.get(firstEl) : undefined;
+      const second = secondEl ? LegacyUI.Widget.Widget.get(secondEl) : undefined;
+      assert.instanceOf(first, InlineEditor.CSSAngle.CSSAngle);
+      assert.instanceOf(second, InlineEditor.CSSAngle.CSSAngle);
+      const secondSwatch = secondEl.querySelector<HTMLElement>('.css-angle-swatch');
       assert.exists(secondSwatch);
 
       parts[0] = '180deg';
@@ -994,7 +998,7 @@ describe('StylePropertyTreeElement', () => {
       parts[0] = '270deg';
       edit('changing the first angle again', text(),
            () => first.updateAngle({value: 270, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG}));
-      commit(text(), () => second.dispatchEvent(new InlineEditor.CSSAngle.PopoverToggledEvent(false)));
+      commit(text(), () => second.onPopoverToggled?.(false, second));
     });
 
     it('applies the edits of the angle and the colors of a gradient', async () => {
@@ -1004,9 +1008,11 @@ describe('StylePropertyTreeElement', () => {
       const text = () => `background: ${gradient()}`;
       // The angle and the colors are the only renderers that edit this value.
       const {valueElement, check, edit, commit} = await renderEditable('background', gradient());
-      const angle = valueElement.querySelector('devtools-css-angle');
-      assert.exists(angle);
-      const angleSwatch = angle.querySelector<HTMLElement>('.css-angle-swatch');
+      const angleEl = valueElement.querySelector<HTMLElement>('.css-angle-widget');
+      assert.exists(angleEl);
+      const angle = LegacyUI.Widget.Widget.get(angleEl);
+      assert.instanceOf(angle, InlineEditor.CSSAngle.CSSAngle);
+      const angleSwatch = angleEl.querySelector<HTMLElement>('.css-angle-swatch');
       assert.exists(angleSwatch);
       const [first, second] = valueElement.querySelectorAll('devtools-color-swatch');
       assert.exists(first);
@@ -1026,7 +1032,7 @@ describe('StylePropertyTreeElement', () => {
       parts[0] = '200grad';
       edit('changing the angle in the new unit', text(),
            () => angle.updateAngle({value: 180, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG}));
-      commit(text(), () => angle.dispatchEvent(new InlineEditor.CSSAngle.PopoverToggledEvent(false)));
+      commit(text(), () => angle.onPopoverToggled?.(false, angle));
 
       parts[1] = '#ff8000';
       edit('picking the first color', text(), () => pickColor(first, '#ff8000'));
@@ -1629,8 +1635,10 @@ describe('StylePropertyTreeElement', () => {
       const eventHandler = sinon.stub<[InlineEditor.ColorSwatch.ColorChangedEvent]>();
       colorSwatch.addEventListener(InlineEditor.ColorSwatch.ColorChangedEvent.eventName, eventHandler);
 
-      const angleSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-css-angle');
-      assert.exists(angleSwatch);
+      const angleEl = stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.css-angle-widget');
+      assert.exists(angleEl);
+      const angleSwatch = LegacyUI.Widget.Widget.get(angleEl);
+      assert.instanceOf(angleSwatch, InlineEditor.CSSAngle.CSSAngle);
       angleSwatch.updateAngle({value: 130, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
       assert.strictEqual(colorSwatch.color?.asString(Common.Color.Format.HSL), 'hsl(130deg 50% 25%)');
       sinon.assert.calledOnce(eventHandler);
@@ -1677,7 +1685,7 @@ describe('StylePropertyTreeElement', () => {
     it('renders fallbacks correctly when the color fails to parse', async () => {
       const stylePropertyTreeElement = getTreeElement('color', 'lch(50 min(1, 8) 8deg)');
       await updateTitle(stylePropertyTreeElement);
-      const angle = stylePropertyTreeElement.valueElement?.querySelector('devtools-css-angle');
+      const angle = stylePropertyTreeElement.valueElement?.querySelector('.css-angle-widget');
       assert.exists(angle);
     });
 
@@ -2565,33 +2573,31 @@ describe('StylePropertyTreeElement', () => {
   });
 
   describe('AngleRenderer', () => {
-    // Renders `value` and returns its angle swatch along with a spy on `CSSAngle.updateProperty`.
     async function renderAngle(name: string, value: string) {
-      const updatePropertySpy = sinon.spy(InlineEditor.CSSAngle.CSSAngle.prototype, 'updateProperty');
       const stylePropertyTreeElement = getTreeElement(name, value);
       const valueElement = await updateTitle(stylePropertyTreeElement);
-      const angle = valueElement.querySelector('devtools-css-angle');
-      assert.exists(angle);
-      return {angle, updatePropertySpy, valueElement};
+      const angleEl = valueElement.querySelector<HTMLElement>('.css-angle-widget');
+      assert.exists(angleEl);
+      const angle = LegacyUI.Widget.Widget.get(angleEl);
+      assert.instanceOf(angle, InlineEditor.CSSAngle.CSSAngle);
+      return {angle, valueElement};
     }
 
     it('shows the color of an hsl() in the editor of its hue', async () => {
-      const {updatePropertySpy} = await renderAngle('color', 'hsl(120deg, 100%, 50%)');
-      sinon.assert.calledOnceWithExactly(updatePropertySpy, 'hsl(120deg, 100%, 50%)');
+      const {angle} = await renderAngle('color', 'hsl(120deg, 100%, 50%)');
+      assert.strictEqual(angle.propertyValue, 'hsl(120deg, 100%, 50%)');
     });
 
     it('shows the color of an hsl() with the edited hue in the editor', async () => {
-      const {angle, updatePropertySpy} = await renderAngle('color', 'hsl(120deg, 100%, 50%)');
-      updatePropertySpy.resetHistory();
+      const {angle} = await renderAngle('color', 'hsl(120deg, 100%, 50%)');
       angle.updateAngle({value: 240, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
-      sinon.assert.calledOnceWithExactly(updatePropertySpy, 'hsl(240deg, 100%, 50%)');
+      assert.strictEqual(angle.propertyValue, 'hsl(240deg, 100%, 50%)');
     });
 
     it('shows the color of an hsl() with a hue that was edited to 0 in the editor', async () => {
-      const {angle, updatePropertySpy} = await renderAngle('color', 'hsl(120deg, 100%, 50%)');
-      updatePropertySpy.resetHistory();
+      const {angle} = await renderAngle('color', 'hsl(120deg, 100%, 50%)');
       angle.updateAngle({value: 0, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
-      sinon.assert.calledOnceWithExactly(updatePropertySpy, 'hsl(0deg, 100%, 50%)');
+      assert.strictEqual(angle.propertyValue, 'hsl(0deg, 100%, 50%)');
     });
 
     it('updates the hsl() color swatch when the hue angle is edited', async () => {
@@ -2607,15 +2613,14 @@ describe('StylePropertyTreeElement', () => {
     });
 
     it('shows the gradient in the editor of its angle', async () => {
-      const {updatePropertySpy} = await renderAngle('background', 'linear-gradient(45deg, red, var(--blue))');
-      sinon.assert.calledOnceWithExactly(updatePropertySpy, 'linear-gradient(45deg, red, blue)');
+      const {angle} = await renderAngle('background', 'linear-gradient(45deg, red, var(--blue))');
+      assert.strictEqual(angle.propertyValue, 'linear-gradient(45deg, red, blue)');
     });
 
     it('shows the gradient with the edited angle in the editor', async () => {
-      const {angle, updatePropertySpy} = await renderAngle('background', 'linear-gradient(45deg, red, var(--blue))');
-      updatePropertySpy.resetHistory();
+      const {angle} = await renderAngle('background', 'linear-gradient(45deg, red, var(--blue))');
       angle.updateAngle({value: 50, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
-      sinon.assert.calledOnceWithExactly(updatePropertySpy, 'linear-gradient(50deg, red, blue)');
+      assert.strictEqual(angle.propertyValue, 'linear-gradient(50deg, red, blue)');
     });
   });
 

@@ -10,25 +10,19 @@ import * as UI from '../../legacy.js';
 
 import * as InlineEditor from './inline_editor.js';
 
-const assertPopoverOpen = (root: HTMLElement) => {
-  const popover = root.querySelector('.popover');
-  assert.exists(popover);
-};
+const assertPopoverOpen = (root: ParentNode) => assert.exists(root.querySelector('.popover'));
+const assertPopoverClosed = (root: ParentNode) => assert.notExists(root.querySelector('.popover'));
 
-const assertPopoverClosed = (root: HTMLElement) => {
-  const popover = root.querySelector('.popover');
-  assert.notExists(popover);
-};
-
-const assertAndGetSwatch = (root: HTMLElement) => {
+const assertAndGetSwatch = (root: ParentNode) => {
   const swatch = root.querySelector<HTMLElement>('.css-angle-swatch');
   assert.exists(swatch);
   return swatch;
 };
 
-const togglePopover = (root: HTMLElement) => {
-  const swatch = assertAndGetSwatch(root);
-  swatch?.click();
+const togglePopover = async (component: InlineEditor.CSSAngle.CSSAngle) => {
+  const swatch = assertAndGetSwatch(component.contentElement);
+  swatch.click();
+  await component.updateComplete;
 };
 
 const assertNewAngleFromEvent =
@@ -40,155 +34,99 @@ const assertNewAngleFromEvent =
       assert.approximately(newAngle.value, approximateNewValue, 0.1);
     };
 
-const initialData: InlineEditor.CSSAngle.CSSAngleData = {
-  angleText: '45deg',
-  containingPane: document.createElement('div'),
-};
+async function createAngleComponent(containingPane: HTMLElement = document.createElement('div'), render = true) {
+  const component = new InlineEditor.CSSAngle.CSSAngle();
+  component.angleText = '45deg';
+  component.containingPane = containingPane;
+  if (render) {
+    renderElementIntoDOM(component);
+    await component.updateComplete;
+  }
+  return component;
+}
 
 describe('CSSAngle', () => {
-  it('can open and close a popover', () => {
-    const component = new InlineEditor.CSSAngle.CSSAngle();
-    renderElementIntoDOM(component);
-    component.data = initialData;
-
-    assert.isNotNull(component);
-
-    assertPopoverClosed(component);
-    togglePopover(component);
-    assertPopoverOpen(component);
-    togglePopover(component);
-    assertPopoverClosed(component);
+  it('can open and close a popover', async () => {
+    const component = await createAngleComponent();
+    assertPopoverClosed(component.contentElement);
+    await togglePopover(component);
+    assertPopoverOpen(component.contentElement);
+    await togglePopover(component);
+    assertPopoverClosed(component.contentElement);
   });
 
-  it('can fire events when toggling the popover', () => {
-    const component = new InlineEditor.CSSAngle.CSSAngle();
-    renderElementIntoDOM(component);
+  it('can fire callbacks when toggling the popover', async () => {
+    const component = await createAngleComponent();
     let isPopoverOpen = false;
-    component.data = initialData;
-
-    component.addEventListener('popovertoggled', (event: Event) => {
-      const popoverToggledEvent = event as InlineEditor.CSSAngle.PopoverToggledEvent;
-      isPopoverOpen = popoverToggledEvent.data.open;
-    });
-
-    assert.isNotNull(component);
-
-    assertPopoverClosed(component);
-    togglePopover(component);
-    assertPopoverOpen(component);
+    component.onPopoverToggled = open => {
+      isPopoverOpen = open;
+    };
+    assertPopoverClosed(component.contentElement);
+    await togglePopover(component);
+    assertPopoverOpen(component.contentElement);
     assert.isTrue(isPopoverOpen, 'external isPopoverOpen flag not synced');
-    togglePopover(component);
-    assertPopoverClosed(component);
+    await togglePopover(component);
+    assertPopoverClosed(component.contentElement);
     assert.isFalse(isPopoverOpen, 'external isPopoverOpen flag not synced');
   });
 
-  it('can change unit when the swatch is shift-clicked upon', () => {
-    const component = new InlineEditor.CSSAngle.CSSAngle();
-    renderElementIntoDOM(component);
-    component.data = initialData;
-
-    assert.isNotNull(component);
-
-    let cssAngleText = initialData.angleText;
-    component.addEventListener('unitchanged', (event: Event) => {
-      const {data} = event as InlineEditor.CSSAngle.UnitChangedEvent;
-      cssAngleText = data.value;
-    });
-
-    const swatch = assertAndGetSwatch(component);
-    if (!swatch) {
-      return;
-    }
-    const shiftClick = new MouseEvent('click', {shiftKey: true});
-    swatch.dispatchEvent(shiftClick);
+  it('can change unit when the swatch is shift-clicked upon', async () => {
+    const component = await createAngleComponent();
+    let cssAngleText = '45deg';
+    component.onUnitChanged = value => {
+      cssAngleText = value;
+    };
+    const swatch = assertAndGetSwatch(component.contentElement);
+    swatch.dispatchEvent(new MouseEvent('click', {shiftKey: true}));
     assert.strictEqual(cssAngleText, '50grad', 'angle unit should change to Grad from Deg');
   });
 
-  it('can +/- angle values when pressing UP or DOWN keys', () => {
-    const component = new InlineEditor.CSSAngle.CSSAngle();
-    renderElementIntoDOM(component);
-    component.data = initialData;
-
-    assert.isNotNull(component);
-
-    let cssAngleText = initialData.angleText;
-    component.addEventListener('valuechanged', (event: Event) => {
-      const {data} = event as InlineEditor.InlineEditorUtils.ValueChangedEvent;
-      cssAngleText = data.value;
-    });
-
-    togglePopover(component);
-    const angleContainer = component.querySelector('.css-angle');
+  it('can +/- angle values when pressing UP or DOWN keys', async () => {
+    const component = await createAngleComponent();
+    let cssAngleText = '45deg';
+    component.onValueChanged = value => {
+      cssAngleText = value;
+    };
+    await togglePopover(component);
+    const angleContainer = component.contentElement.querySelector('.css-angle');
     assert.exists(angleContainer, 'angle container was not rendered');
-
-    const arrowUp = new KeyboardEvent('keydown', {key: 'ArrowUp'});
-    angleContainer.dispatchEvent(arrowUp);
+    angleContainer.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowUp'}));
     assert.strictEqual(cssAngleText, '46deg', 'angle value should increase by 1 when ArrowUp is pressed');
-
-    const arrowDownShift = new KeyboardEvent('keydown', {key: 'ArrowDown', shiftKey: true});
-    angleContainer.dispatchEvent(arrowDownShift);
-    assert.strictEqual(cssAngleText, '36deg', 'angle value should increase by 1 when ArrowUp is pressed');
+    await component.updateComplete;
+    angleContainer.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', shiftKey: true}));
+    assert.strictEqual(cssAngleText, '36deg', 'angle value should decrease by 10 when Shift+ArrowDown is pressed');
   });
 
   describe('screenshots', () => {
-    it('renders the swatch', async () => {
-      const container = document.createElement('div');
-      container.style.padding = '8px';
-      const component = new InlineEditor.CSSAngle.CSSAngle();
-      container.appendChild(component);
-      renderElementIntoDOM(container, {includeCommonStyles: true});
-      component.data = {
-        angleText: '45deg',
-        containingPane: container,
-      };
+    async function renderForScreenshot(padding: string, opts?: {width?: number, height?: number}) {
+      const container = renderElementIntoDOM(document.createElement('div'), {includeCommonStyles: true, ...opts});
+      container.style.padding = padding;
+      const component = await createAngleComponent(container, false);
+      component.markAsRoot();
+      component.show(container);
+      await UI.Widget.Widget.allUpdatesComplete;
+      return component;
+    }
 
+    it('renders the swatch', async () => {
+      await renderForScreenshot('8px');
       await assertScreenshot('inline_editor/css_angle_swatch.png');
     });
 
     it('renders the popover editor', async () => {
-      const container = document.createElement('div');
-      container.style.padding = '8px 70px';
-      const component = new InlineEditor.CSSAngle.CSSAngle();
-      container.appendChild(component);
-      renderElementIntoDOM(container, {includeCommonStyles: true, width: 160, height: 140});
-      component.data = {
-        angleText: '45deg',
-        containingPane: container,
-      };
+      const component = await renderForScreenshot('8px 70px', {width: 160, height: 140});
       component.popOver();
       await UI.Widget.Widget.allUpdatesComplete;
-
       await assertScreenshot('inline_editor/css_angle_popover.png');
     });
   });
 
   describe('#CSSAngleUtils', () => {
-    it('can fire InlineEditor.CSSAngle.PopoverToggledEvent when toggling the popover', () => {
-      const component = new InlineEditor.CSSAngle.CSSAngle();
-      renderElementIntoDOM(component);
-      let shouldPopoverEventBeOpen = false;
-      component.data = initialData;
-      component.addEventListener('popovertoggled', (event: Event) => {
-        const popoverEvent = event as InlineEditor.CSSAngle.PopoverToggledEvent;
-        assert.strictEqual(popoverEvent.data.open, shouldPopoverEventBeOpen);
-      });
-
-      assert.isNotNull(component);
-
-      assertPopoverClosed(component);
-      shouldPopoverEventBeOpen = true;
-      togglePopover(component);
-      shouldPopoverEventBeOpen = false;
-      togglePopover(component);
-    });
-
     it('parses CSS properties with angles correctly', () => {
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText('rotate(45deg)'),
-          {value: 45, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText('rotate(calc(45deg))'),
-          {value: 45, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('rotate(45deg)'),
+                       {value: 45, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('rotate(calc(45deg))'),
+                       {value: 45, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
       assert.deepEqual(
           InlineEditor.CSSAngleUtils.parseText('skew(20deg)'),
           {value: 20, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});

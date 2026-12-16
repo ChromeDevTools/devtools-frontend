@@ -5,6 +5,11 @@
  */
 
 @scope to (devtools-widget > *) {
+  :scope.widget.css-angle-widget {
+    display: inline-block;
+    contain: none;
+  }
+
   .css-angle {
     display: inline-block;
     position: relative;
@@ -13,17 +18,18 @@
     .preview {
       display: inline-block;
     }
-  }
 
-  devtools-css-angle-swatch {
-    display: inline-block;
-    user-select: none;
-  }
+    .css-angle-swatch {
+      display: inline-block;
+      contain: none;
+      user-select: none;
+    }
 
-  .popover-css-angle {
-    --override-dial-color: var(--sys-color-neutral-outline);
+    .popover-css-angle {
+      --override-dial-color: var(--sys-color-neutral-outline);
 
-    position: fixed;
-    z-index: 2;
+      position: fixed;
+      z-index: 2;
+    }
   }
 }

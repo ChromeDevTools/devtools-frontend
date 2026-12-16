@@ -1164,6 +1164,27 @@ const AngleRendererBase: RendererBase<SDK.CSSPropertyParserMatchers.AngleMatch> 
 export class AngleRenderer extends AngleRendererBase {
   // clang-format on
   readonly #propertyData: StylePropertyData|null;
+  readonly #onPopoverToggled = (open: boolean, cssAngle: InlineEditor.CSSAngle.CSSAngle): void => {
+    const section = this.#propertyData?.section();
+    if (!section || !this.#propertyData) {
+      return;
+    }
+
+    if (open) {
+      this.#propertyData.stylesContainer().hideAllPopovers();
+      this.#propertyData.stylesContainer().activeCSSAngle = cssAngle;
+      Host.userMetrics.swatchActivated(Host.UserMetrics.SwatchType.ANGLE);
+    }
+
+    section.element.classList.toggle('has-open-popover', open);
+    this.#propertyData.stylesContainer().setEditingStyle(open);
+
+    // Commit the value as a major change after the angle popover is closed.
+    if (!open) {
+      void this.#propertyData.applyStyleText(this.#propertyData.renderedPropertyText(), true);
+    }
+  };
+
   constructor(propertyData: StylePropertyData|null) {
     super();
     this.#propertyData = propertyData;
@@ -1174,67 +1195,50 @@ export class AngleRenderer extends AngleRendererBase {
     if (!this.#propertyData?.editable()) {
       return html`${angleText}`;
     }
-    // TODO(crbug.com/407750607): Render <devtools-css-angle> as a Lit template.
-    const cssAngle = new InlineEditor.CSSAngle.CSSAngle();
-    cssAngle.slot = 'icon';
-    cssAngle.setAttribute('jslog', `${VisualLogging.showStyleEditor().track({click: true}).context('css-angle')}`);
-    cssAngle.data = {
-      angleText,
-      containingPane: (this.#propertyData.stylesContainer().element.enclosingNodeOrSelfWithClass(
-                           'style-panes-wrapper') as HTMLElement),
-    };
-
     const propertyData = this.#propertyData;
-    cssAngle.addEventListener('popovertoggled', ({data}) => {
-      const section = propertyData.section();
-      if (!section) {
-        return;
-      }
-
-      if (data.open) {
-        propertyData.stylesContainer().hideAllPopovers();
-        propertyData.stylesContainer().activeCSSAngle = cssAngle;
-        Host.userMetrics.swatchActivated(Host.UserMetrics.SwatchType.ANGLE);
-      }
-
-      section.element.classList.toggle('has-open-popover', data.open);
-      propertyData.stylesContainer().setEditingStyle(data.open);
-
-      // Commit the value as a major change after the angle popover is closed.
-      if (!data.open) {
-        void propertyData.applyStyleText(propertyData.renderedPropertyText(), true);
-      }
-    });
-
+    const containingPane =
+        propertyData.stylesContainer().element.enclosingNodeOrSelfWithClass('style-panes-wrapper') as HTMLElement;
     // Use the containing color or linear-gradient as the angle editor background. A color is always nearer than a
     // gradient.
     const container = context.findParent(match.node, SDK.CSSPropertyParserMatchers.ColorMatch) ??
         context.findParent(match.node, SDK.CSSPropertyParserMatchers.LinearGradientMatch);
     const backgroundNode =
         container && !context.matchedResult.hasUnresolvedSubstitutions(container.node) ? container.node : null;
-    if (backgroundNode) {
-      cssAngle.updateProperty(context.matchedResult.getComputedText(backgroundNode));
-    }
+    const initialPropertyValue = backgroundNode ? context.matchedResult.getComputedText(backgroundNode) : '';
 
-    cssAngle.addEventListener('valuechanged', async ({data}) => {
-      cssAngle.dispatchEvent(new ValueEditEvent(data.value));
-      context.recordEdit(match, data.value);
+    const onValueChanged = async(value: string, cssAngle: InlineEditor.CSSAngle.CSSAngle): Promise<void> => {
+      cssAngle.element.dispatchEvent(new ValueEditEvent(value));
+      context.recordEdit(match, value);
       if (backgroundNode) {
-        cssAngle.updateProperty(
-            context.matchedResult.getComputedText(backgroundNode, m => m === match ? data.value : null));
+        cssAngle.updateProperty(context.matchedResult.getComputedText(backgroundNode, m => m === match ? value : null));
       }
-      const angle = InlineEditor.CSSAngleUtils.parseText(data.value);
+      const angle = InlineEditor.CSSAngleUtils.parseText(value);
       if (angle) {
         context.callbacks.onAngle?.(angle);
       }
       await propertyData.applyStyleText(propertyData.renderedPropertyText(), false);
-    });
-    cssAngle.addEventListener('unitchanged', ({data}) => {
-      cssAngle.dispatchEvent(new ValueEditEvent(data.value));
-      context.recordEdit(match, data.value);
-    });
+    };
 
-    return html`<devtools-widget ${widget(EditableContent)}>${cssAngle}${angleText}</devtools-widget>`;
+    const onUnitChanged = (value: string, cssAngle: InlineEditor.CSSAngle.CSSAngle): void => {
+      cssAngle.element.dispatchEvent(new ValueEditEvent(value));
+      context.recordEdit(match, value);
+    };
+
+    // clang-format off
+    return html`<devtools-widget ${widget(EditableContent)}><devtools-widget
+      slot="icon"
+      class="css-angle-widget"
+      jslog=${VisualLogging.showStyleEditor().track({click: true}).context('css-angle')}
+      ${widget(InlineEditor.CSSAngle.CSSAngle, {
+        angleText,
+        containingPane,
+        propertyValue: initialPropertyValue,
+        onPopoverToggled: this.#onPopoverToggled,
+        onValueChanged,
+        onUnitChanged,
+      })}
+    ></devtools-widget>${angleText}</devtools-widget>`;
+    // clang-format on
   }
 }
 

@@ -154,4 +154,34 @@ describe('The Local Storage Page', () => {
     });
     await waitForLocalStorageRows(devToolsPage, []);
   });
+
+  it('clears all site data for the origin from the storage table toolbar menu',
+     async ({devToolsPage, inspectedPage}) => {
+       await navigateToApplicationTab(devToolsPage, inspectedPage, 'iframe');
+
+       await inspectedPage.evaluate(() => {
+         localStorage.clear();
+         localStorage.setItem('originKey', 'originVal');
+         document.cookie = 'originCookie=1; path=/';
+       });
+
+       await navigateToLocalStorageForTopDomain(devToolsPage, inspectedPage);
+       await waitForLocalStorageRows(devToolsPage, [
+         {key: 'originKey', value: 'originVal'},
+       ]);
+
+       await devToolsPage.click('#storage-items-clear-options');
+       await devToolsPage.waitFor('.soft-context-menu');
+       await devToolsPage.click('[aria-label="Clear all site data for origin"]');
+       await devToolsPage.waitForNone('.soft-context-menu');
+
+       await waitForLocalStorageRows(devToolsPage, []);
+       await inspectedPage.waitForFunction(async () => {
+         const state = await inspectedPage.evaluate(() => ({
+                                                      localStorageLength: localStorage.length,
+                                                      cookies: document.cookie,
+                                                    }));
+         return state.localStorageLength === 0 && !state.cookies.includes('originCookie=1');
+       });
+     });
 });

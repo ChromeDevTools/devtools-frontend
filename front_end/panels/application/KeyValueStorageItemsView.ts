@@ -90,6 +90,7 @@ export interface ViewInput {
   onDelete: (key: string) => void;
   onDeleteSelected: () => void;
   onDeleteAll: () => void;
+  onClearOriginSiteData: () => void;
   onContextMenu?: (item: {key: string, value: string}, contextMenu: UI.ContextMenu.ContextMenu) => void;
   jslog?: string;
   classes?: string[];
@@ -142,6 +143,7 @@ export abstract class KeyValueStorageItemsView extends UI.Widget.VBox {
               class=flex-none
               @Refresh=${input.onRefresh}
               @DeleteAll=${input.onDeleteAll}
+              @ClearOriginSiteData=${input.onClearOriginSiteData}
               @DeleteSelected=${input.onDeleteSelected}
               ${UI.Widget.widgetRef(StorageItemsToolbar, view => {output.toolbar = view;})}
             ></devtools-widget>
@@ -276,6 +278,9 @@ export abstract class KeyValueStorageItemsView extends UI.Widget.VBox {
       onDeleteAll: () => {
         this.deleteAllItems();
       },
+      onClearOriginSiteData: () => {
+        this.clearOriginSiteData();
+      },
       onRefresh: () => {
         this.refreshItems();
       },
@@ -302,6 +307,9 @@ export abstract class KeyValueStorageItemsView extends UI.Widget.VBox {
   }
 
   deleteAllItems(): void {
+  }
+
+  clearOriginSiteData(): void {
   }
 
   itemsCleared(): void {

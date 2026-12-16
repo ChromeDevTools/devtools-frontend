@@ -103,4 +103,24 @@ describe('DOMStorageItemsView', () => {
 
     sinon.assert.calledOnce(executeStub);
   });
+
+  it('clears all site data for the storage origin via StorageView.clear and announces once', () => {
+    const target = sinon.createStubInstance(SDK.Target.Target);
+    sinon.stub(SDK.TargetManager.TargetManager.instance(), 'targets').returns([]);
+    sinon.stub(SDK.TargetManager.TargetManager.instance(), 'primaryPageTarget').returns(target);
+    const clearStub = sinon.stub(Application.StorageView.StorageView, 'clear');
+    const announceStub = sinon.stub(UI.ARIAUtils.LiveAnnouncer, 'alert');
+
+    domStorageItemsView.clearOriginSiteData();
+
+    sinon.assert.calledOnceWithExactly(
+        clearStub,
+        target,
+        'https://example.com/',
+        'https://example.com',
+        Application.StorageView.AllStorageTypes,
+        false,
+    );
+    sinon.assert.calledOnceWithExactly(announceStub, 'Site data cleared');
+  });
 });

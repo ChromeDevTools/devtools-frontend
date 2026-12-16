@@ -202,6 +202,7 @@ devtools_ui_module("unittests") {
     "ServiceWorkerUpdateCycleView.test.ts",
     "ServiceWorkersView.test.ts",
     "StorageBucketsTreeElement.test.ts",
+    "StorageItemsToolbar.test.ts",
     "StorageView.test.ts",
     "SubAppsView.test.ts",
     "WebMCPTreeElement.test.ts",

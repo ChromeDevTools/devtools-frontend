@@ -488,6 +488,34 @@ describe('ApplicationPanelSidebar', () => {
     assert.isFalse(frameTreeElement.listItemElement.classList.contains('hovered'));
     sinon.assert.calledOnce(hideHighlightSpy);
   });
+
+  it('re-selects DOMStorageTreeElement when storage is synchronously removed and re-added', async () => {
+    const panel = Application.ResourcesPanel.ResourcesPanel.instance({forceNew: true});
+    const sidebar = await Application.ResourcesPanel.ResourcesPanel.showAndGetSidebar();
+    const domStorageModel = target.model(SDK.DOMStorageModel.DOMStorageModel);
+    assert.exists(domStorageModel);
+
+    const storageKey = 'https://example.com/';
+    const initialStorage = new SDK.DOMStorageModel.DOMStorage(domStorageModel, storageKey, true);
+    domStorageModel.dispatchEventToListeners(SDK.DOMStorageModel.Events.DOM_STORAGE_ADDED, initialStorage);
+
+    const initialElement = sidebar.localStorageListTreeElement.childAt(0);
+    assert.exists(initialElement);
+    // Select programmatically so lastSelectedItemPath is not updated.
+    initialElement.select(/* omitFocus= */ true, /* selectedByUser= */ false);
+    assert.isTrue(initialElement.selected);
+
+    const showDOMStorageSpy = sinon.spy(panel, 'showDOMStorage');
+    const recreatedStorage = new SDK.DOMStorageModel.DOMStorage(domStorageModel, storageKey, true);
+    domStorageModel.dispatchEventToListeners(SDK.DOMStorageModel.Events.DOM_STORAGE_REMOVED, initialStorage);
+    domStorageModel.dispatchEventToListeners(SDK.DOMStorageModel.Events.DOM_STORAGE_ADDED, recreatedStorage);
+
+    const recreatedElement = sidebar.localStorageListTreeElement.childAt(0);
+    assert.exists(recreatedElement);
+    assert.notStrictEqual(recreatedElement, initialElement);
+    assert.isTrue(recreatedElement.selected);
+    sinon.assert.calledOnceWithExactly(showDOMStorageSpy, recreatedStorage);
+  });
 });
 
 describe('IDBDatabaseTreeElement', () => {

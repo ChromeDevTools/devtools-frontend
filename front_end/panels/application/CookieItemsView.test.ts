@@ -133,4 +133,74 @@ describe('CookieItemsView', () => {
     assert.strictEqual((flavor as AiAssistance.StorageItem.CookieItem).name, 'cookie-name');
     assert.strictEqual((flavor as AiAssistance.StorageItem.CookieItem).origin, 'example.com');
   });
+
+  it('clears all site data for the cookie origin via StorageView.clear and announces completion', () => {
+    const target = universe.targetManager.primaryPageTarget();
+    assert.exists(target);
+    mockCookieModel.target.returns(target);
+    cookieItemsView.setCookiesDomain(mockCookieModel, 'https://example.com');
+    const clearStub = sinon.stub(Application.StorageView.StorageView, 'clear');
+    const announceStub = sinon.stub(UI.ARIAUtils.LiveAnnouncer, 'alert');
+
+    cookieItemsView.clearOriginSiteData();
+
+    sinon.assert.calledOnceWithExactly(
+        clearStub,
+        target,
+        'https://example.com/',
+        'https://example.com',
+        Application.StorageView.AllStorageTypes,
+        false,
+    );
+    sinon.assert.calledOnceWithExactly(announceStub, 'Site data cleared');
+  });
+
+  it('prefers the unpartitioned first-party storage key over a partitioned key for the same origin', () => {
+    const target = universe.targetManager.primaryPageTarget();
+    assert.exists(target);
+    const storageKeyManager = target.model(SDK.StorageKeyManager.StorageKeyManager);
+    assert.exists(storageKeyManager);
+    storageKeyManager.updateStorageKeys(new Set([
+      'https://example.com/^0https://other.com',
+      'https://example.com/',
+    ]));
+    mockCookieModel.target.returns(target);
+    cookieItemsView.setCookiesDomain(mockCookieModel, 'https://example.com');
+    const clearStub = sinon.stub(Application.StorageView.StorageView, 'clear');
+
+    cookieItemsView.clearOriginSiteData();
+
+    sinon.assert.calledOnceWithExactly(
+        clearStub,
+        target,
+        'https://example.com/',
+        'https://example.com',
+        Application.StorageView.AllStorageTypes,
+        false,
+    );
+  });
+
+  it('disables origin clearing and does not clear or announce for opaque URLs', () => {
+    const target = universe.targetManager.primaryPageTarget();
+    assert.exists(target);
+    mockCookieModel.target.returns(target);
+    const toolbar = sinon.createStubInstance(Application.StorageItemsToolbar.StorageItemsToolbar);
+    const viewWithToolbar = createViewFunctionStub(Application.CookieItemsView.CookieItemsView, {toolbar});
+    const view =
+        new Application.CookieItemsView.CookieItemsView(mockCookieModel, 'https://example.com', viewWithToolbar);
+    view.performUpdate();
+
+    const clearStub = sinon.stub(Application.StorageView.StorageView, 'clear');
+    const announceStub = sinon.stub(UI.ARIAUtils.LiveAnnouncer, 'alert');
+
+    for (const domain of ['about:blank', 'data:text/html,hello', 'file://']) {
+      toolbar.setCanClearOriginSiteData.resetHistory();
+      view.setCookiesDomain(mockCookieModel, domain);
+      sinon.assert.calledWithExactly(toolbar.setCanClearOriginSiteData, false);
+
+      view.clearOriginSiteData();
+      sinon.assert.notCalled(clearStub);
+      sinon.assert.notCalled(announceStub);
+    }
+  });
 });

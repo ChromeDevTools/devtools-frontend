@@ -24,6 +24,14 @@ const UIStrings = {
    */
   clearAll: 'Clear all',
   /**
+   * @description Tooltip text and accessible label for the menu button next to the clear all button in the storage items toolbar of the Application panel.
+   */
+  moreClearOptions: 'More clear options',
+  /**
+   * @description Menu item in the storage items toolbar of the Application panel that clears all storage types for the current origin.
+   */
+  clearAllSiteDataForOrigin: 'Clear all site data for origin',
+  /**
    * @description Tooltip text for the delete selected button in the storage items toolbar of the Application panel.
    */
   deleteSelected: 'Delete selected',
@@ -35,15 +43,20 @@ const UIStrings = {
 
 const str_ = i18n.i18n.registerUIStrings('panels/application/StorageItemsToolbar.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
-const {html, render} = Lit;
+const {html, nothing, render} = Lit;
 
-interface ViewInput {
+export interface ViewInput {
   onRefresh: () => void;
   onDeleteAll: () => void;
+  onClearOriginSiteData: () => void;
+  onClearOptionsMenuOpen: () => void;
+  onClearOptionsMenuClosed: () => void;
   onDeleteSelected: () => void;
   metadataView: ApplicationComponents.StorageMetadataView.StorageMetadataView;
   onFilterChanged: (ev: CustomEvent<string|null>) => void;
   deleteAllButtonEnabled: boolean;
+  canClearOriginSiteData: boolean;
+  clearOptionsMenuOpen: boolean;
   deleteSelectedButtonDisabled: boolean;
   filterItemEnabled: boolean;
   deleteAllButtonIconName: string;
@@ -52,6 +65,29 @@ interface ViewInput {
 }
 
 export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement): void => {
+  const openClearOptionsMenu = (event: Event): void => {
+    const button = event.currentTarget as HTMLElement;
+    const rect = button.getBoundingClientRect();
+    const contextMenu = new UI.ContextMenu.ContextMenu(event, {
+      useSoftMenu: true,
+      x: rect.left,
+      y: rect.bottom,
+      onSoftMenuClosed: input.onClearOptionsMenuClosed,
+    });
+    contextMenu.defaultSection().appendItem(
+        input.deleteAllButtonTitle,
+        input.onDeleteAll,
+        {disabled: !input.deleteAllButtonEnabled, jslogContext: 'storage-items-view.clear-all'},
+    );
+    contextMenu.defaultSection().appendItem(
+        i18nString(UIStrings.clearAllSiteDataForOrigin),
+        input.onClearOriginSiteData,
+        {jslogContext: 'storage-items-view.clear-origin-site-data'},
+    );
+    input.onClearOptionsMenuOpen();
+    void contextMenu.show();
+  };
+
   render(
       // clang-format off
       html`
@@ -78,6 +114,19 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
       })}
                          .iconName=${input.deleteAllButtonIconName}
                          .variant=${Buttons.Button.Variant.TOOLBAR}></devtools-button>
+        ${input.canClearOriginSiteData ? html`
+        <devtools-button .title=${i18nString(UIStrings.moreClearOptions)}
+                         .accessibleLabel=${i18nString(UIStrings.moreClearOptions)}
+                         .accessibleExpanded=${input.clearOptionsMenuOpen}
+                         aria-haspopup="menu"
+                         @click=${openClearOptionsMenu}
+                         id="storage-items-clear-options"
+                         jslog=${VisualLogging.dropDown('storage-items-view.clear-options').track({
+        click: true,
+      })}
+                         .iconName=${'triangle-down'}
+                         .size=${Buttons.Button.Size.MICRO}
+                         .variant=${Buttons.Button.Variant.TOOLBAR}></devtools-button>` : nothing}
         <devtools-button title=${i18nString(UIStrings.deleteSelected)}
                          @click=${input.onDeleteSelected}
                          ?disabled=${!input.deleteSelectedButtonDisabled}
@@ -105,6 +154,8 @@ export class StorageItemsToolbar extends StorageItemsToolbarBase {
   #metadataView: ApplicationComponents.StorageMetadataView.StorageMetadataView|undefined;
   readonly #view: View;
   #deleteAllButtonEnabled = true;
+  #canClearOriginSiteData = false;
+  #clearOptionsMenuOpen = false;
   #deleteSelectedButtonDisabled = true;
   #filterItemEnabled = true;
   #deleteAllButtonIconName = 'clear';
@@ -131,6 +182,8 @@ export class StorageItemsToolbar extends StorageItemsToolbarBase {
   override performUpdate(): void {
     const viewInput: ViewInput = {
       deleteAllButtonEnabled: this.#deleteAllButtonEnabled,
+      canClearOriginSiteData: this.#canClearOriginSiteData,
+      clearOptionsMenuOpen: this.#clearOptionsMenuOpen,
       deleteSelectedButtonDisabled: this.#deleteSelectedButtonDisabled,
       filterItemEnabled: this.#filterItemEnabled,
       deleteAllButtonIconName: this.#deleteAllButtonIconName,
@@ -144,6 +197,21 @@ export class StorageItemsToolbar extends StorageItemsToolbarBase {
       },
       onDeleteAll: () => {
         this.dispatchEventToListeners(StorageItemsToolbar.Events.DELETE_ALL);
+      },
+      onClearOriginSiteData: () => {
+        this.dispatchEventToListeners(StorageItemsToolbar.Events.CLEAR_ORIGIN_SITE_DATA);
+      },
+      onClearOptionsMenuOpen: () => {
+        if (!this.#clearOptionsMenuOpen) {
+          this.#clearOptionsMenuOpen = true;
+          this.requestUpdate();
+        }
+      },
+      onClearOptionsMenuClosed: () => {
+        if (this.#clearOptionsMenuOpen) {
+          this.#clearOptionsMenuOpen = false;
+          this.requestUpdate();
+        }
       },
       onDeleteSelected: () => {
         this.dispatchEventToListeners(StorageItemsToolbar.Events.DELETE_SELECTED);
@@ -185,6 +253,17 @@ export class StorageItemsToolbar extends StorageItemsToolbarBase {
     this.requestUpdate();
   }
 
+  setCanClearOriginSiteData(enabled: boolean): void {
+    if (this.#canClearOriginSiteData === enabled) {
+      return;
+    }
+    this.#canClearOriginSiteData = enabled;
+    if (!enabled) {
+      this.#clearOptionsMenuOpen = false;
+    }
+    this.requestUpdate();
+  }
+
   setCanDeleteSelected(enabled: boolean): void {
     this.#deleteSelectedButtonDisabled = enabled;
     this.requestUpdate();
@@ -201,6 +280,7 @@ export namespace StorageItemsToolbar {
     REFRESH = 'Refresh',
     FILTER_CHANGED = 'FilterChanged',
     DELETE_ALL = 'DeleteAll',
+    CLEAR_ORIGIN_SITE_DATA = 'ClearOriginSiteData',
     DELETE_SELECTED = 'DeleteSelected',
   }
 
@@ -208,6 +288,7 @@ export namespace StorageItemsToolbar {
     [Events.REFRESH]: void;
     [Events.FILTER_CHANGED]: void;
     [Events.DELETE_ALL]: void;
+    [Events.CLEAR_ORIGIN_SITE_DATA]: void;
     [Events.DELETE_SELECTED]: void;
   }
 }

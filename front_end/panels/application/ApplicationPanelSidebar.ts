@@ -438,6 +438,7 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox implements SDK.Targe
   preloadingSummaryTreeElement: PreloadingSummaryTreeElement|undefined;
   private readonly resourcesSection: ResourcesSection;
   private domStorageTreeElements: Map<SDK.DOMStorageModel.DOMStorage, DOMStorageTreeElement>;
+  #reselectRemovedDOMStorage: {storageKey: string, isLocalStorage: boolean}|null = null;
   private extensionIdToStorageTreeParentElement: Map<string, ExtensionStorageTreeParentElement>;
   private extensionStorageModels: ExtensionStorageModel[];
   private extensionStorageTreeElements: Map<string, ExtensionStorageTreeElement>;
@@ -945,6 +946,13 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox implements SDK.Targe
     } else {
       this.sessionStorageListTreeElement.appendChild(domStorageTreeElement, comparator);
     }
+    if (this.#reselectRemovedDOMStorage && this.#reselectRemovedDOMStorage.storageKey === domStorage.storageKey &&
+        this.#reselectRemovedDOMStorage.isLocalStorage === domStorage.isLocalStorage) {
+      this.#reselectRemovedDOMStorage = null;
+      if (!domStorageTreeElement.selected) {
+        domStorageTreeElement.select();
+      }
+    }
 
     function comparator(a: UI.TreeOutline.TreeElement, b: UI.TreeOutline.TreeElement): number {
       const aTitle = a.titleAsText().toLocaleLowerCase();
@@ -968,6 +976,15 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox implements SDK.Targe
     if (parentListTreeElement) {
       parentListTreeElement.removeChild(treeElement);
       if (wasSelected) {
+        if (domStorage.storageKey) {
+          const pendingReselect = {storageKey: domStorage.storageKey, isLocalStorage: domStorage.isLocalStorage};
+          this.#reselectRemovedDOMStorage = pendingReselect;
+          queueMicrotask(() => {
+            if (this.#reselectRemovedDOMStorage === pendingReselect) {
+              this.#reselectRemovedDOMStorage = null;
+            }
+          });
+        }
         parentListTreeElement.select();
       }
     }

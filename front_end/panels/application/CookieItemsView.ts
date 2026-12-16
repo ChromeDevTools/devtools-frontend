@@ -44,6 +44,7 @@ import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import cookieItemsViewStyles from './cookieItemsView.css.js';
 import {StorageItemsToolbar} from './StorageItemsToolbar.js';
+import {AllStorageTypes, StorageView} from './StorageView.js';
 
 const UIStrings = {
   /**
@@ -83,6 +84,10 @@ const UIStrings = {
    * @example {5} PH1
    */
   numberOfCookiesShownInTableS: 'Number of cookies shown in table: {PH1}',
+  /**
+   * @description Screen reader announcement when all site data for the current origin is cleared from the Cookies view toolbar.
+   */
+  siteDataCleared: 'Site data cleared',
 } as const;
 const str_ = i18n.i18n.registerUIStrings('panels/application/CookieItemsView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
@@ -177,6 +182,7 @@ interface CookieItemsViewInput {
   onDelete: (arg0: SDK.Cookie.Cookie, arg1: () => void) => void;
   onDeleteSelectedItems: () => void;
   onDeleteAllItems: () => void;
+  onClearOriginSiteData: () => void;
   onRefreshItems: () => void;
   aiButtonIsEnabled: boolean;
   onPopulateAiContextMenu: (cookie: SDK.Cookie.Cookie, contextMenu: UI.ContextMenu.ContextMenu) => void;
@@ -199,6 +205,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
         class=flex-none
         @Refresh=${input.onRefreshItems}
         @DeleteAll=${input.onDeleteAllItems}
+        @ClearOriginSiteData=${input.onClearOriginSiteData}
         @DeleteSelected=${input.onDeleteSelectedItems}
         ${UI.Widget.widgetRef(StorageItemsToolbar, toolbar => { output.toolbar = toolbar; })}
       ></devtools-widget>
@@ -271,6 +278,7 @@ export class CookieItemsView extends UI.Widget.VBox {
     this.#model.removeEventListener(SDK.CookieModel.Events.COOKIE_LIST_UPDATED, this.#onCookieListUpdate, this);
     this.#model = model;
     this.#cookieDomain = domain;
+    this.#toolbar?.setCanClearOriginSiteData(Boolean(this.#clearableOrigin(domain)));
     this.refreshItems();
     this.#model.addEventListener(SDK.CookieModel.Events.COOKIE_LIST_UPDATED, this.#onCookieListUpdate, this);
   }
@@ -284,6 +292,7 @@ export class CookieItemsView extends UI.Widget.VBox {
         }
         that.#toolbar = toolbar;
         that.#toolbar.appendToolbarItem(that.#onlyIssuesFilterUI);
+        that.#toolbar.setCanClearOriginSiteData(Boolean(that.#clearableOrigin(that.#cookieDomain)));
         that.#updateWithCookies(that.#allCookies);
       },
     };
@@ -305,6 +314,7 @@ export class CookieItemsView extends UI.Widget.VBox {
       onDelete: this.#deleteCookie.bind(this),
       onDeleteSelectedItems: this.deleteSelectedItem.bind(this),
       onDeleteAllItems: this.deleteAllItems.bind(this),
+      onClearOriginSiteData: this.clearOriginSiteData.bind(this),
       onRefreshItems: this.refreshItems.bind(this),
       selectedCookie: this.#selectedCookie,
       aiButtonIsEnabled: this.#isAiButtonEnabled(),
@@ -413,6 +423,35 @@ export class CookieItemsView extends UI.Widget.VBox {
     UI.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
     this.#showPreview(null);
     void this.#model.deleteCookies(this.#shownCookies);
+  }
+
+  #clearableOrigin(domain: string): string|null {
+    const parsedURL = Common.ParsedURL.ParsedURL.fromString(domain);
+    if (!parsedURL || !parsedURL.host) {
+      return null;
+    }
+    const origin = parsedURL.securityOrigin();
+    if (!origin || origin === 'data:' || origin === 'null') {
+      return null;
+    }
+    return origin;
+  }
+
+  clearOriginSiteData(): void {
+    const origin = this.#clearableOrigin(this.#cookieDomain);
+    if (!origin) {
+      return;
+    }
+    const target = this.#model.target();
+    const storageKeyManager = target.model(SDK.StorageKeyManager.StorageKeyManager);
+    const storageKeys = storageKeyManager?.storageKeys() ?? [];
+    const firstPartyKey = `${origin}/`;
+    const storageKey = storageKeys.find(key => key === firstPartyKey) ??
+        storageKeys.find(key => SDK.StorageKeyManager.parseStorageKey(key).origin === origin) ?? firstPartyKey;
+    UI.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
+    this.#showPreview(null);
+    StorageView.clear(target, storageKey, origin, AllStorageTypes, false);
+    UI.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.siteDataCleared));
   }
 
   deleteSelectedItem(): void {

@@ -4339,6 +4339,8 @@ export const knownContextValues: Set<string> = new Set([
   'storage-default',
   'storage-domstorage',
   'storage-items-view.clear-all',
+  'storage-items-view.clear-options',
+  'storage-items-view.clear-origin-site-data',
   'storage-items-view.delete-selected',
   'storage-items-view.refresh',
   'storage-key',

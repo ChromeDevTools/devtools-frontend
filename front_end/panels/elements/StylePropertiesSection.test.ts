@@ -2513,9 +2513,10 @@ describe('StylesPropertySection', () => {
     const styleSheetId = '0' as Protocol.DOM.StyleSheetId;
     const range = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 10};
 
-    async function createSection({view, filterRegex}: {
+    async function createSection({view, filterRegex, rule}: {
       view?: Elements.StylePropertiesSection.View,
       filterRegex?: RegExp,
+      rule?: Partial<Protocol.CSS.CSSRule>,
     } = {}) {
       const cssModel = createTarget({connection}).model(SDK.CSSModel.CSSModel);
       assert.exists(cssModel);
@@ -2534,6 +2535,7 @@ describe('StylesPropertySection', () => {
             origin,
             styleSheetId,
             style: {styleSheetId, cssProperties: [{name: 'color', value: 'red', range}], shorthandEntries: [], range},
+            ...rule,
           },
           matchingSelectors: [1],
         }],
@@ -2744,6 +2746,176 @@ describe('StylesPropertySection', () => {
       assert.lengthOf(simpleSelectors, 2);
       assert.isFalse(simpleSelectors[0].classList.contains('filter-match'));
       assert.isFalse(simpleSelectors[1].classList.contains('filter-match'));
+    });
+
+    it('shows the selector as plain text while it is edited', async () => {
+      const {section, stylesSidebarPane} = await createSection();
+      let editedElement: Element|undefined;
+      let cancelHandler: UI.InplaceEditor.CancelHandler<unknown>|undefined;
+      sinon.stub(UI.InplaceEditor.InplaceEditor, 'startEditing').callsFake((element, config) => {
+        editedElement = element;
+        cancelHandler = config.cancelHandler;
+        return {cancel: () => {}, commit: () => {}};
+      });
+      const selectorElement = section.element.querySelector('.selector');
+      assert.exists(selectorElement);
+      assert.lengthOf(selectorElement.querySelectorAll('.simple-selector'), 2);
+
+      section.startEditingSelector();
+
+      assert.strictEqual(editedElement, selectorElement);
+      assert.isTrue(stylesSidebarPane.isEditingStyle);
+      assert.strictEqual(selectorElement.textContent, '.foo, .bar');
+      assert.lengthOf(selectorElement.querySelectorAll('.simple-selector'), 0);
+
+      assert.exists(cancelHandler);
+      cancelHandler(selectorElement, undefined);
+
+      assert.isFalse(stylesSidebarPane.isEditingStyle);
+      const newSelectorElement = section.element.querySelector('.selector');
+      assert.exists(newSelectorElement);
+      assert.notStrictEqual(newSelectorElement, selectorElement);
+      assert.lengthOf(newSelectorElement.querySelectorAll('.simple-selector'), 2);
+    });
+
+    it('calls onNewRule when the insert style rule below button is clicked in DEFAULT_VIEW', () => {
+      const target = document.createElement('div');
+      const onNewRule = sinon.spy();
+      Elements.StylePropertiesSection.DEFAULT_VIEW(createViewInput({showNewRuleButton: true, onNewRule}), {}, target);
+      const button = target.querySelector<HTMLElement>('.new-rule-toolbar devtools-button');
+      assert.exists(button);
+      assert.strictEqual(button.getAttribute('accessibleLabel'), 'Insert style rule below');
+
+      button.click();
+
+      sinon.assert.calledOnce(onNewRule);
+    });
+
+    it('adds a blank section when the view requests a new rule', async () => {
+      const view = sinon.fake();
+      const {section, stylesSidebarPane} = await createSection({view});
+      const addBlankSection = sinon.stub(stylesSidebarPane, 'addBlankSection');
+
+      view.lastCall.args[0].onNewRule();
+
+      sinon.assert.calledOnceWithExactly(addBlankSection, section, sinon.match.object, sinon.match.object);
+    });
+
+    it('passes ancestor rules in outer-to-inner order with nesting level to the view', async () => {
+      Common.Settings.Settings.instance().resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor).set('  ');
+      const view = sinon.fake<Parameters<Elements.StylePropertiesSection.View>, void>();
+      await createSection({
+        rule: {
+          media: [{text: '(min-width: 100px)', source: Protocol.CSS.CSSMediaSource.MediaRule}],
+          supports: [{text: '(display: grid)', active: true}],
+          ruleTypes: [Protocol.CSS.CSSRuleType.MediaRule, Protocol.CSS.CSSRuleType.SupportsRule],
+        },
+        view,
+      });
+
+      const [lastInput] = view.lastCall.args;
+      assert.strictEqual(lastInput.indent, '  ');
+      assert.strictEqual(lastInput.nestingLevel, 2);
+      assert.deepEqual(lastInput.ancestorRules.map(
+                           rule => rule.type === 'query' ? [rule.data.queryPrefix, rule.data.queryText] : []),
+                       [['@supports', '(display: grid)'], ['@media', '(min-width: 100px)']]);
+    });
+
+    it('renders ancestor rules with indentation and closing braces in DEFAULT_VIEW', () => {
+      const target = document.createElement('div');
+      Elements.StylePropertiesSection.DEFAULT_VIEW(
+          createViewInput({
+            indent: '  ',
+            nestingLevel: 2,
+            selectorText: '.foo, .bar',
+            selectors: null,
+            ancestorRules: [
+              {type: 'query', data: {queryPrefix: '@supports', queryText: '(display: grid)', jslogContext: 'supports'}},
+              {
+                type: 'query',
+                data: {queryPrefix: '@media', queryText: '(min-width: 100px)', jslogContext: 'media-query'},
+              },
+            ],
+          }),
+          {}, target);
+
+      const ancestorRules = [...target.querySelectorAll<HTMLElement>('.ancestor-rule-list > devtools-widget')];
+      assert.lengthOf(ancestorRules, 2);
+      for (const ancestorRule of ancestorRules) {
+        assert.instanceOf(UI.Widget.Widget.get(ancestorRule), ElementsComponents.CSSQuery.CSSQuery);
+      }
+      assert.deepEqual(ancestorRules.map(ancestorRule => ancestorRule.style.paddingLeft), ['0ch', '1ch']);
+      assert.deepEqual(ancestorRules.map(ancestorRule => ancestorRule.querySelector('[slot="indent"]')?.textContent),
+                       ['', '  ']);
+
+      assert.strictEqual(target.querySelector<HTMLElement>('.style-rule')?.style.paddingLeft, '2ch');
+      assert.strictEqual(target.querySelector('.selector-container')?.textContent, '    .foo, .bar {');
+
+      const closingBraces = [...target.querySelectorAll<HTMLElement>('.ancestor-closing-braces > div')];
+      assert.deepEqual(closingBraces.map(brace => brace.textContent), ['  }', '}']);
+      assert.deepEqual(closingBraces.map(brace => brace.style.paddingLeft), ['1ch', '0ch']);
+    });
+
+    it('increments ancestorRulesKey when the style sheet is edited', async () => {
+      const view = sinon.fake<Parameters<Elements.StylePropertiesSection.View>, void>();
+      const {section} = await createSection({
+        rule: {
+          media: [{text: '(min-width: 100px)', source: Protocol.CSS.CSSMediaSource.MediaRule}],
+          ruleTypes: [Protocol.CSS.CSSRuleType.MediaRule],
+        },
+        view,
+      });
+      const initialKey = view.lastCall.args[0].ancestorRulesKey;
+
+      section.styleSheetEdited(
+          new SDK.CSSModel.Edit(styleSheetId, new TextUtils.TextRange.TextRange(5, 0, 5, 0), '', null));
+
+      assert.isAbove(view.lastCall.args[0].ancestorRulesKey, initialKey);
+    });
+
+    it('recreates ancestor rule widgets when ancestorRulesKey changes in DEFAULT_VIEW', () => {
+      const target = document.createElement('div');
+      const ancestorRules: Elements.StylePropertiesSection.AncestorRule[] = [
+        {type: 'query', data: {queryPrefix: '@media', queryText: '(min-width: 100px)', jslogContext: 'media-query'}},
+      ];
+      Elements.StylePropertiesSection.DEFAULT_VIEW(createViewInput({ancestorRulesKey: 0, ancestorRules}), {}, target);
+      const ancestorRule = target.querySelector('.ancestor-rule-list > devtools-widget');
+      assert.exists(ancestorRule);
+
+      Elements.StylePropertiesSection.DEFAULT_VIEW(createViewInput({ancestorRulesKey: 1, ancestorRules}), {}, target);
+
+      const newAncestorRule = target.querySelector('.ancestor-rule-list > devtools-widget');
+      assert.exists(newAncestorRule);
+      assert.notStrictEqual(newAncestorRule, ancestorRule);
+      assert.isFalse(ancestorRule.isConnected);
+    });
+
+    it('keeps the widgets of the ancestor rules when the Styles pane detaches its child widgets', async () => {
+      const {section} = await createSection({
+        rule: {
+          media: [{text: '(min-width: 100px)', source: Protocol.CSS.CSSMediaSource.MediaRule}],
+          ruleTypes: [Protocol.CSS.CSSRuleType.MediaRule],
+        },
+      });
+      const container = new UI.Widget.Widget();
+      container.markAsRoot();
+      renderElementIntoDOM(container);
+      container.contentElement.append(section.element);
+      const ancestorRule = section.element.querySelector('.ancestor-rule-list > devtools-widget');
+      assert.exists(ancestorRule);
+      const ancestorRuleWidget = UI.Widget.Widget.get(ancestorRule);
+      assert.exists(ancestorRuleWidget);
+      assert.include(container.children(), ancestorRuleWidget);
+
+      // The Styles pane detaches its child widgets and appends the reused sections again.
+      container.detachChildWidgets();
+      section.element.remove();
+      container.contentElement.append(section.element);
+
+      assert.isTrue(ancestorRule.isConnected);
+      assert.isFalse(ancestorRule.classList.contains('hidden'));
+      assert.include(container.children(), ancestorRuleWidget);
+      container.detach();
     });
   });
 

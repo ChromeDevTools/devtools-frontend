@@ -1312,6 +1312,56 @@ export default defineConfig([
       ],
     },
   },
+  {
+    name: 'Avoid unstable widget params and Lit property callbacks',
+    files: [
+      'front_end/**/*.ts',
+    ],
+    ignores: [
+      'front_end/**/*.test.ts',
+      'front_end/**/*.test.api.ts',
+      'front_end/**/*.docs.ts',
+      'front_end/testing/**',
+      'front_end/third_party/**',
+      'front_end/legacy_test_runner/**',
+      'front_end/ui/components/docs/**',
+    ],
+
+    rules: {
+      '@devtools/no-unstable-widget-params': [
+        'error',
+        {
+          // Burndown list of files that pass inline closures, `.bind()`, or `new`
+          // in `widget()` params or Lit `.prop` bindings. Do NOT add files to
+          // this list; pass stable methods/fields or module-level constants
+          // instead. Once a listed file has no violations left, the rule reports
+          // `staleBurndownEntry` so it must be removed from this list.
+          burndown: [
+            'front_end/panels/ai_assistance/components/ChatMessage.ts',
+            'front_end/panels/application/CookieItemsView.ts',
+            'front_end/panels/application/KeyValueStorageItemsView.ts',
+            'front_end/panels/application/ServiceWorkerCacheViews.ts',
+            'front_end/panels/console/ConsolePinPane.ts',
+            'front_end/panels/css_overview/CSSOverviewCompletedView.ts',
+            'front_end/panels/elements/ComputedStyleWidget.ts',
+            'front_end/panels/emulation/DeviceModeView.ts',
+            'front_end/panels/network/BinaryResourceView.ts',
+            'front_end/panels/network/NetworkManageCustomHeadersView.ts',
+            'front_end/panels/profiler/ProfilesPanel.ts',
+            'front_end/panels/recorder/RecorderPanel.ts',
+            'front_end/panels/recorder/RecordingView.ts',
+            'front_end/panels/settings/EditFileSystemView.ts',
+            'front_end/panels/sources/NavigatorView.ts',
+            'front_end/panels/sources/SourcesPanel.ts',
+            'front_end/panels/sources/WatchExpressionsSidebarPane.ts',
+            'front_end/panels/timeline/overlays/OverlaysImpl.ts',
+            'front_end/ui/components/dialogs/ButtonDialog.ts',
+            'front_end/ui/components/menus/Menu.ts',
+          ],
+        },
+      ],
+    },
+  },
 
   {
     name: 'EsLint rules test',

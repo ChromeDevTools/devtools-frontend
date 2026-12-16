@@ -10,7 +10,13 @@ import type * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
-import {raf, renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
+import {
+  assertScreenshot,
+  doubleRaf,
+  raf,
+  renderElementIntoDOM,
+  setTestUniverseForWidgets,
+} from '../../testing/DOMHelpers.js';
 import {createTarget, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {expectCall, expectCalled} from '../../testing/ExpectStubCall.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
@@ -1063,7 +1069,49 @@ describe('ElementsPanel', () => {
     container.style.width = '800px';
     panel.onResize();
     assert.isTrue(splitWidget.isVertical());
+    panel.detach();
+  });
 
+  it('renders the DOM tree, breadcrumbs, and styles sidebar', async () => {
+    connection.setHandler('DOM.getDocument', null);
+    connection.setSuccessHandler(
+        'DOM.getDocument',
+        () => createDocumentResponse([
+          makeElementNode(8, 'DIV', {
+            attributes: ['id', 'app', 'class', 'container'],
+            children: [
+              makeElementNode(9, 'SPAN', {parentId: 8 as Protocol.DOM.NodeId, attributes: ['class', 'label']}),
+            ],
+          }),
+        ]));
+    connection.setSuccessHandler('CSS.getMatchedStylesForNode', () => ({}));
+    connection.setSuccessHandler('CSS.getComputedStyleForNode',
+                                 () => ({computedStyle: [], extraFields: {isAppearanceBase: false}}));
+    connection.setSuccessHandler('CSS.getInlineStylesForNode', () => ({}));
+    connection.setSuccessHandler('CSS.getBackgroundColors', () => ({}));
+    connection.setSuccessHandler('CSS.getPlatformFontsForNode', () => ({fonts: []}));
+    connection.setSuccessHandler('CSS.trackComputedStyleUpdatesForNode', () => ({}));
+    connection.setSuccessHandler('Overlay.hideHighlight', () => ({}));
+
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    const panel =
+        new Elements.ElementsPanel.ElementsPanel(SDK.TargetManager.TargetManager.instance(), universe.settings);
+    renderElementIntoDOM(panel, {includeCommonStyles: true, width: 800, height: 400});
+    assert.instanceOf(panel.element.parentElement, HTMLElement);
+    panel.element.parentElement.style.position = 'relative';
+    panel.doResize();
+
+    const model = target.model(SDK.DOMModel.DOMModel);
+    assert.exists(model);
+    await model.requestDocument();
+    const divNode = model.nodeForId(8 as Protocol.DOM.NodeId);
+    assert.exists(divNode);
+    panel.selectDOMNode(divNode, false);
+
+    await UI.Widget.Widget.allUpdatesComplete;
+    await doubleRaf();
+
+    await assertScreenshot('elements/elements_panel.png');
     panel.detach();
   });
 });

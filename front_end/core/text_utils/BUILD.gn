@@ -9,7 +9,6 @@ import("../../visibility.gni")
 
 devtools_foundation_module("text_utils") {
   sources = [
-    "CodeMirrorUtils.ts",
     "ContentData.ts",
     "ContentProvider.ts",
     "Markdown.ts",
@@ -25,7 +24,6 @@ devtools_foundation_module("text_utils") {
   ts_deps = [
     "../../core/common:bundle",
     "../../core/platform:bundle",
-    "../../third_party/codemirror.next:bundle",
     "../../third_party/marked:bundle",
   ]
 }

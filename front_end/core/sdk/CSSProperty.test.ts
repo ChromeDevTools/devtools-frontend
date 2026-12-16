@@ -21,64 +21,85 @@ describe('CSSProperty', () => {
   describe('formatStyle', () => {
     const formatStyle = (styleText: string, indentation = ' ', endIndentation = '') =>
         SDK.CSSProperty.CSSProperty.formatStyle(styleText, indentation, endIndentation);
-    it('formats a style declaration with a single trailing semicolon correctly', async () => {
-      assert.strictEqual(await formatStyle('color: red;'), '\n color: red;\n');
+    it('formats a style declaration with a single trailing semicolon correctly', () => {
+      assert.strictEqual(formatStyle('color: red;'), '\n color: red;\n');
     });
-    it('formats a style declaration with multiple trailing semicolons correctly', async () => {
-      assert.strictEqual(await formatStyle('color: red;;;'), '\n color: red;\n');
+    it('formats a style declaration with multiple trailing semicolons correctly', () => {
+      assert.strictEqual(formatStyle('color: red;;;'), '\n color: red;\n');
     });
-    it('formats two style declarations correctly', async () => {
-      assert.strictEqual(await formatStyle('color: red;;;color: blue'), '\n color: red;\n color: blue\n');
+    it('formats two style declarations correctly', () => {
+      assert.strictEqual(formatStyle('color: red;;;color: blue'), '\n color: red;\n color: blue\n');
     });
-    it('formats multiple style declarations correctly', async () => {
+    it('formats multiple style declarations correctly', () => {
+      assert.strictEqual(formatStyle('color: var(-);margin: 0;padding:0'),
+                         '\n color: var(-);\n margin: 0;\n padding:0\n');
+    });
+    it('formats style declarations with comments correctly', () => {
+      assert.strictEqual(formatStyle('color: red;/* a comment */;color: blue'),
+                         '\n color: red;/* a comment */\n color: blue\n');
+    });
+    it('formats an empty decalaration correctly', () => {
+      assert.strictEqual(formatStyle(':; color: red; color: blue'), ':;\n color: red;\n color: blue\n');
+    });
+    it('formats an empty decalaration correctly and doesn\'t format comments', () => {
+      assert.strictEqual(formatStyle('color: red;/* a comment;;; */ :; color: blue;'),
+                         '\n color: red;/* a comment;;; */ :;\n color: blue;\n');
+    });
+    it('formats a decalaration with line names correctly', () => {
       assert.strictEqual(
-          await formatStyle('color: var(-);margin: 0;padding:0'), '\n color: var(-);margin: 0;padding:0\n');
-    });
-    it('formats style declarations with comments correctly', async () => {
-      assert.strictEqual(
-          await formatStyle('color: red;/* a comment */;color: blue'), '\n color: red;/* a comment */\n color: blue\n');
-    });
-    it('formats an empty decalaration correctly', async () => {
-      assert.strictEqual(await formatStyle(':; color: red; color: blue'), ':;\n color: red;\n color: blue\n');
-    });
-    it('formats an empty decalaration correctly and doesn\'t format comments', async () => {
-      assert.strictEqual(
-          await formatStyle('color: red;/* a comment;;; */ :; color: blue;'),
-          '\n color: red;/* a comment;;; */ :;\n color: blue;\n');
-    });
-    it('formats a decalaration with line names correctly', async () => {
-      assert.strictEqual(
-          await formatStyle('grid: [first-row-start] "a a" 10px [first-row-end] [second-row-start] "b b" 20px / 100px'),
+          formatStyle('grid: [first-row-start] "a a" 10px [first-row-end] [second-row-start] "b b" 20px / 100px'),
           '\n grid: [first-row-start] "a a" 10px [first-row-end] [second-row-start] "b b" 20px / 100px\n');
     });
-    it('formats grid area defining properties with multiline values correctly', async () => {
-      assert.strictEqual(await formatStyle('grid: "a a" "b b"'), '\n grid:\n  "a a"\n  "b b"\n');
-      assert.strictEqual(await formatStyle('grid-template-areas: \'a a\' \'b b\''),
+    it('formats grid area defining properties with multiline values correctly', () => {
+      assert.strictEqual(formatStyle('grid: "a a" "b b"'), '\n grid:\n  "a a"\n  "b b"\n');
+      assert.strictEqual(formatStyle('grid-template-areas: \'a a\' \'b b\''),
                          '\n grid-template-areas:\n  \'a a\'\n  \'b b\'\n');
     });
-    it('formats shorthand declaration with a variable correctly', async () => {
-      assert.strictEqual(
-          await formatStyle('border: 1px solid var(--border-color);;', '', ''),
-          'border: 1px solid var(--border-color);');
+    it('formats shorthand declaration with a variable correctly', () => {
+      assert.strictEqual(formatStyle('border: 1px solid var(--border-color);;', '', ''),
+                         'border: 1px solid var(--border-color);');
     });
-    it('formats shorthand declaration with a function correctly', async () => {
-      assert.strictEqual(await formatStyle('border: 1px solid rgb(0,0,0);;', '', ''), 'border: 1px solid rgb(0,0,0);');
+    it('formats shorthand declaration with a function correctly', () => {
+      assert.strictEqual(formatStyle('border: 1px solid rgb(0,0,0);;', '', ''), 'border: 1px solid rgb(0,0,0);');
     });
-    it('formats declaration with unknown property that contains a function correctly', async () => {
-      assert.strictEqual(
-          await formatStyle('unknownProperty: rgba(0,0,0,0);;', '', ''), 'unknownProperty: rgba(0,0,0,0);');
+    it('formats declaration with unknown property that contains a function correctly', () => {
+      assert.strictEqual(formatStyle('unknownProperty: rgba(0,0,0,0);;', '', ''), 'unknownProperty: rgba(0,0,0,0);');
     });
     // Regression test for crbug/1392813
-    it('formats complex CSS variable declaration', async () => {
+    it('formats complex CSS variable declaration', () => {
       assert.strictEqual(
-          await formatStyle('--_name: background var(--another-name)', '', ''),
+          formatStyle('--_name: background var(--another-name)', '', ''),
           '--_name: background var(--another-name)',
       );
     });
 
     // Regression test for crbug/1518839
-    it('formats CSS variable declarations without newline at the start of the var params', async () => {
-      assert.strictEqual(await formatStyle('--b: var(--non-existent, 2);'), '\n --b: var(--non-existent, 2);\n');
+    it('formats CSS variable declarations without newline at the start of the var params', () => {
+      assert.strictEqual(formatStyle('--b: var(--non-existent, 2);'), '\n --b: var(--non-existent, 2);\n');
+    });
+
+    it('preserves nested pseudo-class selectors', () => {
+      assert.strictEqual(formatStyle('&:hover { color: blue; }'), '&:hover {\n color: blue; }\n');
+    });
+
+    it('preserves nested type and attribute selectors', () => {
+      assert.strictEqual(formatStyle('& div { color: blue; }'), '& div {\n color: blue; }\n');
+      assert.strictEqual(formatStyle('div { color: blue; }'), 'div {\n color: blue; }\n');
+      assert.strictEqual(formatStyle('&[data-x="foo"] { color: blue; }'), '&[data-x="foo"] {\n color: blue; }\n');
+    });
+
+    it('preserves container style queries', () => {
+      assert.strictEqual(formatStyle('@container style(color: red) { color: blue; margin: 0; }'),
+                         '@container style(color: red) {\n color: blue;\n margin: 0; }\n');
+    });
+
+    it('handles malformed declarations without duplicating tokens', () => {
+      assert.strictEqual(formatStyle('margin 10px;'), 'margin 10px;\n');
+    });
+
+    it('formats declarations after an empty declaration and a comment', () => {
+      assert.strictEqual(formatStyle(':; /* a comment */ color: red; color: blue'),
+                         ':; /* a comment */\n color: red;\n color: blue\n');
     });
   });
 

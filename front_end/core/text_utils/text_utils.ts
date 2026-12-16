@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import * as CodeMirrorUtils from './CodeMirrorUtils.js';
 import * as ContentData from './ContentData.js';
 import * as ContentProvider from './ContentProvider.js';
 import * as Markdown from './Markdown.js';
@@ -15,7 +14,6 @@ import * as TextUtils from './TextUtils.js';
 import * as WasmDisassembly from './WasmDisassembly.js';
 
 export {
-  CodeMirrorUtils,
   ContentData,
   ContentProvider,
   Markdown,

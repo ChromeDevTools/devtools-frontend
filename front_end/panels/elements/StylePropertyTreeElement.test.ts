@@ -971,7 +971,7 @@ describe('StylePropertyTreeElement', () => {
       const [first, second] = valueElement.querySelectorAll('devtools-css-angle');
       assert.exists(first);
       assert.exists(second);
-      const secondSwatch = second.querySelector('devtools-css-angle-swatch');
+      const secondSwatch = second.querySelector<HTMLElement>('.css-angle-swatch');
       assert.exists(secondSwatch);
 
       parts[0] = '180deg';
@@ -1006,7 +1006,7 @@ describe('StylePropertyTreeElement', () => {
       const {valueElement, check, edit, commit} = await renderEditable('background', gradient());
       const angle = valueElement.querySelector('devtools-css-angle');
       assert.exists(angle);
-      const angleSwatch = angle.querySelector('devtools-css-angle-swatch');
+      const angleSwatch = angle.querySelector<HTMLElement>('.css-angle-swatch');
       assert.exists(angleSwatch);
       const [first, second] = valueElement.querySelectorAll('devtools-color-swatch');
       assert.exists(first);

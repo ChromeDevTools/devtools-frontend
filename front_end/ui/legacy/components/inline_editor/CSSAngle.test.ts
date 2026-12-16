@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
 import {assertScreenshot, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
+import * as UI from '../../legacy.js';
 
 import * as InlineEditor from './inline_editor.js';
 
@@ -20,7 +21,7 @@ const assertPopoverClosed = (root: HTMLElement) => {
 };
 
 const assertAndGetSwatch = (root: HTMLElement) => {
-  const swatch = root.querySelector('devtools-css-angle-swatch');
+  const swatch = root.querySelector<HTMLElement>('.css-angle-swatch');
   assert.exists(swatch);
   return swatch;
 };
@@ -155,6 +156,7 @@ describe('CSSAngle', () => {
         containingPane: container,
       };
       component.popOver();
+      await UI.Widget.Widget.allUpdatesComplete;
 
       await assertScreenshot('inline_editor/css_angle_popover.png');
     });

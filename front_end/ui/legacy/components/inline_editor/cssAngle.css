@@ -20,7 +20,7 @@
     user-select: none;
   }
 
-  devtools-css-angle-editor {
+  .popover-css-angle {
     --override-dial-color: var(--sys-color-neutral-outline);
 
     position: fixed;

@@ -3,13 +3,13 @@
 // found in the LICENSE file.
 /* eslint-disable @devtools/no-lit-render-outside-of-view */
 
-import './CSSAngleEditor.js';
-import './CSSAngleSwatch.js';
-
 import * as Platform from '../../../../core/platform/platform.js';
 import * as Lit from '../../../lit/lit.js';
+import * as UI from '../../legacy.js';
 
 import cssAngleStyles from './cssAngle.css.js';
+import {CSSAngleEditor} from './CSSAngleEditor.js';
+import {renderCSSAngleSwatch} from './CSSAngleSwatch.js';
 import {
   type Angle,
   AngleUnit,
@@ -99,7 +99,7 @@ export class CSSAngle extends HTMLElement {
       this.angleElement = this.querySelector<HTMLElement>('.css-angle');
     }
     if (!this.swatchElement) {
-      this.swatchElement = this.querySelector('devtools-css-angle-swatch');
+      this.swatchElement = this.querySelector('.css-angle-swatch');
     }
     if (!this.angleElement || !this.swatchElement) {
       return;
@@ -230,14 +230,11 @@ export class CSSAngle extends HTMLElement {
       <style>${cssAngleStyles}</style>
       <div class="css-angle" @focusout=${this.minify} @keydown=${this.onKeydown} tabindex="-1">
         <div class="preview">
-          <devtools-css-angle-swatch
-            @click=${this.onMiniIconClick}
-            @mousedown=${this.consume}
-            @dblclick=${this.consume}
-            .data=${{
-              angle: this.angle,
-            }}>
-          </devtools-css-angle-swatch>
+          ${renderCSSAngleSwatch(this.angle, {
+            onClick: this.onMiniIconClick.bind(this),
+            onMousedown: this.consume.bind(this),
+            onDblclick: this.consume.bind(this),
+          })}
         </div>
         ${this.popoverOpen ? this.renderPopover() : null}
       </div>
@@ -256,17 +253,17 @@ export class CSSAngle extends HTMLElement {
     // Disabled until https://crbug.com/1079231 is fixed.
     // clang-format off
     return html`
-      <devtools-css-angle-editor
+      <devtools-widget
         class="popover popover-css-angle"
         style=${styleMap({top: this.popoverStyleTop, left: this.popoverStyleLeft})}
-        .data=${{
+        ${UI.Widget.widget(CSSAngleEditor, {
           angle: this.angle,
           onAngleUpdate: (angle: Angle):void => {
             this.updateAngle(angle);
           },
           background: contextualBackground,
-        }}>
-      </devtools-css-angle-editor>`;
+        })}>
+      </devtools-widget>`;
     // clang-format on
   }
 }

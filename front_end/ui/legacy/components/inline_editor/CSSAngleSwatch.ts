@@ -1,58 +1,36 @@
 // Copyright 2020 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 
 import * as Lit from '../../../lit/lit.js';
 
 import cssAngleSwatchStyles from './cssAngleSwatch.css.js';
-import {type Angle, AngleUnit, get2DTranslationsForAngle} from './CSSAngleUtils.js';
+import {type Angle, get2DTranslationsForAngle} from './CSSAngleUtils.js';
 
-const {render, html} = Lit;
-const styleMap = Lit.Directives.styleMap;
+const {html, Directives: {styleMap}} = Lit;
 
-const swatchWidth = 11;
+const SWATCH_WIDTH = 11;
 
-export interface CSSAngleSwatchData {
-  angle: Angle;
+export interface CSSAngleSwatchOptions {
+  onClick?: (event: MouseEvent) => void;
+  onMousedown?: (event: MouseEvent) => void;
+  onDblclick?: (event: MouseEvent) => void;
 }
 
-export class CSSAngleSwatch extends HTMLElement {
-  private readonly shadow = this.attachShadow({mode: 'open'});
-  private angle: Angle = {
-    value: 0,
-    unit: AngleUnit.RAD,
+export function renderCSSAngleSwatch(angle: Angle, options?: CSSAngleSwatchOptions): Lit.TemplateResult {
+  const {translateX, translateY} = get2DTranslationsForAngle(angle, SWATCH_WIDTH / 4);
+  const miniHandStyle = {
+    transform: `translate(${translateX}px, ${translateY}px) rotate(${angle.value}${angle.unit})`,
   };
 
-  set data(data: CSSAngleSwatchData) {
-    this.angle = data.angle;
-    this.render();
-  }
-
-  private render(): void {
-    const {translateX, translateY} = get2DTranslationsForAngle(this.angle, swatchWidth / 4);
-    const miniHandStyle = {
-      transform: `translate(${translateX}px, ${translateY}px) rotate(${this.angle.value}${this.angle.unit})`,
-    };
-
-    // Disabled until https://crbug.com/1079231 is fixed.
-    // clang-format off
-    render(html`
-      <style>${cssAngleSwatchStyles}</style>
-      <div class="swatch">
-        <span class="mini-hand" style=${styleMap(miniHandStyle)}></span>
-      </div>
-    `, this.shadow, {
-      host: this,
-    });
-    // clang-format on
-  }
-}
-
-customElements.define('devtools-css-angle-swatch', CSSAngleSwatch);
-
-declare global {
-  interface HTMLElementTagNameMap {
-    'devtools-css-angle-swatch': CSSAngleSwatch;
-  }
+  // clang-format off
+  return html`
+    <span
+      class="css-angle-swatch"
+      @click=${options?.onClick}
+      @mousedown=${options?.onMousedown}
+      @dblclick=${options?.onDblclick}
+    ><style>${cssAngleSwatchStyles}</style><span class="swatch"><span class="mini-hand" style=${styleMap(miniHandStyle)}></span></span></span>
+  `;
+  // clang-format on
 }

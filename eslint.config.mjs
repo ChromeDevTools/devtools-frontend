@@ -1241,8 +1241,6 @@ export default defineConfig([
             'front_end/ui/legacy/components/data_grid/ViewportDataGrid.ts',
             'front_end/ui/legacy/components/inline_editor/BezierEditor.ts',
             'front_end/ui/legacy/components/inline_editor/CSSAngle.ts',
-            'front_end/ui/legacy/components/inline_editor/CSSAngleEditor.ts',
-            'front_end/ui/legacy/components/inline_editor/CSSAngleSwatch.ts',
             'front_end/ui/legacy/components/inline_editor/CSSShadowEditor.ts',
             'front_end/ui/legacy/components/inline_editor/SwatchPopoverHelper.ts',
             'front_end/ui/legacy/components/object_ui/CustomPreviewComponent.ts',

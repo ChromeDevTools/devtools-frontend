@@ -1756,6 +1756,122 @@ describe('ConsoleView', () => {
     assert.isTrue(itemElement.searchHighlightNode(1).classList.contains('current-search-result'));
   });
 
+  async function setupChunkedSearchTest(messages: string[], query: string) {
+    const target = createTarget();
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    consoleView.markAsRoot();
+    renderElementIntoDOM(consoleView);
+
+    const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+    assert.exists(consoleModel);
+
+    for (const message of messages) {
+      consoleModel.addMessage(createConsoleMessage(target, message));
+    }
+    await consoleView.getScheduledRefreshPromiseForTest();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const baseTime = Date.now() + 1000;
+    const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout'], shouldClearNativeTimers: true});
+    const nowStub = sinon.stub(Date, 'now');
+    // Chunk 1 processes indices 0 and 1, then exceeds the 100ms budget before index 2.
+    nowStub.onCall(0).returns(baseTime);
+    nowStub.onCall(1).returns(baseTime);
+    nowStub.onCall(2).returns(baseTime);
+    nowStub.onCall(3).returns(baseTime + 100);
+    nowStub.returns(baseTime + 200);
+
+    const searchableView = consoleView.searchableView();
+    searchableView.showSearchField();
+    const searchInput = searchableView.contentElement.querySelector<HTMLInputElement>('#search-input-field');
+    assert.exists(searchInput);
+    searchInput.value = query;
+    searchInput.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+
+    const matchesEl = searchableView.contentElement.querySelector<HTMLElement>('.search-results-matches');
+    assert.exists(matchesEl);
+    return {target, consoleModel, clock, matchesEl};
+  }
+
+  it('preserves current match index display across chunked searches', async () => {
+    const {clock, matchesEl} = await setupChunkedSearchTest(
+        ['Message #0', 'Message #1', 'Message #2', 'Message #3'],
+        'Message',
+    );
+
+    assert.strictEqual(matchesEl.textContent, '1 of 2');
+    const firstMessage = consoleView.itemElement(0) as Console.ConsoleViewMessage.ConsoleViewMessage;
+    assert.isTrue(firstMessage.searchHighlightNode(0).classList.contains('current-search-result'));
+
+    clock.tick(100);
+
+    assert.strictEqual(matchesEl.textContent, '1 of 4');
+    assert.isTrue(firstMessage.searchHighlightNode(0).classList.contains('current-search-result'));
+  });
+
+  it('cancels in-progress chunked search when updateMessageList runs', async () => {
+    const {clock, matchesEl} = await setupChunkedSearchTest(
+        ['Message #0', 'Message #1', 'Message #2', 'Message #3'],
+        'Message',
+    );
+
+    assert.strictEqual(matchesEl.textContent, '1 of 2');
+
+    // Trigger updateMessageList() while chunk 2 is still queued.
+    const groupSimilarSetting =
+        Common.Settings.Settings.instance().resolve(Settings.ConsoleSettings.consoleGroupSimilarSettingDescriptor);
+    groupSimilarSetting.set(!groupSimilarSetting.get());
+    assert.strictEqual(matchesEl.textContent, '1 of 4');
+
+    // The previously scheduled chunk must not run and push duplicate matches.
+    clock.tick(200);
+    assert.strictEqual(matchesEl.textContent, '1 of 4');
+
+    const firstMessage = consoleView.itemElement(0) as Console.ConsoleViewMessage.ConsoleViewMessage;
+    assert.isTrue(firstMessage.searchHighlightNode(0).classList.contains('current-search-result'));
+    consoleView.jumpToNextSearchResult();
+    assert.strictEqual(matchesEl.textContent, '2 of 4');
+  });
+
+  it('does not double-count messages appended during a chunked search', async () => {
+    const {target, consoleModel, clock, matchesEl} = await setupChunkedSearchTest(
+        ['Message #0', 'Message #1', 'Message #2', 'Message #3'],
+        'Message',
+    );
+
+    assert.strictEqual(matchesEl.textContent, '1 of 2');
+
+    // Append a matching message while chunk 2 is still queued.
+    consoleModel.addMessage(createConsoleMessage(target, 'Message #4'));
+    clock.tick(100);
+
+    assert.strictEqual(matchesEl.textContent, '1 of 5');
+    const firstMessage = consoleView.itemElement(0) as Console.ConsoleViewMessage.ConsoleViewMessage;
+    assert.isTrue(firstMessage.searchHighlightNode(0).classList.contains('current-search-result'));
+  });
+
+  it('highlights first match when updateMessageList interrupts a chunked search with no prior matches', async () => {
+    const {clock, matchesEl} = await setupChunkedSearchTest(
+        ['Other #0', 'Other #1', 'Needle #0', 'Needle #1'],
+        'Needle',
+    );
+
+    const firstNeedle = consoleView.itemElement(2) as Console.ConsoleViewMessage.ConsoleViewMessage;
+    const secondNeedle = consoleView.itemElement(3) as Console.ConsoleViewMessage.ConsoleViewMessage;
+    assert.strictEqual(firstNeedle.searchCount(), 0);
+
+    const groupSimilarSetting =
+        Common.Settings.Settings.instance().resolve(Settings.ConsoleSettings.consoleGroupSimilarSettingDescriptor);
+    groupSimilarSetting.set(!groupSimilarSetting.get());
+
+    assert.strictEqual(matchesEl.textContent, '1 of 2');
+    assert.isTrue(firstNeedle.searchHighlightNode(0).classList.contains('current-search-result'));
+    assert.isFalse(secondNeedle.searchHighlightNode(0).classList.contains('current-search-result'));
+
+    clock.tick(200);
+    assert.strictEqual(matchesEl.textContent, '1 of 2');
+  });
+
   it('verifies viewport stick-to-bottom behavior when Console is opened', async () => {
     const tabTarget = createTarget({type: SDK.Target.Type.TAB});
     const target = createTarget({parentTarget: tabTarget});

@@ -5,15 +5,13 @@
 import {assert} from 'chai';
 
 import {describe, it} from '../conductor/mocha-interface.js';
-import {navigateToConsoleTab} from '../helpers/console-helpers.js';
+import {navigateToConsoleTab, waitForLastConsoleMessageToHaveContent} from '../helpers/console-helpers.js';
 import type {DevToolsPage} from '../shared/DevToolsPage.js';
+import type {InspectedPage} from '../shared/InspectedPage.js';
 
 describe('Console search', () => {
   it('finds and highlights matches including a "current match"', async ({devToolsPage, inspectedPage}) => {
-    await Promise.all([
-      inspectedPage.goToResource('console/search.html'),
-      navigateToConsoleTab(devToolsPage),
-    ]);
+    await loadSearchPage(devToolsPage, inspectedPage);
 
     await openSearchBar(devToolsPage);
     await devToolsPage.typeText('Message');
@@ -27,14 +25,12 @@ describe('Console search', () => {
   });
 
   it('can jump forwards and backwards', async ({devToolsPage, inspectedPage}) => {
-    await Promise.all([
-      inspectedPage.goToResource('console/search.html'),
-      navigateToConsoleTab(devToolsPage),
-    ]);
+    await loadSearchPage(devToolsPage, inspectedPage);
 
     await openSearchBar(devToolsPage);
     await devToolsPage.typeText('MATCH');
 
+    await devToolsPage.waitForElementWithTextContent('1 of 3', await devToolsPage.waitFor('.search-results-matches'));
     await waitForHighlightedCurrentSearchResult(devToolsPage, 'MATCH');
     assert.strictEqual(
         await devToolsPage.getTextContent('.console-message-text:has(.current-search-result)'),
@@ -53,10 +49,7 @@ describe('Console search', () => {
   });
 
   it('can jump forward in remote object property matches', async ({devToolsPage, inspectedPage}) => {
-    await Promise.all([
-      inspectedPage.goToResource('console/search.html'),
-      navigateToConsoleTab(devToolsPage),
-    ]);
+    await loadSearchPage(devToolsPage, inspectedPage);
 
     await openSearchBar(devToolsPage);
     await devToolsPage.typeText('field_');
@@ -68,6 +61,12 @@ describe('Console search', () => {
         '{field_0: \'value #0\', field_1: \'value #1\'}');
   });
 });
+
+async function loadSearchPage(devToolsPage: DevToolsPage, inspectedPage: InspectedPage): Promise<void> {
+  await navigateToConsoleTab(devToolsPage);
+  await inspectedPage.goToResource('console/search.html');
+  await waitForLastConsoleMessageToHaveContent(devToolsPage, 'LAST MATCH');
+}
 
 async function openSearchBar(devToolsPage: DevToolsPage): Promise<void> {
   await devToolsPage.pressKey('f', {control: true});

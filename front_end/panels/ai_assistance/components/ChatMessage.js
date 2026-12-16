@@ -1241,6 +1241,7 @@ async function makeSourceFilesListWidget(widgetData) {
         jslogContext: 'source-files-list-widget',
     };
 }
+const NETWORK_REQUESTS_LIST_PREVIEW_LIMIT = 15;
 const expandedNetworkRequestsWidgets = new WeakSet();
 /**
  * Formats a request's duration for the widget time column with localized units and the
@@ -1264,7 +1265,7 @@ function formatNetworkRequestDuration(request) {
 // Only show 15 requests maximum in collapsed version. The rest of the requests
 // will be hidden unless the user clicks "Show all".
 async function makeNetworkRequestsListWidget(widgetData) {
-    const requests = widgetData.data.requests;
+    const { requests, pagination } = widgetData.data;
     if (requests.length === 0) {
         return null;
     }
@@ -1274,7 +1275,11 @@ async function makeNetworkRequestsListWidget(widgetData) {
     if (isExpanded) {
         expandedNetworkRequestsWidgets.delete(widgetData);
     }
-    const displayedRequests = isExpanded ? requests : requests.slice(0, 15);
+    const displayedRequests = isExpanded ? requests : requests.slice(0, NETWORK_REQUESTS_LIST_PREVIEW_LIMIT);
+    const remainingCount = requests.length - NETWORK_REQUESTS_LIST_PREVIEW_LIMIT;
+    const expandButtonText = pagination ?
+        lockedString(remainingCount === 1 ? 'Show 1 more request' : `Show ${remainingCount} more requests`) :
+        lockedString(`Show all ${requests.length} network requests`);
     // The table contains same fields as the ones sent to the agent.
     // clang-format off
     const renderedWidget = html `
@@ -1297,7 +1302,7 @@ async function makeNetworkRequestsListWidget(widgetData) {
           `)}
         </table>
       </devtools-data-grid>
-      ${!isExpanded && requests.length > 15 ? html `
+      ${!isExpanded && requests.length > NETWORK_REQUESTS_LIST_PREVIEW_LIMIT ? html `
         <div class="show-all-container">
           <button class="show-all-widget-requests-button text-button"
             jslog=${VisualLogging.action('show-all-widget-requests-button').track({ click: true })}
@@ -1311,16 +1316,19 @@ async function makeNetworkRequestsListWidget(widgetData) {
             }
         }
     }}>
-            ${i18n.i18n.lockedString(`Show all ${requests.length} network requests`)}
+            ${expandButtonText}
           </button>
         </div>
       ` : Lit.nothing}
     </div>
   `;
     // clang-format on
+    const title = pagination ?
+        lockedString(`${UIStringsNotTranslate.networkRequests} (${pagination.startIndex + 1}\u2013${pagination.startIndex + requests.length} of ${pagination.totalCount})`) :
+        lockedString(UIStringsNotTranslate.networkRequests);
     return {
         renderedWidget,
-        title: lockedString(UIStringsNotTranslate.networkRequests),
+        title,
         revealable: requests[0],
         accessibleRevealLabel: lockedString(UIStringsNotTranslate.revealFirstNetworkRequest),
         jslogContext: 'network-requests-list-widget',

@@ -2,7 +2,6 @@
 // Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
 // Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
 import * as IntlMessageFormat from '../intl-messageformat/intl-messageformat.js';
-const EMPTY_VALUES_OBJECT = {};
 /**
  * This class is usually created at module instantiation time and
  * holds the filename, the UIStrings object and a reference to
@@ -55,6 +54,7 @@ export class LocalizedStringSet {
     localizedMessages;
     cachedSimpleStrings = new Map();
     cachedMessageFormatters = new Map();
+    keyByMessage;
     /** For pseudo locales, use 'de-DE' for number formatting */
     localeForFormatter;
     constructor(filename, stringStructure, locale, localizedMessages) {
@@ -63,14 +63,26 @@ export class LocalizedStringSet {
         this.localizedMessages = localizedMessages;
         this.localeForFormatter = (locale === 'en-XA' || locale === 'en-XL') ? 'de-DE' : locale;
     }
-    getLocalizedString(message, values = EMPTY_VALUES_OBJECT) {
-        if (values === EMPTY_VALUES_OBJECT || Object.keys(values).length === 0) {
+    getLocalizedString(message, values) {
+        if (!values || Object.keys(values).length === 0) {
             return this.getSimpleLocalizedString(message);
         }
         return this.getFormattedLocalizedString(message, values);
     }
-    getMessageFormatterFor(message) {
-        const keyname = Object.keys(this.stringStructure).find(key => this.stringStructure[key] === message);
+    getKeyByMessage() {
+        if (!this.keyByMessage) {
+            this.keyByMessage = new Map();
+            for (const [key, value] of Object.entries(this.stringStructure)) {
+                // Preserve first-matching-key semantics when duplicate English values exist.
+                if (!this.keyByMessage.has(value)) {
+                    this.keyByMessage.set(value, key);
+                }
+            }
+        }
+        return this.keyByMessage;
+    }
+    getMessageToTranslate(message) {
+        const keyname = this.getKeyByMessage().get(message);
         if (!keyname) {
             throw new Error(`Unable to locate '${message}' in UIStrings object`);
         }
@@ -78,15 +90,24 @@ export class LocalizedStringSet {
         const localeMessage = this.localizedMessages[i18nId];
         // The requested string might not yet have been collected into en-US.json or
         // been translated yet. Fall back to the original TypeScript UIStrings message.
-        const messageToTranslate = localeMessage ? localeMessage.message : message;
+        return localeMessage ? localeMessage.message : message;
+    }
+    getMessageFormatterFor(message) {
+        const messageToTranslate = this.getMessageToTranslate(message);
         return new IntlMessageFormat.IntlMessageFormat(messageToTranslate, this.localeForFormatter, undefined, { ignoreTag: true });
     }
     getSimpleLocalizedString(message) {
         const cachedSimpleString = this.cachedSimpleStrings.get(message);
-        if (cachedSimpleString) {
+        if (cachedSimpleString !== undefined) {
             return cachedSimpleString;
         }
-        const formatter = this.getMessageFormatterFor(message);
+        const messageToTranslate = this.getMessageToTranslate(message);
+        // Fast path: messages without ICU syntax (`{`, `}`, or `'`) need no IntlMessageFormat parsing.
+        if (!messageToTranslate.includes('{') && !messageToTranslate.includes('}') && !messageToTranslate.includes('\'')) {
+            this.cachedSimpleStrings.set(message, messageToTranslate);
+            return messageToTranslate;
+        }
+        const formatter = new IntlMessageFormat.IntlMessageFormat(messageToTranslate, this.localeForFormatter, undefined, { ignoreTag: true });
         try {
             const translatedString = formatter.format();
             this.cachedSimpleStrings.set(message, translatedString);
@@ -96,8 +117,8 @@ export class LocalizedStringSet {
             // The message could have been updated and use different placeholders then
             // the translation. This is a rare edge case so it's fine to create a temporary
             // IntlMessageFormat and fall back to the UIStrings message.
-            const formatter = new IntlMessageFormat.IntlMessageFormat(message, this.localeForFormatter, undefined, { ignoreTag: true });
-            const translatedString = formatter.format();
+            const fallbackFormatter = new IntlMessageFormat.IntlMessageFormat(message, this.localeForFormatter, undefined, { ignoreTag: true });
+            const translatedString = fallbackFormatter.format();
             this.cachedSimpleStrings.set(message, translatedString);
             return translatedString;
         }

@@ -6,7 +6,7 @@
  * loads and injects all *.js files it finds.
  */
 import '../third_party/chromium/ahem/ahem.js';
-import { afterEach, before, beforeEach } from 'mocha';
+import { after, afterEach, before, beforeEach } from 'mocha';
 import sinon from 'sinon';
 import * as Common from '../core/common/common.js';
 import * as Host from '../core/host/host.js';
@@ -115,6 +115,13 @@ afterEach(async function () {
     // Invariant: everything that can still render (fake timers, DOM cleanup, pending async work)
     // must run while the per-test environment (locale, settings, target manager, actions) is still
     // intact.
+    if (window.collectCssCoverage) {
+        await run(async () => {
+            // Force pending style recalculation before cleanTestDOM() removes test stylesheets.
+            void document.documentElement.offsetHeight;
+            await window.collectCssCoverage?.();
+        });
+    }
     await run(() => cleanTestDOM(title));
     await run(() => sinon.clock?.runToLast());
     await run(() => sinon.clock?.restore());
@@ -149,5 +156,9 @@ afterEach(async function () {
         return;
     }
     throw errors[0];
+});
+after(async function () {
+    this.timeout(0);
+    await window.stopAndSaveCssCoverage?.();
 });
 //# sourceMappingURL=test_setup.js.map

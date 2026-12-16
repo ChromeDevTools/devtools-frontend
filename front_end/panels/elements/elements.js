@@ -507,12 +507,6 @@ var Audits;
     PropertyRuleIssueReason2["InvalidInherits"] = "InvalidInherits";
     PropertyRuleIssueReason2["InvalidName"] = "InvalidName";
   })(PropertyRuleIssueReason = Audits2.PropertyRuleIssueReason || (Audits2.PropertyRuleIssueReason = {}));
-  let UserReidentificationIssueType;
-  ((UserReidentificationIssueType2) => {
-    UserReidentificationIssueType2["BlockedFrameNavigation"] = "BlockedFrameNavigation";
-    UserReidentificationIssueType2["BlockedSubresource"] = "BlockedSubresource";
-    UserReidentificationIssueType2["NoisedCanvasReadback"] = "NoisedCanvasReadback";
-  })(UserReidentificationIssueType = Audits2.UserReidentificationIssueType || (Audits2.UserReidentificationIssueType = {}));
   let PermissionElementIssueType;
   ((PermissionElementIssueType2) => {
     PermissionElementIssueType2["InvalidType"] = "InvalidType";
@@ -559,6 +553,31 @@ var Audits;
     WebMCPToolRejectionReason2["Quality"] = "Quality";
     WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
   })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
+  let BuiltInAIApi;
+  ((BuiltInAIApi2) => {
+    BuiltInAIApi2["Translator"] = "Translator";
+    BuiltInAIApi2["LanguageDetector"] = "LanguageDetector";
+    BuiltInAIApi2["LanguageModel"] = "LanguageModel";
+    BuiltInAIApi2["Summarizer"] = "Summarizer";
+    BuiltInAIApi2["Writer"] = "Writer";
+    BuiltInAIApi2["Rewriter"] = "Rewriter";
+    BuiltInAIApi2["Proofreader"] = "Proofreader";
+  })(BuiltInAIApi = Audits2.BuiltInAIApi || (Audits2.BuiltInAIApi = {}));
+  let BuiltInAIIssueReason;
+  ((BuiltInAIIssueReason2) => {
+    BuiltInAIIssueReason2["UnsupportedLanguage"] = "UnsupportedLanguage";
+    BuiltInAIIssueReason2["UnsupportedDevice"] = "UnsupportedDevice";
+    BuiltInAIIssueReason2["DisallowedByPolicy"] = "DisallowedByPolicy";
+    BuiltInAIIssueReason2["InvalidStoragePartition"] = "InvalidStoragePartition";
+    BuiltInAIIssueReason2["Offline"] = "Offline";
+    BuiltInAIIssueReason2["DataSaverEnabled"] = "DataSaverEnabled";
+    BuiltInAIIssueReason2["MeteredConnectionBlocked"] = "MeteredConnectionBlocked";
+    BuiltInAIIssueReason2["DownloadFailed"] = "DownloadFailed";
+    BuiltInAIIssueReason2["InsufficientDiskSpace"] = "InsufficientDiskSpace";
+    BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
+    BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
+    BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+  })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -585,7 +604,6 @@ var Audits;
     InspectorIssueCode2["SRIMessageSignatureIssue"] = "SRIMessageSignatureIssue";
     InspectorIssueCode2["UnencodedDigestIssue"] = "UnencodedDigestIssue";
     InspectorIssueCode2["ConnectionAllowlistIssue"] = "ConnectionAllowlistIssue";
-    InspectorIssueCode2["UserReidentificationIssue"] = "UserReidentificationIssue";
     InspectorIssueCode2["PermissionElementIssue"] = "PermissionElementIssue";
     InspectorIssueCode2["PerformanceIssue"] = "PerformanceIssue";
     InspectorIssueCode2["SelectivePermissionsInterventionIssue"] = "SelectivePermissionsInterventionIssue";
@@ -594,6 +612,7 @@ var Audits;
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
+    InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -1541,6 +1560,8 @@ var Network;
     DeviceBoundSessionFetchResult2["AttestationSigningError"] = "AttestationSigningError";
     DeviceBoundSessionFetchResult2["FederatedRegistrationRedirected"] = "FederatedRegistrationRedirected";
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -4376,6 +4397,10 @@ var stylePropertiesTreeOutline_css_default = `/*
 }
 
 .tree-outline {
+  /* Top-level property gutter (.enabled-button width) and wrapped-line continuation indent. */
+  --enabled-button-width: var(--sys-size-8);
+  --top-level-indent: calc(var(--enabled-button-width) + var(--sys-size-10));
+
   padding: 0;
 }
 
@@ -4402,11 +4427,13 @@ var stylePropertiesTreeOutline_css_default = `/*
     .exclamation-mark {
       display: inline-block;
       position: relative;
-      width: 11px;
-      height: 10px;
-      margin: 0 7px 0 0;
+      width: var(--sys-size-7);
+      height: var(--sys-size-6);
+      /* Pad warning icon width to match .enabled-button width so property names stay aligned. */
+      margin: 0 calc(var(--enabled-button-width) - var(--sys-size-7)) 0 0;
       top: var(--sys-size-1);
-      left: -36px; /* outdent to compensate for the top-level property indent */
+      /* Outdent for .tree-outline > li padding-left and center with the --sys-size-6 checkbox. */
+      left: calc(-1 * var(--top-level-indent) - (var(--sys-size-7) - var(--sys-size-6)) / 2);
       user-select: none;
       cursor: default;
       z-index: 1;
@@ -4423,11 +4450,6 @@ var stylePropertiesTreeOutline_css_default = `/*
     background-color: var(--sys-color-tonal-container);
   }
 
-  &.editing {
-    margin-left: 10px;
-    text-overflow: clip;
-  }
-
   &.child-editing {
     overflow-wrap: break-word !important; /* stylelint-disable-line declaration-no-important */
     white-space: normal !important; /* stylelint-disable-line declaration-no-important */
@@ -4438,11 +4460,6 @@ var stylePropertiesTreeOutline_css_default = `/*
     > span:has(> .text-prompt-root) {
       max-width: 100%;
     }
-  }
-
-  .info {
-    padding-top: var(--sys-size-3);
-    padding-bottom: 3px;
   }
 
   &.ghost-row, .ghost-value-prediction {
@@ -4456,18 +4473,19 @@ var stylePropertiesTreeOutline_css_default = `/*
   }
 
   &.ghost-row {
-    /* As there is no checkbox to the left of the ghost rows, explicitly set padding-left */
-    padding-left: var(--sys-size-17);
+    /* As there is no checkbox to the left of ghost rows, add .enabled-button width to the top-level indent. */
+    padding-left: calc(var(--top-level-indent) + var(--enabled-button-width));
   }
 }
 
 .tree-outline > li {
-  padding-left: 38px;
+  padding-left: var(--top-level-indent);
   clear: both;
   min-height: var(--sys-size-7);
 
   .webkit-css-property {
-    margin-left: -38px; /* outdent the first line of the top-level properties to compensate for the "padding-left" shift in .tree-outline > li */
+    /* Outdent the first line of top-level properties to compensate for .tree-outline > li padding-left. */
+    margin-left: calc(-1 * var(--top-level-indent));
   }
 
   &.child-editing {
@@ -4502,28 +4520,21 @@ ol.expanded {
 .enabled-button {
   visibility: hidden;
   float: left;
-  font-size: 10px;
   margin: 0;
   vertical-align: top;
   position: relative;
   z-index: 1;
-  width: 18px;
-  left: calc(-1 * var(--sys-size-14)); /* original -2px + (-38px) to compensate for the first line outdent */
-  top: 0.5px;
-  height: 13px;
-}
-
-input.enabled-button.small {
-  &:hover::after,
-  &:active::before {
-    left: 3px;
-  }
+  width: var(--enabled-button-width);
+  /* Outdent by top-level indent plus half the spare width so the --sys-size-6 checkbox aligns with the selector. */
+  left: calc(-1 * var(--top-level-indent) - (var(--enabled-button-width) - var(--sys-size-6)) / 2);
+  top: var(--sys-size-1);
+  height: var(--sys-size-6);
 }
 
 devtools-icon.icon-link {
   color: var(--text-link);
-  width: 13px;
-  height: 13px;
+  width: var(--sys-size-6);
+  height: var(--sys-size-6);
 
   &:hover {
     cursor: pointer;
@@ -4545,24 +4556,22 @@ devtools-icon.icon-link {
 }
 
 .animation-override-hint {
-  max-width: 232px;
+  max-width: var(--sys-size-28);
 }
 
 .hint-wrapper {
   align-items: center;
-  display: inline-block;
-  margin-left: 3px;
-  max-height: 13px;
-  max-width: 13px;
+  justify-content: center;
+  display: inline-flex;
+  margin-left: var(--sys-size-2);
+  max-height: var(--sys-size-6);
+  max-width: var(--sys-size-7);
   vertical-align: middle;
 }
 
 .hint {
   cursor: pointer;
   display: block;
-  position: relative;
-  left: -1.5px;
-  top: -1.5px;
 }
 
 .has-ignorable-error {
@@ -4571,10 +4580,6 @@ devtools-icon.icon-link {
 
 :host-context(.no-affect) .tree-outline li {
   opacity: 50%;
-
-  &.editing {
-    opacity: 100%;
-  }
 }
 
 :host-context(.styles-panel-hovered:not(.read-only)) .webkit-css-property:hover,
@@ -4660,8 +4665,9 @@ devtools-css-angle {
 
 devtools-icon.open-in-animations-panel {
   position: relative;
-  transform: scale(0.7);
-  margin: -5px calc(-1 * var(--sys-size-2)) -3px calc(-1 * var(--sys-size-3));
+  width: var(--sys-size-7);
+  height: var(--sys-size-7);
+  margin: calc(-1 * var(--sys-size-2)) var(--sys-size-1) 0 calc(-1 * var(--sys-size-1));
   user-select: none;
   color: var(--icon-css);
   cursor: default;
@@ -4673,8 +4679,8 @@ devtools-icon.open-in-animations-panel {
 
 .css-function-inline-block {
   display: inline-block;
-  padding-left: 18px;  /* should match enabled-button width */
-  margin-left: -38px;  /* should match .webkit-css-property margin-left */
+  padding-left: var(--enabled-button-width); /* should match .enabled-button width */
+  margin-left: calc(-1 * var(--top-level-indent)); /* should match .webkit-css-property margin-left */
   color: var(--app-color-element-sidebar-subtitle);
 }
 
@@ -4686,8 +4692,9 @@ devtools-icon.bezier-swatch-icon,
 devtools-icon.position-area-swatch-icon,
 devtools-icon.position-try-swatch-icon {
   position: relative;
-  transform: scale(0.7);
-  margin: -5px calc(-1 * var(--sys-size-2)) -3px calc(-1 * var(--sys-size-3));
+  width: var(--sys-size-7);
+  height: var(--sys-size-7);
+  margin: calc(-1 * var(--sys-size-2)) var(--sys-size-1) 0 calc(-1 * var(--sys-size-1));
   user-select: none;
   color: var(--icon-css);
   cursor: default;
@@ -8588,35 +8595,35 @@ var StyleEditorWidget = class _StyleEditorWidget extends UI8.Widget.VBox {
       if (!triggerButton) {
         return;
       }
-      const widget10 = _StyleEditorWidget.instance();
+      const widget9 = _StyleEditorWidget.instance();
       if (popoverHelper.isShowing()) {
-        const isSameTrigger = popoverHelper.isShowing(widget10) && widget10.getTriggerKey() === triggerKey;
+        const isSameTrigger = popoverHelper.isShowing(widget9) && widget9.getTriggerKey() === triggerKey;
         popoverHelper.hide(true);
         if (isSameTrigger) {
           return;
         }
       }
-      widget10.setEditor(editorClass);
-      widget10.bindContext(stylesContainer, section5);
-      widget10.setTriggerKey(triggerKey);
-      await widget10.render();
+      widget9.setEditor(editorClass);
+      widget9.bindContext(stylesContainer, section5);
+      widget9.setTriggerKey(triggerKey);
+      await widget9.render();
       if (!triggerButton.isConnected) {
-        widget10.unbindContext();
-        widget10.#clearEditor();
+        widget9.unbindContext();
+        widget9.#clearEditor();
         return;
       }
       const scrollerElement = triggerButton.enclosingNodeOrSelfWithClass("style-panes-wrapper");
       const onScroll = () => {
         popoverHelper.hide(true);
       };
-      const onStylesUpdateCompleted = widget10.requestUpdate.bind(widget10);
+      const onStylesUpdateCompleted = widget9.requestUpdate.bind(widget9);
       stylesContainer.addStyleUpdateListener(onStylesUpdateCompleted);
       stylesContainer.setEditingStyle(true);
-      popoverHelper.show(widget10, triggerButton, () => {
+      popoverHelper.show(widget9, triggerButton, () => {
         stylesContainer.setEditingStyle(false);
-        widget10.#trackChanges();
-        widget10.unbindContext();
-        widget10.#clearEditor();
+        widget9.#trackChanges();
+        widget9.unbindContext();
+        widget9.#clearEditor();
         if (scrollerElement) {
           scrollerElement.removeEventListener("scroll", onScroll);
         }
@@ -9131,10 +9138,10 @@ var DEFAULT_VIEW5 = (input, output, target) => {
               sectionClickTarget = { type: "empty-space" };
             }
           }
-          const action4 = input.onSectionClick(sectionClickTarget);
-          if (action4 === "consume-prevent-default") {
+          const action5 = input.onSectionClick(sectionClickTarget);
+          if (action5 === "consume-prevent-default") {
             event.consume(true);
-          } else if (action4 === "consume") {
+          } else if (action5 === "consume") {
             event.consume();
           }
         },
@@ -13330,17 +13337,17 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   clipboardCopy() {
     Host4.userMetrics.actionTaken(Host4.UserMetrics.Action.StyleRuleCopied);
   }
-  showToolbarPane(widget10, toggle5) {
+  showToolbarPane(widget9, toggle5) {
     if (this.pendingWidgetToggle) {
       this.pendingWidgetToggle.setToggled(false);
     }
     this.pendingWidgetToggle = toggle5;
     if (this.animatedToolbarPane) {
-      this.pendingWidget = widget10;
+      this.pendingWidget = widget9;
     } else {
-      this.startToolbarPaneAnimation(widget10);
+      this.startToolbarPaneAnimation(widget9);
     }
-    if (widget10 && toggle5) {
+    if (widget9 && toggle5) {
       toggle5.setToggled(true);
     }
   }
@@ -13354,15 +13361,15 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   removeStyleUpdateListener(listener) {
     this.removeEventListener("StylesUpdateCompleted" /* STYLES_UPDATE_COMPLETED */, listener);
   }
-  startToolbarPaneAnimation(widget10) {
-    if (widget10 === this.currentToolbarPane) {
+  startToolbarPaneAnimation(widget9) {
+    if (widget9 === this.currentToolbarPane) {
       return;
     }
-    if (widget10 && this.currentToolbarPane) {
-      this.currentToolbarPane = widget10;
+    if (widget9 && this.currentToolbarPane) {
+      this.currentToolbarPane = widget9;
       this.#toolbarPaneAnimation = null;
       this.#requestViewUpdate();
-      const paneToFocus = widget10;
+      const paneToFocus = widget9;
       void this.updateComplete.then(() => {
         if (this.currentToolbarPane === paneToFocus) {
           paneToFocus.focus();
@@ -13370,10 +13377,10 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       });
       return;
     }
-    this.animatedToolbarPane = widget10;
+    this.animatedToolbarPane = widget9;
     if (this.currentToolbarPane) {
       this.#toolbarPaneAnimation = TOOLBAR_PANE_SLIDE_OUT_ANIMATION;
-    } else if (widget10) {
+    } else if (widget9) {
       this.#toolbarPaneAnimation = TOOLBAR_PANE_SLIDE_IN_ANIMATION;
     }
     this.#requestViewUpdate();
@@ -14298,8 +14305,8 @@ var buttonProviderInstance2;
 var ButtonProvider2 = class _ButtonProvider {
   button;
   constructor() {
-    const action4 = UI10.ActionRegistry.ActionRegistry.instance().getAction("elements.new-style-rule");
-    this.button = UI10.Toolbar.Toolbar.createActionButton(action4);
+    const action5 = UI10.ActionRegistry.ActionRegistry.instance().getAction("elements.new-style-rule");
+    this.button = UI10.Toolbar.Toolbar.createActionButton(action5);
     this.button.setLongClickable(true);
     new UI10.UIUtils.LongClickController(this.button.element, this.longClicked.bind(this));
     UI10.Context.Context.instance().addFlavorChangeListener(SDK6.DOMModel.DOMNode, onNodeChanged.bind(this));
@@ -17756,9 +17763,12 @@ function buildChangeSelector(tracker, node) {
 }
 var { html: html16, nothing: nothing8, render: render12, Directives: { classMap: classMap6, ifDefined: ifDefined5, ref: ref9, repeat: repeat4, styleMap: styleMap3, until: until2 } } = Lit5;
 var { animateOn } = UI16.UIUtils;
-var { widget: widget7 } = UI16.Widget;
 var { RegisteredAdorners } = ElementsComponents6.AdornerManager;
 var UIStrings14 = {
+  /**
+   * @description ARIA label for a button expanding a collapsed subtree.
+   */
+  expand: "Expand",
   /**
    * @description Title for Ad adorner. This element is marked as advertisement element.
    */
@@ -18079,9 +18089,14 @@ function renderTitle(node, input) {
       const renderClosingTag = () => renderTag(node, tagName, true, expanded, false, updateRecord, issues);
       if (isExpandable) {
         if (!expanded) {
-          return html16`${openingTag}<devtools-widget ${widget7(ElementsComponents6.ElementsTreeExpandButton.ElementsTreeExpandButton, {
-            clickHandler: onExpand
-          })}></devtools-widget><span style="font-size: 0;"
+          return html16`${openingTag}<button
+              class="elements-tree-expand-button expand-button"
+              tabindex="-1"
+              aria-label=${i18nString13(UIStrings14.expand)}
+              jslog=${VisualLogging10.action("expand").track({
+            click: true
+          })}
+              @click=${onExpand}><span class="expand-button-icon"></span></button><span style="font-size: 0;"
                   >\u2026</span>\u200B${renderClosingTag()}`;
         }
         return openingTag;
@@ -18953,6 +18968,11 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
     this.#hovered = false;
     this.editing = null;
   }
+  #onExpand = () => {
+    if (this.node) {
+      this.expandNode?.(this.node);
+    }
+  };
   #onDblClick(event) {
     if (!this.node || this.editing || this.isClosingTag) {
       return;
@@ -19061,7 +19081,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
         isXMLMimeType: this.isXMLMimeType,
         updateRecord: this.#updateRecord,
         onHighlightSearchResults: () => this.#highlightSearchResults(),
-        onExpand: () => this.expandNode?.(),
+        onExpand: this.#onExpand,
         containerAdornerActive: this.#overlayActive.container,
         adProvenance: this.node.adProvenance(),
         adTooltipId: this.#adTooltipId,
@@ -19107,7 +19127,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
         },
         topLayerIndex: this.node.topLayerIndex(),
         onViewSourceAdornerClick: editable(this.revealHTMLInSources),
-        onGutterClick: this.showContextMenu ? (event) => this.showContextMenu?.(event) : () => {
+        onGutterClick: this.showContextMenu ? (event) => this.showContextMenu?.(this.node, event) : () => {
         },
         onContainerAdornerClick: editable((event) => this.#togglePersistentOverlay("container", event)),
         onFlexAdornerClick: editable((event) => this.#togglePersistentOverlay("flex", event)),
@@ -19124,9 +19144,9 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
         aiButtonTitle: this.isAiButtonEnabled() ? UI16.ActionRegistry.ActionRegistry.instance().getAction("freestyler.elements-floating-button").title() : void 0,
         onAiButtonClick: (ev) => {
           ev.stopPropagation();
-          const action4 = UI16.ActionRegistry.ActionRegistry.instance().getAction("freestyler.elements-floating-button");
-          if (action4) {
-            void action4.execute();
+          const action5 = UI16.ActionRegistry.ActionRegistry.instance().getAction("freestyler.elements-floating-button");
+          if (action5) {
+            void action5.execute();
           }
         },
         // Pass the editor's live state when mounted so re-renders (e.g. from hover
@@ -19625,7 +19645,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
       this.#editorRef = void 0;
       this.requestUpdate();
       if (this.setMultilineEditing) {
-        this.setMultilineEditing(null);
+        this.setMultilineEditing(null, this.node);
       }
       disposeCallback();
     };
@@ -20784,7 +20804,8 @@ li.shadow-root + ol.children {
     border: var(--sys-size-1) solid Highlight !important; /* stylelint-disable-line declaration-no-important */
   }
 
-  .gutter-container > devtools-icon {
+  .gutter-container > devtools-icon,
+  .expand-button-icon {
     forced-color-adjust: none;
   }
 }
@@ -21031,6 +21052,57 @@ li.shadow-root + ol.children {
 
 .tree-outline-disclosure li.in-clipboard .highlight {
   outline: var(--sys-size-1) dotted var(--sys-color-divider);
+}
+
+.expand-button {
+  display: inline-flex;
+  vertical-align: middle;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  width: var(--sys-size-7);
+  /* 8px (--sys-size-5) interior height + 2 * 1px (--sys-size-1) top/bottom borders. */
+  height: calc(var(--sys-size-5) + 2 * var(--sys-size-1));
+  margin: 0 var(--sys-size-2);
+  border: var(--sys-size-1) solid var(--override-adorner-border-color, var(--sys-color-tonal-outline));
+  border-radius: var(--sys-shape-corner-full);
+  background: var(--override-adorner-background-color, var(--sys-color-cdt-base-container));
+  color: var(--sys-color-primary);
+  padding: 0;
+  position: relative;
+
+  &.hidden {
+    display: none;
+  }
+
+  &:hover::after,
+  &:active::before {
+    content: "";
+    height: 100%;
+    width: 100%;
+    border-radius: inherit;
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  &:hover::after {
+    background-color: var(--sys-color-state-hover-on-subtle);
+  }
+
+  &:active::before {
+    background-color: var(--sys-color-state-ripple-neutral-on-subtle);
+  }
+}
+
+.expand-button-icon {
+  display: block;
+  flex-grow: 0;
+  flex-shrink: 0;
+  width: var(--sys-size-7);
+  height: var(--sys-size-7);
+  background-color: currentcolor;
+  mask: var(--image-file-dots-horizontal) center / contain no-repeat;
 }
 
 /*# sourceURL=${import.meta.resolve("./domTreeWidget.css")} */`;
@@ -21585,23 +21657,15 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       onPopoverAdornerToggled: input.onPopoverAdornerToggled,
       interestAdornerActive: input.forceOpenInterests.has(node),
       onInterestAdornerToggled: input.onInterestAdornerToggled,
-      expandNode: isCollapsible ? () => input.onExpand(node, true) : void 0,
+      expandNode: isCollapsible ? input.onExpandNode : void 0,
       revealInTopLayer: input.onRevealInTopLayer,
-      setMultilineEditing: (multilineEditing, n) => input.onSetMultilineEditing(multilineEditing, n ?? node),
+      setMultilineEditing: input.onSetMultilineEditing,
       visibleWidth: input.visibleWidth,
-      selectDOMNode: (n, selectedByUser) => input.onSelect(n, false, Boolean(selectedByUser)),
-      selectNodeAfterEdit: (wasExpanded, error, newNode, moveDirection) => {
-        input.onSelectNodeAfterEdit(wasExpanded, error, newNode, moveDirection);
-      },
-      toggleHideElement: (n) => {
-        return input.onToggleHideElement(n) ?? Promise.resolve();
-      },
-      isToggledToHidden: (n) => input.isToggledToHidden(n) ?? false,
-      showContextMenu: (event) => {
-        if (event instanceof MouseEvent) {
-          input.onContextMenu(node, event);
-        }
-      },
+      selectDOMNode: input.onSelectDOMNode,
+      selectNodeAfterEdit: input.onSelectNodeAfterEdit,
+      toggleHideElement: input.onToggleHideElement,
+      isToggledToHidden: input.isToggledToHidden,
+      showContextMenu: input.onContextMenu,
       updateRecord: input.updateRecordForNode(node) ?? null
     })}${hasChildren ? html17`<ul role="group">
             ${isExpanded && !isEditingAsHTML ? html17`
@@ -21665,11 +21729,7 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       computeLeftIndent: computeLeftIndent(depth + 1, false),
       disableEdits: input.disableEdits,
       showAIButton: false,
-      showContextMenu: (event) => {
-        if (event instanceof MouseEvent) {
-          input.onContextMenu(node, event);
-        }
-      },
+      showContextMenu: input.onContextMenu,
       updateRecord: input.updateRecordForNode(node) ?? null
     })}</li>
               ` : nothing9}
@@ -21756,9 +21816,9 @@ function getElementsTreeWidgetAndNode(element) {
     if (current.tagName === "LI") {
       const devtoolsWidget = current.querySelector(":scope > devtools-widget, :scope > .tree-element-title > devtools-widget");
       if (devtoolsWidget) {
-        const widget10 = UI18.Widget.Widget.get(devtoolsWidget);
-        if (widget10 instanceof DOMTreeElementWidget) {
-          return { node: widget10.node, widget: widget10 };
+        const widget9 = UI18.Widget.Widget.get(devtoolsWidget);
+        if (widget9 instanceof DOMTreeElementWidget) {
+          return { node: widget9.node, widget: widget9 };
         }
       }
     }
@@ -21986,11 +22046,11 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
       if (!violatingElement) {
         return null;
       }
-      const { node, widget: widget10 } = getElementsTreeWidgetAndNode(violatingElement);
+      const { node, widget: widget9 } = getElementsTreeWidgetAndNode(violatingElement);
       if (!node) {
         return null;
       }
-      let issues = widget10?.issues ?? [];
+      let issues = widget9?.issues ?? [];
       if (violatingElement.classList.contains("webkit-html-attribute-name")) {
         const attrName = violatingElement.textContent;
         issues = issues.filter((issue) => getElementIssueDetails(issue)?.attribute === attrName);
@@ -22125,6 +22185,10 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
     }
     this.performUpdate();
   }
+  #onAffectedByStartingStylesFlagUpdated(event) {
+    this.#addUpdateRecord(event.data.node);
+    this.requestUpdate();
+  }
   updateModifiedNodes() {
     this.#cancelPendingModifiedNodesUpdate();
     this.#validateSelectedNode();
@@ -22171,7 +22235,11 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
         Events3.DocumentURLChanged,
         recordAndUpdate((node) => this.#addUpdateRecord(node).charDataModified())
       ),
-      domModel.addEventListener(Events3.AffectedByStartingStylesFlagUpdated, this.requestUpdate, this)
+      domModel.addEventListener(
+        Events3.AffectedByStartingStylesFlagUpdated,
+        this.#onAffectedByStartingStylesFlagUpdated,
+        this
+      )
     ];
     const cssModel = domModel.target().model(SDK15.CSSModel.CSSModel);
     if (cssModel) {
@@ -22494,6 +22562,78 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
       this.#selectedClosingTag = false;
     }
   }
+  // Stable callback references passed through to `DOMTreeElementWidget`
+  // instances so unchanged rows do not re-render on every tree update.
+  #onSelect = (node, isClosingTag = false, selectedByUser) => {
+    if (!selectedByUser) {
+      return;
+    }
+    this.selectDOMNode(node, selectedByUser, isClosingTag);
+    node.highlight();
+    Host6.userMetrics.actionTaken(Host6.UserMetrics.Action.ChangeInspectedNodeInElementsPanel);
+  };
+  #onSelectDOMNode = (node, selectedByUser) => {
+    this.#onSelect(node, false, Boolean(selectedByUser));
+  };
+  #onExpand = (node, expanded, recursively = false) => {
+    if (expanded && recursively) {
+      void this.expandRecursively(node);
+      return;
+    }
+    if (expanded && this.#isExpandedOnlyForHighlight(node)) {
+      return;
+    }
+    if (!expanded && !this.#expandedNodes.has(node)) {
+      return;
+    }
+    this.setNodeExpanded(node, expanded);
+  };
+  #onExpandNode = (node) => {
+    this.#onExpand(node, true);
+  };
+  #onContextMenu = (node, event) => {
+    if (event instanceof MouseEvent) {
+      void this.showContextMenu(node, event);
+    }
+  };
+  #onToggleHideElement = (node) => {
+    return this.toggleHideElement(node);
+  };
+  #isToggledToHidden = (node) => {
+    return this.isToggledToHidden(node);
+  };
+  #onSelectNodeAfterEdit = (wasExpanded, error, newNode, moveDirection) => {
+    this.selectNodeAfterEdit(wasExpanded, error, newNode, moveDirection);
+  };
+  #onInitialEditCompleted = () => {
+    this.#nodeToEdit = null;
+  };
+  #onAttributeHighlighted = () => {
+    this.#attributeToHighlight = null;
+  };
+  #onPopoverAdornerToggled = (node, active) => {
+    if (active) {
+      this.#forceOpenPopovers.add(node);
+    } else {
+      this.#forceOpenPopovers.delete(node);
+    }
+    this.performUpdate();
+  };
+  #onInterestAdornerToggled = (node, active) => {
+    if (active) {
+      this.#forceOpenInterests.add(node);
+    } else {
+      this.#forceOpenInterests.delete(node);
+    }
+    this.performUpdate();
+  };
+  #onSetMultilineEditing = (editing, node) => {
+    this.setMultilineEditing(editing, node);
+  };
+  #onRevealInTopLayer = (node) => {
+    this.revealInTopLayer(node);
+  };
+  #getVisibleWidth = () => this.visibleWidth;
   performUpdate() {
     this.#cancelPendingModifiedNodesUpdate();
     this.#validateSelectedNode();
@@ -22528,39 +22668,16 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
         onLeave: () => {
           this.setHoveredNode(null);
         },
-        onSelect: (node, isClosingTag = false, selectedByUser) => {
-          if (!selectedByUser) {
-            return;
-          }
-          this.selectDOMNode(node, selectedByUser, isClosingTag);
-          node.highlight();
-          Host6.userMetrics.actionTaken(Host6.UserMetrics.Action.ChangeInspectedNodeInElementsPanel);
-        },
-        onExpand: (node, expanded, recursively = false) => {
-          if (expanded && recursively) {
-            void this.expandRecursively(node);
-            return;
-          }
-          if (expanded && this.#isExpandedOnlyForHighlight(node)) {
-            return;
-          }
-          if (!expanded && !this.#expandedNodes.has(node)) {
-            return;
-          }
-          this.setNodeExpanded(node, expanded);
-        },
-        onContextMenu: (node, event) => {
-          void this.showContextMenu(node, event);
-        },
-        onToggleHideElement: (node) => {
-          return this.toggleHideElement(node);
-        },
+        onSelect: this.#onSelect,
+        onSelectDOMNode: this.#onSelectDOMNode,
+        onExpand: this.#onExpand,
+        onExpandNode: this.#onExpandNode,
+        onContextMenu: this.#onContextMenu,
+        onToggleHideElement: this.#onToggleHideElement,
         onKeyDown: (event) => {
           this.onKeyDown(event);
         },
-        isToggledToHidden: (node) => {
-          return this.isToggledToHidden(node);
-        },
+        isToggledToHidden: this.#isToggledToHidden,
         isNodeExpanded: (node) => {
           return this.isNodeExpanded(node);
         },
@@ -22573,44 +22690,24 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
         onPaste: (event) => {
           this.onPaste(event);
         },
-        onSelectNodeAfterEdit: (wasExpanded, error, newNode, moveDirection) => {
-          this.selectNodeAfterEdit(wasExpanded, error, newNode, moveDirection);
-        },
+        onSelectNodeAfterEdit: this.#onSelectNodeAfterEdit,
         nodeToEdit: this.#nodeToEdit,
-        onInitialEditCompleted: () => {
-          this.#nodeToEdit = null;
-        },
+        onInitialEditCompleted: this.#onInitialEditCompleted,
         attributeToHighlight: this.#attributeToHighlight,
-        onAttributeHighlighted: () => {
-          this.#attributeToHighlight = null;
-        },
+        onAttributeHighlighted: this.#onAttributeHighlighted,
         nodesWithDirtyAdorners: this.#nodesWithDirtyAdorners,
         nodeAdornerVersions: this.#nodeAdornerVersions,
         onDirtyAdornersUpdated: () => {
           this.#nodesWithDirtyAdorners.clear();
         },
         forceOpenPopovers: this.#forceOpenPopovers,
-        onPopoverAdornerToggled: (node, active) => {
-          if (active) {
-            this.#forceOpenPopovers.add(node);
-          } else {
-            this.#forceOpenPopovers.delete(node);
-          }
-          this.performUpdate();
-        },
+        onPopoverAdornerToggled: this.#onPopoverAdornerToggled,
         forceOpenInterests: this.#forceOpenInterests,
-        onInterestAdornerToggled: (node, active) => {
-          if (active) {
-            this.#forceOpenInterests.add(node);
-          } else {
-            this.#forceOpenInterests.delete(node);
-          }
-          this.performUpdate();
-        },
+        onInterestAdornerToggled: this.#onInterestAdornerToggled,
         multilineEditingNode: this.#multilineEditingNode,
-        onSetMultilineEditing: (editing, node) => this.setMultilineEditing(editing, node),
-        onRevealInTopLayer: (node) => this.revealInTopLayer(node),
-        visibleWidth: () => this.visibleWidth,
+        onSetMultilineEditing: this.#onSetMultilineEditing,
+        onRevealInTopLayer: this.#onRevealInTopLayer,
+        visibleWidth: this.#getVisibleWidth,
         dragOverNode: this.#dragOverNode,
         isValidDragSource: (node) => this.isValidDragSource(node),
         onDragStart: (node, event, textContent) => this.onDragStart(node, event, textContent),
@@ -25250,8 +25347,8 @@ var ElementsPanel = class _ElementsPanel extends UI22.Panel.Panel {
   resolveLocation(_locationName) {
     return this.sidebarPaneView || null;
   }
-  showToolbarPane(widget10, toggle5) {
-    this.stylesWidget.showToolbarPane(widget10, toggle5);
+  showToolbarPane(widget9, toggle5) {
+    this.stylesWidget.showToolbarPane(widget9, toggle5);
   }
   modelAdded(domModel) {
     this.setupStyleTracking(domModel.cssModel());
@@ -26337,7 +26434,7 @@ var UIStrings20 = {
 };
 var str_20 = i18n40.i18n.registerUIStrings("panels/elements/EventListenersWidget.ts", UIStrings20);
 var i18nString19 = i18n40.i18n.getLocalizedString.bind(void 0, str_20);
-var { widget: widget8 } = UI24.Widget;
+var { widget: widget7 } = UI24.Widget;
 var eventListenersWidgetInstance;
 var DEFAULT_VIEW15 = (input, _output, target) => {
   render17(html21`
@@ -26363,7 +26460,7 @@ var DEFAULT_VIEW15 = (input, _output, target) => {
           ${i18nString19(UIStrings20.frameworkListeners)}
         </devtools-checkbox>
       </devtools-toolbar>
-      ${widget8(EventListeners.EventListenersView.EventListenersView, {
+      ${widget7(EventListeners.EventListenersView.EventListenersView, {
     objects: input.eventListenerObjects,
     filter: input.filter
   })}
@@ -26540,7 +26637,7 @@ var propertiesWidget_css_default = `/*
 // ../../front_end/panels/elements/PropertiesWidget.ts
 var OBJECT_GROUP_NAME = "properties-sidebar-pane";
 var { bindToSetting: bindToSetting4 } = UI25.UIUtils;
-var { widget: widget9, widgetRef: widgetRef2 } = UI25.Widget;
+var { widget: widget8, widgetRef: widgetRef2 } = UI25.Widget;
 var UIStrings21 = {
   /**
    * @description Text on the checkbox in the Properties tab of the Elements panel, which controls whether
@@ -26586,7 +26683,7 @@ var DEFAULT_VIEW16 = (input, _output, target) => {
       <devtools-tree show-selection-on-keyboard-focus .template=${html22`
         <style>${ObjectUI.ObjectPropertiesSection.objectValueStyles}</style>
         <style>${ObjectUI.ObjectPropertiesSection.objectPropertiesSectionStyles}</style>
-        <ul role=tree open class="source-code object-properties-section" ${widget9(ObjectUI.ObjectPropertiesSection.ObjectTreeWidget, {
+        <ul role=tree open class="source-code object-properties-section" ${widget8(ObjectUI.ObjectPropertiesSection.ObjectTreeWidget, {
     objectTree: input.objectTree ?? void 0,
     skipProto: true,
     skipGettersAndSetters: true

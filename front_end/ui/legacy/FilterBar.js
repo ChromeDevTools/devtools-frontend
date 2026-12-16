@@ -123,7 +123,14 @@ export class FilterBar extends FilterBarBase {
         this.#filterButton.setChecked(isActive);
     }
     clear() {
-        this.element.removeChildren();
+        for (const child of [...this.element.childNodes]) {
+            if (!(child instanceof HTMLStyleElement)) {
+                child.remove();
+            }
+        }
+        for (const filter of this.filters) {
+            filter.removeEventListener("FilterChanged" /* FilterUIEvents.FILTER_CHANGED */, this.filterChanged, this);
+        }
         this.filters = [];
         this.updateFilterButton();
     }

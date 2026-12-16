@@ -580,6 +580,7 @@ export class Widget {
     #updateComplete = UPDATE_COMPLETE;
     #updateController;
     #updateState = "NORMAL" /* UpdateState.NORMAL */;
+    #mountDisposables;
     constructor(elementOrOptions, options) {
         if (elementOrOptions instanceof HTMLElement) {
             this.element = elementOrOptions;
@@ -767,9 +768,69 @@ export class Widget {
         this.notify(this.willHide);
         this.#isShowing = false;
     }
+    #deferOnVisibleChildren(stack, method) {
+        const copy = this.#children.slice();
+        for (let i = copy.length - 1; i >= 0; --i) {
+            const child = copy[i];
+            stack.defer(() => {
+                if (child.#parentWidget === this && child.#visible) {
+                    method.call(child);
+                }
+            });
+        }
+    }
     processWasHidden() {
-        this.callOnVisibleChildren(this.processWasHidden);
-        this.notify(this.wasHidden);
+        if (this.#children.length === 0 && !this.#mountDisposables) {
+            this.notify(this.wasHidden);
+            return;
+        }
+        using stack = new DisposableStack();
+        stack.defer(() => this.#disposeMountDisposables());
+        stack.defer(() => this.notify(this.wasHidden));
+        this.#deferOnVisibleChildren(stack, this.processWasHidden);
+    }
+    /**
+     * Registers a mount/visibility-scoped disposable that is automatically disposed
+     * when `wasHidden()` or `detach()` runs.
+     *
+     * Must only be called while the widget is showing (e.g. inside `wasShown()`).
+     */
+    registerMountDisposable(disposable) {
+        if (!this.isShowing()) {
+            throw new Error('registerMountDisposable() must only be called while the widget is showing (e.g. in wasShown()).');
+        }
+        this.#mountDisposables ??= new DisposableStack();
+        return this.#mountDisposables.use(disposable);
+    }
+    /**
+     * Registers a mount/visibility-scoped cleanup callback that is automatically
+     * invoked when `wasHidden()` or `detach()` runs.
+     *
+     * Must only be called while the widget is showing (e.g. inside `wasShown()`).
+     */
+    registerMountDeferred(onDispose) {
+        if (!this.isShowing()) {
+            throw new Error('registerMountDeferred() must only be called while the widget is showing (e.g. in wasShown()).');
+        }
+        this.#mountDisposables ??= new DisposableStack();
+        this.#mountDisposables.defer(onDispose);
+    }
+    #disposeMountDisposables() {
+        const stack = this.#mountDisposables;
+        if (!stack) {
+            return;
+        }
+        this.#mountDisposables = undefined;
+        stack.dispose();
+    }
+    #disposeMountDisposablesTree() {
+        if (this.#children.length === 0) {
+            this.#disposeMountDisposables();
+            return;
+        }
+        using stack = new DisposableStack();
+        stack.defer(() => this.#disposeMountDisposables());
+        this.#deferOnVisibleChildren(stack, this.#disposeMountDisposablesTree);
     }
     processOnResize() {
         if (this.inNotification()) {
@@ -903,22 +964,33 @@ export class Widget {
     #hideWidget(removeFromDOM) {
         this.#visible = false;
         const { parentElement } = this.element;
-        if (this.parentIsShowing()) {
-            this.processWillHide();
-        }
-        if (removeFromDOM) {
-            if (parentElement) {
-                // Force legal removal
-                decrementWidgetCounter(parentElement, this.element);
-                originalRemoveChild.call(parentElement, this.element);
+        const wasParentShowing = this.parentIsShowing();
+        let didProcessWasHidden = false;
+        {
+            using stack = wasParentShowing ? new DisposableStack() : null;
+            stack?.defer(() => {
+                if (!didProcessWasHidden) {
+                    this.#disposeMountDisposablesTree();
+                }
+            });
+            if (wasParentShowing) {
+                this.processWillHide();
             }
-            this.onDetach();
-        }
-        else {
-            this.element.classList.add('hidden');
-        }
-        if (this.parentIsShowing()) {
-            this.processWasHidden();
+            if (removeFromDOM) {
+                if (parentElement) {
+                    // Force legal removal
+                    decrementWidgetCounter(parentElement, this.element);
+                    originalRemoveChild.call(parentElement, this.element);
+                }
+                this.onDetach();
+            }
+            else {
+                this.element.classList.add('hidden');
+            }
+            if (this.parentIsShowing()) {
+                didProcessWasHidden = true;
+                this.processWasHidden();
+            }
         }
         if (this.#parentWidget && this.hasNonZeroConstraints()) {
             this.#parentWidget.invalidateConstraints();

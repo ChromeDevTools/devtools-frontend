@@ -174,9 +174,6 @@
       "path": "../../ui/components/issue_counter/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../../ui/components/render_coordinator/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../ui/components/spinners/bundle-tsconfig.ref.json"
     },
     {

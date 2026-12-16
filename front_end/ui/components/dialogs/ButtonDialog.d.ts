@@ -22,6 +22,7 @@ export declare class ButtonDialog extends HTMLElement {
     get disabled(): boolean;
     click(): void;
     setBoundingElementForTesting(element: HTMLElement): void;
+    connectedCallback(): void;
     set data(data: ButtonDialogData);
     set state(state: ButtonDialogState);
 }

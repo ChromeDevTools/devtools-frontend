@@ -3055,13 +3055,13 @@ var AdvancedApp = class _AdvancedApp {
     };
     if (docked) {
       if (this.#toolboxRootView) {
-        this.#toolboxView({ deviceModeView: null }, void 0, this.#toolboxRootView.contentElement);
+        this.#toolboxView({ deviceModeView: null }, void 0, this.#toolboxRootView.element);
       }
-      this.#view(viewInput, void 0, this.#rootView.contentElement);
+      this.#view(viewInput, void 0, this.#rootView.element);
     } else {
-      this.#view(viewInput, void 0, this.#rootView.contentElement);
+      this.#view(viewInput, void 0, this.#rootView.element);
       if (this.#toolboxRootView) {
-        this.#toolboxView({ deviceModeView: this.#deviceModeView }, void 0, this.#toolboxRootView.contentElement);
+        this.#toolboxView({ deviceModeView: this.#deviceModeView }, void 0, this.#toolboxRootView.element);
       }
     }
   }

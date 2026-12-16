@@ -66,6 +66,9 @@
     },
     {
       "path": "../shared/shared-tsconfig.ref.json"
+    },
+    {
+      "path": "../shared/css_coverage-tsconfig.ref.json"
     }
   ]
 }

@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 import * as Common from '../../../../core/common/common.js';
 import * as Platform from '../../../../core/platform/platform.js';
-import * as RenderCoordinator from '../../../components/render_coordinator/render_coordinator.js';
 import { Directives, html, render } from '../../../lit/lit.js';
 import * as SettingsUI from '../../../settings/settings.js';
 import * as UI from '../../legacy.js';
@@ -150,6 +149,7 @@ export class ChartViewport extends UI.Widget.VBox {
     minimumBoundary;
     totalTime;
     isUpdateScheduled;
+    #updateRafId = null;
     /**
      * Tracks an in-flight `setWindowTimes` `requestAnimationFrame` loop so high-frequency
      * events (such as trackpad `wheel` zooming and panning) can retarget the animation in
@@ -281,7 +281,7 @@ export class ChartViewport extends UI.Widget.VBox {
         this.totalHeight = 0;
         this.targetLeftTime = 0;
         this.targetRightTime = 0;
-        this.isUpdateScheduled = false;
+        this.#cancelScheduledUpdate();
         this.#scrollbarLeft = 0;
         this.updateContentElementSize();
     }
@@ -573,10 +573,18 @@ export class ChartViewport extends UI.Widget.VBox {
             return;
         }
         this.isUpdateScheduled = true;
-        void RenderCoordinator.write(() => {
+        this.#updateRafId = this.element.window().requestAnimationFrame(() => {
+            this.#updateRafId = null;
             this.isUpdateScheduled = false;
             this.update();
         });
+    }
+    #cancelScheduledUpdate() {
+        if (this.#updateRafId !== null) {
+            this.element.window().cancelAnimationFrame(this.#updateRafId);
+            this.#updateRafId = null;
+        }
+        this.isUpdateScheduled = false;
     }
     update() {
         this.delegate.update();
@@ -589,6 +597,7 @@ export class ChartViewport extends UI.Widget.VBox {
     }
     willHide() {
         super.willHide();
+        this.#cancelScheduledUpdate();
         this.#scrollbarLeft = 0;
         // Stop animations when the view is hidden (or destroyed).
         // In this case, we also jump the time immediately to the target time, so

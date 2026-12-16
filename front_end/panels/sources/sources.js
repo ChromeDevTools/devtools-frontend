@@ -801,7 +801,6 @@ import * as TextUtils from "../../core/text_utils/text_utils.js";
 import * as Bindings from "../../models/bindings/bindings.js";
 import * as Breakpoints from "../../models/breakpoints/breakpoints.js";
 import * as Workspace from "../../models/workspace/workspace.js";
-import * as RenderCoordinator from "../../ui/components/render_coordinator/render_coordinator.js";
 import * as UI4 from "../../ui/legacy/legacy.js";
 import * as Lit from "../../ui/lit/lit.js";
 import * as VisualLogging3 from "../../ui/visual_logging/visual_logging.js";
@@ -1127,7 +1126,7 @@ function findNextNodeForPauseOnExceptions(target, key) {
   }
   return nextNode;
 }
-async function findNextNodeForKeyboardNavigation(target, key, setGroupExpandedStateCallback) {
+function findNextNodeForKeyboardNavigation(target, key, setGroupExpandedStateCallback) {
   if (domNodeIsPauseOnExceptionsNode(target)) {
     return findNextNodeForPauseOnExceptions(target, key);
   }
@@ -1140,7 +1139,7 @@ async function findNextNodeForKeyboardNavigation(target, key, setGroupExpandedSt
     case Platform.KeyboardUtilities.ArrowKey.LEFT: {
       if (domNodeIsSummaryNode(target)) {
         if (groupIsExpanded(detailsElement)) {
-          await setGroupExpandedStateCallback(detailsElement, false);
+          setGroupExpandedStateCallback(detailsElement, false);
         }
       } else {
         return getCurrentSummaryNode(detailsElement);
@@ -1152,7 +1151,7 @@ async function findNextNodeForKeyboardNavigation(target, key, setGroupExpandedSt
         if (groupIsExpanded(detailsElement)) {
           return getFirstBreakpointItemInGroup(detailsElement);
         }
-        await setGroupExpandedStateCallback(detailsElement, true);
+        setGroupExpandedStateCallback(detailsElement, true);
       }
       break;
     }
@@ -1847,9 +1846,9 @@ var BreakpointsView = class _BreakpointsView extends UI4.Widget.VBox {
       element?.setAttribute("tabindex", "0");
     }
   }
-  async #clickHandler(event) {
+  #clickHandler(event) {
     const currentTarget = event.currentTarget;
-    await this.#setSelected(currentTarget);
+    this.#setSelected(currentTarget);
     event.consume();
   }
   #groupContextMenuHandler(group, event) {
@@ -1861,9 +1860,9 @@ var BreakpointsView = class _BreakpointsView extends UI4.Widget.VBox {
     group.expanded = htmlDetails.open;
     void this.#controller.expandedStateChanged(group.url, group.expanded);
   }
-  async #groupClickHandler(event) {
+  #groupClickHandler(event) {
     const selected = event.currentTarget;
-    await this.#setSelected(selected);
+    this.#setSelected(selected);
     Host2.userMetrics.actionTaken(Host2.UserMetrics.Action.BreakpointGroupExpandedStateChanged);
     event.consume();
   }
@@ -1886,9 +1885,9 @@ var BreakpointsView = class _BreakpointsView extends UI4.Widget.VBox {
     this.#onBreakpointEntryContextMenu(event, item2, editable);
     event.consume();
   }
-  async #itemClickHandler(event) {
+  #itemClickHandler(event) {
     const target = event.currentTarget;
-    await this.#setSelected(target);
+    this.#setSelected(target);
     event.consume();
   }
   #itemSnippetClickHandler(item2, event) {
@@ -1908,73 +1907,72 @@ var BreakpointsView = class _BreakpointsView extends UI4.Widget.VBox {
     void this.#controller.breakpointsRemoved([item2]);
     event.consume();
   }
-  async #keyDownHandler(event) {
+  #keyDownHandler(event) {
     if (!event.target || !(event.target instanceof HTMLElement)) {
       return;
     }
     if (event.key === "Home" || event.key === "End") {
       event.consume(true);
-      return await this.#handleHomeOrEndKey(event.key);
+      this.#handleHomeOrEndKey(event.key);
+      return;
     }
     if (Platform2.KeyboardUtilities.keyIsArrowKey(event.key)) {
       event.consume(true);
-      return await this.#handleArrowKey(event.key, event.target);
+      this.#handleArrowKey(event.key, event.target);
+      return;
     }
     if (Platform2.KeyboardUtilities.isEnterOrSpaceKey(event)) {
       const currentTarget = event.currentTarget;
-      await this.#setSelected(currentTarget);
+      this.#setSelected(currentTarget);
       const checkbox = currentTarget.querySelector("devtools-checkbox");
       if (checkbox) {
         checkbox.click();
       }
       event.consume();
     }
-    return;
   }
-  async #setSelected(element) {
+  #setSelected(element) {
     if (!element) {
       return;
     }
-    void RenderCoordinator.write("BreakpointsView focus on selected element", () => {
-      const prevSelected = this.contentElement.querySelector('[tabindex="0"]');
-      prevSelected?.setAttribute("tabindex", "-1");
-      element.setAttribute("tabindex", "0");
-      element.focus();
-    });
+    const prevSelected = this.contentElement.querySelector('[tabindex="0"]');
+    prevSelected?.setAttribute("tabindex", "-1");
+    element.setAttribute("tabindex", "0");
+    element.focus();
   }
-  async #handleArrowKey(key, target) {
+  #handleArrowKey(key, target) {
     const setGroupExpandedState = (detailsElement, expanded) => {
       if (expanded) {
-        return RenderCoordinator.write("BreakpointsView expand", () => {
-          detailsElement.setAttribute("open", "");
-        });
-      }
-      return RenderCoordinator.write("BreakpointsView expand", () => {
+        detailsElement.setAttribute("open", "");
+      } else {
         detailsElement.removeAttribute("open");
-      });
+      }
     };
-    const nextNode = await findNextNodeForKeyboardNavigation(target, key, setGroupExpandedState);
-    return await this.#setSelected(nextNode);
+    const nextNode = findNextNodeForKeyboardNavigation(target, key, setGroupExpandedState);
+    this.#setSelected(nextNode);
   }
-  async #handleHomeOrEndKey(key) {
+  #handleHomeOrEndKey(key) {
     if (key === "Home") {
       const pauseOnExceptionsNode = this.contentElement.querySelector("[data-first-pause]");
-      return await this.#setSelected(pauseOnExceptionsNode);
+      this.#setSelected(pauseOnExceptionsNode);
+      return;
     }
     if (key === "End") {
       const numGroups = this.#breakpointGroups.length;
       if (numGroups === 0) {
         const lastPauseOnExceptionsNode = this.contentElement.querySelector("[data-last-pause]");
-        return await this.#setSelected(lastPauseOnExceptionsNode);
+        this.#setSelected(lastPauseOnExceptionsNode);
+        return;
       }
       const lastGroupIndex = numGroups - 1;
       const lastGroup = this.#breakpointGroups[lastGroupIndex];
       if (lastGroup.expanded) {
         const lastBreakpointItem = this.contentElement.querySelector("[data-last-group] > [data-last-breakpoint]");
-        return await this.#setSelected(lastBreakpointItem);
+        this.#setSelected(lastBreakpointItem);
+        return;
       }
       const lastGroupSummaryElement = this.contentElement.querySelector("[data-last-group] > summary");
-      return await this.#setSelected(lastGroupSummaryElement);
+      this.#setSelected(lastGroupSummaryElement);
     }
   }
   #onBreakpointGroupContextMenu(event, breakpointGroup) {
@@ -2801,12 +2799,6 @@ var Audits;
     PropertyRuleIssueReason2["InvalidInherits"] = "InvalidInherits";
     PropertyRuleIssueReason2["InvalidName"] = "InvalidName";
   })(PropertyRuleIssueReason = Audits2.PropertyRuleIssueReason || (Audits2.PropertyRuleIssueReason = {}));
-  let UserReidentificationIssueType;
-  ((UserReidentificationIssueType2) => {
-    UserReidentificationIssueType2["BlockedFrameNavigation"] = "BlockedFrameNavigation";
-    UserReidentificationIssueType2["BlockedSubresource"] = "BlockedSubresource";
-    UserReidentificationIssueType2["NoisedCanvasReadback"] = "NoisedCanvasReadback";
-  })(UserReidentificationIssueType = Audits2.UserReidentificationIssueType || (Audits2.UserReidentificationIssueType = {}));
   let PermissionElementIssueType;
   ((PermissionElementIssueType2) => {
     PermissionElementIssueType2["InvalidType"] = "InvalidType";
@@ -2853,6 +2845,31 @@ var Audits;
     WebMCPToolRejectionReason2["Quality"] = "Quality";
     WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
   })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
+  let BuiltInAIApi;
+  ((BuiltInAIApi2) => {
+    BuiltInAIApi2["Translator"] = "Translator";
+    BuiltInAIApi2["LanguageDetector"] = "LanguageDetector";
+    BuiltInAIApi2["LanguageModel"] = "LanguageModel";
+    BuiltInAIApi2["Summarizer"] = "Summarizer";
+    BuiltInAIApi2["Writer"] = "Writer";
+    BuiltInAIApi2["Rewriter"] = "Rewriter";
+    BuiltInAIApi2["Proofreader"] = "Proofreader";
+  })(BuiltInAIApi = Audits2.BuiltInAIApi || (Audits2.BuiltInAIApi = {}));
+  let BuiltInAIIssueReason;
+  ((BuiltInAIIssueReason2) => {
+    BuiltInAIIssueReason2["UnsupportedLanguage"] = "UnsupportedLanguage";
+    BuiltInAIIssueReason2["UnsupportedDevice"] = "UnsupportedDevice";
+    BuiltInAIIssueReason2["DisallowedByPolicy"] = "DisallowedByPolicy";
+    BuiltInAIIssueReason2["InvalidStoragePartition"] = "InvalidStoragePartition";
+    BuiltInAIIssueReason2["Offline"] = "Offline";
+    BuiltInAIIssueReason2["DataSaverEnabled"] = "DataSaverEnabled";
+    BuiltInAIIssueReason2["MeteredConnectionBlocked"] = "MeteredConnectionBlocked";
+    BuiltInAIIssueReason2["DownloadFailed"] = "DownloadFailed";
+    BuiltInAIIssueReason2["InsufficientDiskSpace"] = "InsufficientDiskSpace";
+    BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
+    BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
+    BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+  })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -2879,7 +2896,6 @@ var Audits;
     InspectorIssueCode2["SRIMessageSignatureIssue"] = "SRIMessageSignatureIssue";
     InspectorIssueCode2["UnencodedDigestIssue"] = "UnencodedDigestIssue";
     InspectorIssueCode2["ConnectionAllowlistIssue"] = "ConnectionAllowlistIssue";
-    InspectorIssueCode2["UserReidentificationIssue"] = "UserReidentificationIssue";
     InspectorIssueCode2["PermissionElementIssue"] = "PermissionElementIssue";
     InspectorIssueCode2["PerformanceIssue"] = "PerformanceIssue";
     InspectorIssueCode2["SelectivePermissionsInterventionIssue"] = "SelectivePermissionsInterventionIssue";
@@ -2888,6 +2904,7 @@ var Audits;
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
+    InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -3835,6 +3852,8 @@ var Network;
     DeviceBoundSessionFetchResult2["AttestationSigningError"] = "AttestationSigningError";
     DeviceBoundSessionFetchResult2["FederatedRegistrationRedirected"] = "FederatedRegistrationRedirected";
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {

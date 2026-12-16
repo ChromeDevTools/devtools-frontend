@@ -624,23 +624,15 @@ export const DEFAULT_VIEW = (input, _output, target) => {
             onPopoverAdornerToggled: input.onPopoverAdornerToggled,
             interestAdornerActive: input.forceOpenInterests.has(node),
             onInterestAdornerToggled: input.onInterestAdornerToggled,
-            expandNode: isCollapsible ? () => input.onExpand(node, true) : undefined,
+            expandNode: isCollapsible ? input.onExpandNode : undefined,
             revealInTopLayer: input.onRevealInTopLayer,
-            setMultilineEditing: (multilineEditing, n) => input.onSetMultilineEditing(multilineEditing, n ?? node),
+            setMultilineEditing: input.onSetMultilineEditing,
             visibleWidth: input.visibleWidth,
-            selectDOMNode: (n, selectedByUser) => input.onSelect(n, false, Boolean(selectedByUser)),
-            selectNodeAfterEdit: (wasExpanded, error, newNode, moveDirection) => {
-                input.onSelectNodeAfterEdit(wasExpanded, error, newNode, moveDirection);
-            },
-            toggleHideElement: (n) => {
-                return input.onToggleHideElement(n) ?? Promise.resolve();
-            },
-            isToggledToHidden: (n) => input.isToggledToHidden(n) ?? false,
-            showContextMenu: (event) => {
-                if (event instanceof MouseEvent) {
-                    input.onContextMenu(node, event);
-                }
-            },
+            selectDOMNode: input.onSelectDOMNode,
+            selectNodeAfterEdit: input.onSelectNodeAfterEdit,
+            toggleHideElement: input.onToggleHideElement,
+            isToggledToHidden: input.isToggledToHidden,
+            showContextMenu: input.onContextMenu,
             updateRecord: input.updateRecordForNode(node) ?? null,
         })}${hasChildren ? html `<ul role="group">
             ${isExpanded && !isEditingAsHTML ? html `
@@ -695,11 +687,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
             computeLeftIndent: computeLeftIndent(depth + 1, false),
             disableEdits: input.disableEdits,
             showAIButton: false,
-            showContextMenu: (event) => {
-                if (event instanceof MouseEvent) {
-                    input.onContextMenu(node, event);
-                }
-            },
+            showContextMenu: input.onContextMenu,
             updateRecord: input.updateRecordForNode(node) ?? null,
         })}</li>
               ` : nothing}
@@ -1151,6 +1139,10 @@ export class DOMTreeWidget extends UI.Widget.Widget {
         }
         this.performUpdate();
     }
+    #onAffectedByStartingStylesFlagUpdated(event) {
+        this.#addUpdateRecord(event.data.node);
+        this.requestUpdate();
+    }
     updateModifiedNodes() {
         this.#cancelPendingModifiedNodesUpdate();
         this.#validateSelectedNode();
@@ -1180,7 +1172,7 @@ export class DOMTreeWidget extends UI.Widget.Widget {
             domModel.addEventListener(Events.TopLayerElementsChanged, this.#onTopLayerElementsChanged, this),
             domModel.addEventListener(Events.DistributedNodesChanged, recordAndUpdate(node => this.#addUpdateRecord(node).childrenModified())),
             domModel.addEventListener(Events.DocumentURLChanged, recordAndUpdate(node => this.#addUpdateRecord(node).charDataModified())),
-            domModel.addEventListener(Events.AffectedByStartingStylesFlagUpdated, this.requestUpdate, this),
+            domModel.addEventListener(Events.AffectedByStartingStylesFlagUpdated, this.#onAffectedByStartingStylesFlagUpdated, this),
         ];
         const cssModel = domModel.target().model(SDK.CSSModel.CSSModel);
         if (cssModel) {
@@ -1522,6 +1514,89 @@ export class DOMTreeWidget extends UI.Widget.Widget {
             this.#selectedClosingTag = false;
         }
     }
+    // Stable callback references passed through to `DOMTreeElementWidget`
+    // instances so unchanged rows do not re-render on every tree update.
+    #onSelect = (node, isClosingTag = false, selectedByUser) => {
+        if (!selectedByUser) {
+            return;
+        }
+        this.selectDOMNode(node, selectedByUser, isClosingTag);
+        // Mirror the legacy ElementsTreeElement.onselect behavior: a user
+        // selection (mouse click or keyboard navigation) highlights the node
+        // in the page overlay.
+        node.highlight();
+        Host.userMetrics.actionTaken(Host.UserMetrics.Action.ChangeInspectedNodeInElementsPanel);
+    };
+    #onSelectDOMNode = (node, selectedByUser) => {
+        this.#onSelect(node, false, Boolean(selectedByUser));
+    };
+    #onExpand = (node, expanded, recursively = false) => {
+        if (expanded && recursively) {
+            void this.expandRecursively(node);
+            return;
+        }
+        if (expanded && this.#isExpandedOnlyForHighlight(node)) {
+            // The tree reports the expansion that the view requested for the
+            // highlighted node. Do not persist it, so that the node collapses
+            // again when the highlight clears.
+            return;
+        }
+        if (!expanded && !this.#expandedNodes.has(node)) {
+            // The tree reports a collapse that the view requested itself, e.g.
+            // for the ancestors of a previous highlight. The collapse must not
+            // clear the current highlight.
+            return;
+        }
+        this.setNodeExpanded(node, expanded);
+    };
+    #onExpandNode = (node) => {
+        this.#onExpand(node, true);
+    };
+    #onContextMenu = (node, event) => {
+        if (event instanceof MouseEvent) {
+            void this.showContextMenu(node, event);
+        }
+    };
+    #onToggleHideElement = (node) => {
+        return this.toggleHideElement(node);
+    };
+    #isToggledToHidden = (node) => {
+        return this.isToggledToHidden(node);
+    };
+    #onSelectNodeAfterEdit = (wasExpanded, error, newNode, moveDirection) => {
+        this.selectNodeAfterEdit(wasExpanded, error, newNode, moveDirection);
+    };
+    #onInitialEditCompleted = () => {
+        this.#nodeToEdit = null;
+    };
+    #onAttributeHighlighted = () => {
+        this.#attributeToHighlight = null;
+    };
+    #onPopoverAdornerToggled = (node, active) => {
+        if (active) {
+            this.#forceOpenPopovers.add(node);
+        }
+        else {
+            this.#forceOpenPopovers.delete(node);
+        }
+        this.performUpdate();
+    };
+    #onInterestAdornerToggled = (node, active) => {
+        if (active) {
+            this.#forceOpenInterests.add(node);
+        }
+        else {
+            this.#forceOpenInterests.delete(node);
+        }
+        this.performUpdate();
+    };
+    #onSetMultilineEditing = (editing, node) => {
+        this.setMultilineEditing(editing, node);
+    };
+    #onRevealInTopLayer = (node) => {
+        this.revealInTopLayer(node);
+    };
+    #getVisibleWidth = () => this.visibleWidth;
     performUpdate() {
         this.#cancelPendingModifiedNodesUpdate();
         this.#validateSelectedNode();
@@ -1555,48 +1630,16 @@ export class DOMTreeWidget extends UI.Widget.Widget {
             onLeave: () => {
                 this.setHoveredNode(null);
             },
-            onSelect: (node, isClosingTag = false, selectedByUser) => {
-                if (!selectedByUser) {
-                    return;
-                }
-                this.selectDOMNode(node, selectedByUser, isClosingTag);
-                // Mirror the legacy ElementsTreeElement.onselect behavior: a user
-                // selection (mouse click or keyboard navigation) highlights the node
-                // in the page overlay.
-                node.highlight();
-                Host.userMetrics.actionTaken(Host.UserMetrics.Action.ChangeInspectedNodeInElementsPanel);
-            },
-            onExpand: (node, expanded, recursively = false) => {
-                if (expanded && recursively) {
-                    void this.expandRecursively(node);
-                    return;
-                }
-                if (expanded && this.#isExpandedOnlyForHighlight(node)) {
-                    // The tree reports the expansion that the view requested for the
-                    // highlighted node. Do not persist it, so that the node collapses
-                    // again when the highlight clears.
-                    return;
-                }
-                if (!expanded && !this.#expandedNodes.has(node)) {
-                    // The tree reports a collapse that the view requested itself, e.g.
-                    // for the ancestors of a previous highlight. The collapse must not
-                    // clear the current highlight.
-                    return;
-                }
-                this.setNodeExpanded(node, expanded);
-            },
-            onContextMenu: (node, event) => {
-                void this.showContextMenu(node, event);
-            },
-            onToggleHideElement: (node) => {
-                return this.toggleHideElement(node);
-            },
+            onSelect: this.#onSelect,
+            onSelectDOMNode: this.#onSelectDOMNode,
+            onExpand: this.#onExpand,
+            onExpandNode: this.#onExpandNode,
+            onContextMenu: this.#onContextMenu,
+            onToggleHideElement: this.#onToggleHideElement,
             onKeyDown: (event) => {
                 this.onKeyDown(event);
             },
-            isToggledToHidden: (node) => {
-                return this.isToggledToHidden(node);
-            },
+            isToggledToHidden: this.#isToggledToHidden,
             isNodeExpanded: (node) => {
                 return this.isNodeExpanded(node);
             },
@@ -1609,46 +1652,24 @@ export class DOMTreeWidget extends UI.Widget.Widget {
             onPaste: (event) => {
                 this.onPaste(event);
             },
-            onSelectNodeAfterEdit: (wasExpanded, error, newNode, moveDirection) => {
-                this.selectNodeAfterEdit(wasExpanded, error, newNode, moveDirection);
-            },
+            onSelectNodeAfterEdit: this.#onSelectNodeAfterEdit,
             nodeToEdit: this.#nodeToEdit,
-            onInitialEditCompleted: () => {
-                this.#nodeToEdit = null;
-            },
+            onInitialEditCompleted: this.#onInitialEditCompleted,
             attributeToHighlight: this.#attributeToHighlight,
-            onAttributeHighlighted: () => {
-                this.#attributeToHighlight = null;
-            },
+            onAttributeHighlighted: this.#onAttributeHighlighted,
             nodesWithDirtyAdorners: this.#nodesWithDirtyAdorners,
             nodeAdornerVersions: this.#nodeAdornerVersions,
             onDirtyAdornersUpdated: () => {
                 this.#nodesWithDirtyAdorners.clear();
             },
             forceOpenPopovers: this.#forceOpenPopovers,
-            onPopoverAdornerToggled: (node, active) => {
-                if (active) {
-                    this.#forceOpenPopovers.add(node);
-                }
-                else {
-                    this.#forceOpenPopovers.delete(node);
-                }
-                this.performUpdate();
-            },
+            onPopoverAdornerToggled: this.#onPopoverAdornerToggled,
             forceOpenInterests: this.#forceOpenInterests,
-            onInterestAdornerToggled: (node, active) => {
-                if (active) {
-                    this.#forceOpenInterests.add(node);
-                }
-                else {
-                    this.#forceOpenInterests.delete(node);
-                }
-                this.performUpdate();
-            },
+            onInterestAdornerToggled: this.#onInterestAdornerToggled,
             multilineEditingNode: this.#multilineEditingNode,
-            onSetMultilineEditing: (editing, node) => this.setMultilineEditing(editing, node),
-            onRevealInTopLayer: (node) => this.revealInTopLayer(node),
-            visibleWidth: () => this.visibleWidth,
+            onSetMultilineEditing: this.#onSetMultilineEditing,
+            onRevealInTopLayer: this.#onRevealInTopLayer,
+            visibleWidth: this.#getVisibleWidth,
             dragOverNode: this.#dragOverNode,
             isValidDragSource: (node) => this.isValidDragSource(node),
             onDragStart: (node, event, textContent) => this.onDragStart(node, event, textContent),

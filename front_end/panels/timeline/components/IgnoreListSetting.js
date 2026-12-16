@@ -29,12 +29,12 @@ const UIStrings = {
      * @description Label for a pattern rule in the ignore list settings dialog of the Performance panel.
      * @example {ad.*?} regex
      */
-    ignoreScriptsWhoseNamesMatchS: 'Ignore scripts whose names match \'\'{regex}\'\'',
+    ignoreScriptsWhoseNamesMatchS: 'Ignore scripts whose names match "{regex}"',
     /**
      * @description Accessible label for the button to remove a regular expression rule in the ignore list settings dialog of the Performance panel.
      * @example {ad.*?} regex
      */
-    removeRegex: 'Remove the regex: \'\'{regex}\'\'',
+    removeRegex: 'Remove the regex: "{regex}"',
     /**
      * @description Accessible label for the text input to add a regular expression rule in the ignore list settings dialog of the Performance panel.
      */

@@ -176,9 +176,6 @@
       "path": "../../ui/components/report_view/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../../ui/components/tree_outline/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../ui/geometry/bundle-tsconfig.ref.json"
     },
     {

@@ -131,9 +131,6 @@
       "path": "../../third_party/codemirror.next/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../../ui/components/render_coordinator/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../ui/components/text_editor/bundle-tsconfig.ref.json"
     },
     {

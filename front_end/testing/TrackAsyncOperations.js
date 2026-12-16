@@ -83,7 +83,7 @@ export async function checkForPendingActivity(testName = '') {
 }
 export function stopTrackingAsyncActivity() {
     // Pending callbacks are intentionally not cancelled: schedulers such as
-    // UI.Widget and RenderCoordinator keep the requested frame/timer ID in module
+    // UI.Widget keep the requested frame/timer ID in module
     // state and only clear it from the callback, so cancelling would prevent all
     // later updates from being scheduled.
     asyncActivity.length = 0;

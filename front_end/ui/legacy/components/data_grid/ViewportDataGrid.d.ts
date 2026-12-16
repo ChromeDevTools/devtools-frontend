@@ -22,13 +22,15 @@ export declare class ViewportDataGrid<T> extends ViewportDataGridBase<ViewportDa
     private firstVisibleIsStriped;
     private isStriped;
     private filters;
-    private id;
+    private updateScheduled;
+    private updateGeneration;
     constructor(dataGridParameters: Parameters);
     setStriped(striped: boolean): void;
     setFilters(filters: readonly TextUtils.TextUtils.ParsedFilter[]): void;
     private updateStripesClass;
     setScrollContainer(scrollContainer: HTMLElement): void;
     onResize(): void;
+    willHide(): void;
     setEnableAutoScrollToBottom(stick: boolean): void;
     private onScroll;
     scheduleUpdateStructure(): void;

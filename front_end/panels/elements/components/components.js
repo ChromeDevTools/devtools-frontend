@@ -2171,7 +2171,6 @@ var DEFAULT_VIEW8 = (input, _output, target) => {
 };
 var ElementsBreadcrumbs = class extends UI8.Widget.Widget {
   #view;
-  #resizeObserver = new ResizeObserver(() => this.requestUpdate());
   #selectedDOMNode = null;
   #overflowing = false;
   #canScrollLeft = false;
@@ -2198,13 +2197,11 @@ var ElementsBreadcrumbs = class extends UI8.Widget.Widget {
   }
   wasShown() {
     super.wasShown();
-    this.#resizeObserver.observe(this.contentElement);
     this.#scrollSelectedCrumbIntoView = true;
     this.requestUpdate();
   }
-  willHide() {
-    this.#resizeObserver.disconnect();
-    super.willHide();
+  onResize() {
+    this.requestUpdate();
   }
   #onCrumbClick(node) {
     this.element.dispatchEvent(new NodeSelectedEvent(node));
@@ -2260,140 +2257,19 @@ var ElementsBreadcrumbs = class extends UI8.Widget.Widget {
   }
 };
 
-// ../../front_end/panels/elements/components/ElementsTreeExpandButton.ts
-var ElementsTreeExpandButton_exports = {};
-__export(ElementsTreeExpandButton_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW9,
-  ElementsTreeExpandButton: () => ElementsTreeExpandButton
-});
-import "../../../ui/kit/kit.js";
-import * as i18n13 from "../../../core/i18n/i18n.js";
-import * as UI9 from "../../../ui/legacy/legacy.js";
-import { html as html9, render as render9 } from "../../../ui/lit/lit.js";
-import * as VisualLogging6 from "../../../ui/visual_logging/visual_logging.js";
-
-// gen/front_end/panels/elements/components/elementsTreeExpandButton.css.js
-var elementsTreeExpandButton_css_default = `/*
- * Copyright 2022 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-:host,
-.elements-tree-expand-button {
-  display: inline-flex;
-  vertical-align: middle;
-}
-
-:host(.hidden),
-.elements-tree-expand-button.hidden {
-  display: none;
-}
-
-.expand-button {
-  display: inline-flex;
-  vertical-align: middle;
-  justify-content: center;
-  align-items: center;
-  box-sizing: border-box;
-  width: var(--sys-size-7);
-  /* 8px (--sys-size-5) interior height + 2 * 1px (--sys-size-1) top/bottom borders. */
-  height: calc(var(--sys-size-5) + 2 * var(--sys-size-1));
-  margin: 0 var(--sys-size-2);
-  border: var(--sys-size-1) solid var(--override-adorner-border-color, var(--sys-color-tonal-outline));
-  border-radius: var(--sys-shape-corner-full);
-  background: var(--override-adorner-background-color, var(--sys-color-cdt-base-container));
-  padding: 0;
-  position: relative;
-
-  &:hover::after,
-  &:active::before {
-    content: "";
-    height: 100%;
-    width: 100%;
-    border-radius: inherit;
-    position: absolute;
-    top: 0;
-    left: 0;
-  }
-
-  &:hover::after {
-    background-color: var(--sys-color-state-hover-on-subtle);
-  }
-
-  &:active::before {
-    background-color: var(--sys-color-state-ripple-neutral-on-subtle);
-  }
-}
-
-.expand-button devtools-icon {
-  width: var(--sys-size-7);
-  height: var(--sys-size-7);
-  color: var(--sys-color-primary);
-}
-
-/*# sourceURL=${import.meta.resolve("./elementsTreeExpandButton.css")} */`;
-
-// ../../front_end/panels/elements/components/ElementsTreeExpandButton.ts
-var UIStrings7 = {
-  /**
-   * @description ARIA label for a button expanding a collapsed subtree.
-   */
-  expand: "Expand"
-};
-var str_7 = i18n13.i18n.registerUIStrings("panels/elements/components/ElementsTreeExpandButton.ts", UIStrings7);
-var i18nString7 = i18n13.i18n.getLocalizedString.bind(void 0, str_7);
-var DEFAULT_VIEW9 = (input, _output, target) => {
-  render9(
-    html9`
-      <style>${elementsTreeExpandButton_css_default}</style>
-      <button
-        class="expand-button"
-        tabindex="-1"
-        aria-label=${i18nString7(UIStrings7.expand)}
-        jslog=${VisualLogging6.action("expand").track({ click: true })}
-        @click=${() => input.clickHandler()}><devtools-icon name="dots-horizontal"></devtools-icon></button>`,
-    target,
-    { container: { classes: ["elements-tree-expand-button"] } }
-  );
-};
-var ElementsTreeExpandButton = class extends UI9.Widget.Widget {
-  #clickHandler = () => {
-  };
-  #view;
-  constructor(element, view = DEFAULT_VIEW9) {
-    super(element, { useShadowDom: "pure" });
-    this.#view = view;
-  }
-  set clickHandler(clickHandler) {
-    if (this.#clickHandler === clickHandler) {
-      return;
-    }
-    this.#clickHandler = clickHandler;
-    this.requestUpdate();
-  }
-  wasShown() {
-    super.wasShown();
-    this.requestUpdate();
-  }
-  performUpdate() {
-    this.#view({ clickHandler: this.#clickHandler }, void 0, this.contentElement);
-  }
-};
-
 // ../../front_end/panels/elements/components/QueryContainer.ts
 var QueryContainer_exports = {};
 __export(QueryContainer_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW10,
+  DEFAULT_VIEW: () => DEFAULT_VIEW9,
   QueriedSizeRequestedEvent: () => QueriedSizeRequestedEvent,
   QueryContainer: () => QueryContainer
 });
 import "../../../ui/kit/kit.js";
 import "../../../ui/components/node_text/node_text.js";
 import * as SDK4 from "../../../core/sdk/sdk.js";
-import * as UI10 from "../../../ui/legacy/legacy.js";
+import * as UI9 from "../../../ui/legacy/legacy.js";
 import * as Lit3 from "../../../ui/lit/lit.js";
-import * as VisualLogging7 from "../../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging6 from "../../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/components/queryContainer.css.js
 var queryContainer_css_default = `/*
@@ -2435,7 +2311,7 @@ var queryContainer_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./queryContainer.css")} */`;
 
 // ../../front_end/panels/elements/components/QueryContainer.ts
-var { render: render10, html: html10 } = Lit3;
+var { render: render9, html: html9 } = Lit3;
 var { PhysicalAxis, QueryAxis } = SDK4.CSSContainerQuery;
 var QueriedSizeRequestedEvent = class _QueriedSizeRequestedEvent extends Event {
   static eventName = "queriedsizerequested";
@@ -2443,7 +2319,7 @@ var QueriedSizeRequestedEvent = class _QueriedSizeRequestedEvent extends Event {
     super(_QueriedSizeRequestedEvent.eventName, {});
   }
 };
-var DEFAULT_VIEW10 = (input, _output, target) => {
+var DEFAULT_VIEW9 = (input, _output, target) => {
   const renderQueriedSizeDetails = () => {
     if (!input.queriedSizeDetails || input.queriedSizeDetails.queryAxis === QueryAxis.NONE) {
       return Lit3.nothing;
@@ -2454,7 +2330,7 @@ var DEFAULT_VIEW10 = (input, _output, target) => {
       hidden: areBothAxesQueried,
       vertical: input.queriedSizeDetails.physicalAxis === PhysicalAxis.VERTICAL
     });
-    return html10`
+    return html9`
       <span class="queried-size-details">
         (${input.queriedSizeDetails.queryAxis}
         <devtools-icon
@@ -2466,11 +2342,11 @@ var DEFAULT_VIEW10 = (input, _output, target) => {
       </span>
     `;
   };
-  render10(html10`
+  render9(html9`
     <style>${queryContainer_css_default}</style>
     \u2192
     <a href="#" draggable=false class="container-link"
-       jslog=${VisualLogging7.cssRuleHeader("container-query").track({ click: true })}
+       jslog=${VisualLogging6.cssRuleHeader("container-query").track({ click: true })}
        @click=${(event) => {
     event.preventDefault();
     input.onContainerLinkClick?.();
@@ -2487,14 +2363,14 @@ var DEFAULT_VIEW10 = (input, _output, target) => {
     ${input.isContainerLinkHovered ? renderQueriedSizeDetails() : Lit3.nothing}
   `, target);
 };
-var QueryContainer = class extends UI10.Widget.Widget {
+var QueryContainer = class extends UI9.Widget.Widget {
   #view;
   #queryName;
   #container;
   #onContainerLinkClick;
   #isContainerLinkHovered = false;
   #queriedSizeDetails;
-  constructor(element, view = DEFAULT_VIEW10) {
+  constructor(element, view = DEFAULT_VIEW9) {
     super(element);
     this.#view = view;
   }
@@ -2552,7 +2428,7 @@ var QueryContainer = class extends UI10.Widget.Widget {
 // ../../front_end/panels/elements/components/StylePropertyEditor.ts
 var StylePropertyEditor_exports = {};
 __export(StylePropertyEditor_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW11,
+  DEFAULT_VIEW: () => DEFAULT_VIEW10,
   FlexboxEditableProperties: () => FlexboxEditableProperties,
   FlexboxEditor: () => FlexboxEditor,
   GridEditableProperties: () => GridEditableProperties,
@@ -2564,10 +2440,10 @@ __export(StylePropertyEditor_exports, {
   StylePropertyEditor: () => StylePropertyEditor
 });
 import "../../../ui/kit/kit.js";
-import * as i18n15 from "../../../core/i18n/i18n.js";
-import * as UI11 from "../../../ui/legacy/legacy.js";
-import { Directives as Directives6, html as html11, render as render11 } from "../../../ui/lit/lit.js";
-import * as VisualLogging8 from "../../../ui/visual_logging/visual_logging.js";
+import * as i18n13 from "../../../core/i18n/i18n.js";
+import * as UI10 from "../../../ui/legacy/legacy.js";
+import { Directives as Directives6, html as html10, render as render10 } from "../../../ui/lit/lit.js";
+import * as VisualLogging7 from "../../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/components/stylePropertyEditor.css.js
 var stylePropertyEditor_css_default = `/*
@@ -2654,7 +2530,7 @@ var stylePropertyEditor_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./stylePropertyEditor.css")} */`;
 
 // ../../front_end/panels/elements/components/StylePropertyEditor.ts
-var UIStrings8 = {
+var UIStrings7 = {
   /**
    * @description Title of the button that selects a flex property.
    * @example {flex-direction} propertyName
@@ -2672,8 +2548,8 @@ var UIStrings8 = {
    */
   denseLabel: "Dense"
 };
-var str_8 = i18n15.i18n.registerUIStrings("panels/elements/components/StylePropertyEditor.ts", UIStrings8);
-var i18nString8 = i18n15.i18n.getLocalizedString.bind(void 0, str_8);
+var str_7 = i18n13.i18n.registerUIStrings("panels/elements/components/StylePropertyEditor.ts", UIStrings7);
+var i18nString7 = i18n13.i18n.getLocalizedString.bind(void 0, str_7);
 var { classMap: classMap4 } = Directives6;
 var PropertySelectedEvent = class _PropertySelectedEvent extends Event {
   static eventName = "propertyselected";
@@ -2703,11 +2579,11 @@ function renderButton(input, propertyValue, propertyName, selected = false) {
     selected
   });
   const values = { propertyName, propertyValue };
-  const title = selected ? i18nString8(UIStrings8.deselectButton, values) : i18nString8(UIStrings8.selectButton, values);
-  return html11`
+  const title = selected ? i18nString7(UIStrings7.deselectButton, values) : i18nString7(UIStrings7.selectButton, values);
+  return html10`
     <button title=${title}
             class=${classes}
-            jslog=${VisualLogging8.item().track({ click: true, resize: true }).context(`${propertyName}-${propertyValue}`)}
+            jslog=${VisualLogging7.item().track({ click: true, resize: true }).context(`${propertyName}-${propertyValue}`)}
             @click=${() => input.onButtonClick(propertyName, propertyValue, selected)}>
       <devtools-icon style=${transform} name=${iconInfo.iconName}>
       </devtools-icon>
@@ -2719,7 +2595,7 @@ function renderGridAutoFlowProperty(input, prop, shownValue, classes) {
   const isDense = authoredValue === "dense" || authoredValue === "row dense" || authoredValue === "column dense";
   const isRow = authoredValue === "row" || authoredValue === "row dense";
   const isColumn = authoredValue === "column" || authoredValue === "column dense";
-  return html11`<div class="row">
+  return html10`<div class="row">
     <div class="property">
       <span class="property-name">${prop.propertyName}</span>: <span class=${classes}>${shownValue}</span>
     </div>
@@ -2730,7 +2606,7 @@ function renderGridAutoFlowProperty(input, prop, shownValue, classes) {
         .checked=${isDense}
         @change=${(e) => input.onDenseCheckboxChange(e.target.checked, isRow, isColumn)}
       >
-        ${i18nString8(UIStrings8.denseLabel)}
+        ${i18nString7(UIStrings7.denseLabel)}
       </devtools-checkbox>
     </div>
   </div>`;
@@ -2746,7 +2622,7 @@ function renderProperty(input, prop) {
   if (prop.propertyName === "grid-auto-flow") {
     return renderGridAutoFlowProperty(input, prop, shownValue, classes);
   }
-  return html11`<div class="row">
+  return html10`<div class="row">
     <div class="property">
       <span class="property-name">${prop.propertyName}</span>: <span class=${classes}>${shownValue}</span>
     </div>
@@ -2755,15 +2631,15 @@ function renderProperty(input, prop) {
     </div>
   </div>`;
 }
-var DEFAULT_VIEW11 = (input, _output, target) => {
-  render11(html11`
+var DEFAULT_VIEW10 = (input, _output, target) => {
+  render10(html10`
     <style>${stylePropertyEditor_css_default}</style>
     <div class="container">
       ${input.editableProperties.map((prop) => renderProperty(input, prop))}
     </div>
   `, target, { container: { classes: input.containerClass ? [input.containerClass] : [] } });
 };
-var StylePropertyEditor = class extends UI11.Widget.VBox {
+var StylePropertyEditor = class extends UI10.Widget.VBox {
   static get editableProperties() {
     return [];
   }
@@ -2771,7 +2647,7 @@ var StylePropertyEditor = class extends UI11.Widget.VBox {
   #view;
   #authoredProperties = /* @__PURE__ */ new Map();
   #computedProperties = /* @__PURE__ */ new Map();
-  constructor(element, view = DEFAULT_VIEW11) {
+  constructor(element, view = DEFAULT_VIEW10) {
     super(element);
     this.#view = view;
   }
@@ -3047,7 +2923,6 @@ export {
   ComputedStyleTrace_exports as ComputedStyleTrace,
   ElementsBreadcrumbs_exports as ElementsBreadcrumbs,
   ElementsBreadcrumbsUtils_exports as ElementsBreadcrumbsUtils,
-  ElementsTreeExpandButton_exports as ElementsTreeExpandButton,
   QueryContainer_exports as QueryContainer,
   StylePropertyEditor_exports as StylePropertyEditor
 };

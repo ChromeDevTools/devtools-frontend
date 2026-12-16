@@ -1,7 +1,6 @@
 // Copyright 2016 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api */
 import '../../ui/legacy/legacy.js';
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
@@ -9,7 +8,7 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as UI from '../../ui/legacy/legacy.js';
-import { html, render } from '../../ui/lit/lit.js';
+import { html, nothing, render } from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import { Events, LighthouseController, } from './LighthouseController.js';
 import lighthousePanelStyles from './lighthousePanel.css.js';
@@ -19,6 +18,7 @@ import { Item, renderReportSelector, ReportSelector } from './LighthouseReportSe
 import { getRuntimeSetting, getToolbarCheckboxInput, getToolbarDropdownInput, renderSettingsToolbar, StartView, TOOLBAR_CHECKBOX_SETTINGS, TOOLBAR_DROPDOWN_SETTINGS, } from './LighthouseStartView.js';
 import { StatusView } from './LighthouseStatusView.js';
 import { TimespanView } from './LighthouseTimespanView.js';
+const { widget, widgetRef } = UI.Widget;
 const UIStrings = {
     /**
      * @description Text that appears when a user drags and drops a file in the Lighthouse panel.
@@ -52,14 +52,36 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/lighthouse/LighthousePanel.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 let lighthousePanelInstace;
-function renderToolbarAndSettings(input, _output, target) {
+var ContentView;
+(function (ContentView) {
+    /**
+     * The start view, with the settings pane above it if the user enabled it.
+     */
+    ContentView["START"] = "start";
+    /**
+     * The selected Lighthouse report.
+     */
+    ContentView["REPORT"] = "report";
+})(ContentView || (ContentView = {}));
+function onResultsKeyDown(event) {
+    // The LHR's tool button is a toggle. When the user hits escape, the default behavior
+    // is to close the tool drawer. We want to prevent this behavior and instead let the
+    // LHR's tool button handle the event and close the tool's dropdown.
+    const resultsContainer = event.currentTarget;
+    if (event.key === 'Escape' && resultsContainer.querySelector('.lh-tools__button.lh-active')) {
+        event.handled = true;
+    }
+}
+function renderLighthousePanelLayout(input, output, target) {
+    const showStartView = input.contentView === "start" /* ContentView.START */;
     // clang-format off
     render(html `
+    <style>${lighthousePanelStyles}</style>
     <div class="lighthouse-toolbar-container" role="toolbar" jslog=${VisualLogging.toolbar()}>
       <devtools-toolbar role="presentation">
         <devtools-button .title=${i18nString(UIStrings.performAnAudit)}
             .accessibleLabel=${i18nString(UIStrings.performAnAudit)} .iconName=${'plus'}
-            .variant=${"toolbar" /* Buttons.Button.Variant.TOOLBAR */} .disabled=${input.showStartView}
+            .variant=${"toolbar" /* Buttons.Button.Variant.TOOLBAR */} .disabled=${showStartView}
             .jslogContext=${'add'} @click=${input.onNewReport}></devtools-button>
         <div class="toolbar-divider"></div>
         ${renderReportSelector(input.reports)}
@@ -68,7 +90,7 @@ function renderToolbarAndSettings(input, _output, target) {
             .variant=${"toolbar" /* Buttons.Button.Variant.TOOLBAR */} .disabled=${input.reports.items.length === 0}
             .jslogContext=${'clear-all'} @click=${input.onClearAll}></devtools-button>
       </devtools-toolbar>
-      <devtools-toolbar role="presentation" ?hidden=${!input.showStartView}>
+      <devtools-toolbar role="presentation" ?hidden=${!showStartView}>
         <div class="toolbar-divider"></div>
         <devtools-button .title=${i18nString(UIStrings.lighthouseSettings)}
             .accessibleLabel=${i18nString(UIStrings.lighthouseSettings)} .iconName=${'gear'}
@@ -78,78 +100,64 @@ function renderToolbarAndSettings(input, _output, target) {
             @click=${() => input.onShowSettingsPaneChanged(!input.showSettingsPane)}></devtools-button>
       </devtools-toolbar>
     </div>
-    <div class="hbox lighthouse-settings-pane" ?hidden=${!input.showStartView || !input.showSettingsPane}>
+    <div class="hbox lighthouse-settings-pane" ?hidden=${!showStartView || !input.showSettingsPane}>
       ${renderSettingsToolbar(input.settingsCheckboxes, input.settingsDropdowns)}
-    </div>`, target);
+    </div>
+    <div class="lighthouse-results-container vbox" @keydown=${onResultsKeyDown}>
+      ${!showStartView && input.report ? html `<devtools-widget
+        ${widget(LighthouseReportRenderer, {
+        report: input.report,
+        artifacts: input.artifacts,
+        beforePrint: input.onBeforePrint,
+        afterPrint: input.onAfterPrint,
+    })}
+        ${widgetRef(LighthouseReportRenderer, renderer => {
+        output.reportRenderer = renderer;
+    })}
+      ></devtools-widget>` : nothing}
+    </div>
+    ${showStartView ? html `<div class="vbox flex-auto">
+      <devtools-widget
+        autofocus
+        ${widget(StartView, {
+        mode: input.mode,
+        startButtonEnabled: input.startButtonEnabled,
+        unauditableExplanation: input.unauditableExplanation,
+        warningText: input.warningText,
+        onStart: input.onStart,
+    })}
+      ></devtools-widget>
+    </div>` : nothing}
+  `, target, { container: { classes: input.inProgress ? ['in-progress'] : [] } });
     // clang-format on
 }
 export class LighthousePanel extends UI.Panel.Panel {
     controller;
-    startView;
     statusView;
     timespanView;
-    warningText;
-    unauditableExplanation;
-    cachedRenderedReports;
-    auditResultsElement;
+    // Accessed in e2e tests (test/e2e/helpers/lighthouse-helpers.ts).
     reportSelector;
-    #headerContainer;
     #showSettingsPaneSetting;
-    #onHeaderSettingChanged = () => {
-        this.requestUpdate();
-    };
-    #showingStartView = true;
     #targetManager;
+    #contentView = "start" /* ContentView.START */;
+    #inProgress = false;
+    #activeReport = null;
+    #activeArtifacts;
+    #focusReportUrlWhenShown = false;
+    #warningText = null;
+    #unauditableExplanation = null;
     constructor(controller) {
         super('lighthouse');
-        this.registerRequiredCSS(lighthousePanelStyles);
         this.controller = controller;
         this.#targetManager = SDK.TargetManager.TargetManager.instance();
-        this.startView = new StartView();
-        this.startView.onStart = () => {
-            if (this.controller.getFlags().mode === 'timespan') {
-                void this.handleTimespanStart();
-            }
-            else {
-                void this.handleCompleteRun();
-            }
-        };
         this.timespanView = new TimespanView(this);
         this.statusView = new StatusView(this);
-        this.warningText = null;
-        this.unauditableExplanation = null;
-        this.cachedRenderedReports = new Map();
-        new UI.DropTarget.DropTarget(this.contentElement, [UI.DropTarget.Type.File], i18nString(UIStrings.dropLighthouseJsonHere), this.handleDrop.bind(this));
-        this.controller.addEventListener(Events.PageAuditabilityChanged, this.refreshStartAuditUI.bind(this));
-        this.controller.addEventListener(Events.PageWarningsChanged, this.refreshWarningsUI.bind(this));
-        this.controller.addEventListener(Events.AuditProgressChanged, this.refreshStatusUI.bind(this));
-        this.#targetManager.addModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.#onPrimaryPageChanged, this);
         this.reportSelector = new ReportSelector(() => this.renderStartView());
         this.#showSettingsPaneSetting = Common.Settings.Settings.instance().createSetting('lighthouse-show-settings-toolbar', false, "Synced" /* Common.Settings.SettingStorageType.SYNCED */);
-        this.#headerContainer = this.contentElement.createChild('div');
-        this.#headerContainer.style.display = 'contents';
-        this.auditResultsElement = this.contentElement.createChild('div', 'lighthouse-results-container vbox');
-        this.auditResultsElement.addEventListener('keydown', this.onKeyDown.bind(this));
-        this.renderStartView();
+        new UI.DropTarget.DropTarget(this.contentElement, [UI.DropTarget.Type.File], i18nString(UIStrings.dropLighthouseJsonHere), this.handleDrop.bind(this));
+        this.controller.addEventListener(Events.AuditProgressChanged, this.refreshStatusUI.bind(this));
+        this.#targetManager.addModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.#onPrimaryPageChanged, this);
         UI.Context.Context.instance().setFlavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport, null);
-    }
-    wasShown() {
-        super.wasShown();
-        this.#showSettingsPaneSetting.addChangeListener(this.#onHeaderSettingChanged);
-        for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
-            getRuntimeSetting(settingName).setting.addChangeListener(this.#onHeaderSettingChanged);
-        }
-        this.requestUpdate();
-        if (this.#showingStartView) {
-            this.controller.recomputePageAuditability();
-        }
-    }
-    willHide() {
-        this.#showSettingsPaneSetting.removeChangeListener(this.#onHeaderSettingChanged);
-        for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
-            getRuntimeSetting(settingName).setting.removeChangeListener(this.#onHeaderSettingChanged);
-        }
-        super.willHide();
     }
     static instance(opts) {
         if (!lighthousePanelInstace || opts?.forceNew) {
@@ -196,9 +204,93 @@ export class LighthousePanel extends UI.Panel.Panel {
     static getEvents() {
         return Events;
     }
+    wasShown() {
+        super.wasShown();
+        this.controller.addEventListener(Events.PageAuditabilityChanged, this.refreshStartAuditUI, this);
+        this.controller.addEventListener(Events.PageWarningsChanged, this.refreshWarningsUI, this);
+        this.#showSettingsPaneSetting.addChangeListener(this.requestUpdate, this);
+        for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
+            getRuntimeSetting(settingName).setting.addChangeListener(this.requestUpdate, this);
+        }
+        this.requestUpdate();
+        if (this.#contentView === "start" /* ContentView.START */) {
+            this.controller.recomputePageAuditability();
+        }
+    }
+    willHide() {
+        super.willHide();
+        this.controller.removeEventListener(Events.PageAuditabilityChanged, this.refreshStartAuditUI, this);
+        this.controller.removeEventListener(Events.PageWarningsChanged, this.refreshWarningsUI, this);
+        this.#showSettingsPaneSetting.removeChangeListener(this.requestUpdate, this);
+        for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
+            getRuntimeSetting(settingName).setting.removeChangeListener(this.requestUpdate, this);
+        }
+    }
+    performUpdate() {
+        const selectedItem = this.reportSelector.selectedItem();
+        const input = {
+            contentView: this.#contentView,
+            inProgress: this.#inProgress,
+            reports: {
+                items: this.reportSelector.items().map(item => ({ id: item.id, label: item.label })),
+                selectedId: selectedItem ? selectedItem.id : null,
+                onSelect: this.#onReportSelected,
+            },
+            report: this.#activeReport,
+            artifacts: this.#activeArtifacts,
+            showSettingsPane: this.#showSettingsPaneSetting.get(),
+            settingsCheckboxes: TOOLBAR_CHECKBOX_SETTINGS.map(getToolbarCheckboxInput),
+            settingsDropdowns: TOOLBAR_DROPDOWN_SETTINGS.map(getToolbarDropdownInput),
+            mode: this.controller.getFlags().mode,
+            startButtonEnabled: !this.#unauditableExplanation,
+            unauditableExplanation: this.#unauditableExplanation,
+            warningText: this.#warningText,
+            onStart: this.#onStart,
+            onNewReport: this.#onNewReport,
+            onClearAll: this.#onClearAll,
+            onShowSettingsPaneChanged: this.#onShowSettingsPaneChanged,
+            onBeforePrint: this.#onBeforePrint,
+            onAfterPrint: this.#onAfterPrint,
+        };
+        const output = {};
+        renderLighthousePanelLayout(input, output, this.contentElement);
+        if (this.#focusReportUrlWhenShown && this.#contentView === "report" /* ContentView.REPORT */ && this.#activeReport &&
+            this.isShowing()) {
+            this.#focusReportUrlWhenShown = false;
+            const report = output.reportRenderer;
+            if (report) {
+                // The report was just shown; focus its URL once the report has rendered.
+                void report.updateComplete.then(() => {
+                    if (this.#contentView === "report" /* ContentView.REPORT */ && this.isShowing()) {
+                        report.focusReportUrl();
+                    }
+                });
+            }
+        }
+    }
+    #onStart = () => {
+        if (this.controller.getFlags().mode === 'timespan') {
+            void this.handleTimespanStart();
+        }
+        else {
+            void this.handleCompleteRun();
+        }
+    };
+    #onNewReport = () => {
+        this.renderStartView();
+    };
+    #onClearAll = () => {
+        this.clearAll();
+    };
+    #onReportSelected = (id) => {
+        this.reportSelector.select(id);
+    };
+    #onShowSettingsPaneChanged = (show) => {
+        this.#showSettingsPaneSetting.set(show);
+    };
     async handleTimespanStart() {
         try {
-            this.timespanView.show(this.contentElement);
+            this.timespanView.show(this.#dialogRenderElement());
             await this.controller.startLighthouse();
             this.timespanView.ready();
         }
@@ -252,104 +344,87 @@ export class LighthousePanel extends UI.Panel.Panel {
         if (this.controller.getCurrentRun()) {
             return;
         }
-        this.warningText = evt.data.warning;
-        this.startView.warningText = evt.data.warning;
+        this.#warningText = evt.data.warning;
+        this.requestUpdate();
     }
     refreshStartAuditUI(evt) {
         // PageAuditabilityChanged fires multiple times during an audit, which we want to ignore.
         if (this.controller.getCurrentRun()) {
             return;
         }
-        this.startView.mode = this.controller.getFlags().mode;
-        this.unauditableExplanation = evt.data.helpText;
-        this.startView.unauditableExplanation = evt.data.helpText;
-        this.startView.startButtonEnabled = !evt.data.helpText;
+        this.#unauditableExplanation = evt.data.helpText;
+        this.requestUpdate();
     }
     refreshStatusUI(evt) {
         this.statusView.updateStatus(evt.data.message);
     }
     clearAll() {
+        this.#activeReport = null;
+        this.#activeArtifacts = undefined;
         this.reportSelector.clearAll();
         this.renderStartView();
     }
-    performUpdate() {
-        const selectedItem = this.reportSelector.selectedItem();
-        renderToolbarAndSettings({
-            showStartView: this.#showingStartView,
-            reports: {
-                items: this.reportSelector.items().map(item => ({ id: item.id, label: item.label })),
-                selectedId: selectedItem ? selectedItem.id : null,
-                onSelect: id => {
-                    this.reportSelector.select(id);
-                },
-            },
-            showSettingsPane: this.#showSettingsPaneSetting.get(),
-            settingsCheckboxes: TOOLBAR_CHECKBOX_SETTINGS.map(getToolbarCheckboxInput),
-            settingsDropdowns: TOOLBAR_DROPDOWN_SETTINGS.map(getToolbarDropdownInput),
-            onNewReport: () => this.renderStartView(),
-            onClearAll: () => this.clearAll(),
-            onShowSettingsPaneChanged: show => this.#showSettingsPaneSetting.set(show),
-        }, undefined, this.#headerContainer);
-    }
     renderStartView() {
-        for (const reportWidget of this.cachedRenderedReports.values()) {
-            reportWidget.detach();
-        }
-        this.auditResultsElement.removeChildren();
+        this.#contentView = "start" /* ContentView.START */;
+        this.#inProgress = false;
+        this.#focusReportUrlWhenShown = false;
         this.statusView.hide();
         this.reportSelector.selectNewReport();
         UI.Context.Context.instance().setFlavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport, null);
-        this.contentElement.classList.toggle('in-progress', false);
-        this.#showingStartView = true;
-        this.startView.mode = this.controller.getFlags().mode;
-        this.startView.show(this.contentElement);
-        this.controller.recomputePageAuditability();
         this.requestUpdate();
-        this.startView.unauditableExplanation = this.unauditableExplanation;
-        this.startView.startButtonEnabled = !this.unauditableExplanation;
-        if (!this.unauditableExplanation) {
-            void this.startView.updateComplete.then(() => this.startView.focus());
+        // The page auditability is recomputed whenever the start view becomes
+        // visible again or after cancelling an in-progress run.
+        if (this.isShowing()) {
+            this.controller.recomputePageAuditability();
+            if (!this.#unauditableExplanation) {
+                void this.#focusStartView();
+            }
         }
-        this.startView.warningText = this.warningText;
-        this.setDefaultFocusedElement(this.startView.element);
+    }
+    /**
+     * Returns the element that the status and timespan dialogs are shown for.
+     * Dialogs are rendered into the document of this element, not into it.
+     */
+    #dialogRenderElement() {
+        return this.contentElement.ownerDocument.body;
+    }
+    async #focusStartView() {
+        await this.updateComplete;
+        const defaultFocused = this.getDefaultFocusedElement();
+        if (defaultFocused) {
+            await UI.Widget.Widget.get(defaultFocused)?.updateComplete;
+        }
+        if (this.#contentView !== "start" /* ContentView.START */ || this.#inProgress || this.#unauditableExplanation ||
+            !this.isShowing()) {
+            return;
+        }
+        this.focus();
     }
     renderStatusView() {
         const currentRun = this.controller.getCurrentRun();
-        this.contentElement.classList.toggle('in-progress', true);
+        this.#inProgress = true;
+        this.requestUpdate();
         this.statusView.setInspectedURL(currentRun?.inspectedURL);
         this.statusView.setAIControlled(Boolean(currentRun?.isAIControlled));
-        this.statusView.show(this.contentElement);
+        this.statusView.show(this.#dialogRenderElement());
     }
-    beforePrint() {
-        this.statusView.show(this.contentElement);
+    #onBeforePrint = () => {
+        this.statusView.show(this.#dialogRenderElement());
         this.statusView.toggleCancelButton(false);
         this.statusView.renderText(i18nString(UIStrings.printing), i18nString(UIStrings.thePrintPopupWindowIsOpenPlease));
-    }
-    afterPrint() {
+    };
+    #onAfterPrint = () => {
         this.statusView.hide();
         this.statusView.toggleCancelButton(true);
-    }
+    };
     renderReport(lighthouseResult, artifacts) {
-        this.#showingStartView = false;
-        this.contentElement.classList.toggle('in-progress', false);
-        this.startView.hideWidget();
+        this.#contentView = "report" /* ContentView.REPORT */;
+        this.#inProgress = false;
         this.statusView.hide();
-        for (const reportWidget of this.cachedRenderedReports.values()) {
-            reportWidget.detach();
-        }
-        this.auditResultsElement.removeChildren();
-        this.requestUpdate();
         UI.Context.Context.instance().setFlavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport, new LighthouseModel.ReporterTypes.ActiveLighthouseReport(lighthouseResult));
-        let reportWidget = this.cachedRenderedReports.get(lighthouseResult);
-        if (!reportWidget) {
-            reportWidget = new LighthouseReportRenderer();
-            reportWidget.report = lighthouseResult;
-            reportWidget.artifacts = artifacts;
-            reportWidget.beforePrint = this.beforePrint.bind(this);
-            reportWidget.afterPrint = this.afterPrint.bind(this);
-            this.cachedRenderedReports.set(lighthouseResult, reportWidget);
-        }
-        reportWidget.show(this.auditResultsElement);
+        this.#activeReport = lighthouseResult;
+        this.#activeArtifacts = artifacts;
+        this.requestUpdate();
     }
     buildReportUI(lighthouseResult, artifacts) {
         if (lighthouseResult === null) {
@@ -359,11 +434,8 @@ export class LighthousePanel extends UI.Panel.Panel {
             this.renderReport(lighthouseResult, artifacts);
         }, this.renderStartView.bind(this));
         // prepend() synchronously selects optionElement, which calls renderReport().
+        this.#focusReportUrlWhenShown = true;
         this.reportSelector.prepend(optionElement);
-        const reportWidget = this.cachedRenderedReports.get(lighthouseResult);
-        void reportWidget?.updateComplete.then(() => {
-            this.auditResultsElement.querySelector('.lh-topbar__url')?.focus();
-        });
     }
     handleDrop(dataTransfer) {
         const items = dataTransfer.items;
@@ -391,19 +463,13 @@ export class LighthousePanel extends UI.Panel.Panel {
     }
     elementsToRestoreScrollPositionsFor() {
         const els = super.elementsToRestoreScrollPositionsFor();
-        const lhContainerEl = this.auditResultsElement.querySelector('.lh-container');
+        const lhContainerEl = this.#contentView === "report" /* ContentView.REPORT */ ?
+            this.contentElement.querySelector('.lighthouse-results-container .lh-container') :
+            null;
         if (lhContainerEl) {
             els.push(lhContainerEl);
         }
         return els;
-    }
-    onKeyDown(event) {
-        // The LHR's tool button is a toggle. When the user hits escape, the default behavior
-        // is to close the tool drawer. We want to prevent this behavior and instead let the
-        // LHR's tool button handle the event and close the tool's dropdown.
-        if (event.key === 'Escape' && this.auditResultsElement.querySelector('.lh-tools__button.lh-active')) {
-            event.handled = true;
-        }
     }
     selectReport(report) {
         this.reportSelector.selectReport(report);

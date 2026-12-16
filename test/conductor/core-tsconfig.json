@@ -51,6 +51,7 @@
     "../../../../../test/conductor/changed_files.ts",
     "../../../../../test/conductor/commandline.ts",
     "../../../../../test/conductor/diff-utils.ts",
+    "../../../../../test/conductor/fast_check_reporter.ts",
     "../../../../../test/conductor/paths.ts",
     "../../../../../test/conductor/platform.ts",
     "../../../../../test/conductor/resultsdb.ts",

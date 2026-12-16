@@ -39,10 +39,13 @@ export declare class LocalizedStringSet {
     private localizedMessages;
     private readonly cachedSimpleStrings;
     private readonly cachedMessageFormatters;
+    private keyByMessage?;
     /** For pseudo locales, use 'de-DE' for number formatting */
     private readonly localeForFormatter;
     constructor(filename: string, stringStructure: UIStrings, locale: Intl.UnicodeBCP47LocaleIdentifier, localizedMessages: LocalizedMessages);
     getLocalizedString(message: string, values?: Values): string;
+    private getKeyByMessage;
+    private getMessageToTranslate;
     getMessageFormatterFor(message: string): IntlMessageFormat.IntlMessageFormat;
     private getSimpleLocalizedString;
     private getFormattedLocalizedString;

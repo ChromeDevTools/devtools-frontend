@@ -44,16 +44,15 @@ const UIStrings = {
 };
 const str_ = i18n.i18n.registerUIStrings('panels/network/ResourceDirectSocketChunkView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
-const i18nLazyString = i18n.i18n.getLazilyComputedLocalizedString.bind(undefined, str_);
 // clang-format off
 function udpBoundHeaderTemplate() {
     return html `
     <tr>
-      <th id="data" weight="63">${i18nLazyString(UIStrings.data)}</th>
-          <th id="address" align="right" weight="15">${i18nLazyString(UIStrings.address)}</th>
-          <th id="port" align="right" weight="10">${i18nLazyString(UIStrings.port)}</th>
-          <th id="length" align="right" weight="5">${i18nLazyString(UIStrings.length)}</th>
-          <th id="time" sortable sort="ascending" weight="7">${i18nLazyString(UIStrings.time)}</th>
+      <th id="data" weight="63">${i18nString(UIStrings.data)}</th>
+      <th id="address" align="right" weight="15">${i18nString(UIStrings.address)}</th>
+      <th id="port" align="right" weight="10">${i18nString(UIStrings.port)}</th>
+      <th id="length" align="right" weight="5">${i18nString(UIStrings.length)}</th>
+      <th id="time" sortable sort="ascending" weight="7">${i18nString(UIStrings.time)}</th>
     </tr>`;
 }
 // clang-format on

@@ -1534,12 +1534,6 @@ var Audits;
     PropertyRuleIssueReason2["InvalidInherits"] = "InvalidInherits";
     PropertyRuleIssueReason2["InvalidName"] = "InvalidName";
   })(PropertyRuleIssueReason = Audits2.PropertyRuleIssueReason || (Audits2.PropertyRuleIssueReason = {}));
-  let UserReidentificationIssueType;
-  ((UserReidentificationIssueType2) => {
-    UserReidentificationIssueType2["BlockedFrameNavigation"] = "BlockedFrameNavigation";
-    UserReidentificationIssueType2["BlockedSubresource"] = "BlockedSubresource";
-    UserReidentificationIssueType2["NoisedCanvasReadback"] = "NoisedCanvasReadback";
-  })(UserReidentificationIssueType = Audits2.UserReidentificationIssueType || (Audits2.UserReidentificationIssueType = {}));
   let PermissionElementIssueType;
   ((PermissionElementIssueType2) => {
     PermissionElementIssueType2["InvalidType"] = "InvalidType";
@@ -1586,6 +1580,31 @@ var Audits;
     WebMCPToolRejectionReason2["Quality"] = "Quality";
     WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
   })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
+  let BuiltInAIApi;
+  ((BuiltInAIApi2) => {
+    BuiltInAIApi2["Translator"] = "Translator";
+    BuiltInAIApi2["LanguageDetector"] = "LanguageDetector";
+    BuiltInAIApi2["LanguageModel"] = "LanguageModel";
+    BuiltInAIApi2["Summarizer"] = "Summarizer";
+    BuiltInAIApi2["Writer"] = "Writer";
+    BuiltInAIApi2["Rewriter"] = "Rewriter";
+    BuiltInAIApi2["Proofreader"] = "Proofreader";
+  })(BuiltInAIApi = Audits2.BuiltInAIApi || (Audits2.BuiltInAIApi = {}));
+  let BuiltInAIIssueReason;
+  ((BuiltInAIIssueReason2) => {
+    BuiltInAIIssueReason2["UnsupportedLanguage"] = "UnsupportedLanguage";
+    BuiltInAIIssueReason2["UnsupportedDevice"] = "UnsupportedDevice";
+    BuiltInAIIssueReason2["DisallowedByPolicy"] = "DisallowedByPolicy";
+    BuiltInAIIssueReason2["InvalidStoragePartition"] = "InvalidStoragePartition";
+    BuiltInAIIssueReason2["Offline"] = "Offline";
+    BuiltInAIIssueReason2["DataSaverEnabled"] = "DataSaverEnabled";
+    BuiltInAIIssueReason2["MeteredConnectionBlocked"] = "MeteredConnectionBlocked";
+    BuiltInAIIssueReason2["DownloadFailed"] = "DownloadFailed";
+    BuiltInAIIssueReason2["InsufficientDiskSpace"] = "InsufficientDiskSpace";
+    BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
+    BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
+    BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+  })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -1612,7 +1631,6 @@ var Audits;
     InspectorIssueCode2["SRIMessageSignatureIssue"] = "SRIMessageSignatureIssue";
     InspectorIssueCode2["UnencodedDigestIssue"] = "UnencodedDigestIssue";
     InspectorIssueCode2["ConnectionAllowlistIssue"] = "ConnectionAllowlistIssue";
-    InspectorIssueCode2["UserReidentificationIssue"] = "UserReidentificationIssue";
     InspectorIssueCode2["PermissionElementIssue"] = "PermissionElementIssue";
     InspectorIssueCode2["PerformanceIssue"] = "PerformanceIssue";
     InspectorIssueCode2["SelectivePermissionsInterventionIssue"] = "SelectivePermissionsInterventionIssue";
@@ -1621,6 +1639,7 @@ var Audits;
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
+    InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -2568,6 +2587,8 @@ var Network;
     DeviceBoundSessionFetchResult2["AttestationSigningError"] = "AttestationSigningError";
     DeviceBoundSessionFetchResult2["FederatedRegistrationRedirected"] = "FederatedRegistrationRedirected";
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -7078,7 +7099,6 @@ import * as Workspace from "../../models/workspace/workspace.js";
 import * as NetworkForward2 from "./forward/forward.js";
 import * as Sources from "../sources/sources.js";
 import * as Buttons5 from "../../ui/components/buttons/buttons.js";
-import * as RenderCoordinator3 from "../../ui/components/render_coordinator/render_coordinator.js";
 import * as DataGrid4 from "../../ui/legacy/components/data_grid/data_grid.js";
 
 // gen/front_end/ui/legacy/components/data_grid/dataGridAiButton.css.js
@@ -8274,7 +8294,6 @@ __export(NetworkWaterfallColumn_exports, {
 });
 import * as Common10 from "../../core/common/common.js";
 import * as NetworkTimeCalculator3 from "../../models/network_time_calculator/network_time_calculator.js";
-import * as RenderCoordinator2 from "../../ui/components/render_coordinator/render_coordinator.js";
 import * as PerfUI3 from "../../ui/legacy/components/perf_ui/perf_ui.js";
 import * as UI11 from "../../ui/legacy/legacy.js";
 import * as ThemeSupport3 from "../../ui/legacy/theme_support/theme_support.js";
@@ -8290,7 +8309,6 @@ __export(NetworkOverview_exports, {
 import * as SDK8 from "../../core/sdk/sdk.js";
 import * as NetworkTimeCalculator from "../../models/network_time_calculator/network_time_calculator.js";
 import * as Trace from "../../models/trace/trace.js";
-import * as RenderCoordinator from "../../ui/components/render_coordinator/render_coordinator.js";
 import * as PerfUI2 from "../../ui/legacy/components/perf_ui/perf_ui.js";
 import * as ThemeSupport from "../../ui/legacy/theme_support/theme_support.js";
 var NetworkOverview = class extends PerfUI2.TimelineOverviewPane.TimelineOverviewBase {
@@ -8305,6 +8323,8 @@ var NetworkOverview = class extends PerfUI2.TimelineOverviewPane.TimelineOvervie
   #requestsSet;
   #span;
   #lastBoundary;
+  #needsResize = true;
+  #hasRenderedContent = false;
   constructor(element) {
     super(element, { classes: ["network-overview"] });
     this.#selectedFilmStripTime = -1;
@@ -8327,6 +8347,9 @@ var NetworkOverview = class extends PerfUI2.TimelineOverviewPane.TimelineOvervie
     this.reset();
   }
   setHighlightedRequest(request) {
+    if (this.#highlightedRequest === request) {
+      return;
+    }
     this.#highlightedRequest = request;
     this.scheduleUpdate();
   }
@@ -8335,21 +8358,26 @@ var NetworkOverview = class extends PerfUI2.TimelineOverviewPane.TimelineOvervie
     this.scheduleUpdate();
   }
   clearFilmStripFrame() {
+    if (this.#selectedFilmStripTime === -1) {
+      return;
+    }
     this.#selectedFilmStripTime = -1;
     this.scheduleUpdate();
   }
   #loadEventFired(event) {
     const time = event.data.loadTime;
-    if (time) {
-      this.#loadEvents.push(time * 1e3);
+    if (!time) {
+      return;
     }
+    this.#loadEvents.push(time * 1e3);
     this.scheduleUpdate();
   }
   #domContentLoadedEventFired(event) {
     const { data } = event;
-    if (data) {
-      this.#domContentLoadedEvents.push(data * 1e3);
+    if (!data) {
+      return;
     }
+    this.#domContentLoadedEvents.push(data * 1e3);
     this.scheduleUpdate();
   }
   #bandId(connectionId) {
@@ -8370,21 +8398,39 @@ var NetworkOverview = class extends PerfUI2.TimelineOverviewPane.TimelineOvervie
     }
     this.scheduleUpdate();
   }
-  wasShown() {
-    super.wasShown();
-    this.onResize();
+  #hasData() {
+    return this.#requestsList.length > 0 || this.#loadEvents.length > 0 || this.#domContentLoadedEvents.length > 0 || this.#selectedFilmStripTime !== -1 || this.#highlightedRequest !== null;
   }
-  calculator() {
-    return super.calculator();
-  }
-  onResize() {
+  #syncSize() {
+    this.#needsResize = false;
     const width = this.element.offsetWidth;
     const height = this.element.offsetHeight;
     this.calculator().setDisplayWidth(width);
     this.resetCanvas();
     const numBands = (height - PADDING - 1) / BAND_HEIGHT - 1 | 0;
     this.#numBands = numBands > 0 ? numBands : 1;
-    this.scheduleUpdate();
+  }
+  #clearCanvas() {
+    if (this.#hasRenderedContent) {
+      this.context().clearRect(0, 0, this.width(), this.height());
+      this.#hasRenderedContent = false;
+    }
+  }
+  wasShown() {
+    super.wasShown();
+    this.#needsResize = true;
+    if (this.#hasData() || this.#hasRenderedContent) {
+      this.scheduleUpdate();
+    }
+  }
+  calculator() {
+    return super.calculator();
+  }
+  onResize() {
+    this.#needsResize = true;
+    if (this.#hasData()) {
+      this.scheduleUpdate();
+    }
   }
   reset() {
     this.#span = 1;
@@ -8395,15 +8441,26 @@ var NetworkOverview = class extends PerfUI2.TimelineOverviewPane.TimelineOvervie
     this.#requestsSet = /* @__PURE__ */ new Set();
     this.#loadEvents = [];
     this.#domContentLoadedEvents = [];
-    this.resetCanvas();
+    this.#needsResize = true;
+    this.#clearCanvas();
   }
   scheduleUpdate() {
     if (this.isHidden()) {
       return;
     }
-    void RenderCoordinator.write("NetworkOverview.render", this.update.bind(this));
+    this.requestUpdate();
+  }
+  performUpdate() {
+    this.update();
   }
   update() {
+    if (!this.#hasData()) {
+      this.#clearCanvas();
+      return;
+    }
+    if (this.#needsResize) {
+      this.#syncSize();
+    }
     const calculator = this.calculator();
     const newBoundary = new NetworkTimeCalculator.NetworkTimeBoundary(calculator.minimumBoundary(), calculator.maximumBoundary());
     if (!this.#lastBoundary || !newBoundary.equals(this.#lastBoundary)) {
@@ -8546,6 +8603,7 @@ var NetworkOverview = class extends PerfUI2.TimelineOverviewPane.TimelineOvervie
       context.stroke();
     }
     context.restore();
+    this.#hasRenderedContent = true;
   }
 };
 var RequestTimeRangeNameToColor = {
@@ -9601,10 +9659,10 @@ var NetworkWaterfallColumn = class _NetworkWaterfallColumn extends UI11.Widget.V
     };
     this.#pathForStyle = /* @__PURE__ */ new Map();
     this.#textLayers = [];
-    this.performUpdate();
+    this.#renderCanvasContainer();
     this.#canvasPosition = this.#canvas?.getBoundingClientRect() ?? new DOMRect();
   }
-  performUpdate() {
+  #renderCanvasContainer() {
     this.#view(
       {
         width: this.#offsetWidth,
@@ -9621,6 +9679,9 @@ var NetworkWaterfallColumn = class _NetworkWaterfallColumn extends UI11.Widget.V
       this.#canvas = this.#viewOutput.canvas;
       this.setDefaultFocusedElement(this.#canvas);
     }
+  }
+  performUpdate() {
+    this.update();
   }
   static buildRequestTimeRangeStyle() {
     const styleMap2 = /* @__PURE__ */ new Map();
@@ -9822,7 +9883,7 @@ var NetworkWaterfallColumn = class _NetworkWaterfallColumn extends UI11.Widget.V
     return this.#nodes[Math.floor((this.#scrollTop + y - this.#headerHeight) / this.#rowHeight)];
   }
   scheduleDraw() {
-    void RenderCoordinator2.write("NetworkWaterfallColumn.render", () => this.update());
+    this.requestUpdate();
   }
   update(scrollTop, eventDividers, nodes) {
     if (scrollTop !== void 0 && this.#scrollTop !== scrollTop) {
@@ -9838,7 +9899,7 @@ var NetworkWaterfallColumn = class _NetworkWaterfallColumn extends UI11.Widget.V
     }
     this.#startTime = this.#calculator.minimumBoundary();
     this.#endTime = this.#calculator.maximumBoundary();
-    this.performUpdate();
+    this.#renderCanvasContainer();
     this.#resetPaths();
     this.#textLayers = [];
     this.#draw();
@@ -12492,7 +12553,7 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
     return request.responseCookies.some((cookie) => cookie.value() === value);
   }
   static #requestSizeLargerThanFilter(value, request) {
-    return request.transferSize >= value;
+    return request.transferSize > value;
   }
   static #statusCodeFilter(value, request) {
     return String(request.statusCode) === value;
@@ -12840,13 +12901,17 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
     this.#hideRecordingHint();
     this.requestUpdate();
   }
+  #refreshFrameId = null;
   scheduleRefresh() {
     if (this.#needsRefresh) {
       return;
     }
     this.#needsRefresh = true;
-    if (this.isShowing()) {
-      void RenderCoordinator3.write("NetworkLogView.render", this.refresh.bind(this));
+    if (this.isShowing() && this.#refreshFrameId === null) {
+      this.#refreshFrameId = window.requestAnimationFrame(() => {
+        this.#refreshFrameId = null;
+        this.refresh();
+      });
     }
   }
   addFilmStripFrames(times) {
@@ -12920,6 +12985,10 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
   }
   willHide() {
     super.willHide();
+    if (this.#refreshFrameId !== null) {
+      window.cancelAnimationFrame(this.#refreshFrameId);
+      this.#refreshFrameId = null;
+    }
     this.#columns.willHide();
   }
   flatNodesList() {
@@ -12970,6 +13039,10 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
   // Accessed in web_tests / legacy_test_runner.
   // eslint-disable-next-line @devtools/prefer-private-class-members
   refresh() {
+    if (this.#refreshFrameId !== null) {
+      window.cancelAnimationFrame(this.#refreshFrameId);
+      this.#refreshFrameId = null;
+    }
     this.#needsRefresh = false;
     this.removeAllNodeHighlights();
     this.#timeCalculator.updateBoundariesForEventTime(this.#mainRequestLoadTime);
@@ -18731,15 +18804,14 @@ var UIStrings23 = {
 };
 var str_23 = i18n45.i18n.registerUIStrings("panels/network/ResourceDirectSocketChunkView.ts", UIStrings23);
 var i18nString22 = i18n45.i18n.getLocalizedString.bind(void 0, str_23);
-var i18nLazyString4 = i18n45.i18n.getLazilyComputedLocalizedString.bind(void 0, str_23);
 function udpBoundHeaderTemplate() {
   return html22`
     <tr>
-      <th id="data" weight="63">${i18nLazyString4(UIStrings23.data)}</th>
-          <th id="address" align="right" weight="15">${i18nLazyString4(UIStrings23.address)}</th>
-          <th id="port" align="right" weight="10">${i18nLazyString4(UIStrings23.port)}</th>
-          <th id="length" align="right" weight="5">${i18nLazyString4(UIStrings23.length)}</th>
-          <th id="time" sortable sort="ascending" weight="7">${i18nLazyString4(UIStrings23.time)}</th>
+      <th id="data" weight="63">${i18nString22(UIStrings23.data)}</th>
+      <th id="address" align="right" weight="15">${i18nString22(UIStrings23.address)}</th>
+      <th id="port" align="right" weight="10">${i18nString22(UIStrings23.port)}</th>
+      <th id="length" align="right" weight="5">${i18nString22(UIStrings23.length)}</th>
+      <th id="time" sortable sort="ascending" weight="7">${i18nString22(UIStrings23.time)}</th>
     </tr>`;
 }
 var ResourceDirectSocketChunkView = class extends ResourceChunkView {
@@ -18986,7 +19058,7 @@ var UIStrings24 = {
 };
 var str_24 = i18n47.i18n.registerUIStrings("panels/network/ResourceWebSocketFrameView.ts", UIStrings24);
 var i18nString23 = i18n47.i18n.getLocalizedString.bind(void 0, str_24);
-var i18nLazyString5 = i18n47.i18n.getLazilyComputedLocalizedString.bind(void 0, str_24);
+var i18nLazyString4 = i18n47.i18n.getLazilyComputedLocalizedString.bind(void 0, str_24);
 var ResourceWebSocketFrameView = class extends ResourceChunkView {
   constructor(request) {
     super(
@@ -19059,12 +19131,12 @@ var ResourceWebSocketFrameView = class extends ResourceChunkView {
 };
 var opCodeDescriptions = (function() {
   const map = [];
-  map[0 /* CONTINUATION_FRAME */] = i18nLazyString5(UIStrings24.continuationFrame);
-  map[1 /* TEXT_FRAME */] = i18nLazyString5(UIStrings24.textMessage);
-  map[2 /* BINARY_FRAME */] = i18nLazyString5(UIStrings24.binaryMessage);
-  map[8 /* CONNECTION_CLOSE_FRAME */] = i18nLazyString5(UIStrings24.connectionCloseMessage);
-  map[9 /* PING_FRAME */] = i18nLazyString5(UIStrings24.pingMessage);
-  map[10 /* PONG_FRAME */] = i18nLazyString5(UIStrings24.pongMessage);
+  map[0 /* CONTINUATION_FRAME */] = i18nLazyString4(UIStrings24.continuationFrame);
+  map[1 /* TEXT_FRAME */] = i18nLazyString4(UIStrings24.textMessage);
+  map[2 /* BINARY_FRAME */] = i18nLazyString4(UIStrings24.binaryMessage);
+  map[8 /* CONNECTION_CLOSE_FRAME */] = i18nLazyString4(UIStrings24.connectionCloseMessage);
+  map[9 /* PING_FRAME */] = i18nLazyString4(UIStrings24.pingMessage);
+  map[10 /* PONG_FRAME */] = i18nLazyString4(UIStrings24.pongMessage);
   return map;
 })();
 var ResourceFrameNode = class extends DataGridItem {

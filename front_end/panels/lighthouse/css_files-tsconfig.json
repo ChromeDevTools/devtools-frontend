@@ -6,6 +6,7 @@
   "files": [
     "lighthouseDialog.css.js",
     "lighthousePanel.css.js",
+    "lighthouseReportRenderer.css.js",
     "lighthouseStartView.css.js"
   ]
 }

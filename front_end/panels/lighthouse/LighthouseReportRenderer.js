@@ -14,6 +14,7 @@ import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
 import { html, nothing, render } from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as PanelsCommon from '../common/common.js';
+import lighthouseReportRendererStyles from './lighthouseReportRenderer.css.js';
 const { widget } = UI.Widget;
 const MaxLengthForLinks = 40;
 function renderContent(input) {
@@ -44,7 +45,7 @@ function renderContent(input) {
             reportEl.classList.add('lh-devtools');
             reportEl.classList.toggle('lh-dark', input.darkMode);
             LighthouseReportRenderer.installVisualLogging(reportEl);
-            return html `${reportEl}`;
+            return html `<style>${lighthouseReportRendererStyles}</style>${reportEl}`;
         }
         default:
             Platform.assertNever(input, 'Unknown Lighthouse view input type');
@@ -110,6 +111,9 @@ export class LighthouseReportRenderer extends UI.Widget.Widget {
         this.#afterPrint = afterPrint;
         this.#isRendered = false;
         this.requestUpdate();
+    }
+    focusReportUrl() {
+        this.contentElement.querySelector('.lh-topbar__url')?.focus();
     }
     wasShown() {
         super.wasShown();

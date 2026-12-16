@@ -319,10 +319,10 @@ function resetLocaleDataForTest() {
 function registerLocaleDataForTest(locale, messages) {
   i18nInstance.registerLocaleData(locale, messages);
 }
-function getLazilyComputedLocalizedString(registeredStrings, id, values = {}) {
+function getLazilyComputedLocalizedString(registeredStrings, id, values) {
   return () => getLocalizedString(registeredStrings, id, values);
 }
-function getLocalizedString(registeredStrings, id, values = {}) {
+function getLocalizedString(registeredStrings, id, values) {
   return registeredStrings.getLocalizedStringSetFor(DevToolsLocale.instance().locale).getLocalizedString(id, values);
 }
 function registerUIStrings(path, stringStructure) {

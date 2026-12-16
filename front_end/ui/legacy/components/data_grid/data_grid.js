@@ -2617,8 +2617,6 @@ __export(ViewportDataGrid_exports, {
 });
 import * as Common2 from "../../../../core/common/common.js";
 import * as Platform3 from "../../../../core/platform/platform.js";
-import * as RenderCoordinator from "../../../components/render_coordinator/render_coordinator.js";
-var nextId = 0;
 var ViewportDataGridBase = Common2.ObjectWrapper.eventMixin(
   DataGridImpl
 );
@@ -2642,7 +2640,8 @@ var ViewportDataGrid = class extends ViewportDataGridBase {
   firstVisibleIsStriped;
   isStriped;
   filters = [];
-  id = nextId++;
+  updateScheduled = false;
+  updateGeneration = 0;
   constructor(dataGridParameters) {
     super(dataGridParameters);
     this.onScrollBound = this.onScroll.bind(this);
@@ -2687,6 +2686,11 @@ var ViewportDataGrid = class extends ViewportDataGridBase {
     this.scheduleUpdate();
     super.onResize();
   }
+  willHide() {
+    this.updateScheduled = false;
+    ++this.updateGeneration;
+    super.willHide();
+  }
   setEnableAutoScrollToBottom(stick) {
     this.keepScrollingToBottom = this.enableAutoScrollToBottom = stick;
   }
@@ -2700,7 +2704,21 @@ var ViewportDataGrid = class extends ViewportDataGridBase {
   }
   scheduleUpdate(isFromUser) {
     this.updateIsFromUser = this.updateIsFromUser || Boolean(isFromUser);
-    void RenderCoordinator.write(`ViewportDataGrid.render ${this.id}`, this.update.bind(this));
+    if (this.updateScheduled) {
+      return;
+    }
+    this.updateScheduled = true;
+    const generation = ++this.updateGeneration;
+    window.requestAnimationFrame(() => {
+      if (generation !== this.updateGeneration) {
+        return;
+      }
+      this.updateScheduled = false;
+      if (!this.element.isConnected) {
+        return;
+      }
+      this.update();
+    });
   }
   // TODO(allada) This should be fixed to never be needed. It is needed right now for network because removing
   // elements happens followed by a scheduleRefresh() which causes white space to be visible, but the waterfall
@@ -2789,6 +2807,8 @@ var ViewportDataGrid = class extends ViewportDataGridBase {
   }
   // The datagrids assume a fixed height of rows, typically 20px. see nodeSelfHeight() and calculateVisibleNodes().
   update() {
+    this.updateScheduled = false;
+    ++this.updateGeneration;
     const clientHeight = this.scrollContainer.clientHeight - this.headerHeightInScroller();
     const contentHeight = this.contentHeight();
     const currentScrollTop = this.scrollContainer.scrollTop;

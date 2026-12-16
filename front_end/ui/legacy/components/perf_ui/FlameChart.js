@@ -3592,7 +3592,7 @@ export class FlameChart extends FlameChartBase {
         const style = element.style;
         style.top = dimensions.y + 'px';
         const entryHeight = dimensions.height + 1;
-        // TODO(paulirish): make these changes within a RenderCoordinator.write callback.
+        // TODO(paulirish): batch these DOM writes in an animation frame.
         // Currently these (plus the scrollOffset() right above) trigger layout thrashing.
         if (isDecoration) {
             style.width = entryHeight + 'px';

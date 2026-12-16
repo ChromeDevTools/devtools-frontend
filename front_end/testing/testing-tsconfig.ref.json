@@ -221,9 +221,6 @@
       "path": "../ui/components/node_text/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../ui/components/render_coordinator/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../ui/components/text_editor/bundle-tsconfig.ref.json"
     },
     {

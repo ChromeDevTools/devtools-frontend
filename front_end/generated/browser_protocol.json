@@ -2305,38 +2305,6 @@
                     ]
                 },
                 {
-                    "id": "UserReidentificationIssueType",
-                    "type": "string",
-                    "enum": [
-                        "BlockedFrameNavigation",
-                        "BlockedSubresource",
-                        "NoisedCanvasReadback"
-                    ]
-                },
-                {
-                    "id": "UserReidentificationIssueDetails",
-                    "description": "This issue warns about uses of APIs that may be considered misuse to\nre-identify users.",
-                    "type": "object",
-                    "properties": [
-                        {
-                            "name": "type",
-                            "$ref": "UserReidentificationIssueType"
-                        },
-                        {
-                            "name": "request",
-                            "description": "Applies to BlockedFrameNavigation and BlockedSubresource issue types.",
-                            "optional": true,
-                            "$ref": "AffectedRequest"
-                        },
-                        {
-                            "name": "sourceCodeLocation",
-                            "description": "Applies to NoisedCanvasReadback issue type.",
-                            "optional": true,
-                            "$ref": "SourceCodeLocation"
-                        }
-                    ]
-                },
-                {
                     "id": "PermissionElementIssueType",
                     "type": "string",
                     "enum": [
@@ -2544,6 +2512,74 @@
                     ]
                 },
                 {
+                    "id": "BuiltInAIApi",
+                    "description": "Identifies which Built-in AI API reported a BuiltInAIIssue.",
+                    "type": "string",
+                    "enum": [
+                        "Translator",
+                        "LanguageDetector",
+                        "LanguageModel",
+                        "Summarizer",
+                        "Writer",
+                        "Rewriter",
+                        "Proofreader"
+                    ]
+                },
+                {
+                    "id": "BuiltInAIIssueReason",
+                    "description": "Represents the reason a Built-in AI API operation failed.",
+                    "type": "string",
+                    "enum": [
+                        "UnsupportedLanguage",
+                        "UnsupportedDevice",
+                        "DisallowedByPolicy",
+                        "InvalidStoragePartition",
+                        "Offline",
+                        "DataSaverEnabled",
+                        "MeteredConnectionBlocked",
+                        "DownloadFailed",
+                        "InsufficientDiskSpace",
+                        "LanguagePackLimitExceeded",
+                        "ServiceLimitExceeded",
+                        "InitializationFailed"
+                    ]
+                },
+                {
+                    "id": "BuiltInAIIssueDetails",
+                    "description": "This issue reports a failure from a Built-in AI API.",
+                    "type": "object",
+                    "properties": [
+                        {
+                            "name": "api",
+                            "description": "The Built-in AI API that reported this issue.",
+                            "$ref": "BuiltInAIApi"
+                        },
+                        {
+                            "name": "reason",
+                            "description": "Specific failure category for the Built-in AI operation.",
+                            "$ref": "BuiltInAIIssueReason"
+                        },
+                        {
+                            "name": "sourceLanguage",
+                            "description": "The requested BCP 47 source language tag. Omitted for APIs without\nlanguage pairs or when empty.",
+                            "optional": true,
+                            "type": "string"
+                        },
+                        {
+                            "name": "targetLanguage",
+                            "description": "The requested BCP 47 target language tag. Omitted for APIs without\nlanguage pairs or when empty.",
+                            "optional": true,
+                            "type": "string"
+                        },
+                        {
+                            "name": "sourceCodeLocation",
+                            "description": "The JavaScript source location where the Built-in AI call originated.\nOmitted when the call stack location is unavailable or incomplete\n(no valid 1-based line and column).",
+                            "optional": true,
+                            "$ref": "SourceCodeLocation"
+                        }
+                    ]
+                },
+                {
                     "id": "InspectorIssueCode",
                     "description": "A unique identifier for the type of issue. Each type may use one of the\noptional fields in InspectorIssueDetails to convey more specific\ninformation about the kind of issue.",
                     "type": "string",
@@ -2572,7 +2608,6 @@
                         "SRIMessageSignatureIssue",
                         "UnencodedDigestIssue",
                         "ConnectionAllowlistIssue",
-                        "UserReidentificationIssue",
                         "PermissionElementIssue",
                         "PerformanceIssue",
                         "SelectivePermissionsInterventionIssue",
@@ -2580,7 +2615,8 @@
                         "LazyLoadImageIssue",
                         "WebInstallIssue",
                         "ViewportFitCoverMissingSafeAreaInsetTopIssue",
-                        "WebMCPToolRejectionIssue"
+                        "WebMCPToolRejectionIssue",
+                        "BuiltInAIIssue"
                     ]
                 },
                 {
@@ -2710,11 +2746,6 @@
                             "$ref": "ConnectionAllowlistIssueDetails"
                         },
                         {
-                            "name": "userReidentificationIssueDetails",
-                            "optional": true,
-                            "$ref": "UserReidentificationIssueDetails"
-                        },
-                        {
                             "name": "permissionElementIssueDetails",
                             "optional": true,
                             "$ref": "PermissionElementIssueDetails"
@@ -2753,6 +2784,11 @@
                             "name": "webMCPToolRejectionIssueDetails",
                             "optional": true,
                             "$ref": "WebMCPToolRejectionIssueDetails"
+                        },
+                        {
+                            "name": "builtInAIIssueDetails",
+                            "optional": true,
+                            "$ref": "BuiltInAIIssueDetails"
                         }
                     ]
                 },
@@ -18416,7 +18452,9 @@
                         "AttestationCertificationError",
                         "AttestationSigningError",
                         "FederatedRegistrationRedirected",
-                        "CrossSiteRefreshSessionConfig"
+                        "CrossSiteRefreshSessionConfig",
+                        "PreProvisionedKeyInUse",
+                        "PreProvisionedKeyDeletedDuringRegistration"
                     ]
                 },
                 {

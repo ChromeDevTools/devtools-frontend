@@ -28,41 +28,38 @@
     "noImplicitReturns": true,
     "outDir": ".",
     "preserveConstEnums": true,
-    "rootDir": "../../../../../../../front_end/ui/components/helpers",
+    "rootDir": "../../../../../test/shared",
     "rootDirs": [
-      "../../../../../../../",
-      "../../../../"
+      "../../../../../",
+      "../../"
     ],
     "skipLibCheck": true,
     "sourceMap": true,
     "strict": true,
-    "target": "esnext",
+    "target": "ES2023",
     "typeRoots": [
-
+      "../../../../../node_modules/@types",
+      "../../../../../node_modules"
     ],
     "types": [
-
+      "node",
+      "undici-types"
     ],
     "useUnknownInCatchVariables": false
   },
   "files": [
-    "../../../../../../../front_end/ui/components/helpers/component-server-setup.ts",
-    "../../../../../../../front_end/ui/components/helpers/get-root-node.ts",
-    "../../../../../../../front_end/ui/components/helpers/scheduled-render.ts",
-    "../../../../../../../front_end/legacy/legacy-defs.d.ts",
-    "../../../../../../../front_end/global_typings/global_defs.d.ts",
-    "../../../../../../../node_modules/@types/filesystem/index.d.ts",
-    "../../../../../../../node_modules/@types/filewriter/index.d.ts"
+    "../../../../../test/shared/css-coverage.test.ts",
+    "../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../node_modules/@types/filewriter/index.d.ts"
   ],
   "references": [
     {
-      "path": "../../../core/common/bundle-tsconfig.ref.json"
+      "path": "css_coverage-tsconfig.ref.json"
     },
     {
-      "path": "../../legacy/theme_support/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "../render_coordinator/bundle-tsconfig.ref.json"
+      "path": "../conductor/core-tsconfig.ref.json"
     }
   ]
 }

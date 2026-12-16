@@ -37,6 +37,7 @@ export declare class LighthouseReportRenderer extends UI.Widget.Widget {
     set artifacts(artifacts: LighthouseModel.ReporterTypes.RunnerResultArtifacts | undefined);
     set beforePrint(beforePrint: (() => void) | undefined);
     set afterPrint(afterPrint: (() => void) | undefined);
+    focusReportUrl(): void;
     wasShown(): void;
     willHide(): void;
     performUpdate(): void;

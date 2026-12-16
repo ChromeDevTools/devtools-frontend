@@ -121,6 +121,8 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
     windowEndTime = Trace.Types.Timing.Milli(Infinity);
     muteOnWindowChanged = false;
     hasPointer = false;
+    #bounds = null;
+    #needsCleanupUpdate = false;
     #prefix;
     #view;
     #viewOutput = {};
@@ -145,8 +147,7 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
         this.overviewGrid.setClickHandler(this.onClick.bind(this));
         this.overviewInfo = new OverviewInfo();
         // Render synchronously, so that the overview grid is attached before
-        // `update()` measures it in `wasShown()`, and before subclasses and callers
-        // show the overview controls in it.
+        // subclasses and callers show the overview controls in it.
         this.#render();
     }
     performUpdate() {
@@ -260,15 +261,39 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
         this.dispatchEventToListeners("OverviewPaneMouseLeave" /* Events.OVERVIEW_PANE_MOUSE_LEAVE */);
         this.overviewInfo.hide();
     }
+    #hasData() {
+        return this.#bounds !== null || this.markers.size > 0;
+    }
+    #updateBounds() {
+        if (!this.#hasData()) {
+            return {};
+        }
+        if (this.#prefix === 'timeline') {
+            const minimapTraceBounds = TraceBounds.TraceBounds.BoundsManager.instance().state()?.milli.minimapTraceBounds;
+            if (minimapTraceBounds) {
+                return { start: minimapTraceBounds.min, end: minimapTraceBounds.max };
+            }
+        }
+        if (this.#bounds) {
+            return { start: this.#bounds.min, end: this.#bounds.max };
+        }
+        return {};
+    }
     #onThemeChanged() {
-        this.scheduleUpdate();
+        if (this.#hasData()) {
+            const { start, end } = this.#updateBounds();
+            this.scheduleUpdate(start, end);
+        }
         this.requestUpdate();
     }
     wasShown() {
         super.wasShown();
-        const start = TraceBounds.TraceBounds.BoundsManager.instance().state()?.milli.minimapTraceBounds.min;
-        const end = TraceBounds.TraceBounds.BoundsManager.instance().state()?.milli.minimapTraceBounds.max;
-        this.update(start, end);
+        if (this.#hasData() || this.#needsCleanupUpdate) {
+            const { start, end } = this.#updateBounds();
+            void this.updateThrottler.schedule(async () => {
+                this.update(start, end);
+            }, "AsSoonAsPossible" /* Common.Throttler.Scheduling.AS_SOON_AS_POSSIBLE */);
+        }
         ThemeSupport.ThemeSupport.instance().addEventListener(ThemeSupport.ThemeChangeEvent.eventName, this.#boundOnThemeChanged);
         this.requestUpdate();
     }
@@ -279,12 +304,16 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
         super.willHide();
     }
     onResize() {
+        if (!this.#hasData() || this.updateThrottler.process) {
+            return;
+        }
         const width = this.element.offsetWidth;
         if (width === this.lastWidth) {
             return;
         }
         this.lastWidth = width;
-        this.scheduleUpdate();
+        const { start, end } = this.#updateBounds();
+        this.scheduleUpdate(start, end);
     }
     setOverviewControls(overviewControls) {
         for (let i = 0; i < this.overviewControls.length; ++i) {
@@ -295,16 +324,20 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
             overviewControls[i].show(this.overviewGrid.element);
         }
         this.overviewControls = overviewControls;
-        this.update();
+        if (this.#hasData()) {
+            const { start, end } = this.#updateBounds();
+            this.update(start, end);
+        }
     }
     set showingScreenshots(isShowing) {
         this.overviewGrid.showingScreenshots = isShowing;
     }
     setBounds(minimumBoundary, maximumBoundary) {
-        if (minimumBoundary === this.overviewCalculator.minimumBoundary() &&
+        if (this.#bounds && minimumBoundary === this.overviewCalculator.minimumBoundary() &&
             maximumBoundary === this.overviewCalculator.maximumBoundary()) {
             return;
         }
+        this.#bounds = { min: minimumBoundary, max: maximumBoundary };
         this.overviewCalculator.setBounds(minimumBoundary, maximumBoundary);
         this.overviewGrid.setResizeEnabled(true);
         this.cursorEnabled = true;
@@ -322,6 +355,8 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
         if (this.isHidden()) {
             return;
         }
+        this.#needsCleanupUpdate = false;
+        this.lastWidth = this.element.offsetWidth;
         this.overviewCalculator.setDisplayWidth(this.overviewGrid.clientWidth());
         for (let i = 0; i < this.overviewControls.length; ++i) {
             this.overviewControls[i].update(start, end);
@@ -366,6 +401,9 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
         this.overviewGrid.addEventDividers([...filteredMarkers.values()]);
     }
     reset() {
+        const hadData = this.#hasData();
+        this.#bounds = null;
+        this.lastWidth = 0;
         this.windowStartTime = Trace.Types.Timing.Milli(0);
         this.windowEndTime = Trace.Types.Timing.Milli(Infinity);
         this.overviewCalculator.reset();
@@ -380,7 +418,10 @@ export class TimelineOverviewPane extends TimelineOverviewPaneBase {
         this.#overviewInfoVisible = false;
         this.#overviewInfoElements = [];
         this.overviewInfo.hide();
-        this.scheduleUpdate();
+        if (hadData) {
+            this.#needsCleanupUpdate = true;
+            this.scheduleUpdate();
+        }
     }
     onClick(event) {
         return this.overviewControls.some(control => control.onClick(event));

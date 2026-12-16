@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 import * as Common from '../../core/common/common.js';
 import * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
-import * as RenderCoordinator from '../../ui/components/render_coordinator/render_coordinator.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
@@ -102,10 +101,10 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
         };
         this.#pathForStyle = new Map();
         this.#textLayers = [];
-        this.performUpdate();
+        this.#renderCanvasContainer();
         this.#canvasPosition = this.#canvas?.getBoundingClientRect() ?? new DOMRect();
     }
-    performUpdate() {
+    #renderCanvasContainer() {
         this.#view({
             width: this.#offsetWidth,
             height: this.#offsetHeight,
@@ -118,6 +117,9 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
             this.#canvas = this.#viewOutput.canvas;
             this.setDefaultFocusedElement(this.#canvas);
         }
+    }
+    performUpdate() {
+        this.update();
     }
     static buildRequestTimeRangeStyle() {
         const styleMap = new Map();
@@ -325,7 +327,7 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
         return this.#nodes[Math.floor((this.#scrollTop + y - this.#headerHeight) / this.#rowHeight)];
     }
     scheduleDraw() {
-        void RenderCoordinator.write('NetworkWaterfallColumn.render', () => this.update());
+        this.requestUpdate();
     }
     update(scrollTop, eventDividers, nodes) {
         if (scrollTop !== undefined && this.#scrollTop !== scrollTop) {
@@ -343,7 +345,7 @@ export class NetworkWaterfallColumn extends UI.Widget.VBox {
         this.#endTime = this.#calculator.maximumBoundary();
         // Render synchronously, because the canvas must have its new size before
         // we draw on it.
-        this.performUpdate();
+        this.#renderCanvasContainer();
         this.#resetPaths();
         this.#textLayers = [];
         this.#draw();

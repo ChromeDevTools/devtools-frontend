@@ -161,6 +161,20 @@ export declare class Widget<ContentTypeT extends HTMLElement | DocumentFragment 
     private processWasShown;
     private processWillHide;
     private processWasHidden;
+    /**
+     * Registers a mount/visibility-scoped disposable that is automatically disposed
+     * when `wasHidden()` or `detach()` runs.
+     *
+     * Must only be called while the widget is showing (e.g. inside `wasShown()`).
+     */
+    protected registerMountDisposable<T extends Disposable | null | undefined>(disposable: T): T;
+    /**
+     * Registers a mount/visibility-scoped cleanup callback that is automatically
+     * invoked when `wasHidden()` or `detach()` runs.
+     *
+     * Must only be called while the widget is showing (e.g. inside `wasShown()`).
+     */
+    protected registerMountDeferred(onDispose: () => void): void;
     private processOnResize;
     private notify;
     wasShown(): void;

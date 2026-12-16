@@ -4,8 +4,6 @@
 /* eslint-disable @devtools/no-lit-render-outside-of-view, @devtools/enforce-custom-element-definitions-location */
 import * as i18n from '../../../core/i18n/i18n.js';
 import * as Platform from '../../../core/platform/platform.js';
-import * as ComponentHelpers from '../../../ui/components/helpers/helpers.js';
-import * as RenderCoordinator from '../../../ui/components/render_coordinator/render_coordinator.js';
 import * as Lit from '../../../ui/lit/lit.js';
 import * as VisualLogging from '../../../ui/visual_logging/visual_logging.js';
 import * as UI from '../../legacy/legacy.js';
@@ -63,8 +61,8 @@ export class Dialog extends HTMLElement {
         state: "expanded" /* DialogState.EXPANDED */,
     };
     #dialog = null;
-    #isPendingShowDialog = false;
-    #isPendingCloseDialog = false;
+    #pendingShow = false;
+    #stylesInitialized = false;
     #hitArea = new DOMRect(0, 0, 0, 0);
     #dialogClientRect = new DOMRect(0, 0, 0, 0);
     #bestVerticalPosition = null;
@@ -93,7 +91,6 @@ export class Dialog extends HTMLElement {
     }
     set origin(origin) {
         this.#props.origin = origin;
-        this.#onStateChange();
     }
     set expectedMutationsSelector(mutationSelector) {
         this.#props.expectedMutationsSelector = mutationSelector;
@@ -106,14 +103,12 @@ export class Dialog extends HTMLElement {
     }
     set position(position) {
         this.#props.position = position;
-        this.#onStateChange();
     }
     get horizontalAlignment() {
         return this.#props.horizontalAlignment;
     }
     set horizontalAlignment(alignment) {
         this.#props.horizontalAlignment = alignment;
-        this.#onStateChange();
     }
     get bestVerticalPosition() {
         return this.#bestVerticalPosition;
@@ -126,7 +121,6 @@ export class Dialog extends HTMLElement {
     }
     set getConnectorCustomXPosition(connectorXPosition) {
         this.#props.getConnectorCustomXPosition = connectorXPosition;
-        this.#onStateChange();
     }
     get dialogShownCallback() {
         return this.#props.dialogShownCallback;
@@ -136,50 +130,57 @@ export class Dialog extends HTMLElement {
     }
     set dialogShownCallback(dialogShownCallback) {
         this.#props.dialogShownCallback = dialogShownCallback;
-        this.#onStateChange();
     }
     set closeOnESC(closeOnESC) {
         this.#props.closeOnESC = closeOnESC;
-        this.#onStateChange();
     }
     set closeOnScroll(closeOnScroll) {
         this.#props.closeOnScroll = closeOnScroll;
-        this.#onStateChange();
     }
     set closeButton(closeButton) {
+        if (this.#props.closeButton === closeButton) {
+            return;
+        }
         this.#props.closeButton = closeButton;
-        this.#onStateChange();
+        this.#render();
     }
     set dialogTitle(dialogTitle) {
+        if (this.#props.dialogTitle === dialogTitle) {
+            return;
+        }
         this.#props.dialogTitle = dialogTitle;
-        this.#onStateChange();
+        this.#render();
     }
     set jslogContext(jslogContext) {
+        if (this.#props.jslogContext === jslogContext) {
+            return;
+        }
         this.#props.jslogContext = jslogContext;
-        this.#onStateChange();
+        this.#render();
     }
     set state(state) {
+        const stateChanged = this.#props.state !== state;
         this.#props.state = state;
         // Handles teardown process in case dialog is collapsed or disabled
         if (this.#props.state === "collapsed" /* DialogState.COLLAPSED */ || this.#props.state === "disabled" /* DialogState.DISABLED */) {
+            this.#pendingShow = false;
             this.#forceDialogCloseInDevToolsBound();
         }
-        this.#onStateChange();
+        if (stateChanged) {
+            this.#render();
+        }
+        if (this.#pendingShow && this.#props.state === "expanded" /* DialogState.EXPANDED */) {
+            void this.#showDialog();
+        }
     }
     #updateDialogBounds() {
         this.#dialogClientRect = this.#getDialog().getBoundingClientRect();
-    }
-    #onStateChange() {
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
     }
     connectedCallback() {
         window.addEventListener('resize', this.#forceDialogCloseInDevToolsBound);
         this.#devtoolsMutationObserver.observe(this.#devToolsBoundingElement, { childList: true, subtree: true });
         this.#devToolsBoundingElement.addEventListener('wheel', this.#handleScrollAttemptBound);
-        this.style.setProperty('--dialog-padding', '0');
-        this.style.setProperty('--dialog-display', IS_DIALOG_SUPPORTED ? 'block' : 'none');
-        this.style.setProperty('--override-dialog-content-border', `${CONNECTOR_HEIGHT}px solid transparent`);
-        this.style.setProperty('--dialog-padding', `${DIALOG_VERTICAL_PADDING}px ${DIALOG_SIDE_PADDING}px`);
+        this.#render();
     }
     disconnectedCallback() {
         window.removeEventListener('resize', this.#forceDialogCloseInDevToolsBound);
@@ -190,6 +191,10 @@ export class Dialog extends HTMLElement {
     #getDialog() {
         if (!this.#dialog) {
             this.#dialog = this.#shadow.querySelector('dialog');
+            if (!this.#dialog && IS_DIALOG_SUPPORTED) {
+                this.#render();
+                this.#dialog = this.#shadow.querySelector('dialog');
+            }
             if (!this.#dialog) {
                 throw new Error('Dialog not found');
             }
@@ -291,151 +296,146 @@ export class Dialog extends HTMLElement {
         if (!this.#props.origin) {
             return;
         }
-        this.#isPendingShowDialog = true;
-        void RenderCoordinator.read(() => {
-            // Fixed elements are positioned relative to the window, regardless if
-            // DevTools is docked. As such, if DevTools is docked we must account for
-            // its offset relative to the window when positioning fixed elements.
-            // DevTools' effective offset can be determined using
-            // this.#devToolsBoundingElement.
-            const devtoolsBounds = this.#devToolsBoundingElement.getBoundingClientRect();
-            const devToolsWidth = devtoolsBounds.width;
-            const devToolsHeight = devtoolsBounds.height;
-            const devToolsLeft = devtoolsBounds.left;
-            const devToolsTop = devtoolsBounds.top;
-            const devToolsRight = devtoolsBounds.right;
-            if (this.#props.origin === MODAL) {
-                void RenderCoordinator.write(() => {
-                    this.style.setProperty('--dialog-top', `${devToolsTop}px`);
-                    this.style.setProperty('--dialog-left', `${devToolsLeft}px`);
-                    this.style.setProperty('--dialog-margin', 'auto');
-                    this.style.setProperty('--dialog-margin-left', 'auto');
-                    this.style.setProperty('--dialog-margin-bottom', 'auto');
-                    this.style.setProperty('--dialog-max-height', `${devToolsHeight - DIALOG_PADDING_FROM_WINDOW}px`);
-                    this.style.setProperty('--dialog-max-width', `${devToolsWidth - DIALOG_PADDING_FROM_WINDOW}px`);
-                    this.style.setProperty('--dialog-right', `${document.body.clientWidth - devToolsRight}px`);
-                });
+        // Fixed elements are positioned relative to the window, regardless if
+        // DevTools is docked. As such, if DevTools is docked we must account for
+        // its offset relative to the window when positioning fixed elements.
+        // DevTools' effective offset can be determined using
+        // this.#devToolsBoundingElement.
+        const devtoolsBounds = this.#devToolsBoundingElement.getBoundingClientRect();
+        const devToolsWidth = devtoolsBounds.width;
+        const devToolsHeight = devtoolsBounds.height;
+        const devToolsLeft = devtoolsBounds.left;
+        const devToolsTop = devtoolsBounds.top;
+        const devToolsRight = devtoolsBounds.right;
+        if (this.#props.origin === MODAL) {
+            this.style.setProperty('--dialog-top', `${devToolsTop}px`);
+            this.style.setProperty('--dialog-left', `${devToolsLeft}px`);
+            this.style.setProperty('--dialog-margin', 'auto');
+            this.style.setProperty('--dialog-margin-left', 'auto');
+            this.style.setProperty('--dialog-margin-bottom', 'auto');
+            this.style.setProperty('--dialog-max-height', `${devToolsHeight - DIALOG_PADDING_FROM_WINDOW}px`);
+            this.style.setProperty('--dialog-max-width', `${devToolsWidth - DIALOG_PADDING_FROM_WINDOW}px`);
+            this.style.setProperty('--dialog-right', `${document.body.clientWidth - devToolsRight}px`);
+            return;
+        }
+        const anchor = this.#props.origin;
+        const absoluteAnchorBounds = this.#getCoordinatesFromDialogOrigin(anchor);
+        const { top: anchorTop, right: anchorRight, bottom: anchorBottom, left: anchorLeft } = absoluteAnchorBounds;
+        const originCenterX = (anchorLeft + anchorRight) / 2;
+        const hitAreaWidth = anchorRight - anchorLeft + CONNECTOR_HEIGHT;
+        const windowWidth = document.body.clientWidth;
+        const connectorFixedXValue = this.#props.getConnectorCustomXPosition ? this.#props.getConnectorCustomXPosition() : originCenterX;
+        this.style.setProperty('--dialog-top', '0');
+        // Start by showing the dialog hidden to allow measuring its width.
+        const dialog = this.#getDialog();
+        dialog.style.visibility = 'hidden';
+        if (!dialog.hasAttribute('open')) {
+            if (!dialog.isConnected) {
                 return;
             }
-            const anchor = this.#props.origin;
-            const absoluteAnchorBounds = this.#getCoordinatesFromDialogOrigin(anchor);
-            const { top: anchorTop, right: anchorRight, bottom: anchorBottom, left: anchorLeft } = absoluteAnchorBounds;
-            const originCenterX = (anchorLeft + anchorRight) / 2;
-            const hitAreaWidth = anchorRight - anchorLeft + CONNECTOR_HEIGHT;
-            const windowWidth = document.body.clientWidth;
-            const connectorFixedXValue = this.#props.getConnectorCustomXPosition ? this.#props.getConnectorCustomXPosition() : originCenterX;
-            void RenderCoordinator.write(() => {
+            dialog.showModal();
+            this.setAttribute('open', '');
+        }
+        const { width: dialogWidth, height: dialogHeight } = dialog.getBoundingClientRect();
+        this.#bestHorizontalAlignment = this.#props.horizontalAlignment === "auto" /* DialogHorizontalAlignment.AUTO */ ?
+            this.#getBestHorizontalAlignment(absoluteAnchorBounds, devtoolsBounds) :
+            this.#props.horizontalAlignment;
+        this.#bestVerticalPosition = this.#props.position === "auto" /* DialogVerticalPosition.AUTO */ ?
+            this.#getBestVerticalPosition(absoluteAnchorBounds, dialogHeight, devtoolsBounds) :
+            this.#props.position;
+        if (this.#bestHorizontalAlignment === "auto" /* DialogHorizontalAlignment.AUTO */ ||
+            this.#bestVerticalPosition === "auto" /* DialogVerticalPosition.AUTO */) {
+            return;
+        }
+        this.#hitArea.height = anchorBottom - anchorTop + CONNECTOR_HEIGHT;
+        this.#hitArea.width = hitAreaWidth;
+        // If the connector is to be shown, the dialog needs a minimum width such that it covers
+        // the connector's width.
+        this.style.setProperty('--content-min-width', `${connectorFixedXValue - anchorLeft + CONNECTOR_WIDTH + DIALOG_SIDE_PADDING * 2}px`);
+        this.style.setProperty('--dialog-left', 'auto');
+        this.style.setProperty('--dialog-right', 'auto');
+        this.style.setProperty('--dialog-margin', '0');
+        switch (this.#bestHorizontalAlignment) {
+            case "left" /* DialogHorizontalAlignment.LEFT */: {
+                // Position the dialog such that its left border is in line with that of its anchor.
+                // If this means the dialog's left border is out of DevTools bounds, move it to the right.
+                // Cap its width as needed so that the right border doesn't overflow.
+                const dialogLeft = Math.max(anchorLeft, devToolsLeft);
+                const devtoolsRightBorderToDialogLeft = devToolsRight - dialogLeft;
+                const dialogMaxWidth = devtoolsRightBorderToDialogLeft - DIALOG_PADDING_FROM_WINDOW;
+                this.style.setProperty('--dialog-left', `${dialogLeft}px`);
+                this.#hitArea.x = anchorLeft;
+                this.style.setProperty('--dialog-max-width', `${dialogMaxWidth}px`);
+                break;
+            }
+            case "right" /* DialogHorizontalAlignment.RIGHT */: {
+                // Position the dialog such that its right border is in line with that of its anchor.
+                // If this means the dialog's right border is out of DevTools bounds, move it to the left.
+                // Cap its width as needed so that the left border doesn't overflow.
+                const windowRightBorderToAnchorRight = windowWidth - anchorRight;
+                const windowRightBorderToDevToolsRight = windowWidth - devToolsRight;
+                const windowRightBorderToDialogRight = Math.max(windowRightBorderToAnchorRight, windowRightBorderToDevToolsRight);
+                const dialogRight = windowWidth - windowRightBorderToDialogRight;
+                const devtoolsLeftBorderToDialogRight = dialogRight - devToolsLeft;
+                const dialogMaxWidth = devtoolsLeftBorderToDialogRight - DIALOG_PADDING_FROM_WINDOW;
+                this.#hitArea.x = windowWidth - windowRightBorderToDialogRight - hitAreaWidth;
+                this.style.setProperty('--dialog-right', `${windowRightBorderToDialogRight}px`);
+                this.style.setProperty('--dialog-max-width', `${dialogMaxWidth}px`);
+                break;
+            }
+            case "center" /* DialogHorizontalAlignment.CENTER */: {
+                // Position the dialog aligned with its anchor's center as long as its borders don't overlap
+                // with those of DevTools. In case one border overlaps, move the dialog to the opposite side.
+                // In case both borders overlap, reduce its width to that of DevTools.
+                const dialogCappedWidth = Math.min(devToolsWidth - DIALOG_PADDING_FROM_WINDOW, dialogWidth);
+                let dialogLeft = Math.max(originCenterX - dialogCappedWidth * 0.5, devToolsLeft);
+                dialogLeft = Math.min(dialogLeft, devToolsRight - dialogCappedWidth);
+                this.style.setProperty('--dialog-left', `${dialogLeft}px`);
+                this.#hitArea.x = originCenterX - hitAreaWidth * 0.5;
+                this.style.setProperty('--dialog-max-width', `${devToolsWidth - DIALOG_PADDING_FROM_WINDOW}px`);
+                break;
+            }
+            default:
+                Platform.assertNever(this.#bestHorizontalAlignment, `Unknown alignment type: ${this.#bestHorizontalAlignment}`);
+        }
+        switch (this.#bestVerticalPosition) {
+            case "top" /* DialogVerticalPosition.TOP */: {
                 this.style.setProperty('--dialog-top', '0');
-                // Start by showing the dialog hidden to allow measuring its width.
-                const dialog = this.#getDialog();
-                dialog.style.visibility = 'hidden';
-                if (this.#isPendingShowDialog && !dialog.hasAttribute('open')) {
-                    if (!dialog.isConnected) {
-                        return;
-                    }
-                    dialog.showModal();
-                    this.setAttribute('open', '');
-                    this.#isPendingShowDialog = false;
-                }
-                const { width: dialogWidth, height: dialogHeight } = dialog.getBoundingClientRect();
-                this.#bestHorizontalAlignment = this.#props.horizontalAlignment === "auto" /* DialogHorizontalAlignment.AUTO */ ?
-                    this.#getBestHorizontalAlignment(absoluteAnchorBounds, devtoolsBounds) :
-                    this.#props.horizontalAlignment;
-                this.#bestVerticalPosition = this.#props.position === "auto" /* DialogVerticalPosition.AUTO */ ?
-                    this.#getBestVerticalPosition(absoluteAnchorBounds, dialogHeight, devtoolsBounds) :
-                    this.#props.position;
-                if (this.#bestHorizontalAlignment === "auto" /* DialogHorizontalAlignment.AUTO */ ||
-                    this.#bestVerticalPosition === "auto" /* DialogVerticalPosition.AUTO */) {
-                    return;
-                }
-                this.#hitArea.height = anchorBottom - anchorTop + CONNECTOR_HEIGHT;
-                this.#hitArea.width = hitAreaWidth;
-                // If the connector is to be shown, the dialog needs a minimum width such that it covers
-                // the connector's width.
-                this.style.setProperty('--content-min-width', `${connectorFixedXValue - anchorLeft + CONNECTOR_WIDTH + DIALOG_SIDE_PADDING * 2}px`);
-                this.style.setProperty('--dialog-left', 'auto');
-                this.style.setProperty('--dialog-right', 'auto');
-                this.style.setProperty('--dialog-margin', '0');
-                switch (this.#bestHorizontalAlignment) {
-                    case "left" /* DialogHorizontalAlignment.LEFT */: {
-                        // Position the dialog such that its left border is in line with that of its anchor.
-                        // If this means the dialog's left border is out of DevTools bounds, move it to the right.
-                        // Cap its width as needed so that the right border doesn't overflow.
-                        const dialogLeft = Math.max(anchorLeft, devToolsLeft);
-                        const devtoolsRightBorderToDialogLeft = devToolsRight - dialogLeft;
-                        const dialogMaxWidth = devtoolsRightBorderToDialogLeft - DIALOG_PADDING_FROM_WINDOW;
-                        this.style.setProperty('--dialog-left', `${dialogLeft}px`);
-                        this.#hitArea.x = anchorLeft;
-                        this.style.setProperty('--dialog-max-width', `${dialogMaxWidth}px`);
-                        break;
-                    }
-                    case "right" /* DialogHorizontalAlignment.RIGHT */: {
-                        // Position the dialog such that its right border is in line with that of its anchor.
-                        // If this means the dialog's right border is out of DevTools bounds, move it to the left.
-                        // Cap its width as needed so that the left border doesn't overflow.
-                        const windowRightBorderToAnchorRight = windowWidth - anchorRight;
-                        const windowRightBorderToDevToolsRight = windowWidth - devToolsRight;
-                        const windowRightBorderToDialogRight = Math.max(windowRightBorderToAnchorRight, windowRightBorderToDevToolsRight);
-                        const dialogRight = windowWidth - windowRightBorderToDialogRight;
-                        const devtoolsLeftBorderToDialogRight = dialogRight - devToolsLeft;
-                        const dialogMaxWidth = devtoolsLeftBorderToDialogRight - DIALOG_PADDING_FROM_WINDOW;
-                        this.#hitArea.x = windowWidth - windowRightBorderToDialogRight - hitAreaWidth;
-                        this.style.setProperty('--dialog-right', `${windowRightBorderToDialogRight}px`);
-                        this.style.setProperty('--dialog-max-width', `${dialogMaxWidth}px`);
-                        break;
-                    }
-                    case "center" /* DialogHorizontalAlignment.CENTER */: {
-                        // Position the dialog aligned with its anchor's center as long as its borders don't overlap
-                        // with those of DevTools. In case one border overlaps, move the dialog to the opposite side.
-                        // In case both borders overlap, reduce its width to that of DevTools.
-                        const dialogCappedWidth = Math.min(devToolsWidth - DIALOG_PADDING_FROM_WINDOW, dialogWidth);
-                        let dialogLeft = Math.max(originCenterX - dialogCappedWidth * 0.5, devToolsLeft);
-                        dialogLeft = Math.min(dialogLeft, devToolsRight - dialogCappedWidth);
-                        this.style.setProperty('--dialog-left', `${dialogLeft}px`);
-                        this.#hitArea.x = originCenterX - hitAreaWidth * 0.5;
-                        this.style.setProperty('--dialog-max-width', `${devToolsWidth - DIALOG_PADDING_FROM_WINDOW}px`);
-                        break;
-                    }
-                    default:
-                        Platform.assertNever(this.#bestHorizontalAlignment, `Unknown alignment type: ${this.#bestHorizontalAlignment}`);
-                }
-                switch (this.#bestVerticalPosition) {
-                    case "top" /* DialogVerticalPosition.TOP */: {
-                        this.style.setProperty('--dialog-top', '0');
-                        this.style.setProperty('--dialog-margin', 'auto');
-                        this.style.setProperty('--dialog-margin-bottom', `${innerHeight - anchorTop}px`);
-                        this.#hitArea.y = anchorTop - CONNECTOR_HEIGHT;
-                        this.style.setProperty('--dialog-offset-y', `${DIALOG_ANIMATION_OFFSET}px`);
-                        this.style.setProperty('--dialog-max-height', `${devToolsHeight - (innerHeight - anchorTop) - DIALOG_PADDING_FROM_WINDOW}px`);
-                        break;
-                    }
-                    case "bottom" /* DialogVerticalPosition.BOTTOM */: {
-                        this.style.setProperty('--dialog-top', `${anchorBottom}px`);
-                        this.#hitArea.y = anchorTop;
-                        this.style.setProperty('--dialog-offset-y', `-${DIALOG_ANIMATION_OFFSET}px`);
-                        this.style.setProperty('--dialog-max-height', `${devToolsHeight - (anchorBottom - devToolsTop) - DIALOG_PADDING_FROM_WINDOW}px`);
-                        break;
-                    }
-                    default:
-                        Platform.assertNever(this.#bestVerticalPosition, `Unknown position type: ${this.#bestVerticalPosition}`);
-                }
-                dialog.close();
-                dialog.style.visibility = '';
-            });
-        });
+                this.style.setProperty('--dialog-margin', 'auto');
+                this.style.setProperty('--dialog-margin-bottom', `${innerHeight - anchorTop}px`);
+                this.#hitArea.y = anchorTop - CONNECTOR_HEIGHT;
+                this.style.setProperty('--dialog-offset-y', `${DIALOG_ANIMATION_OFFSET}px`);
+                this.style.setProperty('--dialog-max-height', `${devToolsHeight - (innerHeight - anchorTop) - DIALOG_PADDING_FROM_WINDOW}px`);
+                break;
+            }
+            case "bottom" /* DialogVerticalPosition.BOTTOM */: {
+                this.style.setProperty('--dialog-top', `${anchorBottom}px`);
+                this.#hitArea.y = anchorTop;
+                this.style.setProperty('--dialog-offset-y', `-${DIALOG_ANIMATION_OFFSET}px`);
+                this.style.setProperty('--dialog-max-height', `${devToolsHeight - (anchorBottom - devToolsTop) - DIALOG_PADDING_FROM_WINDOW}px`);
+                break;
+            }
+            default:
+                Platform.assertNever(this.#bestVerticalPosition, `Unknown position type: ${this.#bestVerticalPosition}`);
+        }
+        dialog.close();
+        dialog.style.visibility = '';
     }
     async #showDialog() {
         if (!IS_DIALOG_SUPPORTED) {
             return;
         }
-        if (this.#isPendingShowDialog || this.hasAttribute('open')) {
+        if (this.hasAttribute('open')) {
             return;
         }
-        this.#isPendingShowDialog = true;
+        if (this.#props.state === "collapsed" /* DialogState.COLLAPSED */) {
+            // Wait for the owner to transition state to EXPANDED so dialog content is
+            // rendered before measuring bounds and calling showModal().
+            this.#pendingShow = true;
+            return;
+        }
+        this.#pendingShow = false;
         this.#positionDialog();
-        // Allow the CSS variables to be set before showing.
-        await RenderCoordinator.done();
-        this.#isPendingShowDialog = false;
         const dialog = this.#getDialog();
         if (!dialog.isConnected) {
             return;
@@ -490,17 +490,14 @@ export class Dialog extends HTMLElement {
         this.dispatchEvent(new ForcedDialogClose());
     }
     #closeDialog() {
-        if (this.#isPendingCloseDialog || !this.#getDialog().hasAttribute('open')) {
+        this.#pendingShow = false;
+        if (!this.#getDialog().hasAttribute('open')) {
             return;
         }
-        this.#isPendingCloseDialog = true;
-        void RenderCoordinator.write(() => {
-            this.#hitArea.width = 0;
-            this.removeAttribute('open');
-            this.#getDialog().close();
-            this.#isPendingCloseDialog = false;
-            document.body.removeEventListener('keydown', this.#onKeyDownBound);
-        });
+        this.#hitArea.width = 0;
+        this.removeAttribute('open');
+        this.#getDialog().close();
+        document.body.removeEventListener('keydown', this.#onKeyDownBound);
     }
     getDialogBounds() {
         return this.#dialogClientRect;
@@ -530,8 +527,11 @@ export class Dialog extends HTMLElement {
         // clang-format on
     }
     #render() {
-        if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-            throw new Error('Dialog render was not scheduled');
+        if (!this.#stylesInitialized) {
+            this.#stylesInitialized = true;
+            this.style.setProperty('--dialog-display', IS_DIALOG_SUPPORTED ? 'block' : 'none');
+            this.style.setProperty('--override-dialog-content-border', `${CONNECTOR_HEIGHT}px solid transparent`);
+            this.style.setProperty('--dialog-padding', `${DIALOG_VERTICAL_PADDING}px ${DIALOG_SIDE_PADDING}px`);
         }
         if (!IS_DIALOG_SUPPORTED) {
             // To make sure that light dom content passed into this component doesn't show up,
@@ -569,7 +569,6 @@ export class Dialog extends HTMLElement {
     }
     setBoundingElementForTesting(element) {
         this.#devToolsBoundingElement = element;
-        this.#onStateChange();
     }
 }
 customElements.define('devtools-dialog', Dialog);

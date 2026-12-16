@@ -20,6 +20,8 @@ export interface AxeFailedNode {
     target: string[];
     html: string;
     failureSummary?: string;
+    /** The failing element itself. */
+    element?: Element;
 }
 export interface AxeViolation {
     ruleId: string;
@@ -68,3 +70,10 @@ export declare function formatAxeViolations(violations: readonly AxeViolation[])
  * violation. Disconnected elements are skipped.
  */
 export declare function assertNoAxeViolations(elements: Element | ShadowRoot | ReadonlyArray<Element | ShadowRoot>, options?: A11yAuditOptions): Promise<void>;
+/**
+ * Drops violations that only appear because unit tests render components in isolation:
+ * `aria-required-parent` on an item without any role-bearing ancestor inside the audited root
+ * (for example a tree element or styles section tested on its own). Items with a wrong parent
+ * role, such as `role=option` inside `role=menu`, are still reported.
+ */
+export declare function filterKnownAxeFalsePositives(violations: readonly AxeViolation[], auditedRoot: Element): AxeViolation[];

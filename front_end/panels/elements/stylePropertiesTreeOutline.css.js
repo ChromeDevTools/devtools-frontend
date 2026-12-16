@@ -18,6 +18,10 @@ export default `/*
 }
 
 .tree-outline {
+  /* Top-level property gutter (.enabled-button width) and wrapped-line continuation indent. */
+  --enabled-button-width: var(--sys-size-8);
+  --top-level-indent: calc(var(--enabled-button-width) + var(--sys-size-10));
+
   padding: 0;
 }
 
@@ -44,11 +48,13 @@ export default `/*
     .exclamation-mark {
       display: inline-block;
       position: relative;
-      width: 11px;
-      height: 10px;
-      margin: 0 7px 0 0;
+      width: var(--sys-size-7);
+      height: var(--sys-size-6);
+      /* Pad warning icon width to match .enabled-button width so property names stay aligned. */
+      margin: 0 calc(var(--enabled-button-width) - var(--sys-size-7)) 0 0;
       top: var(--sys-size-1);
-      left: -36px; /* outdent to compensate for the top-level property indent */
+      /* Outdent for .tree-outline > li padding-left and center with the --sys-size-6 checkbox. */
+      left: calc(-1 * var(--top-level-indent) - (var(--sys-size-7) - var(--sys-size-6)) / 2);
       user-select: none;
       cursor: default;
       z-index: 1;
@@ -65,11 +71,6 @@ export default `/*
     background-color: var(--sys-color-tonal-container);
   }
 
-  &.editing {
-    margin-left: 10px;
-    text-overflow: clip;
-  }
-
   &.child-editing {
     overflow-wrap: break-word !important; /* stylelint-disable-line declaration-no-important */
     white-space: normal !important; /* stylelint-disable-line declaration-no-important */
@@ -80,11 +81,6 @@ export default `/*
     > span:has(> .text-prompt-root) {
       max-width: 100%;
     }
-  }
-
-  .info {
-    padding-top: var(--sys-size-3);
-    padding-bottom: 3px;
   }
 
   &.ghost-row, .ghost-value-prediction {
@@ -98,18 +94,19 @@ export default `/*
   }
 
   &.ghost-row {
-    /* As there is no checkbox to the left of the ghost rows, explicitly set padding-left */
-    padding-left: var(--sys-size-17);
+    /* As there is no checkbox to the left of ghost rows, add .enabled-button width to the top-level indent. */
+    padding-left: calc(var(--top-level-indent) + var(--enabled-button-width));
   }
 }
 
 .tree-outline > li {
-  padding-left: 38px;
+  padding-left: var(--top-level-indent);
   clear: both;
   min-height: var(--sys-size-7);
 
   .webkit-css-property {
-    margin-left: -38px; /* outdent the first line of the top-level properties to compensate for the "padding-left" shift in .tree-outline > li */
+    /* Outdent the first line of top-level properties to compensate for .tree-outline > li padding-left. */
+    margin-left: calc(-1 * var(--top-level-indent));
   }
 
   &.child-editing {
@@ -144,28 +141,21 @@ ol.expanded {
 .enabled-button {
   visibility: hidden;
   float: left;
-  font-size: 10px;
   margin: 0;
   vertical-align: top;
   position: relative;
   z-index: 1;
-  width: 18px;
-  left: calc(-1 * var(--sys-size-14)); /* original -2px + (-38px) to compensate for the first line outdent */
-  top: 0.5px;
-  height: 13px;
-}
-
-input.enabled-button.small {
-  &:hover::after,
-  &:active::before {
-    left: 3px;
-  }
+  width: var(--enabled-button-width);
+  /* Outdent by top-level indent plus half the spare width so the --sys-size-6 checkbox aligns with the selector. */
+  left: calc(-1 * var(--top-level-indent) - (var(--enabled-button-width) - var(--sys-size-6)) / 2);
+  top: var(--sys-size-1);
+  height: var(--sys-size-6);
 }
 
 devtools-icon.icon-link {
   color: var(--text-link);
-  width: 13px;
-  height: 13px;
+  width: var(--sys-size-6);
+  height: var(--sys-size-6);
 
   &:hover {
     cursor: pointer;
@@ -187,24 +177,22 @@ devtools-icon.icon-link {
 }
 
 .animation-override-hint {
-  max-width: 232px;
+  max-width: var(--sys-size-28);
 }
 
 .hint-wrapper {
   align-items: center;
-  display: inline-block;
-  margin-left: 3px;
-  max-height: 13px;
-  max-width: 13px;
+  justify-content: center;
+  display: inline-flex;
+  margin-left: var(--sys-size-2);
+  max-height: var(--sys-size-6);
+  max-width: var(--sys-size-7);
   vertical-align: middle;
 }
 
 .hint {
   cursor: pointer;
   display: block;
-  position: relative;
-  left: -1.5px;
-  top: -1.5px;
 }
 
 .has-ignorable-error {
@@ -213,10 +201,6 @@ devtools-icon.icon-link {
 
 :host-context(.no-affect) .tree-outline li {
   opacity: 50%;
-
-  &.editing {
-    opacity: 100%;
-  }
 }
 
 :host-context(.styles-panel-hovered:not(.read-only)) .webkit-css-property:hover,
@@ -302,8 +286,9 @@ devtools-css-angle {
 
 devtools-icon.open-in-animations-panel {
   position: relative;
-  transform: scale(0.7);
-  margin: -5px calc(-1 * var(--sys-size-2)) -3px calc(-1 * var(--sys-size-3));
+  width: var(--sys-size-7);
+  height: var(--sys-size-7);
+  margin: calc(-1 * var(--sys-size-2)) var(--sys-size-1) 0 calc(-1 * var(--sys-size-1));
   user-select: none;
   color: var(--icon-css);
   cursor: default;
@@ -315,8 +300,8 @@ devtools-icon.open-in-animations-panel {
 
 .css-function-inline-block {
   display: inline-block;
-  padding-left: 18px;  /* should match enabled-button width */
-  margin-left: -38px;  /* should match .webkit-css-property margin-left */
+  padding-left: var(--enabled-button-width); /* should match .enabled-button width */
+  margin-left: calc(-1 * var(--top-level-indent)); /* should match .webkit-css-property margin-left */
   color: var(--app-color-element-sidebar-subtitle);
 }
 
@@ -328,8 +313,9 @@ devtools-icon.bezier-swatch-icon,
 devtools-icon.position-area-swatch-icon,
 devtools-icon.position-try-swatch-icon {
   position: relative;
-  transform: scale(0.7);
-  margin: -5px calc(-1 * var(--sys-size-2)) -3px calc(-1 * var(--sys-size-3));
+  width: var(--sys-size-7);
+  height: var(--sys-size-7);
+  margin: calc(-1 * var(--sys-size-2)) var(--sys-size-1) 0 calc(-1 * var(--sys-size-1));
   user-select: none;
   color: var(--icon-css);
   cursor: default;

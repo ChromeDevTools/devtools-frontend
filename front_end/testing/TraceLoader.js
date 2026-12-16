@@ -58,7 +58,8 @@ export class TraceLoader {
     static async traceFile(context, name) {
         const contents = await TraceLoader.fixtureContents(context, name);
         const traceEvents = 'traceEvents' in contents ? contents.traceEvents : contents;
-        const metadata = 'metadata' in contents ? contents.metadata : {};
+        // Clone metadata so tests that modify metadata.modifications do not mutate fileContentsCache across runs.
+        const metadata = 'metadata' in contents && contents.metadata ? structuredClone(contents.metadata) : {};
         return { traceEvents, metadata };
     }
     /**

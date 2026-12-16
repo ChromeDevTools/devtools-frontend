@@ -26,7 +26,7 @@ export declare class ModificationsManager extends EventTarget {
     static reset(): void;
     /**
      * Initializes a ModificationsManager instance for a parsed trace or changes the active manager for an existing one.
-     * This needs to be called if and a trace has been parsed or switched to.
+     * This needs to be called if a trace has been parsed or switched to.
      */
     static initAndActivateModificationsManager(traceModel: Trace.TraceModel.Model, traceIndex: number): ModificationsManager | null;
     private constructor();

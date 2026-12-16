@@ -8,7 +8,7 @@ import * as TimelineComponents from '../../panels/timeline/components/components
 import * as SettingsUI from '../../ui/settings/settings.js';
 import * as AnnotationHelpers from './AnnotationHelpers.js';
 import { EntriesFilter } from './EntriesFilter.js';
-const modificationsManagerByTraceIndex = [];
+let modificationsManagerByParsedTrace = new WeakMap();
 let activeManager;
 /**
  * Event dispatched after an annotation was added, removed or updated.
@@ -45,25 +45,23 @@ export class ModificationsManager extends EventTarget {
         return activeManager;
     }
     static reset() {
-        modificationsManagerByTraceIndex.length = 0;
+        modificationsManagerByParsedTrace = new WeakMap();
         activeManager = null;
     }
     /**
      * Initializes a ModificationsManager instance for a parsed trace or changes the active manager for an existing one.
-     * This needs to be called if and a trace has been parsed or switched to.
+     * This needs to be called if a trace has been parsed or switched to.
      */
     static initAndActivateModificationsManager(traceModel, traceIndex) {
-        // If a manager for a given index has already been created, active it.
-        if (modificationsManagerByTraceIndex[traceIndex]) {
-            if (activeManager === modificationsManagerByTraceIndex[traceIndex]) {
-                return activeManager;
-            }
-            activeManager = modificationsManagerByTraceIndex[traceIndex];
-            ModificationsManager.activeManager()?.applyModificationsIfPresent();
-        }
         const parsedTrace = traceModel.parsedTrace(traceIndex);
         if (!parsedTrace) {
             throw new Error('ModificationsManager was initialized without a corresponding trace data');
+        }
+        // If a manager for this parsed trace has already been created, activate it.
+        const existingManager = modificationsManagerByParsedTrace.get(parsedTrace);
+        if (existingManager) {
+            activeManager = existingManager;
+            return activeManager;
         }
         const traceBounds = parsedTrace.data.Meta.traceBounds;
         const newModificationsManager = new ModificationsManager({
@@ -72,7 +70,7 @@ export class ModificationsManager extends EventTarget {
             rawTraceEvents: parsedTrace.traceEvents,
             modifications: parsedTrace.metadata.modifications,
         });
-        modificationsManagerByTraceIndex[traceIndex] = newModificationsManager;
+        modificationsManagerByParsedTrace.set(parsedTrace, newModificationsManager);
         activeManager = newModificationsManager;
         ModificationsManager.activeManager()?.applyModificationsIfPresent();
         return this.activeManager();

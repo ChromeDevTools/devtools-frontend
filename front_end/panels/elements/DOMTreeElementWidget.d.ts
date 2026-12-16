@@ -147,10 +147,10 @@ export declare class DOMTreeElementWidget extends UI.Widget.Widget {
     set adornersUpdateVersion(version: number);
     computeLeftIndent?: number | (() => number);
     /** Expands the node in the parent tree. Invoked by the `…` button of a collapsed element. */
-    expandNode?: () => void;
+    expandNode?: (node: SDK.DOMModel.DOMNode) => void;
     selectDOMNode?: (node: SDK.DOMModel.DOMNode, selectedByUser?: boolean) => void;
     revealInTopLayer?: (node: SDK.DOMModel.DOMNode) => void;
-    showContextMenu?: (event: Event) => void;
+    showContextMenu?: (node: SDK.DOMModel.DOMNode, event: Event) => void;
     toggleHideElement?: (node: SDK.DOMModel.DOMNode) => Promise<void>;
     isToggledToHidden?: (node: SDK.DOMModel.DOMNode) => boolean;
     selectNodeAfterEdit?: (wasExpanded: boolean, error: string | null, newNode: SDK.DOMModel.DOMNode | null, moveDirection?: string) => void;

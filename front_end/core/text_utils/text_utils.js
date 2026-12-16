@@ -1016,7 +1016,7 @@ var detectIndentation = function(lines) {
       mostFrequentDelta = delta;
     }
   }
-  if (tabs > mostFrequentDelta) {
+  if (tabs > highestFrequency) {
     return "	";
   }
   if (!mostFrequentDelta) {

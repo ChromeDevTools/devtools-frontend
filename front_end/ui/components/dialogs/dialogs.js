@@ -9,7 +9,6 @@ var ButtonDialog_exports = {};
 __export(ButtonDialog_exports, {
   ButtonDialog: () => ButtonDialog
 });
-import * as ComponentHelpers2 from "../helpers/helpers.js";
 import {
   Directives,
   html as html2,
@@ -48,8 +47,6 @@ __export(Dialog_exports, {
 });
 import * as i18n from "../../../core/i18n/i18n.js";
 import * as Platform from "../../../core/platform/platform.js";
-import * as ComponentHelpers from "../helpers/helpers.js";
-import * as RenderCoordinator from "../render_coordinator/render_coordinator.js";
 import * as Lit from "../../lit/lit.js";
 import * as VisualLogging from "../../visual_logging/visual_logging.js";
 import * as UI from "../../legacy/legacy.js";
@@ -179,8 +176,8 @@ var Dialog = class extends HTMLElement {
     state: "expanded" /* EXPANDED */
   };
   #dialog = null;
-  #isPendingShowDialog = false;
-  #isPendingCloseDialog = false;
+  #pendingShow = false;
+  #stylesInitialized = false;
   #hitArea = new DOMRect(0, 0, 0, 0);
   #dialogClientRect = new DOMRect(0, 0, 0, 0);
   #bestVerticalPosition = null;
@@ -208,7 +205,6 @@ var Dialog = class extends HTMLElement {
   }
   set origin(origin) {
     this.#props.origin = origin;
-    this.#onStateChange();
   }
   set expectedMutationsSelector(mutationSelector) {
     this.#props.expectedMutationsSelector = mutationSelector;
@@ -221,14 +217,12 @@ var Dialog = class extends HTMLElement {
   }
   set position(position) {
     this.#props.position = position;
-    this.#onStateChange();
   }
   get horizontalAlignment() {
     return this.#props.horizontalAlignment;
   }
   set horizontalAlignment(alignment) {
     this.#props.horizontalAlignment = alignment;
-    this.#onStateChange();
   }
   get bestVerticalPosition() {
     return this.#bestVerticalPosition;
@@ -241,7 +235,6 @@ var Dialog = class extends HTMLElement {
   }
   set getConnectorCustomXPosition(connectorXPosition) {
     this.#props.getConnectorCustomXPosition = connectorXPosition;
-    this.#onStateChange();
   }
   get dialogShownCallback() {
     return this.#props.dialogShownCallback;
@@ -251,49 +244,56 @@ var Dialog = class extends HTMLElement {
   }
   set dialogShownCallback(dialogShownCallback) {
     this.#props.dialogShownCallback = dialogShownCallback;
-    this.#onStateChange();
   }
   set closeOnESC(closeOnESC) {
     this.#props.closeOnESC = closeOnESC;
-    this.#onStateChange();
   }
   set closeOnScroll(closeOnScroll) {
     this.#props.closeOnScroll = closeOnScroll;
-    this.#onStateChange();
   }
   set closeButton(closeButton) {
+    if (this.#props.closeButton === closeButton) {
+      return;
+    }
     this.#props.closeButton = closeButton;
-    this.#onStateChange();
+    this.#render();
   }
   set dialogTitle(dialogTitle) {
+    if (this.#props.dialogTitle === dialogTitle) {
+      return;
+    }
     this.#props.dialogTitle = dialogTitle;
-    this.#onStateChange();
+    this.#render();
   }
   set jslogContext(jslogContext) {
+    if (this.#props.jslogContext === jslogContext) {
+      return;
+    }
     this.#props.jslogContext = jslogContext;
-    this.#onStateChange();
+    this.#render();
   }
   set state(state) {
+    const stateChanged = this.#props.state !== state;
     this.#props.state = state;
     if (this.#props.state === "collapsed" /* COLLAPSED */ || this.#props.state === "disabled" /* DISABLED */) {
+      this.#pendingShow = false;
       this.#forceDialogCloseInDevToolsBound();
     }
-    this.#onStateChange();
+    if (stateChanged) {
+      this.#render();
+    }
+    if (this.#pendingShow && this.#props.state === "expanded" /* EXPANDED */) {
+      void this.#showDialog();
+    }
   }
   #updateDialogBounds() {
     this.#dialogClientRect = this.#getDialog().getBoundingClientRect();
-  }
-  #onStateChange() {
-    void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
   }
   connectedCallback() {
     window.addEventListener("resize", this.#forceDialogCloseInDevToolsBound);
     this.#devtoolsMutationObserver.observe(this.#devToolsBoundingElement, { childList: true, subtree: true });
     this.#devToolsBoundingElement.addEventListener("wheel", this.#handleScrollAttemptBound);
-    this.style.setProperty("--dialog-padding", "0");
-    this.style.setProperty("--dialog-display", IS_DIALOG_SUPPORTED ? "block" : "none");
-    this.style.setProperty("--override-dialog-content-border", `${CONNECTOR_HEIGHT}px solid transparent`);
-    this.style.setProperty("--dialog-padding", `${DIALOG_VERTICAL_PADDING}px ${DIALOG_SIDE_PADDING}px`);
+    this.#render();
   }
   disconnectedCallback() {
     window.removeEventListener("resize", this.#forceDialogCloseInDevToolsBound);
@@ -304,6 +304,10 @@ var Dialog = class extends HTMLElement {
   #getDialog() {
     if (!this.#dialog) {
       this.#dialog = this.#shadow.querySelector("dialog");
+      if (!this.#dialog && IS_DIALOG_SUPPORTED) {
+        this.#render();
+        this.#dialog = this.#shadow.querySelector("dialog");
+      }
       if (!this.#dialog) {
         throw new Error("Dialog not found");
       }
@@ -388,140 +392,131 @@ var Dialog = class extends HTMLElement {
     if (!this.#props.origin) {
       return;
     }
-    this.#isPendingShowDialog = true;
-    void RenderCoordinator.read(() => {
-      const devtoolsBounds = this.#devToolsBoundingElement.getBoundingClientRect();
-      const devToolsWidth = devtoolsBounds.width;
-      const devToolsHeight = devtoolsBounds.height;
-      const devToolsLeft = devtoolsBounds.left;
-      const devToolsTop = devtoolsBounds.top;
-      const devToolsRight = devtoolsBounds.right;
-      if (this.#props.origin === MODAL) {
-        void RenderCoordinator.write(() => {
-          this.style.setProperty("--dialog-top", `${devToolsTop}px`);
-          this.style.setProperty("--dialog-left", `${devToolsLeft}px`);
-          this.style.setProperty("--dialog-margin", "auto");
-          this.style.setProperty("--dialog-margin-left", "auto");
-          this.style.setProperty("--dialog-margin-bottom", "auto");
-          this.style.setProperty("--dialog-max-height", `${devToolsHeight - DIALOG_PADDING_FROM_WINDOW}px`);
-          this.style.setProperty("--dialog-max-width", `${devToolsWidth - DIALOG_PADDING_FROM_WINDOW}px`);
-          this.style.setProperty("--dialog-right", `${document.body.clientWidth - devToolsRight}px`);
-        });
+    const devtoolsBounds = this.#devToolsBoundingElement.getBoundingClientRect();
+    const devToolsWidth = devtoolsBounds.width;
+    const devToolsHeight = devtoolsBounds.height;
+    const devToolsLeft = devtoolsBounds.left;
+    const devToolsTop = devtoolsBounds.top;
+    const devToolsRight = devtoolsBounds.right;
+    if (this.#props.origin === MODAL) {
+      this.style.setProperty("--dialog-top", `${devToolsTop}px`);
+      this.style.setProperty("--dialog-left", `${devToolsLeft}px`);
+      this.style.setProperty("--dialog-margin", "auto");
+      this.style.setProperty("--dialog-margin-left", "auto");
+      this.style.setProperty("--dialog-margin-bottom", "auto");
+      this.style.setProperty("--dialog-max-height", `${devToolsHeight - DIALOG_PADDING_FROM_WINDOW}px`);
+      this.style.setProperty("--dialog-max-width", `${devToolsWidth - DIALOG_PADDING_FROM_WINDOW}px`);
+      this.style.setProperty("--dialog-right", `${document.body.clientWidth - devToolsRight}px`);
+      return;
+    }
+    const anchor = this.#props.origin;
+    const absoluteAnchorBounds = this.#getCoordinatesFromDialogOrigin(anchor);
+    const { top: anchorTop, right: anchorRight, bottom: anchorBottom, left: anchorLeft } = absoluteAnchorBounds;
+    const originCenterX = (anchorLeft + anchorRight) / 2;
+    const hitAreaWidth = anchorRight - anchorLeft + CONNECTOR_HEIGHT;
+    const windowWidth = document.body.clientWidth;
+    const connectorFixedXValue = this.#props.getConnectorCustomXPosition ? this.#props.getConnectorCustomXPosition() : originCenterX;
+    this.style.setProperty("--dialog-top", "0");
+    const dialog2 = this.#getDialog();
+    dialog2.style.visibility = "hidden";
+    if (!dialog2.hasAttribute("open")) {
+      if (!dialog2.isConnected) {
         return;
       }
-      const anchor = this.#props.origin;
-      const absoluteAnchorBounds = this.#getCoordinatesFromDialogOrigin(anchor);
-      const { top: anchorTop, right: anchorRight, bottom: anchorBottom, left: anchorLeft } = absoluteAnchorBounds;
-      const originCenterX = (anchorLeft + anchorRight) / 2;
-      const hitAreaWidth = anchorRight - anchorLeft + CONNECTOR_HEIGHT;
-      const windowWidth = document.body.clientWidth;
-      const connectorFixedXValue = this.#props.getConnectorCustomXPosition ? this.#props.getConnectorCustomXPosition() : originCenterX;
-      void RenderCoordinator.write(() => {
+      dialog2.showModal();
+      this.setAttribute("open", "");
+    }
+    const { width: dialogWidth, height: dialogHeight } = dialog2.getBoundingClientRect();
+    this.#bestHorizontalAlignment = this.#props.horizontalAlignment === "auto" /* AUTO */ ? this.#getBestHorizontalAlignment(absoluteAnchorBounds, devtoolsBounds) : this.#props.horizontalAlignment;
+    this.#bestVerticalPosition = this.#props.position === "auto" /* AUTO */ ? this.#getBestVerticalPosition(absoluteAnchorBounds, dialogHeight, devtoolsBounds) : this.#props.position;
+    if (this.#bestHorizontalAlignment === "auto" /* AUTO */ || this.#bestVerticalPosition === "auto" /* AUTO */) {
+      return;
+    }
+    this.#hitArea.height = anchorBottom - anchorTop + CONNECTOR_HEIGHT;
+    this.#hitArea.width = hitAreaWidth;
+    this.style.setProperty(
+      "--content-min-width",
+      `${connectorFixedXValue - anchorLeft + CONNECTOR_WIDTH + DIALOG_SIDE_PADDING * 2}px`
+    );
+    this.style.setProperty("--dialog-left", "auto");
+    this.style.setProperty("--dialog-right", "auto");
+    this.style.setProperty("--dialog-margin", "0");
+    switch (this.#bestHorizontalAlignment) {
+      case "left" /* LEFT */: {
+        const dialogLeft = Math.max(anchorLeft, devToolsLeft);
+        const devtoolsRightBorderToDialogLeft = devToolsRight - dialogLeft;
+        const dialogMaxWidth = devtoolsRightBorderToDialogLeft - DIALOG_PADDING_FROM_WINDOW;
+        this.style.setProperty("--dialog-left", `${dialogLeft}px`);
+        this.#hitArea.x = anchorLeft;
+        this.style.setProperty("--dialog-max-width", `${dialogMaxWidth}px`);
+        break;
+      }
+      case "right" /* RIGHT */: {
+        const windowRightBorderToAnchorRight = windowWidth - anchorRight;
+        const windowRightBorderToDevToolsRight = windowWidth - devToolsRight;
+        const windowRightBorderToDialogRight = Math.max(windowRightBorderToAnchorRight, windowRightBorderToDevToolsRight);
+        const dialogRight = windowWidth - windowRightBorderToDialogRight;
+        const devtoolsLeftBorderToDialogRight = dialogRight - devToolsLeft;
+        const dialogMaxWidth = devtoolsLeftBorderToDialogRight - DIALOG_PADDING_FROM_WINDOW;
+        this.#hitArea.x = windowWidth - windowRightBorderToDialogRight - hitAreaWidth;
+        this.style.setProperty("--dialog-right", `${windowRightBorderToDialogRight}px`);
+        this.style.setProperty("--dialog-max-width", `${dialogMaxWidth}px`);
+        break;
+      }
+      case "center" /* CENTER */: {
+        const dialogCappedWidth = Math.min(devToolsWidth - DIALOG_PADDING_FROM_WINDOW, dialogWidth);
+        let dialogLeft = Math.max(originCenterX - dialogCappedWidth * 0.5, devToolsLeft);
+        dialogLeft = Math.min(dialogLeft, devToolsRight - dialogCappedWidth);
+        this.style.setProperty("--dialog-left", `${dialogLeft}px`);
+        this.#hitArea.x = originCenterX - hitAreaWidth * 0.5;
+        this.style.setProperty("--dialog-max-width", `${devToolsWidth - DIALOG_PADDING_FROM_WINDOW}px`);
+        break;
+      }
+      default:
+        Platform.assertNever(this.#bestHorizontalAlignment, `Unknown alignment type: ${this.#bestHorizontalAlignment}`);
+    }
+    switch (this.#bestVerticalPosition) {
+      case "top" /* TOP */: {
         this.style.setProperty("--dialog-top", "0");
-        const dialog2 = this.#getDialog();
-        dialog2.style.visibility = "hidden";
-        if (this.#isPendingShowDialog && !dialog2.hasAttribute("open")) {
-          if (!dialog2.isConnected) {
-            return;
-          }
-          dialog2.showModal();
-          this.setAttribute("open", "");
-          this.#isPendingShowDialog = false;
-        }
-        const { width: dialogWidth, height: dialogHeight } = dialog2.getBoundingClientRect();
-        this.#bestHorizontalAlignment = this.#props.horizontalAlignment === "auto" /* AUTO */ ? this.#getBestHorizontalAlignment(absoluteAnchorBounds, devtoolsBounds) : this.#props.horizontalAlignment;
-        this.#bestVerticalPosition = this.#props.position === "auto" /* AUTO */ ? this.#getBestVerticalPosition(absoluteAnchorBounds, dialogHeight, devtoolsBounds) : this.#props.position;
-        if (this.#bestHorizontalAlignment === "auto" /* AUTO */ || this.#bestVerticalPosition === "auto" /* AUTO */) {
-          return;
-        }
-        this.#hitArea.height = anchorBottom - anchorTop + CONNECTOR_HEIGHT;
-        this.#hitArea.width = hitAreaWidth;
+        this.style.setProperty("--dialog-margin", "auto");
+        this.style.setProperty("--dialog-margin-bottom", `${innerHeight - anchorTop}px`);
+        this.#hitArea.y = anchorTop - CONNECTOR_HEIGHT;
+        this.style.setProperty("--dialog-offset-y", `${DIALOG_ANIMATION_OFFSET}px`);
         this.style.setProperty(
-          "--content-min-width",
-          `${connectorFixedXValue - anchorLeft + CONNECTOR_WIDTH + DIALOG_SIDE_PADDING * 2}px`
+          "--dialog-max-height",
+          `${devToolsHeight - (innerHeight - anchorTop) - DIALOG_PADDING_FROM_WINDOW}px`
         );
-        this.style.setProperty("--dialog-left", "auto");
-        this.style.setProperty("--dialog-right", "auto");
-        this.style.setProperty("--dialog-margin", "0");
-        switch (this.#bestHorizontalAlignment) {
-          case "left" /* LEFT */: {
-            const dialogLeft = Math.max(anchorLeft, devToolsLeft);
-            const devtoolsRightBorderToDialogLeft = devToolsRight - dialogLeft;
-            const dialogMaxWidth = devtoolsRightBorderToDialogLeft - DIALOG_PADDING_FROM_WINDOW;
-            this.style.setProperty("--dialog-left", `${dialogLeft}px`);
-            this.#hitArea.x = anchorLeft;
-            this.style.setProperty("--dialog-max-width", `${dialogMaxWidth}px`);
-            break;
-          }
-          case "right" /* RIGHT */: {
-            const windowRightBorderToAnchorRight = windowWidth - anchorRight;
-            const windowRightBorderToDevToolsRight = windowWidth - devToolsRight;
-            const windowRightBorderToDialogRight = Math.max(windowRightBorderToAnchorRight, windowRightBorderToDevToolsRight);
-            const dialogRight = windowWidth - windowRightBorderToDialogRight;
-            const devtoolsLeftBorderToDialogRight = dialogRight - devToolsLeft;
-            const dialogMaxWidth = devtoolsLeftBorderToDialogRight - DIALOG_PADDING_FROM_WINDOW;
-            this.#hitArea.x = windowWidth - windowRightBorderToDialogRight - hitAreaWidth;
-            this.style.setProperty("--dialog-right", `${windowRightBorderToDialogRight}px`);
-            this.style.setProperty("--dialog-max-width", `${dialogMaxWidth}px`);
-            break;
-          }
-          case "center" /* CENTER */: {
-            const dialogCappedWidth = Math.min(devToolsWidth - DIALOG_PADDING_FROM_WINDOW, dialogWidth);
-            let dialogLeft = Math.max(originCenterX - dialogCappedWidth * 0.5, devToolsLeft);
-            dialogLeft = Math.min(dialogLeft, devToolsRight - dialogCappedWidth);
-            this.style.setProperty("--dialog-left", `${dialogLeft}px`);
-            this.#hitArea.x = originCenterX - hitAreaWidth * 0.5;
-            this.style.setProperty("--dialog-max-width", `${devToolsWidth - DIALOG_PADDING_FROM_WINDOW}px`);
-            break;
-          }
-          default:
-            Platform.assertNever(
-              this.#bestHorizontalAlignment,
-              `Unknown alignment type: ${this.#bestHorizontalAlignment}`
-            );
-        }
-        switch (this.#bestVerticalPosition) {
-          case "top" /* TOP */: {
-            this.style.setProperty("--dialog-top", "0");
-            this.style.setProperty("--dialog-margin", "auto");
-            this.style.setProperty("--dialog-margin-bottom", `${innerHeight - anchorTop}px`);
-            this.#hitArea.y = anchorTop - CONNECTOR_HEIGHT;
-            this.style.setProperty("--dialog-offset-y", `${DIALOG_ANIMATION_OFFSET}px`);
-            this.style.setProperty(
-              "--dialog-max-height",
-              `${devToolsHeight - (innerHeight - anchorTop) - DIALOG_PADDING_FROM_WINDOW}px`
-            );
-            break;
-          }
-          case "bottom" /* BOTTOM */: {
-            this.style.setProperty("--dialog-top", `${anchorBottom}px`);
-            this.#hitArea.y = anchorTop;
-            this.style.setProperty("--dialog-offset-y", `-${DIALOG_ANIMATION_OFFSET}px`);
-            this.style.setProperty(
-              "--dialog-max-height",
-              `${devToolsHeight - (anchorBottom - devToolsTop) - DIALOG_PADDING_FROM_WINDOW}px`
-            );
-            break;
-          }
-          default:
-            Platform.assertNever(this.#bestVerticalPosition, `Unknown position type: ${this.#bestVerticalPosition}`);
-        }
-        dialog2.close();
-        dialog2.style.visibility = "";
-      });
-    });
+        break;
+      }
+      case "bottom" /* BOTTOM */: {
+        this.style.setProperty("--dialog-top", `${anchorBottom}px`);
+        this.#hitArea.y = anchorTop;
+        this.style.setProperty("--dialog-offset-y", `-${DIALOG_ANIMATION_OFFSET}px`);
+        this.style.setProperty(
+          "--dialog-max-height",
+          `${devToolsHeight - (anchorBottom - devToolsTop) - DIALOG_PADDING_FROM_WINDOW}px`
+        );
+        break;
+      }
+      default:
+        Platform.assertNever(this.#bestVerticalPosition, `Unknown position type: ${this.#bestVerticalPosition}`);
+    }
+    dialog2.close();
+    dialog2.style.visibility = "";
   }
   async #showDialog() {
     if (!IS_DIALOG_SUPPORTED) {
       return;
     }
-    if (this.#isPendingShowDialog || this.hasAttribute("open")) {
+    if (this.hasAttribute("open")) {
       return;
     }
-    this.#isPendingShowDialog = true;
+    if (this.#props.state === "collapsed" /* COLLAPSED */) {
+      this.#pendingShow = true;
+      return;
+    }
+    this.#pendingShow = false;
     this.#positionDialog();
-    await RenderCoordinator.done();
-    this.#isPendingShowDialog = false;
     const dialog2 = this.#getDialog();
     if (!dialog2.isConnected) {
       return;
@@ -573,17 +568,14 @@ var Dialog = class extends HTMLElement {
     this.dispatchEvent(new ForcedDialogClose());
   }
   #closeDialog() {
-    if (this.#isPendingCloseDialog || !this.#getDialog().hasAttribute("open")) {
+    this.#pendingShow = false;
+    if (!this.#getDialog().hasAttribute("open")) {
       return;
     }
-    this.#isPendingCloseDialog = true;
-    void RenderCoordinator.write(() => {
-      this.#hitArea.width = 0;
-      this.removeAttribute("open");
-      this.#getDialog().close();
-      this.#isPendingCloseDialog = false;
-      document.body.removeEventListener("keydown", this.#onKeyDownBound);
-    });
+    this.#hitArea.width = 0;
+    this.removeAttribute("open");
+    this.#getDialog().close();
+    document.body.removeEventListener("keydown", this.#onKeyDownBound);
   }
   getDialogBounds() {
     return this.#dialogClientRect;
@@ -609,8 +601,11 @@ var Dialog = class extends HTMLElement {
     `;
   }
   #render() {
-    if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-      throw new Error("Dialog render was not scheduled");
+    if (!this.#stylesInitialized) {
+      this.#stylesInitialized = true;
+      this.style.setProperty("--dialog-display", IS_DIALOG_SUPPORTED ? "block" : "none");
+      this.style.setProperty("--override-dialog-content-border", `${CONNECTOR_HEIGHT}px solid transparent`);
+      this.style.setProperty("--dialog-padding", `${DIALOG_VERTICAL_PADDING}px ${DIALOG_SIDE_PADDING}px`);
     }
     if (!IS_DIALOG_SUPPORTED) {
       Lit.render(
@@ -645,7 +640,6 @@ var Dialog = class extends HTMLElement {
   }
   setBoundingElementForTesting(element) {
     this.#devToolsBoundingElement = element;
-    this.#onStateChange();
   }
 };
 customElements.define("devtools-dialog", Dialog);
@@ -715,9 +709,19 @@ var ButtonDialog = class extends HTMLElement {
     }
     this.#dialog.setBoundingElementForTesting(element);
   }
+  connectedCallback() {
+    if (this.#data) {
+      if (!this.#dialog) {
+        this.#render();
+      } else if (this.#data.openOnRender) {
+        this.#data.openOnRender = false;
+        this.#showDialog();
+      }
+    }
+  }
   set data(data) {
     this.#data = data;
-    void ComponentHelpers2.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
   #showDialog() {
     if (!this.#dialog) {
@@ -728,7 +732,7 @@ var ButtonDialog = class extends HTMLElement {
     } else {
       void this.#dialog.setDialogVisible(true);
     }
-    void ComponentHelpers2.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
   #closeDialog(evt) {
     if (!this.#dialog) {
@@ -738,20 +742,17 @@ var ButtonDialog = class extends HTMLElement {
     if (evt) {
       evt.stopImmediatePropagation();
     }
-    void ComponentHelpers2.ScheduledRender.scheduleRender(this, this.#render);
+    this.#render();
   }
   set state(state) {
     if (this.#data) {
       this.#data.state = state;
-      void ComponentHelpers2.ScheduledRender.scheduleRender(this, this.#render);
+      this.#render();
     }
   }
   #render() {
     if (!this.#data) {
       throw new Error("ButtonDialog.data is not set");
-    }
-    if (!ComponentHelpers2.ScheduledRender.isScheduledRender(this)) {
-      throw new Error("Button dialog render was not scheduled");
     }
     render2(
       html2`
@@ -799,9 +800,9 @@ var ButtonDialog = class extends HTMLElement {
       this.#shadow,
       { host: this }
     );
-    if (this.#data.openOnRender) {
-      this.#showDialog();
+    if (this.#data.openOnRender && this.isConnected) {
       this.#data.openOnRender = false;
+      this.#showDialog();
     }
   }
 };
@@ -1051,7 +1052,6 @@ __export(ShortcutDialog_exports, {
 });
 import * as i18n5 from "../../../core/i18n/i18n.js";
 import * as Buttons3 from "../buttons/buttons.js";
-import * as ComponentHelpers3 from "../helpers/helpers.js";
 import { html as html4, nothing as nothing2, render as render4 } from "../../lit/lit.js";
 
 // gen/front_end/ui/components/dialogs/shortcutDialog.css.js
@@ -1156,6 +1156,7 @@ var ShortcutDialog = class extends HTMLElement {
   #disabled = false;
   #customTitle;
   #prependedElement = null;
+  #renderScheduled = false;
   get data() {
     return {
       shortcuts: this.#shortcuts,
@@ -1173,7 +1174,17 @@ var ShortcutDialog = class extends HTMLElement {
     if (data.customTitle) {
       this.#customTitle = data.customTitle;
     }
-    void ComponentHelpers3.ScheduledRender.scheduleRender(this, this.#render);
+    this.#scheduleRender();
+  }
+  #scheduleRender() {
+    if (this.#renderScheduled) {
+      return;
+    }
+    this.#renderScheduled = true;
+    queueMicrotask(() => {
+      this.#renderScheduled = false;
+      this.#render();
+    });
   }
   prependElement(element) {
     this.#prependedElement = element;
@@ -1191,9 +1202,6 @@ var ShortcutDialog = class extends HTMLElement {
     `;
   }
   #render() {
-    if (!ComponentHelpers3.ScheduledRender.isScheduledRender(this)) {
-      throw new Error("Shortcut dialog render was not scheduled");
-    }
     const openOnRender = this.#openOnRender;
     this.#openOnRender = false;
     render4(

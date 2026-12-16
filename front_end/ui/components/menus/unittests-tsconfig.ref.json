@@ -31,9 +31,6 @@
     },
     {
       "path": "../dialogs/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "../render_coordinator/bundle-tsconfig.ref.json"
     }
   ]
 }

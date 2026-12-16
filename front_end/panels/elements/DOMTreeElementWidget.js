@@ -90,9 +90,12 @@ export function buildChangeSelector(tracker, node) {
 }
 const { html, nothing, render, Directives: { classMap, ifDefined, ref, repeat, styleMap, until } } = Lit;
 const { animateOn } = UI.UIUtils;
-const { widget } = UI.Widget;
 const { RegisteredAdorners } = ElementsComponents.AdornerManager;
 const UIStrings = {
+    /**
+     * @description ARIA label for a button expanding a collapsed subtree.
+     */
+    expand: 'Expand',
     /**
      * @description Title for Ad adorner. This element is marked as advertisement element.
      */
@@ -402,9 +405,16 @@ function renderTitle(node, input) {
             const renderClosingTag = () => renderTag(node, tagName, true, expanded, false, updateRecord, issues);
             if (isExpandable) {
                 if (!expanded) {
-                    return html `${openingTag}<devtools-widget ${widget(ElementsComponents.ElementsTreeExpandButton.ElementsTreeExpandButton, {
-                        clickHandler: onExpand,
-                    })}></devtools-widget><span style="font-size: 0;"
+                    // This button's innerText will be tested by e2e test and blink layout tests.
+                    // It can't have any other characters like '\n' or space, otherwise it will break tests.
+                    return html `${openingTag}<button
+              class="elements-tree-expand-button expand-button"
+              tabindex="-1"
+              aria-label=${i18nString(UIStrings.expand)}
+              jslog=${VisualLogging.action('expand').track({
+                        click: true,
+                    })}
+              @click=${onExpand}><span class="expand-button-icon"></span></button><span style="font-size: 0;"
                   >\u2026</span>\u200B${renderClosingTag()}`;
                 }
                 return openingTag;
@@ -1313,6 +1323,11 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
         this.#hovered = false;
         this.editing = null;
     }
+    #onExpand = () => {
+        if (this.node) {
+            this.expandNode?.(this.node);
+        }
+    };
     #onDblClick(event) {
         if (!this.node || this.editing || this.isClosingTag) {
             return;
@@ -1427,7 +1442,7 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
             isXMLMimeType: this.isXMLMimeType,
             updateRecord: this.#updateRecord,
             onHighlightSearchResults: () => this.#highlightSearchResults(),
-            onExpand: () => this.expandNode?.(),
+            onExpand: this.#onExpand,
             containerAdornerActive: this.#overlayActive.container,
             adProvenance: this.node.adProvenance(),
             adTooltipId: this.#adTooltipId,
@@ -1477,7 +1492,7 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
             },
             topLayerIndex: this.node.topLayerIndex(),
             onViewSourceAdornerClick: editable(this.revealHTMLInSources),
-            onGutterClick: this.showContextMenu ? (event) => this.showContextMenu?.(event) : () => { },
+            onGutterClick: this.showContextMenu ? (event) => this.showContextMenu?.(this.node, event) : () => { },
             onContainerAdornerClick: editable((event) => this.#togglePersistentOverlay('container', event)),
             onFlexAdornerClick: editable((event) => this.#togglePersistentOverlay('flex', event)),
             onGridAdornerClick: editable((event) => this.#togglePersistentOverlay('grid', event)),
@@ -2013,7 +2028,7 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
             this.#editorRef = undefined;
             this.requestUpdate();
             if (this.setMultilineEditing) {
-                this.setMultilineEditing(null);
+                this.setMultilineEditing(null, this.node);
             }
             disposeCallback();
         };

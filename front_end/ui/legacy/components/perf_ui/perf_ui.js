@@ -12,7 +12,6 @@ __export(ChartViewport_exports, {
 });
 import * as Common2 from "../../../../core/common/common.js";
 import * as Platform3 from "../../../../core/platform/platform.js";
-import * as RenderCoordinator from "../../../components/render_coordinator/render_coordinator.js";
 import { Directives, html as html2, render as render2 } from "../../../lit/lit.js";
 import * as SettingsUI from "../../../settings/settings.js";
 import * as UI3 from "../../legacy.js";
@@ -4194,6 +4193,7 @@ var ChartViewport = class extends UI3.Widget.VBox {
   minimumBoundary;
   totalTime;
   isUpdateScheduled;
+  #updateRafId = null;
   /**
    * Tracks an in-flight `setWindowTimes` `requestAnimationFrame` loop so high-frequency
    * events (such as trackpad `wheel` zooming and panning) can retarget the animation in
@@ -4322,7 +4322,7 @@ var ChartViewport = class extends UI3.Widget.VBox {
     this.totalHeight = 0;
     this.targetLeftTime = 0;
     this.targetRightTime = 0;
-    this.isUpdateScheduled = false;
+    this.#cancelScheduledUpdate();
     this.#scrollbarLeft = 0;
     this.updateContentElementSize();
   }
@@ -4630,10 +4630,18 @@ var ChartViewport = class extends UI3.Widget.VBox {
       return;
     }
     this.isUpdateScheduled = true;
-    void RenderCoordinator.write(() => {
+    this.#updateRafId = this.element.window().requestAnimationFrame(() => {
+      this.#updateRafId = null;
       this.isUpdateScheduled = false;
       this.update();
     });
+  }
+  #cancelScheduledUpdate() {
+    if (this.#updateRafId !== null) {
+      this.element.window().cancelAnimationFrame(this.#updateRafId);
+      this.#updateRafId = null;
+    }
+    this.isUpdateScheduled = false;
   }
   update() {
     this.delegate.update();
@@ -4646,6 +4654,7 @@ var ChartViewport = class extends UI3.Widget.VBox {
   }
   willHide() {
     super.willHide();
+    this.#cancelScheduledUpdate();
     this.#scrollbarLeft = 0;
     if (this.#animState !== null) {
       this.#cancelWindowTimesAnimation();
@@ -5823,12 +5832,6 @@ var Audits;
     PropertyRuleIssueReason2["InvalidInherits"] = "InvalidInherits";
     PropertyRuleIssueReason2["InvalidName"] = "InvalidName";
   })(PropertyRuleIssueReason = Audits2.PropertyRuleIssueReason || (Audits2.PropertyRuleIssueReason = {}));
-  let UserReidentificationIssueType;
-  ((UserReidentificationIssueType2) => {
-    UserReidentificationIssueType2["BlockedFrameNavigation"] = "BlockedFrameNavigation";
-    UserReidentificationIssueType2["BlockedSubresource"] = "BlockedSubresource";
-    UserReidentificationIssueType2["NoisedCanvasReadback"] = "NoisedCanvasReadback";
-  })(UserReidentificationIssueType = Audits2.UserReidentificationIssueType || (Audits2.UserReidentificationIssueType = {}));
   let PermissionElementIssueType;
   ((PermissionElementIssueType2) => {
     PermissionElementIssueType2["InvalidType"] = "InvalidType";
@@ -5875,6 +5878,31 @@ var Audits;
     WebMCPToolRejectionReason2["Quality"] = "Quality";
     WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
   })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
+  let BuiltInAIApi;
+  ((BuiltInAIApi2) => {
+    BuiltInAIApi2["Translator"] = "Translator";
+    BuiltInAIApi2["LanguageDetector"] = "LanguageDetector";
+    BuiltInAIApi2["LanguageModel"] = "LanguageModel";
+    BuiltInAIApi2["Summarizer"] = "Summarizer";
+    BuiltInAIApi2["Writer"] = "Writer";
+    BuiltInAIApi2["Rewriter"] = "Rewriter";
+    BuiltInAIApi2["Proofreader"] = "Proofreader";
+  })(BuiltInAIApi = Audits2.BuiltInAIApi || (Audits2.BuiltInAIApi = {}));
+  let BuiltInAIIssueReason;
+  ((BuiltInAIIssueReason2) => {
+    BuiltInAIIssueReason2["UnsupportedLanguage"] = "UnsupportedLanguage";
+    BuiltInAIIssueReason2["UnsupportedDevice"] = "UnsupportedDevice";
+    BuiltInAIIssueReason2["DisallowedByPolicy"] = "DisallowedByPolicy";
+    BuiltInAIIssueReason2["InvalidStoragePartition"] = "InvalidStoragePartition";
+    BuiltInAIIssueReason2["Offline"] = "Offline";
+    BuiltInAIIssueReason2["DataSaverEnabled"] = "DataSaverEnabled";
+    BuiltInAIIssueReason2["MeteredConnectionBlocked"] = "MeteredConnectionBlocked";
+    BuiltInAIIssueReason2["DownloadFailed"] = "DownloadFailed";
+    BuiltInAIIssueReason2["InsufficientDiskSpace"] = "InsufficientDiskSpace";
+    BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
+    BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
+    BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+  })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -5901,7 +5929,6 @@ var Audits;
     InspectorIssueCode2["SRIMessageSignatureIssue"] = "SRIMessageSignatureIssue";
     InspectorIssueCode2["UnencodedDigestIssue"] = "UnencodedDigestIssue";
     InspectorIssueCode2["ConnectionAllowlistIssue"] = "ConnectionAllowlistIssue";
-    InspectorIssueCode2["UserReidentificationIssue"] = "UserReidentificationIssue";
     InspectorIssueCode2["PermissionElementIssue"] = "PermissionElementIssue";
     InspectorIssueCode2["PerformanceIssue"] = "PerformanceIssue";
     InspectorIssueCode2["SelectivePermissionsInterventionIssue"] = "SelectivePermissionsInterventionIssue";
@@ -5910,6 +5937,7 @@ var Audits;
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
+    InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -6857,6 +6885,8 @@ var Network;
     DeviceBoundSessionFetchResult2["AttestationSigningError"] = "AttestationSigningError";
     DeviceBoundSessionFetchResult2["FederatedRegistrationRedirected"] = "FederatedRegistrationRedirected";
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -9456,6 +9486,8 @@ var TimelineOverviewPane = class extends TimelineOverviewPaneBase {
   windowEndTime = Trace4.Types.Timing.Milli(Infinity);
   muteOnWindowChanged = false;
   hasPointer = false;
+  #bounds = null;
+  #needsCleanupUpdate = false;
   #prefix;
   #view;
   #viewOutput = {};
@@ -9590,15 +9622,39 @@ var TimelineOverviewPane = class extends TimelineOverviewPaneBase {
     this.dispatchEventToListeners("OverviewPaneMouseLeave" /* OVERVIEW_PANE_MOUSE_LEAVE */);
     this.overviewInfo.hide();
   }
+  #hasData() {
+    return this.#bounds !== null || this.markers.size > 0;
+  }
+  #updateBounds() {
+    if (!this.#hasData()) {
+      return {};
+    }
+    if (this.#prefix === "timeline") {
+      const minimapTraceBounds = TraceBounds.TraceBounds.BoundsManager.instance().state()?.milli.minimapTraceBounds;
+      if (minimapTraceBounds) {
+        return { start: minimapTraceBounds.min, end: minimapTraceBounds.max };
+      }
+    }
+    if (this.#bounds) {
+      return { start: this.#bounds.min, end: this.#bounds.max };
+    }
+    return {};
+  }
   #onThemeChanged() {
-    this.scheduleUpdate();
+    if (this.#hasData()) {
+      const { start, end } = this.#updateBounds();
+      this.scheduleUpdate(start, end);
+    }
     this.requestUpdate();
   }
   wasShown() {
     super.wasShown();
-    const start = TraceBounds.TraceBounds.BoundsManager.instance().state()?.milli.minimapTraceBounds.min;
-    const end = TraceBounds.TraceBounds.BoundsManager.instance().state()?.milli.minimapTraceBounds.max;
-    this.update(start, end);
+    if (this.#hasData() || this.#needsCleanupUpdate) {
+      const { start, end } = this.#updateBounds();
+      void this.updateThrottler.schedule(async () => {
+        this.update(start, end);
+      }, Common5.Throttler.Scheduling.AS_SOON_AS_POSSIBLE);
+    }
     ThemeSupport7.ThemeSupport.instance().addEventListener(
       ThemeSupport7.ThemeChangeEvent.eventName,
       this.#boundOnThemeChanged
@@ -9615,12 +9671,16 @@ var TimelineOverviewPane = class extends TimelineOverviewPaneBase {
     super.willHide();
   }
   onResize() {
+    if (!this.#hasData() || this.updateThrottler.process) {
+      return;
+    }
     const width = this.element.offsetWidth;
     if (width === this.lastWidth) {
       return;
     }
     this.lastWidth = width;
-    this.scheduleUpdate();
+    const { start, end } = this.#updateBounds();
+    this.scheduleUpdate(start, end);
   }
   setOverviewControls(overviewControls) {
     for (let i = 0; i < this.overviewControls.length; ++i) {
@@ -9631,15 +9691,19 @@ var TimelineOverviewPane = class extends TimelineOverviewPaneBase {
       overviewControls[i].show(this.overviewGrid.element);
     }
     this.overviewControls = overviewControls;
-    this.update();
+    if (this.#hasData()) {
+      const { start, end } = this.#updateBounds();
+      this.update(start, end);
+    }
   }
   set showingScreenshots(isShowing) {
     this.overviewGrid.showingScreenshots = isShowing;
   }
   setBounds(minimumBoundary, maximumBoundary) {
-    if (minimumBoundary === this.overviewCalculator.minimumBoundary() && maximumBoundary === this.overviewCalculator.maximumBoundary()) {
+    if (this.#bounds && minimumBoundary === this.overviewCalculator.minimumBoundary() && maximumBoundary === this.overviewCalculator.maximumBoundary()) {
       return;
     }
+    this.#bounds = { min: minimumBoundary, max: maximumBoundary };
     this.overviewCalculator.setBounds(minimumBoundary, maximumBoundary);
     this.overviewGrid.setResizeEnabled(true);
     this.cursorEnabled = true;
@@ -9657,6 +9721,8 @@ var TimelineOverviewPane = class extends TimelineOverviewPaneBase {
     if (this.isHidden()) {
       return;
     }
+    this.#needsCleanupUpdate = false;
+    this.lastWidth = this.element.offsetWidth;
     this.overviewCalculator.setDisplayWidth(this.overviewGrid.clientWidth());
     for (let i = 0; i < this.overviewControls.length; ++i) {
       this.overviewControls[i].update(start, end);
@@ -9699,6 +9765,9 @@ var TimelineOverviewPane = class extends TimelineOverviewPaneBase {
     this.overviewGrid.addEventDividers([...filteredMarkers.values()]);
   }
   reset() {
+    const hadData = this.#hasData();
+    this.#bounds = null;
+    this.lastWidth = 0;
     this.windowStartTime = Trace4.Types.Timing.Milli(0);
     this.windowEndTime = Trace4.Types.Timing.Milli(Infinity);
     this.overviewCalculator.reset();
@@ -9713,7 +9782,10 @@ var TimelineOverviewPane = class extends TimelineOverviewPaneBase {
     this.#overviewInfoVisible = false;
     this.#overviewInfoElements = [];
     this.overviewInfo.hide();
-    this.scheduleUpdate();
+    if (hadData) {
+      this.#needsCleanupUpdate = true;
+      this.scheduleUpdate();
+    }
   }
   onClick(event) {
     return this.overviewControls.some((control) => control.onClick(event));

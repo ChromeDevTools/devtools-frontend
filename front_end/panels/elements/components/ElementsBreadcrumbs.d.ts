@@ -39,7 +39,7 @@ export declare class ElementsBreadcrumbs extends UI.Widget.Widget {
      */
     set selectedNode(selectedNode: SDK.DOMModel.DOMNode | null);
     wasShown(): void;
-    willHide(): void;
+    onResize(): void;
     performUpdate(): void;
 }
 declare global {

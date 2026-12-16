@@ -84,7 +84,7 @@ function findNextNodeForPauseOnExceptions(target, key) {
     }
     return nextNode;
 }
-export async function findNextNodeForKeyboardNavigation(target, key, setGroupExpandedStateCallback) {
+export function findNextNodeForKeyboardNavigation(target, key, setGroupExpandedStateCallback) {
     if (domNodeIsPauseOnExceptionsNode(target)) {
         return findNextNodeForPauseOnExceptions(target, key);
     }
@@ -99,7 +99,7 @@ export async function findNextNodeForKeyboardNavigation(target, key, setGroupExp
             if (domNodeIsSummaryNode(target)) {
                 // On a summary node, collapse if group is expanded.
                 if (groupIsExpanded(detailsElement)) {
-                    await setGroupExpandedStateCallback(detailsElement, false);
+                    setGroupExpandedStateCallback(detailsElement, false);
                 }
             }
             else {
@@ -115,7 +115,7 @@ export async function findNextNodeForKeyboardNavigation(target, key, setGroupExp
                 if (groupIsExpanded(detailsElement)) {
                     return getFirstBreakpointItemInGroup(detailsElement);
                 }
-                await setGroupExpandedStateCallback(detailsElement, true);
+                setGroupExpandedStateCallback(detailsElement, true);
             }
             break;
         }

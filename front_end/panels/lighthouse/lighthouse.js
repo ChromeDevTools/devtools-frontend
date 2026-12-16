@@ -728,12 +728,6 @@ var Audits;
     PropertyRuleIssueReason2["InvalidInherits"] = "InvalidInherits";
     PropertyRuleIssueReason2["InvalidName"] = "InvalidName";
   })(PropertyRuleIssueReason = Audits2.PropertyRuleIssueReason || (Audits2.PropertyRuleIssueReason = {}));
-  let UserReidentificationIssueType;
-  ((UserReidentificationIssueType2) => {
-    UserReidentificationIssueType2["BlockedFrameNavigation"] = "BlockedFrameNavigation";
-    UserReidentificationIssueType2["BlockedSubresource"] = "BlockedSubresource";
-    UserReidentificationIssueType2["NoisedCanvasReadback"] = "NoisedCanvasReadback";
-  })(UserReidentificationIssueType = Audits2.UserReidentificationIssueType || (Audits2.UserReidentificationIssueType = {}));
   let PermissionElementIssueType;
   ((PermissionElementIssueType2) => {
     PermissionElementIssueType2["InvalidType"] = "InvalidType";
@@ -780,6 +774,31 @@ var Audits;
     WebMCPToolRejectionReason2["Quality"] = "Quality";
     WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
   })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
+  let BuiltInAIApi;
+  ((BuiltInAIApi2) => {
+    BuiltInAIApi2["Translator"] = "Translator";
+    BuiltInAIApi2["LanguageDetector"] = "LanguageDetector";
+    BuiltInAIApi2["LanguageModel"] = "LanguageModel";
+    BuiltInAIApi2["Summarizer"] = "Summarizer";
+    BuiltInAIApi2["Writer"] = "Writer";
+    BuiltInAIApi2["Rewriter"] = "Rewriter";
+    BuiltInAIApi2["Proofreader"] = "Proofreader";
+  })(BuiltInAIApi = Audits2.BuiltInAIApi || (Audits2.BuiltInAIApi = {}));
+  let BuiltInAIIssueReason;
+  ((BuiltInAIIssueReason2) => {
+    BuiltInAIIssueReason2["UnsupportedLanguage"] = "UnsupportedLanguage";
+    BuiltInAIIssueReason2["UnsupportedDevice"] = "UnsupportedDevice";
+    BuiltInAIIssueReason2["DisallowedByPolicy"] = "DisallowedByPolicy";
+    BuiltInAIIssueReason2["InvalidStoragePartition"] = "InvalidStoragePartition";
+    BuiltInAIIssueReason2["Offline"] = "Offline";
+    BuiltInAIIssueReason2["DataSaverEnabled"] = "DataSaverEnabled";
+    BuiltInAIIssueReason2["MeteredConnectionBlocked"] = "MeteredConnectionBlocked";
+    BuiltInAIIssueReason2["DownloadFailed"] = "DownloadFailed";
+    BuiltInAIIssueReason2["InsufficientDiskSpace"] = "InsufficientDiskSpace";
+    BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
+    BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
+    BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+  })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -806,7 +825,6 @@ var Audits;
     InspectorIssueCode2["SRIMessageSignatureIssue"] = "SRIMessageSignatureIssue";
     InspectorIssueCode2["UnencodedDigestIssue"] = "UnencodedDigestIssue";
     InspectorIssueCode2["ConnectionAllowlistIssue"] = "ConnectionAllowlistIssue";
-    InspectorIssueCode2["UserReidentificationIssue"] = "UserReidentificationIssue";
     InspectorIssueCode2["PermissionElementIssue"] = "PermissionElementIssue";
     InspectorIssueCode2["PerformanceIssue"] = "PerformanceIssue";
     InspectorIssueCode2["SelectivePermissionsInterventionIssue"] = "SelectivePermissionsInterventionIssue";
@@ -815,6 +833,7 @@ var Audits;
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
+    InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -1762,6 +1781,8 @@ var Network;
     DeviceBoundSessionFetchResult2["AttestationSigningError"] = "AttestationSigningError";
     DeviceBoundSessionFetchResult2["FederatedRegistrationRedirected"] = "FederatedRegistrationRedirected";
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -3797,7 +3818,7 @@ import * as SDK4 from "../../core/sdk/sdk.js";
 import * as LighthouseModel2 from "../../models/lighthouse/lighthouse.js";
 import * as Buttons4 from "../../ui/components/buttons/buttons.js";
 import * as UI7 from "../../ui/legacy/legacy.js";
-import { html as html7, render as render6 } from "../../ui/lit/lit.js";
+import { html as html7, nothing as nothing3, render as render6 } from "../../ui/lit/lit.js";
 import * as VisualLogging5 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/lighthouse/lighthousePanel.css.js
@@ -3807,107 +3828,42 @@ var lighthousePanel_css_default = `/*
  * found in the LICENSE file.
  */
 
-.lh-root {
-  user-select: text;
-}
-/* for View Trace button */
-
-.lh-audit-group {
-  position: relative;
-}
-
-.lighthouse-settings-pane {
-  flex: none;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.lighthouse-settings-pane devtools-toolbar {
-  flex: 1 1;
-  flex-wrap: wrap;
-}
-
-select.lighthouse-report {
-  min-width: var(--sys-size-22);
-  /* Up to 176px (--sys-size-24) wide; reserve 28px (--sys-size-12)
-     in narrow viewports so the dropdown arrow stays visible. */
-  max-width: min(var(--sys-size-24), calc(100% - var(--sys-size-12)));
-}
-
-.lighthouse-toolbar-container {
-  display: flex;
-  flex: none;
-}
-
-.lighthouse-toolbar-container > devtools-toolbar {
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.lighthouse-toolbar-container > :first-child {
-  flex: 1 1 auto;
-}
-
-.lh-devtools .lh-element-screenshot__overlay {
-  position: absolute;
-}
-
-.lighthouse-results-container {
-  position: relative;
-
-  :focus-visible {
-    outline: -webkit-focus-ring-color auto var(--sys-size-1);
+@scope to (devtools-widget > *) {
+  .lighthouse-settings-pane {
+    flex: none;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   }
 
-  input[type='checkbox'] {
-    display: inline-flex;
-
-    &:focus-visible {
-      outline: none;
-
-      &::before {
-        box-sizing: content-box;
-      }
-    }
+  .lighthouse-settings-pane devtools-toolbar {
+    flex: 1 1;
+    flex-wrap: wrap;
   }
 
-  .lh-tools__button {
-    height: var(--sys-size-9);
-    width: var(--sys-size-9);
-    min-width: var(--sys-size-9);
-
-    &:focus-visible {
-      border-radius: var(--sys-shape-corner-full);
-      outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-    }
-
-    &.lh-active + .lh-tools__dropdown {
-      clip: rect(calc(-1 * var(--sys-size-5)), var(--sys-size-26), var(--sys-size-30), calc(-1 * var(--sys-size-6)));  /* stylelint-disable-line property-no-deprecated */
-    }
+  select.lighthouse-report {
+    min-width: var(--sys-size-22);
+    /* Up to 176px (--sys-size-24) wide; reserve 28px (--sys-size-12)
+       in narrow viewports so the dropdown arrow stays visible. */
+    max-width: min(var(--sys-size-24), calc(100% - var(--sys-size-12)));
   }
 
-  .lh-tools__dropdown {
-    padding: var(--sys-size-5) 0;
-    border-radius: var(--sys-shape-corner-small);
-    box-shadow: var(--sys-elevation-level3);
-    top: var(--sys-size-11);
-
-    &:hover a:focus {
-      background-color: transparent;
-    }
-
-    a {
-      height: var(--sys-size-11);
-      padding: 0 var(--sys-size-8);
-      white-space: nowrap;
-      align-items: center;
-
-      &::before {
-        content: none;
-      }
-    }
+  .lighthouse-toolbar-container {
+    display: flex;
+    flex: none;
   }
 
+  .lighthouse-toolbar-container > devtools-toolbar {
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
+
+  .lighthouse-toolbar-container > :first-child {
+    flex: 1 1 auto;
+  }
+
+  .lighthouse-results-container {
+    position: relative;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./lighthousePanel.css")} */`;
@@ -4207,6 +4163,91 @@ import * as ThemeSupport from "../../ui/legacy/theme_support/theme_support.js";
 import { html, nothing, render } from "../../ui/lit/lit.js";
 import * as VisualLogging from "../../ui/visual_logging/visual_logging.js";
 import * as PanelsCommon from "../common/common.js";
+
+// gen/front_end/panels/lighthouse/lighthouseReportRenderer.css.js
+var lighthouseReportRenderer_css_default = `/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  .lh-root {
+    user-select: text;
+
+    :focus-visible {
+      outline: -webkit-focus-ring-color auto var(--sys-size-1);
+    }
+
+    input[type='checkbox'] {
+      display: inline-flex;
+
+      &:focus-visible {
+        outline: none;
+
+        &::before {
+          box-sizing: content-box;
+        }
+      }
+    }
+
+    .lh-tools__button {
+      height: var(--sys-size-9);
+      width: var(--sys-size-9);
+      min-width: var(--sys-size-9);
+
+      &:focus-visible {
+        border-radius: var(--sys-shape-corner-full);
+        outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+      }
+
+      &.lh-active + .lh-tools__dropdown {
+        /* stylelint-disable-next-line property-no-deprecated */
+        clip: rect(
+          calc(-1 * var(--sys-size-5)),
+          var(--sys-size-26),
+          var(--sys-size-30),
+          calc(-1 * var(--sys-size-6))
+        );
+      }
+    }
+
+    .lh-tools__dropdown {
+      padding: var(--sys-size-5) 0;
+      border-radius: var(--sys-shape-corner-small);
+      box-shadow: var(--sys-elevation-level3);
+      top: var(--sys-size-11);
+
+      &:hover a:focus {
+        background-color: transparent;
+      }
+
+      a {
+        height: var(--sys-size-11);
+        padding: 0 var(--sys-size-8);
+        white-space: nowrap;
+        align-items: center;
+
+        &::before {
+          content: none;
+        }
+      }
+    }
+  }
+
+  /* For View Trace button. */
+  .lh-audit-group {
+    position: relative;
+  }
+
+  .lh-devtools .lh-element-screenshot__overlay {
+    position: absolute;
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./lighthouseReportRenderer.css")} */`;
+
+// ../../front_end/panels/lighthouse/LighthouseReportRenderer.ts
 var { widget } = UI2.Widget;
 var MaxLengthForLinks = 40;
 function renderContent(input) {
@@ -4237,7 +4278,7 @@ function renderContent(input) {
       reportEl.classList.add("lh-devtools");
       reportEl.classList.toggle("lh-dark", input.darkMode);
       LighthouseReportRenderer.installVisualLogging(reportEl);
-      return html`${reportEl}`;
+      return html`<style>${lighthouseReportRenderer_css_default}</style>${reportEl}`;
     }
     default:
       Platform.assertNever(input, "Unknown Lighthouse view input type");
@@ -4303,6 +4344,9 @@ var LighthouseReportRenderer = class _LighthouseReportRenderer extends UI2.Widge
     this.#afterPrint = afterPrint;
     this.#isRendered = false;
     this.requestUpdate();
+  }
+  focusReportUrl() {
+    this.contentElement.querySelector(".lh-topbar__url")?.focus();
   }
   wasShown() {
     super.wasShown();
@@ -6069,6 +6113,7 @@ var TimespanView = class extends UI6.Dialog.Dialog {
 };
 
 // ../../front_end/panels/lighthouse/LighthousePanel.ts
+var { widget: widget3, widgetRef } = UI7.Widget;
 var UIStrings6 = {
   /**
    * @description Text that appears when a user drags and drops a file in the Lighthouse panel.
@@ -6102,13 +6147,21 @@ var UIStrings6 = {
 var str_6 = i18n12.i18n.registerUIStrings("panels/lighthouse/LighthousePanel.ts", UIStrings6);
 var i18nString6 = i18n12.i18n.getLocalizedString.bind(void 0, str_6);
 var lighthousePanelInstace;
-function renderToolbarAndSettings(input, _output, target) {
+function onResultsKeyDown(event) {
+  const resultsContainer = event.currentTarget;
+  if (event.key === "Escape" && resultsContainer.querySelector(".lh-tools__button.lh-active")) {
+    event.handled = true;
+  }
+}
+function renderLighthousePanelLayout(input, output, target) {
+  const showStartView = input.contentView === "start" /* START */;
   render6(html7`
+    <style>${lighthousePanel_css_default}</style>
     <div class="lighthouse-toolbar-container" role="toolbar" jslog=${VisualLogging5.toolbar()}>
       <devtools-toolbar role="presentation">
         <devtools-button .title=${i18nString6(UIStrings6.performAnAudit)}
             .accessibleLabel=${i18nString6(UIStrings6.performAnAudit)} .iconName=${"plus"}
-            .variant=${Buttons4.Button.Variant.TOOLBAR} .disabled=${input.showStartView}
+            .variant=${Buttons4.Button.Variant.TOOLBAR} .disabled=${showStartView}
             .jslogContext=${"add"} @click=${input.onNewReport}></devtools-button>
         <div class="toolbar-divider"></div>
         ${renderReportSelector(input.reports)}
@@ -6117,7 +6170,7 @@ function renderToolbarAndSettings(input, _output, target) {
             .variant=${Buttons4.Button.Variant.TOOLBAR} .disabled=${input.reports.items.length === 0}
             .jslogContext=${"clear-all"} @click=${input.onClearAll}></devtools-button>
       </devtools-toolbar>
-      <devtools-toolbar role="presentation" ?hidden=${!input.showStartView}>
+      <devtools-toolbar role="presentation" ?hidden=${!showStartView}>
         <div class="toolbar-divider"></div>
         <devtools-button .title=${i18nString6(UIStrings6.lighthouseSettings)}
             .accessibleLabel=${i18nString6(UIStrings6.lighthouseSettings)} .iconName=${"gear"}
@@ -6127,53 +6180,69 @@ function renderToolbarAndSettings(input, _output, target) {
             @click=${() => input.onShowSettingsPaneChanged(!input.showSettingsPane)}></devtools-button>
       </devtools-toolbar>
     </div>
-    <div class="hbox lighthouse-settings-pane" ?hidden=${!input.showStartView || !input.showSettingsPane}>
+    <div class="hbox lighthouse-settings-pane" ?hidden=${!showStartView || !input.showSettingsPane}>
       ${renderSettingsToolbar(input.settingsCheckboxes, input.settingsDropdowns)}
-    </div>`, target);
+    </div>
+    <div class="lighthouse-results-container vbox" @keydown=${onResultsKeyDown}>
+      ${!showStartView && input.report ? html7`<devtools-widget
+        ${widget3(LighthouseReportRenderer, {
+    report: input.report,
+    artifacts: input.artifacts,
+    beforePrint: input.onBeforePrint,
+    afterPrint: input.onAfterPrint
+  })}
+        ${widgetRef(LighthouseReportRenderer, (renderer) => {
+    output.reportRenderer = renderer;
+  })}
+      ></devtools-widget>` : nothing3}
+    </div>
+    ${showStartView ? html7`<div class="vbox flex-auto">
+      <devtools-widget
+        autofocus
+        ${widget3(StartView, {
+    mode: input.mode,
+    startButtonEnabled: input.startButtonEnabled,
+    unauditableExplanation: input.unauditableExplanation,
+    warningText: input.warningText,
+    onStart: input.onStart
+  })}
+      ></devtools-widget>
+    </div>` : nothing3}
+  `, target, { container: { classes: input.inProgress ? ["in-progress"] : [] } });
 }
 var LighthousePanel = class _LighthousePanel extends UI7.Panel.Panel {
   controller;
-  startView;
   statusView;
   timespanView;
-  warningText;
-  unauditableExplanation;
-  cachedRenderedReports;
-  auditResultsElement;
+  // Accessed in e2e tests (test/e2e/helpers/lighthouse-helpers.ts).
   reportSelector;
-  #headerContainer;
   #showSettingsPaneSetting;
-  #onHeaderSettingChanged = () => {
-    this.requestUpdate();
-  };
-  #showingStartView = true;
   #targetManager;
+  #contentView = "start" /* START */;
+  #inProgress = false;
+  #activeReport = null;
+  #activeArtifacts;
+  #focusReportUrlWhenShown = false;
+  #warningText = null;
+  #unauditableExplanation = null;
   constructor(controller) {
     super("lighthouse");
-    this.registerRequiredCSS(lighthousePanel_css_default);
     this.controller = controller;
     this.#targetManager = SDK4.TargetManager.TargetManager.instance();
-    this.startView = new StartView();
-    this.startView.onStart = () => {
-      if (this.controller.getFlags().mode === "timespan") {
-        void this.handleTimespanStart();
-      } else {
-        void this.handleCompleteRun();
-      }
-    };
     this.timespanView = new TimespanView(this);
     this.statusView = new StatusView(this);
-    this.warningText = null;
-    this.unauditableExplanation = null;
-    this.cachedRenderedReports = /* @__PURE__ */ new Map();
+    this.reportSelector = new ReportSelector(() => this.renderStartView());
+    this.#showSettingsPaneSetting = Common6.Settings.Settings.instance().createSetting(
+      "lighthouse-show-settings-toolbar",
+      false,
+      Common6.Settings.SettingStorageType.SYNCED
+    );
     new UI7.DropTarget.DropTarget(
       this.contentElement,
       [UI7.DropTarget.Type.File],
       i18nString6(UIStrings6.dropLighthouseJsonHere),
       this.handleDrop.bind(this)
     );
-    this.controller.addEventListener("PageAuditabilityChanged" /* PageAuditabilityChanged */, this.refreshStartAuditUI.bind(this));
-    this.controller.addEventListener("PageWarningsChanged" /* PageWarningsChanged */, this.refreshWarningsUI.bind(this));
     this.controller.addEventListener("AuditProgressChanged" /* AuditProgressChanged */, this.refreshStatusUI.bind(this));
     this.#targetManager.addModelListener(
       SDK4.ResourceTreeModel.ResourceTreeModel,
@@ -6181,36 +6250,7 @@ var LighthousePanel = class _LighthousePanel extends UI7.Panel.Panel {
       this.#onPrimaryPageChanged,
       this
     );
-    this.reportSelector = new ReportSelector(() => this.renderStartView());
-    this.#showSettingsPaneSetting = Common6.Settings.Settings.instance().createSetting(
-      "lighthouse-show-settings-toolbar",
-      false,
-      Common6.Settings.SettingStorageType.SYNCED
-    );
-    this.#headerContainer = this.contentElement.createChild("div");
-    this.#headerContainer.style.display = "contents";
-    this.auditResultsElement = this.contentElement.createChild("div", "lighthouse-results-container vbox");
-    this.auditResultsElement.addEventListener("keydown", this.onKeyDown.bind(this));
-    this.renderStartView();
     UI7.Context.Context.instance().setFlavor(LighthouseModel2.ReporterTypes.ActiveLighthouseReport, null);
-  }
-  wasShown() {
-    super.wasShown();
-    this.#showSettingsPaneSetting.addChangeListener(this.#onHeaderSettingChanged);
-    for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
-      getRuntimeSetting(settingName).setting.addChangeListener(this.#onHeaderSettingChanged);
-    }
-    this.requestUpdate();
-    if (this.#showingStartView) {
-      this.controller.recomputePageAuditability();
-    }
-  }
-  willHide() {
-    this.#showSettingsPaneSetting.removeChangeListener(this.#onHeaderSettingChanged);
-    for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
-      getRuntimeSetting(settingName).setting.removeChangeListener(this.#onHeaderSettingChanged);
-    }
-    super.willHide();
   }
   static instance(opts) {
     if (!lighthousePanelInstace || opts?.forceNew) {
@@ -6261,9 +6301,90 @@ var LighthousePanel = class _LighthousePanel extends UI7.Panel.Panel {
   static getEvents() {
     return Events;
   }
+  wasShown() {
+    super.wasShown();
+    this.controller.addEventListener("PageAuditabilityChanged" /* PageAuditabilityChanged */, this.refreshStartAuditUI, this);
+    this.controller.addEventListener("PageWarningsChanged" /* PageWarningsChanged */, this.refreshWarningsUI, this);
+    this.#showSettingsPaneSetting.addChangeListener(this.requestUpdate, this);
+    for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
+      getRuntimeSetting(settingName).setting.addChangeListener(this.requestUpdate, this);
+    }
+    this.requestUpdate();
+    if (this.#contentView === "start" /* START */) {
+      this.controller.recomputePageAuditability();
+    }
+  }
+  willHide() {
+    super.willHide();
+    this.controller.removeEventListener("PageAuditabilityChanged" /* PageAuditabilityChanged */, this.refreshStartAuditUI, this);
+    this.controller.removeEventListener("PageWarningsChanged" /* PageWarningsChanged */, this.refreshWarningsUI, this);
+    this.#showSettingsPaneSetting.removeChangeListener(this.requestUpdate, this);
+    for (const settingName of TOOLBAR_DROPDOWN_SETTINGS) {
+      getRuntimeSetting(settingName).setting.removeChangeListener(this.requestUpdate, this);
+    }
+  }
+  performUpdate() {
+    const selectedItem = this.reportSelector.selectedItem();
+    const input = {
+      contentView: this.#contentView,
+      inProgress: this.#inProgress,
+      reports: {
+        items: this.reportSelector.items().map((item4) => ({ id: item4.id, label: item4.label })),
+        selectedId: selectedItem ? selectedItem.id : null,
+        onSelect: this.#onReportSelected
+      },
+      report: this.#activeReport,
+      artifacts: this.#activeArtifacts,
+      showSettingsPane: this.#showSettingsPaneSetting.get(),
+      settingsCheckboxes: TOOLBAR_CHECKBOX_SETTINGS.map(getToolbarCheckboxInput),
+      settingsDropdowns: TOOLBAR_DROPDOWN_SETTINGS.map(getToolbarDropdownInput),
+      mode: this.controller.getFlags().mode,
+      startButtonEnabled: !this.#unauditableExplanation,
+      unauditableExplanation: this.#unauditableExplanation,
+      warningText: this.#warningText,
+      onStart: this.#onStart,
+      onNewReport: this.#onNewReport,
+      onClearAll: this.#onClearAll,
+      onShowSettingsPaneChanged: this.#onShowSettingsPaneChanged,
+      onBeforePrint: this.#onBeforePrint,
+      onAfterPrint: this.#onAfterPrint
+    };
+    const output = {};
+    renderLighthousePanelLayout(input, output, this.contentElement);
+    if (this.#focusReportUrlWhenShown && this.#contentView === "report" /* REPORT */ && this.#activeReport && this.isShowing()) {
+      this.#focusReportUrlWhenShown = false;
+      const report = output.reportRenderer;
+      if (report) {
+        void report.updateComplete.then(() => {
+          if (this.#contentView === "report" /* REPORT */ && this.isShowing()) {
+            report.focusReportUrl();
+          }
+        });
+      }
+    }
+  }
+  #onStart = () => {
+    if (this.controller.getFlags().mode === "timespan") {
+      void this.handleTimespanStart();
+    } else {
+      void this.handleCompleteRun();
+    }
+  };
+  #onNewReport = () => {
+    this.renderStartView();
+  };
+  #onClearAll = () => {
+    this.clearAll();
+  };
+  #onReportSelected = (id) => {
+    this.reportSelector.select(id);
+  };
+  #onShowSettingsPaneChanged = (show) => {
+    this.#showSettingsPaneSetting.set(show);
+  };
   async handleTimespanStart() {
     try {
-      this.timespanView.show(this.contentElement);
+      this.timespanView.show(this.#dialogRenderElement());
       await this.controller.startLighthouse();
       this.timespanView.ready();
     } catch (err) {
@@ -6311,110 +6432,86 @@ var LighthousePanel = class _LighthousePanel extends UI7.Panel.Panel {
     if (this.controller.getCurrentRun()) {
       return;
     }
-    this.warningText = evt.data.warning;
-    this.startView.warningText = evt.data.warning;
+    this.#warningText = evt.data.warning;
+    this.requestUpdate();
   }
   refreshStartAuditUI(evt) {
     if (this.controller.getCurrentRun()) {
       return;
     }
-    this.startView.mode = this.controller.getFlags().mode;
-    this.unauditableExplanation = evt.data.helpText;
-    this.startView.unauditableExplanation = evt.data.helpText;
-    this.startView.startButtonEnabled = !evt.data.helpText;
+    this.#unauditableExplanation = evt.data.helpText;
+    this.requestUpdate();
   }
   refreshStatusUI(evt) {
     this.statusView.updateStatus(evt.data.message);
   }
   clearAll() {
+    this.#activeReport = null;
+    this.#activeArtifacts = void 0;
     this.reportSelector.clearAll();
     this.renderStartView();
   }
-  performUpdate() {
-    const selectedItem = this.reportSelector.selectedItem();
-    renderToolbarAndSettings(
-      {
-        showStartView: this.#showingStartView,
-        reports: {
-          items: this.reportSelector.items().map((item4) => ({ id: item4.id, label: item4.label })),
-          selectedId: selectedItem ? selectedItem.id : null,
-          onSelect: (id) => {
-            this.reportSelector.select(id);
-          }
-        },
-        showSettingsPane: this.#showSettingsPaneSetting.get(),
-        settingsCheckboxes: TOOLBAR_CHECKBOX_SETTINGS.map(getToolbarCheckboxInput),
-        settingsDropdowns: TOOLBAR_DROPDOWN_SETTINGS.map(getToolbarDropdownInput),
-        onNewReport: () => this.renderStartView(),
-        onClearAll: () => this.clearAll(),
-        onShowSettingsPaneChanged: (show) => this.#showSettingsPaneSetting.set(show)
-      },
-      void 0,
-      this.#headerContainer
-    );
-  }
   renderStartView() {
-    for (const reportWidget of this.cachedRenderedReports.values()) {
-      reportWidget.detach();
-    }
-    this.auditResultsElement.removeChildren();
+    this.#contentView = "start" /* START */;
+    this.#inProgress = false;
+    this.#focusReportUrlWhenShown = false;
     this.statusView.hide();
     this.reportSelector.selectNewReport();
     UI7.Context.Context.instance().setFlavor(LighthouseModel2.ReporterTypes.ActiveLighthouseReport, null);
-    this.contentElement.classList.toggle("in-progress", false);
-    this.#showingStartView = true;
-    this.startView.mode = this.controller.getFlags().mode;
-    this.startView.show(this.contentElement);
-    this.controller.recomputePageAuditability();
     this.requestUpdate();
-    this.startView.unauditableExplanation = this.unauditableExplanation;
-    this.startView.startButtonEnabled = !this.unauditableExplanation;
-    if (!this.unauditableExplanation) {
-      void this.startView.updateComplete.then(() => this.startView.focus());
+    if (this.isShowing()) {
+      this.controller.recomputePageAuditability();
+      if (!this.#unauditableExplanation) {
+        void this.#focusStartView();
+      }
     }
-    this.startView.warningText = this.warningText;
-    this.setDefaultFocusedElement(this.startView.element);
+  }
+  /**
+   * Returns the element that the status and timespan dialogs are shown for.
+   * Dialogs are rendered into the document of this element, not into it.
+   */
+  #dialogRenderElement() {
+    return this.contentElement.ownerDocument.body;
+  }
+  async #focusStartView() {
+    await this.updateComplete;
+    const defaultFocused = this.getDefaultFocusedElement();
+    if (defaultFocused) {
+      await UI7.Widget.Widget.get(defaultFocused)?.updateComplete;
+    }
+    if (this.#contentView !== "start" /* START */ || this.#inProgress || this.#unauditableExplanation || !this.isShowing()) {
+      return;
+    }
+    this.focus();
   }
   renderStatusView() {
     const currentRun = this.controller.getCurrentRun();
-    this.contentElement.classList.toggle("in-progress", true);
+    this.#inProgress = true;
+    this.requestUpdate();
     this.statusView.setInspectedURL(currentRun?.inspectedURL);
     this.statusView.setAIControlled(Boolean(currentRun?.isAIControlled));
-    this.statusView.show(this.contentElement);
+    this.statusView.show(this.#dialogRenderElement());
   }
-  beforePrint() {
-    this.statusView.show(this.contentElement);
+  #onBeforePrint = () => {
+    this.statusView.show(this.#dialogRenderElement());
     this.statusView.toggleCancelButton(false);
     this.statusView.renderText(i18nString6(UIStrings6.printing), i18nString6(UIStrings6.thePrintPopupWindowIsOpenPlease));
-  }
-  afterPrint() {
+  };
+  #onAfterPrint = () => {
     this.statusView.hide();
     this.statusView.toggleCancelButton(true);
-  }
+  };
   renderReport(lighthouseResult, artifacts) {
-    this.#showingStartView = false;
-    this.contentElement.classList.toggle("in-progress", false);
-    this.startView.hideWidget();
+    this.#contentView = "report" /* REPORT */;
+    this.#inProgress = false;
     this.statusView.hide();
-    for (const reportWidget2 of this.cachedRenderedReports.values()) {
-      reportWidget2.detach();
-    }
-    this.auditResultsElement.removeChildren();
-    this.requestUpdate();
     UI7.Context.Context.instance().setFlavor(
       LighthouseModel2.ReporterTypes.ActiveLighthouseReport,
       new LighthouseModel2.ReporterTypes.ActiveLighthouseReport(lighthouseResult)
     );
-    let reportWidget = this.cachedRenderedReports.get(lighthouseResult);
-    if (!reportWidget) {
-      reportWidget = new LighthouseReportRenderer();
-      reportWidget.report = lighthouseResult;
-      reportWidget.artifacts = artifacts;
-      reportWidget.beforePrint = this.beforePrint.bind(this);
-      reportWidget.afterPrint = this.afterPrint.bind(this);
-      this.cachedRenderedReports.set(lighthouseResult, reportWidget);
-    }
-    reportWidget.show(this.auditResultsElement);
+    this.#activeReport = lighthouseResult;
+    this.#activeArtifacts = artifacts;
+    this.requestUpdate();
   }
   buildReportUI(lighthouseResult, artifacts) {
     if (lighthouseResult === null) {
@@ -6423,11 +6520,8 @@ var LighthousePanel = class _LighthousePanel extends UI7.Panel.Panel {
     const optionElement = new Item(lighthouseResult, () => {
       this.renderReport(lighthouseResult, artifacts);
     }, this.renderStartView.bind(this));
+    this.#focusReportUrlWhenShown = true;
     this.reportSelector.prepend(optionElement);
-    const reportWidget = this.cachedRenderedReports.get(lighthouseResult);
-    void reportWidget?.updateComplete.then(() => {
-      this.auditResultsElement.querySelector(".lh-topbar__url")?.focus();
-    });
   }
   handleDrop(dataTransfer) {
     const items = dataTransfer.items;
@@ -6455,16 +6549,11 @@ var LighthousePanel = class _LighthousePanel extends UI7.Panel.Panel {
   }
   elementsToRestoreScrollPositionsFor() {
     const els = super.elementsToRestoreScrollPositionsFor();
-    const lhContainerEl = this.auditResultsElement.querySelector(".lh-container");
+    const lhContainerEl = this.#contentView === "report" /* REPORT */ ? this.contentElement.querySelector(".lighthouse-results-container .lh-container") : null;
     if (lhContainerEl) {
       els.push(lhContainerEl);
     }
     return els;
-  }
-  onKeyDown(event) {
-    if (event.key === "Escape" && this.auditResultsElement.querySelector(".lh-tools__button.lh-active")) {
-      event.handled = true;
-    }
   }
   selectReport(report) {
     this.reportSelector.selectReport(report);

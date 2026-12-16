@@ -9,43 +9,45 @@ export default `/*
  * found in the LICENSE file.
  */
 
-#console-prompt .console-prompt-icon {
-  position: absolute;
-  left: calc(-1 * var(--sys-size-6));
-  top: var(--sys-size-3);
-  user-select: none;
-}
+@scope to (devtools-widget > *) {
+  .console-prompt-icon {
+    position: absolute;
+    left: calc(-1 * var(--sys-size-6));
+    top: var(--sys-size-3);
+    user-select: none;
+  }
 
-.console-eager-preview {
-  padding-bottom: var(--sys-size-2);
-  margin-left: var(--sys-size-3);
-  opacity: 60%;
-  position: relative;
-}
+  .console-eager-preview {
+    padding-bottom: var(--sys-size-2);
+    margin-left: var(--sys-size-3);
+    opacity: 60%;
+    position: relative;
+  }
 
-.console-eager-inner-preview {
-  text-overflow: ellipsis;
-  overflow: hidden;
-  margin-left: var(--sys-size-3);
-  height: 100%;
-  white-space: nowrap;
-}
+  .console-eager-inner-preview {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    margin-left: var(--sys-size-3);
+    height: 100%;
+    white-space: nowrap;
+  }
 
-.preview-result-icon {
-  position: absolute;
-  /* Offset both .console-prompt-icon's 12px (--sys-size-6) gutter offset and
-   * .console-eager-preview's 4px (--sys-size-3) left margin so both icons align. */
-  left: calc(-1 * (var(--sys-size-6) + var(--sys-size-3)));
-  top: 0;
-}
+  .preview-result-icon {
+    position: absolute;
+    /* Offset both .console-prompt-icon's 12px (--sys-size-6) gutter offset and
+     * .console-eager-preview's 4px (--sys-size-3) left margin so both icons align. */
+    left: calc(-1 * (var(--sys-size-6) + var(--sys-size-3)));
+    top: 0;
+  }
 
-.console-eager-inner-preview:empty,
-.console-eager-inner-preview:empty + .preview-result-icon {
-  opacity: 0%;
-}
+  .console-eager-inner-preview:empty,
+  .console-eager-inner-preview:empty + .preview-result-icon {
+    opacity: 0%;
+  }
 
-.console-prompt-icon.console-prompt-incomplete {
-  opacity: 65%;
+  .console-prompt-icon.console-prompt-incomplete {
+    opacity: 65%;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve('./consolePrompt.css')} */`;

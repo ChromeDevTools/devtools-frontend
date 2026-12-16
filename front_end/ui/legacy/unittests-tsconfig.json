@@ -63,8 +63,10 @@
     "../../../../../../front_end/ui/legacy/ListControl.test.ts",
     "../../../../../../front_end/ui/legacy/ListModel.test.ts",
     "../../../../../../front_end/ui/legacy/ListWidget.test.ts",
+    "../../../../../../front_end/ui/legacy/Panel.test.ts",
     "../../../../../../front_end/ui/legacy/PlusButton.test.ts",
     "../../../../../../front_end/ui/legacy/ProgressIndicator.test.ts",
+    "../../../../../../front_end/ui/legacy/RootView.test.ts",
     "../../../../../../front_end/ui/legacy/SearchableView.test.ts",
     "../../../../../../front_end/ui/legacy/ShortcutRegistry.test.ts",
     "../../../../../../front_end/ui/legacy/SoftContextMenu.test.ts",
@@ -116,9 +118,6 @@
     },
     {
       "path": "../components/buttons/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "../components/render_coordinator/bundle-tsconfig.ref.json"
     },
     {
       "path": "../kit/bundle-tsconfig.ref.json"

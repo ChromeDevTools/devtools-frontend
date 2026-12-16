@@ -1251,7 +1251,7 @@ var EntriesFilter = class {
 };
 
 // ../../front_end/panels/timeline/ModificationsManager.ts
-var modificationsManagerByTraceIndex = [];
+var modificationsManagerByParsedTrace = /* @__PURE__ */ new WeakMap();
 var activeManager;
 var AnnotationModifiedEvent = class _AnnotationModifiedEvent extends Event {
   constructor(overlay, action3, muteAriaNotifications = false) {
@@ -1283,24 +1283,22 @@ var ModificationsManager = class _ModificationsManager extends EventTarget {
     return activeManager;
   }
   static reset() {
-    modificationsManagerByTraceIndex.length = 0;
+    modificationsManagerByParsedTrace = /* @__PURE__ */ new WeakMap();
     activeManager = null;
   }
   /**
    * Initializes a ModificationsManager instance for a parsed trace or changes the active manager for an existing one.
-   * This needs to be called if and a trace has been parsed or switched to.
+   * This needs to be called if a trace has been parsed or switched to.
    */
   static initAndActivateModificationsManager(traceModel, traceIndex) {
-    if (modificationsManagerByTraceIndex[traceIndex]) {
-      if (activeManager === modificationsManagerByTraceIndex[traceIndex]) {
-        return activeManager;
-      }
-      activeManager = modificationsManagerByTraceIndex[traceIndex];
-      _ModificationsManager.activeManager()?.applyModificationsIfPresent();
-    }
     const parsedTrace = traceModel.parsedTrace(traceIndex);
     if (!parsedTrace) {
       throw new Error("ModificationsManager was initialized without a corresponding trace data");
+    }
+    const existingManager = modificationsManagerByParsedTrace.get(parsedTrace);
+    if (existingManager) {
+      activeManager = existingManager;
+      return activeManager;
     }
     const traceBounds = parsedTrace.data.Meta.traceBounds;
     const newModificationsManager = new _ModificationsManager({
@@ -1309,7 +1307,7 @@ var ModificationsManager = class _ModificationsManager extends EventTarget {
       rawTraceEvents: parsedTrace.traceEvents,
       modifications: parsedTrace.metadata.modifications
     });
-    modificationsManagerByTraceIndex[traceIndex] = newModificationsManager;
+    modificationsManagerByParsedTrace.set(parsedTrace, newModificationsManager);
     activeManager = newModificationsManager;
     _ModificationsManager.activeManager()?.applyModificationsIfPresent();
     return this.activeManager();
@@ -4130,12 +4128,6 @@ var Audits;
     PropertyRuleIssueReason2["InvalidInherits"] = "InvalidInherits";
     PropertyRuleIssueReason2["InvalidName"] = "InvalidName";
   })(PropertyRuleIssueReason = Audits2.PropertyRuleIssueReason || (Audits2.PropertyRuleIssueReason = {}));
-  let UserReidentificationIssueType;
-  ((UserReidentificationIssueType2) => {
-    UserReidentificationIssueType2["BlockedFrameNavigation"] = "BlockedFrameNavigation";
-    UserReidentificationIssueType2["BlockedSubresource"] = "BlockedSubresource";
-    UserReidentificationIssueType2["NoisedCanvasReadback"] = "NoisedCanvasReadback";
-  })(UserReidentificationIssueType = Audits2.UserReidentificationIssueType || (Audits2.UserReidentificationIssueType = {}));
   let PermissionElementIssueType;
   ((PermissionElementIssueType2) => {
     PermissionElementIssueType2["InvalidType"] = "InvalidType";
@@ -4182,6 +4174,31 @@ var Audits;
     WebMCPToolRejectionReason2["Quality"] = "Quality";
     WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
   })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
+  let BuiltInAIApi;
+  ((BuiltInAIApi2) => {
+    BuiltInAIApi2["Translator"] = "Translator";
+    BuiltInAIApi2["LanguageDetector"] = "LanguageDetector";
+    BuiltInAIApi2["LanguageModel"] = "LanguageModel";
+    BuiltInAIApi2["Summarizer"] = "Summarizer";
+    BuiltInAIApi2["Writer"] = "Writer";
+    BuiltInAIApi2["Rewriter"] = "Rewriter";
+    BuiltInAIApi2["Proofreader"] = "Proofreader";
+  })(BuiltInAIApi = Audits2.BuiltInAIApi || (Audits2.BuiltInAIApi = {}));
+  let BuiltInAIIssueReason;
+  ((BuiltInAIIssueReason2) => {
+    BuiltInAIIssueReason2["UnsupportedLanguage"] = "UnsupportedLanguage";
+    BuiltInAIIssueReason2["UnsupportedDevice"] = "UnsupportedDevice";
+    BuiltInAIIssueReason2["DisallowedByPolicy"] = "DisallowedByPolicy";
+    BuiltInAIIssueReason2["InvalidStoragePartition"] = "InvalidStoragePartition";
+    BuiltInAIIssueReason2["Offline"] = "Offline";
+    BuiltInAIIssueReason2["DataSaverEnabled"] = "DataSaverEnabled";
+    BuiltInAIIssueReason2["MeteredConnectionBlocked"] = "MeteredConnectionBlocked";
+    BuiltInAIIssueReason2["DownloadFailed"] = "DownloadFailed";
+    BuiltInAIIssueReason2["InsufficientDiskSpace"] = "InsufficientDiskSpace";
+    BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
+    BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
+    BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+  })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -4208,7 +4225,6 @@ var Audits;
     InspectorIssueCode2["SRIMessageSignatureIssue"] = "SRIMessageSignatureIssue";
     InspectorIssueCode2["UnencodedDigestIssue"] = "UnencodedDigestIssue";
     InspectorIssueCode2["ConnectionAllowlistIssue"] = "ConnectionAllowlistIssue";
-    InspectorIssueCode2["UserReidentificationIssue"] = "UserReidentificationIssue";
     InspectorIssueCode2["PermissionElementIssue"] = "PermissionElementIssue";
     InspectorIssueCode2["PerformanceIssue"] = "PerformanceIssue";
     InspectorIssueCode2["SelectivePermissionsInterventionIssue"] = "SelectivePermissionsInterventionIssue";
@@ -4217,6 +4233,7 @@ var Audits;
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
+    InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -5164,6 +5181,8 @@ var Network;
     DeviceBoundSessionFetchResult2["AttestationSigningError"] = "AttestationSigningError";
     DeviceBoundSessionFetchResult2["FederatedRegistrationRedirected"] = "FederatedRegistrationRedirected";
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -9477,12 +9496,8 @@ var TimelineMiniMap = class extends TimelineMiniMapBase {
       this.#activeBreadcrumb = null;
       return;
     }
-    let lastBreadcrumb = this.breadcrumbs.initialBreadcrumb;
-    while (lastBreadcrumb.child !== null) {
-      lastBreadcrumb = lastBreadcrumb.child;
-    }
     this.#initialBreadcrumb = this.breadcrumbs.initialBreadcrumb;
-    this.#activeBreadcrumb = lastBreadcrumb;
+    this.#activeBreadcrumb = this.breadcrumbs.activeBreadcrumb;
   }
 };
 
@@ -12219,7 +12234,12 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     currentManager?.addEventListener(AnnotationModifiedEvent.eventName, this.#onAnnotationModifiedEventBound);
     const breadcrumbs = currentManager?.getTimelineBreadcrumbs();
     const hasActiveBreadcrumb = breadcrumbs ? breadcrumbs.activeBreadcrumb !== breadcrumbs.initialBreadcrumb : false;
-    if (!hasActiveBreadcrumb) {
+    if (hasActiveBreadcrumb && breadcrumbs) {
+      breadcrumbs.setActiveBreadcrumb(
+        breadcrumbs.activeBreadcrumb,
+        { removeChildBreadcrumbs: false, updateVisibleWindow: true }
+      );
+    } else {
       const topMostMainThreadAppender = flameChart?.getMainDataProvider().compatibilityTracksAppenderInstance().threadAppenders().at(0);
       const zoomWindow = calculateAutoZoomWindow(
         parsedTrace.data.Meta.traceBounds,
@@ -12604,6 +12624,45 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
         );
       }
     }
+    const findLiveWorkerTarget = (script) => {
+      if (script.frame || script.pid === void 0 || script.tid === void 0) {
+        return null;
+      }
+      const workerId = workerIdByProcessAndThread.get(`${script.pid}:${script.tid}`);
+      const workerTarget = workerId ? this.#targetManager.targetById(workerId) : null;
+      return workerTarget && isWorkerTargetOfInspectedPage(workerTarget, this.#targetManager) ? workerTarget : null;
+    };
+    const loadRawSourceMap = async (script, sourceMapUrl) => {
+      let target = debuggerModelForFrameId.get(script.frame)?.target();
+      let frameId = script.frame;
+      if (!target) {
+        const workerTarget = findLiveWorkerTarget(script);
+        if (!workerTarget) {
+          return null;
+        }
+        const debuggerModel = workerTarget.model(SDK7.DebuggerModel.DebuggerModel);
+        const sdkScript = debuggerModel?.scriptForId(script.scriptId);
+        if (debuggerModel && sdkScript && (!script.url || script.url === sdkScript.sourceURL)) {
+          const existing = (await debuggerModel.sourceMapManager().sourceMapForClientPromise(sdkScript))?.json();
+          if (existing) {
+            return existing;
+          }
+        }
+        target = workerTarget;
+        frameId = null;
+      }
+      let payloadPromise = sourceMapPromisesByUrl.get(sourceMapUrl);
+      if (!payloadPromise) {
+        const initiator = {
+          target,
+          frameId,
+          initiatorUrl: script.url
+        };
+        payloadPromise = SDK7.SourceMapManager.tryLoadSourceMap(this.#resourceLoader, sourceMapUrl, initiator);
+        sourceMapPromisesByUrl.set(sourceMapUrl, payloadPromise);
+      }
+      return await payloadPromise;
+    };
     const handleScript = async (script) => {
       if (script.sourceMapUrlElided) {
         if (metadata.sourceMaps?.find((m) => m.url === script.url)) {
@@ -12628,37 +12687,7 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
       if (metadata.sourceMaps?.find((m) => m.sourceMapUrl === sourceMapUrl)) {
         return;
       }
-      let rawSourceMap = script.sourceMap?.json();
-      if (!rawSourceMap) {
-        let target = debuggerModelForFrameId.get(script.frame)?.target();
-        let frameId = script.frame;
-        if (!target && !script.frame && script.pid !== void 0 && script.tid !== void 0) {
-          const workerId = workerIdByProcessAndThread.get(`${script.pid}:${script.tid}`);
-          const workerTarget = workerId ? this.#targetManager.targetById(workerId) : null;
-          if (workerTarget && isWorkerTargetOfInspectedPage(workerTarget, this.#targetManager)) {
-            const debuggerModel = workerTarget.model(SDK7.DebuggerModel.DebuggerModel);
-            const sdkScript = debuggerModel?.scriptForId(script.scriptId);
-            if (debuggerModel && sdkScript && (!script.url || script.url === sdkScript.sourceURL)) {
-              rawSourceMap = (await debuggerModel.sourceMapManager().sourceMapForClientPromise(sdkScript))?.json() ?? void 0;
-            }
-            target = workerTarget;
-            frameId = null;
-          }
-        }
-        if (!rawSourceMap && target) {
-          let payloadPromise = sourceMapPromisesByUrl.get(sourceMapUrl);
-          if (!payloadPromise) {
-            const initiator = {
-              target,
-              frameId,
-              initiatorUrl: script.url
-            };
-            payloadPromise = SDK7.SourceMapManager.tryLoadSourceMap(this.#resourceLoader, sourceMapUrl, initiator);
-            sourceMapPromisesByUrl.set(sourceMapUrl, payloadPromise);
-          }
-          rawSourceMap = await payloadPromise ?? void 0;
-        }
-      }
+      const rawSourceMap = script.sourceMap?.json() ?? await loadRawSourceMap(script, sourceMapUrl);
       if (rawSourceMap && !metadata.sourceMaps?.find((m) => m.sourceMapUrl === sourceMapUrl)) {
         metadata.sourceMaps?.push({ url: script.url, sourceMapUrl, sourceMap: rawSourceMap });
       }
@@ -17469,7 +17498,8 @@ var thirdPartyTreeView_css_default = `/*
       /* Don't let devtools-button size mess with things */
       contain: strict;
       padding: 0;
-      line-height: 21px;
+      line-height: var(--sys-typescale-body3-line-height);
+      vertical-align: middle;
     }
 
     .bottom-filler-td,
@@ -17503,14 +17533,16 @@ var thirdPartyTreeView_css_default = `/*
     }
 
     .data-grid-resizer:hover {
-        background: linear-gradient(to right, transparent, transparent 2px, var(--sys-color-divider) 2px, var(--sys-color-divider) 3px, transparent 3px) no-repeat 0 0 / 100% 100%;
+      background:
+        linear-gradient(to right, var(--sys-color-divider), var(--sys-color-divider))
+        no-repeat center / var(--sys-size-1) 100%;
     }
   }
 
   .widget.vbox.timeline-tree-view {
     /* See column width comments in populateColumns() */
-    max-width: min(100%, 550px);
-    min-width: 350px; /* Lower than this, there's not enough room for the entity name */
+    max-width: min(100%, var(--sys-size-35));
+    min-width: var(--sys-size-31); /* Lower than this, there's not enough room for the entity name */
     padding: 0 0 0 var(--sys-size-6);
 
     &.is-in-ai-widget {
@@ -17522,8 +17554,8 @@ var thirdPartyTreeView_css_default = `/*
   }
 
   .has-max-rows {
-    /* 21px for header + max-rows * 22px rows */
-    max-height: calc(21px + (var(--max-rows) * 22px));
+    /* Header row plus --max-rows body rows, each matching tr { height: var(--sys-size-10) } */
+    max-height: calc((var(--max-rows) + 1) * var(--sys-size-10));
     padding: var(--sys-size-3) 0;
   }
 

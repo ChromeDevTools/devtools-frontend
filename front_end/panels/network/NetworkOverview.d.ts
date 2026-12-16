@@ -13,6 +13,7 @@ export declare class NetworkOverview extends PerfUI.TimelineOverviewPane.Timelin
     onResize(): void;
     reset(): void;
     scheduleUpdate(): void;
+    performUpdate(): void;
     update(): void;
 }
 export declare const RequestTimeRangeNameToColor: Record<NetworkTimeCalculator.RequestTimeRangeNames, string>;

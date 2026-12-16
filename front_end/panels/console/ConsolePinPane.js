@@ -78,6 +78,7 @@ export const DEFAULT_PANE_VIEW = (input, _output, target) => {
     // clang-format off
     render(html `
     <style>${consolePinPaneStyles}</style>
+    <style>${objectValueStyles}</style>
     <div class='console-pins monospace' jslog=${VisualLogging.pane('console-pins')} @contextmenu=${input.onContextMenu}>
     ${repeat(input.pins, pin => pin, pin => widget(ConsolePinPresenter, {
         pin,
@@ -170,8 +171,6 @@ export const DEFAULT_VIEW = (input, output, target) => {
         !SDK.RuntimeModel.RuntimeModel.isSideEffectFailure(input.result);
     // clang-format off
     render(html `
-    <style>${consolePinPaneStyles}</style>
-    <style>${objectValueStyles}</style>
     <div class='console-pin ${isError ? 'error-level' : ''}'>
       <devtools-button class='close-button'
           .iconName=${'cross'}

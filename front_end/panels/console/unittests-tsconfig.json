@@ -111,6 +111,9 @@
       "path": "../../testing/testing-tsconfig.ref.json"
     },
     {
+      "path": "../../third_party/codemirror.next/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../ui/components/buttons/bundle-tsconfig.ref.json"
     },
     {
@@ -118,6 +121,9 @@
     },
     {
       "path": "../../ui/components/text_editor/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../ui/kit/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../ui/legacy/bundle-tsconfig.ref.json"

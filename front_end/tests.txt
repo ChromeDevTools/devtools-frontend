@@ -561,7 +561,6 @@ panels/elements/components/CSSVariableValueView.test.js
 panels/elements/components/ComputedStyleProperty.test.js
 panels/elements/components/ComputedStyleTrace.test.js
 panels/elements/components/ElementsBreadcrumbs.test.js
-panels/elements/components/ElementsTreeExpandButton.test.js
 panels/elements/components/QueryContainer.test.js
 panels/elements/components/StylePropertyEditor.test.js
 panels/emulation/AdvancedApp.test.js
@@ -847,7 +846,6 @@ ui/components/dialogs/ShortcutDialog.test.js
 ui/components/dialogs/TypeToAllowDialog.test.js
 ui/components/diff_view/DiffView.test.js
 ui/components/expandable_list/ExpandableList.test.js
-ui/components/helpers/helpers.test.js
 ui/components/highlighting/HighlightElement.test.js
 ui/components/highlighting/HighlightManager.test.js
 ui/components/highlighting/MarkupHighlight.test.js
@@ -865,7 +863,6 @@ ui/components/menus/Menu.test.js
 ui/components/node_text/NodeText.test.js
 ui/components/panel_feedback/FeedbackButton.test.js
 ui/components/panel_feedback/PanelFeedback.test.js
-ui/components/render_coordinator/render_coordinator.test.js
 ui/components/report_view/ReportView.test.js
 ui/components/request_link_icon/RequestLinkIcon.test.js
 ui/components/settings/SettingCheckbox.test.js
@@ -911,8 +908,10 @@ ui/legacy/KeyboardShortcut.test.js
 ui/legacy/ListControl.test.js
 ui/legacy/ListModel.test.js
 ui/legacy/ListWidget.test.js
+ui/legacy/Panel.test.js
 ui/legacy/PlusButton.test.js
 ui/legacy/ProgressIndicator.test.js
+ui/legacy/RootView.test.js
 ui/legacy/SearchableView.test.js
 ui/legacy/ShortcutRegistry.test.js
 ui/legacy/SoftContextMenu.test.js

@@ -29,12 +29,12 @@ const UIStrings = {
      * @description Error message for files which cannot be parsed.
      * @example {.headers} PH1
      */
-    errorWhenParsing: 'Error when parsing \'\'{PH1}\'\'',
+    errorWhenParsing: 'Error when parsing "{PH1}"',
     /**
      * @description Explainer for files which cannot be parsed.
      * @example {.headers} PH1
      */
-    parsingErrorExplainer: 'This is most likely due to a syntax error in \'\'{PH1}\'\'. Try opening this file in an external editor to fix the error or delete the file and re-create the override.',
+    parsingErrorExplainer: 'This is most likely due to a syntax error in "{PH1}". Try opening this file in an external editor to fix the error or delete the file and re-create the override.',
     /**
      * @description Button text for a button which adds an additional header override rule.
      */

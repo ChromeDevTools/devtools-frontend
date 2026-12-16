@@ -4,6 +4,7 @@ import * as Logs from '../../logs/logs.js';
 import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type ToolArgs, ToolName } from './Tool.js';
 export interface ListNetworkRequestsArgs extends ToolArgs {
     resourceTypes?: string[];
+    pageIdx?: number | null;
 }
 export type RequestDurationState = {
     type: 'value';
@@ -20,8 +21,9 @@ export type RequestDurationState = {
 export declare function requestDurationState(request: SDK.NetworkRequest.NetworkRequest): RequestDurationState;
 /**
  * A tool that lists network requests recorded by DevTools.
- * Returns a compact semicolon-delimited table (including resource type and HTTP method) of requests
- * initiated by the conversation's established origin, optionally filtered by `resourceTypes`.
+ * Returns a paginated, compact semicolon-delimited table (including resource type and HTTP method)
+ * of requests initiated by the conversation's established origin, optionally filtered by
+ * `resourceTypes` and paginated by 0-based `pageIdx`.
  */
 export declare class ListNetworkRequestsTool implements DataTool<ListNetworkRequestsArgs, string, BaseToolCapability & OriginLockCapability> {
     #private;
@@ -36,8 +38,9 @@ export declare class ListNetworkRequestsTool implements DataTool<ListNetworkRequ
     };
     /**
      * Handles the request to list network requests.
-     * Returns a compact semicolon-delimited table (including resource type and HTTP method) of requests
-     * initiated by the conversation's established origin, optionally filtered by `resourceTypes`.
+     * Returns a compact semicolon-delimited table (including resource type and HTTP method) for the
+     * requested page of origin-matched requests (optionally filtered by `resourceTypes` and indexed
+     * by 0-based `pageIdx`), along with a page-scoped `NETWORK_REQUESTS_LIST` widget.
      */
     handler(params: ListNetworkRequestsArgs, context: BaseToolCapability & OriginLockCapability): Promise<DataHandlerResult<string>>;
 }

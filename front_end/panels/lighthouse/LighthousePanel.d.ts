@@ -7,17 +7,10 @@ import { ProtocolService } from './LighthouseProtocolService.js';
 export declare class LighthousePanel extends UI.Panel.Panel {
     #private;
     private readonly controller;
-    private readonly startView;
     private readonly statusView;
     private readonly timespanView;
-    private warningText;
-    private unauditableExplanation;
-    private readonly cachedRenderedReports;
-    private readonly auditResultsElement;
     private readonly reportSelector;
     private constructor();
-    wasShown(): void;
-    willHide(): void;
     static instance(opts?: {
         forceNew: boolean;
         protocolService: ProtocolService;
@@ -30,6 +23,9 @@ export declare class LighthousePanel extends UI.Panel.Panel {
      */
     setConfigForTesting(config: object): void;
     static getEvents(): typeof Events;
+    wasShown(): void;
+    willHide(): void;
+    performUpdate(): void;
     handleTimespanStart(): Promise<void>;
     handleTimespanEnd(): Promise<void>;
     handleCompleteRun(overrides?: LighthouseModel.RunTypes.RunOverrides): Promise<LighthouseModel.RunTypes.RunResult>;
@@ -39,17 +35,13 @@ export declare class LighthousePanel extends UI.Panel.Panel {
     private refreshStartAuditUI;
     private refreshStatusUI;
     private clearAll;
-    performUpdate(): void;
     private renderStartView;
     private renderStatusView;
-    private beforePrint;
-    private afterPrint;
     private renderReport;
     private buildReportUI;
     private handleDrop;
     private loadedFromFile;
     elementsToRestoreScrollPositionsFor(): Element[];
-    private onKeyDown;
     selectReport(report: LighthouseModel.ReporterTypes.ReportJSON): void;
     static executeLighthouseRecording(overrides?: LighthouseModel.RunTypes.RunOverrides, options?: {
         signal?: AbortSignal;

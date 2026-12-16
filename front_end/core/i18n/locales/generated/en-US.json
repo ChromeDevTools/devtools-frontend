@@ -237,10 +237,10 @@
     "message": "Navigated to {PH1}"
   },
   "core/sdk/ConsoleModel.ts | profileSFinished": {
-    "message": "Profile ''{PH1}'' finished"
+    "message": "Profile \"{PH1}\" finished"
   },
   "core/sdk/ConsoleModel.ts | profileSStarted": {
-    "message": "Profile ''{PH1}'' started"
+    "message": "Profile \"{PH1}\" started"
   },
   "core/sdk/CPUProfilerModel.ts | profileD": {
     "message": "Profile {PH1}"
@@ -7907,9 +7907,6 @@
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(text)"
   },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Expand"
-  },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Dense"
   },
@@ -8113,6 +8110,9 @@
   },
   "panels/elements/DOMTreeElementWidget.ts | enableStartingStyle": {
     "message": "Enable @starting-style mode"
+  },
+  "panels/elements/DOMTreeElementWidget.ts | expand": {
+    "message": "Expand"
   },
   "panels/elements/DOMTreeElementWidget.ts | filterListRule": {
     "message": "Filter list rule"
@@ -12477,7 +12477,7 @@
     "message": "Reveal in summary view"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | revealObjectSWithIdSInSummary": {
-    "message": "Reveal object ''{PH1}'' with id @{PH2} in summary view"
+    "message": "Reveal object \"{PH1}\" with id @{PH2} in summary view"
   },
   "panels/profiler/HeapSnapshotGridNodes.ts | slicedStringSummary": {
     "message": "A string which represents some of the characters from another string"
@@ -12804,7 +12804,7 @@
     "message": "Profile options"
   },
   "panels/profiler/ProfilesPanel.ts | cantLoadFileSupportedFile": {
-    "message": "Can’t load file. Supported file extensions: ''{PH1}''."
+    "message": "Can’t load file. Supported file extensions: {PH1}."
   },
   "panels/profiler/ProfilesPanel.ts | cantLoadProfileWhileAnother": {
     "message": "Can’t load profile while another profile is being recorded"
@@ -12825,7 +12825,7 @@
     "message": "Failed to read file"
   },
   "panels/profiler/WritableProfileHeader.ts | fileSReadErrorS": {
-    "message": "File ''{PH1}'' read error: {PH2}"
+    "message": "File \"{PH1}\" read error: {PH2}"
   },
   "panels/profiler/WritableProfileHeader.ts | loaded": {
     "message": "Loaded"
@@ -14607,7 +14607,7 @@
     "message": "When enabled, the debugger will skip over ignore-listed scripts and will ignore exceptions that only affect them and the Performance panel will collapse matching flamechart items"
   },
   "panels/settings/FrameworkIgnoreListSettingsTab.ts | ignoreScriptsWhoseNamesMatchS": {
-    "message": "Ignore scripts whose names match ''{PH1}''"
+    "message": "Ignore scripts whose names match \"{PH1}\""
   },
   "panels/settings/FrameworkIgnoreListSettingsTab.ts | learnMore": {
     "message": "Learn more"
@@ -15003,13 +15003,13 @@
     "message": "Add override rule"
   },
   "panels/sources/components/HeadersView.ts | errorWhenParsing": {
-    "message": "Error when parsing ''{PH1}''"
+    "message": "Error when parsing \"{PH1}\""
   },
   "panels/sources/components/HeadersView.ts | learnMore": {
     "message": "Learn more"
   },
   "panels/sources/components/HeadersView.ts | parsingErrorExplainer": {
-    "message": "This is most likely due to a syntax error in ''{PH1}''. Try opening this file in an external editor to fix the error or delete the file and re-create the override."
+    "message": "This is most likely due to a syntax error in \"{PH1}\". Try opening this file in an external editor to fix the error or delete the file and re-create the override."
   },
   "panels/sources/components/HeadersView.ts | removeBlock": {
     "message": "Remove this 'ApplyTo'-section"
@@ -16089,10 +16089,10 @@
     "message": "Ignore scripts whose names match the new regex"
   },
   "panels/timeline/components/IgnoreListSetting.ts | ignoreScriptsWhoseNamesMatchS": {
-    "message": "Ignore scripts whose names match ''{regex}''"
+    "message": "Ignore scripts whose names match \"{regex}\""
   },
   "panels/timeline/components/IgnoreListSetting.ts | removeRegex": {
-    "message": "Remove the regex: ''{regex}''"
+    "message": "Remove the regex: \"{regex}\""
   },
   "panels/timeline/components/IgnoreListSetting.ts | showIgnoreListSettingDialog": {
     "message": "Show ignore list setting dialog"

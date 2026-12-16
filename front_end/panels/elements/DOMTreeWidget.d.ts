@@ -29,8 +29,10 @@ interface ViewInput {
     selectedNode: SDK.DOMModel.DOMNode | null;
     selectedClosingTag: boolean;
     onSelect: (node: SDK.DOMModel.DOMNode, isClosingTag: boolean, selectedByUser: boolean) => void;
+    onSelectDOMNode: (node: SDK.DOMModel.DOMNode, selectedByUser?: boolean) => void;
     onExpand: (node: SDK.DOMModel.DOMNode, expanded: boolean, recursively?: boolean) => void;
-    onContextMenu: (node: SDK.DOMModel.DOMNode, event: MouseEvent) => void;
+    onExpandNode: (node: SDK.DOMModel.DOMNode) => void;
+    onContextMenu: (node: SDK.DOMModel.DOMNode, event: Event) => void;
     onClearMaxRows: () => void;
     onHoverNode: (node: SDK.DOMModel.DOMNode | null, showInfo: boolean, isClosingTag: boolean) => void;
     onLeave: () => void;
@@ -59,7 +61,7 @@ interface ViewInput {
     forceOpenInterests: WeakSet<SDK.DOMModel.DOMNode>;
     onInterestAdornerToggled: (node: SDK.DOMModel.DOMNode, active: boolean) => void;
     multilineEditingNode: SDK.DOMModel.DOMNode | null;
-    onSetMultilineEditing: (editing: MultilineEditorController | null, node: SDK.DOMModel.DOMNode) => void;
+    onSetMultilineEditing: (editing: MultilineEditorController | null, node?: SDK.DOMModel.DOMNode) => void;
     onRevealInTopLayer: (node: SDK.DOMModel.DOMNode) => void;
     visibleWidth: () => number;
     dragOverNode: {

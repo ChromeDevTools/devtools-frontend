@@ -54,9 +54,6 @@
       "path": "../../../testing/testing-tsconfig.ref.json"
     },
     {
-      "path": "../../../ui/components/render_coordinator/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../../ui/components/report_view/bundle-tsconfig.ref.json"
     },
     {

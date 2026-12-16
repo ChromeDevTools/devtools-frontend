@@ -3,9 +3,7 @@
 // found in the LICENSE file.
 import * as Common from '../../../../core/common/common.js';
 import * as Platform from '../../../../core/platform/platform.js';
-import * as RenderCoordinator from '../../../components/render_coordinator/render_coordinator.js';
 import { DataGridImpl, DataGridNode } from './DataGrid.js';
-let nextId = 0;
 const ViewportDataGridBase = Common.ObjectWrapper.eventMixin(DataGridImpl);
 export class ViewportDataGrid extends ViewportDataGridBase {
     onScrollBound;
@@ -27,7 +25,8 @@ export class ViewportDataGrid extends ViewportDataGridBase {
     firstVisibleIsStriped;
     isStriped;
     filters = [];
-    id = nextId++;
+    updateScheduled = false;
+    updateGeneration = 0;
     constructor(dataGridParameters) {
         super(dataGridParameters);
         this.onScrollBound = this.onScroll.bind(this);
@@ -72,6 +71,11 @@ export class ViewportDataGrid extends ViewportDataGridBase {
         this.scheduleUpdate();
         super.onResize();
     }
+    willHide() {
+        this.updateScheduled = false;
+        ++this.updateGeneration;
+        super.willHide();
+    }
     setEnableAutoScrollToBottom(stick) {
         this.keepScrollingToBottom = this.enableAutoScrollToBottom = stick;
     }
@@ -85,7 +89,21 @@ export class ViewportDataGrid extends ViewportDataGridBase {
     }
     scheduleUpdate(isFromUser) {
         this.updateIsFromUser = this.updateIsFromUser || Boolean(isFromUser);
-        void RenderCoordinator.write(`ViewportDataGrid.render ${this.id}`, this.update.bind(this));
+        if (this.updateScheduled) {
+            return;
+        }
+        this.updateScheduled = true;
+        const generation = ++this.updateGeneration;
+        window.requestAnimationFrame(() => {
+            if (generation !== this.updateGeneration) {
+                return;
+            }
+            this.updateScheduled = false;
+            if (!this.element.isConnected) {
+                return;
+            }
+            this.update();
+        });
     }
     // TODO(allada) This should be fixed to never be needed. It is needed right now for network because removing
     // elements happens followed by a scheduleRefresh() which causes white space to be visible, but the waterfall
@@ -181,6 +199,8 @@ export class ViewportDataGrid extends ViewportDataGridBase {
     }
     // The datagrids assume a fixed height of rows, typically 20px. see nodeSelfHeight() and calculateVisibleNodes().
     update() {
+        this.updateScheduled = false;
+        ++this.updateGeneration;
         // Visual height of visible data rows
         const clientHeight = this.scrollContainer.clientHeight - this.headerHeightInScroller();
         // The hypothetical height of all data rows summed.

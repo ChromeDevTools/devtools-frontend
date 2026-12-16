@@ -17,7 +17,6 @@ __export(localized_string_set_exports, {
   RegisteredFileStrings: () => RegisteredFileStrings
 });
 import * as IntlMessageFormat from "../intl-messageformat/intl-messageformat.js";
-var EMPTY_VALUES_OBJECT = {};
 var RegisteredFileStrings = class {
   constructor(filename, stringStructure, localizedMessages) {
     this.filename = filename;
@@ -52,37 +51,57 @@ var LocalizedStringSet = class {
   localizedMessages;
   cachedSimpleStrings = /* @__PURE__ */ new Map();
   cachedMessageFormatters = /* @__PURE__ */ new Map();
+  keyByMessage;
   /** For pseudo locales, use 'de-DE' for number formatting */
   localeForFormatter;
-  getLocalizedString(message, values = EMPTY_VALUES_OBJECT) {
-    if (values === EMPTY_VALUES_OBJECT || Object.keys(values).length === 0) {
+  getLocalizedString(message, values) {
+    if (!values || Object.keys(values).length === 0) {
       return this.getSimpleLocalizedString(message);
     }
     return this.getFormattedLocalizedString(message, values);
   }
-  getMessageFormatterFor(message) {
-    const keyname = Object.keys(this.stringStructure).find((key) => this.stringStructure[key] === message);
+  getKeyByMessage() {
+    if (!this.keyByMessage) {
+      this.keyByMessage = /* @__PURE__ */ new Map();
+      for (const [key, value] of Object.entries(this.stringStructure)) {
+        if (!this.keyByMessage.has(value)) {
+          this.keyByMessage.set(value, key);
+        }
+      }
+    }
+    return this.keyByMessage;
+  }
+  getMessageToTranslate(message) {
+    const keyname = this.getKeyByMessage().get(message);
     if (!keyname) {
       throw new Error(`Unable to locate '${message}' in UIStrings object`);
     }
     const i18nId = `${this.filename} | ${keyname}`;
     const localeMessage = this.localizedMessages[i18nId];
-    const messageToTranslate = localeMessage ? localeMessage.message : message;
+    return localeMessage ? localeMessage.message : message;
+  }
+  getMessageFormatterFor(message) {
+    const messageToTranslate = this.getMessageToTranslate(message);
     return new IntlMessageFormat.IntlMessageFormat(messageToTranslate, this.localeForFormatter, void 0, { ignoreTag: true });
   }
   getSimpleLocalizedString(message) {
     const cachedSimpleString = this.cachedSimpleStrings.get(message);
-    if (cachedSimpleString) {
+    if (cachedSimpleString !== void 0) {
       return cachedSimpleString;
     }
-    const formatter = this.getMessageFormatterFor(message);
+    const messageToTranslate = this.getMessageToTranslate(message);
+    if (!messageToTranslate.includes("{") && !messageToTranslate.includes("}") && !messageToTranslate.includes("'")) {
+      this.cachedSimpleStrings.set(message, messageToTranslate);
+      return messageToTranslate;
+    }
+    const formatter = new IntlMessageFormat.IntlMessageFormat(messageToTranslate, this.localeForFormatter, void 0, { ignoreTag: true });
     try {
       const translatedString = formatter.format();
       this.cachedSimpleStrings.set(message, translatedString);
       return translatedString;
     } catch {
-      const formatter2 = new IntlMessageFormat.IntlMessageFormat(message, this.localeForFormatter, void 0, { ignoreTag: true });
-      const translatedString = formatter2.format();
+      const fallbackFormatter = new IntlMessageFormat.IntlMessageFormat(message, this.localeForFormatter, void 0, { ignoreTag: true });
+      const translatedString = fallbackFormatter.format();
       this.cachedSimpleStrings.set(message, translatedString);
       return translatedString;
     }

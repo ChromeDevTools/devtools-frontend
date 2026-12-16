@@ -1608,28 +1608,6 @@ export namespace Audits {
     propertyValue?: string;
   }
 
-  export const enum UserReidentificationIssueType {
-    BlockedFrameNavigation = 'BlockedFrameNavigation',
-    BlockedSubresource = 'BlockedSubresource',
-    NoisedCanvasReadback = 'NoisedCanvasReadback',
-  }
-
-  /**
-   * This issue warns about uses of APIs that may be considered misuse to
-   * re-identify users.
-   */
-  export interface UserReidentificationIssueDetails {
-    type: UserReidentificationIssueType;
-    /**
-     * Applies to BlockedFrameNavigation and BlockedSubresource issue types.
-     */
-    request?: AffectedRequest;
-    /**
-     * Applies to NoisedCanvasReadback issue type.
-     */
-    sourceCodeLocation?: SourceCodeLocation;
-  }
-
   export const enum PermissionElementIssueType {
     InvalidType = 'InvalidType',
     FencedFrameDisallowed = 'FencedFrameDisallowed',
@@ -1794,6 +1772,67 @@ export namespace Audits {
   }
 
   /**
+   * Identifies which Built-in AI API reported a BuiltInAIIssue.
+   */
+  export const enum BuiltInAIApi {
+    Translator = 'Translator',
+    LanguageDetector = 'LanguageDetector',
+    LanguageModel = 'LanguageModel',
+    Summarizer = 'Summarizer',
+    Writer = 'Writer',
+    Rewriter = 'Rewriter',
+    Proofreader = 'Proofreader',
+  }
+
+  /**
+   * Represents the reason a Built-in AI API operation failed.
+   */
+  export const enum BuiltInAIIssueReason {
+    UnsupportedLanguage = 'UnsupportedLanguage',
+    UnsupportedDevice = 'UnsupportedDevice',
+    DisallowedByPolicy = 'DisallowedByPolicy',
+    InvalidStoragePartition = 'InvalidStoragePartition',
+    Offline = 'Offline',
+    DataSaverEnabled = 'DataSaverEnabled',
+    MeteredConnectionBlocked = 'MeteredConnectionBlocked',
+    DownloadFailed = 'DownloadFailed',
+    InsufficientDiskSpace = 'InsufficientDiskSpace',
+    LanguagePackLimitExceeded = 'LanguagePackLimitExceeded',
+    ServiceLimitExceeded = 'ServiceLimitExceeded',
+    InitializationFailed = 'InitializationFailed',
+  }
+
+  /**
+   * This issue reports a failure from a Built-in AI API.
+   */
+  export interface BuiltInAIIssueDetails {
+    /**
+     * The Built-in AI API that reported this issue.
+     */
+    api: BuiltInAIApi;
+    /**
+     * Specific failure category for the Built-in AI operation.
+     */
+    reason: BuiltInAIIssueReason;
+    /**
+     * The requested BCP 47 source language tag. Omitted for APIs without
+     * language pairs or when empty.
+     */
+    sourceLanguage?: string;
+    /**
+     * The requested BCP 47 target language tag. Omitted for APIs without
+     * language pairs or when empty.
+     */
+    targetLanguage?: string;
+    /**
+     * The JavaScript source location where the Built-in AI call originated.
+     * Omitted when the call stack location is unavailable or incomplete
+     * (no valid 1-based line and column).
+     */
+    sourceCodeLocation?: SourceCodeLocation;
+  }
+
+  /**
    * A unique identifier for the type of issue. Each type may use one of the
    * optional fields in InspectorIssueDetails to convey more specific
    * information about the kind of issue.
@@ -1823,7 +1862,6 @@ export namespace Audits {
     SRIMessageSignatureIssue = 'SRIMessageSignatureIssue',
     UnencodedDigestIssue = 'UnencodedDigestIssue',
     ConnectionAllowlistIssue = 'ConnectionAllowlistIssue',
-    UserReidentificationIssue = 'UserReidentificationIssue',
     PermissionElementIssue = 'PermissionElementIssue',
     PerformanceIssue = 'PerformanceIssue',
     SelectivePermissionsInterventionIssue = 'SelectivePermissionsInterventionIssue',
@@ -1832,6 +1870,7 @@ export namespace Audits {
     WebInstallIssue = 'WebInstallIssue',
     ViewportFitCoverMissingSafeAreaInsetTopIssue = 'ViewportFitCoverMissingSafeAreaInsetTopIssue',
     WebMCPToolRejectionIssue = 'WebMCPToolRejectionIssue',
+    BuiltInAIIssue = 'BuiltInAIIssue',
   }
 
   /**
@@ -1867,7 +1906,6 @@ export namespace Audits {
     sriMessageSignatureIssueDetails?: SRIMessageSignatureIssueDetails;
     unencodedDigestIssueDetails?: UnencodedDigestIssueDetails;
     connectionAllowlistIssueDetails?: ConnectionAllowlistIssueDetails;
-    userReidentificationIssueDetails?: UserReidentificationIssueDetails;
     permissionElementIssueDetails?: PermissionElementIssueDetails;
     performanceIssueDetails?: PerformanceIssueDetails;
     selectivePermissionsInterventionIssueDetails?: SelectivePermissionsInterventionIssueDetails;
@@ -1876,6 +1914,7 @@ export namespace Audits {
     webInstallIssueDetails?: WebInstallIssueDetails;
     viewportFitCoverMissingSafeAreaInsetTopIssueDetails?: ViewportFitCoverMissingSafeAreaInsetTopIssueDetails;
     webMCPToolRejectionIssueDetails?: WebMCPToolRejectionIssueDetails;
+    builtInAIIssueDetails?: BuiltInAIIssueDetails;
   }
 
   /**
@@ -11687,6 +11726,8 @@ export namespace Network {
     AttestationSigningError = 'AttestationSigningError',
     FederatedRegistrationRedirected = 'FederatedRegistrationRedirected',
     CrossSiteRefreshSessionConfig = 'CrossSiteRefreshSessionConfig',
+    PreProvisionedKeyInUse = 'PreProvisionedKeyInUse',
+    PreProvisionedKeyDeletedDuringRegistration = 'PreProvisionedKeyDeletedDuringRegistration',
   }
 
   /**

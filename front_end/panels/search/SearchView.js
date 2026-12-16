@@ -307,10 +307,8 @@ export class SearchView extends UI.Widget.VBox {
     }
     toggle(queryCandidate, searchImmediately) {
         this.#query = queryCandidate;
-        this.requestUpdate();
-        void this.updateComplete.then(() => {
-            this.focus();
-        });
+        this.performUpdate();
+        this.focus();
         this.#initScope();
         if (searchImmediately) {
             this.#onRefresh();

@@ -64,6 +64,9 @@
       "path": "../../conductor/implementation-tsconfig.ref.json"
     },
     {
+      "path": "../../shared/css_coverage-tsconfig.ref.json"
+    },
+    {
       "path": "../shared/shared-tsconfig.ref.json"
     }
   ]

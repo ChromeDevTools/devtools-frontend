@@ -95,13 +95,13 @@
       "path": "../../../../panels/timeline/extensions/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../../../services/trace_bounds/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../../../testing/testing-tsconfig.ref.json"
     },
     {
       "path": "../../../settings/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "../../../components/render_coordinator/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../../visual_logging/bundle-tsconfig.ref.json"

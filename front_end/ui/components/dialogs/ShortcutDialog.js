@@ -6,7 +6,6 @@ import './ButtonDialog.js';
 /* eslint-disable @devtools/no-lit-render-outside-of-view */
 import * as i18n from '../../../core/i18n/i18n.js';
 import * as Buttons from '../../../ui/components/buttons/buttons.js';
-import * as ComponentHelpers from '../../../ui/components/helpers/helpers.js';
 import { html, nothing, render } from '../../../ui/lit/lit.js';
 import shortcutDialogStyles from './shortcutDialog.css.js';
 const UIStrings = {
@@ -28,6 +27,7 @@ export class ShortcutDialog extends HTMLElement {
     #disabled = false;
     #customTitle;
     #prependedElement = null;
+    #renderScheduled = false;
     get data() {
         return {
             shortcuts: this.#shortcuts,
@@ -45,7 +45,17 @@ export class ShortcutDialog extends HTMLElement {
         if (data.customTitle) {
             this.#customTitle = data.customTitle;
         }
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+        this.#scheduleRender();
+    }
+    #scheduleRender() {
+        if (this.#renderScheduled) {
+            return;
+        }
+        this.#renderScheduled = true;
+        queueMicrotask(() => {
+            this.#renderScheduled = false;
+            this.#render();
+        });
     }
     prependElement(element) {
         this.#prependedElement = element;
@@ -65,9 +75,6 @@ export class ShortcutDialog extends HTMLElement {
     `;
     }
     #render() {
-        if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-            throw new Error('Shortcut dialog render was not scheduled');
-        }
         const openOnRender = this.#openOnRender;
         this.#openOnRender = false;
         // clang-format off

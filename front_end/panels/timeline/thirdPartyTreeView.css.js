@@ -44,7 +44,8 @@ export default `/*
       /* Don't let devtools-button size mess with things */
       contain: strict;
       padding: 0;
-      line-height: 21px;
+      line-height: var(--sys-typescale-body3-line-height);
+      vertical-align: middle;
     }
 
     .bottom-filler-td,
@@ -78,14 +79,16 @@ export default `/*
     }
 
     .data-grid-resizer:hover {
-        background: linear-gradient(to right, transparent, transparent 2px, var(--sys-color-divider) 2px, var(--sys-color-divider) 3px, transparent 3px) no-repeat 0 0 / 100% 100%;
+      background:
+        linear-gradient(to right, var(--sys-color-divider), var(--sys-color-divider))
+        no-repeat center / var(--sys-size-1) 100%;
     }
   }
 
   .widget.vbox.timeline-tree-view {
     /* See column width comments in populateColumns() */
-    max-width: min(100%, 550px);
-    min-width: 350px; /* Lower than this, there's not enough room for the entity name */
+    max-width: min(100%, var(--sys-size-35));
+    min-width: var(--sys-size-31); /* Lower than this, there's not enough room for the entity name */
     padding: 0 0 0 var(--sys-size-6);
 
     &.is-in-ai-widget {
@@ -97,8 +100,8 @@ export default `/*
   }
 
   .has-max-rows {
-    /* 21px for header + max-rows * 22px rows */
-    max-height: calc(21px + (var(--max-rows) * 22px));
+    /* Header row plus --max-rows body rows, each matching tr { height: var(--sys-size-10) } */
+    max-height: calc((var(--max-rows) + 1) * var(--sys-size-10));
     padding: var(--sys-size-3) 0;
   }
 

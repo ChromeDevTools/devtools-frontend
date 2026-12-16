@@ -688,8 +688,6 @@
   "front_end/models/ai_code_generation/ai_code_generation.js",
   "front_end/ui/legacy/theme_support/theme_support.js",
   "front_end/ui/components/code_highlighter/code_highlighter.js",
-  "front_end/ui/components/render_coordinator/render_coordinator.js",
-  "front_end/ui/components/helpers/helpers.js",
   "front_end/ui/components/dialogs/dialogs.js",
   "front_end/ui/components/snackbars/snackbars.js",
   "front_end/ui/components/spinners/spinners.js",

@@ -117,9 +117,6 @@
       "path": "../../../components/buttons/bundle-tsconfig.ref.json"
     },
     {
-      "path": "../../../components/render_coordinator/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../../components/snackbars/bundle-tsconfig.ref.json"
     },
     {

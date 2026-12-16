@@ -21,7 +21,6 @@ import * as Lit2 from "../../lit/lit.js";
 import * as VisualLogging from "../../visual_logging/visual_logging.js";
 import * as Buttons from "../buttons/buttons.js";
 import * as CodeHighlighter from "../code_highlighter/code_highlighter.js";
-import * as RenderCoordinator from "../render_coordinator/render_coordinator.js";
 
 // gen/front_end/ui/components/tree_outline/treeOutline.css.js
 var treeOutline_css_default = `/*
@@ -610,9 +609,7 @@ var TreeOutline = class extends HTMLElement {
     this.#selectedTreeNode = treeNode;
     this.dispatchEvent(new ItemSelectedEvent(treeNode));
     await this.#render();
-    void RenderCoordinator.write("DOMNode focus", () => {
-      domNode.focus();
-    });
+    domNode.focus();
   }
   #processHomeAndEndKeysNavigation(key) {
     if (key === "Home") {
@@ -751,8 +748,7 @@ var TreeOutline = class extends HTMLElement {
     this.#scheduledRender = true;
     const hasChildrenInTree = this.#treeData.some((topLevelNode) => isExpandableNode(topLevelNode));
     const ulClasses = Lit2.Directives.classMap({ hasNoChildren: !hasChildrenInTree });
-    await RenderCoordinator.write(() => {
-      Lit2.render(html`
+    Lit2.render(html`
       <style>${Buttons.textButtonStyles}</style>
       <style>${UI.inspectorCommonStyles}</style>
       <style>${treeOutline_css_default}</style>
@@ -760,17 +756,16 @@ var TreeOutline = class extends HTMLElement {
       <div class="wrapping-container">
         <ul role="tree" @keydown=${this.#onTreeKeyDown} class=${ulClasses}>
           ${this.#treeData.map((topLevelNode, index) => {
-        return this.#renderNode(topLevelNode, {
-          depth: 0,
-          setSize: this.#treeData.length,
-          positionInSet: index
-        });
-      })}
+      return this.#renderNode(topLevelNode, {
+        depth: 0,
+        setSize: this.#treeData.length,
+        positionInSet: index
+      });
+    })}
         </ul>
       </div>
       `, this.#shadow, {
-        host: this
-      });
+      host: this
     });
     this.#hasRenderedAtLeastOnce = true;
     this.#scheduledRender = false;

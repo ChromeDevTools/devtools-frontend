@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 /* eslint-disable @devtools/no-lit-render-outside-of-view, @devtools/enforce-custom-element-definitions-location */
-import * as ComponentHelpers from '../../../ui/components/helpers/helpers.js';
 import { Directives, html, render, } from '../../../ui/lit/lit.js';
 import buttonDialogStyles from './buttonDialog.css.js';
 const { ref } = Directives;
@@ -26,9 +25,20 @@ export class ButtonDialog extends HTMLElement {
         }
         this.#dialog.setBoundingElementForTesting(element);
     }
+    connectedCallback() {
+        if (this.#data) {
+            if (!this.#dialog) {
+                this.#render();
+            }
+            else if (this.#data.openOnRender) {
+                this.#data.openOnRender = false;
+                this.#showDialog();
+            }
+        }
+    }
     set data(data) {
         this.#data = data;
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+        this.#render();
     }
     #showDialog() {
         if (!this.#dialog) {
@@ -42,7 +52,7 @@ export class ButtonDialog extends HTMLElement {
         else {
             void this.#dialog.setDialogVisible(true);
         }
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+        this.#render();
     }
     #closeDialog(evt) {
         if (!this.#dialog) {
@@ -52,20 +62,17 @@ export class ButtonDialog extends HTMLElement {
         if (evt) {
             evt.stopImmediatePropagation();
         }
-        void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+        this.#render();
     }
     set state(state) {
         if (this.#data) {
             this.#data.state = state;
-            void ComponentHelpers.ScheduledRender.scheduleRender(this, this.#render);
+            this.#render();
         }
     }
     #render() {
         if (!this.#data) {
             throw new Error('ButtonDialog.data is not set');
-        }
-        if (!ComponentHelpers.ScheduledRender.isScheduledRender(this)) {
-            throw new Error('Button dialog render was not scheduled');
         }
         // clang-format off
         render(html `
@@ -111,9 +118,9 @@ export class ButtonDialog extends HTMLElement {
       </devtools-dialog>
       `, this.#shadow, { host: this });
         // clang-format on
-        if (this.#data.openOnRender) {
-            this.#showDialog();
+        if (this.#data.openOnRender && this.isConnected) {
             this.#data.openOnRender = false;
+            this.#showDialog();
         }
     }
 }

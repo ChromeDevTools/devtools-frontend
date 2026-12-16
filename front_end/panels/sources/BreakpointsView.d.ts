@@ -63,7 +63,7 @@ export interface BreakpointItemDetails {
 }
 export interface BreakpointsViewInput {
     clickHandler: (event: Event) => void;
-    keyDownHandler: (event: KeyboardEvent) => Promise<void>;
+    keyDownHandler: (event: KeyboardEvent) => void;
     pauseOnUncaughtExceptions: boolean;
     onPauseOnUncaughtExceptionsStateChanged: (event: Event) => void;
     pauseOnCaughtExceptions: boolean;

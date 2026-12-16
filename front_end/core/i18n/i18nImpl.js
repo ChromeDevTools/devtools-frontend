@@ -72,13 +72,13 @@ export function registerLocaleDataForTest(locale, messages) {
  * strings are lazily localized when they are used. This is used for instance in the
  * meta files used to register module extensions.
  */
-export function getLazilyComputedLocalizedString(registeredStrings, id, values = {}) {
+export function getLazilyComputedLocalizedString(registeredStrings, id, values) {
     return () => getLocalizedString(registeredStrings, id, values);
 }
 /**
  * Retrieve the localized string.
  */
-export function getLocalizedString(registeredStrings, id, values = {}) {
+export function getLocalizedString(registeredStrings, id, values) {
     return registeredStrings.getLocalizedStringSetFor(DevToolsLocale.instance().locale).getLocalizedString(id, values);
 }
 /**

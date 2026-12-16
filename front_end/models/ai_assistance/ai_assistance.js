@@ -1331,12 +1331,6 @@ var Audits;
     PropertyRuleIssueReason2["InvalidInherits"] = "InvalidInherits";
     PropertyRuleIssueReason2["InvalidName"] = "InvalidName";
   })(PropertyRuleIssueReason = Audits2.PropertyRuleIssueReason || (Audits2.PropertyRuleIssueReason = {}));
-  let UserReidentificationIssueType;
-  ((UserReidentificationIssueType2) => {
-    UserReidentificationIssueType2["BlockedFrameNavigation"] = "BlockedFrameNavigation";
-    UserReidentificationIssueType2["BlockedSubresource"] = "BlockedSubresource";
-    UserReidentificationIssueType2["NoisedCanvasReadback"] = "NoisedCanvasReadback";
-  })(UserReidentificationIssueType = Audits2.UserReidentificationIssueType || (Audits2.UserReidentificationIssueType = {}));
   let PermissionElementIssueType;
   ((PermissionElementIssueType2) => {
     PermissionElementIssueType2["InvalidType"] = "InvalidType";
@@ -1383,6 +1377,31 @@ var Audits;
     WebMCPToolRejectionReason2["Quality"] = "Quality";
     WebMCPToolRejectionReason2["ScanPending"] = "ScanPending";
   })(WebMCPToolRejectionReason = Audits2.WebMCPToolRejectionReason || (Audits2.WebMCPToolRejectionReason = {}));
+  let BuiltInAIApi;
+  ((BuiltInAIApi2) => {
+    BuiltInAIApi2["Translator"] = "Translator";
+    BuiltInAIApi2["LanguageDetector"] = "LanguageDetector";
+    BuiltInAIApi2["LanguageModel"] = "LanguageModel";
+    BuiltInAIApi2["Summarizer"] = "Summarizer";
+    BuiltInAIApi2["Writer"] = "Writer";
+    BuiltInAIApi2["Rewriter"] = "Rewriter";
+    BuiltInAIApi2["Proofreader"] = "Proofreader";
+  })(BuiltInAIApi = Audits2.BuiltInAIApi || (Audits2.BuiltInAIApi = {}));
+  let BuiltInAIIssueReason;
+  ((BuiltInAIIssueReason2) => {
+    BuiltInAIIssueReason2["UnsupportedLanguage"] = "UnsupportedLanguage";
+    BuiltInAIIssueReason2["UnsupportedDevice"] = "UnsupportedDevice";
+    BuiltInAIIssueReason2["DisallowedByPolicy"] = "DisallowedByPolicy";
+    BuiltInAIIssueReason2["InvalidStoragePartition"] = "InvalidStoragePartition";
+    BuiltInAIIssueReason2["Offline"] = "Offline";
+    BuiltInAIIssueReason2["DataSaverEnabled"] = "DataSaverEnabled";
+    BuiltInAIIssueReason2["MeteredConnectionBlocked"] = "MeteredConnectionBlocked";
+    BuiltInAIIssueReason2["DownloadFailed"] = "DownloadFailed";
+    BuiltInAIIssueReason2["InsufficientDiskSpace"] = "InsufficientDiskSpace";
+    BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
+    BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
+    BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+  })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
     InspectorIssueCode2["CookieIssue"] = "CookieIssue";
@@ -1409,7 +1428,6 @@ var Audits;
     InspectorIssueCode2["SRIMessageSignatureIssue"] = "SRIMessageSignatureIssue";
     InspectorIssueCode2["UnencodedDigestIssue"] = "UnencodedDigestIssue";
     InspectorIssueCode2["ConnectionAllowlistIssue"] = "ConnectionAllowlistIssue";
-    InspectorIssueCode2["UserReidentificationIssue"] = "UserReidentificationIssue";
     InspectorIssueCode2["PermissionElementIssue"] = "PermissionElementIssue";
     InspectorIssueCode2["PerformanceIssue"] = "PerformanceIssue";
     InspectorIssueCode2["SelectivePermissionsInterventionIssue"] = "SelectivePermissionsInterventionIssue";
@@ -1418,6 +1436,7 @@ var Audits;
     InspectorIssueCode2["WebInstallIssue"] = "WebInstallIssue";
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
+    InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -2365,6 +2384,8 @@ var Network;
     DeviceBoundSessionFetchResult2["AttestationSigningError"] = "AttestationSigningError";
     DeviceBoundSessionFetchResult2["FederatedRegistrationRedirected"] = "FederatedRegistrationRedirected";
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
+    DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -4673,7 +4694,7 @@ import * as Platform5 from "../../core/platform/platform.js";
 import * as Root2 from "../../core/root/root.js";
 var lockedString2 = i18n3.i18n.lockedString;
 var MAX_LINES = 50;
-var MAX_LINE_LENGTH = 160;
+var MAX_LINE_LENGTH = 300;
 var MAX_TOTAL_CHARACTERS = 2500;
 var MAX_LONG_LINES_REPORTED = 3;
 var LONG_LINE_PREVIEW_LENGTH = 60;
@@ -4793,7 +4814,7 @@ var ExecuteJavaScriptTool = class _ExecuteJavaScriptTool {
     properties: {
       // The `description` below purposefully states `max 40 lines` and
       // `max 120 characters per line` as soft targets, while `MAX_LINES` (50)
-      // and `MAX_LINE_LENGTH` (160) enforce the hard stops.
+      // and `MAX_LINE_LENGTH` (300) enforce the hard stops.
       // The `$0` traversal rule stays scoped to a selected, connected element
       // (`$0?.isConnected`) with a `document.querySelector()` fallback because
       // non-DOM contexts bind `$0` to `document.body` (or `documentElement`) and
@@ -9956,6 +9977,7 @@ var VALID_RESOURCE_TYPES = new Set(
   Object.values(Common4.ResourceType.resourceTypes).filter((type) => !type.isFromSourceMap()).map((type) => type.name())
 );
 var ASCII_CONTROL_CHARS_REGEX2 = /[\x00-\x1f\x7f]+/g;
+var PAGE_SIZE2 = 100;
 function parseResourceTypes(rawTypes) {
   if (rawTypes === void 0 || rawTypes === null) {
     return { types: null };
@@ -10077,6 +10099,23 @@ function normalizeDisplayResourceTypes(rawResourceTypes) {
   }
   return Array.from(typesSet);
 }
+function parseDisplayPageIdx(rawPageIdx) {
+  return typeof rawPageIdx === "number" && Number.isInteger(rawPageIdx) && rawPageIdx >= 0 ? rawPageIdx : null;
+}
+function formatDisplayTitle(types, pageIdx) {
+  const details = pageIdx !== null ? [...types, `page ${pageIdx + 1}`] : types;
+  return details.length > 0 ? lockedString18(`${UIStringsNotTranslate10.listingNetworkRequests} (${details.join(", ")})`) : lockedString18(UIStringsNotTranslate10.listingNetworkRequests);
+}
+function formatDisplayAction(types, pageIdx) {
+  const entries = [];
+  if (types.length > 0) {
+    entries.push(`resourceTypes: ${JSON.stringify(types)}`);
+  }
+  if (pageIdx !== null) {
+    entries.push(`pageIdx: ${pageIdx}`);
+  }
+  return entries.length > 0 ? `listNetworkRequests({${entries.join(", ")}})` : "listNetworkRequests()";
+}
 function formatUnmatchedTypeCounts(counts) {
   return Array.from(counts.entries()).sort(([nameA, countA], [nameB, countB]) => countB - countA || Platform9.StringUtilities.compare(nameA, nameB)).map(([name, count]) => `${name} (${count})`).join(", ");
 }
@@ -10102,26 +10141,27 @@ var ListNetworkRequestsTool = class {
           description: "A network resource type name."
         },
         nullable: true
+      },
+      pageIdx: {
+        type: Host21.AidaClient.ParametersTypes.INTEGER,
+        description: "Page index to return (0-based). Omit to return the first page.",
+        nullable: true
       }
     }
   };
   displayInfoFromArgs(args) {
     const types = normalizeDisplayResourceTypes(args?.resourceTypes);
-    if (types.length === 0) {
-      return {
-        title: lockedString18(UIStringsNotTranslate10.listingNetworkRequests),
-        action: "listNetworkRequests()"
-      };
-    }
+    const pageIdx = parseDisplayPageIdx(args?.pageIdx);
     return {
-      title: lockedString18(`${UIStringsNotTranslate10.listingNetworkRequests} (${types.join(", ")})`),
-      action: `listNetworkRequests({resourceTypes: ${JSON.stringify(types)}})`
+      title: formatDisplayTitle(types, pageIdx),
+      action: formatDisplayAction(types, pageIdx)
     };
   }
   /**
    * Handles the request to list network requests.
-   * Returns a compact semicolon-delimited table (including resource type and HTTP method) of requests
-   * initiated by the conversation's established origin, optionally filtered by `resourceTypes`.
+   * Returns a compact semicolon-delimited table (including resource type and HTTP method) for the
+   * requested page of origin-matched requests (optionally filtered by `resourceTypes` and indexed
+   * by 0-based `pageIdx`), along with a page-scoped `NETWORK_REQUESTS_LIST` widget.
    */
   async handler(params, context) {
     const originLock = context.getOriginLock();
@@ -10168,10 +10208,17 @@ var ListNetworkRequestsTool = class {
         error: "No network requests have been recorded. DevTools only records requests made while DevTools is open and network recording is enabled (and the log has not been cleared). Ask the user to ensure network recording is enabled, reload the page or repeat the action that triggers the request, and try again."
       };
     }
+    const pageIdx = params?.pageIdx ?? 0;
+    const totalPages = Math.ceil(requestsToShow.length / PAGE_SIZE2);
+    if (!Number.isInteger(pageIdx) || pageIdx < 0 || pageIdx >= totalPages) {
+      return { error: `Invalid pageIdx. Must be an integer between 0 and ${totalPages - 1}.` };
+    }
+    const start = pageIdx * PAGE_SIZE2;
+    const pageRequests = requestsToShow.slice(start, start + PAGE_SIZE2);
     const baseOrigin = resolveBaseOrigin(establishedOrigin, requestsToShow);
     const HEADER = "id;type;method;url;status;duration;size";
     const lines = baseOrigin ? [`origin: ${baseOrigin} (omitted from same-origin /... URLs)`, HEADER] : [HEADER];
-    for (const request of requestsToShow) {
+    for (const request of pageRequests) {
       const id = request.requestId().replace(/[\r\n]+/g, "");
       const type = request.resourceType().name();
       const method = formatRequestMethod(request.requestMethod);
@@ -10181,12 +10228,18 @@ var ListNetworkRequestsTool = class {
         `${id};${type};${method};${url};${request.statusCode};${duration};${formatBytesToKb(request.transferSize)}`
       );
     }
+    if (totalPages > 1) {
+      const nextPageHint = typeFilter ? `pass pageIdx: ${pageIdx + 1} with the same resourceTypes to listNetworkRequests for the next page.` : `pass pageIdx: ${pageIdx + 1} to listNetworkRequests for the next page.`;
+      const tail = pageIdx + 1 < totalPages ? nextPageHint : "end of list.";
+      lines.push(`(Showing requests ${start + 1}-${start + pageRequests.length} of ${requestsToShow.length}, page ${pageIdx + 1} of ${totalPages}; ${tail})`);
+    }
     return {
       result: lines.join("\n"),
       widgets: [{
         name: "NETWORK_REQUESTS_LIST",
         data: {
-          requests: requestsToShow
+          requests: pageRequests,
+          ...totalPages > 1 ? { pagination: { startIndex: start, totalCount: requestsToShow.length } } : {}
         }
       }]
     };

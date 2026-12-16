@@ -74,9 +74,6 @@
       "path": "../../testing/testing-tsconfig.ref.json"
     },
     {
-      "path": "../../ui/components/render_coordinator/bundle-tsconfig.ref.json"
-    },
-    {
       "path": "../../ui/geometry/bundle-tsconfig.ref.json"
     },
     {

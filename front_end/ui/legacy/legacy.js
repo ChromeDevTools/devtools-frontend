@@ -2705,6 +2705,7 @@ var Widget = class _Widget {
   #updateComplete = UPDATE_COMPLETE;
   #updateController;
   #updateState = "NORMAL" /* NORMAL */;
+  #mountDisposables;
   constructor(elementOrOptions, options) {
     if (elementOrOptions instanceof HTMLElement) {
       this.element = elementOrOptions;
@@ -2888,9 +2889,71 @@ var Widget = class _Widget {
     this.notify(this.willHide);
     this.#isShowing = false;
   }
+  #deferOnVisibleChildren(stack, method) {
+    const copy = this.#children.slice();
+    for (let i = copy.length - 1; i >= 0; --i) {
+      const child = copy[i];
+      stack.defer(() => {
+        if (child.#parentWidget === this && child.#visible) {
+          method.call(child);
+        }
+      });
+    }
+  }
   processWasHidden() {
-    this.callOnVisibleChildren(this.processWasHidden);
-    this.notify(this.wasHidden);
+    if (this.#children.length === 0 && !this.#mountDisposables) {
+      this.notify(this.wasHidden);
+      return;
+    }
+    using stack = new DisposableStack();
+    stack.defer(() => this.#disposeMountDisposables());
+    stack.defer(() => this.notify(this.wasHidden));
+    this.#deferOnVisibleChildren(stack, this.processWasHidden);
+  }
+  /**
+   * Registers a mount/visibility-scoped disposable that is automatically disposed
+   * when `wasHidden()` or `detach()` runs.
+   *
+   * Must only be called while the widget is showing (e.g. inside `wasShown()`).
+   */
+  registerMountDisposable(disposable) {
+    if (!this.isShowing()) {
+      throw new Error(
+        "registerMountDisposable() must only be called while the widget is showing (e.g. in wasShown())."
+      );
+    }
+    this.#mountDisposables ??= new DisposableStack();
+    return this.#mountDisposables.use(disposable);
+  }
+  /**
+   * Registers a mount/visibility-scoped cleanup callback that is automatically
+   * invoked when `wasHidden()` or `detach()` runs.
+   *
+   * Must only be called while the widget is showing (e.g. inside `wasShown()`).
+   */
+  registerMountDeferred(onDispose) {
+    if (!this.isShowing()) {
+      throw new Error("registerMountDeferred() must only be called while the widget is showing (e.g. in wasShown()).");
+    }
+    this.#mountDisposables ??= new DisposableStack();
+    this.#mountDisposables.defer(onDispose);
+  }
+  #disposeMountDisposables() {
+    const stack = this.#mountDisposables;
+    if (!stack) {
+      return;
+    }
+    this.#mountDisposables = void 0;
+    stack.dispose();
+  }
+  #disposeMountDisposablesTree() {
+    if (this.#children.length === 0) {
+      this.#disposeMountDisposables();
+      return;
+    }
+    using stack = new DisposableStack();
+    stack.defer(() => this.#disposeMountDisposables());
+    this.#deferOnVisibleChildren(stack, this.#disposeMountDisposablesTree);
   }
   processOnResize() {
     if (this.inNotification()) {
@@ -3017,20 +3080,31 @@ var Widget = class _Widget {
   #hideWidget(removeFromDOM) {
     this.#visible = false;
     const { parentElement } = this.element;
-    if (this.parentIsShowing()) {
-      this.processWillHide();
-    }
-    if (removeFromDOM) {
-      if (parentElement) {
-        decrementWidgetCounter(parentElement, this.element);
-        originalRemoveChild.call(parentElement, this.element);
+    const wasParentShowing = this.parentIsShowing();
+    let didProcessWasHidden = false;
+    {
+      using stack = wasParentShowing ? new DisposableStack() : null;
+      stack?.defer(() => {
+        if (!didProcessWasHidden) {
+          this.#disposeMountDisposablesTree();
+        }
+      });
+      if (wasParentShowing) {
+        this.processWillHide();
       }
-      this.onDetach();
-    } else {
-      this.element.classList.add("hidden");
-    }
-    if (this.parentIsShowing()) {
-      this.processWasHidden();
+      if (removeFromDOM) {
+        if (parentElement) {
+          decrementWidgetCounter(parentElement, this.element);
+          originalRemoveChild.call(parentElement, this.element);
+        }
+        this.onDetach();
+      } else {
+        this.element.classList.add("hidden");
+      }
+      if (this.parentIsShowing()) {
+        didProcessWasHidden = true;
+        this.processWasHidden();
+      }
     }
     if (this.#parentWidget && this.hasNonZeroConstraints()) {
       this.#parentWidget.invalidateConstraints();
@@ -4331,6 +4405,10 @@ var SplitWidget = class extends SplitWidgetBase {
     } else {
       console.error("Could not swap split widget side. Both children widgets contain iframes.");
       this.#secondIsSidebar = !secondIsSidebar;
+      return;
+    }
+    if (this.isShowing()) {
+      this.#forceUpdateLayout();
     }
   }
   resizerElement() {
@@ -20253,7 +20331,14 @@ var FilterBar = class extends FilterBarBase {
     this.#filterButton.setChecked(isActive);
   }
   clear() {
-    this.element.removeChildren();
+    for (const child of [...this.element.childNodes]) {
+      if (!(child instanceof HTMLStyleElement)) {
+        child.remove();
+      }
+    }
+    for (const filter of this.filters) {
+      filter.removeEventListener("FilterChanged" /* FILTER_CHANGED */, this.filterChanged, this);
+    }
     this.filters = [];
     this.updateFilterButton();
   }
@@ -21469,11 +21554,12 @@ import * as VisualLogging20 from "../visual_logging/visual_logging.js";
 var Panel = class extends VBox {
   panelName;
   constructor(name, useShadowDom) {
-    super({ useShadowDom });
-    this.element.setAttribute("jslog", `${VisualLogging20.panel().context(name).track({ resize: true })}`);
-    this.element.classList.add("panel");
+    super({
+      useShadowDom,
+      classes: ["panel", name],
+      jslog: `${VisualLogging20.panel().context(name).track({ resize: true })}`
+    });
     this.element.setAttribute("aria-label", name);
-    this.element.classList.add(name);
     this.panelName = name;
     self.UI = self.UI || {};
     self.UI.panels = self.UI.panels || {};
@@ -22358,8 +22444,10 @@ var Section2 = class extends VBox {
 // ../../front_end/ui/legacy/RootView.ts
 var RootView_exports = {};
 __export(RootView_exports, {
+  DEFAULT_VIEW: () => DEFAULT_VIEW6,
   RootView: () => RootView
 });
+import { html as html14, render as render18 } from "../lit/lit.js";
 
 // gen/front_end/ui/legacy/rootView.css.js
 var rootView_css_default = `/*
@@ -22368,7 +22456,7 @@ var rootView_css_default = `/*
  * found in the LICENSE file.
  */
 
-.root-view {
+:host {
   background-color: var(--sys-color-cdt-base-container);
   overflow: hidden;
   position: absolute !important; /* stylelint-disable-line declaration-no-important */
@@ -22378,40 +22466,98 @@ var rootView_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./rootView.css")} */`;
 
 // ../../front_end/ui/legacy/RootView.ts
-var RootView = class extends VBox {
-  window;
-  #onWindowResize = () => this.doResize();
-  constructor(universe) {
-    super();
-    this.markAsRoot();
-    this.element.classList.add("root-view");
-    this.registerRequiredCSS(rootView_css_default);
-    this.element.setAttribute("spellcheck", "false");
-    this.element.addEventListener(UniverseRequestEvent.eventName, (event) => {
-      event.universe = universe;
+var DEFAULT_VIEW6 = (input, _output, target) => {
+  const onUniverseRequest = (event) => {
+    if (event instanceof UniverseRequestEvent) {
+      event.universe = input.universe;
       event.stopPropagation();
-    });
+    }
+  };
+  const style = input.marginRight !== void 0 && input.marginBottom !== void 0 ? `margin-right: ${input.marginRight}px; margin-bottom: ${input.marginBottom}px;` : void 0;
+  render18(
+    html14`
+    <style>${rootView_css_default}</style>
+    <slot></slot>`,
+    target,
+    {
+      container: {
+        classes: ["root-view"],
+        attributes: {
+          spellcheck: "false",
+          style
+        },
+        listeners: {
+          [UniverseRequestEvent.eventName]: onUniverseRequest
+        }
+      }
+    }
+  );
+};
+var RootView = class extends VBox {
+  #window;
+  #onWindowResize = () => this.doResize();
+  #universe;
+  #marginRight;
+  #marginBottom;
+  #view;
+  constructor(elementOrUniverse, universeOrView, view = DEFAULT_VIEW6) {
+    const element = elementOrUniverse instanceof HTMLElement ? elementOrUniverse : void 0;
+    super(element, { useShadowDom: "pure" });
+    if (elementOrUniverse && !(elementOrUniverse instanceof HTMLElement)) {
+      this.#universe = elementOrUniverse;
+    } else if (universeOrView && typeof universeOrView !== "function") {
+      this.#universe = universeOrView;
+    }
+    this.#view = typeof universeOrView === "function" ? universeOrView : view;
+    if (!this.element.parentElement) {
+      this.markAsRoot();
+    }
+    this.performUpdate();
+  }
+  get universe() {
+    return this.#universe;
+  }
+  set universe(universe) {
+    if (this.#universe === universe) {
+      return;
+    }
+    this.#universe = universe;
+    this.requestUpdate();
+  }
+  performUpdate() {
+    this.#view(
+      {
+        universe: this.#universe,
+        marginRight: this.#marginRight,
+        marginBottom: this.#marginBottom
+      },
+      void 0,
+      this.contentElement
+    );
   }
   attachToDocument(document2) {
-    this.window?.removeEventListener("resize", this.#onWindowResize, false);
-    this.window = document2.defaultView;
-    this.window?.addEventListener("resize", this.#onWindowResize, false);
+    this.#window?.removeEventListener("resize", this.#onWindowResize, false);
+    this.#window = document2.defaultView;
+    this.#window?.addEventListener("resize", this.#onWindowResize, false);
     this.doResize();
     this.show(document2.body);
   }
   onDetach() {
-    this.window?.removeEventListener("resize", this.#onWindowResize, false);
-    this.window = null;
+    this.#window?.removeEventListener("resize", this.#onWindowResize, false);
+    this.#window = null;
     super.onDetach();
   }
   doResize() {
-    if (this.window) {
+    if (this.#window) {
       const size = this.constraints().minimum;
       const zoom = ZoomManager.instance().zoomFactor();
-      const right = Math.min(0, this.window.innerWidth - size.width / zoom);
-      this.element.style.marginRight = right + "px";
-      const bottom = Math.min(0, this.window.innerHeight - size.height / zoom);
-      this.element.style.marginBottom = bottom + "px";
+      const marginRight = Math.min(0, this.#window.innerWidth - size.width / zoom) || 0;
+      const marginBottom = Math.min(0, this.#window.innerHeight - size.height / zoom) || 0;
+      if (this.#marginRight !== marginRight || this.#marginBottom !== marginBottom) {
+        this.#marginRight = marginRight;
+        this.#marginBottom = marginBottom;
+        this.performUpdate();
+      }
     }
     super.doResize();
   }
@@ -22420,7 +22566,7 @@ var RootView = class extends VBox {
 // ../../front_end/ui/legacy/SearchableView.ts
 var SearchableView_exports = {};
 __export(SearchableView_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW6,
+  DEFAULT_VIEW: () => DEFAULT_VIEW7,
   SearchConfig: () => SearchConfig,
   SearchableView: () => SearchableView
 });
@@ -22600,7 +22746,7 @@ var searchableView_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./searchableView.css")} */`;
 
 // ../../front_end/ui/legacy/SearchableView.ts
-var { html: html14, nothing: nothing12, render: render18, Directives: Directives7 } = Lit5;
+var { html: html15, nothing: nothing12, render: render19, Directives: Directives7 } = Lit5;
 var UIStrings19 = {
   /**
    * @description Button text and placeholder to replace the current search match in the search bar.
@@ -22675,7 +22821,7 @@ var UIStrings19 = {
 var str_19 = i18n37.i18n.registerUIStrings("ui/legacy/SearchableView.ts", UIStrings19);
 var i18nString19 = i18n37.i18n.getLocalizedString.bind(void 0, str_19);
 function renderClearButton(jslogContext, onClick) {
-  return html14`
+  return html15`
     <devtools-button class="clear-button" tabindex="-1" aria-label=${i18nString19(UIStrings19.clearInput)}
         .data=${{
     variant: Buttons11.Button.Variant.ICON,
@@ -22687,7 +22833,7 @@ function renderClearButton(jslogContext, onClick) {
         @click=${onClick}></devtools-button>`;
 }
 function renderConfigToggle(iconName, label, toggled, onClick) {
-  return html14`
+  return html15`
     <devtools-button aria-label=${label}
         .data=${{
     variant: Buttons11.Button.Variant.ICON_TOGGLE,
@@ -22701,9 +22847,9 @@ function renderConfigToggle(iconName, label, toggled, onClick) {
   }}
         @click=${onClick}></devtools-button>`;
 }
-var DEFAULT_VIEW6 = (input, output, target) => {
+var DEFAULT_VIEW7 = (input, output, target) => {
   const replaceLabel = input.secondRowVisible ? i18nString19(UIStrings19.disableFindAndReplace) : i18nString19(UIStrings19.enableFindAndReplace);
-  render18(html14`
+  render19(html15`
     <style>${searchableView_css_default}</style>
     <slot></slot>
     <div class="search-bar ${input.searchIsVisible ? "" : "hidden"} ${input.secondRowVisible ? "replaceable" : ""}"
@@ -22854,7 +23000,7 @@ var SearchableView = class extends VBox {
   #historyPosition = 0;
   currentQuery;
   valueChangedTimeoutId;
-  constructor(searchableOrElement, replaceableOrView, settingName, element, view = DEFAULT_VIEW6) {
+  constructor(searchableOrElement, replaceableOrView, settingName, element, view = DEFAULT_VIEW7) {
     const isElement = searchableOrElement instanceof HTMLElement || searchableOrElement === void 0;
     super(isElement ? searchableOrElement : element, { useShadowDom: true });
     this.#view = isElement && typeof replaceableOrView === "function" ? replaceableOrView : view;
@@ -23790,9 +23936,9 @@ var SimpleView = class extends VBox {
 };
 
 // ../../front_end/ui/legacy/StackPane.ts
-var { html: html15, render: render19 } = Lit6;
+var { html: html16, render: render20 } = Lit6;
 var SLOT_VIEW = (input, _output, target) => {
-  render19(html15`<slot name=${input.name}></slot>`, target);
+  render20(html16`<slot name=${input.name}></slot>`, target);
 };
 var SlotView = class extends SimpleView {
   #pane;
@@ -23817,7 +23963,7 @@ var SlotView = class extends SimpleView {
   }
 };
 var STACK_VIEW = (input, _output, target) => {
-  render19(html15`<devtools-widget ${widget(WrapperWidget, { widget: input.location.widget() })}></devtools-widget>`, target);
+  render20(html16`<devtools-widget ${widget(WrapperWidget, { widget: input.location.widget() })}></devtools-widget>`, target);
 };
 var StackPaneElement = class extends HTMLElement {
   #location = ViewManager.instance().createStackLocation();
@@ -23882,11 +24028,11 @@ customElements.define("devtools-stack-pane", StackPaneElement);
 // ../../front_end/ui/legacy/TargetCrashedScreen.ts
 var TargetCrashedScreen_exports = {};
 __export(TargetCrashedScreen_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW7,
+  DEFAULT_VIEW: () => DEFAULT_VIEW8,
   TargetCrashedScreen: () => TargetCrashedScreen
 });
 import * as i18n41 from "../../core/i18n/i18n.js";
-import { html as html16, render as render20 } from "../lit/lit.js";
+import { html as html17, render as render21 } from "../lit/lit.js";
 
 // gen/front_end/ui/legacy/targetCrashedScreen.css.js
 var targetCrashedScreen_css_default = `/*
@@ -23921,9 +24067,9 @@ var UIStrings21 = {
 };
 var str_21 = i18n41.i18n.registerUIStrings("ui/legacy/TargetCrashedScreen.ts", UIStrings21);
 var i18nString21 = i18n41.i18n.getLocalizedString.bind(void 0, str_21);
-var DEFAULT_VIEW7 = (input, _output, target) => {
-  render20(
-    html16`
+var DEFAULT_VIEW8 = (input, _output, target) => {
+  render21(
+    html17`
     <style>${targetCrashedScreen_css_default}</style>
     <div class="message">${i18nString21(UIStrings21.devtoolsWasDisconnectedFromThe)}</div>
     <div class="message">${i18nString21(UIStrings21.oncePageIsReloadedDevtoolsWill)}</div>`,
@@ -23932,7 +24078,7 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
 };
 var TargetCrashedScreen = class extends VBox {
   hideCallback;
-  constructor(hideCallback, view = DEFAULT_VIEW7) {
+  constructor(hideCallback, view = DEFAULT_VIEW8) {
     super({ useShadowDom: true });
     view({}, void 0, this.contentElement);
     this.hideCallback = hideCallback;
@@ -24308,7 +24454,7 @@ var UIStrings22 = {
 var str_22 = i18n43.i18n.registerUIStrings("ui/legacy/Treeoutline.ts", UIStrings22);
 var i18nString22 = i18n43.i18n.getLocalizedString.bind(void 0, str_22);
 var nodeToParentTreeElementMap = /* @__PURE__ */ new WeakMap();
-var { render: render21 } = Lit7;
+var { render: render22 } = Lit7;
 var Events11 = /* @__PURE__ */ ((Events12) => {
   Events12["ElementAttached"] = "ElementAttached";
   Events12["ElementsDetached"] = "ElementsDetached";
@@ -24966,7 +25112,7 @@ var TreeElement = class {
       this.listItemNode.insertBefore(this.leadingIconsElement, this.titleElement);
       this.ensureSelection();
     }
-    render21(icons, this.leadingIconsElement);
+    render22(icons, this.leadingIconsElement);
   }
   setTrailingIcons(icons) {
     if (!this.trailingIconsElement && !icons.length) {
@@ -24979,7 +25125,7 @@ var TreeElement = class {
       this.listItemNode.appendChild(this.trailingIconsElement);
       this.ensureSelection();
     }
-    render21(icons, this.trailingIconsElement);
+    render22(icons, this.trailingIconsElement);
   }
   get tooltip() {
     return this.tooltipInternal;

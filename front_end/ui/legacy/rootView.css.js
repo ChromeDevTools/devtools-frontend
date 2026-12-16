@@ -9,7 +9,7 @@ export default `/*
  * found in the LICENSE file.
  */
 
-.root-view {
+:host {
   background-color: var(--sys-color-cdt-base-container);
   overflow: hidden;
   position: absolute !important; /* stylelint-disable-line declaration-no-important */

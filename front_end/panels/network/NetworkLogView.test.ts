@@ -36,6 +36,7 @@ import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
 import {activate} from '../../testing/ResourceTreeHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Settings from '../../ui/settings/settings.js';
@@ -2155,6 +2156,124 @@ describe('NetworkLogView', () => {
     await networkLogView.updateComplete;
     assert.isFalse(view.lastCall.args[0].isNodeSelected);
     assert.isTrue(networkLogView.element.classList.contains('no-node-selected'));
+  });
+});
+
+describe('NetworkLogView calculator boundaries', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupActionRegistry();
+  let connection: MockCDPConnection;
+  let target: SDK.Target.Target;
+  let networkLogView: Network.NetworkLogView.NetworkLogView;
+
+  beforeEach(() => {
+    registerNoopActions(['network.toggle-recording', 'inspector-main.reload']);
+    connection = new MockCDPConnection();
+    target = env.universe.createTarget({connection});
+  });
+
+  afterEach(() => {
+    networkLogView?.detach();
+    for (const existingTarget of SDK.TargetManager.TargetManager.instance().targets()) {
+      existingTarget.dispose('afterEach');
+    }
+  });
+
+  it('updates calculator boundaries for both visible and filtered requests', async () => {
+    const filterBar = new UI.FilterBar.FilterBar('network-panel', true);
+    networkLogView = createNetworkLogView(filterBar);
+    renderElementIntoDOM(networkLogView);
+
+    const xhrCategoryTitle = Common.ResourceType.resourceTypes.XHR.category().title();
+    const xhrFilterButton = filterBar.element.querySelector(
+        `.filter-bitset-filter [role="option"][title="${xhrCategoryTitle}"]`,
+    );
+    assert.instanceOf(xhrFilterButton, HTMLElement);
+    assert.strictEqual(xhrFilterButton.getAttribute('aria-selected'), 'false');
+    dispatchClickEvent(xhrFilterButton);
+    assert.strictEqual(xhrFilterButton.getAttribute('aria-selected'), 'true');
+
+    assert.strictEqual(networkLogView.calculator().minimumBoundary(), -1);
+    assert.strictEqual(networkLogView.calculator().maximumBoundary(), -1);
+
+    const appendRequest = async(
+        requestId: string,
+        type: Protocol.Network.ResourceType,
+        startTime: number,
+        endTime: number,
+        ): Promise<SDK.NetworkRequest.NetworkRequest> => {
+      const requestIndex = env.universe.networkLog.requests().length;
+      const exampleUrl = urlString`http://example.com/`;
+      connection.dispatchEvent(
+          'Network.requestWillBeSent',
+          {
+            requestId: requestId as Protocol.Network.RequestId,
+            loaderId: 'loaderId' as Protocol.Network.LoaderId,
+            documentURL: exampleUrl,
+            request: {
+              url: exampleUrl,
+              method: 'GET',
+              headers: {},
+              initialPriority: Protocol.Network.ResourcePriority.High,
+              referrerPolicy: Protocol.Network.RequestReferrerPolicy.StrictOriginWhenCrossOrigin,
+            },
+            timestamp: startTime as Protocol.Network.MonotonicTime,
+            wallTime: startTime as Protocol.Network.TimeSinceEpoch,
+            initiator: {type: Protocol.Network.InitiatorType.Other},
+            redirectHasExtraInfo: false,
+            type,
+          },
+          target.sessionId,
+      );
+      connection.dispatchEvent(
+          'Network.loadingFinished',
+          {
+            requestId: requestId as Protocol.Network.RequestId,
+            timestamp: endTime as Protocol.Network.MonotonicTime,
+            encodedDataLength: 0,
+          },
+          target.sessionId,
+      );
+      await doubleRaf();
+      const request = env.universe.networkLog.requests()[requestIndex];
+      assert.exists(request);
+      return request;
+    };
+
+    const requestA = await appendRequest('a', Protocol.Network.ResourceType.Script, 1, 2);
+    const nodeA = networkLogView.nodeForRequest(requestA);
+    assert.exists(nodeA);
+    assert.strictEqual(requestA.requestId(), 'a');
+    assert.strictEqual(requestA.resourceType().name(), 'script');
+    assert.isTrue(Network.NetworkLogView.isRequestFilteredOut(nodeA));
+    assert.strictEqual(requestA.startTime, 1);
+    assert.strictEqual(requestA.endTime, 2);
+    assert.strictEqual(networkLogView.calculator().minimumBoundary(), 1);
+    assert.strictEqual(networkLogView.calculator().maximumBoundary(), 2);
+
+    const requestB = await appendRequest('b', Protocol.Network.ResourceType.XHR, 3, 4);
+    const nodeB = networkLogView.nodeForRequest(requestB);
+    assert.exists(nodeB);
+    assert.strictEqual(requestB.requestId(), 'b');
+    assert.strictEqual(requestB.resourceType().name(), 'xhr');
+    assert.isFalse(Network.NetworkLogView.isRequestFilteredOut(nodeB));
+    assert.strictEqual(requestB.startTime, 3);
+    assert.strictEqual(requestB.endTime, 4);
+    assert.strictEqual(networkLogView.calculator().minimumBoundary(), 1);
+    assert.strictEqual(networkLogView.calculator().maximumBoundary(), 4);
+
+    const requestC = await appendRequest('c', Protocol.Network.ResourceType.Script, 5, 6);
+    const nodeC = networkLogView.nodeForRequest(requestC);
+    assert.exists(nodeC);
+    assert.strictEqual(requestC.requestId(), 'c');
+    assert.strictEqual(requestC.resourceType().name(), 'script');
+    assert.isTrue(Network.NetworkLogView.isRequestFilteredOut(nodeC));
+    assert.strictEqual(requestC.startTime, 5);
+    assert.strictEqual(requestC.endTime, 6);
+    assert.strictEqual(networkLogView.calculator().minimumBoundary(), 1);
+    assert.strictEqual(networkLogView.calculator().maximumBoundary(), 6);
   });
 });
 

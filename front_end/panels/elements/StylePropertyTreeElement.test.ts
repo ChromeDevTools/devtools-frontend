@@ -894,10 +894,9 @@ describe('StylePropertyTreeElement', () => {
       commit(text());
     });
 
-    function openShadowEditor(swatch: InlineEditor.Swatches.CSSShadowSwatch):
-        InlineEditor.CSSShadowEditor.CSSShadowEditor {
+    function openShadowEditor(swatch: HTMLElement): InlineEditor.CSSShadowEditor.CSSShadowEditor {
       showPopover.resetHistory();
-      swatch.iconElement().click();
+      swatch.click();
       sinon.assert.calledOnce(showPopover);
       const [editor] = showPopover.firstCall.args;
       assert.instanceOf(editor, InlineEditor.CSSShadowEditor.CSSShadowEditor);
@@ -920,7 +919,7 @@ describe('StylePropertyTreeElement', () => {
       const text = () => `box-shadow: ${parts.join(', ')}`;
       // The shadow renderer puts the text of the value together from the shadow editor and the renderers of the parts.
       const {valueElement, edit, commit} = await renderEditable('box-shadow', parts.join(', '));
-      const [first, second] = valueElement.querySelectorAll('css-shadow-swatch');
+      const [first, second] = valueElement.querySelectorAll<HTMLElement>('.css-shadow-swatch');
       assert.exists(first);
       assert.exists(second);
 
@@ -1143,9 +1142,8 @@ describe('StylePropertyTreeElement', () => {
         ['display', 'inline'],
       ]));
       stylePropertyTreeElement.updateAuthoringHint();
-      assert(
-          stylePropertyTreeElement.listItemElement.classList.contains('inactive-property'),
-          'CSS hint was not rendered.');
+      assert(stylePropertyTreeElement.listItemElement.classList.contains('inactive-property'),
+             'CSS hint was not rendered.');
     });
 
     it('should not create a hint for SVG elements', () => {
@@ -1163,9 +1161,8 @@ describe('StylePropertyTreeElement', () => {
         ['display', 'inline'],
       ]));
       stylePropertyTreeElement.updateAuthoringHint();
-      assert.isNotOk(
-          stylePropertyTreeElement.listItemElement.classList.contains('inactive-property'),
-          'CSS hint was rendered unexpectedly.');
+      assert.isNotOk(stylePropertyTreeElement.listItemElement.classList.contains('inactive-property'),
+                     'CSS hint was rendered unexpectedly.');
     });
   });
 
@@ -1273,8 +1270,8 @@ describe('StylePropertyTreeElement', () => {
 
       const jumpToSectionSpy = sinon.spy(stylesSidebarPane, 'jumpToSection');
       details.goToDefinition();
-      sinon.assert.calledOnceWithExactly(
-          jumpToSectionSpy, '--prop', Elements.StylesSidebarPane.REGISTERED_PROPERTY_SECTION_NAME);
+      sinon.assert.calledOnceWithExactly(jumpToSectionSpy, '--prop',
+                                         Elements.StylesSidebarPane.REGISTERED_PROPERTY_SECTION_NAME);
     });
 
     it('linkifies var functions to initial-value registrations', async () => {
@@ -1470,8 +1467,8 @@ describe('StylePropertyTreeElement', () => {
             SDK.CSSPropertyParser.tokenizeDeclaration(stylePropertyTreeElement.name, stylePropertyTreeElement.value);
         assert.exists(ast);
         const matching = SDK.CSSPropertyParser.BottomUpTreeMatching.walk(
-            ast, [new SDK.CSSPropertyParserMatchers.VariableMatcher(
-                     stylePropertyTreeElement.matchedStyles(), stylePropertyTreeElement.property.ownerStyle)]);
+            ast, [new SDK.CSSPropertyParserMatchers.VariableMatcher(stylePropertyTreeElement.matchedStyles(),
+                                                                    stylePropertyTreeElement.property.ownerStyle)]);
 
         const res = {
           hasUnresolvedVars: matching.hasUnresolvedSubstitutions(ast.tree),
@@ -1725,11 +1722,10 @@ describe('StylePropertyTreeElement', () => {
       const {promise, resolve} = Promise.withResolvers<void>();
       const view = sinon.stub<Parameters<Elements.CSSValueTraceView.View>>().callsFake(() => resolve());
       void new Elements.CSSValueTraceView.CSSValueTraceView(undefined, view)
-          .showTrace(
-              property, null, matchedStyles, new Map(),
-              Elements.StylePropertyTreeElement.getPropertyRenderers(
-                  property.name, property.ownerStyle, stylesSidebarPane, matchedStyles, null, new Map(), null),
-              false, 0, false);
+          .showTrace(property, null, matchedStyles, new Map(),
+                     Elements.StylePropertyTreeElement.getPropertyRenderers(
+                         property.name, property.ownerStyle, stylesSidebarPane, matchedStyles, null, new Map(), null),
+                     false, 0, false);
 
       await promise;
 
@@ -1782,9 +1778,8 @@ describe('StylePropertyTreeElement', () => {
         const valueElement = await updateTitle(stylePropertyTreeElement);
 
         // The value widget is the first child of the value element, and the shadow widget is its first child.
-        assert.strictEqual(valueElement.firstElementChild?.firstElementChild?.firstElementChild instanceof
-                               InlineEditor.Swatches.CSSShadowSwatch,
-                           success);
+        const swatchEl = valueElement.firstElementChild?.firstElementChild?.firstElementChild;
+        assert.strictEqual(Boolean(swatchEl?.classList.contains('css-shadow-swatch')), success);
         assert.strictEqual(valueElement.innerText, value);
       };
 
@@ -1852,8 +1847,8 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
 
-      assert.instanceOf(stylePropertyTreeElement.valueElement.firstElementChild?.firstElementChild?.firstElementChild,
-                        InlineEditor.Swatches.CSSShadowSwatch);
+      const swatchEl = stylePropertyTreeElement.valueElement.firstElementChild?.firstElementChild?.firstElementChild;
+      assert.isTrue(swatchEl?.classList.contains('css-shadow-swatch'));
       const colorSwatch = stylePropertyTreeElement.valueElement.querySelector('devtools-color-swatch');
       assert.exists(colorSwatch);
       assert.strictEqual(colorSwatch.color?.asString(), 'blue');
@@ -1864,11 +1859,11 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
 
-      const swatches = stylePropertyTreeElement.valueElement.querySelectorAll('css-shadow-swatch');
-      assert.exists(swatches);
-      assert.lengthOf(swatches, 2);
-      assert.strictEqual(swatches[0].parentElement?.innerText, 'inset 10px 11px blue');
-      assert.strictEqual(swatches[1].parentElement?.innerText, '6px 5px red');
+      const swatchElements = stylePropertyTreeElement.valueElement.querySelectorAll<HTMLElement>('.css-shadow-swatch');
+      assert.exists(swatchElements);
+      assert.lengthOf(swatchElements, 2);
+      assert.strictEqual(swatchElements[0].parentElement?.innerText, 'inset 10px 11px blue');
+      assert.strictEqual(swatchElements[1].parentElement?.innerText, '6px 5px red');
     });
 
     it('correctly parses text-shadow', async () => {
@@ -1876,7 +1871,7 @@ describe('StylePropertyTreeElement', () => {
           getTreeElement('text-shadow', 'inset 10px 11px blue, 6px 5px red, 5px 5px 0 0 yellow');
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
-      const swatches = stylePropertyTreeElement.valueElement.querySelectorAll('css-shadow-swatch');
+      const swatches = stylePropertyTreeElement.valueElement.querySelectorAll<HTMLElement>('.css-shadow-swatch');
       assert.exists(swatches);
       assert.lengthOf(swatches, 1);
       assert.strictEqual(swatches[0].parentElement?.innerText, '6px 5px red');
@@ -1887,8 +1882,8 @@ describe('StylePropertyTreeElement', () => {
         const stylePropertyTreeElement = getTreeElement('box-shadow', `10px 11px ${colorMix}`);
         await updateTitle(stylePropertyTreeElement);
         assert.exists(stylePropertyTreeElement.valueElement);
-        assert.instanceOf(stylePropertyTreeElement.valueElement.firstElementChild?.firstElementChild?.firstElementChild,
-                          InlineEditor.Swatches.CSSShadowSwatch);
+        const swatchEl = stylePropertyTreeElement.valueElement.firstElementChild?.firstElementChild?.firstElementChild;
+        assert.isTrue(swatchEl?.classList.contains('css-shadow-swatch'));
         const swatches = stylePropertyTreeElement.valueElement.querySelectorAll('.color-mix-swatch');
         assert.lengthOf(swatches, 1);
       });
@@ -1901,7 +1896,7 @@ describe('StylePropertyTreeElement', () => {
       const stylePropertyTreeElement = getTreeElement('box-shadow', 'var(--offset) red, var(--shadow)');
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
-      const swatches = stylePropertyTreeElement.valueElement?.querySelectorAll('css-shadow-swatch');
+      const swatches = stylePropertyTreeElement.valueElement?.querySelectorAll<HTMLElement>('.css-shadow-swatch');
       assert.exists(swatches);
       assert.lengthOf(swatches, 2);
       assert.strictEqual(swatches[0].parentElement?.innerText, 'var(--offset) red');
@@ -1915,23 +1910,22 @@ describe('StylePropertyTreeElement', () => {
           getTreeElement('box-shadow', 'var(--offset) red, inset 8px 9px 10px 11px yellow');
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
-      const swatches = stylePropertyTreeElement.valueElement.querySelectorAll('css-shadow-swatch');
-      assert.exists(swatches);
-      assert.lengthOf(swatches, 2);
+      const swatchElements = stylePropertyTreeElement.valueElement.querySelectorAll<HTMLElement>('.css-shadow-swatch');
+      assert.exists(swatchElements);
+      assert.lengthOf(swatchElements, 2);
 
       const showPopoverStub = sinon.stub(stylePropertyTreeElement.stylesContainer().swatchPopoverHelper(), 'show');
 
       const editorProperties = (editor: InlineEditor.CSSShadowEditor.CSSShadowEditor): string[] =>
           Array.from(editor.contentElement.querySelectorAll('.shadow-editor-field'))
-              .map(
-                  field => field.querySelector('input')?.value ??
-                      Array.from(field.querySelectorAll('button'))
-                          .map(button => button.classList.contains('enabled') ? button.innerText : undefined)
-                          .filter((b): b is string => Boolean(b)))
+              .map(field => field.querySelector('input')?.value ??
+                       Array.from(field.querySelectorAll('button'))
+                           .map(button => button.classList.contains('enabled') ? button.innerText : undefined)
+                           .filter((b): b is string => Boolean(b)))
               .flat();
 
       {
-        swatches[0].iconElement().click();
+        swatchElements[0].click();
         sinon.assert.calledOnce(showPopoverStub);
         assert.instanceOf(showPopoverStub.args[0][0], InlineEditor.CSSShadowEditor.CSSShadowEditor);
         const editor = showPopoverStub.args[0][0];
@@ -1940,7 +1934,7 @@ describe('StylePropertyTreeElement', () => {
       }
 
       {
-        swatches[1].iconElement().click();
+        swatchElements[1].click();
         sinon.assert.calledTwice(showPopoverStub);
         assert.instanceOf(showPopoverStub.args[1][0], InlineEditor.CSSShadowEditor.CSSShadowEditor);
         const editor = showPopoverStub.args[1][0];
@@ -1954,11 +1948,11 @@ describe('StylePropertyTreeElement', () => {
       renderElementIntoDOM(stylePropertyTreeElement.listItemElement, {allowMultipleChildren: true});
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
-      const swatches = stylePropertyTreeElement.valueElement?.querySelectorAll('css-shadow-swatch');
+      const swatches = stylePropertyTreeElement.valueElement?.querySelectorAll<HTMLElement>('.css-shadow-swatch');
       assert.exists(swatches);
       assert.lengthOf(swatches, 1);
       const showPopoverStub = sinon.stub(stylePropertyTreeElement.stylesContainer().swatchPopoverHelper(), 'show');
-      swatches[0].iconElement().click();
+      swatches[0].click();
       sinon.assert.calledOnce(showPopoverStub);
 
       const applyStyleTextStub = sinon.stub(stylePropertyTreeElement, 'applyStyleText');
@@ -1975,11 +1969,11 @@ describe('StylePropertyTreeElement', () => {
       renderElementIntoDOM(stylePropertyTreeElement.listItemElement, {allowMultipleChildren: true});
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
-      const swatches = stylePropertyTreeElement.valueElement?.querySelectorAll('css-shadow-swatch');
+      const swatches = stylePropertyTreeElement.valueElement?.querySelectorAll<HTMLElement>('.css-shadow-swatch');
       assert.exists(swatches);
       assert.lengthOf(swatches, 1);
       const showPopoverStub = sinon.stub(stylePropertyTreeElement.stylesContainer().swatchPopoverHelper(), 'show');
-      swatches[0].iconElement().click();
+      swatches[0].click();
       sinon.assert.calledOnce(showPopoverStub);
 
       const applyStyleTextStub = sinon.stub(stylePropertyTreeElement, 'applyStyleText');
@@ -1997,33 +1991,42 @@ describe('StylePropertyTreeElement', () => {
       const stylePropertyTreeElement = getTreeElement('box-shadow', '10px 11px red, var(--props)');
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
-      const swatches = stylePropertyTreeElement.valueElement.querySelectorAll('css-shadow-swatch');
-      assert.exists(swatches);
-      assert.lengthOf(swatches, 2);
+      const swatchElements = stylePropertyTreeElement.valueElement.querySelectorAll<HTMLElement>('.css-shadow-swatch');
+      assert.exists(swatchElements);
+      assert.lengthOf(swatchElements, 2);
 
-      assert.isTrue(swatches[0].model().isBoxShadow());
-      assert.isFalse(swatches[0].model().inset());
-      assert.strictEqual(swatches[0].model().offsetX().asCSSText(), '10px');
-      assert.strictEqual(swatches[0].model().offsetY().asCSSText(), '11px');
-      assert.strictEqual(swatches[0].model().blurRadius().asCSSText(), '0');
-      assert.strictEqual(swatches[0].model().spreadRadius().asCSSText(), '0');
+      const showPopoverStub = sinon.stub(stylePropertyTreeElement.stylesContainer().swatchPopoverHelper(), 'show');
+      const applyStyleTextStub = sinon.stub(stylePropertyTreeElement, 'applyStyleText');
 
-      swatches[0].model().setSpreadRadius(new InlineEditor.CSSShadowEditor.CSSLength(8, 'px'));
-      swatches[0].model().setBlurRadius(new InlineEditor.CSSShadowEditor.CSSLength(5, 'px'));
-      assert.strictEqual(swatches[0].model().blurRadius().asCSSText(), '5px');
-      assert.strictEqual(swatches[0].model().spreadRadius().asCSSText(), '8px');
+      swatchElements[0].click();
+      sinon.assert.calledOnce(showPopoverStub);
+      const firstInputs = Array.from(showPopoverStub.args[0][0].contentElement.querySelectorAll('.shadow-editor-field'))
+                              .map(field => field.querySelector('input'));
+      assert.strictEqual(firstInputs[1]?.value, '10px');
+      assert.strictEqual(firstInputs[2]?.value, '11px');
+      assert.strictEqual(firstInputs[3]?.value, '0');
+      assert.strictEqual(firstInputs[4]?.value, '0');
+      firstInputs[3]!.value = '5px';
+      firstInputs[3]!.dispatchEvent(new InputEvent('input', {data: '5px'}));
+      firstInputs[4]!.value = '8px';
+      firstInputs[4]!.dispatchEvent(new InputEvent('input', {data: '8px'}));
+      sinon.assert.calledWithExactly(applyStyleTextStub, 'box-shadow: 10px 11px 5px 8px red, var(--props)', false);
 
-      assert.isTrue(swatches[1].model().isBoxShadow());
-      assert.isFalse(swatches[1].model().inset());
-      assert.strictEqual(swatches[1].model().offsetX().asCSSText(), '12px');
-      assert.strictEqual(swatches[1].model().offsetY().asCSSText(), '13px');
-      assert.strictEqual(swatches[1].model().blurRadius().asCSSText(), '0');
-      assert.strictEqual(swatches[1].model().spreadRadius().asCSSText(), '0');
-
-      swatches[1].model().setBlurRadius(new InlineEditor.CSSShadowEditor.CSSLength(5, 'px'));
-      swatches[1].model().setSpreadRadius(new InlineEditor.CSSShadowEditor.CSSLength(8, 'px'));
-      assert.strictEqual(swatches[1].model().blurRadius().asCSSText(), '5px');
-      assert.strictEqual(swatches[1].model().spreadRadius().asCSSText(), '8px');
+      swatchElements[1].click();
+      sinon.assert.calledTwice(showPopoverStub);
+      const secondInputs =
+          Array.from(showPopoverStub.args[1][0].contentElement.querySelectorAll('.shadow-editor-field'))
+              .map(field => field.querySelector('input'));
+      assert.strictEqual(secondInputs[1]?.value, '12px');
+      assert.strictEqual(secondInputs[2]?.value, '13px');
+      assert.strictEqual(secondInputs[3]?.value, '0');
+      assert.strictEqual(secondInputs[4]?.value, '0');
+      secondInputs[3]!.value = '5px';
+      secondInputs[3]!.dispatchEvent(new InputEvent('input', {data: '5px'}));
+      secondInputs[4]!.value = '8px';
+      secondInputs[4]!.dispatchEvent(new InputEvent('input', {data: '8px'}));
+      sinon.assert.calledWithExactly(applyStyleTextStub, 'box-shadow: 10px 11px 5px 8px red, 12px 13px 5px 8px red',
+                                     false);
     });
 
     class StubSyntaxNode implements CodeMirror.SyntaxNode {

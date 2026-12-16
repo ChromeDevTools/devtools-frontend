@@ -38,6 +38,7 @@ import * as ColorMixSwatch from './ColorMixSwatch.js';
 import * as ColorSwatchPopoverIcon from './ColorSwatchPopoverIcon.js';
 import * as ComputedStyleWidget from './ComputedStyleWidget.js';
 import * as CSSRuleValidator from './CSSRuleValidator.js';
+import * as CSSShadowSwatch from './CSSShadowSwatch.js';
 import * as CSSSpecificityBreakdown from './CSSSpecificityBreakdown.js';
 import * as CSSValueTraceView from './CSSValueTraceView.js';
 import * as DOMPath from './DOMPath.js';
@@ -76,6 +77,7 @@ export {
   ColorSwatchPopoverIcon,
   ComputedStyleWidget,
   CSSRuleValidator,
+  CSSShadowSwatch,
   CSSSpecificityBreakdown,
   CSSValueTraceView,
   DOMPath,

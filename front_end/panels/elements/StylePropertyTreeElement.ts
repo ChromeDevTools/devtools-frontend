@@ -46,6 +46,7 @@ import {
 } from './ColorSwatchPopoverIcon.js';
 import * as ElementsComponents from './components/components.js';
 import {cssRuleValidatorsMap, type Hint} from './CSSRuleValidator.js';
+import {renderCSSShadowSwatch} from './CSSShadowSwatch.js';
 import {CSSValueTraceView} from './CSSValueTraceView.js';
 import {ElementsPanel} from './ElementsPanel.js';
 import {
@@ -144,11 +145,6 @@ const UIStrings = {
    * @description Title of the button that opens the CSS position-area editor in the Styles tab of the Elements panel.
    */
   positionAreaEditorButton: 'Open `position-area` editor',
-  /**
-   * @description Tooltip text for an icon that opens the shadow editor. The shadow editor is a tool
-   * which allows the user to edit CSS shadow properties.
-   */
-  openShadowEditor: 'Open shadow editor',
   /**
    * @description A context menu item in the Styles tab of the Elements panel to copy CSS declaration as JavaScript property.
    */
@@ -1596,30 +1592,26 @@ export class ShadowModel implements InlineEditor.CSSShadowEditor.CSSShadowModel 
 
 interface ShadowWidgetViewInput {
   model: ShadowModel;
-  showPopover: (swatch: InlineEditor.Swatches.CSSShadowSwatch) => void;
+  showPopover: (model: ShadowModel, anchorElement: HTMLElement) => void;
 }
 
 type ShadowWidgetView = (input: ShadowWidgetViewInput, output: undefined, target: HTMLElement) => void;
 
 const SHADOW_WIDGET_DEFAULT_VIEW: ShadowWidgetView = (input, _output, target) => {
   // clang-format off
-  render(html`<css-shadow-swatch
-    role="button"
-    .cssShadowModel=${input.model}
-    title=${i18nString(UIStrings.openShadowEditor)}
-    jslog=${VisualLogging.showStyleEditor('css-shadow').track({click: true})}
-    @click=${function(this: InlineEditor.Swatches.CSSShadowSwatch, event: Event) {
+  render(html`${renderCSSShadowSwatch({
+    onClick: event => {
       event.consume(true);
-      input.showPopover(this);
-    }}
-    @keydown=${function(this: InlineEditor.Swatches.CSSShadowSwatch, event: KeyboardEvent) {
+      input.showPopover(input.model, event.currentTarget as HTMLElement);
+    },
+    onKeydown: event => {
       if (!event.isComposing && Platform.KeyboardUtilities.isEnterOrSpaceKey(event)) {
         event.consume(true);
-        input.showPopover(this);
+        input.showPopover(input.model, event.currentTarget as HTMLElement);
       }
-    }}
-    @mousedown=${(event: Event) => event.consume()}
-  ></css-shadow-swatch>${input.model.renderContents()}`, target);
+    },
+    onMousedown: event => event.consume(),
+  })}${input.model.renderContents()}`, target);
   // clang-format on
 };
 
@@ -1664,9 +1656,9 @@ class ShadowWidget extends UI.Widget.Widget {
     const popoverHelper = this.#popoverHelper;
     this.#view({
       model: this.#model,
-      showPopover: swatch => {
+      showPopover: (model, anchorElement) => {
         Host.userMetrics.swatchActivated(Host.UserMetrics.SwatchType.SHADOW);
-        popoverHelper.showPopover(swatch);
+        popoverHelper.showPopover(model, anchorElement);
       },
     },
                undefined, this.contentElement);

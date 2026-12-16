@@ -17,7 +17,6 @@ generate_css("css_files") {
     "cssAngleEditor.css",
     "cssAngleSwatch.css",
     "cssShadowEditor.css",
-    "cssShadowSwatch.css",
     "positionAreaEditor.css",
     "swatchPopover.css",
   ]
@@ -39,7 +38,6 @@ devtools_ui_module("inline_editor") {
     "InlineEditorUtils.ts",
     "PositionAreaEditor.ts",
     "SwatchPopoverHelper.ts",
-    "Swatches.ts",
   ]
 
   ts_deps = [

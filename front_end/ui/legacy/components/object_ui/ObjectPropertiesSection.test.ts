@@ -2281,6 +2281,124 @@ describe('ObjectTreeExpansionTracker', () => {
   });
 });
 
+describe('ObjectTree auto-expand and search helpers', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+
+  const createLocalTree =
+      (value: unknown, search?: UI.TreeOutline.TreeSearch<ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase>) =>
+          new ObjectUI.ObjectPropertiesSection.ObjectTree(
+              SDK.RemoteObject.RemoteObject.fromLocalObject(value),
+              {
+                readOnly: true,
+                propertiesMode: ObjectUI.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED,
+                search,
+              },
+          );
+
+  const findProperty = (node: ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase, name: string) =>
+      node.children?.properties?.find(p => p.name === name);
+
+  it('auto-expands single-child wrapper chains up to maxDepth', async () => {
+    const tree = createLocalTree({a: {b: {c: {d: {leaf: 1}}}}});
+    tree.expanded = true;
+
+    const completed = await ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(tree);
+    assert.isTrue(completed);
+
+    const a = findProperty(tree, 'a');
+    assert.exists(a);
+    assert.isTrue(a.expanded);
+    const b = findProperty(a, 'b');
+    assert.exists(b);
+    assert.isTrue(b.expanded);
+    const c = findProperty(b, 'c');
+    assert.exists(c);
+    assert.isTrue(c.expanded);
+    const d = findProperty(c, 'd');
+    assert.exists(d);
+    assert.isFalse(d.expanded);
+  });
+
+  it('expands small levels atomically within the row budget', async () => {
+    const smallTree = createLocalTree({first: {x: 1, y: 2}, second: {z: 3}});
+    smallTree.expanded = true;
+
+    assert.isTrue(await ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(smallTree));
+    assert.isTrue(findProperty(smallTree, 'first')?.expanded);
+    assert.isTrue(findProperty(smallTree, 'second')?.expanded);
+  });
+
+  it('stops expanding a level when it exceeds the row budget', async () => {
+    const largeItems = Array.from({length: 35}, (_, i) => ({id: i}));
+    const largeTree = createLocalTree({items: largeItems, meta: {total: 35}});
+    largeTree.expanded = true;
+
+    assert.isTrue(await ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(largeTree));
+    assert.isFalse(findProperty(largeTree, 'items')?.expanded);
+    assert.isFalse(findProperty(largeTree, 'meta')?.expanded);
+  });
+
+  it('aborts auto-expand when canceled', async () => {
+    const tree = createLocalTree({data: {user: {id: 1}}});
+    tree.expanded = true;
+
+    const completed = await ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(tree, {
+      isCanceled: () => true,
+    });
+    assert.isFalse(completed);
+    assert.isFalse(findProperty(tree, 'data')?.expanded);
+  });
+
+  it('matches bracket paths in nested branches and reveals ancestors', async () => {
+    const search = new UI.TreeOutline.TreeSearch<ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase>();
+    const tree = createLocalTree({items: [{id: 'first'}, {id: 'target'}]}, search);
+
+    const config = new UI.SearchableView.SearchConfig('items[1].id', false, false, false);
+    const completed = await ObjectUI.ObjectPropertiesSection.searchObjectTree(tree, search, config);
+    assert.isTrue(completed);
+
+    const match = search.currentMatch();
+    assert.exists(match);
+    assert.instanceOf(match.node, ObjectUI.ObjectPropertiesSection.ObjectTreeNode);
+    assert.strictEqual((match.node as ObjectUI.ObjectPropertiesSection.ObjectTreeNode).path, 'items[1].id');
+
+    ObjectUI.ObjectPropertiesSection.revealObjectTreeNode(match.node);
+    const items = findProperty(tree, 'items');
+    assert.exists(items);
+    assert.isTrue(tree.expanded);
+    assert.isTrue(items.expanded);
+    assert.isTrue(items.showAllChildren);
+    const secondItem = findProperty(items, '1');
+    assert.exists(secondItem);
+    assert.isTrue(secondItem.expanded);
+    assert.isTrue(secondItem.showAllChildren);
+  });
+
+  it('matches dot-notation array index paths', async () => {
+    const search = new UI.TreeOutline.TreeSearch<ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase>();
+    const tree = createLocalTree({items: [{id: 'first'}, {id: 'target'}]}, search);
+
+    const dotConfig = new UI.SearchableView.SearchConfig('items.1.id', false, false, false);
+    assert.isTrue(await ObjectUI.ObjectPropertiesSection.searchObjectTree(tree, search, dotConfig));
+    assert.strictEqual(
+        (search.currentMatch()?.node as ObjectUI.ObjectPropertiesSection.ObjectTreeNode | undefined)?.path,
+        'items[1].id');
+  });
+
+  it('aborts search when canceled', async () => {
+    const search = new UI.TreeOutline.TreeSearch<ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase>();
+    const tree = createLocalTree({outer: {needle: 'found'}}, search);
+    const config = new UI.SearchableView.SearchConfig('found', false, false, false);
+
+    const completed = await ObjectUI.ObjectPropertiesSection.searchObjectTree(tree, search, config, {
+      isCanceled: () => true,
+    });
+    assert.isFalse(completed);
+    assert.isUndefined(search.currentMatch());
+  });
+});
+
 describe('defaultObjectPresentation', () => {
   setupLocaleHooks();
   setupSettingsHooks();

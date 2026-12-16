@@ -90,7 +90,8 @@ describe('DocumentLatency', function() {
 
       delete mainRequestEvent.args.data.timing;
       mainRequestEvent.args.data.headers = [
-        {name: 'X-ResponseMs', value: '1234'},
+        {name: 'X-RequestMs', value: '1234'},
+        {name: 'X-ResponseMs', value: '567'},
       ];
 
       traceEvents[mainRequestEventIndex] = mainRequestEvent;

@@ -10,7 +10,7 @@ import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
-import type * as Protocol from '../../generated/protocol.js';
+import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
@@ -19,7 +19,14 @@ import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
-import {addChildFrame, createResource, getMainFrame} from '../../testing/ResourceTreeHelpers.js';
+import {
+  addChildFrame,
+  createResource,
+  FRAME,
+  getInitializedResourceTreeModel,
+  getMainFrame,
+  MAIN_FRAME_ID,
+} from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createTarget} from '../../testing/TargetHelpers.js';
 import {createFileSystemUISourceCode} from '../../testing/UISourceCodeHelpers.js';
@@ -3378,4 +3385,308 @@ describe('NavigatorView', () => {
          contentScriptsProject.removeProject();
        });
   });
+
+  it('adds and removes dynamic script, stylesheet, and frame UISourceCodes on child frame attach and detach',
+     async () => {
+       const inspectedPageUrl = urlString`http://127.0.0.1:8000/devtools/resources/inspected-page.html`;
+       const dynamicFrameUrl = urlString`http://127.0.0.1:8000/devtools/bindings/resources/dynamic-frame.html`;
+       const dynamicScriptUrl = urlString`http://127.0.0.1:8000/devtools/resources/dynamic-script.js`;
+       const dynamicStyleUrl = urlString`dynamic-style.css`;
+       const childFrameId = 'CHILD_FRAME_DYNAMIC' as Protocol.Page.FrameId;
+       const childContextId = 2 as Protocol.Runtime.ExecutionContextId;
+       const childStyleSheetId = 'DYNAMIC_STYLE_SHEET_ID' as Protocol.DOM.StyleSheetId;
+
+       target.dispose('replaced by test target');
+       const pageConnection = new MockCDPConnection();
+       pageConnection.setSuccessHandler('Page.getResourceTree', () => ({
+                                                                  frameTree: {
+                                                                    frame: {
+                                                                      ...FRAME,
+                                                                      id: MAIN_FRAME_ID,
+                                                                      url: inspectedPageUrl,
+                                                                      domainAndRegistry: '127.0.0.1',
+                                                                      securityOrigin: 'http://127.0.0.1:8000',
+                                                                    },
+                                                                    resources: [],
+                                                                  },
+                                                                }));
+       pageConnection.setSuccessHandler('Debugger.enable',
+                                        () => ({
+                                          debuggerId: 'DEBUGGER_ID' as Protocol.Runtime.UniqueDebuggerId,
+                                        }));
+
+       const pageTarget = createTarget({connection: pageConnection, url: inspectedPageUrl});
+       pageTarget.targetManager().setScopeTarget(pageTarget);
+       await getInitializedResourceTreeModel(pageTarget);
+
+       function snapshotWorkspaceURLs(): string[] {
+         return workspace.uiSourceCodes()
+             .map(code => {
+               const url = code.url();
+               return url.startsWith('debugger://') ? url.replace(/VM\d+/g, 'VM[XXX]') : url;
+             })
+             .sort(Platform.StringUtilities.caseInsensetiveComparator);
+       }
+
+       const navigatorView = createNavigatorView();
+       await navigatorView.updateComplete;
+
+       // Step 1: dumpInitialWorkspace.
+       assert.deepEqual(snapshotWorkspaceURLs(), ['http://127.0.0.1:8000/devtools/resources/inspected-page.html']);
+       const inspectedPageSc = workspace.uiSourceCodeForURL(inspectedPageUrl);
+       if (!inspectedPageSc) {
+         throw new Error('Expected inspected-page.html UISourceCode');
+       }
+       navigatorView.revealUISourceCode(inspectedPageSc);
+       await navigatorView.updateComplete;
+       assert.deepEqual(dumpTree(navigatorView), [
+         {
+           title: 'top',
+           children: [
+             {
+               title: '127.0.0.1:8000',
+               children: [
+                 {
+                   title: 'devtools/resources',
+                   children: [{title: 'inspected-page.html'}],
+                 },
+               ],
+             },
+           ],
+         },
+       ]);
+
+       // Step 2: attachFrame (child iframe with dynamic-frame.html, //# sourceURL=dynamic-script.js,
+       // and /*# sourceURL=dynamic-style.css */).
+       pageConnection.dispatchEvent(
+           'Page.frameNavigated',
+           {
+             frame: {
+               ...FRAME,
+               id: childFrameId,
+               parentId: MAIN_FRAME_ID,
+               name: 'frame',
+               url: dynamicFrameUrl,
+               loaderId: 'CHILD_LOADER_ID' as Protocol.Network.LoaderId,
+               domainAndRegistry: '127.0.0.1',
+               securityOrigin: 'http://127.0.0.1:8000',
+             },
+             type: Protocol.Page.NavigationType.Navigation,
+           },
+           pageTarget.sessionId,
+       );
+       pageConnection.dispatchEvent(
+           'Runtime.executionContextCreated',
+           {
+             context: {
+               id: childContextId,
+               origin: 'http://127.0.0.1:8000',
+               name: '',
+               uniqueId: 'child-execution-context',
+               auxData: {isDefault: true, type: 'default', frameId: childFrameId},
+             },
+           },
+           pageTarget.sessionId,
+       );
+       pageConnection.dispatchEvent(
+           'Debugger.scriptParsed',
+           {
+             scriptId: '101' as Protocol.Runtime.ScriptId,
+             url: dynamicFrameUrl,
+             startLine: 1,
+             startColumn: 8,
+             endLine: 6,
+             endColumn: 9,
+             executionContextId: childContextId,
+             hash: 'inline-hash',
+             executionContextAuxData: {isDefault: true, type: 'default', frameId: childFrameId},
+             hasSourceURL: false,
+             length: 162,
+             scriptLanguage: Protocol.Debugger.ScriptLanguage.JavaScript,
+             embedderName: dynamicFrameUrl,
+             buildId: '',
+           },
+           pageTarget.sessionId,
+       );
+       pageConnection.dispatchEvent(
+           'Debugger.scriptParsed',
+           {
+             scriptId: '102' as Protocol.Runtime.ScriptId,
+             url: 'dynamic-script.js',
+             startLine: 0,
+             startColumn: 0,
+             endLine: 1,
+             endColumn: 31,
+             executionContextId: childContextId,
+             hash: 'dynamic-script-hash',
+             executionContextAuxData: {isDefault: true, type: 'default', frameId: childFrameId},
+             hasSourceURL: true,
+             length: 67,
+             scriptLanguage: Protocol.Debugger.ScriptLanguage.JavaScript,
+             embedderName: '',
+             buildId: '',
+           },
+           pageTarget.sessionId,
+       );
+       pageConnection.dispatchEvent(
+           'CSS.styleSheetAdded',
+           {
+             header: {
+               styleSheetId: childStyleSheetId,
+               frameId: childFrameId,
+               sourceURL: dynamicStyleUrl,
+               origin: Protocol.CSS.StyleSheetOrigin.Regular,
+               title: '',
+               disabled: false,
+               isInline: true,
+               isMutable: false,
+               isConstructed: false,
+               loadingFailed: false,
+               startLine: 0,
+               startColumn: 0,
+               length: 57,
+               endLine: 1,
+               endColumn: 31,
+               hasSourceURL: true,
+             },
+           },
+           pageTarget.sessionId,
+       );
+
+       assert.deepEqual(snapshotWorkspaceURLs(), [
+         'debugger:///VM[XXX] dynamic-frame.html',
+         'debugger:///VM[XXX] dynamic-script.js',
+         'dynamic-style.css',
+         'http://127.0.0.1:8000/devtools/bindings/resources/dynamic-frame.html',
+         'http://127.0.0.1:8000/devtools/resources/dynamic-script.js',
+         'http://127.0.0.1:8000/devtools/resources/inspected-page.html',
+       ]);
+
+       assert.deepEqual(
+           [dynamicFrameUrl, dynamicScriptUrl, dynamicStyleUrl].map(url => {
+             const uiSourceCode = workspace.uiSourceCodeForURL(url);
+             return uiSourceCode ? {
+               synthesized: Bindings.NetworkProject.NetworkProject.isSourceURLSynthesized(uiSourceCode),
+               opaqueOrigin: uiSourceCode.securityOrigin().isOpaque(),
+             } :
+                                   null;
+           }),
+           [
+             {synthesized: false, opaqueOrigin: false},
+             {synthesized: true, opaqueOrigin: true},
+             {synthesized: true, opaqueOrigin: true},
+           ],
+       );
+
+       for (const url of [dynamicFrameUrl, dynamicScriptUrl, dynamicStyleUrl]) {
+         const uiSourceCode = workspace.uiSourceCodeForURL(url);
+         if (uiSourceCode) {
+           navigatorView.revealUISourceCode(uiSourceCode);
+         }
+       }
+       await navigatorView.updateComplete;
+       assert.deepEqual(dumpTree(navigatorView), [
+         {
+           title: 'top',
+           children: [
+             {
+               title: '127.0.0.1:8000',
+               children: [
+                 {
+                   title: 'devtools/resources',
+                   children: [{title: 'inspected-page.html'}],
+                 },
+               ],
+             },
+             {
+               title: 'frame (dynamic-frame.html)',
+               children: [
+                 {
+                   title: '127.0.0.1:8000',
+                   children: [
+                     {
+                       title: 'devtools',
+                       children: [
+                         {
+                           title: 'bindings/resources',
+                           children: [{title: 'dynamic-frame.html'}],
+                         },
+                         {
+                           title: 'resources',
+                           children: [{title: 'dynamic-script.js'}],
+                         },
+                       ],
+                     },
+                   ],
+                 },
+                 {
+                   title: '(no domain)',
+                   children: [{title: 'dynamic-style.css'}],
+                 },
+               ],
+             },
+           ],
+         },
+       ]);
+
+       // Step 3: detachFrame removes dynamic-style.css, dynamic-frame.html, and dynamic-script.js while
+       // DefaultScriptMapping keeps debugger:///VM[XXX] entries for dynamic-frame.html and dynamic-script.js.
+       pageConnection.dispatchEvent(
+           'Runtime.executionContextDestroyed',
+           {
+             executionContextId: childContextId,
+             executionContextUniqueId: 'child-execution-context',
+           },
+           pageTarget.sessionId,
+       );
+       pageConnection.dispatchEvent(
+           'CSS.styleSheetRemoved',
+           {
+             styleSheetId: childStyleSheetId,
+           },
+           pageTarget.sessionId,
+       );
+       pageConnection.dispatchEvent(
+           'Page.frameDetached',
+           {
+             frameId: childFrameId,
+             reason: Protocol.Page.FrameDetachedEventReason.Remove,
+           },
+           pageTarget.sessionId,
+       );
+       await navigatorView.updateComplete;
+
+       assert.deepEqual(
+           {
+             urls: snapshotWorkspaceURLs(),
+             removedByUrl:
+                 [dynamicFrameUrl, dynamicScriptUrl, dynamicStyleUrl].map(url => workspace.uiSourceCodeForURL(url)),
+           },
+           {
+             urls: [
+               'debugger:///VM[XXX] dynamic-frame.html',
+               'debugger:///VM[XXX] dynamic-script.js',
+               'http://127.0.0.1:8000/devtools/resources/inspected-page.html',
+             ],
+             removedByUrl: [null, null, null],
+           },
+       );
+
+       assert.deepEqual(dumpTree(navigatorView), [
+         {
+           title: 'top',
+           children: [
+             {
+               title: '127.0.0.1:8000',
+               children: [
+                 {
+                   title: 'devtools/resources',
+                   children: [{title: 'inspected-page.html'}],
+                 },
+               ],
+             },
+           ],
+         },
+       ]);
+     });
 });

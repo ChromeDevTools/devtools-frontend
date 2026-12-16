@@ -1246,7 +1246,6 @@ export default defineConfig([
             'front_end/ui/legacy/components/inline_editor/CSSAngleSwatch.ts',
             'front_end/ui/legacy/components/inline_editor/CSSShadowEditor.ts',
             'front_end/ui/legacy/components/inline_editor/ColorMixSwatch.ts',
-            'front_end/ui/legacy/components/inline_editor/ColorSwatch.ts',
             'front_end/ui/legacy/components/inline_editor/SwatchPopoverHelper.ts',
             'front_end/ui/legacy/components/object_ui/CustomPreviewComponent.ts',
             'front_end/ui/legacy/components/object_ui/ObjectPopoverHelper.ts',

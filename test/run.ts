@@ -542,7 +542,7 @@ class ForAgentsTests extends Tests {
     if (options['debug'] || options['debug-driver']) {
       return undefined;
     }
-    const wrapper = path.join(BUILD_ROOT, 'bin', 'run_chrome_devtools_mcp_tests');
+    const wrapper = path.join(BUILD_ROOT, 'bin', 'run_devtools_for_agents_tests');
     return fs.existsSync(wrapper) ? wrapper : undefined;
   }
 

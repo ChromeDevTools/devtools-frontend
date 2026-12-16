@@ -146,7 +146,8 @@ FOR_AGENTS_TARGET = NodeDepsTarget(
     'for_agents/node_modules',
     'devtools-frontend/for_agents',
     'for_agents_node_modules.tar.gz',
-    deps_condition='build_with_chromium == False and non_git_source')
+    deps_condition=('(build_with_chromium == False or '
+                    'checkout_devtools_for_agents) and non_git_source'))
 TARGETS = {t.name: t for t in (ROOT_TARGET, FOR_AGENTS_TARGET)}
 
 # Files inside node_modules/ that gclient writes when it manages the directory

@@ -425,7 +425,8 @@ def CheckForAgentsFormat(input_api, output_api):
 
     prettier_script = join(for_agents_dir, 'node_modules', 'prettier', 'bin',
                            'prettier.cjs')
-    # for_agents/node_modules/ is only synced in standalone checkouts.
+    # A Chromium checkout only syncs for_agents/node_modules/ when the
+    # `checkout_devtools_for_agents` gclient variable is set.
     if (not input_api.os_path.isfile(prettier_script)
             and _IsChromiumCheckout(input_api, devtools_root)):
         return []

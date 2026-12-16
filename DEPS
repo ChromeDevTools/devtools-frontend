@@ -67,6 +67,10 @@ vars = {
 
   # Fetches the AI Evals testing data.
   'checkout_devtools_ai_evals': False,
+
+  # Fetches for_agents/node_modules/ in a Chromium checkout as well. Standalone
+  # checkouts always fetch it.
+  'checkout_devtools_for_agents': False,
 }
 
 # Only these hosts are allowed for dependencies in this DEPS file.
@@ -324,11 +328,13 @@ deps = {
     ],
   },
   # npm packages for for_agents/ (DevTools MCP), extracted into
-  # for_agents/node_modules/ in standalone checkouts only.
+  # for_agents/node_modules/. Standalone checkouts always fetch them. Chromium
+  # checkouts only do when the `checkout_devtools_for_agents` variable is set,
+  # as only the for_agents/ tests need them there.
   'for_agents/node_modules': {
     'dep_type': 'gcs',
     'bucket': 'chromium-nodejs',
-    'condition': 'build_with_chromium == False and non_git_source',
+    'condition': '(build_with_chromium == False or checkout_devtools_for_agents) and non_git_source',
     'objects': [
       {
         'object_name': 'devtools-frontend/for_agents/5b42681e6472bde52fb3ce8fba185fa40fa6096f19010d46f91dbece90d36143',

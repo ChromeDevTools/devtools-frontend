@@ -63,6 +63,11 @@ Chromium's WebUI toolchain and chromium-bidi ship their npm dependencies. Local
 edits inside `node_modules/` only last until the next `gclient sync` that
 changes the pin.
 
+A Chromium checkout syncs `node_modules/` as well, but `for_agents/node_modules/`
+only on request, because only the `for_agents/` tests need it there. To get it,
+add `"checkout_devtools_for_agents": True` to the `custom_vars` of the `src`
+solution in `.gclient` and run `gclient sync`.
+
 gclient decides whether to re-extract the archive from the stamp files it keeps
 in `node_modules/`, not from the extracted tree. Checking out a revision from
 before `node_modules/` left git restores the tracked tree over the extracted one

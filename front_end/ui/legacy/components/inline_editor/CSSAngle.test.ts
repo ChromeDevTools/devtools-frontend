@@ -127,40 +127,29 @@ describe('CSSAngle', () => {
                        {value: 45, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
       assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('rotate(calc(45deg))'),
                        {value: 45, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText('skew(20deg)'),
-          {value: 20, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText('rotateX(20deg)'),
-          {value: 20, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText('rotateY(20deg)'),
-          {value: 20, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText('rotateZ(20deg)'),
-          {value: 20, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText('rotate3d(1, 1, 1, 20deg)'),
-          {value: 20, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText('linear-gradient(10.5grad, black, white)'),
-          {value: 10.5, unit: InlineEditor.CSSAngleUtils.AngleUnit.GRAD});
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText(
-              'conic-gradient(black 25%, white 10deg 50%, black 20deg 75%, white 30deg)'),
-          {value: 10, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText('rotate3d(2, -1, -1, -0.2rad);'),
-          {value: -0.2, unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD});
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText('hue-rotate(1.5turn)'),
-          {value: 1.5, unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN});
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText('oblique 25deg'),
-          {value: 25, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.parseText('ray(20.8deg closest-side)'),
-          {value: 20.8, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('skew(20deg)'),
+                       {value: 20, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('rotateX(20deg)'),
+                       {value: 20, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('rotateY(20deg)'),
+                       {value: 20, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('rotateZ(20deg)'),
+                       {value: 20, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('rotate3d(1, 1, 1, 20deg)'),
+                       {value: 20, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('linear-gradient(10.5grad, black, white)'),
+                       {value: 10.5, unit: InlineEditor.CSSAngleUtils.AngleUnit.GRAD});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText(
+                           'conic-gradient(black 25%, white 10deg 50%, black 20deg 75%, white 30deg)'),
+                       {value: 10, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('rotate3d(2, -1, -1, -0.2rad);'),
+                       {value: -0.2, unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('hue-rotate(1.5turn)'),
+                       {value: 1.5, unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('oblique 25deg'),
+                       {value: 25, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      assert.deepEqual(InlineEditor.CSSAngleUtils.parseText('ray(20.8deg closest-side)'),
+                       {value: 20.8, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
       assert.isNull(InlineEditor.CSSAngleUtils.parseText('rotate(12345)'));
       assert.isNull(InlineEditor.CSSAngleUtils.parseText(''));
       assert.isNull(InlineEditor.CSSAngleUtils.parseText('rotate(0)'));
@@ -190,154 +179,132 @@ describe('CSSAngle', () => {
     });
 
     it('converts angles in other units to radians correctly', () => {
-      assert.strictEqual(
-          InlineEditor.CSSAngleUtils.getRadiansFromAngle({
-            value: 50,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.GRAD,
-          }),
-          0.7853981633974483);
-      assert.strictEqual(
-          InlineEditor.CSSAngleUtils.getRadiansFromAngle({
-            value: 45,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
-          }),
-          0.7853981633974483);
-      assert.strictEqual(
-          InlineEditor.CSSAngleUtils.getRadiansFromAngle({
-            value: 0.125,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN,
-          }),
-          0.7853981633974483);
-      assert.strictEqual(
-          InlineEditor.CSSAngleUtils.getRadiansFromAngle({
-            value: 1,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
-          }),
-          1);
+      assert.strictEqual(InlineEditor.CSSAngleUtils.getRadiansFromAngle({
+        value: 50,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.GRAD,
+      }),
+                         0.7853981633974483);
+      assert.strictEqual(InlineEditor.CSSAngleUtils.getRadiansFromAngle({
+        value: 45,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
+      }),
+                         0.7853981633974483);
+      assert.strictEqual(InlineEditor.CSSAngleUtils.getRadiansFromAngle({
+        value: 0.125,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN,
+      }),
+                         0.7853981633974483);
+      assert.strictEqual(InlineEditor.CSSAngleUtils.getRadiansFromAngle({
+        value: 1,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
+      }),
+                         1);
     });
 
     it('gets 2D translations for angles correctly', () => {
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.get2DTranslationsForAngle(
-              {
-                value: 45,
-                unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
-              },
-              1),
-          {
-            translateX: 0.7071067811865475,
-            translateY: -0.7071067811865476,
-          });
+      assert.deepEqual(InlineEditor.CSSAngleUtils.get2DTranslationsForAngle({
+        value: 45,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
+      },
+                                                                            1),
+                       {
+                         translateX: 0.7071067811865475,
+                         translateY: -0.7071067811865476,
+                       });
     });
 
     it('rounds angles by units correctly', () => {
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.roundAngleByUnit({
-            value: 45.723,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
-          }),
-          {
-            value: 46,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
-          });
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.roundAngleByUnit({
-            value: 45.723,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.GRAD,
-          }),
-          {
-            value: 46,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.GRAD,
-          });
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.roundAngleByUnit({
-            value: 45.723,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
-          }),
-          {
-            value: 45.723,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
-          });
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.roundAngleByUnit({
-            value: 45.723275,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
-          }),
-          {
-            value: 45.7233,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
-          });
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.roundAngleByUnit({
-            value: 45.723275,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN,
-          }),
-          {
-            value: 45.72,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN,
-          });
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.roundAngleByUnit({
-            value: 45.8,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN,
-          }),
-          {
-            value: 45.8,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN,
-          });
+      assert.deepEqual(InlineEditor.CSSAngleUtils.roundAngleByUnit({
+        value: 45.723,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
+      }),
+                       {
+                         value: 46,
+                         unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
+                       });
+      assert.deepEqual(InlineEditor.CSSAngleUtils.roundAngleByUnit({
+        value: 45.723,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.GRAD,
+      }),
+                       {
+                         value: 46,
+                         unit: InlineEditor.CSSAngleUtils.AngleUnit.GRAD,
+                       });
+      assert.deepEqual(InlineEditor.CSSAngleUtils.roundAngleByUnit({
+        value: 45.723,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
+      }),
+                       {
+                         value: 45.723,
+                         unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
+                       });
+      assert.deepEqual(InlineEditor.CSSAngleUtils.roundAngleByUnit({
+        value: 45.723275,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
+      }),
+                       {
+                         value: 45.7233,
+                         unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
+                       });
+      assert.deepEqual(InlineEditor.CSSAngleUtils.roundAngleByUnit({
+        value: 45.723275,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN,
+      }),
+                       {
+                         value: 45.72,
+                         unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN,
+                       });
+      assert.deepEqual(InlineEditor.CSSAngleUtils.roundAngleByUnit({
+        value: 45.8,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN,
+      }),
+                       {
+                         value: 45.8,
+                         unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN,
+                       });
     });
 
     it('cycles angle units correctly', () => {
-      assert.strictEqual(
-          InlineEditor.CSSAngleUtils.getNextUnit(InlineEditor.CSSAngleUtils.AngleUnit.DEG),
-          InlineEditor.CSSAngleUtils.AngleUnit.GRAD);
-      assert.strictEqual(
-          InlineEditor.CSSAngleUtils.getNextUnit(InlineEditor.CSSAngleUtils.AngleUnit.GRAD),
-          InlineEditor.CSSAngleUtils.AngleUnit.RAD);
-      assert.strictEqual(
-          InlineEditor.CSSAngleUtils.getNextUnit(InlineEditor.CSSAngleUtils.AngleUnit.RAD),
-          InlineEditor.CSSAngleUtils.AngleUnit.TURN);
-      assert.strictEqual(
-          InlineEditor.CSSAngleUtils.getNextUnit(InlineEditor.CSSAngleUtils.AngleUnit.TURN),
-          InlineEditor.CSSAngleUtils.AngleUnit.DEG);
+      assert.strictEqual(InlineEditor.CSSAngleUtils.getNextUnit(InlineEditor.CSSAngleUtils.AngleUnit.DEG),
+                         InlineEditor.CSSAngleUtils.AngleUnit.GRAD);
+      assert.strictEqual(InlineEditor.CSSAngleUtils.getNextUnit(InlineEditor.CSSAngleUtils.AngleUnit.GRAD),
+                         InlineEditor.CSSAngleUtils.AngleUnit.RAD);
+      assert.strictEqual(InlineEditor.CSSAngleUtils.getNextUnit(InlineEditor.CSSAngleUtils.AngleUnit.RAD),
+                         InlineEditor.CSSAngleUtils.AngleUnit.TURN);
+      assert.strictEqual(InlineEditor.CSSAngleUtils.getNextUnit(InlineEditor.CSSAngleUtils.AngleUnit.TURN),
+                         InlineEditor.CSSAngleUtils.AngleUnit.DEG);
     });
 
     it('converts angle units correctly', () => {
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.convertAngleUnit(
-              {
-                value: 45,
-                unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
-              },
-              InlineEditor.CSSAngleUtils.AngleUnit.GRAD),
-          {
-            value: 50,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.GRAD,
-          });
+      assert.deepEqual(InlineEditor.CSSAngleUtils.convertAngleUnit({
+        value: 45,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
+      },
+                                                                   InlineEditor.CSSAngleUtils.AngleUnit.GRAD),
+                       {
+                         value: 50,
+                         unit: InlineEditor.CSSAngleUtils.AngleUnit.GRAD,
+                       });
 
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.convertAngleUnit(
-              {
-                value: Math.PI / 180,
-                unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
-              },
-              InlineEditor.CSSAngleUtils.AngleUnit.DEG),
-          {
-            value: 1,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
-          });
+      assert.deepEqual(InlineEditor.CSSAngleUtils.convertAngleUnit({
+        value: Math.PI / 180,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.RAD,
+      },
+                                                                   InlineEditor.CSSAngleUtils.AngleUnit.DEG),
+                       {
+                         value: 1,
+                         unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
+                       });
 
-      assert.deepEqual(
-          InlineEditor.CSSAngleUtils.convertAngleUnit(
-              {
-                value: 1,
-                unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN,
-              },
-              InlineEditor.CSSAngleUtils.AngleUnit.DEG),
-          {
-            value: 360,
-            unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
-          });
+      assert.deepEqual(InlineEditor.CSSAngleUtils.convertAngleUnit({
+        value: 1,
+        unit: InlineEditor.CSSAngleUtils.AngleUnit.TURN,
+      },
+                                                                   InlineEditor.CSSAngleUtils.AngleUnit.DEG),
+                       {
+                         value: 360,
+                         unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG,
+                       });
     });
 
     it('gets new angles from events correctly', () => {

@@ -89,9 +89,9 @@ devtools_module("timeline") {
     "./overlays:bundle",
     ...
     # Dependencies from extensions/BUILD.gn are merged here
-    "../../../ui/components/helpers:bundle",
-    "../../../ui/components/render_coordinator:bundle",
-    "../../../ui/legacy:bundle",
+    "../../ui/kit:bundle",
+    "../../ui/lit:bundle",
+    "../../ui/legacy:bundle",
   ]
 }
 ```

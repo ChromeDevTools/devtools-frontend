@@ -11,7 +11,7 @@ type Node = TSESTree.Node;
 type ClassDeclaration = TSESTree.ClassDeclaration;
 type PropertyDefinition = TSESTree.PropertyDefinition;
 
-type MessageIds = 'nonRenderBindFound';
+type MessageIds = 'boundMethodFound';
 
 export default createRule<[], MessageIds>({
   name: 'no-bound-component-methods',
@@ -23,8 +23,8 @@ export default createRule<[], MessageIds>({
     },
     schema: [],
     messages: {
-      nonRenderBindFound:
-          'Found bound method name {{ methodName }} on {{ componentName }} that was not `render`. Lit-Html binds all event handlers for you automatically so this is not required.',
+      boundMethodFound:
+          'Found bound method name {{ methodName }} on {{ componentName }}. Lit-Html binds all event handlers for you automatically so this is not required.',
     },
   },
   defaultOptions: [],
@@ -64,15 +64,7 @@ export default createRule<[], MessageIds>({
 
       // At this point it's definitely of the form:
       //  someBoundThing = this.thing.bind(this)
-      // But we know that `render` may be bound for the scheduler, so if it's render we can move on
-      if (node.value.callee.object.type === 'MemberExpression' &&
-          (node.value.callee.object.property.type === 'Identifier' ||
-           node.value.callee.object.property.type === 'PrivateIdentifier') &&
-          node.value.callee.object.property.name === 'render') {
-        return;
-      }
-
-      // Now it's an error UNLESS we found a call to
+      // It's an error UNLESS we found a call to
       //  addEventListener(x, this.#boundFoo),
       // in which case it's allowed.
 
@@ -94,7 +86,7 @@ export default createRule<[], MessageIds>({
 
       context.report({
         node,
-        messageId: 'nonRenderBindFound',
+        messageId: 'boundMethodFound',
         data: {
           componentName: className,
           methodName,

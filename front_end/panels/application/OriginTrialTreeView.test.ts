@@ -159,8 +159,7 @@ function visibleNodesToTree(shadowRoot: ShadowRoot): VisibleTreeNodeFromDOM[] {
 
 /**
  * Wait until a certain number of children are rendered. We need this as the
- * component uses Lit's until directive, which is async and not within the
- * render coordinator's control.
+ * component uses Lit's until directive, which resolves asynchronously.
  */
 async function waitForRenderedTreeNodeCount(shadowRoot: ShadowRoot, expectedNodeCount: number): Promise<void> {
   const actualNodeCount =

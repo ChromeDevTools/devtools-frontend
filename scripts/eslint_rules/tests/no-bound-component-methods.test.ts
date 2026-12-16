@@ -15,18 +15,8 @@ new RuleTester().run('no-bound-component-methods', rule, {
       filename: 'front_end/components/test.ts',
     },
     {
-      name: 'allows bound render method on HTMLElement',
-      code: `export class FeedbackButton extends HTMLElement {
-  readonly #boundRender = this.render.bind(this);
-  private readonly shadow = this.attachShadow({mode: 'open'});
-  private frame?: SDK.ResourceTreeModel.ResourceTreeFrame;
-}`,
-      filename: 'front_end/components/test.ts',
-    },
-    {
       name: 'allows private hash bound method for global window event listener',
       code: `export class FeedbackButton extends HTMLElement {
-  readonly #boundRender = this.render.bind(this);
   #globalBoundThing = this.someEvent.bind(this);
   private readonly shadow = this.attachShadow({mode: 'open'});
 
@@ -39,7 +29,6 @@ new RuleTester().run('no-bound-component-methods', rule, {
     {
       name: 'allows private bound method for global window event listener',
       code: `export class FeedbackButton extends HTMLElement {
-  readonly #boundRender = this.render.bind(this);
   private globalBoundThing = this.someEvent.bind(this);
   private readonly shadow = this.attachShadow({mode: 'open'});
 
@@ -62,22 +51,36 @@ new RuleTester().run('no-bound-component-methods', rule, {
   ],
   invalid: [
     {
-      name: 'disallows private hash bound method for non-render method',
+      name: 'disallows bound render method on HTMLElement',
+      code: `export class FeedbackButton extends HTMLElement {
+  readonly #boundRender = this.render.bind(this);
+  private readonly shadow = this.attachShadow({mode: 'open'});
+  private frame?: SDK.ResourceTreeModel.ResourceTreeFrame;
+}`,
+      filename: 'front_end/components/test.ts',
+      errors: [
+        {
+          messageId: 'boundMethodFound',
+          data: {componentName: 'FeedbackButton', methodName: 'render'},
+        },
+      ],
+    },
+    {
+      name: 'disallows private hash bound method on HTMLElement',
       code: `export class FeedbackButton extends HTMLElement {
   static readonly litTagName = Lit.literal\`devtools-feedback-button\`;
-  readonly #boundRender = this.render.bind(this);
   readonly #boundClick = this.onClick.bind(this);
 }`,
       filename: 'front_end/components/test.ts',
       errors: [
         {
-          messageId: 'nonRenderBindFound',
+          messageId: 'boundMethodFound',
           data: {componentName: 'FeedbackButton', methodName: 'onClick'},
         },
       ],
     },
     {
-      name: 'disallows private bound method for non-render method',
+      name: 'disallows private bound method on HTMLElement',
       code: `export class FeedbackButton extends HTMLElement {
   static readonly litTagName = Lit.literal\`devtools-feedback-button\`;
   private readonly boundClick = this.onClick.bind(this);
@@ -85,7 +88,7 @@ new RuleTester().run('no-bound-component-methods', rule, {
       filename: 'front_end/components/test.ts',
       errors: [
         {
-          messageId: 'nonRenderBindFound',
+          messageId: 'boundMethodFound',
           data: {componentName: 'FeedbackButton', methodName: 'onClick'},
         },
       ],
@@ -104,7 +107,7 @@ new RuleTester().run('no-bound-component-methods', rule, {
       filename: 'front_end/components/test.ts',
       errors: [
         {
-          messageId: 'nonRenderBindFound',
+          messageId: 'boundMethodFound',
           data: {componentName: 'FeedbackButton', methodName: 'onFocus'},
         },
       ],

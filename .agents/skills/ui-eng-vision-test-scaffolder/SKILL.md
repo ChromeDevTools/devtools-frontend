@@ -212,9 +212,6 @@ Always detect the execution environment first to run tests successfully:
 
     Otherwise, menu rendering will fail because `GlassPane` lacks an attached container element.
 
-*   **Drain `RenderCoordinator` in `afterEach` for Nested Dialog Components**:
-    When a mounted panel or widget instantiates components that chain 3+ nested `ScheduledRender` passes (such as `<devtools-shortcut-dialog>` or `<devtools-perf-export-trace-options>` -> `ButtonDialog` -> `Dialog`), call `await RenderCoordinator.done()` after `detach()` in `afterEach`. Synchronous `0ms` tests otherwise exceed `checkForPendingActivity`'s retry budget under `--repeat=10` CQ flake detection.
-
 *   **Advance Fake rAF (`+16ms`) After Timer-Triggered `requestUpdate()` Under `sinon.useFakeTimers()`**:
     `UI.Widget.prototype.requestUpdate()` schedules `performUpdate()` on fake `window.requestAnimationFrame` (`+16ms`). Advance an additional animation frame (`await clock.tickAsync(16)` or `clock.tick(16)`) after fake-timer callbacks that trigger `requestUpdate()` (for example, `clock.tick(300)` for a popover delay) before asserting, before the test finishes when suite-level `afterEach` hooks reset state ahead of `test_setup.ts` (which otherwise drains and restores fake timers automatically, while `@devtools/no-manual-sinon-restore` forbids `.restore()` in `after`/`afterEach`), and before any mid-test `clock.restore()`.
 

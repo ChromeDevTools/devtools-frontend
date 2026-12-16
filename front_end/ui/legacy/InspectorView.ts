@@ -5,6 +5,7 @@
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import * as i18n from '../../core/i18n/i18n.js';
+import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
@@ -124,6 +125,10 @@ const MIN_INSPECTOR_WIDTH_HORIZONTAL_DRAWER = 250;
 const MIN_INSPECTOR_WIDTH_VERTICAL_DRAWER = 530;
 const MIN_INSPECTOR_HEIGHT = 72;
 
+// Suppress Escape-triggered drawer toggles immediately after Escape closes
+// an inline search bar or Network details/sidebar pane so accidental
+// double-Escapes do not open or close the drawer.
+export const ESCAPE_DRAWER_SUPPRESSION_WINDOW_MS = 500;
 export enum DrawerOrientation {
   VERTICAL = 'vertical',
   HORIZONTAL = 'horizontal',
@@ -247,6 +252,7 @@ export class InspectorView extends VBox implements ViewLocationResolver {
   #resizeObserver: ResizeObserver;
   #drawerShowModeBeforeDockSideChange: ShowMode|null = null;
   #drawerMinimizedBeforeDockSideChange: boolean|null = null;
+  #lastEscapeDismissTime: number|null = null;
 
   constructor(element?: HTMLElement, view: View = DEFAULT_VIEW) {
     super(element);
@@ -1041,6 +1047,18 @@ export class InspectorView extends VBox implements ViewLocationResolver {
     this.requestUpdate();
     void this.updateComplete.then(() => this.doResize());
   }
+
+  suppressEscapeDrawerToggle(): void {
+    this.#lastEscapeDismissTime = performance.now();
+  }
+
+  isEscapeDrawerToggleSuppressed(): boolean {
+    if (this.#lastEscapeDismissTime === null) {
+      return false;
+    }
+    const elapsed = performance.now() - this.#lastEscapeDismissTime;
+    return elapsed >= 0 && elapsed < ESCAPE_DRAWER_SUPPRESSION_WINDOW_MS;
+  }
 }
 
 function getDisableLocaleInfoBarSetting(): Common.Settings.Setting<boolean> {
@@ -1124,9 +1142,14 @@ function reloadDebuggedTab(): void {
 }
 
 export class ActionDelegate implements ActionDelegateInterface {
-  handleAction(_context: Context, actionId: string): boolean {
+  handleAction(_context: Context, actionId: string, opts?: Record<string, unknown>): boolean {
     switch (actionId) {
-      case 'main.toggle-drawer':
+      case 'main.toggle-drawer': {
+        const keyboardEvent = opts?.['keyboardEvent'];
+        if (keyboardEvent instanceof KeyboardEvent && Platform.KeyboardUtilities.isEscKey(keyboardEvent) &&
+            InspectorView.instance().isEscapeDrawerToggleSuppressed()) {
+          return false;
+        }
         if (InspectorView.instance().drawerVisible()) {
           InspectorView.instance().closeDrawer();
         } else {
@@ -1136,6 +1159,7 @@ export class ActionDelegate implements ActionDelegateInterface {
           });
         }
         return true;
+      }
       case 'main.toggle-drawer-orientation':
         InspectorView.instance().toggleDrawerOrientation();
         return true;

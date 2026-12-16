@@ -301,6 +301,46 @@ describe('InspectorView', () => {
       assert.isTrue(inspectorView.drawerVisible());
       assert.isFalse(inspectorView.isDrawerMinimized());
     });
+
+    it('suppresses Escape-triggered main.toggle-drawer during the post-dismiss window', () => {
+      const clock = sinon.useFakeTimers({toFake: ['performance']});
+      const {inspectorView} = createInspectorViewWithDockState(DockState.BOTTOM);
+      assert.isFalse(inspectorView.drawerVisible());
+
+      inspectorView.suppressEscapeDrawerToggle();
+      assert.isTrue(inspectorView.isEscapeDrawerToggleSuppressed());
+
+      const delegate = new LegacyUI.InspectorView.ActionDelegate();
+      const escapeEvent = new KeyboardEvent('keydown', {key: 'Escape'});
+
+      // Immediate and near-boundary Escape presses do not toggle the drawer.
+      assert.isFalse(
+          delegate.handleAction({} as LegacyUI.Context.Context, 'main.toggle-drawer', {keyboardEvent: escapeEvent}));
+      assert.isFalse(inspectorView.drawerVisible());
+
+      clock.tick(LegacyUI.InspectorView.ESCAPE_DRAWER_SUPPRESSION_WINDOW_MS - 1);
+      assert.isFalse(
+          delegate.handleAction({} as LegacyUI.Context.Context, 'main.toggle-drawer', {keyboardEvent: escapeEvent}));
+      assert.isFalse(inspectorView.drawerVisible());
+
+      // Non-Escape invocations (such as menu or Command Menu) still toggle immediately.
+      assert.isTrue(delegate.handleAction({} as LegacyUI.Context.Context, 'main.toggle-drawer'));
+      assert.isTrue(inspectorView.drawerVisible());
+
+      // While the drawer is open during the suppression window, Escape still does not close it.
+      assert.isFalse(
+          delegate.handleAction({} as LegacyUI.Context.Context, 'main.toggle-drawer', {keyboardEvent: escapeEvent}));
+      assert.isTrue(inspectorView.drawerVisible());
+
+      // Once the suppression window elapses, Escape toggles the drawer again.
+      const drawerSplitWidget = getDrawerSplitWidget(inspectorView);
+      const hideSidebarSpy = sinon.spy(drawerSplitWidget, 'hideSidebar');
+      clock.tick(1);
+      assert.isFalse(inspectorView.isEscapeDrawerToggleSuppressed());
+      assert.isTrue(
+          delegate.handleAction({} as LegacyUI.Context.Context, 'main.toggle-drawer', {keyboardEvent: escapeEvent}));
+      sinon.assert.calledOnceWithExactly(hideSidebarSpy, true);
+    });
   });
 
   describe('panel locking', () => {

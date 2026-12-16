@@ -227,7 +227,6 @@ describe('NetworkPanel', () => {
       assert.strictEqual(document.activeElement, throttlingSelect);
       sinon.assert.calledOnceWithExactly(highlightStub, throttlingSelect);
     });
-
     it('keeps filter bar styles and all filter controls inside .filter-bar', async () => {
       await UI.Widget.Widget.allUpdatesComplete;
       const filterBar = networkPanel.element.querySelector<HTMLElement>('.filter-bar');
@@ -238,6 +237,48 @@ describe('NetworkPanel', () => {
       assert.isNotNull(filterBar.querySelector('.dropdown-filterbar'));
       assert.isNotNull(filterBar.querySelector('.filter-bitset-filter'));
       assert.strictEqual(getComputedStyle(filterBar).flexWrap, 'wrap');
+    });
+
+    it('suppresses Escape drawer toggle when hide-request-details is triggered by Escape', () => {
+      const inspectorView = UI.InspectorView.InspectorView.instance({forceNew: true});
+      try {
+        const suppressSpy = sinon.spy(inspectorView, 'suppressEscapeDrawerToggle');
+        const request = createNetworkRequest({requestId: '1', url: 'https://example.com'});
+        networkPanel.onRequestSelected({data: request});
+        networkPanel.showRequestPanel();
+        assert.isTrue(networkPanel.isRequestPanelShown());
+
+        UI.Context.Context.instance().setFlavor(Network.NetworkPanel.NetworkPanel, networkPanel);
+        const delegate = new Network.NetworkPanel.ActionDelegate();
+        const escapeEvent = new KeyboardEvent('keydown', {key: 'Escape'});
+        assert.isTrue(delegate.handleAction(UI.Context.Context.instance(), 'network.hide-request-details',
+                                            {keyboardEvent: escapeEvent}));
+        assert.isFalse(networkPanel.isRequestPanelShown());
+        sinon.assert.calledOnce(suppressSpy);
+      } finally {
+        UI.Context.Context.instance().setFlavor(Network.NetworkPanel.NetworkPanel, null);
+        UI.InspectorView.InspectorView.removeInstance();
+      }
+    });
+
+    it('does not suppress Escape drawer toggle when hide-request-details is triggered without Escape', () => {
+      const inspectorView = UI.InspectorView.InspectorView.instance({forceNew: true});
+      try {
+        const suppressSpy = sinon.spy(inspectorView, 'suppressEscapeDrawerToggle');
+        const request = createNetworkRequest({requestId: '1', url: 'https://example.com'});
+        networkPanel.onRequestSelected({data: request});
+        networkPanel.showRequestPanel();
+        assert.isTrue(networkPanel.isRequestPanelShown());
+
+        UI.Context.Context.instance().setFlavor(Network.NetworkPanel.NetworkPanel, networkPanel);
+        const delegate = new Network.NetworkPanel.ActionDelegate();
+        assert.isTrue(delegate.handleAction(UI.Context.Context.instance(), 'network.hide-request-details'));
+        assert.isFalse(networkPanel.isRequestPanelShown());
+        sinon.assert.notCalled(suppressSpy);
+      } finally {
+        UI.Context.Context.instance().setFlavor(Network.NetworkPanel.NetworkPanel, null);
+        UI.InspectorView.InspectorView.removeInstance();
+      }
     });
   });
 
@@ -336,6 +377,21 @@ describe('NetworkPanel', () => {
       indicator.dispatchEvent(new Event('canceled'));
       sinon.assert.calledOnce(onCancel);
     });
+
+    it('closes the network sidebar via onSidebarSplitChange with fromEscape on Escape', () => {
+      const onSidebarSplitChange = sinon.spy();
+      const target = document.createElement('div');
+      const output: Network.NetworkPanel.ViewOutput = {};
+      Network.NetworkPanel.DEFAULT_VIEW(createViewInput({isSidebarOpen: true, onSidebarSplitChange}), output, target);
+
+      const sidebarPane = target.querySelector<HTMLElement>('devtools-tabbed-pane[slot="sidebar"]');
+      assert.exists(sidebarPane);
+      const event = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true});
+      sidebarPane.dispatchEvent(event);
+
+      sinon.assert.calledOnceWithExactly(onSidebarSplitChange, false, true);
+      assert.isTrue(event.defaultPrevented);
+    });
   });
 
   describe('presenter', () => {
@@ -371,6 +427,22 @@ describe('NetworkPanel', () => {
       const {view} = await createMountedPanel();
       Common.Settings.Settings.instance().createSetting('network-show-settings-toolbar', false).set(true);
       assert.isTrue((await view.nextInput).showSettingsPane);
+    });
+
+    it('suppresses Escape drawer toggle only when closing sidebar from Escape', async () => {
+      const inspectorView = UI.InspectorView.InspectorView.instance({forceNew: true});
+      try {
+        const suppressSpy = sinon.spy(inspectorView, 'suppressEscapeDrawerToggle');
+        const {view} = await createMountedPanel();
+
+        view.input.onSidebarSplitChange(false);
+        sinon.assert.notCalled(suppressSpy);
+
+        view.input.onSidebarSplitChange(false, true);
+        sinon.assert.calledOnce(suppressSpy);
+      } finally {
+        UI.InspectorView.InspectorView.removeInstance();
+      }
     });
 
     it('hides the overview when its setting changes', async () => {

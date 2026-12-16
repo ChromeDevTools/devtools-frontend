@@ -169,6 +169,44 @@ describe('SearchableView', () => {
       assert.isTrue(searchBar.classList.contains('hidden'));
       sinon.assert.calledTwice(searchable.onSearchClosed as sinon.SinonSpy);
     });
+
+    it('suppresses Escape drawer toggle only when closed via Escape or cancel shortcut', () => {
+      const inspectorView = UI.InspectorView.InspectorView.instance({forceNew: true});
+      try {
+        const suppressSpy = sinon.spy(inspectorView, 'suppressEscapeDrawerToggle');
+        const searchable = createSearchable();
+        const searchableView = new UI.SearchableView.SearchableView(searchable, null);
+        searchableView.replaceable = true;
+
+        // Escape in search input suppresses drawer toggle.
+        searchableView.showSearchField();
+        const searchInput = searchableView.contentElement.querySelector<HTMLInputElement>('#search-input-field')!;
+        searchInput.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+        sinon.assert.calledOnce(suppressSpy);
+
+        // Escape in replace input suppresses drawer toggle.
+        suppressSpy.resetHistory();
+        searchableView.showSearchField();
+        const replaceInput = searchableView.contentElement.querySelector<HTMLInputElement>('.replace-element input')!;
+        replaceInput.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+        sinon.assert.calledOnce(suppressSpy);
+
+        // Cancel search shortcut suppresses drawer toggle.
+        suppressSpy.resetHistory();
+        searchableView.showSearchField();
+        assert.isTrue(searchableView.handleCancelSearchShortcut());
+        sinon.assert.calledOnce(suppressSpy);
+
+        // Clicking the close button does not suppress Escape drawer toggle.
+        suppressSpy.resetHistory();
+        searchableView.showSearchField();
+        const closeButton = searchableView.contentElement.querySelector<HTMLElement>('.close-search-button')!;
+        closeButton.click();
+        sinon.assert.notCalled(suppressSpy);
+      } finally {
+        UI.InspectorView.InspectorView.removeInstance();
+      }
+    });
   });
 
   describe('match counts and current match index', () => {

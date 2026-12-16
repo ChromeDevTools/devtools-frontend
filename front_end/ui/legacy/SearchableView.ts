@@ -637,6 +637,7 @@ export class SearchableView extends VBox implements SearchResultsListener {
       return false;
     }
     this.closeSearch();
+    InspectorView.maybeGetInspectorViewInstance()?.suppressEscapeDrawerToggle();
     return true;
   }
 
@@ -710,6 +711,7 @@ export class SearchableView extends VBox implements SearchResultsListener {
     }
     if (Platform.KeyboardUtilities.isEscKey(event)) {
       this.closeSearch();
+      InspectorView.maybeGetInspectorViewInstance()?.suppressEscapeDrawerToggle();
       event.consume(true);
       return;
     }
@@ -731,6 +733,12 @@ export class SearchableView extends VBox implements SearchResultsListener {
   }
 
   private onReplaceKeyDown(event: KeyboardEvent): void {
+    if (Platform.KeyboardUtilities.isEscKey(event)) {
+      this.closeSearch();
+      InspectorView.maybeGetInspectorViewInstance()?.suppressEscapeDrawerToggle();
+      event.consume(true);
+      return;
+    }
     if (event.key === 'Enter') {
       this.replace();
     }

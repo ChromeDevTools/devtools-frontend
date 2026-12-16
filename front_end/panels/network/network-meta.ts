@@ -345,6 +345,7 @@ UI.ActionRegistration.registerActionExtension({
   actionId: 'network.hide-request-details',
   category: UI.ActionRegistration.ActionCategory.NETWORK,
   title: i18nLazyString(UIStrings.hideRequestDetails),
+  order: 20,
   contextTypes() {
     return maybeRetrieveContextTypes(Network => [Network.NetworkPanel.NetworkPanel]);
   },

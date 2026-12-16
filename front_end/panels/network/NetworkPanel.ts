@@ -512,7 +512,7 @@ export interface ViewInput extends ToolbarViewInput, SettingsPaneViewInput {
   requestDetailsConfig: NetworkItemViewConfig|null;
   largeRows: boolean;
   createProgressIndicator: () => Common.Progress.Progress;
-  onSidebarSplitChange: (isOpen: boolean) => void;
+  onSidebarSplitChange: (isOpen: boolean, fromEscape?: boolean) => void;
   onFilterChanged: () => void;
   onOverviewWindowChanged: (startTimeMs: number, endTimeMs: number) => void;
   onFilmFrameSelected: (timestampMs: number) => void;
@@ -597,8 +597,8 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           })}
           @keydown=${(event: KeyboardEvent) => {
             if (event.key === Platform.KeyboardUtilities.ESCAPE_KEY && !event.isComposing) {
-              input.onSidebarSplitChange(false);
-              event.consume();
+              input.onSidebarSplitChange(false, /* fromEscape */ true);
+              event.consume(true);
               void VisualLogging.logKeyDown(event.currentTarget, event, 'hide-sidebar');
             }
           }}>
@@ -1116,7 +1116,12 @@ export class NetworkPanel extends UI.Panel.Panel implements
           showOverviewSetting: this.#networkLogShowOverviewSetting,
           recordFilmStripSetting: this.networkRecordFilmStripSetting,
           createProgressIndicator: this.#createProgressIndicatorBound,
-          onSidebarSplitChange: isOpen => void this.#setSidebarOpen(isOpen),
+          onSidebarSplitChange: (isOpen, fromEscape) => {
+            void this.#setSidebarOpen(isOpen);
+            if (!isOpen && fromEscape) {
+              UI.InspectorView.InspectorView.maybeGetInspectorViewInstance()?.suppressEscapeDrawerToggle();
+            }
+          },
           onFilterChanged: () => this.#handleFilterChanged(),
           onOverviewWindowChanged: (startTimeMs, endTimeMs) => this.#updateNetworkLogWindow(startTimeMs, endTimeMs),
           onFilmFrameSelected: timestampMs => this.#onFilmFrameSelected(timestampMs),
@@ -1578,7 +1583,7 @@ export class FilmStripRecorder implements Tracing.TracingManager.TracingManagerC
 }
 
 export class ActionDelegate implements UI.ActionRegistration.ActionDelegate {
-  handleAction(context: UI.Context.Context, actionId: string): boolean {
+  handleAction(context: UI.Context.Context, actionId: string, opts?: Record<string, unknown>): boolean {
     const panel = context.flavor(NetworkPanel);
     if (panel === null) {
       return false;
@@ -1594,6 +1599,10 @@ export class ActionDelegate implements UI.ActionRegistration.ActionDelegate {
         }
         panel.hideRequestPanel();
         panel.resetNetworkLogFocus();
+        const keyboardEvent = opts?.['keyboardEvent'];
+        if (keyboardEvent instanceof KeyboardEvent && Platform.KeyboardUtilities.isEscKey(keyboardEvent)) {
+          UI.InspectorView.InspectorView.maybeGetInspectorViewInstance()?.suppressEscapeDrawerToggle();
+        }
         return true;
       }
       case 'network.search': {

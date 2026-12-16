@@ -241,6 +241,32 @@ describe('Drawer', () => {
     assert.strictEqual(reopened.right, opened.right, 'Header should not shift after re-opening drawer');
   });
 
+  it('does not toggle the drawer on a rapid second Escape after closing panel search', async ({devToolsPage}) => {
+    await closeDrawer(devToolsPage);
+
+    await runCommandWithQuickOpen(devToolsPage, 'Search in panel');
+    await devToolsPage.waitFor('.search-bar:not(.hidden)');
+
+    // First Escape closes the search bar; an immediate second Escape must not open the drawer.
+    await devToolsPage.pressKey('Escape');
+    await devToolsPage.waitFor('.search-bar.hidden');
+    await devToolsPage.pressKey('Escape');
+    await devToolsPage.drainTaskQueue();
+    await devToolsPage.waitForNone(DRAWER_SELECTOR);
+
+    // After the brief suppression window expires, Escape toggles the drawer normally.
+    await devToolsPage.waitForFunction(async () => {
+      return await devToolsPage.evaluate(`
+        (async function() {
+          const UI = await import('./ui/legacy/legacy.js');
+          return !UI.InspectorView.InspectorView.instance().isEscapeDrawerToggleSuppressed();
+        })();
+      `);
+    });
+    await devToolsPage.pressKey('Escape');
+    await devToolsPage.waitFor(DRAWER_SELECTOR);
+  });
+
   it('orientation can be toggled between horizontal and vertical', async ({devToolsPage}) => {
     // To show the drawer
     await devToolsPage.pressKey('Escape');

@@ -11,7 +11,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as EmulationModel from '../../models/emulation/emulation.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -365,5 +365,84 @@ describe('DeviceModeToolbar', () => {
     assert.strictEqual(deviceModeModel.scaleSetting().get(), 1);
     assert.strictEqual(zoomSelect.selectedOptions[0].text, '100%');
     assert.strictEqual(zoomSelect.value, '1');
+  });
+
+  describe('device preset stepper', () => {
+    it('steps forward through presets and wraps back to Responsive', async () => {
+      const view = createViewFunctionStub(Emulation.DeviceModeToolbar.DeviceModeToolbar);
+      toolbar = new Emulation.DeviceModeToolbar.DeviceModeToolbar(undefined, view);
+      toolbar.model = deviceModeModel;
+      deviceModeModel.emulate(EmulationModel.DeviceModeModel.Type.Responsive, null, null);
+      renderElementIntoDOM(toolbar);
+      await toolbar.updateComplete;
+
+      const expectedDevices = view.input.deviceModeOptions.groups.flatMap(g => g.options.map(o => o.device))
+                                  .filter((d): d is EmulationModel.EmulatedDevices.EmulatedDevice => d !== null);
+      assert.isAbove(expectedDevices.length, 1);
+      assert.isTrue(view.input.hasDevicePresets);
+
+      view.input.onNextDevice();
+      await toolbar.updateComplete;
+      assert.strictEqual(deviceModeModel.type(), EmulationModel.DeviceModeModel.Type.Device);
+      assert.strictEqual(deviceModeModel.device(), expectedDevices[0]);
+
+      view.input.onNextDevice();
+      await toolbar.updateComplete;
+      assert.strictEqual(deviceModeModel.device(), expectedDevices[1]);
+
+      // Jump to the last preset and verify Next wraps back to Responsive.
+      const lastDevice = expectedDevices[expectedDevices.length - 1];
+      deviceModeModel.emulate(EmulationModel.DeviceModeModel.Type.Device, lastDevice, lastDevice.modes[0]);
+      await toolbar.updateComplete;
+      assert.strictEqual(deviceModeModel.device(), lastDevice);
+
+      view.input.onNextDevice();
+      await toolbar.updateComplete;
+      assert.strictEqual(deviceModeModel.type(), EmulationModel.DeviceModeModel.Type.Responsive);
+      assert.isNull(deviceModeModel.device());
+    });
+
+    it('wraps backward from Responsive to the last enabled preset', async () => {
+      const view = createViewFunctionStub(Emulation.DeviceModeToolbar.DeviceModeToolbar);
+      toolbar = new Emulation.DeviceModeToolbar.DeviceModeToolbar(undefined, view);
+      toolbar.model = deviceModeModel;
+      deviceModeModel.emulate(EmulationModel.DeviceModeModel.Type.Responsive, null, null);
+      renderElementIntoDOM(toolbar);
+      await toolbar.updateComplete;
+
+      const expectedDevices = view.input.deviceModeOptions.groups.flatMap(g => g.options.map(o => o.device))
+                                  .filter((d): d is EmulationModel.EmulatedDevices.EmulatedDevice => d !== null);
+      const lastDevice = expectedDevices[expectedDevices.length - 1];
+
+      view.input.onPreviousDevice();
+      await toolbar.updateComplete;
+
+      assert.strictEqual(deviceModeModel.type(), EmulationModel.DeviceModeModel.Type.Device);
+      assert.strictEqual(deviceModeModel.device(), lastDevice);
+    });
+
+    it('reports hasDevicePresets false when no device presets are enabled', async () => {
+      const devicesList = EmulationModel.EmulatedDevices.EmulatedDevicesList.instance();
+      sinon.stub(devicesList, 'standard').returns([]);
+      sinon.stub(devicesList, 'custom').returns([]);
+      const view = createViewFunctionStub(Emulation.DeviceModeToolbar.DeviceModeToolbar);
+      toolbar = new Emulation.DeviceModeToolbar.DeviceModeToolbar(undefined, view);
+      toolbar.model = deviceModeModel;
+      deviceModeModel.emulate(EmulationModel.DeviceModeModel.Type.Responsive, null, null);
+      renderElementIntoDOM(toolbar);
+      await toolbar.updateComplete;
+
+      assert.isFalse(view.input.hasDevicePresets);
+    });
+
+    it('renders device preset stepper buttons screenshot', async () => {
+      deviceModeModel.emulate(EmulationModel.DeviceModeModel.Type.Responsive, null, null);
+      toolbar.element.style.display = 'flex';
+      renderElementIntoDOM(toolbar, {includeCommonStyles: true, width: 720, height: 32});
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+
+      await assertScreenshot('emulation/device_mode_toolbar_stepper.png');
+    });
   });
 });

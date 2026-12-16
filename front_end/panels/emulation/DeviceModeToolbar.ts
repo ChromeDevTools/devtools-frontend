@@ -71,6 +71,14 @@ const UIStrings = {
    */
   dimensions: 'Dimensions: {PH1}',
   /**
+   * @description Tooltip text and accessible label for the button in the device mode toolbar that switches to the previous emulated device preset.
+   */
+  previousDevice: 'Previous device',
+  /**
+   * @description Tooltip text and accessible label for the button in the device mode toolbar that switches to the next emulated device preset.
+   */
+  nextDevice: 'Next device',
+  /**
    * @description Title of the device pixel ratio selection item in the device mode toolbar.
    * @example {2.0} PH1
    */
@@ -183,6 +191,11 @@ const UIStrings = {
    */
   edit: 'Edit…',
   /**
+   * @description Group label for user-defined emulated devices in the device selector dropdown of
+   * the device mode toolbar.
+   */
+  custom: 'Custom',
+  /**
    * @description Text describing the portrait orientation of the emulated device.
    */
   portrait: 'Portrait',
@@ -222,20 +235,34 @@ const {ifDefined, live} = Directives;
 const {widget} = UI.Widget;
 
 export interface DeviceModeOption {
-  device: EmulationModel.EmulatedDevices.EmulatedDevice;
+  device: EmulationModel.EmulatedDevices.EmulatedDevice|null;
   title: string;
   selected: boolean;
   jslogContext: string;
 }
 
 export interface DeviceGroup {
-  category: EmulationModel.EmulatedDevices.Category;
+  label: string;
   options: DeviceModeOption[];
+}
+
+export interface DeviceModeOptions {
+  responsive: DeviceModeOption;
+  groups: DeviceGroup[];
+  edit: {title: string, jslogContext: string};
+}
+
+function getSelectableDeviceOptions(deviceModeOptions: DeviceModeOptions): DeviceModeOption[] {
+  return [
+    deviceModeOptions.responsive,
+    ...deviceModeOptions.groups.flatMap(group => group.options),
+  ];
 }
 
 export interface ViewInput {
   isResponsive: boolean;
   isFullHeight: boolean;
+  hasDevicePresets: boolean;
   widthValue: string;
   heightValue: string;
   heightPlaceholder: string;
@@ -243,12 +270,7 @@ export interface ViewInput {
   modeButtonDisabled: boolean;
   showSpanButton: boolean;
   showPostureItem: boolean;
-  deviceModeOptions: {
-    responsive: {title: string, selected: boolean, jslogContext: string},
-    standard: DeviceGroup[],
-    custom: DeviceModeOption[],
-    edit: {title: string, jslogContext: string},
-  };
+  deviceModeOptions: DeviceModeOptions;
   scaleOptions: Array<{title: string, value: number, selected: boolean, jslogContext: string}>;
   dprOptions: Array<{title: string, value: number, selected: boolean, jslogContext: string}>;
   uaOptions: Array<{title: string, value: EmulationModel.DeviceModeModel.UA, selected: boolean, jslogContext: string}>;
@@ -260,6 +282,8 @@ export interface ViewInput {
   uaText: string;
   postureText: string;
   onDeviceChange: (event: Event) => void;
+  onPreviousDevice: () => void;
+  onNextDevice: () => void;
   onWidthChange: (event: Event) => void;
   onHeightChange: (event: Event) => void;
   onScaleChange: (event: Event) => void;
@@ -276,9 +300,8 @@ export interface ViewInput {
 
 export type View = (input: ViewInput, output: undefined, target: HTMLElement|DocumentFragment) => void;
 
-function createSizeInput(
-    title: string, jslogContext: string, value: string|undefined, disabled: boolean|undefined,
-    placeholder: string|undefined, onChange: (event: Event) => void): LitTemplate {
+function createSizeInput(title: string, jslogContext: string, value: string|undefined, disabled: boolean|undefined,
+                         placeholder: string|undefined, onChange: (event: Event) => void): LitTemplate {
   return html`
       <input type="number"
              max=${EmulationModel.DeviceModeModel.MaxDeviceSize}
@@ -321,24 +344,39 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
           <option value="Responsive" .selected=${input.deviceModeOptions.responsive.selected} jslog=${VisualLogging.item(input.deviceModeOptions.responsive.jslogContext).track({click: true})}>
             ${input.deviceModeOptions.responsive.title}
           </option>
-          ${input.deviceModeOptions.standard.map(group => html`
-            <optgroup label=${EmulationModel.EmulatedDevices.getCategoryTitle(group.category)}>
+          ${input.deviceModeOptions.groups.map(group => html`
+            <optgroup label=${group.label}>
               ${Directives.repeat(
                   group.options, o => o.title,
                   o => html`<option value=${o.title} .selected=${o.selected} jslog=${VisualLogging.item(o.jslogContext).track({click: true})}>${o.title}</option>`)}
             </optgroup>
           `)}
-          ${input.deviceModeOptions.custom.length > 0 ? html`
-            <optgroup label="Custom">
-              ${Directives.repeat(
-                  input.deviceModeOptions.custom, o => o.title,
-                  o => html`<option value=${o.title} .selected=${o.selected} jslog=${VisualLogging.item(o.jslogContext).track({click: true})}>${o.title}</option>`)}
-            </optgroup>
-          ` : ''}
           <option value="Edit" jslog=${VisualLogging.item(input.deviceModeOptions.edit.jslogContext).track({click: true})}>
             ${input.deviceModeOptions.edit.title}
           </option>
         </select>`})}
+      <devtools-button class="toolbar-button"
+                       .data=${{
+                         variant: Buttons.Button.Variant.TOOLBAR,
+                         size: Buttons.Button.Size.MICRO,
+                         iconName: 'chevron-left',
+                         title: i18nString(UIStrings.previousDevice),
+                         disabled: !input.hasDevicePresets,
+                       } as Buttons.Button.ButtonData}
+                       jslog=${VisualLogging.action('previous-device').track({click: true})}
+                       @click=${input.onPreviousDevice}>
+      </devtools-button>
+      <devtools-button class="toolbar-button"
+                       .data=${{
+                         variant: Buttons.Button.Variant.TOOLBAR,
+                         size: Buttons.Button.Size.MICRO,
+                         iconName: 'chevron-right',
+                         title: i18nString(UIStrings.nextDevice),
+                         disabled: !input.hasDevicePresets,
+                       } as Buttons.Button.ButtonData}
+                       jslog=${VisualLogging.action('next-device').track({click: true})}
+                       @click=${input.onNextDevice}>
+      </devtools-button>
 
       ${createSizeInput(i18nString(UIStrings.width), 'width', input.widthValue, !input.isResponsive, '', input.onWidthChange)}
 
@@ -609,12 +647,9 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
     const uaOptions = this.#getUserAgentOptions();
     const postureOptions = this.#getDevicePostureOptions();
 
-    const standardOptions = deviceModeOptions.standard.flatMap(g => g.options);
-    const selectedDeviceOption = [
-      deviceModeOptions.responsive,
-      ...standardOptions,
-      ...deviceModeOptions.custom,
-    ].find(o => o.selected);
+    const selectableDeviceOptions = getSelectableDeviceOptions(deviceModeOptions);
+    const hasDevicePresets = selectableDeviceOptions.length > 1;
+    const selectedDeviceOption = selectableDeviceOptions.find(o => o.selected);
     const deviceText = selectedDeviceOption ? selectedDeviceOption.title : deviceModeOptions.responsive.title;
 
     let scaleText = scaleOptions.find(o => o.selected)?.title || '';
@@ -636,6 +671,7 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
     const input: ViewInput = {
       isResponsive,
       isFullHeight,
+      hasDevicePresets,
       widthValue,
       heightValue,
       heightPlaceholder,
@@ -655,6 +691,8 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
       uaText,
       postureText,
       onDeviceChange: this.#onDeviceChange.bind(this),
+      onPreviousDevice: () => this.#stepDevice(-1),
+      onNextDevice: () => this.#stepDevice(1),
       onWidthChange: (event: Event) => {
         const width = Number((event.target as HTMLInputElement).value);
         if (this.#autoAdjustScaleSetting.get()) {
@@ -851,23 +889,21 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
     contextMenu.appendItemsAtLocation('deviceModeMenu');
     contextMenu.footerSection().appendItem(i18nString(UIStrings.resetToDefaults), this.#reset.bind(this),
                                            {jslogContext: 'reset-to-defaults'});
-    contextMenu.footerSection().appendItem(
-        i18nString(UIStrings.closeDevtools),
-        Host.InspectorFrontendHost.InspectorFrontendHostInstance.closeWindow.bind(
-            Host.InspectorFrontendHost.InspectorFrontendHostInstance),
-        {jslogContext: 'close-dev-tools'});
+    contextMenu.footerSection().appendItem(i18nString(UIStrings.closeDevtools),
+                                           Host.InspectorFrontendHost.InspectorFrontendHostInstance.closeWindow.bind(
+                                               Host.InspectorFrontendHost.InspectorFrontendHostInstance),
+                                           {jslogContext: 'close-dev-tools'});
 
-    function appendToggleItem(
-        section: UI.ContextMenu.Section, setting: Common.Settings.Setting<unknown>, title1: string, title2: string,
-        disabled?: boolean, context?: string): void {
+    function appendToggleItem(section: UI.ContextMenu.Section, setting: Common.Settings.Setting<unknown>,
+                              title1: string, title2: string, disabled?: boolean, context?: string): void {
       if (typeof disabled === 'undefined') {
         disabled = model.type() === EmulationModel.DeviceModeModel.Type.None;
       }
 
       const isEnabled = Boolean(setting.get() && !disabled);
       const jslogContext = `${context}-${isEnabled ? 'disable' : 'enable'}`;
-      section.appendItem(
-          isEnabled ? title1 : title2, setting.set.bind(setting, !setting.get()), {disabled, jslogContext});
+      section.appendItem(isEnabled ? title1 : title2, setting.set.bind(setting, !setting.get()),
+                         {disabled, jslogContext});
     }
   }
 
@@ -891,6 +927,24 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
     this.model?.emulate(EmulationModel.DeviceModeModel.Type.Responsive, null, null);
   }
 
+  #stepDevice(delta: -1|1): void {
+    if (!this.model) {
+      return;
+    }
+    const selectableOptions = getSelectableDeviceOptions(this.#getDeviceModeOptions());
+    if (selectableOptions.length <= 1) {
+      return;
+    }
+    const currentIndex = selectableOptions.findIndex(option => option.selected);
+    const startIndex = currentIndex === -1 ? 0 : currentIndex;
+    const nextOption = selectableOptions[(startIndex + delta + selectableOptions.length) % selectableOptions.length];
+    if (nextOption.device === null) {
+      this.#switchToResponsive();
+    } else {
+      this.#emulateDevice(nextOption.device);
+    }
+  }
+
   #filterDevices(devices: EmulationModel.EmulatedDevices.EmulatedDevice[]):
       EmulationModel.EmulatedDevices.EmulatedDevice[] {
     devices = devices.filter(function(d) {
@@ -912,23 +966,29 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
     return this.#standardDevices().concat(this.#customDevices());
   }
 
-  #getDeviceModeOptions(): {
-    responsive: {title: string, selected: boolean, jslogContext: string},
-    standard: DeviceGroup[],
-    custom: DeviceModeOption[],
-    edit: {title: string, jslogContext: string},
-  } {
+  #getDeviceModeOptions(): DeviceModeOptions {
+    const responsive: DeviceModeOption = {
+      device: null,
+      title: i18nString(UIStrings.responsive),
+      selected: this.model?.type() === EmulationModel.DeviceModeModel.Type.Responsive,
+      jslogContext: 'responsive',
+    };
+    const edit = {
+      title: i18nString(UIStrings.edit),
+      jslogContext: 'edit',
+    };
     if (!this.model) {
-      return {
-        responsive: {title: i18nString(UIStrings.responsive), selected: false, jslogContext: 'responsive'},
-        standard: [],
-        custom: [],
-        edit: {title: i18nString(UIStrings.edit), jslogContext: 'edit'},
-      };
+      return {responsive, groups: [], edit};
     }
-    const currentDevice = this.model.device();
-    const optionsByCategory = new Map<EmulationModel.EmulatedDevices.Category, DeviceModeOption[]>();
+    const currentDevice = this.model.type() === EmulationModel.DeviceModeModel.Type.Device ? this.model.device() : null;
+    const toOption = (device: EmulationModel.EmulatedDevices.EmulatedDevice): DeviceModeOption => ({
+      device,
+      title: device.title,
+      selected: currentDevice === device,
+      jslogContext: Platform.StringUtilities.toKebabCase(device.title),
+    });
 
+    const optionsByCategory = new Map<EmulationModel.EmulatedDevices.Category, DeviceModeOption[]>();
     for (const device of this.#standardDevices()) {
       const cat = EmulationModel.EmulatedDevices.deviceCategory(device);
       let list = optionsByCategory.get(cat);
@@ -936,40 +996,23 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
         list = [];
         optionsByCategory.set(cat, list);
       }
-      list.push({
-        device,
-        title: device.title,
-        selected: currentDevice === device,
-        jslogContext: Platform.StringUtilities.toKebabCase(device.title),
-      });
+      list.push(toOption(device));
     }
 
-    const groupedStandard: DeviceGroup[] = [];
+    const groups: DeviceGroup[] = [];
     for (const category of EmulationModel.EmulatedDevices.CATEGORY_ORDER) {
       const options = optionsByCategory.get(category);
       if (options && options.length > 0) {
-        groupedStandard.push({category, options});
+        groups.push({label: EmulationModel.EmulatedDevices.getCategoryTitle(category), options});
       }
     }
 
-    return {
-      responsive: {
-        title: i18nString(UIStrings.responsive),
-        selected: this.model.type() === EmulationModel.DeviceModeModel.Type.Responsive,
-        jslogContext: 'responsive',
-      },
-      standard: groupedStandard,
-      custom: this.#customDevices().map(device => ({
-                                          device,
-                                          title: device.title,
-                                          selected: this.model?.device() === device,
-                                          jslogContext: Platform.StringUtilities.toKebabCase(device.title),
-                                        })),
-      edit: {
-        title: i18nString(UIStrings.edit),
-        jslogContext: 'edit',
-      },
-    };
+    const customOptions = this.#customDevices().map(toOption);
+    if (customOptions.length > 0) {
+      groups.push({label: i18nString(UIStrings.custom), options: customOptions});
+    }
+
+    return {responsive, groups, edit};
   }
 
   #onDeviceChange(event: Event): void {
@@ -1105,8 +1148,8 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
     }
 
     function addMode(mode: EmulationModel.EmulatedDevices.Mode, title: string): void {
-      contextMenu.defaultSection().appendCheckboxItem(
-          title, applyMode.bind(null, mode), {checked: model.mode() === mode, jslogContext: 'device-mode'});
+      contextMenu.defaultSection().appendCheckboxItem(title, applyMode.bind(null, mode),
+                                                      {checked: model.mode() === mode, jslogContext: 'device-mode'});
     }
 
     function applyMode(mode: EmulationModel.EmulatedDevices.Mode): void {

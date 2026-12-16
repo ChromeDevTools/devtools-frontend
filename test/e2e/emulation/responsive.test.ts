@@ -37,4 +37,24 @@ describe('Custom devices', () => {
     await devToolsPage.page.keyboard.press('ArrowDown');
     await waitForZoom(devToolsPage, 'Fit to window');
   });
+
+  it('can cycle device presets with previous and next stepper buttons', async ({devToolsPage, inspectedPage}) => {
+    await openDeviceToolbar(devToolsPage, inspectedPage);
+
+    const deviceSelect = await devToolsPage.waitFor('.device-mode-toolbar select[aria-label="Device type"]');
+    const initialValue = await deviceSelect.evaluate(el => (el as HTMLSelectElement).value);
+    assert.strictEqual(initialValue, 'Responsive');
+
+    await devToolsPage.click('.device-mode-toolbar devtools-button[title="Next device"]');
+    await devToolsPage.waitForFunction(async () => {
+      const value = await deviceSelect.evaluate(el => (el as HTMLSelectElement).value);
+      return value !== 'Responsive';
+    });
+
+    await devToolsPage.click('.device-mode-toolbar devtools-button[title="Previous device"]');
+    await devToolsPage.waitForFunction(async () => {
+      const value = await deviceSelect.evaluate(el => (el as HTMLSelectElement).value);
+      return value === 'Responsive';
+    });
+  });
 });

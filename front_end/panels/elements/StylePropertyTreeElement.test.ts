@@ -306,7 +306,7 @@ describe('StylePropertyTreeElement', () => {
 
         const colorMixSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-color-mix-swatch');
         const cssVarSwatches =
-            Array.from(stylePropertyTreeElement.valueElement?.querySelectorAll('devtools-link-swatch') || []);
+            Array.from(stylePropertyTreeElement.valueElement?.querySelectorAll<HTMLElement>('.link-swatch') || []);
         assert.exists(colorMixSwatch);
         assert.exists(cssVarSwatches.find(cssVarSwatch => cssVarSwatch.innerText === '--a'));
         assert.exists(cssVarSwatches.find(cssVarSwatch => cssVarSwatch.innerText === '--b'));
@@ -634,7 +634,7 @@ describe('StylePropertyTreeElement', () => {
         const stylePropertyTreeElement = getTreeElement('animation-name', 'first-keyframe');
         await updateTitle(stylePropertyTreeElement);
 
-        const animationNameSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch');
+        const animationNameSwatch = stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch');
         assert.exists(animationNameSwatch);
       });
 
@@ -644,7 +644,7 @@ describe('StylePropertyTreeElement', () => {
            await updateTitle(stylePropertyTreeElement);
 
            const animationNameSwatches =
-               stylePropertyTreeElement.valueElement?.querySelectorAll('devtools-link-swatch');
+               stylePropertyTreeElement.valueElement?.querySelectorAll<HTMLElement>('.link-swatch');
            assert.strictEqual(animationNameSwatches?.length, 2);
          });
 
@@ -1228,24 +1228,23 @@ describe('StylePropertyTreeElement', () => {
   describe('custom-properties', () => {
     it('linkifies var functions to declarations', async () => {
       const cssCustomPropertyDef = addProperty('--prop', 'value');
-      fakeComputeCSSVariable.callsFake(
-          (_, name) => name === '--prop' ? {
-            value: 'computedvalue',
-            declaration: new SDK.CSSMatchedStyles.CSSValueSource(cssCustomPropertyDef),
-            fromFallback: false,
-          } :
-                                           null);
+      fakeComputeCSSVariable.callsFake((_, name) => name === '--prop' ? {
+        value: 'computedvalue',
+        declaration: new SDK.CSSMatchedStyles.CSSValueSource(cssCustomPropertyDef),
+        fromFallback: false,
+      } :
+                                                                        null);
       const renderValueSpy = sinon.spy(Elements.PropertyRenderer.Renderer, 'renderValueElement');
 
       const stylePropertyTreeElement = getTreeElement('prop', 'var(--prop)');
       await updateTitle(stylePropertyTreeElement);
 
       const varSwatch = renderValueSpy.returnValues
-                            .map(valueElement => Array.from(valueElement.querySelectorAll('devtools-link-swatch')))
+                            .map(valueElement => Array.from(valueElement.querySelectorAll<HTMLElement>('.link-swatch')))
                             .flat()[0];
       assert.exists(varSwatch);
       const revealPropertySpy = sinon.spy(stylesSidebarPane, 'revealProperty');
-      varSwatch.linkElement?.click();
+      varSwatch.querySelector('button')?.click();
       sinon.assert.calledWith(revealPropertySpy, cssCustomPropertyDef);
     });
 
@@ -1290,13 +1289,13 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
 
       const varSwatch = renderValueSpy.returnValues
-                            .map(valueElement => Array.from(valueElement.querySelectorAll('devtools-link-swatch')))
+                            .map(valueElement => Array.from(valueElement.querySelectorAll<HTMLElement>('.link-swatch')))
                             .flat()[0];
       assert.exists(varSwatch);
       const jumpToPropertySpy = sinon.spy(stylesSidebarPane, 'jumpToProperty');
-      varSwatch.linkElement?.click();
-      sinon.assert.calledWith(
-          jumpToPropertySpy, 'initial-value', '--prop', Elements.StylesSidebarPane.REGISTERED_PROPERTY_SECTION_NAME);
+      varSwatch.querySelector('button')?.click();
+      sinon.assert.calledWith(jumpToPropertySpy, 'initial-value', '--prop',
+                              Elements.StylesSidebarPane.REGISTERED_PROPERTY_SECTION_NAME);
     });
   });
 
@@ -1306,7 +1305,7 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
 
-      const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch');
+      const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch');
       assert.exists(linkSwatch);
 
       const cssVarSwatch = linkSwatch.parentElement;
@@ -1322,7 +1321,7 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
 
-      const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch');
+      const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch');
       assert.exists(linkSwatch);
 
       const cssVarSwatch = linkSwatch.parentElement;
@@ -1338,7 +1337,7 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
 
-      const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch');
+      const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch');
       assert.exists(linkSwatch);
 
       const cssVarSwatch = linkSwatch.parentElement;
@@ -1356,7 +1355,7 @@ describe('StylePropertyTreeElement', () => {
          assert.exists(stylePropertyTreeElement.valueElement);
 
          const [firstLinkSwatch, secondLinkSwatch] =
-             stylePropertyTreeElement.valueElement?.querySelectorAll('devtools-link-swatch');
+             stylePropertyTreeElement.valueElement?.querySelectorAll<HTMLElement>('.link-swatch');
          assert.exists(firstLinkSwatch);
          assert.exists(secondLinkSwatch);
          const cssVarSwatch = firstLinkSwatch.parentElement;
@@ -1377,7 +1376,7 @@ describe('StylePropertyTreeElement', () => {
          await updateTitle(stylePropertyTreeElement);
          assert.exists(stylePropertyTreeElement.valueElement);
 
-         const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch');
+         const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch');
          assert.exists(linkSwatch);
          const cssVarSwatch = linkSwatch.parentElement;
          assert.exists(cssVarSwatch);
@@ -1399,7 +1398,7 @@ describe('StylePropertyTreeElement', () => {
            assert.exists(colorSwatch);
            assert.isTrue(InlineEditor.ColorSwatch.ColorSwatch.isColorSwatch(colorSwatch));
 
-           const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch');
+           const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch');
            assert.exists(linkSwatch);
            const cssVarSwatch = linkSwatch.parentElement;
            assert.exists(cssVarSwatch);
@@ -1416,7 +1415,7 @@ describe('StylePropertyTreeElement', () => {
       const stylePropertyTreeElement = getTreeElement('--shadow', 'var(--a) var(--b)');
       await updateTitle(stylePropertyTreeElement);
 
-      const cssVarSwatches = stylePropertyTreeElement.valueElement?.querySelectorAll('devtools-link-swatch');
+      const cssVarSwatches = stylePropertyTreeElement.valueElement?.querySelectorAll<HTMLElement>('.link-swatch');
       assert.strictEqual(cssVarSwatches?.length, 2);
     });
 
@@ -1425,7 +1424,7 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
 
-      const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch');
+      const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch');
       assert.exists(linkSwatch);
       const cssVarSwatch = linkSwatch.parentElement;
       assert.exists(cssVarSwatch);
@@ -1445,7 +1444,7 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
 
-      const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch');
+      const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch');
       assert.exists(linkSwatch);
       const cssVarSwatch = linkSwatch.parentElement;
       assert.exists(cssVarSwatch);
@@ -1481,23 +1480,21 @@ describe('StylePropertyTreeElement', () => {
         return res;
       }
 
-      assert.deepEqual(
-          await matchProperty('var( --blue    )'), {hasUnresolvedVars: false, computedText: 'color: blue'});
-      assert.deepEqual(
-          await matchProperty('var(--no, var(--blue))'), {hasUnresolvedVars: false, computedText: 'color: blue'});
-      assert.deepEqual(
-          await matchProperty('pre var(--no) post'),
-          {hasUnresolvedVars: true, computedText: 'color: pre var(--no) post'});
-      assert.deepEqual(
-          await matchProperty('var(--no, var(--no2))'),
-          {hasUnresolvedVars: true, computedText: 'color: var(--no, var(--no2))'});
+      assert.deepEqual(await matchProperty('var( --blue    )'),
+                       {hasUnresolvedVars: false, computedText: 'color: blue'});
+      assert.deepEqual(await matchProperty('var(--no, var(--blue))'),
+                       {hasUnresolvedVars: false, computedText: 'color: blue'});
+      assert.deepEqual(await matchProperty('pre var(--no) post'),
+                       {hasUnresolvedVars: true, computedText: 'color: pre var(--no) post'});
+      assert.deepEqual(await matchProperty('var(--no, var(--no2))'),
+                       {hasUnresolvedVars: true, computedText: 'color: var(--no, var(--no2))'});
       assert.deepEqual(await matchProperty(''), {hasUnresolvedVars: false, computedText: 'color:'});
     });
 
     it('layers correctly with the font renderer', async () => {
       const stylePropertyTreeElement = getTreeElement('font-size', 'calc(1 + var(--no))');
       await updateTitle(stylePropertyTreeElement);
-      assert.exists(stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch'));
+      assert.exists(stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch'));
     });
 
     it('shows a value tracing tooltip on the var function', async () => {
@@ -1513,7 +1510,7 @@ describe('StylePropertyTreeElement', () => {
     it('does not render inside function rules', async () => {
       const stylePropertyTreeElement = await getTreeElementForFunctionRule('--func', 'var(--b)');
       await updateTitle(stylePropertyTreeElement);
-      assert.notExists(stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch'));
+      assert.notExists(stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch'));
     });
 
     it('retains empty fallbacks', async () => {
@@ -1533,13 +1530,13 @@ describe('StylePropertyTreeElement', () => {
       const stylePropertyTreeElement = getTreeElement('color', 'if(style(--b: 3): red)');
 
       await updateTitle(stylePropertyTreeElement);
-      assert.exists(stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch'));
+      assert.exists(stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch'));
     });
 
     it('does not render inside function rules', async () => {
       const stylePropertyTreeElement = await getTreeElementForFunctionRule('--func', 'if(style(--b: 3): red)');
       await updateTitle(stylePropertyTreeElement);
-      assert.notExists(stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch'));
+      assert.notExists(stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch'));
     });
   });
 
@@ -1573,7 +1570,7 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
 
-      const linkSwatch = stylePropertyTreeElement.valueElement.querySelector('devtools-link-swatch');
+      const linkSwatch = stylePropertyTreeElement.valueElement.querySelector<HTMLElement>('.link-swatch');
       assert.exists(linkSwatch);
       const attrSwatch = linkSwatch.parentElement;
       assert.exists(attrSwatch);
@@ -1594,7 +1591,7 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
 
-      const linkSwatch = stylePropertyTreeElement.valueElement.querySelector('devtools-link-swatch');
+      const linkSwatch = stylePropertyTreeElement.valueElement.querySelector<HTMLElement>('.link-swatch');
       assert.exists(linkSwatch);
       const attrSwatch = linkSwatch.parentElement;
       assert.exists(attrSwatch);
@@ -1622,7 +1619,7 @@ describe('StylePropertyTreeElement', () => {
       assert.exists(colorSwatch);
       assert.strictEqual(colorSwatch.color?.asString(Common.Color.Format.HEX), '#ff0000');
 
-      const varSwatches = stylePropertyTreeElement.valueElement?.querySelectorAll('devtools-link-swatch');
+      const varSwatches = stylePropertyTreeElement.valueElement?.querySelectorAll<HTMLElement>('.link-swatch');
       assert.exists(varSwatches);
       assert.lengthOf(varSwatches, 2);
     });
@@ -2200,10 +2197,10 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       await (await waitForDecorationPromise).result;
       assert.exists(stylePropertyTreeElement.valueElement);
-      const anchorFunctionLinkSwatch = stylePropertyTreeElement.valueElement.querySelector('devtools-link-swatch');
+      const anchorFunctionLinkSwatch = stylePropertyTreeElement.valueElement.querySelector<HTMLElement>('.link-swatch');
       assert.exists(anchorFunctionLinkSwatch);
 
-      assert.strictEqual(anchorFunctionLinkSwatch.linkElement?.textContent, '--identifier');
+      assert.strictEqual(anchorFunctionLinkSwatch.querySelector('button')?.textContent, '--identifier');
     });
 
     it('should highlight node when `onMouseEnter` triggered from `AnchorFunctionLinkSwatch`', async () => {
@@ -2215,7 +2212,7 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       await (await waitForDecorationPromise).result;
       assert.exists(stylePropertyTreeElement.valueElement);
-      const anchorFunctionLinkSwatch = stylePropertyTreeElement.valueElement.querySelector('devtools-link-swatch');
+      const anchorFunctionLinkSwatch = stylePropertyTreeElement.valueElement.querySelector<HTMLElement>('.link-swatch');
       assert.exists(anchorFunctionLinkSwatch);
       anchorFunctionLinkSwatch.dispatchEvent(new Event('mouseenter'));
 
@@ -2231,7 +2228,7 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       await (await waitForDecorationPromise).result;
       assert.exists(stylePropertyTreeElement.valueElement);
-      const anchorFunctionLinkSwatch = stylePropertyTreeElement.valueElement.querySelector('devtools-link-swatch');
+      const anchorFunctionLinkSwatch = stylePropertyTreeElement.valueElement.querySelector<HTMLElement>('.link-swatch');
       assert.exists(anchorFunctionLinkSwatch);
       anchorFunctionLinkSwatch.dispatchEvent(new Event('mouseleave'));
 
@@ -2247,9 +2244,9 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       await (await waitForDecorationPromise).result;
       assert.exists(stylePropertyTreeElement.valueElement);
-      const anchorFunctionLinkSwatch = stylePropertyTreeElement.valueElement.querySelector('devtools-link-swatch');
+      const anchorFunctionLinkSwatch = stylePropertyTreeElement.valueElement.querySelector<HTMLElement>('.link-swatch');
       assert.exists(anchorFunctionLinkSwatch);
-      anchorFunctionLinkSwatch.linkElement?.click();
+      anchorFunctionLinkSwatch.querySelector('button')?.click();
 
       sinon.assert.calledOnce(revealStub);
       sinon.assert.calledWith(revealStub, fakeDOMNode);
@@ -2267,26 +2264,20 @@ describe('StylePropertyTreeElement', () => {
     }
 
     describe('when identifier exists', () => {
-      let linkSwatchDataStub: {set: sinon.SinonSpy};
-
-      beforeEach(() => {
-        linkSwatchDataStub = sinon.spy(InlineEditor.LinkSwatch.LinkSwatch.prototype, 'data', ['set']);
-      });
-
       it('should render a defined link when `anchorNode` is resolved correctly', async () => {
         const data = {
           identifier: '--identifier',
           anchorNode: sinon.createStubInstance(SDK.DOMModel.DOMNode),
         };
-        await createAnchorFunctionLinkSwatch(data);
-
-        sinon.assert.calledWith(linkSwatchDataStub.set, {
-          text: data.identifier,
-          isDefined: true,
-          tooltip: undefined,
-          jslogContext: 'anchor-link',
-          onLinkActivate: sinon.match.func,
-        });
+        const content = await createAnchorFunctionLinkSwatch(data);
+        const swatchElement = content.querySelector<HTMLElement>('.link-swatch');
+        assert.exists(swatchElement);
+        const button = swatchElement.querySelector('button');
+        assert.exists(button);
+        assert.strictEqual(button.textContent.trim(), data.identifier);
+        assert.isFalse(button.classList.contains('undefined'));
+        assert.isNull(button.getAttribute('title'));
+        assert.include(button.getAttribute('jslog') ?? '', 'anchor-link');
       });
 
       it('should render an undefined link when `anchorNode` is not resolved correctly', async () => {
@@ -2294,15 +2285,15 @@ describe('StylePropertyTreeElement', () => {
           identifier: '--identifier',
           anchorNode: undefined,
         };
-        await createAnchorFunctionLinkSwatch(data);
-
-        sinon.assert.calledWith(linkSwatchDataStub.set, {
-          text: data.identifier,
-          isDefined: false,
-          tooltip: {title: '--identifier isn’t defined'},
-          jslogContext: 'anchor-link',
-          onLinkActivate: sinon.match.func,
-        });
+        const content = await createAnchorFunctionLinkSwatch(data);
+        const swatchElement = content.querySelector<HTMLElement>('.link-swatch');
+        assert.exists(swatchElement);
+        const button = swatchElement.querySelector('button');
+        assert.exists(button);
+        assert.strictEqual(button.textContent.trim(), data.identifier);
+        assert.isTrue(button.classList.contains('undefined'));
+        assert.strictEqual(button.getAttribute('title'), '--identifier isn’t defined');
+        assert.include(button.getAttribute('jslog') ?? '', 'anchor-link');
       });
 
       it('should call `onMouseEnter` when mouse enters linkSwatch', async () => {
@@ -2312,7 +2303,7 @@ describe('StylePropertyTreeElement', () => {
         };
 
         const linkSwatch = await createAnchorFunctionLinkSwatch(data);
-        linkSwatch.querySelector('devtools-link-swatch')?.dispatchEvent(new Event('mouseenter'));
+        linkSwatch.querySelector<HTMLElement>('.link-swatch')?.dispatchEvent(new Event('mouseenter'));
 
         sinon.assert.calledOnce(data.anchorNode.highlight);
       });
@@ -2323,7 +2314,7 @@ describe('StylePropertyTreeElement', () => {
           anchorNode: sinon.createStubInstance(SDK.DOMModel.DOMNode),
         };
         const linkSwatch = await createAnchorFunctionLinkSwatch(data);
-        linkSwatch.querySelector('devtools-link-swatch')?.dispatchEvent(new Event('mouseleave'));
+        linkSwatch.querySelector<HTMLElement>('.link-swatch')?.dispatchEvent(new Event('mouseleave'));
 
         sinon.assert.calledOnce(hideDOMNodeHighlightStub);
       });
@@ -2432,7 +2423,7 @@ describe('StylePropertyTreeElement', () => {
       await (await waitForDecorationPromise).result;
       assert.exists(stylePropertyTreeElement.valueElement);
 
-      const anchorFunctionLinkSwatch = stylePropertyTreeElement.valueElement.querySelector('devtools-link-swatch');
+      const anchorFunctionLinkSwatch = stylePropertyTreeElement.valueElement.querySelector<HTMLElement>('.link-swatch');
       assert.exists(anchorFunctionLinkSwatch);
     });
   });
@@ -2655,7 +2646,7 @@ describe('StylePropertyTreeElement', () => {
       await updateTitle(stylePropertyTreeElement);
       assert.exists(stylePropertyTreeElement.valueElement);
 
-      const linkSwatch = stylePropertyTreeElement.valueElement.querySelector('devtools-link-swatch');
+      const linkSwatch = stylePropertyTreeElement.valueElement.querySelector<HTMLElement>('.link-swatch');
       assert.isOk(linkSwatch);
       assert.strictEqual(linkSwatch.innerText, keyword);
       const spy = sinon.spy(stylePropertyTreeElement.stylesContainer(), 'revealProperty');
@@ -2666,7 +2657,7 @@ describe('StylePropertyTreeElement', () => {
     it('shows non-existant referenced declarations as unlinked', async () => {
       const stylePropertyTreeElement = getTreeElement('width', SDK.CSSMetadata.CSSWideKeywords[0]);
       await updateTitle(stylePropertyTreeElement);
-      const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch');
+      const linkSwatch = stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch');
       assert.isNotOk(linkSwatch);
     });
 
@@ -2683,7 +2674,7 @@ describe('StylePropertyTreeElement', () => {
     it('does not render inside function rules', async () => {
       const stylePropertyTreeElement = await getTreeElementForFunctionRule('--func', 'initial');
       await updateTitle(stylePropertyTreeElement);
-      assert.notExists(stylePropertyTreeElement.valueElement?.querySelector('devtools-link-swatch'));
+      assert.notExists(stylePropertyTreeElement.valueElement?.querySelector<HTMLElement>('.link-swatch'));
     });
   });
 
@@ -2840,7 +2831,7 @@ describe('StylePropertyTreeElement', () => {
           getTreeElement('position-try', '/* comment */ most-height --top, --left, --bottom');
       await updateTitle(stylePropertyTreeElement);
       const values = stylePropertyTreeElement.valueElement?.querySelectorAll(
-          ':scope > devtools-widget > span:has(> devtools-link-swatch)');
+          ':scope > devtools-widget > span:has(> .link-swatch)');
       assert.exists(values);
       assert.strictEqual(values?.length, 3);
       assert.isTrue(values[0].classList.contains('inactive-value'));

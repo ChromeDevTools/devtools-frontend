@@ -105,11 +105,11 @@ describe('CSSQuery', () => {
 
     component.parseStyleQueries(matchedStyles, style, node, new Tooltips.Tooltip.IdFactory());
 
-    const swatch = component.contentElement.querySelector('devtools-link-swatch');
+    const swatch = component.contentElement.querySelector<HTMLElement>('.link-swatch');
     assert.exists(swatch);
     assert.strictEqual(swatch.innerText, '--foo');
 
-    swatch.linkElement?.click();
+    swatch.querySelector('button')?.click();
     sinon.assert.calledOnce(clickListener);
   });
 
@@ -137,7 +137,7 @@ describe('CSSQuery', () => {
       tooltipPrefix: idFactory.subfactory('container', 0),
     };
 
-    const swatch = component.contentElement.querySelector('devtools-link-swatch');
+    const swatch = component.contentElement.querySelector<HTMLElement>('.link-swatch');
     assert.exists(swatch);
     assert.strictEqual(swatch.innerText, '--foo');
     assert.exists(component.contentElement.querySelector('devtools-tooltip[id*="container"]'));
@@ -166,7 +166,7 @@ describe('CSSQuery', () => {
       jslogContext: 'foo',
     };
 
-    const swatch = component.contentElement.querySelector('devtools-link-swatch');
+    const swatch = component.contentElement.querySelector<HTMLElement>('.link-swatch');
     assert.exists(swatch);
     assert.strictEqual(swatch.innerText, '--foo');
   });
@@ -193,10 +193,10 @@ describe('CSSQuery', () => {
       containerNode,
       tooltipPrefix: new Tooltips.Tooltip.IdFactory(),
     };
-    assert.exists(component.contentElement.querySelector('devtools-link-swatch'));
+    assert.exists(component.contentElement.querySelector('.link-swatch'));
 
     component.styleQueryContext = undefined;
-    assert.isNull(component.contentElement.querySelector('devtools-link-swatch'));
+    assert.isNull(component.contentElement.querySelector('.link-swatch'));
     assert.strictEqual(
         component.contentElement.querySelector<HTMLElement>('.query')?.innerText,
         '@container style(--foo: bar) {',

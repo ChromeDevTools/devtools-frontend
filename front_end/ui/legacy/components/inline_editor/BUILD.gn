@@ -106,6 +106,7 @@ devtools_ui_module("unittests") {
     "../../../../testing",
     "../../../geometry:bundle",
     "../../../legacy:bundle",
+    "../../../lit:bundle",
   ]
 }
 

@@ -352,14 +352,13 @@ export class CSSWideKeywordRenderer extends CSSWideKeywordRendererBase {
       return html`${match.text}`;
     }
 
-    const swatch = html`<devtools-link-swatch .data=${{
+    const swatch = InlineEditor.LinkSwatch.renderLinkSwatch({
       text: match.text,
-          tooltip: resolvedProperty ? undefined : {title: i18nString(UIStrings.sIsNotDefined, {PH1: match.text})},
-          isDefined: Boolean(resolvedProperty),
-          onLinkActivate: () => resolvedProperty && this.#stylesContainer.jumpToDeclaration(resolvedProperty),
-                          jslogContext: 'css-wide-keyword-link',
-    }
-    }></devtools-link-swatch>`;
+      title: resolvedProperty ? undefined : i18nString(UIStrings.sIsNotDefined, {PH1: match.text}),
+      isDefined: Boolean(resolvedProperty),
+      onLinkActivate: () => resolvedProperty && this.#stylesContainer.jumpToDeclaration(resolvedProperty),
+      jslogContext: 'css-wide-keyword-link',
+    });
 
     if (SDK.CSSMetadata.cssMetadata().isColorAwareProperty(resolvedProperty.name) ||
         SDK.CSSMetadata.cssMetadata().isCustomProperty(resolvedProperty.name)) {
@@ -455,17 +454,17 @@ export class VariableRenderer extends VariableRendererBase {
                           this.#propertyData.property, this.#propertyData.parentShorthand()?.property.name) :
         undefined;
     const tooltipId = getTooltipId(this.#propertyData, 'custom-property-var');
-    const tooltip = tooltipId ? {tooltipId} : undefined;
     // clang-format off
     const varSwatch = html`<span
         data-title=${computedValue || ''}
         jslog=${VisualLogging.link('css-variable').track({click: true, hover: true})}>${
-          varCall ?? 'var'}(<devtools-link-swatch class=css-var-link .data=${{
-            tooltip,
+          varCall ?? 'var'}(${InlineEditor.LinkSwatch.renderLinkSwatch({
+            classes: 'css-var-link',
+            tooltipId,
             text: match.name,
             isDefined: computedValue !== null && !fromFallback,
             onLinkActivate,
-          }}></devtools-link-swatch>${
+          })}${
           renderedFallback ? html`, ${renderedFallback}` : nothing})</span>${
         tooltipId ? html`<devtools-tooltip
             id=${tooltipId}
@@ -475,19 +474,18 @@ export class VariableRenderer extends VariableRendererBase {
               value: variableValue ?? undefined,
               details: this.#stylesContainer.getRegisteredPropertyDetails(this.#matchedStyles, match.name),
             })}</devtools-tooltip>` : nothing}`;
-          // clang-format on
+    // clang-format on
 
-          const color = computedValue && Common.Color.parse(computedValue);
-          if (!color) {
-            return varSwatch;
-          }
+    const color = computedValue && Common.Color.parse(computedValue);
+    if (!color) {
+      return varSwatch;
+    }
 
-          colorSwatch =
-              new ColorRenderer(this.#stylesContainer, this.#propertyData).renderColorSwatch(color, match, context);
+    colorSwatch = new ColorRenderer(this.#stylesContainer, this.#propertyData).renderColorSwatch(color, match, context);
 
-          return this.#propertyData?.editable() ?
-              html`<devtools-widget ${widget(EditableContent)}>${colorSwatch}${varSwatch}</devtools-widget>` :
-              html`${colorSwatch}${varSwatch}`;
+    return this.#propertyData?.editable() ?
+        html`<devtools-widget ${widget(EditableContent)}>${colorSwatch}${varSwatch}</devtools-widget>` :
+        html`${colorSwatch}${varSwatch}`;
   }
 }
 
@@ -518,14 +516,14 @@ export class VariableNameRenderer extends VariableNameRendererBase {
         handleVarDefinitionActivate(declaration ?? name, this.#stylesContainer);
 
     const tooltipId = getTooltipId(this.#propertyData, 'custom-property-var');
-    const tooltip = tooltipId ? {tooltipId} : undefined;
     // clang-format off
-    return html`<devtools-link-swatch class=css-var-link .data=${{
-        tooltip,
+    return html`${InlineEditor.LinkSwatch.renderLinkSwatch({
+        classes: 'css-var-link',
+        tooltipId,
         text: match.text,
         isDefined,
         onLinkActivate,
-      }}></devtools-link-swatch>${tooltipId ? html`<devtools-tooltip
+      })}${tooltipId ? html`<devtools-tooltip
         id=${tooltipId}
         variant=rich
         jslogContext=elements.css-var>${widget(ElementsComponents.CSSVariableValueView.CSSVariableValueView, {
@@ -533,7 +531,7 @@ export class VariableNameRenderer extends VariableNameRendererBase {
           value: variableValue ?? undefined,
           details: this.#stylesContainer.getRegisteredPropertyDetails(this.#matchedStyles, match.text),
         })}</devtools-tooltip>` : nothing}`;
-      // clang-format on
+    // clang-format on
   }
 }
 
@@ -612,17 +610,17 @@ export class AttributeRenderer extends AttributeRendererBase {
                           this.#propertyData.property, this.#propertyData.parentShorthand()?.property.name) :
         undefined;
     const tooltipId = attributeMissing ? undefined : getTooltipId(this.#propertyData, 'custom-attribute');
-    const tooltip = tooltipId ? {tooltipId} : undefined;
     // clang-format off
     const varSwatch = html`<span
         data-title=${computedValue || ''}
         jslog=${VisualLogging.link('css-variable').track({click: true, hover: true})}
-        >${attrCall ?? 'attr'}(<devtools-link-swatch class=${attributeClass} .data=${{
-          tooltip,
+        >${attrCall ?? 'attr'}(${InlineEditor.LinkSwatch.renderLinkSwatch({
+          classes: attributeClass,
+          tooltipId,
           text: match.name,
           isDefined: true,
           onLinkActivate: () => this.#handleAttributeActivate(this.#matchedStyles.originatingNodeForStyle(match.style), match.name),
-        }}></devtools-link-swatch>${tooltipId ? html`<devtools-tooltip
+        })}${tooltipId ? html`<devtools-tooltip
           id=${tooltipId}
           variant=rich
           jslogContext=elements.css-var
@@ -630,12 +628,12 @@ export class AttributeRenderer extends AttributeRendererBase {
           match.type ? html` <span class=${typeClass}>${match.type}</span>` : nothing
         }${renderedFallback ? html`, <span class=${fallbackClass}>${renderedFallback}</span>` : nothing
         })</span>`;
-        // clang-format on
+    // clang-format on
 
-        const color = computedValue && Common.Color.parse(computedValue);
-        if (!color) {
-          return varSwatch;
-        }
+    const color = computedValue && Common.Color.parse(computedValue);
+    if (!color) {
+      return varSwatch;
+    }
 
     colorSwatch = new ColorRenderer(this.#stylesContainer, this.#propertyData).renderColorSwatch(color, match, context);
 
@@ -1279,9 +1277,9 @@ export class LinkableNameRenderer extends LinkableNameRendererBase {
   override render(match: SDK.CSSPropertyParserMatchers.LinkableNameMatch): LitTemplate {
     const {metric, jslogContext, ruleBlock, isDefined} = this.#getLinkData(match);
     // clang-format off
-    const swatch = html`<devtools-link-swatch .data=${{
+    const swatch = InlineEditor.LinkSwatch.renderLinkSwatch({
       text: match.text,
-      tooltip: isDefined ? undefined : {title: i18nString(UIStrings.sIsNotDefined, {PH1: match.text})},
+      title: isDefined ? undefined : i18nString(UIStrings.sIsNotDefined, {PH1: match.text}),
       isDefined,
       onLinkActivate: (): void => {
         metric && Host.userMetrics.swatchActivated(metric);
@@ -1296,7 +1294,7 @@ export class LinkableNameRenderer extends LinkableNameRendererBase {
         }
       },
       jslogContext,
-    } as InlineEditor.LinkSwatch.LinkSwatchRenderData}></devtools-link-swatch>`;
+    });
 
     if (match.propertyName === SDK.CSSPropertyParserMatchers.LinkableNameProperties.ANIMATION ||
         match.propertyName === SDK.CSSPropertyParserMatchers.LinkableNameProperties.ANIMATION_NAME) {
@@ -2030,17 +2028,15 @@ export class AnchorFunctionRenderer extends AnchorFunctionRendererBase {
 
     if (identifier) {
       // clang-format off
-      return html`<devtools-link-swatch
-        @mouseenter=${onMouseEnter}
-        @mouseleave=${onMouseLeave}
-        .data=${{
-          text: identifier,
-          tooltip: anchorNode ? undefined : {title: i18nString(UIStrings.sIsNotDefined, {PH1: identifier})},
-          isDefined: Boolean(anchorNode),
-          jslogContext: 'anchor-link',
-          onLinkActivate,
-        } as InlineEditor.LinkSwatch.LinkSwatchRenderData}
-      ></devtools-link-swatch>${needsSpace ? ' ' : nothing}`;
+      return html`${InlineEditor.LinkSwatch.renderLinkSwatch({
+        text: identifier,
+        title: anchorNode ? undefined : i18nString(UIStrings.sIsNotDefined, {PH1: identifier}),
+        isDefined: Boolean(anchorNode),
+        jslogContext: 'anchor-link',
+        onLinkActivate,
+        onMouseEnter,
+        onMouseLeave,
+      })}${needsSpace ? ' ' : nothing}`;
       // clang-format on
     }
     // clang-format off
@@ -2406,10 +2402,10 @@ function getLinkableFunction(functionName: string, matchedStyles: SDK.CSSMatched
                              property: SDK.CSSProperty.CSSProperty, stylesContainer: StylesContainer): LitTemplate {
   const {registeredFunction, treeScopeDistance} = matchedStyles.getRegisteredFunction(functionName, property);
   const isDefined = Boolean(registeredFunction);
-  return html`<devtools-link-swatch .data=${{
+  return InlineEditor.LinkSwatch.renderLinkSwatch({
     jslogContext: 'css-function',
     text: functionName,
-    tooltip: isDefined ? undefined : {title: i18nString(UIStrings.sIsNotDefined, {PH1: functionName})},
+    title: isDefined ? undefined : i18nString(UIStrings.sIsNotDefined, {PH1: functionName}),
     isDefined,
     onLinkActivate: (): void => {
       if (!registeredFunction) {
@@ -2417,7 +2413,7 @@ function getLinkableFunction(functionName: string, matchedStyles: SDK.CSSMatched
       }
       stylesContainer.jumpToFunctionDefinition(registeredFunction, treeScopeDistance);
     },
-  } as InlineEditor.LinkSwatch.LinkSwatchRenderData}></devtools-link-swatch>`;
+  });
 }
 
 function getTracingTooltip(

@@ -3,11 +3,10 @@
 // found in the LICENSE file.
 
 import '../../../ui/components/tooltips/tooltips.js';
-import '../../../ui/legacy/components/inline_editor/inline_editor.js';
 
 import * as SDK from '../../../core/sdk/sdk.js';
 import type * as Tooltips from '../../../ui/components/tooltips/tooltips.js';
-import type * as InlineEditor from '../../../ui/legacy/components/inline_editor/inline_editor.js';
+import * as InlineEditor from '../../../ui/legacy/components/inline_editor/inline_editor.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 import * as Lit from '../../../ui/lit/lit.js';
 import * as VisualLogging from '../../../ui/visual_logging/visual_logging.js';
@@ -81,15 +80,14 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
           };
           const tooltipId =
               input.tooltipPrefix ? input.tooltipPrefix.get(index, variableName) : `css-query-${index}-${variableName}`;
-          const tooltip = {tooltipId};
           return html`
-            <devtools-link-swatch class="css-var-link" .data=${{
-                tooltip,
-                text: variableName,
-                isDefined,
-                onLinkActivate,
-              } as InlineEditor.LinkSwatch.LinkSwatchRenderData}>
-            </devtools-link-swatch>
+            ${InlineEditor.LinkSwatch.renderLinkSwatch({
+              classes: 'css-var-link',
+              tooltipId,
+              text: variableName,
+              isDefined,
+              onLinkActivate,
+            })}
             <devtools-tooltip
               id=${tooltipId}
               variant="rich"

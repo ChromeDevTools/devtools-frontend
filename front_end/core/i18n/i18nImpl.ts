@@ -76,6 +76,14 @@ export async function fetchAndRegisterLocaleData(
   i18nInstance.registerLocaleData(locale, localeData);
 }
 
+/**
+ * Registers empty locale data for the default locale ('en-US') so lookups
+ * resolve directly from each module's `UIStrings` without fetching `en-US.json`.
+ */
+export function registerDefaultLocaleData(): void {
+  i18nInstance.registerLocaleData(DEFAULT_LOCALE, {});
+}
+
 export function hasLocaleDataForTest(locale: Intl.UnicodeBCP47LocaleIdentifier): boolean {
   return i18nInstance.hasLocaleDataForTest(locale);
 }

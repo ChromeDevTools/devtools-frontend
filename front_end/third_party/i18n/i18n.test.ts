@@ -126,6 +126,35 @@ describe('i18n', () => {
     assert.strictEqual(stringSet.getLocalizedString(uiStrings.second), 'Erste');
   });
 
+  it('should strip inline backtick locks when falling back to UIStrings', () => {
+    i18nInstance.registerLocaleData('en-US', {});
+    const uiStrings = {
+      simple: 'Show `CSS` overview',
+      withPlaceholder: 'Inspect `{PH1}` in `DevTools`',
+    };
+    const stringSet = stringSetWith('test.ts', uiStrings, 'en-US');
+
+    assert.strictEqual(stringSet.getLocalizedString(uiStrings.simple), 'Show CSS overview');
+    assert.strictEqual(
+        stringSet.getLocalizedString(uiStrings.withPlaceholder, {PH1: 'Elements'}),
+        'Inspect Elements in DevTools');
+  });
+
+  it('should strip inline backtick locks when falling back after a placeholder mismatch', () => {
+    i18nInstance.registerLocaleData('de-DE', {
+      'test.ts | foo': {message: 'Alt {PH_OLD}'},
+      'test.ts | simple': {message: 'Alt {PH_OLD}'},
+    });
+    const uiStrings = {
+      foo: 'Show `CSS` for {PH_NEW}',
+      simple: 'Show `CSS` overview',
+    };
+    const stringSet = stringSetWith('test.ts', uiStrings, 'de-DE');
+
+    assert.strictEqual(stringSet.getLocalizedString(uiStrings.foo, {PH_NEW: 'div'}), 'Show CSS for div');
+    assert.strictEqual(stringSet.getLocalizedString(uiStrings.simple), 'Show CSS overview');
+  });
+
   describe('placeholder formatting', () => {
     beforeEach(() => {
       i18nInstance.registerLocaleData('en-US', {});  // Always fall-through to UIStrings.

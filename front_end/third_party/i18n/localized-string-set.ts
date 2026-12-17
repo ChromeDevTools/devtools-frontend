@@ -94,8 +94,13 @@ export class LocalizedStringSet {
     const localeMessage = this.localizedMessages[i18nId];
 
     // The requested string might not yet have been collected into en-US.json or
-    // been translated yet. Fall back to the original TypeScript UIStrings message.
-    return localeMessage ? localeMessage.message : message;
+    // been translated yet, or en-US may use UIStrings directly. Fall back to the
+    // original TypeScript UIStrings message, stripping inline backticks used to
+    // lock code spans for translators.
+    if (localeMessage) {
+      return localeMessage.message;
+    }
+    return stripBackticks(message);
   }
 
   getMessageFormatterFor(message: string): IntlMessageFormat.IntlMessageFormat {
@@ -125,7 +130,7 @@ export class LocalizedStringSet {
       // The message could have been updated and use different placeholders then
       // the translation. This is a rare edge case so it's fine to create a temporary
       // IntlMessageFormat and fall back to the UIStrings message.
-      const fallbackFormatter = new IntlMessageFormat.IntlMessageFormat(message, this.localeForFormatter, undefined, {ignoreTag: true});
+      const fallbackFormatter = new IntlMessageFormat.IntlMessageFormat(stripBackticks(message), this.localeForFormatter, undefined, {ignoreTag: true});
       const translatedString = fallbackFormatter.format() as string;
       this.cachedSimpleStrings.set(message, translatedString);
       return translatedString;
@@ -145,8 +150,12 @@ export class LocalizedStringSet {
       // The message could have been updated and use different placeholders then
       // the translation. This is a rare edge case so it's fine to create a temporary
       // IntlMessageFormat and fall back to the UIStrings message.
-      const formatter = new IntlMessageFormat.IntlMessageFormat(message, this.localeForFormatter, undefined, {ignoreTag: true});
+      const formatter = new IntlMessageFormat.IntlMessageFormat(stripBackticks(message), this.localeForFormatter, undefined, {ignoreTag: true});
       return formatter.format(values) as string;
     }
   }
+}
+
+function stripBackticks(message: string): string {
+  return message.includes('`') ? message.replaceAll('`', '') : message;
 }

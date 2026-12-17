@@ -292,6 +292,11 @@ export class MainImpl {
     Host.userMetrics.language(devToolsLocale.locale);
 
     const requestedLocale = devToolsLocale.locale;
+    if (requestedLocale === 'en-US') {
+      // en-US strings are already present in each module's UIStrings, so skip fetching en-US.json.
+      i18n.i18n.registerDefaultLocaleData();
+      return;
+    }
     try {
       await i18n.i18n.fetchAndRegisterLocaleData(requestedLocale);
     } catch (error) {
@@ -299,9 +304,7 @@ export class MainImpl {
                    error);
       // Loading the actual locale data failed, tell DevTools to use 'en-US'.
       devToolsLocale.forceFallbackLocale();
-      if (requestedLocale !== 'en-US') {
-        await i18n.i18n.fetchAndRegisterLocaleData('en-US');
-      }
+      i18n.i18n.registerDefaultLocaleData();
     }
   }
 

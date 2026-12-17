@@ -542,30 +542,29 @@ describe('MainImpl.requestAndRegisterLocaleData', () => {
     assert.strictEqual(i18n.DevToolsLocale.DevToolsLocale.instance().locale, 'de');
   });
 
-  it('falls back to en-US and fetches en-US when a non-en-US locale fails', async () => {
+  it('falls back to en-US without fetching en-US.json when a non-en-US locale fails', async () => {
     Common.Settings.Settings.instance().resolve(SettingsUI.MainSettings.languageSettingDescriptor).set('de');
-    sinon.stub(console, 'warn');
-    const fetchStub = sinon.stub(window, 'fetch');
-    fetchStub.onFirstCall().rejects(new Error('network error'));
-    fetchStub.onSecondCall().resolves(new Response('{}'));
-
-    await Main.MainImpl.MainImpl.prototype.requestAndRegisterLocaleData();
-
-    sinon.assert.calledTwice(fetchStub);
-    assert.include(String(fetchStub.firstCall.args[0]), '/de.json');
-    assert.include(String(fetchStub.secondCall.args[0]), '/en-US.json');
-    assert.strictEqual(i18n.DevToolsLocale.DevToolsLocale.instance().locale, 'en-US');
-  });
-
-  it('does not retry en-US when fetching en-US itself fails', async () => {
-    Common.Settings.Settings.instance().resolve(SettingsUI.MainSettings.languageSettingDescriptor).set('en-US');
     sinon.stub(console, 'warn');
     const fetchStub = sinon.stub(window, 'fetch').rejects(new Error('network error'));
 
+    assert.isFalse(i18n.i18n.hasLocaleDataForTest('en-US'));
     await Main.MainImpl.MainImpl.prototype.requestAndRegisterLocaleData();
 
     sinon.assert.calledOnce(fetchStub);
-    assert.include(String(fetchStub.firstCall.args[0]), '/en-US.json');
+    assert.include(String(fetchStub.firstCall.args[0]), '/de.json');
     assert.strictEqual(i18n.DevToolsLocale.DevToolsLocale.instance().locale, 'en-US');
+    assert.isTrue(i18n.i18n.hasLocaleDataForTest('en-US'));
+  });
+
+  it('skips fetching en-US.json when en-US is requested', async () => {
+    Common.Settings.Settings.instance().resolve(SettingsUI.MainSettings.languageSettingDescriptor).set('en-US');
+    const fetchStub = sinon.stub(window, 'fetch');
+
+    assert.isFalse(i18n.i18n.hasLocaleDataForTest('en-US'));
+    await Main.MainImpl.MainImpl.prototype.requestAndRegisterLocaleData();
+
+    sinon.assert.notCalled(fetchStub);
+    assert.strictEqual(i18n.DevToolsLocale.DevToolsLocale.instance().locale, 'en-US');
+    assert.isTrue(i18n.i18n.hasLocaleDataForTest('en-US'));
   });
 });

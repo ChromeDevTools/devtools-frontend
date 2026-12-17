@@ -11,10 +11,12 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as HeapSnapshotModel from '../../models/heap_snapshot/heap_snapshot.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {spyCall} from '../../testing/ExpectStubCall.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {registerTestTeardown} from '../../testing/TestTeardown.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -176,6 +178,295 @@ describe('HeapSnapshotView', () => {
     assert.isFalse(showingDuringStatistics, 'expected constructorsWidget to be detached during Statistics perspective');
     view.detach();
     view.dispose();
+  });
+
+  describe('Summary search by @<id>', () => {
+    /**
+     * Generates a synthetic V8 heap snapshot matching the legacy `createHeapSnapshot(200, 100)`
+     * layout: `root` (@1), `(GC roots)` (@3), `Window` (@5), and `instanceCount` pairs of
+     * `B` -> `A` nodes with deterministic IDs starting at `firstId`.
+     */
+    function createHeapSnapshotJson(instanceCount: number, firstId: number): string {
+      let seed = 881669;
+      function pseudoRandom(limit: number): number {
+        seed = seed * 355109 + 153763 >> 2 & 65535;
+        return seed % limit;
+      }
+
+      const nodeFieldCount = 7;
+      const objectType = 3;
+      const syntheticType = 9;
+      const elementEdge = 1;
+      const propertyEdge = 2;
+      const shortcutEdge = 5;
+
+      const nodes: number[] = [
+        objectType, 0, 1, 0, 0, 0, 2, syntheticType, 1, 3, 0, 0, 0, 1, objectType, 2, 5, 20, 0, 0, instanceCount,
+      ];
+      const edges: number[] = [
+        elementEdge,
+        0,
+        nodeFieldCount,
+        shortcutEdge,
+        1,
+        2 * nodeFieldCount,
+        elementEdge,
+        0,
+        2 * nodeFieldCount,
+      ];
+      for (let i = 0; i < instanceCount; ++i) {
+        edges.push(elementEdge, i, (3 + 2 * i) * nodeFieldCount);
+      }
+      for (let i = 0; i < instanceCount; ++i) {
+        const sizeOfB = pseudoRandom(20) + 1;
+        nodes.push(objectType, 3, firstId++, sizeOfB, 0, 0, 1);
+        edges.push(propertyEdge, 5, (4 + 2 * i) * nodeFieldCount);
+        const sizeOfA = pseudoRandom(50) + 1;
+        nodes.push(objectType, 4, firstId++, sizeOfA, 0, 0, 1);
+        edges.push(propertyEdge, 5, (4 + 2 * i) * nodeFieldCount);
+      }
+
+      const nodeTypes = [
+        'hidden',
+        'array',
+        'string',
+        'object',
+        'code',
+        'closure',
+        'regexp',
+        'number',
+        'native',
+        'synthetic',
+        'bigint',
+      ];
+      const edgeTypes = ['context', 'element', 'property', 'internal', 'hidden', 'shortcut', 'weak'];
+
+      const rawSnapshot = {
+        snapshot: {
+          meta: {
+            node_fields: ['type', 'name', 'id', 'self_size', 'retained_size', 'dominator', 'edge_count'],
+            node_types: [nodeTypes, 'string', 'number', 'number', 'number', 'number', 'number'],
+            edge_fields: ['type', 'name_or_index', 'to_node'],
+            edge_types: [edgeTypes, 'string_or_number', 'node'],
+          },
+          extra_native_bytes: 0,
+          edge_count: 3 + 3 * instanceCount,
+          node_count: 3 + 2 * instanceCount,
+        },
+        nodes,
+        edges,
+        locations: [] as number[],
+        strings: ['root', '(GC roots)', 'Window', 'B', 'A', 'a'],
+      };
+
+      return JSON.stringify(rawSnapshot);
+    }
+
+    function selectedInstanceRow(view: Profiler.HeapSnapshotView.HeapSnapshotView):
+        {name: string|null, id: string|null}|null {
+      const row = view.contentElement.querySelector('[slot="main"] .data-grid tbody tr.selected');
+      if (!row) {
+        return null;
+      }
+      return {
+        name: row.querySelector('.value')?.textContent ?? null,
+        id: row.querySelector('.object-value-id')?.textContent ?? null,
+      };
+    }
+
+    function firstRetainerRow(view: Profiler.HeapSnapshotView.HeapSnapshotView):
+        {prefix: string|null, name: string|null, id: string|null}|null {
+      const cell = view.contentElement.querySelector('.retaining-paths-view .data-grid tbody td.object-column');
+      if (!cell) {
+        return null;
+      }
+      return {
+        prefix: cell.querySelector('.property-name')?.textContent ?? null,
+        name: cell.querySelector('.value')?.textContent ?? null,
+        id: cell.querySelector('.object-value-id')?.textContent ?? null,
+      };
+    }
+
+    async function searchById(
+        view: Profiler.HeapSnapshotView.HeapSnapshotView,
+        query: string,
+        waitForWorkerIdle: () => Promise<void>,
+        ): Promise<void> {
+      view.performSearch(new UI.SearchableView.SearchConfig(query, false, false, false), true);
+      await view.searchThrottler.processCompleted;
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+      await waitForWorkerIdle();
+    }
+
+    interface LoadedSummaryViewContext {
+      view: Profiler.HeapSnapshotView.HeapSnapshotView;
+      snapshotProxy: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy;
+      waitForWorkerIdle: () => Promise<void>;
+    }
+
+    async function createLoadedSummaryView(): Promise<LoadedSummaryViewContext> {
+      const workerProto = HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotWorkerProxy.prototype;
+      const originalCallMethod = workerProto.callMethod;
+      const pendingWorkerCalls = new Set<Promise<void>>();
+      const callMethodStub = sinon.stub(workerProto, 'callMethod')
+                                 .callsFake(function(this: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotWorkerProxy,
+                                                     callback, objectId, methodName, ...methodArguments) {
+                                   if (!callback) {
+                                     originalCallMethod.call(this, null, objectId, methodName, ...methodArguments);
+                                     return;
+                                   }
+                                   const {promise, resolve} = Promise.withResolvers<void>();
+                                   pendingWorkerCalls.add(promise);
+                                   originalCallMethod.call(
+                                       this,
+                                       (error, result) => {
+                                         try {
+                                           callback(error, result);
+                                         } finally {
+                                           pendingWorkerCalls.delete(promise);
+                                           resolve();
+                                         }
+                                       },
+                                       objectId,
+                                       methodName,
+                                       ...methodArguments,
+                                   );
+                                 });
+      registerTestTeardown(() => {
+        callMethodStub.restore();
+      });
+
+      async function waitForWorkerIdle(): Promise<void> {
+        while (pendingWorkerCalls.size > 0) {
+          await Promise.all([...pendingWorkerCalls]);
+          await UI.Widget.Widget.allUpdatesComplete;
+          await raf();
+        }
+      }
+
+      const profileType = new HeapSnapshotProfileType();
+      const profile = new HeapProfileHeader(null, profileType, 'Snapshot 1');
+      profileType.addProfile(profile);
+      registerTestTeardown(async () => {
+        await waitForWorkerIdle();
+        profileType.removeProfile(profile);
+      });
+
+      const view = createView(profile);
+      const summaryLoaded = spyCall(view, 'updateFilterSummaryText');
+      const statisticsLoaded = spyCall(view, 'retrieveStatistics').then(({result}) => result);
+      const nativeContextsLoaded = spyCall(view, 'updateNativeContextFilters').then(({result}) => result);
+      renderElementIntoDOM(view);
+
+      const loadError =
+          await profile.loadFromFile(new File([createHeapSnapshotJson(200, 100)], 'snapshot.heapsnapshot'));
+      assert.isNull(loadError);
+      const snapshotProxy = await profile.loadPromise;
+      await Promise.all([summaryLoaded, statisticsLoaded, nativeContextsLoaded]);
+      await UI.Widget.Widget.allUpdatesComplete;
+      await waitForWorkerIdle();
+      return {view, snapshotProxy, waitForWorkerIdle};
+    }
+
+    async function revealAndAssertInstance(
+        {view, snapshotProxy, waitForWorkerIdle}: LoadedSummaryViewContext,
+        id: string,
+        expectedId: number,
+        expectedClass: string,
+        expectedRetainer: {prefix: string|null, name: string|null, id: string|null},
+        ): Promise<Profiler.HeapSnapshotGridNodes.HeapSnapshotInstanceNode> {
+      const selectRevealedNodeSpy = sinon.spy(view, 'selectRevealedNode');
+      const retainersIgnoredChecked =
+          spyCall(snapshotProxy, 'areNodesIgnoredInRetainersView').then(({result}) => result);
+      const retainersPrototype = Profiler.HeapSnapshotDataGrids.HeapSnapshotRetainmentDataGrid.prototype;
+      const originalSetRetainmentDataSource = retainersPrototype.setDataSource;
+      const {promise: retainersLoaded, resolve: resolveRetainersLoaded} =
+          Promise.withResolvers<Parameters<typeof originalSetRetainmentDataSource>>();
+      const retainersStub =
+          sinon.stub(retainersPrototype, 'setDataSource')
+              .callsFake(function(this: Profiler.HeapSnapshotDataGrids.HeapSnapshotRetainmentDataGrid, ...args) {
+                retainersStub.restore();
+                const result = originalSetRetainmentDataSource.apply(this, args);
+                const sortingDone =
+                    this.once(Profiler.HeapSnapshotDataGrids.HeapSnapshotSortableDataGridEvents.SortingComplete);
+                const expandDone = this.once(
+                    Profiler.HeapSnapshotDataGrids.HeapSnapshotSortableDataGridEvents.ExpandRetainersComplete);
+                resolveRetainersLoaded(Promise.all([result, sortingDone, expandDone]).then(() => args));
+                return result;
+              });
+      registerTestTeardown(() => {
+        retainersStub.restore();
+      });
+
+      try {
+        await searchById(view, id, waitForWorkerIdle);
+
+        sinon.assert.calledOnce(selectRevealedNodeSpy);
+        const revealedNode = selectRevealedNodeSpy.firstCall.args[0];
+        assert.instanceOf(revealedNode, Profiler.HeapSnapshotGridNodes.HeapSnapshotInstanceNode);
+        assert.strictEqual(revealedNode.snapshotNodeId, expectedId);
+        assert.instanceOf(revealedNode.parent, Profiler.HeapSnapshotGridNodes.HeapSnapshotConstructorNode);
+        assert.strictEqual(revealedNode.parent.name, expectedClass);
+        assert.isTrue(revealedNode.selected);
+        assert.lengthOf(view.contentElement.querySelectorAll('[slot="main"] .data-grid tbody tr.selected'), 1);
+        assert.deepEqual(selectedInstanceRow(view), {name: expectedClass, id});
+
+        const [retainersArgs] = await Promise.all([retainersLoaded, retainersIgnoredChecked]);
+        await waitForWorkerIdle();
+        assert.strictEqual(retainersArgs[0], snapshotProxy);
+        assert.strictEqual(retainersArgs[1], revealedNode.snapshotNodeIndex);
+        assert.strictEqual(retainersArgs[2], expectedId);
+        assert.deepEqual(firstRetainerRow(view), expectedRetainer);
+        return revealedNode;
+      } finally {
+        selectRevealedNodeSpy.restore();
+      }
+    }
+
+    it('does not reveal the hidden root node @1', async () => {
+      const {view, waitForWorkerIdle} = await createLoadedSummaryView();
+      const selectRevealedNodeSpy = sinon.spy(view, 'selectRevealedNode');
+
+      await searchById(view, '@1', waitForWorkerIdle);
+
+      sinon.assert.calledOnceWithExactly(selectRevealedNodeSpy, null);
+    });
+
+    it('ignores non-numeric @a queries without calling selectRevealedNode', async () => {
+      const {view, waitForWorkerIdle} = await createLoadedSummaryView();
+      const selectRevealedNodeSpy = sinon.spy(view, 'selectRevealedNode');
+
+      await searchById(view, '@a', waitForWorkerIdle);
+
+      sinon.assert.notCalled(selectRevealedNodeSpy);
+    });
+
+    it('passes null to selectRevealedNode when @999 is missing from the snapshot', async () => {
+      const {view, waitForWorkerIdle} = await createLoadedSummaryView();
+      const selectRevealedNodeSpy = sinon.spy(view, 'selectRevealedNode');
+
+      await searchById(view, '@999', waitForWorkerIdle);
+
+      sinon.assert.calledOnceWithExactly(selectRevealedNodeSpy, null);
+    });
+
+    it('reveals and selects @101 in class A beyond the first 100 sorted nodes', async () => {
+      const context = await createLoadedSummaryView();
+      await revealAndAssertInstance(context, '@101', 101, 'A', {prefix: 'a', name: 'B', id: '@100'});
+    });
+
+    it('reveals and selects @100 and then @400 in the same class B constructor', async () => {
+      const context = await createLoadedSummaryView();
+      const first = await revealAndAssertInstance(context, '@100', 100, 'B', {prefix: '[0]', name: 'Window', id: '@5'});
+      const firstParent = first.parent as Profiler.HeapSnapshotGridNodes.HeapSnapshotConstructorNode;
+      const second =
+          await revealAndAssertInstance(context, '@400', 400, 'B', {prefix: '[150]', name: 'Window', id: '@5'});
+      assert.strictEqual(second.parent, firstParent);
+      assert.include(firstParent.allChildren(), first);
+      assert.isFalse(first.selected);
+      assert.isTrue(second.selected);
+    });
   });
 
   describe('presenter', () => {

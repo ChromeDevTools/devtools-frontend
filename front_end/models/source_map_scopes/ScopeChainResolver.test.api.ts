@@ -521,4 +521,123 @@ describe('ScopeChainResolver API Test', () => {
          }
        }
      });
+
+  it('updates the return value when paused at a V8 return point and resumes with it',
+     async ({inspectedPage, universe}) => {
+       const primaryTarget = universe.targetManager.primaryPageTarget();
+       assert.isNotNull(primaryTarget);
+       const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
+       assert.isNotNull(debuggerModel);
+
+       const paused = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
+       await inspectedPage.evaluate(() => {
+         const script = document.createElement('script');
+         script.textContent = `
+           var resolvePromise;
+           var promiseResult = new Promise(r => { resolvePromise = r; });
+           function testFunction() {
+             Promise.resolve(42)
+                 .then(x => {
+                   debugger;
+                   return x;
+                 })
+                 .then(val => { resolvePromise(val); });
+           }
+           setTimeout(testFunction, 0);`;
+         document.body.appendChild(script);
+       });
+       await paused;
+
+       const resolver = universe.scopeChainResolver;
+       const invalidated: SDK.Script.Script[] = [];
+       const onInvalidated = ({data}: {data: SDK.Script.Script}): void => {
+         invalidated.push(data);
+       };
+       resolver.addEventListener(SourceMapScopes.ScopeChainResolver.Events.SCOPE_CHAIN_INVALIDATED, onInvalidated);
+
+       try {
+         let currentFrame = debuggerModel.debuggerPausedDetails()?.callFrames[0];
+         assert.exists(currentFrame);
+         while (currentFrame.returnValue() === null) {
+           const stepPaused = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
+           void debuggerModel.stepOver();
+           await stepPaused;
+           currentFrame = debuggerModel.debuggerPausedDetails()?.callFrames[0];
+           assert.exists(currentFrame);
+         }
+
+         const initialScopeChain = await resolver.resolveScopeChain(currentFrame);
+         assert.deepEqual(
+             initialScopeChain.map(scope => ({type: scope.type(), typeName: scope.typeName()})),
+             [{type: 'local', typeName: 'Local'}, {type: 'global', typeName: 'Global'}],
+         );
+         const [localScope] = initialScopeChain;
+         const localProperties = await localScope.object().getAllProperties(false, false);
+         assert.deepEqual(
+             localProperties.properties?.map(prop => ({name: prop.name, value: prop.value?.value})),
+             [{name: 'x', value: 42}],
+         );
+         assert.deepEqual(
+             localScope.extraProperties().map(prop => ({
+                                                name: prop.name,
+                                                synthetic: prop.synthetic,
+                                                writable: prop.writable,
+                                                type: prop.value?.type,
+                                                value: prop.value?.value,
+                                              })),
+             [
+               {name: 'this', synthetic: true, writable: false, type: 'undefined', value: undefined},
+               {name: 'Return value', synthetic: true, writable: true, type: 'number', value: 42},
+             ],
+         );
+
+         const initialReturnProp = localScope.extraProperties().find(prop => prop.name === 'Return value');
+         assert.exists(initialReturnProp);
+         assert.isTrue(await initialReturnProp.setSyntheticValue('({a: 1})'));
+         assert.deepEqual(invalidated, [currentFrame.script]);
+
+         const objectScopeChain = await resolver.resolveScopeChain(currentFrame);
+         assert.notStrictEqual(objectScopeChain, initialScopeChain);
+         const objectReturnProp = objectScopeChain[0].extraProperties().find(prop => prop.name === 'Return value');
+         assert.exists(objectReturnProp?.value);
+         assert.deepEqual(
+             {type: objectReturnProp.value.type, description: objectReturnProp.value.description},
+             {type: 'object', description: 'Object'},
+         );
+         const objectReturnProps = await objectReturnProp.value.getAllProperties(false, false);
+         assert.deepEqual(
+             objectReturnProps.properties?.filter(prop => prop.isOwn).map(prop => ({
+                                                                            name: prop.name,
+                                                                            value: prop.value?.value,
+                                                                          })),
+             [{name: 'a', value: 1}],
+         );
+
+         assert.isTrue(await objectReturnProp.setSyntheticValue('239'));
+         assert.deepEqual(invalidated, [currentFrame.script, currentFrame.script]);
+
+         const finalScopeChain = await resolver.resolveScopeChain(currentFrame);
+         assert.deepEqual(
+             finalScopeChain[0].extraProperties().map(prop => ({name: prop.name, value: prop.value?.value})),
+             [
+               {name: 'this', value: undefined},
+               {name: 'Return value', value: 239},
+             ],
+         );
+
+         const resumed = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerResumed);
+         debuggerModel.resume();
+         await resumed;
+         const actualValue =
+             await inspectedPage.evaluate(() => (window as unknown as {promiseResult: Promise<number>}).promiseResult);
+         assert.strictEqual(actualValue, 239);
+       } finally {
+         resolver.removeEventListener(SourceMapScopes.ScopeChainResolver.Events.SCOPE_CHAIN_INVALIDATED, onInvalidated);
+         if (debuggerModel.isPaused()) {
+           const resumed = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerResumed);
+           debuggerModel.resume();
+           await resumed;
+         }
+       }
+     });
 });

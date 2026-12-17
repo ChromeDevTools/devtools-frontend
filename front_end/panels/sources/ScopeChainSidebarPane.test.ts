@@ -417,4 +417,185 @@ describe('ScopeChainSidebarPane', () => {
              {ariaLabel: 'Global', title: 'Global', subtitle: 'Window', expanded: false},
            ]);
      });
+
+  it('updates Return value on inline edit and preserves it on empty edit', async () => {
+    const script = await backend.addScript(
+        target, {url: 'file:///tmp/set-return-value.js', content: 'Promise.resolve(42).then(x => x);'}, null);
+    const localScopeObject = {
+      ...backend.createSimpleRemoteObject([{name: 'x', value: 42}]),
+      className: 'Object',
+      description: 'Object',
+    };
+    const updatedObject = {...backend.createSimpleRemoteObject([{name: 'a', value: 1}]), description: 'Object'};
+
+    const evaluateRequests: Array<{callFrameId: Protocol.Debugger.CallFrameId, expression: string}> = [];
+    const setReturnValueRequests: Array<{newValue: Protocol.Runtime.CallArgument}> = [];
+    backend.cdpConnection.setSuccessHandler('Debugger.evaluateOnCallFrame', request => {
+      evaluateRequests.push({callFrameId: request.callFrameId, expression: request.expression});
+      if (request.expression === '({a:1})') {
+        return {result: updatedObject};
+      }
+      if (request.expression === '{a:1}') {
+        return {result: {type: Protocol.Runtime.RemoteObjectType.Number, value: 1, description: '1'}};
+      }
+      if (request.expression === '239') {
+        return {result: {type: Protocol.Runtime.RemoteObjectType.Number, value: 239, description: '239'}};
+      }
+      if (request.expression === '') {
+        return {result: {type: Protocol.Runtime.RemoteObjectType.Undefined}};
+      }
+      throw new Error(`Unexpected evaluateOnCallFrame expression: ${request.expression}`);
+    });
+    backend.cdpConnection.setSuccessHandler('Debugger.setReturnValue', request => {
+      setReturnValueRequests.push({newValue: request.newValue});
+      return {};
+    });
+
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+    assert.exists(debuggerModel);
+    const paused = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
+    backend.cdpConnection.dispatchEvent('Debugger.paused', {
+      callFrames: [{
+        callFrameId: '1' as Protocol.Debugger.CallFrameId,
+        functionName: '',
+        url: script.sourceURL,
+        location: {scriptId: script.scriptId, lineNumber: 0},
+        scopeChain: [
+          {type: Protocol.Debugger.ScopeType.Local, object: localScopeObject},
+          {
+            type: Protocol.Debugger.ScopeType.Global,
+            object: {type: Protocol.Runtime.RemoteObjectType.Object, className: 'Window', description: 'Window'},
+          },
+        ],
+        this: {type: Protocol.Runtime.RemoteObjectType.Undefined, description: 'undefined'},
+        returnValue: {type: Protocol.Runtime.RemoteObjectType.Number, value: 42, description: '42'},
+      }],
+      reason: Protocol.Debugger.PausedEventReason.Other,
+    },
+                                        target.sessionId);
+    await paused;
+
+    const callFrame = debuggerModel.debuggerPausedDetails()?.callFrames[0];
+    assert.exists(callFrame);
+
+    const pane = new Sources.ScopeChainSidebarPane.ScopeChainSidebarPane();
+    renderElementIntoDOM(pane);
+
+    const debuggableFrame = stubFrame<StackTrace.StackTrace.DebuggableFrame>({
+      sdkFrame: callFrame,
+      line: 0,
+      column: 0,
+    });
+    const initialUpdate = spyCall(pane, 'sidebarPaneUpdatedForTest');
+    pane.flavorChanged(StackTrace.StackTrace.DebuggableFrameFlavor.for(debuggableFrame));
+    await initialUpdate;
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const getSections = () => {
+      const tree = pane.contentElement.querySelector('devtools-tree');
+      assert.exists(tree);
+      tree.flushPendingUpdatesForTesting();
+      return {
+        tree,
+        sections: tree.getInternalTreeOutlineForTest().rootElement().children(),
+      };
+    };
+
+    const readLocalRows = () => {
+      const {sections} = getSections();
+      assert.lengthOf(sections, 2);
+      assert.strictEqual(sections[0].listItemElement.getAttribute('aria-label'), 'Local');
+      assert.isTrue(sections[0].expanded);
+      assert.strictEqual(sections[1].listItemElement.getAttribute('aria-label'), 'Global');
+      assert.isFalse(sections[1].expanded);
+      return sections[0].children().map(row => ({
+                                          row,
+                                          name: row.listItemElement.getAttribute('data-object-property-name-for-test'),
+                                          value: row.listItemElement.querySelector('.value')?.textContent,
+                                        }));
+    };
+
+    const commitReturnValueEdit = async (newExpression: string, expectScopeChainUpdate: boolean) => {
+      const returnRow = readLocalRows().find(entry => entry.name === 'Return value')?.row;
+      assert.exists(returnRow);
+      const prompt = returnRow.listItemElement.querySelector('devtools-prompt');
+      assert.exists(prompt);
+      const valueElement = prompt.querySelector('.value');
+      assert.exists(valueElement);
+      valueElement.dispatchEvent(new MouseEvent('dblclick', {bubbles: true, cancelable: true}));
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isTrue(prompt.hasAttribute('editing'));
+
+      const paneUpdated = expectScopeChainUpdate ? spyCall(pane, 'sidebarPaneUpdatedForTest') : null;
+      prompt.dispatchEvent(new UI.TextPrompt.TextPromptElement.CommitEvent(newExpression));
+      if (paneUpdated) {
+        await paneUpdated;
+      }
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isFalse(prompt.hasAttribute('editing'));
+    };
+
+    assert.deepEqual(readLocalRows().map(({name, value}) => ({name, value})), [
+      {name: 'Return value', value: '42'},
+      {name: 'this', value: 'undefined'},
+      {name: 'x', value: '42'},
+    ]);
+
+    await commitReturnValueEdit('{a:1}', true);
+    assert.deepEqual(evaluateRequests, [{callFrameId: '1' as Protocol.Debugger.CallFrameId, expression: '({a:1})'}]);
+    assert.deepEqual(setReturnValueRequests, [{newValue: updatedObject}]);
+    assert.deepEqual(readLocalRows().map(({name, value}) => ({name, value})), [
+      {name: 'Return value', value: 'Object'},
+      {name: 'this', value: 'undefined'},
+      {name: 'x', value: '42'},
+    ]);
+
+    const objectReturnRow = readLocalRows().find(entry => entry.name === 'Return value')?.row;
+    assert.exists(objectReturnRow);
+    objectReturnRow.expand();
+    await UI.Widget.Widget.allUpdatesComplete;
+    getSections().tree.flushPendingUpdatesForTesting();
+    assert.deepEqual(
+        objectReturnRow.children().map(child => ({
+                                         name: child.listItemElement.getAttribute('data-object-property-name-for-test'),
+                                         value: child.listItemElement.querySelector('.value')?.textContent,
+                                       })),
+        [{name: 'a', value: '1'}],
+    );
+
+    await commitReturnValueEdit('', false);
+    assert.deepEqual(evaluateRequests, [{callFrameId: '1' as Protocol.Debugger.CallFrameId, expression: '({a:1})'}]);
+    assert.deepEqual(setReturnValueRequests, [{newValue: updatedObject}]);
+    assert.isTrue(objectReturnRow.expanded);
+    assert.strictEqual(objectReturnRow.listItemElement.querySelector('.value')?.getAttribute('title'), 'Object');
+    assert.deepEqual(
+        objectReturnRow.children().map(child => ({
+                                         name: child.listItemElement.getAttribute('data-object-property-name-for-test'),
+                                         value: child.listItemElement.querySelector('.value')?.textContent,
+                                       })),
+        [{name: 'a', value: '1'}],
+    );
+    objectReturnRow.collapse();
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.deepEqual(readLocalRows().map(({name, value}) => ({name, value})), [
+      {name: 'Return value', value: 'Object'},
+      {name: 'this', value: 'undefined'},
+      {name: 'x', value: '42'},
+    ]);
+
+    await commitReturnValueEdit('239', true);
+    assert.deepEqual(evaluateRequests, [
+      {callFrameId: '1' as Protocol.Debugger.CallFrameId, expression: '({a:1})'},
+      {callFrameId: '1' as Protocol.Debugger.CallFrameId, expression: '239'},
+    ]);
+    assert.deepEqual(setReturnValueRequests, [
+      {newValue: updatedObject},
+      {newValue: {type: Protocol.Runtime.RemoteObjectType.Number, value: 239, description: '239'}},
+    ]);
+    assert.deepEqual(readLocalRows().map(({name, value}) => ({name, value})), [
+      {name: 'Return value', value: '239'},
+      {name: 'this', value: 'undefined'},
+      {name: 'x', value: '42'},
+    ]);
+  });
 });

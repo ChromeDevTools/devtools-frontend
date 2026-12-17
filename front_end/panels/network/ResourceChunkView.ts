@@ -274,12 +274,10 @@ export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
     if (binaryView) {
       binaryView.addCopyToContextMenu(contextMenu, i18nString(UIStrings.copyMessageD));
     } else {
-      const dataVal = node.data.data;
-      const textToCopy = typeof dataVal === 'string' ? dataVal : node.dataText();
       contextMenu.clipboardSection().appendItem(
           i18nString(UIStrings.copyMessage),
           Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText.bind(
-              Host.InspectorFrontendHost.InspectorFrontendHostInstance, textToCopy),
+              Host.InspectorFrontendHost.InspectorFrontendHostInstance, node.dataText()),
           {jslogContext: 'copy'});
     }
     contextMenu.footerSection().appendItem(i18nString(UIStrings.clearAll), this.#clearChunks.bind(this),

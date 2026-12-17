@@ -2905,4 +2905,54 @@ describe('HeapSnapshot', () => {
       assert.deepEqual(itemsDigits.map(i => i.name), ['Array']);
     });
   });
+
+  it('calculates snapshot diff when added native nodes have ids below base max id', async () => {
+    const builderA = new HeapSnapshotBuilder();
+    for (const id of [20, 30, 40]) {
+      builderA.rootNode.linkNode(new HeapNode('A', 7, 'native', id), 'shortcut');
+    }
+    const snapshotA = await builderA.createJSHeapSnapshot();
+
+    const builderB = new HeapSnapshotBuilder();
+    for (const id of [20, 30, 5, 15, 25, 35]) {
+      builderB.rootNode.linkNode(new HeapNode('A', 7, 'native', id), 'shortcut');
+    }
+    const snapshotB = await builderB.createJSHeapSnapshot();
+
+    const interfaceDefinitions = snapshotB.interfaceDefinitions();
+    const baseAggregates = snapshotA.aggregatesForDiff(interfaceDefinitions);
+    const baseSnapshotId = 1;
+    const diffByClassKey = snapshotB.calculateSnapshotDiff(baseSnapshotId, baseAggregates);
+
+    assert.deepEqual(Object.keys(diffByClassKey), [',A']);
+    const diff = diffByClassKey[',A'];
+    assert.deepEqual({
+      name: diff.name,
+      addedCount: diff.addedCount,
+      removedCount: diff.removedCount,
+      countDelta: diff.countDelta,
+      addedSize: diff.addedSize,
+      removedSize: diff.removedSize,
+      sizeDelta: diff.sizeDelta,
+    },
+                     {
+                       name: 'A',
+                       addedCount: 4,
+                       removedCount: 1,
+                       countDelta: 3,
+                       addedSize: 28,
+                       removedSize: 7,
+                       sizeDelta: 21,
+                     });
+
+    const addedProvider = snapshotB.createAddedNodesProvider(baseSnapshotId, ',A');
+    const addedRange = addedProvider.serializeItemsRange(0, 100);
+    const addedIds = (addedRange.items as HeapSnapshotModel.HeapSnapshotModel.Node[]).map(item => item.id);
+    assert.deepEqual({totalLength: addedRange.totalLength, ids: addedIds}, {totalLength: 4, ids: [5, 15, 25, 35]});
+
+    const deletedProvider = snapshotA.createDeletedNodesProvider(diff.deletedIndexes);
+    const deletedRange = deletedProvider.serializeItemsRange(0, 100);
+    const deletedIds = (deletedRange.items as HeapSnapshotModel.HeapSnapshotModel.Node[]).map(item => item.id);
+    assert.deepEqual({totalLength: deletedRange.totalLength, ids: deletedIds}, {totalLength: 1, ids: [40]});
+  });
 });

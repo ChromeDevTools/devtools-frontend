@@ -12,13 +12,13 @@ vars = {
   'build_with_chromium': False,
 
   'build_url': 'https://chromium.googlesource.com/chromium/src/build.git',
-  'build_revision': '8813ac029ed88d65c06b3cf6dea0a497be6d5462',
+  'build_revision': '669452594a00f2580fbc979c8f047c5c86a386f9',
 
   'buildtools_url': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
   'buildtools_revision': '60e93db155d70aacfee288d6d32953fa721bd73f',
 
   'depot_tools_url': 'https://chromium.googlesource.com/chromium/tools/depot_tools.git',
-  'depot_tools_revision': 'be8aec34dad7e6c813e9f62e657c187b5936b30d',
+  'depot_tools_revision': '6c365a2e3ff5e78c24a658d46fd88f355773c0e3',
 
   'inspector_protocol_url': 'https://chromium.googlesource.com/deps/inspector_protocol',
   'inspector_protocol_revision': '6fc5ab2adb44e3c093aafa77ad4cb42291ffe7ea',
@@ -30,7 +30,7 @@ vars = {
   'clang_format_revision': '65b9a76faeba5f10c1f331ad729b3bae89defbbb',
 
   # GN CIPD package version.
-  'gn_version': 'git_revision:ab7d3c45b71051611fd01912f418e6504c9084d4',
+  'gn_version': 'git_revision:3592282f644d1cad80a621d2789de2b6cf6ce16a',
 
   'cmake_version': 'version:2@3.21.3',
 
@@ -63,7 +63,7 @@ vars = {
   'cpython3_version': 'version:3@3.11.9.chromium.39',
 
   # siso CIPD package version
-  'siso_version': 'git_revision:782973d21f2f503d7ba827fd5dfab40a726122d2',
+  'siso_version': 'git_revision:6d0fd8fbce946f044965a12fee63060cc927afe7',
 
   # Fetches the AI Evals testing data.
   'checkout_devtools_ai_evals': False,

@@ -612,6 +612,10 @@ export function isScreenshot(event: Event): event is Screenshot {
   return event.name === Name.SCREENSHOT && 'source_id' in (event.args ?? {});
 }
 
+export function isVideoScreenshot(event: Event): event is VideoScreenshot {
+  return event.name === Name.VIDEO_SCREENSHOT;
+}
+
 export interface LegacySyntheticScreenshot extends Event, SyntheticBased {
   rawSourceEvent: LegacyScreenshot;
   /** This is the correct presentation timestamp. */
@@ -634,6 +638,20 @@ export interface Screenshot extends Instant {
     // eslint-disable-next-line @typescript-eslint/naming-convention
     expected_display_time: number,
   };
+}
+
+export interface VideoScreenshot extends Instant {
+  cat: 'disabled-by-default-devtools.video_screenshot';
+  name: Name.VIDEO_SCREENSHOT;
+  /* eslint-disable @typescript-eslint/naming-convention */
+  args: Args&{
+    source_id: number,
+    frame_sequence: number,
+    expected_display_time: Micro,
+    key_frame: boolean,
+    av1_chunk: string,
+  };
+  /* eslint-enable @typescript-eslint/naming-convention */
 }
 
 // Animation events.
@@ -1056,7 +1074,10 @@ interface LayoutShiftSessionWindowData {
 }
 export interface LayoutShiftParsedData {
   /** screenshot taken before and after this shift. Before *should* always exist, but after might not at the end of a trace. */
-  screenshots: {before: LegacySyntheticScreenshot|Screenshot|null, after: LegacySyntheticScreenshot|Screenshot|null};
+  screenshots: {
+    before: LegacySyntheticScreenshot|Screenshot|VideoScreenshot|null,
+    after: LegacySyntheticScreenshot|Screenshot|VideoScreenshot|null,
+  };
   timeFromNavigation?: Micro;
   // The sum of the weighted scores of the shifts that
   // belong to a session window up until this shift
@@ -3294,6 +3315,7 @@ export enum Name {
   FRAME_STARTED_LOADING = 'FrameStartedLoading',
   PIPELINE_REPORTER = 'PipelineReporter',
   SCREENSHOT = 'Screenshot',
+  VIDEO_SCREENSHOT = 'VideoScreenshot',
 
   /* Network request events */
   RESOURCE_WILL_SEND_REQUEST = 'ResourceWillSendRequest',
@@ -3415,6 +3437,7 @@ export const OptionalCategories = {
     'disabled-by-default-blink.graphics_context_annotations',
   ],
   Screenshot: ['disabled-by-default-devtools.screenshot'],
+  VideoScreenshot: ['disabled-by-default-devtools.video_screenshot'],
   CssSelectorStats: [
     'disabled-by-default-blink.debug',
     'disabled-by-default-devtools.timeline.invalidationTracking',

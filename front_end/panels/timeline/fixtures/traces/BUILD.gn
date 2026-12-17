@@ -154,6 +154,7 @@ copy_to_gen("traces") {
     "web-dev-initial-url.json.gz",
     "web-dev-modifications.json.gz",
     "web-dev-outermost-frames.json.gz",
+    "web-dev-screenshot-av1.json.gz",
     "web-dev-screenshot-source-ids.json.gz",
     "web-dev-with-advanced-instrumentation.json.gz",
     "web-dev-with-commit.json.gz",

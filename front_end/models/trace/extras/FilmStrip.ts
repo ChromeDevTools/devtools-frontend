@@ -13,7 +13,7 @@ export interface Data {
 }
 
 export interface Frame {
-  screenshotEvent: Types.Events.LegacySyntheticScreenshot|Types.Events.Screenshot;
+  screenshotEvent: Types.Events.LegacySyntheticScreenshot|Types.Events.Screenshot|Types.Events.VideoScreenshot;
   index: number;
 }
 

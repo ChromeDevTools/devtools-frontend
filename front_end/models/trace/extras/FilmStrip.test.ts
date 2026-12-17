@@ -38,12 +38,18 @@ describe('FilmStrip', function() {
       // Set a custom zero time after the first screenshot and ensure that we now only have four events.
       const newCustomZeroTime = Trace.Types.Timing.Micro(filmStrip.frames[0].screenshotEvent.ts + 1000);
       const newFilmStrip = Trace.Extras.FilmStrip.fromHandlerData(data, newCustomZeroTime);
+      const toDataUri = (frame: Trace.Extras.FilmStrip.Frame): string => {
+        if (Trace.Types.Events.isVideoScreenshot(frame.screenshotEvent)) {
+          assert.fail('Expected JPEG screenshot');
+        }
+        return screenshotImageDataUri(frame.screenshotEvent);
+      };
       // Check that the new film strip is all the frames other than the first, now we have set a custom time.
-      assert.deepEqual(newFilmStrip.frames.map(f => screenshotImageDataUri(f.screenshotEvent)), [
-        screenshotImageDataUri(filmStrip.frames[1].screenshotEvent),
-        screenshotImageDataUri(filmStrip.frames[2].screenshotEvent),
-        screenshotImageDataUri(filmStrip.frames[3].screenshotEvent),
-        screenshotImageDataUri(filmStrip.frames[4].screenshotEvent),
+      assert.deepEqual(newFilmStrip.frames.map(toDataUri), [
+        toDataUri(filmStrip.frames[1]),
+        toDataUri(filmStrip.frames[2]),
+        toDataUri(filmStrip.frames[3]),
+        toDataUri(filmStrip.frames[4]),
       ]);
     });
   });
@@ -59,6 +65,33 @@ describe('FilmStrip', function() {
       const {data} = await TraceLoader.traceEngine(this, 'example-dot-com.json.gz');
       const filmStrip = Trace.Extras.FilmStrip.fromHandlerData(data);
       assert.isTrue(filmStrip.frames.every(f => Trace.Types.Events.isScreenshot(f.screenshotEvent)));
+    });
+
+    it('identifies frames and queries closest timestamps from AV1 video screenshots', async function() {
+      if (this.timeout() > 0) {
+        this.timeout(20_000);
+      }
+      const {data} = await TraceLoader.traceEngine(this, 'web-dev-screenshot-av1.json.gz');
+      const filmStrip = Trace.Extras.FilmStrip.fromHandlerData(data);
+      assert.lengthOf(filmStrip.frames, 7);
+      assert.isTrue(filmStrip.frames.every(f => Trace.Types.Events.isVideoScreenshot(f.screenshotEvent)));
+
+      const frameTimestamps = filmStrip.frames.map(frame => frame.screenshotEvent.ts);
+      assert.deepEqual(frameTimestamps, frameTimestamps.toSorted((a, b) => a - b));
+
+      // Query timestamp close to the first frame.
+      const timestampNearestFirstFrame = Trace.Types.Timing.Micro(frameTimestamps[0] + 10);
+      assert.strictEqual(Trace.Extras.FilmStrip.frameClosestToTimestamp(filmStrip, timestampNearestFirstFrame),
+                         filmStrip.frames.at(0));
+
+      // Query timestamp close to the fifth frame.
+      const timestampNearestFifthFrame = Trace.Types.Timing.Micro(frameTimestamps[4] + 10);
+      assert.strictEqual(Trace.Extras.FilmStrip.frameClosestToTimestamp(filmStrip, timestampNearestFifthFrame),
+                         filmStrip.frames.at(4));
+
+      // Query timestamp before any frames returns null.
+      const timestampBeforeAnyFrames = Trace.Types.Timing.Micro(frameTimestamps[0] - 100);
+      assert.isNull(Trace.Extras.FilmStrip.frameClosestToTimestamp(filmStrip, timestampBeforeAnyFrames));
     });
   });
 

@@ -2013,7 +2013,7 @@ export class TimelineUIUtils {
 
     const duration = TimelineUIUtils.frameDuration(frame);
     contentHelper.appendElementRow(i18nString(UIStrings.duration), duration);
-    if (filmStrip && filmStripFrame) {
+    if (filmStrip && filmStripFrame && !Trace.Types.Events.isVideoScreenshot(filmStripFrame.screenshotEvent)) {
       // TODO(paulirish): Adopt Util.ImageCache
       const uri = Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(filmStripFrame.screenshotEvent);
       const screenshot = UI.UIUtils.loadImage(uri).then(image => image ? html`<img src=${uri} alt="">` : nothing);

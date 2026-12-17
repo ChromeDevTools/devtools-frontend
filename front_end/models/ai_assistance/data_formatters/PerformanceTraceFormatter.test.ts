@@ -807,6 +807,32 @@ describe('PerformanceTraceFormatter', function() {
       assert.strictEqual(parsed.args.expected_display_time, 456);
     });
 
+    it('redacts av1_chunk data for AV1 VideoScreenshot events', () => {
+      const mockAv1ScreenshotEvent: Trace.Types.Events.VideoScreenshot = {
+        name: Trace.Types.Events.Name.VIDEO_SCREENSHOT,
+        cat: 'disabled-by-default-devtools.video_screenshot',
+        ph: Trace.Types.Events.Phase.INSTANT,
+        s: Trace.Types.Events.Scope.THREAD,
+        ts: Trace.Types.Timing.Micro(1000),
+        pid: Trace.Types.Events.ProcessID(1),
+        tid: Trace.Types.Events.ThreadID(1),
+        args: {
+          av1_chunk: 'base64av1chunkdata...',
+          key_frame: true,
+          source_id: 1,
+          frame_sequence: 123,
+          expected_display_time: Trace.Types.Timing.Micro(456),
+        },
+      };
+
+      const output = PerformanceTraceFormatter.formatEventForAI(mockAv1ScreenshotEvent);
+      const parsed = JSON.parse(output);
+      assert.strictEqual(parsed.args.av1_chunk, '<redacted base64 video data>');
+      assert.isUndefined(parsed.args.snapshot);
+      assert.isTrue(parsed.args.key_frame);
+      assert.strictEqual(parsed.args.source_id, 1);
+    });
+
     it('redacts snapshot data for legacy Screenshot events', () => {
       const mockLegacyScreenshotEvent = {
         name: Trace.Types.Events.Name.SCREENSHOT,

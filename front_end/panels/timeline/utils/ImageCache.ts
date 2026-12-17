@@ -4,18 +4,24 @@
 
 import * as Trace from '../../../models/trace/trace.js';
 
-const imageCache =
-    new WeakMap<Trace.Types.Events.LegacySyntheticScreenshot|Trace.Types.Events.Screenshot, HTMLImageElement|null>();
+type ScreenshotEvent =
+    Trace.Types.Events.LegacySyntheticScreenshot|Trace.Types.Events.Screenshot|Trace.Types.Events.VideoScreenshot;
+
+const imageCache = new WeakMap<ScreenshotEvent, HTMLImageElement|null>();
 export const emitter: EventTarget = new EventTarget();
 
 /**
  * Synchronously returns an image, or return `null` while queuing up an async load of that image.
  * If the image load fails, we cache a null to avoid reattempts.
  */
-export function getOrQueue(screenshot: Trace.Types.Events.LegacySyntheticScreenshot|
-                           Trace.Types.Events.Screenshot): HTMLImageElement|null {
+export function getOrQueue(screenshot: ScreenshotEvent): HTMLImageElement|null {
   if (imageCache.has(screenshot)) {
     return imageCache.get(screenshot) ?? null;
+  }
+
+  if (Trace.Types.Events.isVideoScreenshot(screenshot)) {
+    imageCache.set(screenshot, null);
+    return null;
   }
 
   const uri = Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshot);
@@ -40,10 +46,13 @@ function loadImage(url: string): Promise<HTMLImageElement|null> {
 }
 
 /** Populate the cache ahead of use, to allow for getOrQueue to synchronously return images. */
-export function preload(screenshots: Array<Trace.Types.Events.LegacySyntheticScreenshot|Trace.Types.Events.Screenshot>):
-    Promise<void[]> {
+export function preload(screenshots: ScreenshotEvent[]): Promise<void[]> {
   const promises = screenshots.map(screenshot => {
     if (imageCache.has(screenshot)) {
+      return;
+    }
+    if (Trace.Types.Events.isVideoScreenshot(screenshot)) {
+      imageCache.set(screenshot, null);
       return;
     }
     const uri = Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshot);
@@ -55,7 +64,5 @@ export function preload(screenshots: Array<Trace.Types.Events.LegacySyntheticScr
   return Promise.all(promises);
 }
 
-export const cacheForTesting:
-    WeakMap<Trace.Types.Events.LegacySyntheticScreenshot|Trace.Types.Events.Screenshot, HTMLImageElement|null> =
-        imageCache;
+export const cacheForTesting: WeakMap<ScreenshotEvent, HTMLImageElement|null> = imageCache;
 export const loadImageForTesting: typeof loadImage = loadImage;

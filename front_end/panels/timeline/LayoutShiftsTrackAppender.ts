@@ -194,7 +194,8 @@ export class LayoutShiftsTrackAppender implements TrackAppender {
   }
 
   preloadScreenshots(events: Trace.Types.Events.SyntheticLayoutShift[]): Promise<Array<void|undefined>> {
-    const screenshotsToLoad = new Set<Trace.Types.Events.LegacySyntheticScreenshot|Trace.Types.Events.Screenshot>();
+    const screenshotsToLoad = new Set<Trace.Types.Events.LegacySyntheticScreenshot|Trace.Types.Events.Screenshot|
+                                      Trace.Types.Events.VideoScreenshot>();
     for (const event of events) {
       const shots = event.parsedData.screenshots;
       shots.before && screenshotsToLoad.add(shots.before);

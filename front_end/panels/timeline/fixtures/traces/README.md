@@ -396,6 +396,10 @@ Contains a recording of web-dev with the following modifications:
 - One entry with hidden children
 - A child breadcrumb under the total trace window.
 
+### web-dev-screenshot-av1.json.gz
+
+A progressive page load trace recorded with `disabled-by-default-devtools.video_screenshot` (crrev.com/c/8617859), containing 7 AV1-encoded `VideoScreenshot` instant events (1 keyframe + 6 delta frames at 500x378) where each frame paints a new visual stage.
+
 ### web-dev-screenshot-source-ids.json.gz
 
 A trace generated from crrev.com/c/6197645 (January 2025), which changed the format of screenshots from the legacy OBJECT_SNAPSHOT format to be instant events with more information attached to them.

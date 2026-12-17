@@ -1160,6 +1160,142 @@ describe('ConsoleView', () => {
     });
   });
 
+  describe('editing expanded object properties', () => {
+    it('keeps expanded tree element in editing mode after viewport refresh', async () => {
+      const target = universe.createTarget();
+      universe.targetManager.setScopeTarget(target);
+      const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+      assert.exists(consoleModel);
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      renderElementIntoDOM(consoleView, {height: 400});
+
+      const a: Record<number, number> = {};
+      for (let i = 0; i < 100; ++i) {
+        a[i] = i;
+      }
+      const dirMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          '',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Dir,
+            parameters: [SDK.RemoteObject.RemoteObject.fromLocalObject(a)],
+          },
+      );
+      dirMessage.timestamp = ++globalMessageTimestamp;
+      consoleModel.addMessage(dirMessage);
+
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+
+      assert.strictEqual(consoleView.itemCount(), 1);
+      const messageItem = consoleView.itemElement(0);
+      assert.instanceOf(messageItem, Console.ConsoleViewMessage.ConsoleViewMessage);
+
+      const sectionElement = messageItem.element().querySelector('.console-view-object-properties-section');
+      assert.exists(sectionElement);
+      const section = UI.Widget.Widget.get(sectionElement);
+      assert.instanceOf(section, ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget);
+      assert.exists(section.objectTree);
+      assert.isFalse(section.objectTree.expanded);
+
+      const tree = messageItem.element().querySelector('devtools-tree');
+      assert.exists(tree);
+      const rootTreeElement = tree.getInternalTreeOutlineForTest().firstChild();
+      assert.exists(rootTreeElement);
+      const consoleObject = rootTreeElement.listItemElement.querySelector<HTMLElement>('.console-object');
+      assert.exists(consoleObject);
+
+      const expandedChanged =
+          section.objectTree.once(ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase.Events.EXPANDED_CHANGED);
+      consoleObject.click();
+      await expandedChanged;
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+      tree.flushPendingUpdatesForTesting();
+
+      assert.isTrue(section.objectTree.expanded);
+      const propertyElements =
+          rootTreeElement.childrenListElement.querySelectorAll('li[data-object-property-name-for-test]');
+      assert.lengthOf(propertyElements, 100);
+      const firstChild = rootTreeElement.firstChild();
+      assert.exists(firstChild);
+      assert.strictEqual(firstChild.listItemElement.getAttribute('data-object-property-name-for-test'), '0');
+      assert.include(firstChild.titleElement.textContent, '0: 0');
+
+      const messagesElement = consoleView.element.querySelector<HTMLElement>('#console-messages');
+      assert.exists(messagesElement);
+      assert.isAbove(messagesElement.clientHeight, 0);
+      assert.isAbove(messagesElement.scrollHeight, messagesElement.clientHeight);
+
+      const propertyWidgetElement = firstChild.listItemElement.querySelector('devtools-widget');
+      assert.exists(propertyWidgetElement);
+      const propertyWidget = UI.Widget.Widget.get(propertyWidgetElement);
+      assert.instanceOf(propertyWidget, ObjectUI.ObjectPropertiesSection.ObjectPropertyWidget);
+      assert.isFalse(propertyWidget.editing);
+      assert.isFalse(UI.UIUtils.isEditing());
+
+      const prompt = propertyWidget.element.querySelector('devtools-prompt');
+      assert.exists(prompt);
+      assert.isFalse(prompt.hasAttribute('editing'));
+      const commitSpy = sinon.spy();
+      const cancelSpy = sinon.spy();
+      prompt.addEventListener('commit', commitSpy);
+      prompt.addEventListener('cancel', cancelSpy);
+
+      const valueElement = prompt.querySelector('.value');
+      assert.exists(valueElement);
+      valueElement.dispatchEvent(new MouseEvent('dblclick', {bubbles: true, cancelable: true}));
+      await propertyWidget.updateComplete;
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      assert.isTrue(propertyWidget.editing);
+      assert.isTrue(prompt.hasAttribute('editing'));
+      assert.isTrue(UI.UIUtils.isEditing());
+      const activeEditor = UI.DOMUtilities.deepActiveElement(document);
+      assert.isOk(activeEditor);
+      assert.isTrue(activeEditor.classList.contains('text-prompt'));
+      assert.strictEqual(activeEditor.textContent, '0');
+
+      const refreshSpy = sinon.spy(Console.ConsoleViewport.ConsoleViewport.prototype, 'refresh');
+      // Exercise ConsoleViewport.refresh() directly via ConsoleView's public API.
+      const refreshCountBeforeSearchCancel = refreshSpy.callCount;
+      consoleView.onSearchCanceled();
+      await propertyWidget.updateComplete;
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isAbove(refreshSpy.callCount, refreshCountBeforeSearchCancel);
+      assert.isTrue(propertyWidget.editing);
+      assert.isTrue(prompt.hasAttribute('editing'));
+      assert.isTrue(UI.UIUtils.isEditing());
+      assert.strictEqual(UI.DOMUtilities.deepActiveElement(document), activeEditor);
+
+      const refreshCountBeforeMessage = refreshSpy.callCount;
+      addMessage(consoleModel, target, 'after refresh', Protocol.Runtime.ConsoleAPICalledEventType.Log,
+                 Protocol.Log.LogEntryLevel.Info);
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+
+      assert.isAbove(refreshSpy.callCount, refreshCountBeforeMessage);
+      assert.strictEqual(consoleView.itemCount(), 2);
+      assert.strictEqual(consoleView.itemElement(0), messageItem);
+      const followUpMessage = consoleView.itemElement(1);
+      assert.instanceOf(followUpMessage, Console.ConsoleViewMessage.ConsoleViewMessage);
+      assert.include(followUpMessage.element().deepTextContent(), 'after refresh');
+
+      assert.isTrue(propertyWidget.editing);
+      assert.isTrue(prompt.hasAttribute('editing'));
+      assert.isTrue(UI.UIUtils.isEditing());
+      assert.strictEqual(UI.DOMUtilities.deepActiveElement(document), activeEditor);
+      assert.strictEqual(activeEditor.textContent, '0');
+      sinon.assert.notCalled(commitSpy);
+      sinon.assert.notCalled(cancelSpy);
+    });
+  });
+
   describe('collapse all and expand all', () => {
     let target: ReturnType<typeof createTarget>;
     let consoleModel: SDK.ConsoleModel.ConsoleModel|null;

@@ -13,6 +13,7 @@ import * as Lit from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import * as ApplicationComponents from './components/components.js';
+import storageItemsToolbarStyles from './storageItemsToolbar.css.js';
 
 const UIStrings = {
   /**
@@ -91,6 +92,7 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
   render(
       // clang-format off
       html`
+      <style>${storageItemsToolbarStyles}</style>
       <devtools-toolbar class="top-resources-toolbar"
                         jslog=${VisualLogging.toolbar()}>
         <devtools-button title=${i18nString(UIStrings.refresh)}

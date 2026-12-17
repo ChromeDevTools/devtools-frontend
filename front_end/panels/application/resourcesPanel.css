@@ -27,46 +27,43 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-.resources-toolbar {
-  border-top: var(--sys-size-1) solid var(--sys-color-divider);
-  background-color: var(--sys-color-cdt-base-container);
-}
+@scope to (devtools-widget > *) {
+  .resources-toolbar {
+    border-top: var(--sys-size-1) solid var(--sys-color-divider);
+    background-color: var(--sys-color-cdt-base-container);
+  }
 
-.top-resources-toolbar {
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  background-color: var(--sys-color-cdt-base-container);
-}
+  :scope.resources.panel .status {
+    float: right;
+    height: var(--sys-size-8);
+    margin-top: var(--sys-size-1);
+    margin-left: var(--sys-size-3);
+    line-height: 1em;
+  }
 
-.resources.panel .status {
-  float: right;
-  height: var(--sys-size-8);
-  margin-top: var(--sys-size-1);
-  margin-left: var(--sys-size-3);
-  line-height: 1em;
-}
+  .storage-view {
+    display: flex;
+    overflow: hidden;
+  }
 
-.storage-view {
-  display: flex;
-  overflow: hidden;
-}
+  .storage-view .data-grid:not(.inline) {
+    border: none;
+    flex: auto;
+  }
 
-.storage-view .data-grid:not(.inline) {
-  border: none;
-  flex: auto;
-}
+  .storage-view.query {
+    padding: var(--sys-size-2) 0;
+    overflow: hidden auto;
+  }
 
-.storage-view.query {
-  padding: var(--sys-size-2) 0;
-  overflow: hidden auto;
-}
+  .storage-view .filter-bar {
+    border-top: none;
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 
-.storage-view .filter-bar {
-  border-top: none;
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.resources-sidebar {
-  padding: 0;
-  overflow-x: auto;
-  background-color: var(--sys-color-cdt-base-container);
+  .resources-sidebar {
+    padding: 0;
+    overflow-x: auto;
+    background-color: var(--sys-color-cdt-base-container);
+  }
 }

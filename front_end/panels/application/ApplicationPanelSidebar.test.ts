@@ -13,8 +13,9 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as AiAssistance from '../../models/ai_assistance/ai_assistance.js';
 import {findMenuItemWithLabel, getContextMenuForElement} from '../../testing/ContextMenuHelpers.js';
+import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget, expectConsoleLogs, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
-import {expectCall} from '../../testing/ExpectStubCall.js';
+import {expectCall, spyCall} from '../../testing/ExpectStubCall.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
@@ -22,6 +23,7 @@ import {createResource, getMainFrame, mockResourceTree} from '../../testing/Reso
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
+import * as SourceFrame from '../../ui/legacy/components/source_frame/source_frame.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
 
@@ -35,6 +37,7 @@ describe('ApplicationPanelSidebar', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
   setupRuntimeHooks();
+  let connection: MockCDPConnection;
   let target: SDK.Target.Target;
   let tabTarget: SDK.Target.Target;
 
@@ -42,7 +45,7 @@ describe('ApplicationPanelSidebar', () => {
 
   beforeEach(() => {
     SDK.ChildTargetManager.ChildTargetManager.install();
-    const connection = new MockCDPConnection();
+    connection = new MockCDPConnection();
     mockResourceTree(connection);
     tabTarget = createTarget({type: SDK.Target.Type.TAB, connection});
     createTarget({parentTarget: tabTarget, subtype: 'prerender'});
@@ -374,6 +377,68 @@ describe('ApplicationPanelSidebar', () => {
     const selected = tree.getInternalTreeOutlineForTest().selectedTreeElement;
     assert.instanceOf(selected, Application.ApplicationPanelSidebar.FrameTreeElement);
     assert.strictEqual(selected.title, frame.displayName());
+  });
+
+  it('reveals a Resource via ResourceRevealer, expands its frame, selects it, and shows its preview', async () => {
+    const panel = Application.ResourcesPanel.ResourcesPanel.instance({forceNew: true});
+    renderElementIntoDOM(panel, {includeCommonStyles: true, width: 800, height: 400});
+    try {
+      const resourceContent = 'var bar = 1;\n';
+      const mainFrame = getMainFrame(target);
+      const getResourceContentSpy = sinon.spy((_params: Protocol.Page.GetResourceContentRequest) =>
+                                                  ({content: resourceContent, base64Encoded: false}));
+      connection.setSuccessHandler('Page.getResourceContent', getResourceContentSpy);
+      const resource = createResource(
+          mainFrame,
+          urlString`http://example.com/bar.js`,
+          'text/javascript',
+          resourceContent,
+      );
+      const showViewStub = UI.ViewManager.ViewManager.instance().showView as sinon.SinonStub;
+      const contentSet = spyCall(SourceFrame.ResourceSourceFrame.ResourceSourceFrame.prototype, 'setContent');
+
+      await new Application.ResourcesPanel.ResourceRevealer().reveal(resource);
+      assert.instanceOf(panel.visibleView, SourceFrame.ResourceSourceFrame.SearchableContainer);
+      const {result: setContentPromise} = await contentSet;
+      await setContentPromise;
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const resourceTreeElement = Application.ApplicationPanelSidebar.FrameResourceTreeElement.forResource(resource);
+      assert.exists(resourceTreeElement);
+      const categoryTreeElement = resourceTreeElement.parent;
+      const frameTreeElement = categoryTreeElement?.parent;
+      assert.instanceOf(frameTreeElement, Application.ApplicationPanelSidebar.FrameTreeElement);
+      const searchableView = panel.visibleView.children()[0];
+      assert.instanceOf(searchableView, UI.SearchableView.SearchableView);
+      assert.instanceOf(searchableView.searchProvider, SourceFrame.ResourceSourceFrame.ResourceSourceFrame);
+      const resourceSourceFrame = searchableView.searchProvider;
+      assert.deepEqual(
+          {
+            showViewCalls: showViewStub.args,
+            resourceContentParams: getResourceContentSpy.args.map(([params]) => params),
+            title: resourceTreeElement.title,
+            selected: resourceTreeElement.selected,
+            categoryTitle: categoryTreeElement?.title,
+            categoryExpanded: categoryTreeElement?.expanded,
+            frameExpanded: frameTreeElement.expanded,
+            frameResource: resourceSourceFrame.resource,
+            content: resourceSourceFrame.textEditor.state.doc.toString(),
+          },
+          {
+            showViewCalls: [['resources']],
+            resourceContentParams: [{frameId: mainFrame.id, url: resource.url}],
+            title: 'bar.js',
+            selected: true,
+            categoryTitle: 'JavaScript',
+            categoryExpanded: true,
+            frameExpanded: true,
+            frameResource: resource,
+            content: resourceContent,
+          },
+      );
+    } finally {
+      panel.detach();
+    }
   });
 
   describe('view', () => {

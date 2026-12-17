@@ -6,7 +6,8 @@ import {assert} from 'chai';
 import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
-import type * as Common from '../../core/common/common.js';
+import * as Common from '../../core/common/common.js';
+import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
@@ -1181,5 +1182,166 @@ describe('ElementsPanel', () => {
     } finally {
       panel.detach();
     }
+  });
+
+  describe('DOMNodeRevealer', () => {
+    const NODE_CANNOT_BE_FOUND = 'Node can’t be found in the current page';
+
+    async function withElementsPanelDocument(
+        getDocument: () => Protocol.DOM.GetDocumentResponse,
+        fn: (domModel: SDK.DOMModel.DOMModel, panel: Elements.ElementsPanel.ElementsPanel) => Promise<void>,
+        ): Promise<void> {
+      connection.setHandler('DOM.getDocument', null);
+      connection.setSuccessHandler('DOM.getDocument', getDocument);
+      connection.setSuccessHandler('Overlay.highlightNode', () => ({}));
+      connection.setSuccessHandler('Overlay.hideHighlight', () => ({}));
+
+      SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+      const domModel = target.model(SDK.DOMModel.DOMModel);
+      assert.exists(domModel);
+      const panel = Elements.ElementsPanel.ElementsPanel.instance({forceNew: true});
+      panel.markAsRoot();
+      renderElementIntoDOM(panel);
+      try {
+        await domModel.requestDocument();
+        await UI.Widget.Widget.allUpdatesComplete;
+        await fn(domModel, panel);
+      } finally {
+        domModel.overlayModel().highlightInOverlay({clear: true});
+        panel.detach();
+      }
+    }
+
+    function buildRevealDocumentResponse(): Protocol.DOM.GetDocumentResponse {
+      return createDocumentResponse([
+        makeElementNode(8, 'DIV', {attributes: ['id', 'targetnode']}),
+        makeElementNode(10, 'SPAN', {attributes: ['id', 'toremove']}),
+        makeElementNode(12, 'DIV', {
+          attributes: ['id', 'grandparent'],
+          children: [makeElementNode(14, 'SPAN', {
+            parentId: 12 as Protocol.DOM.NodeId,
+            attributes: ['id', 'containertoremove'],
+            children: [makeElementNode(16, 'SPAN', {
+              parentId: 14 as Protocol.DOM.NodeId,
+              attributes: ['id', 'child'],
+            })],
+          })],
+        }),
+      ]);
+    }
+
+    function installRemoveNodeHandler(domModel: SDK.DOMModel.DOMModel): void {
+      connection.setSuccessHandler('DOM.removeNode', ({nodeId}) => {
+        const node = domModel.nodeForId(nodeId);
+        if (node?.parentNode?.id) {
+          dispatchEvent(target, 'DOM.childNodeRemoved', {
+            parentNodeId: node.parentNode.id,
+            nodeId,
+          });
+        }
+        return {};
+      });
+    }
+
+    async function assertRevealRejectedAsDetached(
+        panel: Elements.ElementsPanel.ElementsPanel,
+        nodeToReveal: SDK.DOMModel.DOMNode,
+        expectedSelected: SDK.DOMModel.DOMNode,
+        ): Promise<void> {
+      const showViewStub = sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+      const revealAndSelectSpy = sinon.spy(panel, 'revealAndSelectNode');
+      const consoleWarnSpy = sinon.spy(Common.Console.Console.instance(), 'warn');
+
+      let caughtError: unknown;
+      try {
+        await new Elements.ElementsPanel.DOMNodeRevealer().reveal(nodeToReveal);
+      } catch (error) {
+        caughtError = error;
+      }
+
+      assert.deepEqual(
+          {
+            isUserVisibleError: Platform.UserVisibleError.isUserVisibleError(caughtError),
+            message: caughtError instanceof Error ? caughtError.message : null,
+            warnCalls: consoleWarnSpy.args,
+            revealAndSelectCalls: revealAndSelectSpy.callCount,
+            showViewCalls: showViewStub.callCount,
+            selectedNode: panel.selectedDOMNode(),
+          },
+          {
+            isUserVisibleError: true,
+            message: NODE_CANNOT_BE_FOUND,
+            warnCalls: [[NODE_CANNOT_BE_FOUND]],
+            revealAndSelectCalls: 0,
+            showViewCalls: 0,
+            selectedNode: expectedSelected,
+          },
+      );
+    }
+
+    it('reveals an attached DOM node in ElementsPanel', async () => {
+      await withElementsPanelDocument(buildRevealDocumentResponse, async (domModel, panel) => {
+        const targetDiv = domModel.nodeForId(8 as Protocol.DOM.NodeId);
+        assert.exists(targetDiv);
+        assert.strictEqual(targetDiv.getAttribute('id'), 'targetnode');
+
+        const showViewStub = sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+        const revealAndSelectSpy = sinon.spy(panel, 'revealAndSelectNode');
+
+        await new Elements.ElementsPanel.DOMNodeRevealer().reveal(targetDiv);
+
+        assert.deepEqual(
+            {
+              showViewCalls: showViewStub.args,
+              revealAndSelectCalls: revealAndSelectSpy.args,
+              selectedNode: panel.selectedDOMNode(),
+            },
+            {
+              showViewCalls: [['elements', false, false]],
+              revealAndSelectCalls: [[targetDiv, {showPanel: true, focusNode: true}]],
+              selectedNode: targetDiv,
+            },
+        );
+      });
+    });
+
+    it('rejects and does not reveal a directly removed DOM node', async () => {
+      await withElementsPanelDocument(buildRevealDocumentResponse, async (domModel, panel) => {
+        installRemoveNodeHandler(domModel);
+        const targetDiv = domModel.nodeForId(8 as Protocol.DOM.NodeId);
+        const spanToRemove = domModel.nodeForId(10 as Protocol.DOM.NodeId);
+        assert.exists(targetDiv);
+        assert.exists(spanToRemove);
+        panel.selectDOMNode(targetDiv, true);
+        assert.strictEqual(panel.selectedDOMNode(), targetDiv);
+
+        await spanToRemove.removeNode();
+        assert.isNull(spanToRemove.parentNode);
+
+        await assertRevealRejectedAsDetached(panel, spanToRemove, targetDiv);
+      });
+    });
+
+    it('rejects and does not reveal a DOM node whose ancestor was removed', async () => {
+      await withElementsPanelDocument(buildRevealDocumentResponse, async (domModel, panel) => {
+        installRemoveNodeHandler(domModel);
+        const targetDiv = domModel.nodeForId(8 as Protocol.DOM.NodeId);
+        const containerSpan = domModel.nodeForId(14 as Protocol.DOM.NodeId);
+        const childSpan = domModel.nodeForId(16 as Protocol.DOM.NodeId);
+        assert.exists(targetDiv);
+        assert.exists(containerSpan);
+        assert.exists(childSpan);
+        const containerParent = containerSpan.parentNode;
+        assert.exists(containerParent);
+        panel.selectDOMNode(targetDiv, true);
+
+        await containerParent.removeNode();
+        assert.isNull(containerParent.parentNode);
+        assert.strictEqual(containerSpan.parentNode, containerParent);
+        assert.strictEqual(childSpan.parentNode, containerSpan);
+
+        await assertRevealRejectedAsDetached(panel, childSpan, targetDiv);
+      });
+    });
   });
 });

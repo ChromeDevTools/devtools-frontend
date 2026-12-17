@@ -837,6 +837,90 @@ describe('NetworkPanel request details view', () => {
     assert.isFalse(Network.NetworkLogView.isRequestFilteredOut(docNode));
     assert.isFalse(Network.NetworkLogView.isRequestFilteredOut(xhrNode));
   });
+
+  describe('RequestRevealer', () => {
+    async function addFinishedRequest(requestId: string, url: string): Promise<SDK.NetworkRequest.NetworkRequest> {
+      const request = await addRequest(requestId, Protocol.Network.ResourceType.Script, url);
+      connection.dispatchEvent(
+          'Network.loadingFinished',
+          {
+            requestId: requestId as Protocol.Network.RequestId,
+            timestamp: 2 as Protocol.Network.MonotonicTime,
+            encodedDataLength: 12,
+          },
+          target.sessionId,
+      );
+      await doubleRaf();
+      return request;
+    }
+
+    it('reveals and highlights a finished request', async () => {
+      const showViewStub = sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+      const request = await addFinishedRequest('bar-req', 'http://example.com/bar.js');
+      assert.isTrue(request.finished);
+
+      await new Network.NetworkPanel.RequestRevealer().reveal(request);
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const node = networkPanel.networkLogView.nodeForRequest(request);
+      assert.exists(node);
+      assert.deepEqual(
+          {
+            showViewCalls: showViewStub.args,
+            itemView: getNetworkItemView(),
+            highlighted: node.element().classList.contains('highlighted-row'),
+          },
+          {showViewCalls: [['network']], itemView: null, highlighted: true},
+      );
+    });
+
+    it('reveals and highlights a failed request and clears the prior highlight', async () => {
+      const showViewStub = sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+      const barRequest = await addFinishedRequest('bar-req', 'http://example.com/bar.js');
+      const missingRequest =
+          await addRequest('missing-req', Protocol.Network.ResourceType.Script, 'http://example.com/missing.js');
+      connection.dispatchEvent(
+          'Network.loadingFailed',
+          {
+            requestId: 'missing-req' as Protocol.Network.RequestId,
+            timestamp: 2 as Protocol.Network.MonotonicTime,
+            type: Protocol.Network.ResourceType.Script,
+            errorText: 'net::ERR_ABORTED',
+            canceled: false,
+          },
+          target.sessionId,
+      );
+      await doubleRaf();
+      assert.isTrue(missingRequest.failed);
+
+      // Reveal a prior request first so the second reveal verifies it clears the previous highlight.
+      const revealer = new Network.NetworkPanel.RequestRevealer();
+      await revealer.reveal(barRequest);
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const barNode = networkPanel.networkLogView.nodeForRequest(barRequest);
+      const missingNode = networkPanel.networkLogView.nodeForRequest(missingRequest);
+      assert.exists(barNode);
+      assert.exists(missingNode);
+      assert.isTrue(barNode.element().classList.contains('highlighted-row'));
+
+      await revealer.reveal(missingRequest);
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      assert.deepEqual(
+          {
+            showViewCalls: showViewStub.args,
+            barHighlighted: barNode.element().classList.contains('highlighted-row'),
+            missingHighlighted: missingNode.element().classList.contains('highlighted-row'),
+          },
+          {
+            showViewCalls: [['network'], ['network']],
+            barHighlighted: false,
+            missingHighlighted: true,
+          },
+      );
+    });
+  });
 });
 
 describe('BackendLinking', () => {

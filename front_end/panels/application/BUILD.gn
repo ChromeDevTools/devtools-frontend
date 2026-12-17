@@ -233,6 +233,7 @@ devtools_ui_module("unittests") {
     "../../ui/kit:bundle",
     "../../ui/legacy:bundle",
     "../../ui/legacy/components/perf_ui:bundle",
+    "../../ui/legacy/components/source_frame:bundle",
     "../../ui/lit:bundle",
     "../protocol_monitor:bundle",
     "preloading/components:bundle",

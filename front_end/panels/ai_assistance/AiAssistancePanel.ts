@@ -2222,7 +2222,6 @@ export class AiAssistancePanel extends UI.Panel.Panel {
           case AiAssistanceModel.AiAgent.ResponseType.SIDE_EFFECT: {
             step = stepForCall(data.callId);
             const approvalStep = step;
-            approvalStep.javascriptCode = data.javascriptCode;
             const promptShownAt = performance.now();
             approvalStep.state = {
               type: 'needs_approval',
@@ -2427,7 +2426,7 @@ export function getResponseMarkdown(message: ModelChatMessage): string {
         contentParts.push(TextUtils.Markdown.normalizeOverIndentedClosingFences(step.thought));
       }
       if (step.action) {
-        contentParts.push(`**Code executed:**\n\`\`\`\n${step.action.trim()}\n\`\`\``);
+        contentParts.push(AiAssistanceModel.AiConversation.formatStepActionForMarkdown(step.action));
       }
       if (step.output) {
         contentParts.push(`**Data returned:**\n\`\`\`\n${step.output}\n\`\`\``);

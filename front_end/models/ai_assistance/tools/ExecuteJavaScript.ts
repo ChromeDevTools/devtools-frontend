@@ -21,6 +21,7 @@ import {
   type PageExecutionCapability,
   PermissionPrompt,
   resolveOriginFromLock,
+  type StepAction,
   type StyleMutationCapability,
   type ToolArgs,
   ToolName,
@@ -404,14 +405,12 @@ const data = {
   displayInfoFromArgs(params: ExecuteJavaScriptArgs): {
     title: string,
     thought: string,
-    action: string,
-    javascriptCode: string,
+    action?: StepAction,
   } {
     return {
       title: params.title,
       thought: params.explanation,
-      action: params.code,
-      javascriptCode: params.code,
+      action: params.code ? {kind: 'javascript', code: params.code} : undefined,
     };
   }
 

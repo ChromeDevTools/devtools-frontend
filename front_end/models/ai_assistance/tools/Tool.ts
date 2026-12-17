@@ -12,6 +12,22 @@ import type {ChangeManager} from '../ChangeManager.js';
 import type {PerformanceTraceContext} from '../contexts/PerformanceTraceContext.js';
 
 /**
+ * Structured representation of a tool call's displayed action:
+ * - `'call'`: Readable form of the tool call (for example
+ *   `getInsightDetails('NAVIGATION_0', 'LCPBreakdown')`), never executed and
+ *   hidden in NLI permission prompts.
+ * - `'javascript'`: Exact JavaScript the tool runs in the page, shown in both
+ *   approval prompts.
+ */
+export type StepAction = {
+  kind: 'call',
+  code: string,
+}|{
+  kind: 'javascript',
+  code: string,
+};
+
+/**
  * Result indicating an error occurred during tool execution.
  */
 export interface ToolErrorResult {
@@ -396,19 +412,18 @@ export interface BaseTool<ArgsType extends ToolArgs = ToolArgs> {
    *
    * - `title`: the step heading, sent as `TITLE`.
    * - `thought`: optional explanation shown in the step, sent as `THOUGHT`.
-   * - `action`: the text shown in the step's code box, sent as
-   *   `ACTION.action`. It is a readable form of the call, for example
-   *   `getInsightDetails('NAVIGATION_0', 'LCPBreakdown')`, and is never
-   *   executed.
-   * - `javascriptCode`: the exact JavaScript the tool runs in the page, sent
-   *   as `SIDE_EFFECT.javascriptCode` and shown in the permission prompt.
-   *   Only set by tools that execute JavaScript, such as `executeJavaScript`.
+   * - `action`: the action shown in the step and approval prompts, sent as
+   *   `ACTION.action`. A plain string is normalized to `{kind: 'call', code}`
+   *   (a readable form of the call, for example
+   *   `getInsightDetails('NAVIGATION_0', 'LCPBreakdown')`, that is never
+   *   executed). Tools that run JavaScript in the page return
+   *   `{kind: 'javascript', code}`.
    * - `suggestions`: `AiAgent` does not use this field.
    */
   readonly displayInfoFromArgs?: (
       args: ArgsType,
       ) => {
-    title?: string, thought?: string, action?: string, javascriptCode?: string, suggestions?: [string, ...string[]],
+    title?: string, thought?: string, action?: string|StepAction, suggestions?: [string, ...string[]],
   };
   readonly annotations?: ToolAnnotation[];
 }

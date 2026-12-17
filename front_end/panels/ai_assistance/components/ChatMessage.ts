@@ -486,15 +486,10 @@ export interface Step {
    */
   title?: string;
   /**
-   * Display string of the tool call, e.g. `getCookieValues(["session"])`.
-   * Shown in the walkthrough step.
+   * Structured action for the tool call, shown in the walkthrough step and
+   * approval prompts.
    */
-  action?: string;
-  /**
-   * Exact JavaScript the tool runs in the page. Shown in the permission prompt.
-   * Only set for tools that execute JavaScript.
-   */
-  javascriptCode?: string;
+  action?: AiAssistanceModel.Tool.StepAction;
   /**
    * Raw string output or data returned by code execution.
    */
@@ -716,7 +711,7 @@ function renderStepAction(step: Step): Lit.LitTemplate {
   // clang-format off
   const code = step.action ? html`<div class="action-result">
       <devtools-code-block
-        .code=${step.action.trim()}
+        .code=${step.action.code.trim()}
         .codeLang=${'js'}
         .displayNotice=${!Boolean(step.output)}
         .header=${codeHeadingText}
@@ -953,6 +948,16 @@ function renderStepBadge({step, isLast}: {
     ></devtools-icon>`;
 }
 
+/**
+ * Returns whether a step has no visible body content to expand.
+ */
+function isStepEmpty(step: Step): boolean {
+  if (step.state.type === 'needs_approval') {
+    return false;
+  }
+  return !step.thought && !step.action && !step.contextDetails;
+}
+
 export function renderStep({step, markdownRenderer, isLast}: {
   step: Step,
   markdownRenderer: MarkdownView.MarkdownView.MarkdownLitRenderer,
@@ -960,7 +965,7 @@ export function renderStep({step, markdownRenderer, isLast}: {
 }): Lit.LitTemplate {
   const stepClasses = Lit.Directives.classMap({
     step: true,
-    empty: !step.thought && !step.action && !step.contextDetails && step.state.type !== 'needs_approval',
+    empty: isStepEmpty(step),
     paused: step.state.type === 'needs_approval',
     canceled: step.state.type === 'canceled',
   });

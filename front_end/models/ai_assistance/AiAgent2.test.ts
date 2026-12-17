@@ -326,7 +326,7 @@ describe('AiAgent2', () => {
 
     const actionResponse = responses.find(r => r.type === AiAssistance.AiAgent.ResponseType.ACTION);
     assert.isDefined(actionResponse);
-    assert.propertyVal(actionResponse, 'action', 'learnSkills(\'styling\')');
+    assert.deepEqual(actionResponse.action, {kind: 'call', code: 'learnSkills(\'styling\')'});
     assert.propertyVal(actionResponse, 'toolName', 'learnSkills');
     assert.deepEqual(actionResponse.loadedSkills, ['styling']);
 
@@ -570,10 +570,10 @@ describe('AiAgent2', () => {
 
     const actionResponses = responses.filter(r => r.type === AiAssistance.AiAgent.ResponseType.ACTION);
     assert.lengthOf(actionResponses, 3);
-    assert.propertyVal(actionResponses[0], 'action', 'learnSkills(\'styling\')');
-    assert.propertyVal(actionResponses[1], 'action', '$0.style.color = "red"');
+    assert.deepEqual(actionResponses[0].action, {kind: 'call', code: 'learnSkills(\'styling\')'});
+    assert.deepEqual(actionResponses[1].action, {kind: 'javascript', code: '$0.style.color = "red"'});
     assert.isUndefined(actionResponses[1].output);
-    assert.propertyVal(actionResponses[2], 'action', '$0.style.color = "red"');
+    assert.deepEqual(actionResponses[2].action, {kind: 'javascript', code: '$0.style.color = "red"'});
     assert.propertyVal(actionResponses[2], 'output', 'success');
   });
 
@@ -913,10 +913,12 @@ describe('AiAgent2', () => {
     sinon.assert.calledTwice(handlerStub);
     const actionResponses = responses.filter((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.lengthOf(actionResponses, 3);
-    assert.strictEqual(actionResponses[0].action, 'learnSkills(\'storage\')');
-    assert.strictEqual(actionResponses[1].action, 'getCookieValues(["session"], ["https://example.com"])');
+    assert.deepEqual(actionResponses[0].action, {kind: 'call', code: 'learnSkills(\'storage\')'});
+    assert.deepEqual(actionResponses[1].action,
+                     {kind: 'call', code: 'getCookieValues(["session"], ["https://example.com"])'});
     assert.isUndefined(actionResponses[1].output);
-    assert.strictEqual(actionResponses[2].action, 'getCookieValues(["session"], ["https://example.com"])');
+    assert.deepEqual(actionResponses[2].action,
+                     {kind: 'call', code: 'getCookieValues(["session"], ["https://example.com"])'});
     assert.exists(actionResponses[2].output);
   });
 
@@ -1302,7 +1304,7 @@ describe('AiAgent2', () => {
     sinon.assert.calledOnce(runLighthouseStub);
     const actionResponses = responses.filter((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.lengthOf(actionResponses, 1);
-    assert.strictEqual(actionResponses[0].action, 'learnSkills(\'lighthouse\')');
+    assert.deepEqual(actionResponses[0].action, {kind: 'call', code: 'learnSkills(\'lighthouse\')'});
     const contextChange = getContextChangeResponse(responses);
     assert.strictEqual(contextChange.description, 'Lighthouse audit completed');
     assert.strictEqual(contextChange.toolName, 'runLighthouse');
@@ -1347,7 +1349,7 @@ describe('AiAgent2', () => {
     sinon.assert.calledOnce(runLighthouseStub);
     const actionResponses = responses.filter((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.lengthOf(actionResponses, 1);
-    assert.strictEqual(actionResponses[0].action, 'learnSkills(\'lighthouse\')');
+    assert.deepEqual(actionResponses[0].action, {kind: 'call', code: 'learnSkills(\'lighthouse\')'});
     assert.isTrue(agent.activeSkills.has('lighthouse'));
     const contextChange = getContextChangeResponse(responses);
     assert.strictEqual(contextChange.description, 'Lighthouse audit completed');
@@ -1926,7 +1928,7 @@ describe('AiAgent2', () => {
       const actionEvents = responses.filter((r): r is AiAssistance.AiAgent.ActionResponse =>
                                                 r.type === AiAssistance.AiAgent.ResponseType.ACTION);
       assert.lengthOf(actionEvents, 1);
-      assert.propertyVal(actionEvents[0], 'action', 'learnSkills(\'styling\')');
+      assert.deepEqual(actionEvents[0].action, {kind: 'call', code: 'learnSkills(\'styling\')'});
 
       // Verify that the second request includes function responses for both learnSkills and suggestFollowUps.
       const secondCallArgs = aidaClient.doConversation.getCall(1).args[0];

@@ -68,7 +68,8 @@ describe('StorageAgent', function() {
 
     const actionResponse = responses.find((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.exists(actionResponse, 'Expected an action response');
-    assert.strictEqual(actionResponse.action, 'listStorageKeys(\'localStorage\', ["https://example.com"])');
+    assert.deepEqual(actionResponse.action,
+                     {kind: 'call', code: 'listStorageKeys(\'localStorage\', ["https://example.com"])'});
     assert.include(actionResponse.output, 'key1');
     assert.include(actionResponse.output, 'key2');
   });
@@ -100,12 +101,12 @@ describe('StorageAgent', function() {
     const actionResponses = responses.filter((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.lengthOf(actionResponses, 2, 'Expected exactly two action responses for approval flow');
 
-    assert.strictEqual(actionResponses[0].action,
-                       'getStorageValues(\'localStorage\', ["key1"], ["https://example.com"])');
+    assert.deepEqual(actionResponses[0].action,
+                     {kind: 'call', code: 'getStorageValues(\'localStorage\', ["key1"], ["https://example.com"])'});
     assert.isUndefined(actionResponses[0].output, 'Pre-approval yield should not contain execution output');
 
-    assert.strictEqual(actionResponses[1].action,
-                       'getStorageValues(\'localStorage\', ["key1"], ["https://example.com"])');
+    assert.deepEqual(actionResponses[1].action,
+                     {kind: 'call', code: 'getStorageValues(\'localStorage\', ["key1"], ["https://example.com"])'});
     assert.include(actionResponses[1].output, 'value1', 'Post-approval yield should contain storage values');
   });
 
@@ -167,7 +168,8 @@ describe('StorageAgent', function() {
 
     const actionResponse = responses.find((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.exists(actionResponse, 'Expected an action response');
-    assert.strictEqual(actionResponse.action, 'listStorageKeys(\'localStorage\', ["https://example.com"])');
+    assert.deepEqual(actionResponse.action,
+                     {kind: 'call', code: 'listStorageKeys(\'localStorage\', ["https://example.com"])'});
     assert.include(actionResponse.output, 'key1-keypass');
   });
 
@@ -205,8 +207,9 @@ describe('StorageAgent', function() {
 
     const actionResponse = responses.find((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.exists(actionResponse, 'Expected an action response');
-    assert.strictEqual(actionResponse.action,
-                       'listStorageKeys(\'localStorage\', ["https://example.com","https://b.com"])');
+    assert.deepEqual(
+        actionResponse.action,
+        {kind: 'call', code: 'listStorageKeys(\'localStorage\', ["https://example.com","https://b.com"])'});
 
     const parsed = JSON.parse(actionResponse.output!);
     assert.exists(parsed.storageKeysByOrigin);
@@ -257,7 +260,7 @@ describe('StorageAgent', function() {
 
     const actionResponse = responses.find((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.exists(actionResponse, 'Expected an action response');
-    assert.strictEqual(actionResponse.action, 'listCookies(["https://example.com"])');
+    assert.deepEqual(actionResponse.action, {kind: 'call', code: 'listCookies(["https://example.com"])'});
     assert.include(actionResponse.output, 'session-cookie');
     assert.notInclude(actionResponse.output, 'session-value', 'Cookie values must be hidden in listCookies()');
     assert.notInclude(actionResponse.output, 'http-only-cookie', 'HttpOnly cookies must be strictly filtered out');
@@ -301,10 +304,12 @@ describe('StorageAgent', function() {
     const actionResponses = responses.filter((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.lengthOf(actionResponses, 2, 'Expected exactly two action responses for approval flow');
 
-    assert.strictEqual(actionResponses[0].action, 'getCookieValues(["session-cookie"], ["https://example.com"])');
+    assert.deepEqual(actionResponses[0].action,
+                     {kind: 'call', code: 'getCookieValues(["session-cookie"], ["https://example.com"])'});
     assert.isUndefined(actionResponses[0].output, 'Pre-approval yield should not contain execution output');
 
-    assert.strictEqual(actionResponses[1].action, 'getCookieValues(["session-cookie"], ["https://example.com"])');
+    assert.deepEqual(actionResponses[1].action,
+                     {kind: 'call', code: 'getCookieValues(["session-cookie"], ["https://example.com"])'});
     assert.include(actionResponses[1].output, 'session-value', 'Post-approval yield should contain cookie value');
     assert.include(
         actionResponses[1].output, 'example.com', 'Post-approval yield should contain cookie domain metadata');
@@ -354,7 +359,8 @@ describe('StorageAgent', function() {
     const actionResponses = responses.filter((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.lengthOf(actionResponses, 2, 'Expected exactly two action responses for approval flow');
 
-    assert.strictEqual(actionResponses[1].action, 'getCookieValues(["session-cookie"], ["https://example.com"])');
+    assert.deepEqual(actionResponses[1].action,
+                     {kind: 'call', code: 'getCookieValues(["session-cookie"], ["https://example.com"])'});
     assert.include(actionResponses[1].output, 'value-host');
     assert.include(actionResponses[1].output, 'value-wildcard');
     assert.include(actionResponses[1].output, 'example.com');
@@ -410,8 +416,10 @@ describe('StorageAgent', function() {
 
     const actionResponses = responses.filter((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.lengthOf(actionResponses, 2);
-    assert.strictEqual(actionResponses[1].action,
-                       'getCookieValues(["secret-cookie","public-cookie"], ["https://example.com"])');
+    assert.deepEqual(actionResponses[1].action, {
+      kind: 'call',
+      code: 'getCookieValues(["secret-cookie","public-cookie"], ["https://example.com"])',
+    });
 
     // Verify that public cookie data is returned
     assert.include(actionResponses[1].output, 'public-value');
@@ -515,8 +523,8 @@ describe('StorageAgent', function() {
     const responses = await Array.fromAsync(agent.run('get cookie values', {selected: context}));
     const actionResponses = responses.filter((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.lengthOf(actionResponses, 2, 'Expected exactly two action responses for approval flow');
-    assert.strictEqual(actionResponses[1].action,
-                       'getCookieValues(["sessId"], ["https://example.com","https://other.com"])');
+    assert.deepEqual(actionResponses[1].action,
+                     {kind: 'call', code: 'getCookieValues(["sessId"], ["https://example.com","https://other.com"])'});
 
     assert.include(actionResponses[1].output, 'value-1');
     assert.include(actionResponses[1].output, 'value-2');
@@ -564,8 +572,10 @@ describe('StorageAgent', function() {
     const responses = await Array.fromAsync(agent.run('get storage values across origins', {selected: context}));
     const actionResponses = responses.filter((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.lengthOf(actionResponses, 2, 'Expected exactly two action responses for approval flow');
-    assert.strictEqual(actionResponses[1].action,
-                       'getStorageValues(\'localStorage\', ["keyA"], ["https://example.com","https://b.com"])');
+    assert.deepEqual(actionResponses[1].action, {
+      kind: 'call',
+      code: 'getStorageValues(\'localStorage\', ["keyA"], ["https://example.com","https://b.com"])',
+    });
 
     const parsed = JSON.parse(actionResponses[1].output!);
     assert.exists(parsed.storageValuesByOrigin);
@@ -653,7 +663,7 @@ describe('StorageAgent', function() {
 
     const actionResponse = responses.find((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.exists(actionResponse, 'Expected an action response');
-    assert.strictEqual(actionResponse.action, 'listPageOrigins()');
+    assert.deepEqual(actionResponse.action, {kind: 'call', code: 'listPageOrigins()'});
     assert.include(actionResponse.output, 'https://example.com');
   });
 
@@ -717,7 +727,7 @@ describe('StorageAgent', function() {
     const responses = await Array.fromAsync(agent.run('get breakdown', {selected: context}));
     const actionResponse = responses.find((r): r is AiAssistance.AiAgent.ActionResponse => r.type === 'action');
     assert.exists(actionResponse, 'Expected an action response');
-    assert.strictEqual(actionResponse.action, 'getStorageBreakdown()');
+    assert.deepEqual(actionResponse.action, {kind: 'call', code: 'getStorageBreakdown()'});
 
     assert.exists(actionResponse.output);
     const parsedOutput = JSON.parse(actionResponse.output!);

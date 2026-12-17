@@ -89,7 +89,7 @@ describe('PermissionPrompt', () => {
         },
       },
       title: 'Reading cookie values and metadata',
-      action: 'getCookieValues({cookieNames: ["session"]})',
+      action: {kind: 'call', code: 'getCookieValues({cookieNames: ["session"]})'},
     };
   }
 
@@ -105,7 +105,7 @@ describe('PermissionPrompt', () => {
   }
 
   it('renders nothing for a step that does not need approval', () => {
-    const target = renderPrompt({state: {type: 'completed'}, action: 'getCookieValues()'});
+    const target = renderPrompt({state: {type: 'completed'}, action: {kind: 'call', code: 'getCookieValues()'}});
     assert.isNull(target.querySelector('.permission-prompt'));
   });
 
@@ -133,7 +133,7 @@ describe('PermissionPrompt', () => {
   });
 
   it('renders the code block for tools that execute JavaScript', () => {
-    const target = renderPrompt({...createStep(), javascriptCode: 'document.title = "Hello";'});
+    const target = renderPrompt({...createStep(), action: {kind: 'javascript', code: 'document.title = "Hello";'}});
 
     const codeBlock = querySelectorErrorOnMissing<HTMLElement&{code: string}>(target, 'devtools-code-block');
     assert.strictEqual(codeBlock.code, 'document.title = "Hello";');
@@ -285,7 +285,7 @@ describe('PermissionPrompt', () => {
         description: 'AI assistance wants to change the document title.',
         permissionTitle: 'Allow executing JavaScript?',
       }),
-      javascriptCode: 'document.title = "Hello";',
+      action: {kind: 'javascript', code: 'document.title = "Hello";'},
     },
                  target);
     await assertScreenshot('ai_assistance/permission_prompt_javascript_code.png');

@@ -863,7 +863,7 @@ describe('AiConversation', () => {
 
     const actionResponse: AiAssistance.AiAgent.ActionResponse = {
       type: AiAssistance.AiAgent.ResponseType.ACTION,
-      action: 'code',
+      action: {kind: 'call', code: 'code'},
       output: 'output',
       canceled: false,
       loadedSkills: ['styling'],
@@ -882,7 +882,6 @@ describe('AiConversation', () => {
     const sideEffectResponse: AiAssistance.AiAgent.SideEffectResponse = {
       type: AiAssistance.AiAgent.ResponseType.SIDE_EFFECT,
       description: 'Side effect',
-      javascriptCode: 'code',
       confirm: () => {},
     };
 
@@ -923,7 +922,7 @@ describe('AiConversation', () => {
 
     const actionResponseWithRedaction: AiAssistance.AiAgent.ActionResponse = {
       type: AiAssistance.AiAgent.ResponseType.ACTION,
-      action: 'code',
+      action: {kind: 'call', code: 'code'},
       output: 'secret storage value',
       canceled: false,
       toolName: 'dummyTool',
@@ -931,7 +930,7 @@ describe('AiConversation', () => {
 
     const actionResponseWithoutRedaction: AiAssistance.AiAgent.ActionResponse = {
       type: AiAssistance.AiAgent.ResponseType.ACTION,
-      action: 'code',
+      action: {kind: 'call', code: 'code'},
       output: 'normal output',
       canceled: false,
       toolName: 'otherTool',
@@ -966,7 +965,29 @@ describe('AiConversation', () => {
 
     assert.deepEqual(conversation.history, [{
                        type: AiAssistance.AiAgent.ResponseType.ACTION,
-                       action: 'getCookieValues(["session"])',
+                       action: {kind: 'call', code: 'getCookieValues(["session"])'},
+                       output: 'value',
+                       canceled: false,
+                     }]);
+  });
+
+  it('normalizes string `action` fields of stored actions to `StepAction`', () => {
+    const action = {
+      type: AiAssistance.AiAgent.ResponseType.ACTION,
+      action: 'getStyles()',
+      output: 'value',
+      canceled: false,
+    } as unknown as AiAssistance.AiAgent.ActionResponse;
+
+    const conversation = AiAssistance.AiConversation.AiConversation.fromSerializedConversation({
+      id: 'id',
+      type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+      history: [action],
+    });
+
+    assert.deepEqual(conversation.history, [{
+                       type: AiAssistance.AiAgent.ResponseType.ACTION,
+                       action: {kind: 'call', code: 'getStyles()'},
                        output: 'value',
                        canceled: false,
                      }]);
@@ -1767,19 +1788,19 @@ describe('AiConversation', () => {
         },
         {
           type: AiAssistance.AiAgent.ResponseType.ACTION,
-          action: 'console.log("blue")',
+          action: {kind: 'call', code: 'console.log("blue")'},
           output: 'blue',
           canceled: false,
         },
         {
           type: AiAssistance.AiAgent.ResponseType.ACTION,
-          action: 'console.log("red")',
+          action: {kind: 'call', code: 'console.log("red")'},
           output: 'Error: User denied code execution with side effects',
           canceled: true,
         },
         {
           type: AiAssistance.AiAgent.ResponseType.ACTION,
-          action: 'console.log("no output")',
+          action: {kind: 'call', code: 'console.log("no output")'},
           canceled: false,
         },
         {

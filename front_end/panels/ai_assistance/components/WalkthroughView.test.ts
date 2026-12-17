@@ -150,7 +150,7 @@ describe('WalkthroughView', () => {
           step: {
             state: {type: 'canceled'},
             title: 'Canceled step',
-            action: 'doSomethingDangerous()',
+            action: {kind: 'call', code: 'doSomethingDangerous()'},
           },
         },
       ],
@@ -297,7 +297,7 @@ describe('WalkthroughView', () => {
             state: {type: 'completed'},
             title: 'Inspecting page layout',
             thought: 'Checking the computed flex styles on the container.',
-            action: 'getComputedStyle($0).display',
+            action: {kind: 'call', code: 'getComputedStyle($0).display'},
             output: '"flex"',
           },
         },

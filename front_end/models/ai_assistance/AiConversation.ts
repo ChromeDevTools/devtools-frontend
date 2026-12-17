@@ -43,7 +43,7 @@ import {LighthouseContext} from './contexts/LighthouseContext.js';
 import {PerformanceTraceContext} from './contexts/PerformanceTraceContext.js';
 import {RequestContext} from './contexts/RequestContext.js';
 import {StorageContext} from './contexts/StorageContext.js';
-import {type OriginLockState, ToolAnnotation} from './tools/Tool.js';
+import {type OriginLockState, type StepAction, ToolAnnotation} from './tools/Tool.js';
 import {ToolRegistry} from './tools/ToolRegistry.js';
 
 type AiHistoryStorage = AiUtils.AiHistoryStorage.AiHistoryStorage;
@@ -71,6 +71,10 @@ export function generateContextDetailsMarkdown(details: ContextDetail[]): string
     detailsMarkdown.push(`**${detail.title}:**\n${text}`);
   }
   return detailsMarkdown.join('\n\n');
+}
+
+export function formatStepActionForMarkdown(action: StepAction): string {
+  return `**Code executed:**\n\`\`\`\n${action.code.trim()}\n\`\`\``;
 }
 export interface AiConversationOptions {
   type: ConversationType;
@@ -101,10 +105,17 @@ export class AiConversation {
       if (entry.type === ResponseType.SIDE_EFFECT) {
         return {...entry, confirm: () => {}};
       }
-      if (entry.type === ResponseType.ACTION && 'code' in entry) {
-        // Entries saved before `ActionResponse.code` was renamed to `action`.
-        const {code, ...rest} = entry as ActionResponse & {code?: string};
-        return {...rest, action: rest.action ?? code};
+      if (entry.type === ResponseType.ACTION) {
+        // Normalize legacy entries that stored `code: string` or `action: string`
+        // into `StepAction`.
+        const {code, action, ...rest} = entry as Omit<ActionResponse, 'action'>& {
+          code?: string,
+          action?: string | StepAction,
+        };
+        const rawAction = action ?? code;
+        const normalizedAction: StepAction|undefined =
+            typeof rawAction === 'string' ? (rawAction ? {kind: 'call', code: rawAction} : undefined) : rawAction;
+        return normalizedAction ? {...rest, action: normalizedAction} : rest;
       }
       return entry;
     });
@@ -318,7 +329,7 @@ export class AiConversation {
             break;
           }
           if (item.action) {
-            contentParts.push(`**Code executed:**\n\`\`\`\n${item.action.trim()}\n\`\`\``);
+            contentParts.push(formatStepActionForMarkdown(item.action));
           }
           contentParts.push(`**Data returned:**\n\`\`\`\n${item.output}\n\`\`\``);
           break;

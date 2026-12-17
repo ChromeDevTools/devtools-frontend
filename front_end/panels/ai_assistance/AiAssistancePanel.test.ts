@@ -1755,7 +1755,7 @@ describe('AI Assistance Panel', () => {
       runStub.onFirstCall().returns((async function*() {
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'learnSkills(\'styling\')',
+          action: {kind: 'call', code: 'learnSkills(\'styling\')'},
           output: 'Loaded styling skill.',
           canceled: false,
           toolName: 'learnSkills',
@@ -1763,7 +1763,7 @@ describe('AI Assistance Panel', () => {
         };
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'getStyles()',
+          action: {kind: 'call', code: 'getStyles()'},
           output: 'color: red;',
           canceled: false,
           toolName: 'getStyles',
@@ -1968,7 +1968,7 @@ describe('AI Assistance Panel', () => {
       runStub.onFirstCall().returns((async function*() {
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'getStyles()',
+          action: {kind: 'call', code: 'getStyles()'},
           output: 'color: red;',
           canceled: false,
           toolName: 'getStyles',
@@ -1976,7 +1976,7 @@ describe('AI Assistance Panel', () => {
         };
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'getCookieValues(["session"])',
+          action: {kind: 'call', code: 'getCookieValues(["session"])'},
           output: '{}',
           canceled: false,
           toolName: 'getCookieValues',
@@ -2032,7 +2032,7 @@ describe('AI Assistance Panel', () => {
       runStub.onFirstCall().returns((async function*() {
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'getCookieValues(["session"])',
+          action: {kind: 'call', code: 'getCookieValues(["session"])'},
           output: '{}',
           canceled: false,
           toolName: 'getCookieValues',
@@ -2126,7 +2126,7 @@ describe('AI Assistance Panel', () => {
              },
              {
                type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-               action: 'getStyles()',
+               action: {kind: 'call', code: 'getStyles()'},
                output: 'color: blue;',
                canceled: false,
                toolName: 'getStyles',
@@ -2169,7 +2169,7 @@ describe('AI Assistance Panel', () => {
           .returns((async function*() {
             yield {
               type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-              action: 'listSourceFiles()',
+              action: {kind: 'call', code: 'listSourceFiles()'},
               output: 'files',
               canceled: false,
               toolName: 'listSourceFiles',
@@ -4967,7 +4967,7 @@ describe('AI Assistance Panel', () => {
               state: {type: 'completed'},
               title: 'Step Title',
               thought: 'Step Thought',
-              action: 'console.log("hello");',
+              action: {kind: 'javascript', code: 'console.log("hello");'},
               output: 'hello',
             },
           },
@@ -5145,7 +5145,7 @@ describe('AI Assistance Panel', () => {
         };
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'console.log("test")',
+          action: {kind: 'javascript', code: 'console.log("test")'},
           output: 'test',
           canceled: false,
         };
@@ -5283,7 +5283,7 @@ describe('AI Assistance Panel', () => {
         yield {type: AiAssistanceModel.AiAgent.ResponseType.TITLE, title: 'Call A', callId: 'a'};
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'a()',
+          action: {kind: 'call', code: 'a()'},
           output: 'a-output',
           canceled: false,
           callId: 'a',
@@ -5291,7 +5291,7 @@ describe('AI Assistance Panel', () => {
         yield {type: AiAssistanceModel.AiAgent.ResponseType.TITLE, title: 'Call B', callId: 'b'};
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'b()',
+          action: {kind: 'call', code: 'b()'},
           output: 'b-output',
           canceled: false,
           callId: 'b',
@@ -5301,8 +5301,8 @@ describe('AI Assistance Panel', () => {
       })());
 
       assert.deepEqual(summarizeParts(parts), [
-        {type: 'step', title: 'Call A', action: 'a()', output: 'a-output'},
-        {type: 'step', title: 'Call B', action: 'b()', output: 'b-output'},
+        {type: 'step', title: 'Call A', action: {kind: 'call', code: 'a()'}, output: 'a-output'},
+        {type: 'step', title: 'Call B', action: {kind: 'call', code: 'b()'}, output: 'b-output'},
         {type: 'answer', text: 'Done'},
       ]);
     });
@@ -5312,17 +5312,27 @@ describe('AI Assistance Panel', () => {
         yield {type: AiAssistanceModel.AiAgent.ResponseType.USER_QUERY, query: 'test'};
         yield {type: AiAssistanceModel.AiAgent.ResponseType.QUERYING};
         yield {type: AiAssistanceModel.AiAgent.ResponseType.TITLE, title: 'Call A'};
-        yield {type: AiAssistanceModel.AiAgent.ResponseType.ACTION, action: 'a()', output: 'a-output', canceled: false};
+        yield {
+          type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
+          action: {kind: 'call', code: 'a()'},
+          output: 'a-output',
+          canceled: false,
+        };
         yield {type: AiAssistanceModel.AiAgent.ResponseType.QUERYING};
         yield {type: AiAssistanceModel.AiAgent.ResponseType.TITLE, title: 'Call B'};
-        yield {type: AiAssistanceModel.AiAgent.ResponseType.ACTION, action: 'b()', output: 'b-output', canceled: false};
+        yield {
+          type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
+          action: {kind: 'call', code: 'b()'},
+          output: 'b-output',
+          canceled: false,
+        };
         yield {type: AiAssistanceModel.AiAgent.ResponseType.QUERYING};
         yield {type: AiAssistanceModel.AiAgent.ResponseType.ANSWER, text: 'Done', complete: true};
       })());
 
       assert.deepEqual(summarizeParts(parts), [
-        {type: 'step', title: 'Call A', action: 'a()', output: 'a-output'},
-        {type: 'step', title: 'Call B', action: 'b()', output: 'b-output'},
+        {type: 'step', title: 'Call A', action: {kind: 'call', code: 'a()'}, output: 'a-output'},
+        {type: 'step', title: 'Call B', action: {kind: 'call', code: 'b()'}, output: 'b-output'},
         {type: 'answer', text: 'Done'},
       ]);
     });
@@ -5336,18 +5346,23 @@ describe('AI Assistance Panel', () => {
         yield {type: AiAssistanceModel.AiAgent.ResponseType.TITLE, title: 'Call A', callId: 'a'};
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'a()',
+          action: {kind: 'call', code: 'a()'},
           output: 'a-output',
           canceled: false,
           callId: 'a',
         };
         yield {type: AiAssistanceModel.AiAgent.ResponseType.TITLE, title: 'Call B', callId: 'b'};
-        yield {type: AiAssistanceModel.AiAgent.ResponseType.ACTION, action: 'b()', canceled: false, callId: 'b'};
+        yield {
+          type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
+          action: {kind: 'call', code: 'b()'},
+          canceled: false,
+          callId: 'b',
+        };
         yield {type: AiAssistanceModel.AiAgent.ResponseType.SIDE_EFFECT, description: null, confirm, callId: 'b'};
         await decision;
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'b()',
+          action: {kind: 'call', code: 'b()'},
           output: 'b-output',
           canceled: false,
           callId: 'b',
@@ -5376,7 +5391,7 @@ describe('AI Assistance Panel', () => {
       ]);
     });
 
-    it('stores the JavaScript code from a side effect on the step awaiting approval', async () => {
+    it('stores the JavaScript action on the step awaiting approval', async () => {
       stubPerformanceNow();
       const {promise: decision, resolve: confirm} = Promise.withResolvers<AiAssistanceModel.Tool.PermissionDecision>();
       sinon.stub(AiAssistanceModel.StylingAgent.StylingAgent.prototype, 'run').returns((async function*() {
@@ -5385,14 +5400,13 @@ describe('AI Assistance Panel', () => {
         yield {type: AiAssistanceModel.AiAgent.ResponseType.TITLE, title: 'Call A', callId: 'a'};
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'executeJavaScript()',
+          action: {kind: 'javascript', code: 'document.title = "Hello";'},
           canceled: false,
           callId: 'a',
         };
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.SIDE_EFFECT,
           description: null,
-          javascriptCode: 'document.title = "Hello";',
           confirm,
           callId: 'a',
         };
@@ -5415,8 +5429,7 @@ describe('AI Assistance Panel', () => {
       const stepPart = lastMessage.parts.find(part => part.type === 'step');
       assert.strictEqual(stepPart?.type, 'step');
       assert.strictEqual(stepPart?.step.state.type, 'needs_approval');
-      assert.strictEqual(stepPart?.step.action, 'executeJavaScript()');
-      assert.strictEqual(stepPart?.step.javascriptCode, 'document.title = "Hello";');
+      assert.deepEqual(stepPart?.step.action, {kind: 'javascript', code: 'document.title = "Hello";'});
     });
 
     function createLighthouseReportWidget(fetchTime: string): AiAssistanceModel.AiAgent.LighthouseReportAiWidget {
@@ -5489,7 +5502,7 @@ describe('AI Assistance Panel', () => {
            };
            yield {
              type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-             action: 'runLighthouse(\'accessibility\', \'snapshot\')',
+             action: {kind: 'call', code: 'runLighthouse(\'accessibility\', \'snapshot\')'},
              canceled: false,
              callId: 'lh-1',
            };
@@ -5512,7 +5525,7 @@ describe('AI Assistance Panel', () => {
            };
            yield {
              type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-             action: 'runLighthouse(\'accessibility\', \'navigation\')',
+             action: {kind: 'call', code: 'runLighthouse(\'accessibility\', \'navigation\')'},
              canceled: false,
              callId: 'lh-2',
            };
@@ -5676,7 +5689,7 @@ describe('AI Assistance Panel', () => {
         await decisionA;
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'a()',
+          action: {kind: 'call', code: 'a()'},
           output: 'a-output',
           canceled: false,
           callId: 'a',
@@ -5692,7 +5705,7 @@ describe('AI Assistance Panel', () => {
         await decisionB;
         yield {
           type: AiAssistanceModel.AiAgent.ResponseType.ACTION,
-          action: 'b()',
+          action: {kind: 'call', code: 'b()'},
           output: 'b-output',
           canceled: false,
           callId: 'b',

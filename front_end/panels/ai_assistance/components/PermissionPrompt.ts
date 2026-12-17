@@ -121,14 +121,14 @@ export function renderPermissionPrompt(step: Step, disclaimerText: string): Lit.
       html`<p class="permission-prompt-description">${renderApprovalDescription(dialog.description)}</p>` :
       Lit.nothing;
 
-  const code = step.javascriptCode ? html`<devtools-code-block
+  const code = step.action?.kind === 'javascript' ? html`<devtools-code-block
       class="permission-prompt-code"
-      .code=${step.javascriptCode.trim()}
+      .code=${step.action.code.trim()}
       .codeLang=${'js'}
       .displayNotice=${true}
       .header=${lockedString(UIStringsNotTranslate.codeToExecute)}
     ></devtools-code-block>` :
-                                     Lit.nothing;
+                                                    Lit.nothing;
 
   const allowAlwaysButton = dialog.permissionPrompt === AiAssistanceModel.Tool.PermissionPrompt.ALLOW_ONCE_OR_ALWAYS ?
       html`<devtools-button

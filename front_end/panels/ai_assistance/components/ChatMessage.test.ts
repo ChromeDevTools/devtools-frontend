@@ -701,7 +701,7 @@ describe('ChatMessage', () => {
           step: {
             state: {type: 'completed'},
             title: 'Step 1',
-            action: 'console.log("test")',
+            action: {kind: 'call', code: 'console.log("test")'},
           },
         },
       ],
@@ -804,7 +804,7 @@ describe('ChatMessage', () => {
             step: {
               state: {type: 'in_progress'},
               title: 'Investigating XYZ',
-              action: 'console.log("test")',
+              action: {kind: 'call', code: 'console.log("test")'},
             },
           },
         ],
@@ -835,7 +835,7 @@ describe('ChatMessage', () => {
             step: {
               state: {type: 'in_progress'},
               title: 'Investigating XYZ',
-              action: 'console.log("test")',
+              action: {kind: 'call', code: 'console.log("test")'},
             },
           },
         ],
@@ -909,7 +909,7 @@ describe('ChatMessage', () => {
             step: {
               state: {type: 'in_progress'},
               title: 'Investigating XYZ',
-              action: 'console.log("test")',
+              action: {kind: 'call', code: 'console.log("test")'},
             },
           },
         ],
@@ -956,7 +956,7 @@ describe('ChatMessage', () => {
             step: {
               state: {type: 'completed'},
               title: 'Investigating XYZ',
-              action: 'console.log("test")',
+              action: {kind: 'call', code: 'console.log("test")'},
             },
           },
         ],
@@ -987,7 +987,7 @@ describe('ChatMessage', () => {
             step: {
               state: {type: 'completed'},
               title: 'Investigating XYZ',
-              action: 'console.log("test")',
+              action: {kind: 'call', code: 'console.log("test")'},
               // Don't need a proper widget for this test
               widgets: [{} as AIAssistanceModel.AiAgent.ComputedStyleAiWidget],
             },
@@ -1054,7 +1054,7 @@ describe('ChatMessage', () => {
                 },
               },
               title: 'Side Effect Step',
-              action: 'doSomethingDangerous()',
+              action: {kind: 'call', code: 'doSomethingDangerous()'},
             },
           },
         ],
@@ -1111,7 +1111,7 @@ describe('ChatMessage', () => {
                 },
               },
               title: 'Side Effect Step',
-              action: 'doSomethingDangerous()',
+              action: {kind: 'call', code: 'doSomethingDangerous()'},
             },
           },
         ],
@@ -1173,7 +1173,7 @@ describe('ChatMessage', () => {
                 },
               },
               title: 'Side Effect Step',
-              action: 'doSomethingDangerous()',
+              action: {kind: 'call', code: 'doSomethingDangerous()'},
             },
           },
         ],
@@ -1208,12 +1208,12 @@ describe('ChatMessage', () => {
       const stepA: AiAssistance.ChatMessage.Step = {
         state: {type: 'needs_approval', sideEffectDialog: {description: null, onAnswer: () => {}}},
         title: 'Setting the color',
-        action: 'a()',
+        action: {kind: 'call', code: 'a()'},
       };
       const stepB: AiAssistance.ChatMessage.Step = {
         state: {type: 'needs_approval', sideEffectDialog: {description: null, onAnswer: () => {}}},
         title: 'Setting the background color',
-        action: 'b()',
+        action: {kind: 'call', code: 'b()'},
       };
       const walkthrough = {...DEFAULT_WALKTHROUGH, isInlined: true, isExpanded: false};
       const target = renderView({
@@ -1262,7 +1262,7 @@ describe('ChatMessage', () => {
                 },
               },
               title: 'Side Effect Step',
-              action: 'doSomethingDangerous()',
+              action: {kind: 'call', code: 'doSomethingDangerous()'},
             },
           },
         ],
@@ -1294,7 +1294,7 @@ describe('ChatMessage', () => {
             step: {
               state: {type: 'canceled'},
               title: 'Side Effect Step',
-              action: 'doSomethingDangerous()',
+              action: {kind: 'call', code: 'doSomethingDangerous()'},
             },
           },
         ],
@@ -1336,7 +1336,7 @@ describe('ChatMessage', () => {
                   },
                 },
                 title: 'Reading cookie values and metadata',
-                action: 'getCookieValues({cookieNames: ["session"]})',
+                action: {kind: 'call', code: 'getCookieValues({cookieNames: ["session"]})'},
               },
             },
           ],

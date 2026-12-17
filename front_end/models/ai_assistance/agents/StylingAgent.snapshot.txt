@@ -365,7 +365,10 @@ Content:
   {
     "type": "action",
     "callId": "00000000-0000-0000-0000-000000000001",
-    "action": "console.log('hello');",
+    "action": {
+      "kind": "javascript",
+      "code": "console.log('hello');"
+    },
     "output": "hello",
     "canceled": false,
     "toolName": "executeJavaScript",

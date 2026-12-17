@@ -8,6 +8,7 @@ import sinon from 'sinon';
 
 import * as Common from '../../../core/common/common.js';
 import * as Host from '../../../core/host/host.js';
+import * as Platform from '../../../core/platform/platform.js';
 import * as AiCodeCompletion from '../../../models/ai_code_completion/ai_code_completion.js';
 import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
@@ -538,5 +539,38 @@ describe('AiCodeCompletionProvider', () => {
       assert.isNull(editor.editor.state.field(Config.aiAutoCompleteSuggestionState));
       provider.dispose();
     });
+  });
+
+  it('skips requests and UMA during validation backoff', async () => {
+    Common.Settings.Settings.instance().createSetting('ai-code-completion-enabled', false).set(true);
+    const completeCodeStub =
+        sinon.stub(Host.AidaClient.AidaClient.prototype, 'completeCode')
+            .rejects(new Host.AidaClient.AidaValidationRequiredError(
+                'permission denied', Platform.DevToolsPath.urlString`https://accounts.google.com/v`));
+    const actionTakenStub = sinon.stub(Host.userMetrics, 'actionTaken');
+    const onRequestTriggeredSpy = sinon.spy();
+    const {editor, provider} = createEditorWithProvider('', {
+      completionContext: {},
+      generationContext: {},
+      onFeatureEnabled: () => {},
+      onFeatureDisabled: () => {},
+      onSuggestionAccepted: () => {},
+      onRequestTriggered: onRequestTriggeredSpy,
+      onResponseReceived: () => {},
+      disclaimerTooltipId: 'console-disclaimer-tooltip',
+      disclaimerTextVariant: 'console',
+    });
+    await clock.tickAsync(0);
+
+    editor.dispatch({changes: {from: 0, insert: 'Hello'}, selection: {anchor: 5}});
+    await clock.tickAsync(AiCodeCompletionProvider.AIDA_REQUEST_DEBOUNCE_TIMEOUT_MS);
+    editor.dispatch({changes: {from: 5, insert: 'There'}, selection: {anchor: 10}});
+    await clock.tickAsync(AiCodeCompletionProvider.AIDA_REQUEST_DEBOUNCE_TIMEOUT_MS);
+
+    sinon.assert.calledOnce(completeCodeStub);
+    sinon.assert.calledOnce(onRequestTriggeredSpy);
+    sinon.assert.callCount(
+        actionTakenStub.withArgs(Host.UserMetrics.Action.AiCodeCompletionRequestTriggeredFromConsole), 1);
+    provider.dispose();
   });
 });

@@ -334,6 +334,11 @@ export class AiCodeCompletionProvider {
       prefix: string, suffix: string, cursorPositionAtRequest: number,
       inferenceLanguage?: Host.AidaClient.AidaInferenceLanguage,
       additionalFiles?: Host.AidaClient.AdditionalFile[]): Promise<void> {
+    // Bail before onRequestTriggered() and UMA so debounced keystrokes during backoff do not inflate request counts.
+    if (this.#aiCodeCompletion?.isValidationBackedOff()) {
+      return;
+    }
+
     this.#aiCodeCompletionCitations = [];
 
     if (!this.#aiCodeCompletion) {

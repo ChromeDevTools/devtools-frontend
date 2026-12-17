@@ -8,6 +8,7 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
+import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as AiCodeCompletion from '../../models/ai_code_completion/ai_code_completion.js';
@@ -204,5 +205,25 @@ describe('StylesAiCodeCompletionProvider', () => {
     const completionArgs = (setAiAutoCompletionSpy).firstCall.args[0];
     assert.isNotNull(completionArgs);
     assert.strictEqual(completionArgs.text, 'color: blsuggestion');
+  });
+
+  it('skips requests and UMA during validation backoff', async () => {
+    const completeCodeStub =
+        sinon.stub(Host.AidaClient.AidaClient.prototype, 'completeCode')
+            .rejects(new Host.AidaClient.AidaValidationRequiredError(
+                'permission denied', Platform.DevToolsPath.urlString`https://accounts.google.com/v`));
+    const actionTakenStub = sinon.stub(Host.userMetrics, 'actionTaken');
+    const {provider, config} = createProvider();
+    const onRequestTriggeredSpy = sinon.spy(config, 'onRequestTriggered');
+    const {cssModel, cssProperty} = createCssModelAndProperty();
+    await clock.tickAsync(0);
+
+    await provider.triggerAiCodeCompletion('bl', 2, false, cssProperty, cssModel);
+    await provider.triggerAiCodeCompletion('blu', 3, false, cssProperty, cssModel);
+
+    sinon.assert.calledOnce(completeCodeStub);
+    sinon.assert.calledOnce(onRequestTriggeredSpy);
+    sinon.assert.callCount(actionTakenStub.withArgs(Host.UserMetrics.Action.AiCodeCompletionRequestTriggeredFromStyles),
+                           1);
   });
 });

@@ -213,6 +213,28 @@ describe('AidaGcaTranslation', () => {
       assert.deepEqual(AidaGcaTranslation.aidaDoConversationRequestToGcaRequest(aidaRequest), expectedGcaRequest);
     });
 
+    it('disables function calling on GCA while keeping tools', () => {
+      const aidaRequest = createAidaDoConversationRequest({
+        function_declarations: [{
+          name: 'my_func',
+          description: 'A description',
+          parameters: {type: AidaClient.ParametersTypes.OBJECT, description: 'Params', properties: {}, required: []},
+        }],
+      });
+
+      const result =
+          AidaGcaTranslation.aidaDoConversationRequestToGcaRequest(aidaRequest, {disableFunctionCalling: true});
+
+      assert.lengthOf(result.tools?.[0].functionDeclarations ?? [], 1);
+      assert.deepEqual(result.toolConfig, {functionCallingConfig: {mode: GcaTypes.Mode.NONE}});
+    });
+
+    it('omits toolConfig when request has no function declarations', () => {
+      const result = AidaGcaTranslation.aidaDoConversationRequestToGcaRequest(createAidaDoConversationRequest(),
+                                                                              {disableFunctionCalling: true});
+      assert.isUndefined(result.toolConfig);
+    });
+
     it('translates a function declaration with array of object parameters', () => {
       const aidaRequest = createAidaDoConversationRequest({
         function_declarations: [{

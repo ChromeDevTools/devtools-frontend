@@ -110,9 +110,10 @@ const UIStringsNotTranslate = {
    */
   quotaError: 'You reached your limit for AI assistance requests. Try again later.',
   /**
-   * @description The error message when the LLM gets stuck in a loop (max steps reached).
+   * @description Error message shown in the AI assistance chat message when the
+   * agent reaches the per-turn step limit and cannot produce a final summary.
    */
-  maxStepsError: 'Seems like I am stuck with the investigation. It would be better if you start over.',
+  maxStepsError: 'Reached the step limit for this response. Send a follow-up message to continue.',
   /**
    * @description The error message when the LLM selects context from a different origin.
    */

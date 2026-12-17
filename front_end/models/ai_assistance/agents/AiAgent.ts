@@ -50,6 +50,11 @@ const SUGGEST_FOLLOW_UPS_PREMATURE_RESULT =
  *     ANSWER (complete: false)*, [ANSWER (complete: true)],
  *       <tool call events>+                                one or more function calls, optionally with text
  *     ERROR                                                the run ends
+ * if step MAX_STEPS ran tool calls (final tool-free step):
+ *   QUERYING
+ *   one of:
+ *     ANSWER (complete: false)*, ANSWER (complete: true)
+ *     [ANSWER (complete: false)*,] ERROR (MAX_STEPS | ABORT | BLOCK)
  * ```
  *
  * When a model response contains several function calls,
@@ -60,9 +65,12 @@ const SUGGEST_FOLLOW_UPS_PREMATURE_RESULT =
  * call.
  *
  * An `ERROR` can also follow the tool call events, for example when the user
- * aborts, the page navigates cross-origin, or the run reaches `MAX_STEPS`.
- * The remaining calls in that model response do not run after an abort or a
- * cross-origin navigation.
+ * aborts or the page navigates cross-origin. The remaining calls in that model
+ * response do not run after an abort or a cross-origin navigation. If step
+ * `MAX_STEPS` still requests tool calls, `AiAgent` executes them and issues
+ * one final tool-free request; it yields `ERROR` with `ErrorType.MAX_STEPS`
+ * only if that last request fails (other than abort or block) or returns no
+ * usable text.
  *
  * ## Events for one tool call
  *
@@ -442,6 +450,16 @@ const NOT_EXECUTED_AFTER_CONTEXT_CHANGE =
  */
 const USER_DENIED_CALL =
     'The user denied this call, so it did not run. Do not retry this call or issue another call to the same tool in this turn—even with modified arguments or rephrased reasoning—unless the user explicitly asks you to in a later message. Instead, respond to the user directly (for example, explain what was skipped or provide manual steps). Other calls in the same response were handled separately; check their responses.';
+
+/**
+ * Appended to the final tool step's `functionResponse` turn when a run reaches
+ * `MAX_STEPS`, instructing the model to summarize its findings without calling
+ * more tools.
+ */
+const MAX_STEPS_FINAL_PROMPT =
+    'You have reached the tool-call limit for this turn. Do NOT call any tools. Respond directly to the user ' +
+    'with your final Markdown answer based on what you have gathered so far, and note anything that remains ' +
+    'unverified.';
 
 export interface ConversationSuggestion {
   title: string;
@@ -1165,7 +1183,9 @@ export abstract class AiAgent<T> {
 
     yield* this.handleContextDetails(options.selected);
 
-    for (let i = 0; i < MAX_STEPS; i++) {
+    // Iterations 0..MAX_STEPS - 1 may call tools; iteration MAX_STEPS is a tool-free final step.
+    for (let i = 0; i <= MAX_STEPS; i++) {
+      const isLastStep = i === MAX_STEPS;
       yield {
         type: ResponseType.QUERYING,
       };
@@ -1179,8 +1199,13 @@ export abstract class AiAgent<T> {
       let rpcId: Host.AidaClient.RpcGlobalId|undefined;
       let textResponse = '';
       let functionCalls: FunctionCalls|undefined;
+      const fetchOptions: Host.AidaClient.DoConversationOptions = {
+        signal: options.signal,
+        ...(isLastStep ? {disableFunctionCalling: true} : {}),
+      };
+
       try {
-        for await (const fetchResult of this.#aidaFetch(request, {signal: options.signal})) {
+        for await (const fetchResult of this.#aidaFetch(request, fetchOptions)) {
           rpcId = fetchResult.rpcId;
           textResponse = fetchResult.text ?? '';
           functionCalls = fetchResult.functionCalls;
@@ -1202,18 +1227,29 @@ export abstract class AiAgent<T> {
       } catch (err) {
         debugLog('Error calling the AIDA API', err);
         const error = aidaErrorToErrorType(err);
-        yield this.#createErrorResponse(error);
+        if (isLastStep && error !== ErrorType.ABORT && error !== ErrorType.BLOCK) {
+          yield this.#commitAndCreateMaxStepsError(runEntries, request.current_message);
+        } else {
+          yield this.#createErrorResponse(error);
+        }
 
         break;
       }
-
-      runEntries.push(request.current_message);
 
       const hasTextResponse = Boolean(textResponse.trim());
       // `FunctionCalls` is non-empty when defined, so `functionCalls?.every(...)` is true
       // only when the model called `suggestFollowUps` without any other tools.
       const onlySuggestFollowUps =
           Boolean(functionCalls?.every(call => call.name === SUGGEST_FOLLOW_UPS_FUNCTION_NAME));
+      const hasActionCalls = Boolean(functionCalls && !onlySuggestFollowUps);
+      if (isLastStep && (!hasTextResponse || hasActionCalls)) {
+        debugLog('[AiAgent] Last step returned no usable answer; yielding MAX_STEPS error:', {rpcId, functionCalls});
+        yield this.#commitAndCreateMaxStepsError(runEntries, request.current_message);
+        break;
+      }
+
+      runEntries.push(isLastStep ? withoutMaxStepsFinalPrompt(request.current_message) : request.current_message);
+
       // Save valid suggestions now so they survive into the next step if `textResponse` is
       // empty and `#runFunctionCalls()` has to request the final Markdown answer. Calls made
       // alongside other tools are premature and ignored here.
@@ -1244,27 +1280,30 @@ export abstract class AiAgent<T> {
         break;
       }
 
-      if (i === MAX_STEPS - 1) {
-        // Normally, the functionResponses are pushed at the start of the next
-        // iteration. Since no further iteration will run, push them here so the
-        // last functionCalls are not left unpaired in history.
-        runEntries.push({
-          parts: outcome.functionResponses,
-          role: Host.AidaClient.Role.ROLE_UNSPECIFIED,
-        });
-        this.#commitRun(runEntries);
-        yield this.#createErrorResponse(ErrorType.MAX_STEPS);
-        break;
-      }
+      const nextParts = i === MAX_STEPS - 1 ? [...outcome.functionResponses, {text: MAX_STEPS_FINAL_PROMPT}] :
+                                              outcome.functionResponses;
 
-      request = this.#buildRequest(outcome.functionResponses, Host.AidaClient.Role.ROLE_UNSPECIFIED,
-                                   [...this.#history, ...runEntries]);
+      request = this.#buildRequest(nextParts, Host.AidaClient.Role.ROLE_UNSPECIFIED, [...this.#history, ...runEntries]);
     }
 
     if (isDebugMode()) {
       dispatchAiAssistanceDoneEvent();
     }
     return;
+  }
+
+  /**
+   * Commits step `MAX_STEPS`'s `functionResponse` parts (omitting
+   * `MAX_STEPS_FINAL_PROMPT`) so the last `functionCall` turn is not left
+   * unpaired in `#history`, then returns `ErrorType.MAX_STEPS`.
+   */
+  #commitAndCreateMaxStepsError(
+      runEntries: Host.AidaClient.Content[],
+      lastStepMessage: Host.AidaClient.Content,
+      ): ResponseData {
+    runEntries.push(withoutMaxStepsFinalPrompt(lastStepMessage));
+    this.#commitRun(runEntries);
+    return this.#createErrorResponse(ErrorType.MAX_STEPS);
   }
 
   /**
@@ -1719,7 +1758,7 @@ export abstract class AiAgent<T> {
   }
 
   async *
-      #aidaFetch(request: Host.AidaClient.DoConversationRequest, options?: {signal?: AbortSignal}):
+      #aidaFetch(request: Host.AidaClient.DoConversationRequest, options?: Host.AidaClient.DoConversationOptions):
           AsyncGenerator<AidaFetchResult, void, void> {
     let aidaResponse: Host.AidaClient.DoConversationResponse|undefined = undefined;
     let rpcId: Host.AidaClient.RpcGlobalId|undefined;
@@ -1818,6 +1857,13 @@ function isSuggestFollowUpsResponse(part: Host.AidaClient.Part): boolean {
 function consistsOnlyOf(content: Host.AidaClient.Content|undefined,
                         predicate: (part: Host.AidaClient.Part) => boolean): boolean {
   return content !== undefined && content.parts.length > 0 && content.parts.every(predicate);
+}
+
+function withoutMaxStepsFinalPrompt(message: Host.AidaClient.Content): Host.AidaClient.Content {
+  return {
+    ...message,
+    parts: message.parts.filter(part => !('text' in part && part.text === MAX_STEPS_FINAL_PROMPT)),
+  };
 }
 
 /**

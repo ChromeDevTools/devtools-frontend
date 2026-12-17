@@ -9,6 +9,7 @@ import {
   type CompletionRequest,
   type CompletionResponse,
   debugLog,
+  type DoConversationOptions,
   type DoConversationRequest,
   type GenerateCodeRequest,
   type GenerateCodeResponse,
@@ -47,10 +48,10 @@ export class GcaClient {
     return disableUserContentLogging ? OPT_OUT_DATA_COLLECTION_HEADER : undefined;
   }
 
-  async conversationRequest(request: DoConversationRequest, streamId: number, options?: {signal?: AbortSignal}):
-      Promise<void> {
+  async conversationRequest(request: DoConversationRequest, streamId: number,
+                            options?: DoConversationOptions): Promise<void> {
     try {
-      const gcaRequest = aidaDoConversationRequestToGcaRequest(request);
+      const gcaRequest = aidaDoConversationRequestToGcaRequest(request, options);
       const response = await DispatchHttpRequestClient.makeHttpRequest<GenerateContentResponse>({
         service: SERVICE_NAME,
         path: ENDPOINTS.STREAM_CONTENT,

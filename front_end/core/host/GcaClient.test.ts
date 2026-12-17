@@ -153,6 +153,33 @@ describe('GcaClient', () => {
                                         1);
   });
 
+  it('forwards disableFunctionCalling into GCA request body', async () => {
+    let capturedBody: string|undefined;
+    sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'dispatchHttpRequest')
+        .callsFake((request: DispatchHttpRequestRequest, callback: (result: DispatchHttpRequestResult) => void) => {
+          capturedBody = request.body;
+          callback({statusCode: 200, response: '{}'});
+        });
+
+    await gcaClient.conversationRequest({
+      client: 'test',
+      client_feature: Host.AidaClient.ClientFeature.CHROME_CONSOLE_INSIGHTS,
+      current_message: {parts: [{text: 'test'}], role: Host.AidaClient.Role.USER},
+      function_declarations: [{
+        name: 'test_tool',
+        description: 'desc',
+        parameters: {type: Host.AidaClient.ParametersTypes.OBJECT, description: '', properties: {}, required: []},
+      }],
+      metadata: {disable_user_content_logging: true, client_version: '1.2.3'},
+    },
+                                        1, {disableFunctionCalling: true});
+
+    assert.isDefined(capturedBody);
+    const body = JSON.parse(capturedBody) as Host.GcaTypes.GenerateContentRequest;
+    assert.strictEqual(body.toolConfig?.functionCallingConfig?.mode, Host.GcaTypes.Mode.NONE);
+    assert.lengthOf(body.tools?.[0].functionDeclarations ?? [], 1);
+  });
+
   it('throws for conversationRequest when request fails', async () => {
     sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'dispatchHttpRequest')
         .callsFake((_request: DispatchHttpRequestRequest, callback: (result: DispatchHttpRequestResult) => void) => {

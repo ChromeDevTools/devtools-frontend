@@ -50,7 +50,9 @@ function getConversationExperience(clientFeature: AIDA.ClientFeature): string {
   return CLIENT_FEATURE_TO_EXPERIENCE[clientFeature];
 }
 
-export function aidaDoConversationRequestToGcaRequest(request: AIDA.DoConversationRequest): GCA.GenerateContentRequest {
+export function aidaDoConversationRequestToGcaRequest(
+    request: AIDA.DoConversationRequest,
+    options?: Pick<AIDA.DoConversationOptions, 'disableFunctionCalling'>): GCA.GenerateContentRequest {
   try {
     const contents: GCA.Content[] = [];
 
@@ -75,6 +77,13 @@ export function aidaDoConversationRequestToGcaRequest(request: AIDA.DoConversati
                                                   parameters: convertAidaParamToGcaSchema(fd.parameters),
                                                 })),
       }];
+      if (options?.disableFunctionCalling && request.function_declarations.length > 0) {
+        gcaRequest.toolConfig = {
+          functionCallingConfig: {
+            mode: GCA.Mode.NONE,
+          },
+        };
+      }
     }
     AIDA.debugLog('Translation succeeded:', JSON.stringify(request), JSON.stringify(gcaRequest));
     return gcaRequest;

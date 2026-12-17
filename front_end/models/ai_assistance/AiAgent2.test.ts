@@ -2366,6 +2366,7 @@ describe('AiAgent2', () => {
           functionCalls: [{name: 'learnSkills', args: {skills: ['styling']}}] as [Host.AidaClient.AidaFunctionCall],
         }]);
       }
+      mockData.push([{explanation: 'wrap-up answer'}]);
       mockData.push([{explanation: 'follow-up answer'}]);
       const aidaClient = mockAidaClient(mockData);
       const agent = createAgent(aidaClient);
@@ -2373,10 +2374,10 @@ describe('AiAgent2', () => {
       const responses1 = await Array.fromAsync(agent.run('q1', {selected: contextA}));
       await Array.fromAsync(agent.run('q2', {selected: contextA}));
 
-      assert.exists(responses1.find(r => r.type === AiAssistance.AiAgent.ResponseType.ERROR &&
-                                        r.error === AiAssistance.AiAgent.ErrorType.MAX_STEPS));
+      assert.exists(responses1.find(r => r.type === AiAssistance.AiAgent.ResponseType.ANSWER && r.complete &&
+                                        r.text === 'wrap-up answer'));
       assert.strictEqual(
-          getSentPromptText(aidaClient, AiAssistance.AiAgent.MAX_STEPS),
+          getSentPromptText(aidaClient, AiAssistance.AiAgent.MAX_STEPS + 1),
           'The selected context is unchanged since it was last provided earlier in this conversation.\n\n# User request\n\nQUERY: q2');
     });
   });
@@ -2541,13 +2542,18 @@ describe('AiAgent2', () => {
         explanation: '',
         functionCalls: [{name: 'learnSkills', args: {skills: ['styling']}}],
       }];
-      const limitAidaClient = mockAidaClient(Array.from({length: AiAssistance.AiAgent.MAX_STEPS}, () => stepResponse));
+      const limitAidaClient = mockAidaClient([
+        ...Array.from({length: AiAssistance.AiAgent.MAX_STEPS}, () => stepResponse),
+        [{explanation: ''}],
+      ]);
       agent = new AiAssistance.AiAgent2.AiAgent2({aidaClient: limitAidaClient, originLock: defaultOriginLock});
 
       const context = createUnmappedContext('context details', [factA]);
 
-      await Array.fromAsync(agent.run('q1', {selected: context}));
+      const responses = await Array.fromAsync(agent.run('q1', {selected: context}));
 
+      assert.exists(responses.find(r => r.type === AiAssistance.AiAgent.ResponseType.ERROR &&
+                                       r.error === AiAssistance.AiAgent.ErrorType.MAX_STEPS));
       const enhancedQuery = await agent.enhanceQuery('q2', context);
       assert.notInclude(enhancedQuery, 'Fact A');
     });

@@ -16,6 +16,7 @@ import {
   type CompletionRequest,
   type CompletionResponse,
   debugLog,
+  type DoConversationOptions,
   type DoConversationRequest,
   type DoConversationResponse,
   FunctionalityType,
@@ -272,7 +273,7 @@ export class AidaClient {
   }
 
   async *
-      doConversation(request: DoConversationRequest, options?: {signal?: AbortSignal}):
+      doConversation(request: DoConversationRequest, options?: DoConversationOptions):
           AsyncGenerator<DoConversationResponse, void, void> {
     if (!InspectorFrontendHostInstance.dispatchHttpRequest) {
       throw new Error('dispatchHttpRequest is not available');

@@ -207,6 +207,16 @@ export interface DoConversationRequest {
 }
 /* eslint-enable @typescript-eslint/naming-convention */
 
+export interface DoConversationOptions {
+  signal?: AbortSignal;
+  /**
+   * Keeps declared tools in the request while setting GCA's
+   * `toolConfig.functionCallingConfig.mode` to `NONE` so the model responds
+   * with text only. Ignored on the legacy AIDA path.
+   */
+  disableFunctionCalling?: boolean;
+}
+
 /* eslint-disable @typescript-eslint/naming-convention */
 export interface CompleteCodeOptions {
   temperature?: number;

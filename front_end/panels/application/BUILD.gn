@@ -197,6 +197,7 @@ devtools_ui_module("unittests") {
     "PrivateVerificationTokensView.test.ts",
     "ReportingApiTreeElement.test.ts",
     "ReportingApiView.test.ts",
+    "ResourcesPanel.test.ts",
     "ServiceWorkerCacheTreeElement.test.ts",
     "ServiceWorkerCacheViews.test.ts",
     "ServiceWorkerUpdateCycleView.test.ts",

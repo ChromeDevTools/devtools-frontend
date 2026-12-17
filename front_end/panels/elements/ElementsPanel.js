@@ -143,7 +143,6 @@ export var SidebarPaneTabId;
     SidebarPaneTabId["STYLES"] = "styles";
 })(SidebarPaneTabId || (SidebarPaneTabId = {}));
 let elementsPanelInstance;
-export const DEFAULT_COMPUTED_STYLES_DEBOUNCE_MS = 100;
 export class ElementsPanel extends UI.Panel.Panel {
     splitWidget;
     #searchableView;
@@ -154,6 +153,7 @@ export class ElementsPanel extends UI.Panel.Panel {
     breadcrumbs;
     stylesWidget;
     #computedStyleWidget;
+    #stylesSplitWidget;
     metricsWidget;
     searchResults;
     currentSearchResultIndex;
@@ -230,8 +230,8 @@ export class ElementsPanel extends UI.Panel.Panel {
         this.breadcrumbs.show(crumbsContainer);
         this.#computedStyleModel = new ComputedStyle.ComputedStyleModel.ComputedStyleModel(UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode));
         UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, event => {
-            this.#computedStyleModel.node = event.data;
             this.evaluateTrackingComputedStyleUpdatesForNode();
+            this.#computedStyleModel.node = event.data;
         });
         UI.Context.Context.instance().addFlavorChangeListener(StylesSidebarPane, this.evaluateTrackingComputedStyleUpdatesForNode, this);
         this.stylesWidget = new StylesSidebarPane(this.#computedStyleModel);
@@ -260,19 +260,28 @@ export class ElementsPanel extends UI.Panel.Panel {
             .addChangeListener(this.showUAShadowDOMChanged.bind(this));
         PanelCommon.ExtensionServer.ExtensionServer.instance().addEventListener("SidebarPaneAdded" /* PanelCommon.ExtensionServer.Events.SidebarPaneAdded */, this.extensionSidebarPaneAdded, this);
     }
-    // This is a debounced method because the user might be navigated from Styles tab to Computed Style tab and vice versa.
-    // For that case, we want to only run this function once.
-    evaluateTrackingComputedStyleUpdatesForNode = Common.Debouncer.debounce(() => {
+    #isComputedStylePaneVisible() {
+        if (!this.isShowing()) {
+            return false;
+        }
+        const selectedTabId = this.sidebarPaneView?.tabbedPane().selectedTabId;
+        if (selectedTabId === "computed" /* SidebarPaneTabId.COMPUTED */) {
+            return true;
+        }
+        return selectedTabId === "styles" /* SidebarPaneTabId.STYLES */ &&
+            this.#stylesSplitWidget?.showMode() === "Both" /* UI.SplitWidget.ShowMode.BOTH */;
+    }
+    evaluateTrackingComputedStyleUpdatesForNode() {
         const selectedNode = UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode);
         if (!selectedNode) {
             return;
         }
-        const isComputedStyleWidgetVisible = this.#computedStyleWidget.isShowing();
+        const isComputedStyleWidgetVisible = this.#isComputedStylePaneVisible();
         const isStylesTabVisible = Boolean(UI.Context.Context.instance().flavor(StylesSidebarPane));
         const shouldTrackComputedStyleUpdates = isComputedStyleWidgetVisible ||
             (isStylesTabVisible && Root.Runtime.hostConfig.devToolsAnimationStylesInStylesTab?.enabled);
         void selectedNode.domModel()?.cssModel()?.trackComputedStyleUpdatesForNode(shouldTrackComputedStyleUpdates ? selectedNode.id : undefined);
-    }, 100);
+    }
     async #updateComputedStyles() {
         const computedStyle = await this.#computedStyleModel.fetchComputedStyle();
         const matchedCascade = await this.#computedStyleModel.fetchMatchedCascade();
@@ -413,13 +422,16 @@ export class ElementsPanel extends UI.Panel.Panel {
     }
     willHide() {
         SDK.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK.TargetManager.TargetManager.instance());
-        this.evaluateTrackingComputedStyleUpdatesForNode();
         this.#domTreeWidget.detach();
         super.willHide();
         UI.Context.Context.instance().setFlavor(ElementsPanel, null);
     }
+    wasHidden() {
+        super.wasHidden();
+        this.evaluateTrackingComputedStyleUpdatesForNode();
+    }
     onResize() {
-        this.element.window().requestAnimationFrame(this.updateSidebarPosition.bind(this)); // Do not force layout.
+        this.updateSidebarPosition();
         this.updateTreeOutlineVisibleWidth();
     }
     selectedNodeChanged(event) {
@@ -829,6 +841,7 @@ export class ElementsPanel extends UI.Panel.Panel {
         }
     }
     initializeSidebarPanes(splitMode) {
+        this.splitMode = splitMode;
         this.splitWidget.setVertical(splitMode === "Vertical" /* SplitMode.VERTICAL */);
         this.showToolbarPane(null /* widget */, null /* toggle */);
         const matchedStylePanesWrapper = new UI.Widget.VBox();
@@ -846,11 +859,13 @@ export class ElementsPanel extends UI.Panel.Panel {
         platformFontsWidget.sharedModel = this.#computedStyleModel;
         platformFontsWidget.show(computedStylePanesWrapper.element);
         const stylesSplitWidget = new UI.SplitWidget.SplitWidget(true /* isVertical */, true /* secondIsSidebar */, 'elements.styles.sidebar.width', 100);
+        this.#stylesSplitWidget = stylesSplitWidget;
         stylesSplitWidget.setMainWidget(matchedStylePanesWrapper);
         stylesSplitWidget.hideSidebar();
         stylesSplitWidget.enableShowModeSaving();
         stylesSplitWidget.addEventListener("ShowModeChanged" /* UI.SplitWidget.Events.SHOW_MODE_CHANGED */, () => {
             showMetricsWidgetInStylesPane();
+            this.evaluateTrackingComputedStyleUpdatesForNode();
         });
         this.stylesWidget.addEventListener("InitialUpdateCompleted" /* StylesSidebarPaneEvents.INITIAL_UPDATE_COMPLETED */, () => {
             this.stylesWidget.appendToolbarItem(stylesSplitWidget.createShowHideSidebarButton(i18nString(UIStrings.showComputedStylesSidebar), i18nString(UIStrings.hideComputedStylesSidebar), i18nString(UIStrings.computedStylesShown), i18nString(UIStrings.computedStylesHidden), 'computed-styles'));
@@ -935,8 +950,9 @@ export class ElementsPanel extends UI.Panel.Panel {
             return;
         } // We can't reparent extension iframes.
         const position = this.#settings.resolve(SettingsUI.MainSettings.sidebarPositionSettingDescriptor).get();
+        const availableWidth = this.splitWidget.element.offsetWidth || this.element.window().innerWidth;
         let splitMode = "Horizontal" /* SplitMode.HORIZONTAL */;
-        if (position === 'right' || (position === 'auto' && this.splitWidget.element.offsetWidth > 680)) {
+        if (position === 'right' || (position === 'auto' && availableWidth > 680)) {
             splitMode = "Vertical" /* SplitMode.VERTICAL */;
         }
         if (!this.sidebarPaneView) {

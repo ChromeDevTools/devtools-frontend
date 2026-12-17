@@ -82,8 +82,7 @@ export class IsolatedFileSystemManager extends Common.ObjectWrapper.ObjectWrappe
         this.fileSystemRequestResolve = null;
         this.fileSystemsLoadedPromise = this.requestFileSystems();
     }
-    // TODO(crbug.com/542394587): Should be `Symbol.dispsoe`
-    dispose() {
+    [Symbol.dispose]() {
         Common.EventTarget.removeEventListeners(this.#eventDescriptors);
     }
     static instance(opts = {}) {
@@ -94,7 +93,7 @@ export class IsolatedFileSystemManager extends Common.ObjectWrapper.ObjectWrappe
         const console = opts.console ?? Common.Console.Console.instance();
         if (!Root.DevToolsContext.globalInstance().has(IsolatedFileSystemManager) || forceNew) {
             if (Root.DevToolsContext.globalInstance().has(IsolatedFileSystemManager)) {
-                Root.DevToolsContext.globalInstance().get(IsolatedFileSystemManager).dispose();
+                Root.DevToolsContext.globalInstance().get(IsolatedFileSystemManager)[Symbol.dispose]();
             }
             const instance = new IsolatedFileSystemManager(settings, console);
             Root.DevToolsContext.globalInstance().set(IsolatedFileSystemManager, instance);
@@ -103,7 +102,7 @@ export class IsolatedFileSystemManager extends Common.ObjectWrapper.ObjectWrappe
     }
     static removeInstance() {
         if (Root.DevToolsContext.globalInstance().has(IsolatedFileSystemManager)) {
-            Root.DevToolsContext.globalInstance().get(IsolatedFileSystemManager).dispose();
+            Root.DevToolsContext.globalInstance().get(IsolatedFileSystemManager)[Symbol.dispose]();
         }
         Root.DevToolsContext.globalInstance().delete(IsolatedFileSystemManager);
     }

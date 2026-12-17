@@ -58,6 +58,14 @@ const UIStrings = {
      */
     dimensions: 'Dimensions: {PH1}',
     /**
+     * @description Tooltip text and accessible label for the button in the device mode toolbar that switches to the previous emulated device preset.
+     */
+    previousDevice: 'Previous device',
+    /**
+     * @description Tooltip text and accessible label for the button in the device mode toolbar that switches to the next emulated device preset.
+     */
+    nextDevice: 'Next device',
+    /**
      * @description Title of the device pixel ratio selection item in the device mode toolbar.
      * @example {2.0} PH1
      */
@@ -169,6 +177,11 @@ const UIStrings = {
      */
     edit: 'Edit…',
     /**
+     * @description Group label for user-defined emulated devices in the device selector dropdown of
+     * the device mode toolbar.
+     */
+    custom: 'Custom',
+    /**
      * @description Text describing the portrait orientation of the emulated device.
      */
     portrait: 'Portrait',
@@ -206,6 +219,12 @@ const str_ = i18n.i18n.registerUIStrings('panels/emulation/DeviceModeToolbar.ts'
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 const { ifDefined, live } = Directives;
 const { widget } = UI.Widget;
+function getSelectableDeviceOptions(deviceModeOptions) {
+    return [
+        deviceModeOptions.responsive,
+        ...deviceModeOptions.groups.flatMap(group => group.options),
+    ];
+}
 function createSizeInput(title, jslogContext, value, disabled, placeholder, onChange) {
     return html `
       <input type="number"
@@ -247,20 +266,37 @@ export const DEFAULT_VIEW = (input, _output, target) => {
           <option value="Responsive" .selected=${input.deviceModeOptions.responsive.selected} jslog=${VisualLogging.item(input.deviceModeOptions.responsive.jslogContext).track({ click: true })}>
             ${input.deviceModeOptions.responsive.title}
           </option>
-          ${input.deviceModeOptions.standard.map(group => html `
-            <optgroup label=${EmulationModel.EmulatedDevices.getCategoryTitle(group.category)}>
+          ${input.deviceModeOptions.groups.map(group => html `
+            <optgroup label=${group.label}>
               ${Directives.repeat(group.options, o => o.title, o => html `<option value=${o.title} .selected=${o.selected} jslog=${VisualLogging.item(o.jslogContext).track({ click: true })}>${o.title}</option>`)}
             </optgroup>
           `)}
-          ${input.deviceModeOptions.custom.length > 0 ? html `
-            <optgroup label="Custom">
-              ${Directives.repeat(input.deviceModeOptions.custom, o => o.title, o => html `<option value=${o.title} .selected=${o.selected} jslog=${VisualLogging.item(o.jslogContext).track({ click: true })}>${o.title}</option>`)}
-            </optgroup>
-          ` : ''}
           <option value="Edit" jslog=${VisualLogging.item(input.deviceModeOptions.edit.jslogContext).track({ click: true })}>
             ${input.deviceModeOptions.edit.title}
           </option>
         </select>` })}
+      <devtools-button class="toolbar-button"
+                       .data=${{
+        variant: "toolbar" /* Buttons.Button.Variant.TOOLBAR */,
+        size: "MICRO" /* Buttons.Button.Size.MICRO */,
+        iconName: 'chevron-left',
+        title: i18nString(UIStrings.previousDevice),
+        disabled: !input.hasDevicePresets,
+    }}
+                       jslog=${VisualLogging.action('previous-device').track({ click: true })}
+                       @click=${input.onPreviousDevice}>
+      </devtools-button>
+      <devtools-button class="toolbar-button"
+                       .data=${{
+        variant: "toolbar" /* Buttons.Button.Variant.TOOLBAR */,
+        size: "MICRO" /* Buttons.Button.Size.MICRO */,
+        iconName: 'chevron-right',
+        title: i18nString(UIStrings.nextDevice),
+        disabled: !input.hasDevicePresets,
+    }}
+                       jslog=${VisualLogging.action('next-device').track({ click: true })}
+                       @click=${input.onNextDevice}>
+      </devtools-button>
 
       ${createSizeInput(i18nString(UIStrings.width), 'width', input.widthValue, !input.isResponsive, '', input.onWidthChange)}
 
@@ -502,12 +538,9 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
         const dprOptions = this.#getDeviceScaleFactorOptions();
         const uaOptions = this.#getUserAgentOptions();
         const postureOptions = this.#getDevicePostureOptions();
-        const standardOptions = deviceModeOptions.standard.flatMap(g => g.options);
-        const selectedDeviceOption = [
-            deviceModeOptions.responsive,
-            ...standardOptions,
-            ...deviceModeOptions.custom,
-        ].find(o => o.selected);
+        const selectableDeviceOptions = getSelectableDeviceOptions(deviceModeOptions);
+        const hasDevicePresets = selectableDeviceOptions.length > 1;
+        const selectedDeviceOption = selectableDeviceOptions.find(o => o.selected);
         const deviceText = selectedDeviceOption ? selectedDeviceOption.title : deviceModeOptions.responsive.title;
         let scaleText = scaleOptions.find(o => o.selected)?.title || '';
         if (scaleText.includes(' (')) {
@@ -524,6 +557,7 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
         const input = {
             isResponsive,
             isFullHeight,
+            hasDevicePresets,
             widthValue,
             heightValue,
             heightPlaceholder,
@@ -543,6 +577,8 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
             uaText,
             postureText,
             onDeviceChange: this.#onDeviceChange.bind(this),
+            onPreviousDevice: () => this.#stepDevice(-1),
+            onNextDevice: () => this.#stepDevice(1),
             onWidthChange: (event) => {
                 const width = Number(event.target.value);
                 if (this.#autoAdjustScaleSetting.get()) {
@@ -744,6 +780,24 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
     #switchToResponsive() {
         this.model?.emulate(EmulationModel.DeviceModeModel.Type.Responsive, null, null);
     }
+    #stepDevice(delta) {
+        if (!this.model) {
+            return;
+        }
+        const selectableOptions = getSelectableDeviceOptions(this.#getDeviceModeOptions());
+        if (selectableOptions.length <= 1) {
+            return;
+        }
+        const currentIndex = selectableOptions.findIndex(option => option.selected);
+        const startIndex = currentIndex === -1 ? 0 : currentIndex;
+        const nextOption = selectableOptions[(startIndex + delta + selectableOptions.length) % selectableOptions.length];
+        if (nextOption.device === null) {
+            this.#switchToResponsive();
+        }
+        else {
+            this.#emulateDevice(nextOption.device);
+        }
+    }
     #filterDevices(devices) {
         devices = devices.filter(function (d) {
             return d.show();
@@ -761,15 +815,26 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
         return this.#standardDevices().concat(this.#customDevices());
     }
     #getDeviceModeOptions() {
+        const responsive = {
+            device: null,
+            title: i18nString(UIStrings.responsive),
+            selected: this.model?.type() === EmulationModel.DeviceModeModel.Type.Responsive,
+            jslogContext: 'responsive',
+        };
+        const edit = {
+            title: i18nString(UIStrings.edit),
+            jslogContext: 'edit',
+        };
         if (!this.model) {
-            return {
-                responsive: { title: i18nString(UIStrings.responsive), selected: false, jslogContext: 'responsive' },
-                standard: [],
-                custom: [],
-                edit: { title: i18nString(UIStrings.edit), jslogContext: 'edit' },
-            };
+            return { responsive, groups: [], edit };
         }
-        const currentDevice = this.model.device();
+        const currentDevice = this.model.type() === EmulationModel.DeviceModeModel.Type.Device ? this.model.device() : null;
+        const toOption = (device) => ({
+            device,
+            title: device.title,
+            selected: currentDevice === device,
+            jslogContext: Platform.StringUtilities.toKebabCase(device.title),
+        });
         const optionsByCategory = new Map();
         for (const device of this.#standardDevices()) {
             const cat = EmulationModel.EmulatedDevices.deviceCategory(device);
@@ -778,38 +843,20 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
                 list = [];
                 optionsByCategory.set(cat, list);
             }
-            list.push({
-                device,
-                title: device.title,
-                selected: currentDevice === device,
-                jslogContext: Platform.StringUtilities.toKebabCase(device.title),
-            });
+            list.push(toOption(device));
         }
-        const groupedStandard = [];
+        const groups = [];
         for (const category of EmulationModel.EmulatedDevices.CATEGORY_ORDER) {
             const options = optionsByCategory.get(category);
             if (options && options.length > 0) {
-                groupedStandard.push({ category, options });
+                groups.push({ label: EmulationModel.EmulatedDevices.getCategoryTitle(category), options });
             }
         }
-        return {
-            responsive: {
-                title: i18nString(UIStrings.responsive),
-                selected: this.model.type() === EmulationModel.DeviceModeModel.Type.Responsive,
-                jslogContext: 'responsive',
-            },
-            standard: groupedStandard,
-            custom: this.#customDevices().map(device => ({
-                device,
-                title: device.title,
-                selected: this.model?.device() === device,
-                jslogContext: Platform.StringUtilities.toKebabCase(device.title),
-            })),
-            edit: {
-                title: i18nString(UIStrings.edit),
-                jslogContext: 'edit',
-            },
-        };
+        const customOptions = this.#customDevices().map(toOption);
+        if (customOptions.length > 0) {
+            groups.push({ label: i18nString(UIStrings.custom), options: customOptions });
+        }
+        return { responsive, groups, edit };
     }
     #onDeviceChange(event) {
         const value = event.target.value;

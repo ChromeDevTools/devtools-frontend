@@ -19,7 +19,8 @@ export default `/*
     width: 100%;
   }
 
-  devtools-tree-outline {
+  devtools-tree:not([hidden]) {
+    display: block;
     flex-shrink: 0;
   }
 

@@ -457,6 +457,7 @@ panels/application/ServiceWorkerCacheViews.test.js
 panels/application/ServiceWorkerUpdateCycleView.test.js
 panels/application/ServiceWorkersView.test.js
 panels/application/StorageBucketsTreeElement.test.js
+panels/application/StorageItemsToolbar.test.js
 panels/application/StorageView.test.js
 panels/application/SubAppsView.test.js
 panels/application/WebMCPTreeElement.test.js
@@ -523,9 +524,11 @@ panels/developer_resources/DeveloperResourcesView.test.js
 panels/elements/AccessibilityTreeView.test.js
 panels/elements/AdoptedStyleSheetTreeElement.test.js
 panels/elements/CSSRuleValidator.test.js
+panels/elements/CSSShadowSwatch.test.js
 panels/elements/CSSSpecificityBreakdown.test.js
 panels/elements/CSSValueTraceView.test.js
 panels/elements/ClassesPaneWidget.test.js
+panels/elements/ColorMixSwatch.test.js
 panels/elements/ColorSwatchPopoverIcon.test.js
 panels/elements/ComputedStyleWidget.test.js
 panels/elements/DOMPath.test.js
@@ -561,6 +564,7 @@ panels/elements/components/CSSVariableValueView.test.js
 panels/elements/components/ComputedStyleProperty.test.js
 panels/elements/components/ComputedStyleTrace.test.js
 panels/elements/components/ElementsBreadcrumbs.test.js
+panels/elements/components/LinkSwatch.test.js
 panels/elements/components/QueryContainer.test.js
 panels/elements/components/StylePropertyEditor.test.js
 panels/emulation/AdvancedApp.test.js
@@ -944,9 +948,7 @@ ui/legacy/components/inline_editor/BezierUI.test.js
 ui/legacy/components/inline_editor/CSSAngle.test.js
 ui/legacy/components/inline_editor/CSSLinearEasingModel.test.js
 ui/legacy/components/inline_editor/CSSShadowEditor.test.js
-ui/legacy/components/inline_editor/ColorMixSwatch.test.js
 ui/legacy/components/inline_editor/ColorSwatch.test.js
-ui/legacy/components/inline_editor/LinkSwatch.test.js
 ui/legacy/components/inline_editor/PositionAreaEditor.test.js
 ui/legacy/components/object_ui/CSSStyleSanitizer.test.js
 ui/legacy/components/object_ui/CustomPreviewComponent.test.js

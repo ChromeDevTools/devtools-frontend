@@ -680,7 +680,7 @@ export class OverlayModel extends SDKModel {
     static setInspectNodeHandler(handler) {
         OverlayModel.inspectNodeHandler = handler;
     }
-    inspectNodeRequested({ backendNodeId }) {
+    inspectNodeRequested({ backendNodeId, modifiers }) {
         const deferredNode = new DeferredDOMNode(this.target(), backendNodeId);
         if (OverlayModel.inspectNodeHandler) {
             void deferredNode.resolvePromise().then(node => {
@@ -692,14 +692,14 @@ export class OverlayModel extends SDKModel {
         else {
             void Common.Revealer.reveal(deferredNode);
         }
-        this.dispatchEventToListeners("InspectModeExited" /* Events.EXITED_INSPECT_MODE */);
+        this.dispatchEventToListeners("InspectModeExited" /* Events.EXITED_INSPECT_MODE */, { reason: "node-inspected" /* InspectModeExitReason.NODE_INSPECTED */, modifiers });
     }
     screenshotRequested({ viewport }) {
         this.dispatchEventToListeners("ScreenshotRequested" /* Events.SCREENSHOT_REQUESTED */, viewport);
-        this.dispatchEventToListeners("InspectModeExited" /* Events.EXITED_INSPECT_MODE */);
+        this.dispatchEventToListeners("InspectModeExited" /* Events.EXITED_INSPECT_MODE */, { reason: "screenshot" /* InspectModeExitReason.SCREENSHOT */ });
     }
     inspectModeCanceled() {
-        this.dispatchEventToListeners("InspectModeExited" /* Events.EXITED_INSPECT_MODE */);
+        this.dispatchEventToListeners("InspectModeExited" /* Events.EXITED_INSPECT_MODE */, { reason: "canceled" /* InspectModeExitReason.CANCELED */ });
     }
     static inspectNodeHandler = null;
     getOverlayAgent() {
@@ -814,6 +814,12 @@ export var Events;
     Events["PERSISTENT_SCROLL_SNAP_OVERLAY_STATE_CHANGED"] = "PersistentScrollSnapOverlayStateChanged";
     Events["PERSISTENT_CONTAINER_QUERY_OVERLAY_STATE_CHANGED"] = "PersistentContainerQueryOverlayStateChanged";
 })(Events || (Events = {}));
+export var InspectModeExitReason;
+(function (InspectModeExitReason) {
+    InspectModeExitReason["NODE_INSPECTED"] = "node-inspected";
+    InspectModeExitReason["SCREENSHOT"] = "screenshot";
+    InspectModeExitReason["CANCELED"] = "canceled";
+})(InspectModeExitReason || (InspectModeExitReason = {}));
 class DefaultHighlighter {
     #model;
     constructor(model) {

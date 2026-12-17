@@ -9,6 +9,14 @@ export default `/*
  * found in the LICENSE file.
  */
 
+:host {
+  --override-dial-color: var(--sys-color-neutral-outline);
+  --clock-dial-length: 6px;
+
+  position: fixed;
+  z-index: 2;
+}
+
 .editor.interacting::before {
   content: '';
   position: fixed;
@@ -24,6 +32,7 @@ export default `/*
 }
 
 .clock {
+  box-sizing: content-box;
   top: var(--sys-size-4);
   width: 6em;
   height: 6em;

@@ -38,6 +38,6 @@ export interface ShadowEventTypes {
 export declare class ShadowSwatchPopoverHelper extends Common.ObjectWrapper.ObjectWrapper<ShadowEventTypes> {
     #private;
     constructor(propertyData: StylePropertyData, swatchPopoverHelper: InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper);
-    showPopover(shadowSwatch: InlineEditor.Swatches.CSSShadowSwatch): void;
+    showPopover(model: InlineEditor.CSSShadowEditor.CSSShadowModel, anchorElement: Element): void;
 }
 export {};

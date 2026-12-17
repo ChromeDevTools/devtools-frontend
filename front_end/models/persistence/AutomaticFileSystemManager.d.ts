@@ -24,7 +24,7 @@ export type AutomaticFileSystemAvailability = 'available' | 'unavailable';
  *
  * @see http://go/chrome-devtools:automatic-workspace-folders-design
  */
-export declare class AutomaticFileSystemManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export declare class AutomaticFileSystemManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
     #private;
     /**
      * Yields the current `AutomaticFileSystem` (if any).
@@ -62,7 +62,7 @@ export declare class AutomaticFileSystemManager extends Common.ObjectWrapper.Obj
      * Clears the `AutomaticFileSystemManager` singleton (if any);
      */
     static removeInstance(): void;
-    dispose(): void;
+    [Symbol.dispose](): void;
     /**
      * Attempt to connect the automatic workspace folder (if any).
      *

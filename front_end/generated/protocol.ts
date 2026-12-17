@@ -11728,6 +11728,7 @@ export namespace Network {
     CrossSiteRefreshSessionConfig = 'CrossSiteRefreshSessionConfig',
     PreProvisionedKeyInUse = 'PreProvisionedKeyInUse',
     PreProvisionedKeyDeletedDuringRegistration = 'PreProvisionedKeyDeletedDuringRegistration',
+    CrossSiteRegistrationSessionConfig = 'CrossSiteRegistrationSessionConfig',
   }
 
   /**
@@ -14050,6 +14051,11 @@ export namespace Overlay {
      * Id of the node to inspect.
      */
     backendNodeId: DOM.BackendNodeId;
+    /**
+     * Bit field representing pressed modifier keys. Alt=1, Ctrl=2, Meta/Command=4, Shift=8.
+     * Omitted when inspection is not triggered by an input event.
+     */
+    modifiers?: integer;
   }
 
   /**

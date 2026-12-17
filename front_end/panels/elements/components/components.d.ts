@@ -9,6 +9,7 @@ import * as CSSQuery from './CSSQuery.js';
 import * as CSSVariableValueView from './CSSVariableValueView.js';
 import * as ElementsBreadcrumbs from './ElementsBreadcrumbs.js';
 import * as ElementsBreadcrumbsUtils from './ElementsBreadcrumbsUtils.js';
+import * as LinkSwatch from './LinkSwatch.js';
 import * as QueryContainer from './QueryContainer.js';
 import * as StylePropertyEditor from './StylePropertyEditor.js';
-export { AccessibilityTreeNode, AdornerManager, ComputedStyleProperty, ComputedStyleTrace, CSSHintDetailsView, CSSPropertyDocsView, CSSPropertyIconResolver, CSSQuery, CSSVariableValueView, ElementsBreadcrumbs, ElementsBreadcrumbsUtils, QueryContainer, StylePropertyEditor, };
+export { AccessibilityTreeNode, AdornerManager, ComputedStyleProperty, ComputedStyleTrace, CSSHintDetailsView, CSSPropertyDocsView, CSSPropertyIconResolver, CSSQuery, CSSVariableValueView, ElementsBreadcrumbs, ElementsBreadcrumbsUtils, LinkSwatch, QueryContainer, StylePropertyEditor, };

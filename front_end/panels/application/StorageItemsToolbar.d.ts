@@ -2,13 +2,18 @@ import '../../ui/legacy/legacy.js';
 import * as Common from '../../core/common/common.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as ApplicationComponents from './components/components.js';
-interface ViewInput {
+export interface ViewInput {
     onRefresh: () => void;
     onDeleteAll: () => void;
+    onClearOriginSiteData: () => void;
+    onClearOptionsMenuOpen: () => void;
+    onClearOptionsMenuClosed: () => void;
     onDeleteSelected: () => void;
     metadataView: ApplicationComponents.StorageMetadataView.StorageMetadataView;
     onFilterChanged: (ev: CustomEvent<string | null>) => void;
     deleteAllButtonEnabled: boolean;
+    canClearOriginSiteData: boolean;
+    clearOptionsMenuOpen: boolean;
     deleteSelectedButtonDisabled: boolean;
     filterItemEnabled: boolean;
     deleteAllButtonIconName: string;
@@ -32,6 +37,7 @@ export declare class StorageItemsToolbar extends StorageItemsToolbarBase {
     filterChanged({ detail: text }: CustomEvent<string | null>): void;
     hasFilter(): boolean;
     setCanDeleteAll(enabled: boolean): void;
+    setCanClearOriginSiteData(enabled: boolean): void;
     setCanDeleteSelected(enabled: boolean): void;
     setCanFilter(enabled: boolean): void;
 }
@@ -40,12 +46,14 @@ export declare namespace StorageItemsToolbar {
         REFRESH = "Refresh",
         FILTER_CHANGED = "FilterChanged",
         DELETE_ALL = "DeleteAll",
+        CLEAR_ORIGIN_SITE_DATA = "ClearOriginSiteData",
         DELETE_SELECTED = "DeleteSelected"
     }
     interface EventTypes {
         [Events.REFRESH]: void;
         [Events.FILTER_CHANGED]: void;
         [Events.DELETE_ALL]: void;
+        [Events.CLEAR_ORIGIN_SITE_DATA]: void;
         [Events.DELETE_SELECTED]: void;
     }
 }

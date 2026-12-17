@@ -588,12 +588,13 @@ function renderSplitPane(input) {
       </devtools-widget>
       <devtools-widget slot="main" ${widget(UI.Widget.VBox)}>
         <div id="timeline-overview-panel" class="hbox">
-          <devtools-widget data-timeline-minimap
-              ${widget(TimelineMiniMap, { data: input.minimapData })}
-              ${widgetRef(TimelineMiniMap, () => { })}
-              @OverviewPaneMouseMove=${(event) => input.onOverviewMouseMove(event.detail.timeInMicroSeconds)}
-              @OverviewPaneMouseLeave=${() => input.onOverviewMouseLeave()}>
-          </devtools-widget>
+          ${input.mountTraceView ? html `
+            <devtools-widget data-timeline-minimap
+                ${widget(TimelineMiniMap, { data: input.minimapData })}
+                ${widgetRef(TimelineMiniMap, () => { })}
+                @OverviewPaneMouseMove=${(event) => input.onOverviewMouseMove(event.detail.timeInMicroSeconds)}
+                @OverviewPaneMouseLeave=${() => input.onOverviewMouseLeave()}>
+            </devtools-widget>` : nothing}
         </div>
         <div class=${classMap({
         'status-pane-container': true,
@@ -608,34 +609,35 @@ function renderSplitPane(input) {
             </devtools-widget>` : nothing}
           ${input.statusDialog ? widget(StatusDialog, { config: input.statusDialog }) : nothing}
         </div>
-        <devtools-widget class="searchable-view"
-            ${widget(UI.SearchableView.SearchableView, { minimalSearchQuerySize: 2 })}
-            ${widgetRef(UI.SearchableView.SearchableView, sv => {
+        ${input.mountTraceView ? html `
+          <devtools-widget class="searchable-view"
+              ${widget(UI.SearchableView.SearchableView, { minimalSearchQuerySize: 2 })}
+              ${widgetRef(UI.SearchableView.SearchableView, sv => {
         sv.setMinimumSize(0, 100);
         searchableViewWidget = sv;
         syncSearchable();
     })}>
-          <devtools-widget data-timeline-flamechart
-              ${widget((el) => new TimelineFlameChartView(el, [input.commentManager]), {
+            <devtools-widget data-timeline-flamechart
+                ${widget((el) => new TimelineFlameChartView(el, [input.commentManager]), {
         delegate: input.flameChartDelegate,
         commentManager: input.commentManager,
         showMemoryGraph: input.showMemoryGraph,
     })}
-              ${widgetRef(TimelineFlameChartView, fc => {
+                ${widgetRef(TimelineFlameChartView, fc => {
         flameChartWidget = fc;
         syncSearchable();
     })}
-              @MainEntryHovered=${(event) => input.onMainEntryHovered(event.detail)}
-              @TimeRangeMouseOver=${(event) => {
+                @MainEntryHovered=${(event) => input.onMainEntryHovered(event.detail)}
+                @TimeRangeMouseOver=${(event) => {
         const overlayBounds = Overlays.Overlays.traceWindowContainingOverlays([event.detail]);
         if (overlayBounds) {
             input.onTimeRangeBoundsHovered(overlayBounds);
         }
     }}
-              @TimeRangeMouseOut=${() => input.onTimeRangeBoundsHovered(null)}
-              @EntryLabelAnnotationClicked=${(event) => input.onEntryLabelAnnotationClicked(event.detail.entry)}>
-          </devtools-widget>
-        </devtools-widget>
+                @TimeRangeMouseOut=${() => input.onTimeRangeBoundsHovered(null)}
+                @EntryLabelAnnotationClicked=${(event) => input.onEntryLabelAnnotationClicked(event.detail.entry)}>
+            </devtools-widget>
+          </devtools-widget>` : nothing}
       </devtools-widget>
     </devtools-split-view>`;
     // clang-format on
@@ -703,6 +705,12 @@ export class TimelinePanel extends TimelinePanelBase {
     #annotationsData = { annotations: [], annotationEntryToColorMap: new Map() };
     #statusDialogConfig = null;
     #viewMode = { mode: 'LANDING_PAGE' };
+    /**
+     * The minimap and the flame chart only display a trace, so they stay
+     * unmounted until the panel first leaves the landing page. This keeps
+     * opening the panel cheap.
+     */
+    #traceViewMounted = false;
     #dimThirdPartiesSetting = null;
     #isNode = Root.Runtime.Runtime.isNodeApp();
     #onAnnotationModifiedEventBound = this.#onAnnotationModifiedEvent.bind(this);
@@ -969,6 +977,7 @@ export class TimelinePanel extends TimelinePanelBase {
             parsedTrace: this.#activeParsedTrace,
             annotationsData: this.#annotationsData,
             showLandingPage: this.#viewMode.mode === 'LANDING_PAGE',
+            mountTraceView: this.#traceViewMounted,
             statusDialog: this.#statusDialogConfig,
             onOverviewMouseMove: this.#onOverviewMouseMoveBound,
             onOverviewMouseLeave: this.#onOverviewMouseLeaveBound,
@@ -1202,11 +1211,23 @@ export class TimelinePanel extends TimelinePanelBase {
         this.loader = TimelineLoader.loadFromTraceFile(traceFile, this);
     }
     getFlameChart() {
+        this.#mountTraceView();
         const flameChart = this.#tryGetFlameChart();
         if (!flameChart) {
             throw new Error('TimelineFlameChartView is not initialized');
         }
         return flameChart;
+    }
+    /**
+     * Mounts the minimap and the flame chart. This renders synchronously,
+     * because callers use these widgets right after this call.
+     */
+    #mountTraceView() {
+        if (this.#traceViewMounted) {
+            return;
+        }
+        this.#traceViewMounted = true;
+        this.performUpdate();
     }
     /**
      * Determine if two view modes are equivalent. Useful because if
@@ -1265,6 +1286,10 @@ export class TimelinePanel extends TimelinePanelBase {
         }
         this.#viewMode = newMode;
         this.updateTimelineControls();
+        if (newMode.mode !== 'LANDING_PAGE') {
+            // Only the landing page works without the minimap and the flame chart.
+            this.#mountTraceView();
+        }
         /**
          * Note that the TimelinePanel UI is really rendered in two distinct layers.
          * 1. status-pane-container: this is what renders both the StatusPane

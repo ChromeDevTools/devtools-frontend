@@ -10,6 +10,7 @@ export declare class DOMStorageItemsView extends KeyValueStorageItemsView {
     itemRemoved(key: string): void;
     refreshItems(): void;
     deleteAllItems(): void;
+    clearOriginSiteData(): void;
     protected selectedItemChanged(item: {
         key: string;
         value: string;

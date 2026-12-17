@@ -23,6 +23,7 @@
     "../../../../../../../front_end/panels/elements/components/ComputedStyleProperty.test.ts",
     "../../../../../../../front_end/panels/elements/components/ComputedStyleTrace.test.ts",
     "../../../../../../../front_end/panels/elements/components/ElementsBreadcrumbs.test.ts",
+    "../../../../../../../front_end/panels/elements/components/LinkSwatch.test.ts",
     "../../../../../../../front_end/panels/elements/components/QueryContainer.test.ts",
     "../../../../../../../front_end/panels/elements/components/StylePropertyEditor.test.ts",
     "../../../../../../../front_end/legacy/legacy-defs.d.ts",
@@ -51,6 +52,9 @@
     },
     {
       "path": "../../../ui/legacy/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../../ui/lit/bundle-tsconfig.ref.json"
     }
   ]
 }

@@ -16,6 +16,7 @@
     "cssQuery.css.js",
     "cssVariableValueView.css.js",
     "elementsBreadcrumbs.css.js",
+    "linkSwatch.css.js",
     "queryContainer.css.js",
     "stylePropertyEditor.css.js"
   ]

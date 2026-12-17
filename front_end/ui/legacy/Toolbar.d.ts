@@ -72,6 +72,7 @@ export declare class Toolbar extends HTMLElement {
 }
 export interface ToolbarButtonOptions {
     label?: () => Platform.UIString.LocalizedString;
+    tooltip?: () => Platform.UIString.LocalizedString;
 }
 export declare class ToolbarItem<T = any, E extends HTMLElement = HTMLElement> extends Common.ObjectWrapper.ObjectWrapper<T> {
     #private;
@@ -290,6 +291,7 @@ export interface ToolbarItemRegistration {
     location: ToolbarItemLocation;
     separator?: boolean;
     label?: () => Platform.UIString.LocalizedString;
+    tooltip?: () => Platform.UIString.LocalizedString;
     actionId?: string;
     condition?: Root.Runtime.Condition;
     loadItem?: (() => Promise<Provider>);

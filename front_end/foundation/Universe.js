@@ -164,15 +164,6 @@ export class Universe {
         context.set(AutofillManager.AutofillManager.AutofillManager, this.autofillManager);
     }
     [Symbol.dispose]() {
-        // Dispose legacy non-Disposable services first, then dispose all Disposable
-        // services registered in the context in reverse-creation (LIFO) order.
-        this.cd4aBridge?.dispose();
-        this.context.get(DevToolsState.StateManager.StateManager).dispose();
-        this.context.get(Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager).dispose();
-        if (this.initAutomaticFilesystem) {
-            this.context.get(Persistence.AutomaticFileSystemManager.AutomaticFileSystemManager).dispose();
-        }
-        this.context.get(Workspace.FileManager.FileManager).dispose();
         universeContexts.get(this)?.[Symbol.dispose]();
     }
     dispose() {

@@ -9,7 +9,11 @@ export default `/*
  * found in the LICENSE file.
  */
 
-@scope to (devtools-widget > *) {
+@scope (.link-swatch) {
+  :scope {
+    display: inline;
+  }
+
   .link-swatch-link {
     display: inline;
   }

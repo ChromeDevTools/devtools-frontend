@@ -9,27 +9,35 @@ export default `/*
  * found in the LICENSE file.
  */
 
-.swatch {
-  position: relative;
-  display: inline-block;
-  margin-bottom: calc(-1 * var(--sys-size-2));
-  width: 1em;
-  height: 1em;
-  border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
-  border-radius: var(--sys-shape-corner-full);
-  overflow: hidden;
-  cursor: pointer;
-  background-color: var(--sys-color-neutral-container);
-}
+@scope (.css-angle-swatch) {
+  :scope {
+    display: inline-block;
+    user-select: none;
+  }
 
-.mini-hand {
-  position: absolute;
-  margin: auto;
-  inset: 0;
-  height: 55%;
-  width: var(--sys-size-2);
-  background-color: var(--sys-color-tonal-container);
-  border-radius: 5px;
+  .swatch {
+    box-sizing: content-box;
+    position: relative;
+    display: inline-block;
+    margin-bottom: calc(-1 * var(--sys-size-2));
+    width: 1em;
+    height: 1em;
+    border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
+    border-radius: var(--sys-shape-corner-full);
+    overflow: hidden;
+    cursor: pointer;
+    background-color: var(--sys-color-neutral-container);
+  }
+
+  .mini-hand {
+    position: absolute;
+    margin: auto;
+    inset: 0;
+    height: 55%;
+    width: var(--sys-size-2);
+    background-color: var(--sys-color-tonal-container);
+    border-radius: 5px;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve('./cssAngleSwatch.css')} */`;

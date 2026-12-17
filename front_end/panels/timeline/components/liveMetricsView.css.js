@@ -45,7 +45,8 @@ export default `/*
 }
 
 .next-steps {
-  flex: 0 0 336px;
+  /* Cap at half width so .live-metrics fits a card above the stacked breakpoint. */
+  flex: 0 0 min(var(--sys-size-32), 50%);
   box-sizing: border-box;
   border: none;
   border-left: var(--sys-size-1) solid var(--sys-color-divider);
@@ -66,7 +67,7 @@ export default `/*
 .metric-cards {
   display: grid;
   gap: var(--sys-size-8);
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--sys-size-29), 1fr));
   width: 100%;
 }
 
@@ -75,7 +76,7 @@ export default `/*
   line-height: var(--sys-typescale-headline4-line-height);
   font-weight: var(--ref-typeface-weight-medium);
   margin: 0;
-  margin-bottom: 10px;
+  margin-bottom: var(--sys-size-5);
 }
 
 .settings-card {
@@ -141,7 +142,7 @@ export default `/*
   margin-top: var(--sys-size-11);
   display: flex;
   flex-direction: column;
-  flex: 1 0 300px;
+  flex: 1 0 var(--sys-size-30);
   overflow: hidden;
   max-height: max-content;
 
@@ -164,13 +165,13 @@ export default `/*
 }
 
 .interaction {
-  --subpart-table-margin: 120px;
-  --details-indicator-width: 18px;
+  --subpart-table-margin: var(--sys-size-20);
+  --details-indicator-width: var(--sys-size-8);
 
   summary {
     display: flex;
     align-items: center;
-    padding: 7px var(--sys-size-3);
+    padding: var(--sys-size-4) var(--sys-size-3);
 
     &:focus-visible {
       background-color: var(--sys-color-tonal-container);
@@ -181,6 +182,7 @@ export default `/*
       height: var(--sys-size-7);
       width: var(--details-indicator-width);
       mask-image: var(--image-file-triangle-right);
+      mask-repeat: no-repeat;
       background-color: var(--icon-default);
       flex-shrink: 0;
     }
@@ -229,8 +231,8 @@ export default `/*
 
 .layout-shift-score {
   margin-right: var(--sys-size-8);
-  padding: 7px 0;
-  width: 150px;
+  padding: var(--sys-size-4) 0;
+  width: var(--sys-size-23);
   box-sizing: border-box;
 }
 
@@ -241,7 +243,7 @@ export default `/*
 
 .layout-shift-node {
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  padding: 7px 0;
+  padding: var(--sys-size-4) 0;
 
   &:last-child {
     border: none;
@@ -347,7 +349,7 @@ devtools-link {
 
 .subpart-table {
   border-top: var(--sys-size-1) solid var(--sys-color-divider);
-  padding: 7px var(--sys-size-3);
+  padding: var(--sys-size-4) var(--sys-size-3);
   margin-left: var(--subpart-table-margin);
 }
 
@@ -382,7 +384,7 @@ devtools-link {
   user-select: text;
 
   main {
-    width: 300px;
+    width: var(--sys-size-30);
     max-width: 100%;
     text-align: center;
 
@@ -400,7 +402,7 @@ devtools-link {
   display: flex;
   align-items: center;
   gap: var(--sys-size-5);
-  margin-bottom: 10px;
+  margin-bottom: var(--sys-size-5);
 }
 
 .section-header .section-title {

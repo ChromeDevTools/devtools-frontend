@@ -3946,6 +3946,9 @@ var HostConfigTracker = class _HostConfigTracker extends Common5.ObjectWrapper.O
   }
   static instance({ forceNew } = { forceNew: false }) {
     if (!Root3.DevToolsContext.globalInstance().has(_HostConfigTracker) || forceNew) {
+      if (Root3.DevToolsContext.globalInstance().has(_HostConfigTracker)) {
+        Root3.DevToolsContext.globalInstance().get(_HostConfigTracker)[Symbol.dispose]();
+      }
       Root3.DevToolsContext.globalInstance().set(
         _HostConfigTracker,
         new _HostConfigTracker()
@@ -3953,13 +3956,13 @@ var HostConfigTracker = class _HostConfigTracker extends Common5.ObjectWrapper.O
     }
     return Root3.DevToolsContext.globalInstance().get(_HostConfigTracker);
   }
-  dispose() {
+  [Symbol.dispose]() {
     clearTimeout(this.#pollTimer);
     this.listeners = void 0;
   }
   static removeInstance() {
     if (Root3.DevToolsContext.globalInstance().has(_HostConfigTracker)) {
-      Root3.DevToolsContext.globalInstance().get(_HostConfigTracker).dispose();
+      Root3.DevToolsContext.globalInstance().get(_HostConfigTracker)[Symbol.dispose]();
       Root3.DevToolsContext.globalInstance().delete(_HostConfigTracker);
     }
   }

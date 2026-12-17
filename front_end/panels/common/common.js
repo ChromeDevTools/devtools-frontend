@@ -362,7 +362,9 @@ var aiCodeCompletionSummaryToolbar_css_default = `/*
 @scope to (devtools-widget > *) {
   .ai-code-completion-summary-toolbar {
     display: flex;
-    height: 26px;
+    /* 28px outer toolbar track (--sys-size-12) minus 2px vertical inset (--sys-size-2),
+     * matching --toolbar-height in toolbar.css. */
+    min-height: calc(var(--sys-size-12) - var(--sys-size-2));
     background-color: var(--sys-color-cdt-base-container);
     padding: var(--sys-size-2) var(--sys-size-5);
     align-items: center;
@@ -406,22 +408,13 @@ var aiCodeCompletionSummaryToolbar_css_default = `/*
 
     @container (width < 545px) {
       &.has-disclaimer.has-recitation-notice {
-        height: 46px;
         flex-direction: column;
         align-items: flex-start;
-
-        .ai-code-completion-disclaimer {
-          height: 26px;
-          margin-bottom: -3px;
-          margin-top: var(--sys-size-2);
-          flex-shrink: 1;
-        }
+        gap: var(--sys-size-4);
 
         .ai-code-completion-recitation-notice {
-          height: 26px;
           padding-left: 0;
           border-left: 0;
-          margin-top: -3px;
         }
       }
     }
@@ -645,7 +638,7 @@ var badgeNotification_css_default = `/*
     display: flex;
     align-items: center;
     overflow: hidden;
-    width: 485px;
+    width: var(--sys-size-34);
     background: var(--sys-color-inverse-surface);
     box-shadow: var(--sys-elevation-level3);
     border-radius: var(--sys-shape-corner-small);
@@ -665,24 +658,25 @@ var badgeNotification_css_default = `/*
   .long-action-container {
     margin-left: auto;
     /*
-    * Buttons have a 24px total height, which includes padding for the hover area.
-    * We apply a -3px vertical margin to compensate for this extra space.
+    * Buttons include vertical padding for the hover area.
+    * We apply a negative vertical margin to compensate for this extra space.
     * This ensures the component aligns based on the visual text height,
     * not the full clickable bounding box.
     */
-    margin-block: -3px;
+    margin-block: calc(-1 * var(--sys-size-3));
   }
 
   .label-container {
     display: flex;
     width: 100%;
-    align-items: center;
+    align-items: flex-start;
+    gap: var(--sys-size-3);
     padding-block: var(--sys-size-3);
-    line-height: 18px;
+    line-height: var(--sys-typescale-body3-5-line-height);
   }
 
   .badge-container {
-    margin-right: 10px;
+    margin-right: var(--sys-size-6);
     min-width: var(--sys-size-18);
     height: var(--sys-size-18);
   }
@@ -706,7 +700,16 @@ var badgeNotification_css_default = `/*
   }
 
   devtools-button.dismiss {
-    padding: 3px;
+    /*
+     * Center the --sys-size-11 icon button (button.css) vertically on the first
+     * text row (--sys-typescale-body3-5-line-height) and match its inset from
+     * .container's top edge (--sys-size-5 plus .label-container padding-block
+     * --sys-size-3) and right edge (--sys-size-6).
+     */
+    --dismiss-vertical-offset: calc((var(--sys-typescale-body3-5-line-height) - var(--sys-size-11)) / 2);
+
+    margin-top: var(--dismiss-vertical-offset);
+    margin-right: calc(var(--sys-size-5) + var(--sys-size-3) - var(--sys-size-6) + var(--dismiss-vertical-offset));
   }
 }
 

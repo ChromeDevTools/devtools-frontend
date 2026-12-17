@@ -30,7 +30,7 @@ export class CD4ABridge extends Common.ObjectWrapper.ObjectWrapper {
             }),
         ];
     }
-    dispose() {
+    [Symbol.dispose]() {
         Common.EventTarget.removeEventListeners(this.#eventListeners);
     }
     #getDOMNode(nodeSignature) {

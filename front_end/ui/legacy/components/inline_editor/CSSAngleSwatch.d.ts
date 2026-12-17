@@ -1,15 +1,8 @@
+import * as Lit from '../../../lit/lit.js';
 import { type Angle } from './CSSAngleUtils.js';
-export interface CSSAngleSwatchData {
-    angle: Angle;
+export interface CSSAngleSwatchOptions {
+    onClick?: (event: MouseEvent) => void;
+    onMousedown?: (event: MouseEvent) => void;
+    onDblclick?: (event: MouseEvent) => void;
 }
-export declare class CSSAngleSwatch extends HTMLElement {
-    private readonly shadow;
-    private angle;
-    set data(data: CSSAngleSwatchData);
-    private render;
-}
-declare global {
-    interface HTMLElementTagNameMap {
-        'devtools-css-angle-swatch': CSSAngleSwatch;
-    }
-}
+export declare function renderCSSAngleSwatch(angle: Angle, options?: CSSAngleSwatchOptions): Lit.TemplateResult;

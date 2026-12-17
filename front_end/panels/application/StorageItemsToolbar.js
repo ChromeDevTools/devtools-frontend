@@ -20,6 +20,14 @@ const UIStrings = {
      */
     clearAll: 'Clear all',
     /**
+     * @description Tooltip text and accessible label for the menu button next to the clear all button in the storage items toolbar of the Application panel.
+     */
+    moreClearOptions: 'More clear options',
+    /**
+     * @description Menu item in the storage items toolbar of the Application panel that clears all storage types for the current origin.
+     */
+    clearAllSiteDataForOrigin: 'Clear all site data for origin',
+    /**
      * @description Tooltip text for the delete selected button in the storage items toolbar of the Application panel.
      */
     deleteSelected: 'Delete selected',
@@ -30,8 +38,22 @@ const UIStrings = {
 };
 const str_ = i18n.i18n.registerUIStrings('panels/application/StorageItemsToolbar.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
-const { html, render } = Lit;
+const { html, nothing, render } = Lit;
 export const DEFAULT_VIEW = (input, _output, target) => {
+    const openClearOptionsMenu = (event) => {
+        const button = event.currentTarget;
+        const rect = button.getBoundingClientRect();
+        const contextMenu = new UI.ContextMenu.ContextMenu(event, {
+            useSoftMenu: true,
+            x: rect.left,
+            y: rect.bottom,
+            onSoftMenuClosed: input.onClearOptionsMenuClosed,
+        });
+        contextMenu.defaultSection().appendItem(input.deleteAllButtonTitle, input.onDeleteAll, { disabled: !input.deleteAllButtonEnabled, jslogContext: 'storage-items-view.clear-all' });
+        contextMenu.defaultSection().appendItem(i18nString(UIStrings.clearAllSiteDataForOrigin), input.onClearOriginSiteData, { jslogContext: 'storage-items-view.clear-origin-site-data' });
+        input.onClearOptionsMenuOpen();
+        void contextMenu.show();
+    };
     render(
     // clang-format off
     html `
@@ -58,6 +80,19 @@ export const DEFAULT_VIEW = (input, _output, target) => {
     })}
                          .iconName=${input.deleteAllButtonIconName}
                          .variant=${"toolbar" /* Buttons.Button.Variant.TOOLBAR */}></devtools-button>
+        ${input.canClearOriginSiteData ? html `
+        <devtools-button .title=${i18nString(UIStrings.moreClearOptions)}
+                         .accessibleLabel=${i18nString(UIStrings.moreClearOptions)}
+                         .accessibleExpanded=${input.clearOptionsMenuOpen}
+                         aria-haspopup="menu"
+                         @click=${openClearOptionsMenu}
+                         id="storage-items-clear-options"
+                         jslog=${VisualLogging.dropDown('storage-items-view.clear-options').track({
+        click: true,
+    })}
+                         .iconName=${'triangle-down'}
+                         .size=${"MICRO" /* Buttons.Button.Size.MICRO */}
+                         .variant=${"toolbar" /* Buttons.Button.Variant.TOOLBAR */}></devtools-button>` : nothing}
         <devtools-button title=${i18nString(UIStrings.deleteSelected)}
                          @click=${input.onDeleteSelected}
                          ?disabled=${!input.deleteSelectedButtonDisabled}
@@ -78,6 +113,8 @@ export class StorageItemsToolbar extends StorageItemsToolbarBase {
     #metadataView;
     #view;
     #deleteAllButtonEnabled = true;
+    #canClearOriginSiteData = false;
+    #clearOptionsMenuOpen = false;
     #deleteSelectedButtonDisabled = true;
     #filterItemEnabled = true;
     #deleteAllButtonIconName = 'clear';
@@ -100,6 +137,8 @@ export class StorageItemsToolbar extends StorageItemsToolbarBase {
     performUpdate() {
         const viewInput = {
             deleteAllButtonEnabled: this.#deleteAllButtonEnabled,
+            canClearOriginSiteData: this.#canClearOriginSiteData,
+            clearOptionsMenuOpen: this.#clearOptionsMenuOpen,
             deleteSelectedButtonDisabled: this.#deleteSelectedButtonDisabled,
             filterItemEnabled: this.#filterItemEnabled,
             deleteAllButtonIconName: this.#deleteAllButtonIconName,
@@ -113,6 +152,21 @@ export class StorageItemsToolbar extends StorageItemsToolbarBase {
             },
             onDeleteAll: () => {
                 this.dispatchEventToListeners("DeleteAll" /* StorageItemsToolbar.Events.DELETE_ALL */);
+            },
+            onClearOriginSiteData: () => {
+                this.dispatchEventToListeners("ClearOriginSiteData" /* StorageItemsToolbar.Events.CLEAR_ORIGIN_SITE_DATA */);
+            },
+            onClearOptionsMenuOpen: () => {
+                if (!this.#clearOptionsMenuOpen) {
+                    this.#clearOptionsMenuOpen = true;
+                    this.requestUpdate();
+                }
+            },
+            onClearOptionsMenuClosed: () => {
+                if (this.#clearOptionsMenuOpen) {
+                    this.#clearOptionsMenuOpen = false;
+                    this.requestUpdate();
+                }
             },
             onDeleteSelected: () => {
                 this.dispatchEventToListeners("DeleteSelected" /* StorageItemsToolbar.Events.DELETE_SELECTED */);
@@ -146,6 +200,16 @@ export class StorageItemsToolbar extends StorageItemsToolbarBase {
         this.#deleteAllButtonEnabled = enabled;
         this.requestUpdate();
     }
+    setCanClearOriginSiteData(enabled) {
+        if (this.#canClearOriginSiteData === enabled) {
+            return;
+        }
+        this.#canClearOriginSiteData = enabled;
+        if (!enabled) {
+            this.#clearOptionsMenuOpen = false;
+        }
+        this.requestUpdate();
+    }
     setCanDeleteSelected(enabled) {
         this.#deleteSelectedButtonDisabled = enabled;
         this.requestUpdate();
@@ -161,6 +225,7 @@ export class StorageItemsToolbar extends StorageItemsToolbarBase {
         Events["REFRESH"] = "Refresh";
         Events["FILTER_CHANGED"] = "FilterChanged";
         Events["DELETE_ALL"] = "DeleteAll";
+        Events["CLEAR_ORIGIN_SITE_DATA"] = "ClearOriginSiteData";
         Events["DELETE_SELECTED"] = "DeleteSelected";
     })(Events = StorageItemsToolbar.Events || (StorageItemsToolbar.Events = {}));
 })(StorageItemsToolbar || (StorageItemsToolbar = {}));

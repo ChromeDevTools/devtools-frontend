@@ -673,7 +673,8 @@ var HeaderSectionRow_css_default = `/*
 
 .row {
   display: flex;
-  line-height: 18px;
+  align-items: baseline;
+  line-height: var(--sys-typescale-body3-line-height);
   padding-left: var(--sys-size-5);
   gap: var(--sys-size-6);
   user-select: text;
@@ -686,6 +687,7 @@ var HeaderSectionRow_css_default = `/*
 
 .header-name {
   font: var(--sys-typescale-body5-medium);
+  line-height: inherit;
   color: var(--sys-color-on-surface-subtle);
   width: 30%;
   min-width: var(--sys-size-23);
@@ -723,6 +725,16 @@ var HeaderSectionRow_css_default = `/*
   font-size: var(--monospace-font-size);
 }
 
+/* Preserve a first-line text baseline when the header value is empty. */
+.header-value:not(.flex-columns)::before {
+  content: '\\200b';
+}
+
+.row .editable {
+  baseline-source: first;
+  line-height: inherit;
+}
+
 .header-badge-text {
   font-variant: small-caps;
   font-weight: 500;
@@ -743,7 +755,7 @@ var HeaderSectionRow_css_default = `/*
 .call-to-action {
   background-color: var(--sys-color-neutral-container);
   padding: var(--sys-size-5);
-  border-radius: 5px;
+  border-radius: var(--sys-shape-corner-extra-small);
   margin: var(--sys-size-3);
 }
 
@@ -753,7 +765,7 @@ var HeaderSectionRow_css_default = `/*
   padding: var(--sys-size-4) 0;
   margin-left: var(--sys-size-1);
   border-left: var(--sys-size-2) solid var(--issue-color-yellow);
-  padding-left: 11px;
+  padding-left: var(--sys-size-6);
   line-height: var(--sys-typescale-body3-line-height);
 }
 
@@ -786,7 +798,8 @@ var HeaderSectionRow_css_default = `/*
 }
 
 .row-flex-icon {
-  margin: var(--sys-size-2) 5px 0;
+  align-self: center;
+  margin: 0 var(--sys-size-3);
 }
 
 .header-value code {
@@ -797,7 +810,7 @@ var HeaderSectionRow_css_default = `/*
 }
 
 devtools-link .inline-icon {
-  padding-right: 3px;
+  padding-right: var(--sys-size-3);
 }
 
 .header-highlight {
@@ -810,21 +823,25 @@ devtools-link .inline-icon {
 
 .header-overridden {
   background-color: var(--sys-color-tertiary-container);
-  border-left: 3px solid var(--sys-color-tertiary);
-  padding-left: 5px;
+  border-left: var(--sys-size-2) solid var(--sys-color-tertiary);
+  /* Align text with sibling .row padding-left minus border-left width. */
+  padding-left: calc(var(--sys-size-5) - var(--sys-size-2));
 }
 
 .header-deleted {
   background-color: var(--sys-color-surface-error);
-  border-left: 3px solid var(--sys-color-error-bright);
+  border-left: var(--sys-size-2) solid var(--sys-color-error-bright);
+  /* Align text with sibling .row padding-left minus border-left width. */
+  padding-left: calc(var(--sys-size-5) - var(--sys-size-2));
   color: var(--sys-color-token-subtle);
   text-decoration: line-through;
 }
 
 .header-highlight.header-overridden {
   background-color: var(--sys-color-yellow-container);
-  border-left: 3px solid var(--sys-color-tertiary);
-  padding-left: 5px;
+  border-left: var(--sys-size-2) solid var(--sys-color-tertiary);
+  /* Align text with sibling .row padding-left minus border-left width. */
+  padding-left: calc(var(--sys-size-5) - var(--sys-size-2));
 }
 
 .inline-button {
@@ -832,6 +849,7 @@ devtools-link .inline-icon {
 }
 
 .row .inline-button {
+  align-self: center;
   opacity: 0%;
   visibility: hidden;
   transition: opacity 200ms;
@@ -3000,6 +3018,7 @@ var Network;
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
+    DeviceBoundSessionFetchResult2["CrossSiteRegistrationSessionConfig"] = "CrossSiteRegistrationSessionConfig";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {

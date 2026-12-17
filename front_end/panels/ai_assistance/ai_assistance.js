@@ -4842,13 +4842,13 @@ var IndexedDB;
   })(KeyPathType = IndexedDB2.KeyPathType || (IndexedDB2.KeyPathType = {}));
 })(IndexedDB || (IndexedDB = {}));
 var Input2;
-((Input4) => {
+((Input3) => {
   let GestureSourceType;
   ((GestureSourceType2) => {
     GestureSourceType2["Default"] = "default";
     GestureSourceType2["Touch"] = "touch";
     GestureSourceType2["Mouse"] = "mouse";
-  })(GestureSourceType = Input4.GestureSourceType || (Input4.GestureSourceType = {}));
+  })(GestureSourceType = Input3.GestureSourceType || (Input3.GestureSourceType = {}));
   let MouseButton;
   ((MouseButton2) => {
     MouseButton2["None"] = "none";
@@ -4857,47 +4857,47 @@ var Input2;
     MouseButton2["Right"] = "right";
     MouseButton2["Back"] = "back";
     MouseButton2["Forward"] = "forward";
-  })(MouseButton = Input4.MouseButton || (Input4.MouseButton = {}));
+  })(MouseButton = Input3.MouseButton || (Input3.MouseButton = {}));
   let DispatchDragEventRequestType;
   ((DispatchDragEventRequestType2) => {
     DispatchDragEventRequestType2["DragEnter"] = "dragEnter";
     DispatchDragEventRequestType2["DragOver"] = "dragOver";
     DispatchDragEventRequestType2["Drop"] = "drop";
     DispatchDragEventRequestType2["DragCancel"] = "dragCancel";
-  })(DispatchDragEventRequestType = Input4.DispatchDragEventRequestType || (Input4.DispatchDragEventRequestType = {}));
+  })(DispatchDragEventRequestType = Input3.DispatchDragEventRequestType || (Input3.DispatchDragEventRequestType = {}));
   let DispatchKeyEventRequestType;
   ((DispatchKeyEventRequestType2) => {
     DispatchKeyEventRequestType2["KeyDown"] = "keyDown";
     DispatchKeyEventRequestType2["KeyUp"] = "keyUp";
     DispatchKeyEventRequestType2["RawKeyDown"] = "rawKeyDown";
     DispatchKeyEventRequestType2["Char"] = "char";
-  })(DispatchKeyEventRequestType = Input4.DispatchKeyEventRequestType || (Input4.DispatchKeyEventRequestType = {}));
+  })(DispatchKeyEventRequestType = Input3.DispatchKeyEventRequestType || (Input3.DispatchKeyEventRequestType = {}));
   let DispatchMouseEventRequestType;
   ((DispatchMouseEventRequestType2) => {
     DispatchMouseEventRequestType2["MousePressed"] = "mousePressed";
     DispatchMouseEventRequestType2["MouseReleased"] = "mouseReleased";
     DispatchMouseEventRequestType2["MouseMoved"] = "mouseMoved";
     DispatchMouseEventRequestType2["MouseWheel"] = "mouseWheel";
-  })(DispatchMouseEventRequestType = Input4.DispatchMouseEventRequestType || (Input4.DispatchMouseEventRequestType = {}));
+  })(DispatchMouseEventRequestType = Input3.DispatchMouseEventRequestType || (Input3.DispatchMouseEventRequestType = {}));
   let DispatchMouseEventRequestPointerType;
   ((DispatchMouseEventRequestPointerType2) => {
     DispatchMouseEventRequestPointerType2["Mouse"] = "mouse";
     DispatchMouseEventRequestPointerType2["Pen"] = "pen";
-  })(DispatchMouseEventRequestPointerType = Input4.DispatchMouseEventRequestPointerType || (Input4.DispatchMouseEventRequestPointerType = {}));
+  })(DispatchMouseEventRequestPointerType = Input3.DispatchMouseEventRequestPointerType || (Input3.DispatchMouseEventRequestPointerType = {}));
   let DispatchTouchEventRequestType;
   ((DispatchTouchEventRequestType2) => {
     DispatchTouchEventRequestType2["TouchStart"] = "touchStart";
     DispatchTouchEventRequestType2["TouchEnd"] = "touchEnd";
     DispatchTouchEventRequestType2["TouchMove"] = "touchMove";
     DispatchTouchEventRequestType2["TouchCancel"] = "touchCancel";
-  })(DispatchTouchEventRequestType = Input4.DispatchTouchEventRequestType || (Input4.DispatchTouchEventRequestType = {}));
+  })(DispatchTouchEventRequestType = Input3.DispatchTouchEventRequestType || (Input3.DispatchTouchEventRequestType = {}));
   let EmulateTouchFromMouseEventRequestType;
   ((EmulateTouchFromMouseEventRequestType2) => {
     EmulateTouchFromMouseEventRequestType2["MousePressed"] = "mousePressed";
     EmulateTouchFromMouseEventRequestType2["MouseReleased"] = "mouseReleased";
     EmulateTouchFromMouseEventRequestType2["MouseMoved"] = "mouseMoved";
     EmulateTouchFromMouseEventRequestType2["MouseWheel"] = "mouseWheel";
-  })(EmulateTouchFromMouseEventRequestType = Input4.EmulateTouchFromMouseEventRequestType || (Input4.EmulateTouchFromMouseEventRequestType = {}));
+  })(EmulateTouchFromMouseEventRequestType = Input3.EmulateTouchFromMouseEventRequestType || (Input3.EmulateTouchFromMouseEventRequestType = {}));
 })(Input2 || (Input2 = {}));
 var LayerTree;
 ((LayerTree2) => {
@@ -5384,6 +5384,7 @@ var Network2;
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
+    DeviceBoundSessionFetchResult2["CrossSiteRegistrationSessionConfig"] = "CrossSiteRegistrationSessionConfig";
   })(DeviceBoundSessionFetchResult = Network3.DeviceBoundSessionFetchResult || (Network3.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -6589,7 +6590,6 @@ import * as AiAssistanceModel6 from "../../models/ai_assistance/ai_assistance.js
 import * as PanelsCommon4 from "../common/common.js";
 import * as PanelUtils2 from "../utils/utils.js";
 import * as Buttons4 from "../../ui/components/buttons/buttons.js";
-import * as Input3 from "../../ui/components/input/input.js";
 import * as Snackbars2 from "../../ui/components/snackbars/snackbars.js";
 import * as UI4 from "../../ui/legacy/legacy.js";
 import * as Lit8 from "../../ui/lit/lit.js";
@@ -6602,346 +6602,343 @@ var chatInput_css_default = `/*
  * found in the LICENSE file.
  */
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-:host {
-  display: flex;
-  flex-direction: column;
-}
-
-.input-form {
-  display: flex;
-  flex-direction: column;
-  padding: 0 var(--sys-size-5) var(--sys-size-5) var(--sys-size-5);
-  max-width: var(--sys-size-36);
-  background-color: var(--sys-color-cdt-base-container);
-  width: 100%;
-}
-
-.chat-readonly-container {
-  display: flex;
-  width: 100%;
-  max-width: var(--sys-size-36);
-  justify-content: center;
-  align-items: center;
-  background-color: var(--sys-color-surface3);
-  font: var(--sys-typescale-body4-regular);
-  padding: var(--sys-size-5) 0;
-  border-radius: var(--sys-shape-corner-medium-small);
-  margin-bottom: var(--sys-size-5);
-  color: var(--sys-color-on-surface-subtle);
-}
-
-.chat-input-container {
-  width: 100%;
-  display: flex;
-  position: relative;
-  flex-direction: column;
-  border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
-  border-radius: var(--sys-shape-corner-small);
-
-  &:focus-within {
-    outline: var(--sys-size-1) solid var(--sys-color-primary);
-    border-color: var(--sys-color-primary);
+@scope to (devtools-widget > *) {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
   }
 
-  &.disabled {
-    background-color: var(--sys-color-state-disabled-container);
-    border-color: transparent;
-
-    & .chat-input-disclaimer {
-      border-color: var(--sys-color-state-disabled);
-    }
-  }
-
-  &.single-line-layout {
-    flex-direction: row;
-    justify-content: space-between;
-
-    .chat-input {
-      flex-shrink: 1;
-      padding: var(--sys-size-4);
-    }
-
-    .chat-input-actions {
-      flex-shrink: 0;
-      padding-block: 0;
-      align-items: flex-end;
-      padding-bottom: var(--sys-size-1);
-    }
-  }
-
-  & .image-input-container {
-    margin: var(--sys-size-3) var(--sys-size-4) 0;
-    max-width: 100%;
-    width: fit-content;
-    position: relative;
-
-    devtools-button {
-      position: absolute;
-      top: calc(-1 * var(--sys-size-2));
-      right: calc(-1 * var(--sys-size-3));
-      border-radius: var(--sys-shape-corner-full);
-      border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
-      background-color: var(--sys-color-cdt-base-container);
-    }
-
-    img {
-      max-height: var(--sys-size-18);
-      max-width: 100%;
-      border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
-      border-radius: var(--sys-shape-corner-small);
-    }
-
-    .loading {
-      margin: var(--sys-size-4) 0;
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-      height: var(--sys-size-18);
-      width: var(--sys-size-19);
-      background-color: var(--sys-color-surface3);
-      border-radius: var(--sys-shape-corner-small);
-      border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
-
-      devtools-spinner {
-        color: var(--sys-color-state-disabled);
-      }
-    }
-  }
-
-  & .chat-input-disclaimer-container {
+  .input-form {
     display: flex;
-    align-items: center;
-    padding-right: var(--sys-size-3);
-    flex-shrink: 0;
+    flex-direction: column;
+    padding: 0 var(--sys-size-5) var(--sys-size-5) var(--sys-size-5);
+    max-width: var(--sys-size-36);
+    background-color: var(--sys-color-cdt-base-container);
+    width: 100%;
   }
 
-  & .chat-input-disclaimer {
+  .chat-readonly-container {
     display: flex;
+    width: 100%;
+    max-width: var(--sys-size-36);
     justify-content: center;
     align-items: center;
-    font: var(--sys-typescale-body5-regular);
-    border-right: var(--sys-size-1) solid var(--sys-color-divider);
-    padding-right: var(--sys-size-5);
-
-    &.hide-divider {
-      border-right: none;
-    }
-  }
-
-  /*
-    Hide the inline disclaimer on narrow widths (< 400px) because space is limited
-    and the disclaimer is shown in the footer instead for this case.
-  */
-  @container --chat-ui-container (width < 400px) {
-    & .chat-input-disclaimer-container {
-      display: none;
-    }
-  }
-}
-
-.chat-input {
-  scrollbar-width: none;
-  field-sizing: content;
-  resize: none;
-  width: 100%;
-  max-height: var(--sys-size-19);
-  border: 0;
-  border-radius: var(--sys-shape-corner-small);
-  font: var(--sys-typescale-body4-regular);
-  line-height: var(--sys-typescale-body4-line-height);
-  min-height: var(--sys-size-11);
-  color: var(--sys-color-on-surface);
-  background-color: var(--sys-color-cdt-base-container);
-  padding: var(--sys-size-4) var(--sys-size-4) var(--sys-size-3)
-    var(--sys-size-4);
-
-  &::placeholder {
+    background-color: var(--sys-color-surface3);
+    font: var(--sys-typescale-body4-regular);
+    padding: var(--sys-size-5) 0;
+    border-radius: var(--sys-shape-corner-medium-small);
+    margin-bottom: var(--sys-size-5);
     color: var(--sys-color-on-surface-subtle);
   }
 
-  &:focus-visible {
-    outline: 0;
-  }
-
-  &:disabled {
-    color: var(--sys-color-state-disabled);
-    background-color: transparent;
-    border-color: transparent;
-
-    &::placeholder {
-      color: var(--sys-color-on-surface-subtle);
-      opacity: 100%;
-    }
-  }
-}
-
-.chat-input-actions {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding-left: var(--sys-size-4);
-  padding-right: var(--sys-size-2);
-  gap: var(--sys-size-6);
-  padding-bottom: var(--sys-size-2);
-
-  & .chat-input-actions-left {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  & .chat-input-actions-right {
-    flex-shrink: 0;
+  .chat-input-container {
+    width: 100%;
     display: flex;
+    position: relative;
+    flex-direction: column;
+    border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
+    border-radius: var(--sys-shape-corner-small);
 
-    & .start-new-chat-button {
-      padding-bottom: var(--sys-size-2);
-      padding-right: var(--sys-size-3);
-    }
-  }
-}
-
-.chat-inline-button {
-  padding-left: var(--sys-size-3);
-}
-
-.select-element {
-  display: flex;
-  gap: var(--sys-size-3);
-  align-items: center;
-
-  .resource-link {
-    display: flex;
-    background-color: var(--sys-color-cdt-base-container);
-    align-items: center;
-    cursor: pointer;
-    padding: var(--sys-size-2) var(--sys-size-3);
-    font: var(--sys-typescale-body5-regular);
-    border: var(--sys-size-1) solid var(--sys-color-divider);
-    border-radius: var(--sys-shape-corner-extra-small);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    /*
-      Allow the link/task item to shrink below its intrinsic minimum width in the flex container,
-      enabling text-overflow ellipsis to work correctly.
-    */
-    min-width: 0;
-    line-height: 1;
-
-    & .title {
-      vertical-align: middle;
-      /* Fixed italic text getting cut off */
-      padding-right: var(--sys-size-2);
-      font: var(--sys-typescale-body5-regular);
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    & .remove-context,
-    & .add-context {
-      vertical-align: middle;
-    }
-
-    &:focus-visible {
-      outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-    }
-
-    devtools-icon,
-    devtools-file-source-icon {
-      display: inline-flex;
-      vertical-align: middle;
-      min-width: var(--sys-size-7);
-      min-height: var(--sys-size-7);
+    &:focus-within {
+      outline: var(--sys-size-1) solid var(--sys-color-primary);
+      border-color: var(--sys-color-primary);
     }
 
     &.disabled {
-      border-style: dashed;
-      border-color: var(--sys-color-neutral-outline);
-      color: var(--sys-color-on-surface-light);
+      background-color: var(--sys-color-state-disabled-container);
+      border-color: transparent;
 
-      devtools-icon,
-      devtools-file-source-icon {
-        /* Override devtools-file-source-icon */
-        --override-file-source-icon-color: var(
-          --sys-color-on-surface-light-graphics
-        );
-        /* Some icons set their style attribute and we need to override it */
-        /* stylelint-disable-next-line declaration-no-important */
-        color: var(--sys-color-on-surface-light-graphics) !important;
+      & .chat-input-disclaimer {
+        border-color: var(--sys-color-state-disabled);
+      }
+    }
+
+    &.single-line-layout {
+      flex-direction: row;
+      justify-content: space-between;
+
+      .chat-input {
+        flex-shrink: 1;
+        padding: var(--sys-size-4);
       }
 
-      .title {
-        color: var(--sys-color-on-surface-light);
-        font-style: italic;
+      .chat-input-actions {
+        flex-shrink: 0;
+        padding-block: 0;
+        align-items: flex-end;
+        padding-bottom: var(--sys-size-1);
+      }
+    }
+
+    & .image-input-container {
+      margin: var(--sys-size-3) var(--sys-size-4) 0;
+      max-width: 100%;
+      width: fit-content;
+      position: relative;
+
+      devtools-button {
+        position: absolute;
+        top: calc(-1 * var(--sys-size-2));
+        right: calc(-1 * var(--sys-size-3));
+        border-radius: var(--sys-shape-corner-full);
+        border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
+        background-color: var(--sys-color-cdt-base-container);
+      }
+
+      img {
+        max-height: var(--sys-size-18);
+        max-width: 100%;
+        border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
+        border-radius: var(--sys-shape-corner-small);
+      }
+
+      .loading {
+        margin: var(--sys-size-4) 0;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        height: var(--sys-size-18);
+        width: var(--sys-size-19);
+        background-color: var(--sys-color-surface3);
+        border-radius: var(--sys-shape-corner-small);
+        border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
+
+        devtools-spinner {
+          color: var(--sys-color-state-disabled);
+        }
+      }
+    }
+
+    & .chat-input-disclaimer-container {
+      display: flex;
+      align-items: center;
+      padding-right: var(--sys-size-3);
+      flex-shrink: 0;
+    }
+
+    & .chat-input-disclaimer {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font: var(--sys-typescale-body5-regular);
+      border-right: var(--sys-size-1) solid var(--sys-color-divider);
+      padding-right: var(--sys-size-5);
+
+      &.hide-divider {
+        border-right: none;
       }
     }
 
     /*
-      CSS styling for \\'network-override-marker\\' is similar to
-      https://source.chromium.org/chromium/chromium/src/+/main:third_party/devtools-frontend/src/front_end/panels/network/networkLogView.css;l=379.
-      There is a difference in \\'left\\' and \\'top\\' values to make sure
-      it is placed correctly for the network icon in assistance panel.
+      Hide the inline disclaimer on narrow widths (< 400px) because space is limited
+      and the disclaimer is shown in the footer instead for this case.
     */
-    .network-override-marker {
-      position: relative;
-      float: left;
-    }
-
-    .network-override-marker::before {
-      content: var(--image-file-empty);
-      width: var(--sys-size-4);
-      height: var(--sys-size-4);
-      border-radius: var(--sys-shape-corner-full);
-      outline: var(--sys-size-1) solid var(--icon-gap-focus-selected);
-      left: var(--sys-size-6);
-      position: absolute;
-      top: var(--sys-size-6);
-      z-index: 1;
-      background-color: var(--sys-color-purple-bright);
-    }
-
-    .image.icon {
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-      vertical-align: middle;
-      margin-right: var(--sys-size-3);
-
-      img {
-        max-width: var(--sys-size-7);
-        max-height: var(--sys-size-7);
+    @container --chat-ui-container (width < 400px) {
+      & .chat-input-disclaimer-container {
+        display: none;
       }
     }
   }
-}
 
-.chat-input-footer {
-  display: flex;
-  justify-content: center;
-  padding-block: var(--sys-size-3);
-  font: var(--sys-typescale-body5-regular);
-  border-top: var(--sys-size-1) solid var(--sys-color-divider);
-  text-wrap: balance;
-  text-align: center;
-  width: 100%;
+  .chat-input {
+    scrollbar-width: none;
+    field-sizing: content;
+    resize: none;
+    width: 100%;
+    max-height: var(--sys-size-19);
+    border: 0;
+    border-radius: var(--sys-shape-corner-small);
+    font: var(--sys-typescale-body4-regular);
+    line-height: var(--sys-typescale-body4-line-height);
+    min-height: var(--sys-size-11);
+    color: var(--sys-color-on-surface);
+    background-color: var(--sys-color-cdt-base-container);
+    padding: var(--sys-size-4) var(--sys-size-4) var(--sys-size-3)
+      var(--sys-size-4);
 
-  /*
-    The footer (for active conversations) is hidden by default on wider screens
-    because the disclaimer is shown inline within the chat input actions. Show it only on narrow widths (< 400px).
-  */
-  &:not(.is-read-only) {
-    display: none;
-    border: none;
+    &::placeholder {
+      color: var(--sys-color-on-surface-subtle);
+    }
 
-    @container --chat-ui-container (width < 400px) {
+    &:focus-visible {
+      outline: 0;
+    }
+
+    &:disabled {
+      color: var(--sys-color-state-disabled);
+      background-color: transparent;
+      border-color: transparent;
+
+      &::placeholder {
+        color: var(--sys-color-on-surface-subtle);
+        opacity: 100%;
+      }
+    }
+  }
+
+  .chat-input-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: var(--sys-size-4);
+    padding-right: var(--sys-size-2);
+    gap: var(--sys-size-6);
+    padding-bottom: var(--sys-size-2);
+
+    & .chat-input-actions-left {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    & .chat-input-actions-right {
+      flex-shrink: 0;
       display: flex;
+
+      & .start-new-chat-button {
+        padding-bottom: var(--sys-size-2);
+        padding-right: var(--sys-size-3);
+      }
+    }
+  }
+
+  .chat-inline-button {
+    padding-left: var(--sys-size-3);
+  }
+
+  .select-element {
+    display: flex;
+    gap: var(--sys-size-3);
+    align-items: center;
+
+    .resource-link {
+      display: flex;
+      background-color: var(--sys-color-cdt-base-container);
+      align-items: center;
+      cursor: pointer;
+      padding: var(--sys-size-2) var(--sys-size-3);
+      font: var(--sys-typescale-body5-regular);
+      border: var(--sys-size-1) solid var(--sys-color-divider);
+      border-radius: var(--sys-shape-corner-extra-small);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      /*
+        Allow the link/task item to shrink below its intrinsic minimum width in the flex container,
+        enabling text-overflow ellipsis to work correctly.
+      */
+      min-width: 0;
+      line-height: 1;
+
+      & .title {
+        vertical-align: middle;
+        /* Fixed italic text getting cut off */
+        padding-right: var(--sys-size-2);
+        font: var(--sys-typescale-body5-regular);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      & .remove-context,
+      & .add-context {
+        vertical-align: middle;
+      }
+
+      &:focus-visible {
+        outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+      }
+
+      devtools-icon,
+      devtools-file-source-icon {
+        display: inline-flex;
+        vertical-align: middle;
+        min-width: var(--sys-size-7);
+        min-height: var(--sys-size-7);
+      }
+
+      &.disabled {
+        border-style: dashed;
+        border-color: var(--sys-color-neutral-outline);
+        color: var(--sys-color-on-surface-light);
+
+        devtools-icon,
+        devtools-file-source-icon {
+          /* Override devtools-file-source-icon */
+          --override-file-source-icon-color: var(
+            --sys-color-on-surface-light-graphics
+          );
+          /* Some icons set their style attribute and we need to override it */
+          /* stylelint-disable-next-line declaration-no-important */
+          color: var(--sys-color-on-surface-light-graphics) !important;
+        }
+
+        .title {
+          color: var(--sys-color-on-surface-light);
+          font-style: italic;
+        }
+      }
+
+      /*
+        CSS styling for \\'network-override-marker\\' is similar to
+        https://source.chromium.org/chromium/chromium/src/+/main:third_party/devtools-frontend/src/front_end/panels/network/networkLogView.css;l=379.
+        There is a difference in \\'left\\' and \\'top\\' values to make sure
+        it is placed correctly for the network icon in assistance panel.
+      */
+      .network-override-marker {
+        position: relative;
+        float: left;
+      }
+
+      .network-override-marker::before {
+        content: var(--image-file-empty);
+        width: var(--sys-size-4);
+        height: var(--sys-size-4);
+        border-radius: var(--sys-shape-corner-full);
+        outline: var(--sys-size-1) solid var(--icon-gap-focus-selected);
+        left: var(--sys-size-6);
+        position: absolute;
+        top: var(--sys-size-6);
+        z-index: 1;
+        background-color: var(--sys-color-purple-bright);
+      }
+
+      .image.icon {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        vertical-align: middle;
+        margin-right: var(--sys-size-3);
+
+        img {
+          max-width: var(--sys-size-7);
+          max-height: var(--sys-size-7);
+        }
+      }
+    }
+  }
+
+  .chat-input-footer {
+    display: flex;
+    justify-content: center;
+    padding-block: var(--sys-size-3);
+    font: var(--sys-typescale-body5-regular);
+    border-top: var(--sys-size-1) solid var(--sys-color-divider);
+    text-wrap: balance;
+    text-align: center;
+    width: 100%;
+
+    /*
+      The footer (for active conversations) is hidden by default on wider screens
+      because the disclaimer is shown inline within the chat input actions. Show it only on narrow widths (< 400px).
+    */
+    &:not(.is-read-only) {
+      display: none;
+      border: none;
+
+      @container --chat-ui-container (width < 400px) {
+        display: flex;
+      }
     }
   }
 }
@@ -7133,7 +7130,6 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
     return html8`<div class=${classes}>${renderRelevantDataDisclaimer(tooltipId, input.disclaimerText)}</div>`;
   };
   Lit8.render(html8`
-    <style>${Input3.textInputStyles}</style>
     <style>${chatInput_css_default}</style>
     ${input.isReadOnly ? html8`
         <div

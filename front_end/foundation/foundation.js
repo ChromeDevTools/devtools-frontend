@@ -223,13 +223,6 @@ var Universe = class {
     context.set(AutofillManager.AutofillManager.AutofillManager, this.autofillManager);
   }
   [Symbol.dispose]() {
-    this.cd4aBridge?.dispose();
-    this.context.get(DevToolsState.StateManager.StateManager).dispose();
-    this.context.get(Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager).dispose();
-    if (this.initAutomaticFilesystem) {
-      this.context.get(Persistence.AutomaticFileSystemManager.AutomaticFileSystemManager).dispose();
-    }
-    this.context.get(Workspace.FileManager.FileManager).dispose();
     universeContexts.get(this)?.[Symbol.dispose]();
   }
   dispose() {

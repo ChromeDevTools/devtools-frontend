@@ -21,7 +21,6 @@ __export(ChangeManager_exports, {
   ChangeManager: () => ChangeManager
 });
 import * as Common from "../../core/common/common.js";
-import * as Platform from "../../core/platform/platform.js";
 import * as SDK from "../../core/sdk/sdk.js";
 function formatStyles(styles, indent = 2) {
   const lines = Object.entries(styles).map(([key, value]) => `${" ".repeat(indent)}${key}: ${value};`);
@@ -70,15 +69,11 @@ var ChangeManager = class {
     const stylesheetId = await this.#getStylesheet(cssModel, frameId);
     const changes = this.#stylesheetChanges.get(stylesheetId) || [];
     const existingChange = changes.find((c) => c.className === change.className);
-    const stylesKebab = Platform.StringUtilities.toKebabCaseKeys(change.styles);
     if (existingChange) {
-      Object.assign(existingChange.styles, stylesKebab);
+      Object.assign(existingChange.styles, change.styles);
       existingChange.groupId = change.groupId;
     } else {
-      changes.push({
-        ...change,
-        styles: stylesKebab
-      });
+      changes.push({ ...change, styles: { ...change.styles } });
     }
     const content = this.#formatChangesForInspectorStylesheet(changes);
     await cssModel.setStyleSheetText(stylesheetId, content, true);
@@ -2386,6 +2381,7 @@ var Network;
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
+    DeviceBoundSessionFetchResult2["CrossSiteRegistrationSessionConfig"] = "CrossSiteRegistrationSessionConfig";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -3589,7 +3585,7 @@ var Runtime;
 // ../../front_end/models/ai_assistance/agents/ExecuteJavascript.ts
 import * as Host from "../../core/host/host.js";
 import * as i18n from "../../core/i18n/i18n.js";
-import * as Platform4 from "../../core/platform/platform.js";
+import * as Platform3 from "../../core/platform/platform.js";
 import * as Root from "../../core/root/root.js";
 import * as SDK3 from "../../core/sdk/sdk.js";
 import * as AiUtils from "../ai-utils/ai-utils.js";
@@ -3603,7 +3599,7 @@ __export(EvaluateAction_exports, {
   formatError: () => formatError,
   stringifyRemoteObject: () => stringifyRemoteObject
 });
-import * as Platform3 from "../../core/platform/platform.js";
+import * as Platform2 from "../../core/platform/platform.js";
 import * as SDK2 from "../../core/sdk/sdk.js";
 
 // ../../front_end/models/ai_assistance/DOMHelpers.ts
@@ -3617,7 +3613,7 @@ __export(DOMHelpers_exports, {
   sanitizeStyleChanges: () => sanitizeStyleChanges,
   stringifyObjectOnThePage: () => stringifyObjectOnThePage
 });
-import * as Platform2 from "../../core/platform/platform.js";
+import * as Platform from "../../core/platform/platform.js";
 function getErrorStackOnThePage() {
   return { stack: "", message: this.message };
 }
@@ -3657,22 +3653,42 @@ function isDisallowedCssValue(value) {
   return value.includes("\\") || value.includes("/*") || DISALLOWED_CSS_URL_FUNCTION_REGEX.test(value);
 }
 async function sanitizeStyleChanges(selector, styles) {
+  const recordedNames = /* @__PURE__ */ new Set();
   const kebabStyles = {};
   for (const [rawStyle, value] of Object.entries(styles)) {
     if (!rawStyle || typeof CSS !== "undefined" && CSS.escape(rawStyle) !== rawStyle) {
+      recordedNames.add(rawStyle);
       continue;
     }
-    kebabStyles[Platform2.StringUtilities.toKebabCase(rawStyle)] = value;
+    if (rawStyle.startsWith("--")) {
+      recordedNames.add(rawStyle);
+      continue;
+    }
+    const kebab = Platform.StringUtilities.toKebabCase(rawStyle);
+    const name = rawStyle.startsWith("-") && !kebab.startsWith("-") ? `-${kebab}` : kebab;
+    recordedNames.add(name);
+    kebabStyles[name] = value;
   }
+  const disallowed = /* @__PURE__ */ new Set();
   const changedStyles = [];
   for (const [style, value] of Object.entries(kebabStyles)) {
-    if (!value.trim() || isDisallowedCssValue(value)) {
+    if (!value.trim()) {
+      continue;
+    }
+    if (isDisallowedCssValue(value)) {
+      disallowed.add(style);
       continue;
     }
     changedStyles.push(style);
   }
+  const createSanitizedStyleResult = (acceptedStyles) => {
+    const isAccepted = (name) => Object.hasOwn(acceptedStyles, name);
+    const invalid = [...recordedNames].filter((name) => !isAccepted(name) && !disallowed.has(name));
+    return { styles: acceptedStyles, invalid, disallowed: [...disallowed] };
+  };
   if (typeof CSSStyleSheet === "undefined" || typeof CSSStyleRule === "undefined") {
-    return Object.fromEntries(changedStyles.map((style) => [style, kebabStyles[style]]));
+    const unvalidatedStyles = Object.fromEntries(changedStyles.map((style) => [style, kebabStyles[style]]));
+    return createSanitizedStyleResult(unvalidatedStyles);
   }
   const styleSheet = new CSSStyleSheet({ disabled: true });
   await styleSheet.replace(`${selector} {}`);
@@ -3692,20 +3708,23 @@ async function sanitizeStyleChanges(selector, styles) {
       cssRule.style.setProperty(style, declarationValue, requestedPriority);
       const value = cssRule.style.getPropertyValue(style).trim();
       const sanitizedValue = value || (cssRule.style.length > 0 ? declarationValue : "");
-      if (!sanitizedValue || DISALLOWED_CSS_URL_FUNCTION_REGEX.test(cssRule.style.cssText)) {
+      if (!sanitizedValue) {
+        continue;
+      }
+      if (DISALLOWED_CSS_URL_FUNCTION_REGEX.test(cssRule.style.cssText)) {
+        disallowed.add(style);
         continue;
       }
       sanitizedStyles[style] = requestedPriority === "important" ? `${sanitizedValue} !important` : sanitizedValue;
     }
   }
-  return sanitizedStyles;
+  return createSanitizedStyleResult(sanitizedStyles);
 }
 function removeInlineStyleProperties(inlineStyle, styles) {
-  const kebabStyles = Platform2.StringUtilities.toKebabCaseKeys(styles);
   if (typeof CSSStyleSheet === "undefined" || typeof CSSStyleRule === "undefined") {
     const declarations = inlineStyle.split(";").map((decl) => decl.trim()).filter(Boolean).filter((decl) => {
       const colonIndex = decl.indexOf(":");
-      return colonIndex !== -1 && !(decl.slice(0, colonIndex).trim() in kebabStyles);
+      return colonIndex !== -1 && !(decl.slice(0, colonIndex).trim() in styles);
     });
     return declarations.length > 0 ? `${declarations.join("; ")};` : "";
   }
@@ -3716,7 +3735,7 @@ function removeInlineStyleProperties(inlineStyle, styles) {
     return "";
   }
   cssRule.style.cssText = inlineStyle;
-  for (const key of Object.keys(kebabStyles)) {
+  for (const key of Object.keys(styles)) {
     cssRule.style.removeProperty(key);
   }
   return cssRule.style.cssText;
@@ -3929,7 +3948,7 @@ function formatObjectLabel(object) {
   if (firstLine.length <= MAX_ERROR_LABEL_LENGTH) {
     return firstLine;
   }
-  return `${Platform3.StringUtilities.truncateToCodeUnitLength(firstLine, MAX_ERROR_LABEL_LENGTH - 1)}\u2026`;
+  return `${Platform2.StringUtilities.truncateToCodeUnitLength(firstLine, MAX_ERROR_LABEL_LENGTH - 1)}\u2026`;
 }
 function createStringifyError(object) {
   return new Error(`Could not stringify the object: ${formatObjectLabel(object)}`);
@@ -4246,7 +4265,7 @@ var JavascriptExecutor = class {
       if (result === timeoutSentinel) {
         throw new Error("Script execution exceeded the maximum allowed time.");
       }
-      const byteCount = Platform4.StringUtilities.countWtf8Bytes(result);
+      const byteCount = Platform3.StringUtilities.countWtf8Bytes(result);
       Host.userMetrics.freestylerEvalResponseSize(byteCount);
       if (byteCount > MAX_OBSERVATION_BYTE_LENGTH) {
         throw new Error(
@@ -4552,7 +4571,7 @@ var ExtensionScope = class _ExtensionScope {
     });
   }
   async sanitizedStyleChanges(selector, styles) {
-    const sanitizedStyles = await sanitizeStyleChanges(selector, styles);
+    const { styles: sanitizedStyles } = await sanitizeStyleChanges(selector, styles);
     if (Object.keys(sanitizedStyles).length === 0) {
       throw new Error(
         "None of the suggested CSS properties or their values for selector were considered valid by the browser's CSS engine. Please ensure property names are correct and values match the expected format for those properties."
@@ -4690,7 +4709,7 @@ __export(ExecuteJavaScript_exports, {
 });
 import * as Host2 from "../../core/host/host.js";
 import * as i18n3 from "../../core/i18n/i18n.js";
-import * as Platform5 from "../../core/platform/platform.js";
+import * as Platform4 from "../../core/platform/platform.js";
 import * as Root2 from "../../core/root/root.js";
 var lockedString2 = i18n3.i18n.lockedString;
 var MAX_LINES = 50;
@@ -4742,7 +4761,7 @@ function describeSizeLimitViolations(code) {
   if (longLines.length > 0) {
     violations.push(`- Lines longer than ${MAX_LINE_LENGTH} characters. Break them into shorter lines, for example by splitting long strings or selectors with concatenation, or by putting arguments on separate lines:`);
     for (const { lineNumber, line } of longLines.slice(0, MAX_LONG_LINES_REPORTED)) {
-      const preview = Platform5.StringUtilities.trimEndWithMaxLength(line.trimStart(), LONG_LINE_PREVIEW_LENGTH);
+      const preview = Platform4.StringUtilities.trimEndWithMaxLength(line.trimStart(), LONG_LINE_PREVIEW_LENGTH);
       violations.push(`  - Line ${lineNumber} is ${line.length} characters: \`${preview}\``);
     }
     const unreportedCount = longLines.length - MAX_LONG_LINES_REPORTED;
@@ -5691,7 +5710,7 @@ __export(PerformanceTraceFormatter_exports, {
   PerformanceTraceFormatter: () => PerformanceTraceFormatter,
   formatEventForAI: () => formatEventForAI
 });
-import * as Platform6 from "../../core/platform/platform.js";
+import * as Platform5 from "../../core/platform/platform.js";
 import * as CrUXManager from "../crux-manager/crux-manager.js";
 import * as Trace4 from "../trace/trace.js";
 
@@ -6273,7 +6292,7 @@ function formatExtensionEntryProperties(entry) {
     return null;
   }
   const formatted = Array.from(props, ([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ");
-  const body = Platform6.StringUtilities.trimEndWithMaxLength(formatted, MAX_EXTENSION_ENTRY_PROPERTIES_LENGTH);
+  const body = Platform5.StringUtilities.trimEndWithMaxLength(formatted, MAX_EXTENSION_ENTRY_PROPERTIES_LENGTH);
   return `{${body}}`;
 }
 function formatTopExtensionEntries(entries) {
@@ -8703,7 +8722,7 @@ __export(ListSources_exports, {
 });
 import * as Host9 from "../../core/host/host.js";
 import * as i18n15 from "../../core/i18n/i18n.js";
-import * as Platform7 from "../../core/platform/platform.js";
+import * as Platform6 from "../../core/platform/platform.js";
 import * as Workspace3 from "../workspace/workspace.js";
 var UIStringsNotTranslate3 = {
   listingSources: "Listing workspace sources"
@@ -8896,11 +8915,11 @@ function formatSourceName(file, establishedOrigin) {
   const queryIndex = displayName.indexOf("?");
   const pathPart = queryIndex === -1 ? displayName : displayName.slice(0, queryIndex);
   const queryPart = queryIndex === -1 ? "" : displayName.slice(queryIndex);
-  return Platform7.StringUtilities.trimMiddle(pathPart, MAX_SOURCE_PATH_LENGTH) + Platform7.StringUtilities.trimEndWithMaxLength(queryPart, MAX_SOURCE_QUERY_LENGTH);
+  return Platform6.StringUtilities.trimMiddle(pathPart, MAX_SOURCE_PATH_LENGTH) + Platform6.StringUtilities.trimEndWithMaxLength(queryPart, MAX_SOURCE_QUERY_LENGTH);
 }
 function isReadableSource(uiSourceCode) {
   const mimeType = uiSourceCode.mimeType();
-  return mimeType ? Platform7.MimeType.isTextType(mimeType) : uiSourceCode.contentType().isTextType();
+  return mimeType ? Platform6.MimeType.isTextType(mimeType) : uiSourceCode.contentType().isTextType();
 }
 
 // ../../front_end/models/ai_assistance/tools/GetSourceContent.ts
@@ -9084,7 +9103,7 @@ __export(GetStorageValues_exports, {
 });
 import * as Host12 from "../../core/host/host.js";
 import * as i18n21 from "../../core/i18n/i18n.js";
-import * as Platform8 from "../../core/platform/platform.js";
+import * as Platform7 from "../../core/platform/platform.js";
 import * as SDK13 from "../../core/sdk/sdk.js";
 var lockedString10 = i18n21.i18n.lockedString;
 var MAX_NUM_CHAR_LENGTH2 = 1e4;
@@ -9135,7 +9154,7 @@ var GetStorageValuesTool = class {
         title = lockedString10("Reading session storage values");
         break;
       default:
-        Platform8.TypeScriptUtilities.assertNever(args.type, `Unknown storage type: ${args.type}`);
+        Platform7.TypeScriptUtilities.assertNever(args.type, `Unknown storage type: ${args.type}`);
     }
     return {
       title,
@@ -9966,7 +9985,7 @@ __export(ListNetworkRequests_exports, {
 import * as Common4 from "../../core/common/common.js";
 import * as Host21 from "../../core/host/host.js";
 import * as i18n37 from "../../core/i18n/i18n.js";
-import * as Platform9 from "../../core/platform/platform.js";
+import * as Platform8 from "../../core/platform/platform.js";
 import * as SDK17 from "../../core/sdk/sdk.js";
 import * as Logs4 from "../logs/logs.js";
 var UIStringsNotTranslate10 = {
@@ -10034,7 +10053,7 @@ function formatRequestUrl(rawUrl, baseOrigin) {
     if (commaIndex !== -1 && commaIndex < 60) {
       truncated = cleanUrl.slice(0, commaIndex + 1);
     } else {
-      truncated = Platform9.StringUtilities.truncateToCodeUnitLength(cleanUrl, 60);
+      truncated = Platform8.StringUtilities.truncateToCodeUnitLength(cleanUrl, 60);
     }
     return truncated + "...<truncated>";
   }
@@ -10052,10 +10071,10 @@ function formatRequestUrl(rawUrl, baseOrigin) {
   const pathPart = queryOrFragmentIndex === -1 ? cleanUrl : cleanUrl.slice(0, queryOrFragmentIndex);
   const suffixPart = queryOrFragmentIndex === -1 ? "" : cleanUrl.slice(queryOrFragmentIndex);
   if (pathPart.length > 300) {
-    return Platform9.StringUtilities.truncateToCodeUnitLength(pathPart, 300) + "...<truncated>";
+    return Platform8.StringUtilities.truncateToCodeUnitLength(pathPart, 300) + "...<truncated>";
   }
   if (suffixPart.length > 100) {
-    return pathPart + Platform9.StringUtilities.truncateToCodeUnitLength(suffixPart, 100) + "...<truncated>";
+    return pathPart + Platform8.StringUtilities.truncateToCodeUnitLength(suffixPart, 100) + "...<truncated>";
   }
   return cleanUrl;
 }
@@ -10075,7 +10094,7 @@ function formatRequestDuration(request) {
     case "pending":
       return "pending";
     default:
-      Platform9.assertNever(state, "Unknown RequestDurationState type");
+      Platform8.assertNever(state, "Unknown RequestDurationState type");
   }
 }
 function formatRequestMethod(rawMethod) {
@@ -10117,7 +10136,7 @@ function formatDisplayAction(types, pageIdx) {
   return entries.length > 0 ? `listNetworkRequests({${entries.join(", ")}})` : "listNetworkRequests()";
 }
 function formatUnmatchedTypeCounts(counts) {
-  return Array.from(counts.entries()).sort(([nameA, countA], [nameB, countB]) => countB - countA || Platform9.StringUtilities.compare(nameA, nameB)).map(([name, count]) => `${name} (${count})`).join(", ");
+  return Array.from(counts.entries()).sort(([nameA, countA], [nameB, countB]) => countB - countA || Platform8.StringUtilities.compare(nameA, nameB)).map(([name, count]) => `${name} (${count})`).join(", ");
 }
 var ListNetworkRequestsTool = class {
   name = "listNetworkRequests" /* LIST_NETWORK_REQUESTS */;
@@ -10317,7 +10336,7 @@ __export(ListStorageKeys_exports, {
 });
 import * as Host23 from "../../core/host/host.js";
 import * as i18n41 from "../../core/i18n/i18n.js";
-import * as Platform10 from "../../core/platform/platform.js";
+import * as Platform9 from "../../core/platform/platform.js";
 import * as SDK19 from "../../core/sdk/sdk.js";
 var lockedString20 = i18n41.i18n.lockedString;
 var ListStorageKeysTool = class {
@@ -10359,7 +10378,7 @@ var ListStorageKeysTool = class {
         title = lockedString20("Reading session storage keys");
         break;
       default:
-        Platform10.TypeScriptUtilities.assertNever(args.type, `Unknown storage type: ${args.type}`);
+        Platform9.TypeScriptUtilities.assertNever(args.type, `Unknown storage type: ${args.type}`);
     }
     return {
       title,
@@ -10489,7 +10508,7 @@ __export(AiAgent_exports, {
   sanitizeSuggestionsList: () => sanitizeSuggestionsList
 });
 import * as Host25 from "../../core/host/host.js";
-import * as Platform11 from "../../core/platform/platform.js";
+import * as Platform10 from "../../core/platform/platform.js";
 import * as Root4 from "../../core/root/root.js";
 import * as SDK20 from "../../core/sdk/sdk.js";
 import * as AiUtils4 from "../ai-utils/ai-utils.js";
@@ -11322,7 +11341,7 @@ var AiAgent = class {
         responseTimestamp
       });
       try {
-        Platform11.HostRuntime.HOST_RUNTIME.getLocalStorage()?.setItem(
+        Platform10.HostRuntime.HOST_RUNTIME.getLocalStorage()?.setItem(
           "aiAssistanceStructuredLog",
           JSON.stringify(this.#structuredLog)
         );
@@ -12407,7 +12426,7 @@ __export(SearchInSources_exports, {
 });
 import * as Host29 from "../../core/host/host.js";
 import * as i18n49 from "../../core/i18n/i18n.js";
-import * as Platform12 from "../../core/platform/platform.js";
+import * as Platform11 from "../../core/platform/platform.js";
 import * as SDK26 from "../../core/sdk/sdk.js";
 import * as TextUtils5 from "../../core/text_utils/text_utils.js";
 import * as Bindings3 from "../bindings/bindings.js";
@@ -12462,7 +12481,7 @@ var SearchInSourcesTool = class {
         action
       };
     }
-    const shortQuery = Platform12.StringUtilities.trimEndWithMaxLength(args.query, TITLE_QUERY_MAX_LENGTH);
+    const shortQuery = Platform11.StringUtilities.trimEndWithMaxLength(args.query, TITLE_QUERY_MAX_LENGTH);
     const fileName = args.id !== void 0 && args.id !== null ? ListSourcesTool.idToUiSourceCode.get(args.id)?.displayName() : void 0;
     const title = fileName ? lockedString23(`Searching ${fileName} for "${shortQuery}"`) : lockedString23(`Searching sources for "${shortQuery}"`);
     return { title, action };
@@ -12799,7 +12818,6 @@ __export(SetElementStyles_exports, {
   SetElementStylesTool: () => SetElementStylesTool
 });
 import * as Host31 from "../../core/host/host.js";
-import * as Platform13 from "../../core/platform/platform.js";
 import * as SDK28 from "../../core/sdk/sdk.js";
 var SetElementStylesTool = class {
   name = "setElementStyles" /* SET_ELEMENT_STYLES */;
@@ -12875,9 +12893,7 @@ var SetElementStylesTool = class {
     if (!params.styleProperties?.length) {
       return { error: "Error: No style properties provided." };
     }
-    const styles = Platform13.StringUtilities.toKebabCaseKeys(
-      Object.fromEntries(params.styleProperties.map((p) => [p.name, p.value]))
-    );
+    const styles = Object.fromEntries(params.styleProperties.map((p) => [p.name, p.value]));
     const maybeResolvedNodes = await Promise.all(
       params.elements.map(
         (uid) => new SDK28.DOMModel.DeferredDOMNode(target, uid).resolvePromise()
@@ -12894,34 +12910,42 @@ var SetElementStylesTool = class {
       }
       resolvedNodes.push(resolved);
     }
-    const appliedProperties = /* @__PURE__ */ new Set();
-    const ignoredProperties = /* @__PURE__ */ new Set();
+    const nodeResults = [];
     try {
       for (const resolvedNode of resolvedNodes) {
         const nodeResult = await this.#applyStyleChangesToNode(resolvedNode, styles, context.changeManager);
         if ("error" in nodeResult) {
           return nodeResult;
         }
-        for (const prop of nodeResult.applied) {
-          appliedProperties.add(prop);
-        }
-        for (const prop of nodeResult.ignored) {
-          ignoredProperties.add(prop);
-        }
+        nodeResults.push(nodeResult);
       }
     } catch (error) {
       return {
         error: error instanceof Error ? `Error: ${error.message}` : "Error: Failed to apply element styles."
       };
     }
-    if (ignoredProperties.size > 0) {
-      return {
-        result: `Successfully updated styles (${[...appliedProperties].join(
-          ", "
-        )}). The following properties were ignored because they are invalid CSS or contain disallowed URL functions (url(), image-set(), src()): ${[...ignoredProperties].join(", ")}.`
-      };
+    const ignored = this.#describeIgnored(
+      [...new Set(nodeResults.flatMap((r) => r.invalid))],
+      [...new Set(nodeResults.flatMap((r) => r.disallowed))]
+    );
+    if (!ignored) {
+      return { result: "Successfully updated styles." };
     }
-    return { result: "Successfully updated styles." };
+    return {
+      result: `Successfully updated styles (${[...new Set(nodeResults.flatMap((r) => Object.keys(r.styles)))].join(", ")}). ${ignored}`
+    };
+  }
+  #describeIgnored(invalid, disallowed) {
+    const sentences = [];
+    if (invalid.length > 0) {
+      sentences.push(`Ignored invalid CSS property names or values: ${invalid.join(", ")}.`);
+    }
+    if (disallowed.length > 0) {
+      sentences.push(
+        `Ignored disallowed values containing url(), image-set(), src(), backslash escapes, or /* comments: ${disallowed.join(", ")}.`
+      );
+    }
+    return sentences.join(" ");
   }
   /**
    * Applies style changes to a single resolved DOMNode using the same steps as
@@ -12940,14 +12964,13 @@ var SetElementStylesTool = class {
     } catch {
     }
     const selector = ExtensionScope.getSelectorForElement(resolvedNode, matchedStyles);
-    const sanitizedStyles = await sanitizeStyleChanges(selector, styles);
-    const applied = Object.keys(sanitizedStyles);
-    if (applied.length === 0) {
+    const sanitized = await sanitizeStyleChanges(selector, styles);
+    const sanitizedStyles = sanitized.styles;
+    if (Object.keys(sanitizedStyles).length === 0) {
       return {
-        error: "Error: None of the suggested CSS properties or their values for selector were considered valid or permitted (URL functions such as url(), image-set(), and src() are not allowed). Please ensure property names are correct and values match the expected format for those properties."
+        error: "Error: No styles were applied. " + this.#describeIgnored(sanitized.invalid, sanitized.disallowed)
       };
     }
-    const ignored = Object.keys(styles).filter((key) => !(key in sanitizedStyles));
     const existingClasses = (resolvedNode.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
     let className = existingClasses.find((cls) => cls.startsWith(`${AI_ASSISTANCE_CSS_CLASS_NAME}-`));
     if (!className) {
@@ -12979,7 +13002,7 @@ var SetElementStylesTool = class {
         }
       }
     }
-    return { applied, ignored };
+    return sanitized;
   }
 };
 
@@ -17084,7 +17107,7 @@ __export(AiConversation_exports, {
   generateContextDetailsMarkdown: () => generateContextDetailsMarkdown
 });
 import * as Host40 from "../../core/host/host.js";
-import * as Platform14 from "../../core/platform/platform.js";
+import * as Platform12 from "../../core/platform/platform.js";
 import * as Root15 from "../../core/root/root.js";
 import * as SDK35 from "../../core/sdk/sdk.js";
 import * as AiUtils9 from "../ai-utils/ai-utils.js";
@@ -17092,8 +17115,8 @@ var NOT_FOUND_IMAGE_DATA = "";
 var CONTEXT_TITLE = "Analyzing data";
 var MAX_TITLE_LENGTH = 80;
 var ALLOWED_PAGE_NAVIGATIONS = [
-  Platform14.DevToolsPath.urlString`about:blank`,
-  Platform14.DevToolsPath.urlString`chrome://terms`
+  Platform12.DevToolsPath.urlString`about:blank`,
+  Platform12.DevToolsPath.urlString`chrome://terms`
 ];
 function generateContextDetailsMarkdown(details) {
   const detailsMarkdown = [];
@@ -17438,7 +17461,7 @@ ${item.text.trim()}`);
       case AiUtils9.AiHistoryStorage.ConversationType.NONE:
         return new ContextSelectionAgent(options);
       default:
-        Platform14.assertNever(type, "Unknown conversation type");
+        Platform12.assertNever(type, "Unknown conversation type");
     }
   }
   async *run(initialQuery, options = {}) {

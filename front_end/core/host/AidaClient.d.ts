@@ -37,13 +37,13 @@ export declare class AidaClient {
 }
 export declare function convertToUserTierEnum(userTier: string | undefined): UserTier;
 export declare function getClientFeatureName(feature: ClientFeature): string;
-export declare class HostConfigTracker extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export declare class HostConfigTracker extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
     #private;
     get aidaAvailability(): AidaAccessPreconditions | undefined;
     static instance({ forceNew }?: {
         forceNew: boolean;
     }): HostConfigTracker;
-    dispose(): void;
+    [Symbol.dispose](): void;
     static removeInstance(): void;
     addEventListener(eventType: Events, listener: Common.EventTarget.EventListener<EventTypes, Events>): Common.EventTarget.EventDescriptor<EventTypes>;
     removeEventListener(eventType: Events, listener: Common.EventTarget.EventListener<EventTypes, Events>): void;

@@ -8,6 +8,8 @@ import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import { ElementsPanel } from './ElementsPanel.js';
+// Matches CDP Input/Overlay modifier bitfield: Alt=1, Ctrl=2, Meta/Command=4, Shift=8.
+const ALT_MODIFIER = 1;
 let inspectElementModeController;
 export class InspectElementModeController {
     #toggleSearchAction;
@@ -17,7 +19,7 @@ export class InspectElementModeController {
         this.#toggleSearchAction = UI.ActionRegistry.ActionRegistry.instance().getAction('elements.toggle-element-search');
         this.#mode = "none" /* Protocol.Overlay.InspectMode.None */;
         SDK.TargetManager.TargetManager.instance().addEventListener("SuspendStateChanged" /* SDK.TargetManager.Events.SUSPEND_STATE_CHANGED */, this.#suspendStateChanged, this);
-        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.OverlayModel.OverlayModel, "InspectModeExited" /* SDK.OverlayModel.Events.EXITED_INSPECT_MODE */, () => this.#setMode("none" /* Protocol.Overlay.InspectMode.None */), undefined, { scoped: true });
+        SDK.TargetManager.TargetManager.instance().addModelListener(SDK.OverlayModel.OverlayModel, "InspectModeExited" /* SDK.OverlayModel.Events.EXITED_INSPECT_MODE */, this.#onExitedInspectMode, this, { scoped: true });
         SDK.OverlayModel.OverlayModel.setInspectNodeHandler(this.#inspectNode.bind(this));
         SDK.TargetManager.TargetManager.instance().observeModels(SDK.OverlayModel.OverlayModel, this, { scoped: true });
         this.#showDetailedInspectTooltipSetting = Common.Settings.Settings.instance().resolve(SettingsUI.ElementsSettings.showDetailedInspectTooltipSettingDescriptor);
@@ -67,6 +69,14 @@ export class InspectElementModeController {
     }
     captureScreenshotMode() {
         this.#setMode("captureAreaScreenshot" /* Protocol.Overlay.InspectMode.CaptureAreaScreenshot */);
+    }
+    #onExitedInspectMode(event) {
+        const { reason, modifiers = 0 } = event.data;
+        if (reason === "node-inspected" /* SDK.OverlayModel.InspectModeExitReason.NODE_INSPECTED */ && (modifiers & ALT_MODIFIER) !== 0 &&
+            !UI.Context.Context.instance().flavor(Common.ReturnToPanel.ReturnToPanelFlavor)) {
+            return;
+        }
+        this.#setMode("none" /* Protocol.Overlay.InspectMode.None */);
     }
     #setMode(mode) {
         if (SDK.TargetManager.TargetManager.instance().allTargetsSuspended()) {

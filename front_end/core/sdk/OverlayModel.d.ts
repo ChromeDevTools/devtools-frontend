@@ -107,7 +107,7 @@ export declare class OverlayModel extends SDKModel<EventTypes> implements Protoc
     toggleWindowControlsToolbar(show: boolean): Promise<void>;
     nodeHighlightRequested({ nodeId }: Protocol.Overlay.NodeHighlightRequestedEvent): void;
     static setInspectNodeHandler(handler: (arg0: DOMNode) => Promise<void>): void;
-    inspectNodeRequested({ backendNodeId }: Protocol.Overlay.InspectNodeRequestedEvent): void;
+    inspectNodeRequested({ backendNodeId, modifiers }: Protocol.Overlay.InspectNodeRequestedEvent): void;
     screenshotRequested({ viewport }: Protocol.Overlay.ScreenshotRequestedEvent): void;
     inspectModeCanceled(): void;
     static inspectNodeHandler: ((node: DOMNode) => Promise<void>) | null;
@@ -140,9 +140,22 @@ export interface ChangedNodeId {
     nodeId: number;
     enabled: boolean;
 }
+export declare const enum InspectModeExitReason {
+    NODE_INSPECTED = "node-inspected",
+    SCREENSHOT = "screenshot",
+    CANCELED = "canceled"
+}
+export interface InspectModeExitData {
+    reason: InspectModeExitReason;
+    /**
+     * CDP modifier bitfield (Alt=1, Ctrl=2, Meta/Command=4, Shift=8), present
+     * when inspection was triggered by an input event.
+     */
+    modifiers?: number;
+}
 export interface EventTypes {
     [Events.INSPECT_MODE_WILL_BE_TOGGLED]: OverlayModel;
-    [Events.EXITED_INSPECT_MODE]: void;
+    [Events.EXITED_INSPECT_MODE]: InspectModeExitData;
     [Events.HIGHLIGHT_NODE_REQUESTED]: DOMNode;
     [Events.SCREENSHOT_REQUESTED]: Protocol.Page.Viewport;
     [Events.PERSISTENT_GRID_OVERLAY_STATE_CHANGED]: ChangedNodeId;

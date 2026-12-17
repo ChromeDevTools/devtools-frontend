@@ -291,7 +291,7 @@ export class ExtensionScope {
         });
     }
     async sanitizedStyleChanges(selector, styles) {
-        const sanitizedStyles = await sanitizeStyleChanges(selector, styles);
+        const { styles: sanitizedStyles } = await sanitizeStyleChanges(selector, styles);
         if (Object.keys(sanitizedStyles).length === 0) {
             throw new Error('None of the suggested CSS properties or their values for selector were considered valid by the browser\'s CSS engine. Please ensure property names are correct and values match the expected format for those properties.');
         }

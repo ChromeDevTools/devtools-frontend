@@ -1395,7 +1395,9 @@ export class ConsoleView extends UI.Widget.VBox {
             const adjacent = Boolean(originatingMessage && lastMessage?.consoleMessage() === originatingMessage);
             viewMessage.setAdjacentUserCommandResult(adjacent);
             this.visibleViewMessages.push(viewMessage);
-            this.searchMessage(this.visibleViewMessages.length - 1);
+            if (!this.#searchTimeoutId) {
+                this.searchMessage(this.visibleViewMessages.length - 1);
+            }
         }
         this.messageAppendedForTests();
         /** Show the group the message belongs to, and also show parent groups. **/
@@ -1618,6 +1620,8 @@ export class ConsoleView extends UI.Widget.VBox {
         }
     }
     updateMessageList() {
+        const searchShouldJumpBackwards = this.searchShouldJumpBackwards;
+        this.cleanupAfterSearch();
         this.regexMatchRanges = [];
         this.hiddenByFilterCount = 0;
         for (const visibleViewMessage of this.visibleViewMessages) {
@@ -1644,10 +1648,15 @@ export class ConsoleView extends UI.Widget.VBox {
             }
         }
         this.updateFilterStatus();
-        this.#searchableView.updateSearchMatchesCount(this.regexMatchRanges.length);
-        this.highlightMatch(this.currentMatchRangeIndex, false); // Re-highlight current match without scrolling.
         this.#updateCollapseAllButton();
         this.viewport.invalidate();
+        this.#searchableView.updateSearchMatchesCount(this.regexMatchRanges.length);
+        if (typeof searchShouldJumpBackwards !== 'undefined') {
+            this.highlightMatch(searchShouldJumpBackwards ? -1 : 0);
+        }
+        else if (this.currentMatchRangeIndex >= 0) {
+            this.highlightMatch(this.currentMatchRangeIndex, false); // Re-highlight current match without scrolling.
+        }
         this.requestUpdate();
     }
     addGroupableMessagesToEnd() {
@@ -1821,6 +1830,9 @@ export class ConsoleView extends UI.Widget.VBox {
         if (typeof this.searchShouldJumpBackwards !== 'undefined' && this.regexMatchRanges.length) {
             this.highlightMatch(this.searchShouldJumpBackwards ? -1 : 0);
             delete this.searchShouldJumpBackwards;
+        }
+        else if (this.currentMatchRangeIndex >= 0 && this.currentMatchRangeIndex < this.regexMatchRanges.length) {
+            this.#searchableView.updateCurrentMatchIndex(this.currentMatchRangeIndex);
         }
         if (index === this.visibleViewMessages.length) {
             this.cleanupAfterSearch();

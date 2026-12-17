@@ -280,7 +280,7 @@ devtools-icon.icon-link {
   vertical-align: bottom;
 }
 
-devtools-css-angle {
+.css-angle-widget {
   display: inline-block;
 }
 
@@ -331,6 +331,68 @@ devtools-icon.position-try-swatch-icon {
 
 .bezier-icon-and-text {
   white-space: nowrap;
+}
+
+.color-mix-swatch {
+  display: inline;
+
+  .swatch-icon {
+    display: inline-grid;
+    inline-size: 15px;
+    grid: [stack] 1fr / [stack] 1fr;
+    margin-left: var(--sys-size-1);
+    margin-right: var(--sys-size-1);
+    vertical-align: calc(-1 * var(--sys-size-1));
+    color: var(--color); /* stylelint-disable-line plugin/use_theme_colors */
+  }
+
+  .swatch-icon.mix-only {
+    inline-size: 10px;
+  }
+
+  .swatch {
+    aspect-ratio: 1 / 1;
+    display: inline-block;
+    width: 10px;
+    border-radius: var(--sys-shape-corner-full);
+    /* stylelint-disable-next-line plugin/use_theme_colors */
+    background: linear-gradient(var(--color), var(--color)),
+      var(--image-file-checker);
+    box-shadow: inset 0 0 0 0.5px rgb(128 128 128 / 60%); /* stylelint-disable-line plugin/use_theme_colors */
+    grid-area: stack;
+  }
+
+  .swatch-right {
+    justify-self: end;
+  }
+
+  .swatch-mix {
+    box-shadow: none;
+    justify-self: end;
+    mask: radial-gradient(
+      circle at 0% center,
+      rgb(0 0 0) 50%,
+      rgb(0 0 0 / 0%) calc(50% + 0.5px)
+    );
+  }
+}
+
+.css-shadow-swatch {
+  display: inline;
+
+  devtools-icon.shadow-swatch-icon {
+    color: var(--icon-css);
+    transform: scale(0.7);
+    position: relative;
+    margin: -5px -2px -5px -4px;
+    user-select: none;
+    vertical-align: baseline;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--icon-css-hover);
+    }
+  }
 }
 
 /*# sourceURL=${import.meta.resolve('./stylePropertiesTreeOutline.css')} */`;

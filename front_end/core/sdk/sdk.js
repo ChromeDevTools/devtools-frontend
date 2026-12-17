@@ -1641,6 +1641,7 @@ var Network;
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
+    DeviceBoundSessionFetchResult2["CrossSiteRegistrationSessionConfig"] = "CrossSiteRegistrationSessionConfig";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -26676,6 +26677,7 @@ var OverlayModel_exports = {};
 __export(OverlayModel_exports, {
   EmulatedOSType: () => EmulatedOSType,
   Events: () => Events11,
+  InspectModeExitReason: () => InspectModeExitReason,
   OverlayModel: () => OverlayModel,
   SourceOrderHighlighter: () => SourceOrderHighlighter,
   WindowControls: () => WindowControls
@@ -27824,7 +27826,7 @@ var OverlayModel = class _OverlayModel extends SDKModel {
   static setInspectNodeHandler(handler) {
     _OverlayModel.inspectNodeHandler = handler;
   }
-  inspectNodeRequested({ backendNodeId }) {
+  inspectNodeRequested({ backendNodeId, modifiers }) {
     const deferredNode = new DeferredDOMNode(this.target(), backendNodeId);
     if (_OverlayModel.inspectNodeHandler) {
       void deferredNode.resolvePromise().then((node) => {
@@ -27835,14 +27837,17 @@ var OverlayModel = class _OverlayModel extends SDKModel {
     } else {
       void Common17.Revealer.reveal(deferredNode);
     }
-    this.dispatchEventToListeners("InspectModeExited" /* EXITED_INSPECT_MODE */);
+    this.dispatchEventToListeners(
+      "InspectModeExited" /* EXITED_INSPECT_MODE */,
+      { reason: "node-inspected" /* NODE_INSPECTED */, modifiers }
+    );
   }
   screenshotRequested({ viewport }) {
     this.dispatchEventToListeners("ScreenshotRequested" /* SCREENSHOT_REQUESTED */, viewport);
-    this.dispatchEventToListeners("InspectModeExited" /* EXITED_INSPECT_MODE */);
+    this.dispatchEventToListeners("InspectModeExited" /* EXITED_INSPECT_MODE */, { reason: "screenshot" /* SCREENSHOT */ });
   }
   inspectModeCanceled() {
-    this.dispatchEventToListeners("InspectModeExited" /* EXITED_INSPECT_MODE */);
+    this.dispatchEventToListeners("InspectModeExited" /* EXITED_INSPECT_MODE */, { reason: "canceled" /* CANCELED */ });
   }
   static inspectNodeHandler = null;
   getOverlayAgent() {
@@ -27964,6 +27969,12 @@ var Events11 = /* @__PURE__ */ ((Events36) => {
   Events36["PERSISTENT_CONTAINER_QUERY_OVERLAY_STATE_CHANGED"] = "PersistentContainerQueryOverlayStateChanged";
   return Events36;
 })(Events11 || {});
+var InspectModeExitReason = /* @__PURE__ */ ((InspectModeExitReason2) => {
+  InspectModeExitReason2["NODE_INSPECTED"] = "node-inspected";
+  InspectModeExitReason2["SCREENSHOT"] = "screenshot";
+  InspectModeExitReason2["CANCELED"] = "canceled";
+  return InspectModeExitReason2;
+})(InspectModeExitReason || {});
 var DefaultHighlighter = class {
   #model;
   constructor(model) {
@@ -40875,6 +40886,7 @@ var AccessibilityModel = class extends SDKModel {
     this.#axIdToAXNode.clear();
     this.#backendDOMNodeIdToAXNode.clear();
     this.#frameIdToAXNode.clear();
+    this.#pendingChildRequests.clear();
   }
   async resumeModel() {
     await this.agent.invoke_enable();
@@ -40937,9 +40949,11 @@ var AccessibilityModel = class extends SDKModel {
       const request2 = this.agent.invoke_getChildAXNodes({ id: nodeId, frameId });
       this.#pendingChildRequests.set(nodeId, request2);
       const result = await request2;
-      if (!result.getError()) {
-        this.#createNodesFromPayload(result.nodes);
+      if (this.#pendingChildRequests.get(nodeId) === request2) {
         this.#pendingChildRequests.delete(nodeId);
+        if (!result.getError()) {
+          this.#createNodesFromPayload(result.nodes);
+        }
       }
     }
     return this.#axIdToAXNode.get(nodeId)?.children() ?? [];

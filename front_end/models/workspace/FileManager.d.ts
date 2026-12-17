@@ -4,10 +4,10 @@ import type * as TextUtils from '../../core/text_utils/text_utils.js';
 export interface SaveCallbackParam {
     fileSystemPath?: Platform.DevToolsPath.RawPathString | Platform.DevToolsPath.UrlString;
 }
-export declare class FileManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export declare class FileManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
     #private;
     constructor();
-    dispose(): void;
+    [Symbol.dispose](): void;
     static instance(opts?: {
         forceNew: boolean | null;
     }): FileManager;

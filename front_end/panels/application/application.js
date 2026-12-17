@@ -1581,6 +1581,7 @@ var Network;
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
+    DeviceBoundSessionFetchResult2["CrossSiteRegistrationSessionConfig"] = "CrossSiteRegistrationSessionConfig";
   })(DeviceBoundSessionFetchResult = Network3.DeviceBoundSessionFetchResult || (Network3.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -13214,7 +13215,7 @@ import * as SDK23 from "../../core/sdk/sdk.js";
 import * as Buttons11 from "../../ui/components/buttons/buttons.js";
 import * as uiI18n from "../../ui/i18n/i18n.js";
 import * as UI27 from "../../ui/legacy/legacy.js";
-import { Directives as Directives8, html as html19, nothing as nothing12, render as render20 } from "../../ui/lit/lit.js";
+import { Directives as Directives8, html as html19, nothing as nothing13, render as render20 } from "../../ui/lit/lit.js";
 import * as VisualLogging19 from "../../ui/visual_logging/visual_logging.js";
 
 // ../../front_end/panels/application/ResourcesPanel.ts
@@ -13233,7 +13234,7 @@ import * as Platform9 from "../../core/platform/platform.js";
 import * as SDK22 from "../../core/sdk/sdk.js";
 import * as SourceFrame3 from "../../ui/legacy/components/source_frame/source_frame.js";
 import * as UI26 from "../../ui/legacy/legacy.js";
-import { nothing as nothing11, render as render19 } from "../../ui/lit/lit.js";
+import { nothing as nothing12, render as render19 } from "../../ui/lit/lit.js";
 import * as VisualLogging18 from "../../ui/visual_logging/visual_logging.js";
 
 // ../../front_end/panels/application/CookieItemsView.ts
@@ -13314,6 +13315,14 @@ var UIStrings21 = {
    */
   clearAll: "Clear all",
   /**
+   * @description Tooltip text and accessible label for the menu button next to the clear all button in the storage items toolbar of the Application panel.
+   */
+  moreClearOptions: "More clear options",
+  /**
+   * @description Menu item in the storage items toolbar of the Application panel that clears all storage types for the current origin.
+   */
+  clearAllSiteDataForOrigin: "Clear all site data for origin",
+  /**
    * @description Tooltip text for the delete selected button in the storage items toolbar of the Application panel.
    */
   deleteSelected: "Delete selected",
@@ -13324,8 +13333,30 @@ var UIStrings21 = {
 };
 var str_21 = i18n41.i18n.registerUIStrings("panels/application/StorageItemsToolbar.ts", UIStrings21);
 var i18nString21 = i18n41.i18n.getLocalizedString.bind(void 0, str_21);
-var { html: html15, render: render15 } = Lit2;
+var { html: html15, nothing: nothing9, render: render15 } = Lit2;
 var DEFAULT_VIEW11 = (input, _output, target) => {
+  const openClearOptionsMenu = (event) => {
+    const button = event.currentTarget;
+    const rect = button.getBoundingClientRect();
+    const contextMenu = new UI20.ContextMenu.ContextMenu(event, {
+      useSoftMenu: true,
+      x: rect.left,
+      y: rect.bottom,
+      onSoftMenuClosed: input.onClearOptionsMenuClosed
+    });
+    contextMenu.defaultSection().appendItem(
+      input.deleteAllButtonTitle,
+      input.onDeleteAll,
+      { disabled: !input.deleteAllButtonEnabled, jslogContext: "storage-items-view.clear-all" }
+    );
+    contextMenu.defaultSection().appendItem(
+      i18nString21(UIStrings21.clearAllSiteDataForOrigin),
+      input.onClearOriginSiteData,
+      { jslogContext: "storage-items-view.clear-origin-site-data" }
+    );
+    input.onClearOptionsMenuOpen();
+    void contextMenu.show();
+  };
   render15(
     // clang-format off
     html15`
@@ -13352,6 +13383,19 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
     })}
                          .iconName=${input.deleteAllButtonIconName}
                          .variant=${Buttons10.Button.Variant.TOOLBAR}></devtools-button>
+        ${input.canClearOriginSiteData ? html15`
+        <devtools-button .title=${i18nString21(UIStrings21.moreClearOptions)}
+                         .accessibleLabel=${i18nString21(UIStrings21.moreClearOptions)}
+                         .accessibleExpanded=${input.clearOptionsMenuOpen}
+                         aria-haspopup="menu"
+                         @click=${openClearOptionsMenu}
+                         id="storage-items-clear-options"
+                         jslog=${VisualLogging12.dropDown("storage-items-view.clear-options").track({
+      click: true
+    })}
+                         .iconName=${"triangle-down"}
+                         .size=${Buttons10.Button.Size.MICRO}
+                         .variant=${Buttons10.Button.Variant.TOOLBAR}></devtools-button>` : nothing9}
         <devtools-button title=${i18nString21(UIStrings21.deleteSelected)}
                          @click=${input.onDeleteSelected}
                          ?disabled=${!input.deleteSelectedButtonDisabled}
@@ -13375,6 +13419,8 @@ var StorageItemsToolbar = class _StorageItemsToolbar extends StorageItemsToolbar
   #metadataView;
   #view;
   #deleteAllButtonEnabled = true;
+  #canClearOriginSiteData = false;
+  #clearOptionsMenuOpen = false;
   #deleteSelectedButtonDisabled = true;
   #filterItemEnabled = true;
   #deleteAllButtonIconName = "clear";
@@ -13397,6 +13443,8 @@ var StorageItemsToolbar = class _StorageItemsToolbar extends StorageItemsToolbar
   performUpdate() {
     const viewInput = {
       deleteAllButtonEnabled: this.#deleteAllButtonEnabled,
+      canClearOriginSiteData: this.#canClearOriginSiteData,
+      clearOptionsMenuOpen: this.#clearOptionsMenuOpen,
       deleteSelectedButtonDisabled: this.#deleteSelectedButtonDisabled,
       filterItemEnabled: this.#filterItemEnabled,
       deleteAllButtonIconName: this.#deleteAllButtonIconName,
@@ -13410,6 +13458,21 @@ var StorageItemsToolbar = class _StorageItemsToolbar extends StorageItemsToolbar
       },
       onDeleteAll: () => {
         this.dispatchEventToListeners(_StorageItemsToolbar.Events.DELETE_ALL);
+      },
+      onClearOriginSiteData: () => {
+        this.dispatchEventToListeners(_StorageItemsToolbar.Events.CLEAR_ORIGIN_SITE_DATA);
+      },
+      onClearOptionsMenuOpen: () => {
+        if (!this.#clearOptionsMenuOpen) {
+          this.#clearOptionsMenuOpen = true;
+          this.requestUpdate();
+        }
+      },
+      onClearOptionsMenuClosed: () => {
+        if (this.#clearOptionsMenuOpen) {
+          this.#clearOptionsMenuOpen = false;
+          this.requestUpdate();
+        }
       },
       onDeleteSelected: () => {
         this.dispatchEventToListeners(_StorageItemsToolbar.Events.DELETE_SELECTED);
@@ -13443,6 +13506,16 @@ var StorageItemsToolbar = class _StorageItemsToolbar extends StorageItemsToolbar
     this.#deleteAllButtonEnabled = enabled;
     this.requestUpdate();
   }
+  setCanClearOriginSiteData(enabled) {
+    if (this.#canClearOriginSiteData === enabled) {
+      return;
+    }
+    this.#canClearOriginSiteData = enabled;
+    if (!enabled) {
+      this.#clearOptionsMenuOpen = false;
+    }
+    this.requestUpdate();
+  }
   setCanDeleteSelected(enabled) {
     this.#deleteSelectedButtonDisabled = enabled;
     this.requestUpdate();
@@ -13458,6 +13531,7 @@ var StorageItemsToolbar = class _StorageItemsToolbar extends StorageItemsToolbar
     Events6["REFRESH"] = "Refresh";
     Events6["FILTER_CHANGED"] = "FilterChanged";
     Events6["DELETE_ALL"] = "DeleteAll";
+    Events6["CLEAR_ORIGIN_SITE_DATA"] = "ClearOriginSiteData";
     Events6["DELETE_SELECTED"] = "DeleteSelected";
   })(Events5 = StorageItemsToolbar2.Events || (StorageItemsToolbar2.Events = {}));
 })(StorageItemsToolbar || (StorageItemsToolbar = {}));
@@ -13500,7 +13574,11 @@ var UIStrings22 = {
    * @description Screen reader announcement for the number of cookies shown in the table of the Application panel.
    * @example {5} PH1
    */
-  numberOfCookiesShownInTableS: "Number of cookies shown in table: {PH1}"
+  numberOfCookiesShownInTableS: "Number of cookies shown in table: {PH1}",
+  /**
+   * @description Screen reader announcement when all site data for the current origin is cleared from the Cookies view toolbar.
+   */
+  siteDataCleared: "Site data cleared"
 };
 var str_22 = i18n43.i18n.registerUIStrings("panels/application/CookieItemsView.ts", UIStrings22);
 var i18nString22 = i18n43.i18n.getLocalizedString.bind(void 0, str_22);
@@ -13579,6 +13657,7 @@ var DEFAULT_VIEW12 = (input, output, target) => {
         class=flex-none
         @Refresh=${input.onRefreshItems}
         @DeleteAll=${input.onDeleteAllItems}
+        @ClearOriginSiteData=${input.onClearOriginSiteData}
         @DeleteSelected=${input.onDeleteSelectedItems}
         ${UI21.Widget.widgetRef(StorageItemsToolbar, (toolbar9) => {
       output.toolbar = toolbar9;
@@ -13649,6 +13728,7 @@ var CookieItemsView = class extends UI21.Widget.VBox {
     this.#model.removeEventListener(SDK20.CookieModel.Events.COOKIE_LIST_UPDATED, this.#onCookieListUpdate, this);
     this.#model = model;
     this.#cookieDomain = domain;
+    this.#toolbar?.setCanClearOriginSiteData(Boolean(this.#clearableOrigin(domain)));
     this.refreshItems();
     this.#model.addEventListener(SDK20.CookieModel.Events.COOKIE_LIST_UPDATED, this.#onCookieListUpdate, this);
   }
@@ -13661,6 +13741,7 @@ var CookieItemsView = class extends UI21.Widget.VBox {
         }
         that.#toolbar = toolbar9;
         that.#toolbar.appendToolbarItem(that.#onlyIssuesFilterUI);
+        that.#toolbar.setCanClearOriginSiteData(Boolean(that.#clearableOrigin(that.#cookieDomain)));
         that.#updateWithCookies(that.#allCookies);
       }
     };
@@ -13679,6 +13760,7 @@ var CookieItemsView = class extends UI21.Widget.VBox {
       onDelete: this.#deleteCookie.bind(this),
       onDeleteSelectedItems: this.deleteSelectedItem.bind(this),
       onDeleteAllItems: this.deleteAllItems.bind(this),
+      onClearOriginSiteData: this.clearOriginSiteData.bind(this),
       onRefreshItems: this.refreshItems.bind(this),
       selectedCookie: this.#selectedCookie,
       aiButtonIsEnabled: this.#isAiButtonEnabled(),
@@ -13771,6 +13853,32 @@ var CookieItemsView = class extends UI21.Widget.VBox {
     this.#showPreview(null);
     void this.#model.deleteCookies(this.#shownCookies);
   }
+  #clearableOrigin(domain) {
+    const parsedURL = Common13.ParsedURL.ParsedURL.fromString(domain);
+    if (!parsedURL || !parsedURL.host) {
+      return null;
+    }
+    const origin = parsedURL.securityOrigin();
+    if (!origin || origin === "data:" || origin === "null") {
+      return null;
+    }
+    return origin;
+  }
+  clearOriginSiteData() {
+    const origin = this.#clearableOrigin(this.#cookieDomain);
+    if (!origin) {
+      return;
+    }
+    const target = this.#model.target();
+    const storageKeyManager = target.model(SDK20.StorageKeyManager.StorageKeyManager);
+    const storageKeys = storageKeyManager?.storageKeys() ?? [];
+    const firstPartyKey = `${origin}/`;
+    const storageKey = storageKeys.find((key) => key === firstPartyKey) ?? storageKeys.find((key) => SDK20.StorageKeyManager.parseStorageKey(key).origin === origin) ?? firstPartyKey;
+    UI21.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
+    this.#showPreview(null);
+    StorageView.clear(target, storageKey, origin, AllStorageTypes, false);
+    UI21.ARIAUtils.LiveAnnouncer.alert(i18nString22(UIStrings22.siteDataCleared));
+  }
   deleteSelectedItem() {
     const cookie = this.#selectedCookie;
     if (cookie) {
@@ -13817,7 +13925,7 @@ import "../../ui/legacy/components/data_grid/data_grid.js";
 import * as i18n45 from "../../core/i18n/i18n.js";
 import * as SourceFrame2 from "../../ui/legacy/components/source_frame/source_frame.js";
 import * as UI22 from "../../ui/legacy/legacy.js";
-import { Directives as Directives7, html as html17, nothing as nothing9, render as render17 } from "../../ui/lit/lit.js";
+import { Directives as Directives7, html as html17, nothing as nothing10, render as render17 } from "../../ui/lit/lit.js";
 import * as VisualLogging14 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/application/deviceBoundSessionsView.css.js
@@ -14391,10 +14499,10 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
         <devtools-toolbar class="device-bound-sessions-toolbar">
         <devtools-checkbox title=${i18nString23(UIStrings23.doNotClearLogOnPageReload)} ${UI22.UIUtils.bindToSetting(preserveLogSetting)}>${i18nString23(UIStrings23.preserveLog)}</devtools-checkbox>
         </devtools-toolbar>
-  ` : nothing9;
+  ` : nothing10;
   if (!sessionAndEvents) {
     if (!defaultTitle || !defaultDescription) {
-      render17(nothing9, target);
+      render17(nothing10, target);
       return;
     }
     render17(
@@ -14455,7 +14563,7 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
               </table>
             </devtools-data-grid>
           </div>
-        ` : nothing9}
+        ` : nothing10}
         <devtools-report-section-header role="heading" aria-level="2">${i18nString23(UIStrings23.cookieCravings)}</devtools-report-section-header>
         ${cookieCravings.length > 0 ? html17`
           <div class="device-bound-session-grid-wrapper">
@@ -14486,7 +14594,7 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
               </table>
             </devtools-data-grid>
           </div>
-        ` : nothing9}`;
+        ` : nothing10}`;
   }
   const events = [...sessionAndEvents.eventsById.values()];
   const eventsHtml = html17`
@@ -14524,7 +14632,7 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
           ` : html17`<div class="device-bound-session-no-events-wrapper">${i18nString23(UIStrings23.noEvents)}</div>`}`;
   const failedRequestDetailsGetter = (failedRequest) => {
     if (!failedRequest) {
-      return nothing9;
+      return nothing10;
     }
     return html17`${failedRequest.requestUrl && html17`
           <devtools-report-key>${i18nString23(UIStrings23.failedRequestUrl)}</devtools-report-key>
@@ -14534,7 +14642,7 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
           <devtools-report-value>${failedRequest.netError}</devtools-report-value>`}
         ${failedRequest.responseError !== void 0 ? html17`
           <devtools-report-key>${i18nString23(UIStrings23.failedRequestResponseCode)}</devtools-report-key>
-          <devtools-report-value>${failedRequest.responseError}</devtools-report-value>` : nothing9}
+          <devtools-report-value>${failedRequest.responseError}</devtools-report-value>` : nothing10}
         ${failedRequest.responseErrorBody && html17`
           <devtools-report-key>${i18nString23(UIStrings23.failedRequestResponseBody)}</devtools-report-key>
           <devtools-report-value>
@@ -14603,7 +14711,7 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
         ${toolbarHtml}
         <devtools-split-view sidebar-position="second">
           <div slot="main" class="device-bound-session-view-wrapper" role="region" aria-label=${i18nString23(UIStrings23.sessionDetails)}>
-            ${sessionDetailsHtml || nothing9}
+            ${sessionDetailsHtml || nothing10}
             ${eventsHtml}
           </div>
           <div slot="sidebar" class="device-bound-session-sidebar" role="region" aria-label=${i18nString23(UIStrings23.eventDetails)}>
@@ -14974,7 +15082,7 @@ var dataGridAiButton_css_default = `/*
 
 // ../../front_end/panels/application/KeyValueStorageItemsView.ts
 import * as UI23 from "../../ui/legacy/legacy.js";
-import { Directives as LitDirectives, html as html18, nothing as nothing10, render as render18 } from "../../ui/lit/lit.js";
+import { Directives as LitDirectives, html as html18, nothing as nothing11, render as render18 } from "../../ui/lit/lit.js";
 import * as VisualLogging15 from "../../ui/visual_logging/visual_logging.js";
 import * as ApplicationComponents11 from "./components/components.js";
 var STORAGE_FLOATING_BUTTON_ACTION_ID = "ai-assistance.storage-floating-button";
@@ -15032,6 +15140,7 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
               class=flex-none
               @Refresh=${input.onRefresh}
               @DeleteAll=${input.onDeleteAll}
+              @ClearOriginSiteData=${input.onClearOriginSiteData}
               @DeleteSelected=${input.onDeleteSelected}
               ${UI23.Widget.widgetRef(StorageItemsToolbar, (view2) => {
             output.toolbar = view2;
@@ -15054,7 +15163,7 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
                   <table>
                     ${input.showAiButton ? html18`
                       <style>@scope to (devtools-widget > *) { ${dataGridAiButton_css_default} }</style>
-                    ` : nothing10}
+                    ` : nothing11}
                     <tr>
                       <th id="key" sortable ?editable=${input.editable}>
                         ${i18nString24(UIStrings24.key)}
@@ -15069,7 +15178,7 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
                           @edit=${(e) => input.onEdit(item4.key, item4.value, e.detail.columnId, e.detail.valueBeforeEditing, e.detail.newText)}
                           @delete=${() => input.onDelete(item4.key)}
                           @contextmenu=${(e) => input.onContextMenu?.(item4, e.detail)}
-                          selected=${input.selectedKey === item4.key || nothing10}>
+                          selected=${input.selectedKey === item4.key || nothing11}>
                         <td>${input.showAiButton ? html18`
                             <span class="ai-button-container">
                               <devtools-floating-button
@@ -15078,7 +15187,7 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
                                 @click=${(e) => input.onAiButtonClick?.(item4, e)}
                               ></devtools-floating-button>
                             </span>
-                          ` : nothing10}${item4.key}</td>
+                          ` : nothing11}${item4.key}</td>
                         <td>${item4.value.substr(0, MAX_VALUE_LENGTH)}</td>
                       </tr>`)}
                       <tr placeholder></tr>
@@ -15158,6 +15267,9 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
       onDeleteAll: () => {
         this.deleteAllItems();
       },
+      onClearOriginSiteData: () => {
+        this.clearOriginSiteData();
+      },
       onRefresh: () => {
         this.refreshItems();
       }
@@ -15178,6 +15290,8 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
   refreshItems() {
   }
   deleteAllItems() {
+  }
+  clearOriginSiteData() {
   }
   itemsCleared() {
     this.#items = [];
@@ -15332,7 +15446,11 @@ var UIStrings25 = {
   /**
    * @description Screen reader announcement when a DOM storage key-value item is deleted.
    */
-  domStorageItemDeleted: "The storage item was deleted"
+  domStorageItemDeleted: "The storage item was deleted",
+  /**
+   * @description Screen reader announcement when all site data for the current origin is cleared from the DOM storage view toolbar.
+   */
+  siteDataCleared: "Site data cleared"
 };
 var str_25 = i18n49.i18n.registerUIStrings("panels/application/DOMStorageItemsView.ts", UIStrings25);
 var i18nString25 = i18n49.i18n.getLocalizedString.bind(void 0, str_25);
@@ -15381,6 +15499,7 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     if (domStorage.storageKey) {
       this.toolbar?.setStorageKey(domStorage.storageKey);
     }
+    this.toolbar?.setCanClearOriginSiteData(Boolean(domStorage.storageKey));
     this.#eventListeners = [
       this.#domStorage.addEventListener(
         SDK21.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEMS_CLEARED,
@@ -15475,6 +15594,22 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
   deleteAllItems() {
     this.#domStorage.clear();
     this.#domStorageItemsCleared();
+  }
+  clearOriginSiteData() {
+    const storageKey = this.#domStorage.storageKey;
+    if (!storageKey) {
+      return;
+    }
+    const target = SDK21.TargetManager.TargetManager.instance().targets().find(
+      (candidate) => candidate.model(SDK21.DOMStorageModel.DOMStorageModel)?.storageForId(this.#domStorage.id) === this.#domStorage
+    ) ?? SDK21.TargetManager.TargetManager.instance().primaryPageTarget();
+    if (!target) {
+      return;
+    }
+    const origin = SDK21.StorageKeyManager.parseStorageKey(storageKey).origin || null;
+    StorageView.clear(target, storageKey, origin, AllStorageTypes, false);
+    super.itemsCleared();
+    UI24.ARIAUtils.LiveAnnouncer.alert(i18nString25(UIStrings25.siteDataCleared));
   }
   selectedItemChanged(item4) {
     this.#setAiStorageContext(item4);
@@ -15800,7 +15935,7 @@ var ResourcesPanel = class _ResourcesPanel extends UI26.Panel.PanelWithSidebar {
     this.storageViewToolbar.classList.toggle("hidden", true);
     if (view instanceof UI26.View.SimpleView) {
       void view.toolbarItems().then((items) => {
-        if (items === nothing11) {
+        if (items === nothing12) {
           this.storageViewToolbar.classList.toggle("hidden", true);
         } else {
           render19(items, this.storageViewToolbar);
@@ -16224,7 +16359,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
   }
   function renderQuotaRow() {
     if (input.quotaUsage === null || input.quotaQuota === null) {
-      return nothing12;
+      return nothing13;
     }
     const quotaAsString = i18n53.ByteUtilities.bytesToString(input.quotaQuota);
     const usageAsString = i18n53.ByteUtilities.bytesToString(input.quotaUsage);
@@ -16234,7 +16369,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
       ${uiI18n.getFormatLocalizedStringTemplate(str_27, UIStrings27.storageQuotaUsed, { PH1: usageAsString, PH2: quota })}
       ${!input.quotaOverrideActive && input.quotaQuota < 125829120 ? html19`
         <devtools-icon name="info" class="small" style="color: var(--icon-info)"
-            title=${i18nString27(UIStrings27.storageQuotaIsLimitedIn)}></devtools-icon>` : nothing12}`;
+            title=${i18nString27(UIStrings27.storageQuotaIsLimitedIn)}></devtools-icon>` : nothing13}`;
   }
   function renderUsage() {
     const pieChartData = {
@@ -16300,7 +16435,7 @@ var DEFAULT_VIEW14 = (input, output, target) => {
   render20(html19`
     <style>${storageView_css_default}</style>
     <devtools-report class="clear-storage-header" .data=${{ reportTitle: i18nString27(UIStrings27.storageTitle) }}>
-      ${input.subtitle ? html19`<div class="report-subtitle" slot="toolbar">${input.subtitle}</div>` : nothing12}
+      ${input.subtitle ? html19`<div class="report-subtitle" slot="toolbar">${input.subtitle}</div>` : nothing13}
       ${renderClearSiteData()}
       <devtools-report-divider></devtools-report-divider>
       ${renderUsage()}
@@ -17008,7 +17143,7 @@ import * as UI30 from "../../ui/legacy/legacy.js";
 import {
   Directives as Directives9,
   html as html21,
-  nothing as nothing13,
+  nothing as nothing14,
   render as render22
 } from "../../ui/lit/lit.js";
 import * as VisualLogging21 from "../../ui/visual_logging/visual_logging.js";
@@ -17832,7 +17967,7 @@ var DEFAULT_VIEW16 = (input, output, target) => {
                             ${!input.selectedCall ? html21`
                     <th id="input" weight="30">${i18nString30(UIStrings30.input)}</th>
                     <th id="output" weight="30">${i18nString30(UIStrings30.output)}</th>
-                            ` : nothing13}
+                            ` : nothing14}
                   </tr>
                       ${Directives9.repeat(
     input.toolCalls,
@@ -17899,7 +18034,7 @@ var DEFAULT_VIEW16 = (input, output, target) => {
       e.stopPropagation();
       input.onCallSelect(call, "webmcp.call-outputs" /* OUTPUT */);
     }}>${call.result?.output !== void 0 ? JSON.stringify(call.result.output) : call.result?.errorText ?? ""}</td>
-                        ` : nothing13}
+                        ` : nothing14}
                     </tr>
                   `
   )}
@@ -18070,7 +18205,7 @@ var DEFAULT_VIEW16 = (input, output, target) => {
       });
     }
   }}>${i18nString30(UIStrings30.runTool)}</devtools-button>
-          ` : nothing13}
+          ` : nothing14}
         </div>
       </devtools-split-view>
     </devtools-split-view>
@@ -18222,7 +18357,7 @@ function getSchemaObjectTree(schema) {
 }
 var PAYLOAD_DEFAULT_VIEW = (input, output, target) => {
   if (input.valueObject === void 0 && input.valueString === void 0 && !input.errorText && !input.symbolizedError) {
-    render22(nothing13, target);
+    render22(nothing14, target);
     return;
   }
   const isParsable = input.valueObject !== void 0;
@@ -18239,7 +18374,7 @@ var PAYLOAD_DEFAULT_VIEW = (input, output, target) => {
           <ul role="tree">
             <li role=treeitem class="object-properties-section-root-element object-properties-section source-code" open>
               ${object.description}
-              ${object.hasChildren ? ObjectUI2.ObjectPropertiesSection.renderObjectTree(objectTree) : nothing13}
+              ${object.hasChildren ? ObjectUI2.ObjectPropertiesSection.renderObjectTree(objectTree) : nothing14}
             </li>
           </ul>
         `}></devtools-tree>`;
@@ -18248,7 +18383,7 @@ var PAYLOAD_DEFAULT_VIEW = (input, output, target) => {
   const createErrorText = (text) => html21`<div class="payload-value source-code error-text">${text}</div>`;
   const createException = (error) => {
     if (!error) {
-      return nothing13;
+      return nothing14;
     }
     return html21`
       <div class="payload-value source-code error-text">
@@ -18263,7 +18398,7 @@ var PAYLOAD_DEFAULT_VIEW = (input, output, target) => {
     <style>${webMCPView_css_default}</style>
     <div class="call-payload-view">
       <div class="call-payload-content">
-            ${isParsable ? createPayload(input.valueObject) : input.valueString !== void 0 ? createSourceText(input.valueString) : input.symbolizedError ? createException(input.symbolizedError) : input.errorText ? createErrorText(input.errorText) : nothing13}
+            ${isParsable ? createPayload(input.valueObject) : input.valueString !== void 0 ? createSourceText(input.valueString) : input.symbolizedError ? createException(input.symbolizedError) : input.errorText ? createErrorText(input.errorText) : nothing14}
       </div>
     </div>
   `,
@@ -18337,7 +18472,7 @@ var PayloadWidget = class extends UI30.Widget.Widget {
 };
 var TOOL_DETAILS_VIEW = (input, output, target) => {
   if (!input.tool) {
-    render22(nothing13, target);
+    render22(nothing14, target);
     return;
   }
   const tool = input.tool;
@@ -18359,7 +18494,7 @@ var TOOL_DETAILS_VIEW = (input, output, target) => {
       ${flags.length > 0 ? html21`
       <div class="label">${i18nString30(UIStrings30.flags)}</div>
       <div class="value">${formattedFlags}</div>
-      ` : nothing13}
+      ` : nothing14}
       ${outputSchema ? html21`
       <div class="label">${i18nString30(UIStrings30.outputSchema)}</div>
       <div class="value schema">
@@ -18369,11 +18504,11 @@ var TOOL_DETAILS_VIEW = (input, output, target) => {
     showOverflow: false
   })}
       </div>
-      ` : nothing13}
+      ` : nothing14}
       ${tool.frame ? html21`
       <div class="label">${i18nString30(UIStrings30.frame)}</div>
       <div class="value">${Components4.Linkifier.Linkifier.linkifyRevealable(tool.frame, tool.frame.displayName())}</div>
-      ` : nothing13}
+      ` : nothing14}
       ${origin instanceof SDK24.DOMModel.DOMNode ? html21`
       <div class="label">${i18nString30(UIStrings30.origin)}</div>
       <div class="value tool-origin-container">
@@ -18405,7 +18540,7 @@ var TOOL_DETAILS_VIEW = (input, output, target) => {
     Components4.JSPresentationUtils.StackTracePreviewContent,
     { stackTrace: origin, options: { expandable: true } }
   )}
-      </div>` : nothing13}
+      </div>` : nothing14}
     </div>
     ${input.isUnregistered ? html21`
       <div class="call-to-action">
@@ -18416,7 +18551,7 @@ var TOOL_DETAILS_VIEW = (input, output, target) => {
           </div>
         </div>
       </div>
-    ` : nothing13}
+    ` : nothing14}
   `, target);
 };
 var ToolDetailsWidget = class extends UI30.Widget.Widget {
@@ -19044,6 +19179,7 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
   preloadingSummaryTreeElement;
   resourcesSection;
   domStorageTreeElements;
+  #reselectRemovedDOMStorage = null;
   extensionIdToStorageTreeParentElement;
   extensionStorageModels;
   extensionStorageTreeElements;
@@ -19496,6 +19632,12 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     } else {
       this.sessionStorageListTreeElement.appendChild(domStorageTreeElement, comparator);
     }
+    if (this.#reselectRemovedDOMStorage && this.#reselectRemovedDOMStorage.storageKey === domStorage.storageKey && this.#reselectRemovedDOMStorage.isLocalStorage === domStorage.isLocalStorage) {
+      this.#reselectRemovedDOMStorage = null;
+      if (!domStorageTreeElement.selected) {
+        domStorageTreeElement.select();
+      }
+    }
     function comparator(a, b) {
       const aTitle = a.titleAsText().toLocaleLowerCase();
       const bTitle = b.titleAsText().toLocaleUpperCase();
@@ -19516,6 +19658,15 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     if (parentListTreeElement) {
       parentListTreeElement.removeChild(treeElement);
       if (wasSelected) {
+        if (domStorage.storageKey) {
+          const pendingReselect = { storageKey: domStorage.storageKey, isLocalStorage: domStorage.isLocalStorage };
+          this.#reselectRemovedDOMStorage = pendingReselect;
+          queueMicrotask(() => {
+            if (this.#reselectRemovedDOMStorage === pendingReselect) {
+              this.#reselectRemovedDOMStorage = null;
+            }
+          });
+        }
         parentListTreeElement.select();
       }
     }

@@ -93,6 +93,9 @@
       "path": "../../models/crux-manager/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../models/logs/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../models/persistence/bundle-tsconfig.ref.json"
     },
     {

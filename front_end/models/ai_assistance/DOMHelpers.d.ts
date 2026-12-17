@@ -55,10 +55,27 @@ export declare const CSS_STYLE_DECLARATION_PLACEHOLDER: string;
  */
 export declare function stringifyObjectOnThePage(this: unknown, options?: StringifyObjectOptions): StringifiedPageObject;
 /**
+ * Result of `sanitizeStyleChanges()`. Every input property name appears in
+ * exactly one field.
+ */
+export interface SanitizedStyleChanges {
+    /** Accepted declarations keyed by normalized property name. */
+    styles: Record<string, string>;
+    /**
+     * Malformed names and custom properties (as given), and names with empty or
+     * unparsable values.
+     */
+    invalid: string[];
+    /** Names whose values contain URL functions, backslash escapes, or comments. */
+    disallowed: string[];
+}
+/**
  * Sanitizes a record of CSS property declarations against the browser's CSS
- * parser and rejects URL-referencing values.
+ * parser, rejects URL-referencing values, and classifies every rejected name.
  *
- * 1. Drops invalid property names and converts camelCase names to kebab-case.
+ * 1. Drops malformed property names and converts camelCase names to
+ *    kebab-case, preserving vendor prefixes (`-webkit-*`). Rejects custom
+ *    properties (`--*`) as invalid.
  * 2. Drops empty values and values containing CSS backslash escapes (`\`),
  *    comment openers (`/*`), or external URL functions (`url()`,
  *    `image-set()`, `-webkit-image-set()`, `src()`).
@@ -67,14 +84,15 @@ export declare function stringifyObjectOnThePage(this: unknown, options?: String
  *    exist, re-checks `cssRule.style.cssText` against
  *    `DISALLOWED_CSS_URL_FUNCTION_REGEX`, and preserves `!important` priority.
  */
-export declare function sanitizeStyleChanges(selector: string, styles: Record<string, string>): Promise<Record<string, string>>;
+export declare function sanitizeStyleChanges(selector: string, styles: Record<string, string>): Promise<SanitizedStyleChanges>;
 /**
  * Removes inline `style` declarations that match the provided CSS properties.
  *
  * Pre-existing inline declarations for modified properties (which have higher
  * CSS specificity than class rules in `ChangeManager`) must be stripped so the
  * class rule takes effect. This mirrors `el.style[key] = null` in the
- * page-injected `setElementStyles` function (`injected.ts`).
+ * page-injected `setElementStyles` function (`injected.ts`). `styles` keys
+ * must be kebab-case CSS property names.
  */
 export declare function removeInlineStyleProperties(inlineStyle: string, styles: Record<string, string>): string;
 /**

@@ -532,7 +532,7 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
       <button class="goto" @click=${onNavigateToSource} jslog=${VisualLogging2.action("elements.jump-to-style").track({ click: true })}></button>
       <slot name="trace-value" @click=${onNavigateToSource}></slot>
       <span class="trace-selector">${input.selector}</span>
-      <span class="trace-link"><slot name="trace-link"></slot></span>
+      <span class="trace-link">${input.ruleOriginNode ?? html3`<slot name="trace-link"></slot>`}</span>
     </div>
   `, target, { container: { classes: ["computed-style-trace"] } });
 };
@@ -541,6 +541,7 @@ var ComputedStyleTrace = class extends UI3.Widget.Widget {
   #active = false;
   #onNavigateToSource = () => {
   };
+  #ruleOriginNode;
   #view;
   constructor(element, view = DEFAULT_VIEW3) {
     super(element, { useShadowDom: "pure" });
@@ -571,12 +572,20 @@ var ComputedStyleTrace = class extends UI3.Widget.Widget {
     this.#onNavigateToSource = onNavigateToSource;
     this.requestUpdate();
   }
+  set ruleOriginNode(ruleOriginNode) {
+    if (ruleOriginNode === this.#ruleOriginNode) {
+      return;
+    }
+    this.#ruleOriginNode = ruleOriginNode;
+    this.requestUpdate();
+  }
   performUpdate() {
     this.#view(
       {
         selector: this.#selector,
         active: this.#active,
-        onNavigateToSource: this.#onNavigateToSource
+        onNavigateToSource: this.#onNavigateToSource,
+        ruleOriginNode: this.#ruleOriginNode
       },
       void 0,
       this.contentElement
@@ -648,7 +657,7 @@ var DEFAULT_VIEW4 = (input, _output, target) => {
   if (!input.authoringHint) {
     return;
   }
-  const link = input.authoringHint.getLearnMoreLink();
+  const link2 = input.authoringHint.getLearnMoreLink();
   render4(html4`
     <style>${cssHintDetailsView_css_default}</style>
     <div class="hint-popup-wrapper">
@@ -660,9 +669,9 @@ var DEFAULT_VIEW4 = (input, _output, target) => {
               ${input.authoringHint.getPossibleFixMessage()}
           </div>
       ` : ""}
-      ${link ? html4`
+      ${link2 ? html4`
                   <div class="footer">
-                    <devtools-link id="learn-more" href=${link} class="clickable underlined unbreakable-text">
+                    <devtools-link id="learn-more" href=${link2} class="clickable underlined unbreakable-text">
                         ${i18nString2(UIStrings2.learnMore)}
                     </devtools-link>
                   </div>
@@ -888,7 +897,7 @@ var BaselineStatus = /* @__PURE__ */ ((BaselineStatus2) => {
 })(BaselineStatus || {});
 var DEFAULT_VIEW5 = (input, _output, target) => {
   const { description, references, baseline, browsers } = input.cssProperty;
-  const link = references?.[0].url;
+  const link2 = references?.[0].url;
   render5(html5`
     <style>${cssPropertyDocsView_css_default}</style>
     <div class="docs-popup-wrapper">
@@ -909,11 +918,11 @@ var DEFAULT_VIEW5 = (input, _output, target) => {
           </span>
         </div>
       ` : nothing3}
-      ${link ? html5`
+      ${link2 ? html5`
         <div class="docs-popup-section footer">
           <devtools-link
             id="learn-more"
-            href=${link}
+            href=${link2}
             class="clickable underlined unbreakable-text"
           >
             ${i18nString3(UIStrings3.learnMore)}
@@ -1425,11 +1434,10 @@ __export(CSSQuery_exports, {
   DEFAULT_VIEW: () => DEFAULT_VIEW7
 });
 import "../../../ui/components/tooltips/tooltips.js";
-import "../../../ui/legacy/components/inline_editor/inline_editor.js";
 import * as SDK2 from "../../../core/sdk/sdk.js";
 import * as UI7 from "../../../ui/legacy/legacy.js";
-import * as Lit2 from "../../../ui/lit/lit.js";
-import * as VisualLogging4 from "../../../ui/visual_logging/visual_logging.js";
+import * as Lit3 from "../../../ui/lit/lit.js";
+import * as VisualLogging5 from "../../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/components/cssQuery.css.js
 var cssQuery_css_default = `/*
@@ -1675,15 +1683,102 @@ var CSSVariableValueView = class extends UI6.Widget.Widget {
   }
 };
 
+// ../../front_end/panels/elements/components/LinkSwatch.ts
+var LinkSwatch_exports = {};
+__export(LinkSwatch_exports, {
+  renderLinkSwatch: () => renderLinkSwatch
+});
+import * as Platform2 from "../../../core/platform/platform.js";
+import * as Lit2 from "../../../ui/lit/lit.js";
+import * as VisualLogging4 from "../../../ui/visual_logging/visual_logging.js";
+
+// gen/front_end/panels/elements/components/linkSwatch.css.js
+var linkSwatch_css_default = `/*
+ * Copyright 2021 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope (.link-swatch) {
+  :scope {
+    display: inline;
+  }
+
+  .link-swatch-link {
+    display: inline;
+  }
+
+  .link-swatch-link:not(.undefined) {
+    cursor: pointer;
+    text-underline-offset: var(--sys-size-2);
+    color: var(--text-link);
+  }
+
+  .link-swatch-link:hover:not(.undefined) {
+    text-decoration: underline;
+  }
+
+  .link-swatch-link:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  .link-swatch-link.undefined {
+    opacity: 100%;
+    color: var(--text-disabled);
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./linkSwatch.css")} */`;
+
+// ../../front_end/panels/elements/components/LinkSwatch.ts
+var { html: html7, nothing: nothing4, Directives: { ifDefined, classMap: classMap3 } } = Lit2;
+function renderLinkSwatch(input) {
+  const { isDefined, text, title, tooltipId, jslogContext, classes } = input;
+  const buttonClasses = classMap3({
+    "link-style": true,
+    "text-button": true,
+    "link-swatch-link": true,
+    undefined: !isDefined
+  });
+  const linkText = text.trim();
+  const onActivate = (event) => {
+    if (event instanceof MouseEvent && event.button !== 0) {
+      return;
+    }
+    if (event instanceof KeyboardEvent && event.key !== Platform2.KeyboardUtilities.ENTER_KEY && event.key !== " ") {
+      return;
+    }
+    input.onLinkActivate(linkText);
+    event.consume(true);
+  };
+  const activationHandler = isDefined ? onActivate : null;
+  return html7`<span
+    class=${`link-swatch${classes ? ` ${classes}` : ""}`}
+    @mouseenter=${input.onMouseEnter}
+    @mouseleave=${input.onMouseLeave}
+  ><style>${linkSwatch_css_default}</style><button
+    .disabled=${!isDefined}
+    class=${buttonClasses}
+    type="button"
+    title=${ifDefined(title)}
+    aria-details=${ifDefined(tooltipId)}
+    @click=${activationHandler}
+    @keydown=${activationHandler}
+    role="link"
+    jslog=${jslogContext ? VisualLogging4.link().track({ click: true }).context(jslogContext) : nothing4}
+    tabindex=${ifDefined(isDefined ? -1 : void 0)}
+  >${text}</button></span>`;
+}
+
 // ../../front_end/panels/elements/components/CSSQuery.ts
-var { render: render7, html: html7 } = Lit2;
+var { render: render7, html: html8 } = Lit3;
 var { widget } = UI7.Widget;
 var DEFAULT_VIEW7 = (input, _output, target) => {
-  const queryClasses = Lit2.Directives.classMap({
+  const queryClasses = Lit3.Directives.classMap({
     query: true,
     editable: Boolean(input.onQueryTextClick)
   });
-  const queryText = html7`
+  const queryText = html8`
     <span class="query-text" @click=${input.onQueryTextClick}>${input.queryText.map((section, index) => {
     if (section.isVariable && input.matchedStyles && input.style && input.onLinkActivate) {
       const variableName = section.text;
@@ -1695,15 +1790,14 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
         }
       };
       const tooltipId = input.tooltipPrefix ? input.tooltipPrefix.get(index, variableName) : `css-query-${index}-${variableName}`;
-      const tooltip = { tooltipId };
-      return html7`
-            <devtools-link-swatch class="css-var-link" .data=${{
-        tooltip,
+      return html8`
+            ${renderLinkSwatch({
+        classes: "css-var-link",
+        tooltipId,
         text: variableName,
         isDefined,
         onLinkActivate
-      }}>
-            </devtools-link-swatch>
+      })}
             <devtools-tooltip
               id=${tooltipId}
               variant="rich"
@@ -1717,17 +1811,17 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
             </devtools-tooltip>
           `;
     }
-    return html7`${section.text}`;
+    return html8`${section.text}`;
   })}</span>
   `;
   render7(
-    html7`
+    html8`
       <style>${cssQuery_css_default}</style>
       <style>${UI7.inspectorCommonStyles}</style>
-      <div class=${queryClasses} jslog=${VisualLogging4.cssRuleHeader(input.jslogContext).track({ click: true, change: true })}>
+      <div class=${queryClasses} jslog=${VisualLogging5.cssRuleHeader(input.jslogContext).track({ click: true, change: true })}>
         <slot name="indent"></slot>
-        ${input.queryPrefix ? html7`<span>${input.queryPrefix + " "}</span>` : Lit2.nothing}
-        ${input.queryName ? html7`<span>${input.queryName + " "}</span>` : Lit2.nothing}
+        ${input.queryPrefix ? html8`<span>${input.queryPrefix + " "}</span>` : Lit3.nothing}
+        ${input.queryName ? html8`<span>${input.queryName + " "}</span>` : Lit3.nothing}
         ${queryText}<slot></slot> <span class="sidebar-pane-open-brace">{</span>
       </div>`,
     target,
@@ -1875,8 +1969,8 @@ import "../../../ui/components/node_text/node_text.js";
 import * as i18n11 from "../../../core/i18n/i18n.js";
 import * as SDK3 from "../../../core/sdk/sdk.js";
 import * as UI8 from "../../../ui/legacy/legacy.js";
-import { Directives as Directives4, html as html8, render as render8 } from "../../../ui/lit/lit.js";
-import * as VisualLogging5 from "../../../ui/visual_logging/visual_logging.js";
+import { Directives as Directives4, html as html9, render as render8 } from "../../../ui/lit/lit.js";
+import * as VisualLogging6 from "../../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/components/elementsBreadcrumbs.css.js
 var elementsBreadcrumbs_css_default = `/*
@@ -2048,7 +2142,7 @@ var determineElementTitle = (domNode) => {
 };
 
 // ../../front_end/panels/elements/components/ElementsBreadcrumbs.ts
-var { classMap: classMap3 } = Directives4;
+var { classMap: classMap4 } = Directives4;
 var UIStrings6 = {
   /**
    * @description Accessible name for DOM tree breadcrumb navigation.
@@ -2094,9 +2188,9 @@ function renderOverflowButton(direction, disabled, overflowing, target) {
     const amount = crumbsWindow.clientWidth / 2;
     crumbsWindow.scrollBy({ left: direction === "left" ? -amount : amount, behavior: "smooth" });
   };
-  return html8`
+  return html9`
     <button
-      class=${classMap3({ overflow: true, [direction]: true, hidden: !overflowing })}
+      class=${classMap4({ overflow: true, [direction]: true, hidden: !overflowing })}
       @click=${onClick}
       ?disabled=${disabled}
       aria-label=${tooltipString}
@@ -2107,9 +2201,9 @@ function renderOverflowButton(direction, disabled, overflowing, target) {
   `;
 }
 var DEFAULT_VIEW8 = (input, _output, target) => {
-  render8(html8`
+  render8(html9`
     <style>${elementsBreadcrumbs_css_default}</style>
-    <nav class="crumbs" aria-label=${i18nString6(UIStrings6.breadcrumbs)} jslog=${VisualLogging5.elementsBreadcrumbs()}>
+    <nav class="crumbs" aria-label=${i18nString6(UIStrings6.breadcrumbs)} jslog=${VisualLogging6.elementsBreadcrumbs()}>
       ${renderOverflowButton("left", !input.canScrollLeft, input.overflowing, target)}
 
       <div class="crumbs-window"
@@ -2121,13 +2215,13 @@ var DEFAULT_VIEW8 = (input, _output, target) => {
   }}>
         <ul class="crumbs-scroll-container">
           ${input.crumbs.map((crumb) => {
-    return html8`
-              <li class=${classMap3({ crumb: true, selected: crumb.selected })}
+    return html9`
+              <li class=${classMap4({ crumb: true, selected: crumb.selected })}
                 data-node-id=${crumb.node.id}
                 data-crumb="true"
               >
                 <a href="#" draggable=false class="crumb-link"
-                  jslog=${VisualLogging5.item().track({ click: true, resize: true })}
+                  jslog=${VisualLogging6.item().track({ click: true, resize: true })}
                   @click=${(event) => {
       event.preventDefault();
       input.onCrumbClick(crumb.node);
@@ -2268,8 +2362,8 @@ import "../../../ui/kit/kit.js";
 import "../../../ui/components/node_text/node_text.js";
 import * as SDK4 from "../../../core/sdk/sdk.js";
 import * as UI9 from "../../../ui/legacy/legacy.js";
-import * as Lit3 from "../../../ui/lit/lit.js";
-import * as VisualLogging6 from "../../../ui/visual_logging/visual_logging.js";
+import * as Lit4 from "../../../ui/lit/lit.js";
+import * as VisualLogging7 from "../../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/components/queryContainer.css.js
 var queryContainer_css_default = `/*
@@ -2311,7 +2405,7 @@ var queryContainer_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./queryContainer.css")} */`;
 
 // ../../front_end/panels/elements/components/QueryContainer.ts
-var { render: render9, html: html9 } = Lit3;
+var { render: render9, html: html10 } = Lit4;
 var { PhysicalAxis, QueryAxis } = SDK4.CSSContainerQuery;
 var QueriedSizeRequestedEvent = class _QueriedSizeRequestedEvent extends Event {
   static eventName = "queriedsizerequested";
@@ -2322,31 +2416,31 @@ var QueriedSizeRequestedEvent = class _QueriedSizeRequestedEvent extends Event {
 var DEFAULT_VIEW9 = (input, _output, target) => {
   const renderQueriedSizeDetails = () => {
     if (!input.queriedSizeDetails || input.queriedSizeDetails.queryAxis === QueryAxis.NONE) {
-      return Lit3.nothing;
+      return Lit4.nothing;
     }
     const areBothAxesQueried = input.queriedSizeDetails.queryAxis === QueryAxis.BOTH;
-    const axisIconClasses = Lit3.Directives.classMap({
+    const axisIconClasses = Lit4.Directives.classMap({
       "axis-icon": true,
       hidden: areBothAxesQueried,
       vertical: input.queriedSizeDetails.physicalAxis === PhysicalAxis.VERTICAL
     });
-    return html9`
+    return html10`
       <span class="queried-size-details">
         (${input.queriedSizeDetails.queryAxis}
         <devtools-icon
           class=${axisIconClasses} name="width"></devtools-icon>
-        ) ${areBothAxesQueried && input.queriedSizeDetails.width ? " width: " : Lit3.nothing}
-        ${input.queriedSizeDetails.width || Lit3.nothing}
-        ${areBothAxesQueried && input.queriedSizeDetails.height ? " height: " : Lit3.nothing}
-        ${input.queriedSizeDetails.height || Lit3.nothing}
+        ) ${areBothAxesQueried && input.queriedSizeDetails.width ? " width: " : Lit4.nothing}
+        ${input.queriedSizeDetails.width || Lit4.nothing}
+        ${areBothAxesQueried && input.queriedSizeDetails.height ? " height: " : Lit4.nothing}
+        ${input.queriedSizeDetails.height || Lit4.nothing}
       </span>
     `;
   };
-  render9(html9`
+  render9(html10`
     <style>${queryContainer_css_default}</style>
     \u2192
     <a href="#" draggable=false class="container-link"
-       jslog=${VisualLogging6.cssRuleHeader("container-query").track({ click: true })}
+       jslog=${VisualLogging7.cssRuleHeader("container-query").track({ click: true })}
        @click=${(event) => {
     event.preventDefault();
     input.onContainerLinkClick?.();
@@ -2360,7 +2454,7 @@ var DEFAULT_VIEW9 = (input, _output, target) => {
   }}>
       </devtools-node-text>
     </a>
-    ${input.isContainerLinkHovered ? renderQueriedSizeDetails() : Lit3.nothing}
+    ${input.isContainerLinkHovered ? renderQueriedSizeDetails() : Lit4.nothing}
   `, target);
 };
 var QueryContainer = class extends UI9.Widget.Widget {
@@ -2442,8 +2536,8 @@ __export(StylePropertyEditor_exports, {
 import "../../../ui/kit/kit.js";
 import * as i18n13 from "../../../core/i18n/i18n.js";
 import * as UI10 from "../../../ui/legacy/legacy.js";
-import { Directives as Directives6, html as html10, render as render10 } from "../../../ui/lit/lit.js";
-import * as VisualLogging7 from "../../../ui/visual_logging/visual_logging.js";
+import { Directives as Directives6, html as html11, render as render10 } from "../../../ui/lit/lit.js";
+import * as VisualLogging8 from "../../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/components/stylePropertyEditor.css.js
 var stylePropertyEditor_css_default = `/*
@@ -2550,7 +2644,7 @@ var UIStrings7 = {
 };
 var str_7 = i18n13.i18n.registerUIStrings("panels/elements/components/StylePropertyEditor.ts", UIStrings7);
 var i18nString7 = i18n13.i18n.getLocalizedString.bind(void 0, str_7);
-var { classMap: classMap4 } = Directives6;
+var { classMap: classMap5 } = Directives6;
 var PropertySelectedEvent = class _PropertySelectedEvent extends Event {
   static eventName = "propertyselected";
   data;
@@ -2574,16 +2668,16 @@ function renderButton(input, propertyValue, propertyName, selected = false) {
     throw new Error(`Icon for ${query} is not found`);
   }
   const transform = `transform: rotate(${iconInfo.rotate}deg) scale(${iconInfo.scaleX}, ${iconInfo.scaleY})`;
-  const classes = classMap4({
+  const classes = classMap5({
     button: true,
     selected
   });
   const values = { propertyName, propertyValue };
   const title = selected ? i18nString7(UIStrings7.deselectButton, values) : i18nString7(UIStrings7.selectButton, values);
-  return html10`
+  return html11`
     <button title=${title}
             class=${classes}
-            jslog=${VisualLogging7.item().track({ click: true, resize: true }).context(`${propertyName}-${propertyValue}`)}
+            jslog=${VisualLogging8.item().track({ click: true, resize: true }).context(`${propertyName}-${propertyValue}`)}
             @click=${() => input.onButtonClick(propertyName, propertyValue, selected)}>
       <devtools-icon style=${transform} name=${iconInfo.iconName}>
       </devtools-icon>
@@ -2595,7 +2689,7 @@ function renderGridAutoFlowProperty(input, prop, shownValue, classes) {
   const isDense = authoredValue === "dense" || authoredValue === "row dense" || authoredValue === "column dense";
   const isRow = authoredValue === "row" || authoredValue === "row dense";
   const isColumn = authoredValue === "column" || authoredValue === "column dense";
-  return html10`<div class="row">
+  return html11`<div class="row">
     <div class="property">
       <span class="property-name">${prop.propertyName}</span>: <span class=${classes}>${shownValue}</span>
     </div>
@@ -2615,14 +2709,14 @@ function renderProperty(input, prop) {
   const authoredValue = input.authoredProperties.get(prop.propertyName);
   const notAuthored = !authoredValue;
   const shownValue = authoredValue || input.computedProperties.get(prop.propertyName);
-  const classes = classMap4({
+  const classes = classMap5({
     "property-value": true,
     "not-authored": notAuthored
   });
   if (prop.propertyName === "grid-auto-flow") {
     return renderGridAutoFlowProperty(input, prop, shownValue, classes);
   }
-  return html10`<div class="row">
+  return html11`<div class="row">
     <div class="property">
       <span class="property-name">${prop.propertyName}</span>: <span class=${classes}>${shownValue}</span>
     </div>
@@ -2632,7 +2726,7 @@ function renderProperty(input, prop) {
   </div>`;
 }
 var DEFAULT_VIEW10 = (input, _output, target) => {
-  render10(html10`
+  render10(html11`
     <style>${stylePropertyEditor_css_default}</style>
     <div class="container">
       ${input.editableProperties.map((prop) => renderProperty(input, prop))}
@@ -2923,6 +3017,7 @@ export {
   ComputedStyleTrace_exports as ComputedStyleTrace,
   ElementsBreadcrumbs_exports as ElementsBreadcrumbs,
   ElementsBreadcrumbsUtils_exports as ElementsBreadcrumbsUtils,
+  LinkSwatch_exports as LinkSwatch,
   QueryContainer_exports as QueryContainer,
   StylePropertyEditor_exports as StylePropertyEditor
 };

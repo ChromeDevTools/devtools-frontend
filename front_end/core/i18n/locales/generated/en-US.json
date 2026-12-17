@@ -908,6 +908,15 @@
   "entrypoints/main/main-meta.ts | cancelSearch": {
     "message": "Cancel search"
   },
+  "entrypoints/main/main-meta.ts | clearConsoleAndNetwork": {
+    "message": "Clear Console and Network"
+  },
+  "entrypoints/main/main-meta.ts | clearTag": {
+    "message": "clear"
+  },
+  "entrypoints/main/main-meta.ts | consoleTag": {
+    "message": "console"
+  },
   "entrypoints/main/main-meta.ts | darkCapital": {
     "message": "Dark"
   },
@@ -1078,6 +1087,9 @@
   },
   "entrypoints/main/MainImpl.ts | aiModelDownloaded": {
     "message": "AI model downloaded"
+  },
+  "entrypoints/main/MainImpl.ts | consoleAndNetworkCleared": {
+    "message": "Console and Network cleared"
   },
   "entrypoints/main/MainImpl.ts | customizeAndControlDevtools": {
     "message": "Customize and control DevTools"
@@ -4583,6 +4595,9 @@
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Show URL-decoded"
   },
+  "panels/application/CookieItemsView.ts | siteDataCleared": {
+    "message": "Site data cleared"
+  },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Filter by key or value"
   },
@@ -5014,6 +5029,9 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM storage items cleared"
+  },
+  "panels/application/DOMStorageItemsView.ts | siteDataCleared": {
+    "message": "Site data cleared"
   },
   "panels/application/ExtensionStorageItemsView.ts | extensionStorageItems": {
     "message": "Extension storage items"
@@ -6185,8 +6203,14 @@
   "panels/application/StorageItemsToolbar.ts | clearAll": {
     "message": "Clear all"
   },
+  "panels/application/StorageItemsToolbar.ts | clearAllSiteDataForOrigin": {
+    "message": "Clear all site data for origin"
+  },
   "panels/application/StorageItemsToolbar.ts | deleteSelected": {
     "message": "Delete selected"
+  },
+  "panels/application/StorageItemsToolbar.ts | moreClearOptions": {
+    "message": "More clear options"
   },
   "panels/application/StorageItemsToolbar.ts | refresh": {
     "message": "Refresh"
@@ -7970,6 +7994,9 @@
   "panels/elements/CSSRuleValidator.ts | unusedAnchorPositioning": {
     "message": "An anchor was defined but the element is hidden"
   },
+  "panels/elements/CSSShadowSwatch.ts | openShadowEditor": {
+    "message": "Open shadow editor"
+  },
   "panels/elements/CSSSpecificityBreakdown.ts | classLikeSpecificity": {
     "message": "(b) Class-like: {PH1}"
   },
@@ -8336,6 +8363,12 @@
   "panels/elements/elements-meta.ts | selectAnElementInThePageTo": {
     "message": "Select an element in the page to inspect it"
   },
+  "panels/elements/elements-meta.ts | selectAnElementInThePageToTooltip": {
+    "message": "Select an element in the page to inspect it (Alt+Click to keep inspecting)"
+  },
+  "panels/elements/elements-meta.ts | selectAnElementInThePageToTooltipMac": {
+    "message": "Select an element in the page to inspect it (Option+Click to keep inspecting)"
+  },
   "panels/elements/elements-meta.ts | showAreaNames": {
     "message": "Show area names"
   },
@@ -8672,9 +8705,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Open in Sources panel"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Open shadow editor"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Overridden by animation styles. {PH1}"
   },
@@ -8747,6 +8777,9 @@
   "panels/emulation/DeviceModeToolbar.ts | closeDevtools": {
     "message": "Close DevTools"
   },
+  "panels/emulation/DeviceModeToolbar.ts | custom": {
+    "message": "Custom"
+  },
   "panels/emulation/DeviceModeToolbar.ts | defaultF": {
     "message": "{PH1} (default)"
   },
@@ -8786,8 +8819,14 @@
   "panels/emulation/DeviceModeToolbar.ts | moreOptions": {
     "message": "More options"
   },
+  "panels/emulation/DeviceModeToolbar.ts | nextDevice": {
+    "message": "Next device"
+  },
   "panels/emulation/DeviceModeToolbar.ts | portrait": {
     "message": "Portrait"
+  },
+  "panels/emulation/DeviceModeToolbar.ts | previousDevice": {
+    "message": "Previous device"
   },
   "panels/emulation/DeviceModeToolbar.ts | removeDevicePixelRatio": {
     "message": "Remove device pixel ratio"

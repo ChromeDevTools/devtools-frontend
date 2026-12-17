@@ -112,6 +112,11 @@ export interface SplitPaneViewInput {
         annotationEntryToColorMap: Map<Trace.Types.Events.Event, string>;
     };
     showLandingPage: boolean;
+    /**
+     * Whether to render the minimap and the flame chart. Both only display a
+     * trace, so the landing page does not need them.
+     */
+    mountTraceView: boolean;
     statusDialog: StatusDialogConfig | null;
     onOverviewMouseMove: (timeInMicroSeconds: Trace.Types.Timing.Micro) => void;
     onOverviewMouseLeave: () => void;

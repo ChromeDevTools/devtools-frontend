@@ -2589,6 +2589,7 @@ var Network;
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
+    DeviceBoundSessionFetchResult2["CrossSiteRegistrationSessionConfig"] = "CrossSiteRegistrationSessionConfig";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -19190,7 +19191,7 @@ var ResourceFrameNode = class extends DataGridItem {
       if (this.#dataText.length > 0) {
         this.#binaryView = new BinaryResourceView(
           TextUtils11.StreamingContentData.StreamingContentData.from(
-            new TextUtils11.ContentData.ContentData(this.#dataText, true, "applicaiton/octet-stream")
+            new TextUtils11.ContentData.ContentData(this.#dataText, true, "application/octet-stream")
           ),
           Platform13.DevToolsPath.EmptyUrlString,
           Common21.ResourceType.resourceTypes.WebSocket

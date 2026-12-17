@@ -19,7 +19,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
       <button class="goto" @click=${onNavigateToSource} jslog=${VisualLogging.action('elements.jump-to-style').track({ click: true })}></button>
       <slot name="trace-value" @click=${onNavigateToSource}></slot>
       <span class="trace-selector">${input.selector}</span>
-      <span class="trace-link"><slot name="trace-link"></slot></span>
+      <span class="trace-link">${input.ruleOriginNode ?? html `<slot name="trace-link"></slot>`}</span>
     </div>
   `, target, { container: { classes: ['computed-style-trace'] } });
     // clang-format on
@@ -28,6 +28,7 @@ export class ComputedStyleTrace extends UI.Widget.Widget {
     #selector = '';
     #active = false;
     #onNavigateToSource = () => { };
+    #ruleOriginNode;
     #view;
     constructor(element, view = DEFAULT_VIEW) {
         super(element, { useShadowDom: 'pure' });
@@ -58,11 +59,19 @@ export class ComputedStyleTrace extends UI.Widget.Widget {
         this.#onNavigateToSource = onNavigateToSource;
         this.requestUpdate();
     }
+    set ruleOriginNode(ruleOriginNode) {
+        if (ruleOriginNode === this.#ruleOriginNode) {
+            return;
+        }
+        this.#ruleOriginNode = ruleOriginNode;
+        this.requestUpdate();
+    }
     performUpdate() {
         this.#view({
             selector: this.#selector,
             active: this.#active,
             onNavigateToSource: this.#onNavigateToSource,
+            ruleOriginNode: this.#ruleOriginNode,
         }, undefined, this.contentElement);
     }
 }

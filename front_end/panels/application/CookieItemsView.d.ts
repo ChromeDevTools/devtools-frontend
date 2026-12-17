@@ -18,6 +18,7 @@ interface CookieItemsViewInput {
     onDelete: (arg0: SDK.Cookie.Cookie, arg1: () => void) => void;
     onDeleteSelectedItems: () => void;
     onDeleteAllItems: () => void;
+    onClearOriginSiteData: () => void;
     onRefreshItems: () => void;
     aiButtonIsEnabled: boolean;
     onPopulateAiContextMenu: (cookie: SDK.Cookie.Cookie, contextMenu: UI.ContextMenu.ContextMenu) => void;
@@ -41,6 +42,7 @@ export declare class CookieItemsView extends UI.Widget.VBox {
      * This will only delete the currently visible cookies.
      */
     deleteAllItems(): void;
+    clearOriginSiteData(): void;
     deleteSelectedItem(): void;
     refreshItems(): void;
 }

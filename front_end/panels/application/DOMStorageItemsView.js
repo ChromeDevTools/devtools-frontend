@@ -35,6 +35,7 @@ import * as UI from '../../ui/legacy/legacy.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as PanelsCommon from '../common/common.js';
 import { KeyValueStorageItemsView } from './KeyValueStorageItemsView.js';
+import { AllStorageTypes, StorageView } from './StorageView.js';
 const UIStrings = {
     /**
      * @description Accessible name for the DOM storage items datagrid in the Application panel.
@@ -48,6 +49,10 @@ const UIStrings = {
      * @description Screen reader announcement when a DOM storage key-value item is deleted.
      */
     domStorageItemDeleted: 'The storage item was deleted',
+    /**
+     * @description Screen reader announcement when all site data for the current origin is cleared from the DOM storage view toolbar.
+     */
+    siteDataCleared: 'Site data cleared',
 };
 const str_ = i18n.i18n.registerUIStrings('panels/application/DOMStorageItemsView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
@@ -80,6 +85,7 @@ export class DOMStorageItemsView extends KeyValueStorageItemsView {
         if (domStorage.storageKey) {
             this.toolbar?.setStorageKey(domStorage.storageKey);
         }
+        this.toolbar?.setCanClearOriginSiteData(Boolean(domStorage.storageKey));
         this.#eventListeners = [
             this.#domStorage.addEventListener("DOMStorageItemsCleared" /* SDK.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEMS_CLEARED */, this.#domStorageItemsCleared, this),
             this.#domStorage.addEventListener("DOMStorageItemRemoved" /* SDK.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEM_REMOVED */, this.#domStorageItemRemoved, this),
@@ -155,6 +161,22 @@ export class DOMStorageItemsView extends KeyValueStorageItemsView {
         this.#domStorage.clear();
         // explicitly clear the view because the event won't be fired when it has no items
         this.#domStorageItemsCleared();
+    }
+    clearOriginSiteData() {
+        const storageKey = this.#domStorage.storageKey;
+        if (!storageKey) {
+            return;
+        }
+        const target = SDK.TargetManager.TargetManager.instance().targets().find(candidate => candidate.model(SDK.DOMStorageModel.DOMStorageModel)?.storageForId(this.#domStorage.id) ===
+            this.#domStorage) ??
+            SDK.TargetManager.TargetManager.instance().primaryPageTarget();
+        if (!target) {
+            return;
+        }
+        const origin = SDK.StorageKeyManager.parseStorageKey(storageKey).origin || null;
+        StorageView.clear(target, storageKey, origin, AllStorageTypes, false);
+        super.itemsCleared();
+        UI.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.siteDataCleared));
     }
     selectedItemChanged(item) {
         this.#setAiStorageContext(item);

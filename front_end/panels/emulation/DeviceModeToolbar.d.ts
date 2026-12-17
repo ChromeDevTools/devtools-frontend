@@ -3,18 +3,27 @@ import * as Common from '../../core/common/common.js';
 import * as EmulationModel from '../../models/emulation/emulation.js';
 import * as UI from '../../ui/legacy/legacy.js';
 export interface DeviceModeOption {
-    device: EmulationModel.EmulatedDevices.EmulatedDevice;
+    device: EmulationModel.EmulatedDevices.EmulatedDevice | null;
     title: string;
     selected: boolean;
     jslogContext: string;
 }
 export interface DeviceGroup {
-    category: EmulationModel.EmulatedDevices.Category;
+    label: string;
     options: DeviceModeOption[];
+}
+export interface DeviceModeOptions {
+    responsive: DeviceModeOption;
+    groups: DeviceGroup[];
+    edit: {
+        title: string;
+        jslogContext: string;
+    };
 }
 export interface ViewInput {
     isResponsive: boolean;
     isFullHeight: boolean;
+    hasDevicePresets: boolean;
     widthValue: string;
     heightValue: string;
     heightPlaceholder: string;
@@ -22,19 +31,7 @@ export interface ViewInput {
     modeButtonDisabled: boolean;
     showSpanButton: boolean;
     showPostureItem: boolean;
-    deviceModeOptions: {
-        responsive: {
-            title: string;
-            selected: boolean;
-            jslogContext: string;
-        };
-        standard: DeviceGroup[];
-        custom: DeviceModeOption[];
-        edit: {
-            title: string;
-            jslogContext: string;
-        };
-    };
+    deviceModeOptions: DeviceModeOptions;
     scaleOptions: Array<{
         title: string;
         value: number;
@@ -69,6 +66,8 @@ export interface ViewInput {
     uaText: string;
     postureText: string;
     onDeviceChange: (event: Event) => void;
+    onPreviousDevice: () => void;
+    onNextDevice: () => void;
     onWidthChange: (event: Event) => void;
     onHeightChange: (event: Event) => void;
     onScaleChange: (event: Event) => void;

@@ -3,8 +3,8 @@ import '../../ui/legacy/legacy.js';
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as ComputedStyleModule from '../../models/computed_style/computed_style.js';
-import * as TreeOutline from '../../ui/components/tree_outline/tree_outline.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import { type TemplateResult } from '../../ui/lit/lit.js';
 import { type Category } from './PropertyNameCategories.js';
 export type ComputedStyleData = {
     tag: 'property';
@@ -20,8 +20,21 @@ export type ComputedStyleData = {
     tag: 'category';
     name: string;
 };
+export interface ComputedStyleTreeNode {
+    id: string;
+    treeNodeData: ComputedStyleData;
+    jslogContext?: string;
+    children?: ComputedStyleTreeNode[];
+}
+export interface ComputedStyleTreeData {
+    tree: ComputedStyleTreeNode[];
+    renderNode: (node: ComputedStyleTreeNode) => TemplateResult;
+}
 export interface ComputedStyleWidgetInput {
-    treeData: TreeOutline.TreeOutline.TreeOutlineData<ComputedStyleData>;
+    treeData: ComputedStyleTreeData;
+    expandedNodeIds: ReadonlySet<string>;
+    collapsedCategoryIds: ReadonlySet<string>;
+    onToggleExpand: (nodeId: string, expanded: boolean, isCategory: boolean) => void;
     isNarrow: boolean;
     hasMatches: boolean;
     showInheritedComputedStylePropertiesSetting: Common.Settings.Setting<boolean>;
@@ -32,10 +45,7 @@ export interface ComputedStyleWidgetInput {
     onRegexToggled: (isRegex: boolean) => void;
     includeToolbar: boolean;
 }
-export interface ViewOutput {
-    expandGroupLists?: () => Promise<void>;
-}
-export type View = (input: ComputedStyleWidgetInput, output: ViewOutput, target: HTMLElement) => void;
+export type View = (input: ComputedStyleWidgetInput, output: undefined, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;
 export declare class ComputedStyleWidget extends UI.Widget.VBox {
     #private;
@@ -57,7 +67,7 @@ export declare class ComputedStyleWidget extends UI.Widget.VBox {
     get matchedStyles(): SDK.CSSMatchedStyles.CSSMatchedStyles | null;
     set matchedStyles(matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles | null);
     set propertyTraces(propertyTraces: Map<string, SDK.CSSProperty.CSSProperty[]> | null);
-    performUpdate(): Promise<void>;
+    performUpdate(): void;
     private buildTraceNode;
     private createTreeNodeRenderer;
     private buildTreeNode;

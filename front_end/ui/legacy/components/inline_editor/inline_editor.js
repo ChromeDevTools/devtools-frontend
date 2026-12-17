@@ -1107,153 +1107,19 @@ var BezierChangedEvent = class _BezierChangedEvent extends Event {
   }
 };
 
-// ../../front_end/ui/legacy/components/inline_editor/ColorMixSwatch.ts
-var ColorMixSwatch_exports = {};
-__export(ColorMixSwatch_exports, {
-  ColorMixChangedEvent: () => ColorMixChangedEvent,
-  ColorMixSwatch: () => ColorMixSwatch,
-  serializeColorMix: () => serializeColorMix
-});
-import * as Common2 from "../../../../core/common/common.js";
-import * as Lit from "../../../lit/lit.js";
-import * as VisualLogging4 from "../../../visual_logging/visual_logging.js";
-
-// gen/front_end/ui/legacy/components/inline_editor/colorMixSwatch.css.js
-var colorMixSwatch_css_default = `/*
- * Copyright 2022 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-.swatch-icon {
-  display: inline-grid;
-  inline-size: 15px;
-  grid: [stack] 1fr / [stack] 1fr;
-  margin-left: var(--sys-size-1);
-  margin-right: var(--sys-size-1);
-  vertical-align: calc(-1 * var(--sys-size-1));
-  color: var(--color); /* stylelint-disable-line plugin/use_theme_colors */
-}
-
-.swatch-icon.mix-only {
-  inline-size: 10px;
-}
-
-.swatch {
-  aspect-ratio: 1 / 1;
-  display: inline-block;
-  width: 10px;
-  border-radius: var(--sys-shape-corner-full);
-  /* stylelint-disable-next-line plugin/use_theme_colors */
-  background: linear-gradient(var(--color), var(--color)),
-    var(--image-file-checker);
-  box-shadow: inset 0 0 0 0.5px rgb(128 128 128 / 60%); /* stylelint-disable-line plugin/use_theme_colors */
-  grid-area: stack;
-}
-
-.swatch-right {
-  justify-self: end;
-}
-
-.swatch-mix {
-  box-shadow: none;
-  justify-self: end;
-  mask: radial-gradient(
-    circle at 0% center,
-    rgb(0 0 0) 50%,
-    rgb(0 0 0 / 0%) calc(50% + 0.5px)
-  );
-}
-
-/*# sourceURL=${import.meta.resolve("./colorMixSwatch.css")} */`;
-
-// ../../front_end/ui/legacy/components/inline_editor/ColorMixSwatch.ts
-var { html, render, Directives: { ref, classMap } } = Lit;
-var ColorMixChangedEvent = class _ColorMixChangedEvent extends Event {
-  static eventName = "colormixchanged";
-  data;
-  constructor(text) {
-    super(_ColorMixChangedEvent.eventName, {});
-    this.data = { text };
-  }
-};
-function serializeColorMix(space, items) {
-  return `color-mix(${space ? `${space}, ` : ""}${items.join(", ")})`;
-}
-var ColorMixSwatch = class extends HTMLElement {
-  shadow = this.attachShadow({ mode: "open" });
-  space = "";
-  // in srgb
-  items = [];
-  // hotpink 20%, white
-  colors = [];
-  // hotpink, white
-  #icon = null;
-  mixedColor() {
-    const colorText = this.#icon?.computedStyleMap().get("color")?.toString() ?? null;
-    return colorText ? Common2.Color.parse(colorText) : null;
-  }
-  setColorMix(space, items) {
-    this.space = space;
-    this.items = [...items];
-    this.colors = items.map(() => "");
-    this.dispatchEvent(new ColorMixChangedEvent(this.getText()));
-    this.#render();
-  }
-  setColor(index, text) {
-    if (index < 0 || index >= this.items.length) {
-      return;
-    }
-    if (this.colors[index]) {
-      this.items[index] = this.items[index].replace(this.colors[index], text);
-    }
-    this.colors[index] = text;
-    this.dispatchEvent(new ColorMixChangedEvent(this.getText()));
-    this.#render();
-  }
-  getText() {
-    if (!this.items.length) {
-      return "";
-    }
-    return serializeColorMix(this.space, this.items);
-  }
-  #render() {
-    const colorMixText = this.getText();
-    if (!colorMixText || this.colors.some((color) => !color)) {
-      render(colorMixText, this.shadow, { host: this });
-      return;
-    }
-    const mixOnly = this.colors.length !== 2;
-    render(
-      html`<style>${colorMixSwatch_css_default}</style><div class=${classMap({ "swatch-icon": true, "mix-only": mixOnly })}
-      ${ref((e) => {
-        this.#icon = e;
-      })}
-      jslog=${VisualLogging4.cssColorMix()}
-      style="--color: ${colorMixText}">${mixOnly ? html`
-        <span class="swatch" id="mix-result" style="--color: ${colorMixText}"></span>` : html`
-        <span class="swatch swatch-left" id="swatch-1" style="--color: ${this.colors[0]}"></span>
-        <span class="swatch swatch-right" id="swatch-2" style="--color: ${this.colors[1]}"></span>
-        <span class="swatch swatch-mix" id="mix-result" style="--color: ${colorMixText}"></span>`}</div>`,
-      this.shadow,
-      { host: this }
-    );
-  }
-};
-customElements.define("devtools-color-mix-swatch", ColorMixSwatch);
-
 // ../../front_end/ui/legacy/components/inline_editor/ColorSwatch.ts
 var ColorSwatch_exports = {};
 __export(ColorSwatch_exports, {
   ClickEvent: () => ClickEvent,
   ColorChangedEvent: () => ColorChangedEvent,
   ColorFormatChangedEvent: () => ColorFormatChangedEvent,
-  ColorSwatch: () => ColorSwatch
+  ColorSwatch: () => ColorSwatch,
+  DEFAULT_VIEW: () => DEFAULT_VIEW
 });
 import * as i18n3 from "../../../../core/i18n/i18n.js";
 import * as ColorPicker from "../color_picker/color_picker.js";
-import * as Lit2 from "../../../lit/lit.js";
-import * as VisualLogging5 from "../../../visual_logging/visual_logging.js";
+import * as Lit from "../../../lit/lit.js";
+import * as VisualLogging4 from "../../../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/components/inline_editor/colorSwatch.css.js
 var colorSwatch_css_default = `/*
@@ -1305,7 +1171,7 @@ var colorSwatch_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./colorSwatch.css")} */`;
 
 // ../../front_end/ui/legacy/components/inline_editor/ColorSwatch.ts
-var { html: html2 } = Lit2;
+var { html, render, Directives: { classMap, ref, styleMap } } = Lit;
 var UIStrings2 = {
   /**
    * @description Tooltip text for the color swatch in the inline editor.
@@ -1336,18 +1202,79 @@ var ClickEvent = class _ClickEvent extends Event {
     super(_ClickEvent.eventName, {});
   }
 };
+function stopPropagation(event) {
+  event.stopPropagation();
+}
+var DEFAULT_VIEW = (input, output, target) => {
+  const colorSwatchClasses = classMap({
+    "color-swatch": true,
+    readonly: input.readonly
+  });
+  const showFormatPicker = (event) => {
+    const contextMenu = new ColorPicker.FormatPickerContextMenu.FormatPickerContextMenu(input.color);
+    void contextMenu.show(event, input.onColorFormatChanged);
+  };
+  const onClick = (event) => {
+    if (input.readonly || event.button > 1) {
+      return;
+    }
+    event.stopPropagation();
+    if (event.shiftKey) {
+      showFormatPicker(event);
+    } else {
+      input.onClick();
+    }
+  };
+  const onKeyDown = (event) => {
+    if (!(event instanceof KeyboardEvent) || input.readonly || event.isComposing || event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+    event.stopPropagation();
+    if (event.shiftKey) {
+      showFormatPicker(event);
+    } else {
+      input.onClick();
+    }
+  };
+  const onSwatchRef = (element) => {
+    output.getAnchorBox = element ? () => element.boxInWindow() : void 0;
+  };
+  render(
+    html`<style>${colorSwatch_css_default}</style><span
+        class=${colorSwatchClasses}
+        title=${input.tooltip}
+        ${ref(onSwatchRef)}><span
+          class="color-swatch-inner"
+          style=${styleMap({ "background-color": input.backgroundColor })}
+          jslog=${VisualLogging4.showStyleEditor("color").track({ click: true })}
+          @click=${onClick}
+          @mousedown=${stopPropagation}
+          @dblclick=${stopPropagation}></span></span>`,
+    target,
+    { container: { listeners: { keydown: onKeyDown } } }
+  );
+};
 var ColorSwatch = class extends HTMLElement {
-  shadow = this.attachShadow({ mode: "open" });
-  tooltip = i18nString2(UIStrings2.shiftclickToChangeColorFormat);
+  #shadow = this.attachShadow({ mode: "open" });
+  #view;
+  #output = {};
+  #tooltip = i18nString2(UIStrings2.shiftclickToChangeColorFormat);
   #color = null;
   #readonly = false;
-  constructor(tooltip) {
+  #onClick = () => this.#activate();
+  #onColorFormatChanged = (color) => {
+    if (this.#readonly) {
+      return;
+    }
+    this.dispatchEvent(new ColorFormatChangedEvent(color));
+  };
+  constructor(tooltip, view = DEFAULT_VIEW) {
     super();
     if (tooltip) {
-      this.tooltip = tooltip;
+      this.#tooltip = tooltip;
     }
+    this.#view = view;
     this.tabIndex = -1;
-    this.addEventListener("keydown", (e) => this.onActivate(e));
   }
   static isColorSwatch(element) {
     return element.localName === "devtools-color-swatch";
@@ -1375,66 +1302,36 @@ var ColorSwatch = class extends HTMLElement {
     return this.#color;
   }
   get anchorBox() {
-    const swatch = this.shadow.querySelector(".color-swatch");
-    return swatch ? swatch.boxInWindow() : null;
+    return this.#output.getAnchorBox?.() ?? null;
   }
   getText() {
     return this.#color?.getAuthoredText() ?? this.#color?.asString();
   }
   /**
-   * Render this swatch given a color object or text to be parsed as a color.
-   * @param color The color object or string to use for this swatch.
+   * Render this swatch given a color object.
+   * @param color The color object to use for this swatch.
    */
   renderColor(color) {
     this.#color = color;
-    const colorSwatchClasses = Lit2.Directives.classMap({
-      "color-swatch": true,
-      readonly: this.#readonly
-    });
-    Lit2.render(
-      html2`<style>${colorSwatch_css_default}</style><span
-          class=${colorSwatchClasses}
-          title=${this.tooltip}><span
-            class="color-swatch-inner"
-            style="background-color: ${color.asString()};"
-            jslog=${VisualLogging5.showStyleEditor("color").track({ click: true })}
-            @click=${this.onActivate}
-            @mousedown=${this.consume}
-            @dblclick=${this.consume}></span></span>`,
-      this.shadow,
-      { host: this }
-    );
+    const input = {
+      color,
+      backgroundColor: color.asString(),
+      tooltip: this.#tooltip,
+      readonly: this.#readonly,
+      onClick: this.#onClick,
+      onColorFormatChanged: this.#onColorFormatChanged
+    };
+    this.#view(input, this.#output, this.#shadow);
   }
-  onActivate(e) {
+  #activate() {
     if (this.#readonly) {
       return;
     }
-    if (e instanceof KeyboardEvent && e.key !== "Enter" && e.key !== " " || e instanceof MouseEvent && e.button > 1) {
-      return;
-    }
-    if (e.shiftKey) {
-      e.stopPropagation();
-      this.showFormatPicker(e);
-      return;
-    }
     this.dispatchEvent(new ClickEvent());
-    this.consume(e);
-  }
-  consume(e) {
-    e.stopPropagation();
   }
   setColor(color) {
     this.renderColor(color);
     this.dispatchEvent(new ColorChangedEvent(color));
-  }
-  showFormatPicker(e) {
-    if (!this.#color) {
-      return;
-    }
-    const contextMenu = new ColorPicker.FormatPickerContextMenu.FormatPickerContextMenu(this.#color);
-    void contextMenu.show(e, (color) => {
-      this.dispatchEvent(new ColorFormatChangedEvent(color));
-    });
   }
 };
 customElements.define("devtools-color-swatch", ColorSwatch);
@@ -1443,14 +1340,56 @@ customElements.define("devtools-color-swatch", ColorSwatch);
 var CSSAngle_exports = {};
 __export(CSSAngle_exports, {
   CSSAngle: () => CSSAngle,
-  PopoverToggledEvent: () => PopoverToggledEvent,
-  UnitChangedEvent: () => UnitChangedEvent
+  DEFAULT_VIEW: () => DEFAULT_VIEW3
 });
+import * as Platform4 from "../../../../core/platform/platform.js";
+import * as Lit4 from "../../../lit/lit.js";
+import * as UI6 from "../../legacy.js";
+
+// gen/front_end/ui/legacy/components/inline_editor/cssAngle.css.js
+var cssAngle_css_default = `/*
+ * Copyright 2021 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  :scope.widget.css-angle-widget {
+    display: inline-block;
+    contain: none;
+  }
+
+  .css-angle {
+    display: inline-block;
+    position: relative;
+    outline: none;
+
+    .preview {
+      display: inline-block;
+    }
+
+    .css-angle-swatch {
+      display: inline-block;
+      contain: none;
+      user-select: none;
+    }
+
+    .popover-css-angle {
+      --override-dial-color: var(--sys-color-neutral-outline);
+
+      position: fixed;
+      z-index: 2;
+    }
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./cssAngle.css")} */`;
 
 // ../../front_end/ui/legacy/components/inline_editor/CSSAngleEditor.ts
-import * as Common3 from "../../../../core/common/common.js";
-import * as Lit3 from "../../../lit/lit.js";
-import * as VisualLogging6 from "../../../visual_logging/visual_logging.js";
+import * as Common2 from "../../../../core/common/common.js";
+import * as Lit2 from "../../../lit/lit.js";
+import * as VisualLogging5 from "../../../visual_logging/visual_logging.js";
+import * as UI5 from "../../legacy.js";
 
 // gen/front_end/ui/legacy/components/inline_editor/cssAngleEditor.css.js
 var cssAngleEditor_css_default = `/*
@@ -1458,6 +1397,14 @@ var cssAngleEditor_css_default = `/*
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
  */
+
+:host {
+  --override-dial-color: var(--sys-color-neutral-outline);
+  --clock-dial-length: 6px;
+
+  position: fixed;
+  z-index: 2;
+}
 
 .editor.interacting::before {
   content: '';
@@ -1474,6 +1421,7 @@ var cssAngleEditor_css_default = `/*
 }
 
 .clock {
+  box-sizing: content-box;
   top: var(--sys-size-4);
   width: 6em;
   height: 6em;
@@ -1690,41 +1638,132 @@ var getNewAngleFromEvent = (angle, event) => {
 };
 
 // ../../front_end/ui/legacy/components/inline_editor/CSSAngleEditor.ts
-var { render: render3, html: html3 } = Lit3;
-var styleMap = Lit3.Directives.styleMap;
+var { render: render2, html: html2, Directives: { styleMap: styleMap2, classMap: classMap2 } } = Lit2;
 var CLOCK_DIAL_LENGTH = 6;
-var CSSAngleEditor = class extends HTMLElement {
-  shadow = this.attachShadow({ mode: "open" });
-  angle = {
+var DEFAULT_CLOCK_RADIUS = 77 / 2;
+var DEFAULT_VIEW2 = (input, _output, target) => {
+  const clockStyles = {
+    background: input.background
+  };
+  const { translateX, translateY } = get2DTranslationsForAngle(input.angle, input.clockRadius / 2);
+  const handStyles = {
+    transform: `translate(${translateX}px, ${translateY}px) rotate(${input.angle.value}${input.angle.unit})`
+  };
+  const dialRadius = input.clockRadius - CLOCK_DIAL_LENGTH - 3;
+  const dials = [0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+    const dialPos = get2DTranslationsForAngle({ value: deg, unit: "deg" /* DEG */ }, dialRadius);
+    const dialStyles = {
+      transform: `translate(${dialPos.translateX}px, ${dialPos.translateY}px) rotate(${deg}deg)`
+    };
+    return html2`<span class="dial" style=${styleMap2(dialStyles)}></span>`;
+  });
+  render2(html2`
+    <style>${cssAngleEditor_css_default}</style>
+    <div
+      class=${classMap2({ editor: true, interacting: input.interacting })}
+      jslog=${VisualLogging5.dialog("cssAngleEditor").track({ click: true, drag: true, resize: true, keydown: "Enter|Escape" })}
+    >
+      <span class="pointer"></span>
+      <div
+        class="clock"
+        style=${styleMap2(clockStyles)}
+        @mousedown=${(event) => {
+    event.stopPropagation();
+    input.onStartDrag(
+      event.pageX,
+      event.pageY,
+      event.shiftKey,
+      event.target instanceof Node ? event.target.ownerDocument : null
+    );
+  }}
+        @wheel=${(event) => {
+    event.preventDefault();
+    const newAngle = getNewAngleFromEvent(input.angle, event);
+    if (newAngle) {
+      input.onAngleChange(newAngle);
+    }
+  }}>
+        ${dials}
+        <div class="hand" style=${styleMap2(handStyles)}></div>
+        <span class="center"></span>
+      </div>
+    </div>
+  `, target, { container: { classes: ["css-angle-editor"] } });
+};
+var CSSAngleEditor = class extends UI5.Widget.Widget {
+  #view;
+  #angle = {
     value: 0,
     unit: "rad" /* RAD */
   };
-  onAngleUpdate;
-  background = "";
-  clockRadius = 77 / 2;
-  // By default the clock is 77 * 77.
-  dialTemplates;
-  mousemoveThrottler = new Common3.Throttler.Throttler(
+  #onAngleUpdate;
+  #background = "";
+  #clockRadius = DEFAULT_CLOCK_RADIUS;
+  #interacting = false;
+  #mousemoveThrottler = new Common2.Throttler.Throttler(
     16.67
     /* 60fps */
   );
-  mousemoveListener = this.onMousemove.bind(this);
-  connectedCallback() {
-    this.style.setProperty("--clock-dial-length", `${CLOCK_DIAL_LENGTH}px`);
+  #activeDocument = null;
+  #mousemoveListener = this.#onMousemove.bind(this);
+  #mouseupListener = this.#onMouseup.bind(this);
+  #onStartDrag = this.#startDrag.bind(this);
+  #onWheelAngleChange = (angle) => this.#onAngleUpdate?.(angle);
+  constructor(element, view = DEFAULT_VIEW2) {
+    super(element, { useShadowDom: "pure" });
+    this.#view = view;
   }
-  set data(data) {
-    this.angle = data.angle;
-    this.onAngleUpdate = data.onAngleUpdate;
-    this.background = data.background;
-    this.render();
+  get angle() {
+    return this.#angle;
   }
-  updateAngleFromMousePosition(mouseX, mouseY, shouldSnapToMultipleOf15Degrees) {
-    const clock = this.shadow.querySelector(".clock");
-    if (!clock || !this.onAngleUpdate) {
+  set angle(angle) {
+    if (this.#angle.value === angle.value && this.#angle.unit === angle.unit) {
+      return;
+    }
+    this.#angle = angle;
+    this.requestUpdate();
+  }
+  get onAngleUpdate() {
+    return this.#onAngleUpdate;
+  }
+  set onAngleUpdate(onAngleUpdate) {
+    if (this.#onAngleUpdate === onAngleUpdate) {
+      return;
+    }
+    this.#onAngleUpdate = onAngleUpdate;
+  }
+  get background() {
+    return this.#background;
+  }
+  set background(background) {
+    if (this.#background === background) {
+      return;
+    }
+    this.#background = background;
+    this.requestUpdate();
+  }
+  willHide() {
+    super.willHide();
+    this.#cleanupDragListeners();
+  }
+  #cleanupDragListeners() {
+    if (this.#activeDocument) {
+      this.#activeDocument.removeEventListener("mousemove", this.#mousemoveListener, { capture: true });
+      this.#activeDocument.removeEventListener("mouseup", this.#mouseupListener);
+      this.#activeDocument = null;
+    }
+    if (this.#interacting) {
+      this.#interacting = false;
+      this.requestUpdate();
+    }
+  }
+  #updateAngleFromMousePosition(mouseX, mouseY, shouldSnapToMultipleOf15Degrees) {
+    const clock = this.contentElement.querySelector(".clock");
+    if (!clock || !this.#onAngleUpdate) {
       return;
     }
     const { top, right, bottom, left } = clock.getBoundingClientRect();
-    this.clockRadius = (right - left) / 2;
+    this.#clockRadius = (right - left) / 2;
     const clockCenterX = (left + right) / 2;
     const clockCenterY = (bottom + top) / 2;
     const radian = -Math.atan2(mouseX - clockCenterX, mouseY - clockCenterY) + Math.PI;
@@ -1734,93 +1773,54 @@ var CSSAngleEditor = class extends HTMLElement {
         unit: "deg" /* DEG */
       });
       const closestMultipleOf15Degrees = Math.round(radian / multipleInRadian) * multipleInRadian;
-      this.onAngleUpdate(getAngleFromRadians(closestMultipleOf15Degrees, this.angle.unit));
+      this.#onAngleUpdate(getAngleFromRadians(closestMultipleOf15Degrees, this.#angle.unit));
     } else {
-      this.onAngleUpdate(getAngleFromRadians(radian, this.angle.unit));
+      this.#onAngleUpdate(getAngleFromRadians(radian, this.#angle.unit));
     }
   }
-  onEditorMousedown(event) {
-    event.stopPropagation();
-    this.updateAngleFromMousePosition(event.pageX, event.pageY, event.shiftKey);
-    const targetDocument = event.target instanceof Node && event.target.ownerDocument;
-    const editor = this.shadow.querySelector(".editor");
-    if (targetDocument && editor) {
-      targetDocument.addEventListener("mousemove", this.mousemoveListener, { capture: true });
-      editor.classList.add("interacting");
-      targetDocument.addEventListener("mouseup", () => {
-        targetDocument.removeEventListener("mousemove", this.mousemoveListener, { capture: true });
-        editor.classList.remove("interacting");
-      }, { once: true });
+  #startDrag(pageX, pageY, shiftKey, targetDocument) {
+    this.#updateAngleFromMousePosition(pageX, pageY, shiftKey);
+    if (targetDocument) {
+      this.#cleanupDragListeners();
+      this.#activeDocument = targetDocument;
+      this.#interacting = true;
+      this.requestUpdate();
+      targetDocument.addEventListener("mousemove", this.#mousemoveListener, { capture: true });
+      targetDocument.addEventListener("mouseup", this.#mouseupListener, { once: true });
     }
   }
-  onMousemove(event) {
+  #onMouseup() {
+    this.#cleanupDragListeners();
+  }
+  #onMousemove(event) {
     const isPressed = event.buttons === 1;
     if (!isPressed) {
       return;
     }
     event.preventDefault();
-    void this.mousemoveThrottler.schedule(() => {
-      this.updateAngleFromMousePosition(event.pageX, event.pageY, event.shiftKey);
+    void this.#mousemoveThrottler.schedule(() => {
+      this.#updateAngleFromMousePosition(event.pageX, event.pageY, event.shiftKey);
       return Promise.resolve();
     });
   }
-  onEditorWheel(event) {
-    if (!this.onAngleUpdate) {
-      return;
-    }
-    const newAngle = getNewAngleFromEvent(this.angle, event);
-    if (newAngle) {
-      this.onAngleUpdate(newAngle);
-    }
-    event.preventDefault();
-  }
-  render() {
-    const clockStyles = {
-      background: this.background
-    };
-    const { translateX, translateY } = get2DTranslationsForAngle(this.angle, this.clockRadius / 2);
-    const handStyles = {
-      transform: `translate(${translateX}px, ${translateY}px) rotate(${this.angle.value}${this.angle.unit})`
-    };
-    render3(html3`
-      <style>${cssAngleEditor_css_default}</style>
-      <div class="editor" jslog=${VisualLogging6.dialog("cssAngleEditor").track({ click: true, drag: true, resize: true, keydown: "Enter|Escape" })}>
-        <span class="pointer"></span>
-        <div
-          class="clock"
-          style=${styleMap(clockStyles)}
-          @mousedown=${this.onEditorMousedown}
-          @wheel=${this.onEditorWheel}>
-          ${this.renderDials()}
-          <div class="hand" style=${styleMap(handStyles)}></div>
-          <span class="center"></span>
-        </div>
-      </div>
-    `, this.shadow, {
-      host: this
-    });
-  }
-  renderDials() {
-    if (!this.dialTemplates) {
-      this.dialTemplates = [0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
-        const radius = this.clockRadius - CLOCK_DIAL_LENGTH - 3;
-        const { translateX, translateY } = get2DTranslationsForAngle({
-          value: deg,
-          unit: "deg" /* DEG */
-        }, radius);
-        const dialStyles = {
-          transform: `translate(${translateX}px, ${translateY}px) rotate(${deg}deg)`
-        };
-        return html3`<span class="dial" style=${styleMap(dialStyles)}></span>`;
-      });
-    }
-    return this.dialTemplates;
+  performUpdate() {
+    this.#view(
+      {
+        angle: this.#angle,
+        background: this.#background,
+        clockRadius: this.#clockRadius,
+        interacting: this.#interacting,
+        onStartDrag: this.#onStartDrag,
+        onAngleChange: this.#onWheelAngleChange
+      },
+      void 0,
+      this.contentElement
+    );
   }
 };
-customElements.define("devtools-css-angle-editor", CSSAngleEditor);
 
 // ../../front_end/ui/legacy/components/inline_editor/CSSAngleSwatch.ts
-import * as Lit4 from "../../../lit/lit.js";
+import * as Lit3 from "../../../lit/lit.js";
 
 // gen/front_end/ui/legacy/components/inline_editor/cssAngleSwatch.css.js
 var cssAngleSwatch_css_default = `/*
@@ -1829,306 +1829,290 @@ var cssAngleSwatch_css_default = `/*
  * found in the LICENSE file.
  */
 
-.swatch {
-  position: relative;
-  display: inline-block;
-  margin-bottom: calc(-1 * var(--sys-size-2));
-  width: 1em;
-  height: 1em;
-  border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
-  border-radius: var(--sys-shape-corner-full);
-  overflow: hidden;
-  cursor: pointer;
-  background-color: var(--sys-color-neutral-container);
-}
+@scope (.css-angle-swatch) {
+  :scope {
+    display: inline-block;
+    user-select: none;
+  }
 
-.mini-hand {
-  position: absolute;
-  margin: auto;
-  inset: 0;
-  height: 55%;
-  width: var(--sys-size-2);
-  background-color: var(--sys-color-tonal-container);
-  border-radius: 5px;
+  .swatch {
+    box-sizing: content-box;
+    position: relative;
+    display: inline-block;
+    margin-bottom: calc(-1 * var(--sys-size-2));
+    width: 1em;
+    height: 1em;
+    border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
+    border-radius: var(--sys-shape-corner-full);
+    overflow: hidden;
+    cursor: pointer;
+    background-color: var(--sys-color-neutral-container);
+  }
+
+  .mini-hand {
+    position: absolute;
+    margin: auto;
+    inset: 0;
+    height: 55%;
+    width: var(--sys-size-2);
+    background-color: var(--sys-color-tonal-container);
+    border-radius: 5px;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./cssAngleSwatch.css")} */`;
 
 // ../../front_end/ui/legacy/components/inline_editor/CSSAngleSwatch.ts
-var { render: render4, html: html4 } = Lit4;
-var styleMap2 = Lit4.Directives.styleMap;
-var swatchWidth = 11;
-var CSSAngleSwatch = class extends HTMLElement {
-  shadow = this.attachShadow({ mode: "open" });
-  angle = {
-    value: 0,
-    unit: "rad" /* RAD */
+var { html: html3, Directives: { styleMap: styleMap3 } } = Lit3;
+var SWATCH_WIDTH = 11;
+function renderCSSAngleSwatch(angle, options) {
+  const { translateX, translateY } = get2DTranslationsForAngle(angle, SWATCH_WIDTH / 4);
+  const miniHandStyle = {
+    transform: `translate(${translateX}px, ${translateY}px) rotate(${angle.value}${angle.unit})`
   };
-  set data(data) {
-    this.angle = data.angle;
-    this.render();
-  }
-  render() {
-    const { translateX, translateY } = get2DTranslationsForAngle(this.angle, swatchWidth / 4);
-    const miniHandStyle = {
-      transform: `translate(${translateX}px, ${translateY}px) rotate(${this.angle.value}${this.angle.unit})`
-    };
-    render4(html4`
-      <style>${cssAngleSwatch_css_default}</style>
-      <div class="swatch">
-        <span class="mini-hand" style=${styleMap2(miniHandStyle)}></span>
-      </div>
-    `, this.shadow, {
-      host: this
-    });
-  }
-};
-customElements.define("devtools-css-angle-swatch", CSSAngleSwatch);
-
-// ../../front_end/ui/legacy/components/inline_editor/CSSAngle.ts
-import * as Platform4 from "../../../../core/platform/platform.js";
-import * as Lit5 from "../../../lit/lit.js";
-
-// gen/front_end/ui/legacy/components/inline_editor/cssAngle.css.js
-var cssAngle_css_default = `/*
- * Copyright 2021 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-@scope to (devtools-widget > *) {
-  .css-angle {
-    display: inline-block;
-    position: relative;
-    outline: none;
-
-    .preview {
-      display: inline-block;
-    }
-  }
-
-  devtools-css-angle-swatch {
-    display: inline-block;
-    user-select: none;
-  }
-
-  devtools-css-angle-editor {
-    --override-dial-color: var(--sys-color-neutral-outline);
-
-    position: fixed;
-    z-index: 2;
-  }
+  return html3`
+    <span
+      class="css-angle-swatch"
+      @click=${options?.onClick}
+      @mousedown=${options?.onMousedown}
+      @dblclick=${options?.onDblclick}
+    ><style>${cssAngleSwatch_css_default}</style><span class="swatch"><span class="mini-hand" style=${styleMap3(miniHandStyle)}></span></span></span>
+  `;
 }
 
-/*# sourceURL=${import.meta.resolve("./cssAngle.css")} */`;
-
-// ../../front_end/ui/legacy/components/inline_editor/InlineEditorUtils.ts
-var InlineEditorUtils_exports = {};
-__export(InlineEditorUtils_exports, {
-  ValueChangedEvent: () => ValueChangedEvent
-});
-var ValueChangedEvent = class _ValueChangedEvent extends Event {
-  static eventName = "valuechanged";
-  data;
-  constructor(value2) {
-    super(_ValueChangedEvent.eventName, {});
-    this.data = { value: value2 };
-  }
-};
-
 // ../../front_end/ui/legacy/components/inline_editor/CSSAngle.ts
-var { render: render5, html: html5 } = Lit5;
-var styleMap3 = Lit5.Directives.styleMap;
-var PopoverToggledEvent = class _PopoverToggledEvent extends Event {
-  static eventName = "popovertoggled";
-  data;
-  constructor(open) {
-    super(_PopoverToggledEvent.eventName, {});
-    this.data = { open };
-  }
-};
-var UnitChangedEvent = class _UnitChangedEvent extends Event {
-  static eventName = "unitchanged";
-  data;
-  constructor(value2) {
-    super(_UnitChangedEvent.eventName, {});
-    this.data = { value: value2 };
-  }
-};
-var DefaultAngle = {
+var { render: render3, html: html4, nothing, Directives: { styleMap: styleMap4 } } = Lit4;
+var { widget } = UI6.Widget;
+var DEFAULT_ANGLE = {
   value: 0,
   unit: "rad" /* RAD */
 };
-var CSSAngle = class extends HTMLElement {
-  angle = DefaultAngle;
-  displayedAngle = DefaultAngle;
-  propertyValue = "";
-  containingPane;
-  angleElement = null;
-  swatchElement = null;
-  popoverOpen = false;
-  popoverStyleTop = "";
-  popoverStyleLeft = "";
-  onMinifyingAction = this.minify.bind(this);
-  set data(data) {
-    const parsedResult = parseText(data.angleText);
+var DEFAULT_VIEW3 = (input, _output, target) => {
+  const onIconActivate = (shiftKey) => {
+    if (shiftKey && !input.popoverOpen) {
+      input.onCycleUnit();
+    } else {
+      input.onTogglePopover();
+    }
+  };
+  const onKeydown = (event) => {
+    if (!input.popoverOpen) {
+      if (Platform4.KeyboardUtilities.isEnterOrSpaceKey(event)) {
+        event.consume(true);
+        onIconActivate(event.shiftKey);
+      }
+      return;
+    }
+    if (event.key === "Escape") {
+      event.consume(true);
+      input.onMinify();
+      if (event.currentTarget instanceof HTMLElement) {
+        event.currentTarget.blur();
+      }
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      const newAngle = getNewAngleFromEvent(input.angle, event);
+      if (newAngle) {
+        input.onAngleUpdate(newAngle);
+      }
+      event.consume(true);
+    }
+  };
+  const consume = (event) => event.consume();
+  render3(html4`
+    <style>${cssAngle_css_default}</style>
+    <div class="css-angle" @focusout=${input.onMinify} @keydown=${onKeydown} tabindex="-1">
+      <div class="preview">
+        ${renderCSSAngleSwatch(input.angle, {
+    onClick: (event) => {
+      event.consume();
+      onIconActivate(event.shiftKey);
+    },
+    onMousedown: consume,
+    onDblclick: consume
+  })}
+      </div>
+      ${input.popoverOpen ? html4`
+        <devtools-widget
+          class="popover popover-css-angle"
+          style=${styleMap4({ top: input.popoverStyleTop, left: input.popoverStyleLeft })}
+          ${widget(CSSAngleEditor, { angle: input.angle, onAngleUpdate: input.onAngleUpdate, background: input.contextualBackground })}
+        ></devtools-widget>
+      ` : nothing}
+    </div>
+  `, target, { container: { classes: ["css-angle-widget"] } });
+};
+var CSSAngle = class extends UI6.Widget.Widget {
+  #view;
+  #angle = DEFAULT_ANGLE;
+  #displayedAngle = DEFAULT_ANGLE;
+  #angleText = "";
+  #propertyValue = "";
+  #containingPane;
+  #popoverOpen = false;
+  #popoverStyleTop = "";
+  #popoverStyleLeft = "";
+  #onPopoverToggled;
+  #onValueChanged;
+  #onUnitChanged;
+  #onMinifyingAction = this.minify.bind(this);
+  #onTogglePopover = () => {
+    this.#popoverOpen ? this.minify() : this.popOver();
+  };
+  #onCycleUnit = () => this.#displayNextUnit();
+  #onMinify = () => this.minify();
+  #onAngleUpdate = (angle) => this.updateAngle(angle);
+  constructor(element, view = DEFAULT_VIEW3) {
+    super(element);
+    this.#view = view;
+  }
+  get angleText() {
+    return this.#angleText;
+  }
+  set angleText(angleText) {
+    if (this.#angleText === angleText) {
+      return;
+    }
+    const parsedResult = parseText(angleText);
     if (!parsedResult) {
       return;
     }
-    this.angle = parsedResult;
-    this.displayedAngle = { ...parsedResult };
-    this.containingPane = data.containingPane;
-    this.render();
+    this.#angleText = angleText;
+    this.#angle = parsedResult;
+    this.#displayedAngle = { ...parsedResult };
+    this.requestUpdate();
   }
-  disconnectedCallback() {
-    this.unbindMinifyingAction();
+  get containingPane() {
+    return this.#containingPane;
+  }
+  set containingPane(containingPane) {
+    if (this.#containingPane === containingPane) {
+      return;
+    }
+    if (this.#popoverOpen) {
+      this.#unbindMinifyingAction();
+    }
+    this.#containingPane = containingPane;
+    if (this.#popoverOpen) {
+      this.#bindMinifyingAction();
+    }
+  }
+  get propertyValue() {
+    return this.#propertyValue;
+  }
+  set propertyValue(value2) {
+    if (this.#propertyValue === value2) {
+      return;
+    }
+    this.#propertyValue = value2;
+    this.requestUpdate();
+  }
+  get onPopoverToggled() {
+    return this.#onPopoverToggled;
+  }
+  set onPopoverToggled(callback) {
+    this.#onPopoverToggled = callback;
+  }
+  get onValueChanged() {
+    return this.#onValueChanged;
+  }
+  set onValueChanged(callback) {
+    this.#onValueChanged = callback;
+  }
+  get onUnitChanged() {
+    return this.#onUnitChanged;
+  }
+  set onUnitChanged(callback) {
+    this.#onUnitChanged = callback;
+  }
+  willHide() {
+    super.willHide();
+    this.minify();
   }
   // We bind and unbind mouse event listeners upon popping over and minifying,
   // because we anticipate most of the time this widget is minified even when
   // it's attached to the DOM tree.
   popOver() {
-    if (!this.containingPane) {
+    if (!this.#containingPane) {
       return;
     }
-    if (!this.angleElement) {
-      this.angleElement = this.querySelector(".css-angle");
-    }
-    if (!this.swatchElement) {
-      this.swatchElement = this.querySelector("devtools-css-angle-swatch");
-    }
-    if (!this.angleElement || !this.swatchElement) {
+    const angleElement = this.contentElement.querySelector(".css-angle");
+    const swatchElement = this.contentElement.querySelector(".css-angle-swatch");
+    if (!angleElement || !swatchElement) {
       return;
     }
-    this.dispatchEvent(new PopoverToggledEvent(true));
-    this.bindMinifyingAction();
-    const miniIconBottom = this.swatchElement.getBoundingClientRect().bottom;
-    const miniIconLeft = this.swatchElement.getBoundingClientRect().left;
+    this.#onPopoverToggled?.(true, this);
+    this.#bindMinifyingAction();
+    const miniIconBottom = swatchElement.getBoundingClientRect().bottom;
+    const miniIconLeft = swatchElement.getBoundingClientRect().left;
     if (miniIconBottom && miniIconLeft) {
-      const offsetTop = this.containingPane.getBoundingClientRect().top;
-      const offsetLeft = this.containingPane.getBoundingClientRect().left;
-      this.popoverStyleTop = `${miniIconBottom - offsetTop}px`;
-      this.popoverStyleLeft = `${miniIconLeft - offsetLeft}px`;
+      const offsetTop = this.#containingPane.getBoundingClientRect().top;
+      const offsetLeft = this.#containingPane.getBoundingClientRect().left;
+      this.#popoverStyleTop = `${miniIconBottom - offsetTop}px`;
+      this.#popoverStyleLeft = `${miniIconLeft - offsetLeft}px`;
     }
-    this.popoverOpen = true;
-    this.render();
-    this.angleElement.focus();
-  }
-  addEventListener(type, listener, options) {
-    super.addEventListener(type, listener, options);
+    this.#popoverOpen = true;
+    this.requestUpdate();
+    angleElement.focus();
   }
   minify() {
-    if (this.popoverOpen === false) {
+    if (!this.#popoverOpen) {
       return;
     }
-    this.popoverOpen = false;
-    this.dispatchEvent(new PopoverToggledEvent(false));
-    this.unbindMinifyingAction();
-    this.render();
+    this.#popoverOpen = false;
+    this.#onPopoverToggled?.(false, this);
+    this.#unbindMinifyingAction();
+    this.requestUpdate();
   }
   updateProperty(value2) {
     this.propertyValue = value2;
-    this.render();
   }
   updateAngle(angle) {
-    this.displayedAngle = roundAngleByUnit(convertAngleUnit(angle, this.displayedAngle.unit));
-    this.angle = this.displayedAngle;
-    this.dispatchEvent(new ValueChangedEvent(`${this.angle.value}${this.angle.unit}`));
-    this.render();
+    this.#displayedAngle = roundAngleByUnit(convertAngleUnit(angle, this.#displayedAngle.unit));
+    this.#angle = this.#displayedAngle;
+    this.#angleText = `${this.#angle.value}${this.#angle.unit}`;
+    this.#onValueChanged?.(this.#angleText, this);
+    this.performUpdate();
   }
-  displayNextUnit() {
-    const nextUnit = getNextUnit(this.displayedAngle.unit);
-    this.displayedAngle = roundAngleByUnit(convertAngleUnit(this.angle, nextUnit));
-    this.dispatchEvent(new UnitChangedEvent(`${this.displayedAngle.value}${this.displayedAngle.unit}`));
+  #displayNextUnit() {
+    const nextUnit = getNextUnit(this.#displayedAngle.unit);
+    this.#displayedAngle = roundAngleByUnit(convertAngleUnit(this.#angle, nextUnit));
+    this.#angleText = `${this.#displayedAngle.value}${this.#displayedAngle.unit}`;
+    this.#onUnitChanged?.(this.#angleText, this);
   }
-  bindMinifyingAction() {
-    document.addEventListener("mousedown", this.onMinifyingAction);
-    if (this.containingPane) {
-      this.containingPane.addEventListener("scroll", this.onMinifyingAction);
+  #bindMinifyingAction() {
+    document.addEventListener("mousedown", this.#onMinifyingAction);
+    if (this.#containingPane) {
+      this.#containingPane.addEventListener("scroll", this.#onMinifyingAction);
     }
   }
-  unbindMinifyingAction() {
-    document.removeEventListener("mousedown", this.onMinifyingAction);
-    if (this.containingPane) {
-      this.containingPane.removeEventListener("scroll", this.onMinifyingAction);
+  #unbindMinifyingAction() {
+    document.removeEventListener("mousedown", this.#onMinifyingAction);
+    if (this.#containingPane) {
+      this.#containingPane.removeEventListener("scroll", this.#onMinifyingAction);
     }
   }
-  onMiniIconClick(event) {
-    event.stopPropagation();
-    if (event.shiftKey && !this.popoverOpen) {
-      this.displayNextUnit();
-      return;
-    }
-    this.popoverOpen ? this.minify() : this.popOver();
-  }
-  // Fix that the previous text will be selected when double-clicking the angle icon
-  consume(event) {
-    event.stopPropagation();
-  }
-  onKeydown(event) {
-    if (!this.popoverOpen) {
-      if (Platform4.KeyboardUtilities.isEnterOrSpaceKey(event)) {
-        this.onMiniIconClick(event);
-        event.preventDefault();
-      }
-      return;
-    }
-    switch (event.key) {
-      case "Escape":
-        event.stopPropagation();
-        this.minify();
-        this.blur();
-        break;
-      case "ArrowUp":
-      case "ArrowDown": {
-        const newAngle = getNewAngleFromEvent(this.angle, event);
-        if (newAngle) {
-          this.updateAngle(newAngle);
-        }
-        event.preventDefault();
-        break;
-      }
-    }
-  }
-  render() {
-    render5(html5`
-      <style>${cssAngle_css_default}</style>
-      <div class="css-angle" @focusout=${this.minify} @keydown=${this.onKeydown} tabindex="-1">
-        <div class="preview">
-          <devtools-css-angle-swatch
-            @click=${this.onMiniIconClick}
-            @mousedown=${this.consume}
-            @dblclick=${this.consume}
-            .data=${{
-      angle: this.angle
-    }}>
-          </devtools-css-angle-swatch>
-        </div>
-        ${this.popoverOpen ? this.renderPopover() : null}
-      </div>
-    `, this, {
-      host: this
-    });
-  }
-  renderPopover() {
+  performUpdate() {
     let contextualBackground = "";
-    if (this.propertyValue && !this.propertyValue.match(/url\(.*\)/i)) {
-      contextualBackground = this.propertyValue;
+    if (this.#propertyValue && !this.#propertyValue.match(/url\(.*\)/i)) {
+      contextualBackground = this.#propertyValue;
     }
-    return html5`
-      <devtools-css-angle-editor
-        class="popover popover-css-angle"
-        style=${styleMap3({ top: this.popoverStyleTop, left: this.popoverStyleLeft })}
-        .data=${{
-      angle: this.angle,
-      onAngleUpdate: (angle) => {
-        this.updateAngle(angle);
+    this.#view(
+      {
+        angle: this.#angle,
+        popoverOpen: this.#popoverOpen,
+        popoverStyleTop: this.#popoverStyleTop,
+        popoverStyleLeft: this.#popoverStyleLeft,
+        contextualBackground,
+        onTogglePopover: this.#onTogglePopover,
+        onCycleUnit: this.#onCycleUnit,
+        onMinify: this.#onMinify,
+        onAngleUpdate: this.#onAngleUpdate
       },
-      background: contextualBackground
-    }}>
-      </devtools-css-angle-editor>`;
+      void 0,
+      this.contentElement
+    );
   }
 };
-customElements.define("devtools-css-angle", CSSAngle);
 
 // ../../front_end/ui/legacy/components/inline_editor/CSSShadowEditor.ts
 var CSSShadowEditor_exports = {};
@@ -2137,12 +2121,12 @@ __export(CSSShadowEditor_exports, {
   CSSShadowEditor: () => CSSShadowEditor,
   Events: () => Events
 });
-import * as Common4 from "../../../../core/common/common.js";
+import * as Common3 from "../../../../core/common/common.js";
 import * as i18n5 from "../../../../core/i18n/i18n.js";
 import * as Platform5 from "../../../../core/platform/platform.js";
 import * as Geometry5 from "../../../geometry/geometry.js";
-import * as VisualLogging7 from "../../../visual_logging/visual_logging.js";
-import * as UI5 from "../../legacy.js";
+import * as VisualLogging6 from "../../../visual_logging/visual_logging.js";
+import * as UI7 from "../../legacy.js";
 
 // gen/front_end/ui/legacy/components/inline_editor/cssShadowEditor.css.js
 var cssShadowEditor_css_default = `/*
@@ -2319,8 +2303,8 @@ var CSSLength = class _CSSLength {
     return this.amount + this.unit;
   }
 };
-var CSSShadowEditorBase = Common4.ObjectWrapper.eventMixin(
-  UI5.Widget.VBox
+var CSSShadowEditorBase = Common3.ObjectWrapper.eventMixin(
+  UI7.Widget.VBox
 );
 var CSSShadowEditor = class extends CSSShadowEditorBase {
   typeField;
@@ -2345,7 +2329,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     this.contentElement.tabIndex = 0;
     this.contentElement.setAttribute(
       "jslog",
-      `${VisualLogging7.dialog("cssShadowEditor").parent("mapped").track({ keydown: "Enter|Escape" })}`
+      `${VisualLogging6.dialog("cssShadowEditor").parent("mapped").track({ keydown: "Enter|Escape" })}`
     );
     this.setDefaultFocusedElement(this.contentElement);
     this.typeField = this.contentElement.createChild("div", "shadow-editor-field shadow-editor-flex-field");
@@ -2361,7 +2345,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     const yField = this.contentElement.createChild("div", "shadow-editor-field");
     this.yInput = this.createTextInput(yField, i18nString3(UIStrings3.yOffset), "y-offset");
     this.xySlider = xField.createChild("canvas", "shadow-editor-2D-slider");
-    this.xySlider.setAttribute("jslog", `${VisualLogging7.slider("xy").track({
+    this.xySlider.setAttribute("jslog", `${VisualLogging6.slider("xy").track({
       click: true,
       drag: true,
       keydown: "ArrowUp|ArrowDown|ArrowLeft|ArrowRight"
@@ -2371,7 +2355,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     this.xySlider.tabIndex = -1;
     this.halfCanvasSize = canvasSize / 2;
     this.innerCanvasSize = this.halfCanvasSize - sliderThumbRadius;
-    UI5.UIUtils.installDragHandle(this.xySlider, this.dragStart.bind(this), this.dragMove.bind(this), null, "default");
+    UI7.UIUtils.installDragHandle(this.xySlider, this.dragStart.bind(this), this.dragMove.bind(this), null, "default");
     this.xySlider.addEventListener("keydown", this.onCanvasArrowKey.bind(this), false);
     this.xySlider.addEventListener("blur", this.onCanvasBlur.bind(this), false);
     const blurField = this.contentElement.createChild("div", "shadow-editor-field shadow-editor-flex-field shadow-editor-blur-field");
@@ -2385,7 +2369,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     const label = field.createChild("label", "shadow-editor-label");
     label.textContent = propertyName;
     label.setAttribute("for", propertyName);
-    const textInput = UI5.UIUtils.createInput("shadow-editor-text-input", "text");
+    const textInput = UI7.UIUtils.createInput("shadow-editor-text-input", "text");
     field.appendChild(textInput);
     textInput.id = propertyName;
     textInput.addEventListener("keydown", this.handleValueModification.bind(this), false);
@@ -2394,14 +2378,14 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     textInput.addEventListener("blur", this.onTextBlur.bind(this), false);
     textInput.setAttribute(
       "jslog",
-      `${VisualLogging7.value().track({ change: true, keydown: "ArrowUp|ArrowDown" }).context(jslogContext)}`
+      `${VisualLogging6.value().track({ change: true, keydown: "ArrowUp|ArrowDown" }).context(jslogContext)}`
     );
     return textInput;
   }
   createSlider(field, jslogContext) {
-    const slider2 = UI5.UIUtils.createSlider(0, maxRange, -1);
+    const slider2 = UI7.UIUtils.createSlider(0, maxRange, -1);
     slider2.addEventListener("input", this.onSliderInput.bind(this), false);
-    slider2.setAttribute("jslog", `${VisualLogging7.slider().track({ click: true, drag: true }).context(jslogContext)}`);
+    slider2.setAttribute("jslog", `${VisualLogging6.slider().track({ click: true, drag: true }).context(jslogContext)}`);
     field.appendChild(slider2);
     return slider2;
   }
@@ -2477,7 +2461,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
   }
   handleValueModification(event) {
     const target = event.currentTarget;
-    const modifiedValue = UI5.UIUtils.createReplacementString(target.value, event, customNumberHandler);
+    const modifiedValue = UI7.UIUtils.createReplacementString(target.value, event, customNumberHandler);
     if (!modifiedValue) {
       return;
     }
@@ -2604,7 +2588,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
       if (!event.altKey) {
         this.model.setOffsetX(new CSSLength(newX, this.model.offsetX().unit || defaultUnit));
       }
-      if (!UI5.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event)) {
+      if (!UI7.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event)) {
         this.model.setOffsetY(new CSSLength(newY, this.model.offsetY().unit || defaultUnit));
       }
     }
@@ -2695,104 +2679,25 @@ var Events = /* @__PURE__ */ ((Events4) => {
   return Events4;
 })(Events || {});
 
-// ../../front_end/ui/legacy/components/inline_editor/LinkSwatch.ts
-var LinkSwatch_exports = {};
-__export(LinkSwatch_exports, {
-  LinkSwatch: () => LinkSwatch
+// ../../front_end/ui/legacy/components/inline_editor/InlineEditorUtils.ts
+var InlineEditorUtils_exports = {};
+__export(InlineEditorUtils_exports, {
+  ValueChangedEvent: () => ValueChangedEvent
 });
-import * as Platform6 from "../../../../core/platform/platform.js";
-import * as Lit6 from "../../../lit/lit.js";
-import * as VisualLogging8 from "../../../visual_logging/visual_logging.js";
-
-// gen/front_end/ui/legacy/components/inline_editor/linkSwatch.css.js
-var linkSwatch_css_default = `/*
- * Copyright 2021 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-@scope to (devtools-widget > *) {
-  .link-swatch-link {
-    display: inline;
-  }
-
-  .link-swatch-link:not(.undefined) {
-    cursor: pointer;
-    text-underline-offset: var(--sys-size-2);
-    color: var(--text-link);
-  }
-
-  .link-swatch-link:hover:not(.undefined) {
-    text-decoration: underline;
-  }
-
-  .link-swatch-link:focus:not(:focus-visible) {
-    outline: none;
-  }
-
-  .link-swatch-link.undefined {
-    opacity: 100%;
-    color: var(--text-disabled);
-  }
-}
-
-/*# sourceURL=${import.meta.resolve("./linkSwatch.css")} */`;
-
-// ../../front_end/ui/legacy/components/inline_editor/LinkSwatch.ts
-var { render: render6, html: html6, nothing, Directives: { ref: ref2, ifDefined, classMap: classMap2 } } = Lit6;
-var LinkSwatch = class extends HTMLElement {
-  onLinkActivate = () => void 0;
-  #linkElement;
-  connectedCallback() {
-  }
-  set data(data) {
-    this.onLinkActivate = (linkText, event) => {
-      if (event instanceof MouseEvent && event.button !== 0) {
-        return;
-      }
-      if (event instanceof KeyboardEvent && event.key !== Platform6.KeyboardUtilities.ENTER_KEY && event.key !== " ") {
-        return;
-      }
-      data.onLinkActivate(linkText);
-      event.consume(true);
-    };
-    this.#render(data);
-  }
-  get linkElement() {
-    return this.#linkElement;
-  }
-  #render(data) {
-    const { isDefined, text, jslogContext, tooltip } = data;
-    const classes = classMap2({
-      "link-style": true,
-      "text-button": true,
-      "link-swatch-link": true,
-      undefined: !isDefined
-    });
-    const onActivate = isDefined ? this.onLinkActivate.bind(this, text.trim()) : null;
-    const title = tooltip && "title" in tooltip && tooltip.title || void 0;
-    const tooltipId = tooltip && "tooltipId" in tooltip && tooltip.tooltipId || void 0;
-    render6(html6`
-        <style>${linkSwatch_css_default}</style>
-        <button .disabled=${!isDefined} class=${classes} type="button" title=${ifDefined(title)}
-                aria-details=${ifDefined(tooltipId)} @click=${onActivate} @keydown=${onActivate}
-                role="link"
-                jslog=${jslogContext ? VisualLogging8.link().track({ click: true }).context(jslogContext) : nothing}
-                tabindex=${ifDefined(isDefined ? -1 : void 0)}
-                ${ref2((e) => {
-      this.#linkElement = e;
-    })}>
-           ${text}
-        </button>`, this);
+var ValueChangedEvent = class _ValueChangedEvent extends Event {
+  static eventName = "valuechanged";
+  data;
+  constructor(value2) {
+    super(_ValueChangedEvent.eventName, {});
+    this.data = { value: value2 };
   }
 };
-customElements.define("devtools-link-swatch", LinkSwatch);
 
 // ../../front_end/ui/legacy/components/inline_editor/PositionAreaEditor.ts
 var PositionAreaEditor_exports = {};
 __export(PositionAreaEditor_exports, {
   Axis: () => Axis,
-  DEFAULT_VIEW: () => DEFAULT_VIEW,
+  DEFAULT_VIEW: () => DEFAULT_VIEW4,
   Events: () => Events2,
   Keyword: () => Keyword,
   Mode: () => Mode,
@@ -2801,11 +2706,11 @@ __export(PositionAreaEditor_exports, {
   stringifyPositionArea: () => stringifyPositionArea
 });
 import "../../../kit/kit.js";
-import * as Common5 from "../../../../core/common/common.js";
+import * as Common4 from "../../../../core/common/common.js";
 import * as i18n7 from "../../../../core/i18n/i18n.js";
-import * as Lit7 from "../../../lit/lit.js";
-import * as VisualLogging9 from "../../../visual_logging/visual_logging.js";
-import * as UI6 from "../../legacy.js";
+import * as Lit5 from "../../../lit/lit.js";
+import * as VisualLogging7 from "../../../visual_logging/visual_logging.js";
+import * as UI8 from "../../legacy.js";
 
 // gen/front_end/ui/legacy/components/inline_editor/positionAreaEditor.css.js
 var positionAreaEditor_css_default = `/*
@@ -3077,8 +2982,8 @@ var UIStrings4 = {
 };
 var str_4 = i18n7.i18n.registerUIStrings("ui/legacy/components/inline_editor/PositionAreaEditor.ts", UIStrings4);
 var i18nString4 = i18n7.i18n.getLocalizedString.bind(void 0, str_4);
-var { Directives: Directives5, html: html7, nothing: nothing2, render: render7 } = Lit7;
-var { repeat } = Directives5;
+var { Directives, html: html5, nothing: nothing2, render: render4 } = Lit5;
+var { repeat } = Directives;
 var Mode = /* @__PURE__ */ ((Mode2) => {
   Mode2["PHYSICAL"] = "physical";
   Mode2["COORDINATE"] = "coordinate";
@@ -3270,15 +3175,15 @@ var ALIGNMENT_VALUES = [
   { value: "stretch", iconName: "align-self-stretch" },
   { value: "anchor-center", iconName: "center-focus-weak" }
 ];
-var DEFAULT_VIEW = (input, output, target) => {
+var DEFAULT_VIEW4 = (input, output, target) => {
   const container = {
     attributes: {
       tabindex: "0",
-      jslog: `${VisualLogging9.dialog("position-area-editor").parent("mapped").track({ keydown: "Enter|Escape" })}`
+      jslog: `${VisualLogging7.dialog("position-area-editor").parent("mapped").track({ keydown: "Enter|Escape" })}`
     }
   };
   if (!input.area) {
-    render7(nothing2, target, { container });
+    render4(nothing2, target, { container });
     return;
   }
   const x = input.area.primaryAxis === "inline" /* INLINE */ ? input.area.first : input.area.second;
@@ -3442,11 +3347,11 @@ var DEFAULT_VIEW = (input, output, target) => {
       { mode: "logical" /* LOGICAL */, label: i18nString4(UIStrings4.logical) },
       { mode: "auto" /* AUTO */, label: i18nString4(UIStrings4.auto) }
     ];
-    return html7`
+    return html5`
       <fieldset class="chip-radio-group" aria-label=${i18nString4(UIStrings4.mode)}>
         ${modes.map(({ mode, label }) => {
       const id = `mode-${mode}`;
-      return html7`
+      return html5`
                 <input
                   type="radio"
                   id=${id}
@@ -3457,7 +3362,7 @@ var DEFAULT_VIEW = (input, output, target) => {
                 >
                 <label
                   for=${id}
-                  jslog=${VisualLogging9.toggle(mode).track({ click: true })}
+                  jslog=${VisualLogging7.toggle(mode).track({ click: true })}
                 >${label}</label>
               `;
     })}
@@ -3468,29 +3373,29 @@ var DEFAULT_VIEW = (input, output, target) => {
     const authoredValue = property?.authored;
     const notAuthored = !authoredValue;
     const shownValue = authoredValue || property?.computed;
-    const valueClasses = Directives5.classMap({
+    const valueClasses = Directives.classMap({
       "property-value": true,
       "not-authored": notAuthored
     });
-    return html7`
+    return html5`
       <div class=axis-section>
         <div class=axis-header>
           <div class=property>
             <span class=property-name>${propertyName}:</span>
-            ${shownValue ? html7`<span class=${valueClasses}><span class=property-keyword>${shownValue}</span></span>` : nothing2}
+            ${shownValue ? html5`<span class=${valueClasses}><span class=property-keyword>${shownValue}</span></span>` : nothing2}
           </div>
         </div>
-        <div class=${Directives5.classMap({ "alignment-buttons": true, "justify-self": propertyName === "justify-self" })}>
+        <div class=${Directives.classMap({ "alignment-buttons": true, "justify-self": propertyName === "justify-self" })}>
           ${ALIGNMENT_VALUES.map(({ value: value2, iconName }) => {
       const selected = authoredValue === value2;
       const title = selected ? i18nString4(UIStrings4.deselectButton, { propertyName, propertyValue: value2 }) : i18nString4(UIStrings4.selectButton, { propertyName, propertyValue: value2 });
-      return html7`
+      return html5`
               <button
                 type="button"
                 title=${title}
-                class=${Directives5.classMap({ "alignment-button": true, selected })}
+                class=${Directives.classMap({ "alignment-button": true, selected })}
                 aria-pressed=${selected}
-                jslog=${VisualLogging9.item(`${propertyName}-${value2}`).track({ click: true })}
+                jslog=${VisualLogging7.item(`${propertyName}-${value2}`).track({ click: true })}
                 @click=${() => input.onPropertyChange?.(propertyName, selected ? void 0 : value2)}>
                 <devtools-icon name=${iconName}></devtools-icon>
               </button>
@@ -3499,13 +3404,13 @@ var DEFAULT_VIEW = (input, output, target) => {
         </div>
       </div>`;
   }
-  render7(
-    html7`
+  render4(
+    html5`
     <style>${positionAreaEditor_css_default}</style>
     <div class=property aria-live="polite" aria-atomic="true">
       <span class=property-name>position-area:</span>
       <span class=property-value>${propertyValue.split(" ").map(
-      (keyword, i) => html7`${i > 0 ? " " : ""}<span class=property-keyword>${keyword}</span>`
+      (keyword, i) => html5`${i > 0 ? " " : ""}<span class=property-keyword>${keyword}</span>`
     )}</span>
     </div>
     <div class=position-area-builder
@@ -3513,7 +3418,7 @@ var DEFAULT_VIEW = (input, output, target) => {
         aria-label=${i18nString4(UIStrings4.positionAreaGrid)}
         aria-description=${i18nString4(UIStrings4.positionAreaGridDescription)}
         aria-multiselectable="true"
-        jslog=${VisualLogging9.canvas("position-area-grid").track({ click: true, drag: true, keydown: "ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Space" })}
+        jslog=${VisualLogging7.canvas("position-area-grid").track({ click: true, drag: true, keydown: "ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Space" })}
         data-x-start=${x.start} data-x-end=${x.end} data-y-start=${y.start} data-y-end=${y.end}
         @pointerdown=${onPointerDown}
         @pointermove=${onPointerMove}
@@ -3524,7 +3429,7 @@ var DEFAULT_VIEW = (input, output, target) => {
       const isFocused = cellX === focusedX && cellY === focusedY;
       const isSelected = cellX >= x.start && cellX <= x.end && cellY >= y.start && cellY <= y.end;
       const cellTitle = getCellTitle(cellX, cellY);
-      return html7`
+      return html5`
          <div
            role="gridcell"
            data-x=${cellX}
@@ -3546,7 +3451,7 @@ var DEFAULT_VIEW = (input, output, target) => {
             .checked=${selfChecked}
             .indeterminate=${selfIndeterminate}
             ?disabled=${selfDisabled}
-            jslog=${VisualLogging9.toggle("self").track({ change: true })}
+            jslog=${VisualLogging7.toggle("self").track({ change: true })}
             @change=${(e) => input.onSelfChange(e.target.checked)}>
             <span class="self-checkbox-label source-code">self</span>
           </devtools-checkbox>
@@ -3567,15 +3472,15 @@ var Events2 = /* @__PURE__ */ ((Events4) => {
   Events4["PROPERTY_CHANGED"] = "propertyChanged";
   return Events4;
 })(Events2 || {});
-var PositionAreaEditorBase = Common5.ObjectWrapper.eventMixin(
-  UI6.Widget.VBox
+var PositionAreaEditorBase = Common4.ObjectWrapper.eventMixin(
+  UI8.Widget.VBox
 );
 var PositionAreaEditor = class extends PositionAreaEditorBase {
   #view;
   #area;
   #properties = /* @__PURE__ */ new Map();
   #inProgressSelection;
-  constructor(element, view = DEFAULT_VIEW) {
+  constructor(element, view = DEFAULT_VIEW4) {
     super(element);
     this.setDefaultFocusedElement(this.contentElement);
     this.#view = view;
@@ -3745,83 +3650,16 @@ var PositionAreaEditor = class extends PositionAreaEditorBase {
   }
 };
 
-// ../../front_end/ui/legacy/components/inline_editor/Swatches.ts
-var Swatches_exports = {};
-__export(Swatches_exports, {
-  CSSShadowSwatch: () => CSSShadowSwatch
-});
-import "../../../kit/kit.js";
-import { Directives as Directives6, html as html8, render as render8 } from "../../../lit/lit.js";
-
-// gen/front_end/ui/legacy/components/inline_editor/cssShadowSwatch.css.js
-var cssShadowSwatch_css_default = `/*
- * Copyright 2016 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-devtools-icon.shadow-swatch-icon {
-  color: var(--icon-css);
-  transform: scale(0.7);
-  position: relative;
-  margin: -5px -2px -5px -4px;
-  user-select: none;
-  vertical-align: baseline;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--icon-css-hover);
-  }
-}
-
-/*# sourceURL=${import.meta.resolve("./cssShadowSwatch.css")} */`;
-
-// ../../front_end/ui/legacy/components/inline_editor/Swatches.ts
-var CSSShadowSwatch = class extends HTMLElement {
-  #shadow = this.attachShadow({ mode: "open" });
-  #icon;
-  #model;
-  constructor(model) {
-    super();
-    this.#model = model;
-    const icon = Directives6.createRef();
-    render8(
-      html8`
-        <style>${cssShadowSwatch_css_default}</style>
-        <devtools-icon ${Directives6.ref(icon)} tabindex=-1 name="shadow" class="shadow-swatch-icon"></devtools-icon>`,
-      this.#shadow,
-      { host: this }
-    );
-    this.#icon = icon.value;
-  }
-  model() {
-    return this.cssShadowModel;
-  }
-  get cssShadowModel() {
-    if (!this.#model) {
-      throw new Error("No model set on CSSShadowSwatch");
-    }
-    return this.#model;
-  }
-  set cssShadowModel(model) {
-    this.#model = model;
-  }
-  iconElement() {
-    return this.#icon;
-  }
-};
-customElements.define("css-shadow-swatch", CSSShadowSwatch);
-
 // ../../front_end/ui/legacy/components/inline_editor/SwatchPopoverHelper.ts
 var SwatchPopoverHelper_exports = {};
 __export(SwatchPopoverHelper_exports, {
   Events: () => Events3,
   SwatchPopoverHelper: () => SwatchPopoverHelper
 });
-import * as Common6 from "../../../../core/common/common.js";
-import * as Platform7 from "../../../../core/platform/platform.js";
-import * as VisualLogging10 from "../../../visual_logging/visual_logging.js";
-import * as UI7 from "../../legacy.js";
+import * as Common5 from "../../../../core/common/common.js";
+import * as Platform6 from "../../../../core/platform/platform.js";
+import * as VisualLogging8 from "../../../visual_logging/visual_logging.js";
+import * as UI9 from "../../legacy.js";
 
 // gen/front_end/ui/legacy/components/inline_editor/swatchPopover.css.js
 var swatchPopover_css_default = `/*
@@ -3849,7 +3687,7 @@ var swatchPopover_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./swatchPopover.css")} */`;
 
 // ../../front_end/ui/legacy/components/inline_editor/SwatchPopoverHelper.ts
-var SwatchPopoverHelper = class extends Common6.ObjectWrapper.ObjectWrapper {
+var SwatchPopoverHelper = class extends Common5.ObjectWrapper.ObjectWrapper {
   popover;
   hideProxy;
   boundOnKeyDown;
@@ -3861,10 +3699,10 @@ var SwatchPopoverHelper = class extends Common6.ObjectWrapper.ObjectWrapper {
   focusRestorer;
   constructor() {
     super();
-    this.popover = new UI7.GlassPane.GlassPane();
+    this.popover = new UI9.GlassPane.GlassPane();
     this.popover.contentElement.classList.add("swatch-popover");
-    this.popover.setSizeBehavior(UI7.GlassPane.SizeBehavior.MEASURE_CONTENT);
-    this.popover.setMarginBehavior(UI7.GlassPane.MarginBehavior.DEFAULT_MARGIN);
+    this.popover.setSizeBehavior(UI9.GlassPane.SizeBehavior.MEASURE_CONTENT);
+    this.popover.setMarginBehavior(UI9.GlassPane.MarginBehavior.DEFAULT_MARGIN);
     this.popover.element.addEventListener("mousedown", (e) => e.consume(), false);
     this.hideProxy = this.hide.bind(this, true);
     this.boundOnKeyDown = this.onKeyDown.bind(this);
@@ -3892,7 +3730,7 @@ var SwatchPopoverHelper = class extends Common6.ObjectWrapper.ObjectWrapper {
       }
       this.hide(true);
     }
-    VisualLogging10.setMappedParent(view.contentElement, anchorElement);
+    VisualLogging8.setMappedParent(view.contentElement, anchorElement);
     this.popover.registerRequiredCSS(swatchPopover_css_default);
     this.dispatchEventToListeners("WillShowPopover" /* WILL_SHOW_POPOVER */);
     this.isHidden = false;
@@ -3928,7 +3766,7 @@ var SwatchPopoverHelper = class extends Common6.ObjectWrapper.ObjectWrapper {
     }
     this.view.contentElement.addEventListener("focusout", this.boundFocusOut, false);
     if (!this.focusRestorer) {
-      this.focusRestorer = new UI7.Widget.WidgetFocusRestorer(this.view);
+      this.focusRestorer = new UI9.Widget.WidgetFocusRestorer(this.view);
     }
   }
   hide(commitEdit) {
@@ -3962,7 +3800,7 @@ var SwatchPopoverHelper = class extends Common6.ObjectWrapper.ObjectWrapper {
       event.consume(true);
       return;
     }
-    if (event.key === Platform7.KeyboardUtilities.ESCAPE_KEY) {
+    if (event.key === Platform6.KeyboardUtilities.ESCAPE_KEY) {
       this.hide(false);
       event.consume(true);
     }
@@ -3981,12 +3819,9 @@ export {
   CSSAngleUtils_exports as CSSAngleUtils,
   CSSLinearEasingModel_exports as CSSLinearEasingModel,
   CSSShadowEditor_exports as CSSShadowEditor,
-  ColorMixSwatch_exports as ColorMixSwatch,
   ColorSwatch_exports as ColorSwatch,
   InlineEditorUtils_exports as InlineEditorUtils,
-  LinkSwatch_exports as LinkSwatch,
   PositionAreaEditor_exports as PositionAreaEditor,
-  SwatchPopoverHelper_exports as SwatchPopoverHelper,
-  Swatches_exports as Swatches
+  SwatchPopoverHelper_exports as SwatchPopoverHelper
 };
 //# sourceMappingURL=inline_editor.js.map

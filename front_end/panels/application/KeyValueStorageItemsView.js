@@ -96,6 +96,7 @@ export class KeyValueStorageItemsView extends UI.Widget.VBox {
               class=flex-none
               @Refresh=${input.onRefresh}
               @DeleteAll=${input.onDeleteAll}
+              @ClearOriginSiteData=${input.onClearOriginSiteData}
               @DeleteSelected=${input.onDeleteSelected}
               ${UI.Widget.widgetRef(StorageItemsToolbar, view => { output.toolbar = view; })}
             ></devtools-widget>
@@ -224,6 +225,9 @@ export class KeyValueStorageItemsView extends UI.Widget.VBox {
             onDeleteAll: () => {
                 this.deleteAllItems();
             },
+            onClearOriginSiteData: () => {
+                this.clearOriginSiteData();
+            },
             onRefresh: () => {
                 this.refreshItems();
             },
@@ -244,6 +248,8 @@ export class KeyValueStorageItemsView extends UI.Widget.VBox {
     refreshItems() {
     }
     deleteAllItems() {
+    }
+    clearOriginSiteData() {
     }
     itemsCleared() {
         this.#items = [];

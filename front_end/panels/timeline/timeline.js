@@ -5183,6 +5183,7 @@ var Network;
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
+    DeviceBoundSessionFetchResult2["CrossSiteRegistrationSessionConfig"] = "CrossSiteRegistrationSessionConfig";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -9544,8 +9545,8 @@ var timelinePanel_css_default = `/*
 }
 
 .timeline-settings-toggle {
-  --dot-toggle-top: 16px;
-  --dot-toggle-left: 15px;
+  --dot-toggle-top: var(--sys-size-8);
+  --dot-toggle-left: var(--sys-size-8);
 }
 
 .timeline-settings-pane {
@@ -9558,10 +9559,10 @@ var timelinePanel_css_default = `/*
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
 
   & > div {
-    margin-left: 5px;
+    margin-left: var(--sys-size-4);
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: var(--sys-size-4);
   }
 }
 
@@ -9607,12 +9608,6 @@ var timelinePanel_css_default = `/*
   pointer-events: auto;
 }
 
-.timeline-landing-page.legacy > div > p {
-  flex: none;
-  white-space: pre-line;
-  line-height: 18px;
-}
-
 .popover ul {
   margin: 0;
   padding: 0;
@@ -9642,15 +9637,17 @@ var timelinePanel_css_default = `/*
 
 #memory-graphs-canvas-container .memory-counter-marker {
   position: absolute;
-  border-radius: 3px;
-  width: 5px;
-  height: 5px;
-  margin-left: -3px;
-  margin-top: calc(-1 * var(--sys-size-2));
+  border-radius: var(--sys-shape-corner-full);
+  width: var(--sys-size-4);
+  height: var(--sys-size-4);
+  /* Center the var(--sys-size-4) marker on its (left, top) data point. */
+  margin-left: calc(-1 * var(--sys-size-4) / 2);
+  margin-top: calc(-1 * var(--sys-size-4) / 2);
 }
 
 #memory-graphs-container .timeline-memory-header {
-  flex: 0 0 26px;
+  /* Match --toolbar-height in ui/legacy/toolbar.css for child .timeline-memory-toolbar. */
+  flex: 0 0 calc(var(--sys-size-12) - var(--sys-size-2));
   background-color: var(--sys-color-surface2);
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   justify-content: space-between;
@@ -9669,7 +9666,7 @@ var timelinePanel_css_default = `/*
   border-top: solid var(--sys-size-1) var(--sys-color-divider);
   width: 100%;
   overflow: hidden;
-  line-height: 18px;
+  line-height: var(--sys-typescale-body3-5-line-height);
 }
 
 .timeline-layers-view-properties table {
@@ -9693,16 +9690,18 @@ button.timeline-filmstrip-preview {
 }
 
 .timeline-filmstrip-preview > img {
-  max-width: 500px;
-  max-height: 300px;
+  max-width: var(--sys-size-34);
+  max-height: var(--sys-size-30);
   cursor: pointer;
   border: var(--sys-size-1) solid var(--sys-color-divider);
 }
 
 .timeline-stack-view-header {
-  height: 27px;
+  /* Match adjacent .timeline-tree-view devtools-toolbar height (toolbar.css
+   * --toolbar-height plus timelineTreeView.css var(--sys-size-1) border-bottom). */
+  height: calc(var(--sys-size-12) - var(--sys-size-2) + var(--sys-size-1));
   background-color: var(--sys-color-cdt-base-container);
-  padding: var(--sys-size-4) 10px;
+  padding: var(--sys-size-4) var(--sys-size-3);
   color: var(--sys-color-on-surface);
   white-space: nowrap;
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
@@ -9711,19 +9710,6 @@ button.timeline-filmstrip-preview {
 .timeline-landing-page {
   position: absolute;
   background-color: var(--sys-color-cdt-base-container);
-}
-
-.timeline-landing-page.legacy {
-  justify-content: center;
-  align-items: center;
-  overflow: auto;
-  font-size: var(--sys-typescale-body3-size);
-  color: var(--sys-color-on-surface-subtle);
-}
-
-.timeline-landing-page.legacy > div {
-  max-width: 450px;
-  margin: 10px;
 }
 
 .timeline-paint-profiler-log-split > div:last-child {
@@ -9787,12 +9773,12 @@ devtools-toolbar {
     }
 
     & > .content {
-      margin-left: 5px;
-      padding-right: 5px;
+      margin-left: var(--sys-size-4);
+      padding-right: var(--sys-size-4);
       overflow: hidden;
       text-overflow: ellipsis;
       flex: 1 1;
-      min-width: 35px;
+      min-width: var(--sys-size-13);
 
       &::after {
         float: right;
@@ -10661,13 +10647,14 @@ function renderSplitPane(input) {
       </devtools-widget>
       <devtools-widget slot="main" ${widget2(UI9.Widget.VBox)}>
         <div id="timeline-overview-panel" class="hbox">
-          <devtools-widget data-timeline-minimap
-              ${widget2(TimelineMiniMap, { data: input.minimapData })}
-              ${widgetRef2(TimelineMiniMap, () => {
+          ${input.mountTraceView ? html6`
+            <devtools-widget data-timeline-minimap
+                ${widget2(TimelineMiniMap, { data: input.minimapData })}
+                ${widgetRef2(TimelineMiniMap, () => {
   })}
-              @OverviewPaneMouseMove=${(event) => input.onOverviewMouseMove(event.detail.timeInMicroSeconds)}
-              @OverviewPaneMouseLeave=${() => input.onOverviewMouseLeave()}>
-          </devtools-widget>
+                @OverviewPaneMouseMove=${(event) => input.onOverviewMouseMove(event.detail.timeInMicroSeconds)}
+                @OverviewPaneMouseLeave=${() => input.onOverviewMouseLeave()}>
+            </devtools-widget>` : nothing4}
         </div>
         <div class=${classMap2({
     "status-pane-container": true,
@@ -10685,34 +10672,35 @@ function renderSplitPane(input) {
             </devtools-widget>` : nothing4}
           ${input.statusDialog ? widget2(StatusDialog, { config: input.statusDialog }) : nothing4}
         </div>
-        <devtools-widget class="searchable-view"
-            ${widget2(UI9.SearchableView.SearchableView, { minimalSearchQuerySize: 2 })}
-            ${widgetRef2(UI9.SearchableView.SearchableView, (sv) => {
+        ${input.mountTraceView ? html6`
+          <devtools-widget class="searchable-view"
+              ${widget2(UI9.SearchableView.SearchableView, { minimalSearchQuerySize: 2 })}
+              ${widgetRef2(UI9.SearchableView.SearchableView, (sv) => {
     sv.setMinimumSize(0, 100);
     searchableViewWidget = sv;
     syncSearchable();
   })}>
-          <devtools-widget data-timeline-flamechart
-              ${widget2((el) => new TimelineFlameChartView(el, [input.commentManager]), {
+            <devtools-widget data-timeline-flamechart
+                ${widget2((el) => new TimelineFlameChartView(el, [input.commentManager]), {
     delegate: input.flameChartDelegate,
     commentManager: input.commentManager,
     showMemoryGraph: input.showMemoryGraph
   })}
-              ${widgetRef2(TimelineFlameChartView, (fc) => {
+                ${widgetRef2(TimelineFlameChartView, (fc) => {
     flameChartWidget = fc;
     syncSearchable();
   })}
-              @MainEntryHovered=${(event) => input.onMainEntryHovered(event.detail)}
-              @TimeRangeMouseOver=${(event) => {
+                @MainEntryHovered=${(event) => input.onMainEntryHovered(event.detail)}
+                @TimeRangeMouseOver=${(event) => {
     const overlayBounds = Overlays3.Overlays.traceWindowContainingOverlays([event.detail]);
     if (overlayBounds) {
       input.onTimeRangeBoundsHovered(overlayBounds);
     }
   }}
-              @TimeRangeMouseOut=${() => input.onTimeRangeBoundsHovered(null)}
-              @EntryLabelAnnotationClicked=${(event) => input.onEntryLabelAnnotationClicked(event.detail.entry)}>
-          </devtools-widget>
-        </devtools-widget>
+                @TimeRangeMouseOut=${() => input.onTimeRangeBoundsHovered(null)}
+                @EntryLabelAnnotationClicked=${(event) => input.onEntryLabelAnnotationClicked(event.detail.entry)}>
+            </devtools-widget>
+          </devtools-widget>` : nothing4}
       </devtools-widget>
     </devtools-split-view>`;
 }
@@ -10777,6 +10765,12 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
   #annotationsData = { annotations: [], annotationEntryToColorMap: /* @__PURE__ */ new Map() };
   #statusDialogConfig = null;
   #viewMode = { mode: "LANDING_PAGE" };
+  /**
+   * The minimap and the flame chart only display a trace, so they stay
+   * unmounted until the panel first leaves the landing page. This keeps
+   * opening the panel cheap.
+   */
+  #traceViewMounted = false;
   #dimThirdPartiesSetting = null;
   #isNode = Root2.Runtime.Runtime.isNodeApp();
   #onAnnotationModifiedEventBound = this.#onAnnotationModifiedEvent.bind(this);
@@ -11077,6 +11071,7 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
         parsedTrace: this.#activeParsedTrace,
         annotationsData: this.#annotationsData,
         showLandingPage: this.#viewMode.mode === "LANDING_PAGE",
+        mountTraceView: this.#traceViewMounted,
         statusDialog: this.#statusDialogConfig,
         onOverviewMouseMove: this.#onOverviewMouseMoveBound,
         onOverviewMouseLeave: this.#onOverviewMouseLeaveBound,
@@ -11307,11 +11302,23 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     this.loader = TimelineLoader.loadFromTraceFile(traceFile, this);
   }
   getFlameChart() {
+    this.#mountTraceView();
     const flameChart = this.#tryGetFlameChart();
     if (!flameChart) {
       throw new Error("TimelineFlameChartView is not initialized");
     }
     return flameChart;
+  }
+  /**
+   * Mounts the minimap and the flame chart. This renders synchronously,
+   * because callers use these widgets right after this call.
+   */
+  #mountTraceView() {
+    if (this.#traceViewMounted) {
+      return;
+    }
+    this.#traceViewMounted = true;
+    this.performUpdate();
   }
   /**
    * Determine if two view modes are equivalent. Useful because if
@@ -11361,6 +11368,9 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     }
     this.#viewMode = newMode;
     this.updateTimelineControls();
+    if (newMode.mode !== "LANDING_PAGE") {
+      this.#mountTraceView();
+    }
     switch (newMode.mode) {
       case "LANDING_PAGE": {
         this.#removeStatusPane();

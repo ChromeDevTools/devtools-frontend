@@ -24,6 +24,7 @@
     "../../../../../../../front_end/panels/elements/components/ComputedStyleTrace.ts",
     "../../../../../../../front_end/panels/elements/components/ElementsBreadcrumbs.ts",
     "../../../../../../../front_end/panels/elements/components/ElementsBreadcrumbsUtils.ts",
+    "../../../../../../../front_end/panels/elements/components/LinkSwatch.ts",
     "../../../../../../../front_end/panels/elements/components/QueryContainer.ts",
     "../../../../../../../front_end/panels/elements/components/StylePropertyEditor.ts",
     "../../../../../../../front_end/legacy/legacy-defs.d.ts",
@@ -58,9 +59,6 @@
     },
     {
       "path": "../../../ui/legacy/bundle-tsconfig.ref.json"
-    },
-    {
-      "path": "../../../ui/legacy/components/inline_editor/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../../ui/lit/bundle-tsconfig.ref.json"

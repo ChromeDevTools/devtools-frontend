@@ -487,17 +487,20 @@ export class HostConfigTracker extends Common.ObjectWrapper.ObjectWrapper {
     }
     static instance({ forceNew } = { forceNew: false }) {
         if (!Root.DevToolsContext.globalInstance().has(HostConfigTracker) || forceNew) {
+            if (Root.DevToolsContext.globalInstance().has(HostConfigTracker)) {
+                Root.DevToolsContext.globalInstance().get(HostConfigTracker)[Symbol.dispose]();
+            }
             Root.DevToolsContext.globalInstance().set(HostConfigTracker, new HostConfigTracker());
         }
         return Root.DevToolsContext.globalInstance().get(HostConfigTracker);
     }
-    dispose() {
+    [Symbol.dispose]() {
         clearTimeout(this.#pollTimer);
         this.listeners = undefined;
     }
     static removeInstance() {
         if (Root.DevToolsContext.globalInstance().has(HostConfigTracker)) {
-            Root.DevToolsContext.globalInstance().get(HostConfigTracker).dispose();
+            Root.DevToolsContext.globalInstance().get(HostConfigTracker)[Symbol.dispose]();
             Root.DevToolsContext.globalInstance().delete(HostConfigTracker);
         }
     }

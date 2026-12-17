@@ -1,13 +1,12 @@
 // Copyright 2020 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 import * as i18n from '../../../../core/i18n/i18n.js';
 import * as ColorPicker from '../../../legacy/components/color_picker/color_picker.js';
 import * as Lit from '../../../lit/lit.js';
 import * as VisualLogging from '../../../visual_logging/visual_logging.js';
 import colorSwatchStyles from './colorSwatch.css.js';
-const { html } = Lit;
+const { html, render, Directives: { classMap, ref, styleMap } } = Lit;
 const UIStrings = {
     /**
      * @description Tooltip text for the color swatch in the inline editor.
@@ -38,18 +37,83 @@ export class ClickEvent extends Event {
         super(ClickEvent.eventName, {});
     }
 }
+function stopPropagation(event) {
+    event.stopPropagation();
+}
+export const DEFAULT_VIEW = (input, output, target) => {
+    const colorSwatchClasses = classMap({
+        'color-swatch': true,
+        readonly: input.readonly,
+    });
+    const showFormatPicker = (event) => {
+        const contextMenu = new ColorPicker.FormatPickerContextMenu.FormatPickerContextMenu(input.color);
+        void contextMenu.show(event, input.onColorFormatChanged);
+    };
+    const onClick = (event) => {
+        if (input.readonly || event.button > 1) {
+            return;
+        }
+        event.stopPropagation();
+        if (event.shiftKey) {
+            showFormatPicker(event);
+        }
+        else {
+            input.onClick();
+        }
+    };
+    const onKeyDown = (event) => {
+        if (!(event instanceof KeyboardEvent) || input.readonly || event.isComposing ||
+            (event.key !== 'Enter' && event.key !== ' ')) {
+            return;
+        }
+        event.stopPropagation();
+        if (event.shiftKey) {
+            showFormatPicker(event);
+        }
+        else {
+            input.onClick();
+        }
+    };
+    const onSwatchRef = (element) => {
+        output.getAnchorBox = element ? () => element.boxInWindow() : undefined;
+    };
+    // Disabled until https://crbug.com/1079231 is fixed.
+    // clang-format off
+    // Note that whitespace between nodes is removed on purpose to avoid pushing these elements apart. Do not
+    // re-format the HTML code.
+    render(html `<style>${colorSwatchStyles}</style><span
+        class=${colorSwatchClasses}
+        title=${input.tooltip}
+        ${ref(onSwatchRef)}><span
+          class="color-swatch-inner"
+          style=${styleMap({ 'background-color': input.backgroundColor })}
+          jslog=${VisualLogging.showStyleEditor('color').track({ click: true })}
+          @click=${onClick}
+          @mousedown=${stopPropagation}
+          @dblclick=${stopPropagation}></span></span>`, target, { container: { listeners: { keydown: onKeyDown } } });
+    // clang-format on
+};
 export class ColorSwatch extends HTMLElement {
-    shadow = this.attachShadow({ mode: 'open' });
-    tooltip = i18nString(UIStrings.shiftclickToChangeColorFormat);
+    #shadow = this.attachShadow({ mode: 'open' });
+    #view;
+    #output = {};
+    #tooltip = i18nString(UIStrings.shiftclickToChangeColorFormat);
     #color = null;
     #readonly = false;
-    constructor(tooltip) {
+    #onClick = () => this.#activate();
+    #onColorFormatChanged = (color) => {
+        if (this.#readonly) {
+            return;
+        }
+        this.dispatchEvent(new ColorFormatChangedEvent(color));
+    };
+    constructor(tooltip, view = DEFAULT_VIEW) {
         super();
         if (tooltip) {
-            this.tooltip = tooltip;
+            this.#tooltip = tooltip;
         }
+        this.#view = view;
         this.tabIndex = -1;
-        this.addEventListener('keydown', e => this.onActivate(e));
     }
     static isColorSwatch(element) {
         return element.localName === 'devtools-color-swatch';
@@ -77,70 +141,38 @@ export class ColorSwatch extends HTMLElement {
         return this.#color;
     }
     get anchorBox() {
-        const swatch = this.shadow.querySelector('.color-swatch');
-        return swatch ? swatch.boxInWindow() : null;
+        return this.#output.getAnchorBox?.() ?? null;
     }
     getText() {
         return this.#color?.getAuthoredText() ?? this.#color?.asString();
     }
     /**
-     * Render this swatch given a color object or text to be parsed as a color.
-     * @param color The color object or string to use for this swatch.
+     * Render this swatch given a color object.
+     * @param color The color object to use for this swatch.
      */
     renderColor(color) {
         this.#color = color;
-        const colorSwatchClasses = Lit.Directives.classMap({
-            'color-swatch': true,
+        // Render synchronously: callers read the rendered shadow DOM and
+        // `anchorBox` right after setting the color.
+        const input = {
+            color,
+            backgroundColor: color.asString(),
+            tooltip: this.#tooltip,
             readonly: this.#readonly,
-        });
-        // Disabled until https://crbug.com/1079231 is fixed.
-        // clang-format off
-        // Note that we use a <slot> with a default value here to display the color text. Consumers of this component are
-        // free to append any content to replace what is being shown here.
-        // Note also that whitespace between nodes is removed on purpose to avoid pushing these elements apart. Do not
-        // re-format the HTML code.
-        Lit.render(html `<style>${colorSwatchStyles}</style><span
-          class=${colorSwatchClasses}
-          title=${this.tooltip}><span
-            class="color-swatch-inner"
-            style="background-color: ${color.asString()};"
-            jslog=${VisualLogging.showStyleEditor('color').track({ click: true })}
-            @click=${this.onActivate}
-            @mousedown=${this.consume}
-            @dblclick=${this.consume}></span></span>`, this.shadow, { host: this });
-        // clang-format on
+            onClick: this.#onClick,
+            onColorFormatChanged: this.#onColorFormatChanged,
+        };
+        this.#view(input, this.#output, this.#shadow);
     }
-    onActivate(e) {
+    #activate() {
         if (this.#readonly) {
             return;
         }
-        if ((e instanceof KeyboardEvent && e.key !== 'Enter' && e.key !== ' ') ||
-            (e instanceof MouseEvent && e.button > 1)) {
-            return;
-        }
-        if (e.shiftKey) {
-            e.stopPropagation();
-            this.showFormatPicker(e);
-            return;
-        }
         this.dispatchEvent(new ClickEvent());
-        this.consume(e);
-    }
-    consume(e) {
-        e.stopPropagation();
     }
     setColor(color) {
         this.renderColor(color);
         this.dispatchEvent(new ColorChangedEvent(color));
-    }
-    showFormatPicker(e) {
-        if (!this.#color) {
-            return;
-        }
-        const contextMenu = new ColorPicker.FormatPickerContextMenu.FormatPickerContextMenu(this.#color);
-        void contextMenu.show(e, color => {
-            this.dispatchEvent(new ColorFormatChangedEvent(color));
-        });
     }
 }
 customElements.define('devtools-color-swatch', ColorSwatch);

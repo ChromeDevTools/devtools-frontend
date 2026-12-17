@@ -86,6 +86,9 @@ export default `/**
 
   .ancestor-rule-list .css-query {
     display: block;
+    /* Override \\'.widget { position: relative; }\\' so ancestor queries do not
+     * paint over the floated \\'.styles-section-subtitle\\'. */
+    position: static;
   }
 
   .simple-selector.selector-matches,

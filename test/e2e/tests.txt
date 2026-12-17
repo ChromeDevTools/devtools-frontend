@@ -105,6 +105,7 @@ extensions/can-reveal-requests.test.js
 extensions/can-search-in-extension-panel.test.js
 extensions/debugger-language-plugins.test.js
 extensions/inspected-window-eval.test.js
+extensions/inspected-window-reload.test.js
 extensions/mock-extension.test.js
 extensions/network.test.js
 host/out-of-process.test.js

@@ -416,7 +416,7 @@ var StateManager = class extends Common5.ObjectWrapper.ObjectWrapper {
       provider.reset(kind);
     }
   }
-  dispose() {
+  [Symbol.dispose]() {
     Common5.EventTarget.removeEventListeners(this.#eventListeners);
     for (const provider of this.#providers) {
       provider.dispose();

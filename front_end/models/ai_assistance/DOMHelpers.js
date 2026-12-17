@@ -83,9 +83,11 @@ function isDisallowedCssValue(value) {
 }
 /**
  * Sanitizes a record of CSS property declarations against the browser's CSS
- * parser and rejects URL-referencing values.
+ * parser, rejects URL-referencing values, and classifies every rejected name.
  *
- * 1. Drops invalid property names and converts camelCase names to kebab-case.
+ * 1. Drops malformed property names and converts camelCase names to
+ *    kebab-case, preserving vendor prefixes (`-webkit-*`). Rejects custom
+ *    properties (`--*`) as invalid.
  * 2. Drops empty values and values containing CSS backslash escapes (`\`),
  *    comment openers (`/*`), or external URL functions (`url()`,
  *    `image-set()`, `-webkit-image-set()`, `src()`).
@@ -95,33 +97,62 @@ function isDisallowedCssValue(value) {
  *    `DISALLOWED_CSS_URL_FUNCTION_REGEX`, and preserves `!important` priority.
  */
 export async function sanitizeStyleChanges(selector, styles) {
+    // Every input name in input order: raw when malformed, normalized otherwise.
+    const recordedNames = new Set();
     const kebabStyles = {};
     for (const [rawStyle, value] of Object.entries(styles)) {
         // Reject empty names and any key that `CSS.escape()` modifies (ASCII
         // syntax delimiters such as `:`, `;`, `}`, whitespace, control characters,
-        // invalid leading digits, and lone `-`). Run this before `toKebabCase()`,
-        // which strips non-word characters and would otherwise rewrite malformed
-        // keys like `'color: }'` into `'color'`.
+        // invalid leading digits, and lone `-`). Run this before name
+        // normalization, which strips non-word characters and would otherwise
+        // rewrite malformed keys like `'color: }'` into `'color'`.
         if (!rawStyle || (typeof CSS !== 'undefined' && CSS.escape(rawStyle) !== rawStyle)) {
+            recordedNames.add(rawStyle);
             continue;
         }
-        kebabStyles[Platform.StringUtilities.toKebabCase(rawStyle)] = value;
+        // Reject custom properties: page CSS can read their values through `var()`,
+        // for example in `image-set(var(--x))`, which would let a style change
+        // trigger a network request without a permission prompt.
+        if (rawStyle.startsWith('--')) {
+            recordedNames.add(rawStyle);
+            continue;
+        }
+        const kebab = Platform.StringUtilities.toKebabCase(rawStyle);
+        // Restore the vendor prefix hyphen when `toKebabCase()` strips it.
+        const name = rawStyle.startsWith('-') && !kebab.startsWith('-') ? `-${kebab}` : kebab;
+        recordedNames.add(name);
+        kebabStyles[name] = value;
     }
+    const disallowed = new Set();
     const changedStyles = [];
     for (const [style, value] of Object.entries(kebabStyles)) {
+        if (!value.trim()) {
+            continue;
+        }
         // Reject values that reference external URLs or use CSS escapes/comments
         // so style changes cannot trigger outbound network requests.
-        if (!value.trim() || isDisallowedCssValue(value)) {
+        if (isDisallowedCssValue(value)) {
+            disallowed.add(style);
             continue;
         }
         // Keep track of what style changed to query later.
         changedStyles.push(style);
     }
+    // Builds the result from the accepted declarations. Every recorded name that
+    // was neither accepted nor disallowed is invalid.
+    const createSanitizedStyleResult = (acceptedStyles) => {
+        // Use `Object.hasOwn()` rather than `in` so names such as `constructor` do
+        // not match keys inherited from `Object.prototype`.
+        const isAccepted = (name) => Object.hasOwn(acceptedStyles, name);
+        const invalid = [...recordedNames].filter(name => !isAccepted(name) && !disallowed.has(name));
+        return { styles: acceptedStyles, invalid, disallowed: [...disallowed] };
+    };
     // CSSStyleSheet is unavailable when foundation_unittests run in Node.js;
     // fall back to returning the filtered kebab-case styles without browser CSS
     // validation.
     if (typeof CSSStyleSheet === 'undefined' || typeof CSSStyleRule === 'undefined') {
-        return Object.fromEntries(changedStyles.map(style => [style, kebabStyles[style]]));
+        const unvalidatedStyles = Object.fromEntries(changedStyles.map(style => [style, kebabStyles[style]]));
+        return createSanitizedStyleResult(unvalidatedStyles);
     }
     const styleSheet = new CSSStyleSheet({ disabled: true });
     await styleSheet.replace(`${selector} {}`);
@@ -149,11 +180,15 @@ export async function sanitizeStyleChanges(selector, styles) {
             // `cssText` was cleared before `setProperty()`.
             const value = cssRule.style.getPropertyValue(style).trim();
             const sanitizedValue = value || (cssRule.style.length > 0 ? declarationValue : '');
+            if (!sanitizedValue) {
+                continue;
+            }
             // Re-check `cssRule.style.cssText` against URL functions only (covering
             // both direct values and expanded shorthand longhands). Pass 1 already
             // blocked raw `\` and `/*`, while CSSOM legitimately inserts `\"` when
             // canonicalizing quoted strings (such as `'"AI"'`).
-            if (!sanitizedValue || DISALLOWED_CSS_URL_FUNCTION_REGEX.test(cssRule.style.cssText)) {
+            if (DISALLOWED_CSS_URL_FUNCTION_REGEX.test(cssRule.style.cssText)) {
+                disallowed.add(style);
                 continue;
             }
             // Preserve `requestedPriority` directly because `getPropertyPriority()`
@@ -161,7 +196,7 @@ export async function sanitizeStyleChanges(selector, styles) {
             sanitizedStyles[style] = requestedPriority === 'important' ? `${sanitizedValue} !important` : sanitizedValue;
         }
     }
-    return sanitizedStyles;
+    return createSanitizedStyleResult(sanitizedStyles);
 }
 /**
  * Removes inline `style` declarations that match the provided CSS properties.
@@ -169,19 +204,17 @@ export async function sanitizeStyleChanges(selector, styles) {
  * Pre-existing inline declarations for modified properties (which have higher
  * CSS specificity than class rules in `ChangeManager`) must be stripped so the
  * class rule takes effect. This mirrors `el.style[key] = null` in the
- * page-injected `setElementStyles` function (`injected.ts`).
+ * page-injected `setElementStyles` function (`injected.ts`). `styles` keys
+ * must be kebab-case CSS property names.
  */
 export function removeInlineStyleProperties(inlineStyle, styles) {
-    // Normalize property names (e.g. `backgroundColor` -> `background-color`)
-    // because CSSStyleDeclaration#removeProperty requires kebab-case names.
-    const kebabStyles = Platform.StringUtilities.toKebabCaseKeys(styles);
     // CSSStyleSheet is only undefined when foundation_unittests run in bare
     // Node.js (`--node-unit-tests`); fall back to string-splitting in that
     // test runner. In Chrome, execution always continues to CSSStyleSheet below.
     if (typeof CSSStyleSheet === 'undefined' || typeof CSSStyleRule === 'undefined') {
         const declarations = inlineStyle.split(';').map(decl => decl.trim()).filter(Boolean).filter(decl => {
             const colonIndex = decl.indexOf(':');
-            return colonIndex !== -1 && !(decl.slice(0, colonIndex).trim() in kebabStyles);
+            return colonIndex !== -1 && !(decl.slice(0, colonIndex).trim() in styles);
         });
         return declarations.length > 0 ? `${declarations.join('; ')};` : '';
     }
@@ -198,7 +231,7 @@ export function removeInlineStyleProperties(inlineStyle, styles) {
     // remove each property being modified by the AI (matching `el.style[key] = null`
     // in V1), and serialize the remaining inline declarations back to a string.
     cssRule.style.cssText = inlineStyle;
-    for (const key of Object.keys(kebabStyles)) {
+    for (const key of Object.keys(styles)) {
         cssRule.style.removeProperty(key);
     }
     return cssRule.style.cssText;

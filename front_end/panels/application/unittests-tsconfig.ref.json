@@ -40,6 +40,7 @@
     "../../../../../../front_end/panels/application/ServiceWorkerUpdateCycleView.test.ts",
     "../../../../../../front_end/panels/application/ServiceWorkersView.test.ts",
     "../../../../../../front_end/panels/application/StorageBucketsTreeElement.test.ts",
+    "../../../../../../front_end/panels/application/StorageItemsToolbar.test.ts",
     "../../../../../../front_end/panels/application/StorageView.test.ts",
     "../../../../../../front_end/panels/application/SubAppsView.test.ts",
     "../../../../../../front_end/panels/application/WebMCPTreeElement.test.ts",

@@ -348,24 +348,6 @@ export class TestUniverse {
     }
     // eslint-disable-next-line @devtools/enforce-test-universe-return-types
     [Symbol.dispose]() {
-        if (this.#context.has(Host.AidaClient.HostConfigTracker)) {
-            this.hostConfigTracker.dispose();
-        }
-        if (this.#context.has(CommentManager.CD4ABridge.CD4ABridge)) {
-            this.cd4aBridge.dispose();
-        }
-        if (this.#context.has(DevToolsState.StateManager.StateManager)) {
-            this.stateManager.dispose();
-        }
-        if (this.#context.has(Persistence.IsolatedFileSystemManager.IsolatedFileSystemManager)) {
-            this.isolatedFileSystemManager.dispose();
-        }
-        if (this.#context.has(Persistence.AutomaticFileSystemManager.AutomaticFileSystemManager)) {
-            this.automaticFileSystemManager?.dispose();
-        }
-        if (this.#context.has(Workspace.FileManager.FileManager)) {
-            this.fileManager.dispose();
-        }
         this.#globalContext?.[Symbol.dispose]();
         this.#context[Symbol.dispose]();
     }

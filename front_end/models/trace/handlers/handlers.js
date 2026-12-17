@@ -2405,6 +2405,7 @@ var Network;
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
+    DeviceBoundSessionFetchResult2["CrossSiteRegistrationSessionConfig"] = "CrossSiteRegistrationSessionConfig";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {
@@ -3813,9 +3814,9 @@ async function finalize5() {
         timing.connectEnd = TCPMs;
         timing.sslEnd = TCPMs;
       }
-      const ResponseMsHeader = request.receiveResponse.args.data.headers.find((h) => h.name === "X-ResponseMs");
-      if (ResponseMsHeader) {
-        lrServerResponseTime = Math.max(0, parseInt(ResponseMsHeader.value, 10));
+      const RequestMsHeader = request.receiveResponse.args.data.headers.find((h) => h.name === "X-RequestMs");
+      if (RequestMsHeader) {
+        lrServerResponseTime = Math.max(0, parseInt(RequestMsHeader.value, 10));
       }
     }
     if (!allowedProtocols.some((p) => finalSendRequest.args.data.url.startsWith(p))) {

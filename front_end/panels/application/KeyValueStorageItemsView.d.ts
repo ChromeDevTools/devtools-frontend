@@ -21,6 +21,7 @@ export interface ViewInput {
     onDelete: (key: string) => void;
     onDeleteSelected: () => void;
     onDeleteAll: () => void;
+    onClearOriginSiteData: () => void;
     onContextMenu?: (item: {
         key: string;
         value: string;
@@ -60,6 +61,7 @@ export declare abstract class KeyValueStorageItemsView extends UI.Widget.VBox {
     protected get toolbar(): StorageItemsToolbar | undefined;
     refreshItems(): void;
     deleteAllItems(): void;
+    clearOriginSiteData(): void;
     itemsCleared(): void;
     itemRemoved(key: string): void;
     itemAdded(key: string, value: string): void;

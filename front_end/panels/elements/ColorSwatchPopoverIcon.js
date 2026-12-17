@@ -262,18 +262,17 @@ export class ShadowSwatchPopoverHelper extends Common.ObjectWrapper.ObjectWrappe
         this.#boundShadowChanged = this.#shadowChanged.bind(this);
         this.#boundOnScroll = this.#onScroll.bind(this);
     }
-    showPopover(shadowSwatch) {
+    showPopover(model, anchorElement) {
         if (this.#swatchPopoverHelper.isShowing()) {
             this.#swatchPopoverHelper.hide(true);
             return;
         }
-        const iconElement = shadowSwatch.iconElement();
         this.#cssShadowEditor = new InlineEditor.CSSShadowEditor.CSSShadowEditor();
         this.#cssShadowEditor.element.classList.toggle('with-padding', true);
-        this.#cssShadowEditor.setModel(shadowSwatch.model());
+        this.#cssShadowEditor.setModel(model);
         this.#cssShadowEditor.addEventListener("ShadowChanged" /* InlineEditor.CSSShadowEditor.Events.SHADOW_CHANGED */, this.#boundShadowChanged);
-        this.#swatchPopoverHelper.show(this.#cssShadowEditor, iconElement, this.#onPopoverHidden.bind(this));
-        this.#scrollerElement = iconElement.enclosingNodeOrSelfWithClass('style-panes-wrapper');
+        this.#swatchPopoverHelper.show(this.#cssShadowEditor, anchorElement, this.#onPopoverHidden.bind(this));
+        this.#scrollerElement = anchorElement.enclosingNodeOrSelfWithClass('style-panes-wrapper');
         if (this.#scrollerElement) {
             this.#scrollerElement.addEventListener('scroll', this.#boundOnScroll, false);
         }

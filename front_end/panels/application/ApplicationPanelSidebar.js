@@ -391,6 +391,7 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox {
     preloadingSummaryTreeElement;
     resourcesSection;
     domStorageTreeElements;
+    #reselectRemovedDOMStorage = null;
     extensionIdToStorageTreeParentElement;
     extensionStorageModels;
     extensionStorageTreeElements;
@@ -800,6 +801,13 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox {
         else {
             this.sessionStorageListTreeElement.appendChild(domStorageTreeElement, comparator);
         }
+        if (this.#reselectRemovedDOMStorage && this.#reselectRemovedDOMStorage.storageKey === domStorage.storageKey &&
+            this.#reselectRemovedDOMStorage.isLocalStorage === domStorage.isLocalStorage) {
+            this.#reselectRemovedDOMStorage = null;
+            if (!domStorageTreeElement.selected) {
+                domStorageTreeElement.select();
+            }
+        }
         function comparator(a, b) {
             const aTitle = a.titleAsText().toLocaleLowerCase();
             const bTitle = b.titleAsText().toLocaleUpperCase();
@@ -820,6 +828,15 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox {
         if (parentListTreeElement) {
             parentListTreeElement.removeChild(treeElement);
             if (wasSelected) {
+                if (domStorage.storageKey) {
+                    const pendingReselect = { storageKey: domStorage.storageKey, isLocalStorage: domStorage.isLocalStorage };
+                    this.#reselectRemovedDOMStorage = pendingReselect;
+                    queueMicrotask(() => {
+                        if (this.#reselectRemovedDOMStorage === pendingReselect) {
+                            this.#reselectRemovedDOMStorage = null;
+                        }
+                    });
+                }
                 parentListTreeElement.select();
             }
         }

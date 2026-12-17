@@ -208,7 +208,7 @@ class ResourceFrameNode extends DataGridItem {
         }
         if (!this.#binaryView) {
             if (this.#dataText.length > 0) {
-                this.#binaryView = new BinaryResourceView(TextUtils.StreamingContentData.StreamingContentData.from(new TextUtils.ContentData.ContentData(this.#dataText, true, 'applicaiton/octet-stream')), Platform.DevToolsPath.EmptyUrlString, Common.ResourceType.resourceTypes.WebSocket);
+                this.#binaryView = new BinaryResourceView(TextUtils.StreamingContentData.StreamingContentData.from(new TextUtils.ContentData.ContentData(this.#dataText, true, 'application/octet-stream')), Platform.DevToolsPath.EmptyUrlString, Common.ResourceType.resourceTypes.WebSocket);
             }
         }
         return this.#binaryView;

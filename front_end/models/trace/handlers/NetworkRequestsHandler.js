@@ -276,12 +276,13 @@ export async function finalize() {
                 timing.connectEnd = TCPMs;
                 timing.sslEnd = TCPMs;
             }
-            // Lightrider does not have any equivalent for `sendEnd` timing values. The
-            // closest we can get to the server response time is from a header that
-            // Lightrider sets.
-            const ResponseMsHeader = request.receiveResponse.args.data.headers.find(h => h.name === 'X-ResponseMs');
-            if (ResponseMsHeader) {
-                lrServerResponseTime = Math.max(0, parseInt(ResponseMsHeader.value, 10));
+            // Lightrider does not have any equivalent for `sendEnd` timing values.
+            // Despite the names:
+            // - `X-RequestMs` is server response time (send -> first payload fragment).
+            // - `X-ResponseMs` is response transfer time (first fragment -> full payload).
+            const RequestMsHeader = request.receiveResponse.args.data.headers.find(h => h.name === 'X-RequestMs');
+            if (RequestMsHeader) {
+                lrServerResponseTime = Math.max(0, parseInt(RequestMsHeader.value, 10));
             }
         }
         if (!allowedProtocols.some(p => finalSendRequest.args.data.url.startsWith(p))) {

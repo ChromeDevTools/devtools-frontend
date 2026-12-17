@@ -894,8 +894,7 @@ var IsolatedFileSystemManager = class _IsolatedFileSystemManager extends Common3
     this.fileSystemRequestResolve = null;
     this.fileSystemsLoadedPromise = this.requestFileSystems();
   }
-  // TODO(crbug.com/542394587): Should be `Symbol.dispsoe`
-  dispose() {
+  [Symbol.dispose]() {
     Common3.EventTarget.removeEventListeners(this.#eventDescriptors);
   }
   static instance(opts = {}) {
@@ -904,7 +903,7 @@ var IsolatedFileSystemManager = class _IsolatedFileSystemManager extends Common3
     const console2 = opts.console ?? Common3.Console.Console.instance();
     if (!Root.DevToolsContext.globalInstance().has(_IsolatedFileSystemManager) || forceNew) {
       if (Root.DevToolsContext.globalInstance().has(_IsolatedFileSystemManager)) {
-        Root.DevToolsContext.globalInstance().get(_IsolatedFileSystemManager).dispose();
+        Root.DevToolsContext.globalInstance().get(_IsolatedFileSystemManager)[Symbol.dispose]();
       }
       const instance = new _IsolatedFileSystemManager(settings, console2);
       Root.DevToolsContext.globalInstance().set(_IsolatedFileSystemManager, instance);
@@ -913,7 +912,7 @@ var IsolatedFileSystemManager = class _IsolatedFileSystemManager extends Common3
   }
   static removeInstance() {
     if (Root.DevToolsContext.globalInstance().has(_IsolatedFileSystemManager)) {
-      Root.DevToolsContext.globalInstance().get(_IsolatedFileSystemManager).dispose();
+      Root.DevToolsContext.globalInstance().get(_IsolatedFileSystemManager)[Symbol.dispose]();
     }
     Root.DevToolsContext.globalInstance().delete(_IsolatedFileSystemManager);
   }
@@ -2335,7 +2334,7 @@ var AutomaticFileSystemManager = class _AutomaticFileSystemManager extends Commo
         );
       }
       if (Root3.DevToolsContext.globalInstance().has(_AutomaticFileSystemManager)) {
-        Root3.DevToolsContext.globalInstance().get(_AutomaticFileSystemManager).dispose();
+        Root3.DevToolsContext.globalInstance().get(_AutomaticFileSystemManager)[Symbol.dispose]();
       }
       Root3.DevToolsContext.globalInstance().set(
         _AutomaticFileSystemManager,
@@ -2352,11 +2351,11 @@ var AutomaticFileSystemManager = class _AutomaticFileSystemManager extends Commo
    */
   static removeInstance() {
     if (Root3.DevToolsContext.globalInstance().has(_AutomaticFileSystemManager)) {
-      Root3.DevToolsContext.globalInstance().get(_AutomaticFileSystemManager).dispose();
+      Root3.DevToolsContext.globalInstance().get(_AutomaticFileSystemManager)[Symbol.dispose]();
       Root3.DevToolsContext.globalInstance().delete(_AutomaticFileSystemManager);
     }
   }
-  dispose() {
+  [Symbol.dispose]() {
     this.#inspectorFrontendHost.events.removeEventListener(
       Host6.InspectorFrontendHostAPI.Events.FileSystemRemoved,
       this.#fileSystemRemoved,
@@ -4247,6 +4246,7 @@ var Network;
     DeviceBoundSessionFetchResult2["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
     DeviceBoundSessionFetchResult2["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
+    DeviceBoundSessionFetchResult2["CrossSiteRegistrationSessionConfig"] = "CrossSiteRegistrationSessionConfig";
   })(DeviceBoundSessionFetchResult = Network2.DeviceBoundSessionFetchResult || (Network2.DeviceBoundSessionFetchResult = {}));
   let RefreshEventDetailsRefreshResult;
   ((RefreshEventDetailsRefreshResult2) => {

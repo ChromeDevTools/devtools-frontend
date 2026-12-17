@@ -3,14 +3,14 @@ import * as Platform from '../../core/platform/platform.js';
 import type { FilesChangedData } from './FileSystemWorkspaceBinding.js';
 import { IsolatedFileSystem } from './IsolatedFileSystem.js';
 import { type PlatformFileSystem } from './PlatformFileSystem.js';
-export declare class IsolatedFileSystemManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export declare class IsolatedFileSystemManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
     #private;
     private readonly callbacks;
     private readonly progresses;
     private fileSystemRequestResolve;
     private readonly fileSystemsLoadedPromise;
     constructor(settings: Common.Settings.Settings, console: Common.Console.Console);
-    dispose(): void;
+    [Symbol.dispose](): void;
     static instance(opts?: {
         forceNew?: boolean | null;
         settings?: Common.Settings.Settings | null;

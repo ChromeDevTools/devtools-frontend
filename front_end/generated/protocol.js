@@ -1794,6 +1794,7 @@ export var Network;
         DeviceBoundSessionFetchResult["CrossSiteRefreshSessionConfig"] = "CrossSiteRefreshSessionConfig";
         DeviceBoundSessionFetchResult["PreProvisionedKeyInUse"] = "PreProvisionedKeyInUse";
         DeviceBoundSessionFetchResult["PreProvisionedKeyDeletedDuringRegistration"] = "PreProvisionedKeyDeletedDuringRegistration";
+        DeviceBoundSessionFetchResult["CrossSiteRegistrationSessionConfig"] = "CrossSiteRegistrationSessionConfig";
     })(DeviceBoundSessionFetchResult = Network.DeviceBoundSessionFetchResult || (Network.DeviceBoundSessionFetchResult = {}));
     let RefreshEventDetailsRefreshResult;
     (function (RefreshEventDetailsRefreshResult) {

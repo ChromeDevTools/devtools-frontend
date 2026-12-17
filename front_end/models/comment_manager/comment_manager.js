@@ -342,7 +342,7 @@ var CD4ABridge = class extends Common3.ObjectWrapper.ObjectWrapper {
       )
     ];
   }
-  dispose() {
+  [Symbol.dispose]() {
     Common3.EventTarget.removeEventListeners(this.#eventListeners);
   }
   #getDOMNode(nodeSignature) {

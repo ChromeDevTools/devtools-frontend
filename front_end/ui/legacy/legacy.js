@@ -14303,8 +14303,9 @@ var Toolbar = class _Toolbar extends HTMLElement {
     return button;
     function makeButton() {
       const button2 = new ToolbarButton(action6.title(), action6.icon(), void 0, action6.id());
-      if (action6.title()) {
-        Tooltip.installWithActionBinding(button2.element, action6.title(), action6.id());
+      const tooltip = options?.tooltip ? options.tooltip() : action6.title();
+      if (tooltip) {
+        Tooltip.installWithActionBinding(button2.element, tooltip, action6.id());
       }
       return button2;
     }
@@ -14320,7 +14321,10 @@ var Toolbar = class _Toolbar extends HTMLElement {
         toggleButton.setToggled(action6.toggled());
         if (action6.title()) {
           toggleButton.setTitle(action6.title());
-          Tooltip.installWithActionBinding(toggleButton.element, action6.title(), action6.id());
+        }
+        const tooltip = options?.tooltip ? options.tooltip() : action6.title();
+        if (tooltip) {
+          Tooltip.installWithActionBinding(toggleButton.element, tooltip, action6.id());
         }
       }
     }
@@ -14449,12 +14453,12 @@ var Toolbar = class _Toolbar extends HTMLElement {
     });
     const filtered = extensions.filter((e) => e.location === location);
     const items = await Promise.all(filtered.map((extension) => {
-      const { separator, actionId, label, loadItem } = extension;
+      const { separator, actionId, label, tooltip, loadItem } = extension;
       if (separator) {
         return new ToolbarSeparator();
       }
       if (actionId) {
-        return _Toolbar.createActionButton(actionId, { label });
+        return _Toolbar.createActionButton(actionId, { label, tooltip });
       }
       if (!loadItem) {
         throw new Error("Could not load a toolbar item registration with no loadItem function");

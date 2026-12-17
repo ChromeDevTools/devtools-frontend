@@ -56,7 +56,8 @@ communicating via the Chrome DevTools Protocol (CDP).
 
 *   Exploits requiring only standard user actions within an open DevTools
     window.
-*   HTML injection or rendering untrusted content within the DevTools UI.
+*   HTML injection or rendering untrusted content within the DevTools UI, when
+    triggered by untrusted web content without an installed extension.
 *   Persistent exploits (e.g., manipulating service worker source code).
 
 ### S2 (Medium)
@@ -64,15 +65,29 @@ communicating via the Chrome DevTools Protocol (CDP).
 *   Exploits strictly dependent on explicit, non-standard user interactions.
 *   Targets leveraging parsing flaws to compromise another renderer process
     without escaping the browser sandbox.
+*   Exploits requiring an installed Chrome extension that does not need the
+    `debugger` permission (such as a `chrome.devtools.*` extension that
+    declares a `devtools_page`) plus the user opening DevTools, where the
+    extension escapes regular web origins, for example by executing script in
+    privileged `chrome://` WebUI or other privileged `WebContents` (including
+    the DevTools UI itself), reading data from privileged `chrome://` WebUI,
+    reading host files the user has not granted to DevTools or the extension,
+    escaping its `StoragePartition` or `Profile`, or triggering memory
+    corruption (the latter per Chromium's
+    [Severity Guidelines](https://chromium.googlesource.com/chromium/src/+/main/docs/security/severity-guidelines.md#TOC-Medium-severity)).
+    Rate these exploits S2: the extension requirement is the mitigating factor
+    beyond opening DevTools, so do not raise them to S1, and do not count
+    opening DevTools again to lower them to S3.
 
 ### S3 (Low)
 
-*   Exploits requiring a malicious, highly-privileged Chrome Extension to
-    interact with DevTools APIs, including bypassing extension host policy.
-    *   **Clarification (2026-11):** Per Chromium's
-        [Severity Guidelines](https://chromium.googlesource.com/chromium/src/+/main/docs/security/severity-guidelines.md#TOC-Low-severity),
-        this includes extensions holding the `debugger` permission
-        (`chrome.debugger`) as well as `chrome.devtools.*` extensions.
+*   Exploits requiring a malicious Chrome extension that holds the `debugger`
+    permission (`chrome.debugger`), or a `chrome.devtools.*` extension whose
+    impact stays within regular web origins (for example, a limited extension
+    host-policy bypass), per Chromium's
+    [Severity Guidelines](https://chromium.googlesource.com/chromium/src/+/main/docs/security/severity-guidelines.md#TOC-Low-severity).
+    Exploits where a `chrome.devtools.*` extension escapes regular web origins
+    are S2 (see above).
 *   Vulnerabilities that assume an already-established untrusted CDP session
     (rather than an untrusted web page attacking an open DevTools window with
     standard user interaction), per Chromium's
@@ -196,11 +211,14 @@ Absence from this list does not mean a finding is out of scope.
     `WebAuthn` virtual authenticators, and sending synthetic input are intended
     capabilities (see the
     [Extensions Security FAQ](https://chromium.googlesource.com/chromium/src/+/main/extensions/docs/security_faq.md#What-privileges-does-the-Debugger-permission-grant-an-extension_What-privileges-should-it-lack)).
-*   Severity for malicious extensions and established untrusted CDP sessions
-    follows `### S3 (Low)` above. Still in scope: invoking trusted-only CDP
-    domains or unsafe operations from an untrusted client, escaping the attached
-    `StoragePartition` or `Profile`, attaching to disallowed targets, or
-    accessing unauthorized host files.
+*   Severity for `chrome.debugger` extensions and established untrusted CDP
+    sessions follows `### S3 (Low)` above. Still in scope: invoking
+    trusted-only CDP domains or unsafe operations from an untrusted client,
+    escaping the attached `StoragePartition` or `Profile`, attaching to
+    disallowed targets, or accessing unauthorized host files.
+*   `chrome.devtools.*` extensions that do not rely on the `debugger`
+    permission follow the extension rules in `### S2 (Medium)` and
+    `### S3 (Low)` above instead.
 
 ### WebSocket Transport (`?ws=` / `?wss=`) and User-Imported Files
 

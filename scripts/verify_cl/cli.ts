@@ -102,13 +102,24 @@ function formatCoverageSection(coverage: DiffCoverageReport): string[] {
   return lines;
 }
 
+const MAX_MUTATION_SNIPPET_LENGTH = 100;
+
+function formatMutationSnippet(text: string): string {
+  const collapsed = text.replace(/\s+/g, ' ').trim();
+  if (collapsed.length <= MAX_MUTATION_SNIPPET_LENGTH) {
+    return collapsed;
+  }
+  return `${collapsed.slice(0, MAX_MUTATION_SNIPPET_LENGTH - 3)}...`;
+}
+
 function formatMutationSection(mutation: Extract<MutationReport, {status: 'ok'}>): string[] {
   const cappedSuffix = mutation.capped ? ' (capped)' : '';
   const lines = [`  Mutation: ${mutation.killed}/${mutation.tested} killed${cappedSuffix}`];
   for (const survivor of mutation.survivors) {
-    const original = survivor.original.replace(/\s+/g, ' ').trim();
-    const replacement = survivor.replacement.replace(/\s+/g, ' ').trim();
-    lines.push(`    ${survivor.file}:${survivor.line} — ${survivor.description} (${original} => ${replacement})`);
+    const original = formatMutationSnippet(survivor.original);
+    const replacement = formatMutationSnippet(survivor.replacement);
+    const change = replacement ? `${original} => ${replacement}` : original;
+    lines.push(`    ${survivor.file}:${survivor.line} — ${survivor.description} (${change})`);
   }
   return lines;
 }

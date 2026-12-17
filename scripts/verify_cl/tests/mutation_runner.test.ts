@@ -407,9 +407,9 @@ describe('mutation_runner', () => {
         foundationTests: ['core/sdk/InvalidSyntax.test.js'],
         sources: {
           'front_end/core/sdk/InvalidSyntax.ts': [
-            'export function run(cond: boolean, fallback: () => void): void {',
-            '  cond ? function() {} : fallback();',
-            '}',
+            'declare const cond: boolean;',
+            'declare function fallback(): void;',
+            'cond ? function() {} : fallback();',
           ],
         },
       });
@@ -573,7 +573,14 @@ describe('mutation_runner', () => {
           rootDir,
           'front_end/core/sdk/Foo.ts',
           [
+            'let ran = false;',
+            'let note = \'\';',
             'export function both(a: boolean, b: boolean): boolean {',
+            '  ran = true;',
+            '  note = [',
+            '    \'very_long_side_effect_segment_one_that_wraps_across_multiple_lines\',',
+            '    \'very_long_side_effect_segment_two_that_exceeds_the_cli_display_cap\',',
+            '  ].join(\'\');',
             '  return a &&',
             '      b;',
             '}',
@@ -593,8 +600,14 @@ describe('mutation_runner', () => {
 
       const stdout = await runCli(['--root', rootDir, '--mutate'], {DEVTOOLS_TARGET: 'CustomTarget'});
       assert.include(stdout, 'verify-cl: PASS (0 errors)');
-      assert.include(stdout, '  Mutation: 2/3 killed');
-      assert.include(stdout, '    front_end/core/sdk/Foo.ts:2 — Replace "&&" with right operand (a && b => b)');
+      assert.include(stdout, '  Mutation: 2/5 killed');
+      assert.include(stdout, '    front_end/core/sdk/Foo.ts:4 — Remove expression statement (ran = true;)\n');
+      assert.include(
+          stdout,
+          '    front_end/core/sdk/Foo.ts:5 — Remove expression statement ' +
+              '(note = [ \'very_long_side_effect_segment_one_that_wraps_across_multiple_lines\', \'very_long_side_ef...)\n',
+      );
+      assert.include(stdout, '    front_end/core/sdk/Foo.ts:9 — Replace "&&" with right operand (a && b => b)');
     });
   });
 });

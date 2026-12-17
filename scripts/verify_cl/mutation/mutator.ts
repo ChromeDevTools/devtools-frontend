@@ -5,7 +5,7 @@
 import {createRequire} from 'node:module';
 import type ts from 'typescript';
 
-export type OperatorKind = 'logical'|'comparison'|'nullish-coalescing';
+export type OperatorKind = 'logical'|'comparison'|'nullish-coalescing'|'statement-removal';
 
 export interface Mutant {
   file: string;
@@ -32,7 +32,7 @@ interface MutationContext {
       ) => void;
 }
 
-const ARID_CALL_NAME_PATTERN = /^(?:assert|checkExhaustive)/;
+const ARID_CALL_NAME_PATTERN = /^(?:assert|checkExhaustive|debugLog)/;
 
 let typescript: typeof ts|undefined;
 
@@ -184,10 +184,50 @@ function collectNullishCoalescingMutants(ctx: MutationContext, node: ts.Node): v
   }
 }
 
+function containsBlock(tsModule: typeof ts, node: ts.Node): boolean {
+  if (tsModule.isBlock(node)) {
+    return true;
+  }
+  return tsModule.forEachChild(node, child => containsBlock(tsModule, child) ? true : undefined) === true;
+}
+
+/**
+ * Removes side-effect expression statements inside blocks and switch clauses.
+ *
+ * Restricts removal to `Block`, `CaseClause`, and `DefaultClause` parents so an empty
+ * replacement stays syntactically valid and skips module-level registrations. Skips
+ * statements containing nested blocks so edits inside multi-line callbacks mutate the
+ * inner statements rather than deleting the enclosing call. Checks `isAridCall`
+ * explicitly because traversal runs operators on `ExpressionStatement` before recursing
+ * into its child `CallExpression`.
+ */
+function collectStatementRemovalMutants(ctx: MutationContext, node: ts.Node): void {
+  const {tsModule, emit} = ctx;
+  if (!tsModule.isExpressionStatement(node)) {
+    return;
+  }
+  if (!tsModule.isBlock(node.parent) && !tsModule.isCaseOrDefaultClause(node.parent)) {
+    return;
+  }
+  if (tsModule.isStringLiteral(node.expression) || containsBlock(tsModule, node.expression)) {
+    return;
+  }
+  let expr: ts.Expression = node.expression;
+  while (tsModule.isAwaitExpression(expr) || tsModule.isVoidExpression(expr)) {
+    expr = expr.expression;
+  }
+  if (tsModule.isCallExpression(expr) &&
+      (expr.expression.kind === tsModule.SyntaxKind.SuperKeyword || isAridCall(tsModule, expr))) {
+    return;
+  }
+  emit(node, 'statement-removal', 'Remove expression statement', '');
+}
+
 const OPERATORS: ReadonlyArray<(ctx: MutationContext, node: ts.Node) => void> = [
   collectLogicalMutants,
   collectComparisonMutants,
   collectNullishCoalescingMutants,
+  collectStatementRemovalMutants,
 ];
 
 /**

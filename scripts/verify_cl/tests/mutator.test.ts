@@ -34,7 +34,10 @@ function mutate(sourceText: string, changedLines: ReadonlySet<number> = allLines
 }
 
 function summarize(mutants: readonly Mutant[]): string[] {
-  return mutants.map(m => `${m.line} [${m.operator}]: ${m.description} | ${m.original} => ${m.replacement}`);
+  return mutants.map(m => {
+    const change = m.replacement ? `${m.original} => ${m.replacement}` : m.original;
+    return `${m.line} [${m.operator}]: ${m.description} | ${change}`;
+  });
 }
 
 describe('mutator', () => {
@@ -56,7 +59,7 @@ describe('mutator', () => {
 
   it('mutates if conditions to true and false while skipping boolean literals', () => {
     const source = [
-      'if (ready) { run(); }',
+      'if (ready) {}',
       'if (true) {}',
       'if (false) {}',
     ].join('\n');
@@ -262,6 +265,92 @@ describe('mutator', () => {
 
     assert.deepEqual(summarize(mutate(source, new Set([2]))), [
       '1 [nullish-coalescing]: Replace "??=" with "=" | ??= => =',
+    ]);
+  });
+
+  it('removes side-effect expression statements in blocks and switch cases', () => {
+    const source = [
+      'class Sub extends Base {',
+      '  async run(kind: number): Promise<void> {',
+      '    cache.clear();',
+      '    this.flag = true;',
+      '    await save();',
+      '    void refresh();',
+      '    super.dispose();',
+      '    switch (kind) {',
+      '      case 1:',
+      '        handle();',
+      '        break;',
+      '      default:',
+      '        fallback();',
+      '    }',
+      '  }',
+      '}',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source)), [
+      '3 [statement-removal]: Remove expression statement | cache.clear();',
+      '4 [statement-removal]: Remove expression statement | this.flag = true;',
+      '5 [statement-removal]: Remove expression statement | await save();',
+      '6 [statement-removal]: Remove expression statement | void refresh();',
+      '7 [statement-removal]: Remove expression statement | super.dispose();',
+      '10 [statement-removal]: Remove expression statement | handle();',
+      '13 [statement-removal]: Remove expression statement | fallback();',
+    ]);
+  });
+
+  it('skips super() constructor calls, directives, arid calls, and top-level statements', () => {
+    const source = [
+      'register();',
+      'class Sub extends Base {',
+      '  constructor(x: number) {',
+      '    super(x);',
+      '  }',
+      '  async run(x: number): Promise<void> {',
+      '    \'use strict\';',
+      '    console.log(x);',
+      '    debugLog(x);',
+      '    await debugLog(x);',
+      '    void console.warn(x);',
+      '    Platform.assertNotNullOrUndefined(x);',
+      '    Host.userMetrics.actionTaken(x);',
+      '    return;',
+      '  }',
+      '}',
+    ].join('\n');
+
+    assert.deepEqual(mutate(source), []);
+  });
+
+  it('scopes multi-line expression statements to any changed line', () => {
+    const source = [
+      'function run() {',
+      '  this.dispatch(',
+      '      event);',
+      '  cache.clear();',
+      '}',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source, new Set([3]))), [
+      '2 [statement-removal]: Remove expression statement | this.dispatch(\n      event);',
+    ]);
+  });
+
+  it('skips outer statement removal when an expression statement contains a block callback', () => {
+    const source = [
+      'function setup() {',
+      '  this.register(\'save\', {',
+      '    handler: () => {',
+      '      this.flush();',
+      '    },',
+      '  });',
+      '  items.forEach(item => add(item));',
+      '}',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source)), [
+      '4 [statement-removal]: Remove expression statement | this.flush();',
+      '7 [statement-removal]: Remove expression statement | items.forEach(item => add(item));',
     ]);
   });
 });

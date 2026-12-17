@@ -18,7 +18,13 @@ import * as Workspace from '../../models/workspace/workspace.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {createStackTrace} from '../../testing/ConsoleHelpers.js';
 import {findMenuItemWithLabel, getContextMenuForElement, getMenuItemLabels} from '../../testing/ContextMenuHelpers.js';
-import {assertScreenshot, dispatchPasteEvent, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {
+  assertScreenshot,
+  dispatchPasteEvent,
+  doubleRaf,
+  renderElementIntoDOM,
+  setColorScheme,
+} from '../../testing/DOMHelpers.js';
 import {createTarget, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {expectCall, expectCalled} from '../../testing/ExpectStubCall.js';
 import {stubFileManager} from '../../testing/FileManagerHelpers.js';
@@ -3526,6 +3532,77 @@ describe('ConsoleView', () => {
                          selection: {hasSelectedClass: true, anySelectedElement: wrapper, flavor: messageItem},
                          activeElement: messageElement,
                        });
+    });
+  });
+
+  describe('screenshots', () => {
+    async function populateConsoleMessages(): Promise<void> {
+      const target = createTarget();
+      SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+      const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(consoleModel);
+      assert.exists(runtimeModel);
+
+      Common.Settings.Settings.instance().createSetting('console-show-settings-toolbar', false).set(true);
+      renderElementIntoDOM(consoleView, {includeCommonStyles: true, width: 800, height: 600});
+
+      let timestamp = 1;
+      const addTimedMessage = (
+          text: string,
+          type: SDK.ConsoleModel.MessageType,
+          level: Protocol.Log.LogEntryLevel|null,
+          parameters?: SDK.RemoteObject.RemoteObject[],
+          ): void => {
+        consoleModel.addMessage(new SDK.ConsoleModel.ConsoleMessage(
+            runtimeModel,
+            Protocol.Log.LogEntrySource.Javascript,
+            level,
+            text,
+            {type, parameters, timestamp: timestamp++},
+            ));
+      };
+
+      addTimedMessage('Hello console', Protocol.Runtime.ConsoleAPICalledEventType.Log, Protocol.Log.LogEntryLevel.Info);
+      addTimedMessage('Repeated log', Protocol.Runtime.ConsoleAPICalledEventType.Log, Protocol.Log.LogEntryLevel.Info);
+      addTimedMessage('Repeated log', Protocol.Runtime.ConsoleAPICalledEventType.Log, Protocol.Log.LogEntryLevel.Info);
+      addTimedMessage('Warning message', Protocol.Runtime.ConsoleAPICalledEventType.Warning,
+                      Protocol.Log.LogEntryLevel.Warning);
+      addTimedMessage('Error message', Protocol.Runtime.ConsoleAPICalledEventType.Error,
+                      Protocol.Log.LogEntryLevel.Error);
+      addTimedMessage('Group title', Protocol.Runtime.ConsoleAPICalledEventType.StartGroup,
+                      Protocol.Log.LogEntryLevel.Info);
+      addTimedMessage('Grouped log', Protocol.Runtime.ConsoleAPICalledEventType.Log, Protocol.Log.LogEntryLevel.Info);
+      addTimedMessage('', Protocol.Runtime.ConsoleAPICalledEventType.EndGroup, Protocol.Log.LogEntryLevel.Info);
+      addTimedMessage('', Protocol.Runtime.ConsoleAPICalledEventType.Log, Protocol.Log.LogEntryLevel.Info, [
+        SDK.RemoteObject.RemoteObject.fromLocalObject('\x1b[31mred\x1b[0m \x1b[32mgreen\x1b[0m \x1b[34mblue\x1b[0m'),
+      ]);
+      addTimedMessage('const answer = 42;', SDK.ConsoleModel.FrontendMessageType.Command, null);
+      addTimedMessage('', SDK.ConsoleModel.FrontendMessageType.Result, Protocol.Log.LogEntryLevel.Info, [
+        SDK.RemoteObject.RemoteObject.fromLocalObject(42),
+      ]);
+
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+      (document.activeElement as HTMLElement | null)?.blur();
+    }
+
+    it('renders toolbar, settings pane, log levels, groups, ANSI colors, and commands in light mode', async () => {
+      await populateConsoleMessages();
+      await assertScreenshot('console/console_view_messages_light.png');
+    });
+
+    it('renders toolbar, settings pane, log levels, groups, ANSI colors, and commands in dark mode', async () => {
+      setColorScheme('dark');
+      try {
+        await populateConsoleMessages();
+        await assertScreenshot('console/console_view_messages_dark.png');
+      } finally {
+        setColorScheme('light');
+      }
     });
   });
 });

@@ -18,15 +18,15 @@ const {urlString} = Platform.DevToolsPath;
 function waitUntil<T, Events, K extends keyof Events>(
     eventTarget: Common.EventTarget.EventTarget<Events>,
     eventType: K,
-    getValue: () => T | null,
+    getValue: (eventData?: Events[K]) => T | null,
     ): Promise<T> {
   const current = getValue();
   if (current !== null) {
     return Promise.resolve(current);
   }
   const {promise, resolve} = Promise.withResolvers<T>();
-  const descriptor = eventTarget.addEventListener(eventType, () => {
-    const value = getValue();
+  const descriptor = eventTarget.addEventListener(eventType, event => {
+    const value = getValue(event.data);
     if (value !== null) {
       eventTarget.removeEventListener(descriptor.eventType, descriptor.listener);
       resolve(value);
@@ -209,5 +209,180 @@ describe('CSSWorkspaceBinding API Test', () => {
 
        assert.strictEqual(removedUiSourceCode, addedUiSourceCode);
        assert.isNull(universe.workspace.uiSourceCodeForURL(resourceUrl));
+     });
+
+  it('retains shared Shadow DOM stylesheet bindings until the last shadow host detaches',
+     async ({inspectedPage, universe}) => {
+       const baseUrl = `${inspectedPage.getResourcesPath()}/sources/shadowdom-bindings`;
+       const pageUrl = urlString`${`${baseUrl}/shadowdom-bindings.html`}`;
+       const rawStyleSourceUrl = urlString`sourcemap-style.css`;
+       const styleUrl = rawStyleSourceUrl;
+       const scssUrl = urlString`${`${baseUrl}/resources/sourcemap-sass.scss`}`;
+       const rawScriptSourceUrl = urlString`sourcemap-script.js`;
+       const scriptUrl = urlString`${`${baseUrl}/sourcemap-script.js`}`;
+       const tsUrl = urlString`${`${baseUrl}/resources/sourcemap-typescript.ts`}`;
+
+       const pageUiSourceCodePromise = waitUntil(
+           universe.workspace,
+           Workspace.Workspace.Events.UISourceCodeAdded,
+           added => {
+             if (added) {
+               return added.url() === pageUrl && added.project().type() === Workspace.Workspace.projectTypes.Network ?
+                   added :
+                   null;
+             }
+             return universe.workspace.uiSourceCodesForProjectType(Workspace.Workspace.projectTypes.Network)
+                        .find(code => code.url() === pageUrl) ??
+                 null;
+           },
+       );
+       await inspectedPage.goToResource('sources/shadowdom-bindings/shadowdom-bindings.html');
+       await pageUiSourceCodePromise;
+
+       const isTrackedUISourceCode = (code: Workspace.UISourceCode.UISourceCode): boolean => {
+         const url = code.url();
+         return code.project().type() !== Workspace.Workspace.projectTypes.Service && !url.includes('pptr:') &&
+             !url.includes('__puppeteer_evaluation_script__');
+       };
+
+       const primaryTarget = universe.targetManager.primaryPageTarget();
+       assert.isNotNull(primaryTarget);
+       const cssModel = primaryTarget.model(SDK.CSSModel.CSSModel);
+       assert.isNotNull(cssModel);
+       const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
+       assert.isNotNull(debuggerModel);
+       const cssSourceMapManager = cssModel.sourceMapManager();
+       const debuggerSourceMapManager = debuggerModel.sourceMapManager();
+
+       const workspaceUrls = (): Platform.DevToolsPath.UrlString[] =>
+           universe.workspace.uiSourceCodes().filter(isTrackedUISourceCode).map(code => code.url());
+
+       // Step 1: Initial workspace state before any Shadow DOM is attached.
+       assert.sameMembers(workspaceUrls(), [pageUrl]);
+
+       const attachShadow = async(
+           hostId: string,
+           expectedCount: number,
+           ): Promise<{header: SDK.CSSStyleSheetHeader.CSSStyleSheetHeader, script: SDK.Script.Script}> => {
+         const existingHeaderIds = new Set(cssModel.headersForSourceURL(rawStyleSourceUrl).map(header => header.id));
+         const existingScriptIds =
+             new Set(debuggerModel.scriptsForSourceURL(rawScriptSourceUrl).map(script => script.scriptId));
+
+         const headerPromise = waitUntil(cssModel, SDK.CSSModel.Events.StyleSheetAdded, () => {
+           const headers = cssModel.headersForSourceURL(rawStyleSourceUrl);
+           return headers.length === expectedCount ? headers.find(header => !existingHeaderIds.has(header.id)) ?? null :
+                                                     null;
+         });
+         const cssSourceMapPromise = waitUntil(
+             cssSourceMapManager,
+             SDK.SourceMapManager.Events.SourceMapAttached,
+             event =>
+                 event && !existingHeaderIds.has(event.client.id) && event.sourceMap.sourceURLs().includes(scssUrl) ?
+                 event.client :
+                 null,
+         );
+         const scriptPromise = waitUntil(debuggerModel, SDK.DebuggerModel.Events.ParsedScriptSource, () => {
+           const scripts = debuggerModel.scriptsForSourceURL(rawScriptSourceUrl);
+           return scripts.length === expectedCount ?
+               scripts.find(script => !existingScriptIds.has(script.scriptId)) ?? null :
+               null;
+         });
+         const scriptSourceMapPromise = waitUntil(
+             debuggerSourceMapManager,
+             SDK.SourceMapManager.Events.SourceMapAttached,
+             event => event && !existingScriptIds.has(event.client.scriptId) &&
+                     event.sourceMap.sourceURLs().includes(tsUrl) ?
+                 event.client :
+                 null,
+         );
+
+         await inspectedPage.evaluate(id => {
+           const template = document.getElementById('template') as HTMLTemplateElement | null;
+           if (!template) {
+             throw new Error('Expected #template element');
+           }
+           const host = document.createElement('div');
+           host.id = id;
+           const shadowRoot = host.attachShadow({mode: 'open'});
+           shadowRoot.appendChild(document.importNode(template.content, true));
+           document.body.appendChild(host);
+         }, hostId);
+
+         const [header, cssClient, script, scriptClient] =
+             await Promise.all([headerPromise, cssSourceMapPromise, scriptPromise, scriptSourceMapPromise]);
+         assert.strictEqual(cssClient, header);
+         assert.strictEqual(scriptClient, script);
+         await universe.cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+         return {header, script};
+       };
+
+       const detachShadow =
+           async(hostId: string, header: SDK.CSSStyleSheetHeader.CSSStyleSheetHeader): Promise<void> => {
+         const styleRemovedPromise = waitUntil(
+             cssModel,
+             SDK.CSSModel.Events.StyleSheetRemoved,
+             removed => (removed === header ? removed : null),
+         );
+         const sourceMapDetachedPromise = waitUntil(
+             cssSourceMapManager,
+             SDK.SourceMapManager.Events.SourceMapDetached,
+             event => (event?.client === header ? event : null),
+         );
+
+         await inspectedPage.evaluate(id => {
+           const host = document.getElementById(id);
+           if (!host) {
+             throw new Error(`Expected shadow host #${id}`);
+           }
+           host.remove();
+         }, hostId);
+
+         await Promise.all([styleRemovedPromise, sourceMapDetachedPromise]);
+         await universe.cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+       };
+
+       // Step 2: Attach #shadow1 — adds VM script, style, scss, script, and ts UISourceCodes.
+       const {header: header1, script: script1} = await attachShadow('shadow1', 1);
+
+       const vmUrl1 = urlString`${`debugger:///VM${script1.scriptId} sourcemap-script.js`}`;
+       assert.sameMembers(workspaceUrls(), [vmUrl1, styleUrl, scssUrl, scriptUrl, tsUrl, pageUrl]);
+
+       const styleUISourceCode = universe.workspace.uiSourceCodeForURL(styleUrl);
+       assert.isNotNull(styleUISourceCode);
+       assert.strictEqual(styleUISourceCode.project().type(), Workspace.Workspace.projectTypes.Network);
+       assert.strictEqual(universe.workspace.uiSourceCodeForURL(scssUrl)?.project().type(),
+                          Workspace.Workspace.projectTypes.Network);
+       assert.strictEqual(universe.workspace.uiSourceCodeForURL(scriptUrl)?.project().type(),
+                          Workspace.Workspace.projectTypes.Network);
+       assert.strictEqual(universe.workspace.uiSourceCodeForURL(tsUrl)?.project().type(),
+                          Workspace.Workspace.projectTypes.Network);
+
+       // Step 3: Attach #shadow2 — adds a second VM script while sharing CSS/SCSS/script/TS UISourceCodes.
+       const {header: header2, script: script2} = await attachShadow('shadow2', 2);
+
+       const vmUrl2 = urlString`${`debugger:///VM${script2.scriptId} sourcemap-script.js`}`;
+       assert.sameMembers(workspaceUrls(), [vmUrl1, vmUrl2, styleUrl, scssUrl, scriptUrl, tsUrl, pageUrl]);
+       assert.strictEqual(universe.workspace.uiSourceCodeForURL(styleUrl), styleUISourceCode);
+       assert.sameMembers(
+           universe.cssWorkspaceBinding.uiLocationToRawLocations(styleUISourceCode.uiLocation(0, 0))
+               .map(location => location.header()?.id),
+           [header1.id, header2.id],
+       );
+
+       // Step 4: Detach #shadow1 — removes header1 while retaining the shared CSS/SCSS and all script UISourceCodes.
+       await detachShadow('shadow1', header1);
+       assert.sameMembers(workspaceUrls(), [vmUrl1, vmUrl2, styleUrl, scssUrl, scriptUrl, tsUrl, pageUrl]);
+       assert.deepEqual(cssModel.headersForSourceURL(rawStyleSourceUrl).map(header => header.id), [header2.id]);
+       assert.strictEqual(universe.workspace.uiSourceCodeForURL(styleUrl), styleUISourceCode);
+       assert.deepEqual(
+           universe.cssWorkspaceBinding.uiLocationToRawLocations(styleUISourceCode.uiLocation(0, 0))
+               .map(location => location.header()?.id),
+           [header2.id],
+       );
+
+       // Step 5: Detach #shadow2 — removes shared stylesheet and SCSS UISourceCodes while retaining scripts.
+       await detachShadow('shadow2', header2);
+       assert.sameMembers(workspaceUrls(), [vmUrl1, vmUrl2, scriptUrl, tsUrl, pageUrl]);
+       assert.isEmpty(cssModel.headersForSourceURL(rawStyleSourceUrl));
      });
 });

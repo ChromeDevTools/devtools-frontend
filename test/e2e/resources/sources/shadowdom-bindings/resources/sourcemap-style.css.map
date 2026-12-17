@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "file": "sourcemap-style.css",
+  "sourceRoot": "",
+  "sources": ["sourcemap-sass.scss"],
+  "names": [],
+  "mappings": "AAAA"
+}

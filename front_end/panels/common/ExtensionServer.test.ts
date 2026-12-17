@@ -4744,3 +4744,213 @@ describe('inspectedWindow.eval content script context', () => {
     });
   });
 });
+
+describe('extension network redirects', () => {
+  const context = setupDevtoolsExtensionHooks();
+  const baseUrl = 'http://127.0.0.1:8000';
+  const pageUrl = `${baseUrl}/devtools/extensions/resources/extensions-network-redirect.html`;
+  const redirectUrl = `${baseUrl}/loading/resources/redirect-methods-result.php?status=302`;
+  const redirectedUrl = `${baseUrl}/loading/resources/redirect-methods-result.php?redirected=true`;
+  const frameId = 'frame-id' as Protocol.Page.FrameId;
+  const loaderId = 'loader-1' as Protocol.Network.LoaderId;
+
+  let target: SDK.Target.Target;
+
+  function buildRequestPayload(url: string): Protocol.Network.Request {
+    return {
+      url,
+      method: 'GET',
+      headers: {},
+      initialPriority: Protocol.Network.ResourcePriority.High,
+      referrerPolicy: Protocol.Network.RequestReferrerPolicy.StrictOriginWhenCrossOrigin,
+    };
+  }
+
+  function buildResponsePayload(
+      url: string,
+      status: number,
+      statusText: string,
+      headers: Protocol.Network.Headers,
+      encodedDataLength: number,
+      ): Protocol.Network.Response {
+    return {
+      url,
+      status,
+      statusText,
+      headers,
+      mimeType: 'text/html',
+      charset: 'utf-8',
+      connectionReused: false,
+      connectionId: 1,
+      encodedDataLength,
+      securityState: Protocol.Security.SecurityState.Neutral,
+    };
+  }
+
+  function dispatchRequestWillBeSent(
+      requestId: Protocol.Network.RequestId,
+      url: string,
+      timestamp: number,
+      redirectResponse?: Protocol.Network.Response,
+      ): void {
+    getBackend(context).cdpConnection.dispatchEvent(
+        'Network.requestWillBeSent',
+        {
+          requestId,
+          loaderId,
+          documentURL: pageUrl,
+          request: buildRequestPayload(url),
+          timestamp,
+          wallTime: timestamp,
+          initiator: {type: Protocol.Network.InitiatorType.Other},
+          type: Protocol.Network.ResourceType.Document,
+          frameId,
+          redirectHasExtraInfo: false,
+          ...(redirectResponse ? {redirectResponse} : {}),
+        },
+        target.sessionId,
+    );
+  }
+
+  function dispatchResponseAndFinish(
+      requestId: Protocol.Network.RequestId,
+      url: string,
+      baseTime: number,
+      ): void {
+    const cdpConnection = getBackend(context).cdpConnection;
+    cdpConnection.dispatchEvent(
+        'Network.responseReceived',
+        {
+          requestId,
+          loaderId,
+          timestamp: baseTime,
+          type: Protocol.Network.ResourceType.Document,
+          response: buildResponsePayload(url, 200, 'OK', {}, 25),
+          hasExtraInfo: false,
+          frameId,
+        },
+        target.sessionId,
+    );
+    cdpConnection.dispatchEvent(
+        'Network.loadingFinished',
+        {
+          requestId,
+          timestamp: baseTime + 1,
+          encodedDataLength: 25,
+        },
+        target.sessionId,
+    );
+  }
+
+  function dispatchCompletedRequest(requestId: string, url: string, baseTime: number): void {
+    const typedId = requestId as Protocol.Network.RequestId;
+    dispatchRequestWillBeSent(typedId, url, baseTime);
+    dispatchResponseAndFinish(typedId, url, baseTime + 1);
+  }
+
+  function dispatchRedirectChain(requestId: string, baseTime: number): void {
+    const typedId = requestId as Protocol.Network.RequestId;
+    dispatchRequestWillBeSent(typedId, redirectUrl, baseTime);
+    dispatchRequestWillBeSent(
+        typedId,
+        redirectedUrl,
+        baseTime + 1,
+        buildResponsePayload(redirectUrl, 302, 'Found', {Location: redirectedUrl}, 0),
+    );
+    dispatchResponseAndFinish(typedId, redirectedUrl, baseTime + 2);
+  }
+
+  async function getHarEntries(): Promise<Array<HAR.Log.EntryDTO&Chrome.DevTools.Request>> {
+    const harLog = await new Promise<TestHARLog>(resolve => {
+      context.chrome.devtools!.network.getHAR(har => resolve(har as unknown as TestHARLog));
+    });
+    return harLog.entries as unknown as Array<HAR.Log.EntryDTO&Chrome.DevTools.Request>;
+  }
+
+  beforeEach(() => {
+    target = getBackend(context).createTarget();
+    target.setInspectedURL(urlString`${pageUrl}`);
+  });
+
+  it('returns null content without requesting body for redirected requests', async () => {
+    const responseBodyCalls: string[] = [];
+    getBackend(context).cdpConnection.setSuccessHandler('Network.getResponseBody', params => {
+      responseBodyCalls.push(params.requestId);
+      return {body: 'Request Method: GET<br>\n', base64Encoded: false};
+    });
+
+    dispatchRedirectChain('req-redirect-1', 10);
+
+    const entries = await getHarEntries();
+    assert.lengthOf(entries, 2);
+    const redirectEntry = entries.find(entry => /redirect-methods-result\.php\?status=302$/.test(entry.request.url));
+    assert.exists(redirectEntry);
+    const redirectedEntry =
+        entries.find(entry => /redirect-methods-result\.php\?redirected=true$/.test(entry.request.url));
+    assert.exists(redirectedEntry);
+
+    const callbackResult = await new Promise<[string | null, string]>(resolve => {
+      redirectEntry.getContent((content, encoding) => resolve([content, encoding]));
+    });
+    const promiseResult: unknown = await redirectEntry.getContent();
+    assert.isEmpty(responseBodyCalls);
+    assert.deepEqual(callbackResult, [null, '']);
+    assert.deepEqual(promiseResult, {content: null, encoding: ''});
+
+    assert.deepEqual(await redirectedEntry.getContent(), {content: 'Request Method: GET<br>\n', encoding: ''});
+    assert.deepEqual(responseBodyCalls, ['req-redirect-1']);
+  });
+
+  it('delivers onRequestFinished for both redirect response and destination URLs', async () => {
+    const finishedRequests: Array<HAR.Log.EntryDTO&Chrome.DevTools.Request> = [];
+    const listener = (request: Chrome.DevTools.Request) => {
+      finishedRequests.push(request as unknown as HAR.Log.EntryDTO & Chrome.DevTools.Request);
+    };
+    context.chrome.devtools!.network.onRequestFinished.addListener(listener);
+    await waitForFunction(() => PanelCommon.ExtensionServer.ExtensionServer.instance().hasSubscribers(
+                              Extensions.ExtensionAPI.PrivateAPI.Events.NetworkRequestFinished));
+
+    try {
+      dispatchRedirectChain('req-redirect-finished', 20);
+      await waitForFunction(() => finishedRequests.length === 2);
+    } finally {
+      context.chrome.devtools!.network.onRequestFinished.removeListener(listener);
+    }
+
+    assert.deepEqual(
+        finishedRequests.map(entry => ({
+                               url: entry.request.url,
+                               status: entry.response.status,
+                               redirectURL: entry.response.redirectURL,
+                             })),
+        [
+          {url: redirectUrl, status: 302, redirectURL: redirectedUrl},
+          {url: redirectedUrl, status: 200, redirectURL: ''},
+        ],
+    );
+  });
+
+  it('includes the page and both hops of repeated redirects in getHAR', async () => {
+    dispatchCompletedRequest('req-page', pageUrl, 1);
+    dispatchRedirectChain('req-redirect-1', 10);
+    dispatchRedirectChain('req-redirect-2', 20);
+
+    const entries = await getHarEntries();
+    assert.lengthOf(entries, 5);
+    const sortedUrls = entries.map(entry => entry.request.url).sort();
+    assert.deepEqual(sortedUrls, [
+      pageUrl,
+      redirectedUrl,
+      redirectedUrl,
+      redirectUrl,
+      redirectUrl,
+    ]);
+
+    const redirectEntries = entries.filter(entry => entry.request.url === redirectUrl);
+    for (const entry of redirectEntries) {
+      assert.strictEqual(entry.response.status, 302);
+      assert.strictEqual(entry.response.redirectURL, redirectedUrl);
+      assert.notProperty(entry, '_requestId');
+    }
+  });
+});

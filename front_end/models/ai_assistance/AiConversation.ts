@@ -6,6 +6,7 @@ import * as Host from '../../core/host/host.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as TextUtils from '../../core/text_utils/text_utils.js';
 import type * as LHModel from '../../models/lighthouse/lighthouse.js';
 import type * as Trace from '../../models/trace/trace.js';
 import * as AiUtils from '../ai-utils/ai-utils.js';
@@ -308,7 +309,7 @@ export class AiConversation {
           break;
         }
         case ResponseType.THOUGHT: {
-          contentParts.push(`${item.thought}`);
+          contentParts.push(TextUtils.Markdown.normalizeOverIndentedClosingFences(item.thought));
           break;
         }
         case ResponseType.ACTION: {
@@ -324,7 +325,8 @@ export class AiConversation {
         }
         case ResponseType.ANSWER: {
           if (item.complete) {
-            contentParts.push(`### Answer\n\n${item.text.trim()}`);
+            const normalizedText = TextUtils.Markdown.normalizeOverIndentedClosingFences(item.text.trim());
+            contentParts.push(`### Answer\n\n${normalizedText}`);
           }
           break;
         }

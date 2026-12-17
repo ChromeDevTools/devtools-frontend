@@ -1807,5 +1807,43 @@ describe('AiConversation', () => {
 
       snapshotTester.assert(this, markdown);
     });
+
+    it('normalizes over-indented closing code fences in exported answer and thought markdown', () => {
+      const overIndentedMarkdown = [
+        '1. **Fix**:',
+        '  ```ts',
+        '  const a = 1;',
+        '    ```',
+        '2. **Next**: ok',
+      ].join('\n');
+      const normalizedMarkdown = [
+        '1. **Fix**:',
+        '  ```ts',
+        '  const a = 1;',
+        '  ```',
+        '2. **Next**: ok',
+      ].join('\n');
+
+      const history: AiAssistance.AiAgent.ResponseData[] = [
+        {
+          type: AiAssistance.AiAgent.ResponseType.THOUGHT,
+          thought: overIndentedMarkdown,
+        },
+        {
+          type: AiAssistance.AiAgent.ResponseType.ANSWER,
+          text: overIndentedMarkdown,
+          complete: true,
+        },
+      ];
+      const conversation = new AiAssistance.AiConversation.AiConversation({
+        type: AiAssistance.AiHistoryStorage.ConversationType.STYLING,
+        data: history,
+        aiHistoryStorage: createHistoryStorage(),
+      });
+
+      const markdown = conversation.getConversationMarkdown();
+      assert.include(markdown, `${normalizedMarkdown}\n\n### Answer\n\n${normalizedMarkdown}`);
+      assert.notInclude(markdown, '    ```');
+    });
   });
 });

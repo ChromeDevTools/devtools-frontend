@@ -307,6 +307,7 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
               ${MarkdownView.MarkdownView.renderTextAsMarkdown(
                 comment.text,
                 new MarkdownView.MarkdownView.MarkdownInsightRenderer(),
+                {normalizeClosingFences: true},
               )}
             </div>
           </div>

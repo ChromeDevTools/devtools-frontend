@@ -2368,4 +2368,87 @@ describe('ChatMessage', () => {
       sinon.assert.calledOnceWithExactly(snackbarShowStub, {message: 'File unavailable'});
     });
   });
+
+  describe('closing fence normalization', () => {
+    const overIndentedMarkdown = [
+      '1. **Fix**:',
+      '  ```ts',
+      '  const a = 1;',
+      '    ```',
+      '2. **Standardize**: ok',
+    ].join('\n');
+
+    function getRenderedCodeAndListRaw(renderTokenSpy: sinon.SinonSpy):
+        {codeText: string, hasStandardizeList: boolean} {
+      const tokens = renderTokenSpy.args.map(([token]) => token);
+      const codeToken = tokens.find(token => token.type === 'code');
+      assert.exists(codeToken);
+      return {
+        codeText: 'text' in codeToken && typeof codeToken.text === 'string' ? codeToken.text : '',
+        hasStandardizeList: tokens.some(
+            token => token.type === 'list' && typeof token.raw === 'string' && token.raw.includes('Standardize'),
+            ),
+      };
+    }
+
+    it('normalizes over-indented closing code fences in model answer messages', () => {
+      const markdownRenderer = new AiAssistance.MarkdownRendererWithCodeBlock();
+      const renderTokenSpy = sinon.spy(markdownRenderer, 'renderToken');
+      renderView({
+        markdownRenderer,
+        message: {
+          entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
+          parts: [
+            {
+              type: 'answer',
+              text: overIndentedMarkdown,
+            },
+          ],
+          rpcId: 99,
+          id: '1',
+        },
+      });
+
+      const {codeText, hasStandardizeList} = getRenderedCodeAndListRaw(renderTokenSpy);
+      assert.strictEqual(codeText, 'const a = 1;');
+      assert.isTrue(hasStandardizeList);
+    });
+
+    it('normalizes over-indented closing code fences in step thoughts', () => {
+      const markdownRenderer = new AiAssistance.MarkdownRendererWithCodeBlock();
+      const renderTokenSpy = sinon.spy(markdownRenderer, 'renderToken');
+      Lit.render(
+          AiAssistance.ChatMessage.renderStep({
+            step: {
+              state: {type: 'completed'},
+              thought: overIndentedMarkdown,
+            },
+            markdownRenderer,
+            isLast: true,
+          }),
+          document.createElement('div'),
+      );
+
+      const {codeText, hasStandardizeList} = getRenderedCodeAndListRaw(renderTokenSpy);
+      assert.strictEqual(codeText, 'const a = 1;');
+      assert.isTrue(hasStandardizeList);
+    });
+
+    it('leaves user messages unnormalized', () => {
+      const markdownRenderer = new AiAssistance.MarkdownRendererWithCodeBlock();
+      const renderTokenSpy = sinon.spy(markdownRenderer, 'renderToken');
+      renderView({
+        markdownRenderer,
+        message: {
+          entity: AiAssistance.ChatMessage.ChatMessageEntity.USER,
+          text: overIndentedMarkdown,
+          id: '1',
+        },
+      });
+
+      const {codeText, hasStandardizeList} = getRenderedCodeAndListRaw(renderTokenSpy);
+      assert.include(codeText, 'Standardize');
+      assert.isFalse(hasStandardizeList);
+    });
+  });
 });

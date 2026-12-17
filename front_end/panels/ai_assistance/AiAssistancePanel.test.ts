@@ -4977,6 +4977,44 @@ describe('AI Assistance Panel', () => {
       const result = AiAssistancePanel.getResponseMarkdown(message);
       snapshotTester.assert(this, result);
     });
+
+    it('normalizes over-indented closing code fences in copied answer and thought markdown', () => {
+      const overIndentedMarkdown = [
+        '1. **Fix**:',
+        '  ```ts',
+        '  const a = 1;',
+        '    ```',
+        '2. **Next**: ok',
+      ].join('\n');
+      const normalizedMarkdown = [
+        '1. **Fix**:',
+        '  ```ts',
+        '  const a = 1;',
+        '  ```',
+        '2. **Next**: ok',
+      ].join('\n');
+
+      const message: AiAssistancePanel.ChatMessage.ModelChatMessage = {
+        entity: AiAssistancePanel.ChatMessage.ChatMessageEntity.MODEL,
+        id: '1',
+        parts: [
+          {
+            type: 'step',
+            step: {
+              state: {type: 'completed'},
+              thought: overIndentedMarkdown,
+            },
+          },
+          {
+            type: 'answer',
+            text: overIndentedMarkdown,
+          },
+        ],
+      };
+
+      const result = AiAssistancePanel.getResponseMarkdown(message);
+      assert.strictEqual(result, `## AI\n\n${normalizedMarkdown}\n\n### Answer\n\n${normalizedMarkdown}`);
+    });
   });
 
   describe('a11y announcements', () => {

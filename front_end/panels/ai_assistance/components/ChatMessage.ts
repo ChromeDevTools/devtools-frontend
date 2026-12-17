@@ -665,7 +665,10 @@ export const DEFAULT_VIEW = (input: ChatMessageViewInput, output: ViewOutput, ta
           (part, index) => {
             const isLastPart = index === message.parts.length - 1;
             if (part.type === 'answer') {
-              return html`<p>${MarkdownView.MarkdownView.renderTextAsMarkdown(part.text, input.markdownRenderer, { animate: !input.isReadOnly && input.isLoading && isLastPart && input.isLastMessage })}</p>`;
+              return html`<p>${MarkdownView.MarkdownView.renderTextAsMarkdown(part.text, input.markdownRenderer, {
+                animate: !input.isReadOnly && input.isLoading && isLastPart && input.isLastMessage,
+                normalizeClosingFences: true,
+              })}</p>`;
             }
             if (part.type === 'widget') {
               return html`${Lit.Directives.until(renderWidgets(part.widgets, {wrapperClass: 'main-widgets-wrapper'}))}`;
@@ -747,7 +750,9 @@ function renderStepDetails({
   const sideEffects =
       isLast && step.state.type === 'needs_approval' ? renderSideEffectConfirmationUi(step) : Lit.nothing;
   const thought = step.thought ?
-      html`<p>${MarkdownView.MarkdownView.renderTextAsMarkdown(step.thought, markdownRenderer)}</p>` :
+      html`<p>${MarkdownView.MarkdownView.renderTextAsMarkdown(step.thought, markdownRenderer, {
+        normalizeClosingFences: true,
+      })}</p>` :
       Lit.nothing;
 
   // clang-format off

@@ -13,6 +13,7 @@ import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
+import type * as MarkdownView from '../../ui/components/markdown_view/markdown_view.js';
 import * as Lit from '../../ui/lit/lit.js';
 
 import * as PanelCommon from './common.js';
@@ -176,6 +177,36 @@ describe('CommentThreadWidget DEFAULT_VIEW', () => {
     const threadBody = target.querySelector<HTMLElement>('.thread-body');
     assert.exists(threadBody);
     assert.strictEqual(threadBody.scrollHeight, threadBody.clientHeight);
+  });
+
+  it('normalizes over-indented closing code fences in agent responses', () => {
+    const overIndentedMarkdown = [
+      '1. **Fix**:',
+      '  ```ts',
+      '  const a = 1;',
+      '    ```',
+      '2. **Standardize**: ok',
+      '',
+      'Closing.',
+    ].join('\n');
+    const comments: CommentManager.CommentManager.Comment[] = [
+      {author: 'DEVELOPER', text: 'Align this to the grid', timestamp: 0},
+      {author: 'AGENT', text: overIndentedMarkdown, timestamp: 1},
+    ];
+    const target = renderView({comments, status: 'RESOLVED'});
+    renderElementIntoDOM(target);
+
+    const markdownView =
+        target.querySelector<MarkdownView.MarkdownView.MarkdownView>('.agent-response devtools-markdown-view');
+    assert.exists(markdownView?.shadowRoot);
+
+    const codeBlock = markdownView.shadowRoot.querySelector<MarkdownView.CodeBlock.CodeBlock>('devtools-code-block');
+    assert.exists(codeBlock);
+    assert.strictEqual(codeBlock.code, 'const a = 1;');
+
+    const outsideText = markdownView.shadowRoot.textContent ?? '';
+    assert.include(outsideText, 'Standardize');
+    assert.include(outsideText, 'Closing.');
   });
 
   it('renders an agent response with the element removed banner', async () => {

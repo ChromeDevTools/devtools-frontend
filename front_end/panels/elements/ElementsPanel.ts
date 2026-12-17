@@ -196,6 +196,7 @@ export class ElementsPanel extends UI.Panel.Panel implements UI.SearchableView.S
   private selectedNodeOnReset?: SDK.DOMModel.DOMNode;
   private hasNonDefaultSelectedNode?: boolean;
   #restorationGeneration = 0;
+  #searchGeneration = 0;
   private searchConfig?: UI.SearchableView.SearchConfig;
   private omitDefaultSelection?: boolean;
   private notFirstInspectElement?: boolean;
@@ -745,6 +746,7 @@ export class ElementsPanel extends UI.Panel.Panel implements UI.SearchableView.S
   }
 
   onSearchCanceled(): void {
+    this.#searchGeneration++;
     this.searchConfig = undefined;
     this.hideSearchHighlights();
 
@@ -774,8 +776,12 @@ export class ElementsPanel extends UI.Panel.Panel implements UI.SearchableView.S
 
     const showUAShadowDOM = this.#settings.resolve(SettingsUI.ElementsSettings.showUAShadowDOMSettingDescriptor).get();
     const domModels = this.#targetManager.models(SDK.DOMModel.DOMModel, {scoped: true});
+    const searchGeneration = this.#searchGeneration;
     const promises = domModels.map(domModel => domModel.performSearch(whitespaceTrimmedQuery, showUAShadowDOM));
     void Promise.all(promises).then(resultCounts => {
+      if (searchGeneration !== this.#searchGeneration) {
+        return;
+      }
       this.searchResults = [];
       for (let i = 0; i < resultCounts.length; ++i) {
         const resultCount = resultCounts[i];

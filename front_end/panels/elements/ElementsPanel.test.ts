@@ -242,6 +242,54 @@ describe('ElementsPanel', () => {
     anotherTarget.dispose('test');
   });
 
+  for (const query of ['div', 'span']) {
+    it(`keeps the match count when a canceled div search finishes after searching for ${query}`, async () => {
+      SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+      const domModel = target.model(SDK.DOMModel.DOMModel);
+      assert.exists(domModel);
+      const pending = Promise.withResolvers<number>();
+      const search = sinon.stub(domModel, 'performSearch');
+      search.onFirstCall().returns(pending.promise);
+      search.onSecondCall().resolves(2);
+      const panel = Elements.ElementsPanel.ElementsPanel.instance({forceNew: true});
+
+      panel.performSearch(new UI.SearchableView.SearchConfig('div', false, false, false), false);
+      if (query === 'div') {
+        panel.onSearchCanceled();
+      }
+      panel.performSearch(new UI.SearchableView.SearchConfig(query, false, false, false), false);
+      await raf();
+      assert.strictEqual(panel.searchableView().searchProvider?.currentSearchMatches, 2);
+
+      pending.resolve(0);
+      await raf();
+      assert.strictEqual(panel.searchableView().searchProvider?.currentSearchMatches, 2);
+    });
+  }
+
+  it('advances twice when two next-match searches overlap', async () => {
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    const domModel = target.model(SDK.DOMModel.DOMModel);
+    assert.exists(domModel);
+    const first = Promise.withResolvers<number>();
+    const second = Promise.withResolvers<number>();
+    const search = sinon.stub(domModel, 'performSearch').resolves(3);
+    search.onSecondCall().returns(first.promise);
+    search.onThirdCall().returns(second.promise);
+    const result = sinon.stub(domModel, 'searchResult').resolves(null);
+    const panel = Elements.ElementsPanel.ElementsPanel.instance({forceNew: true});
+
+    panel.performSearch(new UI.SearchableView.SearchConfig('div', false, false, false), true);
+    await raf();
+    panel.jumpToNextSearchResult();
+    panel.jumpToNextSearchResult();
+    first.resolve(3);
+    second.resolve(3);
+    await raf();
+
+    assert.deepEqual(result.args, [[0], [1], [2]]);
+  });
+
   it('hides DOM node highlight on search canceled and when navigating search results', async () => {
     SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
     const domModel = target.model(SDK.DOMModel.DOMModel)!;

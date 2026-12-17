@@ -3689,4 +3689,319 @@ describe('NavigatorView', () => {
          },
        ]);
      });
+
+  describe('primary origin auto-expand', () => {
+    it('auto-expands the main frame primary origin domain and its sole merged folder chain', async () => {
+      const mainFrame = await getMainFrame(target);
+      const {project} =
+          addResourceAndUISourceCode(urlString`https://example.com/static/js/app.js`, mainFrame, '', 'text/javascript');
+
+      const navigatorView = createNavigatorView();
+      await navigatorView.updateComplete;
+
+      const dumped = dumpTree(navigatorView, {includeStatus: true});
+      assert.deepEqual(dumped, [
+        {
+          title: 'top',
+          expanded: true,
+          selected: true,
+          children: [
+            {
+              title: 'example.com',
+              expanded: true,
+              children: [
+                {
+                  title: 'static/js',
+                  expanded: true,
+                  children: [{title: 'app.js'}],
+                },
+              ],
+            },
+          ],
+        },
+      ]);
+
+      project.removeProject();
+    });
+
+    it('does not auto-expand third-party origins or child frame domains', async () => {
+      const mainFrame = await getMainFrame(target);
+      const {project} =
+          addResourceAndUISourceCode(urlString`https://cdn.other.test/lib/pkg.js`, mainFrame, '', 'text/javascript');
+      const childFrame = await addChildFrame(target, {url: urlString`https://child.test/frame.html`});
+      addResourceAndUISourceCode(urlString`https://child.test/js/child.js`, childFrame, '', 'text/javascript', project);
+
+      const navigatorView = createNavigatorView();
+      await navigatorView.updateComplete;
+
+      const dumped = dumpTree(navigatorView, {includeStatus: true});
+      const cdnNode = findDumpedNode(dumped, 'cdn.other.test');
+      const childDomainNode = findDumpedNode(dumped, 'child.test');
+      assert.exists(cdnNode);
+      assert.isUndefined(cdnNode.expanded);
+      assert.exists(childDomainNode);
+      assert.isUndefined(childDomainNode.expanded);
+
+      project.removeProject();
+    });
+
+    it('respects user collapse state when new files arrive in the same origin', async () => {
+      const mainFrame = await getMainFrame(target);
+      const {project} =
+          addResourceAndUISourceCode(urlString`https://example.com/static/js/app.js`, mainFrame, '', 'text/javascript');
+
+      const navigatorView = createNavigatorView();
+      await navigatorView.updateComplete;
+
+      const domainNode = findTreeNode(navigatorView.rootNode, node => node.title === 'example.com');
+      assert.exists(domainNode);
+      assert.isTrue(navigatorView.isNodeExpanded(domainNode));
+
+      navigatorView.collapseNode(domainNode);
+      await navigatorView.updateComplete;
+      assert.isFalse(navigatorView.isNodeExpanded(domainNode));
+
+      addResourceAndUISourceCode(urlString`https://example.com/static/js/extra.js`, mainFrame, '', 'text/javascript',
+                                 project);
+      await navigatorView.updateComplete;
+      assert.isFalse(navigatorView.isNodeExpanded(domainNode));
+
+      project.removeProject();
+    });
+
+    it('respects user collapse state across grouping rebuilds', async () => {
+      const mainFrame = await getMainFrame(target);
+      const {project} =
+          addResourceAndUISourceCode(urlString`https://example.com/static/js/app.js`, mainFrame, '', 'text/javascript');
+
+      const navigatorView = createNavigatorView();
+      await navigatorView.updateComplete;
+
+      const domainNode = findTreeNode(navigatorView.rootNode, node => node.title === 'example.com');
+      assert.exists(domainNode);
+      navigatorView.collapseNode(domainNode);
+      await navigatorView.updateComplete;
+      assert.isFalse(navigatorView.isNodeExpanded(domainNode));
+
+      const justMyCodeSetting =
+          Common.Settings.Settings.instance().resolve(SettingsUI.SourcesSettings.navigatorJustMyCodeSettingDescriptor);
+      justMyCodeSetting.set(!justMyCodeSetting.get());
+      await navigatorView.updateComplete;
+
+      const regroupedDomain = findTreeNode(navigatorView.rootNode, node => node.title === 'example.com');
+      assert.exists(regroupedDomain);
+      assert.isFalse(navigatorView.isNodeExpanded(regroupedDomain));
+
+      project.removeProject();
+    });
+
+    it('clears user collapse state when re-expanded via expandNode across grouping rebuilds', async () => {
+      const mainFrame = await getMainFrame(target);
+      const {project} =
+          addResourceAndUISourceCode(urlString`https://example.com/static/js/app.js`, mainFrame, '', 'text/javascript');
+
+      const navigatorView = createNavigatorView();
+      await navigatorView.updateComplete;
+
+      const domainNode = findTreeNode(navigatorView.rootNode, node => node.title === 'example.com');
+      assert.exists(domainNode);
+      navigatorView.collapseNode(domainNode);
+      await navigatorView.updateComplete;
+      assert.isFalse(navigatorView.isNodeExpanded(domainNode));
+
+      navigatorView.expandNode(domainNode);
+      await navigatorView.updateComplete;
+      assert.isTrue(navigatorView.isNodeExpanded(domainNode));
+
+      const justMyCodeSetting =
+          Common.Settings.Settings.instance().resolve(SettingsUI.SourcesSettings.navigatorJustMyCodeSettingDescriptor);
+      justMyCodeSetting.set(!justMyCodeSetting.get());
+      await navigatorView.updateComplete;
+
+      const regroupedDomain = findTreeNode(navigatorView.rootNode, node => node.title === 'example.com');
+      assert.exists(regroupedDomain);
+      assert.isTrue(navigatorView.isNodeExpanded(regroupedDomain));
+
+      project.removeProject();
+    });
+
+    it('collapses an auto-expanded sole folder when a second top-level folder arrives', async () => {
+      const mainFrame = await getMainFrame(target);
+      const {project} =
+          addResourceAndUISourceCode(urlString`https://example.com/static/js/app.js`, mainFrame, '', 'text/javascript');
+
+      const navigatorView = createNavigatorView();
+      await navigatorView.updateComplete;
+
+      const staticFolder = findTreeNode(navigatorView.rootNode, node => node.title === 'static');
+      assert.exists(staticFolder);
+      assert.isTrue(navigatorView.isNodeExpanded(staticFolder));
+
+      addResourceAndUISourceCode(urlString`https://example.com/vendor/lib.js`, mainFrame, '', 'text/javascript',
+                                 project);
+      await navigatorView.updateComplete;
+
+      const domainNode = findTreeNode(navigatorView.rootNode, node => node.title === 'example.com');
+      const vendorFolder = findTreeNode(navigatorView.rootNode, node => node.title === 'vendor');
+      assert.exists(domainNode);
+      assert.isTrue(navigatorView.isNodeExpanded(domainNode));
+      assert.isFalse(navigatorView.isNodeExpanded(staticFolder));
+      assert.exists(vendorFolder);
+      assert.isFalse(navigatorView.isNodeExpanded(vendorFolder));
+      const dumped = dumpTree(navigatorView, {includeStatus: true});
+      const staticJsNode = findDumpedNode(dumped, 'static/js');
+      const vendorNode = findDumpedNode(dumped, 'vendor');
+      assert.exists(staticJsNode);
+      assert.isUndefined(staticJsNode.expanded);
+      assert.exists(vendorNode);
+      assert.isUndefined(vendorNode.expanded);
+
+      project.removeProject();
+    });
+
+    it('clears intermediate merged folder expansion so later unmerging stays collapsed', async () => {
+      const mainFrame = await getMainFrame(target);
+      const {project} =
+          addResourceAndUISourceCode(urlString`https://example.com/a/b/c/app.js`, mainFrame, '', 'text/javascript');
+
+      const navigatorView = createNavigatorView();
+      await navigatorView.updateComplete;
+
+      addResourceAndUISourceCode(urlString`https://example.com/vendor/lib.js`, mainFrame, '', 'text/javascript',
+                                 project);
+      await navigatorView.updateComplete;
+
+      // Adding a file directly under `a/` unmerges `a` and `b/c`; neither should re-expand.
+      addResourceAndUISourceCode(urlString`https://example.com/a/other.js`, mainFrame, '', 'text/javascript', project);
+      await navigatorView.updateComplete;
+
+      const dumped = dumpTree(navigatorView, {includeStatus: true});
+      const rootFolderNode = findDumpedNode(dumped, 'a');
+      const nestedFolderNode = findDumpedNode(dumped, 'b/c');
+      assert.exists(rootFolderNode);
+      assert.isUndefined(rootFolderNode.expanded);
+      assert.exists(nestedFolderNode);
+      assert.isUndefined(nestedFolderNode.expanded);
+
+      project.removeProject();
+    });
+
+    it('keeps a manually expanded folder open when a second top-level folder arrives', async () => {
+      const mainFrame = await getMainFrame(target);
+      const {project} =
+          addResourceAndUISourceCode(urlString`https://example.com/static/js/app.js`, mainFrame, '', 'text/javascript');
+
+      const navigatorView = createNavigatorView();
+      await navigatorView.updateComplete;
+
+      const staticFolder = findTreeNode(navigatorView.rootNode, node => node.title === 'static');
+      assert.exists(staticFolder);
+      // Explicit expandNode (for example via reveal) marks the folder as intentionally expanded.
+      navigatorView.expandNode(staticFolder);
+      await navigatorView.updateComplete;
+
+      addResourceAndUISourceCode(urlString`https://example.com/vendor/lib.js`, mainFrame, '', 'text/javascript',
+                                 project);
+      await navigatorView.updateComplete;
+
+      assert.isTrue(navigatorView.isNodeExpanded(staticFolder));
+      const dumped = dumpTree(navigatorView, {includeStatus: true});
+      const staticJsNode = findDumpedNode(dumped, 'static/js');
+      assert.exists(staticJsNode);
+      assert.isTrue(staticJsNode.expanded);
+
+      project.removeProject();
+    });
+
+    it('scopes domain collapse state by parent so Authored and Deployed domains are independent', async () => {
+      const groupByAuthoredSetting = Common.Settings.Settings.instance().resolve(
+          SettingsUI.SourcesSettings.navigatorGroupByAuthoredSettingDescriptor);
+      groupByAuthoredSetting.set(true);
+      const mainFrame = await getMainFrame(target);
+      const {project} =
+          addResourceAndUISourceCode(urlString`https://example.com/bundle.js`, mainFrame, '', 'text/javascript');
+      try {
+        const authoredUrl = urlString`https://example.com/src/app.ts`;
+        const authoredContentProvider = TextUtils.StaticContentProvider.StaticContentProvider.fromString(
+            authoredUrl, Common.ResourceType.resourceTypes.SourceMapScript, '');
+        const authoredUiSourceCode =
+            project.createUISourceCode(authoredUrl, Common.ResourceType.resourceTypes.SourceMapScript);
+        project.addUISourceCodeWithProvider(authoredUiSourceCode, authoredContentProvider,
+                                            new Workspace.UISourceCode.UISourceCodeMetadata(null, null),
+                                            'text/typescript');
+
+        const navigatorView = createNavigatorView();
+        navigatorView.enableAuthoredGrouping = true;
+        await navigatorView.updateComplete;
+
+        const deployedNode = findTreeNode(navigatorView.rootNode, node => node.title === 'Deployed');
+        assert.exists(deployedNode);
+        const deployedDomain = findTreeNode(deployedNode, node => node.title === 'example.com');
+        assert.exists(deployedDomain);
+        navigatorView.collapseNode(deployedDomain);
+        await navigatorView.updateComplete;
+
+        const justMyCodeSetting = Common.Settings.Settings.instance().resolve(
+            SettingsUI.SourcesSettings.navigatorJustMyCodeSettingDescriptor);
+        justMyCodeSetting.set(!justMyCodeSetting.get());
+        await navigatorView.updateComplete;
+
+        const regroupedAuthored = findTreeNode(navigatorView.rootNode, node => node.title === 'Authored');
+        const regroupedDeployed = findTreeNode(navigatorView.rootNode, node => node.title === 'Deployed');
+        assert.exists(regroupedAuthored);
+        assert.exists(regroupedDeployed);
+        const authoredDomain = findTreeNode(regroupedAuthored, node => node.title === 'example.com');
+        const regroupedDeployedDomain = findTreeNode(regroupedDeployed, node => node.title === 'example.com');
+        assert.exists(authoredDomain);
+        assert.exists(regroupedDeployedDomain);
+        assert.isTrue(navigatorView.isNodeExpanded(authoredDomain));
+        assert.isFalse(navigatorView.isNodeExpanded(regroupedDeployedDomain));
+      } finally {
+        groupByAuthoredSetting.set(false);
+        project.removeProject();
+      }
+    });
+
+    it('respects user collapse state on the Authored group across grouping rebuilds', async () => {
+      const groupByAuthoredSetting = Common.Settings.Settings.instance().resolve(
+          SettingsUI.SourcesSettings.navigatorGroupByAuthoredSettingDescriptor);
+      groupByAuthoredSetting.set(true);
+      const mainFrame = await getMainFrame(target);
+      const {project} =
+          addResourceAndUISourceCode(urlString`https://example.com/bundle.js`, mainFrame, '', 'text/javascript');
+      try {
+        const authoredUrl = urlString`https://example.com/src/app.ts`;
+        const authoredContentProvider = TextUtils.StaticContentProvider.StaticContentProvider.fromString(
+            authoredUrl, Common.ResourceType.resourceTypes.SourceMapScript, '');
+        const authoredUiSourceCode =
+            project.createUISourceCode(authoredUrl, Common.ResourceType.resourceTypes.SourceMapScript);
+        project.addUISourceCodeWithProvider(authoredUiSourceCode, authoredContentProvider,
+                                            new Workspace.UISourceCode.UISourceCodeMetadata(null, null),
+                                            'text/typescript');
+
+        const navigatorView = createNavigatorView();
+        navigatorView.enableAuthoredGrouping = true;
+        await navigatorView.updateComplete;
+
+        const authoredNode = findTreeNode(navigatorView.rootNode, node => node.title === 'Authored');
+        assert.exists(authoredNode);
+        assert.isTrue(navigatorView.isNodeExpanded(authoredNode));
+        navigatorView.collapseNode(authoredNode);
+        await navigatorView.updateComplete;
+        assert.isFalse(navigatorView.isNodeExpanded(authoredNode));
+
+        const justMyCodeSetting = Common.Settings.Settings.instance().resolve(
+            SettingsUI.SourcesSettings.navigatorJustMyCodeSettingDescriptor);
+        justMyCodeSetting.set(!justMyCodeSetting.get());
+        await navigatorView.updateComplete;
+
+        const regroupedAuthored = findTreeNode(navigatorView.rootNode, node => node.title === 'Authored');
+        assert.exists(regroupedAuthored);
+        assert.isFalse(navigatorView.isNodeExpanded(regroupedAuthored));
+      } finally {
+        groupByAuthoredSetting.set(false);
+        project.removeProject();
+      }
+    });
+  });
 });

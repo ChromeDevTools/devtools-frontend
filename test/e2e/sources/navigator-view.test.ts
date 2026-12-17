@@ -22,6 +22,14 @@ import {
 describe('The Sources panel', () => {
   describe('contains a Navigator view', () => {
     describe('with a Page tab', () => {
+      it('auto-expands the main frame primary origin and sole folder chain on open',
+         async ({devToolsPage, inspectedPage}) => {
+           await inspectedPage.goToResource('sources/navigation/index.html');
+           await openSourcesPanel(devToolsPage);
+
+           await devToolsPage.waitForVisible('.navigator-file-tree-item[aria-label="index.html, file"]');
+         });
+
       it('which offers a context menu option "Search in all files" for top frames',
          async ({devToolsPage, inspectedPage}) => {
            await openSourceCodeEditorForFile(devToolsPage, inspectedPage, 'index.html', 'navigation/index.html');

@@ -114,6 +114,7 @@ export class TabbedPane extends TabbedPaneBase {
   #trailingSlot!: HTMLSlotElement;
   readonly #headerResizeObserver = new ResizeObserver(() => this.requestUpdate());
   #lastDispatchedHiddenTabIds = '';
+  #overflowPriorityTabIds: readonly string[] = [];
   readonly #zoomManager = ZoomManager.instance();
   allowTabReorder?: boolean;
   private automaticReorder?: boolean;
@@ -450,12 +451,20 @@ export class TabbedPane extends TabbedPaneBase {
   }
 
   moveTabBackward(id: string, index: number): void {
-    this.insertBefore((this.tabsById.get(id) as TabbedPaneTab), index - 1);
+    const tab = this.tabsById.get(id);
+    if (!tab) {
+      return;
+    }
+    this.insertBefore(tab, index - 1);
     this.updateTabSlider();
   }
 
   moveTabForward(id: string, index: number): void {
-    this.insertBefore((this.tabsById.get(id) as TabbedPaneTab), index + 2);
+    const tab = this.tabsById.get(id);
+    if (!tab) {
+      return;
+    }
+    this.insertBefore(tab, index + 2);
     this.updateTabSlider();
   }
 
@@ -895,11 +904,16 @@ export class TabbedPane extends TabbedPaneBase {
   }
 
   /**
-   * Returns the index in tab order of the first overflowed (hidden) tab,
-   * or -1 if every tab fits.
+   * Returns the index in tab order of the last currently-shown (visible) tab,
+   * or -1 if no tab is currently shown.
    */
-  firstHiddenTabIndex(): number {
-    return this.#tabs.findIndex(tab => !tab.shown);
+  lastShownTabIndex(): number {
+    for (let i = this.#tabs.length - 1; i >= 0; --i) {
+      if (this.#tabs[i].shown) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   /**
@@ -924,14 +938,17 @@ export class TabbedPane extends TabbedPaneBase {
     // `moveTab(lastTabId, 999)` instead of doing redundant work and
     // firing a spurious TabOrderChanged event.
     const targetIndex = Math.max(0, Math.min(newIndex, this.#tabs.length - 1));
-    if (oldIndex === targetIndex) {
+    if (oldIndex === targetIndex && (this.#overflowPriorityTabIds.length === 0 || tab.shown)) {
       return;
     }
-    this.#tabs.splice(oldIndex, 1);
-    // After the splice-remove the array is one shorter, so inserting at
-    // `targetIndex` lands the tab at exactly the requested final index
-    // regardless of move direction.
-    this.#tabs.splice(targetIndex, 0, tab);
+    if (oldIndex !== targetIndex) {
+      this.#tabs.splice(oldIndex, 1);
+      // After the splice-remove the array is one shorter, so inserting at
+      // `targetIndex` lands the tab at exactly the requested final index
+      // regardless of move direction.
+      this.#tabs.splice(targetIndex, 0, tab);
+    }
+    this.#clearOverflowPriorityOnReorder(tab);
     // The visible row's DOM order is reconciled declaratively in
     // `updateTabsDropDown()` (scheduled by `requestUpdate()` below),
     // so no imperative DOM reordering is needed here.
@@ -1031,19 +1048,48 @@ export class TabbedPane extends TabbedPaneBase {
     return totalWidth / measuredWidths.length;
   }
 
+  #tabsInOverflowPriorityOrder(tabsOrdered: TabbedPaneTab[]): TabbedPaneTab[] {
+    const tabsToLookAt = tabsOrdered.slice(0);
+    if (this.#overflowPriorityTabIds.length > 0) {
+      const priorityRank = new Map<string, number>();
+      this.#overflowPriorityTabIds.forEach((id, index) => priorityRank.set(id, index));
+      tabsToLookAt.sort((a, b) => {
+        const rankA = priorityRank.get(a.id);
+        const rankB = priorityRank.get(b.id);
+        if (rankA !== undefined && rankB !== undefined) {
+          return rankA - rankB;
+        }
+        if (rankA !== undefined) {
+          return -1;
+        }
+        if (rankB !== undefined) {
+          return 1;
+        }
+        return 0;
+      });
+    }
+    if (this.currentTab !== undefined) {
+      const index = tabsToLookAt.indexOf(this.currentTab);
+      if (index !== -1) {
+        tabsToLookAt.unshift(tabsToLookAt.splice(index, 1)[0]);
+      }
+    }
+    if (this.lastSelectedOverflowTab !== undefined) {
+      const index = tabsToLookAt.indexOf(this.lastSelectedOverflowTab);
+      if (index !== -1) {
+        tabsToLookAt.unshift(tabsToLookAt.splice(index, 1)[0]);
+      }
+    }
+    return tabsToLookAt;
+  }
+
   private tabsToShowIndexes(tabsOrdered: TabbedPaneTab[], tabsHistory: TabbedPaneTab[], totalWidth: number,
                             measuredDropDownButtonWidth: number): number[] {
     const tabsToShowIndexes = [];
 
     let totalTabsWidth = 0;
     const tabCount = tabsOrdered.length;
-    const tabsToLookAt = tabsOrdered.slice(0);
-    if (this.currentTab !== undefined) {
-      tabsToLookAt.unshift(tabsToLookAt.splice(tabsToLookAt.indexOf(this.currentTab), 1)[0]);
-    }
-    if (this.lastSelectedOverflowTab !== undefined) {
-      tabsToLookAt.unshift(tabsToLookAt.splice(tabsToLookAt.indexOf(this.lastSelectedOverflowTab), 1)[0]);
-    }
+    const tabsToLookAt = this.automaticReorder ? tabsHistory : this.#tabsInOverflowPriorityOrder(tabsOrdered);
     // The trailing affordance only steals space when it is shown. The
     // legacy chevron is conditional on actual overflow (so it can be
     // skipped on the very last tab if everything fits), but a slotted
@@ -1054,7 +1100,7 @@ export class TabbedPane extends TabbedPaneBase {
     // `overflow: hidden` containers.
     const reserveOnLastTab = this.#trailingSlot.assignedElements().length > 0;
     for (let i = 0; i < tabCount; ++i) {
-      const tab = this.automaticReorder ? tabsHistory[i] : tabsToLookAt[i];
+      const tab = tabsToLookAt[i];
       totalTabsWidth += tab.width();
       let minimalRequiredWidth = totalTabsWidth;
       if (i !== tabCount - 1 || reserveOnLastTab) {
@@ -1126,15 +1172,65 @@ export class TabbedPane extends TabbedPaneBase {
     return [this.#contentElement];
   }
 
-  insertBefore(tab: TabbedPaneTab, index: number): void {
-    this.tabsElement.insertBefore(tab.tabElement, this.tabsElement.childNodes[index]);
-    const oldIndex = this.#tabs.indexOf(tab);
-    this.#tabs.splice(oldIndex, 1);
-    if (oldIndex < index) {
-      --index;
+  /**
+   * Clears overflow priority once tabs are manually reordered so user-arranged
+   * tabs follow left-to-right visibility. When hidden tabs were interleaved
+   * among currently visible tabs, promotes the visible tabs (and `movedTab`)
+   * ahead of hidden tabs before persisting so no visible tab jumps into
+   * overflow on the next layout pass.
+   */
+  #clearOverflowPriorityOnReorder(movedTab: TabbedPaneTab): void {
+    if (this.#overflowPriorityTabIds.length === 0) {
+      return;
     }
-    this.#tabs.splice(index, 0, tab);
+    this.#overflowPriorityTabIds = [];
+    if (this.#tabs.some(tab => tab.shown)) {
+      const promoted: TabbedPaneTab[] = [];
+      const hidden: TabbedPaneTab[] = [];
+      for (const tab of this.#tabs) {
+        if (tab.shown || tab === movedTab) {
+          promoted.push(tab);
+        } else {
+          hidden.push(tab);
+        }
+      }
+      this.#tabs = [...promoted, ...hidden];
+    }
+  }
 
+  insertBefore(tab: TabbedPaneTab, index: number): void {
+    const oldDomIndex = Array.prototype.indexOf.call(this.tabsElement.children, tab.tabElement);
+    if (oldDomIndex !== -1) {
+      const clampedIndex = Math.max(0, Math.min(index, this.tabsElement.children.length));
+      if (clampedIndex === oldDomIndex || clampedIndex === oldDomIndex + 1) {
+        return;
+      }
+      const movingRight = clampedIndex > oldDomIndex;
+      const referenceNode = this.tabsElement.children[clampedIndex] ?? null;
+      const anchorNode = this.tabsElement.children[movingRight ? clampedIndex - 1 : clampedIndex] ?? null;
+      this.tabsElement.insertBefore(tab.tabElement, referenceNode);
+      const oldModelIndex = this.#tabs.indexOf(tab);
+      if (oldModelIndex !== -1) {
+        this.#tabs.splice(oldModelIndex, 1);
+        const anchorTab = anchorNode ? this.#tabs.find(t => t.tabElement === anchorNode) : undefined;
+        const anchorModelIndex = anchorTab ? this.#tabs.indexOf(anchorTab) : -1;
+        if (anchorModelIndex !== -1) {
+          this.#tabs.splice(movingRight ? anchorModelIndex + 1 : anchorModelIndex, 0, tab);
+        } else {
+          this.#tabs.splice(movingRight ? this.#tabs.length : 0, 0, tab);
+        }
+      }
+    } else {
+      this.tabsElement.insertBefore(tab.tabElement, this.tabsElement.children[index] ?? null);
+      const oldIndex = this.#tabs.indexOf(tab);
+      this.#tabs.splice(oldIndex, 1);
+      if (oldIndex < index) {
+        --index;
+      }
+      this.#tabs.splice(index, 0, tab);
+    }
+
+    this.#clearOverflowPriorityOnReorder(tab);
     const eventData: EventData = {tabId: tab.id, view: tab.view};
     this.dispatchEventToListeners(Events.TabOrderChanged, eventData);
   }
@@ -1168,6 +1264,22 @@ export class TabbedPane extends TabbedPaneBase {
   setAllowTabReorder(allow: boolean, automatic?: boolean): void {
     this.allowTabReorder = allow;
     this.automaticReorder = automatic;
+  }
+
+  /**
+   * Sets tab IDs that stay visible ahead of other tabs when the header
+   * overflows. Visible tabs are still rendered in their tab-strip order.
+   * Reordering tabs clears this priority so manual tab order controls
+   * left-to-right overflow visibility.
+   */
+  setOverflowPriorityTabIds(tabIds: readonly string[]): void {
+    if (this.#overflowPriorityTabIds === tabIds ||
+        (this.#overflowPriorityTabIds.length === tabIds.length &&
+         this.#overflowPriorityTabIds.every((id, index) => id === tabIds[index]))) {
+      return;
+    }
+    this.#overflowPriorityTabIds = tabIds;
+    this.requestUpdate();
   }
 
   private keyDown(event: KeyboardEvent): void {
@@ -1710,13 +1822,15 @@ export class TabbedPaneTab {
     if (this.delegate) {
       this.delegate.onContextMenu(this.id, contextMenu);
     }
-    const tabIndex = this.tabbedPane.getTabIndex(this.id);
-    if (tabIndex > 0) {
-      contextMenu.defaultSection().appendItem(i18nString(UIStrings.moveTabLeft), moveTabBackward.bind(this, tabIndex),
+    const visibleIndex = Array.prototype.indexOf.call(this.tabbedPane.tabsElement.children, this.tabElement);
+    if (visibleIndex > 0) {
+      contextMenu.defaultSection().appendItem(i18nString(UIStrings.moveTabLeft),
+                                              moveTabBackward.bind(this, visibleIndex),
                                               {jslogContext: 'move-tab-backward'});
     }
-    if (tabIndex < this.tabbedPane.tabsElement.childNodes.length - 1) {
-      contextMenu.defaultSection().appendItem(i18nString(UIStrings.moveTabRight), moveTabForward.bind(this, tabIndex),
+    if (visibleIndex !== -1 && visibleIndex < this.tabbedPane.tabsElement.children.length - 1) {
+      contextMenu.defaultSection().appendItem(i18nString(UIStrings.moveTabRight),
+                                              moveTabForward.bind(this, visibleIndex),
                                               {jslogContext: 'move-tab-forward'});
     }
     void contextMenu.show();
@@ -2113,7 +2227,7 @@ export class TabbedPaneElement extends WidgetElement<TabbedPane> {
           }
           const currentIndex = widget.tabIndex(tab.id);
           if (currentIndex !== index) {
-            widget.insertBefore(existingTab, index);
+            widget.moveTab(tab.id, index);
           }
         } else {
           widget.appendTab(tab.id, tab.title, tab.view, tab.tabTooltip, /* userGesture=*/ false, tab.isCloseable,

@@ -129,6 +129,18 @@ const MIN_INSPECTOR_HEIGHT = 72;
 // an inline search bar or Network details/sidebar pane so accidental
 // double-Escapes do not open or close the drawer.
 export const ESCAPE_DRAWER_SUPPRESSION_WINDOW_MS = 500;
+
+// Keep high-traffic core panels visible ahead of lower-traffic panels when
+// the main tab bar overflows (for example when docked right), while preserving
+// the user's left-to-right tab order.
+const CORE_MAIN_PANEL_OVERFLOW_PRIORITY: readonly string[] = [
+  'elements',
+  'console',
+  'network',
+  'sources',
+  'resources',
+];
+
 export enum DrawerOrientation {
   VERTICAL = 'vertical',
   HORIZONTAL = 'horizontal',
@@ -381,6 +393,9 @@ export class InspectorView extends VBox implements ViewLocationResolver {
 
     const tabbedPane = tabbedLocation.tabbedPane();
     tabbedPane.setMinimumSize(MIN_MAIN_PANEL_WIDTH, 0);
+    if (!this.#hasCustomMainPanelOrder(tabbedPane.tabIds())) {
+      tabbedPane.setOverflowPriorityTabIds(CORE_MAIN_PANEL_OVERFLOW_PRIORITY);
+    }
     tabbedPane.element.classList.add('main-tabbed-pane');
     // The 'Inspect element' and 'Device mode' buttons in the tabs toolbar takes longer to load than
     // the tabs themselves, so a space equal to the buttons' total width is preemptively allocated
@@ -413,6 +428,46 @@ export class InspectorView extends VBox implements ViewLocationResolver {
       tabbedPane.setAutoSelectFirstItemOnShow(false);
     }
     return tabbedLocation;
+  }
+
+  #hasCustomMainPanelOrder(tabIds: readonly string[]): boolean {
+    const persistedOrder =
+        Common.Settings.Settings.instance().createSetting<Record<string, number>>('panel-tab-order', {}).get();
+    const views = ViewManager.instance().viewsForLocation('panel');
+    const defaultIndexById = new Map<string, number>();
+    const closeableIds = new Set<string>();
+    views.forEach((view, index) => {
+      const id = view.viewId();
+      defaultIndexById.set(id, index);
+      if (view.isCloseable()) {
+        closeableIds.add(id);
+      }
+    });
+
+    // Opening or reopening a closeable panel appends it to the end of
+    // `panel-tab-order`, which can put closeable panels out of default order
+    // without any manual reorder. Treat the order as customized only when a
+    // permanent panel appears out of its default order or a closeable panel
+    // was moved ahead of a permanent panel that defaults before it.
+    let maxSeenDefaultIndex = -1;
+    for (const id of tabIds) {
+      if (!Object.hasOwn(persistedOrder, id)) {
+        continue;
+      }
+      const defaultIndex = defaultIndexById.get(id);
+      if (defaultIndex === undefined) {
+        continue;
+      }
+      if (closeableIds.has(id)) {
+        maxSeenDefaultIndex = Math.max(maxSeenDefaultIndex, defaultIndex);
+      } else {
+        if (defaultIndex < maxSeenDefaultIndex) {
+          return true;
+        }
+        maxSeenDefaultIndex = defaultIndex;
+      }
+    }
+    return false;
   }
 
   static instance(opts: {

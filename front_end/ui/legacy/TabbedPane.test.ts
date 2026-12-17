@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import {findMenuItemWithLabel, getContextMenuForElement} from '../../testing/ContextMenuHelpers.js';
 import {doubleRaf, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -1381,4 +1382,187 @@ describe('TabbedPane tabsToShowIndexes', () => {
           }
         });
   }
+
+  describe('overflow priority', () => {
+    function createPrioritizedPane(width: number): UI.TabbedPane.TabbedPane {
+      const tabbedPane = new UI.TabbedPane.TabbedPane();
+      tabbedPane.setAutoSelectFirstItemOnShow(false);
+      tabbedPane.setAllowTabReorder(true);
+      const ids = ['elements', 'console', 'sources', 'network', 'timeline', 'heap-profiler', 'resources'];
+      for (const id of ids) {
+        tabbedPane.appendTab(id, id, new UI.Widget.Widget());
+      }
+      tabbedPane.setOverflowPriorityTabIds(['elements', 'console', 'network', 'sources', 'resources']);
+
+      const style = document.createElement('style');
+      style.textContent = [
+        `.tabbed-pane-header-tabs-drop-down-container { width: ${
+            DROP_DOWN_BUTTON_WIDTH}px; box-sizing: border-box; overflow: hidden; }`,
+        ...ids.map(id => `#tab-${id} { width: 50px; box-sizing: border-box; overflow: hidden; }`),
+      ].join('\n');
+      tabbedPane.contentElement.appendChild(style);
+      renderElementIntoDOM(tabbedPane, {width});
+      return tabbedPane;
+    }
+
+    function shownTabIds(tabbedPane: UI.TabbedPane.TabbedPane): string[] {
+      return Array.from(tabbedPane.tabsElement.children, element => element.id.replace(/^tab-/, ''));
+    }
+
+    it('keeps prioritized tabs visible before lower-priority tabs while preserving tab order', async () => {
+      const tabbedPane = createPrioritizedPane(260);
+      await tabbedPane.updateComplete;
+
+      // 260px fits 5 tabs (250px) + dropdown (10px): core panels win over timeline and heap-profiler,
+      // and stay in their original left-to-right tab order.
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'sources', 'network', 'resources']);
+
+      // 160px fits 3 tabs (150px) + dropdown (10px): network stays visible ahead of sources.
+      tabbedPane.element.style.width = '160px';
+      tabbedPane.requestUpdate();
+      await tabbedPane.updateComplete;
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'network']);
+    });
+
+    it('keeps the selected non-priority tab visible in its tab-strip slot', async () => {
+      const tabbedPane = createPrioritizedPane(260);
+      await tabbedPane.updateComplete;
+
+      tabbedPane.selectTab('timeline', true);
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'sources', 'network', 'timeline']);
+    });
+
+    it('preserves user-reordered tab order when overflowing', async () => {
+      const tabbedPane = createPrioritizedPane(260);
+      await tabbedPane.updateComplete;
+
+      tabbedPane.moveTab('resources', 0);
+      tabbedPane.moveTab('network', 1);
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(tabbedPane.tabIds(),
+                       ['resources', 'network', 'elements', 'console', 'sources', 'timeline', 'heap-profiler']);
+      assert.deepEqual(shownTabIds(tabbedPane), ['resources', 'network', 'elements', 'console', 'sources']);
+    });
+
+    it('keeps a manually reordered non-priority tab visible after selecting another tab', async () => {
+      const tabbedPane = createPrioritizedPane(160);
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'network']);
+
+      tabbedPane.moveTab('timeline', 0);
+      tabbedPane.selectTab('elements', true);
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['timeline', 'elements', 'console']);
+    });
+
+    it('keeps lower-priority core tabs visible when moved ahead of Elements, Console, and Network', async () => {
+      const tabbedPane = createPrioritizedPane(160);
+      await tabbedPane.updateComplete;
+
+      tabbedPane.moveTab('resources', 0);
+      tabbedPane.moveTab('sources', 1);
+      tabbedPane.selectTab('elements', true);
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['resources', 'sources', 'elements']);
+    });
+
+    it('reorders across hidden gaps in insertBefore without snapping back or misaligning the slider', async () => {
+      const tabbedPane = createPrioritizedPane(160);
+      tabbedPane.makeTabSlider();
+      tabbedPane.selectTab('console', true);
+      await tabbedPane.updateComplete;
+
+      // 160px fits 3 tabs: elements, console, network (with sources hidden between console and network).
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'network']);
+
+      const consoleTab = tabbedPane.tabsById.get('console');
+      assert.exists(consoleTab);
+      tabbedPane.insertBefore(consoleTab, 3);
+      tabbedPane.updateTabSlider();
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'network', 'console']);
+      assert.deepEqual(tabbedPane.tabIds().slice(0, 3), ['elements', 'network', 'console']);
+      assert.isTrue(tabbedPane.tabSlider.style.transform.startsWith('translateX(100px)'));
+
+      tabbedPane.requestUpdate();
+      await tabbedPane.updateComplete;
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'network', 'console']);
+    });
+
+    it('moves a tab left past its visible neighbor across a hidden gap via context menu', async () => {
+      // 210px fits 4 tabs (200px) + dropdown (10px): elements(0), console(1), network(3), resources(6),
+      // with sources(2) hidden between console and network.
+      const tabbedPane = createPrioritizedPane(210);
+      tabbedPane.setOverflowPriorityTabIds(['elements', 'console', 'network', 'resources']);
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'network', 'resources']);
+
+      const networkTab = tabbedPane.tabsById.get('network');
+      assert.exists(networkTab);
+      const menu = getContextMenuForElement(networkTab.tabElement);
+      const moveLeft = findMenuItemWithLabel(menu.defaultSection(), 'Move left');
+      assert.exists(moveLeft);
+      menu.invokeHandler(moveLeft.id());
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'network', 'console', 'resources']);
+      assert.deepEqual(tabbedPane.tabIds().slice(0, 4), ['elements', 'network', 'console', 'resources']);
+    });
+
+    it('offers and applies Move right across hidden gaps via context menu', async () => {
+      // 210px fits 4 tabs: elements(0), console(1), network(3), resources(6).
+      // network has model index 3 === visibleCount - 1, yet resources is still visibly to its right.
+      const tabbedPane = createPrioritizedPane(210);
+      tabbedPane.setOverflowPriorityTabIds(['elements', 'console', 'network', 'resources']);
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'network', 'resources']);
+
+      const networkTab = tabbedPane.tabsById.get('network');
+      assert.exists(networkTab);
+      const menu = getContextMenuForElement(networkTab.tabElement);
+      const moveRight = findMenuItemWithLabel(menu.defaultSection(), 'Move right');
+      assert.exists(moveRight);
+      menu.invokeHandler(moveRight.id());
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'resources', 'network']);
+      assert.deepEqual(tabbedPane.tabIds().slice(0, 4), ['elements', 'console', 'resources', 'network']);
+    });
+
+    it('replaces the last visible tab when PlusButton reveals an overflow tab across a hidden gap', async () => {
+      const tabbedPane = createPrioritizedPane(160);
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'network']);
+
+      UI.PlusButton.revealOverflowTab(tabbedPane, 'timeline');
+      tabbedPane.selectTab('elements', true);
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'timeline']);
+    });
+
+    it('replaces the last visible tab when PlusButton reveals a hidden tab immediately before it', async () => {
+      // 260px fits 5 tabs: elements(0), console(1), sources(2), network(3), resources(6),
+      // with timeline(4) and heap-profiler(5) hidden between network and resources.
+      const tabbedPane = createPrioritizedPane(260);
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'sources', 'network', 'resources']);
+
+      UI.PlusButton.revealOverflowTab(tabbedPane, 'heap-profiler');
+      tabbedPane.selectTab('elements', true);
+      await tabbedPane.updateComplete;
+
+      assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'sources', 'network', 'heap-profiler']);
+    });
+  });
 });

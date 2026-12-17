@@ -818,4 +818,204 @@ describe('InspectorView', () => {
       assert.strictEqual(label.textContent, 'DevTools reload required');
     });
   });
+
+  describe('main tab bar overflow priority', () => {
+    const panelIds = ['elements', 'console', 'sources', 'network', 'timeline', 'heap-profiler', 'resources'] as const;
+
+    function configureNarrowTabStrip(inspectorView: LegacyUI.InspectorView.InspectorView, widthPx: number): void {
+      const style = document.createElement('style');
+      style.textContent = [
+        '.tabbed-pane-header-tabs-drop-down-container { width: 10px; box-sizing: border-box; overflow: hidden; }',
+        '.tabbed-pane-left-toolbar, .tabbed-pane-right-toolbar { display: none; }',
+        ...panelIds.map(id => `#tab-${id} { width: 50px; box-sizing: border-box; overflow: hidden; }`),
+      ].join('\n');
+      inspectorView.tabbedPane.contentElement.appendChild(style);
+      inspectorView.tabbedPane.element.style.width = `${widthPx}px`;
+      inspectorView.tabbedPane.requestUpdate();
+    }
+
+    function shownPanelIds(inspectorView: LegacyUI.InspectorView.InspectorView): string[] {
+      return Array.from(inspectorView.tabbedPane.tabsElement.children, element => element.id.replace(/^tab-/, ''));
+    }
+
+    function registerPanelViews(): void {
+      panelIds.forEach((id, index) => {
+        LegacyUI.ViewManager.registerViewExtension({
+          id,
+          location: LegacyUI.ViewManager.ViewLocationValues.PANEL,
+          order: (index + 1) * 10,
+          commandPrompt: () => i18n.i18n.lockedString(id),
+          title: () => i18n.i18n.lockedString(id),
+          async loadView() {
+            return new LegacyUI.Widget.Widget();
+          },
+        });
+      });
+    }
+
+    function unregisterPanelViews(): void {
+      for (const id of panelIds) {
+        LegacyUI.ViewManager.maybeRemoveViewExtension(id);
+      }
+      LegacyUI.ViewManager.ViewManager.removeInstance();
+    }
+
+    it('keeps core panels visible ahead of lower-traffic panels when narrow', async () => {
+      const {inspectorView} = createInspectorViewWithDockState(DockState.RIGHT, {width: 400});
+      for (const id of panelIds) {
+        inspectorView.tabbedPane.appendTab(id, id, new LegacyUI.Widget.Widget());
+      }
+      configureNarrowTabStrip(inspectorView, 260);
+      await inspectorView.tabbedPane.updateComplete;
+
+      assert.deepEqual(shownPanelIds(inspectorView), ['elements', 'console', 'sources', 'network', 'resources']);
+    });
+
+    it('skips core panel overflow priority when panel-tab-order is customized', async () => {
+      registerPanelViews();
+      Common.Settings.Settings.instance().createSetting<Record<string, number>>('panel-tab-order', {}).set({
+        timeline: 10,
+        elements: 20,
+        console: 30,
+        sources: 40,
+        network: 50,
+        'heap-profiler': 60,
+        resources: 70,
+      });
+      LegacyUI.ViewManager.ViewManager.instance({forceNew: true, universe: new TestUniverse()});
+      try {
+        const {inspectorView} = createInspectorViewWithDockState(DockState.RIGHT, {width: 400});
+        inspectorView.tabbedPane.selectTab('elements', true);
+        configureNarrowTabStrip(inspectorView, 160);
+        await inspectorView.tabbedPane.updateComplete;
+
+        assert.deepEqual(shownPanelIds(inspectorView), ['timeline', 'elements', 'console']);
+      } finally {
+        unregisterPanelViews();
+      }
+    });
+
+    it('keeps core panel overflow priority when panel-tab-order matches default order', async () => {
+      registerPanelViews();
+      Common.Settings.Settings.instance().createSetting<Record<string, number>>('panel-tab-order', {}).set({
+        elements: 10,
+        console: 20,
+        sources: 30,
+        network: 40,
+        timeline: 50,
+        'heap-profiler': 60,
+        resources: 70,
+        'extension-panel': 80,
+      });
+      LegacyUI.ViewManager.ViewManager.instance({forceNew: true, universe: new TestUniverse()});
+      try {
+        const {inspectorView} = createInspectorViewWithDockState(DockState.RIGHT, {width: 400});
+        inspectorView.tabbedPane.selectTab('elements', true);
+        configureNarrowTabStrip(inspectorView, 160);
+        await inspectorView.tabbedPane.updateComplete;
+
+        assert.deepEqual(shownPanelIds(inspectorView), ['elements', 'console', 'network']);
+      } finally {
+        unregisterPanelViews();
+      }
+    });
+
+    it('keeps core panel overflow priority when closeable panels are reopened out of default order', async () => {
+      registerPanelViews();
+      const extraPanels = [
+        {id: 'security', order: 80, persistence: LegacyUI.ViewManager.ViewPersistence.CLOSEABLE},
+        {id: 'lighthouse', order: 90, persistence: LegacyUI.ViewManager.ViewPersistence.PERMANENT},
+        {id: 'recorder', order: 90, persistence: LegacyUI.ViewManager.ViewPersistence.CLOSEABLE},
+        {id: 'layers', order: 100, persistence: LegacyUI.ViewManager.ViewPersistence.CLOSEABLE},
+      ] as const;
+      for (const panel of extraPanels) {
+        LegacyUI.ViewManager.registerViewExtension({
+          id: panel.id,
+          location: LegacyUI.ViewManager.ViewLocationValues.PANEL,
+          order: panel.order,
+          persistence: panel.persistence,
+          commandPrompt: () => i18n.i18n.lockedString(panel.id),
+          title: () => i18n.i18n.lockedString(panel.id),
+          async loadView() {
+            return new LegacyUI.Widget.Widget();
+          },
+        });
+      }
+      Common.Settings.Settings.instance().createSetting<Record<string, boolean>>('closeable-tabs', {}).set({
+        security: true,
+        recorder: true,
+        layers: true,
+      });
+      Common.Settings.Settings.instance().createSetting<Record<string, number>>('panel-tab-order', {}).set({
+        elements: 10,
+        console: 20,
+        sources: 30,
+        network: 40,
+        timeline: 50,
+        'heap-profiler': 60,
+        resources: 70,
+        lighthouse: 80,
+        security: 90,
+        layers: 100,
+        recorder: 110,
+      });
+      LegacyUI.ViewManager.ViewManager.instance({forceNew: true, universe: new TestUniverse()});
+      try {
+        const {inspectorView} = createInspectorViewWithDockState(DockState.RIGHT, {width: 400});
+        inspectorView.tabbedPane.selectTab('elements', true);
+        configureNarrowTabStrip(inspectorView, 160);
+        await inspectorView.tabbedPane.updateComplete;
+
+        assert.deepEqual(shownPanelIds(inspectorView), ['elements', 'console', 'network']);
+      } finally {
+        for (const panel of extraPanels) {
+          LegacyUI.ViewManager.maybeRemoveViewExtension(panel.id);
+        }
+        unregisterPanelViews();
+      }
+    });
+
+    it('skips core panel overflow priority when a closeable panel is moved ahead of permanent panels', async () => {
+      registerPanelViews();
+      LegacyUI.ViewManager.registerViewExtension({
+        id: 'security',
+        location: LegacyUI.ViewManager.ViewLocationValues.PANEL,
+        order: 80,
+        persistence: LegacyUI.ViewManager.ViewPersistence.CLOSEABLE,
+        commandPrompt: () => i18n.i18n.lockedString('security'),
+        title: () => i18n.i18n.lockedString('security'),
+        async loadView() {
+          return new LegacyUI.Widget.Widget();
+        },
+      });
+      Common.Settings.Settings.instance().createSetting<Record<string, boolean>>('closeable-tabs', {}).set({
+        security: true,
+      });
+      Common.Settings.Settings.instance().createSetting<Record<string, number>>('panel-tab-order', {}).set({
+        security: 10,
+        elements: 20,
+        console: 30,
+        sources: 40,
+        network: 50,
+        timeline: 60,
+        'heap-profiler': 70,
+        resources: 80,
+      });
+      LegacyUI.ViewManager.ViewManager.instance({forceNew: true, universe: new TestUniverse()});
+      try {
+        const {inspectorView} = createInspectorViewWithDockState(DockState.RIGHT, {width: 400});
+        inspectorView.tabbedPane.selectTab('elements', true);
+        const style = document.createElement('style');
+        style.textContent = '#tab-security { width: 50px; box-sizing: border-box; overflow: hidden; }';
+        inspectorView.tabbedPane.contentElement.appendChild(style);
+        configureNarrowTabStrip(inspectorView, 160);
+        await inspectorView.tabbedPane.updateComplete;
+
+        assert.deepEqual(shownPanelIds(inspectorView), ['security', 'elements', 'console']);
+      } finally {
+        LegacyUI.ViewManager.maybeRemoveViewExtension('security');
+        unregisterPanelViews();
+      }
+    });
+  });
 });

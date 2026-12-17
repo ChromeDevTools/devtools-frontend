@@ -3322,6 +3322,7 @@ export const knownContextValues: Set<string> = new Set([
   'panel-by-index-timeline',
   'panel-closeableTabs',
   'panel-deprecated',
+  'panel-tab-order',
   'panel-tabOrder',
   'parameters',
   'parentTreeItem',

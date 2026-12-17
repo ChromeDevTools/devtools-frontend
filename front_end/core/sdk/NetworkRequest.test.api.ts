@@ -55,6 +55,43 @@ async function fetchAndWaitForFinished(
   }
 }
 
+interface StartedRequestInfo {
+  name: string;
+  resourceType: string;
+  responseReceivedTime: number;
+}
+
+async function triggerAndWaitForRequestStarted(
+    networkManager: SDK.NetworkManager.NetworkManager,
+    targetUrl: string,
+    urlPattern: RegExp,
+    trigger: () => Promise<void>,
+    ): Promise<StartedRequestInfo> {
+  const finishedWaiter = waitForRequestFinished(networkManager, urlPattern);
+  const {promise: startedPromise, resolve} = Promise.withResolvers<StartedRequestInfo>();
+  const onRequestStarted =
+      (event: Common.EventTarget.EventTargetEvent<SDK.NetworkManager.RequestStartedEvent>): void => {
+        const {request} = event.data;
+        if (request.url() === targetUrl) {
+          // Capture resource type synchronously on RequestStarted before ResponseReceived arrives.
+          networkManager.removeEventListener(SDK.NetworkManager.Events.RequestStarted, onRequestStarted);
+          resolve({
+            name: request.name(),
+            resourceType: request.resourceType().name(),
+            responseReceivedTime: request.responseReceivedTime,
+          });
+        }
+      };
+  networkManager.addEventListener(SDK.NetworkManager.Events.RequestStarted, onRequestStarted);
+  try {
+    const [info] = await Promise.all([startedPromise, finishedWaiter.promise, trigger()]);
+    return info;
+  } finally {
+    networkManager.removeEventListener(SDK.NetworkManager.Events.RequestStarted, onRequestStarted);
+    finishedWaiter.dispose();
+  }
+}
+
 describe('NetworkRequest', () => {
   it('correctly reports memory-cached resources', async ({inspectedPage, universe}) => {
     const primaryTarget = universe.targetManager.primaryPageTarget();
@@ -157,5 +194,77 @@ describe('NetworkRequest', () => {
     assert.isAtLeast(request2.timing.sendEnd, request2.timing.sendStart);
     assert.isAtLeast(request2.timing.receiveHeadersStart, request2.timing.sendEnd);
     assert.isAtLeast(request2.timing.receiveHeadersEnd, request2.timing.receiveHeadersStart);
+  });
+
+  it('detects script resource type on send', async ({inspectedPage, universe}) => {
+    const primaryTarget = universe.targetManager.primaryPageTarget();
+    assert.exists(primaryTarget);
+    const networkManager = primaryTarget.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(networkManager);
+
+    const targetUrl = `${inspectedPage.getResourcesPath()}/coverage/script.js`;
+    const started = await triggerAndWaitForRequestStarted(
+        networkManager,
+        targetUrl,
+        /\/coverage\/script\.js$/,
+        () => inspectedPage.evaluate(
+            src => {
+              const script = document.createElement('script');
+              script.src = src;
+              document.head.appendChild(script);
+            },
+            targetUrl),
+    );
+    assert.strictEqual(started.responseReceivedTime, -1);
+    assert.strictEqual(started.name, 'script.js');
+    assert.strictEqual(started.resourceType, 'script');
+  });
+
+  it('detects xhr resource type on send', async ({inspectedPage, universe}) => {
+    const primaryTarget = universe.targetManager.primaryPageTarget();
+    assert.exists(primaryTarget);
+    const networkManager = primaryTarget.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(networkManager);
+
+    const targetUrl = `${inspectedPage.getResourcesPath()}/empty.html?xhr`;
+    const started = await triggerAndWaitForRequestStarted(
+        networkManager,
+        targetUrl,
+        /\/empty\.html\?xhr$/,
+        () => inspectedPage.evaluate(
+            url => {
+              const xhr = new XMLHttpRequest();
+              xhr.open('GET', url);
+              xhr.send();
+            },
+            targetUrl),
+    );
+    assert.strictEqual(started.responseReceivedTime, -1);
+    assert.strictEqual(started.name, 'empty.html?xhr');
+    assert.strictEqual(started.resourceType, 'xhr');
+  });
+
+  it('detects document resource type for iframe requests on send', async ({inspectedPage, universe}) => {
+    const primaryTarget = universe.targetManager.primaryPageTarget();
+    assert.exists(primaryTarget);
+    const networkManager = primaryTarget.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(networkManager);
+
+    const targetUrl = `${inspectedPage.getResourcesPath()}/empty.html?iframe`;
+    const started = await triggerAndWaitForRequestStarted(
+        networkManager,
+        targetUrl,
+        /\/empty\.html\?iframe$/,
+        () => inspectedPage.evaluate(
+            src => {
+              const iframe = document.createElement('iframe');
+              iframe.src = src;
+              document.body.appendChild(iframe);
+            },
+            targetUrl),
+    );
+    assert.strictEqual(started.responseReceivedTime, -1);
+    assert.strictEqual(started.name, 'empty.html?iframe');
+    assert.strictEqual(started.resourceType, 'document');
   });
 });

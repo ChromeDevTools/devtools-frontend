@@ -1,5 +1,5 @@
 /**
- * Lighthouse v13.8.0 (Dec 10 2026)
+ * Lighthouse v13.9.0 (Dec 17 2026)
  *
  * Automated auditing, performance metrics, and best practices for the web.
  *
@@ -1724,6 +1724,8 @@ var init_trace = __esm({
           "disabled-by-default-lighthouse",
           // Used for Cumulative Layout Shift metric
           "loading",
+          // Used for injected iframe CLS root cause (RenderFrameImpl::createChildFrame)
+          "navigation",
           // All compile/execute events are captured by parent events in devtools.timeline..
           // But the v8 category provides some nice context for only <0.5% of the trace size
           "v8",
@@ -6555,7 +6557,7 @@ var init_root = __esm({
     pkg = JSON.parse(`{
   "name": "lighthouse",
   "type": "module",
-  "version": "13.8.0",
+  "version": "13.9.0",
   "description": "Automated auditing, performance metrics, and best practices for the web.",
   "main": "./core/index.js",
   "bin": {
@@ -6673,8 +6675,7 @@ var init_root = __esm({
     "@types/yargs-parser": "^21.0.3",
     "acorn": "^8.19.0",
     "ajv": "^8.20.0",
-    "ajv-formats": "^3.0.1",
-    "chrome-devtools-frontend": "1.0.1763861",
+    "chrome-devtools-frontend": "1.0.1771501",
     "concurrently": "^10.0.6",
     "conventional-changelog": "^8.1.3",
     "core-js-compat": "^3.51.0",
@@ -6695,40 +6696,40 @@ var init_root = __esm({
     "mocha": "^12.0.3",
     "preact": "^10.29.8",
     "pretty-json-stringify": "^0.0.2",
-    "puppeteer": "^26.1.0",
+    "puppeteer": "^26.2.0",
     "terser": "^5.51.2",
     "testdouble": "^4.0.0",
     "tsx": "^4.23.15",
     "typed-query-selector": "^2.12.3",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.60.1",
-    "web-features": "^3.49.0",
+    "web-features": "^3.50.0",
     "webtreemap-cdt": "^3.2.1"
   },
   "dependencies": {
-    "@paulirish/trace_engine": "0.0.71",
+    "@paulirish/trace_engine": "0.0.72",
     "axe-core": "4.14.1",
     "chrome-launcher": "^1.2.3",
     "configstore": "8.0.0",
     "csp_evaluator": "1.1.8",
     "debug": "4.4.3",
-    "devtools-protocol": "0.0.1766765",
+    "devtools-protocol": "0.0.1774225",
     "enquirer": "2.4.1",
     "http-link-header": "1.1.4",
     "intl-messageformat": "^12.1.5",
     "js-library-detector": "6.7.0",
     "lighthouse-stack-packs": "1.12.3",
-    "puppeteer-core": "^26.1.0",
+    "puppeteer-core": "^26.2.0",
     "robots-parser": "3.0.1",
-    "speedline-core": "1.4.3",
+    "speedline-core": "1.5.0",
     "third-party-web": "^0.30.0",
-    "tldts-icann": "^7.6.6",
+    "tldts-icann": "^7.6.9",
     "yargs": "^18.2.0",
     "yargs-parser": "22.0.0"
   },
   "resolutions": {
-    "puppeteer/**/devtools-protocol": "0.0.1766765",
-    "puppeteer-core/**/devtools-protocol": "0.0.1766765"
+    "puppeteer/**/devtools-protocol": "0.0.1774225",
+    "puppeteer-core/**/devtools-protocol": "0.0.1774225"
   },
   "repository": {
     "type": "git",
@@ -16634,9 +16635,9 @@ async function finalize5() {
         timing.connectEnd = TCPMs;
         timing.sslEnd = TCPMs;
       }
-      const ResponseMsHeader = request.receiveResponse.args.data.headers.find((h) => h.name === "X-ResponseMs");
-      if (ResponseMsHeader) {
-        lrServerResponseTime = Math.max(0, parseInt(ResponseMsHeader.value, 10));
+      const RequestMsHeader = request.receiveResponse.args.data.headers.find((h) => h.name === "X-RequestMs");
+      if (RequestMsHeader) {
+        lrServerResponseTime = Math.max(0, parseInt(RequestMsHeader.value, 10));
       }
     }
     if (!allowedProtocols2.some((p) => finalSendRequest.args.data.url.startsWith(p))) {
@@ -20665,7 +20666,7 @@ function handleEvent25(event) {
   const getOrMakeScript = /* @__PURE__ */ __name((isolate, scriptIdAsNumber) => {
     const scriptId = String(scriptIdAsNumber);
     const key = `${isolate}.${scriptId}`;
-    return MapUtilities_exports.getWithDefault(scriptById, key, () => ({ isolate, scriptId, frame: "", ts: event.ts }));
+    return MapUtilities_exports.getWithDefault(scriptById, key, () => ({ isolate, scriptId, frame: "", ts: event.ts, pid: event.pid, tid: event.tid }));
   }, "getOrMakeScript");
   if (TraceEvents_exports.isRundownScriptCompiled(event) && event.args.data) {
     const { isolate, scriptId, frame } = event.args.data;
@@ -25730,6 +25731,11 @@ function getPolyfillPatterns() {
           coreJsModuleToName.get(mod2)
         );
       }, "resolveName")
+    },
+    {
+      // whatwg-fetch (also used by isomorphic-fetch, cross-fetch polyfill, and polyfill-library).
+      name: "fetch",
+      expression: "Body not allowed for GET or HEAD requests"
     }
   ];
 }
@@ -25886,6 +25892,13 @@ var init_legacy_javascript = __esm({
         name: "Error.prototype.cause",
         modules: [
           "es.error.cause"
+        ]
+      },
+      {
+        name: "fetch",
+        modules: [
+          "whatwg-fetch",
+          "isomorphic-fetch"
         ]
       },
       {
@@ -26541,7 +26554,7 @@ var init_legacy_javascript = __esm({
     ];
     polyfill_graph_data_default = {
       moduleSizes: [26175, 498, 282, 294, 281, 467, 164, 236, 229, 765, 555, 339, 300, 1977, 723, 729, 1547, 438, 214, 657, 111, 759, 537, 209, 281, 685, 217, 757, 631, 293, 182, 475, 79, 407, 140, 366, 792, 269, 222, 158, 280, 192, 137, 158, 105, 189, 543, 160, 742, 1436, 88, 978, 146, 314, 375, 183, 1083, 195, 503, 269, 208, 334, 233, 350, 580, 491, 229, 1155, 334, 266, 30, 120, 309, 370, 358, 1952, 1638, 304, 153, 274, 1288, 192, 543, 74, 144, 137, 33, 336, 457, 2219, 535, 711, 1323, 64, 117, 1961, 244, 557, 318, 119, 173, 108, 144, 96, 133, 441, 210, 1627, 1956, 693, 1426, 863, 637, 301, 51, 708, 583, 119, 600, 221, 370, 728, 1085, 552, 629, 125, 1746, 97, 441, 543, 2931, 767, 371, 588, 548, 243, 266, 217, 99, 440, 183, 607, 180, 464, 207, 983, 530, 237, 382, 249, 675, 402, 254, 223, 164, 214, 191, 831, 218, 202, 232, 124, 250, 160, 251, 217, 717, 78, 561, 1696, 256, 386, 225, 432, 499, 394, 364, 445, 625, 680, 177, 346, 663, 142, 588, 414, 686, 1628, 380, 2580, 558, 783, 1410, 1040,
-      417, 433, 266, 263, 214, 303, 163, 141, 510, 397, 137, 137, 133, 133, 390, 266, 137, 183, 215, 191, 485, 328, 575, 799, 533, 148, 215, 589, 589, 130, 362, 562, 471, 179, 186, 1266, 1456, 366, 521, 1536, 511, 444, 406, 1053, 150, 283, 144, 485, 470, 205, 1268, 796, 658, 595, 306, 3750, 814, 146, 2298, 1226, 881, 1144, 237, 206, 198, 250, 283, 60, 3e3],
+      417, 433, 266, 263, 214, 303, 163, 141, 510, 397, 137, 137, 133, 133, 390, 266, 137, 183, 215, 191, 485, 328, 575, 799, 533, 148, 215, 589, 589, 130, 362, 562, 471, 179, 186, 1266, 1456, 366, 521, 1536, 511, 444, 406, 1053, 150, 283, 144, 485, 470, 205, 1268, 796, 658, 595, 306, 3750, 814, 146, 2298, 1226, 881, 1144, 237, 206, 198, 250, 283, 60, 3e3, 14009],
       dependencies: {
         "Array.prototype.at": [0, 5, 71, 108, 109, 119, 168],
         "Array.prototype.concat": [0, 17, 19, 22, 23, 27, 35, 41, 78, 80, 159, 169],
@@ -26634,9 +26647,10 @@ var init_legacy_javascript = __esm({
         "String.prototype.trimStart": [0, 27, 148, 149, 150, 159, 160, 167, 257, 259],
         "String.prototype.link": [0, 27, 31, 144, 159, 160, 248],
         "Promise.allSettled": [0, 25, 48, 54, 60, 64, 65, 77, 89, 90, 93, 105, 125, 126, 127, 128, 229, 261],
-        "focus-visible": [262]
+        "focus-visible": [262],
+        fetch: [263]
       },
-      maxSize: 163427
+      maxSize: 177436
     };
     polyfillModuleData = polyfill_module_data_default;
     graph = polyfill_graph_data_default;
@@ -31594,7 +31608,7 @@ var init_lh_error = __esm({
         message: UIStrings23.pageLoadFailedInterstitial,
         lhrRuntimeError: true
       },
-      /* Used when the page stopped responding and did not finish loading. */
+      /* Used when the page stopped responding during page load or artifact gathering. */
       PAGE_HUNG: {
         code: "PAGE_HUNG",
         message: UIStrings23.pageLoadFailedHung,
@@ -33239,7 +33253,7 @@ var init_default_config = __esm({
       diagnosticsGroupTitle: "Diagnostics",
       /** Description of the diagnostics section of the Performance category. Within this section are audits with non-imperative titles that provide more detail on a web page's load performance characteristics. Within this section, the user may read the details and deduce additional actions they could take to improve performance. */
       diagnosticsGroupDescription: "More information about the performance of your application. These numbers don't [directly affect](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring/) the Performance score.",
-      /** Title of the Accessibility category of audits. This section contains audits focused on making web content accessible to all users. Also used as a label of a score gauge; try to limit to 20 characters. */
+      /** Title of the Accessibility category of audits. This section contains audits focused on making web content accessible to all users. Also used as a label of a score gauge; try to limit to 20 characters. Here "Accessibility" refers to usability for people with disabilities and assistive technology, not to the page being available. Use your locale's established accessibility terminology. */
       a11yCategoryTitle: "Accessibility",
       /** Description of the Accessibility category. This is displayed at the top of a list of audits focused on making web content accessible to all users. No character length limits. 'improve the accessibility of your web app' and 'manual testing' become link texts to additional documentation. */
       a11yCategoryDescription: "These checks highlight opportunities to [improve the accessibility of your web app](https://developer.chrome.com/docs/lighthouse/accessibility/). Automatic detection can only detect a subset of issues and does not guarantee the accessibility of your web app, so [manual testing](https://web.dev/articles/how-to-review) is also encouraged.",
@@ -33313,9 +33327,9 @@ var init_default_config = __esm({
       webmcpGroupTitle: "WebMCP",
       /** Description of the WebMCP group. */
       webmcpGroupDescription: "Audits validating WebMCP integration.",
-      /** Title of the Agent Accessibility group of audits. */
+      /** Title of the Agent Accessibility group of audits. These audits check how well an AI agent can perceive and operate the site, using the same semantics that assistive technology relies on. Here "Accessibility" refers to that usability, not to the site being available. Use your locale's established accessibility terminology. */
       agentAccessibilityGroupTitle: "Agent Accessibility",
-      /** Description of the Agent Accessibility group of audits. */
+      /** Description of the Agent Accessibility group of audits. Here "accessibility" refers to how well an AI agent can perceive and operate the site, not to the site being available. Use your locale's established accessibility terminology. */
       agentAccessibilityGroupDescription: "These audits highlight best practices for improving the accessibility of the website for AI agents.",
       /** Title of the Agent Discoverability group of audits. */
       agentDiscoverabilityGroupTitle: "Agent Discoverability",
@@ -33524,6 +33538,7 @@ var init_default_config = __esm({
         "insights/third-parties-insight",
         "insights/viewport-insight"
       ],
+      // Groups render in the order they are defined here.
       groups: {
         "metrics": {
           title: str_23(UIStrings24.metricGroupTitle)
@@ -33536,52 +33551,55 @@ var init_default_config = __esm({
           title: str_23(UIStrings24.diagnosticsGroupTitle),
           description: str_23(UIStrings24.diagnosticsGroupDescription)
         },
-        "a11y-best-practices": {
-          title: str_23(UIStrings24.a11yBestPracticesGroupTitle),
-          description: str_23(UIStrings24.a11yBestPracticesGroupDescription)
-        },
-        "a11y-color-contrast": {
-          title: str_23(UIStrings24.a11yColorContrastGroupTitle),
-          description: str_23(UIStrings24.a11yColorContrastGroupDescription)
+        "a11y-aria": {
+          title: str_23(UIStrings24.a11yAriaGroupTitle),
+          description: str_23(UIStrings24.a11yAriaGroupDescription)
         },
         "a11y-names-labels": {
           title: str_23(UIStrings24.a11yNamesLabelsGroupTitle),
           description: str_23(UIStrings24.a11yNamesLabelsGroupDescription)
         },
-        "a11y-navigation": {
-          title: str_23(UIStrings24.a11yNavigationGroupTitle),
-          description: str_23(UIStrings24.a11yNavigationGroupDescription)
-        },
-        "a11y-aria": {
-          title: str_23(UIStrings24.a11yAriaGroupTitle),
-          description: str_23(UIStrings24.a11yAriaGroupDescription)
-        },
-        "a11y-language": {
-          title: str_23(UIStrings24.a11yLanguageGroupTitle),
-          description: str_23(UIStrings24.a11yLanguageGroupDescription)
+        "a11y-best-practices": {
+          title: str_23(UIStrings24.a11yBestPracticesGroupTitle),
+          description: str_23(UIStrings24.a11yBestPracticesGroupDescription)
         },
         "a11y-audio-video": {
           title: str_23(UIStrings24.a11yAudioVideoGroupTitle),
           description: str_23(UIStrings24.a11yAudioVideoGroupDescription)
         },
+        "a11y-navigation": {
+          title: str_23(UIStrings24.a11yNavigationGroupTitle),
+          description: str_23(UIStrings24.a11yNavigationGroupDescription)
+        },
+        "a11y-color-contrast": {
+          title: str_23(UIStrings24.a11yColorContrastGroupTitle),
+          description: str_23(UIStrings24.a11yColorContrastGroupDescription)
+        },
         "a11y-tables-lists": {
           title: str_23(UIStrings24.a11yTablesListsVideoGroupTitle),
           description: str_23(UIStrings24.a11yTablesListsVideoGroupDescription)
         },
-        "seo-mobile": {
-          title: str_23(UIStrings24.seoMobileGroupTitle),
-          description: str_23(UIStrings24.seoMobileGroupDescription)
-        },
-        "seo-content": {
-          title: str_23(UIStrings24.seoContentGroupTitle),
-          description: str_23(UIStrings24.seoContentGroupDescription)
+        "a11y-language": {
+          title: str_23(UIStrings24.a11yLanguageGroupTitle),
+          description: str_23(UIStrings24.a11yLanguageGroupDescription)
         },
         "seo-crawl": {
           title: str_23(UIStrings24.seoCrawlingGroupTitle),
           description: str_23(UIStrings24.seoCrawlingGroupDescription)
         },
+        "seo-content": {
+          title: str_23(UIStrings24.seoContentGroupTitle),
+          description: str_23(UIStrings24.seoContentGroupDescription)
+        },
+        "seo-mobile": {
+          title: str_23(UIStrings24.seoMobileGroupTitle),
+          description: str_23(UIStrings24.seoMobileGroupDescription)
+        },
         "best-practices-trust-safety": {
           title: str_23(UIStrings24.bestPracticesTrustSafetyGroupTitle)
+        },
+        "best-practices-general": {
+          title: str_23(UIStrings24.bestPracticesGeneralGroupTitle)
         },
         "best-practices-ux": {
           title: str_23(UIStrings24.bestPracticesUXGroupTitle)
@@ -33589,16 +33607,13 @@ var init_default_config = __esm({
         "best-practices-browser-compat": {
           title: str_23(UIStrings24.bestPracticesBrowserCompatGroupTitle)
         },
-        "best-practices-general": {
-          title: str_23(UIStrings24.bestPracticesGeneralGroupTitle)
+        "agent-accessibility": {
+          title: str_23(UIStrings24.agentAccessibilityGroupTitle),
+          description: str_23(UIStrings24.agentAccessibilityGroupDescription)
         },
         "webmcp": {
           title: str_23(UIStrings24.webmcpGroupTitle),
           description: str_23(UIStrings24.webmcpGroupDescription)
-        },
-        "agent-accessibility": {
-          title: str_23(UIStrings24.agentAccessibilityGroupTitle),
-          description: str_23(UIStrings24.agentAccessibilityGroupDescription)
         },
         "agent-discoverability": {
           title: str_23(UIStrings24.agentDiscoverabilityGroupTitle),
@@ -36190,6 +36205,20 @@ function getManifestCandidates(discoverySignals) {
     advertised: !PROBED_SOURCES.has(source)
   }));
 }
+function isLoaded(fetchResult) {
+  return fetchResult.status === HTTP_OK && Boolean(fetchResult.content);
+}
+function isClientError(status) {
+  return status !== null && status >= 400 && status < 500;
+}
+function isJson(content) {
+  try {
+    JSON.parse(content);
+    return true;
+  } catch {
+    return false;
+  }
+}
 function resolveUrl(href, baseUrl) {
   if (!href) return null;
   try {
@@ -36198,14 +36227,14 @@ function resolveUrl(href, baseUrl) {
     return null;
   }
 }
-function getArdLinksInDOM(relArd, relLegacy) {
+function getArdLinksInDOM(relArd, relAiCatalog) {
   const getHref = /* @__PURE__ */ __name((rel) => {
     const link = document.querySelector(`link[rel~="${rel}" i]`);
     return link instanceof HTMLLinkElement ? link.href : null;
   }, "getHref");
-  return { ard: getHref(relArd), legacy: getHref(relLegacy) };
+  return { ard: getHref(relArd), aiCatalog: getHref(relAiCatalog) };
 }
-var import_http_link_header, REL_ARD, REL_LEGACY, WELL_KNOWN_PATH, LEGACY_WELL_KNOWN_PATH, HTTP_OK, SOURCE_PRIORITY, PROBED_SOURCES, NO_LINKS, AgentResourceDiscovery, ard_default;
+var import_http_link_header, REL_ARD, REL_AI_CATALOG, WELL_KNOWN_PATH, AI_CATALOG_WELL_KNOWN_PATH, HTTP_OK, SOURCE_PRIORITY, PROBED_SOURCES, NO_LINKS, AgentResourceDiscovery, ard_default;
 var init_ard = __esm({
   "core/gather/gatherers/agentic/ard.js"() {
     "use strict";
@@ -36221,24 +36250,27 @@ var init_ard = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     REL_ARD = "ard";
-    REL_LEGACY = "ai-catalog";
+    REL_AI_CATALOG = "ai-catalog";
     WELL_KNOWN_PATH = "/.well-known/ard.json";
-    LEGACY_WELL_KNOWN_PATH = "/.well-known/ai-catalog.json";
+    AI_CATALOG_WELL_KNOWN_PATH = "/.well-known/ai-catalog.json";
     HTTP_OK = 200;
     SOURCE_PRIORITY = [
       "robotsTxtAgentmap",
-      "htmlLink",
+      "aiCatalogHttpHeaderLink",
       "httpHeaderLink",
-      "wellKnown",
-      "legacyHtmlLink",
-      "legacyHttpHeaderLink",
-      "legacyWellKnown"
+      "aiCatalogHtmlLink",
+      "htmlLink",
+      "aiCatalogWellKnown",
+      "wellKnown"
     ];
-    PROBED_SOURCES = /* @__PURE__ */ new Set(["wellKnown", "legacyWellKnown"]);
+    PROBED_SOURCES = /* @__PURE__ */ new Set(["wellKnown", "aiCatalogWellKnown"]);
     __name(getManifestCandidates, "getManifestCandidates");
+    __name(isLoaded, "isLoaded");
+    __name(isClientError, "isClientError");
+    __name(isJson, "isJson");
     __name(resolveUrl, "resolveUrl");
     __name(getArdLinksInDOM, "getArdLinksInDOM");
-    NO_LINKS = { ard: null, legacy: null };
+    NO_LINKS = { ard: null, aiCatalog: null };
     AgentResourceDiscovery = class _AgentResourceDiscovery extends base_gatherer_default {
       static {
         __name(this, "AgentResourceDiscovery");
@@ -36269,12 +36301,12 @@ var init_ard = __esm({
       static async getHtmlLinksFromDom(context, finalDisplayedUrl) {
         try {
           const links = await context.driver.executionContext.evaluate(getArdLinksInDOM, {
-            args: [REL_ARD, REL_LEGACY],
+            args: [REL_ARD, REL_AI_CATALOG],
             useIsolation: true
           });
           return {
             ard: resolveUrl(links?.ard, finalDisplayedUrl),
-            legacy: resolveUrl(links?.legacy, finalDisplayedUrl)
+            aiCatalog: resolveUrl(links?.aiCatalog, finalDisplayedUrl)
           };
         } catch (err) {
           lighthouse_logger_default.verbose("AgentResourceDiscovery", `Could not read link tags: ${err.message}`);
@@ -36300,7 +36332,7 @@ var init_ard = __esm({
           if (!mainResource) return NO_LINKS;
           const refs = mainResource.responseHeaders.filter((header) => header.name.toLowerCase() === "link").flatMap((header) => import_http_link_header.default.parse(header.value).refs);
           const getUri = /* @__PURE__ */ __name((rel) => resolveUrl(refs.find((ref) => ref.rel?.toLowerCase() === rel)?.uri, finalDisplayedUrl), "getUri");
-          return { ard: getUri(REL_ARD), legacy: getUri(REL_LEGACY) };
+          return { ard: getUri(REL_ARD), aiCatalog: getUri(REL_AI_CATALOG) };
         } catch (err) {
           lighthouse_logger_default.verbose("AgentResourceDiscovery", `Could not read Link header: ${err.message}`);
           return NO_LINKS;
@@ -36323,10 +36355,22 @@ var init_ard = __esm({
         }
       }
       /**
-       * Tries each candidate in order and returns the first that loads. Advertised candidates
-       * that fail are recorded in `failedSources` and skipped. If nothing loads, the result
-       * describes the first advertised location that failed, or else the `/.well-known/ard.json`
-       * path consumers are required to fetch.
+       * @param {Array<{source: LH.Artifacts.ArdDiscoverySource, url: string, fetchResult: FetchResult}>} attempts
+       * @return {LH.Artifacts['AgentResourceDiscovery']['failedSources']}
+       */
+      static toFailedSources(attempts) {
+        return attempts.map(({ source, url, fetchResult }) => ({
+          source,
+          url,
+          status: fetchResult.status,
+          errorMessage: fetchResult.errorMessage
+        }));
+      }
+      /**
+       * Tries each advertised candidate in order and returns the first that loads; the ones that
+       * fail are recorded in `failedSources`. If none loads, both well-known paths are fetched,
+       * because a consumer reads both. If nothing loads at all, the result describes the first
+       * advertised location that failed, or else a well-known path.
        * @param {LH.Gatherer.Context} context
        * @param {ManifestCandidate[]} candidates
        * @return {Promise<{
@@ -36334,42 +36378,44 @@ var init_ard = __esm({
        *   catalogUrl: string,
        *   fetchResult: FetchResult,
        *   failedSources: LH.Artifacts['AgentResourceDiscovery']['failedSources'],
+       *   conflictingWellKnownUrl?: string,
        * }>}
        */
       static async resolveManifest(context, candidates) {
-        const attempts = [];
-        const failedSources = /* @__PURE__ */ __name(() => attempts.filter((attempt) => attempt.advertised).map(({ source, url, fetchResult }) => ({
-          source,
-          url,
-          status: fetchResult.status,
-          errorMessage: fetchResult.errorMessage
-        })), "failedSources");
+        const failedAdvertised = [];
+        const probes = [];
         for (const { source, url, advertised } of candidates) {
-          if (!url || attempts.some((attempt) => attempt.url === url)) continue;
+          if (!url || failedAdvertised.some((attempt) => attempt.url === url)) continue;
           const fetchResult = await _AgentResourceDiscovery.fetchManifest(context, url);
-          if (fetchResult.status === HTTP_OK && fetchResult.content) {
+          if (!advertised) {
+            probes.push({ source, url, fetchResult });
+          } else if (isLoaded(fetchResult)) {
             return {
               discoverySource: source,
               catalogUrl: url,
               fetchResult,
-              failedSources: failedSources()
+              failedSources: _AgentResourceDiscovery.toFailedSources(failedAdvertised)
             };
+          } else {
+            failedAdvertised.push({ source, url, fetchResult });
           }
-          attempts.push({ source, url, advertised, fetchResult });
         }
-        const fallback = attempts.find((attempt) => attempt.advertised) || attempts.find((attempt) => attempt.source === "wellKnown");
-        if (!fallback) throw new Error("ARD discovery attempted no candidates");
+        const loaded = probes.filter((probe) => isLoaded(probe.fetchResult));
+        const manifests = loaded.filter((probe) => isJson(probe.fetchResult.content || ""));
+        const resolved = manifests[0] || failedAdvertised[0] || loaded[0] || probes.find((probe) => !isClientError(probe.fetchResult.status)) || probes[0];
+        if (!resolved) throw new Error("ARD discovery attempted no candidates");
+        const conflicting = manifests.find((probe) => probe !== resolved && probe.fetchResult.content !== resolved.fetchResult.content);
         return {
-          discoverySource: fallback.source,
-          catalogUrl: fallback.url,
-          fetchResult: fallback.fetchResult,
-          failedSources: failedSources()
+          discoverySource: resolved.source,
+          catalogUrl: resolved.url,
+          fetchResult: resolved.fetchResult,
+          failedSources: _AgentResourceDiscovery.toFailedSources(failedAdvertised),
+          conflictingWellKnownUrl: conflicting?.url
         };
       }
       /**
-       * Resolves the manifest following ARD \u00a75.1: explicit ARD signals first, then the
-       * `/.well-known/ard.json` path consumers MUST fetch, and only then the predecessor
-       * `ai-catalog` relation and well-known path, which consumers MAY consult.
+       * Resolves the manifest following ARD \u00a75.1: the locations the site advertises first, then
+       * the two well-known paths consumers MUST fetch.
        * @param {LH.Gatherer.Context<'RobotsTxt'>} context
        * @return {Promise<LH.Artifacts['AgentResourceDiscovery']>}
        */
@@ -36387,19 +36433,20 @@ var init_ard = __esm({
           robotsTxtAgentmap,
           htmlLink: htmlLinks.ard,
           httpHeaderLink: httpHeaderLinks.ard,
-          legacyHtmlLink: htmlLinks.legacy,
-          legacyHttpHeaderLink: httpHeaderLinks.legacy,
+          aiCatalogHtmlLink: htmlLinks.aiCatalog,
+          aiCatalogHttpHeaderLink: httpHeaderLinks.aiCatalog,
           wellKnown: new URL(WELL_KNOWN_PATH, finalDisplayedUrl).href,
-          legacyWellKnown: new URL(LEGACY_WELL_KNOWN_PATH, finalDisplayedUrl).href
+          aiCatalogWellKnown: new URL(AI_CATALOG_WELL_KNOWN_PATH, finalDisplayedUrl).href
         };
         const candidates = getManifestCandidates(discoverySignals);
-        const { discoverySource, catalogUrl, fetchResult, failedSources } = await _AgentResourceDiscovery.resolveManifest(context, candidates);
+        const { discoverySource, catalogUrl, fetchResult, failedSources, conflictingWellKnownUrl } = await _AgentResourceDiscovery.resolveManifest(context, candidates);
         return {
           ...fetchResult,
           catalogUrl,
           discoverySource,
           discoverySignals,
-          failedSources
+          failedSources,
+          conflictingWellKnownUrl
         };
       }
     };
@@ -37202,6 +37249,7 @@ var init_image_elements = __esm({
       static doesHtmlAttrProvideExplicitSize(attrValue) {
         if (!attrValue) return false;
         if (attrValue.startsWith("+")) return false;
+        if (attrValue.includes("%")) return false;
         const int = parseInt(attrValue, 10);
         return int >= 0;
       }
@@ -38890,7 +38938,7 @@ var init_SourceMap = __esm({
 });
 
 // core/lib/cdt/SDK.js
-var SDK, SDK_default;
+var SourceMap2, SDK, SDK_default;
 var init_SDK = __esm({
   "core/lib/cdt/SDK.js"() {
     "use strict";
@@ -38901,8 +38949,30 @@ var init_SDK = __esm({
      * Copyright 2020 Google LLC
      * SPDX-License-Identifier: Apache-2.0
      */
+    SourceMap2 = class extends SourceMap_default {
+      static {
+        __name(this, "SourceMap");
+      }
+      /** @type {string|undefined} */
+      #sourceRoot;
+      /**
+       * @param {string} compiledURL
+       * @param {string} sourceMappingURL
+       * @param {LH.Artifacts.RawSourceMap} payload
+       */
+      constructor(compiledURL, sourceMappingURL, payload) {
+        super(compiledURL, sourceMappingURL, payload);
+        this.#sourceRoot = payload.sourceRoot;
+      }
+      /**
+       * @return {string|undefined}
+       */
+      sourceRoot() {
+        return this.#sourceRoot;
+      }
+    };
     SDK = {
-      SourceMap: SourceMap_default
+      SourceMap: SourceMap2
     };
     SDK.SourceMap.prototype.computeLastGeneratedColumns = function() {
       const mappings = this.mappings();
@@ -38989,10 +39059,17 @@ var init_source_maps = __esm({
       async _fetchAndValidateMap(driver, rawSourceMapUrl, isSourceMapADataUri) {
         const map = isSourceMapADataUri ? this.parseSourceMapFromDataUrl(rawSourceMapUrl) : await this.fetchSourceMap(driver, rawSourceMapUrl);
         if (typeof map.version !== "number") throw new Error("Map has no numeric `version` field");
-        if (!Array.isArray(map.sources)) throw new Error("Map has no `sources` list");
-        if (typeof map.mappings !== "string") throw new Error("Map has no `mappings` field");
-        if (map.sections) {
-          map.sections = map.sections.filter((section) => section.map);
+        if ("sections" in map) {
+          if (!Array.isArray(map.sections)) throw new Error("Map has no `sections` list");
+          map.sections = map.sections.filter((section) => section?.map);
+          for (const { offset, map: sectionMap } of map.sections) {
+            if (typeof offset?.line !== "number" || typeof offset?.column !== "number" || !Array.isArray(sectionMap?.sources) || typeof sectionMap.mappings !== "string") {
+              throw new Error("Map has an invalid section");
+            }
+          }
+        } else {
+          if (!Array.isArray(map.sources)) throw new Error("Map has no `sources` list");
+          if (typeof map.mappings !== "string") throw new Error("Map has no `mappings` field");
         }
         return map;
       }
@@ -39329,6 +39406,9 @@ var webmcp_exports = {};
 __export(webmcp_exports, {
   default: () => webmcp_default
 });
+function getToolKey(tool) {
+  return tool.toolId ?? tool.name;
+}
 var WebMCP, webmcp_default;
 var init_webmcp = __esm({
   "core/gather/gatherers/webmcp.js"() {
@@ -39342,6 +39422,7 @@ var init_webmcp = __esm({
      * Copyright 2026 Google LLC
      * SPDX-License-Identifier: Apache-2.0
      */
+    __name(getToolKey, "getToolKey");
     WebMCP = class extends base_gatherer_default {
       static {
         __name(this, "WebMCP");
@@ -39371,8 +39452,8 @@ var init_webmcp = __esm({
        */
       onToolsRemoved(event) {
         if (event.tools) {
-          const removedNames = new Set(event.tools.map((t) => t.name));
-          this._tools = this._tools.filter((t) => !removedNames.has(t.name));
+          const removedKeys = new Set(event.tools.map(getToolKey));
+          this._tools = this._tools.filter((t) => !removedKeys.has(getToolKey(t)));
         }
       }
       /**
@@ -39443,7 +39524,8 @@ var init_webmcp = __esm({
         const isSupported = await context.driver.executionContext.evaluate(
           () => typeof /** @type {any} */
           navigator.modelContext !== "undefined" || typeof /** @type {any} */
-          document.modelContext !== "undefined",
+          document.modelContext !== "undefined" || typeof /** @type {any} */
+          window.toolManager !== "undefined",
           { args: [], useIsolation: true }
         );
         if (!isSupported || !this._isSupported) {
@@ -39451,7 +39533,7 @@ var init_webmcp = __esm({
         }
         const toolMap = /* @__PURE__ */ new Map();
         for (const tool of this._tools) {
-          toolMap.set(tool.name, tool);
+          toolMap.set(getToolKey(tool), tool);
         }
         const resolvedTools = [];
         for (const tool of toolMap.values()) {
@@ -39727,11 +39809,11 @@ var init_aria_command_name = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     UIStrings30 = {
-      /** Title of an accessibility audit that evaluates if important HTML elements have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. */
+      /** Title of an accessibility audit that evaluates if important HTML elements have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       title: "`button`, `link`, and `menuitem` elements have accessible names",
-      /** Title of an accessibility audit that evaluates if important HTML elements do not have accessible names. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. */
+      /** Title of an accessibility audit that evaluates if important HTML elements do not have accessible names. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       failureTitle: "`button`, `link`, and `menuitem` elements do not have accessible names.",
-      /** Description of a Lighthouse audit that tells the user *why* they should have accessible names for HTML elements. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. */
+      /** Description of a Lighthouse audit that tells the user *why* they should have accessible names for HTML elements. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       description: "When an element doesn't have an accessible name, screen readers announce it with a generic name, making it unusable for users who rely on screen readers. [Learn how to make command elements more accessible](https://dequeuniversity.com/rules/axe/4.14/aria-command-name)."
     };
     str_29 = createIcuMessageFn("core/audits/accessibility/aria-command-name.js", UIStrings30);
@@ -39871,11 +39953,11 @@ var init_aria_dialog_name = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     UIStrings33 = {
-      /** Title of an accessibility audit that evaluates if ARIA dialog elements have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. */
+      /** Title of an accessibility audit that evaluates if ARIA dialog elements have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       title: 'Elements with `role="dialog"` or `role="alertdialog"` have accessible names.',
-      /** Title of an accessibility audit that evaluates if ARIA dialog elements do not have accessible names. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. */
+      /** Title of an accessibility audit that evaluates if ARIA dialog elements do not have accessible names. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       failureTitle: 'Elements with `role="dialog"` or `role="alertdialog"` do not have accessible names.',
-      /** Description of a Lighthouse audit that tells the user *why* they should have accessible names for ARIA dialog elements. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. */
+      /** Description of a Lighthouse audit that tells the user *why* they should have accessible names for ARIA dialog elements. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       description: "ARIA dialog elements without accessible names may prevent screen readers users from discerning the purpose of these elements. [Learn how to make ARIA dialog elements more accessible](https://dequeuniversity.com/rules/axe/4.14/aria-dialog-name)."
     };
     str_32 = createIcuMessageFn("core/audits/accessibility/aria-dialog-name.js", UIStrings33);
@@ -40015,11 +40097,11 @@ var init_aria_input_field_name = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     UIStrings36 = {
-      /** Title of an accessibility audit that checks that all ARIA input fields have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. */
+      /** Title of an accessibility audit that checks that all ARIA input fields have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       title: "ARIA input fields have accessible names",
-      /** Title of an accessibility audit that checks that all ARIA input fields have an accessible name. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. */
+      /** Title of an accessibility audit that checks that all ARIA input fields have an accessible name. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       failureTitle: "ARIA input fields do not have accessible names",
-      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. */
+      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       description: "When an input field doesn't have an accessible name, screen readers announce it with a generic name, making it unusable for users who rely on screen readers. [Learn more about input field labels](https://dequeuniversity.com/rules/axe/4.14/aria-input-field-name)."
     };
     str_35 = createIcuMessageFn("core/audits/accessibility/aria-input-field-name.js", UIStrings36);
@@ -40063,11 +40145,11 @@ var init_aria_meter_name = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     UIStrings37 = {
-      /** Title of an accessibility audit that evaluates if meter HTML elements have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. */
+      /** Title of an accessibility audit that evaluates if meter HTML elements have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       title: "ARIA `meter` elements have accessible names",
-      /** Title of an accessibility audit that evaluates if meter HTML elements do not have accessible names. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. */
+      /** Title of an accessibility audit that evaluates if meter HTML elements do not have accessible names. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       failureTitle: "ARIA `meter` elements do not have accessible names.",
-      /** Description of a Lighthouse audit that tells the user *why* they should have accessible names for HTML 'meter' elements. This is displayed after a user expands the section to see more. No character length limits. 'Learn how...' becomes link text to additional documentation. */
+      /** Description of a Lighthouse audit that tells the user *why* they should have accessible names for HTML 'meter' elements. This is displayed after a user expands the section to see more. No character length limits. 'Learn how...' becomes link text to additional documentation. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       description: "When a meter element doesn't have an accessible name, screen readers announce it with a generic name, making it unusable for users who rely on screen readers. [Learn how to name `meter` elements](https://dequeuniversity.com/rules/axe/4.14/aria-meter-name)."
     };
     str_36 = createIcuMessageFn("core/audits/accessibility/aria-meter-name.js", UIStrings37);
@@ -40111,11 +40193,11 @@ var init_aria_progressbar_name = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     UIStrings38 = {
-      /** Title of an accessibility audit that evaluates if progressbar HTML elements have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. */
+      /** Title of an accessibility audit that evaluates if progressbar HTML elements have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       title: "ARIA `progressbar` elements have accessible names",
-      /** Title of an accessibility audit that evaluates if progressbar HTML elements do not have accessible names. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. */
+      /** Title of an accessibility audit that evaluates if progressbar HTML elements do not have accessible names. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       failureTitle: "ARIA `progressbar` elements do not have accessible names.",
-      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. */
+      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       description: "When a `progressbar` element doesn't have an accessible name, screen readers announce it with a generic name, making it unusable for users who rely on screen readers. [Learn how to label `progressbar` elements](https://dequeuniversity.com/rules/axe/4.14/aria-progressbar-name)."
     };
     str_37 = createIcuMessageFn("core/audits/accessibility/aria-progressbar-name.js", UIStrings38);
@@ -40447,11 +40529,11 @@ var init_aria_toggle_field_name = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     UIStrings45 = {
-      /** Title of an accessibility audit that checks that all ARIA toggle fields have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. */
+      /** Title of an accessibility audit that checks that all ARIA toggle fields have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       title: "ARIA toggle fields have accessible names",
-      /** Title of an accessibility audit that checks that all ARIA toggle fields have an accessible name. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. */
+      /** Title of an accessibility audit that checks that all ARIA toggle fields have an accessible name. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       failureTitle: "ARIA toggle fields do not have accessible names",
-      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. */
+      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       description: "When a toggle field doesn't have an accessible name, screen readers announce it with a generic name, making it unusable for users who rely on screen readers. [Learn more about toggle fields](https://dequeuniversity.com/rules/axe/4.14/aria-toggle-field-name)."
     };
     str_44 = createIcuMessageFn("core/audits/accessibility/aria-toggle-field-name.js", UIStrings45);
@@ -40495,11 +40577,11 @@ var init_aria_tooltip_name = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     UIStrings46 = {
-      /** Title of an accessibility audit that evaluates if tooltip HTML elements have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. */
+      /** Title of an accessibility audit that evaluates if tooltip HTML elements have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       title: "ARIA `tooltip` elements have accessible names",
-      /** Title of an accessibility audit that evaluates if tooltip HTML elements do not have accessible names. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. */
+      /** Title of an accessibility audit that evaluates if tooltip HTML elements do not have accessible names. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       failureTitle: "ARIA `tooltip` elements do not have accessible names.",
-      /** Description of a Lighthouse audit that tells the user *why* they should have accessible names for HTML 'tooltip' elements. This is displayed after a user expands the section to see more. No character length limits. 'Learn how...' becomes link text to additional documentation. */
+      /** Description of a Lighthouse audit that tells the user *why* they should have accessible names for HTML 'tooltip' elements. This is displayed after a user expands the section to see more. No character length limits. 'Learn how...' becomes link text to additional documentation. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       description: "When a tooltip element doesn't have an accessible name, screen readers announce it with a generic name, making it unusable for users who rely on screen readers. [Learn how to name `tooltip` elements](https://dequeuniversity.com/rules/axe/4.14/aria-tooltip-name)."
     };
     str_45 = createIcuMessageFn("core/audits/accessibility/aria-tooltip-name.js", UIStrings46);
@@ -40543,11 +40625,11 @@ var init_aria_treeitem_name = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     UIStrings47 = {
-      /** Title of an accessibility audit that evaluates if treeitem HTML elements have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. */
+      /** Title of an accessibility audit that evaluates if treeitem HTML elements have an accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       title: "ARIA `treeitem` elements have accessible names",
-      /** Title of an accessibility audit that evaluates if treeitem HTML elements do not have accessible names. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. */
+      /** Title of an accessibility audit that evaluates if treeitem HTML elements do not have accessible names. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       failureTitle: "ARIA `treeitem` elements do not have accessible names.",
-      /** Description of a Lighthouse audit that tells the user *why* they should have accessible names for HTML elements. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. */
+      /** Description of a Lighthouse audit that tells the user *why* they should have accessible names for HTML elements. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       description: "When a `treeitem` element doesn't have an accessible name, screen readers announce it with a generic name, making it unusable for users who rely on screen readers. [Learn more about labeling `treeitem` elements](https://dequeuniversity.com/rules/axe/4.14/aria-treeitem-name)."
     };
     str_46 = createIcuMessageFn("core/audits/accessibility/aria-treeitem-name.js", UIStrings47);
@@ -40735,11 +40817,11 @@ var init_button_name = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     UIStrings51 = {
-      /** Title of an accessibility audit that evaluates if all button elements have names accessible to screen readers. This title is descriptive of the successful state and is shown to users when no user action is required. */
+      /** Title of an accessibility audit that evaluates if all button elements have names accessible to screen readers. This title is descriptive of the successful state and is shown to users when no user action is required. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       title: "Buttons have an accessible name",
-      /** Title of an accessibility audit that evaluates if all button elements have names accessible to screen readers. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. */
+      /** Title of an accessibility audit that evaluates if all button elements have names accessible to screen readers. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       failureTitle: "Buttons do not have an accessible name",
-      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. */
+      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       description: `When a button doesn't have an accessible name, screen readers announce it as "button", making it unusable for users who rely on screen readers. [Learn how to make buttons more accessible](https://dequeuniversity.com/rules/axe/4.14/button-name).`
     };
     str_50 = createIcuMessageFn("core/audits/accessibility/button-name.js", UIStrings51);
@@ -41702,11 +41784,11 @@ var init_label_content_name_mismatch = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     UIStrings71 = {
-      /** Title of an accessibility audit that evaluates if elements labeled through their content have their visible text as part of their accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. */
+      /** Title of an accessibility audit that evaluates if elements labeled through their content have their visible text as part of their accessible name. This title is descriptive of the successful state and is shown to users when no user action is required. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       title: "Elements with visible text labels have matching accessible names.",
-      /** Title of an accessibility audit that evaluates if elements labeled through their content have their visible text as part of their accessible name. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. */
+      /** Title of an accessibility audit that evaluates if elements labeled through their content have their visible text as part of their accessible name. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       failureTitle: "Elements with visible text labels do not have matching accessible names.",
-      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. */
+      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. "accessible name" is the standard WAI-ARIA term for the name an element exposes to assistive technology. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       description: "Visible text labels that do not match the accessible name can result in a confusing experience for screen reader users. [Learn more about accessible names](https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch)."
     };
     str_70 = createIcuMessageFn("core/audits/accessibility/label-content-name-mismatch.js", UIStrings71);
@@ -42575,7 +42657,7 @@ var init_presentation_role_conflict = __esm({
       title: 'Elements with `role="none"` or `role="presentation"` do not have conflicts',
       /** Title of an accessibility audit that evaluates if elements with presentation role have conflicts. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. */
       failureTitle: 'Elements with `role="none"` or `role="presentation"` have conflicts',
-      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with \'Learn\' becomes link text to additional documentation. */
+      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with \'Learn\' becomes link text to additional documentation. "accessibility tree" is the standard term for the structure a browser exposes to assistive technology. Here "accessibility" does not mean "availability". Use your locale's established accessibility terminology. */
       description: 'There are certain cases where the semantic role of an element with `role="none"` or `role="presentation"` does not resolve to none or presentation. To ensure the element remains removed from the accessibility tree, you should not add any global ARIA attributes to the element or make it focusable. [Learn more about presentation role conflict](https://dequeuniversity.com/rules/axe/4.14/presentation-role-conflict).'
     };
     str_80 = createIcuMessageFn("core/audits/accessibility/presentation-role-conflict.js", UIStrings81);
@@ -42715,11 +42797,11 @@ var init_svg_img_alt = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     UIStrings84 = {
-      /** Title of an accessibility audit that evaluates if SVG elements with an img role have an accessible text alternative. This title is descriptive of the successful state and is shown to users when no user action is required. */
+      /** Title of an accessibility audit that evaluates if SVG elements with an img role have an accessible text alternative. This title is descriptive of the successful state and is shown to users when no user action is required. "accessible text alternative" is text that assistive technology announces in place of the graphic. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       title: "SVG elements with an `img` role have an accessible text alternative",
-      /** Title of an accessibility audit that evaluates if SVG elements with an img role have an accessible text alternative. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. */
+      /** Title of an accessibility audit that evaluates if SVG elements with an img role have an accessible text alternative. This title is descriptive of the failing state and is shown to users when there is a failure that needs to be addressed. "accessible text alternative" is text that assistive technology announces in place of the graphic. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       failureTitle: "SVG elements with an `img` role do not have an accessible text alternative",
-      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with \'Learn\' becomes link text to additional documentation. */
+      /** Description of a Lighthouse audit that tells the user *why* they should try to pass. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with \'Learn\' becomes link text to additional documentation. "accessible text alternative" is text that assistive technology announces in place of the graphic. Here "accessible" does not mean "available". Use your locale's established accessibility terminology. */
       description: "Ensures SVG elements with an `img`, `graphics-document` or `graphics-symbol` role have an accessible text alternative. [Learn more about SVG alt text](https://dequeuniversity.com/rules/axe/4.14/svg-img-alt)."
     };
     str_83 = createIcuMessageFn("core/audits/accessibility/svg-img-alt.js", UIStrings84);
@@ -43198,11 +43280,11 @@ var init_agent_accessibility_tree = __esm({
      * SPDX-License-Identifier: Apache-2.0
      */
     UIStrings94 = {
-      /** Title shown when all agent accessibility checks pass. */
+      /** Title shown when all agent accessibility checks pass. "accessibility tree" is the standard term for the structure a browser exposes to assistive technology and to AI agents. Here "accessibility" does not mean "availability". Use your locale's established accessibility terminology. */
       title: "Accessibility tree is well-formed",
-      /** Title shown when one or more agent accessibility checks fail. */
+      /** Title shown when one or more agent accessibility checks fail. "accessibility tree" is the standard term for the structure a browser exposes to assistive technology and to AI agents. Here "accessibility" does not mean "availability". Use your locale's established accessibility terminology. */
       failureTitle: "Accessibility tree is not well-formed",
-      /** Description of a Lighthouse audit that tells the user *why* they need a well-formed accessibility tree. */
+      /** Description of a Lighthouse audit that tells the user *why* they need a well-formed accessibility tree. "accessibility tree" is the standard term for the structure a browser exposes to assistive technology and to AI agents. Here "accessibility" does not mean "availability". Use your locale's established accessibility terminology. */
       description: "A well-formed [accessibility tree](https://developer.chrome.com/docs/lighthouse/agentic-browsing/accessibility-for-agents) helps AI agents to navigate and interact with the page.",
       /** Label of a table column that identifies the accessibility rule that failed. */
       columnRule: "Failing Rule",
@@ -43297,30 +43379,6 @@ var init_agent_accessibility_tree = __esm({
 });
 
 // third-party/ard/schema-validator.js
-function isDate(str) {
-  const matches = DATE.exec(str);
-  if (!matches) return false;
-  const year = +matches[1];
-  const month = +matches[2];
-  const day = +matches[3];
-  const isLeapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  return month >= 1 && month <= 12 && day >= 1 && day <= (month === 2 && isLeapYear ? 29 : DAYS[month]);
-}
-function isTimeWithTimeZone(str) {
-  const matches = TIME.exec(str);
-  if (!matches) return false;
-  const hr = +matches[1];
-  const min = +matches[2];
-  const sec = +matches[3];
-  const tzSign = matches[5] === "-" ? -1 : 1;
-  const tzH = +(matches[6] || 0);
-  const tzM = +(matches[7] || 0);
-  if (tzH > 23 || tzM > 59 || !matches[4]) return false;
-  if (hr <= 23 && min <= 59 && sec < 60) return true;
-  const utcMin = min - tzM * tzSign;
-  const utcHr = hr - tzH * tzSign - (utcMin < 0 ? 1 : 0);
-  return (utcHr === 23 || utcHr === -1) && (utcMin === 59 || utcMin === -1) && sec < 61;
-}
 function validate22(data30, { instancePath = "", parentData, parentDataProperty, rootData = data30, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -43338,22 +43396,12 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
       let valid1 = false;
       let passing0 = null;
       const _errs5 = errors;
-      if (typeof data0 === "string") {
-        if (!formats0(data0)) {
-          const err0 = { instancePath: instancePath + "/@context", schemaPath: "#/properties/%40context/oneOf/0/format", keyword: "format", params: { format: "uri" }, message: 'must match format "uri"' };
-          if (vErrors === null) {
-            vErrors = [err0];
-          } else {
-            vErrors.push(err0);
-          }
-          errors++;
-        }
-      } else {
-        const err1 = { instancePath: instancePath + "/@context", schemaPath: "#/properties/%40context/oneOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+      if (!(typeof data0 === "string")) {
+        const err0 = { instancePath: instancePath + "/@context", schemaPath: "#/properties/%40context/oneOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
-          vErrors = [err1];
+          vErrors = [err0];
         } else {
-          vErrors.push(err1);
+          vErrors.push(err0);
         }
         errors++;
       }
@@ -43364,11 +43412,11 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
       }
       const _errs7 = errors;
       if (!(data0 && typeof data0 == "object" && !Array.isArray(data0))) {
-        const err2 = { instancePath: instancePath + "/@context", schemaPath: "#/properties/%40context/oneOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+        const err1 = { instancePath: instancePath + "/@context", schemaPath: "#/properties/%40context/oneOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" };
         if (vErrors === null) {
-          vErrors = [err2];
+          vErrors = [err1];
         } else {
-          vErrors.push(err2);
+          vErrors.push(err1);
         }
         errors++;
       }
@@ -43383,11 +43431,11 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
         }
         const _errs9 = errors;
         if (!Array.isArray(data0)) {
-          const err3 = { instancePath: instancePath + "/@context", schemaPath: "#/properties/%40context/oneOf/2/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          const err2 = { instancePath: instancePath + "/@context", schemaPath: "#/properties/%40context/oneOf/2/type", keyword: "type", params: { type: "array" }, message: "must be array" };
           if (vErrors === null) {
-            vErrors = [err3];
+            vErrors = [err2];
           } else {
-            vErrors.push(err3);
+            vErrors.push(err2);
           }
           errors++;
         }
@@ -43403,11 +43451,11 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
         }
       }
       if (!valid1) {
-        const err4 = { instancePath: instancePath + "/@context", schemaPath: "#/properties/%40context/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
+        const err3 = { instancePath: instancePath + "/@context", schemaPath: "#/properties/%40context/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
         if (vErrors === null) {
-          vErrors = [err4];
+          vErrors = [err3];
         } else {
-          vErrors.push(err4);
+          vErrors.push(err3);
         }
         errors++;
       } else {
@@ -43423,7 +43471,18 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
     }
     if (data30["@id"] !== void 0) {
       if (typeof data30["@id"] !== "string") {
-        const err5 = { instancePath: instancePath + "/@id", schemaPath: "#/properties/%40id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+        const err4 = { instancePath: instancePath + "/@id", schemaPath: "#/properties/%40id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+        if (vErrors === null) {
+          vErrors = [err4];
+        } else {
+          vErrors.push(err4);
+        }
+        errors++;
+      }
+    }
+    if (data30.identifier !== void 0) {
+      if (typeof data30.identifier !== "string") {
+        const err5 = { instancePath: instancePath + "/identifier", schemaPath: "#/properties/identifier/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
           vErrors = [err5];
         } else {
@@ -43432,20 +43491,20 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
         errors++;
       }
     }
-    if (data30.identifier !== void 0) {
-      let data210 = data30.identifier;
-      if (typeof data210 === "string") {
-        if (!pattern4.test(data210)) {
-          const err6 = { instancePath: instancePath + "/identifier", schemaPath: "#/properties/identifier/pattern", keyword: "pattern", params: { pattern: "^urn:air:[a-zA-Z0-9.-]+:(?:[a-zA-Z0-9._~!$&'()*+,;=@/-]|%[0-9a-fA-F]{2})+(:(?:[a-zA-Z0-9._~!$&'()*+,;=@/-]|%[0-9a-fA-F]{2})+)?$" }, message: `must match pattern "^urn:air:[a-zA-Z0-9.-]+:(?:[a-zA-Z0-9._~!$&'()*+,;=@/-]|%[0-9a-fA-F]{2})+(:(?:[a-zA-Z0-9._~!$&'()*+,;=@/-]|%[0-9a-fA-F]{2})+)?$"` };
-          if (vErrors === null) {
-            vErrors = [err6];
-          } else {
-            vErrors.push(err6);
-          }
-          errors++;
+    if (data30.displayName !== void 0) {
+      if (typeof data30.displayName !== "string") {
+        const err6 = { instancePath: instancePath + "/displayName", schemaPath: "#/properties/displayName/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+        if (vErrors === null) {
+          vErrors = [err6];
+        } else {
+          vErrors.push(err6);
         }
-      } else {
-        const err7 = { instancePath: instancePath + "/identifier", schemaPath: "#/properties/identifier/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+        errors++;
+      }
+    }
+    if (data30.type !== void 0) {
+      if (typeof data30.type !== "string") {
+        const err7 = { instancePath: instancePath + "/type", schemaPath: "#/properties/type/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
           vErrors = [err7];
         } else {
@@ -43454,9 +43513,9 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
         errors++;
       }
     }
-    if (data30.displayName !== void 0) {
-      if (typeof data30.displayName !== "string") {
-        const err8 = { instancePath: instancePath + "/displayName", schemaPath: "#/properties/displayName/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+    if (data30.url !== void 0) {
+      if (!(typeof data30.url === "string")) {
+        const err8 = { instancePath: instancePath + "/url", schemaPath: "#/properties/url/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
           vErrors = [err8];
         } else {
@@ -43465,47 +43524,14 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
         errors++;
       }
     }
-    if (data30.type !== void 0) {
-      if (typeof data30.type !== "string") {
-        const err9 = { instancePath: instancePath + "/type", schemaPath: "#/properties/type/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+    if (data30.data !== void 0) {
+      let data62 = data30.data;
+      if (!(data62 && typeof data62 == "object" && !Array.isArray(data62))) {
+        const err9 = { instancePath: instancePath + "/data", schemaPath: "#/properties/data/type", keyword: "type", params: { type: "object" }, message: "must be object" };
         if (vErrors === null) {
           vErrors = [err9];
         } else {
           vErrors.push(err9);
-        }
-        errors++;
-      }
-    }
-    if (data30.url !== void 0) {
-      let data52 = data30.url;
-      if (typeof data52 === "string") {
-        if (!formats0(data52)) {
-          const err10 = { instancePath: instancePath + "/url", schemaPath: "#/properties/url/format", keyword: "format", params: { format: "uri" }, message: 'must match format "uri"' };
-          if (vErrors === null) {
-            vErrors = [err10];
-          } else {
-            vErrors.push(err10);
-          }
-          errors++;
-        }
-      } else {
-        const err11 = { instancePath: instancePath + "/url", schemaPath: "#/properties/url/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-        if (vErrors === null) {
-          vErrors = [err11];
-        } else {
-          vErrors.push(err11);
-        }
-        errors++;
-      }
-    }
-    if (data30.data !== void 0) {
-      let data62 = data30.data;
-      if (!(data62 && typeof data62 == "object" && !Array.isArray(data62))) {
-        const err12 = { instancePath: instancePath + "/data", schemaPath: "#/properties/data/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-        if (vErrors === null) {
-          vErrors = [err12];
-        } else {
-          vErrors.push(err12);
         }
         errors++;
       }
@@ -43516,21 +43542,21 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
         const len0 = data72.length;
         for (let i0 = 0; i0 < len0; i0++) {
           if (typeof data72[i0] !== "string") {
-            const err13 = { instancePath: instancePath + "/representativeQueries/" + i0, schemaPath: "#/properties/representativeQueries/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            const err10 = { instancePath: instancePath + "/representativeQueries/" + i0, schemaPath: "#/properties/representativeQueries/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
             if (vErrors === null) {
-              vErrors = [err13];
+              vErrors = [err10];
             } else {
-              vErrors.push(err13);
+              vErrors.push(err10);
             }
             errors++;
           }
         }
       } else {
-        const err14 = { instancePath: instancePath + "/representativeQueries", schemaPath: "#/properties/representativeQueries/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err11 = { instancePath: instancePath + "/representativeQueries", schemaPath: "#/properties/representativeQueries/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err14];
+          vErrors = [err11];
         } else {
-          vErrors.push(err14);
+          vErrors.push(err11);
         }
         errors++;
       }
@@ -43541,32 +43567,32 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
         const len1 = data92.length;
         for (let i1 = 0; i1 < len1; i1++) {
           if (typeof data92[i1] !== "string") {
-            const err15 = { instancePath: instancePath + "/capabilities/" + i1, schemaPath: "#/properties/capabilities/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            const err12 = { instancePath: instancePath + "/capabilities/" + i1, schemaPath: "#/properties/capabilities/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
             if (vErrors === null) {
-              vErrors = [err15];
+              vErrors = [err12];
             } else {
-              vErrors.push(err15);
+              vErrors.push(err12);
             }
             errors++;
           }
         }
       } else {
-        const err16 = { instancePath: instancePath + "/capabilities", schemaPath: "#/properties/capabilities/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err13 = { instancePath: instancePath + "/capabilities", schemaPath: "#/properties/capabilities/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err16];
+          vErrors = [err13];
         } else {
-          vErrors.push(err16);
+          vErrors.push(err13);
         }
         errors++;
       }
     }
     if (data30.description !== void 0) {
       if (typeof data30.description !== "string") {
-        const err17 = { instancePath: instancePath + "/description", schemaPath: "#/properties/description/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+        const err14 = { instancePath: instancePath + "/description", schemaPath: "#/properties/description/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
-          vErrors = [err17];
+          vErrors = [err14];
         } else {
-          vErrors.push(err17);
+          vErrors.push(err14);
         }
         errors++;
       }
@@ -43577,54 +43603,43 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
         const len2 = data122.length;
         for (let i2 = 0; i2 < len2; i2++) {
           if (typeof data122[i2] !== "string") {
-            const err18 = { instancePath: instancePath + "/tags/" + i2, schemaPath: "#/properties/tags/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            const err15 = { instancePath: instancePath + "/tags/" + i2, schemaPath: "#/properties/tags/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
             if (vErrors === null) {
-              vErrors = [err18];
+              vErrors = [err15];
             } else {
-              vErrors.push(err18);
+              vErrors.push(err15);
             }
             errors++;
           }
         }
       } else {
-        const err19 = { instancePath: instancePath + "/tags", schemaPath: "#/properties/tags/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err16 = { instancePath: instancePath + "/tags", schemaPath: "#/properties/tags/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err19];
+          vErrors = [err16];
         } else {
-          vErrors.push(err19);
+          vErrors.push(err16);
         }
         errors++;
       }
     }
     if (data30.version !== void 0) {
       if (typeof data30.version !== "string") {
-        const err20 = { instancePath: instancePath + "/version", schemaPath: "#/properties/version/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+        const err17 = { instancePath: instancePath + "/version", schemaPath: "#/properties/version/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
-          vErrors = [err20];
+          vErrors = [err17];
         } else {
-          vErrors.push(err20);
+          vErrors.push(err17);
         }
         errors++;
       }
     }
     if (data30.updatedAt !== void 0) {
-      let data152 = data30.updatedAt;
-      if (typeof data152 === "string") {
-        if (!formats4.validate(data152)) {
-          const err21 = { instancePath: instancePath + "/updatedAt", schemaPath: "#/properties/updatedAt/format", keyword: "format", params: { format: "date-time" }, message: 'must match format "date-time"' };
-          if (vErrors === null) {
-            vErrors = [err21];
-          } else {
-            vErrors.push(err21);
-          }
-          errors++;
-        }
-      } else {
-        const err22 = { instancePath: instancePath + "/updatedAt", schemaPath: "#/properties/updatedAt/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+      if (!(typeof data30.updatedAt === "string")) {
+        const err18 = { instancePath: instancePath + "/updatedAt", schemaPath: "#/properties/updatedAt/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
-          vErrors = [err22];
+          vErrors = [err18];
         } else {
-          vErrors.push(err22);
+          vErrors.push(err18);
         }
         errors++;
       }
@@ -43635,113 +43650,168 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
         for (const key0 in data162) {
           let data172 = data162[key0];
           if (typeof data172 !== "string" && !(typeof data172 == "number" && isFinite(data172)) && typeof data172 !== "boolean" && data172 !== null) {
-            const err23 = { instancePath: instancePath + "/metadata/" + key0.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/metadata/additionalProperties/type", keyword: "type", params: { type: schema33.properties.metadata.additionalProperties.type }, message: "must be string,number,boolean,null" };
+            const err19 = { instancePath: instancePath + "/metadata/" + key0.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/metadata/additionalProperties/type", keyword: "type", params: { type: schema33.properties.metadata.additionalProperties.type }, message: "must be string,number,boolean,null" };
             if (vErrors === null) {
-              vErrors = [err23];
+              vErrors = [err19];
             } else {
-              vErrors.push(err23);
+              vErrors.push(err19);
             }
             errors++;
           }
         }
       } else {
-        const err24 = { instancePath: instancePath + "/metadata", schemaPath: "#/properties/metadata/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+        const err20 = { instancePath: instancePath + "/metadata", schemaPath: "#/properties/metadata/type", keyword: "type", params: { type: "object" }, message: "must be object" };
         if (vErrors === null) {
-          vErrors = [err24];
+          vErrors = [err20];
         } else {
-          vErrors.push(err24);
+          vErrors.push(err20);
         }
         errors++;
       }
     }
-    if (data30.TrustManifest !== void 0) {
-      let data182 = data30.TrustManifest;
-      if (data182 && typeof data182 == "object" && !Array.isArray(data182)) {
-        if (data182.identity === void 0) {
-          const err25 = { instancePath: instancePath + "/TrustManifest", schemaPath: "#/$defs/TrustManifest/required", keyword: "required", params: { missingProperty: "identity" }, message: "must have required property 'identity'" };
-          if (vErrors === null) {
-            vErrors = [err25];
-          } else {
-            vErrors.push(err25);
-          }
-          errors++;
-        }
-        if (data182.identity !== void 0) {
-          if (typeof data182.identity !== "string") {
-            const err26 = { instancePath: instancePath + "/TrustManifest/identity", schemaPath: "#/$defs/TrustManifest/properties/identity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-            if (vErrors === null) {
-              vErrors = [err26];
-            } else {
-              vErrors.push(err26);
+    if (data30.trustManifests !== void 0) {
+      let data182 = data30.trustManifests;
+      if (Array.isArray(data182)) {
+        const len3 = data182.length;
+        for (let i3 = 0; i3 < len3; i3++) {
+          let data192 = data182[i3];
+          if (data192 && typeof data192 == "object" && !Array.isArray(data192)) {
+            if (data192.contributor === void 0) {
+              const err21 = { instancePath: instancePath + "/trustManifests/" + i3, schemaPath: "#/$defs/TrustManifest/required", keyword: "required", params: { missingProperty: "contributor" }, message: "must have required property 'contributor'" };
+              if (vErrors === null) {
+                vErrors = [err21];
+              } else {
+                vErrors.push(err21);
+              }
+              errors++;
             }
-            errors++;
-          }
-        }
-        if (data182.identityType !== void 0) {
-          if (typeof data182.identityType !== "string") {
-            const err27 = { instancePath: instancePath + "/TrustManifest/identityType", schemaPath: "#/$defs/TrustManifest/properties/identityType/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-            if (vErrors === null) {
-              vErrors = [err27];
-            } else {
-              vErrors.push(err27);
-            }
-            errors++;
-          }
-        }
-        if (data182.trustSchema !== void 0) {
-          let data212 = data182.trustSchema;
-          if (data212 && typeof data212 == "object" && !Array.isArray(data212)) {
-            if (data212.identifier !== void 0) {
-              if (typeof data212.identifier !== "string") {
-                const err28 = { instancePath: instancePath + "/TrustManifest/trustSchema/identifier", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/properties/identifier/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            for (const key1 in data192) {
+              if (!(key1 === "contributor" || key1 === "subject" || key1 === "signature" || key1 === "additionalSignatures" || key1 === "trustSchema" || key1 === "attestations" || key1 === "provenance" || key1 === "extensions")) {
+                const err22 = { instancePath: instancePath + "/trustManifests/" + i3, schemaPath: "#/$defs/TrustManifest/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" };
                 if (vErrors === null) {
-                  vErrors = [err28];
+                  vErrors = [err22];
                 } else {
-                  vErrors.push(err28);
+                  vErrors.push(err22);
                 }
                 errors++;
               }
             }
-            if (data212.version !== void 0) {
-              if (typeof data212.version !== "string") {
-                const err29 = { instancePath: instancePath + "/TrustManifest/trustSchema/version", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/properties/version/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (data192.contributor !== void 0) {
+              if (!(typeof data192.contributor === "string")) {
+                const err23 = { instancePath: instancePath + "/trustManifests/" + i3 + "/contributor", schemaPath: "#/$defs/TrustManifest/properties/contributor/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err29];
+                  vErrors = [err23];
                 } else {
-                  vErrors.push(err29);
+                  vErrors.push(err23);
                 }
                 errors++;
               }
             }
-            if (data212.governanceUri !== void 0) {
-              let data242 = data212.governanceUri;
-              if (typeof data242 === "string") {
-                if (!formats0(data242)) {
-                  const err30 = { instancePath: instancePath + "/TrustManifest/trustSchema/governanceUri", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/properties/governanceUri/format", keyword: "format", params: { format: "uri" }, message: 'must match format "uri"' };
+            if (data192.subject !== void 0) {
+              let data212 = data192.subject;
+              const _errs56 = errors;
+              let valid13 = false;
+              const _errs57 = errors;
+              if (data212 && typeof data212 == "object" && !Array.isArray(data212)) {
+                if (data212.digest === void 0) {
+                  const err24 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject", schemaPath: "#/$defs/TrustManifest/properties/subject/anyOf/0/required", keyword: "required", params: { missingProperty: "digest" }, message: "must have required property 'digest'" };
                   if (vErrors === null) {
-                    vErrors = [err30];
+                    vErrors = [err24];
                   } else {
-                    vErrors.push(err30);
+                    vErrors.push(err24);
                   }
                   errors++;
                 }
-              } else {
-                const err31 = { instancePath: instancePath + "/TrustManifest/trustSchema/governanceUri", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/properties/governanceUri/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              }
+              var _valid1 = _errs57 === errors;
+              valid13 = valid13 || _valid1;
+              const _errs58 = errors;
+              if (data212 && typeof data212 == "object" && !Array.isArray(data212)) {
+                if (data212.url === void 0) {
+                  const err25 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject", schemaPath: "#/$defs/TrustManifest/properties/subject/anyOf/1/required", keyword: "required", params: { missingProperty: "url" }, message: "must have required property 'url'" };
+                  if (vErrors === null) {
+                    vErrors = [err25];
+                  } else {
+                    vErrors.push(err25);
+                  }
+                  errors++;
+                }
+              }
+              var _valid1 = _errs58 === errors;
+              valid13 = valid13 || _valid1;
+              if (!valid13) {
+                const err26 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject", schemaPath: "#/$defs/TrustManifest/properties/subject/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                 if (vErrors === null) {
-                  vErrors = [err31];
+                  vErrors = [err26];
                 } else {
-                  vErrors.push(err31);
+                  vErrors.push(err26);
                 }
                 errors++;
+              } else {
+                errors = _errs56;
+                if (vErrors !== null) {
+                  if (_errs56) {
+                    vErrors.length = _errs56;
+                  } else {
+                    vErrors = null;
+                  }
+                }
               }
-            }
-            if (data212.verificationMethods !== void 0) {
-              let data252 = data212.verificationMethods;
-              if (Array.isArray(data252)) {
-                const len3 = data252.length;
-                for (let i3 = 0; i3 < len3; i3++) {
-                  if (typeof data252[i3] !== "string") {
-                    const err32 = { instancePath: instancePath + "/TrustManifest/trustSchema/verificationMethods/" + i3, schemaPath: "#/$defs/TrustManifest/properties/trustSchema/properties/verificationMethods/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data212 && typeof data212 == "object" && !Array.isArray(data212)) {
+                if (data212.identifier === void 0) {
+                  const err27 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject", schemaPath: "#/$defs/TrustManifest/properties/subject/required", keyword: "required", params: { missingProperty: "identifier" }, message: "must have required property 'identifier'" };
+                  if (vErrors === null) {
+                    vErrors = [err27];
+                  } else {
+                    vErrors.push(err27);
+                  }
+                  errors++;
+                }
+                if (data212.type === void 0) {
+                  const err28 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject", schemaPath: "#/$defs/TrustManifest/properties/subject/required", keyword: "required", params: { missingProperty: "type" }, message: "must have required property 'type'" };
+                  if (vErrors === null) {
+                    vErrors = [err28];
+                  } else {
+                    vErrors.push(err28);
+                  }
+                  errors++;
+                }
+                for (const key2 in data212) {
+                  if (!(key2 === "identifier" || key2 === "type" || key2 === "digest" || key2 === "url" || key2 === "version" || key2 === "extensionDigests")) {
+                    const err29 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject", schemaPath: "#/$defs/TrustManifest/properties/subject/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
+                    if (vErrors === null) {
+                      vErrors = [err29];
+                    } else {
+                      vErrors.push(err29);
+                    }
+                    errors++;
+                  }
+                }
+                if (data212.identifier !== void 0) {
+                  if (typeof data212.identifier !== "string") {
+                    const err30 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject/identifier", schemaPath: "#/$defs/TrustManifest/properties/subject/properties/identifier/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err30];
+                    } else {
+                      vErrors.push(err30);
+                    }
+                    errors++;
+                  }
+                }
+                if (data212.type !== void 0) {
+                  if (typeof data212.type !== "string") {
+                    const err31 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject/type", schemaPath: "#/$defs/TrustManifest/properties/subject/properties/type/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err31];
+                    } else {
+                      vErrors.push(err31);
+                    }
+                    errors++;
+                  }
+                }
+                if (data212.digest !== void 0) {
+                  if (typeof data212.digest !== "string") {
+                    const err32 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject/digest", schemaPath: "#/$defs/TrustManifest/properties/subject/properties/digest/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                     if (vErrors === null) {
                       vErrors = [err32];
                     } else {
@@ -43750,154 +43820,148 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
                     errors++;
                   }
                 }
-              } else {
-                const err33 = { instancePath: instancePath + "/TrustManifest/trustSchema/verificationMethods", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/properties/verificationMethods/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-                if (vErrors === null) {
-                  vErrors = [err33];
-                } else {
-                  vErrors.push(err33);
-                }
-                errors++;
-              }
-            }
-          } else {
-            const err34 = { instancePath: instancePath + "/TrustManifest/trustSchema", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-            if (vErrors === null) {
-              vErrors = [err34];
-            } else {
-              vErrors.push(err34);
-            }
-            errors++;
-          }
-        }
-        if (data182.attestations !== void 0) {
-          let data272 = data182.attestations;
-          if (Array.isArray(data272)) {
-            const len4 = data272.length;
-            for (let i4 = 0; i4 < len4; i4++) {
-              let data282 = data272[i4];
-              if (data282 && typeof data282 == "object" && !Array.isArray(data282)) {
-                if (data282.type === void 0) {
-                  const err35 = { instancePath: instancePath + "/TrustManifest/attestations/" + i4, schemaPath: "#/$defs/TrustManifest/properties/attestations/items/required", keyword: "required", params: { missingProperty: "type" }, message: "must have required property 'type'" };
-                  if (vErrors === null) {
-                    vErrors = [err35];
-                  } else {
-                    vErrors.push(err35);
-                  }
-                  errors++;
-                }
-                if (data282.uri === void 0) {
-                  const err36 = { instancePath: instancePath + "/TrustManifest/attestations/" + i4, schemaPath: "#/$defs/TrustManifest/properties/attestations/items/required", keyword: "required", params: { missingProperty: "uri" }, message: "must have required property 'uri'" };
-                  if (vErrors === null) {
-                    vErrors = [err36];
-                  } else {
-                    vErrors.push(err36);
-                  }
-                  errors++;
-                }
-                if (data282.type !== void 0) {
-                  if (typeof data282.type !== "string") {
-                    const err37 = { instancePath: instancePath + "/TrustManifest/attestations/" + i4 + "/type", schemaPath: "#/$defs/TrustManifest/properties/attestations/items/properties/type/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (data212.url !== void 0) {
+                  if (!(typeof data212.url === "string")) {
+                    const err33 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject/url", schemaPath: "#/$defs/TrustManifest/properties/subject/properties/url/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                     if (vErrors === null) {
-                      vErrors = [err37];
+                      vErrors = [err33];
                     } else {
-                      vErrors.push(err37);
+                      vErrors.push(err33);
                     }
                     errors++;
                   }
                 }
-                if (data282.uri !== void 0) {
-                  let data302 = data282.uri;
-                  if (typeof data302 === "string") {
-                    if (!formats0(data302)) {
-                      const err38 = { instancePath: instancePath + "/TrustManifest/attestations/" + i4 + "/uri", schemaPath: "#/$defs/TrustManifest/properties/attestations/items/properties/uri/format", keyword: "format", params: { format: "uri" }, message: 'must match format "uri"' };
-                      if (vErrors === null) {
-                        vErrors = [err38];
-                      } else {
-                        vErrors.push(err38);
+                if (data212.version !== void 0) {
+                  if (typeof data212.version !== "string") {
+                    const err34 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject/version", schemaPath: "#/$defs/TrustManifest/properties/subject/properties/version/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err34];
+                    } else {
+                      vErrors.push(err34);
+                    }
+                    errors++;
+                  }
+                }
+                if (data212.extensionDigests !== void 0) {
+                  let data272 = data212.extensionDigests;
+                  if (data272 && typeof data272 == "object" && !Array.isArray(data272)) {
+                    for (const key3 in data272) {
+                      if (typeof data272[key3] !== "string") {
+                        const err35 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject/extensionDigests/" + key3.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/TrustManifest/properties/subject/properties/extensionDigests/additionalProperties/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err35];
+                        } else {
+                          vErrors.push(err35);
+                        }
+                        errors++;
                       }
-                      errors++;
                     }
                   } else {
-                    const err39 = { instancePath: instancePath + "/TrustManifest/attestations/" + i4 + "/uri", schemaPath: "#/$defs/TrustManifest/properties/attestations/items/properties/uri/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    const err36 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject/extensionDigests", schemaPath: "#/$defs/TrustManifest/properties/subject/properties/extensionDigests/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                     if (vErrors === null) {
-                      vErrors = [err39];
+                      vErrors = [err36];
                     } else {
-                      vErrors.push(err39);
-                    }
-                    errors++;
-                  }
-                }
-                if (data282.mediaType !== void 0) {
-                  if (typeof data282.mediaType !== "string") {
-                    const err40 = { instancePath: instancePath + "/TrustManifest/attestations/" + i4 + "/mediaType", schemaPath: "#/$defs/TrustManifest/properties/attestations/items/properties/mediaType/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                    if (vErrors === null) {
-                      vErrors = [err40];
-                    } else {
-                      vErrors.push(err40);
-                    }
-                    errors++;
-                  }
-                }
-                if (data282.digest !== void 0) {
-                  if (typeof data282.digest !== "string") {
-                    const err41 = { instancePath: instancePath + "/TrustManifest/attestations/" + i4 + "/digest", schemaPath: "#/$defs/TrustManifest/properties/attestations/items/properties/digest/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                    if (vErrors === null) {
-                      vErrors = [err41];
-                    } else {
-                      vErrors.push(err41);
+                      vErrors.push(err36);
                     }
                     errors++;
                   }
                 }
               } else {
-                const err42 = { instancePath: instancePath + "/TrustManifest/attestations/" + i4, schemaPath: "#/$defs/TrustManifest/properties/attestations/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                const err37 = { instancePath: instancePath + "/trustManifests/" + i3 + "/subject", schemaPath: "#/$defs/TrustManifest/properties/subject/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                 if (vErrors === null) {
-                  vErrors = [err42];
+                  vErrors = [err37];
                 } else {
-                  vErrors.push(err42);
+                  vErrors.push(err37);
                 }
                 errors++;
               }
             }
-          } else {
-            const err43 = { instancePath: instancePath + "/TrustManifest/attestations", schemaPath: "#/$defs/TrustManifest/properties/attestations/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-            if (vErrors === null) {
-              vErrors = [err43];
-            } else {
-              vErrors.push(err43);
-            }
-            errors++;
-          }
-        }
-        if (data182.provenance !== void 0) {
-          let data33 = data182.provenance;
-          if (Array.isArray(data33)) {
-            const len5 = data33.length;
-            for (let i5 = 0; i5 < len5; i5++) {
-              let data34 = data33[i5];
-              if (data34 && typeof data34 == "object" && !Array.isArray(data34)) {
-                if (data34.relation === void 0) {
-                  const err44 = { instancePath: instancePath + "/TrustManifest/provenance/" + i5, schemaPath: "#/$defs/TrustManifest/properties/provenance/items/required", keyword: "required", params: { missingProperty: "relation" }, message: "must have required property 'relation'" };
+            if (data192.signature !== void 0) {
+              let data292 = data192.signature;
+              if (data292 && typeof data292 == "object" && !Array.isArray(data292)) {
+                if (data292.signer === void 0) {
+                  const err38 = { instancePath: instancePath + "/trustManifests/" + i3 + "/signature", schemaPath: "#/$defs/TrustManifest/properties/signature/required", keyword: "required", params: { missingProperty: "signer" }, message: "must have required property 'signer'" };
                   if (vErrors === null) {
-                    vErrors = [err44];
+                    vErrors = [err38];
                   } else {
-                    vErrors.push(err44);
+                    vErrors.push(err38);
                   }
                   errors++;
                 }
-                if (data34.sourceId === void 0) {
-                  const err45 = { instancePath: instancePath + "/TrustManifest/provenance/" + i5, schemaPath: "#/$defs/TrustManifest/properties/provenance/items/required", keyword: "required", params: { missingProperty: "sourceId" }, message: "must have required property 'sourceId'" };
+                if (data292.profile === void 0) {
+                  const err39 = { instancePath: instancePath + "/trustManifests/" + i3 + "/signature", schemaPath: "#/$defs/TrustManifest/properties/signature/required", keyword: "required", params: { missingProperty: "profile" }, message: "must have required property 'profile'" };
                   if (vErrors === null) {
-                    vErrors = [err45];
+                    vErrors = [err39];
                   } else {
-                    vErrors.push(err45);
+                    vErrors.push(err39);
                   }
                   errors++;
                 }
-                if (data34.relation !== void 0) {
-                  if (typeof data34.relation !== "string") {
-                    const err46 = { instancePath: instancePath + "/TrustManifest/provenance/" + i5 + "/relation", schemaPath: "#/$defs/TrustManifest/properties/provenance/items/properties/relation/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (data292.issuedAt === void 0) {
+                  const err40 = { instancePath: instancePath + "/trustManifests/" + i3 + "/signature", schemaPath: "#/$defs/TrustManifest/properties/signature/required", keyword: "required", params: { missingProperty: "issuedAt" }, message: "must have required property 'issuedAt'" };
+                  if (vErrors === null) {
+                    vErrors = [err40];
+                  } else {
+                    vErrors.push(err40);
+                  }
+                  errors++;
+                }
+                if (data292.jws === void 0) {
+                  const err41 = { instancePath: instancePath + "/trustManifests/" + i3 + "/signature", schemaPath: "#/$defs/TrustManifest/properties/signature/required", keyword: "required", params: { missingProperty: "jws" }, message: "must have required property 'jws'" };
+                  if (vErrors === null) {
+                    vErrors = [err41];
+                  } else {
+                    vErrors.push(err41);
+                  }
+                  errors++;
+                }
+                for (const key4 in data292) {
+                  if (!(key4 === "signer" || key4 === "profile" || key4 === "issuedAt" || key4 === "expiresAt" || key4 === "jws")) {
+                    const err42 = { instancePath: instancePath + "/trustManifests/" + i3 + "/signature", schemaPath: "#/$defs/TrustManifest/properties/signature/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key4 }, message: "must NOT have additional properties" };
+                    if (vErrors === null) {
+                      vErrors = [err42];
+                    } else {
+                      vErrors.push(err42);
+                    }
+                    errors++;
+                  }
+                }
+                if (data292.signer !== void 0) {
+                  if (typeof data292.signer !== "string") {
+                    const err43 = { instancePath: instancePath + "/trustManifests/" + i3 + "/signature/signer", schemaPath: "#/$defs/TrustManifest/properties/signature/properties/signer/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err43];
+                    } else {
+                      vErrors.push(err43);
+                    }
+                    errors++;
+                  }
+                }
+                if (data292.profile !== void 0) {
+                  if (typeof data292.profile !== "string") {
+                    const err44 = { instancePath: instancePath + "/trustManifests/" + i3 + "/signature/profile", schemaPath: "#/$defs/TrustManifest/properties/signature/properties/profile/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err44];
+                    } else {
+                      vErrors.push(err44);
+                    }
+                    errors++;
+                  }
+                }
+                if (data292.issuedAt !== void 0) {
+                  if (!(typeof data292.issuedAt === "string")) {
+                    const err45 = { instancePath: instancePath + "/trustManifests/" + i3 + "/signature/issuedAt", schemaPath: "#/$defs/TrustManifest/properties/signature/properties/issuedAt/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err45];
+                    } else {
+                      vErrors.push(err45);
+                    }
+                    errors++;
+                  }
+                }
+                if (data292.expiresAt !== void 0) {
+                  if (!(typeof data292.expiresAt === "string")) {
+                    const err46 = { instancePath: instancePath + "/trustManifests/" + i3 + "/signature/expiresAt", schemaPath: "#/$defs/TrustManifest/properties/signature/properties/expiresAt/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                     if (vErrors === null) {
                       vErrors = [err46];
                     } else {
@@ -43906,9 +43970,9 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
                     errors++;
                   }
                 }
-                if (data34.sourceId !== void 0) {
-                  if (typeof data34.sourceId !== "string") {
-                    const err47 = { instancePath: instancePath + "/TrustManifest/provenance/" + i5 + "/sourceId", schemaPath: "#/$defs/TrustManifest/properties/provenance/items/properties/sourceId/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (data292.jws !== void 0) {
+                  if (typeof data292.jws !== "string") {
+                    const err47 = { instancePath: instancePath + "/trustManifests/" + i3 + "/signature/jws", schemaPath: "#/$defs/TrustManifest/properties/signature/properties/jws/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                     if (vErrors === null) {
                       vErrors = [err47];
                     } else {
@@ -43917,64 +43981,399 @@ function validate22(data30, { instancePath = "", parentData, parentDataProperty,
                     errors++;
                   }
                 }
-                if (data34.sourceDigest !== void 0) {
-                  if (typeof data34.sourceDigest !== "string") {
-                    const err48 = { instancePath: instancePath + "/TrustManifest/provenance/" + i5 + "/sourceDigest", schemaPath: "#/$defs/TrustManifest/properties/provenance/items/properties/sourceDigest/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              } else {
+                const err48 = { instancePath: instancePath + "/trustManifests/" + i3 + "/signature", schemaPath: "#/$defs/TrustManifest/properties/signature/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                if (vErrors === null) {
+                  vErrors = [err48];
+                } else {
+                  vErrors.push(err48);
+                }
+                errors++;
+              }
+            }
+            if (data192.trustSchema !== void 0) {
+              let data35 = data192.trustSchema;
+              if (data35 && typeof data35 == "object" && !Array.isArray(data35)) {
+                if (data35.identifier === void 0) {
+                  const err49 = { instancePath: instancePath + "/trustManifests/" + i3 + "/trustSchema", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/required", keyword: "required", params: { missingProperty: "identifier" }, message: "must have required property 'identifier'" };
+                  if (vErrors === null) {
+                    vErrors = [err49];
+                  } else {
+                    vErrors.push(err49);
+                  }
+                  errors++;
+                }
+                if (data35.version === void 0) {
+                  const err50 = { instancePath: instancePath + "/trustManifests/" + i3 + "/trustSchema", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/required", keyword: "required", params: { missingProperty: "version" }, message: "must have required property 'version'" };
+                  if (vErrors === null) {
+                    vErrors = [err50];
+                  } else {
+                    vErrors.push(err50);
+                  }
+                  errors++;
+                }
+                for (const key5 in data35) {
+                  if (!(key5 === "identifier" || key5 === "version" || key5 === "governanceUri" || key5 === "verificationMethods")) {
+                    const err51 = { instancePath: instancePath + "/trustManifests/" + i3 + "/trustSchema", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key5 }, message: "must NOT have additional properties" };
                     if (vErrors === null) {
-                      vErrors = [err48];
+                      vErrors = [err51];
                     } else {
-                      vErrors.push(err48);
+                      vErrors.push(err51);
+                    }
+                    errors++;
+                  }
+                }
+                if (data35.identifier !== void 0) {
+                  if (typeof data35.identifier !== "string") {
+                    const err52 = { instancePath: instancePath + "/trustManifests/" + i3 + "/trustSchema/identifier", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/properties/identifier/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err52];
+                    } else {
+                      vErrors.push(err52);
+                    }
+                    errors++;
+                  }
+                }
+                if (data35.version !== void 0) {
+                  if (typeof data35.version !== "string") {
+                    const err53 = { instancePath: instancePath + "/trustManifests/" + i3 + "/trustSchema/version", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/properties/version/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err53];
+                    } else {
+                      vErrors.push(err53);
+                    }
+                    errors++;
+                  }
+                }
+                if (data35.governanceUri !== void 0) {
+                  if (!(typeof data35.governanceUri === "string")) {
+                    const err54 = { instancePath: instancePath + "/trustManifests/" + i3 + "/trustSchema/governanceUri", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/properties/governanceUri/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err54];
+                    } else {
+                      vErrors.push(err54);
+                    }
+                    errors++;
+                  }
+                }
+                if (data35.verificationMethods !== void 0) {
+                  let data39 = data35.verificationMethods;
+                  if (Array.isArray(data39)) {
+                    const len4 = data39.length;
+                    for (let i4 = 0; i4 < len4; i4++) {
+                      if (typeof data39[i4] !== "string") {
+                        const err55 = { instancePath: instancePath + "/trustManifests/" + i3 + "/trustSchema/verificationMethods/" + i4, schemaPath: "#/$defs/TrustManifest/properties/trustSchema/properties/verificationMethods/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err55];
+                        } else {
+                          vErrors.push(err55);
+                        }
+                        errors++;
+                      }
+                    }
+                  } else {
+                    const err56 = { instancePath: instancePath + "/trustManifests/" + i3 + "/trustSchema/verificationMethods", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/properties/verificationMethods/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                    if (vErrors === null) {
+                      vErrors = [err56];
+                    } else {
+                      vErrors.push(err56);
                     }
                     errors++;
                   }
                 }
               } else {
-                const err49 = { instancePath: instancePath + "/TrustManifest/provenance/" + i5, schemaPath: "#/$defs/TrustManifest/properties/provenance/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                const err57 = { instancePath: instancePath + "/trustManifests/" + i3 + "/trustSchema", schemaPath: "#/$defs/TrustManifest/properties/trustSchema/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                 if (vErrors === null) {
-                  vErrors = [err49];
+                  vErrors = [err57];
                 } else {
-                  vErrors.push(err49);
+                  vErrors.push(err57);
+                }
+                errors++;
+              }
+            }
+            if (data192.attestations !== void 0) {
+              let data41 = data192.attestations;
+              if (Array.isArray(data41)) {
+                const len5 = data41.length;
+                for (let i5 = 0; i5 < len5; i5++) {
+                  let data42 = data41[i5];
+                  if (data42 && typeof data42 == "object" && !Array.isArray(data42)) {
+                    if (data42.type === void 0) {
+                      const err58 = { instancePath: instancePath + "/trustManifests/" + i3 + "/attestations/" + i5, schemaPath: "#/$defs/TrustManifest/properties/attestations/items/required", keyword: "required", params: { missingProperty: "type" }, message: "must have required property 'type'" };
+                      if (vErrors === null) {
+                        vErrors = [err58];
+                      } else {
+                        vErrors.push(err58);
+                      }
+                      errors++;
+                    }
+                    if (data42.uri === void 0) {
+                      const err59 = { instancePath: instancePath + "/trustManifests/" + i3 + "/attestations/" + i5, schemaPath: "#/$defs/TrustManifest/properties/attestations/items/required", keyword: "required", params: { missingProperty: "uri" }, message: "must have required property 'uri'" };
+                      if (vErrors === null) {
+                        vErrors = [err59];
+                      } else {
+                        vErrors.push(err59);
+                      }
+                      errors++;
+                    }
+                    for (const key6 in data42) {
+                      if (!(key6 === "type" || key6 === "uri" || key6 === "digest" || key6 === "size" || key6 === "description")) {
+                        const err60 = { instancePath: instancePath + "/trustManifests/" + i3 + "/attestations/" + i5, schemaPath: "#/$defs/TrustManifest/properties/attestations/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key6 }, message: "must NOT have additional properties" };
+                        if (vErrors === null) {
+                          vErrors = [err60];
+                        } else {
+                          vErrors.push(err60);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data42.type !== void 0) {
+                      if (typeof data42.type !== "string") {
+                        const err61 = { instancePath: instancePath + "/trustManifests/" + i3 + "/attestations/" + i5 + "/type", schemaPath: "#/$defs/TrustManifest/properties/attestations/items/properties/type/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err61];
+                        } else {
+                          vErrors.push(err61);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data42.uri !== void 0) {
+                      if (!(typeof data42.uri === "string")) {
+                        const err62 = { instancePath: instancePath + "/trustManifests/" + i3 + "/attestations/" + i5 + "/uri", schemaPath: "#/$defs/TrustManifest/properties/attestations/items/properties/uri/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err62];
+                        } else {
+                          vErrors.push(err62);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data42.digest !== void 0) {
+                      if (typeof data42.digest !== "string") {
+                        const err63 = { instancePath: instancePath + "/trustManifests/" + i3 + "/attestations/" + i5 + "/digest", schemaPath: "#/$defs/TrustManifest/properties/attestations/items/properties/digest/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err63];
+                        } else {
+                          vErrors.push(err63);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data42.size !== void 0) {
+                      let data46 = data42.size;
+                      if (!(typeof data46 == "number" && (!(data46 % 1) && !isNaN(data46)) && isFinite(data46))) {
+                        const err64 = { instancePath: instancePath + "/trustManifests/" + i3 + "/attestations/" + i5 + "/size", schemaPath: "#/$defs/TrustManifest/properties/attestations/items/properties/size/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                        if (vErrors === null) {
+                          vErrors = [err64];
+                        } else {
+                          vErrors.push(err64);
+                        }
+                        errors++;
+                      }
+                      if (typeof data46 == "number" && isFinite(data46)) {
+                        if (data46 < 0 || isNaN(data46)) {
+                          const err65 = { instancePath: instancePath + "/trustManifests/" + i3 + "/attestations/" + i5 + "/size", schemaPath: "#/$defs/TrustManifest/properties/attestations/items/properties/size/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
+                          if (vErrors === null) {
+                            vErrors = [err65];
+                          } else {
+                            vErrors.push(err65);
+                          }
+                          errors++;
+                        }
+                      }
+                    }
+                    if (data42.description !== void 0) {
+                      if (typeof data42.description !== "string") {
+                        const err66 = { instancePath: instancePath + "/trustManifests/" + i3 + "/attestations/" + i5 + "/description", schemaPath: "#/$defs/TrustManifest/properties/attestations/items/properties/description/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err66];
+                        } else {
+                          vErrors.push(err66);
+                        }
+                        errors++;
+                      }
+                    }
+                  } else {
+                    const err67 = { instancePath: instancePath + "/trustManifests/" + i3 + "/attestations/" + i5, schemaPath: "#/$defs/TrustManifest/properties/attestations/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                    if (vErrors === null) {
+                      vErrors = [err67];
+                    } else {
+                      vErrors.push(err67);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err68 = { instancePath: instancePath + "/trustManifests/" + i3 + "/attestations", schemaPath: "#/$defs/TrustManifest/properties/attestations/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err68];
+                } else {
+                  vErrors.push(err68);
+                }
+                errors++;
+              }
+            }
+            if (data192.provenance !== void 0) {
+              let data48 = data192.provenance;
+              if (Array.isArray(data48)) {
+                const len6 = data48.length;
+                for (let i6 = 0; i6 < len6; i6++) {
+                  let data49 = data48[i6];
+                  if (data49 && typeof data49 == "object" && !Array.isArray(data49)) {
+                    if (data49.relation === void 0) {
+                      const err69 = { instancePath: instancePath + "/trustManifests/" + i3 + "/provenance/" + i6, schemaPath: "#/$defs/TrustManifest/properties/provenance/items/required", keyword: "required", params: { missingProperty: "relation" }, message: "must have required property 'relation'" };
+                      if (vErrors === null) {
+                        vErrors = [err69];
+                      } else {
+                        vErrors.push(err69);
+                      }
+                      errors++;
+                    }
+                    if (data49.sourceId === void 0) {
+                      const err70 = { instancePath: instancePath + "/trustManifests/" + i3 + "/provenance/" + i6, schemaPath: "#/$defs/TrustManifest/properties/provenance/items/required", keyword: "required", params: { missingProperty: "sourceId" }, message: "must have required property 'sourceId'" };
+                      if (vErrors === null) {
+                        vErrors = [err70];
+                      } else {
+                        vErrors.push(err70);
+                      }
+                      errors++;
+                    }
+                    for (const key7 in data49) {
+                      if (!(key7 === "relation" || key7 === "sourceId" || key7 === "sourceDigest" || key7 === "registryUri" || key7 === "statementUri" || key7 === "signatureRef")) {
+                        const err71 = { instancePath: instancePath + "/trustManifests/" + i3 + "/provenance/" + i6, schemaPath: "#/$defs/TrustManifest/properties/provenance/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key7 }, message: "must NOT have additional properties" };
+                        if (vErrors === null) {
+                          vErrors = [err71];
+                        } else {
+                          vErrors.push(err71);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data49.relation !== void 0) {
+                      if (typeof data49.relation !== "string") {
+                        const err72 = { instancePath: instancePath + "/trustManifests/" + i3 + "/provenance/" + i6 + "/relation", schemaPath: "#/$defs/TrustManifest/properties/provenance/items/properties/relation/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err72];
+                        } else {
+                          vErrors.push(err72);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data49.sourceId !== void 0) {
+                      if (typeof data49.sourceId !== "string") {
+                        const err73 = { instancePath: instancePath + "/trustManifests/" + i3 + "/provenance/" + i6 + "/sourceId", schemaPath: "#/$defs/TrustManifest/properties/provenance/items/properties/sourceId/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err73];
+                        } else {
+                          vErrors.push(err73);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data49.sourceDigest !== void 0) {
+                      if (typeof data49.sourceDigest !== "string") {
+                        const err74 = { instancePath: instancePath + "/trustManifests/" + i3 + "/provenance/" + i6 + "/sourceDigest", schemaPath: "#/$defs/TrustManifest/properties/provenance/items/properties/sourceDigest/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err74];
+                        } else {
+                          vErrors.push(err74);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data49.registryUri !== void 0) {
+                      if (!(typeof data49.registryUri === "string")) {
+                        const err75 = { instancePath: instancePath + "/trustManifests/" + i3 + "/provenance/" + i6 + "/registryUri", schemaPath: "#/$defs/TrustManifest/properties/provenance/items/properties/registryUri/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err75];
+                        } else {
+                          vErrors.push(err75);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data49.statementUri !== void 0) {
+                      if (!(typeof data49.statementUri === "string")) {
+                        const err76 = { instancePath: instancePath + "/trustManifests/" + i3 + "/provenance/" + i6 + "/statementUri", schemaPath: "#/$defs/TrustManifest/properties/provenance/items/properties/statementUri/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err76];
+                        } else {
+                          vErrors.push(err76);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data49.signatureRef !== void 0) {
+                      if (typeof data49.signatureRef !== "string") {
+                        const err77 = { instancePath: instancePath + "/trustManifests/" + i3 + "/provenance/" + i6 + "/signatureRef", schemaPath: "#/$defs/TrustManifest/properties/provenance/items/properties/signatureRef/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err77];
+                        } else {
+                          vErrors.push(err77);
+                        }
+                        errors++;
+                      }
+                    }
+                  } else {
+                    const err78 = { instancePath: instancePath + "/trustManifests/" + i3 + "/provenance/" + i6, schemaPath: "#/$defs/TrustManifest/properties/provenance/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                    if (vErrors === null) {
+                      vErrors = [err78];
+                    } else {
+                      vErrors.push(err78);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err79 = { instancePath: instancePath + "/trustManifests/" + i3 + "/provenance", schemaPath: "#/$defs/TrustManifest/properties/provenance/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err79];
+                } else {
+                  vErrors.push(err79);
+                }
+                errors++;
+              }
+            }
+            if (data192.extensions !== void 0) {
+              let data56 = data192.extensions;
+              if (!(data56 && typeof data56 == "object" && !Array.isArray(data56))) {
+                const err80 = { instancePath: instancePath + "/trustManifests/" + i3 + "/extensions", schemaPath: "#/$defs/TrustManifest/properties/extensions/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                if (vErrors === null) {
+                  vErrors = [err80];
+                } else {
+                  vErrors.push(err80);
                 }
                 errors++;
               }
             }
           } else {
-            const err50 = { instancePath: instancePath + "/TrustManifest/provenance", schemaPath: "#/$defs/TrustManifest/properties/provenance/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+            const err81 = { instancePath: instancePath + "/trustManifests/" + i3, schemaPath: "#/$defs/TrustManifest/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err50];
+              vErrors = [err81];
             } else {
-              vErrors.push(err50);
-            }
-            errors++;
-          }
-        }
-        if (data182.signature !== void 0) {
-          if (typeof data182.signature !== "string") {
-            const err51 = { instancePath: instancePath + "/TrustManifest/signature", schemaPath: "#/$defs/TrustManifest/properties/signature/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-            if (vErrors === null) {
-              vErrors = [err51];
-            } else {
-              vErrors.push(err51);
+              vErrors.push(err81);
             }
             errors++;
           }
         }
       } else {
-        const err52 = { instancePath: instancePath + "/TrustManifest", schemaPath: "#/$defs/TrustManifest/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+        const err82 = { instancePath: instancePath + "/trustManifests", schemaPath: "#/properties/trustManifests/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err52];
+          vErrors = [err82];
         } else {
-          vErrors.push(err52);
+          vErrors.push(err82);
         }
         errors++;
       }
     }
   } else {
-    const err53 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err83 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err53];
+      vErrors = [err83];
     } else {
-      vErrors.push(err53);
+      vErrors.push(err83);
     }
     errors++;
   }
@@ -44131,21 +44530,12 @@ function validate21(data30, { instancePath = "", parentData, parentDataProperty,
       }
       errors++;
     }
-    if (data30.displayName === void 0) {
-      const err8 = { instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: "displayName" }, message: "must have required property 'displayName'" };
+    if (data30.type === void 0) {
+      const err8 = { instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: "type" }, message: "must have required property 'type'" };
       if (vErrors === null) {
         vErrors = [err8];
       } else {
         vErrors.push(err8);
-      }
-      errors++;
-    }
-    if (data30.type === void 0) {
-      const err9 = { instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: "type" }, message: "must have required property 'type'" };
-      if (vErrors === null) {
-        vErrors = [err9];
-      } else {
-        vErrors.push(err9);
       }
       errors++;
     }
@@ -44173,18 +44563,9 @@ function validate25(data30, { instancePath = "", parentData, parentDataProperty,
       }
       errors++;
     }
-    if (data30.entries !== void 0) {
-      let data0 = data30.entries;
-      if (Array.isArray(data0)) {
-        const len0 = data0.length;
-        for (let i0 = 0; i0 < len0; i0++) {
-          if (!validate21(data0[i0], { instancePath: instancePath + "/entries/" + i0, parentData: data0, parentDataProperty: i0, rootData, dynamicAnchors })) {
-            vErrors = vErrors === null ? validate21.errors : vErrors.concat(validate21.errors);
-            errors = vErrors.length;
-          }
-        }
-      } else {
-        const err1 = { instancePath: instancePath + "/entries", schemaPath: "#/properties/entries/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+    if (data30.specVersion !== void 0) {
+      if (typeof data30.specVersion !== "string") {
+        const err1 = { instancePath: instancePath + "/specVersion", schemaPath: "#/properties/specVersion/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
           vErrors = [err1];
         } else {
@@ -44193,12 +44574,98 @@ function validate25(data30, { instancePath = "", parentData, parentDataProperty,
         errors++;
       }
     }
+    if (data30.host !== void 0) {
+      let data1 = data30.host;
+      if (data1 && typeof data1 == "object" && !Array.isArray(data1)) {
+        if (data1.displayName === void 0) {
+          const err2 = { instancePath: instancePath + "/host", schemaPath: "#/properties/host/required", keyword: "required", params: { missingProperty: "displayName" }, message: "must have required property 'displayName'" };
+          if (vErrors === null) {
+            vErrors = [err2];
+          } else {
+            vErrors.push(err2);
+          }
+          errors++;
+        }
+        if (data1.displayName !== void 0) {
+          if (typeof data1.displayName !== "string") {
+            const err3 = { instancePath: instancePath + "/host/displayName", schemaPath: "#/properties/host/properties/displayName/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (vErrors === null) {
+              vErrors = [err3];
+            } else {
+              vErrors.push(err3);
+            }
+            errors++;
+          }
+        }
+        if (data1.identifier !== void 0) {
+          if (typeof data1.identifier !== "string") {
+            const err4 = { instancePath: instancePath + "/host/identifier", schemaPath: "#/properties/host/properties/identifier/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (vErrors === null) {
+              vErrors = [err4];
+            } else {
+              vErrors.push(err4);
+            }
+            errors++;
+          }
+        }
+        if (data1.documentationUrl !== void 0) {
+          if (typeof data1.documentationUrl !== "string") {
+            const err5 = { instancePath: instancePath + "/host/documentationUrl", schemaPath: "#/properties/host/properties/documentationUrl/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (vErrors === null) {
+              vErrors = [err5];
+            } else {
+              vErrors.push(err5);
+            }
+            errors++;
+          }
+        }
+        if (data1.logoUrl !== void 0) {
+          if (typeof data1.logoUrl !== "string") {
+            const err6 = { instancePath: instancePath + "/host/logoUrl", schemaPath: "#/properties/host/properties/logoUrl/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (vErrors === null) {
+              vErrors = [err6];
+            } else {
+              vErrors.push(err6);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err7 = { instancePath: instancePath + "/host", schemaPath: "#/properties/host/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+        if (vErrors === null) {
+          vErrors = [err7];
+        } else {
+          vErrors.push(err7);
+        }
+        errors++;
+      }
+    }
+    if (data30.entries !== void 0) {
+      let data62 = data30.entries;
+      if (Array.isArray(data62)) {
+        const len0 = data62.length;
+        for (let i0 = 0; i0 < len0; i0++) {
+          if (!validate21(data62[i0], { instancePath: instancePath + "/entries/" + i0, parentData: data62, parentDataProperty: i0, rootData, dynamicAnchors })) {
+            vErrors = vErrors === null ? validate21.errors : vErrors.concat(validate21.errors);
+            errors = vErrors.length;
+          }
+        }
+      } else {
+        const err8 = { instancePath: instancePath + "/entries", schemaPath: "#/properties/entries/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err8];
+        } else {
+          vErrors.push(err8);
+        }
+        errors++;
+      }
+    }
   } else {
-    const err2 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err9 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err2];
+      vErrors = [err9];
     } else {
-      vErrors.push(err2);
+      vErrors.push(err9);
     }
     errors++;
   }
@@ -44355,8 +44822,8 @@ function validate27(data30, { instancePath = "", parentData, parentDataProperty,
       }
       errors++;
     }
-    if (data30.displayName === void 0) {
-      const err8 = { instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: "displayName" }, message: "must have required property 'displayName'" };
+    if (data30.type === void 0) {
+      const err8 = { instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: "type" }, message: "must have required property 'type'" };
       if (vErrors === null) {
         vErrors = [err8];
       } else {
@@ -44364,20 +44831,11 @@ function validate27(data30, { instancePath = "", parentData, parentDataProperty,
       }
       errors++;
     }
-    if (data30.type === void 0) {
-      const err9 = { instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: "type" }, message: "must have required property 'type'" };
-      if (vErrors === null) {
-        vErrors = [err9];
-      } else {
-        vErrors.push(err9);
-      }
-      errors++;
-    }
   }
   validate27.errors = vErrors;
   return errors === 0;
 }
-var DATE, DAYS, TIME, NOT_URI_FRAGMENT, URI, fullFormats, ArdManifest, schema33, formats0, formats4, pattern4, ArdEntry;
+var ArdManifest, schema33, ArdEntry;
 var init_schema_validator = __esm({
   "third-party/ard/schema-validator.js"() {
     "use strict";
@@ -44387,24 +44845,6 @@ var init_schema_validator = __esm({
      * Copyright 2026 Google LLC
      * SPDX-License-Identifier: Apache-2.0
      */
-    /*! uri and date-time format validators ported from ajv-formats v3.0.1 (full mode).
-     * https://github.com/ajv-validator/ajv-formats - Copyright (c) 2020 Evgeny Poberezkin - MIT License */
-    DATE = /^(\d\d\d\d)-(\d\d)-(\d\d)$/;
-    DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    TIME = /^(\d\d):(\d\d):(\d\d(?:\.\d+)?)(z|([+-])(\d\d)(?::?(\d\d))?)?$/i;
-    NOT_URI_FRAGMENT = /\/|:/;
-    URI = /^(?:[a-z][a-z0-9+\-.]*:)(?:\/?\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?(?:\[(?:(?:(?:(?:[0-9a-f]{1,4}:){6}|::(?:[0-9a-f]{1,4}:){5}|(?:[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){4}|(?:(?:[0-9a-f]{1,4}:){0,1}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){3}|(?:(?:[0-9a-f]{1,4}:){0,2}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){2}|(?:(?:[0-9a-f]{1,4}:){0,3}[0-9a-f]{1,4})?::[0-9a-f]{1,4}:|(?:(?:[0-9a-f]{1,4}:){0,4}[0-9a-f]{1,4})?::)(?:[0-9a-f]{1,4}:[0-9a-f]{1,4}|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?))|(?:(?:[0-9a-f]{1,4}:){0,5}[0-9a-f]{1,4})?::[0-9a-f]{1,4}|(?:(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{1,4})?::)|[Vv][0-9a-f]+\.[a-z0-9\-._~!$&'()*+,;=:]+)\]|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)|(?:[a-z0-9\-._~!$&'()*+,;=]|%[0-9a-f]{2})*)(?::\d*)?(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*|\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)?|(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)(?:\?(?:[a-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9a-f]{2})*)?(?:#(?:[a-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9a-f]{2})*)?$/i;
-    __name(isDate, "isDate");
-    __name(isTimeWithTimeZone, "isTimeWithTimeZone");
-    fullFormats = {
-      "uri": /* @__PURE__ */ __name((str) => NOT_URI_FRAGMENT.test(str) && URI.test(str), "uri"),
-      "date-time": {
-        validate(str) {
-          const dateTime = str.split(/t|\s/i);
-          return dateTime.length === 2 && isDate(dateTime[0]) && isTimeWithTimeZone(dateTime[1]);
-        }
-      }
-    };
     ArdManifest = validate25;
     schema33 = {
       "type": "object",
@@ -44431,12 +44871,11 @@ var init_schema_validator = __esm({
         },
         "identifier": {
           "type": "string",
-          "pattern": "^urn:air:[a-zA-Z0-9.-]+:(?:[a-zA-Z0-9._~!$&'()*+,;=@/-]|%[0-9a-fA-F]{2})+(:(?:[a-zA-Z0-9._~!$&'()*+,;=@/-]|%[0-9a-fA-F]{2})+)?$",
-          "description": "Globally unique discovery handle. Domain-anchored URN in AI Catalog's grammar: urn:air:<publisher>:<name>[:<kind>] (Appendix C). The <publisher> component, everything before the first colon after urn:air:, is the authority anchor used for publisher-authority binding."
+          "description": "Discovery handle for the resource, an absolute URI, the same across its versions; with version it names one entry (ARD \xA74.6). The urn:air:<publisher>:<name>[:<kind>] form of Appendix C is the convention ARD identifiers follow and is not enforced here; the conformance tool reports a departure from it (\xA7D.2). Where an identifier is in that form, the <publisher> component, everything before the first colon after urn:air:, is the authority anchor used for the binding of \xA74.5.1."
         },
         "displayName": {
           "type": "string",
-          "description": "Human-readable name."
+          "description": "Human-readable name for the entry. SHOULD be set whenever the entry is the only place a human-readable name for the resource can be found, which is the case for an artifact that embeds no canonical name of its own. A present value is authoritative for display. Consumers resolve a name in the order given in \xA74.2."
         },
         "type": {
           "type": "string",
@@ -44478,12 +44917,12 @@ var init_schema_validator = __esm({
         },
         "version": {
           "type": "string",
-          "description": "Version of the artifact."
+          "description": "Version of the artifact (ARD \xA74.6). Within one document, identifier and version together are unique, and an entry without version is the only entry with its identifier. Versions are ordered by Semantic Versioning 2.0.0 precedence when every version of an identifier is a SemVer string, and otherwise by updatedAt, which orders them only when every entry has an RFC 3339 date-time with a UTC offset."
         },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "ISO 8601 timestamp of the last modification."
+          "description": "RFC 3339 date-time of the last modification, with a UTC offset, as in AI Catalog. Orders the versions of an identifier when they are not all Semantic Versioning strings (ARD \xA74.6)."
         },
         "metadata": {
           "type": "object",
@@ -44497,16 +44936,17 @@ var init_schema_validator = __esm({
             ]
           }
         },
-        "TrustManifest": {
-          "$ref": "#/$defs/TrustManifest"
+        "trustManifests": {
+          "type": "array",
+          "description": "Trust manifests for the artifact, each attributed to one contributor (\xA74.5). Order carries no trust or precedence, and an absent array is equivalent to an empty one.",
+          "items": {
+            "$ref": "#/$defs/TrustManifest"
+          }
         }
       },
       "additionalProperties": true,
       "$comment": "additionalProperties is intentionally true. Terms drawn from namespaces declared in the entry's @context (e.g. okf:taxonomy) are valid and become filter dimensions. Constraining this to false would defeat the namespace extension mechanism."
     };
-    formats0 = fullFormats["uri"];
-    formats4 = fullFormats["date-time"];
-    pattern4 = new RegExp("^urn:air:[a-zA-Z0-9.-]+:(?:[a-zA-Z0-9._~!$&'()*+,;=@/-]|%[0-9a-fA-F]{2})+(:(?:[a-zA-Z0-9._~!$&'()*+,;=@/-]|%[0-9a-fA-F]{2})+)?$", "u");
     __name(validate22, "validate22");
     validate22.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
     __name(validate21, "validate21");
@@ -44552,6 +44992,112 @@ function python_type_name(value) {
   if (typeof value === "number") return Number.isInteger(value) ? "int" : "float";
   if (typeof value === "object") return "dict";
   return typeof value;
+}
+function python_str(value) {
+  if (value === void 0 || value === null) return "None";
+  if (typeof value === "boolean") return value ? "True" : "False";
+  if (typeof value === "object") return python_json_dumps(value);
+  return String(value);
+}
+function python_json_dumps(value) {
+  const dump_scalar = /* @__PURE__ */ __name((scalar) => JSON.stringify(scalar).replace(/[\u007f-\uffff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")), "dump_scalar");
+  let out = "";
+  const pending = [{ value }];
+  for (let item = pending.pop(); item; item = pending.pop()) {
+    if ("text" in item) {
+      out += item.text;
+    } else if (Array.isArray(item.value)) {
+      out += "[";
+      pending.push({ text: "]" });
+      for (let i = item.value.length - 1; i >= 0; i--) {
+        pending.push({ value: item.value[i] });
+        if (i > 0) pending.push({ text: ", " });
+      }
+    } else if (is_object(item.value)) {
+      out += "{";
+      pending.push({ text: "}" });
+      const members = Object.entries(item.value);
+      for (let i = members.length - 1; i >= 0; i--) {
+        pending.push({ value: members[i][1] });
+        pending.push({ text: `${i > 0 ? ", " : ""}${dump_scalar(members[i][0])}: ` });
+      }
+    } else {
+      out += dump_scalar(item.value);
+    }
+  }
+  return out;
+}
+function rstrip(text, char) {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === char) end--;
+  return text.slice(0, end);
+}
+function a_label(host) {
+  if (!host) {
+    return null;
+  }
+  host = rstrip(host, ".");
+  if (/^[\x00-\x7f]*$/.test(host)) {
+    const labels = host.split(".");
+    const last = (
+      /** @type {string} */
+      labels.pop()
+    );
+    if (last.length > 63 || labels.some((label) => label.length === 0 || label.length > 63)) {
+      return null;
+    }
+    return host.toLowerCase();
+  }
+  if (/[^a-zA-Z0-9.\-\u0080-\uffff]/.test(host)) {
+    return null;
+  }
+  try {
+    return new URL(`http://${host}`).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+function denotes_domain(contributor, publisher) {
+  const target = a_label(publisher);
+  if (target === null) {
+    return false;
+  }
+  let host;
+  if (contributor.startsWith("did:web:")) {
+    host = contributor.slice("did:web:".length).split("#")[0].split("?")[0].split(":")[0];
+    host = host.split("%3A")[0].split("%3a")[0];
+  } else if (contributor.includes("://")) {
+    const authority = contributor.slice(contributor.indexOf("://") + 3).split("/")[0].split("?")[0].split("#")[0];
+    host = authority.slice(authority.lastIndexOf("@") + 1);
+    host = host.startsWith("[") ? host.split("]")[0].replace(/^\[+/, "") : host.split(":")[0];
+  } else {
+    return false;
+  }
+  return a_label(host) === target;
+}
+function parse_timestamp(value) {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const match = RFC3339_REGEX.exec(value);
+  if (match === null) {
+    return null;
+  }
+  const [year, month, day, hour, minute, second] = match.slice(1, 7).map(Number);
+  const fraction = match[7];
+  const offset = /^[Zz]$/.test(match[8]) ? "+00:00" : match[8];
+  const offset_minutes = Number(offset.slice(1, 3)) * 60 + Number(offset.slice(4, 6));
+  const leap_year = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days_in_month = [31, leap_year ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  if (year < 1 || month < 1 || month > 12 || day < 1 || day > days_in_month || hour > 23 || minute > 59 || second > 59 || offset_minutes >= 24 * 60) {
+    return null;
+  }
+  const date = /* @__PURE__ */ new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(hour, minute, second);
+  const sign = offset.startsWith("-") ? -1 : 1;
+  const seconds = date.getTime() / 1e3 - sign * offset_minutes * 60;
+  return `${seconds}.${rstrip(fraction || "", "0")}`;
 }
 function classify_media_type(media_type) {
   if (typeof media_type !== "string") {
@@ -44622,7 +45168,7 @@ function format_schema_error(errors) {
   }
   return `${msg} at path '${propertyPath}'`;
 }
-var ARD_VERSION, URN_COMPONENT, URN_REGEX, RESTRICTED_NAME, TOKEN, QUOTED_STRING, MEDIA_TYPE_REGEX, MEDIA_TYPE_PARAMETER_REGEX, mediaTypeKey, STANDARD_MEDIA_TYPES, STANDARD_MEDIA_TYPES_PARSED, STANDARD_MEDIA_TYPE_KEYS, STANDARD_BASE_MEDIA_TYPES, STANDARD_PARAMETERS_BY_BASE, DEPRECATED_MEDIA_TYPES, STANDARD_MEDIA_TYPES_REPR, COMBINATOR_BRANCH_REGEX, ConformanceTester;
+var ARD_VERSION, URN_COMPONENT, URN_REGEX, SEMVER_NUMERIC, SEMVER_PRERELEASE_ID, SEMVER_REGEX, RFC3339_REGEX, RESTRICTED_NAME, TOKEN, QUOTED_STRING, MEDIA_TYPE_REGEX, MEDIA_TYPE_PARAMETER_REGEX, mediaTypeKey, STANDARD_MEDIA_TYPES, STANDARD_MEDIA_TYPES_PARSED, STANDARD_MEDIA_TYPE_KEYS, STANDARD_BASE_MEDIA_TYPES, STANDARD_PARAMETERS_BY_BASE, DEPRECATED_MEDIA_TYPES, SELF_DESCRIBING_MEDIA_TYPES, STANDARD_MEDIA_TYPES_REPR, COMBINATOR_BRANCH_REGEX, ConformanceTester;
 var init_ard2 = __esm({
   "third-party/ard/ard.js"() {
     "use strict";
@@ -44634,11 +45180,17 @@ var init_ard2 = __esm({
      * Copyright 2026 Google LLC
      * SPDX-License-Identifier: Apache-2.0
      */
-    ARD_VERSION = "0.91 (03063a3)";
+    ARD_VERSION = "0.91 (ed38eb8)";
     URN_COMPONENT = "(?:[a-zA-Z0-9._~!$&'()*+,;=@/-]|%[0-9a-fA-F]{2})+";
     URN_REGEX = new RegExp(
       "^urn:air:(?<publisher>[a-zA-Z0-9.-]+):(?<name>" + URN_COMPONENT + ")(?::(?<kind>" + URN_COMPONENT + "))?$"
     );
+    SEMVER_NUMERIC = "(?:0|[1-9][0-9]*)";
+    SEMVER_PRERELEASE_ID = "(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)";
+    SEMVER_REGEX = new RegExp(
+      `^${SEMVER_NUMERIC}\\.${SEMVER_NUMERIC}\\.${SEMVER_NUMERIC}(?:-${SEMVER_PRERELEASE_ID}(?:\\.${SEMVER_PRERELEASE_ID})*)?(?:\\+[0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*)?$`
+    );
+    RFC3339_REGEX = /^([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]+))?([Zz]|[+-][0-9]{2}:[0-9]{2})$/;
     RESTRICTED_NAME = "[0-9A-Za-z][0-9A-Za-z!#$&^_.+\\-]{0,126}";
     TOKEN = "[!#$%&'*+\\-.^_`|~0-9A-Za-z]+";
     QUOTED_STRING = '"(?:[\\t !#-\\[\\]-~]|\\\\[\\t !-~])*"';
@@ -44678,8 +45230,22 @@ var init_ard2 = __esm({
     DEPRECATED_MEDIA_TYPES = {
       "application/mcp-server+json": "application/mcp-server-card+json"
     };
+    SELF_DESCRIBING_MEDIA_TYPES = /* @__PURE__ */ new Set([
+      "application/ai-catalog+json",
+      "application/agent-card+json",
+      "application/a2a-agent-card+json",
+      "application/mcp-server-card+json",
+      "application/agent-skills+json",
+      "application/ai-registry+json"
+    ]);
     STANDARD_MEDIA_TYPES_REPR = `[${STANDARD_MEDIA_TYPES.map((t) => `'${t}'`).join(", ")}]`;
     __name(python_type_name, "python_type_name");
+    __name(python_str, "python_str");
+    __name(python_json_dumps, "python_json_dumps");
+    __name(rstrip, "rstrip");
+    __name(a_label, "a_label");
+    __name(denotes_domain, "denotes_domain");
+    __name(parse_timestamp, "parse_timestamp");
     __name(classify_media_type, "classify_media_type");
     __name(is_object, "is_object");
     COMBINATOR_BRANCH_REGEX = /\/(?:oneOf|anyOf)\/\d+(?:\/|$)|\/not(?:\/|$)/;
@@ -44742,7 +45308,7 @@ var init_ard2 = __esm({
         if (Array.isArray(entries)) {
           let bad = 0;
           entries.forEach((entry, idx) => {
-            const label = is_object(entry) ? String(entry["displayName"] || entry["identifier"] || `Entry #${idx}`) : `Entry #${idx}`;
+            const label = is_object(entry) ? python_str(entry["displayName"] || entry["identifier"] || `Entry #${idx}`) : `Entry #${idx}`;
             if (!ArdEntry(entry)) {
               const errors = (
                 /** @type {any} */
@@ -44776,9 +45342,18 @@ var init_ard2 = __esm({
         this.run_json_schema_validation(data30);
         lighthouse_logger_default.verbose("ARD", "Running custom semantic checks...");
         const root = is_object(data30) ? data30 : {};
-        const extra_roots = Object.keys(root).filter((k) => k !== "entries");
+        const extra_roots = Object.keys(root).filter((k) => !["specVersion", "entries", "host"].includes(k));
         if (extra_roots.length) {
           lighthouse_logger_default.verbose("ARD", `Top-level members ignored by ARD (transport-defined): ${extra_roots.sort().join(", ")}.`);
+        }
+        const spec_version = root["specVersion"];
+        if (spec_version === void 0 || spec_version === null) {
+          this.add_warning(
+            "Missing 'specVersion'. A document published under the Well-Known URI mechanism SHOULD carry the version of the document format (\xA75.1). The document is conformant without it, and a catalog consumer that requires the member does not accept it.",
+            "Root"
+          );
+        } else if (typeof spec_version !== "string") {
+          this.add_error(`'specVersion' must be a string (\xA75.1), not ${python_type_name(spec_version)}.`, "Root");
         }
         const entries = root["entries"];
         if (entries === void 0 || entries === null) {
@@ -44791,14 +45366,14 @@ var init_ard2 = __esm({
         lighthouse_logger_default.verbose("ARD", `Found ${entries.length} entries to validate.`);
         entries.forEach((raw_entry, idx) => {
           const entry = is_object(raw_entry) ? raw_entry : {};
-          const label = String(entry["displayName"] || entry["identifier"] || `Entry #${idx}`);
+          const label = python_str(entry["displayName"] || entry["identifier"] || `Entry #${idx}`);
           const ident = entry["identifier"];
           if (!ident) {
             this.add_error("Missing required 'identifier'.", label);
           } else {
-            const match = URN_REGEX.exec(ident);
+            const match = typeof ident === "string" ? URN_REGEX.exec(ident) : null;
             if (!match) {
-              this.add_error(`Identifier '${ident}' does not match the URN pattern 'urn:air:<publisher>:<name>[:<kind>]'.`, label);
+              this.add_warning(`Identifier '${python_str(ident)}' does not follow the URN convention 'urn:air:<publisher>:<name>[:<kind>]' (Appendix C). The entry is conformant; it has no publisher component for the binding of \xA74.5.1, and a registry incorporating it elsewhere is not required to preserve the identifier.`, label);
             } else {
               const groups = (
                 /** @type {Record<string, string|undefined>} */
@@ -44810,7 +45385,19 @@ var init_ard2 = __esm({
           }
           const disp_name = entry["displayName"];
           if (!disp_name) {
-            this.add_error("Missing required 'displayName'.", label);
+            const entry_type = entry["type"];
+            const base_type = typeof entry_type === "string" ? entry_type.split(";")[0].trim() : null;
+            if (base_type !== null && SELF_DESCRIBING_MEDIA_TYPES.has(base_type)) {
+              this.add_info(
+                "No 'displayName'. The artifact embeds a name of its own, so a consumer that has the artifact resolves one per \xA74.2 step 2.",
+                label
+              );
+            } else {
+              this.add_warning(
+                `No 'displayName', and '${base_type || python_str(entry_type)}' embeds no name of its own. A consumer falls back to the identifier's name component (\xA74.2 step 3).`,
+                label
+              );
+            }
           }
           const media_type = entry["type"];
           if (!media_type) {
@@ -44844,26 +45431,130 @@ var init_ard2 = __esm({
             }
             for (const q of queries) {
               if (typeof q !== "string") {
-                this.add_error(`Query '${q}' is not a string.`, label);
+                this.add_error(`Query '${python_str(q)}' is not a string.`, label);
               }
             }
           }
-          const trust = entry["trustManifest"];
-          if (trust !== void 0 && trust !== null) {
-            if (!is_object(trust)) {
-              this.add_error("'trustManifest' must be a JSON object.", label);
+          if ("trustManifest" in entry) {
+            this.add_warning(
+              "Carries the singular 'trustManifest'. The term is 'trustManifests', an array of manifests each carrying 'contributor' (\xA74.5). The entry stays structurally valid, and the manifest is not verified.",
+              label
+            );
+          }
+          const manifests = entry["trustManifests"];
+          if (manifests !== void 0 && manifests !== null) {
+            if (!Array.isArray(manifests)) {
+              this.add_error("'trustManifests' must be a JSON array (\xA74.5).", label);
             } else {
-              const trust_id = trust["identity"];
-              if (!trust_id) {
-                this.add_error("'trustManifest' is missing required 'identity' field.", label);
+              const publisher = typeof ident === "string" && URN_REGEX.exec(ident)?.groups?.publisher || null;
+              const publisher_manifests = [];
+              for (const [position, manifest] of manifests.entries()) {
+                if (!is_object(manifest)) {
+                  this.add_error(`'trustManifests[${position}]' must be a JSON object (\xA74.5).`, label);
+                  continue;
+                }
+                const contributor = manifest["contributor"];
+                if (typeof contributor !== "string" || !contributor) {
+                  this.add_error(
+                    `'trustManifests[${position}]' is missing required 'contributor' (\xA74.5.1): its claims are attributed to nobody.`,
+                    label
+                  );
+                  continue;
+                }
+                const signer = is_object(manifest["signature"]) ? manifest["signature"]["signer"] : null;
+                if (signer !== void 0 && signer !== null && signer !== contributor) {
+                  this.add_error(
+                    `'trustManifests[${position}].signature.signer' is '${python_str(signer)}' and 'contributor' is '${contributor}'. They MUST be equal (\xA74.5.1).`,
+                    label
+                  );
+                }
+                if (publisher && denotes_domain(contributor, publisher)) {
+                  publisher_manifests.push(contributor);
+                }
+              }
+              if (publisher && manifests.length && !publisher_manifests.length) {
+                this.add_info(
+                  `No publisher manifest: no 'contributor' denotes '${publisher}' (\xA74.5.1). Third-party claims stand on their own and are treated as unverified; the entry is not rejected for carrying them.`,
+                  label
+                );
+              } else if (publisher_manifests.length) {
+                lighthouse_logger_default.verbose("ARD", `[${label}] Publisher manifest: '${publisher_manifests[0]}' denotes '${publisher}'.`);
+              } else if (manifests.length && !publisher) {
+                this.add_info(
+                  "The identifier carries no publisher component, so \xA74.5.1's binding has nothing to compare and the entry carries no publisher manifest.",
+                  label
+                );
               }
             }
           }
         });
+        this.check_versions(entries);
         if ("collections" in root) {
           this.add_warning("Found 'collections' at root. Top-level collections were removed; ARD ignores unrecognized top-level members, so this does not invalidate the manifest, but hierarchies should be modeled inside 'entries'.", "Root");
         }
         return this.errors.length === 0;
+      }
+      /**
+       * Check version uniqueness and ordering across a manifest's entries (\u00a74.6).
+       * @param {Array<unknown>} entries
+       */
+      check_versions(entries) {
+        const by_identifier = /* @__PURE__ */ new Map();
+        for (const entry of entries) {
+          if (is_object(entry) && typeof entry["identifier"] === "string") {
+            const group = by_identifier.get(entry["identifier"]) || [];
+            group.push(entry);
+            by_identifier.set(entry["identifier"], group);
+          }
+        }
+        for (const [ident, group] of by_identifier) {
+          const invalid = group.filter((entry) => "version" in entry && typeof entry["version"] !== "string");
+          for (const entry of invalid) {
+            this.add_error(`'version' ${python_json_dumps(entry["version"])} MUST be a string (\xA74.6).`, ident);
+          }
+          if (group.length < 2) {
+            continue;
+          }
+          if (group.some((entry) => !("version" in entry))) {
+            this.add_error(`Listed ${group.length} times and at least one entry has no 'version'. An entry without 'version' MUST be the only entry with its identifier (\xA74.6).`, ident);
+            continue;
+          }
+          if (invalid.length) {
+            continue;
+          }
+          const counts = /* @__PURE__ */ new Map();
+          for (const entry of group) {
+            counts.set(entry["version"], (counts.get(entry["version"]) || 0) + 1);
+          }
+          const duplicates = [...counts].filter(([, count]) => count > 1).map(([version]) => version).sort();
+          for (const version of duplicates) {
+            this.add_error(`Version ${python_json_dumps(version)} is listed ${counts.get(version)} times. 'identifier' and 'version' together MUST be unique within a document (\xA74.6).`, ident);
+          }
+          if (duplicates.length) {
+            continue;
+          }
+          const semver = group.every((entry) => SEMVER_REGEX.test(entry["version"]));
+          if (semver) {
+            const keys = group.map((entry) => entry["version"].split("+")[0]);
+            if (new Set(keys).size === keys.length) {
+              lighthouse_logger_default.verbose("ARD", `[${ident}] ${group.length} versions, ordered by Semantic Versioning precedence (\xA74.6).`);
+            } else {
+              this.add_warning(`${group.length} versions that cannot be ordered: two have equal Semantic Versioning precedence once build metadata is ignored, so a registry cannot tell which is the latest (\xA74.6).`, ident);
+            }
+            continue;
+          }
+          if (group.some((entry) => SEMVER_REGEX.test(entry["version"]))) {
+            this.add_warning("Some versions are Semantic Versioning 2.0.0 strings and some are not, so every version is ordered by 'updatedAt' instead of precedence (\xA74.6).", ident);
+          }
+          const times = group.map((entry) => parse_timestamp(entry["updatedAt"]));
+          if (times.includes(null)) {
+            this.add_warning(`${group.length} versions that cannot be ordered: not every version is a Semantic Versioning 2.0.0 string and some entry has no valid 'updatedAt' with a UTC offset, so a registry cannot tell which is the latest (\xA74.6).`, ident);
+          } else if (new Set(times).size !== times.length) {
+            this.add_warning(`${group.length} versions that cannot be ordered: not every version is a Semantic Versioning 2.0.0 string and two entries have the same 'updatedAt', so a registry cannot tell which is the latest (\xA74.6).`, ident);
+          } else {
+            lighthouse_logger_default.verbose("ARD", `[${ident}] ${group.length} versions, not all Semantic Versioning strings, so ordered by 'updatedAt' (\xA74.6).`);
+          }
+        }
       }
     };
   }
@@ -44875,7 +45566,7 @@ __export(ard_schema_exports, {
   UIStrings: () => UIStrings95,
   default: () => ard_schema_default
 });
-var HTTP_CLIENT_ERROR_CODE_LOW, HTTP_SERVER_ERROR_CODE_LOW, UIStrings95, LEGACY_SOURCES, str_94, ArdSchema, ard_schema_default;
+var HTTP_CLIENT_ERROR_CODE_LOW, HTTP_SERVER_ERROR_CODE_LOW, UIStrings95, str_94, ArdSchema, ard_schema_default;
 var init_ard_schema = __esm({
   "core/audits/agentic/ard-schema.js"() {
     "use strict";
@@ -44895,12 +45586,12 @@ var init_ard_schema = __esm({
       title: "ARD manifest is valid",
       /** Title of a Lighthouse audit that evaluates whether the site's Agentic Resource Discovery (ARD) manifest conforms to the ARD specification. Shown when invalid. "ARD" should not be translated. */
       failureTitle: "ARD manifest is invalid",
-      /** Description of a Lighthouse audit that tells the user why their Agentic Resource Discovery (ARD) manifest must match the ARD specification. "ARD", "/.well-known/ard.json" and "rel="ard"" should not be translated. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. */
-      description: 'A valid Agentic Resource Discovery (ARD) manifest, served at `/.well-known/ard.json` or linked with `rel="ard"`, lets AI agents and registries discover and verify your resources. [Learn more about the ARD audit](https://developer.chrome.com/docs/lighthouse/agentic-browsing/ard).',
+      /** Description of a Lighthouse audit that tells the user why their Agentic Resource Discovery (ARD) manifest must match the ARD specification. "ARD", "/.well-known/ai-catalog.json", "/.well-known/ard.json", "rel="ai-catalog"" and "rel="ard"" should not be translated. This is displayed after a user expands the section to see more. No character length limits. The last sentence starting with 'Learn' becomes link text to additional documentation. */
+      description: 'A valid Agentic Resource Discovery (ARD) manifest, served at `/.well-known/ai-catalog.json` or `/.well-known/ard.json`, or linked with `rel="ai-catalog"` or `rel="ard"`, lets AI agents and registries discover and verify your resources. [Learn more about the ARD audit](https://developer.chrome.com/docs/lighthouse/agentic-browsing/ard).',
       /** Explanatory message stating that the Agentic Resource Discovery (ARD) manifest could not be loaded for schema validation. "ARD" should not be translated. */
       explanation: "ARD manifest could not be loaded for schema validation.",
-      /** Table item describing that the Agentic Resource Discovery (ARD) manifest was only found at a legacy location that ARD consumers are not required to check. "ARD", "/.well-known/ai-catalog.json", "rel="ai-catalog"", "/.well-known/ard.json" and "rel="ard"" should not be translated. */
-      legacyDiscovery: 'Manifest was only found through a legacy location (`/.well-known/ai-catalog.json` or `rel="ai-catalog"`). ARD consumers are not required to check these, so ARD consumers may not discover your resources. Serve the manifest at `/.well-known/ard.json` or link it with `rel="ard"`.',
+      /** Table item describing that the site serves two different Agentic Resource Discovery (ARD) manifests at the two standard locations. "ARD", "/.well-known/ai-catalog.json" and "/.well-known/ard.json" should not be translated. */
+      conflictingWellKnown: "`/.well-known/ai-catalog.json` and `/.well-known/ard.json` serve different content. ARD consumers read both, so serve the same manifest at both paths.",
       /**
        * @description Table item describing that a location the site advertises for its Agentic Resource Discovery (ARD) manifest (for example, a link on the page) returned an unsuccessful HTTP status code. "ARD" should not be translated.
        * @example {404} statusCode
@@ -44915,7 +45606,6 @@ var init_ard_schema = __esm({
       /** Table item value for an error severity. */
       itemSeverityError: "Error"
     };
-    LEGACY_SOURCES = /* @__PURE__ */ new Set(["legacyHtmlLink", "legacyHttpHeaderLink", "legacyWellKnown"]);
     str_94 = createIcuMessageFn("core/audits/agentic/ard-schema.js", UIStrings95);
     ArdSchema = class _ArdSchema extends Audit {
       static {
@@ -44951,12 +45641,12 @@ var init_ard_schema = __esm({
         const ard = artifacts.AgentResourceDiscovery;
         const signals = ard.discoverySignals;
         const hasExplicitSignal = Boolean(
-          signals.robotsTxtAgentmap || signals.htmlLink || signals.httpHeaderLink || signals.legacyHtmlLink || signals.legacyHttpHeaderLink
+          signals.robotsTxtAgentmap || signals.htmlLink || signals.httpHeaderLink || signals.aiCatalogHtmlLink || signals.aiCatalogHttpHeaderLink
         );
-        const isClientError = Boolean(
+        const isClientError2 = Boolean(
           ard.status && ard.status >= HTTP_CLIENT_ERROR_CODE_LOW && ard.status < HTTP_SERVER_ERROR_CODE_LOW
         );
-        if (!hasExplicitSignal && isClientError) {
+        if (!hasExplicitSignal && isClientError2) {
           return {
             score: 1,
             notApplicable: true
@@ -44997,10 +45687,10 @@ var init_ard_schema = __esm({
         for (const failedSource of ard.failedSources) {
           issues.push(_ArdSchema.makeFailedSourceItem(failedSource, itemSeverityLow));
         }
-        if (LEGACY_SOURCES.has(ard.discoverySource)) {
+        if (ard.conflictingWellKnownUrl) {
           issues.push({
-            element: ard.catalogUrl,
-            issue: str_94(UIStrings95.legacyDiscovery),
+            element: ard.conflictingWellKnownUrl,
+            issue: str_94(UIStrings95.conflictingWellKnown),
             severity: itemSeverityLow
           });
         }
@@ -45730,6 +46420,7 @@ var init_web_features_data = __esm({
         "text-underline-position": "2020-07-28",
         "text-wrap-balance": "2024-05-13",
         textarea: "2015-07-29",
+        textpath: "2020-01-15",
         time: "2017-10-24",
         title: "2015-07-29",
         "title-attr": "2015-07-29",
@@ -45824,6 +46515,7 @@ var init_web_features_data = __esm({
         "active-view-transition": "2026-01-13",
         alpha: "2026-09-14",
         "alt-text-generated-content": "2024-07-09",
+        "anchor-positioning": "2026-12-08",
         "animations-css-animation-accessors": "2026-09-14",
         arianotify: "2026-09-14",
         "async-clipboard": "2024-06-11",
@@ -45832,7 +46524,9 @@ var init_web_features_data = __esm({
         "atomics-wait-async": "2025-11-11",
         autocorrect: "2026-09-11",
         "backdrop-filter": "2024-09-16",
+        "background-clip-border-area": "2026-12-08",
         "baseline-shift": "2026-03-24",
+        "blocking-render": "2026-12-08",
         "canvas-2d-willreadfrequently": "2024-09-16",
         "clipboard-supports": "2025-03-31",
         "composed-ranges": "2025-08-19",
@@ -45843,6 +46537,7 @@ var init_web_features_data = __esm({
         "contrast-color": "2026-04-10",
         "cookie-enabled": "2024-09-16",
         "crisp-edges": "2026-05-07",
+        "cross-document-view-transitions": "2026-12-08",
         "css-typed-om": "2026-11-24",
         "details-content": "2025-09-16",
         "details-name": "2024-09-03",
@@ -45861,6 +46556,7 @@ var init_web_features_data = __esm({
         "gradient-interpolation": "2024-06-11",
         highlight: "2026-03-24",
         http3: "2024-09-16",
+        "import-maps-multiple": "2026-12-08",
         "input-file-webkitdirectory": "2025-08-19",
         "intl-duration-format": "2025-03-04",
         "intl-locale-info": "2026-07-21",
@@ -45874,6 +46570,7 @@ var init_web_features_data = __esm({
         "largest-contentful-paint": "2025-12-12",
         "light-dark-image": "2026-09-14",
         "link-rel-dns-prefetch": "2025-09-15",
+        "link-rel-expect": "2026-12-08",
         "math-sum-precise": "2026-04-10",
         "media-pseudos": "2026-11-19",
         navigation: "2026-01-13",
@@ -45917,6 +46614,7 @@ var init_web_features_data = __esm({
         "sibling-count": "2026-08-18",
         "starting-style": "2024-08-06",
         "target-text": "2024-12-11",
+        "text-box": "2026-08-18",
         "text-decoration-skip-ink-all": "2026-05-07",
         "text-decoration-spelling-grammar": "2025-12-12",
         "text-indent-each-line": "2026-03-13",
@@ -45951,7 +46649,6 @@ var init_web_features_data = __esm({
         "alignment-baseline",
         "alternative-style-sheets",
         "ambient-light",
-        "anchor-positioning",
         "anchor-positioning-animations",
         "anchor-positioning-position-visibility-plurals",
         "anchor-positioning-transforms",
@@ -45971,7 +46668,6 @@ var init_web_features_data = __esm({
         "autocapitalize",
         "autofill",
         "background-attachment",
-        "background-clip-border-area",
         "background-clip-text",
         "background-fetch",
         "background-sync",
@@ -45982,7 +46678,7 @@ var init_web_features_data = __esm({
         "beforeinstallprompt",
         "beforeunload",
         "bfcache-blocking-reasons",
-        "blocking-render",
+        "bigint-math",
         "border-shape",
         "box-decoration-break",
         "calc-size",
@@ -46024,7 +46720,6 @@ var init_web_features_data = __esm({
         "corner",
         "corner-shape",
         "counter-reset-reversed",
-        "cross-document-view-transitions",
         "cross-fade",
         "css-modules",
         "css-object-model-csspseudoelement",
@@ -46134,7 +46829,6 @@ var init_web_features_data = __esm({
         "ime-mode",
         "import-assertions",
         "import-defer",
-        "import-maps-multiple",
         "initial-letter",
         "ink",
         "input-color",
@@ -46164,7 +46858,6 @@ var init_web_features_data = __esm({
         "layout-instability",
         "line-clamp",
         "link-parameters",
-        "link-rel-expect",
         "link-rel-prefetch",
         "link-to",
         "loading-lazy-media",
@@ -46315,7 +47008,6 @@ var init_web_features_data = __esm({
         "template-for",
         "temporal",
         "text-autospace",
-        "text-box",
         "text-decoration-inset",
         "text-decoration-line-blink",
         "text-decoration-selection",
@@ -46371,6 +47063,7 @@ var init_web_features_data = __esm({
         "webgpu-subgroups",
         "webhid",
         "webnn",
+        "webrtc-diagnostic-logging",
         "webusb",
         "webvr",
         "webvtt-cue-alignment",
@@ -48503,14 +49196,14 @@ var init_js_bundles = __esm({
       static async compute_(artifacts) {
         const { SourceMaps: SourceMaps2, Scripts: Scripts2 } = artifacts;
         const bundles = [];
-        for (const SourceMap2 of SourceMaps2) {
-          if (!SourceMap2.map) continue;
-          const { scriptId, map: rawMap } = SourceMap2;
-          if (!rawMap.mappings) continue;
+        for (const SourceMap3 of SourceMaps2) {
+          if (!SourceMap3.map) continue;
+          const { scriptId, map: rawMap } = SourceMap3;
+          if (!rawMap.mappings && !rawMap.sections?.length) continue;
           const script = Scripts2.find((s) => s.scriptId === scriptId);
           if (!script) continue;
-          const compiledUrl = SourceMap2.scriptUrl || "compiled.js";
-          const mapUrl = SourceMap2.sourceMapUrl || "compiled.js.map";
+          const compiledUrl = SourceMap3.scriptUrl || "compiled.js";
+          const mapUrl = SourceMap3.sourceMapUrl || "compiled.js.map";
           const map = new SDK_default.SourceMap(compiledUrl, mapUrl, rawMap);
           const sizes = computeGeneratedFileSizes2(map, script.length || 0, script.content || "");
           const bundle = {
@@ -48535,10 +49228,6 @@ var init_deprecations_strings = __esm({
     "use strict";
     init_process_global();
     UIStrings101 = {
-      /**
-       * @description This warning occurs when the website uses Attribution Reporting.
-       */
-      AttributionReporting: "Attribution Reporting is deprecated and will be removed. See https://goo.gle/ps-status for details.",
       /**
        * @description We show this warning when 1) an 'authorization' header is attached to the request by scripts, 2) there is no 'authorization' in the 'access-control-allow-headers' header in the response, and 3) there is a wildcard symbol ('*') in the 'access-control-allow-header' header in the response. This is allowed now, but we're planning to reject such responses and require responses to have an 'access-control-allow-headers' containing 'authorization'.
        */
@@ -48821,9 +49510,6 @@ var init_deprecations_strings = __esm({
       XSLT: "XSLTProcessor and XSLT Processing Instructions have been deprecated by all browsers. These features will be removed from this browser soon."
     };
     DEPRECATIONS_METADATA = {
-      "AttributionReporting": {
-        "chromeStatusFeature": 6320639375966208
-      },
       "AuthorizationCoveredByWildcard": {
         "milestone": 97
       },
@@ -52388,6 +53074,17 @@ __export(link_text_exports, {
   UIStrings: () => UIStrings124,
   default: () => link_text_default
 });
+function isFullUrl(text) {
+  if (/\s/.test(text) || !/^https?:\/\//i.test(text)) {
+    return false;
+  }
+  try {
+    const url = new URL(text);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 var nonDescriptiveLinkTexts, UIStrings124, str_122, LinkText, link_text_default;
 var init_link_text = __esm({
   "core/audits/seo/link-text.js"() {
@@ -52531,6 +53228,7 @@ var init_link_text = __esm({
     }`
     };
     str_122 = createIcuMessageFn("core/audits/seo/link-text.js", UIStrings124);
+    __name(isFullUrl, "isFullUrl");
     LinkText = class extends Audit {
       static {
         __name(this, "LinkText");
@@ -52560,8 +53258,12 @@ var init_link_text = __esm({
           url_utils_default.equalWithExcludedFragments(link.href, artifacts.URL.finalDisplayedUrl)) {
             return false;
           }
-          const searchTerm = link.text.trim().toLowerCase();
-          if (searchTerm) {
+          const trimmedText = link.text.trim();
+          if (trimmedText) {
+            if (isFullUrl(trimmedText)) {
+              return true;
+            }
+            const searchTerm = trimmedText.toLowerCase();
             if (link.textLang) {
               const lang = link.textLang.split("-")[0];
               if (nonDescriptiveLinkTexts[lang] && nonDescriptiveLinkTexts[lang].has(searchTerm)) {
@@ -53339,10 +54041,14 @@ var init_valid_source_maps = __esm({
             errors.push({ error: sourceMap.errorMessage });
           }
           if (sourceMap?.map) {
-            const sourcesContent = sourceMap.map.sourcesContent || [];
+            const maps = sourceMap.map.sections ? sourceMap.map.sections.map((section) => section.map) : [sourceMap.map];
             let missingSourcesContentCount = 0;
-            for (let i = 0; i < sourceMap.map.sources.length; i++) {
-              if (sourcesContent.length < i || !sourcesContent[i]) missingSourcesContentCount += 1;
+            for (const map of maps) {
+              if (!map) continue;
+              const sourcesContent = map.sourcesContent || [];
+              for (let i = 0; i < map.sources.length; i++) {
+                if (sourcesContent.length < i || !sourcesContent[i]) missingSourcesContentCount += 1;
+              }
             }
             if (missingSourcesContentCount > 0) {
               errors.push({ error: str_128(
@@ -53519,6 +54225,8 @@ var init_webmcp_registered_tools = __esm({
       columnDeclarativeElement: "Element",
       /** Label for a column in a data table; entries will be the input schema of a WebMCP tool. */
       columnInputSchema: "Input schema",
+      /** Label for a column in a data table; entries will be the output schema of a WebMCP tool. */
+      columnOutputSchema: "Output schema",
       /** Title for the table listing imperative WebMCP tools. */
       titleImperativeTools: "Imperative Tools",
       /** Title for the table listing declarative WebMCP tools. */
@@ -53593,7 +54301,8 @@ var init_webmcp_registered_tools = __esm({
           } else {
             imperativeResults.push({
               ...item,
-              source
+              source,
+              outputSchema: tool.outputSchema ? JSON.stringify(tool.outputSchema, null, 2) : void 0
             });
           }
         }
@@ -53609,6 +54318,11 @@ var init_webmcp_registered_tools = __esm({
             },
             { key: "inputSchema", valueType: "code", label: str_130(UIStrings132.columnInputSchema) }
           ];
+          if (imperativeResults.some((item) => item.outputSchema)) {
+            headings.push(
+              { key: "outputSchema", valueType: "code", label: str_130(UIStrings132.columnOutputSchema) }
+            );
+          }
           const table = Audit.makeTableDetails(headings, imperativeResults);
           list.push(Audit.makeListDetailSectionItem(table, str_130(UIStrings132.titleImperativeTools)));
         }
@@ -56575,7 +57289,7 @@ Box="0 0 16 26" xmlns="http://www.w3.org/2000/svg"><g fill="%23D8D8D8" fill-rule
  height="26" viewBox="0 0 16 26" xmlns="http://www.w3.org/2000/svg"><path d="M7 0h2v26H7z" fill="%23D8D8D8" fill-rule="evenodd"/></svg>\');\n      }\n      .lh-crc .lh-crc-tree {\n        font-size: 14px;\n        width: 100%;\n        overflow-x: auto;\n      }\n      .lh-crc .lh-crc-node {\n        height: 26px;\n        line-height: 26px;\n        white-space: nowrap;\n      }\n      .lh-crc .lh-crc-node__longest {\n        color: var(--color-average-secondary);\n      }\n      .lh-crc .lh-crc-node__tree-value {\n        margin-left: 10px;\n      }\n      .lh-crc .lh-crc-node__tree-value div {\n        display: inline;\n      }\n      .lh-crc .lh-crc-node__chain-duration {\n        font-weight: 700;\n      }\n      .lh-crc .lh-crc-initial-nav {\n        color: #595959;\n        font-style: italic;\n      }\n      .lh-crc__summary-value {\n        margin-bottom: 10px;\n      }\n    `);let r=o.createElement("div"),i=o.createElement("div","lh-crc__summary-value"),a=o.createElement("span","lh-crc__longest_duration_lab\
 el"),l=o.createElement("b","lh-crc__longest_duration");i.append(" ",a," ",l," "),r.append(" ",i," ");let s=o.createElement("div","lh-crc"),c=o.createElement("div","lh-crc-initial-nav");return s.append(" ",c," "," "),t.append(" ",n," ",r," ",s," "),e.append(t),e}function Je(o){let e=o.createFragment(),t=o.createElement("div","lh-crc-node"),n=o.createElement("span","lh-crc-node__tree-marker"),r=o.createElement("span","lh-crc-node__tree-value");return t.append(" ",n," ",r," "),e.append(t),e}function Ye(o){let e=o.createFragment(),t=o.createElement("div","lh-element-screenshot"),n=o.createElement("div","lh-element-screenshot__content"),r=o.createElement("div","lh-element-screenshot__image"),i=o.createElement("div","lh-element-screenshot__mask"),a=o.createElementNS("http://www.w3.org/2000/svg","svg");a.setAttribute("height","0"),a.setAttribute("width","0");let l=o.createElementNS("http://www.w3.org/2000/svg","defs"),s=o.createElementNS("http://www.w3.org/2000/svg","clipPath");s.setAttribute\
 ("clipPathUnits","objectBoundingBox"),l.append(" ",s," "," "),a.append(" ",l," "),i.append(" ",a," ");let c=o.createElement("div","lh-element-screenshot__element-marker");return r.append(" ",i," ",c," "),n.append(" ",r," "),t.append(" ",n," "),e.append(t),e}function Qe(o){let e=o.createFragment(),t=o.createElement("div","lh-exp-gauge-component"),n=o.createElement("div","lh-exp-gauge__wrapper");n.setAttribute("target","_blank");let r=o.createElement("div","lh-exp-gauge__svg-wrapper"),i=o.createElementNS("http://www.w3.org/2000/svg","svg","lh-exp-gauge"),a=o.createElementNS("http://www.w3.org/2000/svg","g","lh-exp-gauge__inner"),l=o.createElementNS("http://www.w3.org/2000/svg","circle","lh-exp-gauge__bg"),s=o.createElementNS("http://www.w3.org/2000/svg","circle","lh-exp-gauge__base lh-exp-gauge--faded"),c=o.createElementNS("http://www.w3.org/2000/svg","circle","lh-exp-gauge__arc"),d=o.createElementNS("http://www.w3.org/2000/svg","text","lh-exp-gauge__percentage");a.append(" ",l," ",s," "\
-,c," ",d," ");let h=o.createElementNS("http://www.w3.org/2000/svg","g","lh-exp-gauge__outer"),p=o.createElementNS("http://www.w3.org/2000/svg","circle","lh-cover");h.append(" ",p," ");let m=o.createElementNS("http://www.w3.org/2000/svg","text","lh-exp-gauge__label");return m.setAttribute("text-anchor","middle"),m.setAttribute("x","0"),m.setAttribute("y","60"),i.append(" ",a," ",h," ",m," "),r.append(" ",i," "),n.append(" ",r," "),t.append(" ",n," "),e.append(t),e}function Xe(o){let e=o.createFragment(),t=o.createElement("style");t.append(`\n    .lh-footer {\n      padding: var(--footer-padding-vertical) calc(var(--default-padding) * 2);\n      max-width: var(--report-content-max-width);\n      margin: 0 auto;\n    }\n    .lh-footer .lh-generated {\n      text-align: center;\n    }\n  `),e.append(t);let n=o.createElement("footer","lh-footer"),r=o.createElement("ul","lh-meta__items");r.append(" ");let i=o.createElement("div","lh-generated"),a=o.createElement("b");a.append("Lighthouse");let l=o.cr\
+,c," ",d," ");let h=o.createElementNS("http://www.w3.org/2000/svg","g","lh-exp-gauge__outer"),p=o.createElementNS("http://www.w3.org/2000/svg","circle","lh-cover");h.append(" ",p," ");let g=o.createElementNS("http://www.w3.org/2000/svg","text","lh-exp-gauge__label");return g.setAttribute("text-anchor","middle"),g.setAttribute("x","0"),g.setAttribute("y","60"),i.append(" ",a," ",h," ",g," "),r.append(" ",i," "),n.append(" ",r," "),t.append(" ",n," "),e.append(t),e}function Xe(o){let e=o.createFragment(),t=o.createElement("style");t.append(`\n    .lh-footer {\n      padding: var(--footer-padding-vertical) calc(var(--default-padding) * 2);\n      max-width: var(--report-content-max-width);\n      margin: 0 auto;\n    }\n    .lh-footer .lh-generated {\n      text-align: center;\n    }\n  `),e.append(t);let n=o.createElement("footer","lh-footer"),r=o.createElement("ul","lh-meta__items");r.append(" ");let i=o.createElement("div","lh-generated"),a=o.createElement("b");a.append("Lighthouse");let l=o.cr\
 eateElement("span","lh-footer__version"),s=o.createElement("a","lh-footer__version_issue");return s.setAttribute("href","https://github.com/GoogleChrome/Lighthouse/issues"),s.setAttribute("target","_blank"),s.setAttribute("rel","noopener"),s.append("File an issue"),i.append(" "," Generated by ",a," ",l," | ",s," "),n.append(" ",r," ",i," "),e.append(n),e}function et(o){let e=o.createFragment(),t=o.createElement("a","lh-fraction__wrapper"),n=o.createElement("div","lh-fraction__content-wrapper"),r=o.createElement("div","lh-fraction__content"),i=o.createElement("div","lh-fraction__background");r.append(" ",i," "),n.append(" ",r," ");let a=o.createElement("div","lh-fraction__label");return t.append(" ",n," ",a," "),e.append(t),e}function tt(o){let e=o.createFragment(),t=o.createElement("a","lh-gauge__wrapper"),n=o.createElement("div","lh-gauge__svg-wrapper"),r=o.createElementNS("http://www.w3.org/2000/svg","svg","lh-gauge");r.setAttribute("viewBox","0 0 120 120");let i=o.createElementNS("h\
 ttp://www.w3.org/2000/svg","circle","lh-gauge-base");i.setAttribute("r","56"),i.setAttribute("cx","60"),i.setAttribute("cy","60"),i.setAttribute("stroke-width","8");let a=o.createElementNS("http://www.w3.org/2000/svg","circle","lh-gauge-arc");a.setAttribute("r","56"),a.setAttribute("cx","60"),a.setAttribute("cy","60"),a.setAttribute("stroke-width","8"),r.append(" ",i," ",a," "),n.append(" ",r," ");let l=o.createElement("div","lh-gauge__percentage"),s=o.createElement("div","lh-gauge__label");return t.append(" "," ",n," ",l," "," ",s," "),e.append(t),e}function nt(o){let e=o.createFragment(),t=o.createElement("style");t.append(`\n    /* CSS Fireworks. Originally by Eddie Lin\n       https://codepen.io/paulirish/pen/yEVMbP\n    */\n    .lh-pyro {\n      display: none;\n      z-index: 1;\n      pointer-events: none;\n    }\n    .lh-score100 .lh-pyro {\n      display: block;\n    }\n    .lh-score100 .lh-lighthouse stop:first-child {\n      stop-color: hsla(200, 12%, 95%, 0);\n    }\n    .lh-score100 .lh-l\
 ighthouse stop:last-child {\n      stop-color: hsla(65, 81%, 76%, 1);\n    }\n\n    .lh-pyro > .lh-pyro-before, .lh-pyro > .lh-pyro-after {\n      position: absolute;\n      width: 5px;\n      height: 5px;\n      border-radius: 2.5px;\n      box-shadow: 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff;\n      animation: 1s bang ease-out infinite backwards,  1s gravity ease-in infinite backwards,  5s position linear infinite backwards;\n      animation-delay: 1s, 1s, 1s;\n    }\n\n    .lh-pyro > .lh-pyro-after {\n      animation-delay: 2.25s, 2.25s, \
@@ -56623,134 +57337,134 @@ repeat;\n}\n\n.lh-buttons {\n  display: flex;\n  flex-wrap: wrap;\n  margin: var
 ge: var(--baseline-high-icon-url);\n}\n.lh-baseline-status--low::before {\n  background-image: var(--baseline-low-icon-url);\n}\n.lh-baseline-status--limited::before {\n  background-image: var(--baseline-limited-icon-url);\n}\n\n/* Score */\n\n.lh-audit__score-icon {\n  width: var(--score-icon-size);\n  height: var(--score-icon-size);\n  margin: var(--score-icon-margin);\n}\n\n.lh-audit--pass .lh-audit__display-text {\n  color: var(--color-pass-secondary);\n}\n.lh-audit--pass .lh-audit__score-icon,\n.lh-scorescale-range--pass::before {\n  border-radius: 100%;\n  background: var(--color-pass);\n}\n\n.lh-audit--average .lh-audit__display-text {\n  color: var(--color-average-secondary);\n}\n.lh-audit--average .lh-audit__score-icon,\n.lh-scorescale-range--average::before {\n  background: var(--color-average);\n  width: var(--icon-square-size);\n  height: var(--icon-square-size);\n}\n\n.lh-audit--fail .lh-audit__display-text {\n  color: var(--color-fail-secondary);\n}\n.lh-audit--fail .lh-audit__score-icon,\n.lh-audit--error .lh-\
 audit__score-icon,\n.lh-scorescale-range--fail::before {\n  border-left: calc(var(--score-icon-size) / 2) solid transparent;\n  border-right: calc(var(--score-icon-size) / 2) solid transparent;\n  border-bottom: var(--score-icon-size) solid var(--color-fail);\n}\n\n.lh-audit--error .lh-audit__score-icon,\n.lh-metric--error .lh-metric__icon {\n  background-image: var(--error-icon-url);\n  background-repeat: no-repeat;\n  background-position: center;\n  border: none;\n}\n\n.lh-gauge__wrapper--fail .lh-gauge--error {\n  background-image: var(--error-icon-url);\n  background-repeat: no-repeat;\n  background-position: center;\n  transform: scale(0.5);\n  top: var(--score-container-padding);\n}\n\n.lh-audit--manual .lh-audit__display-text,\n.lh-audit--notapplicable .lh-audit__display-text {\n  color: var(--color-gray-600);\n}\n.lh-audit--manual .lh-audit__score-icon,\n.lh-audit--notapplicable .lh-audit__score-icon {\n  border: calc(0.2 * var(--score-icon-size)) solid var(--color-gray-400);\n  border-radius: 100%;\n  backg\
 round: none;\n}\n\n.lh-audit--informative .lh-audit__display-text {\n  color: var(--color-gray-600);\n}\n\n.lh-audit--informative .lh-audit__score-icon {\n  border: calc(0.2 * var(--score-icon-size)) solid var(--color-gray-400);\n  border-radius: 100%;\n}\n\n.lh-audit__description,\n.lh-audit__stackpack {\n  color: var(--report-text-color-secondary);\n}\n.lh-audit__adorn {\n  border: 1px solid var(--color-gray-500);\n  border-radius: 3px;\n  margin: 0 3px;\n  padding: 0 2px;\n  line-height: 1.1;\n  display: inline-block;\n  font-size: 90%;\n  color: var(--report-text-color-secondary);\n}\n\n.lh-category-header__description  {\n  text-align: center;\n  color: var(--color-gray-700);\n  margin: 0px auto;\n  max-width: 400px;\n}\n\n\n.lh-audit__display-text,\n.lh-chevron-container {\n  margin: 0 var(--audit-margin-horizontal);\n}\n.lh-chevron-container {\n  margin-right: 0;\n}\n\n.lh-audit__title-and-text {\n  flex: 1;\n}\n\n.lh-audit__title-and-text code {\n  color: var(--snippet-color);\n  font-size: var(--report-monospace-font-size);\n\
-}\n\n/* Prepend display text with em dash separator. */\n.lh-audit__display-text:not(:empty):before {\n  content: \'\\u2014\';\n  margin-right: var(--audit-margin-horizontal);\n}\n\n/* Expandable Details (Audit Groups, Audits) */\n.lh-audit__header {\n  display: flex;\n  align-items: center;\n  padding: var(--default-padding);\n}\n\n\n.lh-metricfilter {\n  display: grid;\n  justify-content: end;\n  align-items: center;\n  grid-auto-flow: column;\n  gap: 4px;\n  color: var(--color-gray-700);\n}\n\n.lh-metricfilter__radio {\n  /*\n   * Instead of hiding, position offscreen so it\'s still accessible to screen readers\n   * https://bugs.chromium.org/p/chromium/issues/detail?id=1439785\n   */\n  position: fixed;\n  left: -9999px;\n}\n.lh-metricfilter input[type=\'radio\']:focus-visible + label {\n  outline: -webkit-focus-ring-color auto 1px;\n}\n\n.lh-metricfilter__label {\n  display: inline-flex;\n  padding: 0 4px;\n  height: 16px;\n  text-decoration: underline;\n  align-items: center;\n  cursor: pointer;\n  font-size: 90%;\n}\n\n.lh-metricf\
-ilter__label--active {\n  background: var(--color-blue-primary);\n  color: var(--color-white);\n  border-radius: 3px;\n  text-decoration: none;\n}\n/* Give the \'All\' choice a more muted display */\n.lh-metricfilter__label--active[for="metric-All"] {\n  background-color: var(--color-blue-200) !important;\n  color: black !important;\n}\n\n.lh-metricfilter__text {\n  margin-right: 8px;\n}\n\n/* If audits are filtered, hide the itemcount for Passed Audits\\u2026 */\n.lh-category--filtered .lh-audit-group .lh-audit-group__itemcount {\n  display: none;\n}\n\n\n.lh-audit__header:hover {\n  background-color: var(--color-hover);\n}\n\n/* We want to hide the browser\'s default arrow marker on summary elements. Admittedly, it\'s complicated. */\n.lh-root details > summary {\n  /* Blink 89+ and Firefox will hide the arrow when display is changed from (new) default of \\`list-item\\` to block.  https://chromestatus.com/feature/6730096436051968*/\n  display: block;\n}\n/* Safari and Blink <=88 require using the -webkit-details-marker \
-selector */\n.lh-root details > summary::-webkit-details-marker {\n  display: none;\n}\n\n/* Perf Metric */\n\n.lh-metrics-container {\n  display: grid;\n  grid-auto-rows: 1fr;\n  grid-template-columns: 1fr 1fr;\n  grid-column-gap: var(--report-line-height);\n  margin-bottom: var(--default-padding);\n}\n\n.lh-metric {\n  border-top: 1px solid var(--report-border-color-secondary);\n}\n\n.lh-category:not(.lh--hoisted-meta) .lh-metric:nth-last-child(-n+2) {\n  border-bottom: 1px solid var(--report-border-color-secondary);\n}\n\n.lh-metric__innerwrap {\n  display: grid;\n  /**\n   * Icon -- Metric Name\n   *      -- Metric Value\n   */\n  grid-template-columns: calc(var(--score-icon-size) + var(--score-icon-margin-left) + var(--score-icon-margin-right)) 1fr;\n  align-items: center;\n  padding: var(--default-padding);\n}\n\n.lh-metric__details {\n  order: -1;\n}\n\n.lh-metric__title {\n  flex: 1;\n}\n\n.lh-calclink {\n  padding-left: calc(1ex / 3);\n}\n\n.lh-metric__description {\n  display: none;\n  grid-column-start: 2;\n  grid-column-e\
-nd: 4;\n  color: var(--report-text-color-secondary);\n}\n\n.lh-metric__value {\n  font-size: var(--metric-value-font-size);\n  margin: calc(var(--default-padding) / 2) 0;\n  white-space: nowrap; /* No wrapping between metric value and the icon */\n  grid-column-start: 2;\n}\n\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 535px) {\n  .lh-metrics-container {\n    display: block;\n  }\n\n  .lh-metric {\n    border-bottom: none !important;\n  }\n  .lh-category:not(.lh--hoisted-meta) .lh-metric:nth-last-child(1) {\n    border-bottom: 1px solid var(--report-border-color-secondary) !important;\n  }\n\n  /* Change the grid to 3 columns for narrow viewport. */\n  .lh-metric__innerwrap {\n  /**\n   * Icon -- Metric Name -- Metric Value\n   */\n    grid-template-columns: calc(var(--score-i\
-con-size) + var(--score-icon-margin-left) + var(--score-icon-margin-right)) 2fr 1fr;\n  }\n  .lh-metric__value {\n    justify-self: end;\n    grid-column-start: unset;\n  }\n}\n\n@container lh-container (max-width: 535px) {\n  .lh-metrics-container {\n    display: block;\n  }\n\n  .lh-metric {\n    border-bottom: none !important;\n  }\n  .lh-category:not(.lh--hoisted-meta) .lh-metric:nth-last-child(1) {\n    border-bottom: 1px solid var(--report-border-color-secondary) !important;\n  }\n\n  /* Change the grid to 3 columns for narrow viewport. */\n  .lh-metric__innerwrap {\n  /**\n   * Icon -- Metric Name -- Metric Value\n   */\n    grid-template-columns: calc(var(--score-icon-size) + var(--score-icon-margin-left) + var(--score-icon-margin-right)) 2fr 1fr;\n  }\n  .lh-metric__value {\n    justify-self: end;\n    grid-column-start: unset;\n  }\n}\n\n/* No-JS toggle switch */\n/* Keep this selector sync\'d w/ \\`magicSelector\\` in report-ui-features-test.js */\n .lh-metrics-toggle__input:checked ~ .lh-metrics-container .lh-m\
-etric__description {\n  display: block;\n}\n\n/* TODO get rid of the SVGS and clean up these some more */\n.lh-metrics-toggle__input {\n  opacity: 0;\n  position: absolute;\n  right: 0;\n  top: 0px;\n}\n\n.lh-metrics-toggle__input + div > label > .lh-metrics-toggle__labeltext--hide,\n.lh-metrics-toggle__input:checked + div > label > .lh-metrics-toggle__labeltext--show {\n  display: none;\n}\n.lh-metrics-toggle__input:checked + div > label > .lh-metrics-toggle__labeltext--hide {\n  display: inline;\n}\n.lh-metrics-toggle__input:focus + div > label {\n  outline: -webkit-focus-ring-color auto 3px;\n}\n\n.lh-metrics-toggle__label {\n  cursor: pointer;\n  font-size: var(--report-font-size-secondary);\n  line-height: var(--report-line-height-secondary);\n  color: var(--color-gray-700);\n}\n\n/* Pushes the metric description toggle button to the right. */\n.lh-audit-group--metrics .lh-audit-group__header {\n  display: flex;\n  justify-content: space-between;\n}\n\n.lh-metric__icon,\n.lh-scorescale-range::before {\n  content: \'\';\n\
-  width: var(--score-icon-size);\n  height: var(--score-icon-size);\n  display: inline-block;\n  margin: var(--score-icon-margin);\n}\n\n.lh-metric--pass .lh-metric__value {\n  color: var(--color-pass-secondary);\n}\n.lh-metric--pass .lh-metric__icon {\n  border-radius: 100%;\n  background: var(--color-pass);\n}\n\n.lh-metric--average .lh-metric__value {\n  color: var(--color-average-secondary);\n}\n.lh-metric--average .lh-metric__icon {\n  background: var(--color-average);\n  width: var(--icon-square-size);\n  height: var(--icon-square-size);\n}\n\n.lh-metric--fail .lh-metric__value {\n  color: var(--color-fail-secondary);\n}\n.lh-metric--fail .lh-metric__icon {\n  border-left: calc(var(--score-icon-size) / 2) solid transparent;\n  border-right: calc(var(--score-icon-size) / 2) solid transparent;\n  border-bottom: var(--score-icon-size) solid var(--color-fail);\n}\n\n.lh-metric--error .lh-metric__value,\n.lh-metric--error .lh-metric__description {\n  color: var(--color-fail-secondary);\n}\n\n/* Filmstrip */\n\n.lh-filmstri\
-p-container {\n  /* smaller gap between metrics and filmstrip */\n  margin: -8px auto 0 auto;\n}\n\n.lh-filmstrip {\n  display: flex;\n  justify-content: space-between;\n  justify-items: center;\n  margin-bottom: var(--default-padding);\n  width: 100%;\n}\n\n.lh-filmstrip__frame {\n  overflow: hidden;\n  line-height: 0;\n}\n\n.lh-filmstrip__thumbnail {\n  border: 1px solid var(--report-border-color-secondary);\n  max-height: 150px;\n  max-width: 120px;\n}\n\n.lh-dark .lh-perf-toggle-text {\n  color: rgba(30, 164, 70, 1);\n}\n\n.lh-perf-toggle-text a {\n  color: var(--link-color);\n}\n\n/* Audit */\n\n.lh-audit {\n  border-bottom: 1px solid var(--report-border-color-secondary);\n}\n\n/* Apply border-top to just the first audit. */\n.lh-audit {\n  border-top: 1px solid var(--report-border-color-secondary);\n}\n.lh-audit ~ .lh-audit {\n  border-top: none;\n}\n\n\n.lh-audit--error .lh-audit__display-text {\n  color: var(--color-fail-secondary);\n}\n\n/* Audit Group */\n\n.lh-audit-group {\n  margin-bottom: var(--audit-group-margin-bottom);\n  \
-position: relative;\n}\n.lh-audit-group--metrics {\n  margin-bottom: calc(var(--audit-group-margin-bottom) / 2);\n}\n\n.lh-audit-group--metrics .lh-audit-group__summary {\n  margin-top: 0;\n  margin-bottom: 0;\n}\n\n.lh-audit-group__summary {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n\n.lh-audit-group__header .lh-chevron {\n  margin-top: calc((var(--report-line-height) - 5px) / 2);\n}\n\n.lh-audit-group__header {\n  letter-spacing: 0.8px;\n  padding: var(--default-padding);\n  padding-left: 0;\n}\n\n.lh-audit-group__header, .lh-audit-group__summary {\n  font-size: var(--report-font-size-secondary);\n  line-height: var(--report-line-height-secondary);\n  color: var(--color-gray-700);\n}\n\n.lh-audit-group__title {\n  text-transform: uppercase;\n  font-weight: 500;\n}\n\n.lh-audit-group__itemcount {\n  color: var(--color-gray-600);\n}\n\n.lh-audit-group__footer {\n  color: var(--color-gray-600);\n  display: block;\n  margin-top: var(--default-padding);\n}\n\n.lh-details,\n.lh-category-header__desc\
-ription,\n.lh-audit-group__footer {\n  font-size: var(--report-font-size-secondary);\n  line-height: var(--report-line-height-secondary);\n}\n\n.lh-audit-explanation {\n  margin: var(--audit-padding-vertical) 0 calc(var(--audit-padding-vertical) / 2) var(--audit-margin-horizontal);\n  line-height: var(--audit-explanation-line-height);\n  display: inline-block;\n}\n\n.lh-audit--fail .lh-audit-explanation {\n  color: var(--color-fail-secondary);\n}\n\n/* Report */\n.lh-list {\n  margin-right: calc(var(--default-padding) * 2);\n}\n.lh-list > :not(:last-child) {\n  margin-bottom: calc(var(--default-padding) * 2);\n  border-bottom: 1px solid #A8C7FA;\n}\n.lh-list-section {\n  padding: calc(var(--default-padding) * 2) 0;\n}\n.lh-list-section__title {\n  text-decoration: underline;\n}\n\n.lh-header-container {\n  display: block;\n  margin: 0 auto;\n  position: relative;\n  word-wrap: break-word;\n}\n\n.lh-header-container .lh-scores-wrapper {\n  border-bottom: 1px solid var(--color-gray-200);\n}\n\n\n.lh-report {\n  min-width: var(--re\
-port-content-min-width);\n}\n\n.lh-exception {\n  font-size: large;\n}\n\n.lh-code {\n  white-space: normal;\n  margin-top: 0;\n  font-size: var(--report-monospace-font-size);\n}\n\n.lh-warnings {\n  --item-margin: calc(var(--report-line-height) / 6);\n  color: var(--color-average-secondary);\n  margin: var(--audit-padding-vertical) 0;\n  padding: var(--default-padding)\n    var(--default-padding)\n    var(--default-padding)\n    calc(var(--audit-description-padding-left));\n  background-color: var(--toplevel-warning-background-color);\n}\n.lh-warnings span {\n  font-weight: bold;\n}\n\n.lh-warnings--toplevel {\n  --item-margin: calc(var(--header-line-height) / 4);\n  color: var(--toplevel-warning-text-color);\n  margin-left: auto;\n  margin-right: auto;\n  max-width: var(--report-content-max-width-minus-edge-gap);\n  padding: var(--toplevel-warning-padding);\n  border-radius: 8px;\n}\n\n.lh-warnings__msg {\n  color: var(--toplevel-warning-message-text-color);\n  margin: 0;\n}\n\n.lh-warnings ul {\n  margin: 0;\n}\n.lh-warnings l\
-i {\n  margin: var(--item-margin) 0;\n}\n.lh-warnings li:last-of-type {\n  margin-bottom: 0;\n}\n\n.lh-scores-header {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n}\n.lh-scores-header__solo {\n  padding: 0;\n  border: 0;\n}\n\n/* Gauge */\n\n.lh-gauge__wrapper--pass {\n  color: var(--color-pass-secondary);\n  fill: var(--color-pass);\n  stroke: var(--color-pass);\n}\n\n.lh-gauge__wrapper--average {\n  color: var(--color-average-secondary);\n  fill: var(--color-average);\n  stroke: var(--color-average);\n}\n\n.lh-gauge__wrapper--fail {\n  color: var(--color-fail-secondary);\n  fill: var(--color-fail);\n  stroke: var(--color-fail);\n}\n\n.lh-gauge__wrapper--not-applicable {\n  color: var(--color-not-applicable);\n  fill: var(--color-not-applicable);\n  stroke: var(--color-not-applicable);\n}\n\n.lh-fraction__wrapper .lh-fraction__content::before {\n  content: \'\';\n  height: var(--score-icon-size);\n  width: var(--score-icon-size);\n  margin: var(--score-icon-margin);\n  display: inline-block;\n}\n.lh-fraction__wra\
-pper--pass .lh-fraction__content {\n  color: var(--color-pass-secondary);\n}\n.lh-fraction__wrapper--pass .lh-fraction__background {\n  background-color: var(--color-pass);\n}\n.lh-fraction__wrapper--pass .lh-fraction__content::before {\n  background-color: var(--color-pass);\n  border-radius: 50%;\n}\n.lh-fraction__wrapper--average .lh-fraction__content {\n  color: var(--color-average-secondary);\n}\n.lh-fraction__wrapper--average .lh-fraction__background,\n.lh-fraction__wrapper--average .lh-fraction__content::before {\n  background-color: var(--color-average);\n}\n.lh-fraction__wrapper--fail .lh-fraction__content {\n  color: var(--color-fail);\n}\n.lh-fraction__wrapper--fail .lh-fraction__background {\n  background-color: var(--color-fail);\n}\n.lh-fraction__wrapper--fail .lh-fraction__content::before {\n  border-left: calc(var(--score-icon-size) / 2) solid transparent;\n  border-right: calc(var(--score-icon-size) / 2) solid transparent;\n  border-bottom: var(--score-icon-size) solid var(--color-fail);\n}\n.lh-\
-fraction__wrapper--null .lh-fraction__content {\n  color: var(--color-gray-700);\n}\n.lh-fraction__wrapper--null .lh-fraction__background {\n  background-color: var(--color-gray-700);\n}\n.lh-fraction__wrapper--null .lh-fraction__content::before {\n  border-radius: 50%;\n  border: calc(0.2 * var(--score-icon-size)) solid var(--color-gray-700);\n}\n\n.lh-fraction__background {\n  position: absolute;\n  height: 100%;\n  width: 100%;\n  border-radius: calc(var(--gauge-circle-size) / 2);\n  opacity: 0.1;\n  z-index: -1;\n}\n\n.lh-fraction__content-wrapper {\n  height: var(--gauge-circle-size);\n  display: flex;\n  align-items: center;\n}\n\n.lh-fraction__content {\n  display: flex;\n  position: relative;\n  align-items: center;\n  justify-content: center;\n  font-size: calc(0.3 * var(--gauge-circle-size));\n  line-height: calc(0.4 * var(--gauge-circle-size));\n  width: max-content;\n  min-width: calc(1.5 * var(--gauge-circle-size));\n  padding: calc(0.1 * var(--gauge-circle-size)) calc(0.2 * var(--gauge-circle-size));\n  --s\
-core-icon-size: calc(0.21 * var(--gauge-circle-size));\n  --score-icon-margin: 0 calc(0.15 * var(--gauge-circle-size)) 0 0;\n}\n\n.lh-gauge {\n  stroke-linecap: round;\n  width: var(--gauge-circle-size);\n  height: var(--gauge-circle-size);\n}\n\n.lh-category .lh-gauge {\n  --gauge-circle-size: var(--gauge-circle-size-big);\n}\n\n.lh-gauge-base {\n  opacity: 0.1;\n}\n\n.lh-gauge-arc {\n  fill: none;\n  transform-origin: 50% 50%;\n  animation: load-gauge var(--transition-length) ease both;\n  animation-delay: 250ms;\n}\n\n.lh-gauge__svg-wrapper {\n  position: relative;\n  height: var(--gauge-circle-size);\n}\n.lh-category .lh-gauge__svg-wrapper,\n.lh-category .lh-fraction__wrapper {\n  --gauge-circle-size: var(--gauge-circle-size-big);\n}\n\n/* The plugin badge overlay */\n.lh-gauge__wrapper--plugin .lh-gauge__svg-wrapper::before {\n  width: var(--plugin-badge-size);\n  height: var(--plugin-badge-size);\n  background-color: var(--plugin-badge-background-color);\n  background-image: var(--plugin-icon-url);\n  background-repeat\
-: no-repeat;\n  background-size: var(--plugin-icon-size);\n  background-position: 58% 50%;\n  content: "";\n  position: absolute;\n  right: -6px;\n  bottom: 0px;\n  display: block;\n  z-index: 100;\n  box-shadow: 0 0 4px rgba(0,0,0,.2);\n  border-radius: 25%;\n}\n.lh-category .lh-gauge__wrapper--plugin .lh-gauge__svg-wrapper::before {\n  width: var(--plugin-badge-size-big);\n  height: var(--plugin-badge-size-big);\n}\n\n@keyframes load-gauge {\n  from { stroke-dasharray: 0 352; }\n}\n\n.lh-gauge__percentage {\n  width: 100%;\n  height: var(--gauge-circle-size);\n  line-height: var(--gauge-circle-size);\n  position: absolute;\n  font-family: var(--report-font-family-monospace);\n  font-size: calc(var(--gauge-circle-size) * 0.34 + 1.3px);\n  text-align: center;\n  top: var(--score-container-padding);\n}\n\n.lh-category .lh-gauge__percentage {\n  --gauge-circle-size: var(--gauge-circle-size-big);\n  --gauge-percentage-font-size: var(--gauge-percentage-font-size-big);\n}\n\n.lh-gauge__wrapper,\n.lh-fraction__wrapper {\n  positi\
-on: relative;\n  display: flex;\n  align-items: center;\n  flex-direction: column;\n  text-decoration: none;\n  padding: var(--score-container-padding);\n\n  --transition-length: 1s;\n\n  /* Contain the layout style paint & layers during animation*/\n  contain: content;\n  will-change: opacity; /* Only using for layer promotion */\n}\n\n.lh-gauge__label,\n.lh-fraction__label {\n  font-size: var(--gauge-label-font-size);\n  font-weight: 500;\n  line-height: var(--gauge-label-line-height);\n  margin-top: 10px;\n  text-align: center;\n  color: var(--report-text-color);\n  word-break: keep-all;\n}\n\n/* TODO(#8185) use more BEM (.lh-gauge__label--big) instead of relying on descendant selector */\n.lh-category .lh-gauge__label,\n.lh-category .lh-fraction__label {\n  --gauge-label-font-size: var(--gauge-label-font-size-big);\n  --gauge-label-line-height: var(--gauge-label-line-height-big);\n  margin-top: 14px;\n}\n\n.lh-scores-header .lh-gauge__wrapper,\n.lh-scores-header .lh-fraction__wrapper,\n.lh-sticky-header .lh-gauge__w\
-rapper,\n.lh-sticky-header .lh-fraction__wrapper {\n  width: var(--gauge-wrapper-width);\n}\n\n.lh-scorescale {\n  display: inline-flex;\n\n  gap: calc(var(--default-padding) * 4);\n  margin: 16px auto 0 auto;\n  font-size: var(--report-font-size-secondary);\n  color: var(--color-gray-700);\n\n}\n\n.lh-scorescale-range {\n  display: flex;\n  align-items: center;\n  font-family: var(--report-font-family-monospace);\n  white-space: nowrap;\n}\n\n.lh-category-header__finalscreenshot .lh-scorescale {\n  border: 0;\n  display: flex;\n  justify-content: center;\n}\n\n.lh-category-header__finalscreenshot .lh-scorescale-range {\n  font-family: unset;\n  font-size: 12px;\n}\n\n.lh-scorescale-wrap {\n  display: contents;\n}\n\n/* Hide category score gauages if it\'s a single category report */\n.lh-header--solo-category .lh-scores-wrapper {\n  display: none;\n}\n\n\n.lh-categories {\n  width: 100%;\n}\n\n.lh-category {\n  padding: var(--category-padding);\n  max-width: var(--report-content-max-width);\n  margin: 0 auto;\n\n  scroll-margin-top: cal\
-c(var(--sticky-header-buffer) - 1em);\n}\n\n.lh-category-wrapper {\n  border-bottom: 1px solid var(--color-gray-200);\n}\n.lh-category-wrapper:last-of-type {\n  border-bottom: 0;\n}\n\n.lh-category-header {\n  margin-bottom: var(--section-padding-vertical);\n}\n\n.lh-category-header .lh-score__gauge {\n  max-width: 400px;\n  width: auto;\n  margin: 0px auto;\n}\n\n.lh-category-header__finalscreenshot {\n  display: grid;\n  grid-template: none / 1fr 1px 1fr;\n  justify-items: center;\n  align-items: center;\n  gap: var(--report-line-height);\n  min-height: 288px;\n  margin-bottom: var(--default-padding);\n}\n\n.lh-final-ss-image {\n  /* constrain the size of the image to not be too large */\n  max-height: calc(var(--gauge-circle-size-big) * 2.8);\n  max-width: calc(var(--gauge-circle-size-big) * 3.5);\n  border: 1px solid var(--color-gray-200);\n  padding: 4px;\n  border-radius: 3px;\n  display: block;\n}\n\n.lh-category-headercol--separator {\n  background: var(--color-gray-200);\n  width: 1px;\n  height: var(--gauge-circle-siz\
-e-big);\n}\n\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 780px) {\n  .lh-category-header__finalscreenshot {\n    grid-template: 1fr 1fr / none\n  }\n  .lh-category-headercol--separator {\n    display: none;\n  }\n}\n\n@container lh-container (max-width: 780px) {\n  .lh-category-header__finalscreenshot {\n    grid-template: 1fr 1fr / none\n  }\n  .lh-category-headercol--separator {\n    display: none;\n  }\n}\n\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 964px) {\n  .lh-report {\n    margin-left: 0;\n    width: 100%;\n  }\n}\n\n/* 964 fits t\
-he min-width of the filmstrip */\n@container lh-container (max-width: 964px) {\n  .lh-report {\n    margin-left: 0;\n    width: 100%;\n  }\n}\n\n@media print {\n  .lh-vars {\n    --audit-group-margin-bottom: calc(var(--default-padding) * 3);\n    --category-padding: calc(var(--default-padding) * 3) var(--edge-gap-padding) calc(var(--default-padding) * 2);\n  }\n  body {\n    -webkit-print-color-adjust: exact; /* print background colors */\n  }\n  .lh-container {\n    display: block;\n    container-type: normal;\n  }\n  .lh-max-viewport {\n    display: block;\n    min-height: auto;\n  }\n  .lh-report {\n    margin-left: 0;\n    padding-top: 0;\n  }\n  .lh-categories {\n    margin-top: 0;\n  }\n  .lh-buttons,\n  .lh-highlighter,\n  .lh-metricfilter,\n  .lh-metrics-toggle__label,\n  .lh-clump-toggle,\n  .lh-chevron-container {\n    /* hide interactive-only UI and stickyheader marker when printing. crbug.com/41486992 */\n    display: none;\n  }\n  .lh-category-wrapper {\n    border-bottom: 0;\n  }\n  .lh-category-wrapper + .lh-cate\
-gory-wrapper {\n    break-before: page;\n  }\n  .lh-category-header,\n  .lh-audit-group--metrics,\n  .lh-metric,\n  .lh-filmstrip,\n  .lh-footer,\n  .lh-table tr,\n  .lh-audit:not(:has(details[open])) {\n    break-inside: avoid;\n  }\n  .lh-audit-group__header,\n  .lh-audit summary {\n    break-after: avoid;\n  }\n  .lh-table thead th {\n    position: static;\n  }\n}\n\n.lh-table {\n  position: relative;\n  border-collapse: separate;\n  border-spacing: 0;\n  /* Can\'t assign padding to table, so shorten the width instead. */\n  width: calc(100% - var(--audit-description-padding-left) - var(--stackpack-padding-horizontal));\n  border: 1px solid var(--report-border-color-secondary);\n}\n\n.lh-table thead th {\n  position: sticky;\n  top: var(--sticky-header-buffer);\n  z-index: 1;\n  background-color: var(--report-background-color);\n  border-bottom: 1px solid var(--report-border-color-secondary);\n  font-weight: normal;\n  color: var(--color-gray-600);\n  /* See text-wrapping comment on .lh-container. */\n  word-break: normal\
-;\n}\n\n.lh-row--group {\n  background-color: var(--table-group-header-background-color);\n}\n\n.lh-row--group td {\n  font-weight: bold;\n  font-size: 1.05em;\n  color: var(--table-group-header-text-color);\n}\n\n.lh-row--group td:first-child {\n  display: block;\n  min-width: max-content;\n  font-weight: normal;\n}\n\n.lh-row--group .lh-text {\n  color: inherit;\n  text-decoration: none;\n  display: inline-block;\n}\n\n.lh-row--group a.lh-link:hover {\n  text-decoration: underline;\n}\n\n.lh-row--group .lh-audit__adorn {\n  text-transform: capitalize;\n  font-weight: normal;\n  padding: 2px 3px 1px 3px;\n}\n\n.lh-row--group .lh-audit__adorn1p {\n  color: var(--link-color);\n  border-color: var(--link-color);\n}\n\n.lh-row--group .lh-report-icon--external::before {\n  content: "";\n  background-repeat: no-repeat;\n  width: 14px;\n  height: 16px;\n  opacity: 0.7;\n  display: inline-block;\n  vertical-align: middle;\n}\n\n.lh-row--group .lh-report-icon--external {\n  visibility: hidden;\n}\n\n.lh-row--group:hover .lh-report-icon--external \
-{\n  visibility: visible;\n}\n\n.lh-dark .lh-report-icon--external::before {\n  filter: invert(1);\n}\n\n/** Manages indentation of two-level and three-level nested adjacent rows */\n\n.lh-row--group ~ [data-entity]:not(.lh-row--group) td:first-child {\n  padding-left: 20px;\n}\n\n.lh-row--group ~ [data-entity]:not(.lh-row--group) ~ .lh-sub-item-row td:first-child {\n  margin-left: 20px;\n  padding-left: 10px;\n  border-left: 1px solid #A8C7FA;\n  display: block;\n}\n\n.lh-row--even {\n  background-color: var(--table-group-header-background-color);\n}\n.lh-row--hidden {\n  display: none;\n}\n\n.lh-table th,\n.lh-table td {\n  padding: var(--default-padding);\n}\n\n.lh-table tr {\n  vertical-align: middle;\n}\n\n.lh-table tr:hover {\n  background-color: var(--table-higlight-background-color);\n}\n\n/* Looks unnecessary, but mostly for keeping the <th>s left-aligned */\n.lh-table-column--text,\n.lh-table-column--source-location,\n.lh-table-column--url,\n/* .lh-table-column--thumbnail, */\n/* .lh-table-column--empty,*/\n.lh-table-colu\
-mn--code,\n.lh-table-column--node {\n  text-align: left;\n}\n\n.lh-table-column--code {\n  min-width: 100px;\n}\n\n.lh-table-column--bytes,\n.lh-table-column--timespanMs,\n.lh-table-column--ms,\n.lh-table-column--numeric {\n  text-align: right;\n  word-break: normal;\n}\n\n\n\n.lh-table .lh-table-column--thumbnail {\n  width: var(--image-preview-size);\n}\n\n.lh-table-column--url {\n  min-width: 250px;\n}\n\n.lh-table-column--text {\n  min-width: 80px;\n}\n\n/* Keep columns narrow if they follow the URL column */\n/* 12% was determined to be a decent narrow width, but wide enough for column headings */\n.lh-table-column--url + th.lh-table-column--bytes,\n.lh-table-column--url + .lh-table-column--bytes + th.lh-table-column--bytes,\n.lh-table-column--url + .lh-table-column--ms,\n.lh-table-column--url + .lh-table-column--ms + th.lh-table-column--bytes,\n.lh-table-column--url + .lh-table-column--bytes + th.lh-table-column--timespanMs {\n  width: 12%;\n}\n\n/** Tweak styling for tables in insight audits. */\n.lh-audit[id$="-insight\
-"] .lh-table {\n  border: none;\n}\n\n.lh-audit[id$="-insight"] .lh-table thead th {\n  font-weight: bold;\n  color: unset;\n}\n\n.lh-audit[id$="-insight"] .lh-table th,\n.lh-audit[id$="-insight"] .lh-table td {\n  padding: calc(var(--default-padding) / 2);\n}\n\n.lh-audit[id$="-insight"] .lh-table .lh-row--even,\n.lh-audit[id$="-insight"] .lh-table tr:not(.lh-row--group):hover {\n  background-color: unset;\n}\n\n.lh-text__url-host {\n  display: inline;\n}\n\n.lh-text__url-host {\n  margin-left: calc(var(--report-font-size) / 2);\n  opacity: 0.6;\n  font-size: 90%\n}\n\n.lh-thumbnail {\n  object-fit: cover;\n  width: var(--image-preview-size);\n  height: var(--image-preview-size);\n  display: block;\n}\n\n.lh-unknown pre {\n  overflow: scroll;\n  border: solid 1px var(--color-gray-200);\n}\n\n.lh-text__url > a {\n  color: inherit;\n  text-decoration: none;\n}\n\n.lh-text__url > a:hover {\n  text-decoration: underline dotted #999;\n}\n\n.lh-sub-item-row {\n  margin-left: 20px;\n  margin-bottom: 0;\n  color: var(--color-gray-700);\n}\n\n.lh-s\
-ub-item-row td {\n  padding-top: 4px;\n  padding-bottom: 4px;\n  padding-left: 20px;\n}\n\n.lh-sub-item-row .lh-element-screenshot {\n  zoom: 0.6;\n}\n\n/* Chevron\n   https://codepen.io/paulirish/pen/LmzEmK\n */\n.lh-chevron {\n  --chevron-angle: 42deg;\n  /* Edge doesn\'t support transform: rotate(calc(...)), so we define it here */\n  --chevron-angle-right: -42deg;\n  width: var(--chevron-size);\n  height: var(--chevron-size);\n  margin-top: calc((var(--report-line-height) - 12px) / 2);\n}\n\n.lh-chevron__lines {\n  transition: transform 0.4s;\n  transform: translateY(var(--report-line-height));\n}\n.lh-chevron__line {\n stroke: var(--chevron-line-stroke);\n stroke-width: var(--chevron-size);\n stroke-linecap: square;\n transform-origin: 50%;\n transform: rotate(var(--chevron-angle));\n transition: transform 300ms, stroke 300ms;\n}\n\n.lh-expandable-details .lh-chevron__line-right,\n.lh-expandable-details[open] .lh-chevron__line-left {\n transform: rotate(var(--chevron-angle-right));\n}\n\n.lh-expandable-details[open] .lh-\
-chevron__line-right {\n  transform: rotate(var(--chevron-angle));\n}\n\n\n.lh-expandable-details[open]  .lh-chevron__lines {\n transform: translateY(calc(var(--chevron-size) * -1));\n}\n\n.lh-expandable-details[open] {\n  animation: 300ms openDetails forwards;\n  padding-bottom: var(--default-padding);\n}\n\n@keyframes openDetails {\n  from {\n    outline: 1px solid var(--report-background-color);\n  }\n  to {\n   outline: 1px solid;\n   box-shadow: 0 2px 4px rgba(0, 0, 0, .24);\n  }\n}\n\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 780px) {\n  /* no black outline if we\'re not confident the entire table can be displayed within bounds */\n  .lh-expandable-details[open] {\n    animation: none;\n  }\n}\n\n@container lh-container (max-width: 780px) {\n  /* no black outline if we\'re not\
- confident the entire table can be displayed within bounds */\n  .lh-expandable-details[open] {\n    animation: none;\n  }\n}\n\n.lh-expandable-details[open] summary, details.lh-clump > summary {\n  border-bottom: 1px solid var(--report-border-color-secondary);\n}\ndetails.lh-clump[open] > summary {\n  border-bottom-width: 0;\n}\n\n\n\ndetails .lh-clump-toggletext--hide,\ndetails[open] .lh-clump-toggletext--show { display: none; }\ndetails[open] .lh-clump-toggletext--hide { display: block;}\n\n\n/* Tooltip */\n.lh-tooltip-boundary {\n  position: relative;\n}\n\n.lh-tooltip {\n  position: absolute;\n  display: none; /* Don\'t retain these layers when not needed */\n  opacity: 0;\n  background: #ffffff;\n  white-space: pre-line; /* Render newlines in the text */\n  min-width: 246px;\n  max-width: 275px;\n  padding: 15px;\n  border-radius: 5px;\n  text-align: initial;\n  line-height: 1.4;\n}\n\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query w\
-hen \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 535px) {\n  .lh-tooltip {\n    min-width: 45cqi;\n    padding: 3cqi;\n  }\n}\n\n/* shrink tooltips to not be cutoff on left edge of narrow container\n   45vw is chosen to be ~= width of the left column of metrics\n*/\n@container lh-container (max-width: 535px) {\n  .lh-tooltip {\n    min-width: 45cqi;\n    padding: 3cqi;\n  }\n}\n\n.lh-tooltip-boundary:hover .lh-tooltip {\n  display: block;\n  animation: fadeInTooltip 250ms;\n  animation-fill-mode: forwards;\n  animation-delay: 850ms;\n  bottom: 100%;\n  z-index: 1;\n  will-change: opacity;\n  right: 0;\n  pointer-events: none;\n}\n\n.lh-tooltip::before {\n  content: "";\n  border: solid transparent;\n  border-bottom-color: #fff;\n  border-width: 10px;\n  position: absolute;\n  bottom: -20px;\n  right: 6px;\n  transform: rotate(180deg);\n  pointer-events: none;\n}\n\n@keyframes fadeInTooltip {\n  0% { opacity: 0; }\n  75% { opacity\
-: 1; }\n  100% { opacity: 1;  filter: drop-shadow(1px 0px 1px #aaa) drop-shadow(0px 2px 4px hsla(206, 6%, 25%, 0.15)); pointer-events: auto; }\n}\n\n/* Element screenshot */\n.lh-element-screenshot {\n  float: left;\n  margin-right: 20px;\n}\n.lh-element-screenshot__content {\n  overflow: hidden;\n  min-width: 110px;\n  display: flex;\n  justify-content: center;\n  background-color: var(--report-background-color);\n}\n.lh-element-screenshot__image {\n  position: relative;\n  /* Set by ElementScreenshotRenderer.installFullPageScreenshotCssVariable */\n  background-image: var(--element-screenshot-url);\n  outline: 2px solid #777;\n  background-color: white;\n  background-repeat: no-repeat;\n}\n.lh-element-screenshot__mask {\n  position: absolute;\n  background: #555;\n  opacity: 0.8;\n}\n.lh-element-screenshot__element-marker {\n  position: absolute;\n  outline: 2px solid var(--color-lime-400);\n}\n.lh-element-screenshot__overlay {\n  position: fixed;\n  top: 0;\n  left: 0;\n  right: 0;\n  bottom: 0;\n  z-index: 2000; /* .lh-\
-topbar is 1000 */\n  background: var(--screenshot-overlay-background);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  cursor: zoom-out;\n}\n\n.lh-element-screenshot__overlay .lh-element-screenshot {\n  margin-right: 0; /* clearing margin used in thumbnail case */\n  outline: 1px solid var(--color-gray-700);\n}\n\n.lh-screenshot-overlay--enabled .lh-element-screenshot {\n  cursor: zoom-out;\n}\n.lh-screenshot-overlay--enabled .lh-node .lh-element-screenshot {\n  cursor: zoom-in;\n}\n\n\n.lh-meta__items {\n  --meta-icon-size: calc(var(--report-icon-size) * 0.667);\n  padding: var(--default-padding);\n  display: grid;\n  grid-template-columns: 1fr 1fr 1fr;\n  background-color: var(--env-item-background-color);\n  border-radius: 3px;\n  margin: 0 0 var(--default-padding) 0;\n  font-size: 12px;\n  column-gap: var(--default-padding);\n  color: var(--color-gray-700);\n}\n\n.lh-meta__item {\n  display: block;\n  list-style-type: none;\n  position: relative;\n  padding: 0 0 0 calc(var(--meta-icon-size) + v\
-ar(--default-padding) * 2);\n  cursor: unset; /* disable pointer cursor from report-icon */\n}\n\n.lh-meta__item a {\n  color: inherit;\n}\n\n.lh-meta__item.lh-tooltip-boundary {\n  text-decoration: dotted underline var(--color-gray-500);\n  cursor: help;\n}\n\n.lh-meta__item.lh-report-icon::before {\n  position: absolute;\n  left: var(--default-padding);\n  width: var(--meta-icon-size);\n  height: var(--meta-icon-size);\n}\n\n.lh-meta__item.lh-report-icon:hover::before {\n  opacity: 0.7;\n}\n\n.lh-meta__item .lh-tooltip {\n  color: var(--color-gray-800);\n}\n\n.lh-meta__item .lh-tooltip::before {\n  right: auto; /* Set the tooltip arrow to the leftside */\n  left: 6px;\n}\n\n.lh-meta__item:hover .lh-tooltip {\n  right: auto;\n  left: 6px;\n}\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width:\
- 640px) {\n  .lh-meta__items {\n    grid-template-columns: 1fr 1fr;\n  }\n}\n\n/* Change the grid for narrow container */\n@container lh-container (max-width: 640px) {\n  .lh-meta__items {\n    grid-template-columns: 1fr 1fr;\n  }\n}\n\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 535px) {\n  .lh-meta__items {\n    display: block;\n  }\n}\n\n@container lh-container (max-width: 535px) {\n  .lh-meta__items {\n    display: block;\n  }\n}\n\n/* Explodey gauge */\n\n.lh-exp-gauge-component {\n  margin-bottom: 10px;\n}\n\n.lh-exp-gauge-component circle {\n  stroke: currentcolor;\n  r: var(--radius);\n}\n\n.lh-exp-gauge-component text {\n  font-size: calc(var(--radius) * 0.2);\n}\n\n.lh-exp-gauge-component .lh-exp-gauge {\n  margin: 0 auto;\n  width: 225px;\n  stroke-width: var(--stroke-width);\n  str\
-oke-linecap: round;\n\n  /* for better rendering perf */\n  contain: strict;\n  height: 225px;\n  will-change: transform;\n}\n.lh-exp-gauge-component .lh-exp-gauge--faded {\n  opacity: 0.1;\n}\n.lh-exp-gauge-component .lh-exp-gauge__wrapper {\n  font-family: var(--report-font-family-monospace);\n  text-align: center;\n  text-decoration: none;\n  transition: .3s;\n}\n.lh-exp-gauge-component .lh-exp-gauge__wrapper--pass {\n  color: var(--color-pass);\n}\n.lh-exp-gauge-component .lh-exp-gauge__wrapper--average {\n  color: var(--color-average);\n}\n.lh-exp-gauge-component .lh-exp-gauge__wrapper--fail {\n  color: var(--color-fail);\n}\n.lh-exp-gauge-component .state--expanded {\n  transition: color .3s;\n}\n.lh-exp-gauge-component .state--highlight {\n  color: var(--color-highlight);\n}\n.lh-exp-gauge-component .lh-exp-gauge__svg-wrapper {\n  display: flex;\n  flex-direction: column-reverse;\n}\n\n.lh-exp-gauge-component .lh-exp-gauge__label {\n  fill: var(--report-text-color);\n  font-family: var(--report-font-family);\n  font-\
-size: 12px;\n}\n\n.lh-exp-gauge-component .lh-exp-gauge__cutout {\n  opacity: .999;\n  transition: opacity .3s;\n}\n.lh-exp-gauge-component .state--highlight .lh-exp-gauge__cutout {\n  opacity: 0;\n}\n\n.lh-exp-gauge-component .lh-exp-gauge__inner {\n  color: inherit;\n}\n.lh-exp-gauge-component .lh-exp-gauge__base {\n  fill: currentcolor;\n}\n\n\n.lh-exp-gauge-component .lh-exp-gauge__arc {\n  fill: none;\n  transition: opacity .3s;\n}\n.lh-exp-gauge-component .lh-exp-gauge__arc--metric {\n  color: var(--metric-color);\n  stroke-dashoffset: var(--metric-offset);\n  opacity: 0.3;\n}\n.lh-exp-gauge-component .lh-exp-gauge-hovertarget {\n  color: currentcolor;\n  opacity: 0.001;\n  stroke-linecap: butt;\n  stroke-width: 24;\n  /* hack. move the hover target out of the center. ideally i tweak the r instead but that rquires considerably more math. */\n  transform: scale(1.15);\n}\n.lh-exp-gauge-component .lh-exp-gauge__arc--metric.lh-exp-gauge--miniarc {\n  opacity: 0;\n  stroke-dasharray: 0 calc(var(--circle-meas) * var(--rad\
-ius));\n  transition: 0s .005s;\n}\n.lh-exp-gauge-component .state--expanded .lh-exp-gauge__arc--metric.lh-exp-gauge--miniarc {\n  opacity: .999;\n  stroke-dasharray: var(--metric-array);\n  transition: 0.3s; /*  calc(.005s + var(--i)*.05s); entrace animation */\n}\n.lh-exp-gauge-component .state--expanded .lh-exp-gauge__inner .lh-exp-gauge__arc {\n  opacity: 0;\n}\n\n\n.lh-exp-gauge-component .lh-exp-gauge__percentage {\n  text-anchor: middle;\n  dominant-baseline: middle;\n  opacity: .999;\n  font-size: calc(var(--radius) * 0.625);\n  transition: opacity .3s ease-in;\n}\n.lh-exp-gauge-component .state--highlight .lh-exp-gauge__percentage {\n  opacity: 0;\n}\n\n.lh-exp-gauge-component .lh-exp-gauge__wrapper--fail .lh-exp-gauge__percentage {\n  fill: var(--color-fail);\n}\n.lh-exp-gauge-component .lh-exp-gauge__wrapper--average .lh-exp-gauge__percentage {\n  fill: var(--color-average);\n}\n.lh-exp-gauge-component .lh-exp-gauge__wrapper--pass .lh-exp-gauge__percentage {\n  fill: var(--color-pass);\n}\n\n.lh-exp-gauge-co\
-mponent .lh-cover {\n  fill: none;\n  opacity: .001;\n  pointer-events: none;\n}\n.lh-exp-gauge-component .state--expanded .lh-cover {\n  pointer-events: auto;\n}\n\n.lh-exp-gauge-component .metric {\n  transform: scale(var(--scale-initial));\n  opacity: 0;\n  transition: transform .1s .2s ease-out,  opacity .3s ease-out;\n  pointer-events: none;\n}\n.lh-exp-gauge-component .metric text {\n  pointer-events: none;\n}\n.lh-exp-gauge-component .metric__value {\n  fill: currentcolor;\n  opacity: 0;\n  transition: opacity 0.2s;\n}\n.lh-exp-gauge-component .state--expanded .metric {\n  transform: scale(1);\n  opacity: .999;\n  transition: transform .3s ease-out,  opacity .3s ease-in,  stroke-width .1s ease-out;\n  transition-delay: calc(var(--i)*.05s);\n  pointer-events: auto;\n}\n.lh-exp-gauge-component .state--highlight .metric {\n  opacity: .3;\n}\n.lh-exp-gauge-component .state--highlight .metric--highlight {\n  opacity: .999;\n  stroke-width: calc(1.5*var(--stroke-width));\n}\n.lh-exp-gauge-component .state--highlight .met\
-ric--highlight .metric__value {\n  opacity: 0.999;\n}\n\n\n/*\n the initial first load peek\n*/\n.lh-exp-gauge-component .lh-exp-gauge__bg {  /* needed for the use zindex stacking w/ transparency */\n  fill: var(--report-background-color);\n  stroke: var(--report-background-color);\n}\n.lh-exp-gauge-component .state--peek .metric {\n  transition-delay: 0ms;\n  animation: peek var(--peek-dur) cubic-bezier(0.46, 0.03, 0.52, 0.96);\n  animation-fill-mode: forwards;\n}\n.lh-exp-gauge-component .state--peek .lh-exp-gauge__inner .lh-exp-gauge__arc {\n  opacity: 0.1;\n}\n/* do i need to set expanded and override this? */\n.lh-exp-gauge-component .state--peek .lh-exp-gauge__arc--metric.lh-exp-gauge--miniarc {\n  transition: opacity 0.3s;\n}\n.lh-exp-gauge-component .state--peek {\n  color: unset;\n}\n.lh-exp-gauge-component .state--peek .metric__label {\n  display: none;\n}\n\n.lh-exp-gauge-component .metric__label {\n  fill: var(--report-text-color);\n}\n\n@keyframes peek {\n  /* biggest it should go is 0.92. smallest is 0.8 */\
-\n  0% {\n    transform: scale(0.8);\n    opacity: 0.8;\n  }\n\n  50% {\n    transform: scale(0.92);\n    opacity: 1;\n  }\n\n  100% {\n    transform: scale(0.8);\n    opacity: 0.8;\n  }\n}\n\n.lh-exp-gauge-component .wrapper {\n  width: 620px;\n}\n\n/*# sourceURL=report-styles.css */\n`),e.append(t),e}function ht(o){let e=o.createFragment(),t=o.createElement("style");t.append(`\n    .lh-topbar {\n      position: sticky;\n      top: 0;\n      left: 0;\n      right: 0;\n      z-index: 1000;\n      display: flex;\n      align-items: center;\n      height: var(--topbar-height);\n      padding: var(--topbar-padding);\n      font-size: var(--report-font-size-secondary);\n      background-color: var(--topbar-background-color);\n      border-bottom: 1px solid var(--color-gray-200);\n    }\n\n    .lh-topbar__logo {\n      width: var(--topbar-logo-size);\n      height: var(--topbar-logo-size);\n      user-select: none;\n      flex: none;\n    }\n\n    .lh-topbar__url {\n      margin: var(--topbar-padding);\n      text-decoration: none;\n    \
-  color: var(--report-text-color);\n      text-overflow: ellipsis;\n      overflow: hidden;\n      white-space: nowrap;\n    }\n\n    .lh-tools {\n      display: flex;\n      align-items: center;\n      margin-left: auto;\n      will-change: transform;\n      min-width: var(--report-icon-size);\n    }\n    .lh-tools__button {\n      width: var(--report-icon-size);\n      min-width: 24px;\n      height: var(--report-icon-size);\n      cursor: pointer;\n      margin-right: 5px;\n      /* This is actually a button element, but we want to style it like a transparent div. */\n      display: flex;\n      background: none;\n      color: inherit;\n      border: none;\n      padding: 0;\n      font: inherit;\n    }\n    .lh-tools__button svg {\n      fill: var(--tools-icon-color);\n    }\n    .lh-dark .lh-tools__button svg {\n      filter: invert(1);\n    }\n    .lh-tools__button.lh-active + .lh-tools__dropdown {\n      opacity: 1;\n      clip: rect(-1px, 194px, 270px, -3px);\n      visibility: visible;\n    }\n    .lh-tools__dropd\
-own {\n      position: absolute;\n      background-color: var(--report-background-color);\n      border: 1px solid var(--report-border-color);\n      border-radius: 3px;\n      padding: calc(var(--default-padding) / 2) 0;\n      cursor: pointer;\n      top: 36px;\n      right: 0;\n      box-shadow: 1px 1px 3px #ccc;\n      min-width: 125px;\n      clip: rect(0, 164px, 0, 0);\n      visibility: hidden;\n      opacity: 0;\n      transition: all 200ms cubic-bezier(0,0,0.2,1);\n    }\n    .lh-tools__dropdown a {\n      color: currentColor;\n      text-decoration: none;\n      white-space: nowrap;\n      padding: 0 6px;\n      line-height: 2;\n    }\n    .lh-tools__dropdown a:hover,\n    .lh-tools__dropdown a:focus {\n      background-color: var(--color-gray-200);\n      outline: none;\n    }\n    /* save-gist option hidden in report. */\n    .lh-tools__dropdown a[data-action=\'save-gist\'] {\n      display: none;\n    }\n\n    .lh-locale-selector {\n      width: 100%;\n      color: var(--report-text-color);\n      background-c\
-olor: var(--locale-selector-background-color);\n      padding: 2px;\n    }\n    .lh-tools-locale {\n      display: flex;\n      align-items: center;\n      flex-direction: row-reverse;\n    }\n    .lh-tools-locale__selector-wrapper {\n      transition: opacity 0.15s;\n      opacity: 0;\n      max-width: 200px;\n    }\n    .lh-button.lh-tool-locale__button {\n      height: var(--topbar-height);\n      color: var(--tools-icon-color);\n      padding: calc(var(--default-padding) / 2);\n    }\n    .lh-tool-locale__button.lh-active + .lh-tools-locale__selector-wrapper {\n      opacity: 1;\n      clip: rect(-1px, 255px, 242px, -3px);\n      visibility: visible;\n      margin: 0 4px;\n    }\n\n    /**\n    * This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n    * TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n    * See https://github.com/GoogleChrome/lighthouse/pull/16332\n    */\n    @media screen and (max-width: 964px) {\n      .lh-too\
-ls__dropdown {\n        right: 0;\n        left: initial;\n      }\n    }\n\n    @container lh-container (max-width: 964px) {\n      .lh-tools__dropdown {\n        right: 0;\n        left: initial;\n      }\n    }\n\n    @media print {\n      .lh-topbar {\n        position: static;\n        margin-left: 0;\n      }\n\n      .lh-tools,\n      .lh-tools__dropdown {\n        display: none;\n      }\n    }\n  `),e.append(t);let n=o.createElement("div","lh-topbar"),r=o.createElementNS("http://www.w3.org/2000/svg","svg","lh-topbar__logo");r.setAttribute("role","img"),r.setAttribute("title","Lighthouse logo"),r.setAttribute("fill","none"),r.setAttribute("xmlns","http://www.w3.org/2000/svg"),r.setAttribute("viewBox","0 0 48 48");let i=o.createElementNS("http://www.w3.org/2000/svg","path");i.setAttribute("d","m14 7 10-7 10 7v10h5v7h-5l5 24H9l5-24H9v-7h5V7Z"),i.setAttribute("fill","#F63");let a=o.createElementNS("http://www.w3.org/2000/svg","path");a.setAttribute("d","M31.561 24H14l-1.689 8.105L31.561 24ZM18.983 48H9l1\
-.022-4.907L35.723 32.27l1.663 7.98L18.983 48Z"),a.setAttribute("fill","#FFA385");let l=o.createElementNS("http://www.w3.org/2000/svg","path");l.setAttribute("fill","#FF3"),l.setAttribute("d","M20.5 10h7v7h-7z"),r.append(" ",i," ",a," ",l," ");let s=o.createElement("a","lh-topbar__url");s.setAttribute("href",""),s.setAttribute("target","_blank"),s.setAttribute("rel","noopener");let c=o.createElement("div","lh-tools"),d=o.createElement("div","lh-tools-locale lh-hidden"),h=o.createElement("button","lh-button lh-tool-locale__button");h.setAttribute("id","lh-button__swap-locales"),h.setAttribute("title","Show Language Picker"),h.setAttribute("aria-label","Toggle language picker"),h.setAttribute("aria-haspopup","menu"),h.setAttribute("aria-expanded","false"),h.setAttribute("aria-controls","lh-tools-locale__selector-wrapper");let p=o.createElementNS("http://www.w3.org/2000/svg","svg");p.setAttribute("width","20px"),p.setAttribute("height","20px"),p.setAttribute("viewBox","0 0 24 24"),p.setAtt\
-ribute("fill","currentColor");let m=o.createElementNS("http://www.w3.org/2000/svg","path");m.setAttribute("d","M0 0h24v24H0V0z"),m.setAttribute("fill","none");let b=o.createElementNS("http://www.w3.org/2000/svg","path");b.setAttribute("d","M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"),p.append(m,b),h.append(" ",p," ");let w=o.createElement("div","lh-tools-locale__selector-wrapper");w.setAttribute("id","lh-tools-locale__selector-wrapper"),w.setAttribute("role","menu"),w.setAttribute("aria-labelledby","lh-button__swap-locales"),w.setAttribute("aria-hidden","true"),w.append(" "," "),d.append(" ",h," ",w," ");let f=o.createElement("button","lh-tools__button");f.setAttribute("id","lh-tools-button"),f.setAttribute("title","Tools menu"),f.setAt\
-tribute("aria-label","Toggle report tools menu"),f.setAttribute("aria-haspopup","menu"),f.setAttribute("aria-expanded","false"),f.setAttribute("aria-controls","lh-tools-dropdown");let u=o.createElementNS("http://www.w3.org/2000/svg","svg");u.setAttribute("width","100%"),u.setAttribute("height","100%"),u.setAttribute("viewBox","0 0 24 24");let v=o.createElementNS("http://www.w3.org/2000/svg","path");v.setAttribute("d","M0 0h24v24H0z"),v.setAttribute("fill","none");let _=o.createElementNS("http://www.w3.org/2000/svg","path");_.setAttribute("d","M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"),u.append(" ",v," ",_," "),f.append(" ",u," ");let y=o.createElement("div","lh-tools__dropdown");y.setAttribute("id","lh-tools-dropdown"),y.setAttribute("role","menu"),y.setAttribute("aria-labelledby","lh-tools-button");let S=o.createElement("a","lh-report-icon lh-report-icon--print");S.setAttribute("ro\
-le","menuitem"),S.setAttribute("tabindex","-1"),S.setAttribute("href","#"),S.setAttribute("data-i18n","dropdownPrintSummary"),S.setAttribute("data-action","print-summary");let C=o.createElement("a","lh-report-icon lh-report-icon--print");C.setAttribute("role","menuitem"),C.setAttribute("tabindex","-1"),C.setAttribute("href","#"),C.setAttribute("data-i18n","dropdownPrintExpanded"),C.setAttribute("data-action","print-expanded");let z=o.createElement("a","lh-report-icon lh-report-icon--copy");z.setAttribute("role","menuitem"),z.setAttribute("tabindex","-1"),z.setAttribute("href","#"),z.setAttribute("data-i18n","dropdownCopyJSON"),z.setAttribute("data-action","copy");let A=o.createElement("a","lh-report-icon lh-report-icon--download lh-hidden");A.setAttribute("role","menuitem"),A.setAttribute("tabindex","-1"),A.setAttribute("href","#"),A.setAttribute("data-i18n","dropdownSaveHTML"),A.setAttribute("data-action","save-html");let V=o.createElement("a","lh-report-icon lh-report-icon--download"\
-);V.setAttribute("role","menuitem"),V.setAttribute("tabindex","-1"),V.setAttribute("href","#"),V.setAttribute("data-i18n","dropdownSaveJSON"),V.setAttribute("data-action","save-json");let I=o.createElement("a","lh-report-icon lh-report-icon--open");I.setAttribute("role","menuitem"),I.setAttribute("tabindex","-1"),I.setAttribute("href","#"),I.setAttribute("data-i18n","dropdownViewer"),I.setAttribute("data-action","open-viewer");let N=o.createElement("a","lh-report-icon lh-report-icon--open");N.setAttribute("role","menuitem"),N.setAttribute("tabindex","-1"),N.setAttribute("href","#"),N.setAttribute("data-i18n","dropdownSaveGist"),N.setAttribute("data-action","save-gist");let P=o.createElement("a","lh-report-icon lh-report-icon--open lh-hidden");P.setAttribute("role","menuitem"),P.setAttribute("tabindex","-1"),P.setAttribute("href","#"),P.setAttribute("data-i18n","dropdownViewUnthrottledTrace"),P.setAttribute("data-action","view-unthrottled-trace");let H=o.createElement("a","lh-report-ico\
-n lh-report-icon--dark");return H.setAttribute("role","menuitem"),H.setAttribute("tabindex","-1"),H.setAttribute("href","#"),H.setAttribute("data-i18n","dropdownDarkTheme"),H.setAttribute("data-action","toggle-dark"),y.append(" ",S," ",C," ",z," "," ",A," ",V," ",I," ",N," "," ",P," ",H," "),c.append(" ",d," ",f," ",y," "),n.append(" "," ",r," ",s," ",c," "),e.append(n),e}function pt(o){let e=o.createFragment(),t=o.createElement("div","lh-warnings lh-warnings--toplevel"),n=o.createElement("p","lh-warnings__msg"),r=o.createElement("ul");return t.append(" ",n," ",r," "),e.append(t),e}function be(o,e){switch(e){case"3pFilter":return Be(o);case"audit":return qe(o);case"categoryHeader":return je(o);case"chevron":return We(o);case"clump":return Ke(o);case"crc":return Ze(o);case"crcChain":return Je(o);case"elementScreenshot":return Ye(o);case"explodeyGauge":return Qe(o);case"footer":return Xe(o);case"fraction":return et(o);case"gauge":return tt(o);case"heading":return nt(o);case"metric":retur\
-n rt(o);case"scorescale":return ot(o);case"scoresWrapper":return it(o);case"snippet":return at(o);case"snippetContent":return lt(o);case"snippetHeader":return st(o);case"snippetLine":return ct(o);case"styles":return dt(o);case"topbar":return ht(o);case"warningsToplevel":return pt(o)}throw new Error("unexpected component: "+e)}var ee=class{constructor(e,t){this._document=e,this._lighthouseChannel="unknown",this._componentCache=new Map,this.rootEl=t}createElement(e,t){let n=this._document.createElement(e);if(t)for(let r of t.split(/\\s+/))r&&n.classList.add(r);return n}createElementNS(e,t,n){let r=this._document.createElementNS(e,t);if(n)for(let i of n.split(/\\s+/))i&&r.classList.add(i);return r}createSVGElement(e,t){return this._document.createElementNS("http://www.w3.org/2000/svg",e,t)}createFragment(){return this._document.createDocumentFragment()}createTextNode(e){return this._document.createTextNode(e)}createChildOf(e,t,n){let r=this.createElement(t,n);return e.append(r),r}createComp\
-onent(e){let t=this._componentCache.get(e);if(t){let r=t.cloneNode(!0);return this.findAll("style",r).forEach(i=>i.remove()),r}return t=be(this,e),this._componentCache.set(e,t),t.cloneNode(!0)}clearComponentCache(){this._componentCache.clear()}convertMarkdownLinkSnippets(e,t={}){let n=this.createElement("span");for(let r of E.splitMarkdownLink(e)){let i=r.text.includes("`")?this.convertMarkdownCodeSnippets(r.text):r.text;if(!r.isLink){n.append(i);continue}let a=new URL(r.linkHref);(["https://developers.google.com","https://web.dev","https://developer.chrome.com"].includes(a.origin)||t.alwaysAppendUtmSource)&&(a.searchParams.set("utm_source","lighthouse"),a.searchParams.set("utm_medium",this._lighthouseChannel));let s=this.createElement("a");s.rel="noopener",s.target="_blank",s.append(i),this.safelySetHref(s,a.href),n.append(s)}return n}safelySetHref(e,t){if(t=t||"",t.startsWith("#")){e.href=t;return}let n=["https:","http:"],r;try{r=new URL(t)}catch{}r&&n.includes(r.protocol)?e.href=r.h\
-ref:e.removeAttribute("href")}safelySetBlobHref(e,t){if(t.type!=="text/html"&&t.type!=="application/json")throw new Error("Unsupported blob type");let n=URL.createObjectURL(t);e.href=n}safelySetImageSrc(e,t){if(t=t||"",t.startsWith("data:image/")){e.src=t;return}let n=["https:","http:"],r;try{r=new URL(t)}catch{}r&&n.includes(r.protocol)?e.src=r.href:e.removeAttribute("src")}convertMarkdownCodeSnippets(e){let t=this.createElement("span");for(let n of E.splitMarkdownCodeSpans(e))if(n.isCode){let r=this.createElement("code");r.textContent=n.text,t.append(r)}else t.append(this._document.createTextNode(n.text));return t}setLighthouseChannel(e){this._lighthouseChannel=e}document(){return this._document}isDevTools(){return!!this._document.querySelector(".lh-devtools")}find(e,t=this.rootEl??this._document){let n=this.maybeFind(e,t);if(n===null)throw new Error(`query ${e} not found`);return n}maybeFind(e,t=this.rootEl??this._document){return t.querySelector(e)}findAll(e,t){return Array.from(t.\
-querySelectorAll(e))}fireEventOn(e,t=this._document,n){let r=new CustomEvent(e,n?{detail:n}:void 0);t.dispatchEvent(r)}saveFile(e,t){let n=this.createElement("a");n.download=t,this.safelySetBlobHref(n,e),this._document.body.append(n),n.click(),this._document.body.removeChild(n),setTimeout(()=>URL.revokeObjectURL(n.href),500)}};var _e=0,g=class o{static i18n=null;static strings={};static reportJson=null;static apply(e){o.strings={...we,...e.providedStrings},o.i18n=e.i18n,o.reportJson=e.reportJson}static getUniqueSuffix(){return _e++}static resetUniqueSuffix(){_e=0}};var ye="data:image/jpeg;base64,";function xe(o){o.configSettings.locale||(o.configSettings.locale="en"),o.configSettings.formFactor||(o.configSettings.formFactor=o.configSettings.emulatedFormFactor),o.finalDisplayedUrl=E.getFinalDisplayedUrl(o),o.mainDocumentUrl=E.getMainDocumentUrl(o);for(let n of Object.values(o.audits))if((n.scoreDisplayMode==="not_applicable"||n.scoreDisplayMode==="not-applicable")&&(n.scoreDisplayMode="\
-notApplicable"),n.scoreDisplayMode==="informative"&&(n.score=1),n.details){if((n.details.type===void 0||n.details.type==="diagnostic")&&(n.details.type="debugdata"),n.details.type==="filmstrip")for(let r of n.details.items)r.data.startsWith(ye)||(r.data=ye+r.data);if(n.details.type==="table")for(let r of n.details.headings){let{itemType:i,text:a}=r;i!==void 0&&(r.valueType=i,delete r.itemType),a!==void 0&&(r.label=a,delete r.text);let l=r.subItemsHeading?.itemType;r.subItemsHeading&&l!==void 0&&(r.subItemsHeading.valueType=l,delete r.subItemsHeading.itemType)}if(n.id==="third-party-summary"&&(n.details.type==="opportunity"||n.details.type==="table")){let{headings:r,items:i}=n.details;if(r[0].valueType==="link"){r[0].valueType="text";for(let a of i)typeof a.entity=="object"&&a.entity.type==="link"&&(a.entity=a.entity.text);n.details.isEntityGrouped=!0}}}let[e]=o.lighthouseVersion.split(".").map(Number),t=o.categories.performance;if(t){if(e<9){o.categoryGroups||(o.categoryGroups={}),o.ca\
-tegoryGroups.hidden={title:""};for(let n of t.auditRefs)n.group?n.group==="load-opportunities"&&(n.group="diagnostics"):n.group="hidden"}else if(e<12)for(let n of t.auditRefs)n.group||(n.group="diagnostics")}if(e<12&&t){let n=new Map;for(let r of t.auditRefs){let i=r.relevantAudits;if(!(!i||!r.acronym))for(let a of i){let l=n.get(a)||[];l.push(r.acronym),n.set(a,l)}}for(let[r,i]of n){if(!i.length)continue;let a=o.audits[r];if(a&&!a.metricSavings){a.metricSavings={};for(let l of i)a.metricSavings[l]=0}}}if(o.environment||(o.environment={benchmarkIndex:0,networkUserAgent:o.userAgent,hostUserAgent:o.userAgent}),o.configSettings.screenEmulation||(o.configSettings.screenEmulation={width:-1,height:-1,deviceScaleFactor:-1,mobile:/mobile/i.test(o.environment.hostUserAgent),disabled:!1}),o.i18n||(o.i18n={}),o.audits["full-page-screenshot"]){let n=o.audits["full-page-screenshot"].details;n?o.fullPageScreenshot={screenshot:n.screenshot,nodes:n.nodes}:o.fullPageScreenshot=null,delete o.audits["ful\
-l-page-screenshot"]}}var $=E.RATINGS,k=class o{static prepareReportResult(e){let t=JSON.parse(JSON.stringify(e));xe(t);for(let r of Object.values(t.audits))r.details&&(r.details.type==="opportunity"||r.details.type==="table")&&!r.details.isEntityGrouped&&t.entities&&o.classifyEntities(t.entities,r.details);if(typeof t.categories!="object")throw new Error("No categories provided.");let n=new Map;for(let r of Object.values(t.categories))r.auditRefs.forEach(i=>{i.acronym&&n.set(i.acronym,i)}),r.auditRefs.forEach(i=>{let a=t.audits[i.id];i.result=a;let l=Object.keys(i.result.metricSavings||{});if(l.length){i.relevantMetrics=[];for(let s of l){let c=n.get(s);c&&i.relevantMetrics.push(c)}}if(t.stackPacks){let s=[i.id,...i.result.replacesAudits??[]];t.stackPacks.forEach(c=>{let d=s.find(h=>c.descriptions[h]);d&&c.descriptions[d]&&(i.stackPacks=i.stackPacks||[],i.stackPacks.push({title:c.title,iconDataURL:c.iconDataURL,description:c.descriptions[d]}))})}});return t}static getUrlLocatorFn(e){le\
-t t=e.find(r=>r.valueType==="url")?.key;if(t&&typeof t=="string")return r=>{let i=r[t];if(typeof i=="string")return i};let n=e.find(r=>r.valueType==="source-location")?.key;if(n)return r=>{let i=r[n];if(typeof i=="object"&&i.type==="source-location")return i.url}}static classifyEntities(e,t){let{items:n,headings:r}=t;if(!n.length||n.some(a=>a.entity))return;let i=o.getUrlLocatorFn(r);if(i)for(let a of n){let l=i(a);if(!l)continue;let s="";try{s=E.parseURL(l).origin}catch{}if(!s)continue;let c=e.find(d=>d.origins.includes(s));c&&(a.entity=c.name)}}static getTableItemSortComparator(e){return(t,n)=>{for(let r of e){let i=t[r],a=n[r];if((typeof i!=typeof a||!["number","string"].includes(typeof i))&&console.warn(`Warning: Attempting to sort unsupported value type: ${r}.`),typeof i=="number"&&typeof a=="number"&&i!==a)return a-i;if(typeof i=="string"&&typeof a=="string"&&i!==a)return i.localeCompare(a)}return 0}}static getEmulationDescriptions(e){let t,n,r,i=e.throttling,a=g.i18n,l=g.strings\
-;switch(e.throttlingMethod){case"provided":r=n=t=l.throttlingProvided;break;case"devtools":{let{cpuSlowdownMultiplier:p,requestLatencyMs:m}=i;t=`${a.formatNumber(p)}x slowdown (DevTools)`,n=`${a.formatMilliseconds(m)} HTTP RTT, ${a.formatKbps(i.downloadThroughputKbps)} down, ${a.formatKbps(i.uploadThroughputKbps)} up (DevTools)`,r=m===150*3.75&&i.downloadThroughputKbps===1.6*1024*.9&&i.uploadThroughputKbps===750*.9?l.runtimeSlow4g:l.runtimeCustom;break}case"simulate":{let{cpuSlowdownMultiplier:p,rttMs:m,throughputKbps:b}=i;t=`${a.formatNumber(p)}x slowdown (Simulated)`,n=`${a.formatMilliseconds(m)} TCP RTT, ${a.formatKbps(b)} throughput (Simulated)`,r=m===150&&b===1.6*1024?l.runtimeSlow4g:l.runtimeCustom;break}default:r=t=n=l.runtimeUnknown}let s=e.channel==="devtools"?!1:e.screenEmulation.disabled,c=e.channel==="devtools"?e.formFactor==="mobile":e.screenEmulation.mobile,d=l.runtimeMobileEmulation;s?d=l.runtimeNoEmulation:c||(d=l.runtimeDesktopEmulation);let h=s?void 0:`${e.screenEmula\
-tion.width}x${e.screenEmulation.height}, DPR ${e.screenEmulation.deviceScaleFactor}`;return{deviceEmulation:d,screenEmulation:h,cpuThrottling:t,networkThrottling:n,summary:r}}static showAsPassed(e){switch(e.scoreDisplayMode){case"manual":case"notApplicable":return!0;case"error":case"informative":return!1;default:return Number(e.score)>=$.PASS.minScore}}static calculateRating(e,t){if(t==="manual"||t==="notApplicable")return $.PASS.label;if(t==="error")return $.ERROR.label;if(e===null)return $.FAIL.label;let n=$.FAIL.label;return e>=$.PASS.minScore?n=$.PASS.label:e>=$.AVERAGE.minScore&&(n=$.AVERAGE.label),n}static calculateCategoryFraction(e){let t=0,n=0,r=0,i=0;for(let a of e.auditRefs){let l=o.showAsPassed(a.result);if(!(a.group==="hidden"||a.result.scoreDisplayMode==="manual"||a.result.scoreDisplayMode==="notApplicable")){if(a.result.scoreDisplayMode==="informative"){l||++r;continue}++t,i+=a.weight,l&&n++}}return{numPassed:n,numPassableAudits:t,numInformative:r,totalWeight:i}}static i\
-sPluginCategory(e){return E.isPluginCategory(e)}static shouldDisplayAsFraction(e,t){return e==="timespan"||e==="snapshot"||t?.categoryScoreDisplayMode==="fraction"}},we={varianceDisclaimer:"Values are estimated and may vary. The [performance score is calculated](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring/) directly from these metrics.",calculatorLink:"See calculator.",showRelevantAudits:"Show audits relevant to:",opportunityResourceColumnLabel:"Opportunity",opportunitySavingsColumnLabel:"Estimated Savings",errorMissingAuditInfo:"Report error: no audit information",errorLabel:"Error!",warningHeader:"Warnings: ",warningAuditsGroupTitle:"Passed audits but with warnings",passedAuditsGroupTitle:"Passed audits",notApplicableAuditsGroupTitle:"Not applicable",manualAuditsGroupTitle:"Additional items to manually check",toplevelWarningsMessage:"There were issues affecting this run of Lighthouse:",crcInitialNavigation:"Initial Navigation",crcLongestDurationLabel:\
-"Maximum critical path latency:",snippetExpandButtonLabel:"Expand snippet",snippetCollapseButtonLabel:"Collapse snippet",lsPerformanceCategoryDescription:"[Lighthouse](https://developers.google.com/web/tools/lighthouse/) analysis of the current page on an emulated mobile network. Values are estimated and may vary.",labDataTitle:"Lab Data",thirdPartyResourcesLabel:"Show 3rd-party resources",viewTreemapLabel:"View Treemap",viewTraceLabel:"View Trace",dropdownPrintSummary:"Print Summary",dropdownPrintExpanded:"Print Expanded",dropdownCopyJSON:"Copy JSON",dropdownSaveHTML:"Save as HTML",dropdownSaveJSON:"Save as JSON",dropdownViewer:"Open in Viewer",dropdownSaveGist:"Save as Gist",dropdownDarkTheme:"Toggle Dark Theme",dropdownViewUnthrottledTrace:"View Unthrottled Trace",runtimeSettingsDevice:"Device",runtimeSettingsNetworkThrottling:"Network throttling",runtimeSettingsCPUThrottling:"CPU throttling",runtimeSettingsUANetwork:"User agent (network)",runtimeSettingsBenchmark:"Unthrottled CPU/M\
-emory Power",runtimeSettingsAxeVersion:"Axe version",runtimeSettingsArdVersion:"ARD version",runtimeSettingsScreenEmulation:"Screen emulation",footerIssue:"File an issue",runtimeNoEmulation:"No emulation",runtimeMobileEmulation:"Emulated Moto G Power",runtimeDesktopEmulation:"Emulated Desktop",runtimeUnknown:"Unknown",runtimeSingleLoad:"Single page session",runtimeAnalysisWindow:"Initial page load",runtimeAnalysisWindowTimespan:"User interactions timespan",runtimeAnalysisWindowSnapshot:"Point-in-time snapshot",runtimeSingleLoadTooltip:"This data is taken from a single page session, as opposed to field data summarizing many sessions.",throttlingProvided:"Provided by environment",show:"Show",hide:"Hide",expandView:"Expand view",collapseView:"Collapse view",runtimeSlow4g:"Slow 4G throttling",runtimeCustom:"Custom throttling",firstPartyChipLabel:"1st party",openInANewTabTooltip:"Open in a new tab",unattributable:"Unattributable",unscoredLabel:"Unscored",unscoredTitle:"This audit does not c\
-ontribute to the overall category score."};var B=class{constructor(e,t){this.dom=e,this.detailsRenderer=t}get _clumpTitles(){return{warning:g.strings.warningAuditsGroupTitle,manual:g.strings.manualAuditsGroupTitle,passed:g.strings.passedAuditsGroupTitle,notApplicable:g.strings.notApplicableAuditsGroupTitle}}renderAudit(e){let t=g.strings,n=this.dom.createComponent("audit"),r=this.dom.find("div.lh-audit",n);r.id=e.result.id;let i=e.result.scoreDisplayMode;e.result.displayValue&&(this.dom.find(".lh-audit__display-text",r).textContent=e.result.displayValue);let a=this.dom.find(".lh-audit__title",r);a.append(this.dom.convertMarkdownCodeSnippets(e.result.title));let l=this.dom.find(".lh-audit__description",r);l.append(this.dom.convertMarkdownLinkSnippets(e.result.description));for(let p of e.relevantMetrics||[]){let m=this.dom.createChildOf(l,"span","lh-audit__adorn");m.title=`Relevant to ${p.result.title}`,m.textContent=p.acronym||p.id}if(e.weight===0){let p=this.dom.createChildOf(l,"span"\
-,"lh-audit__adorn");p.title=g.strings.unscoredTitle,p.textContent=g.strings.unscoredLabel}e.stackPacks&&e.stackPacks.forEach(p=>{let m=this.dom.createElement("img","lh-audit__stackpack__img");this.dom.safelySetImageSrc(m,p.iconDataURL),m.alt=p.title;let b=this.dom.convertMarkdownLinkSnippets(p.description,{alwaysAppendUtmSource:!0}),w=this.dom.createElement("div","lh-audit__stackpack");w.append(m,b),this.dom.find(".lh-audit__stackpacks",r).append(w)});let s=this.dom.find("details",r);if(e.result.details){let p=this.detailsRenderer.render(e.result.details);p&&(p.classList.add("lh-details"),s.append(p))}if(this.dom.find(".lh-chevron-container",r).append(this._createChevron()),this._setRatingClass(r,e.result.score,i),e.result.scoreDisplayMode==="error"){r.classList.add("lh-audit--error");let p=this.dom.find(".lh-audit__display-text",r);p.textContent=t.errorLabel,p.classList.add("lh-tooltip-boundary");let m=this.dom.createChildOf(p,"div","lh-tooltip lh-tooltip--error");m.textContent=e.resu\
-lt.errorMessage||t.errorMissingAuditInfo}else if(e.result.explanation){let p=this.dom.createChildOf(a,"div","lh-audit-explanation");p.textContent=e.result.explanation}let c=e.result.warnings;if(!c||c.length===0)return r;let d=this.dom.find("summary",s),h=this.dom.createChildOf(d,"div","lh-warnings");if(this.dom.createChildOf(h,"span").textContent=t.warningHeader,c.length===1)h.append(this.dom.createTextNode(c.join("")));else{let p=this.dom.createChildOf(h,"ul");for(let m of c){let b=this.dom.createChildOf(p,"li");b.textContent=m}}return r}injectFinalScreenshot(e,t,n){let r=t["final-screenshot"];if(!r||r.scoreDisplayMode==="error"||!r.details||r.details.type!=="screenshot")return null;let i=this.dom.createElement("img","lh-final-ss-image"),a=r.details.data;this.dom.safelySetImageSrc(i,a),i.alt=r.title;let l=this.dom.find(".lh-category .lh-category-header",e),s=this.dom.createElement("div","lh-category-headercol"),c=this.dom.createElement("div","lh-category-headercol lh-category-headerco\
-l--separator"),d=this.dom.createElement("div","lh-category-headercol");s.append(...l.childNodes),s.append(n),d.append(i),l.append(s,c,d),l.classList.add("lh-category-header__finalscreenshot")}_createChevron(){let e=this.dom.createComponent("chevron");return this.dom.find("svg.lh-chevron",e)}_setRatingClass(e,t,n){let r=k.calculateRating(t,n);return e.classList.add(`lh-audit--${n.toLowerCase()}`),n!=="informative"&&e.classList.add(`lh-audit--${r}`),e}renderCategoryHeader(e,t,n){let r=this.dom.createComponent("categoryHeader"),i=this.dom.find(".lh-score__gauge",r),a=this.renderCategoryScore(e,t,n);if(i.append(a),e.description){let l=this.dom.convertMarkdownLinkSnippets(e.description);this.dom.find(".lh-category-header__description",r).append(l)}return r}renderAuditGroup(e){let t=this.dom.createElement("div","lh-audit-group"),n=this.dom.createElement("div","lh-audit-group__header");this.dom.createChildOf(n,"span","lh-audit-group__title").textContent=e.title,t.append(n);let r=null;return e\
-.description&&(r=this.dom.convertMarkdownLinkSnippets(e.description),r.classList.add("lh-audit-group__description","lh-audit-group__footer"),t.append(r)),[t,r]}_renderGroupedAudits(e,t){let n=new Map,r="NotAGroup";n.set(r,[]);for(let a of e){let l=a.group||r,s=n.get(l)||[];s.push(a),n.set(l,s)}let i=[];for(let[a,l]of n){if(a===r){for(let h of l)i.push(this.renderAudit(h));continue}let s=t[a],[c,d]=this.renderAuditGroup(s);for(let h of l)c.insertBefore(this.renderAudit(h),d);c.classList.add(`lh-audit-group--${a}`),i.push(c)}return i}renderUnexpandableClump(e,t){let n=this.dom.createElement("div");return this._renderGroupedAudits(e,t).forEach(i=>n.append(i)),n}renderClump(e,{auditRefsOrEls:t,description:n,openByDefault:r}){let i=this.dom.createComponent("clump"),a=this.dom.find(".lh-clump",i);r&&a.setAttribute("open","");let l=this.dom.find(".lh-audit-group__header",a),s=this._clumpTitles[e];this.dom.find(".lh-audit-group__title",l).textContent=s;let c=this.dom.find(".lh-audit-group__ite\
-mcount",a);c.textContent=`(${t.length})`;let d=t.map(p=>p instanceof HTMLElement?p:this.renderAudit(p));a.append(...d);let h=this.dom.find(".lh-audit-group",i);if(n){let p=this.dom.convertMarkdownLinkSnippets(n);p.classList.add("lh-audit-group__description","lh-audit-group__footer"),h.append(p)}return this.dom.find(".lh-clump-toggletext--show",h).textContent=g.strings.show,this.dom.find(".lh-clump-toggletext--hide",h).textContent=g.strings.hide,a.classList.add(`lh-clump--${e.toLowerCase()}`),h}renderCategoryScore(e,t,n){let r;if(n&&k.shouldDisplayAsFraction(n.gatherMode,e)?r=this.renderCategoryFraction(e):r=this.renderScoreGauge(e,t),n?.omitLabel&&this.dom.find(".lh-gauge__label,.lh-fraction__label",r).remove(),n?.onPageAnchorRendered){let i=this.dom.find("a",r);n.onPageAnchorRendered(i)}return r}renderScoreGauge(e,t){let n=this.dom.createComponent("gauge"),r=this.dom.find("a.lh-gauge__wrapper",n);k.isPluginCategory(e.id)&&r.classList.add("lh-gauge__wrapper--plugin");let i=Number(e.sco\
-re),a=this.dom.find(".lh-gauge",n),l=this.dom.find("circle.lh-gauge-arc",a);l&&this._setGaugeArc(l,i);let s=Math.round(i*100),c=this.dom.find("div.lh-gauge__percentage",n);return c.textContent=s.toString(),e.score===null&&(c.classList.add("lh-gauge--error"),c.textContent="",c.title=g.strings.errorLabel),e.auditRefs.length===0||this.hasApplicableAudits(e)?r.classList.add(`lh-gauge__wrapper--${k.calculateRating(e.score)}`):(r.classList.add("lh-gauge__wrapper--not-applicable"),c.textContent="-",c.title=g.strings.notApplicableAuditsGroupTitle),this.dom.find(".lh-gauge__label",n).textContent=e.title,n}renderCategoryFraction(e){let t=this.dom.createComponent("fraction"),n=this.dom.find("a.lh-fraction__wrapper",t),{numPassed:r,numPassableAudits:i,totalWeight:a}=k.calculateCategoryFraction(e),l=r/i,s=this.dom.find(".lh-fraction__content",t),c=this.dom.createElement("span");c.textContent=`${r}/${i}`,s.append(c);let d=k.calculateRating(l);return a===0&&(d="null"),n.classList.add(`lh-fraction__wr\
-apper--${d}`),this.dom.find(".lh-fraction__label",t).textContent=e.title,t}hasApplicableAudits(e){return e.auditRefs.some(t=>t.result.scoreDisplayMode!=="notApplicable")}_setGaugeArc(e,t){let n=2*Math.PI*Number(e.getAttribute("r")),r=Number(e.getAttribute("stroke-width")),i=.25*r/n;e.style.transform=`rotate(${-90+i*360}deg)`;let a=t*n-r/2;t===0&&(e.style.opacity="0"),t===1&&(a=n),e.style.strokeDasharray=`${Math.max(a,0)} ${n}`}_auditHasWarning(e){return!!e.result.warnings?.length}_getClumpIdForAuditRef(e){let t=e.result.scoreDisplayMode;return t==="manual"||t==="notApplicable"?t:k.showAsPassed(e.result)?this._auditHasWarning(e)?"warning":"passed":"failed"}render(e,t={},n){let r=this.dom.createElement("div","lh-category");r.id=e.id,r.append(this.renderCategoryHeader(e,t,n));let i=new Map;i.set("failed",[]),i.set("warning",[]),i.set("manual",[]),i.set("passed",[]),i.set("notApplicable",[]);for(let l of e.auditRefs){if(l.group==="hidden")continue;let s=this._getClumpIdForAuditRef(l),c=i.g\
-et(s);c.push(l),i.set(s,c)}for(let l of i.values())l.sort((s,c)=>c.weight-s.weight);let a=i.get("failed")?.length;for(let[l,s]of i){if(s.length===0)continue;if(l==="failed"){let p=this.renderUnexpandableClump(s,t);p.classList.add("lh-clump--failed"),r.append(p);continue}let c=l==="manual"?e.manualDescription:void 0,d=l==="warning"||l==="manual"&&a===0,h=this.renderClump(l,{auditRefsOrEls:s,description:c,openByDefault:d});r.append(h)}return r}};var Q=class{static createSegment(e,t,n,r){let i=e[t],a=Object.keys(e),l=a.indexOf(t)===a.length-1,s=!!i.children&&Object.keys(i.children).length>0,c=Array.isArray(n)?n.slice(0):[];return typeof r<"u"&&c.push(!r),{node:i,isLastChild:l,hasChildren:s,treeMarkers:c}}static createChainNode(e,t,n){let r=e.createComponent("crcChain"),i,a,l,s,c;"request"in t.node?(a=t.node.request.transferSize,l=t.node.request.url,i=(t.node.request.endTime-t.node.request.startTime)*1e3,s=!1):(a=t.node.transferSize,l=t.node.url,i=t.node.navStartToEndTime,s=!0,c=t.node.isL\
-ongest);let d=e.find(".lh-crc-node",r);d.setAttribute("title",l),c&&d.classList.add("lh-crc-node__longest");let h=e.find(".lh-crc-node__tree-marker",r);t.treeMarkers.forEach(f=>{let u=f?"lh-tree-marker lh-vert":"lh-tree-marker";h.append(e.createElement("span",u),e.createElement("span","lh-tree-marker"))});let p=t.isLastChild?"lh-tree-marker lh-up-right":"lh-tree-marker lh-vert-right",m=t.hasChildren?"lh-tree-marker lh-horiz-down":"lh-tree-marker lh-right";h.append(e.createElement("span",p),e.createElement("span","lh-tree-marker lh-right"),e.createElement("span",m));let b=n.renderTextURL(l),w=e.find(".lh-crc-node__tree-value",r);if(w.append(b),!t.hasChildren||s){let f=e.createElement("span","lh-crc-node__chain-duration");f.textContent=" - "+g.i18n.formatMilliseconds(i)+", ";let u=e.createElement("span","lh-crc-node__chain-size");u.textContent=g.i18n.formatBytesToKiB(a,.01),w.append(f,u)}return r}static buildTree(e,t,n,r){if(n.append(Y.createChainNode(e,t,r)),t.node.children)for(let i of\
- Object.keys(t.node.children)){let a=Y.createSegment(t.node.children,i,t.treeMarkers,t.isLastChild);Y.buildTree(e,a,n,r)}}static render(e,t,n){let r=e.createComponent("crc"),i=e.find(".lh-crc",r);e.find(".lh-crc-initial-nav",r).textContent=g.strings.crcInitialNavigation,e.find(".lh-crc__longest_duration_label",r).textContent=g.strings.crcLongestDurationLabel,e.find(".lh-crc__longest_duration",r).textContent=g.i18n.formatMilliseconds(t.longestChain.duration);let a=t.chains;for(let l of Object.keys(a)){let s=Y.createSegment(a,l);Y.buildTree(e,s,i,n)}return e.find(".lh-crc-container",r)}},Y=Q;function ut(o,e){return e.left<=o.width&&0<=e.right&&e.top<=o.height&&0<=e.bottom}function ke(o,e,t){return o<e?e:o>t?t:o}function gt(o){return{x:o.left+o.width/2,y:o.top+o.height/2}}var G=class o{static getScreenshotPositions(e,t,n){let r=gt(e),i=ke(r.x-t.width/2,0,n.width-t.width),a=ke(r.y-t.height/2,0,n.height-t.height);return{screenshot:{left:i,top:a},clip:{left:e.left-i,top:e.top-a}}}static rend\
-erClipPathInScreenshot(e,t,n,r,i){let a=e.find("clipPath",t),l=`clip-${g.getUniqueSuffix()}`;a.id=l,t.style.clipPath=`url(#${l})`;let s=n.top/i.height,c=s+r.height/i.height,d=n.left/i.width,h=d+r.width/i.width,p=[`0,0             1,0            1,${s}          0,${s}`,`0,${c}     1,${c}    1,1               0,1`,`0,${s}        ${d},${s} ${d},${c} 0,${c}`,`${h},${s} 1,${s}       1,${c}       ${h},${c}`];for(let m of p){let b=e.createElementNS("http://www.w3.org/2000/svg","polygon");b.setAttribute("points",m),a.append(b)}}static installFullPageScreenshot(e,t){!t.data.startsWith("data:image/")||/[\'"()\\\\\\r\\n]/.test(t.data)||e.style.setProperty("--element-screenshot-url",`url(\'${t.data}\')`)}static installOverlayFeature(e){let{dom:t,rootEl:n,overlayContainerEl:r,fullPageScreenshot:i}=e,a="lh-screenshot-overlay--enabled";n.classList.contains(a)||(n.classList.add(a),n.addEventListener("click",l=>{let s=l.target;if(!s)return;let c=s.closest(".lh-node > .lh-element-screenshot");if(!c)return;let \
-d=t.createElement("div","lh-element-screenshot__overlay");r.append(d);let h={width:d.clientWidth*.95,height:d.clientHeight*.8},p={width:Number(c.dataset.rectWidth),height:Number(c.dataset.rectHeight),left:Number(c.dataset.rectLeft),right:Number(c.dataset.rectLeft)+Number(c.dataset.rectWidth),top:Number(c.dataset.rectTop),bottom:Number(c.dataset.rectTop)+Number(c.dataset.rectHeight)},m=o.render(t,i.screenshot,p,h);if(!m){d.remove();return}d.append(m),d.addEventListener("click",()=>d.remove())}))}static _computeZoomFactor(e,t){let r={x:t.width/e.width,y:t.height/e.height},i=.75*Math.min(r.x,r.y);return Math.min(1,i)}static render(e,t,n,r){if(!ut(t,n))return null;let i=e.createComponent("elementScreenshot"),a=e.find("div.lh-element-screenshot",i);a.dataset.rectWidth=n.width.toString(),a.dataset.rectHeight=n.height.toString(),a.dataset.rectLeft=n.left.toString(),a.dataset.rectTop=n.top.toString();let l=this._computeZoomFactor(n,r),s={width:r.width/l,height:r.height/l};s.width=Math.min(t.wi\
-dth,s.width),s.height=Math.min(t.height,s.height);let c={width:s.width*l,height:s.height*l},d=o.getScreenshotPositions(n,s,{width:t.width,height:t.height}),h=e.find("div.lh-element-screenshot__image",a);h.style.width=c.width+"px",h.style.height=c.height+"px",h.style.backgroundPositionY=-(d.screenshot.top*l)+"px",h.style.backgroundPositionX=-(d.screenshot.left*l)+"px",h.style.backgroundSize=`${t.width*l}px ${t.height*l}px`;let p=e.find("div.lh-element-screenshot__element-marker",a);p.style.width=n.width*l+"px",p.style.height=n.height*l+"px",p.style.left=d.clip.left*l+"px",p.style.top=d.clip.top*l+"px";let m=e.find("div.lh-element-screenshot__mask",a);return m.style.width=c.width+"px",m.style.height=c.height+"px",o.renderClipPathInScreenshot(e,m,d.clip,n,s),a}};var mt=["http://","https://","data:"],ft=["bytes","numeric","ms","timespanMs"],X=class{constructor(e,t={}){this._dom=e,this._fullPageScreenshot=t.fullPageScreenshot,this._entities=t.entities}render(e){switch(e.type){case"filmstrip\
-":return this._renderFilmstrip(e);case"list":return this._renderList(e);case"checklist":return this._renderChecklist(e);case"table":case"opportunity":return this._renderTable(e);case"network-tree":case"criticalrequestchain":return Q.render(this._dom,e,this);case"screenshot":case"debugdata":case"treemap-data":return null;default:return this._renderUnknown(e.type,e)}}_renderBytes(e){let t=g.i18n.formatBytesToKiB(e.value,e.granularity||.1),n=this._renderText(t);return n.title=g.i18n.formatBytes(e.value),n}_renderMilliseconds(e){let t;return e.displayUnit==="duration"?t=g.i18n.formatDuration(e.value):t=g.i18n.formatMilliseconds(e.value,e.granularity||10),this._renderText(t)}renderTextURL(e){let t=e,n,r,i;try{let l=E.parseURL(t);n=l.file==="/"?l.origin:l.file,r=l.file==="/"||l.hostname===""?"":`(${l.hostname})`,i=t}catch{n=t}let a=this._dom.createElement("div","lh-text__url");if(a.append(this._createLink({text:n,url:t})),r){let l=this._renderText(r);l.classList.add("lh-text__url-host"),a.ap\
-pend(l)}return i&&(a.title=t,a.dataset.url=t),a}_renderLink(e){return this._createLink(e)}_createLink(e){let t=this._dom.createElement("a");if(this._dom.safelySetHref(t,e.url),!t.href){let n=this._renderText(e.text);return n.classList.add("lh-link"),n}return t.rel="noopener",t.target="_blank",t.textContent=e.text,t.classList.add("lh-link"),t}_renderText(e){let t=this._dom.createElement("div","lh-text");return t.textContent=e,t}_renderBaselineStatus(e){let t=this._dom.createElement("div","lh-baseline-status"),n=e.status;return t.classList.add(`lh-baseline-status--${n}`),t.textContent=String(e.displayString),t}_renderNumeric(e){let t=g.i18n.formatNumber(e.value,e.granularity||.1),n=this._dom.createElement("div","lh-numeric");return n.textContent=t,n}_renderThumbnail(e){let t=this._dom.createElement("img","lh-thumbnail"),n=e;return this._dom.safelySetImageSrc(t,n),t.title=n,t.alt="",t}_renderUnknown(e,t){console.error(`Unknown details type: ${e}`,t);let n=this._dom.createElement("details"\
-,"lh-unknown");return this._dom.createChildOf(n,"summary").textContent=`We don\'t know how to render audit details of type \\`${e}\\`. The Lighthouse version that collected this data is likely newer than the Lighthouse version of the report renderer. Expand for the raw JSON.`,this._dom.createChildOf(n,"pre").textContent=JSON.stringify(t,null,2),n}_renderTableValue(e,t){if(e==null)return null;if(typeof e=="object")switch(e.type){case"code":return this._renderCode(e.value);case"link":return this._renderLink(e);case"node":return this.renderNode(e);case"numeric":return this._renderNumeric(e);case"text":return this._renderText(e.value);case"source-location":return this.renderSourceLocation(e);case"url":return this.renderTextURL(e.value);case"baseline-status":return this._renderBaselineStatus(e);default:return this._renderUnknown(e.type,e)}switch(t.valueType){case"bytes":{let n=Number(e);return this._renderBytes({value:n,granularity:t.granularity})}case"code":{let n=String(e);return this._rende\
-rCode(n)}case"ms":{let n={value:Number(e),granularity:t.granularity,displayUnit:t.displayUnit};return this._renderMilliseconds(n)}case"numeric":{let n=Number(e);return this._renderNumeric({value:n,granularity:t.granularity})}case"text":{let n=String(e);return this._renderText(n)}case"thumbnail":{let n=String(e);return this._renderThumbnail(n)}case"timespanMs":{let n=Number(e);return this._renderMilliseconds({value:n})}case"url":{let n=String(e);return mt.some(r=>n.startsWith(r))?this.renderTextURL(n):this._renderCode(n)}default:return this._renderUnknown(t.valueType,e)}}_getDerivedSubItemsHeading(e){return e.subItemsHeading?{key:e.subItemsHeading.key||"",valueType:e.subItemsHeading.valueType||e.valueType,granularity:e.subItemsHeading.granularity||e.granularity,displayUnit:e.subItemsHeading.displayUnit||e.displayUnit,label:""}:null}_renderTableRow(e,t){let n=this._dom.createElement("tr");for(let r of t){if(!r||!r.key){this._dom.createChildOf(n,"td","lh-table-column--empty");continue}let\
- i=e[r.key],a;if(i!=null&&(a=this._renderTableValue(i,r)),a){let l=`lh-table-column--${r.valueType}`;this._dom.createChildOf(n,"td",l).append(a)}else this._dom.createChildOf(n,"td","lh-table-column--empty")}return n}_renderTableRowsFromItem(e,t){let n=this._dom.createFragment();if(n.append(this._renderTableRow(e,t)),!e.subItems)return n;let r=t.map(this._getDerivedSubItemsHeading);if(!r.some(Boolean))return n;for(let i of e.subItems.items){let a=this._renderTableRow(i,r);a.classList.add("lh-sub-item-row"),n.append(a)}return n}_adornEntityGroupRow(e){let t=e.dataset.entity;if(!t)return;let n=this._entities?.find(i=>i.name===t);if(!n)return;let r=this._dom.find("td",e);if(n.category){let i=this._dom.createElement("span");i.classList.add("lh-audit__adorn"),i.textContent=n.category,r.append(" ",i)}if(n.isFirstParty){let i=this._dom.createElement("span");i.classList.add("lh-audit__adorn","lh-audit__adorn1p"),i.textContent=g.strings.firstPartyChipLabel,r.append(" ",i)}if(n.homepage){let i=th\
-is._dom.createElement("a");this._dom.safelySetHref(i,n.homepage),i.href&&(i.target="_blank",i.rel="noopener",i.title=g.strings.openInANewTabTooltip,i.classList.add("lh-report-icon--external"),r.append(" ",i))}}_renderEntityGroupRow(e,t){let n={...t[0]};n.valueType="text";let r=[n,...t.slice(1)],i=this._dom.createFragment();return i.append(this._renderTableRow(e,r)),this._dom.find("tr",i).classList.add("lh-row--group"),i}_getEntityGroupItems(e){let{items:t,headings:n,sortedBy:r}=e;if(!t.length||e.isEntityGrouped||!t.some(d=>d.entity))return[];let i=new Set(e.skipSumming||[]),a=[];for(let d of n)!d.key||i.has(d.key)||ft.includes(d.valueType)&&a.push(d.key);let l=n[0].key;if(!l)return[];let s=new Map;for(let d of t){let h=typeof d.entity=="string"?d.entity:void 0,p=s.get(h)||{[l]:h||g.strings.unattributable,entity:h};for(let m of a)p[m]=Number(p[m]||0)+Number(d[m]||0);s.set(h,p)}let c=[...s.values()];return r&&c.sort(k.getTableItemSortComparator(r)),c}_renderTable(e){if(!e.items.length)re\
-turn this._dom.createElement("span");let t=this._dom.createElement("table","lh-table"),n=this._dom.createChildOf(t,"thead"),r=this._dom.createChildOf(n,"tr");for(let l of e.headings){let c=`lh-table-column--${l.valueType||"text"}`,d=this._dom.createElement("div","lh-text");d.textContent=l.label,this._dom.createChildOf(r,"th",c).append(d)}let i=this._getEntityGroupItems(e),a=this._dom.createChildOf(t,"tbody");if(i.length)for(let l of i){let s=typeof l.entity=="string"?l.entity:void 0,c=this._renderEntityGroupRow(l,e.headings);for(let h of e.items.filter(p=>p.entity===s))c.append(this._renderTableRowsFromItem(h,e.headings));let d=this._dom.findAll("tr",c);s&&d.length&&(d.forEach(h=>h.dataset.entity=s),this._adornEntityGroupRow(d[0])),a.append(c)}else{let l=!0;for(let s of e.items){let c=this._renderTableRowsFromItem(s,e.headings),d=this._dom.findAll("tr",c),h=d[0];if(typeof s.entity=="string"&&(h.dataset.entity=s.entity),e.isEntityGrouped&&s.entity)h.classList.add("lh-row--group"),this._\
-adornEntityGroupRow(h);else for(let p of d)p.classList.add(l?"lh-row--even":"lh-row--odd");l=!l,a.append(c)}}return t}_renderListValue(e){return e.type==="node"?this.renderNode(e):e.type==="text"?this._renderText(e.value):this.render(e)}_renderList(e){let t=this._dom.createElement("div","lh-list");return e.items.forEach(n=>{if(n.type==="list-section"){let i=this._dom.createElement("div","lh-list-section");n.title&&this._dom.createChildOf(i,"div","lh-list-section__title").append(this._dom.convertMarkdownLinkSnippets(n.title)),n.description&&this._dom.createChildOf(i,"div","lh-list-section__description").append(this._dom.convertMarkdownLinkSnippets(n.description));let a=this._renderListValue(n.value);a&&i.append(a),t.append(i);return}let r=this._renderListValue(n);r&&t.append(r)}),t}_renderChecklist(e){let t=this._dom.createElement("ul","lh-checklist");return Object.values(e.items).forEach(n=>{let r=this._dom.createChildOf(t,"li","lh-checklist-item"),i=n.value?"lh-report-plain-icon--chec\
-klist-pass":"lh-report-plain-icon--checklist-fail";this._dom.createChildOf(r,"span",`lh-report-plain-icon ${i}`).textContent=n.label}),t}renderNode(e){let t=this._dom.createElement("span","lh-node");if(e.nodeLabel){let a=this._dom.createElement("div");a.textContent=e.nodeLabel,t.append(a)}if(e.snippet){let a=this._dom.createElement("div");a.classList.add("lh-node__snippet"),a.textContent=e.snippet,t.append(a)}if(e.selector&&(t.title=e.selector),e.path&&t.setAttribute("data-path",e.path),e.selector&&t.setAttribute("data-selector",e.selector),e.snippet&&t.setAttribute("data-snippet",e.snippet),!this._fullPageScreenshot)return t;let n=e.lhId&&this._fullPageScreenshot.nodes[e.lhId];if(!n||n.width===0||n.height===0)return t;let r={width:147,height:100},i=G.render(this._dom,this._fullPageScreenshot.screenshot,n,r);return i&&t.prepend(i),t}renderSourceLocation(e){if(!e.url)return null;let t=`${e.url}:${e.line+1}:${e.column}`,n;e.original&&(n=`${e.original.file||"<unmapped>"}:${e.original.line\
-+1}:${e.original.column}`);let r;if(e.urlProvider==="network"&&n)r=this._createLink({url:e.url,text:n}),r.title=`maps to generated location ${t}`;else if(e.urlProvider==="network"&&!n)r=this.renderTextURL(e.url),this._dom.find(".lh-link",r).textContent+=`:${e.line+1}:${e.column}`;else if(e.urlProvider==="comment"&&n)r=this._renderText(`${n} (from source map)`),r.title=`${t} (from sourceURL)`;else if(e.urlProvider==="comment"&&!n)r=this._renderText(`${t} (from sourceURL)`);else return null;return r.classList.add("lh-source-location"),r.setAttribute("data-source-url",e.url),r.setAttribute("data-source-line",String(e.line)),r.setAttribute("data-source-column",String(e.column)),r}_renderFilmstrip(e){let t=this._dom.createElement("div","lh-filmstrip");for(let n of e.items){let r=this._dom.createChildOf(t,"div","lh-filmstrip__frame"),i=this._dom.createChildOf(r,"img","lh-filmstrip__thumbnail");this._dom.safelySetImageSrc(i,n.data),i.alt="Screenshot"}return t}_renderCode(e){let t=this._dom.cr\
-eateElement("pre","lh-code");return t.textContent=e,t}};var te=class{constructor(e){e==="en-XA"&&(e="de"),this._locale=e,this._cachedNumberFormatters=new Map}_formatNumberWithGranularity(e,t,n={}){if(t!==void 0){let a=-Math.log10(t);Number.isInteger(a)||(console.warn(`granularity of ${t} is invalid. Using 1 instead`),t=1),t<1&&(n={...n},n.minimumFractionDigits=n.maximumFractionDigits=Math.ceil(a)),e=Math.round(e/t)*t,Object.is(e,-0)&&(e=0)}else Math.abs(e)<5e-4&&(e=0);let r,i=[n.minimumFractionDigits,n.maximumFractionDigits,n.style,n.unit,n.unitDisplay,this._locale].join("");return r=this._cachedNumberFormatters.get(i),r||(r=new Intl.NumberFormat(this._locale,n),this._cachedNumberFormatters.set(i,r)),r.format(e).replace(" ","\\xA0")}formatNumber(e,t){return this._formatNumberWithGranularity(e,t)}formatInteger(e){return this._formatNumberWithGranularity(e,1)}formatPercent(e){return new Intl.NumberFormat(this._locale,{style:"percent"}).format(e)}formatBytesToKiB(e,t=void 0){return this._f\
-ormatNumberWithGranularity(e/1024,t)+"\\xA0KiB"}formatBytesToMiB(e,t=void 0){return this._formatNumberWithGranularity(e/1048576,t)+"\\xA0MiB"}formatBytes(e,t=1){return this._formatNumberWithGranularity(e,t,{style:"unit",unit:"byte",unitDisplay:"long"})}formatBytesWithBestUnit(e,t=.1){return e>=1048576?this.formatBytesToMiB(e,t):e>=1024?this.formatBytesToKiB(e,t):this._formatNumberWithGranularity(e,t,{style:"unit",unit:"byte",unitDisplay:"narrow"})}formatKbps(e,t=void 0){return this._formatNumberWithGranularity(e,t,{style:"unit",unit:"kilobit-per-second",unitDisplay:"short"})}formatMilliseconds(e,t=void 0){return this._formatNumberWithGranularity(e,t,{style:"unit",unit:"millisecond",unitDisplay:"short"})}formatSeconds(e,t=void 0){return this._formatNumberWithGranularity(e/1e3,t,{style:"unit",unit:"second",unitDisplay:"narrow"})}formatDateTime(e){let t={month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"numeric",timeZoneName:"short"},n;try{n=new Intl.DateTimeFormat(this._loc\
-ale,t)}catch{t.timeZone="UTC",n=new Intl.DateTimeFormat(this._locale,t)}return n.format(new Date(e))}formatDuration(e){let t=e/1e3;if(Math.round(t)===0)return"None";let n=[],r={day:3600*24,hour:3600,minute:60,second:1};return Object.keys(r).forEach(i=>{let a=r[i],l=Math.floor(t/a);if(l>0){t-=l*a;let s=this._formatNumberWithGranularity(l,1,{style:"unit",unit:i,unitDisplay:"narrow"});n.push(s)}}),n.join(" ")}};function Ee(o){let e=o.createComponent("explodeyGauge");return o.find(".lh-exp-gauge-component",e)}function Se(o,e,t){let n=o.find("div.lh-exp-gauge__wrapper",e);n.className="",n.classList.add("lh-exp-gauge__wrapper",`lh-exp-gauge__wrapper--${k.calculateRating(t.score)}`),bt(o,n,t)}function vt(o,e,t){t=t||o/32;let n=o/t,r=.5*t,i=n+r+t,a=2*Math.PI*n,l=Math.acos(1-.5*Math.pow(.5*t/n,2))*n,s=2*Math.PI*i,c=Math.acos(1-.5*Math.pow(.5*t/i,2))*i;return{radiusInner:n,radiusOuter:i,circumferenceInner:a,circumferenceOuter:s,getArcLength:()=>Math.max(0,Number(e*a)),getMetricArcLength:(d,h=!1)\
-=>{let p=h?0:2*c;return Math.max(0,Number(d*s-r-p))},endDiffInner:l,endDiffOuter:c,strokeWidth:t,strokeGap:r}}function bt(o,e,t){let i=Number(t.score),{radiusInner:a,radiusOuter:l,circumferenceInner:s,circumferenceOuter:c,getArcLength:d,getMetricArcLength:h,endDiffInner:p,endDiffOuter:m,strokeWidth:b,strokeGap:w}=vt(128,i),f=o.find("svg.lh-exp-gauge",e);o.find(".lh-exp-gauge__label",f).textContent=t.title,f.setAttribute("viewBox",[-64,-64/2,128,128/2].join(" ")),f.style.setProperty("--stroke-width",`${b}px`),f.style.setProperty("--circle-meas",(2*Math.PI).toFixed(4));let u=o.find("g.lh-exp-gauge__outer",e),v=o.find("g.lh-exp-gauge__inner",e),_=o.find("circle.lh-cover",u),y=o.find("circle.lh-exp-gauge__arc",v),S=o.find("text.lh-exp-gauge__percentage",v);u.style.setProperty("--scale-initial",String(a/l)),u.style.setProperty("--radius",`${l}px`),_.style.setProperty("--radius",`${.5*(a+l)}px`),_.setAttribute("stroke-width",String(w)),f.style.setProperty("--radius",`${a}px`),y.setAttribute(\
-"stroke-dasharray",`${d()} ${(s-d()).toFixed(4)}`),y.setAttribute("stroke-dashoffset",String(.25*s-p)),S.textContent=Math.round(i*100).toString();let C=l+b,z=l-b,A=t.auditRefs.filter(x=>x.group==="metrics"&&x.weight),V=A.reduce((x,L)=>x+=L.weight,0),I=.25*c-m-.5*w,N=-.5*Math.PI;u.querySelectorAll(".metric").forEach(x=>{A.map(R=>`metric--${R.id}`).find(R=>x.classList.contains(R))||x.remove()}),A.forEach((x,L)=>{let M=x.acronym??x.id,R=!u.querySelector(`.metric--${M}`),T=o.maybeFind(`g.metric--${M}`,u)||o.createSVGElement("g"),K=o.maybeFind(`.metric--${M} circle.lh-exp-gauge--faded`,u)||o.createSVGElement("circle"),q=o.maybeFind(`.metric--${M} circle.lh-exp-gauge--miniarc`,u)||o.createSVGElement("circle"),U=o.maybeFind(`.metric--${M} circle.lh-exp-gauge-hovertarget`,u)||o.createSVGElement("circle"),D=o.maybeFind(`.metric--${M} text.metric__label`,u)||o.createSVGElement("text"),F=o.maybeFind(`.metric--${M} text.metric__value`,u)||o.createSVGElement("text");T.classList.add("metric",`metric\
---${M}`),K.classList.add("lh-exp-gauge__arc","lh-exp-gauge__arc--metric","lh-exp-gauge--faded"),q.classList.add("lh-exp-gauge__arc","lh-exp-gauge__arc--metric","lh-exp-gauge--miniarc"),U.classList.add("lh-exp-gauge__arc","lh-exp-gauge__arc--metric","lh-exp-gauge-hovertarget");let j=x.weight/V,de=h(j),he=x.result.score?x.result.score*j:0,pe=h(he),Re=j*c,ue=h(j,!0),ge=k.calculateRating(x.result.score,x.result.scoreDisplayMode);T.style.setProperty("--metric-rating",ge),T.style.setProperty("--metric-color",`var(--color-${ge})`),T.style.setProperty("--metric-offset",`${I}`),T.style.setProperty("--i",L.toString()),K.setAttribute("stroke-dasharray",`${de} ${c-de}`),q.style.setProperty("--metric-array",`${pe} ${c-pe}`),U.setAttribute("stroke-dasharray",`${ue} ${c-ue-m}`),D.classList.add("metric__label"),F.classList.add("metric__value"),D.textContent=M,F.textContent=`+${Math.round(he*100)}`;let me=N+j*Math.PI,Z=Math.cos(me),J=Math.sin(me);switch(!0){case Z>0:F.setAttribute("text-anchor","end");\
-break;case Z<0:D.setAttribute("text-anchor","end");break;case Z===0:D.setAttribute("text-anchor","middle"),F.setAttribute("text-anchor","middle");break}switch(!0){case J>0:D.setAttribute("dominant-baseline","hanging");break;case J<0:F.setAttribute("dominant-baseline","hanging");break;case J===0:D.setAttribute("dominant-baseline","middle"),F.setAttribute("dominant-baseline","middle");break}D.setAttribute("x",(C*Z).toFixed(2)),D.setAttribute("y",(C*J).toFixed(2)),F.setAttribute("x",(z*Z).toFixed(2)),F.setAttribute("y",(z*J).toFixed(2)),R&&(T.appendChild(K),T.appendChild(q),T.appendChild(U),T.appendChild(D),T.appendChild(F),u.appendChild(T)),I-=Re,N+=j*2*Math.PI});let P=u.querySelector(".lh-exp-gauge-underhovertarget")||o.createSVGElement("circle");P.classList.add("lh-exp-gauge__arc","lh-exp-gauge__arc--metric","lh-exp-gauge-hovertarget","lh-exp-gauge-underhovertarget");let H=h(1,!0);if(P.setAttribute("stroke-dasharray",`${H} ${c-H-m}`),P.isConnected||u.prepend(P),f.dataset.listenersSetup\
-)return;f.dataset.listenersSetup=!0,Pe(f),f.addEventListener("pointerover",x=>{if(x.target===f&&f.classList.contains("state--expanded")){f.classList.remove("state--expanded"),f.classList.contains("state--highlight")&&(f.classList.remove("state--highlight"),o.find(".metric--highlight",f).classList.remove("metric--highlight"));return}if(!(x.target instanceof Element))return;let L=x.target.parentNode;if(L instanceof SVGElement){if(L&&L===v){f.classList.contains("state--expanded")?f.classList.contains("state--highlight")&&(f.classList.remove("state--highlight"),o.find(".metric--highlight",f).classList.remove("metric--highlight")):f.classList.add("state--expanded");return}if(L&&L.classList&&L.classList.contains("metric")){let M=L.style.getPropertyValue("--metric-rating");if(e.style.setProperty("--color-highlight",`var(--color-${M}-secondary)`),!f.classList.contains("state--highlight"))f.classList.add("state--highlight"),L.classList.add("metric--highlight");else{let R=o.find(".metric--highli\
-ght",f);L!==R&&(R.classList.remove("metric--highlight"),L.classList.add("metric--highlight"))}}}}),f.addEventListener("mouseleave",()=>{f.classList.remove("state--highlight"),f.querySelector(".metric--highlight")?.classList.remove("metric--highlight")});async function Pe(x){if(await new Promise(U=>setTimeout(U,1e3)),x.classList.contains("state--expanded"))return;let L=o.find(".lh-exp-gauge__inner",x),M=Array.from(L.querySelectorAll("circle")).map(U=>{let D=`uniq-${Math.random()}`;U.setAttribute("id",D);let F=o.createSVGElement("use");return F.setAttribute("href",`#${D}`),x.appendChild(F),F}),R=2.5;x.style.setProperty("--peek-dur",`${R}s`),x.classList.add("state--peek","state--expanded");let T=()=>{x.classList.remove("state--peek","state--expanded"),M.forEach(U=>U.remove())},K=setTimeout(()=>{x.removeEventListener("mouseenter",q),T()},R*1e3*1.5);function q(){clearTimeout(K),T()}x.addEventListener("mouseenter",q,{once:!0})}}var ne=class extends B{_renderMetric(e){let t=this.dom.createCom\
-ponent("metric"),n=this.dom.find(".lh-metric",t);n.id=e.result.id;let r=k.calculateRating(e.result.score,e.result.scoreDisplayMode);n.classList.add(`lh-metric--${r}`);let i=this.dom.find(".lh-metric__title",t);i.textContent=e.result.title;let a=this.dom.find(".lh-metric__value",t);a.textContent=e.result.displayValue||"";let l=this.dom.find(".lh-metric__description",t);if(l.append(this.dom.convertMarkdownLinkSnippets(e.result.description)),e.result.scoreDisplayMode==="error"){l.textContent="",a.textContent="Error!";let s=this.dom.createChildOf(l,"span");s.textContent=e.result.errorMessage||"Report error: no metric information"}else e.result.scoreDisplayMode==="notApplicable"&&(a.textContent="--");return n}_getScoringCalculatorHref(e){let t=e.filter(h=>h.group==="metrics"),n=e.find(h=>h.id==="interactive"),r=e.find(h=>h.id==="first-cpu-idle"),i=e.find(h=>h.id==="first-meaningful-paint");n&&t.push(n),r&&t.push(r),i&&typeof i.result.score=="number"&&t.push(i);let a=h=>Math.round(h*100)/100\
-,s=[...t.map(h=>{let p;return typeof h.result.numericValue=="number"?(p=h.id==="cumulative-layout-shift"?a(h.result.numericValue):Math.round(h.result.numericValue),p=p.toString()):p="null",[h.acronym||h.id,p]})];g.reportJson&&(s.push(["device",g.reportJson.configSettings.formFactor]),s.push(["version",g.reportJson.lighthouseVersion]));let c=new URLSearchParams(s),d=new URL("https://googlechrome.github.io/lighthouse/scorecalc/");return d.hash=c.toString(),d.href}overallImpact(e,t){if(!e.result.metricSavings)return{overallImpact:0,overallLinearImpact:0};let n=0,r=0;for(let[i,a]of Object.entries(e.result.metricSavings)){if(a===void 0)continue;let l=t.find(m=>m.acronym===i);if(!l||l.result.score===null)continue;let s=l.result.numericValue;if(!s)continue;let c=a/s*l.weight;r+=c;let d=l.result.scoringOptions;if(!d)continue;let p=(E.computeLogNormalScore(d,s-a)-l.result.score)*l.weight;n+=p}return{overallImpact:n,overallLinearImpact:r}}render(e,t,n){let r=g.strings,i=this.dom.createElement("d\
-iv","lh-category");i.id=e.id,i.append(this.renderCategoryHeader(e,t,n));let a=e.auditRefs.filter(p=>p.group==="metrics");if(a.length){let[p,m]=this.renderAuditGroup(t.metrics),b=this.dom.createElement("input","lh-metrics-toggle__input"),w=`lh-metrics-toggle${g.getUniqueSuffix()}`;b.setAttribute("aria-label","Toggle the display of metric descriptions"),b.type="checkbox",b.id=w,p.prepend(b);let f=this.dom.find(".lh-audit-group__header",p),u=this.dom.createChildOf(f,"label","lh-metrics-toggle__label");u.htmlFor=w;let v=this.dom.createChildOf(u,"span","lh-metrics-toggle__labeltext--show"),_=this.dom.createChildOf(u,"span","lh-metrics-toggle__labeltext--hide");v.textContent=g.strings.expandView,_.textContent=g.strings.collapseView;let y=this.dom.createElement("div","lh-metrics-container");if(p.insertBefore(y,m),a.forEach(S=>{y.append(this._renderMetric(S))}),i.querySelector(".lh-gauge__wrapper")){let S=this.dom.find(".lh-category-header__description",i),C=this.dom.createChildOf(S,"div","lh-\
-metrics__disclaimer"),z=this.dom.convertMarkdownLinkSnippets(r.varianceDisclaimer);C.append(z);let A=this.dom.createChildOf(C,"a","lh-calclink");A.target="_blank",A.rel="noopener",A.textContent=r.calculatorLink,this.dom.safelySetHref(A,this._getScoringCalculatorHref(e.auditRefs))}p.classList.add("lh-audit-group--metrics"),i.append(p)}let l=this.dom.createChildOf(i,"div","lh-filmstrip-container"),c=e.auditRefs.find(p=>p.id==="screenshot-thumbnails")?.result;if(c?.details){l.id=c.id;let p=this.detailsRenderer.render(c.details);p&&l.append(p)}let d=this.renderFilterableSection(e,t,["insights","diagnostics"],a);if(d&&(d.classList.add("lh-perf-audits"),i.append(d)),(!n||n?.gatherMode==="navigation")&&e.score!==null){let p=Ee(this.dom);Se(this.dom,p,e),this.dom.find(".lh-score__gauge",i).replaceWith(p)}return i}renderFilterableSection(e,t,n,r){if(n=n.filter(u=>!!t[u]),!n.length)return null;let i=this.dom.createElement("div"),a=u=>u.group??"",s=e.auditRefs.filter(u=>n.includes(a(u))).map(u=>{\
-let{overallImpact:v,overallLinearImpact:_}=this.overallImpact(u,r),y=u.result.guidanceLevel||1,S=this.renderAudit(u);return{auditRef:u,auditEl:S,overallImpact:v,overallLinearImpact:_,guidanceLevel:y}}),c=s.filter(u=>!k.showAsPassed(u.auditRef.result)),d=s.filter(u=>k.showAsPassed(u.auditRef.result)),h={};for(let u of n){let v=this.renderAuditGroup(t[u]);v[0].classList.add(`lh-audit-group--${u}`),h[u]=v}function p(u){for(let v of s)if(u==="All")v.auditEl.hidden=!1;else{let _=v.auditRef.result.metricSavings?.[u]===void 0;v.auditEl.hidden=_}c.sort((v,_)=>{let y=v.auditRef.result.score||0,S=_.auditRef.result.score||0;if(y!==S)return y-S;if(u!=="All"){let C=v.auditRef.result.metricSavings?.[u]??-1,z=_.auditRef.result.metricSavings?.[u]??-1;if(C!==z)return z-C}return v.overallImpact!==_.overallImpact?_.overallImpact*_.guidanceLevel-v.overallImpact*v.guidanceLevel:v.overallImpact===0&&_.overallImpact===0&&v.overallLinearImpact!==_.overallLinearImpact?_.overallLinearImpact*_.guidanceLevel-v.ov\
-erallLinearImpact*v.guidanceLevel:_.guidanceLevel-v.guidanceLevel});for(let v of c){if(!v.auditRef.group)continue;let _=h[a(v.auditRef)];if(!_)continue;let[y,S]=_;y.insertBefore(v.auditEl,S)}}let m=new Set;for(let u of c){let v=u.auditRef.result.metricSavings||{};for(let[_,y]of Object.entries(v))typeof y=="number"&&m.add(_)}let b=r.filter(u=>u.acronym&&m.has(u.acronym));b.length&&this.renderMetricAuditFilter(b,i,p),p("All");for(let u of n)if(c.some(v=>a(v.auditRef)===u)){let v=h[u];if(!v)continue;i.append(v[0])}if(!d.length)return i;let w={auditRefsOrEls:d.map(u=>u.auditEl),groupDefinitions:t},f=this.renderClump("passed",w);return i.append(f),i}renderMetricAuditFilter(e,t,n){let r=this.dom.createElement("div","lh-metricfilter"),i=this.dom.createChildOf(r,"span","lh-metricfilter__text");i.textContent=g.strings.showRelevantAudits;let a=[{acronym:"All",id:"All"},...e],l=g.getUniqueSuffix();for(let s of a){let c=`metric-${s.acronym}-${l}`,d=this.dom.createChildOf(r,"input","lh-metricfilter\
-__radio");d.type="radio",d.name=`metricsfilter-${l}`,d.id=c;let h=this.dom.createChildOf(r,"label","lh-metricfilter__label");h.htmlFor=c,h.title="result"in s?s.result.title:"",h.textContent=s.acronym||s.id,s.acronym==="All"&&(d.checked=!0,h.classList.add("lh-metricfilter__label--active")),t.append(r),d.addEventListener("input",p=>{for(let b of t.querySelectorAll("label.lh-metricfilter__label"))b.classList.toggle("lh-metricfilter__label--active",b.htmlFor===c);t.classList.toggle("lh-category--filtered",s.acronym!=="All"),n(s.acronym||"All");let m=t.querySelectorAll("div.lh-audit-group, details.lh-audit-group");for(let b of m){b.hidden=!1;let w=Array.from(b.querySelectorAll("div.lh-audit")),f=!!w.length&&w.every(u=>u.hidden);b.hidden=f}})}}};var re=class{constructor(e){this._dom=e,this._opts={}}renderReport(e,t,n){if(!this._dom.rootEl&&t){console.warn("Please adopt the new report API in renderer/api.js.");let i=t.closest(".lh-root");i?this._dom.rootEl=i:(t.classList.add("lh-root","lh-var\
-s"),this._dom.rootEl=t)}else this._dom.rootEl&&t&&(this._dom.rootEl=t);n&&(this._opts=n),this._dom.setLighthouseChannel(e.configSettings.channel||"unknown");let r=k.prepareReportResult(e);return this._dom.rootEl.textContent="",this._dom.rootEl.append(this._renderReport(r)),this._opts.occupyEntireViewport&&this._dom.rootEl.classList.add("lh-max-viewport"),this._dom.rootEl}_renderReportTopbar(e){let t=this._dom.createComponent("topbar"),n=this._dom.find("a.lh-topbar__url",t);return n.textContent=e.finalDisplayedUrl,n.title=e.finalDisplayedUrl,this._dom.safelySetHref(n,e.finalDisplayedUrl),t}_renderReportHeader(){let e=this._dom.createComponent("heading"),t=this._dom.createComponent("scoresWrapper");return this._dom.find(".lh-scores-wrapper-placeholder",e).replaceWith(t),e}_renderReportFooter(e){let t=this._dom.createComponent("footer");return this._renderMetaBlock(e,t),this._dom.find(".lh-footer__version_issue",t).textContent=g.strings.footerIssue,this._dom.find(".lh-footer__version",t).\
-textContent=e.lighthouseVersion,t}_renderMetaBlock(e,t){let n=k.getEmulationDescriptions(e.configSettings||{}),r=e.userAgent.match(/(\\w*Chrome\\/[\\d.]+)/),i=Array.isArray(r)?r[1].replace("/"," ").replace("Chrome","Chromium"):"Chromium",a=e.configSettings.channel,l=e.environment.benchmarkIndex.toFixed(0),s=e.environment.credits?.["axe-core"],c=e.environment.credits?.ard,d=[`${g.strings.runtimeSettingsBenchmark}: ${l}`,`${g.strings.runtimeSettingsCPUThrottling}: ${n.cpuThrottling}`];n.screenEmulation&&d.push(`${g.strings.runtimeSettingsScreenEmulation}: ${n.screenEmulation}`),s&&d.push(`${g.strings.runtimeSettingsAxeVersion}: ${s}`),c&&d.push(`${g.strings.runtimeSettingsArdVersion}: ${c}`);let h=g.strings.runtimeAnalysisWindow;e.gatherMode==="timespan"?h=g.strings.runtimeAnalysisWindowTimespan:e.gatherMode==="snapshot"&&(h=g.strings.runtimeAnalysisWindowSnapshot);let p=[["date",`Captured at ${g.i18n.formatDateTime(e.fetchTime)}`],["devices",`${n.deviceEmulation} with Lighthouse ${e.lighth\
-ouseVersion}`,d.join(`\n`)],["samples-one",g.strings.runtimeSingleLoad,g.strings.runtimeSingleLoadTooltip],["stopwatch",h],["networkspeed",`${n.summary}`,`${g.strings.runtimeSettingsNetworkThrottling}: ${n.networkThrottling}`],["chrome",`Using ${i}`+(a?` with ${a}`:""),`${g.strings.runtimeSettingsUANetwork}: "${e.environment.networkUserAgent}"`]],m=Object.keys(e.categories).filter(w=>k.isPluginCategory(w));for(let w of m){let f=e.environment.credits?.[w];p.push(["plugin",f?`${w} ${f}`:w,void 0,`https://www.npmjs.com/package/${w}`])}let b=this._dom.find(".lh-meta__items",t);for(let[w,f,u,v]of p){let _=this._dom.createChildOf(b,"li","lh-meta__item");if(v){let y=this._dom.createChildOf(_,"a");y.rel="noopener",y.target="_blank",y.textContent=f,this._dom.safelySetHref(y,v)}else _.textContent=f;if(u){_.classList.add("lh-tooltip-boundary");let y=this._dom.createChildOf(_,"div","lh-tooltip");y.textContent=u}_.classList.add("lh-report-icon",`lh-report-icon--${w}`)}}_renderReportWarnings(e){if(!e\
-.runWarnings||e.runWarnings.length===0)return this._dom.createElement("div");let t=this._dom.createComponent("warningsToplevel"),n=this._dom.find(".lh-warnings__msg",t);n.textContent=g.strings.toplevelWarningsMessage;let r=[];for(let i of e.runWarnings){let a=this._dom.createElement("li");a.append(this._dom.convertMarkdownLinkSnippets(i)),r.push(a)}return this._dom.find("ul",t).append(...r),t}_renderScoreGauges(e,t,n){let r=[],i=[];for(let a of Object.values(e.categories)){let s=(n[a.id]||t).renderCategoryScore(a,e.categoryGroups||{},{gatherMode:e.gatherMode}),c=this._dom.find("a.lh-gauge__wrapper, a.lh-fraction__wrapper",s);c&&(this._dom.safelySetHref(c,`#${a.id}`),c.addEventListener("click",d=>{if(!c.matches(\'[href^="#"]\'))return;let h=c.getAttribute("href"),p=this._dom.rootEl;if(!h||!p)return;let m=this._dom.find(h,p);d.preventDefault(),m.scrollIntoView()}),this._opts.onPageAnchorRendered?.(c)),k.isPluginCategory(a.id)?i.push(s):r.push(s)}return[...r,...i]}_renderReport(e){g.apply({\
-providedStrings:e.i18n.rendererFormattedStrings,i18n:new te(e.configSettings.locale),reportJson:e});let t=new X(this._dom,{fullPageScreenshot:e.fullPageScreenshot??void 0,entities:e.entities}),n=new B(this._dom,t),r={performance:new ne(this._dom,t)},i=this._dom.createElement("div");i.append(this._renderReportHeader());let a=this._dom.createElement("div","lh-container"),l=this._dom.createElement("div","lh-report");l.append(this._renderReportWarnings(e));let s;Object.keys(e.categories).length===1?i.classList.add("lh-header--solo-category"):s=this._dom.createElement("div","lh-scores-header");let d=this._dom.createElement("div");if(d.classList.add("lh-scorescale-wrap"),d.append(this._dom.createComponent("scorescale")),s){let b=this._dom.find(".lh-scores-container",i);s.append(...this._renderScoreGauges(e,n,r)),b.append(s,d);let w=this._dom.createElement("div","lh-sticky-header");w.append(...this._renderScoreGauges(e,n,r)),a.append(w)}let h=this._dom.createElement("div","lh-categories");l.a\
-ppend(h);let p={gatherMode:e.gatherMode};for(let b of Object.values(e.categories)){let w=r[b.id]||n;w.dom.createChildOf(h,"div","lh-category-wrapper").append(w.render(b,e.categoryGroups,p))}n.injectFinalScreenshot(h,e.audits,d);let m=this._dom.createFragment();return this._opts.omitGlobalStyles||m.append(this._dom.createComponent("styles")),this._opts.omitTopbar||m.append(this._renderReportTopbar(e)),m.append(a),l.append(this._renderReportFooter(e)),a.append(i,l),e.fullPageScreenshot&&G.installFullPageScreenshot(this._dom.rootEl,e.fullPageScreenshot.screenshot),m}};function W(o,e){let t=o.rootEl;typeof e>"u"?t.classList.toggle("lh-dark"):t.classList.toggle("lh-dark",e)}async function Le(o,e){let t=new Blob([e]).stream().pipeThrough(o);return new Uint8Array(await new Response(t).arrayBuffer())}async function _t(o,e){let t=new TextEncoder().encode(o);e.gzip&&(t=await Le(new CompressionStream("gzip"),t));let n="",r=5e3;for(let i=0;i<t.length;i+=r)n+=String.fromCharCode(...t.subarray(i,i+r\
-));return btoa(n)}async function wt(o,e){let t=atob(o),n=Uint8Array.from(t,r=>r.charCodeAt(0));return e.gzip&&(n=await Le(new DecompressionStream("gzip"),n)),new TextDecoder().decode(n)}var Ce={toBase64:_t,fromBase64:wt};function se(){let o=window.location.host.endsWith(".vercel.app"),e=new URLSearchParams(window.location.search).has("dev");return o?`https://${window.location.host}/gh-pages`:e?"http://localhost:7333":"https://googlechrome.github.io/lighthouse"}function ce(o){let e=o.generatedTime,t=o.fetchTime||e;return`${o.lighthouseVersion}-${o.finalDisplayedUrl}-${t}`}function yt(o,e,t){let n=new URL(e).origin;window.addEventListener("message",function i(a){a.origin===n&&r&&a.data.opened&&(r.postMessage(o,n),window.removeEventListener("message",i))});let r=window.open(e,t)}async function Ae(o,e,t){let n=new URL(e),r=!!window.CompressionStream;n.hash=await Ce.toBase64(JSON.stringify(o),{gzip:r}),r&&n.searchParams.set("gzip","1"),window.open(n.toString(),t)}async function ze(o){let e=\
-"viewer-"+ce(o),t=se()+"/viewer/";await Ae({lhr:o},t,e)}async function Me(o){let e="viewer-"+ce(o),t=se()+"/viewer/";yt({lhr:o},t,e)}function Te(o){if(!o.audits["script-treemap-data"].details)throw new Error("no script treemap data found");let t={lhr:{mainDocumentUrl:o.mainDocumentUrl,finalUrl:o.finalUrl,finalDisplayedUrl:o.finalDisplayedUrl,audits:{"script-treemap-data":o.audits["script-treemap-data"]},configSettings:{locale:o.configSettings.locale}}},n=se()+"/treemap/",r="treemap-"+ce(o);Ae(t,n,r)}var oe=class{constructor(e){this._dom=e,this._toggleEl,this._menuEl,this.onDocumentKeyDown=this.onDocumentKeyDown.bind(this),this.onToggleClick=this.onToggleClick.bind(this),this.onToggleKeydown=this.onToggleKeydown.bind(this),this.onMenuFocusOut=this.onMenuFocusOut.bind(this),this.onMenuKeydown=this.onMenuKeydown.bind(this),this._getNextMenuItem=this._getNextMenuItem.bind(this),this._getNextSelectableNode=this._getNextSelectableNode.bind(this),this._getPreviousMenuItem=this._getPreviousMen\
-uItem.bind(this)}setup(e){this._toggleEl=this._dom.find(".lh-topbar button.lh-tools__button",this._dom.rootEl),this._toggleEl.addEventListener("click",this.onToggleClick),this._toggleEl.addEventListener("keydown",this.onToggleKeydown),this._menuEl=this._dom.find(".lh-topbar div.lh-tools__dropdown",this._dom.rootEl),this._menuEl.addEventListener("keydown",this.onMenuKeydown),this._menuEl.addEventListener("click",e)}close(){this._toggleEl.classList.remove("lh-active"),this._toggleEl.setAttribute("aria-expanded","false"),this._menuEl.contains(this._dom.document().activeElement)&&this._toggleEl.focus(),this._menuEl.removeEventListener("focusout",this.onMenuFocusOut),this._dom.document().removeEventListener("keydown",this.onDocumentKeyDown)}open(e){this._toggleEl.classList.contains("lh-active")?e.focus():this._menuEl.addEventListener("transitionend",()=>{e.focus()},{once:!0}),this._toggleEl.classList.add("lh-active"),this._toggleEl.setAttribute("aria-expanded","true"),this._menuEl.addEventL\
-istener("focusout",this.onMenuFocusOut),this._dom.document().addEventListener("keydown",this.onDocumentKeyDown)}onToggleClick(e){e.preventDefault(),e.stopImmediatePropagation(),this._toggleEl.classList.contains("lh-active")?this.close():this.open(this._getNextMenuItem())}onToggleKeydown(e){switch(e.code){case"ArrowUp":e.preventDefault(),this.open(this._getPreviousMenuItem());break;case"ArrowDown":case"Enter":case" ":e.preventDefault(),this.open(this._getNextMenuItem());break;default:}}onMenuKeydown(e){let t=e.target;switch(e.code){case"ArrowUp":e.preventDefault(),this._getPreviousMenuItem(t).focus();break;case"ArrowDown":e.preventDefault(),this._getNextMenuItem(t).focus();break;case"Home":e.preventDefault(),this._getNextMenuItem().focus();break;case"End":e.preventDefault(),this._getPreviousMenuItem().focus();break;default:}}onDocumentKeyDown(e){e.keyCode===27&&this.close()}onMenuFocusOut(e){let t=e.relatedTarget;this._menuEl.contains(t)||this.close()}_getNextSelectableNode(e,t){let n=e\
-.filter(i=>i instanceof HTMLElement).filter(i=>!(i.hasAttribute("disabled")||window.getComputedStyle(i).display==="none")),r=t?n.indexOf(t)+1:0;return r>=n.length&&(r=0),n[r]}_getNextMenuItem(e){let t=Array.from(this._menuEl.childNodes);return this._getNextSelectableNode(t,e)}_getPreviousMenuItem(e){let t=Array.from(this._menuEl.childNodes).reverse();return this._getNextSelectableNode(t,e)}};var ie=class{constructor(e,t){this.lhr,this._reportUIFeatures=e,this._dom=t,this._dropDownMenu=new oe(this._dom),this._copyAttempt=!1,this.topbarEl,this.categoriesEl,this.stickyHeaderEl,this.highlightEl,this.onDropDownMenuClick=this.onDropDownMenuClick.bind(this),this.onKeyUp=this.onKeyUp.bind(this),this.onCopy=this.onCopy.bind(this),this.collapseAllDetails=this.collapseAllDetails.bind(this)}enable(e){this.lhr=e,this._dom.rootEl.addEventListener("keyup",this.onKeyUp),this._dom.document().addEventListener("copy",this.onCopy),this._dropDownMenu.setup(this.onDropDownMenuClick),this._setUpCollapseDetai\
-lsAfterPrinting(),this._dom.find(".lh-topbar__logo",this._dom.rootEl).addEventListener("click",()=>W(this._dom)),this._setupStickyHeader()}onDropDownMenuClick(e){e.preventDefault();let t=e.target;if(!(!t||!t.hasAttribute("data-action"))){switch(t.getAttribute("data-action")){case"copy":this.onCopyButtonClick();break;case"print-summary":this.collapseAllDetails(),this._print();break;case"print-expanded":this.expandAllDetails(),this._print();break;case"save-json":{let n=JSON.stringify(this.lhr,null,2);this._reportUIFeatures._saveFile(new Blob([n],{type:"application/json"}));break}case"save-html":{let n=this._reportUIFeatures.getReportHtml();try{this._reportUIFeatures._saveFile(new Blob([n],{type:"text/html"}))}catch(r){this._dom.fireEventOn("lh-log",this._dom.document(),{cmd:"error",msg:"Could not export as HTML. "+r.message})}break}case"open-viewer":{this._dom.isDevTools()?ze(this.lhr):Me(this.lhr);break}case"save-gist":{this._reportUIFeatures.saveAsGist();break}case"toggle-dark":{W(this\
-._dom);break}case"view-unthrottled-trace":this._reportUIFeatures._opts.onViewTrace?.()}this._dropDownMenu.close()}}onCopy(e){this._copyAttempt&&e.clipboardData&&(e.preventDefault(),e.clipboardData.setData("text/plain",JSON.stringify(this.lhr,null,2)),this._dom.fireEventOn("lh-log",this._dom.document(),{cmd:"log",msg:"Report JSON copied to clipboard"})),this._copyAttempt=!1}onCopyButtonClick(){this._dom.fireEventOn("lh-analytics",this._dom.document(),{name:"copy"});try{this._dom.document().queryCommandSupported("copy")&&(this._copyAttempt=!0,this._dom.document().execCommand("copy")||(this._copyAttempt=!1,this._dom.fireEventOn("lh-log",this._dom.document(),{cmd:"warn",msg:"Your browser does not support copy to clipboard."})))}catch(e){this._copyAttempt=!1,this._dom.fireEventOn("lh-log",this._dom.document(),{cmd:"log",msg:e.message})}}onKeyUp(e){(e.ctrlKey||e.metaKey)&&e.keyCode===80&&this._dropDownMenu.close()}expandAllDetails(){this._dom.findAll(".lh-categories details",this._dom.rootEl\
-).map(t=>t.open=!0)}collapseAllDetails(){this._dom.findAll(".lh-categories details",this._dom.rootEl).map(t=>t.open=!1)}_print(){this._reportUIFeatures._opts.onPrintOverride?this._reportUIFeatures._opts.onPrintOverride(this._dom.rootEl):self.print()}resetUIState(){this._dropDownMenu.close()}_getScrollParent(e){let{overflowY:t}=window.getComputedStyle(e);return t!=="visible"&&t!=="hidden"?e:e.parentElement?this._getScrollParent(e.parentElement):document}_setUpCollapseDetailsAfterPrinting(){"onbeforeprint"in self?self.addEventListener("afterprint",this.collapseAllDetails):self.matchMedia("print").addListener(t=>{t.matches?this.expandAllDetails():this.collapseAllDetails()})}_setupStickyHeader(){this.topbarEl=this._dom.find("div.lh-topbar",this._dom.rootEl),this.categoriesEl=this._dom.find("div.lh-categories",this._dom.rootEl),requestAnimationFrame(()=>requestAnimationFrame(()=>{try{this.stickyHeaderEl=this._dom.find("div.lh-sticky-header",this._dom.rootEl)}catch{return}this.highlightEl=th\
-is._dom.createChildOf(this.stickyHeaderEl,"div","lh-highlighter");let e=this._getScrollParent(this._dom.find(".lh-container",this._dom.rootEl));e.addEventListener("scroll",()=>this._updateStickyHeader());let t=e instanceof window.Document?document.documentElement:e;new window.ResizeObserver(()=>this._updateStickyHeader()).observe(t)}))}_updateStickyHeader(){if(!this.stickyHeaderEl)return;let e=this.topbarEl.getBoundingClientRect().bottom,t=this.categoriesEl.getBoundingClientRect().top,n=e>=t,i=Array.from(this._dom.rootEl.querySelectorAll(".lh-category")).filter(h=>h.getBoundingClientRect().top-window.innerHeight/2<0),a=i.length>0?i.length-1:0,l=this.stickyHeaderEl.querySelectorAll(".lh-gauge__wrapper, .lh-fraction__wrapper"),s=l[a],c=l[0].getBoundingClientRect().left,d=s.getBoundingClientRect().left-c;this.highlightEl.style.transform=`translate(${d}px)`,this.stickyHeaderEl.classList.toggle("lh-sticky-header--visible",n)}};function xt(o,e){let t=e?new Date(e):new Date,n=t.toLocaleTimeSt\
-ring("en-US",{hour12:!1}),r=t.toLocaleDateString("en-US",{year:"numeric",month:"2-digit",day:"2-digit"}).split("/");r.unshift(r.pop());let i=r.join("-");return`${o.slice(0,200)}_${i}_${n}`.replace(/[/?<>\\\\:*|"]/g,"-")}function Fe(o){let{hostname:e,pathname:t}=new URL(o.finalDisplayedUrl),n=e+t.replace(/\\/$/,"");return xt(n,o.fetchTime)}function kt(o){return Array.from(o.tBodies[0].rows)}var ae=class{constructor(e,t={}){this.json,this._dom=e,this._opts=t,this._topbar=t.omitTopbar?null:new ie(this,e),this.onMediaQueryChange=this.onMediaQueryChange.bind(this)}initFeatures(e){this.json=e,this._fullPageScreenshot=E.getFullPageScreenshot(e),this._topbar&&(this._topbar.enable(e),this._topbar.resetUIState()),this._setupMediaQueryListeners(),this._setupThirdPartyFilter(),this._setupElementScreenshotOverlay(this._dom.rootEl);let t=this._dom.isDevTools()||this._opts.disableDarkMode||this._opts.disableAutoDarkModeAndFireworks;!t&&window.matchMedia("(prefers-color-scheme: dark)").matches&&W(this._d\
-om,!0);let r=["performance","accessibility","best-practices","seo"].every(s=>{let c=e.categories[s];return c&&c.score===1}),i=this._opts.disableFireworks||this._opts.disableAutoDarkModeAndFireworks;if(r&&!i&&(this._enableFireworks(),t||W(this._dom,!0)),e.categories.performance&&e.categories.performance.auditRefs.some(s=>!!(s.group==="metrics"&&e.audits[s.id].errorMessage))){let s=this._dom.find("input.lh-metrics-toggle__input",this._dom.rootEl);s.checked=!0}this.json.audits["script-treemap-data"]&&this.json.audits["script-treemap-data"].details&&this.addButton({text:g.strings.viewTreemapLabel,icon:"treemap",onClick:()=>Te(this.json)}),this._opts.onViewTrace&&(e.configSettings.throttlingMethod==="simulate"?this._dom.find(\'a[data-action="view-unthrottled-trace"]\',this._dom.rootEl).classList.remove("lh-hidden"):this.addButton({text:g.strings.viewTraceLabel,onClick:()=>this._opts.onViewTrace?.()})),this._opts.getStandaloneReportHTML&&this._dom.find(\'a[data-action="save-html"]\',this._dom.ro\
-otEl).classList.remove("lh-hidden"),this._topbar&&!this._opts.onSaveGist&&this._dom.find(\'.lh-tools__dropdown a[data-action="save-gist"]\',this._dom.rootEl).setAttribute("disabled","true");for(let s of this._dom.findAll("[data-i18n]",this._dom.rootEl)){let d=s.getAttribute("data-i18n");s.textContent=g.strings[d]}}addButton(e){let t=this._dom.rootEl.querySelector(".lh-audit-group--metrics");if(!t)return;let n=t.querySelector(".lh-buttons");n||(n=this._dom.createChildOf(t,"div","lh-buttons"));let r=["lh-button"];e.icon&&(r.push("lh-report-icon"),r.push(`lh-report-icon--${e.icon}`));let i=this._dom.createChildOf(n,"button",r.join(" "));return i.textContent=e.text,i.addEventListener("click",e.onClick),i}resetUIState(){this._topbar&&this._topbar.resetUIState()}getReportHtml(){if(!this._opts.getStandaloneReportHTML)throw new Error("`getStandaloneReportHTML` is not set");return this.resetUIState(),this._opts.getStandaloneReportHTML()}async saveAsGist(){if(!this._opts.onSaveGist)throw new Error\
-("Cannot save this report as a gist");await this._opts.onSaveGist(this.json)&&this._dom.find(\'.lh-tools__dropdown a[data-action="save-gist"]\',this._dom.rootEl).setAttribute("disabled","true")}_enableFireworks(){this._dom.find(".lh-scores-container",this._dom.rootEl).classList.add("lh-score100")}_setupMediaQueryListeners(){let e=self.matchMedia("(max-width: 500px)");e.addListener(this.onMediaQueryChange),this.onMediaQueryChange(e)}_resetUIState(){this._topbar&&this._topbar.resetUIState()}onMediaQueryChange(e){this._dom.rootEl.classList.toggle("lh-narrow",e.matches)}_setupThirdPartyFilter(){let e=["uses-rel-preconnect","third-party-facades","network-dependency-tree-insight"],t=["legacy-javascript","legacy-javascript-insight"];Array.from(this._dom.rootEl.querySelectorAll("table.lh-table")).filter(i=>i.querySelector("td.lh-table-column--url, td.lh-table-column--source-location")).filter(i=>{let a=i.closest(".lh-audit");if(!a)throw new Error(".lh-table not within audit");return!e.includes(a\
-.id)}).forEach(i=>{let a=kt(i),l=a.filter(f=>!f.classList.contains("lh-sub-item-row")),s=this._getThirdPartyRows(l,E.getFinalDisplayedUrl(this.json)),c=a.some(f=>f.classList.contains("lh-row--even")),d=this._dom.createComponent("3pFilter"),h=this._dom.find("input",d);h.addEventListener("change",f=>{let u=f.target instanceof HTMLInputElement&&!f.target.checked,v=!0,_=l[0];for(;_;){let y=u&&s.includes(_);do _.classList.toggle("lh-row--hidden",y),c&&(_.classList.toggle("lh-row--even",!y&&v),_.classList.toggle("lh-row--odd",!y&&!v)),_=_.nextElementSibling;while(_&&_.classList.contains("lh-sub-item-row"));y||(v=!v)}});let p=s.filter(f=>!f.classList.contains("lh-row--group")).length;this._dom.find(".lh-3p-filter-count",d).textContent=`${p}`,this._dom.find(".lh-3p-ui-string",d).textContent=g.strings.thirdPartyResourcesLabel;let m=s.length===l.length,b=!s.length;if((m||b)&&(this._dom.find("div.lh-3p-filter",d).hidden=!0),!i.parentNode)return;i.parentNode.insertBefore(d,i);let w=i.closest(".lh-\
-audit");if(!w)throw new Error(".lh-table not within audit");t.includes(w.id)&&!m&&h.click()})}_setupElementScreenshotOverlay(e){this._fullPageScreenshot&&G.installOverlayFeature({dom:this._dom,rootEl:e,overlayContainerEl:e,fullPageScreenshot:this._fullPageScreenshot})}_getThirdPartyRows(e,t){let n=E.getEntityFromUrl(t,this.json.entities),r=this.json.entities?.find(a=>a.isFirstParty===!0)?.name,i=[];for(let a of e){if(r){if(!a.dataset.entity||a.dataset.entity===r)continue}else{let l=a.querySelector("div.lh-text__url");if(!l)continue;let s=l.dataset.url;if(!s||!(E.getEntityFromUrl(s,this.json.entities)!==n))continue}i.push(a)}return i}_saveFile(e){let t=e.type.match("json")?".json":".html",n=Fe({finalDisplayedUrl:E.getFinalDisplayedUrl(this.json),fetchTime:this.json.fetchTime})+t;this._opts.onSaveFileOverride?this._opts.onSaveFileOverride(e,n):this._dom.saveFile(e,n)}};function De(o,e={}){let t=document.createElement("article");t.classList.add("lh-root","lh-vars");let n=new ee(t.ownerDoc\
-ument,t);return new re(n).renderReport(o,t,e),new ae(n,e).initFeatures(o),t}var le=class{constructor(e){this.el=e;let t=document.createElement("style");if(t.textContent=`\n      @keyframes fadeInDown {\n        from { transform: translateY(100px); opacity: 0; }\n        to { transform: translateY(0); opacity: 1; }\n      }\n      @keyframes fadeOutUp {\n        from { transform: translateY(0); opacity: 1; }\n        to { transform: translateY(100px); opacity: 0; }\n      }\n\n      #lh-log {\n        position: fixed;\n        background-color: #323232;\n        color: #fff;\n        min-height: 48px;\n        min-width: 288px;\n        padding: 16px 24px;\n        box-shadow: 0 2px 5px 0 rgba(0, 0, 0, 0.26);\n        border-radius: 2px;\n        margin: 12px;\n        font-size: 14px;\n        cursor: default;\n        transform: translateY(100px);\n        opacity: 0;\n        bottom: 0;\n        left: 0;\n        z-index: 3;\n        display: flex;\n        flex-direction: row;\n        justify-content: center;\n\
-        align-items: center;\n      }\n      \n      #lh-log.lh-show {\n        animation: fadeInDown 0.3s forwards;\n      }\n\n      #lh-log.lh-hide {\n        animation: fadeOutUp 0.3s forwards;\n      }\n    `,!this.el.parentNode)throw new Error("element needs to be in the DOM");this.el.parentNode.insertBefore(t,this.el),this._id=void 0}log(e,t=!0){this._id&&clearTimeout(this._id),this.el.textContent=e,this.el.classList.remove("lh-hide"),this.el.classList.add("lh-show"),t&&(this._id=setTimeout(()=>{this.hide()},7e3))}warn(e){this.log("Warning: "+e)}error(e){this.log(e),setTimeout(()=>{throw new Error(e)},0)}hide(){this._id&&clearTimeout(this._id),this.el.classList.remove("lh-show"),this.el.classList.add("lh-hide")}};function Et(){let o=window.__LIGHTHOUSE_JSON__,e=De(o,{occupyEntireViewport:!0,getStandaloneReportHTML(){return document.documentElement.outerHTML}});document.body.append(e),document.addEventListener("lh-analytics",t=>{let n=t;"gtag"in window&&window.gtag("event",n.detail.name,n.\
-detail.data??{})}),document.addEventListener("lh-log",t=>{let n=document.querySelector("div#lh-log");if(!n)return;let r=new le(n),i=t.detail;switch(i.cmd){case"log":r.log(i.msg);break;case"warn":r.warn(i.msg);break;case"error":r.error(i.msg);break;case"hide":r.hide();break}})}window.__initLighthouseReport__=Et;})();\n/**\n * @license\n * Copyright 2017 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n */\n/**\n * @license\n * Copyright 2023 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n */\n/**\n * @license\n * Copyright 2020 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n */\n/**\n * @license Copyright 2023 The Lighthouse Authors. All Rights Reserved.\n * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0\n * Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS I\
-S" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.\n*/\n/**\n * @license\n * Copyright 2018 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n */\n/**\n * @license\n * Copyright 2017 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n *\n * Dummy text for ensuring report robustness: <\\/script> pre$`post %%LIGHTHOUSE_JSON%%\n * (this is handled by terser)\n */\n/**\n * @license\n * Copyright 2021 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n */\n'
+}\n\n/* Prepend display text with em dash separator. */\n.lh-audit__display-text:not(:empty):before {\n  content: \'\\u2014\';\n  margin-right: var(--audit-margin-horizontal);\n}\n\n/* Expandable Details (Audit Groups, Audits) */\n.lh-audit__header {\n  display: flex;\n  align-items: center;\n  padding: var(--default-padding);\n}\n\n\n.lh-metricfilter {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  align-items: center;\n  gap: 4px;\n  color: var(--color-gray-700);\n}\n\n.lh-metricfilter__radio {\n  /*\n   * Instead of hiding, position offscreen so it\'s still accessible to screen readers\n   * https://bugs.chromium.org/p/chromium/issues/detail?id=1439785\n   */\n  position: fixed;\n  left: -9999px;\n}\n.lh-metricfilter input[type=\'radio\']:focus-visible + label {\n  outline: -webkit-focus-ring-color auto 1px;\n}\n\n.lh-metricfilter__label {\n  display: inline-flex;\n  padding: 0 4px;\n  height: 16px;\n  text-decoration: underline;\n  align-items: center;\n  cursor: pointer;\n  font-size: 90%;\n}\n\n.lh-metricfil\
+ter__label--active {\n  background: var(--color-blue-primary);\n  color: var(--color-white);\n  border-radius: 3px;\n  text-decoration: none;\n}\n/* Give the \'All\' choice a more muted display */\n.lh-metricfilter__label--active[for="metric-All"] {\n  background-color: var(--color-blue-200) !important;\n  color: black !important;\n}\n\n.lh-metricfilter__text {\n  margin-right: 8px;\n}\n\n/* If audits are filtered, hide the itemcount for Passed Audits\\u2026 */\n.lh-category--filtered .lh-audit-group .lh-audit-group__itemcount {\n  display: none;\n}\n\n\n.lh-audit__header:hover {\n  background-color: var(--color-hover);\n}\n\n/* We want to hide the browser\'s default arrow marker on summary elements. Admittedly, it\'s complicated. */\n.lh-root details > summary {\n  /* Blink 89+ and Firefox will hide the arrow when display is changed from (new) default of \\`list-item\\` to block.  https://chromestatus.com/feature/6730096436051968*/\n  display: block;\n}\n/* Safari and Blink <=88 require using the -webkit-details-marker se\
+lector */\n.lh-root details > summary::-webkit-details-marker {\n  display: none;\n}\n\n/* Perf Metric */\n\n.lh-metrics-container {\n  display: grid;\n  grid-auto-rows: 1fr;\n  grid-template-columns: 1fr 1fr;\n  grid-column-gap: var(--report-line-height);\n  margin-bottom: var(--default-padding);\n}\n\n.lh-metric {\n  border-top: 1px solid var(--report-border-color-secondary);\n}\n\n.lh-category:not(.lh--hoisted-meta) .lh-metric:nth-last-child(-n+2) {\n  border-bottom: 1px solid var(--report-border-color-secondary);\n}\n\n.lh-metric__innerwrap {\n  display: grid;\n  /**\n   * Icon -- Metric Name\n   *      -- Metric Value\n   */\n  grid-template-columns: calc(var(--score-icon-size) + var(--score-icon-margin-left) + var(--score-icon-margin-right)) 1fr;\n  align-items: center;\n  padding: var(--default-padding);\n}\n\n.lh-metric__details {\n  order: -1;\n}\n\n.lh-metric__title {\n  flex: 1;\n}\n\n.lh-calclink {\n  padding-left: calc(1ex / 3);\n}\n\n.lh-metric__description {\n  display: none;\n  grid-column-start: 2;\n  grid-column-end\
+: 4;\n  color: var(--report-text-color-secondary);\n}\n\n.lh-metric__value {\n  font-size: var(--metric-value-font-size);\n  margin: calc(var(--default-padding) / 2) 0;\n  white-space: nowrap; /* No wrapping between metric value and the icon */\n  grid-column-start: 2;\n}\n\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 535px) {\n  .lh-metrics-container {\n    display: block;\n  }\n\n  .lh-metric {\n    border-bottom: none !important;\n  }\n  .lh-category:not(.lh--hoisted-meta) .lh-metric:nth-last-child(1) {\n    border-bottom: 1px solid var(--report-border-color-secondary) !important;\n  }\n\n  /* Change the grid to 3 columns for narrow viewport. */\n  .lh-metric__innerwrap {\n  /**\n   * Icon -- Metric Name -- Metric Value\n   */\n    grid-template-columns: calc(var(--score-ico\
+n-size) + var(--score-icon-margin-left) + var(--score-icon-margin-right)) 2fr 1fr;\n  }\n  .lh-metric__value {\n    justify-self: end;\n    grid-column-start: unset;\n  }\n}\n\n@container lh-container (max-width: 535px) {\n  .lh-metrics-container {\n    display: block;\n  }\n\n  .lh-metric {\n    border-bottom: none !important;\n  }\n  .lh-category:not(.lh--hoisted-meta) .lh-metric:nth-last-child(1) {\n    border-bottom: 1px solid var(--report-border-color-secondary) !important;\n  }\n\n  /* Change the grid to 3 columns for narrow viewport. */\n  .lh-metric__innerwrap {\n  /**\n   * Icon -- Metric Name -- Metric Value\n   */\n    grid-template-columns: calc(var(--score-icon-size) + var(--score-icon-margin-left) + var(--score-icon-margin-right)) 2fr 1fr;\n  }\n  .lh-metric__value {\n    justify-self: end;\n    grid-column-start: unset;\n  }\n}\n\n/* No-JS toggle switch */\n/* Keep this selector sync\'d w/ \\`magicSelector\\` in report-ui-features-test.js */\n .lh-metrics-toggle__input:checked ~ .lh-metrics-container .lh-met\
+ric__description {\n  display: block;\n}\n\n/* TODO get rid of the SVGS and clean up these some more */\n.lh-metrics-toggle__input {\n  opacity: 0;\n  position: absolute;\n  right: 0;\n  top: 0px;\n}\n\n.lh-metrics-toggle__input + div > label > .lh-metrics-toggle__labeltext--hide,\n.lh-metrics-toggle__input:checked + div > label > .lh-metrics-toggle__labeltext--show {\n  display: none;\n}\n.lh-metrics-toggle__input:checked + div > label > .lh-metrics-toggle__labeltext--hide {\n  display: inline;\n}\n.lh-metrics-toggle__input:focus + div > label {\n  outline: -webkit-focus-ring-color auto 3px;\n}\n\n.lh-metrics-toggle__label {\n  cursor: pointer;\n  font-size: var(--report-font-size-secondary);\n  line-height: var(--report-line-height-secondary);\n  color: var(--color-gray-700);\n}\n\n/* Pushes the metric description toggle button to the right. */\n.lh-audit-group--metrics .lh-audit-group__header {\n  display: flex;\n  justify-content: space-between;\n}\n\n.lh-metric__icon,\n.lh-scorescale-range::before {\n  content: \'\';\n  \
+width: var(--score-icon-size);\n  height: var(--score-icon-size);\n  display: inline-block;\n  margin: var(--score-icon-margin);\n}\n\n.lh-metric--pass .lh-metric__value {\n  color: var(--color-pass-secondary);\n}\n.lh-metric--pass .lh-metric__icon {\n  border-radius: 100%;\n  background: var(--color-pass);\n}\n\n.lh-metric--average .lh-metric__value {\n  color: var(--color-average-secondary);\n}\n.lh-metric--average .lh-metric__icon {\n  background: var(--color-average);\n  width: var(--icon-square-size);\n  height: var(--icon-square-size);\n}\n\n.lh-metric--fail .lh-metric__value {\n  color: var(--color-fail-secondary);\n}\n.lh-metric--fail .lh-metric__icon {\n  border-left: calc(var(--score-icon-size) / 2) solid transparent;\n  border-right: calc(var(--score-icon-size) / 2) solid transparent;\n  border-bottom: var(--score-icon-size) solid var(--color-fail);\n}\n\n.lh-metric--error .lh-metric__value,\n.lh-metric--error .lh-metric__description {\n  color: var(--color-fail-secondary);\n}\n\n/* Filmstrip */\n\n.lh-filmstrip-\
+container {\n  /* smaller gap between metrics and filmstrip */\n  margin: -8px auto 0 auto;\n}\n\n.lh-filmstrip {\n  display: flex;\n  justify-content: space-between;\n  justify-items: center;\n  margin-bottom: var(--default-padding);\n  width: 100%;\n}\n\n.lh-filmstrip__frame {\n  overflow: hidden;\n  line-height: 0;\n}\n\n.lh-filmstrip__thumbnail {\n  border: 1px solid var(--report-border-color-secondary);\n  max-height: 150px;\n  max-width: 120px;\n}\n\n.lh-dark .lh-perf-toggle-text {\n  color: rgba(30, 164, 70, 1);\n}\n\n.lh-perf-toggle-text a {\n  color: var(--link-color);\n}\n\n/* Audit */\n\n.lh-audit {\n  border-bottom: 1px solid var(--report-border-color-secondary);\n}\n\n/* Apply border-top to just the first audit. */\n.lh-audit {\n  border-top: 1px solid var(--report-border-color-secondary);\n}\n.lh-audit ~ .lh-audit {\n  border-top: none;\n}\n\n\n.lh-audit--error .lh-audit__display-text {\n  color: var(--color-fail-secondary);\n}\n\n/* Audit Group */\n\n.lh-audit-group {\n  margin-bottom: var(--audit-group-margin-bottom);\n  po\
+sition: relative;\n}\n.lh-audit-group--metrics {\n  margin-bottom: calc(var(--audit-group-margin-bottom) / 2);\n}\n\n.lh-audit-group--metrics .lh-audit-group__summary {\n  margin-top: 0;\n  margin-bottom: 0;\n}\n\n.lh-audit-group__summary {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n\n.lh-audit-group__header .lh-chevron {\n  margin-top: calc((var(--report-line-height) - 5px) / 2);\n}\n\n.lh-audit-group__header {\n  letter-spacing: 0.8px;\n  padding: var(--default-padding);\n  padding-left: 0;\n}\n\n.lh-audit-group__header, .lh-audit-group__summary {\n  font-size: var(--report-font-size-secondary);\n  line-height: var(--report-line-height-secondary);\n  color: var(--color-gray-700);\n}\n\n.lh-audit-group__title {\n  text-transform: uppercase;\n  font-weight: 500;\n}\n\n.lh-audit-group__itemcount {\n  color: var(--color-gray-600);\n}\n\n.lh-audit-group__footer {\n  color: var(--color-gray-600);\n  display: block;\n  margin-top: var(--default-padding);\n}\n\n.lh-details,\n.lh-category-header__descri\
+ption,\n.lh-audit-group__footer {\n  font-size: var(--report-font-size-secondary);\n  line-height: var(--report-line-height-secondary);\n}\n\n.lh-audit-explanation {\n  margin: var(--audit-padding-vertical) 0 calc(var(--audit-padding-vertical) / 2) var(--audit-margin-horizontal);\n  line-height: var(--audit-explanation-line-height);\n  display: inline-block;\n}\n\n.lh-audit--fail .lh-audit-explanation {\n  color: var(--color-fail-secondary);\n}\n\n/* Report */\n.lh-list {\n  margin-right: calc(var(--default-padding) * 2);\n}\n.lh-list > :not(:last-child) {\n  margin-bottom: calc(var(--default-padding) * 2);\n  border-bottom: 1px solid #A8C7FA;\n}\n.lh-list-section {\n  padding: calc(var(--default-padding) * 2) 0;\n}\n.lh-list-section__title {\n  text-decoration: underline;\n}\n\n.lh-header-container {\n  display: block;\n  margin: 0 auto;\n  position: relative;\n  word-wrap: break-word;\n}\n\n.lh-header-container .lh-scores-wrapper {\n  border-bottom: 1px solid var(--color-gray-200);\n}\n\n\n.lh-report {\n  min-width: var(--repo\
+rt-content-min-width);\n}\n\n.lh-exception {\n  font-size: large;\n}\n\n.lh-code {\n  white-space: normal;\n  margin-top: 0;\n  font-size: var(--report-monospace-font-size);\n}\n\n.lh-warnings {\n  --item-margin: calc(var(--report-line-height) / 6);\n  color: var(--color-average-secondary);\n  margin: var(--audit-padding-vertical) 0;\n  padding: var(--default-padding)\n    var(--default-padding)\n    var(--default-padding)\n    calc(var(--audit-description-padding-left));\n  background-color: var(--toplevel-warning-background-color);\n}\n.lh-warnings span {\n  font-weight: bold;\n}\n\n.lh-warnings--toplevel {\n  --item-margin: calc(var(--header-line-height) / 4);\n  color: var(--toplevel-warning-text-color);\n  margin-left: auto;\n  margin-right: auto;\n  max-width: var(--report-content-max-width-minus-edge-gap);\n  padding: var(--toplevel-warning-padding);\n  border-radius: 8px;\n}\n\n.lh-warnings__msg {\n  color: var(--toplevel-warning-message-text-color);\n  margin: 0;\n}\n\n.lh-warnings ul {\n  margin: 0;\n}\n.lh-warnings li \
+{\n  margin: var(--item-margin) 0;\n}\n.lh-warnings li:last-of-type {\n  margin-bottom: 0;\n}\n\n.lh-scores-header {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n}\n.lh-scores-header__solo {\n  padding: 0;\n  border: 0;\n}\n\n/* Gauge */\n\n.lh-gauge__wrapper--pass {\n  color: var(--color-pass-secondary);\n  fill: var(--color-pass);\n  stroke: var(--color-pass);\n}\n\n.lh-gauge__wrapper--average {\n  color: var(--color-average-secondary);\n  fill: var(--color-average);\n  stroke: var(--color-average);\n}\n\n.lh-gauge__wrapper--fail {\n  color: var(--color-fail-secondary);\n  fill: var(--color-fail);\n  stroke: var(--color-fail);\n}\n\n.lh-gauge__wrapper--not-applicable {\n  color: var(--color-not-applicable);\n  fill: var(--color-not-applicable);\n  stroke: var(--color-not-applicable);\n}\n\n.lh-fraction__wrapper .lh-fraction__content::before {\n  content: \'\';\n  height: var(--score-icon-size);\n  width: var(--score-icon-size);\n  margin: var(--score-icon-margin);\n  display: inline-block;\n}\n.lh-fraction__wrapp\
+er--pass .lh-fraction__content {\n  color: var(--color-pass-secondary);\n}\n.lh-fraction__wrapper--pass .lh-fraction__background {\n  background-color: var(--color-pass);\n}\n.lh-fraction__wrapper--pass .lh-fraction__content::before {\n  background-color: var(--color-pass);\n  border-radius: 50%;\n}\n.lh-fraction__wrapper--average .lh-fraction__content {\n  color: var(--color-average-secondary);\n}\n.lh-fraction__wrapper--average .lh-fraction__background,\n.lh-fraction__wrapper--average .lh-fraction__content::before {\n  background-color: var(--color-average);\n}\n.lh-fraction__wrapper--fail .lh-fraction__content {\n  color: var(--color-fail);\n}\n.lh-fraction__wrapper--fail .lh-fraction__background {\n  background-color: var(--color-fail);\n}\n.lh-fraction__wrapper--fail .lh-fraction__content::before {\n  border-left: calc(var(--score-icon-size) / 2) solid transparent;\n  border-right: calc(var(--score-icon-size) / 2) solid transparent;\n  border-bottom: var(--score-icon-size) solid var(--color-fail);\n}\n.lh-fr\
+action__wrapper--null .lh-fraction__content {\n  color: var(--color-gray-700);\n}\n.lh-fraction__wrapper--null .lh-fraction__background {\n  background-color: var(--color-gray-700);\n}\n.lh-fraction__wrapper--null .lh-fraction__content::before {\n  border-radius: 50%;\n  border: calc(0.2 * var(--score-icon-size)) solid var(--color-gray-700);\n}\n\n.lh-fraction__background {\n  position: absolute;\n  height: 100%;\n  width: 100%;\n  border-radius: calc(var(--gauge-circle-size) / 2);\n  opacity: 0.1;\n  z-index: -1;\n}\n\n.lh-fraction__content-wrapper {\n  height: var(--gauge-circle-size);\n  display: flex;\n  align-items: center;\n}\n\n.lh-fraction__content {\n  display: flex;\n  position: relative;\n  align-items: center;\n  justify-content: center;\n  font-size: calc(0.3 * var(--gauge-circle-size));\n  line-height: calc(0.4 * var(--gauge-circle-size));\n  width: max-content;\n  min-width: calc(1.5 * var(--gauge-circle-size));\n  padding: calc(0.1 * var(--gauge-circle-size)) calc(0.2 * var(--gauge-circle-size));\n  --sco\
+re-icon-size: calc(0.21 * var(--gauge-circle-size));\n  --score-icon-margin: 0 calc(0.15 * var(--gauge-circle-size)) 0 0;\n}\n\n.lh-gauge {\n  stroke-linecap: round;\n  width: var(--gauge-circle-size);\n  height: var(--gauge-circle-size);\n}\n\n.lh-category .lh-gauge {\n  --gauge-circle-size: var(--gauge-circle-size-big);\n}\n\n.lh-gauge-base {\n  opacity: 0.1;\n}\n\n.lh-gauge-arc {\n  fill: none;\n  transform-origin: 50% 50%;\n  animation: load-gauge var(--transition-length) ease both;\n  animation-delay: 250ms;\n}\n\n.lh-gauge__svg-wrapper {\n  position: relative;\n  height: var(--gauge-circle-size);\n}\n.lh-category .lh-gauge__svg-wrapper,\n.lh-category .lh-fraction__wrapper {\n  --gauge-circle-size: var(--gauge-circle-size-big);\n}\n\n/* The plugin badge overlay */\n.lh-gauge__wrapper--plugin .lh-gauge__svg-wrapper::before {\n  width: var(--plugin-badge-size);\n  height: var(--plugin-badge-size);\n  background-color: var(--plugin-badge-background-color);\n  background-image: var(--plugin-icon-url);\n  background-repeat: \
+no-repeat;\n  background-size: var(--plugin-icon-size);\n  background-position: 58% 50%;\n  content: "";\n  position: absolute;\n  right: -6px;\n  bottom: 0px;\n  display: block;\n  z-index: 100;\n  box-shadow: 0 0 4px rgba(0,0,0,.2);\n  border-radius: 25%;\n}\n.lh-category .lh-gauge__wrapper--plugin .lh-gauge__svg-wrapper::before {\n  width: var(--plugin-badge-size-big);\n  height: var(--plugin-badge-size-big);\n}\n\n@keyframes load-gauge {\n  from { stroke-dasharray: 0 352; }\n}\n\n.lh-gauge__percentage {\n  width: 100%;\n  height: var(--gauge-circle-size);\n  line-height: var(--gauge-circle-size);\n  position: absolute;\n  font-family: var(--report-font-family-monospace);\n  font-size: calc(var(--gauge-circle-size) * 0.34 + 1.3px);\n  text-align: center;\n  top: var(--score-container-padding);\n}\n\n.lh-category .lh-gauge__percentage {\n  --gauge-circle-size: var(--gauge-circle-size-big);\n  --gauge-percentage-font-size: var(--gauge-percentage-font-size-big);\n}\n\n.lh-gauge__wrapper,\n.lh-fraction__wrapper {\n  position\
+: relative;\n  display: flex;\n  align-items: center;\n  flex-direction: column;\n  text-decoration: none;\n  padding: var(--score-container-padding);\n\n  --transition-length: 1s;\n\n  /* Contain the layout style paint & layers during animation*/\n  contain: content;\n  will-change: opacity; /* Only using for layer promotion */\n}\n\n.lh-gauge__label,\n.lh-fraction__label {\n  font-size: var(--gauge-label-font-size);\n  font-weight: 500;\n  line-height: var(--gauge-label-line-height);\n  margin-top: 10px;\n  text-align: center;\n  color: var(--report-text-color);\n  word-break: keep-all;\n}\n\n/* TODO(#8185) use more BEM (.lh-gauge__label--big) instead of relying on descendant selector */\n.lh-category .lh-gauge__label,\n.lh-category .lh-fraction__label {\n  --gauge-label-font-size: var(--gauge-label-font-size-big);\n  --gauge-label-line-height: var(--gauge-label-line-height-big);\n  margin-top: 14px;\n}\n\n.lh-scores-header .lh-gauge__wrapper,\n.lh-scores-header .lh-fraction__wrapper,\n.lh-sticky-header .lh-gauge__wra\
+pper,\n.lh-sticky-header .lh-fraction__wrapper {\n  width: var(--gauge-wrapper-width);\n}\n\n.lh-scorescale {\n  display: inline-flex;\n\n  gap: calc(var(--default-padding) * 4);\n  margin: 16px auto 0 auto;\n  font-size: var(--report-font-size-secondary);\n  color: var(--color-gray-700);\n\n}\n\n.lh-scorescale-range {\n  display: flex;\n  align-items: center;\n  font-family: var(--report-font-family-monospace);\n  white-space: nowrap;\n}\n\n.lh-category-header__finalscreenshot .lh-scorescale {\n  border: 0;\n  display: flex;\n  justify-content: center;\n}\n\n.lh-category-header__finalscreenshot .lh-scorescale-range {\n  font-family: unset;\n  font-size: 12px;\n}\n\n.lh-scorescale-wrap {\n  display: contents;\n}\n\n/* Hide category score gauages if it\'s a single category report */\n.lh-header--solo-category .lh-scores-wrapper {\n  display: none;\n}\n\n\n.lh-categories {\n  width: 100%;\n}\n\n.lh-category {\n  padding: var(--category-padding);\n  max-width: var(--report-content-max-width);\n  margin: 0 auto;\n\n  scroll-margin-top: calc(\
+var(--sticky-header-buffer) - 1em);\n}\n\n.lh-category-wrapper {\n  border-bottom: 1px solid var(--color-gray-200);\n}\n.lh-category-wrapper:last-of-type {\n  border-bottom: 0;\n}\n\n.lh-category-header {\n  margin-bottom: var(--section-padding-vertical);\n}\n\n.lh-category-header .lh-score__gauge {\n  max-width: 400px;\n  width: auto;\n  margin: 0px auto;\n}\n\n.lh-category-header__finalscreenshot {\n  display: grid;\n  grid-template: none / 1fr 1px 1fr;\n  justify-items: center;\n  align-items: center;\n  gap: var(--report-line-height);\n  min-height: 288px;\n  margin-bottom: var(--default-padding);\n}\n\n.lh-final-ss-image {\n  /* constrain the size of the image to not be too large */\n  max-height: calc(var(--gauge-circle-size-big) * 2.8);\n  max-width: calc(var(--gauge-circle-size-big) * 3.5);\n  border: 1px solid var(--color-gray-200);\n  padding: 4px;\n  border-radius: 3px;\n  display: block;\n}\n\n.lh-category-headercol--separator {\n  background: var(--color-gray-200);\n  width: 1px;\n  height: var(--gauge-circle-size-\
+big);\n}\n\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 780px) {\n  .lh-category-header__finalscreenshot {\n    grid-template: 1fr 1fr / none\n  }\n  .lh-category-headercol--separator {\n    display: none;\n  }\n}\n\n@container lh-container (max-width: 780px) {\n  .lh-category-header__finalscreenshot {\n    grid-template: 1fr 1fr / none\n  }\n  .lh-category-headercol--separator {\n    display: none;\n  }\n}\n\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 964px) {\n  .lh-report {\n    margin-left: 0;\n    width: 100%;\n  }\n}\n\n/* 964 fits the\
+ min-width of the filmstrip */\n@container lh-container (max-width: 964px) {\n  .lh-report {\n    margin-left: 0;\n    width: 100%;\n  }\n}\n\n@media print {\n  .lh-vars {\n    --audit-group-margin-bottom: calc(var(--default-padding) * 3);\n    --category-padding: calc(var(--default-padding) * 3) var(--edge-gap-padding) calc(var(--default-padding) * 2);\n  }\n  body {\n    -webkit-print-color-adjust: exact; /* print background colors */\n  }\n  .lh-container {\n    display: block;\n    container-type: normal;\n  }\n  .lh-max-viewport {\n    display: block;\n    min-height: auto;\n  }\n  .lh-report {\n    margin-left: 0;\n    padding-top: 0;\n  }\n  .lh-categories {\n    margin-top: 0;\n  }\n  .lh-buttons,\n  .lh-highlighter,\n  .lh-metricfilter,\n  .lh-metrics-toggle__label,\n  .lh-clump-toggle,\n  .lh-chevron-container {\n    /* hide interactive-only UI and stickyheader marker when printing. crbug.com/41486992 */\n    display: none;\n  }\n  .lh-category-wrapper {\n    border-bottom: 0;\n  }\n  .lh-category-wrapper + .lh-catego\
+ry-wrapper {\n    break-before: page;\n  }\n  .lh-category-header,\n  .lh-audit-group--metrics,\n  .lh-metric,\n  .lh-filmstrip,\n  .lh-footer,\n  .lh-table tr,\n  .lh-audit:not(:has(details[open])) {\n    break-inside: avoid;\n  }\n  .lh-audit-group__header,\n  .lh-audit summary {\n    break-after: avoid;\n  }\n  .lh-table thead th {\n    position: static;\n  }\n}\n\n.lh-table {\n  position: relative;\n  border-collapse: separate;\n  border-spacing: 0;\n  /* Can\'t assign padding to table, so shorten the width instead. */\n  width: calc(100% - var(--audit-description-padding-left) - var(--stackpack-padding-horizontal));\n  border: 1px solid var(--report-border-color-secondary);\n}\n\n.lh-table thead th {\n  position: sticky;\n  top: var(--sticky-header-buffer);\n  z-index: 1;\n  background-color: var(--report-background-color);\n  border-bottom: 1px solid var(--report-border-color-secondary);\n  font-weight: normal;\n  color: var(--color-gray-600);\n  /* See text-wrapping comment on .lh-container. */\n  word-break: normal;\n\
+}\n\n.lh-row--group {\n  background-color: var(--table-group-header-background-color);\n}\n\n.lh-row--group td {\n  font-weight: bold;\n  font-size: 1.05em;\n  color: var(--table-group-header-text-color);\n}\n\n.lh-row--group td:first-child {\n  display: block;\n  min-width: max-content;\n  font-weight: normal;\n}\n\n.lh-row--group .lh-text {\n  color: inherit;\n  text-decoration: none;\n  display: inline-block;\n}\n\n.lh-row--group a.lh-link:hover {\n  text-decoration: underline;\n}\n\n.lh-row--group .lh-audit__adorn {\n  text-transform: capitalize;\n  font-weight: normal;\n  padding: 2px 3px 1px 3px;\n}\n\n.lh-row--group .lh-audit__adorn1p {\n  color: var(--link-color);\n  border-color: var(--link-color);\n}\n\n.lh-row--group .lh-report-icon--external::before {\n  content: "";\n  background-repeat: no-repeat;\n  width: 14px;\n  height: 16px;\n  opacity: 0.7;\n  display: inline-block;\n  vertical-align: middle;\n}\n\n.lh-row--group .lh-report-icon--external {\n  visibility: hidden;\n}\n\n.lh-row--group:hover .lh-report-icon--external {\n\
+  visibility: visible;\n}\n\n.lh-dark .lh-report-icon--external::before {\n  filter: invert(1);\n}\n\n/** Manages indentation of two-level and three-level nested adjacent rows */\n\n.lh-row--group ~ [data-entity]:not(.lh-row--group) td:first-child {\n  padding-left: 20px;\n}\n\n.lh-row--group ~ [data-entity]:not(.lh-row--group) ~ .lh-sub-item-row td:first-child {\n  margin-left: 20px;\n  padding-left: 10px;\n  border-left: 1px solid #A8C7FA;\n  display: block;\n}\n\n.lh-row--even {\n  background-color: var(--table-group-header-background-color);\n}\n.lh-row--hidden {\n  display: none;\n}\n\n.lh-table th,\n.lh-table td {\n  padding: var(--default-padding);\n}\n\n.lh-table tr {\n  vertical-align: middle;\n}\n\n.lh-table tr:hover {\n  background-color: var(--table-higlight-background-color);\n}\n\n/* Looks unnecessary, but mostly for keeping the <th>s left-aligned */\n.lh-table-column--text,\n.lh-table-column--source-location,\n.lh-table-column--url,\n/* .lh-table-column--thumbnail, */\n/* .lh-table-column--empty,*/\n.lh-table-column\
+--code,\n.lh-table-column--node {\n  text-align: left;\n}\n\n.lh-table-column--code {\n  min-width: 100px;\n}\n\n.lh-table-column--bytes,\n.lh-table-column--timespanMs,\n.lh-table-column--ms,\n.lh-table-column--numeric {\n  text-align: right;\n  word-break: normal;\n}\n\n\n\n.lh-table .lh-table-column--thumbnail {\n  width: var(--image-preview-size);\n}\n\n.lh-table-column--url {\n  min-width: 250px;\n}\n\n.lh-table-column--text {\n  min-width: 80px;\n}\n\n/* Keep columns narrow if they follow the URL column */\n/* 12% was determined to be a decent narrow width, but wide enough for column headings */\n.lh-table-column--url + th.lh-table-column--bytes,\n.lh-table-column--url + .lh-table-column--bytes + th.lh-table-column--bytes,\n.lh-table-column--url + .lh-table-column--ms,\n.lh-table-column--url + .lh-table-column--ms + th.lh-table-column--bytes,\n.lh-table-column--url + .lh-table-column--bytes + th.lh-table-column--timespanMs {\n  width: 12%;\n}\n\n/** Tweak styling for tables in insight audits. */\n.lh-audit[id$="-insight"]\
+ .lh-table {\n  border: none;\n}\n\n.lh-audit[id$="-insight"] .lh-table thead th {\n  font-weight: bold;\n  color: unset;\n}\n\n.lh-audit[id$="-insight"] .lh-table th,\n.lh-audit[id$="-insight"] .lh-table td {\n  padding: calc(var(--default-padding) / 2);\n}\n\n.lh-audit[id$="-insight"] .lh-table .lh-row--even,\n.lh-audit[id$="-insight"] .lh-table tr:not(.lh-row--group):hover {\n  background-color: unset;\n}\n\n.lh-text__url-host {\n  display: inline;\n}\n\n.lh-text__url-host {\n  margin-left: calc(var(--report-font-size) / 2);\n  opacity: 0.6;\n  font-size: 90%\n}\n\n.lh-thumbnail {\n  object-fit: cover;\n  width: var(--image-preview-size);\n  height: var(--image-preview-size);\n  display: block;\n}\n\n.lh-unknown pre {\n  overflow: scroll;\n  border: solid 1px var(--color-gray-200);\n}\n\n.lh-text__url > a {\n  color: inherit;\n  text-decoration: none;\n}\n\n.lh-text__url > a:hover {\n  text-decoration: underline dotted #999;\n}\n\n.lh-sub-item-row {\n  margin-left: 20px;\n  margin-bottom: 0;\n  color: var(--color-gray-700);\n}\n\n.lh-sub\
+-item-row td {\n  padding-top: 4px;\n  padding-bottom: 4px;\n  padding-left: 20px;\n}\n\n.lh-sub-item-row .lh-element-screenshot {\n  zoom: 0.6;\n}\n\n/* Chevron\n   https://codepen.io/paulirish/pen/LmzEmK\n */\n.lh-chevron {\n  --chevron-angle: 42deg;\n  /* Edge doesn\'t support transform: rotate(calc(...)), so we define it here */\n  --chevron-angle-right: -42deg;\n  width: var(--chevron-size);\n  height: var(--chevron-size);\n  margin-top: calc((var(--report-line-height) - 12px) / 2);\n}\n\n.lh-chevron__lines {\n  transition: transform 0.4s;\n  transform: translateY(var(--report-line-height));\n}\n.lh-chevron__line {\n stroke: var(--chevron-line-stroke);\n stroke-width: var(--chevron-size);\n stroke-linecap: square;\n transform-origin: 50%;\n transform: rotate(var(--chevron-angle));\n transition: transform 300ms, stroke 300ms;\n}\n\n.lh-expandable-details .lh-chevron__line-right,\n.lh-expandable-details[open] .lh-chevron__line-left {\n transform: rotate(var(--chevron-angle-right));\n}\n\n.lh-expandable-details[open] .lh-ch\
+evron__line-right {\n  transform: rotate(var(--chevron-angle));\n}\n\n\n.lh-expandable-details[open]  .lh-chevron__lines {\n transform: translateY(calc(var(--chevron-size) * -1));\n}\n\n.lh-expandable-details[open] {\n  animation: 300ms openDetails forwards;\n  padding-bottom: var(--default-padding);\n}\n\n@keyframes openDetails {\n  from {\n    outline: 1px solid var(--report-background-color);\n  }\n  to {\n   outline: 1px solid;\n   box-shadow: 0 2px 4px rgba(0, 0, 0, .24);\n  }\n}\n\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 780px) {\n  /* no black outline if we\'re not confident the entire table can be displayed within bounds */\n  .lh-expandable-details[open] {\n    animation: none;\n  }\n}\n\n@container lh-container (max-width: 780px) {\n  /* no black outline if we\'re not c\
+onfident the entire table can be displayed within bounds */\n  .lh-expandable-details[open] {\n    animation: none;\n  }\n}\n\n.lh-expandable-details[open] summary, details.lh-clump > summary {\n  border-bottom: 1px solid var(--report-border-color-secondary);\n}\ndetails.lh-clump[open] > summary {\n  border-bottom-width: 0;\n}\n\n\n\ndetails .lh-clump-toggletext--hide,\ndetails[open] .lh-clump-toggletext--show { display: none; }\ndetails[open] .lh-clump-toggletext--hide { display: block;}\n\n\n/* Tooltip */\n.lh-tooltip-boundary {\n  position: relative;\n}\n\n.lh-tooltip {\n  position: absolute;\n  display: none; /* Don\'t retain these layers when not needed */\n  opacity: 0;\n  background: #ffffff;\n  white-space: pre-line; /* Render newlines in the text */\n  min-width: 246px;\n  max-width: 275px;\n  padding: 15px;\n  border-radius: 5px;\n  text-align: initial;\n  line-height: 1.4;\n}\n\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query whe\
+n \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 535px) {\n  .lh-tooltip {\n    min-width: 45cqi;\n    padding: 3cqi;\n  }\n}\n\n/* shrink tooltips to not be cutoff on left edge of narrow container\n   45vw is chosen to be ~= width of the left column of metrics\n*/\n@container lh-container (max-width: 535px) {\n  .lh-tooltip {\n    min-width: 45cqi;\n    padding: 3cqi;\n  }\n}\n\n.lh-tooltip-boundary:hover .lh-tooltip {\n  display: block;\n  animation: fadeInTooltip 250ms;\n  animation-fill-mode: forwards;\n  animation-delay: 850ms;\n  bottom: 100%;\n  z-index: 1;\n  will-change: opacity;\n  right: 0;\n  pointer-events: none;\n}\n\n.lh-tooltip::before {\n  content: "";\n  border: solid transparent;\n  border-bottom-color: #fff;\n  border-width: 10px;\n  position: absolute;\n  bottom: -20px;\n  right: 6px;\n  transform: rotate(180deg);\n  pointer-events: none;\n}\n\n@keyframes fadeInTooltip {\n  0% { opacity: 0; }\n  75% { opacity: \
+1; }\n  100% { opacity: 1;  filter: drop-shadow(1px 0px 1px #aaa) drop-shadow(0px 2px 4px hsla(206, 6%, 25%, 0.15)); pointer-events: auto; }\n}\n\n/* Element screenshot */\n.lh-element-screenshot {\n  float: left;\n  margin-right: 20px;\n}\n.lh-element-screenshot__content {\n  overflow: hidden;\n  min-width: 110px;\n  display: flex;\n  justify-content: center;\n  background-color: var(--report-background-color);\n}\n.lh-element-screenshot__image {\n  position: relative;\n  /* Set by ElementScreenshotRenderer.installFullPageScreenshotCssVariable */\n  background-image: var(--element-screenshot-url);\n  outline: 2px solid #777;\n  background-color: white;\n  background-repeat: no-repeat;\n}\n.lh-element-screenshot__mask {\n  position: absolute;\n  background: #555;\n  opacity: 0.8;\n}\n.lh-element-screenshot__element-marker {\n  position: absolute;\n  outline: 2px solid var(--color-lime-400);\n}\n.lh-element-screenshot__overlay {\n  position: fixed;\n  top: 0;\n  left: 0;\n  right: 0;\n  bottom: 0;\n  z-index: 2000; /* .lh-to\
+pbar is 1000 */\n  background: var(--screenshot-overlay-background);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  cursor: zoom-out;\n}\n\n.lh-element-screenshot__overlay .lh-element-screenshot {\n  margin-right: 0; /* clearing margin used in thumbnail case */\n  outline: 1px solid var(--color-gray-700);\n}\n\n.lh-screenshot-overlay--enabled .lh-element-screenshot {\n  cursor: zoom-out;\n}\n.lh-screenshot-overlay--enabled .lh-node .lh-element-screenshot {\n  cursor: zoom-in;\n}\n\n\n.lh-meta__items {\n  --meta-icon-size: calc(var(--report-icon-size) * 0.667);\n  padding: var(--default-padding);\n  display: grid;\n  grid-template-columns: 1fr 1fr 1fr;\n  background-color: var(--env-item-background-color);\n  border-radius: 3px;\n  margin: 0 0 var(--default-padding) 0;\n  font-size: 12px;\n  column-gap: var(--default-padding);\n  color: var(--color-gray-700);\n}\n\n.lh-meta__item {\n  display: block;\n  list-style-type: none;\n  position: relative;\n  padding: 0 0 0 calc(var(--meta-icon-size) + var\
+(--default-padding) * 2);\n  cursor: unset; /* disable pointer cursor from report-icon */\n}\n\n.lh-meta__item a {\n  color: inherit;\n}\n\n.lh-meta__item.lh-tooltip-boundary {\n  text-decoration: dotted underline var(--color-gray-500);\n  cursor: help;\n}\n\n.lh-meta__item.lh-report-icon::before {\n  position: absolute;\n  left: var(--default-padding);\n  width: var(--meta-icon-size);\n  height: var(--meta-icon-size);\n}\n\n.lh-meta__item.lh-report-icon:hover::before {\n  opacity: 0.7;\n}\n\n.lh-meta__item .lh-tooltip {\n  color: var(--color-gray-800);\n}\n\n.lh-meta__item .lh-tooltip::before {\n  right: auto; /* Set the tooltip arrow to the leftside */\n  left: 6px;\n}\n\n.lh-meta__item:hover .lh-tooltip {\n  right: auto;\n  left: 6px;\n}\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 6\
+40px) {\n  .lh-meta__items {\n    grid-template-columns: 1fr 1fr;\n  }\n}\n\n/* Change the grid for narrow container */\n@container lh-container (max-width: 640px) {\n  .lh-meta__items {\n    grid-template-columns: 1fr 1fr;\n  }\n}\n\n/**\n* This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n* TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n* See https://github.com/GoogleChrome/lighthouse/pull/16332\n*/\n@media screen and (max-width: 535px) {\n  .lh-meta__items {\n    display: block;\n  }\n}\n\n@container lh-container (max-width: 535px) {\n  .lh-meta__items {\n    display: block;\n  }\n}\n\n/* Explodey gauge */\n\n.lh-exp-gauge-component {\n  margin-bottom: 10px;\n}\n\n.lh-exp-gauge-component circle {\n  stroke: currentcolor;\n  r: var(--radius);\n}\n\n.lh-exp-gauge-component text {\n  font-size: calc(var(--radius) * 0.2);\n}\n\n.lh-exp-gauge-component .lh-exp-gauge {\n  margin: 0 auto;\n  width: 225px;\n  stroke-width: var(--stroke-width);\n  strok\
+e-linecap: round;\n\n  /* for better rendering perf */\n  contain: strict;\n  height: 225px;\n  will-change: transform;\n}\n.lh-exp-gauge-component .lh-exp-gauge--faded {\n  opacity: 0.1;\n}\n.lh-exp-gauge-component .lh-exp-gauge__wrapper {\n  font-family: var(--report-font-family-monospace);\n  text-align: center;\n  text-decoration: none;\n  transition: .3s;\n}\n.lh-exp-gauge-component .lh-exp-gauge__wrapper--pass {\n  color: var(--color-pass);\n}\n.lh-exp-gauge-component .lh-exp-gauge__wrapper--average {\n  color: var(--color-average);\n}\n.lh-exp-gauge-component .lh-exp-gauge__wrapper--fail {\n  color: var(--color-fail);\n}\n.lh-exp-gauge-component .state--expanded {\n  transition: color .3s;\n}\n.lh-exp-gauge-component .state--highlight {\n  color: var(--color-highlight);\n}\n.lh-exp-gauge-component .lh-exp-gauge__svg-wrapper {\n  display: flex;\n  flex-direction: column-reverse;\n}\n\n.lh-exp-gauge-component .lh-exp-gauge__label {\n  fill: var(--report-text-color);\n  font-family: var(--report-font-family);\n  font-si\
+ze: 12px;\n}\n\n.lh-exp-gauge-component .lh-exp-gauge__cutout {\n  opacity: .999;\n  transition: opacity .3s;\n}\n.lh-exp-gauge-component .state--highlight .lh-exp-gauge__cutout {\n  opacity: 0;\n}\n\n.lh-exp-gauge-component .lh-exp-gauge__inner {\n  color: inherit;\n}\n.lh-exp-gauge-component .lh-exp-gauge__base {\n  fill: currentcolor;\n}\n\n\n.lh-exp-gauge-component .lh-exp-gauge__arc {\n  fill: none;\n  transition: opacity .3s;\n}\n.lh-exp-gauge-component .lh-exp-gauge__arc--metric {\n  color: var(--metric-color);\n  stroke-dashoffset: var(--metric-offset);\n  opacity: 0.3;\n}\n.lh-exp-gauge-component .lh-exp-gauge-hovertarget {\n  color: currentcolor;\n  opacity: 0.001;\n  stroke-linecap: butt;\n  stroke-width: 24;\n  /* hack. move the hover target out of the center. ideally i tweak the r instead but that rquires considerably more math. */\n  transform: scale(1.15);\n}\n.lh-exp-gauge-component .lh-exp-gauge__arc--metric.lh-exp-gauge--miniarc {\n  opacity: 0;\n  stroke-dasharray: 0 calc(var(--circle-meas) * var(--radiu\
+s));\n  transition: 0s .005s;\n}\n.lh-exp-gauge-component .state--expanded .lh-exp-gauge__arc--metric.lh-exp-gauge--miniarc {\n  opacity: .999;\n  stroke-dasharray: var(--metric-array);\n  transition: 0.3s; /*  calc(.005s + var(--i)*.05s); entrace animation */\n}\n.lh-exp-gauge-component .state--expanded .lh-exp-gauge__inner .lh-exp-gauge__arc {\n  opacity: 0;\n}\n\n\n.lh-exp-gauge-component .lh-exp-gauge__percentage {\n  text-anchor: middle;\n  dominant-baseline: middle;\n  opacity: .999;\n  font-size: calc(var(--radius) * 0.625);\n  transition: opacity .3s ease-in;\n}\n.lh-exp-gauge-component .state--highlight .lh-exp-gauge__percentage {\n  opacity: 0;\n}\n\n.lh-exp-gauge-component .lh-exp-gauge__wrapper--fail .lh-exp-gauge__percentage {\n  fill: var(--color-fail);\n}\n.lh-exp-gauge-component .lh-exp-gauge__wrapper--average .lh-exp-gauge__percentage {\n  fill: var(--color-average);\n}\n.lh-exp-gauge-component .lh-exp-gauge__wrapper--pass .lh-exp-gauge__percentage {\n  fill: var(--color-pass);\n}\n\n.lh-exp-gauge-comp\
+onent .lh-cover {\n  fill: none;\n  opacity: .001;\n  pointer-events: none;\n}\n.lh-exp-gauge-component .state--expanded .lh-cover {\n  pointer-events: auto;\n}\n\n.lh-exp-gauge-component .metric {\n  transform: scale(var(--scale-initial));\n  opacity: 0;\n  transition: transform .1s .2s ease-out,  opacity .3s ease-out;\n  pointer-events: none;\n}\n.lh-exp-gauge-component .metric text {\n  pointer-events: none;\n}\n.lh-exp-gauge-component .metric__value {\n  fill: currentcolor;\n  opacity: 0;\n  transition: opacity 0.2s;\n}\n.lh-exp-gauge-component .state--expanded .metric {\n  transform: scale(1);\n  opacity: .999;\n  transition: transform .3s ease-out,  opacity .3s ease-in,  stroke-width .1s ease-out;\n  transition-delay: calc(var(--i)*.05s);\n  pointer-events: auto;\n}\n.lh-exp-gauge-component .state--highlight .metric {\n  opacity: .3;\n}\n.lh-exp-gauge-component .state--highlight .metric--highlight {\n  opacity: .999;\n  stroke-width: calc(1.5*var(--stroke-width));\n}\n.lh-exp-gauge-component .state--highlight .metri\
+c--highlight .metric__value {\n  opacity: 0.999;\n}\n\n\n/*\n the initial first load peek\n*/\n.lh-exp-gauge-component .lh-exp-gauge__bg {  /* needed for the use zindex stacking w/ transparency */\n  fill: var(--report-background-color);\n  stroke: var(--report-background-color);\n}\n.lh-exp-gauge-component .state--peek .metric {\n  transition-delay: 0ms;\n  animation: peek var(--peek-dur) cubic-bezier(0.46, 0.03, 0.52, 0.96);\n  animation-fill-mode: forwards;\n}\n.lh-exp-gauge-component .state--peek .lh-exp-gauge__inner .lh-exp-gauge__arc {\n  opacity: 0.1;\n}\n/* do i need to set expanded and override this? */\n.lh-exp-gauge-component .state--peek .lh-exp-gauge__arc--metric.lh-exp-gauge--miniarc {\n  transition: opacity 0.3s;\n}\n.lh-exp-gauge-component .state--peek {\n  color: unset;\n}\n.lh-exp-gauge-component .state--peek .metric__label {\n  display: none;\n}\n\n.lh-exp-gauge-component .metric__label {\n  fill: var(--report-text-color);\n}\n\n@keyframes peek {\n  /* biggest it should go is 0.92. smallest is 0.8 */\n \
+ 0% {\n    transform: scale(0.8);\n    opacity: 0.8;\n  }\n\n  50% {\n    transform: scale(0.92);\n    opacity: 1;\n  }\n\n  100% {\n    transform: scale(0.8);\n    opacity: 0.8;\n  }\n}\n\n.lh-exp-gauge-component .wrapper {\n  width: 620px;\n}\n\n/*# sourceURL=report-styles.css */\n`),e.append(t),e}function ht(o){let e=o.createFragment(),t=o.createElement("style");t.append(`\n    .lh-topbar {\n      position: sticky;\n      top: 0;\n      left: 0;\n      right: 0;\n      z-index: 1000;\n      display: flex;\n      align-items: center;\n      height: var(--topbar-height);\n      padding: var(--topbar-padding);\n      font-size: var(--report-font-size-secondary);\n      background-color: var(--topbar-background-color);\n      border-bottom: 1px solid var(--color-gray-200);\n    }\n\n    .lh-topbar__logo {\n      width: var(--topbar-logo-size);\n      height: var(--topbar-logo-size);\n      user-select: none;\n      flex: none;\n    }\n\n    .lh-topbar__url {\n      margin: var(--topbar-padding);\n      text-decoration: none;\n      \
+color: var(--report-text-color);\n      text-overflow: ellipsis;\n      overflow: hidden;\n      white-space: nowrap;\n    }\n\n    .lh-tools {\n      display: flex;\n      align-items: center;\n      margin-left: auto;\n      will-change: transform;\n      min-width: var(--report-icon-size);\n    }\n    .lh-tools__button {\n      width: var(--report-icon-size);\n      min-width: 24px;\n      height: var(--report-icon-size);\n      cursor: pointer;\n      margin-right: 5px;\n      /* This is actually a button element, but we want to style it like a transparent div. */\n      display: flex;\n      background: none;\n      color: inherit;\n      border: none;\n      padding: 0;\n      font: inherit;\n    }\n    .lh-tools__button svg {\n      fill: var(--tools-icon-color);\n    }\n    .lh-dark .lh-tools__button svg {\n      filter: invert(1);\n    }\n    .lh-tools__button.lh-active + .lh-tools__dropdown {\n      opacity: 1;\n      clip: rect(-1px, 194px, 270px, -3px);\n      visibility: visible;\n    }\n    .lh-tools__dropdow\
+n {\n      position: absolute;\n      background-color: var(--report-background-color);\n      border: 1px solid var(--report-border-color);\n      border-radius: 3px;\n      padding: calc(var(--default-padding) / 2) 0;\n      cursor: pointer;\n      top: 36px;\n      right: 0;\n      box-shadow: 1px 1px 3px #ccc;\n      min-width: 125px;\n      clip: rect(0, 164px, 0, 0);\n      visibility: hidden;\n      opacity: 0;\n      transition: all 200ms cubic-bezier(0,0,0.2,1);\n    }\n    .lh-tools__dropdown a {\n      color: currentColor;\n      text-decoration: none;\n      white-space: nowrap;\n      padding: 0 6px;\n      line-height: 2;\n    }\n    .lh-tools__dropdown a:hover,\n    .lh-tools__dropdown a:focus {\n      background-color: var(--color-gray-200);\n      outline: none;\n    }\n    /* save-gist option hidden in report. */\n    .lh-tools__dropdown a[data-action=\'save-gist\'] {\n      display: none;\n    }\n\n    .lh-locale-selector {\n      width: 100%;\n      color: var(--report-text-color);\n      background-col\
+or: var(--locale-selector-background-color);\n      padding: 2px;\n    }\n    .lh-tools-locale {\n      display: flex;\n      align-items: center;\n      flex-direction: row-reverse;\n    }\n    .lh-tools-locale__selector-wrapper {\n      transition: opacity 0.15s;\n      opacity: 0;\n      max-width: 200px;\n    }\n    .lh-button.lh-tool-locale__button {\n      height: var(--topbar-height);\n      color: var(--tools-icon-color);\n      padding: calc(var(--default-padding) / 2);\n    }\n    .lh-tool-locale__button.lh-active + .lh-tools-locale__selector-wrapper {\n      opacity: 1;\n      clip: rect(-1px, 255px, 242px, -3px);\n      visibility: visible;\n      margin: 0 4px;\n    }\n\n    /**\n    * This media query is a temporary fallback for browsers that do not support \\`@container query\\`.\n    * TODO: remove this media query when \\`@container query\\` is fully supported by browsers\n    * See https://github.com/GoogleChrome/lighthouse/pull/16332\n    */\n    @media screen and (max-width: 964px) {\n      .lh-tools\
+__dropdown {\n        right: 0;\n        left: initial;\n      }\n    }\n\n    @container lh-container (max-width: 964px) {\n      .lh-tools__dropdown {\n        right: 0;\n        left: initial;\n      }\n    }\n\n    @media print {\n      .lh-topbar {\n        position: static;\n        margin-left: 0;\n      }\n\n      .lh-tools,\n      .lh-tools__dropdown {\n        display: none;\n      }\n    }\n  `),e.append(t);let n=o.createElement("div","lh-topbar"),r=o.createElementNS("http://www.w3.org/2000/svg","svg","lh-topbar__logo");r.setAttribute("role","img"),r.setAttribute("title","Lighthouse logo"),r.setAttribute("fill","none"),r.setAttribute("xmlns","http://www.w3.org/2000/svg"),r.setAttribute("viewBox","0 0 48 48");let i=o.createElementNS("http://www.w3.org/2000/svg","path");i.setAttribute("d","m14 7 10-7 10 7v10h5v7h-5l5 24H9l5-24H9v-7h5V7Z"),i.setAttribute("fill","#F63");let a=o.createElementNS("http://www.w3.org/2000/svg","path");a.setAttribute("d","M31.561 24H14l-1.689 8.105L31.561 24ZM18.983 48H9l1.0\
+22-4.907L35.723 32.27l1.663 7.98L18.983 48Z"),a.setAttribute("fill","#FFA385");let l=o.createElementNS("http://www.w3.org/2000/svg","path");l.setAttribute("fill","#FF3"),l.setAttribute("d","M20.5 10h7v7h-7z"),r.append(" ",i," ",a," ",l," ");let s=o.createElement("a","lh-topbar__url");s.setAttribute("href",""),s.setAttribute("target","_blank"),s.setAttribute("rel","noopener");let c=o.createElement("div","lh-tools"),d=o.createElement("div","lh-tools-locale lh-hidden"),h=o.createElement("button","lh-button lh-tool-locale__button");h.setAttribute("id","lh-button__swap-locales"),h.setAttribute("title","Show Language Picker"),h.setAttribute("aria-label","Toggle language picker"),h.setAttribute("aria-haspopup","menu"),h.setAttribute("aria-expanded","false"),h.setAttribute("aria-controls","lh-tools-locale__selector-wrapper");let p=o.createElementNS("http://www.w3.org/2000/svg","svg");p.setAttribute("width","20px"),p.setAttribute("height","20px"),p.setAttribute("viewBox","0 0 24 24"),p.setAttri\
+bute("fill","currentColor");let g=o.createElementNS("http://www.w3.org/2000/svg","path");g.setAttribute("d","M0 0h24v24H0V0z"),g.setAttribute("fill","none");let b=o.createElementNS("http://www.w3.org/2000/svg","path");b.setAttribute("d","M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"),p.append(g,b),h.append(" ",p," ");let w=o.createElement("div","lh-tools-locale__selector-wrapper");w.setAttribute("id","lh-tools-locale__selector-wrapper"),w.setAttribute("role","menu"),w.setAttribute("aria-labelledby","lh-button__swap-locales"),w.setAttribute("aria-hidden","true"),w.append(" "," "),d.append(" ",h," ",w," ");let f=o.createElement("button","lh-tools__button");f.setAttribute("id","lh-tools-button"),f.setAttribute("title","Tools menu"),f.setAttr\
+ibute("aria-label","Toggle report tools menu"),f.setAttribute("aria-haspopup","menu"),f.setAttribute("aria-expanded","false"),f.setAttribute("aria-controls","lh-tools-dropdown");let u=o.createElementNS("http://www.w3.org/2000/svg","svg");u.setAttribute("width","100%"),u.setAttribute("height","100%"),u.setAttribute("viewBox","0 0 24 24");let v=o.createElementNS("http://www.w3.org/2000/svg","path");v.setAttribute("d","M0 0h24v24H0z"),v.setAttribute("fill","none");let _=o.createElementNS("http://www.w3.org/2000/svg","path");_.setAttribute("d","M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"),u.append(" ",v," ",_," "),f.append(" ",u," ");let y=o.createElement("div","lh-tools__dropdown");y.setAttribute("id","lh-tools-dropdown"),y.setAttribute("role","menu"),y.setAttribute("aria-labelledby","lh-tools-button");let S=o.createElement("a","lh-report-icon lh-report-icon--print");S.setAttribute("role\
+","menuitem"),S.setAttribute("tabindex","-1"),S.setAttribute("href","#"),S.setAttribute("data-i18n","dropdownPrintSummary"),S.setAttribute("data-action","print-summary");let C=o.createElement("a","lh-report-icon lh-report-icon--print");C.setAttribute("role","menuitem"),C.setAttribute("tabindex","-1"),C.setAttribute("href","#"),C.setAttribute("data-i18n","dropdownPrintExpanded"),C.setAttribute("data-action","print-expanded");let z=o.createElement("a","lh-report-icon lh-report-icon--copy");z.setAttribute("role","menuitem"),z.setAttribute("tabindex","-1"),z.setAttribute("href","#"),z.setAttribute("data-i18n","dropdownCopyJSON"),z.setAttribute("data-action","copy");let A=o.createElement("a","lh-report-icon lh-report-icon--download lh-hidden");A.setAttribute("role","menuitem"),A.setAttribute("tabindex","-1"),A.setAttribute("href","#"),A.setAttribute("data-i18n","dropdownSaveHTML"),A.setAttribute("data-action","save-html");let V=o.createElement("a","lh-report-icon lh-report-icon--download");\
+V.setAttribute("role","menuitem"),V.setAttribute("tabindex","-1"),V.setAttribute("href","#"),V.setAttribute("data-i18n","dropdownSaveJSON"),V.setAttribute("data-action","save-json");let I=o.createElement("a","lh-report-icon lh-report-icon--open");I.setAttribute("role","menuitem"),I.setAttribute("tabindex","-1"),I.setAttribute("href","#"),I.setAttribute("data-i18n","dropdownViewer"),I.setAttribute("data-action","open-viewer");let N=o.createElement("a","lh-report-icon lh-report-icon--open");N.setAttribute("role","menuitem"),N.setAttribute("tabindex","-1"),N.setAttribute("href","#"),N.setAttribute("data-i18n","dropdownSaveGist"),N.setAttribute("data-action","save-gist");let P=o.createElement("a","lh-report-icon lh-report-icon--open lh-hidden");P.setAttribute("role","menuitem"),P.setAttribute("tabindex","-1"),P.setAttribute("href","#"),P.setAttribute("data-i18n","dropdownViewUnthrottledTrace"),P.setAttribute("data-action","view-unthrottled-trace");let H=o.createElement("a","lh-report-icon \
+lh-report-icon--dark");return H.setAttribute("role","menuitem"),H.setAttribute("tabindex","-1"),H.setAttribute("href","#"),H.setAttribute("data-i18n","dropdownDarkTheme"),H.setAttribute("data-action","toggle-dark"),y.append(" ",S," ",C," ",z," "," ",A," ",V," ",I," ",N," "," ",P," ",H," "),c.append(" ",d," ",f," ",y," "),n.append(" "," ",r," ",s," ",c," "),e.append(n),e}function pt(o){let e=o.createFragment(),t=o.createElement("div","lh-warnings lh-warnings--toplevel"),n=o.createElement("p","lh-warnings__msg"),r=o.createElement("ul");return t.append(" ",n," ",r," "),e.append(t),e}function be(o,e){switch(e){case"3pFilter":return Be(o);case"audit":return qe(o);case"categoryHeader":return je(o);case"chevron":return We(o);case"clump":return Ke(o);case"crc":return Ze(o);case"crcChain":return Je(o);case"elementScreenshot":return Ye(o);case"explodeyGauge":return Qe(o);case"footer":return Xe(o);case"fraction":return et(o);case"gauge":return tt(o);case"heading":return nt(o);case"metric":return \
+rt(o);case"scorescale":return ot(o);case"scoresWrapper":return it(o);case"snippet":return at(o);case"snippetContent":return lt(o);case"snippetHeader":return st(o);case"snippetLine":return ct(o);case"styles":return dt(o);case"topbar":return ht(o);case"warningsToplevel":return pt(o)}throw new Error("unexpected component: "+e)}var ee=class{constructor(e,t){this._document=e,this._lighthouseChannel="unknown",this._componentCache=new Map,this.rootEl=t}createElement(e,t){let n=this._document.createElement(e);if(t)for(let r of t.split(/\\s+/))r&&n.classList.add(r);return n}createElementNS(e,t,n){let r=this._document.createElementNS(e,t);if(n)for(let i of n.split(/\\s+/))i&&r.classList.add(i);return r}createSVGElement(e,t){return this._document.createElementNS("http://www.w3.org/2000/svg",e,t)}createFragment(){return this._document.createDocumentFragment()}createTextNode(e){return this._document.createTextNode(e)}createChildOf(e,t,n){let r=this.createElement(t,n);return e.append(r),r}createCompon\
+ent(e){let t=this._componentCache.get(e);if(t){let r=t.cloneNode(!0);return this.findAll("style",r).forEach(i=>i.remove()),r}return t=be(this,e),this._componentCache.set(e,t),t.cloneNode(!0)}clearComponentCache(){this._componentCache.clear()}convertMarkdownLinkSnippets(e,t={}){let n=this.createElement("span");for(let r of E.splitMarkdownLink(e)){let i=r.text.includes("`")?this.convertMarkdownCodeSnippets(r.text):r.text;if(!r.isLink){n.append(i);continue}let a=new URL(r.linkHref);(["https://developers.google.com","https://web.dev","https://developer.chrome.com"].includes(a.origin)||t.alwaysAppendUtmSource)&&(a.searchParams.set("utm_source","lighthouse"),a.searchParams.set("utm_medium",this._lighthouseChannel));let s=this.createElement("a");s.rel="noopener",s.target="_blank",s.append(i),this.safelySetHref(s,a.href),n.append(s)}return n}safelySetHref(e,t){if(t=t||"",t.startsWith("#")){e.href=t;return}let n=["https:","http:"],r;try{r=new URL(t)}catch{}r&&n.includes(r.protocol)?e.href=r.hre\
+f:e.removeAttribute("href")}safelySetBlobHref(e,t){if(t.type!=="text/html"&&t.type!=="application/json")throw new Error("Unsupported blob type");let n=URL.createObjectURL(t);e.href=n}safelySetImageSrc(e,t){if(t=t||"",t.startsWith("data:image/")){e.src=t;return}let n=["https:","http:"],r;try{r=new URL(t)}catch{}r&&n.includes(r.protocol)?e.src=r.href:e.removeAttribute("src")}convertMarkdownCodeSnippets(e){let t=this.createElement("span");for(let n of E.splitMarkdownCodeSpans(e))if(n.isCode){let r=this.createElement("code");r.textContent=n.text,t.append(r)}else t.append(this._document.createTextNode(n.text));return t}setLighthouseChannel(e){this._lighthouseChannel=e}document(){return this._document}isDevTools(){return!!this._document.querySelector(".lh-devtools")}find(e,t=this.rootEl??this._document){let n=this.maybeFind(e,t);if(n===null)throw new Error(`query ${e} not found`);return n}maybeFind(e,t=this.rootEl??this._document){return t.querySelector(e)}findAll(e,t){return Array.from(t.qu\
+erySelectorAll(e))}fireEventOn(e,t=this._document,n){let r=new CustomEvent(e,n?{detail:n}:void 0);t.dispatchEvent(r)}saveFile(e,t){let n=this.createElement("a");n.download=t,this.safelySetBlobHref(n,e),this._document.body.append(n),n.click(),this._document.body.removeChild(n),setTimeout(()=>URL.revokeObjectURL(n.href),500)}};var _e=0,m=class o{static i18n=null;static strings={};static reportJson=null;static apply(e){o.strings={...we,...e.providedStrings},o.i18n=e.i18n,o.reportJson=e.reportJson}static getUniqueSuffix(){return _e++}static resetUniqueSuffix(){_e=0}};var ye="data:image/jpeg;base64,";function xe(o){o.configSettings.locale||(o.configSettings.locale="en"),o.configSettings.formFactor||(o.configSettings.formFactor=o.configSettings.emulatedFormFactor),o.finalDisplayedUrl=E.getFinalDisplayedUrl(o),o.mainDocumentUrl=E.getMainDocumentUrl(o);for(let n of Object.values(o.audits))if((n.scoreDisplayMode==="not_applicable"||n.scoreDisplayMode==="not-applicable")&&(n.scoreDisplayMode="no\
+tApplicable"),n.scoreDisplayMode==="informative"&&(n.score=1),n.details){if((n.details.type===void 0||n.details.type==="diagnostic")&&(n.details.type="debugdata"),n.details.type==="filmstrip")for(let r of n.details.items)r.data.startsWith(ye)||(r.data=ye+r.data);if(n.details.type==="table")for(let r of n.details.headings){let{itemType:i,text:a}=r;i!==void 0&&(r.valueType=i,delete r.itemType),a!==void 0&&(r.label=a,delete r.text);let l=r.subItemsHeading?.itemType;r.subItemsHeading&&l!==void 0&&(r.subItemsHeading.valueType=l,delete r.subItemsHeading.itemType)}if(n.id==="third-party-summary"&&(n.details.type==="opportunity"||n.details.type==="table")){let{headings:r,items:i}=n.details;if(r[0].valueType==="link"){r[0].valueType="text";for(let a of i)typeof a.entity=="object"&&a.entity.type==="link"&&(a.entity=a.entity.text);n.details.isEntityGrouped=!0}}}let[e]=o.lighthouseVersion.split(".").map(Number),t=o.categories.performance;if(t){if(e<9){o.categoryGroups||(o.categoryGroups={}),o.cate\
+goryGroups.hidden={title:""};for(let n of t.auditRefs)n.group?n.group==="load-opportunities"&&(n.group="diagnostics"):n.group="hidden"}else if(e<12)for(let n of t.auditRefs)n.group||(n.group="diagnostics")}if(e<12&&t){let n=new Map;for(let r of t.auditRefs){let i=r.relevantAudits;if(!(!i||!r.acronym))for(let a of i){let l=n.get(a)||[];l.push(r.acronym),n.set(a,l)}}for(let[r,i]of n){if(!i.length)continue;let a=o.audits[r];if(a&&!a.metricSavings){a.metricSavings={};for(let l of i)a.metricSavings[l]=0}}}if(o.environment||(o.environment={benchmarkIndex:0,networkUserAgent:o.userAgent,hostUserAgent:o.userAgent}),o.configSettings.screenEmulation||(o.configSettings.screenEmulation={width:-1,height:-1,deviceScaleFactor:-1,mobile:/mobile/i.test(o.environment.hostUserAgent),disabled:!1}),o.i18n||(o.i18n={}),o.audits["full-page-screenshot"]){let n=o.audits["full-page-screenshot"].details;n?o.fullPageScreenshot={screenshot:n.screenshot,nodes:n.nodes}:o.fullPageScreenshot=null,delete o.audits["full-\
+page-screenshot"]}}var $=E.RATINGS,k=class o{static prepareReportResult(e){let t=JSON.parse(JSON.stringify(e));xe(t);for(let r of Object.values(t.audits))r.details&&(r.details.type==="opportunity"||r.details.type==="table")&&!r.details.isEntityGrouped&&t.entities&&o.classifyEntities(t.entities,r.details);if(typeof t.categories!="object")throw new Error("No categories provided.");let n=new Map;for(let r of Object.values(t.categories))r.auditRefs.forEach(i=>{i.acronym&&n.set(i.acronym,i)}),r.auditRefs.forEach(i=>{let a=t.audits[i.id];i.result=a;let l=Object.keys(i.result.metricSavings||{});if(l.length){i.relevantMetrics=[];for(let s of l){let c=n.get(s);c&&i.relevantMetrics.push(c)}}if(t.stackPacks){let s=[i.id,...i.result.replacesAudits??[]];t.stackPacks.forEach(c=>{let d=s.find(h=>c.descriptions[h]);d&&c.descriptions[d]&&(i.stackPacks=i.stackPacks||[],i.stackPacks.push({title:c.title,iconDataURL:c.iconDataURL,description:c.descriptions[d]}))})}});return t}static getUrlLocatorFn(e){let \
+t=e.find(r=>r.valueType==="url")?.key;if(t&&typeof t=="string")return r=>{let i=r[t];if(typeof i=="string")return i};let n=e.find(r=>r.valueType==="source-location")?.key;if(n)return r=>{let i=r[n];if(typeof i=="object"&&i.type==="source-location")return i.url}}static classifyEntities(e,t){let{items:n,headings:r}=t;if(!n.length||n.some(a=>a.entity))return;let i=o.getUrlLocatorFn(r);if(i)for(let a of n){let l=i(a);if(!l)continue;let s="";try{s=E.parseURL(l).origin}catch{}if(!s)continue;let c=e.find(d=>d.origins.includes(s));c&&(a.entity=c.name)}}static getTableItemSortComparator(e){return(t,n)=>{for(let r of e){let i=t[r],a=n[r];if((typeof i!=typeof a||!["number","string"].includes(typeof i))&&console.warn(`Warning: Attempting to sort unsupported value type: ${r}.`),typeof i=="number"&&typeof a=="number"&&i!==a)return a-i;if(typeof i=="string"&&typeof a=="string"&&i!==a)return i.localeCompare(a)}return 0}}static getEmulationDescriptions(e){let t,n,r,i=e.throttling,a=m.i18n,l=m.strings;s\
+witch(e.throttlingMethod){case"provided":r=n=t=l.throttlingProvided;break;case"devtools":{let{cpuSlowdownMultiplier:p,requestLatencyMs:g}=i;t=`${a.formatNumber(p)}x slowdown (DevTools)`,n=`${a.formatMilliseconds(g)} HTTP RTT, ${a.formatKbps(i.downloadThroughputKbps)} down, ${a.formatKbps(i.uploadThroughputKbps)} up (DevTools)`,r=g===150*3.75&&i.downloadThroughputKbps===1.6*1024*.9&&i.uploadThroughputKbps===750*.9?l.runtimeSlow4g:l.runtimeCustom;break}case"simulate":{let{cpuSlowdownMultiplier:p,rttMs:g,throughputKbps:b}=i;t=`${a.formatNumber(p)}x slowdown (Simulated)`,n=`${a.formatMilliseconds(g)} TCP RTT, ${a.formatKbps(b)} throughput (Simulated)`,r=g===150&&b===1.6*1024?l.runtimeSlow4g:l.runtimeCustom;break}default:r=t=n=l.runtimeUnknown}let s=e.channel==="devtools"?!1:e.screenEmulation.disabled,c=e.channel==="devtools"?e.formFactor==="mobile":e.screenEmulation.mobile,d=l.runtimeMobileEmulation;s?d=l.runtimeNoEmulation:c||(d=l.runtimeDesktopEmulation);let h=s?void 0:`${e.screenEmulati\
+on.width}x${e.screenEmulation.height}, DPR ${e.screenEmulation.deviceScaleFactor}`;return{deviceEmulation:d,screenEmulation:h,cpuThrottling:t,networkThrottling:n,summary:r}}static showAsPassed(e){switch(e.scoreDisplayMode){case"manual":case"notApplicable":return!0;case"error":case"informative":return!1;default:return Number(e.score)>=$.PASS.minScore}}static calculateRating(e,t){if(t==="manual"||t==="notApplicable")return $.PASS.label;if(t==="error")return $.ERROR.label;if(e===null)return $.FAIL.label;let n=$.FAIL.label;return e>=$.PASS.minScore?n=$.PASS.label:e>=$.AVERAGE.minScore&&(n=$.AVERAGE.label),n}static calculateCategoryFraction(e){let t=0,n=0,r=0,i=0;for(let a of e.auditRefs){let l=o.showAsPassed(a.result);if(!(a.group==="hidden"||a.result.scoreDisplayMode==="manual"||a.result.scoreDisplayMode==="notApplicable")){if(a.result.scoreDisplayMode==="informative"){l||++r;continue}++t,i+=a.weight,l&&n++}}return{numPassed:n,numPassableAudits:t,numInformative:r,totalWeight:i}}static isP\
+luginCategory(e){return E.isPluginCategory(e)}static shouldDisplayAsFraction(e,t){return e==="timespan"||e==="snapshot"||t?.categoryScoreDisplayMode==="fraction"}},we={varianceDisclaimer:"Values are estimated and may vary. The [performance score is calculated](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring/) directly from these metrics.",calculatorLink:"See calculator.",showRelevantAudits:"Show audits relevant to:",opportunityResourceColumnLabel:"Opportunity",opportunitySavingsColumnLabel:"Estimated Savings",errorMissingAuditInfo:"Report error: no audit information",errorLabel:"Error!",warningHeader:"Warnings: ",warningAuditsGroupTitle:"Passed audits but with warnings",passedAuditsGroupTitle:"Passed audits",notApplicableAuditsGroupTitle:"Not applicable",manualAuditsGroupTitle:"Additional items to manually check",toplevelWarningsMessage:"There were issues affecting this run of Lighthouse:",crcInitialNavigation:"Initial Navigation",crcLongestDurationLabel:"M\
+aximum critical path latency:",snippetExpandButtonLabel:"Expand snippet",snippetCollapseButtonLabel:"Collapse snippet",lsPerformanceCategoryDescription:"[Lighthouse](https://developers.google.com/web/tools/lighthouse/) analysis of the current page on an emulated mobile network. Values are estimated and may vary.",labDataTitle:"Lab Data",thirdPartyResourcesLabel:"Show 3rd-party resources",viewTreemapLabel:"View Treemap",viewTraceLabel:"View Trace",dropdownPrintSummary:"Print Summary",dropdownPrintExpanded:"Print Expanded",dropdownCopyJSON:"Copy JSON",dropdownSaveHTML:"Save as HTML",dropdownSaveJSON:"Save as JSON",dropdownViewer:"Open in Viewer",dropdownSaveGist:"Save as Gist",dropdownDarkTheme:"Toggle Dark Theme",dropdownViewUnthrottledTrace:"View Unthrottled Trace",runtimeSettingsDevice:"Device",runtimeSettingsNetworkThrottling:"Network throttling",runtimeSettingsCPUThrottling:"CPU throttling",runtimeSettingsUANetwork:"User agent (network)",runtimeSettingsBenchmark:"Unthrottled CPU/Mem\
+ory Power",runtimeSettingsAxeVersion:"Axe version",runtimeSettingsArdVersion:"ARD version",runtimeSettingsScreenEmulation:"Screen emulation",footerIssue:"File an issue",runtimeNoEmulation:"No emulation",runtimeMobileEmulation:"Emulated Moto G Power",runtimeDesktopEmulation:"Emulated Desktop",runtimeUnknown:"Unknown",runtimeSingleLoad:"Single page session",runtimeAnalysisWindow:"Initial page load",runtimeAnalysisWindowTimespan:"User interactions timespan",runtimeAnalysisWindowSnapshot:"Point-in-time snapshot",runtimeSingleLoadTooltip:"This data is taken from a single page session, as opposed to field data summarizing many sessions.",throttlingProvided:"Provided by environment",show:"Show",hide:"Hide",expandView:"Expand view",collapseView:"Collapse view",runtimeSlow4g:"Slow 4G throttling",runtimeCustom:"Custom throttling",firstPartyChipLabel:"1st party",openInANewTabTooltip:"Open in a new tab",unattributable:"Unattributable",unscoredLabel:"Unscored",unscoredTitle:"This audit does not con\
+tribute to the overall category score."};var B=class{constructor(e,t){this.dom=e,this.detailsRenderer=t}get _clumpTitles(){return{warning:m.strings.warningAuditsGroupTitle,manual:m.strings.manualAuditsGroupTitle,passed:m.strings.passedAuditsGroupTitle,notApplicable:m.strings.notApplicableAuditsGroupTitle}}renderAudit(e){let t=m.strings,n=this.dom.createComponent("audit"),r=this.dom.find("div.lh-audit",n);r.id=e.result.id;let i=e.result.scoreDisplayMode;e.result.displayValue&&(this.dom.find(".lh-audit__display-text",r).textContent=e.result.displayValue);let a=this.dom.find(".lh-audit__title",r);a.append(this.dom.convertMarkdownCodeSnippets(e.result.title));let l=this.dom.find(".lh-audit__description",r);l.append(this.dom.convertMarkdownLinkSnippets(e.result.description));for(let p of e.relevantMetrics||[]){let g=this.dom.createChildOf(l,"span","lh-audit__adorn");g.title=`Relevant to ${p.result.title}`,g.textContent=p.acronym||p.id}if(e.weight===0){let p=this.dom.createChildOf(l,"span","\
+lh-audit__adorn");p.title=m.strings.unscoredTitle,p.textContent=m.strings.unscoredLabel}e.stackPacks&&e.stackPacks.forEach(p=>{let g=this.dom.createElement("img","lh-audit__stackpack__img");this.dom.safelySetImageSrc(g,p.iconDataURL),g.alt=p.title;let b=this.dom.convertMarkdownLinkSnippets(p.description,{alwaysAppendUtmSource:!0}),w=this.dom.createElement("div","lh-audit__stackpack");w.append(g,b),this.dom.find(".lh-audit__stackpacks",r).append(w)});let s=this.dom.find("details",r);if(e.result.details){let p=this.detailsRenderer.render(e.result.details);p&&(p.classList.add("lh-details"),s.append(p))}if(this.dom.find(".lh-chevron-container",r).append(this._createChevron()),this._setRatingClass(r,e.result.score,i),e.result.scoreDisplayMode==="error"){r.classList.add("lh-audit--error");let p=this.dom.find(".lh-audit__display-text",r);p.textContent=t.errorLabel,p.classList.add("lh-tooltip-boundary");let g=this.dom.createChildOf(p,"div","lh-tooltip lh-tooltip--error");g.textContent=e.result\
+.errorMessage||t.errorMissingAuditInfo}else if(e.result.explanation){let p=this.dom.createChildOf(a,"div","lh-audit-explanation");p.textContent=e.result.explanation}let c=e.result.warnings;if(!c||c.length===0)return r;let d=this.dom.find("summary",s),h=this.dom.createChildOf(d,"div","lh-warnings");if(this.dom.createChildOf(h,"span").textContent=t.warningHeader,c.length===1)h.append(this.dom.createTextNode(c.join("")));else{let p=this.dom.createChildOf(h,"ul");for(let g of c){let b=this.dom.createChildOf(p,"li");b.textContent=g}}return r}injectFinalScreenshot(e,t,n){let r=t["final-screenshot"];if(!r||r.scoreDisplayMode==="error"||!r.details||r.details.type!=="screenshot")return null;let i=this.dom.createElement("img","lh-final-ss-image"),a=r.details.data;this.dom.safelySetImageSrc(i,a),i.alt=r.title;let l=this.dom.find(".lh-category .lh-category-header",e),s=this.dom.createElement("div","lh-category-headercol"),c=this.dom.createElement("div","lh-category-headercol lh-category-headercol-\
+-separator"),d=this.dom.createElement("div","lh-category-headercol");s.append(...l.childNodes),s.append(n),d.append(i),l.append(s,c,d),l.classList.add("lh-category-header__finalscreenshot")}_createChevron(){let e=this.dom.createComponent("chevron");return this.dom.find("svg.lh-chevron",e)}_setRatingClass(e,t,n){let r=k.calculateRating(t,n);return e.classList.add(`lh-audit--${n.toLowerCase()}`),n!=="informative"&&e.classList.add(`lh-audit--${r}`),e}renderCategoryHeader(e,t,n){let r=this.dom.createComponent("categoryHeader"),i=this.dom.find(".lh-score__gauge",r),a=this.renderCategoryScore(e,t,n);if(i.append(a),e.description){let l=this.dom.convertMarkdownLinkSnippets(e.description);this.dom.find(".lh-category-header__description",r).append(l)}return r}renderAuditGroup(e){let t=this.dom.createElement("div","lh-audit-group"),n=this.dom.createElement("div","lh-audit-group__header");this.dom.createChildOf(n,"span","lh-audit-group__title").textContent=e.title,t.append(n);let r=null;return e.d\
+escription&&(r=this.dom.convertMarkdownLinkSnippets(e.description),r.classList.add("lh-audit-group__description","lh-audit-group__footer"),t.append(r)),[t,r]}_renderGroupedAudits(e,t){let n=new Map,r="NotAGroup";n.set(r,[]);for(let c of e){let d=c.group||r,h=n.get(d)||[];h.push(c),n.set(d,h)}let i=Object.keys(t),a=c=>c===r?-1:i.indexOf(c),l=[...n].sort(([c],[d])=>a(c)-a(d)),s=[];for(let[c,d]of l){if(c===r){for(let b of d)s.push(this.renderAudit(b));continue}let h=t[c],[p,g]=this.renderAuditGroup(h);for(let b of d)p.insertBefore(this.renderAudit(b),g);p.classList.add(`lh-audit-group--${c}`),s.push(p)}return s}renderUnexpandableClump(e,t){let n=this.dom.createElement("div");return this._renderGroupedAudits(e,t).forEach(i=>n.append(i)),n}renderClump(e,{auditRefsOrEls:t,description:n,openByDefault:r}){let i=this.dom.createComponent("clump"),a=this.dom.find(".lh-clump",i);r&&a.setAttribute("open","");let l=this.dom.find(".lh-audit-group__header",a),s=this._clumpTitles[e];this.dom.find(".lh-\
+audit-group__title",l).textContent=s;let c=this.dom.find(".lh-audit-group__itemcount",a);c.textContent=`(${t.length})`;let d=t.map(p=>p instanceof HTMLElement?p:this.renderAudit(p));a.append(...d);let h=this.dom.find(".lh-audit-group",i);if(n){let p=this.dom.convertMarkdownLinkSnippets(n);p.classList.add("lh-audit-group__description","lh-audit-group__footer"),h.append(p)}return this.dom.find(".lh-clump-toggletext--show",h).textContent=m.strings.show,this.dom.find(".lh-clump-toggletext--hide",h).textContent=m.strings.hide,a.classList.add(`lh-clump--${e.toLowerCase()}`),h}renderCategoryScore(e,t,n){let r;if(n&&k.shouldDisplayAsFraction(n.gatherMode,e)?r=this.renderCategoryFraction(e):r=this.renderScoreGauge(e,t),n?.omitLabel&&this.dom.find(".lh-gauge__label,.lh-fraction__label",r).remove(),n?.onPageAnchorRendered){let i=this.dom.find("a",r);n.onPageAnchorRendered(i)}return r}renderScoreGauge(e,t){let n=this.dom.createComponent("gauge"),r=this.dom.find("a.lh-gauge__wrapper",n);k.isPluginC\
+ategory(e.id)&&r.classList.add("lh-gauge__wrapper--plugin");let i=Number(e.score),a=this.dom.find(".lh-gauge",n),l=this.dom.find("circle.lh-gauge-arc",a);l&&this._setGaugeArc(l,i);let s=Math.round(i*100),c=this.dom.find("div.lh-gauge__percentage",n);return c.textContent=s.toString(),e.score===null&&(c.classList.add("lh-gauge--error"),c.textContent="",c.title=m.strings.errorLabel),e.auditRefs.length===0||this.hasApplicableAudits(e)?r.classList.add(`lh-gauge__wrapper--${k.calculateRating(e.score)}`):(r.classList.add("lh-gauge__wrapper--not-applicable"),c.textContent="-",c.title=m.strings.notApplicableAuditsGroupTitle),this.dom.find(".lh-gauge__label",n).textContent=e.title,n}renderCategoryFraction(e){let t=this.dom.createComponent("fraction"),n=this.dom.find("a.lh-fraction__wrapper",t),{numPassed:r,numPassableAudits:i,totalWeight:a}=k.calculateCategoryFraction(e),l=r/i,s=this.dom.find(".lh-fraction__content",t),c=this.dom.createElement("span");c.textContent=`${r}/${i}`,s.append(c);let d=\
+k.calculateRating(l);return a===0&&(d="null"),n.classList.add(`lh-fraction__wrapper--${d}`),this.dom.find(".lh-fraction__label",t).textContent=e.title,t}hasApplicableAudits(e){return e.auditRefs.some(t=>t.result.scoreDisplayMode!=="notApplicable")}_setGaugeArc(e,t){let n=2*Math.PI*Number(e.getAttribute("r")),r=Number(e.getAttribute("stroke-width")),i=.25*r/n;e.style.transform=`rotate(${-90+i*360}deg)`;let a=t*n-r/2;t===0&&(e.style.opacity="0"),t===1&&(a=n),e.style.strokeDasharray=`${Math.max(a,0)} ${n}`}_auditHasWarning(e){return!!e.result.warnings?.length}_getClumpIdForAuditRef(e){let t=e.result.scoreDisplayMode;return t==="manual"||t==="notApplicable"?t:k.showAsPassed(e.result)?this._auditHasWarning(e)?"warning":"passed":"failed"}render(e,t={},n){let r=this.dom.createElement("div","lh-category");r.id=e.id,r.append(this.renderCategoryHeader(e,t,n));let i=new Map;i.set("failed",[]),i.set("warning",[]),i.set("manual",[]),i.set("passed",[]),i.set("notApplicable",[]);for(let l of e.auditR\
+efs){if(l.group==="hidden")continue;let s=this._getClumpIdForAuditRef(l),c=i.get(s);c.push(l),i.set(s,c)}for(let l of i.values())l.sort((s,c)=>c.weight-s.weight);let a=i.get("failed")?.length;for(let[l,s]of i){if(s.length===0)continue;if(l==="failed"){let p=this.renderUnexpandableClump(s,t);p.classList.add("lh-clump--failed"),r.append(p);continue}let c=l==="manual"?e.manualDescription:void 0,d=l==="warning"||l==="manual"&&a===0,h=this.renderClump(l,{auditRefsOrEls:s,description:c,openByDefault:d});r.append(h)}return r}renderAuditFilter(e,t,n){let r=[{id:"All",label:"All"},...e],i=this.dom.createElement("div","lh-metricfilter"),a=this.dom.createChildOf(i,"span","lh-metricfilter__text");a.textContent=m.strings.showRelevantAudits;let l=m.getUniqueSuffix();for(let s of r){let c=`auditfilter-${s.id}-${l}`,d=this.dom.createChildOf(i,"input","lh-metricfilter__radio");d.type="radio",d.name=`auditfilter-${l}`,d.id=c;let h=this.dom.createChildOf(i,"label","lh-metricfilter__label");h.htmlFor=c,h.\
+title=s.title||"",h.textContent=s.label,s.id==="All"&&(d.checked=!0,h.classList.add("lh-metricfilter__label--active")),d.addEventListener("input",p=>{for(let b of i.querySelectorAll("label.lh-metricfilter__label"))b.classList.toggle("lh-metricfilter__label--active",b.htmlFor===c);t.classList.toggle("lh-category--filtered",s.id!=="All"),n(s.id);let g=t.querySelectorAll("div.lh-audit-group, details.lh-audit-group");for(let b of g){b.hidden=!1;let w=Array.from(b.querySelectorAll("div.lh-audit")),f=!!w.length&&w.every(u=>u.hidden);b.hidden=f}})}t.append(i)}};var Q=class{static createSegment(e,t,n,r){let i=e[t],a=Object.keys(e),l=a.indexOf(t)===a.length-1,s=!!i.children&&Object.keys(i.children).length>0,c=Array.isArray(n)?n.slice(0):[];return typeof r<"u"&&c.push(!r),{node:i,isLastChild:l,hasChildren:s,treeMarkers:c}}static createChainNode(e,t,n){let r=e.createComponent("crcChain"),i,a,l,s,c;"request"in t.node?(a=t.node.request.transferSize,l=t.node.request.url,i=(t.node.request.endTime-t.n\
+ode.request.startTime)*1e3,s=!1):(a=t.node.transferSize,l=t.node.url,i=t.node.navStartToEndTime,s=!0,c=t.node.isLongest);let d=e.find(".lh-crc-node",r);d.setAttribute("title",l),c&&d.classList.add("lh-crc-node__longest");let h=e.find(".lh-crc-node__tree-marker",r);t.treeMarkers.forEach(f=>{let u=f?"lh-tree-marker lh-vert":"lh-tree-marker";h.append(e.createElement("span",u),e.createElement("span","lh-tree-marker"))});let p=t.isLastChild?"lh-tree-marker lh-up-right":"lh-tree-marker lh-vert-right",g=t.hasChildren?"lh-tree-marker lh-horiz-down":"lh-tree-marker lh-right";h.append(e.createElement("span",p),e.createElement("span","lh-tree-marker lh-right"),e.createElement("span",g));let b=n.renderTextURL(l),w=e.find(".lh-crc-node__tree-value",r);if(w.append(b),!t.hasChildren||s){let f=e.createElement("span","lh-crc-node__chain-duration");f.textContent=" - "+m.i18n.formatMilliseconds(i)+", ";let u=e.createElement("span","lh-crc-node__chain-size");u.textContent=m.i18n.formatBytesToKiB(a,.01),w.\
+append(f,u)}return r}static buildTree(e,t,n,r){if(n.append(Y.createChainNode(e,t,r)),t.node.children)for(let i of Object.keys(t.node.children)){let a=Y.createSegment(t.node.children,i,t.treeMarkers,t.isLastChild);Y.buildTree(e,a,n,r)}}static render(e,t,n){let r=e.createComponent("crc"),i=e.find(".lh-crc",r);e.find(".lh-crc-initial-nav",r).textContent=m.strings.crcInitialNavigation,e.find(".lh-crc__longest_duration_label",r).textContent=m.strings.crcLongestDurationLabel,e.find(".lh-crc__longest_duration",r).textContent=m.i18n.formatMilliseconds(t.longestChain.duration);let a=t.chains;for(let l of Object.keys(a)){let s=Y.createSegment(a,l);Y.buildTree(e,s,i,n)}return e.find(".lh-crc-container",r)}},Y=Q;function ut(o,e){return e.left<=o.width&&0<=e.right&&e.top<=o.height&&0<=e.bottom}function ke(o,e,t){return o<e?e:o>t?t:o}function gt(o){return{x:o.left+o.width/2,y:o.top+o.height/2}}var G=class o{static getScreenshotPositions(e,t,n){let r=gt(e),i=ke(r.x-t.width/2,0,n.width-t.width),a=ke(r\
+.y-t.height/2,0,n.height-t.height);return{screenshot:{left:i,top:a},clip:{left:e.left-i,top:e.top-a}}}static renderClipPathInScreenshot(e,t,n,r,i){let a=e.find("clipPath",t),l=`clip-${m.getUniqueSuffix()}`;a.id=l,t.style.clipPath=`url(#${l})`;let s=n.top/i.height,c=s+r.height/i.height,d=n.left/i.width,h=d+r.width/i.width,p=[`0,0             1,0            1,${s}          0,${s}`,`0,${c}     1,${c}    1,1               0,1`,`0,${s}        ${d},${s} ${d},${c} 0,${c}`,`${h},${s} 1,${s}       1,${c}       ${h},${c}`];for(let g of p){let b=e.createElementNS("http://www.w3.org/2000/svg","polygon");b.setAttribute("points",g),a.append(b)}}static installFullPageScreenshot(e,t){!t.data.startsWith("data:image/")||/[\'"()\\\\\\r\\n]/.test(t.data)||e.style.setProperty("--element-screenshot-url",`url(\'${t.data}\')`)}static installOverlayFeature(e){let{dom:t,rootEl:n,overlayContainerEl:r,fullPageScreenshot:i}=e,a="lh-screenshot-overlay--enabled";n.classList.contains(a)||(n.classList.add(a),n.addEventListen\
+er("click",l=>{let s=l.target;if(!s)return;let c=s.closest(".lh-node > .lh-element-screenshot");if(!c)return;let d=t.createElement("div","lh-element-screenshot__overlay");r.append(d);let h={width:d.clientWidth*.95,height:d.clientHeight*.8},p={width:Number(c.dataset.rectWidth),height:Number(c.dataset.rectHeight),left:Number(c.dataset.rectLeft),right:Number(c.dataset.rectLeft)+Number(c.dataset.rectWidth),top:Number(c.dataset.rectTop),bottom:Number(c.dataset.rectTop)+Number(c.dataset.rectHeight)},g=o.render(t,i.screenshot,p,h);if(!g){d.remove();return}d.append(g),d.addEventListener("click",()=>d.remove())}))}static _computeZoomFactor(e,t){let r={x:t.width/e.width,y:t.height/e.height},i=.75*Math.min(r.x,r.y);return Math.min(1,i)}static render(e,t,n,r){if(!ut(t,n))return null;let i=e.createComponent("elementScreenshot"),a=e.find("div.lh-element-screenshot",i);a.dataset.rectWidth=n.width.toString(),a.dataset.rectHeight=n.height.toString(),a.dataset.rectLeft=n.left.toString(),a.dataset.rectTo\
+p=n.top.toString();let l=this._computeZoomFactor(n,r),s={width:r.width/l,height:r.height/l};s.width=Math.min(t.width,s.width),s.height=Math.min(t.height,s.height);let c={width:s.width*l,height:s.height*l},d=o.getScreenshotPositions(n,s,{width:t.width,height:t.height}),h=e.find("div.lh-element-screenshot__image",a);h.style.width=c.width+"px",h.style.height=c.height+"px",h.style.backgroundPositionY=-(d.screenshot.top*l)+"px",h.style.backgroundPositionX=-(d.screenshot.left*l)+"px",h.style.backgroundSize=`${t.width*l}px ${t.height*l}px`;let p=e.find("div.lh-element-screenshot__element-marker",a);p.style.width=n.width*l+"px",p.style.height=n.height*l+"px",p.style.left=d.clip.left*l+"px",p.style.top=d.clip.top*l+"px";let g=e.find("div.lh-element-screenshot__mask",a);return g.style.width=c.width+"px",g.style.height=c.height+"px",o.renderClipPathInScreenshot(e,g,d.clip,n,s),a}};var mt=["http://","https://","data:"],ft=["bytes","numeric","ms","timespanMs"],X=class{constructor(e,t={}){this._dom=\
+e,this._fullPageScreenshot=t.fullPageScreenshot,this._entities=t.entities}render(e){switch(e.type){case"filmstrip":return this._renderFilmstrip(e);case"list":return this._renderList(e);case"checklist":return this._renderChecklist(e);case"table":case"opportunity":return this._renderTable(e);case"network-tree":case"criticalrequestchain":return Q.render(this._dom,e,this);case"screenshot":case"debugdata":case"treemap-data":return null;default:return this._renderUnknown(e.type,e)}}_renderBytes(e){let t=m.i18n.formatBytesToKiB(e.value,e.granularity||.1),n=this._renderText(t);return n.title=m.i18n.formatBytes(e.value),n}_renderMilliseconds(e){let t;return e.displayUnit==="duration"?t=m.i18n.formatDuration(e.value):t=m.i18n.formatMilliseconds(e.value,e.granularity||10),this._renderText(t)}renderTextURL(e){let t=e,n,r,i;try{let l=E.parseURL(t);n=l.file==="/"?l.origin:l.file,r=l.file==="/"||l.hostname===""?"":`(${l.hostname})`,i=t}catch{n=t}let a=this._dom.createElement("div","lh-text__url");if(\
+a.append(this._createLink({text:n,url:t})),r){let l=this._renderText(r);l.classList.add("lh-text__url-host"),a.append(l)}return i&&(a.title=t,a.dataset.url=t),a}_renderLink(e){return this._createLink(e)}_createLink(e){let t=this._dom.createElement("a");if(this._dom.safelySetHref(t,e.url),!t.href){let n=this._renderText(e.text);return n.classList.add("lh-link"),n}return t.rel="noopener",t.target="_blank",t.textContent=e.text,t.classList.add("lh-link"),t}_renderText(e){let t=this._dom.createElement("div","lh-text");return t.textContent=e,t}_renderBaselineStatus(e){let t=this._dom.createElement("div","lh-baseline-status"),n=e.status;return t.classList.add(`lh-baseline-status--${n}`),t.textContent=String(e.displayString),t}_renderNumeric(e){let t=m.i18n.formatNumber(e.value,e.granularity||.1),n=this._dom.createElement("div","lh-numeric");return n.textContent=t,n}_renderThumbnail(e){let t=this._dom.createElement("img","lh-thumbnail"),n=e;return this._dom.safelySetImageSrc(t,n),t.title=n,t.a\
+lt="",t}_renderUnknown(e,t){console.error(`Unknown details type: ${e}`,t);let n=this._dom.createElement("details","lh-unknown");return this._dom.createChildOf(n,"summary").textContent=`We don\'t know how to render audit details of type \\`${e}\\`. The Lighthouse version that collected this data is likely newer than the Lighthouse version of the report renderer. Expand for the raw JSON.`,this._dom.createChildOf(n,"pre").textContent=JSON.stringify(t,null,2),n}_renderTableValue(e,t){if(e==null)return null;if(typeof e=="object")switch(e.type){case"code":return this._renderCode(e.value);case"link":return this._renderLink(e);case"node":return this.renderNode(e);case"numeric":return this._renderNumeric(e);case"text":return this._renderText(e.value);case"source-location":return this.renderSourceLocation(e);case"url":return this.renderTextURL(e.value);case"baseline-status":return this._renderBaselineStatus(e);default:return this._renderUnknown(e.type,e)}switch(t.valueType){case"bytes":{let n=Numbe\
+r(e);return this._renderBytes({value:n,granularity:t.granularity})}case"code":{let n=String(e);return this._renderCode(n)}case"ms":{let n={value:Number(e),granularity:t.granularity,displayUnit:t.displayUnit};return this._renderMilliseconds(n)}case"numeric":{let n=Number(e);return this._renderNumeric({value:n,granularity:t.granularity})}case"text":{let n=String(e);return this._renderText(n)}case"thumbnail":{let n=String(e);return this._renderThumbnail(n)}case"timespanMs":{let n=Number(e);return this._renderMilliseconds({value:n})}case"url":{let n=String(e);return mt.some(r=>n.startsWith(r))?this.renderTextURL(n):this._renderCode(n)}default:return this._renderUnknown(t.valueType,e)}}_getDerivedSubItemsHeading(e){return e.subItemsHeading?{key:e.subItemsHeading.key||"",valueType:e.subItemsHeading.valueType||e.valueType,granularity:e.subItemsHeading.granularity||e.granularity,displayUnit:e.subItemsHeading.displayUnit||e.displayUnit,label:""}:null}_renderTableRow(e,t){let n=this._dom.createE\
+lement("tr");for(let r of t){if(!r||!r.key){this._dom.createChildOf(n,"td","lh-table-column--empty");continue}let i=e[r.key],a;if(i!=null&&(a=this._renderTableValue(i,r)),a){let l=`lh-table-column--${r.valueType}`;this._dom.createChildOf(n,"td",l).append(a)}else this._dom.createChildOf(n,"td","lh-table-column--empty")}return n}_renderTableRowsFromItem(e,t){let n=this._dom.createFragment();if(n.append(this._renderTableRow(e,t)),!e.subItems)return n;let r=t.map(this._getDerivedSubItemsHeading);if(!r.some(Boolean))return n;for(let i of e.subItems.items){let a=this._renderTableRow(i,r);a.classList.add("lh-sub-item-row"),n.append(a)}return n}_adornEntityGroupRow(e){let t=e.dataset.entity;if(!t)return;let n=this._entities?.find(i=>i.name===t);if(!n)return;let r=this._dom.find("td",e);if(n.category){let i=this._dom.createElement("span");i.classList.add("lh-audit__adorn"),i.textContent=n.category,r.append(" ",i)}if(n.isFirstParty){let i=this._dom.createElement("span");i.classList.add("lh-audit\
+__adorn","lh-audit__adorn1p"),i.textContent=m.strings.firstPartyChipLabel,r.append(" ",i)}if(n.homepage){let i=this._dom.createElement("a");this._dom.safelySetHref(i,n.homepage),i.href&&(i.target="_blank",i.rel="noopener",i.title=m.strings.openInANewTabTooltip,i.classList.add("lh-report-icon--external"),r.append(" ",i))}}_renderEntityGroupRow(e,t){let n={...t[0]};n.valueType="text";let r=[n,...t.slice(1)],i=this._dom.createFragment();return i.append(this._renderTableRow(e,r)),this._dom.find("tr",i).classList.add("lh-row--group"),i}_getEntityGroupItems(e){let{items:t,headings:n,sortedBy:r}=e;if(!t.length||e.isEntityGrouped||!t.some(d=>d.entity))return[];let i=new Set(e.skipSumming||[]),a=[];for(let d of n)!d.key||i.has(d.key)||ft.includes(d.valueType)&&a.push(d.key);let l=n[0].key;if(!l)return[];let s=new Map;for(let d of t){let h=typeof d.entity=="string"?d.entity:void 0,p=s.get(h)||{[l]:h||m.strings.unattributable,entity:h};for(let g of a)p[g]=Number(p[g]||0)+Number(d[g]||0);s.set(h,p\
+)}let c=[...s.values()];return r&&c.sort(k.getTableItemSortComparator(r)),c}_renderTable(e){if(!e.items.length)return this._dom.createElement("span");let t=this._dom.createElement("table","lh-table"),n=this._dom.createChildOf(t,"thead"),r=this._dom.createChildOf(n,"tr");for(let l of e.headings){let c=`lh-table-column--${l.valueType||"text"}`,d=this._dom.createElement("div","lh-text");d.textContent=l.label,this._dom.createChildOf(r,"th",c).append(d)}let i=this._getEntityGroupItems(e),a=this._dom.createChildOf(t,"tbody");if(i.length)for(let l of i){let s=typeof l.entity=="string"?l.entity:void 0,c=this._renderEntityGroupRow(l,e.headings);for(let h of e.items.filter(p=>p.entity===s))c.append(this._renderTableRowsFromItem(h,e.headings));let d=this._dom.findAll("tr",c);s&&d.length&&(d.forEach(h=>h.dataset.entity=s),this._adornEntityGroupRow(d[0])),a.append(c)}else{let l=!0;for(let s of e.items){let c=this._renderTableRowsFromItem(s,e.headings),d=this._dom.findAll("tr",c),h=d[0];if(typeof s.\
+entity=="string"&&(h.dataset.entity=s.entity),e.isEntityGrouped&&s.entity)h.classList.add("lh-row--group"),this._adornEntityGroupRow(h);else for(let p of d)p.classList.add(l?"lh-row--even":"lh-row--odd");l=!l,a.append(c)}}return t}_renderListValue(e){return e.type==="node"?this.renderNode(e):e.type==="text"?this._renderText(e.value):this.render(e)}_renderList(e){let t=this._dom.createElement("div","lh-list");return e.items.forEach(n=>{if(n.type==="list-section"){let i=this._dom.createElement("div","lh-list-section");n.title&&this._dom.createChildOf(i,"div","lh-list-section__title").append(this._dom.convertMarkdownLinkSnippets(n.title)),n.description&&this._dom.createChildOf(i,"div","lh-list-section__description").append(this._dom.convertMarkdownLinkSnippets(n.description));let a=this._renderListValue(n.value);a&&i.append(a),t.append(i);return}let r=this._renderListValue(n);r&&t.append(r)}),t}_renderChecklist(e){let t=this._dom.createElement("ul","lh-checklist");return Object.values(e.i\
+tems).forEach(n=>{let r=this._dom.createChildOf(t,"li","lh-checklist-item"),i=n.value?"lh-report-plain-icon--checklist-pass":"lh-report-plain-icon--checklist-fail";this._dom.createChildOf(r,"span",`lh-report-plain-icon ${i}`).textContent=n.label}),t}renderNode(e){let t=this._dom.createElement("span","lh-node");if(e.nodeLabel){let a=this._dom.createElement("div");a.textContent=e.nodeLabel,t.append(a)}if(e.snippet){let a=this._dom.createElement("div");a.classList.add("lh-node__snippet"),a.textContent=e.snippet,t.append(a)}if(e.selector&&(t.title=e.selector),e.path&&t.setAttribute("data-path",e.path),e.selector&&t.setAttribute("data-selector",e.selector),e.snippet&&t.setAttribute("data-snippet",e.snippet),!this._fullPageScreenshot)return t;let n=e.lhId&&this._fullPageScreenshot.nodes[e.lhId];if(!n||n.width===0||n.height===0)return t;let r={width:147,height:100},i=G.render(this._dom,this._fullPageScreenshot.screenshot,n,r);return i&&t.prepend(i),t}renderSourceLocation(e){if(!e.url)return n\
+ull;let t=`${e.url}:${e.line+1}:${e.column}`,n;e.original&&(n=`${e.original.file||"<unmapped>"}:${e.original.line+1}:${e.original.column}`);let r;if(e.urlProvider==="network"&&n)r=this._createLink({url:e.url,text:n}),r.title=`maps to generated location ${t}`;else if(e.urlProvider==="network"&&!n)r=this.renderTextURL(e.url),this._dom.find(".lh-link",r).textContent+=`:${e.line+1}:${e.column}`;else if(e.urlProvider==="comment"&&n)r=this._renderText(`${n} (from source map)`),r.title=`${t} (from sourceURL)`;else if(e.urlProvider==="comment"&&!n)r=this._renderText(`${t} (from sourceURL)`);else return null;return r.classList.add("lh-source-location"),r.setAttribute("data-source-url",e.url),r.setAttribute("data-source-line",String(e.line)),r.setAttribute("data-source-column",String(e.column)),r}_renderFilmstrip(e){let t=this._dom.createElement("div","lh-filmstrip");for(let n of e.items){let r=this._dom.createChildOf(t,"div","lh-filmstrip__frame"),i=this._dom.createChildOf(r,"img","lh-filmstrip\
+__thumbnail");this._dom.safelySetImageSrc(i,n.data),i.alt="Screenshot"}return t}_renderCode(e){let t=this._dom.createElement("pre","lh-code");return t.textContent=e,t}};var te=class{constructor(e){e==="en-XA"&&(e="de"),this._locale=e,this._cachedNumberFormatters=new Map}_formatNumberWithGranularity(e,t,n={}){if(t!==void 0){let a=-Math.log10(t);Number.isInteger(a)||(console.warn(`granularity of ${t} is invalid. Using 1 instead`),t=1),t<1&&(n={...n},n.minimumFractionDigits=n.maximumFractionDigits=Math.ceil(a)),e=Math.round(e/t)*t,Object.is(e,-0)&&(e=0)}else Math.abs(e)<5e-4&&(e=0);let r,i=[n.minimumFractionDigits,n.maximumFractionDigits,n.style,n.unit,n.unitDisplay,this._locale].join("");return r=this._cachedNumberFormatters.get(i),r||(r=new Intl.NumberFormat(this._locale,n),this._cachedNumberFormatters.set(i,r)),r.format(e).replace(" ","\\xA0")}formatNumber(e,t){return this._formatNumberWithGranularity(e,t)}formatInteger(e){return this._formatNumberWithGranularity(e,1)}formatPercent(e){r\
+eturn new Intl.NumberFormat(this._locale,{style:"percent"}).format(e)}formatBytesToKiB(e,t=void 0){return this._formatNumberWithGranularity(e/1024,t)+"\\xA0KiB"}formatBytesToMiB(e,t=void 0){return this._formatNumberWithGranularity(e/1048576,t)+"\\xA0MiB"}formatBytes(e,t=1){return this._formatNumberWithGranularity(e,t,{style:"unit",unit:"byte",unitDisplay:"long"})}formatBytesWithBestUnit(e,t=.1){return e>=1048576?this.formatBytesToMiB(e,t):e>=1024?this.formatBytesToKiB(e,t):this._formatNumberWithGranularity(e,t,{style:"unit",unit:"byte",unitDisplay:"narrow"})}formatKbps(e,t=void 0){return this._formatNumberWithGranularity(e,t,{style:"unit",unit:"kilobit-per-second",unitDisplay:"short"})}formatMilliseconds(e,t=void 0){return this._formatNumberWithGranularity(e,t,{style:"unit",unit:"millisecond",unitDisplay:"short"})}formatSeconds(e,t=void 0){return this._formatNumberWithGranularity(e/1e3,t,{style:"unit",unit:"second",unitDisplay:"narrow"})}formatDateTime(e){let t={month:"short",day:"numeri\
+c",year:"numeric",hour:"numeric",minute:"numeric",timeZoneName:"short"},n;try{n=new Intl.DateTimeFormat(this._locale,t)}catch{t.timeZone="UTC",n=new Intl.DateTimeFormat(this._locale,t)}return n.format(new Date(e))}formatDuration(e){let t=e/1e3;if(Math.round(t)===0)return"None";let n=[],r={day:3600*24,hour:3600,minute:60,second:1};return Object.keys(r).forEach(i=>{let a=r[i],l=Math.floor(t/a);if(l>0){t-=l*a;let s=this._formatNumberWithGranularity(l,1,{style:"unit",unit:i,unitDisplay:"narrow"});n.push(s)}}),n.join(" ")}};function Ee(o){let e=o.createComponent("explodeyGauge");return o.find(".lh-exp-gauge-component",e)}function Se(o,e,t){let n=o.find("div.lh-exp-gauge__wrapper",e);n.className="",n.classList.add("lh-exp-gauge__wrapper",`lh-exp-gauge__wrapper--${k.calculateRating(t.score)}`),bt(o,n,t)}function vt(o,e,t){t=t||o/32;let n=o/t,r=.5*t,i=n+r+t,a=2*Math.PI*n,l=Math.acos(1-.5*Math.pow(.5*t/n,2))*n,s=2*Math.PI*i,c=Math.acos(1-.5*Math.pow(.5*t/i,2))*i;return{radiusInner:n,radiusOuter\
+:i,circumferenceInner:a,circumferenceOuter:s,getArcLength:()=>Math.max(0,Number(e*a)),getMetricArcLength:(d,h=!1)=>{let p=h?0:2*c;return Math.max(0,Number(d*s-r-p))},endDiffInner:l,endDiffOuter:c,strokeWidth:t,strokeGap:r}}function bt(o,e,t){let i=Number(t.score),{radiusInner:a,radiusOuter:l,circumferenceInner:s,circumferenceOuter:c,getArcLength:d,getMetricArcLength:h,endDiffInner:p,endDiffOuter:g,strokeWidth:b,strokeGap:w}=vt(128,i),f=o.find("svg.lh-exp-gauge",e);o.find(".lh-exp-gauge__label",f).textContent=t.title,f.setAttribute("viewBox",[-64,-64/2,128,128/2].join(" ")),f.style.setProperty("--stroke-width",`${b}px`),f.style.setProperty("--circle-meas",(2*Math.PI).toFixed(4));let u=o.find("g.lh-exp-gauge__outer",e),v=o.find("g.lh-exp-gauge__inner",e),_=o.find("circle.lh-cover",u),y=o.find("circle.lh-exp-gauge__arc",v),S=o.find("text.lh-exp-gauge__percentage",v);u.style.setProperty("--scale-initial",String(a/l)),u.style.setProperty("--radius",`${l}px`),_.style.setProperty("--radius",`\
+${.5*(a+l)}px`),_.setAttribute("stroke-width",String(w)),f.style.setProperty("--radius",`${a}px`),y.setAttribute("stroke-dasharray",`${d()} ${(s-d()).toFixed(4)}`),y.setAttribute("stroke-dashoffset",String(.25*s-p)),S.textContent=Math.round(i*100).toString();let C=l+b,z=l-b,A=t.auditRefs.filter(x=>x.group==="metrics"&&x.weight),V=A.reduce((x,L)=>x+=L.weight,0),I=.25*c-g-.5*w,N=-.5*Math.PI;u.querySelectorAll(".metric").forEach(x=>{A.map(R=>`metric--${R.id}`).find(R=>x.classList.contains(R))||x.remove()}),A.forEach((x,L)=>{let M=x.acronym??x.id,R=!u.querySelector(`.metric--${M}`),T=o.maybeFind(`g.metric--${M}`,u)||o.createSVGElement("g"),K=o.maybeFind(`.metric--${M} circle.lh-exp-gauge--faded`,u)||o.createSVGElement("circle"),q=o.maybeFind(`.metric--${M} circle.lh-exp-gauge--miniarc`,u)||o.createSVGElement("circle"),U=o.maybeFind(`.metric--${M} circle.lh-exp-gauge-hovertarget`,u)||o.createSVGElement("circle"),D=o.maybeFind(`.metric--${M} text.metric__label`,u)||o.createSVGElement("text")\
+,F=o.maybeFind(`.metric--${M} text.metric__value`,u)||o.createSVGElement("text");T.classList.add("metric",`metric--${M}`),K.classList.add("lh-exp-gauge__arc","lh-exp-gauge__arc--metric","lh-exp-gauge--faded"),q.classList.add("lh-exp-gauge__arc","lh-exp-gauge__arc--metric","lh-exp-gauge--miniarc"),U.classList.add("lh-exp-gauge__arc","lh-exp-gauge__arc--metric","lh-exp-gauge-hovertarget");let j=x.weight/V,de=h(j),he=x.result.score?x.result.score*j:0,pe=h(he),Re=j*c,ue=h(j,!0),ge=k.calculateRating(x.result.score,x.result.scoreDisplayMode);T.style.setProperty("--metric-rating",ge),T.style.setProperty("--metric-color",`var(--color-${ge})`),T.style.setProperty("--metric-offset",`${I}`),T.style.setProperty("--i",L.toString()),K.setAttribute("stroke-dasharray",`${de} ${c-de}`),q.style.setProperty("--metric-array",`${pe} ${c-pe}`),U.setAttribute("stroke-dasharray",`${ue} ${c-ue-g}`),D.classList.add("metric__label"),F.classList.add("metric__value"),D.textContent=M,F.textContent=`+${Math.round(he\
+*100)}`;let me=N+j*Math.PI,Z=Math.cos(me),J=Math.sin(me);switch(!0){case Z>0:F.setAttribute("text-anchor","end");break;case Z<0:D.setAttribute("text-anchor","end");break;case Z===0:D.setAttribute("text-anchor","middle"),F.setAttribute("text-anchor","middle");break}switch(!0){case J>0:D.setAttribute("dominant-baseline","hanging");break;case J<0:F.setAttribute("dominant-baseline","hanging");break;case J===0:D.setAttribute("dominant-baseline","middle"),F.setAttribute("dominant-baseline","middle");break}D.setAttribute("x",(C*Z).toFixed(2)),D.setAttribute("y",(C*J).toFixed(2)),F.setAttribute("x",(z*Z).toFixed(2)),F.setAttribute("y",(z*J).toFixed(2)),R&&(T.appendChild(K),T.appendChild(q),T.appendChild(U),T.appendChild(D),T.appendChild(F),u.appendChild(T)),I-=Re,N+=j*2*Math.PI});let P=u.querySelector(".lh-exp-gauge-underhovertarget")||o.createSVGElement("circle");P.classList.add("lh-exp-gauge__arc","lh-exp-gauge__arc--metric","lh-exp-gauge-hovertarget","lh-exp-gauge-underhovertarget");let H=h\
+(1,!0);if(P.setAttribute("stroke-dasharray",`${H} ${c-H-g}`),P.isConnected||u.prepend(P),f.dataset.listenersSetup)return;f.dataset.listenersSetup=!0,Pe(f),f.addEventListener("pointerover",x=>{if(x.target===f&&f.classList.contains("state--expanded")){f.classList.remove("state--expanded"),f.classList.contains("state--highlight")&&(f.classList.remove("state--highlight"),o.find(".metric--highlight",f).classList.remove("metric--highlight"));return}if(!(x.target instanceof Element))return;let L=x.target.parentNode;if(L instanceof SVGElement){if(L&&L===v){f.classList.contains("state--expanded")?f.classList.contains("state--highlight")&&(f.classList.remove("state--highlight"),o.find(".metric--highlight",f).classList.remove("metric--highlight")):f.classList.add("state--expanded");return}if(L&&L.classList&&L.classList.contains("metric")){let M=L.style.getPropertyValue("--metric-rating");if(e.style.setProperty("--color-highlight",`var(--color-${M}-secondary)`),!f.classList.contains("state--highli\
+ght"))f.classList.add("state--highlight"),L.classList.add("metric--highlight");else{let R=o.find(".metric--highlight",f);L!==R&&(R.classList.remove("metric--highlight"),L.classList.add("metric--highlight"))}}}}),f.addEventListener("mouseleave",()=>{f.classList.remove("state--highlight"),f.querySelector(".metric--highlight")?.classList.remove("metric--highlight")});async function Pe(x){if(await new Promise(U=>setTimeout(U,1e3)),x.classList.contains("state--expanded"))return;let L=o.find(".lh-exp-gauge__inner",x),M=Array.from(L.querySelectorAll("circle")).map(U=>{let D=`uniq-${Math.random()}`;U.setAttribute("id",D);let F=o.createSVGElement("use");return F.setAttribute("href",`#${D}`),x.appendChild(F),F}),R=2.5;x.style.setProperty("--peek-dur",`${R}s`),x.classList.add("state--peek","state--expanded");let T=()=>{x.classList.remove("state--peek","state--expanded"),M.forEach(U=>U.remove())},K=setTimeout(()=>{x.removeEventListener("mouseenter",q),T()},R*1e3*1.5);function q(){clearTimeout(K),T\
+()}x.addEventListener("mouseenter",q,{once:!0})}}var ne=class extends B{_renderMetric(e){let t=this.dom.createComponent("metric"),n=this.dom.find(".lh-metric",t);n.id=e.result.id;let r=k.calculateRating(e.result.score,e.result.scoreDisplayMode);n.classList.add(`lh-metric--${r}`);let i=this.dom.find(".lh-metric__title",t);i.textContent=e.result.title;let a=this.dom.find(".lh-metric__value",t);a.textContent=e.result.displayValue||"";let l=this.dom.find(".lh-metric__description",t);if(l.append(this.dom.convertMarkdownLinkSnippets(e.result.description)),e.result.scoreDisplayMode==="error"){l.textContent="",a.textContent="Error!";let s=this.dom.createChildOf(l,"span");s.textContent=e.result.errorMessage||"Report error: no metric information"}else e.result.scoreDisplayMode==="notApplicable"&&(a.textContent="--");return n}_getScoringCalculatorHref(e){let t=e.filter(h=>h.group==="metrics"),n=e.find(h=>h.id==="interactive"),r=e.find(h=>h.id==="first-cpu-idle"),i=e.find(h=>h.id==="first-meaningf\
+ul-paint");n&&t.push(n),r&&t.push(r),i&&typeof i.result.score=="number"&&t.push(i);let a=h=>Math.round(h*100)/100,s=[...t.map(h=>{let p;return typeof h.result.numericValue=="number"?(p=h.id==="cumulative-layout-shift"?a(h.result.numericValue):Math.round(h.result.numericValue),p=p.toString()):p="null",[h.acronym||h.id,p]})];m.reportJson&&(s.push(["device",m.reportJson.configSettings.formFactor]),s.push(["version",m.reportJson.lighthouseVersion]));let c=new URLSearchParams(s),d=new URL("https://googlechrome.github.io/lighthouse/scorecalc/");return d.hash=c.toString(),d.href}overallImpact(e,t){if(!e.result.metricSavings)return{overallImpact:0,overallLinearImpact:0};let n=0,r=0;for(let[i,a]of Object.entries(e.result.metricSavings)){if(a===void 0)continue;let l=t.find(g=>g.acronym===i);if(!l||l.result.score===null)continue;let s=l.result.numericValue;if(!s)continue;let c=a/s*l.weight;r+=c;let d=l.result.scoringOptions;if(!d)continue;let p=(E.computeLogNormalScore(d,s-a)-l.result.score)*l.we\
+ight;n+=p}return{overallImpact:n,overallLinearImpact:r}}render(e,t,n){let r=m.strings,i=this.dom.createElement("div","lh-category");i.id=e.id,i.append(this.renderCategoryHeader(e,t,n));let a=e.auditRefs.filter(p=>p.group==="metrics");if(a.length){let[p,g]=this.renderAuditGroup(t.metrics),b=this.dom.createElement("input","lh-metrics-toggle__input"),w=`lh-metrics-toggle${m.getUniqueSuffix()}`;b.setAttribute("aria-label","Toggle the display of metric descriptions"),b.type="checkbox",b.id=w,p.prepend(b);let f=this.dom.find(".lh-audit-group__header",p),u=this.dom.createChildOf(f,"label","lh-metrics-toggle__label");u.htmlFor=w;let v=this.dom.createChildOf(u,"span","lh-metrics-toggle__labeltext--show"),_=this.dom.createChildOf(u,"span","lh-metrics-toggle__labeltext--hide");v.textContent=m.strings.expandView,_.textContent=m.strings.collapseView;let y=this.dom.createElement("div","lh-metrics-container");if(p.insertBefore(y,g),a.forEach(S=>{y.append(this._renderMetric(S))}),i.querySelector(".lh-\
+gauge__wrapper")){let S=this.dom.find(".lh-category-header__description",i),C=this.dom.createChildOf(S,"div","lh-metrics__disclaimer"),z=this.dom.convertMarkdownLinkSnippets(r.varianceDisclaimer);C.append(z);let A=this.dom.createChildOf(C,"a","lh-calclink");A.target="_blank",A.rel="noopener",A.textContent=r.calculatorLink,this.dom.safelySetHref(A,this._getScoringCalculatorHref(e.auditRefs))}p.classList.add("lh-audit-group--metrics"),i.append(p)}let l=this.dom.createChildOf(i,"div","lh-filmstrip-container"),c=e.auditRefs.find(p=>p.id==="screenshot-thumbnails")?.result;if(c?.details){l.id=c.id;let p=this.detailsRenderer.render(c.details);p&&l.append(p)}let d=this.renderFilterableSection(e,t,["insights","diagnostics"],a);if(d&&(d.classList.add("lh-perf-audits"),i.append(d)),(!n||n?.gatherMode==="navigation")&&e.score!==null){let p=Ee(this.dom);Se(this.dom,p,e),this.dom.find(".lh-score__gauge",i).replaceWith(p)}return i}renderFilterableSection(e,t,n,r){if(n=n.filter(u=>!!t[u]),!n.length)re\
+turn null;let i=this.dom.createElement("div"),a=u=>u.group??"",s=e.auditRefs.filter(u=>n.includes(a(u))).map(u=>{let{overallImpact:v,overallLinearImpact:_}=this.overallImpact(u,r),y=u.result.guidanceLevel||1,S=this.renderAudit(u);return{auditRef:u,auditEl:S,overallImpact:v,overallLinearImpact:_,guidanceLevel:y}}),c=s.filter(u=>!k.showAsPassed(u.auditRef.result)),d=s.filter(u=>k.showAsPassed(u.auditRef.result)),h={};for(let u of n){let v=this.renderAuditGroup(t[u]);v[0].classList.add(`lh-audit-group--${u}`),h[u]=v}function p(u){for(let v of s)if(u==="All")v.auditEl.hidden=!1;else{let _=v.auditRef.result.metricSavings?.[u]===void 0;v.auditEl.hidden=_}c.sort((v,_)=>{let y=v.auditRef.result.score||0,S=_.auditRef.result.score||0;if(y!==S)return y-S;if(u!=="All"){let C=v.auditRef.result.metricSavings?.[u]??-1,z=_.auditRef.result.metricSavings?.[u]??-1;if(C!==z)return z-C}return v.overallImpact!==_.overallImpact?_.overallImpact*_.guidanceLevel-v.overallImpact*v.guidanceLevel:v.overallImpact==\
+=0&&_.overallImpact===0&&v.overallLinearImpact!==_.overallLinearImpact?_.overallLinearImpact*_.guidanceLevel-v.overallLinearImpact*v.guidanceLevel:_.guidanceLevel-v.guidanceLevel});for(let v of c){if(!v.auditRef.group)continue;let _=h[a(v.auditRef)];if(!_)continue;let[y,S]=_;y.insertBefore(v.auditEl,S)}}let g=new Set;for(let u of c){let v=u.auditRef.result.metricSavings||{};for(let[_,y]of Object.entries(v))typeof y=="number"&&g.add(_)}let b=r.filter(u=>u.acronym&&g.has(u.acronym));if(b.length){let u=b.map(v=>{let _=v.acronym||v.id;return{id:_,label:_,title:v.result.title}});this.renderAuditFilter(u,i,p)}p("All");for(let u of n)if(c.some(v=>a(v.auditRef)===u)){let v=h[u];if(!v)continue;i.append(v[0])}if(!d.length)return i;let w={auditRefsOrEls:d.map(u=>u.auditEl),groupDefinitions:t},f=this.renderClump("passed",w);return i.append(f),i}};var re=class{constructor(e){this._dom=e,this._opts={}}renderReport(e,t,n){if(!this._dom.rootEl&&t){console.warn("Please adopt the new report API in rende\
+rer/api.js.");let i=t.closest(".lh-root");i?this._dom.rootEl=i:(t.classList.add("lh-root","lh-vars"),this._dom.rootEl=t)}else this._dom.rootEl&&t&&(this._dom.rootEl=t);n&&(this._opts=n),this._dom.setLighthouseChannel(e.configSettings.channel||"unknown");let r=k.prepareReportResult(e);return this._dom.rootEl.textContent="",this._dom.rootEl.append(this._renderReport(r)),this._opts.occupyEntireViewport&&this._dom.rootEl.classList.add("lh-max-viewport"),this._dom.rootEl}_renderReportTopbar(e){let t=this._dom.createComponent("topbar"),n=this._dom.find("a.lh-topbar__url",t);return n.textContent=e.finalDisplayedUrl,n.title=e.finalDisplayedUrl,this._dom.safelySetHref(n,e.finalDisplayedUrl),t}_renderReportHeader(){let e=this._dom.createComponent("heading"),t=this._dom.createComponent("scoresWrapper");return this._dom.find(".lh-scores-wrapper-placeholder",e).replaceWith(t),e}_renderReportFooter(e){let t=this._dom.createComponent("footer");return this._renderMetaBlock(e,t),this._dom.find(".lh-foo\
+ter__version_issue",t).textContent=m.strings.footerIssue,this._dom.find(".lh-footer__version",t).textContent=e.lighthouseVersion,t}_renderMetaBlock(e,t){let n=k.getEmulationDescriptions(e.configSettings||{}),r=e.userAgent.match(/(\\w*Chrome\\/[\\d.]+)/),i=Array.isArray(r)?r[1].replace("/"," ").replace("Chrome","Chromium"):"Chromium",a=e.configSettings.channel,l=e.environment.benchmarkIndex.toFixed(0),s=e.environment.credits?.["axe-core"],c=e.environment.credits?.ard,d=[`${m.strings.runtimeSettingsBenchmark}: ${l}`,`${m.strings.runtimeSettingsCPUThrottling}: ${n.cpuThrottling}`];n.screenEmulation&&d.push(`${m.strings.runtimeSettingsScreenEmulation}: ${n.screenEmulation}`),s&&d.push(`${m.strings.runtimeSettingsAxeVersion}: ${s}`),c&&d.push(`${m.strings.runtimeSettingsArdVersion}: ${c}`);let h=m.strings.runtimeAnalysisWindow;e.gatherMode==="timespan"?h=m.strings.runtimeAnalysisWindowTimespan:e.gatherMode==="snapshot"&&(h=m.strings.runtimeAnalysisWindowSnapshot);let p=[["date",`Captured at ${\
+m.i18n.formatDateTime(e.fetchTime)}`],["devices",`${n.deviceEmulation} with Lighthouse ${e.lighthouseVersion}`,d.join(`\n`)],["samples-one",m.strings.runtimeSingleLoad,m.strings.runtimeSingleLoadTooltip],["stopwatch",h],["networkspeed",`${n.summary}`,`${m.strings.runtimeSettingsNetworkThrottling}: ${n.networkThrottling}`],["chrome",`Using ${i}`+(a?` with ${a}`:""),`${m.strings.runtimeSettingsUANetwork}: "${e.environment.networkUserAgent}"`]],g=Object.keys(e.categories).filter(w=>k.isPluginCategory(w));for(let w of g){let f=e.environment.credits?.[w];p.push(["plugin",f?`${w} ${f}`:w,void 0,`https://www.npmjs.com/package/${w}`])}let b=this._dom.find(".lh-meta__items",t);for(let[w,f,u,v]of p){let _=this._dom.createChildOf(b,"li","lh-meta__item");if(v){let y=this._dom.createChildOf(_,"a");y.rel="noopener",y.target="_blank",y.textContent=f,this._dom.safelySetHref(y,v)}else _.textContent=f;if(u){_.classList.add("lh-tooltip-boundary");let y=this._dom.createChildOf(_,"div","lh-tooltip");y.textC\
+ontent=u}_.classList.add("lh-report-icon",`lh-report-icon--${w}`)}}_renderReportWarnings(e){if(!e.runWarnings||e.runWarnings.length===0)return this._dom.createElement("div");let t=this._dom.createComponent("warningsToplevel"),n=this._dom.find(".lh-warnings__msg",t);n.textContent=m.strings.toplevelWarningsMessage;let r=[];for(let i of e.runWarnings){let a=this._dom.createElement("li");a.append(this._dom.convertMarkdownLinkSnippets(i)),r.push(a)}return this._dom.find("ul",t).append(...r),t}_renderScoreGauges(e,t,n){let r=[],i=[];for(let a of Object.values(e.categories)){let s=(n[a.id]||t).renderCategoryScore(a,e.categoryGroups||{},{gatherMode:e.gatherMode}),c=this._dom.find("a.lh-gauge__wrapper, a.lh-fraction__wrapper",s);c&&(this._dom.safelySetHref(c,`#${a.id}`),c.addEventListener("click",d=>{if(!c.matches(\'[href^="#"]\'))return;let h=c.getAttribute("href"),p=this._dom.rootEl;if(!h||!p)return;let g=this._dom.find(h,p);d.preventDefault(),g.scrollIntoView()}),this._opts.onPageAnchorRendere\
+d?.(c)),k.isPluginCategory(a.id)?i.push(s):r.push(s)}return[...r,...i]}_renderReport(e){m.apply({providedStrings:e.i18n.rendererFormattedStrings,i18n:new te(e.configSettings.locale),reportJson:e});let t=new X(this._dom,{fullPageScreenshot:e.fullPageScreenshot??void 0,entities:e.entities}),n=new B(this._dom,t),r={performance:new ne(this._dom,t)},i=this._dom.createElement("div");i.append(this._renderReportHeader());let a=this._dom.createElement("div","lh-container"),l=this._dom.createElement("div","lh-report");l.append(this._renderReportWarnings(e));let s;Object.keys(e.categories).length===1?i.classList.add("lh-header--solo-category"):s=this._dom.createElement("div","lh-scores-header");let d=this._dom.createElement("div");if(d.classList.add("lh-scorescale-wrap"),d.append(this._dom.createComponent("scorescale")),s){let b=this._dom.find(".lh-scores-container",i);s.append(...this._renderScoreGauges(e,n,r)),b.append(s,d);let w=this._dom.createElement("div","lh-sticky-header");w.append(...thi\
+s._renderScoreGauges(e,n,r)),a.append(w)}let h=this._dom.createElement("div","lh-categories");l.append(h);let p={gatherMode:e.gatherMode};for(let b of Object.values(e.categories)){let w=r[b.id]||n;w.dom.createChildOf(h,"div","lh-category-wrapper").append(w.render(b,e.categoryGroups,p))}n.injectFinalScreenshot(h,e.audits,d);let g=this._dom.createFragment();return this._opts.omitGlobalStyles||g.append(this._dom.createComponent("styles")),this._opts.omitTopbar||g.append(this._renderReportTopbar(e)),g.append(a),l.append(this._renderReportFooter(e)),a.append(i,l),e.fullPageScreenshot&&G.installFullPageScreenshot(this._dom.rootEl,e.fullPageScreenshot.screenshot),g}};function W(o,e){let t=o.rootEl;typeof e>"u"?t.classList.toggle("lh-dark"):t.classList.toggle("lh-dark",e)}async function Le(o,e){let t=new Blob([e]).stream().pipeThrough(o);return new Uint8Array(await new Response(t).arrayBuffer())}async function _t(o,e){let t=new TextEncoder().encode(o);e.gzip&&(t=await Le(new CompressionStream(\
+"gzip"),t));let n="",r=5e3;for(let i=0;i<t.length;i+=r)n+=String.fromCharCode(...t.subarray(i,i+r));return btoa(n)}async function wt(o,e){let t=atob(o),n=Uint8Array.from(t,r=>r.charCodeAt(0));return e.gzip&&(n=await Le(new DecompressionStream("gzip"),n)),new TextDecoder().decode(n)}var Ce={toBase64:_t,fromBase64:wt};function se(){let o=window.location.host.endsWith(".vercel.app"),e=new URLSearchParams(window.location.search).has("dev");return o?`https://${window.location.host}/gh-pages`:e?"http://localhost:7333":"https://googlechrome.github.io/lighthouse"}function ce(o){let e=o.generatedTime,t=o.fetchTime||e;return`${o.lighthouseVersion}-${o.finalDisplayedUrl}-${t}`}function yt(o,e,t){let n=new URL(e).origin;window.addEventListener("message",function i(a){a.origin===n&&r&&a.data.opened&&(r.postMessage(o,n),window.removeEventListener("message",i))});let r=window.open(e,t)}async function Ae(o,e,t){let n=new URL(e),r=!!window.CompressionStream;n.hash=await Ce.toBase64(JSON.stringify(o),{g\
+zip:r}),r&&n.searchParams.set("gzip","1"),window.open(n.toString(),t)}async function ze(o){let e="viewer-"+ce(o),t=se()+"/viewer/";await Ae({lhr:o},t,e)}async function Me(o){let e="viewer-"+ce(o),t=se()+"/viewer/";yt({lhr:o},t,e)}function Te(o){if(!o.audits["script-treemap-data"].details)throw new Error("no script treemap data found");let t={lhr:{mainDocumentUrl:o.mainDocumentUrl,finalUrl:o.finalUrl,finalDisplayedUrl:o.finalDisplayedUrl,audits:{"script-treemap-data":o.audits["script-treemap-data"]},configSettings:{locale:o.configSettings.locale}}},n=se()+"/treemap/",r="treemap-"+ce(o);Ae(t,n,r)}var oe=class{constructor(e){this._dom=e,this._toggleEl,this._menuEl,this.onDocumentKeyDown=this.onDocumentKeyDown.bind(this),this.onToggleClick=this.onToggleClick.bind(this),this.onToggleKeydown=this.onToggleKeydown.bind(this),this.onMenuFocusOut=this.onMenuFocusOut.bind(this),this.onMenuKeydown=this.onMenuKeydown.bind(this),this._getNextMenuItem=this._getNextMenuItem.bind(this),this._getNextSel\
+ectableNode=this._getNextSelectableNode.bind(this),this._getPreviousMenuItem=this._getPreviousMenuItem.bind(this)}setup(e){this._toggleEl=this._dom.find(".lh-topbar button.lh-tools__button",this._dom.rootEl),this._toggleEl.addEventListener("click",this.onToggleClick),this._toggleEl.addEventListener("keydown",this.onToggleKeydown),this._menuEl=this._dom.find(".lh-topbar div.lh-tools__dropdown",this._dom.rootEl),this._menuEl.addEventListener("keydown",this.onMenuKeydown),this._menuEl.addEventListener("click",e)}close(){this._toggleEl.classList.remove("lh-active"),this._toggleEl.setAttribute("aria-expanded","false"),this._menuEl.contains(this._dom.document().activeElement)&&this._toggleEl.focus(),this._menuEl.removeEventListener("focusout",this.onMenuFocusOut),this._dom.document().removeEventListener("keydown",this.onDocumentKeyDown)}open(e){this._toggleEl.classList.contains("lh-active")?e.focus():this._menuEl.addEventListener("transitionend",()=>{e.focus()},{once:!0}),this._toggleEl.clas\
+sList.add("lh-active"),this._toggleEl.setAttribute("aria-expanded","true"),this._menuEl.addEventListener("focusout",this.onMenuFocusOut),this._dom.document().addEventListener("keydown",this.onDocumentKeyDown)}onToggleClick(e){e.preventDefault(),e.stopImmediatePropagation(),this._toggleEl.classList.contains("lh-active")?this.close():this.open(this._getNextMenuItem())}onToggleKeydown(e){switch(e.code){case"ArrowUp":e.preventDefault(),this.open(this._getPreviousMenuItem());break;case"ArrowDown":case"Enter":case" ":e.preventDefault(),this.open(this._getNextMenuItem());break;default:}}onMenuKeydown(e){let t=e.target;switch(e.code){case"ArrowUp":e.preventDefault(),this._getPreviousMenuItem(t).focus();break;case"ArrowDown":e.preventDefault(),this._getNextMenuItem(t).focus();break;case"Home":e.preventDefault(),this._getNextMenuItem().focus();break;case"End":e.preventDefault(),this._getPreviousMenuItem().focus();break;default:}}onDocumentKeyDown(e){e.keyCode===27&&this.close()}onMenuFocusOut(e)\
+{let t=e.relatedTarget;this._menuEl.contains(t)||this.close()}_getNextSelectableNode(e,t){let n=e.filter(i=>i instanceof HTMLElement).filter(i=>!(i.hasAttribute("disabled")||window.getComputedStyle(i).display==="none")),r=t?n.indexOf(t)+1:0;return r>=n.length&&(r=0),n[r]}_getNextMenuItem(e){let t=Array.from(this._menuEl.childNodes);return this._getNextSelectableNode(t,e)}_getPreviousMenuItem(e){let t=Array.from(this._menuEl.childNodes).reverse();return this._getNextSelectableNode(t,e)}};var ie=class{constructor(e,t){this.lhr,this._reportUIFeatures=e,this._dom=t,this._dropDownMenu=new oe(this._dom),this._copyAttempt=!1,this.topbarEl,this.categoriesEl,this.stickyHeaderEl,this.highlightEl,this.onDropDownMenuClick=this.onDropDownMenuClick.bind(this),this.onKeyUp=this.onKeyUp.bind(this),this.onCopy=this.onCopy.bind(this),this.collapseAllDetails=this.collapseAllDetails.bind(this)}enable(e){this.lhr=e,this._dom.rootEl.addEventListener("keyup",this.onKeyUp),this._dom.document().addEventListene\
+r("copy",this.onCopy),this._dropDownMenu.setup(this.onDropDownMenuClick),this._setUpCollapseDetailsAfterPrinting(),this._dom.find(".lh-topbar__logo",this._dom.rootEl).addEventListener("click",()=>W(this._dom)),this._setupStickyHeader()}onDropDownMenuClick(e){e.preventDefault();let t=e.target;if(!(!t||!t.hasAttribute("data-action"))){switch(t.getAttribute("data-action")){case"copy":this.onCopyButtonClick();break;case"print-summary":this.collapseAllDetails(),this._print();break;case"print-expanded":this.expandAllDetails(),this._print();break;case"save-json":{let n=JSON.stringify(this.lhr,null,2);this._reportUIFeatures._saveFile(new Blob([n],{type:"application/json"}));break}case"save-html":{let n=this._reportUIFeatures.getReportHtml();try{this._reportUIFeatures._saveFile(new Blob([n],{type:"text/html"}))}catch(r){this._dom.fireEventOn("lh-log",this._dom.document(),{cmd:"error",msg:"Could not export as HTML. "+r.message})}break}case"open-viewer":{this._dom.isDevTools()?ze(this.lhr):Me(thi\
+s.lhr);break}case"save-gist":{this._reportUIFeatures.saveAsGist();break}case"toggle-dark":{W(this._dom);break}case"view-unthrottled-trace":this._reportUIFeatures._opts.onViewTrace?.()}this._dropDownMenu.close()}}onCopy(e){this._copyAttempt&&e.clipboardData&&(e.preventDefault(),e.clipboardData.setData("text/plain",JSON.stringify(this.lhr,null,2)),this._dom.fireEventOn("lh-log",this._dom.document(),{cmd:"log",msg:"Report JSON copied to clipboard"})),this._copyAttempt=!1}onCopyButtonClick(){this._dom.fireEventOn("lh-analytics",this._dom.document(),{name:"copy"});try{this._dom.document().queryCommandSupported("copy")&&(this._copyAttempt=!0,this._dom.document().execCommand("copy")||(this._copyAttempt=!1,this._dom.fireEventOn("lh-log",this._dom.document(),{cmd:"warn",msg:"Your browser does not support copy to clipboard."})))}catch(e){this._copyAttempt=!1,this._dom.fireEventOn("lh-log",this._dom.document(),{cmd:"log",msg:e.message})}}onKeyUp(e){(e.ctrlKey||e.metaKey)&&e.keyCode===80&&this._dr\
+opDownMenu.close()}expandAllDetails(){this._dom.findAll(".lh-categories details",this._dom.rootEl).map(t=>t.open=!0)}collapseAllDetails(){this._dom.findAll(".lh-categories details",this._dom.rootEl).map(t=>t.open=!1)}_print(){this._reportUIFeatures._opts.onPrintOverride?this._reportUIFeatures._opts.onPrintOverride(this._dom.rootEl):self.print()}resetUIState(){this._dropDownMenu.close()}_getScrollParent(e){let{overflowY:t}=window.getComputedStyle(e);return t!=="visible"&&t!=="hidden"?e:e.parentElement?this._getScrollParent(e.parentElement):document}_setUpCollapseDetailsAfterPrinting(){"onbeforeprint"in self?self.addEventListener("afterprint",this.collapseAllDetails):self.matchMedia("print").addListener(t=>{t.matches?this.expandAllDetails():this.collapseAllDetails()})}_setupStickyHeader(){this.topbarEl=this._dom.find("div.lh-topbar",this._dom.rootEl),this.categoriesEl=this._dom.find("div.lh-categories",this._dom.rootEl),requestAnimationFrame(()=>requestAnimationFrame(()=>{try{this.sticky\
+HeaderEl=this._dom.find("div.lh-sticky-header",this._dom.rootEl)}catch{return}this.highlightEl=this._dom.createChildOf(this.stickyHeaderEl,"div","lh-highlighter");let e=this._getScrollParent(this._dom.find(".lh-container",this._dom.rootEl));e.addEventListener("scroll",()=>this._updateStickyHeader());let t=e instanceof window.Document?document.documentElement:e;new window.ResizeObserver(()=>this._updateStickyHeader()).observe(t)}))}_updateStickyHeader(){if(!this.stickyHeaderEl)return;let e=this.topbarEl.getBoundingClientRect().bottom,t=this.categoriesEl.getBoundingClientRect().top,n=e>=t,i=Array.from(this._dom.rootEl.querySelectorAll(".lh-category")).filter(h=>h.getBoundingClientRect().top-window.innerHeight/2<0),a=i.length>0?i.length-1:0,l=this.stickyHeaderEl.querySelectorAll(".lh-gauge__wrapper, .lh-fraction__wrapper"),s=l[a],c=l[0].getBoundingClientRect().left,d=s.getBoundingClientRect().left-c;this.highlightEl.style.transform=`translate(${d}px)`,this.stickyHeaderEl.classList.toggle(\
+"lh-sticky-header--visible",n)}};function xt(o,e){let t=e?new Date(e):new Date,n=t.toLocaleTimeString("en-US",{hour12:!1}),r=t.toLocaleDateString("en-US",{year:"numeric",month:"2-digit",day:"2-digit"}).split("/");r.unshift(r.pop());let i=r.join("-");return`${o.slice(0,200)}_${i}_${n}`.replace(/[/?<>\\\\:*|"]/g,"-")}function Fe(o){let{hostname:e,pathname:t}=new URL(o.finalDisplayedUrl),n=e+t.replace(/\\/$/,"");return xt(n,o.fetchTime)}function kt(o){return Array.from(o.tBodies[0].rows)}var ae=class{constructor(e,t={}){this.json,this._dom=e,this._opts=t,this._topbar=t.omitTopbar?null:new ie(this,e),this.onMediaQueryChange=this.onMediaQueryChange.bind(this)}initFeatures(e){this.json=e,this._fullPageScreenshot=E.getFullPageScreenshot(e),this._topbar&&(this._topbar.enable(e),this._topbar.resetUIState()),this._setupMediaQueryListeners(),this._setupThirdPartyFilter(),this._setupElementScreenshotOverlay(this._dom.rootEl);let t=this._dom.isDevTools()||this._opts.disableDarkMode||this._opts.disable\
+AutoDarkModeAndFireworks;!t&&window.matchMedia("(prefers-color-scheme: dark)").matches&&W(this._dom,!0);let r=["performance","accessibility","best-practices","seo"].every(s=>{let c=e.categories[s];return c&&c.score===1}),i=this._opts.disableFireworks||this._opts.disableAutoDarkModeAndFireworks;if(r&&!i&&(this._enableFireworks(),t||W(this._dom,!0)),e.categories.performance&&e.categories.performance.auditRefs.some(s=>!!(s.group==="metrics"&&e.audits[s.id].errorMessage))){let s=this._dom.find("input.lh-metrics-toggle__input",this._dom.rootEl);s.checked=!0}this.json.audits["script-treemap-data"]&&this.json.audits["script-treemap-data"].details&&this.addButton({text:m.strings.viewTreemapLabel,icon:"treemap",onClick:()=>Te(this.json)}),this._opts.onViewTrace&&(e.configSettings.throttlingMethod==="simulate"?this._dom.find(\'a[data-action="view-unthrottled-trace"]\',this._dom.rootEl).classList.remove("lh-hidden"):this.addButton({text:m.strings.viewTraceLabel,onClick:()=>this._opts.onViewTrace?.(\
+)})),this._opts.getStandaloneReportHTML&&this._dom.find(\'a[data-action="save-html"]\',this._dom.rootEl).classList.remove("lh-hidden"),this._topbar&&!this._opts.onSaveGist&&this._dom.find(\'.lh-tools__dropdown a[data-action="save-gist"]\',this._dom.rootEl).setAttribute("disabled","true");for(let s of this._dom.findAll("[data-i18n]",this._dom.rootEl)){let d=s.getAttribute("data-i18n");s.textContent=m.strings[d]}}addButton(e){let t=this._dom.rootEl.querySelector(".lh-audit-group--metrics");if(!t)return;let n=t.querySelector(".lh-buttons");n||(n=this._dom.createChildOf(t,"div","lh-buttons"));let r=["lh-button"];e.icon&&(r.push("lh-report-icon"),r.push(`lh-report-icon--${e.icon}`));let i=this._dom.createChildOf(n,"button",r.join(" "));return i.textContent=e.text,i.addEventListener("click",e.onClick),i}resetUIState(){this._topbar&&this._topbar.resetUIState()}getReportHtml(){if(!this._opts.getStandaloneReportHTML)throw new Error("`getStandaloneReportHTML` is not set");return this.resetUIState(),\
+this._opts.getStandaloneReportHTML()}async saveAsGist(){if(!this._opts.onSaveGist)throw new Error("Cannot save this report as a gist");await this._opts.onSaveGist(this.json)&&this._dom.find(\'.lh-tools__dropdown a[data-action="save-gist"]\',this._dom.rootEl).setAttribute("disabled","true")}_enableFireworks(){this._dom.find(".lh-scores-container",this._dom.rootEl).classList.add("lh-score100")}_setupMediaQueryListeners(){let e=self.matchMedia("(max-width: 500px)");e.addListener(this.onMediaQueryChange),this.onMediaQueryChange(e)}_resetUIState(){this._topbar&&this._topbar.resetUIState()}onMediaQueryChange(e){this._dom.rootEl.classList.toggle("lh-narrow",e.matches)}_setupThirdPartyFilter(){let e=["uses-rel-preconnect","third-party-facades","network-dependency-tree-insight"],t=["legacy-javascript","legacy-javascript-insight"];Array.from(this._dom.rootEl.querySelectorAll("table.lh-table")).filter(i=>i.querySelector("td.lh-table-column--url, td.lh-table-column--source-location")).filter(i=>{let\
+ a=i.closest(".lh-audit");if(!a)throw new Error(".lh-table not within audit");return!e.includes(a.id)}).forEach(i=>{let a=kt(i),l=a.filter(f=>!f.classList.contains("lh-sub-item-row")),s=this._getThirdPartyRows(l,E.getFinalDisplayedUrl(this.json)),c=a.some(f=>f.classList.contains("lh-row--even")),d=this._dom.createComponent("3pFilter"),h=this._dom.find("input",d);h.addEventListener("change",f=>{let u=f.target instanceof HTMLInputElement&&!f.target.checked,v=!0,_=l[0];for(;_;){let y=u&&s.includes(_);do _.classList.toggle("lh-row--hidden",y),c&&(_.classList.toggle("lh-row--even",!y&&v),_.classList.toggle("lh-row--odd",!y&&!v)),_=_.nextElementSibling;while(_&&_.classList.contains("lh-sub-item-row"));y||(v=!v)}});let p=s.filter(f=>!f.classList.contains("lh-row--group")).length;this._dom.find(".lh-3p-filter-count",d).textContent=`${p}`,this._dom.find(".lh-3p-ui-string",d).textContent=m.strings.thirdPartyResourcesLabel;let g=s.length===l.length,b=!s.length;if((g||b)&&(this._dom.find("div.lh-3\
+p-filter",d).hidden=!0),!i.parentNode)return;i.parentNode.insertBefore(d,i);let w=i.closest(".lh-audit");if(!w)throw new Error(".lh-table not within audit");t.includes(w.id)&&!g&&h.click()})}_setupElementScreenshotOverlay(e){this._fullPageScreenshot&&G.installOverlayFeature({dom:this._dom,rootEl:e,overlayContainerEl:e,fullPageScreenshot:this._fullPageScreenshot})}_getThirdPartyRows(e,t){let n=E.getEntityFromUrl(t,this.json.entities),r=this.json.entities?.find(a=>a.isFirstParty===!0)?.name,i=[];for(let a of e){if(r){if(!a.dataset.entity||a.dataset.entity===r)continue}else{let l=a.querySelector("div.lh-text__url");if(!l)continue;let s=l.dataset.url;if(!s||!(E.getEntityFromUrl(s,this.json.entities)!==n))continue}i.push(a)}return i}_saveFile(e){let t=e.type.match("json")?".json":".html",n=Fe({finalDisplayedUrl:E.getFinalDisplayedUrl(this.json),fetchTime:this.json.fetchTime})+t;this._opts.onSaveFileOverride?this._opts.onSaveFileOverride(e,n):this._dom.saveFile(e,n)}};function De(o,e={}){let\
+ t=document.createElement("article");t.classList.add("lh-root","lh-vars");let n=new ee(t.ownerDocument,t);return new re(n).renderReport(o,t,e),new ae(n,e).initFeatures(o),t}var le=class{constructor(e){this.el=e;let t=document.createElement("style");if(t.textContent=`\n      @keyframes fadeInDown {\n        from { transform: translateY(100px); opacity: 0; }\n        to { transform: translateY(0); opacity: 1; }\n      }\n      @keyframes fadeOutUp {\n        from { transform: translateY(0); opacity: 1; }\n        to { transform: translateY(100px); opacity: 0; }\n      }\n\n      #lh-log {\n        position: fixed;\n        background-color: #323232;\n        color: #fff;\n        min-height: 48px;\n        min-width: 288px;\n        padding: 16px 24px;\n        box-shadow: 0 2px 5px 0 rgba(0, 0, 0, 0.26);\n        border-radius: 2px;\n        margin: 12px;\n        font-size: 14px;\n        cursor: default;\n        transform: translateY(100px);\n        opacity: 0;\n        bottom: 0;\n        left: 0;\n        \
+z-index: 3;\n        display: flex;\n        flex-direction: row;\n        justify-content: center;\n        align-items: center;\n      }\n      \n      #lh-log.lh-show {\n        animation: fadeInDown 0.3s forwards;\n      }\n\n      #lh-log.lh-hide {\n        animation: fadeOutUp 0.3s forwards;\n      }\n    `,!this.el.parentNode)throw new Error("element needs to be in the DOM");this.el.parentNode.insertBefore(t,this.el),this._id=void 0}log(e,t=!0){this._id&&clearTimeout(this._id),this.el.textContent=e,this.el.classList.remove("lh-hide"),this.el.classList.add("lh-show"),t&&(this._id=setTimeout(()=>{this.hide()},7e3))}warn(e){this.log("Warning: "+e)}error(e){this.log(e),setTimeout(()=>{throw new Error(e)},0)}hide(){this._id&&clearTimeout(this._id),this.el.classList.remove("lh-show"),this.el.classList.add("lh-hide")}};function Et(){let o=window.__LIGHTHOUSE_JSON__,e=De(o,{occupyEntireViewport:!0,getStandaloneReportHTML(){return document.documentElement.outerHTML}});document.body.append(e),document.\
+addEventListener("lh-analytics",t=>{let n=t;"gtag"in window&&window.gtag("event",n.detail.name,n.detail.data??{})}),document.addEventListener("lh-log",t=>{let n=document.querySelector("div#lh-log");if(!n)return;let r=new le(n),i=t.detail;switch(i.cmd){case"log":r.log(i.msg);break;case"warn":r.warn(i.msg);break;case"error":r.error(i.msg);break;case"hide":r.hide();break}})}window.__initLighthouseReport__=Et;})();\n/**\n * @license\n * Copyright 2017 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n */\n/**\n * @license\n * Copyright 2023 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n */\n/**\n * @license\n * Copyright 2020 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n */\n/**\n * @license Copyright 2023 The Lighthouse Authors. All Rights Reserved.\n * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0\n * Unless required by applicab\
+le law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.\n*/\n/**\n * @license\n * Copyright 2018 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n */\n/**\n * @license\n * Copyright 2017 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n *\n * Dummy text for ensuring report robustness: <\\/script> pre$`post %%LIGHTHOUSE_JSON%%\n * (this is handled by terser)\n */\n/**\n * @license\n * Copyright 2021 Google LLC\n * SPDX-License-Identifier: Apache-2.0\n */\n'
     };
   }
 });
@@ -58502,12 +59216,490 @@ init_runner();
 // core/gather/runner-helpers.js
 init_process_global();
 init_lighthouse_logger();
+init_lh_error();
 init_sentry();
+
+// core/gather/driver/wait-for-condition.js
+init_process_global();
+init_lighthouse_logger();
+init_lh_error();
+/**
+ * @license
+ * Copyright 2020 Google LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+function waitForNothing() {
+  return { promise: Promise.resolve(), cancel() {
+  } };
+}
+__name(waitForNothing, "waitForNothing");
+function waitForFrameNavigated(session) {
+  let cancel = /* @__PURE__ */ __name(() => {
+    throw new Error("waitForFrameNavigated.cancel() called before it was defined");
+  }, "cancel");
+  const promise = new Promise((resolve, reject) => {
+    session.once("Page.frameNavigated", resolve);
+    cancel = /* @__PURE__ */ __name(() => {
+      session.off("Page.frameNavigated", resolve);
+      reject(new Error("Wait for navigated cancelled"));
+    }, "cancel");
+  });
+  return { promise, cancel };
+}
+__name(waitForFrameNavigated, "waitForFrameNavigated");
+function waitForFcp(session, pauseAfterFcpMs, maxWaitForFcpMs) {
+  let cancel = /* @__PURE__ */ __name(() => {
+    throw new Error("waitForFcp.cancel() called before it was defined");
+  }, "cancel");
+  const promise = new Promise((resolve, reject) => {
+    const maxWaitTimeout = setTimeout(() => {
+      reject(new LighthouseError(LighthouseError.errors.NO_FCP));
+    }, maxWaitForFcpMs);
+    let loadTimeout;
+    const lifecycleListener = /* @__PURE__ */ __name((e) => {
+      if (e.name === "firstContentfulPaint") {
+        loadTimeout = setTimeout(() => {
+          resolve();
+          cancel();
+        }, pauseAfterFcpMs);
+      }
+    }, "lifecycleListener");
+    session.on("Page.lifecycleEvent", lifecycleListener);
+    let canceled = false;
+    cancel = /* @__PURE__ */ __name(() => {
+      if (canceled) return;
+      canceled = true;
+      session.off("Page.lifecycleEvent", lifecycleListener);
+      maxWaitTimeout && clearTimeout(maxWaitTimeout);
+      loadTimeout && clearTimeout(loadTimeout);
+      reject(new Error("Wait for FCP canceled"));
+    }, "cancel");
+  });
+  return {
+    promise,
+    cancel
+  };
+}
+__name(waitForFcp, "waitForFcp");
+function createNetworkIdleStatusLogger(networkMonitor, getHasDCLFired) {
+  return () => {
+    if (!getHasDCLFired()) {
+      lighthouse_logger_default.verbose("waitFor", "Waiting on DomContentLoaded");
+      return;
+    }
+    const inflightRecords = networkMonitor.getInflightRequests();
+    if (lighthouse_logger_default.isVerbose() && inflightRecords.length < 20 && inflightRecords.length > 0) {
+      lighthouse_logger_default.verbose("waitFor", `=== Waiting on ${inflightRecords.length} requests to finish`);
+      for (const record of inflightRecords) {
+        lighthouse_logger_default.verbose("waitFor", `Waiting on ${record.url.slice(0, 120)} to finish`);
+      }
+    }
+  };
+}
+__name(createNetworkIdleStatusLogger, "createNetworkIdleStatusLogger");
+function waitForNetworkIdle(session, networkMonitor, networkQuietOptions) {
+  let hasDCLFired = false;
+  let idleTimeout;
+  let cancel = /* @__PURE__ */ __name(() => {
+    throw new Error("waitForNetworkIdle.cancel() called before it was defined");
+  }, "cancel");
+  const { networkQuietThresholdMs, busyEvent, idleEvent, isIdle } = networkQuietOptions;
+  const promise = new Promise((resolve, reject) => {
+    const onIdle = /* @__PURE__ */ __name(() => {
+      networkMonitor.once(busyEvent, onBusy);
+      idleTimeout = setTimeout(() => {
+        cancel();
+        resolve();
+      }, networkQuietThresholdMs);
+    }, "onIdle");
+    const onBusy = /* @__PURE__ */ __name(() => {
+      networkMonitor.once(idleEvent, onIdle);
+      idleTimeout && clearTimeout(idleTimeout);
+    }, "onBusy");
+    const domContentLoadedListener = /* @__PURE__ */ __name(() => {
+      hasDCLFired = true;
+      if (isIdle(networkMonitor)) {
+        onIdle();
+      } else {
+        onBusy();
+      }
+    }, "domContentLoadedListener");
+    const logStatus = createNetworkIdleStatusLogger(networkMonitor, () => hasDCLFired);
+    networkMonitor.on("requeststarted", logStatus);
+    networkMonitor.on("requestfinished", logStatus);
+    networkMonitor.on(busyEvent, logStatus);
+    if (!networkQuietOptions.pretendDCLAlreadyFired) {
+      session.once("Page.domContentEventFired", domContentLoadedListener);
+    } else {
+      domContentLoadedListener();
+    }
+    let canceled = false;
+    cancel = /* @__PURE__ */ __name(() => {
+      if (canceled) return;
+      canceled = true;
+      if (idleTimeout) clearTimeout(idleTimeout);
+      if (!networkQuietOptions.pretendDCLAlreadyFired) {
+        session.off("Page.domContentEventFired", domContentLoadedListener);
+      }
+      networkMonitor.removeListener(busyEvent, onBusy);
+      networkMonitor.removeListener(idleEvent, onIdle);
+      networkMonitor.removeListener("requeststarted", logStatus);
+      networkMonitor.removeListener("requestfinished", logStatus);
+      networkMonitor.removeListener(busyEvent, logStatus);
+    }, "cancel");
+  });
+  return {
+    promise,
+    cancel
+  };
+}
+__name(waitForNetworkIdle, "waitForNetworkIdle");
+function createContinuousNetworkIdleWaiter(networkMonitor, networkQuietOptions) {
+  const { networkQuietThresholdMs, busyEvent, idleEvent, isIdle } = networkQuietOptions;
+  let idleSince = isIdle(networkMonitor) ? performance.now() : null;
+  let idleTimeout;
+  let resolveWait = null;
+  let rejectWait = null;
+  let canceled = false;
+  const scheduleResolve = /* @__PURE__ */ __name((delayMs) => {
+    clearTimeout(idleTimeout);
+    idleTimeout = setTimeout(() => {
+      const resolve = resolveWait;
+      resolveWait = null;
+      rejectWait = null;
+      cancel();
+      resolve?.();
+    }, Math.max(0, delayMs));
+  }, "scheduleResolve");
+  const onIdle = /* @__PURE__ */ __name(() => {
+    if (canceled || idleSince !== null) return;
+    idleSince = performance.now();
+    if (resolveWait) scheduleResolve(networkQuietThresholdMs);
+  }, "onIdle");
+  const onBusy = /* @__PURE__ */ __name(() => {
+    if (canceled) return;
+    idleSince = null;
+    clearTimeout(idleTimeout);
+    idleTimeout = void 0;
+  }, "onBusy");
+  const logStatus = createNetworkIdleStatusLogger(networkMonitor, () => true);
+  networkMonitor.on(idleEvent, onIdle);
+  networkMonitor.on(busyEvent, onBusy);
+  const cancel = /* @__PURE__ */ __name(() => {
+    if (canceled) return;
+    canceled = true;
+    clearTimeout(idleTimeout);
+    idleTimeout = void 0;
+    networkMonitor.removeListener(idleEvent, onIdle);
+    networkMonitor.removeListener(busyEvent, onBusy);
+    networkMonitor.removeListener("requeststarted", logStatus);
+    networkMonitor.removeListener("requestfinished", logStatus);
+    networkMonitor.removeListener(busyEvent, logStatus);
+    const reject = rejectWait;
+    resolveWait = null;
+    rejectWait = null;
+    reject?.(new Error("Wait for network idle canceled"));
+  }, "cancel");
+  const waitForQuiet = /* @__PURE__ */ __name(() => {
+    if (canceled) return Promise.reject(new Error("Wait for network idle canceled"));
+    const remainingMs = idleSince === null ? networkQuietThresholdMs : networkQuietThresholdMs - (performance.now() - idleSince);
+    if (idleSince !== null && remainingMs <= 0) {
+      cancel();
+      return Promise.resolve();
+    }
+    networkMonitor.on("requeststarted", logStatus);
+    networkMonitor.on("requestfinished", logStatus);
+    networkMonitor.on(busyEvent, logStatus);
+    return new Promise((resolve, reject) => {
+      resolveWait = /* @__PURE__ */ __name(() => resolve(void 0), "resolveWait");
+      rejectWait = reject;
+      if (idleSince !== null) scheduleResolve(remainingMs);
+    });
+  }, "waitForQuiet");
+  return { waitForQuiet, cancel };
+}
+__name(createContinuousNetworkIdleWaiter, "createContinuousNetworkIdleWaiter");
+function waitForCPUIdle(session, waitForCPUQuiet) {
+  if (!waitForCPUQuiet) {
+    return {
+      promise: Promise.resolve(),
+      cancel: /* @__PURE__ */ __name(() => void 0, "cancel")
+    };
+  }
+  const executionContext = new ExecutionContext(session);
+  let lastTimeout;
+  let done = false;
+  let cancel = /* @__PURE__ */ __name(() => {
+  }, "cancel");
+  const promise = new Promise((resolve, reject) => {
+    const finish = /* @__PURE__ */ __name((err) => {
+      if (done) return;
+      done = true;
+      clearTimeout(lastTimeout);
+      executionContext.dispose();
+      if (err) reject(err);
+      else resolve();
+    }, "finish");
+    const checkForQuiet = /* @__PURE__ */ __name(async () => {
+      const timeSinceLongTask = await executionContext.evaluate(
+        checkTimeSinceLastLongTaskInPage,
+        { args: [], useIsolation: true }
+      );
+      if (done || !Number.isFinite(timeSinceLongTask)) return;
+      lighthouse_logger_default.verbose("waitFor", `CPU has been idle for ${timeSinceLongTask} ms`);
+      if (timeSinceLongTask >= waitForCPUQuiet) return finish();
+      const timeToWait = waitForCPUQuiet - timeSinceLongTask;
+      lastTimeout = setTimeout(() => checkForQuiet().catch(finish), timeToWait);
+    }, "checkForQuiet");
+    checkForQuiet().catch(finish);
+    cancel = /* @__PURE__ */ __name(() => finish(new Error("Wait for CPU idle canceled")), "cancel");
+  });
+  return {
+    promise,
+    cancel
+  };
+}
+__name(waitForCPUIdle, "waitForCPUIdle");
+function checkTimeSinceLastLongTaskInPage() {
+  if (window.____lastLongTask === void 0) {
+    const navEntry = (
+      /** @type {PerformanceNavigationTiming|undefined} */
+      performance.getEntriesByType("navigation")[0]
+    );
+    window.____lastLongTask = navEntry && navEntry.responseStart || 0;
+    const onEntries = /* @__PURE__ */ __name((entries) => {
+      for (const entry of entries) {
+        window.____lastLongTask = Math.max(window.____lastLongTask || 0, entry.startTime + entry.duration);
+      }
+    }, "onEntries");
+    const observer = new window.PerformanceObserver((list) => onEntries(list.getEntries()));
+    observer.observe({ type: "longtask", buffered: true });
+    const bufferedEntries = observer.takeRecords();
+    onEntries(bufferedEntries);
+    if (bufferedEntries.length >= 200) window.____lastLongTask = performance.now();
+  }
+  return new Promise((resolve) => {
+    const firstAttemptTs = performance.now();
+    const firstAttemptLastLongTaskTs = window.____lastLongTask || 0;
+    setTimeout(() => {
+      const secondAttemptLastLongTaskTs = window.____lastLongTask || 0;
+      const timeSinceLongTask = firstAttemptLastLongTaskTs === secondAttemptLastLongTaskTs ? (
+        // The time of the last long task hasn't changed, the information from our first attempt is accurate.
+        firstAttemptTs - firstAttemptLastLongTaskTs
+      ) : (
+        // The time of the last long task *did* change, we can't really trust the information we have.
+        0
+      );
+      resolve(timeSinceLongTask);
+    }, 150);
+  });
+}
+__name(checkTimeSinceLastLongTaskInPage, "checkTimeSinceLastLongTaskInPage");
+function waitForLoadEvent(session, pauseAfterLoadMs) {
+  let cancel = /* @__PURE__ */ __name(() => {
+    throw new Error("waitForLoadEvent.cancel() called before it was defined");
+  }, "cancel");
+  const promise = new Promise((resolve, reject) => {
+    let loadTimeout;
+    const loadListener = /* @__PURE__ */ __name(function() {
+      loadTimeout = setTimeout(resolve, pauseAfterLoadMs);
+    }, "loadListener");
+    session.once("Page.loadEventFired", loadListener);
+    let canceled = false;
+    cancel = /* @__PURE__ */ __name(() => {
+      if (canceled) return;
+      canceled = true;
+      session.off("Page.loadEventFired", loadListener);
+      loadTimeout && clearTimeout(loadTimeout);
+    }, "cancel");
+  });
+  return {
+    promise,
+    cancel
+  };
+}
+__name(waitForLoadEvent, "waitForLoadEvent");
+async function isPageHung(session) {
+  try {
+    session.setNextProtocolTimeout(1e3);
+    await session.sendCommand("Runtime.evaluate", {
+      expression: '"ping"',
+      returnByValue: true
+    });
+    return false;
+  } catch (err) {
+    try {
+      await Promise.race([session.onCrashPromise(), Promise.resolve()]);
+    } catch (crashErr) {
+      if (crashErr.code === "TARGET_CRASHED") throw crashErr;
+    }
+    if (err.code === "TARGET_CRASHED") throw err;
+    return true;
+  }
+}
+__name(isPageHung, "isPageHung");
+async function throwIfPageHung(session, cause) {
+  if (!await isPageHung(session)) return;
+  lighthouse_logger_default.warn("PageHung", "Page appears to be hung, killing JavaScript...");
+  void session.sendCommandAndIgnore("Emulation.setScriptExecutionDisabled", { value: true });
+  void session.sendCommandAndIgnore("Runtime.terminateExecution");
+  const options = cause === void 0 ? void 0 : { cause };
+  throw new LighthouseError(LighthouseError.errors.PAGE_HUNG, void 0, options);
+}
+__name(throwIfPageHung, "throwIfPageHung");
+var DEFAULT_WAIT_FUNCTIONS = { waitForFcp, waitForLoadEvent, waitForCPUIdle, waitForNetworkIdle };
+async function waitForFullyLoaded(session, networkMonitor, options, signal) {
+  const {
+    pauseAfterFcpMs,
+    pauseAfterLoadMs,
+    networkQuietThresholdMs,
+    criticalNetworkQuietThresholdMs,
+    cpuQuietThresholdMs,
+    maxWaitForLoadedMs,
+    maxWaitForFcpMs
+  } = options;
+  const { waitForFcp: waitForFcp2, waitForLoadEvent: waitForLoadEvent2, waitForNetworkIdle: waitForNetworkIdle2, waitForCPUIdle: waitForCPUIdle2 } = options._waitForTestOverrides || DEFAULT_WAIT_FUNCTIONS;
+  let maxTimeoutHandle;
+  const effectiveCriticalQuietThresholdMs = criticalNetworkQuietThresholdMs ?? networkQuietThresholdMs;
+  const trackCriticalContinuously = effectiveCriticalQuietThresholdMs < networkQuietThresholdMs;
+  const resolveOnFcp = maxWaitForFcpMs ? waitForFcp2(session, pauseAfterFcpMs, maxWaitForFcpMs) : waitForNothing();
+  const resolveOnLoadEvent = waitForLoadEvent2(session, pauseAfterLoadMs);
+  const resolveOnNetworkIdle = waitForNetworkIdle2(session, networkMonitor, {
+    networkQuietThresholdMs,
+    busyEvent: "network-2-busy",
+    idleEvent: "network-2-idle",
+    isIdle: /* @__PURE__ */ __name((recorder) => recorder.is2Idle(), "isIdle")
+  });
+  const resolveOnCriticalNetworkIdle = trackCriticalContinuously ? waitForNothing() : waitForNetworkIdle2(session, networkMonitor, {
+    networkQuietThresholdMs: effectiveCriticalQuietThresholdMs,
+    busyEvent: "network-critical-busy",
+    idleEvent: "network-critical-idle",
+    isIdle: /* @__PURE__ */ __name((recorder) => recorder.isCriticalIdle(), "isIdle")
+  });
+  const continuousCriticalWaiter = trackCriticalContinuously ? createContinuousNetworkIdleWaiter(networkMonitor, {
+    networkQuietThresholdMs: effectiveCriticalQuietThresholdMs,
+    busyEvent: "network-critical-busy",
+    idleEvent: "network-critical-idle",
+    isIdle: /* @__PURE__ */ __name((recorder) => recorder.isCriticalIdle(), "isIdle")
+  }) : null;
+  let resolveOnCPUIdle = waitForNothing();
+  let done = false;
+  if (lighthouse_logger_default.isVerbose()) {
+    resolveOnFcp.promise.then(() => {
+      lighthouse_logger_default.verbose("waitFor", "resolveOnFcp fired");
+    });
+    resolveOnLoadEvent.promise.then(() => {
+      lighthouse_logger_default.verbose("waitFor", "resolveOnLoadEvent fired");
+    });
+    resolveOnNetworkIdle.promise.then(() => {
+      lighthouse_logger_default.verbose("waitFor", "resolveOnNetworkIdle fired");
+    });
+    if (!trackCriticalContinuously) {
+      resolveOnCriticalNetworkIdle.promise.then(() => {
+        lighthouse_logger_default.verbose("waitFor", "resolveOnCriticalNetworkIdle fired");
+      });
+    }
+  }
+  const loadPromise = Promise.all([
+    resolveOnFcp.promise,
+    resolveOnLoadEvent.promise,
+    resolveOnNetworkIdle.promise,
+    resolveOnCriticalNetworkIdle.promise
+  ]).then(async () => {
+    if (done) return;
+    if (continuousCriticalWaiter) {
+      await continuousCriticalWaiter.waitForQuiet();
+      lighthouse_logger_default.verbose("waitFor", "resolveOnCriticalNetworkIdle fired");
+      if (done) return;
+    }
+    resolveOnCPUIdle = waitForCPUIdle2(session, cpuQuietThresholdMs);
+    return resolveOnCPUIdle.promise;
+  }).then(() => {
+    const cleanupFn2 = /* @__PURE__ */ __name(async function() {
+      lighthouse_logger_default.verbose("waitFor", "loadEventFired and network considered idle");
+      return { timedOut: false };
+    }, "cleanupFn");
+    return cleanupFn2;
+  }).catch((err) => {
+    return function() {
+      throw err;
+    };
+  });
+  const maxTimeoutPromise = new Promise((resolve, reject) => {
+    maxTimeoutHandle = setTimeout(resolve, maxWaitForLoadedMs);
+  }).then((_) => {
+    return async () => {
+      lighthouse_logger_default.warn("waitFor", "Timed out waiting for page load. Checking if page is hung...");
+      await throwIfPageHung(session);
+      const inflightRequestUrls = networkMonitor.getInflightRequests().map((request) => request.url);
+      if (inflightRequestUrls.length > 0) {
+        lighthouse_logger_default.warn(
+          "waitFor",
+          "Remaining inflight requests URLs",
+          inflightRequestUrls
+        );
+      }
+      return { timedOut: true };
+    };
+  });
+  let onAbort = /* @__PURE__ */ __name(() => {
+  }, "onAbort");
+  const abortPromise = new Promise((resolve) => {
+    signal?.throwIfAborted();
+    onAbort = /* @__PURE__ */ __name(() => resolve(async () => ({ timedOut: false })), "onAbort");
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+  const cleanupFn = await Promise.race([
+    loadPromise,
+    maxTimeoutPromise,
+    abortPromise
+  ]);
+  done = true;
+  signal?.removeEventListener("abort", onAbort);
+  maxTimeoutHandle && clearTimeout(maxTimeoutHandle);
+  resolveOnFcp.cancel();
+  resolveOnLoadEvent.cancel();
+  resolveOnNetworkIdle.cancel();
+  resolveOnCriticalNetworkIdle.cancel();
+  continuousCriticalWaiter?.cancel();
+  resolveOnCPUIdle.cancel();
+  return cleanupFn();
+}
+__name(waitForFullyLoaded, "waitForFullyLoaded");
+function waitForUserToContinue(driver) {
+  function createInPagePromise() {
+    let resolve = /* @__PURE__ */ __name(() => {
+    }, "resolve");
+    const promise = new Promise((r) => resolve = r);
+    console.log([
+      `You have enabled Lighthouse navigation debug mode.`,
+      `When you have finished inspecting the page, evaluate "continueLighthouseRun()"`,
+      `in the console to continue with the Lighthouse run.`
+    ].join(" "));
+    window.continueLighthouseRun = resolve;
+    return promise;
+  }
+  __name(createInPagePromise, "createInPagePromise");
+  driver.defaultSession.setNextProtocolTimeout(Infinity);
+  return driver.executionContext.evaluate(createInPagePromise, { args: [], useIsolation: false });
+}
+__name(waitForUserToContinue, "waitForUserToContinue");
+
+// core/gather/runner-helpers.js
 /**
  * @license
  * Copyright 2021 Google LLC
  * SPDX-License-Identifier: Apache-2.0
  */
+var FATAL_GATHER_ERROR_CODES = /* @__PURE__ */ new Set(["PAGE_HUNG", "TARGET_CRASHED"]);
+function mightBePageHang(err) {
+  if (err instanceof LighthouseError) return err.code === "PROTOCOL_TIMEOUT";
+  return (
+    /** @type {any} */
+    err?.protocolError === "Execution was terminated"
+  );
+}
+__name(mightBePageHang, "mightBePageHang");
 function createDependencyError(dependency, error) {
   const err = new Error(`Dependency "${dependency.id}" failed with exception: ${error.message}`);
   err.expected = true;
@@ -58561,7 +59753,12 @@ async function collectPhaseArtifacts(options) {
   const priorPhase = phaseToPriorPhase[phase];
   const priorPhaseArtifacts = priorPhase && artifactState[priorPhase] || {};
   const isFinalPhase = phase === "getArtifact";
+  let fatalGatherErrorPromise;
   for (const artifactDefn of artifactDefinitions) {
+    if (fatalGatherErrorPromise) {
+      artifactState[phase][artifactDefn.id] = fatalGatherErrorPromise;
+      continue;
+    }
     lighthouse_logger_default.verbose(`artifacts:${phase}`, artifactDefn.id);
     const gatherer = artifactDefn.gatherer.instance;
     const auditIds = getAuditIdsForArtifact(artifactDefn, options);
@@ -58578,22 +59775,32 @@ async function collectPhaseArtifacts(options) {
       if (isFinalPhase) {
         lighthouse_logger_default.time(status);
       }
-      const artifact = await gatherer[phase]({
-        gatherMode,
-        driver,
-        page,
-        baseArtifacts,
-        dependencies,
-        computedCache,
-        settings,
-        __internalAuditIds: auditIds
-      });
-      if (isFinalPhase) {
-        lighthouse_logger_default.timeEnd(status);
+      try {
+        return await gatherer[phase]({
+          gatherMode,
+          driver,
+          page,
+          baseArtifacts,
+          dependencies,
+          computedCache,
+          settings,
+          __internalAuditIds: auditIds
+        });
+      } catch (err) {
+        if (isFinalPhase && mightBePageHang(err)) {
+          lighthouse_logger_default.warn(artifactDefn.id, "Gatherer timed out. Checking if page is hung...");
+          await throwIfPageHung(driver.defaultSession, err);
+        }
+        throw err;
+      } finally {
+        if (isFinalPhase) lighthouse_logger_default.timeEnd(status);
       }
-      return artifact;
     });
     await artifactPromise.catch((err) => {
+      if (isFinalPhase && err instanceof LighthouseError && FATAL_GATHER_ERROR_CODES.has(err.code)) {
+        baseArtifacts.LighthouseRunWarnings.push(err.friendlyMessage);
+        fatalGatherErrorPromise = artifactPromise;
+      }
       Sentry.captureException(err, {
         tags: { gatherer: artifactDefn.id, phase },
         level: "error"
@@ -59182,470 +60389,6 @@ init_runner();
 // core/gather/driver/navigation.js
 init_process_global();
 init_lighthouse_logger();
-
-// core/gather/driver/wait-for-condition.js
-init_process_global();
-init_lighthouse_logger();
-init_lh_error();
-/**
- * @license
- * Copyright 2020 Google LLC
- * SPDX-License-Identifier: Apache-2.0
- */
-function waitForNothing() {
-  return { promise: Promise.resolve(), cancel() {
-  } };
-}
-__name(waitForNothing, "waitForNothing");
-function waitForFrameNavigated(session) {
-  let cancel = /* @__PURE__ */ __name(() => {
-    throw new Error("waitForFrameNavigated.cancel() called before it was defined");
-  }, "cancel");
-  const promise = new Promise((resolve, reject) => {
-    session.once("Page.frameNavigated", resolve);
-    cancel = /* @__PURE__ */ __name(() => {
-      session.off("Page.frameNavigated", resolve);
-      reject(new Error("Wait for navigated cancelled"));
-    }, "cancel");
-  });
-  return { promise, cancel };
-}
-__name(waitForFrameNavigated, "waitForFrameNavigated");
-function waitForFcp(session, pauseAfterFcpMs, maxWaitForFcpMs) {
-  let cancel = /* @__PURE__ */ __name(() => {
-    throw new Error("waitForFcp.cancel() called before it was defined");
-  }, "cancel");
-  const promise = new Promise((resolve, reject) => {
-    const maxWaitTimeout = setTimeout(() => {
-      reject(new LighthouseError(LighthouseError.errors.NO_FCP));
-    }, maxWaitForFcpMs);
-    let loadTimeout;
-    const lifecycleListener = /* @__PURE__ */ __name((e) => {
-      if (e.name === "firstContentfulPaint") {
-        loadTimeout = setTimeout(() => {
-          resolve();
-          cancel();
-        }, pauseAfterFcpMs);
-      }
-    }, "lifecycleListener");
-    session.on("Page.lifecycleEvent", lifecycleListener);
-    let canceled = false;
-    cancel = /* @__PURE__ */ __name(() => {
-      if (canceled) return;
-      canceled = true;
-      session.off("Page.lifecycleEvent", lifecycleListener);
-      maxWaitTimeout && clearTimeout(maxWaitTimeout);
-      loadTimeout && clearTimeout(loadTimeout);
-      reject(new Error("Wait for FCP canceled"));
-    }, "cancel");
-  });
-  return {
-    promise,
-    cancel
-  };
-}
-__name(waitForFcp, "waitForFcp");
-function createNetworkIdleStatusLogger(networkMonitor, getHasDCLFired) {
-  return () => {
-    if (!getHasDCLFired()) {
-      lighthouse_logger_default.verbose("waitFor", "Waiting on DomContentLoaded");
-      return;
-    }
-    const inflightRecords = networkMonitor.getInflightRequests();
-    if (lighthouse_logger_default.isVerbose() && inflightRecords.length < 20 && inflightRecords.length > 0) {
-      lighthouse_logger_default.verbose("waitFor", `=== Waiting on ${inflightRecords.length} requests to finish`);
-      for (const record of inflightRecords) {
-        lighthouse_logger_default.verbose("waitFor", `Waiting on ${record.url.slice(0, 120)} to finish`);
-      }
-    }
-  };
-}
-__name(createNetworkIdleStatusLogger, "createNetworkIdleStatusLogger");
-function waitForNetworkIdle(session, networkMonitor, networkQuietOptions) {
-  let hasDCLFired = false;
-  let idleTimeout;
-  let cancel = /* @__PURE__ */ __name(() => {
-    throw new Error("waitForNetworkIdle.cancel() called before it was defined");
-  }, "cancel");
-  const { networkQuietThresholdMs, busyEvent, idleEvent, isIdle } = networkQuietOptions;
-  const promise = new Promise((resolve, reject) => {
-    const onIdle = /* @__PURE__ */ __name(() => {
-      networkMonitor.once(busyEvent, onBusy);
-      idleTimeout = setTimeout(() => {
-        cancel();
-        resolve();
-      }, networkQuietThresholdMs);
-    }, "onIdle");
-    const onBusy = /* @__PURE__ */ __name(() => {
-      networkMonitor.once(idleEvent, onIdle);
-      idleTimeout && clearTimeout(idleTimeout);
-    }, "onBusy");
-    const domContentLoadedListener = /* @__PURE__ */ __name(() => {
-      hasDCLFired = true;
-      if (isIdle(networkMonitor)) {
-        onIdle();
-      } else {
-        onBusy();
-      }
-    }, "domContentLoadedListener");
-    const logStatus = createNetworkIdleStatusLogger(networkMonitor, () => hasDCLFired);
-    networkMonitor.on("requeststarted", logStatus);
-    networkMonitor.on("requestfinished", logStatus);
-    networkMonitor.on(busyEvent, logStatus);
-    if (!networkQuietOptions.pretendDCLAlreadyFired) {
-      session.once("Page.domContentEventFired", domContentLoadedListener);
-    } else {
-      domContentLoadedListener();
-    }
-    let canceled = false;
-    cancel = /* @__PURE__ */ __name(() => {
-      if (canceled) return;
-      canceled = true;
-      if (idleTimeout) clearTimeout(idleTimeout);
-      if (!networkQuietOptions.pretendDCLAlreadyFired) {
-        session.off("Page.domContentEventFired", domContentLoadedListener);
-      }
-      networkMonitor.removeListener(busyEvent, onBusy);
-      networkMonitor.removeListener(idleEvent, onIdle);
-      networkMonitor.removeListener("requeststarted", logStatus);
-      networkMonitor.removeListener("requestfinished", logStatus);
-      networkMonitor.removeListener(busyEvent, logStatus);
-    }, "cancel");
-  });
-  return {
-    promise,
-    cancel
-  };
-}
-__name(waitForNetworkIdle, "waitForNetworkIdle");
-function createContinuousNetworkIdleWaiter(networkMonitor, networkQuietOptions) {
-  const { networkQuietThresholdMs, busyEvent, idleEvent, isIdle } = networkQuietOptions;
-  let idleSince = isIdle(networkMonitor) ? performance.now() : null;
-  let idleTimeout;
-  let resolveWait = null;
-  let rejectWait = null;
-  let canceled = false;
-  const scheduleResolve = /* @__PURE__ */ __name((delayMs) => {
-    clearTimeout(idleTimeout);
-    idleTimeout = setTimeout(() => {
-      const resolve = resolveWait;
-      resolveWait = null;
-      rejectWait = null;
-      cancel();
-      resolve?.();
-    }, Math.max(0, delayMs));
-  }, "scheduleResolve");
-  const onIdle = /* @__PURE__ */ __name(() => {
-    if (canceled || idleSince !== null) return;
-    idleSince = performance.now();
-    if (resolveWait) scheduleResolve(networkQuietThresholdMs);
-  }, "onIdle");
-  const onBusy = /* @__PURE__ */ __name(() => {
-    if (canceled) return;
-    idleSince = null;
-    clearTimeout(idleTimeout);
-    idleTimeout = void 0;
-  }, "onBusy");
-  const logStatus = createNetworkIdleStatusLogger(networkMonitor, () => true);
-  networkMonitor.on(idleEvent, onIdle);
-  networkMonitor.on(busyEvent, onBusy);
-  const cancel = /* @__PURE__ */ __name(() => {
-    if (canceled) return;
-    canceled = true;
-    clearTimeout(idleTimeout);
-    idleTimeout = void 0;
-    networkMonitor.removeListener(idleEvent, onIdle);
-    networkMonitor.removeListener(busyEvent, onBusy);
-    networkMonitor.removeListener("requeststarted", logStatus);
-    networkMonitor.removeListener("requestfinished", logStatus);
-    networkMonitor.removeListener(busyEvent, logStatus);
-    const reject = rejectWait;
-    resolveWait = null;
-    rejectWait = null;
-    reject?.(new Error("Wait for network idle canceled"));
-  }, "cancel");
-  const waitForQuiet = /* @__PURE__ */ __name(() => {
-    if (canceled) return Promise.reject(new Error("Wait for network idle canceled"));
-    const remainingMs = idleSince === null ? networkQuietThresholdMs : networkQuietThresholdMs - (performance.now() - idleSince);
-    if (idleSince !== null && remainingMs <= 0) {
-      cancel();
-      return Promise.resolve();
-    }
-    networkMonitor.on("requeststarted", logStatus);
-    networkMonitor.on("requestfinished", logStatus);
-    networkMonitor.on(busyEvent, logStatus);
-    return new Promise((resolve, reject) => {
-      resolveWait = /* @__PURE__ */ __name(() => resolve(void 0), "resolveWait");
-      rejectWait = reject;
-      if (idleSince !== null) scheduleResolve(remainingMs);
-    });
-  }, "waitForQuiet");
-  return { waitForQuiet, cancel };
-}
-__name(createContinuousNetworkIdleWaiter, "createContinuousNetworkIdleWaiter");
-function waitForCPUIdle(session, waitForCPUQuiet) {
-  if (!waitForCPUQuiet) {
-    return {
-      promise: Promise.resolve(),
-      cancel: /* @__PURE__ */ __name(() => void 0, "cancel")
-    };
-  }
-  const executionContext = new ExecutionContext(session);
-  let lastTimeout;
-  let done = false;
-  let cancel = /* @__PURE__ */ __name(() => {
-  }, "cancel");
-  const promise = new Promise((resolve, reject) => {
-    const finish = /* @__PURE__ */ __name((err) => {
-      if (done) return;
-      done = true;
-      clearTimeout(lastTimeout);
-      executionContext.dispose();
-      if (err) reject(err);
-      else resolve();
-    }, "finish");
-    const checkForQuiet = /* @__PURE__ */ __name(async () => {
-      const timeSinceLongTask = await executionContext.evaluate(
-        checkTimeSinceLastLongTaskInPage,
-        { args: [], useIsolation: true }
-      );
-      if (done || !Number.isFinite(timeSinceLongTask)) return;
-      lighthouse_logger_default.verbose("waitFor", `CPU has been idle for ${timeSinceLongTask} ms`);
-      if (timeSinceLongTask >= waitForCPUQuiet) return finish();
-      const timeToWait = waitForCPUQuiet - timeSinceLongTask;
-      lastTimeout = setTimeout(() => checkForQuiet().catch(finish), timeToWait);
-    }, "checkForQuiet");
-    checkForQuiet().catch(finish);
-    cancel = /* @__PURE__ */ __name(() => finish(new Error("Wait for CPU idle canceled")), "cancel");
-  });
-  return {
-    promise,
-    cancel
-  };
-}
-__name(waitForCPUIdle, "waitForCPUIdle");
-function checkTimeSinceLastLongTaskInPage() {
-  if (window.____lastLongTask === void 0) {
-    const navEntry = (
-      /** @type {PerformanceNavigationTiming|undefined} */
-      performance.getEntriesByType("navigation")[0]
-    );
-    window.____lastLongTask = navEntry && navEntry.responseStart || 0;
-    const onEntries = /* @__PURE__ */ __name((entries) => {
-      for (const entry of entries) {
-        window.____lastLongTask = Math.max(window.____lastLongTask || 0, entry.startTime + entry.duration);
-      }
-    }, "onEntries");
-    const observer = new window.PerformanceObserver((list) => onEntries(list.getEntries()));
-    observer.observe({ type: "longtask", buffered: true });
-    const bufferedEntries = observer.takeRecords();
-    onEntries(bufferedEntries);
-    if (bufferedEntries.length >= 200) window.____lastLongTask = performance.now();
-  }
-  return new Promise((resolve) => {
-    const firstAttemptTs = performance.now();
-    const firstAttemptLastLongTaskTs = window.____lastLongTask || 0;
-    setTimeout(() => {
-      const secondAttemptLastLongTaskTs = window.____lastLongTask || 0;
-      const timeSinceLongTask = firstAttemptLastLongTaskTs === secondAttemptLastLongTaskTs ? (
-        // The time of the last long task hasn't changed, the information from our first attempt is accurate.
-        firstAttemptTs - firstAttemptLastLongTaskTs
-      ) : (
-        // The time of the last long task *did* change, we can't really trust the information we have.
-        0
-      );
-      resolve(timeSinceLongTask);
-    }, 150);
-  });
-}
-__name(checkTimeSinceLastLongTaskInPage, "checkTimeSinceLastLongTaskInPage");
-function waitForLoadEvent(session, pauseAfterLoadMs) {
-  let cancel = /* @__PURE__ */ __name(() => {
-    throw new Error("waitForLoadEvent.cancel() called before it was defined");
-  }, "cancel");
-  const promise = new Promise((resolve, reject) => {
-    let loadTimeout;
-    const loadListener = /* @__PURE__ */ __name(function() {
-      loadTimeout = setTimeout(resolve, pauseAfterLoadMs);
-    }, "loadListener");
-    session.once("Page.loadEventFired", loadListener);
-    let canceled = false;
-    cancel = /* @__PURE__ */ __name(() => {
-      if (canceled) return;
-      canceled = true;
-      session.off("Page.loadEventFired", loadListener);
-      loadTimeout && clearTimeout(loadTimeout);
-    }, "cancel");
-  });
-  return {
-    promise,
-    cancel
-  };
-}
-__name(waitForLoadEvent, "waitForLoadEvent");
-async function isPageHung(session) {
-  try {
-    session.setNextProtocolTimeout(1e3);
-    await session.sendCommand("Runtime.evaluate", {
-      expression: '"ping"',
-      returnByValue: true
-    });
-    return false;
-  } catch (err) {
-    try {
-      await Promise.race([session.onCrashPromise(), Promise.resolve()]);
-    } catch (crashErr) {
-      if (crashErr.code === "TARGET_CRASHED") throw crashErr;
-    }
-    if (err.code === "TARGET_CRASHED") throw err;
-    return true;
-  }
-}
-__name(isPageHung, "isPageHung");
-var DEFAULT_WAIT_FUNCTIONS = { waitForFcp, waitForLoadEvent, waitForCPUIdle, waitForNetworkIdle };
-async function waitForFullyLoaded(session, networkMonitor, options, signal) {
-  const {
-    pauseAfterFcpMs,
-    pauseAfterLoadMs,
-    networkQuietThresholdMs,
-    criticalNetworkQuietThresholdMs,
-    cpuQuietThresholdMs,
-    maxWaitForLoadedMs,
-    maxWaitForFcpMs
-  } = options;
-  const { waitForFcp: waitForFcp2, waitForLoadEvent: waitForLoadEvent2, waitForNetworkIdle: waitForNetworkIdle2, waitForCPUIdle: waitForCPUIdle2 } = options._waitForTestOverrides || DEFAULT_WAIT_FUNCTIONS;
-  let maxTimeoutHandle;
-  const effectiveCriticalQuietThresholdMs = criticalNetworkQuietThresholdMs ?? networkQuietThresholdMs;
-  const trackCriticalContinuously = effectiveCriticalQuietThresholdMs < networkQuietThresholdMs;
-  const resolveOnFcp = maxWaitForFcpMs ? waitForFcp2(session, pauseAfterFcpMs, maxWaitForFcpMs) : waitForNothing();
-  const resolveOnLoadEvent = waitForLoadEvent2(session, pauseAfterLoadMs);
-  const resolveOnNetworkIdle = waitForNetworkIdle2(session, networkMonitor, {
-    networkQuietThresholdMs,
-    busyEvent: "network-2-busy",
-    idleEvent: "network-2-idle",
-    isIdle: /* @__PURE__ */ __name((recorder) => recorder.is2Idle(), "isIdle")
-  });
-  const resolveOnCriticalNetworkIdle = trackCriticalContinuously ? waitForNothing() : waitForNetworkIdle2(session, networkMonitor, {
-    networkQuietThresholdMs: effectiveCriticalQuietThresholdMs,
-    busyEvent: "network-critical-busy",
-    idleEvent: "network-critical-idle",
-    isIdle: /* @__PURE__ */ __name((recorder) => recorder.isCriticalIdle(), "isIdle")
-  });
-  const continuousCriticalWaiter = trackCriticalContinuously ? createContinuousNetworkIdleWaiter(networkMonitor, {
-    networkQuietThresholdMs: effectiveCriticalQuietThresholdMs,
-    busyEvent: "network-critical-busy",
-    idleEvent: "network-critical-idle",
-    isIdle: /* @__PURE__ */ __name((recorder) => recorder.isCriticalIdle(), "isIdle")
-  }) : null;
-  let resolveOnCPUIdle = waitForNothing();
-  let done = false;
-  if (lighthouse_logger_default.isVerbose()) {
-    resolveOnFcp.promise.then(() => {
-      lighthouse_logger_default.verbose("waitFor", "resolveOnFcp fired");
-    });
-    resolveOnLoadEvent.promise.then(() => {
-      lighthouse_logger_default.verbose("waitFor", "resolveOnLoadEvent fired");
-    });
-    resolveOnNetworkIdle.promise.then(() => {
-      lighthouse_logger_default.verbose("waitFor", "resolveOnNetworkIdle fired");
-    });
-    if (!trackCriticalContinuously) {
-      resolveOnCriticalNetworkIdle.promise.then(() => {
-        lighthouse_logger_default.verbose("waitFor", "resolveOnCriticalNetworkIdle fired");
-      });
-    }
-  }
-  const loadPromise = Promise.all([
-    resolveOnFcp.promise,
-    resolveOnLoadEvent.promise,
-    resolveOnNetworkIdle.promise,
-    resolveOnCriticalNetworkIdle.promise
-  ]).then(async () => {
-    if (done) return;
-    if (continuousCriticalWaiter) {
-      await continuousCriticalWaiter.waitForQuiet();
-      lighthouse_logger_default.verbose("waitFor", "resolveOnCriticalNetworkIdle fired");
-      if (done) return;
-    }
-    resolveOnCPUIdle = waitForCPUIdle2(session, cpuQuietThresholdMs);
-    return resolveOnCPUIdle.promise;
-  }).then(() => {
-    const cleanupFn2 = /* @__PURE__ */ __name(async function() {
-      lighthouse_logger_default.verbose("waitFor", "loadEventFired and network considered idle");
-      return { timedOut: false };
-    }, "cleanupFn");
-    return cleanupFn2;
-  }).catch((err) => {
-    return function() {
-      throw err;
-    };
-  });
-  const maxTimeoutPromise = new Promise((resolve, reject) => {
-    maxTimeoutHandle = setTimeout(resolve, maxWaitForLoadedMs);
-  }).then((_) => {
-    return async () => {
-      lighthouse_logger_default.warn("waitFor", "Timed out waiting for page load. Checking if page is hung...");
-      if (await isPageHung(session)) {
-        lighthouse_logger_default.warn("waitFor", "Page appears to be hung, killing JavaScript...");
-        void session.sendCommandAndIgnore("Emulation.setScriptExecutionDisabled", { value: true });
-        void session.sendCommandAndIgnore("Runtime.terminateExecution");
-        throw new LighthouseError(LighthouseError.errors.PAGE_HUNG);
-      }
-      const inflightRequestUrls = networkMonitor.getInflightRequests().map((request) => request.url);
-      if (inflightRequestUrls.length > 0) {
-        lighthouse_logger_default.warn(
-          "waitFor",
-          "Remaining inflight requests URLs",
-          inflightRequestUrls
-        );
-      }
-      return { timedOut: true };
-    };
-  });
-  let onAbort = /* @__PURE__ */ __name(() => {
-  }, "onAbort");
-  const abortPromise = new Promise((resolve) => {
-    signal?.throwIfAborted();
-    onAbort = /* @__PURE__ */ __name(() => resolve(async () => ({ timedOut: false })), "onAbort");
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-  const cleanupFn = await Promise.race([
-    loadPromise,
-    maxTimeoutPromise,
-    abortPromise
-  ]);
-  done = true;
-  signal?.removeEventListener("abort", onAbort);
-  maxTimeoutHandle && clearTimeout(maxTimeoutHandle);
-  resolveOnFcp.cancel();
-  resolveOnLoadEvent.cancel();
-  resolveOnNetworkIdle.cancel();
-  resolveOnCriticalNetworkIdle.cancel();
-  continuousCriticalWaiter?.cancel();
-  resolveOnCPUIdle.cancel();
-  return cleanupFn();
-}
-__name(waitForFullyLoaded, "waitForFullyLoaded");
-function waitForUserToContinue(driver) {
-  function createInPagePromise() {
-    let resolve = /* @__PURE__ */ __name(() => {
-    }, "resolve");
-    const promise = new Promise((r) => resolve = r);
-    console.log([
-      `You have enabled Lighthouse navigation debug mode.`,
-      `When you have finished inspecting the page, evaluate "continueLighthouseRun()"`,
-      `in the console to continue with the Lighthouse run.`
-    ].join(" "));
-    window.continueLighthouseRun = resolve;
-    return promise;
-  }
-  __name(createInPagePromise, "createInPagePromise");
-  driver.defaultSession.setNextProtocolTimeout(Infinity);
-  return driver.executionContext.evaluate(createInPagePromise, { args: [], useIsolation: false });
-}
-__name(waitForUserToContinue, "waitForUserToContinue");
-
-// core/gather/driver/navigation.js
 init_constants();
 init_i18n();
 init_url_utils();

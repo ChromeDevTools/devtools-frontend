@@ -54,7 +54,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 Name: @paulirish/trace_engine
 URL: N/A
-Version: 0.0.71
+Version: 0.0.72
 License: BSD-3-Clause
 
 // Copyright 2014 The Chromium Authors
@@ -90,7 +90,7 @@ License: BSD-3-Clause
 
 Name: ard-spec
 URL: https://github.com/ards-project/ard-spec
-Version: 0.91 (03063a3)
+Version: 0.91 (ed38eb8)
 License: Apache-2.0
 
                                  Apache License
@@ -1296,7 +1296,7 @@ SOFTWARE.
 
 Name: tldts-core
 URL: https://github.com/remusao/tldts#readme
-Version: 7.6.6
+Version: 7.6.9
 License: MIT
 
 Copyright (c) 2017 Thomas Parisot, 2018 Rémi Berson
@@ -1318,7 +1318,7 @@ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTH
 
 Name: tldts-icann
 URL: https://github.com/remusao/tldts#readme
-Version: 7.6.6
+Version: 7.6.9
 License: MIT
 
 Copyright (c) 2017 Thomas Parisot, 2018 Rémi Berson

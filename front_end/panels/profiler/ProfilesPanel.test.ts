@@ -10,8 +10,14 @@ import * as Host from '../../core/host/host.js';
 import type * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
+import * as HeapSnapshotModel from '../../models/heap_snapshot/heap_snapshot.js';
 import * as Workspace from '../../models/workspace/workspace.js';
-import {renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
+import {
+  assertScreenshot,
+  doubleRaf,
+  renderElementIntoDOM,
+  setTestUniverseForWidgets,
+} from '../../testing/DOMHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
@@ -879,4 +885,327 @@ describe('ProfilesPanel', () => {
          panel.detach();
        }
      });
+
+  describe('screenshots', () => {
+    async function renderPanelAndAssertScreenshot(
+        panel: Profiler.ProfilesPanel.ProfilesPanel,
+        screenshot: string,
+        prepare?: () => Promise<void>| void,
+        ): Promise<void> {
+      renderElementIntoDOM(panel, {includeCommonStyles: true, width: 900, height: 600});
+      // Establish a containing block for `.panel { position: absolute; inset: 0; }`.
+      assert.instanceOf(panel.element.parentElement, HTMLElement);
+      panel.element.parentElement.style.position = 'relative';
+      try {
+        panel.doResize();
+        await UI.Widget.Widget.allUpdatesComplete;
+        await doubleRaf();
+        if (prepare) {
+          await prepare();
+          await UI.Widget.Widget.allUpdatesComplete;
+          await doubleRaf();
+        }
+        await UI.Widget.Widget.allUpdatesComplete;
+        await doubleRaf();
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+        await assertScreenshot(screenshot);
+      } finally {
+        panel.detach();
+      }
+    }
+
+    function createPopulatedHeapSnapshot():
+        sinon.SinonStubbedInstance<HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy> {
+      const snapshot = sinon.createStubInstance(HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy);
+      sinon.stub(snapshot, 'totalSize').get(() => 100000);
+      snapshot.aggregatesWithFilter.resolves({
+        '(string)': {count: 120, distance: 3, self: 40000, maxRet: 40000, name: '(string)', idxs: [0, 1]},
+        Array: {count: 45, distance: 4, self: 25000, maxRet: 35000, name: 'Array', idxs: [2]},
+        Object: {count: 80, distance: 5, self: 15000, maxRet: 20000, name: 'Object', idxs: [3]},
+      });
+      snapshot.getNativeContextSizes.resolves({nativeContexts: [], sharedSize: 0, noAttributionSize: 0});
+      snapshot.getStatistics.resolves({
+        total: 100000,
+        v8heap: {total: 100000, code: 15000, jsArrays: 25000, strings: 40000, system: 20000},
+        native: {total: 0, typedArrays: 0},
+      });
+      return snapshot;
+    }
+
+    function createPopulatedTrackingHeapSnapshot():
+        sinon.SinonStubbedInstance<HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy> {
+      const snapshot = createPopulatedHeapSnapshot();
+      snapshot.getSamples.resolves(new HeapSnapshotModel.HeapSnapshotModel.Samples(
+          [0, 3000, 6000, 9000, 12000, 15000, 18000, 21000, 24000, 27000, 30000],
+          [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110],
+          [0, 4096, 12288, 8192, 24576, 16384, 32768, 20480, 28672, 12288, 6144],
+          ));
+      snapshot.allocationStack.resolves([
+        {functionName: 'allocateBuffer', scriptName: 'app.js', scriptId: 1, line: 42, column: 8},
+        {functionName: 'renderList', scriptName: 'app.js', scriptId: 1, line: 18, column: 4},
+        {functionName: '', scriptName: 'main.js', scriptId: 0, line: 5, column: 1},
+      ]);
+      snapshot.allocationTracesTops.resolves([
+        new HeapSnapshotModel.HeapSnapshotModel.SerializedAllocationNode(1, 'allocateBuffer', 'app.js', 1, 42, 8, 120,
+                                                                         49152, 80, 32768, true),
+        new HeapSnapshotModel.HeapSnapshotModel.SerializedAllocationNode(2, 'createItem', 'app.js', 1, 24, 4, 60, 24576,
+                                                                         40, 16384, false),
+        new HeapSnapshotModel.HeapSnapshotModel.SerializedAllocationNode(3, 'parsePayload', 'parser.js', 2, 11, 2, 30,
+                                                                         12288, 15, 6144, false),
+      ]);
+      snapshot.areNodesIgnoredInRetainersView.resolves(false);
+
+      const emptyProvider = sinon.createStubInstance(HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProviderProxy);
+      emptyProvider.isEmpty.resolves(true);
+      emptyProvider.sortAndRewind.resolves();
+      emptyProvider.serializeItemsRange.resolves(new HeapSnapshotModel.HeapSnapshotModel.ItemsRange(0, 0, 0, []));
+
+      const retainersProvider = sinon.createStubInstance(HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProviderProxy);
+      retainersProvider.isEmpty.resolves(false);
+      retainersProvider.sortAndRewind.resolves();
+      const storeNode = new HeapSnapshotModel.HeapSnapshotModel.Node(101, 'AppStore', 2, 10, 40000, 1024, 'object');
+      const detachedNode =
+          new HeapSnapshotModel.HeapSnapshotModel.Node(202, 'Detached HTMLDivElement', 3, 20, 20000, 512, 'object');
+      detachedNode.detachedDOMTreeNode = true;
+      retainersProvider.serializeItemsRange.resolves(new HeapSnapshotModel.HeapSnapshotModel.ItemsRange(0, 2, 2, [
+        new HeapSnapshotModel.HeapSnapshotModel.Edge('cache', storeNode, 'property', 1),
+        new HeapSnapshotModel.HeapSnapshotModel.Edge('node', detachedNode, 'property', 2),
+      ]));
+
+      snapshot.createRetainingEdgesProvider.returns(emptyProvider);
+      snapshot.createRetainingEdgesProvider.withArgs(1).returns(retainersProvider);
+      return snapshot;
+    }
+
+    it('renders the profiles panel with sidebar and launcher view', async () => {
+      const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+      const profile = createHeapSnapshotProfile('Snapshot 1');
+      panel.addProfileHeader(profile);
+      panel.showLauncherView();
+      await renderPanelAndAssertScreenshot(panel, 'profiler/profiles_panel_launcher.png');
+    });
+
+    it('renders a heap snapshot summary view with constructors grid and retainers split', async () => {
+      const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+      const profile = createHeapSnapshotProfile('Snapshot 1');
+      profile.fulfillLoad(createPopulatedHeapSnapshot());
+      panel.addProfileHeader(profile);
+      panel.showProfile(profile);
+      await renderPanelAndAssertScreenshot(panel, 'profiler/profiles_panel_heap_snapshot.png');
+    });
+
+    it('renders a heap snapshot statistics view with pie chart', async () => {
+      const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+      const profile = createHeapSnapshotProfile('Snapshot 1');
+      profile.fulfillLoad(createPopulatedHeapSnapshot());
+      panel.addProfileHeader(profile);
+      const view = panel.showProfile(profile) as Profiler.HeapSnapshotView.HeapSnapshotView;
+      await renderPanelAndAssertScreenshot(panel, 'profiler/profiles_panel_heap_statistics.png', () => {
+        const statsIdx =
+            view.perspectives.findIndex(p => p.type === Profiler.HeapSnapshotView.PerspectiveType.STATISTICS);
+        view.changePerspective(statsIdx);
+      });
+    });
+
+    it('renders a sampling heap profile flame chart inside the panel', async () => {
+      const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+      const profileType = ProfilesPanel.registry.samplingHeapProfileType;
+      const profile = new Profiler.HeapProfileView.SamplingHeapProfileHeader(null, profileType, 'Profile 1');
+      const samplingProfile: Protocol.HeapProfiler.SamplingHeapProfile = {
+        head: {
+          callFrame: {
+            functionName: '(root)',
+            scriptId: '0' as Protocol.Runtime.ScriptId,
+            url: '',
+            lineNumber: 0,
+            columnNumber: 0,
+          },
+          selfSize: 0,
+          id: 1,
+          children: [
+            {
+              callFrame: {
+                functionName: 'render',
+                scriptId: '1' as Protocol.Runtime.ScriptId,
+                url: 'app.js',
+                lineNumber: 12,
+                columnNumber: 4,
+              },
+              selfSize: 24576,
+              id: 2,
+              children: [{
+                callFrame: {
+                  functionName: 'allocate',
+                  scriptId: '1' as Protocol.Runtime.ScriptId,
+                  url: 'app.js',
+                  lineNumber: 42,
+                  columnNumber: 8,
+                },
+                selfSize: 75424,
+                id: 3,
+                children: [],
+              }],
+            },
+          ],
+        },
+        samples: [{size: 24576, nodeId: 2, ordinal: 1}, {size: 75424, nodeId: 3, ordinal: 2}],
+      };
+      sinon.stub(profile, 'protocolProfile').returns(samplingProfile);
+      panel.addProfileHeader(profile);
+      const view = panel.showProfile(profile) as Profiler.HeapProfileView.HeapProfileView;
+      await renderPanelAndAssertScreenshot(panel, 'profiler/profiles_panel_sampling_flame_chart.png', () => {
+        view.viewType.set(Profiler.HeapProfileView.ViewTypes.FLAME);
+        view.changeView();
+      });
+    });
+
+    it('renders a tracking heap snapshot with timeline overview and allocation stack tab', async () => {
+      const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+      const profileType = ProfilesPanel.registry.trackingHeapSnapshotProfileType;
+      profileType.recordAllocationStacksSetting().set(true);
+      const profile = new Profiler.HeapSnapshotView.HeapProfileHeader(null, profileType, 'Snapshot 1');
+      profile.setFromFile();
+      const snapshot = createPopulatedTrackingHeapSnapshot();
+      profile.fulfillLoad(snapshot);
+      panel.addProfileHeader(profile);
+      const view = panel.showProfile(profile) as Profiler.HeapSnapshotView.HeapSnapshotView;
+      await renderPanelAndAssertScreenshot(
+          panel, 'profiler/profiles_panel_heap_timeline_allocation_stack.png', async () => {
+            const selectedNode = sinon.createStubInstance(Profiler.HeapSnapshotGridNodes.HeapSnapshotGridNode);
+            selectedNode.retainersDataSource.returns({snapshot, snapshotNodeIndex: 1, snapshotNodeId: 42});
+            view.setSelectedNodeForDetailsView(selectedNode);
+            await UI.Widget.Widget.allUpdatesComplete;
+            await doubleRaf();
+
+            const tabbedPane = panel.contentElement.querySelector<UI.TabbedPane.TabbedPaneElement>(
+                'devtools-tabbed-pane#heap-snapshot-details-resizer');
+            assert.isNotNull(tabbedPane);
+            tabbedPane.selectedTab = 'allocation-stack';
+
+            const overviewElement = panel.contentElement.querySelector('#heap-recording-view');
+            assert.instanceOf(overviewElement, UI.Widget.WidgetElement);
+            const overview = overviewElement.getWidget();
+            assert.instanceOf(overview, Profiler.HeapTimelineOverview.HeapTimelineOverview);
+            overview.update();
+          });
+    });
+
+    it('renders a tracking heap snapshot allocation perspective with retainers tab', async () => {
+      const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+      const profileType = ProfilesPanel.registry.trackingHeapSnapshotProfileType;
+      profileType.recordAllocationStacksSetting().set(true);
+      const profile = new Profiler.HeapSnapshotView.HeapProfileHeader(null, profileType, 'Snapshot 1');
+      const snapshot = createPopulatedTrackingHeapSnapshot();
+      profile.fulfillLoad(snapshot);
+      panel.addProfileHeader(profile);
+      const view = panel.showProfile(profile) as Profiler.HeapSnapshotView.HeapSnapshotView;
+      await renderPanelAndAssertScreenshot(panel, 'profiler/profiles_panel_heap_allocation.png', async () => {
+        const allocIdx =
+            view.perspectives.findIndex(p => p.type === Profiler.HeapSnapshotView.PerspectiveType.ALLOCATION);
+        view.changePerspective(allocIdx);
+        await UI.Widget.Widget.allUpdatesComplete;
+        await doubleRaf();
+
+        const allocSplitEl =
+            panel.contentElement.querySelector('devtools-split-view[resizer="heap-snapshot-allocation-resizer"]');
+        const allocSplit = allocSplitEl ? UI.Widget.Widget.get(allocSplitEl) : null;
+        assert.instanceOf(allocSplit, UI.SplitWidget.SplitWidget);
+        allocSplit.setSidebarSize(340);
+
+        const mainSplitEl =
+            panel.contentElement.querySelector('devtools-split-view[resizer="heap-snapshot-details-resizer"]');
+        const mainSplit = mainSplitEl ? UI.Widget.Widget.get(mainSplitEl) : null;
+        assert.instanceOf(mainSplit, UI.SplitWidget.SplitWidget);
+        mainSplit.setSidebarSize(140);
+
+        const allocationNode = sinon.createStubInstance(Profiler.HeapSnapshotGridNodes.AllocationGridNode);
+        allocationNode.allocationNodeId.returns(1);
+        view.onSelectAllocationNode(allocationNode);
+        await UI.Widget.Widget.allUpdatesComplete;
+        await doubleRaf();
+
+        const selectedNode = sinon.createStubInstance(Profiler.HeapSnapshotGridNodes.HeapSnapshotGridNode);
+        selectedNode.retainersDataSource.returns({snapshot, snapshotNodeIndex: 1, snapshotNodeId: 42});
+        view.setSelectedNodeForDetailsView(selectedNode);
+      });
+    });
+
+    it('renders a detached elements profile inside the panel', async () => {
+      void universe.debuggerWorkspaceBinding;
+      void universe.cssWorkspaceBinding;
+      const target = universe.createTarget();
+      const heapProfilerModel = target.model(SDK.HeapProfilerModel.HeapProfilerModel);
+      assert.exists(heapProfilerModel);
+
+      const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+      const detachedElements: Protocol.DOM.DetachedElementInfo[] = [
+        {
+          treeNode: {
+            nodeId: 1 as Protocol.DOM.NodeId,
+            backendNodeId: 1 as Protocol.DOM.BackendNodeId,
+            nodeType: Node.ELEMENT_NODE,
+            nodeName: 'DIV',
+            localName: 'div',
+            nodeValue: '',
+            childNodeCount: 1,
+            children: [{
+              nodeId: 2 as Protocol.DOM.NodeId,
+              backendNodeId: 2 as Protocol.DOM.BackendNodeId,
+              nodeType: Node.TEXT_NODE,
+              nodeName: '#text',
+              localName: '',
+              nodeValue: 'Detached item',
+            }],
+          },
+          retainedNodeIds: [1, 2] as Protocol.DOM.NodeId[],
+        },
+        {
+          treeNode: {
+            nodeId: 3 as Protocol.DOM.NodeId,
+            backendNodeId: 3 as Protocol.DOM.BackendNodeId,
+            nodeType: Node.ELEMENT_NODE,
+            nodeName: 'SECTION',
+            localName: 'section',
+            nodeValue: '',
+            childNodeCount: 2,
+            children: [
+              {
+                nodeId: 4 as Protocol.DOM.NodeId,
+                backendNodeId: 4 as Protocol.DOM.BackendNodeId,
+                nodeType: Node.ELEMENT_NODE,
+                nodeName: 'DIV',
+                localName: 'div',
+                nodeValue: '',
+              },
+              {
+                nodeId: 5 as Protocol.DOM.NodeId,
+                backendNodeId: 5 as Protocol.DOM.BackendNodeId,
+                nodeType: Node.ELEMENT_NODE,
+                nodeName: 'SPAN',
+                localName: 'span',
+                nodeValue: '',
+                childNodeCount: 1,
+                children: [{
+                  nodeId: 6 as Protocol.DOM.NodeId,
+                  backendNodeId: 6 as Protocol.DOM.BackendNodeId,
+                  nodeType: Node.TEXT_NODE,
+                  nodeName: '#text',
+                  localName: '',
+                  nodeValue: 'Nested label',
+                }],
+              },
+            ],
+          },
+          retainedNodeIds: [3, 4, 5, 6] as Protocol.DOM.NodeId[],
+        },
+      ];
+      const profile = new Profiler.HeapDetachedElementsView.DetachedElementsProfileHeader(
+          heapProfilerModel, ProfilesPanel.registry.detachedElementProfileType, detachedElements);
+      panel.addProfileHeader(profile);
+      panel.showProfile(profile);
+      await renderPanelAndAssertScreenshot(panel, 'profiler/profiles_panel_detached_elements.png');
+    });
+  });
 });

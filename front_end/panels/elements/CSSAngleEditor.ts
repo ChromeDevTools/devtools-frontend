@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import * as Common from '../../../../core/common/common.js';
-import * as Lit from '../../../lit/lit.js';
-import * as VisualLogging from '../../../visual_logging/visual_logging.js';
-import * as UI from '../../legacy.js';
+import * as Common from '../../core/common/common.js';
+import * as UI from '../../ui/legacy/legacy.js';
+import * as Lit from '../../ui/lit/lit.js';
+import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import cssAngleEditorStyles from './cssAngleEditor.css.js';
 import {

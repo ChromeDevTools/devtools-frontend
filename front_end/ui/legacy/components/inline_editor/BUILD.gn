@@ -13,8 +13,6 @@ generate_css("css_files") {
   sources = [
     "bezierEditor.css",
     "colorSwatch.css",
-    "cssAngleEditor.css",
-    "cssAngleSwatch.css",
     "cssShadowEditor.css",
     "positionAreaEditor.css",
     "swatchPopover.css",
@@ -27,9 +25,6 @@ devtools_ui_module("inline_editor") {
     "AnimationTimingUI.ts",
     "BezierEditor.ts",
     "BezierUI.ts",
-    "CSSAngleEditor.ts",
-    "CSSAngleSwatch.ts",
-    "CSSAngleUtils.ts",
     "CSSLinearEasingModel.ts",
     "CSSShadowEditor.ts",
     "ColorSwatch.ts",

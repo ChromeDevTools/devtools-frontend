@@ -46,6 +46,7 @@ import {
 } from './ColorSwatchPopoverIcon.js';
 import * as ElementsComponents from './components/components.js';
 import {CSSAngle} from './CSSAngle.js';
+import * as CSSAngleUtils from './CSSAngleUtils.js';
 import {cssRuleValidatorsMap, type Hint} from './CSSRuleValidator.js';
 import {renderCSSShadowSwatch} from './CSSShadowSwatch.js';
 import {CSSValueTraceView} from './CSSValueTraceView.js';
@@ -711,7 +712,7 @@ export class ColorRenderer extends ColorRendererBase {
   }
 
   #getValueChild(match: SDK.CSSPropertyParserMatchers.ColorMatch, context: RenderingContext,
-                 onAngle?: (angle: InlineEditor.CSSAngleUtils.Angle) => void): {
+                 onAngle?: (angle: CSSAngleUtils.Angle) => void): {
     valueChild: LitTemplate,
     childTracingContexts?: TracingContext[],
   } {
@@ -742,7 +743,7 @@ export class ColorRenderer extends ColorRendererBase {
     // For hsl/hwb colors, hook up the angle swatch for the hue.
     const onAngle = match.node.name === 'CallExpression' &&
             context.ast.text(match.node.getChild('Callee')).match(/^(hsla?|hwba?)/) ?
-        (angle: InlineEditor.CSSAngleUtils.Angle) :
+        (angle: CSSAngleUtils.Angle) :
         void => {
           const hue = Common.Color.parseHueNumeric(`${angle.value}${angle.unit}`);
           const color = colorSwatch?.color;
@@ -1209,7 +1210,7 @@ export class AngleRenderer extends AngleRendererBase {
       if (backgroundNode) {
         cssAngle.updateProperty(context.matchedResult.getComputedText(backgroundNode, m => m === match ? value : null));
       }
-      const angle = InlineEditor.CSSAngleUtils.parseText(value);
+      const angle = CSSAngleUtils.parseText(value);
       if (angle) {
         context.callbacks.onAngle?.(angle);
       }

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import * as Lit from '../../../lit/lit.js';
+import * as Lit from '../../ui/lit/lit.js';
 
 import cssAngleSwatchStyles from './cssAngleSwatch.css.js';
 import {type Angle, get2DTranslationsForAngle} from './CSSAngleUtils.js';

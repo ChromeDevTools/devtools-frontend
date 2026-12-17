@@ -38,6 +38,9 @@ import * as ColorMixSwatch from './ColorMixSwatch.js';
 import * as ColorSwatchPopoverIcon from './ColorSwatchPopoverIcon.js';
 import * as ComputedStyleWidget from './ComputedStyleWidget.js';
 import * as CSSAngle from './CSSAngle.js';
+import * as CSSAngleEditor from './CSSAngleEditor.js';
+import * as CSSAngleSwatch from './CSSAngleSwatch.js';
+import * as CSSAngleUtils from './CSSAngleUtils.js';
 import * as CSSRuleValidator from './CSSRuleValidator.js';
 import * as CSSShadowSwatch from './CSSShadowSwatch.js';
 import * as CSSSpecificityBreakdown from './CSSSpecificityBreakdown.js';
@@ -78,6 +81,9 @@ export {
   ColorSwatchPopoverIcon,
   ComputedStyleWidget,
   CSSAngle,
+  CSSAngleEditor,
+  CSSAngleSwatch,
+  CSSAngleUtils,
   CSSRuleValidator,
   CSSShadowSwatch,
   CSSSpecificityBreakdown,

@@ -7,9 +7,6 @@ import * as AnimationTimingUI from './AnimationTimingUI.js';
 import * as BezierEditor from './BezierEditor.js';
 import * as BezierUI from './BezierUI.js';
 import * as ColorSwatch from './ColorSwatch.js';
-import * as CSSAngleEditor from './CSSAngleEditor.js';
-import * as CSSAngleSwatch from './CSSAngleSwatch.js';
-import * as CSSAngleUtils from './CSSAngleUtils.js';
 import * as CSSLinearEasingModel from './CSSLinearEasingModel.js';
 import * as CSSShadowEditor from './CSSShadowEditor.js';
 import * as InlineEditorUtils from './InlineEditorUtils.js';
@@ -22,9 +19,6 @@ export {
   BezierEditor,
   BezierUI,
   ColorSwatch,
-  CSSAngleEditor,
-  CSSAngleSwatch,
-  CSSAngleUtils,
   CSSLinearEasingModel,
   CSSShadowEditor,
   InlineEditorUtils,

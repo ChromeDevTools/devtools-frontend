@@ -946,7 +946,7 @@ describe('StylePropertyTreeElement', () => {
       assert.instanceOf(angle, Elements.CSSAngle.CSSAngle);
       parts[0] = 'inset 12px 13px 14px 15px hsl(200deg, 50%, 25%)';
       edit('changing the hue', text(),
-           () => angle.updateAngle({value: 200, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG}));
+           () => angle.updateAngle({value: 200, unit: Elements.CSSAngleUtils.AngleUnit.DEG}));
 
       const secondEditor = openShadowEditor(second);
       // Inserting the blur radius between the y offset and the color of --y-color expands the var().
@@ -979,10 +979,10 @@ describe('StylePropertyTreeElement', () => {
 
       parts[0] = '180deg';
       edit('changing the first angle', text(),
-           () => first.updateAngle({value: 180, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG}));
+           () => first.updateAngle({value: 180, unit: Elements.CSSAngleUtils.AngleUnit.DEG}));
       parts[1] = '90deg';
       edit('changing the second angle', text(),
-           () => second.updateAngle({value: 90, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG}));
+           () => second.updateAngle({value: 90, unit: Elements.CSSAngleUtils.AngleUnit.DEG}));
 
       // Shift-clicking the swatch switches the angle to the next unit. Nothing is applied for that, the new unit becomes
       // part of the property with the next edit.
@@ -993,10 +993,10 @@ describe('StylePropertyTreeElement', () => {
       // The second angle is edited in the new unit from now on, whereas the first angle keeps its unit.
       parts[1] = '200grad';
       edit('changing the second angle in the new unit', text(),
-           () => second.updateAngle({value: 180, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG}));
+           () => second.updateAngle({value: 180, unit: Elements.CSSAngleUtils.AngleUnit.DEG}));
       parts[0] = '270deg';
       edit('changing the first angle again', text(),
-           () => first.updateAngle({value: 270, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG}));
+           () => first.updateAngle({value: 270, unit: Elements.CSSAngleUtils.AngleUnit.DEG}));
       commit(text(), () => second.onPopoverToggled?.(false, second));
     });
 
@@ -1019,7 +1019,7 @@ describe('StylePropertyTreeElement', () => {
 
       parts[0] = '90deg';
       edit('changing the angle', text(),
-           () => angle.updateAngle({value: 90, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG}));
+           () => angle.updateAngle({value: 90, unit: Elements.CSSAngleUtils.AngleUnit.DEG}));
 
       // Shift-clicking the swatch switches the angle to the next unit. Nothing is applied for that, the new unit becomes
       // part of the property with the next edit.
@@ -1030,7 +1030,7 @@ describe('StylePropertyTreeElement', () => {
       // The angle is edited in the new unit from now on.
       parts[0] = '200grad';
       edit('changing the angle in the new unit', text(),
-           () => angle.updateAngle({value: 180, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG}));
+           () => angle.updateAngle({value: 180, unit: Elements.CSSAngleUtils.AngleUnit.DEG}));
       commit(text(), () => angle.onPopoverToggled?.(false, angle));
 
       parts[1] = '#ff8000';
@@ -1636,7 +1636,7 @@ describe('StylePropertyTreeElement', () => {
       assert.exists(angleEl);
       const angleSwatch = LegacyUI.Widget.Widget.get(angleEl);
       assert.instanceOf(angleSwatch, Elements.CSSAngle.CSSAngle);
-      angleSwatch.updateAngle({value: 130, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      angleSwatch.updateAngle({value: 130, unit: Elements.CSSAngleUtils.AngleUnit.DEG});
       assert.strictEqual(colorSwatch.color?.asString(Common.Color.Format.HSL), 'hsl(130deg 50% 25%)');
       sinon.assert.calledOnce(eventHandler);
       assert.strictEqual(eventHandler.args[0][0].data.color, colorSwatch.color);
@@ -2593,13 +2593,13 @@ describe('StylePropertyTreeElement', () => {
 
     it('shows the color of an hsl() with the edited hue in the editor', async () => {
       const {angle} = await renderAngle('color', 'hsl(120deg, 100%, 50%)');
-      angle.updateAngle({value: 240, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      angle.updateAngle({value: 240, unit: Elements.CSSAngleUtils.AngleUnit.DEG});
       assert.strictEqual(angle.propertyValue, 'hsl(240deg, 100%, 50%)');
     });
 
     it('shows the color of an hsl() with a hue that was edited to 0 in the editor', async () => {
       const {angle} = await renderAngle('color', 'hsl(120deg, 100%, 50%)');
-      angle.updateAngle({value: 0, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      angle.updateAngle({value: 0, unit: Elements.CSSAngleUtils.AngleUnit.DEG});
       assert.strictEqual(angle.propertyValue, 'hsl(0deg, 100%, 50%)');
     });
 
@@ -2608,10 +2608,10 @@ describe('StylePropertyTreeElement', () => {
       const colorSwatch = valueElement.querySelector('devtools-color-swatch');
       assert.exists(colorSwatch);
 
-      angle.updateAngle({value: 240, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      angle.updateAngle({value: 240, unit: Elements.CSSAngleUtils.AngleUnit.DEG});
       assert.strictEqual(colorSwatch.color?.asString(Common.Color.Format.HSL), 'hsl(240deg 100% 50%)');
 
-      angle.updateAngle({value: 0, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      angle.updateAngle({value: 0, unit: Elements.CSSAngleUtils.AngleUnit.DEG});
       assert.strictEqual(colorSwatch.color?.asString(Common.Color.Format.HSL), 'hsl(0deg 100% 50%)');
     });
 
@@ -2622,7 +2622,7 @@ describe('StylePropertyTreeElement', () => {
 
     it('shows the gradient with the edited angle in the editor', async () => {
       const {angle} = await renderAngle('background', 'linear-gradient(45deg, red, var(--blue))');
-      angle.updateAngle({value: 50, unit: InlineEditor.CSSAngleUtils.AngleUnit.DEG});
+      angle.updateAngle({value: 50, unit: Elements.CSSAngleUtils.AngleUnit.DEG});
       assert.strictEqual(angle.propertyValue, 'linear-gradient(50deg, red, blue)');
     });
   });

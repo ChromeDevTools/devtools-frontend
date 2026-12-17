@@ -8,12 +8,12 @@ import * as i18n from '../../core/i18n/i18n.js';
 import type * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as CodeMirror from '../../third_party/codemirror.next/codemirror.next.js';
-import type * as InlineEditor from '../../ui/legacy/components/inline_editor/inline_editor.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {AsyncDirective, Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
+import type {Angle} from './CSSAngleUtils.js';
 import {ImagePreviewPopover} from './ImagePreviewPopover.js';
 import {unescapeCssString} from './StylesSidebarPane.js';
 
@@ -516,7 +516,7 @@ export interface RenderingCallbacks {
   /**
    * Called by a child angle renderer whenever the angle changes.
    */
-  onAngle?: (angle: InlineEditor.CSSAngleUtils.Angle) => void;
+  onAngle?: (angle: Angle) => void;
 }
 
 /**

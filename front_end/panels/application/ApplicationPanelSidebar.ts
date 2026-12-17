@@ -645,10 +645,7 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox implements SDK.Targe
         return;
       }
       this.sidebarTree.addEventListener(UI.TreeOutline.Events.ElementAttached, this.treeElementAdded, this);
-      for (let current = this.sidebarTree.firstChild(); current;
-           current = current.traverseNextTreeElement(false, null, true)) {
-        this.treeElementAdded({data: current});
-      }
+      this.treeElementAdded({data: this.sidebarTree.rootElement()});
       const currentSelection = this.panel.lastSelectedItemPath();
       if (!currentSelection.length && !this.sidebarTree.selectedTreeElement) {
         manifestTreeElement.selectWithoutTriggeringOnSelect();
@@ -848,26 +845,51 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox implements SDK.Targe
     if (!selection.length) {
       return;
     }
-    const element = event.data;
-    const elementPath = [element as UI.TreeOutline.TreeElement | ApplicationPanelTreeElement];
-    for (let parent = element.parent as UI.TreeOutline.TreeElement | ApplicationPanelTreeElement | null;
-         parent && 'itemURL' in parent && parent.itemURL; parent = parent.parent) {
-      elementPath.push(parent);
+    const getElementPath =
+        (element: UI.TreeOutline.TreeElement): Array<UI.TreeOutline.TreeElement|ApplicationPanelTreeElement> => {
+          const elementPath = [element as UI.TreeOutline.TreeElement | ApplicationPanelTreeElement];
+          for (let parent = element.parent as UI.TreeOutline.TreeElement | ApplicationPanelTreeElement | null;
+               parent && 'itemURL' in parent && parent.itemURL; parent = parent.parent) {
+            elementPath.push(parent);
+          }
+          return elementPath;
+        };
+
+    let bestMatchDepth = 0;
+    if (this.sidebarTree?.selectedTreeElement) {
+      const selectedPath = getElementPath(this.sidebarTree.selectedTreeElement);
+      let i = selection.length - 1;
+      let j = selectedPath.length - 1;
+      while (i >= 0 && j >= 0 && selection[i] === (selectedPath[j] as ApplicationPanelTreeElement).itemURL) {
+        bestMatchDepth++;
+        i--;
+        j--;
+      }
     }
 
-    let i = selection.length - 1;
-    let j = elementPath.length - 1;
-    while (i >= 0 && j >= 0 && selection[i] === (elementPath[j] as ApplicationPanelTreeElement).itemURL) {
-      if (!elementPath[j].expanded) {
-        if (i > 0) {
+    let elementToSelect: UI.TreeOutline.TreeElement|null = null;
+    for (let element: UI.TreeOutline.TreeElement|null = event.data; element;
+         element = element.traverseNextTreeElement(false, event.data, true)) {
+      const elementPath = getElementPath(element);
+
+      let i = selection.length - 1;
+      let j = elementPath.length - 1;
+      let matchDepth = 0;
+      while (i >= 0 && j >= 0 && selection[i] === (elementPath[j] as ApplicationPanelTreeElement).itemURL) {
+        matchDepth++;
+        if (i > 0 && !elementPath[j].expanded) {
           elementPath[j].expand();
         }
-        if (!elementPath[j].selected) {
-          elementPath[j].select();
+        if (matchDepth > bestMatchDepth) {
+          bestMatchDepth = matchDepth;
+          elementToSelect = elementPath[j];
         }
+        i--;
+        j--;
       }
-      i--;
-      j--;
+    }
+    if (elementToSelect && !elementToSelect.selected) {
+      elementToSelect.select();
     }
   }
 

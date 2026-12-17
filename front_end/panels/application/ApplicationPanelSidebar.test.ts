@@ -516,6 +516,36 @@ describe('ApplicationPanelSidebar', () => {
     assert.isTrue(recreatedElement.selected);
     sinon.assert.calledOnceWithExactly(showDOMStorageSpy, recreatedStorage);
   });
+
+  it('restores selection to a frame resource added before top-level frame update completes', async () => {
+    const panel = Application.ResourcesPanel.ResourcesPanel.instance({forceNew: true});
+    panel.setLastSelectedItemPath([
+      urlString`https://example.com/app.js`,
+      urlString`category://JavaScript`,
+      urlString`frame://`,
+    ]);
+    const sidebar = await Application.ResourcesPanel.ResourcesPanel.showAndGetSidebar();
+    await sidebar.updateComplete;
+
+    const frame = getMainFrame(target);
+    createResource(frame, urlString`https://example.com/app.js`, 'text/javascript', '');
+    sidebar.requestUpdate();
+    await sidebar.updateComplete;
+
+    const tree = sidebar.contentElement.querySelector('devtools-tree');
+    assert.exists(tree);
+    const selected = tree.getInternalTreeOutlineForTest().selectedTreeElement;
+    assert.instanceOf(selected, Application.ApplicationPanelSidebar.FrameResourceTreeElement);
+    assert.strictEqual(selected.itemURL, urlString`https://example.com/app.js`);
+
+    createResource(frame, urlString`https://example.com/other.js`, 'text/javascript', '');
+    sidebar.requestUpdate();
+    await sidebar.updateComplete;
+
+    const selectedAfterSibling = tree.getInternalTreeOutlineForTest().selectedTreeElement;
+    assert.instanceOf(selectedAfterSibling, Application.ApplicationPanelSidebar.FrameResourceTreeElement);
+    assert.strictEqual(selectedAfterSibling.itemURL, urlString`https://example.com/app.js`);
+  });
 });
 
 describe('IDBDatabaseTreeElement', () => {

@@ -68,6 +68,24 @@ export class Switch extends HTMLElement {
     this.dispatchEvent(new SwitchChangeEvent(this.#checked));
   };
 
+  /**
+   * Native checkboxes toggle on Space but ignore Enter. Calls `.click()` on
+   * unmodified Enter so `disabled`, `SwitchChangeEvent`, and visual logging
+   * stay in sync. Swallows repeated Enter events before returning so holding
+   * the key does not trigger parent handlers or submit an enclosing form.
+   */
+  #handleKeyDown = (ev: KeyboardEvent): void => {
+    if (ev.key !== 'Enter' || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) {
+      return;
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (ev.repeat) {
+      return;
+    }
+    (ev.target as HTMLInputElement).click();
+  };
+
   #render(): void {
     const jslog = this.#jslogContext && VisualLogging.toggle(this.#jslogContext).track({change: true});
     /* eslint-disable @devtools/no-raw-checkbox-input -- Toggle control around native checkbox in shadow DOM. */
@@ -78,6 +96,7 @@ export class Switch extends HTMLElement {
       <input type="checkbox"
         aria-label=${this.#label || nothing}
         @change=${this.#handleChange}
+        @keydown=${this.#handleKeyDown}
         ?disabled=${this.#disabled}
         .checked=${this.#checked}
       >

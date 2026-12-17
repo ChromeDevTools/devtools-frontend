@@ -2,12 +2,16 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import '../../ui/components/buttons/buttons.js';
+import '../../ui/kit/kit.js';
+
 import {assert} from 'chai';
 import {after, afterEach, before, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
+import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
@@ -23,7 +27,7 @@ import {
   stripId,
 } from '../../testing/AiAssistanceHelpers.js';
 import {findMenuItemWithLabel} from '../../testing/ContextMenuHelpers.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {
   createTarget,
   deinitializeGlobalVars,
@@ -6324,5 +6328,134 @@ describe('AiAssistancePanel.ActionDelegate', () => {
 
     const [size] = await setDrawerSizeCall;
     assert.strictEqual(size, totalSizeStub / 4);
+  });
+});
+
+describe('view', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
+
+  const baseToolbarInput = {
+    onNewChatClick: () => {},
+    populateHistoryMenu: () => {},
+    onDeleteClick: () => {},
+    onExportConversationClick: () => {},
+    onHelpClick: () => {},
+    onSettingsClick: () => {},
+    showChatActions: false,
+    showActiveConversationActions: false,
+    isLoading: false,
+  };
+
+  function createPanelContainer(): UI.Widget.VBox {
+    const panel = new UI.Widget.VBox();
+    panel.element.classList.add('panel', 'freestyler');
+    renderElementIntoDOM(panel, {includeCommonStyles: true, width: 600, height: 400});
+    if (panel.element.parentElement) {
+      panel.element.parentElement.style.position = 'relative';
+    }
+    return panel;
+  }
+
+  it('renders toolbar and fill-panel disabled view', async () => {
+    const panel = createPanelContainer();
+
+    AiAssistancePanel.defaultView(
+        {
+          ...baseToolbarInput,
+          state: AiAssistancePanel.ViewState.DISABLED_VIEW,
+          props: {
+            aidaAvailability: Host.AidaClient.AidaAccessPreconditions.NO_ACCOUNT_EMAIL,
+          },
+        },
+        {},
+        panel.contentElement,
+    );
+
+    await UI.Widget.Widget.flushPendingUpdatesForTesting();
+    await doubleRaf();
+    await assertScreenshot('ai_assistance/ai_assistance_panel_disabled.png');
+  });
+
+  it('renders toolbar, chat view, and walkthrough sidebar in split view', async () => {
+    const panel = createPanelContainer();
+
+    const userMessage: AiAssistancePanel.ChatMessage.UserChatMessage = {
+      entity: AiAssistancePanel.ChatMessage.ChatMessageEntity.USER,
+      id: 'user-1',
+      text: 'Why is this element centered?',
+    };
+    const modelMessage: AiAssistancePanel.ChatMessage.ModelChatMessage = {
+      entity: AiAssistancePanel.ChatMessage.ChatMessageEntity.MODEL,
+      id: 'model-1',
+      parts: [
+        {
+          type: 'step',
+          step: {
+            state: {type: 'completed'},
+            title: 'Inspecting computed styles',
+            thought: 'Checking flex alignment properties.',
+          },
+        },
+        {
+          type: 'answer',
+          text: 'The container uses flex centering.',
+        },
+      ],
+    };
+
+    AiAssistancePanel.defaultView(
+        {
+          ...baseToolbarInput,
+          showChatActions: true,
+          showActiveConversationActions: true,
+          state: AiAssistancePanel.ViewState.CHAT_VIEW,
+          props: {
+            onTextSubmit: () => true,
+            onInspectElementClick: () => {},
+            onFeedbackSubmit: () => {},
+            onCancelClick: () => {},
+            onContextClick: () => {},
+            onNewConversation: () => {},
+            onCopyResponseClick: () => {},
+            onContextRemoved: null,
+            onContextAdd: null,
+            conversationMarkdown: '',
+            onExportConversation: null,
+            inspectElementToggled: false,
+            messages: [userMessage, modelMessage],
+            context: null,
+            isContextSelected: false,
+            canShowFreeFormFeedback: false,
+            isLoading: false,
+            conversationType: AiAssistanceModel.AiHistoryStorage.ConversationType.NONE,
+            isReadOnly: false,
+            blockedByCrossOrigin: false,
+            isTextInputDisabled: false,
+            emptyStateSuggestions: [],
+            inputPlaceholder: i18n.i18n.lockedString('Ask AI Assistance'),
+            disclaimerText: i18n.i18n.lockedString('Experimental AI feature'),
+            textInputValue: '',
+            onTextChange: () => {},
+            markdownRenderer: new AiAssistancePanel.MarkdownRendererWithCodeBlock(),
+            generateConversationSummary: async () => '',
+            walkthrough: {
+              onOpen: () => {},
+              onToggle: () => {},
+              isExpanded: true,
+              isInlined: false,
+              activeSidebarMessage: modelMessage,
+              inlineExpandedMessages: [],
+            },
+          },
+        },
+        {},
+        panel.contentElement,
+    );
+
+    await UI.Widget.Widget.flushPendingUpdatesForTesting();
+    await doubleRaf();
+    await assertScreenshot('ai_assistance/ai_assistance_panel_chat_walkthrough.png');
   });
 });

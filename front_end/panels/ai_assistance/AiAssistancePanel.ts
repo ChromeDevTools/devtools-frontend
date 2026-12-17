@@ -487,7 +487,7 @@ function toolbarView(input: ToolbarViewInput): Lit.LitTemplate {
   // clang-format on
 }
 
-function defaultView(input: ViewInput, output: PanelViewOutput, target: HTMLElement): void {
+export function defaultView(input: ViewInput, output: PanelViewOutput, target: HTMLElement): void {
   // clang-format off
   function renderState(): Lit.TemplateResult {
     switch (input.state) {

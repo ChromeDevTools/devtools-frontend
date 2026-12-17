@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Protocol from '../../generated/protocol.js';
@@ -1070,6 +1070,87 @@ describe('ResourceTreeModel', () => {
       assert.strictEqual(iframeFrame.resourceForURL(SCRIPT_URL), originalResource);
       assert.strictEqual(originalResource.request, networkManager.requestForId('req-script'));
       assert.strictEqual(originalResource.documentURL, IFRAME_URL);
+    });
+  });
+
+  describe('executionContextComparator', () => {
+    afterEach(() => {
+      universe.dispose();
+    });
+
+    function dispatchChildFrameNavigation(
+        frameId: Protocol.Page.FrameId,
+        parentFrameId: Protocol.Page.FrameId,
+        url: string,
+        sessionId: string,
+        ): void {
+      connection.dispatchEvent('Page.frameAttached', {frameId, parentFrameId}, sessionId);
+      connection.dispatchEvent(
+          'Page.frameNavigated',
+          {
+            frame: getEffectivePayload(frameId, FRAME, {parentId: parentFrameId, url}),
+            type: Protocol.Page.NavigationType.Navigation,
+          },
+          sessionId,
+      );
+    }
+
+    function dispatchExecutionContextCreated(
+        targetSessionId: string,
+        id: number,
+        frameId: Protocol.Page.FrameId|undefined,
+        isDefault = true,
+        name = '',
+        ): void {
+      connection.dispatchEvent(
+          'Runtime.executionContextCreated',
+          {
+            context: {
+              id: id as Protocol.Runtime.ExecutionContextId,
+              origin: 'https://example.com',
+              name,
+              uniqueId: `unique-${targetSessionId}-${id}`,
+              auxData: {isDefault, frameId},
+            },
+          },
+          targetSessionId,
+      );
+    }
+
+    it('sorts execution contexts by resource tree frame hierarchy', async () => {
+      const target = universe.createTarget({connection});
+      const resourceTreeModel = await getInitializedResourceTreeModel(target);
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.isOk(runtimeModel);
+
+      const iframe1Id = 'iframe-1' as Protocol.Page.FrameId;
+      const iframe2Id = 'iframe-2' as Protocol.Page.FrameId;
+      dispatchChildFrameNavigation(iframe1Id, MAIN_FRAME_ID, 'https://example.com/execution-context-iframe1.html',
+                                   target.sessionId);
+      dispatchChildFrameNavigation(iframe2Id, iframe1Id, 'https://example.com/execution-context-iframe2.html',
+                                   target.sessionId);
+
+      // Emit out-of-order so insertion order, reverse order, and context ID order all differ from tree order.
+      dispatchExecutionContextCreated(target.sessionId, 3, iframe1Id);
+      dispatchExecutionContextCreated(target.sessionId, 1, iframe2Id);
+      dispatchExecutionContextCreated(target.sessionId, 2, MAIN_FRAME_ID);
+
+      const contexts = runtimeModel.executionContexts();
+      assert.lengthOf(contexts, 3);
+      const frameNames = contexts.map(context => {
+        assert.isOk(context.frameId);
+        const frame = resourceTreeModel.frameForId(context.frameId);
+        assert.isOk(frame);
+        return frame.displayName();
+      });
+      assert.deepEqual(frameNames, [
+        'top',
+        'execution-context-iframe1.html',
+        'execution-context-iframe2.html',
+      ]);
+      const comparator = runtimeModel.executionContextComparator();
+      assert.strictEqual(comparator(contexts[0], contexts[2]), -1);
+      assert.strictEqual(comparator(contexts[2], contexts[0]), 1);
     });
   });
 });

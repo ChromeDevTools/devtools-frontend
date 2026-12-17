@@ -14,7 +14,13 @@ import * as Logs from '../../models/logs/logs.js';
 import * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as Tracing from '../../services/tracing/tracing.js';
-import {dispatchClickEvent, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {
+  assertScreenshot,
+  dispatchClickEvent,
+  doubleRaf,
+  renderElementIntoDOM,
+  setColorScheme,
+} from '../../testing/DOMHelpers.js';
 import {
   createTarget,
   updateHostConfig,
@@ -29,6 +35,7 @@ import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import * as ThemeSupport from '../../ui/legacy/theme_support/theme_support.js';
 import * as Settings from '../../ui/settings/settings.js';
 import * as PanelUtils from '../utils/utils.js';
 
@@ -1209,5 +1216,135 @@ describe('BackendLinking', () => {
       assert.strictEqual(link.url.toString(),
                          'https://observability.example.com/trace/abcabcabc?span=defdefdef&req=req-999&cor=cor-888');
     });
+  });
+});
+
+describe('NetworkPanel screenshots', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
+
+  let networkPanel: Network.NetworkPanel.NetworkPanel;
+  let connection: MockCDPConnection;
+  let screenshotTarget: SDK.Target.Target;
+
+  beforeEach(() => {
+    registerNetworkPanelActions();
+    sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+    connection = new MockCDPConnection();
+    connection.setSuccessHandler('Tracing.start', () => ({}));
+    connection.setSuccessHandler('Tracing.end', () => ({}));
+    screenshotTarget = createTarget({connection});
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(screenshotTarget);
+    Common.Settings.Settings.instance().createSetting('network-show-settings-toolbar', false).set(true);
+    Common.Settings.Settings.instance().createSetting('network-log-show-overview', true).set(true);
+  });
+
+  afterEach(async () => {
+    setColorScheme('light');
+    ThemeSupport.ThemeSupport.clearThemeCache();
+    networkPanel?.detach();
+    for (const activeTarget of SDK.TargetManager.TargetManager.instance().targets()) {
+      activeTarget.dispose('afterEach');
+    }
+    await UI.Widget.Widget.allUpdatesComplete;
+  });
+
+  function mountNetworkPanel(scheme: 'light'|'dark'): void {
+    setColorScheme(scheme);
+    ThemeSupport.ThemeSupport.clearThemeCache();
+    networkPanel = Network.NetworkPanel.NetworkPanel.instance({forceNew: true, displayScreenshotDelay: 0});
+    renderElementIntoDOM(networkPanel, {includeCommonStyles: true, width: 900, height: 500});
+    assert.instanceOf(networkPanel.element.parentElement, HTMLElement);
+    networkPanel.element.parentElement.style.position = 'relative';
+    networkPanel.doResize();
+  }
+
+  async function populatePanelWithRequests(): Promise<void> {
+    const networkManager = screenshotTarget.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(networkManager);
+    const addFinishedRequest = (
+                                   requestId: string,
+                                   type: Protocol.Network.ResourceType,
+                                   url: string,
+                                   startTs: number,
+                                   endTs: number,
+                                   ): SDK.NetworkRequest.NetworkRequest => {
+      const requestUrl = Platform.DevToolsPath.urlString`${url}`;
+      connection.dispatchEvent(
+          'Network.requestWillBeSent',
+          {
+            requestId: requestId as Protocol.Network.RequestId,
+            loaderId: 'loader-1' as Protocol.Network.LoaderId,
+            documentURL: requestUrl,
+            request: {
+              url: requestUrl,
+              method: 'GET',
+              headers: {},
+              initialPriority: Protocol.Network.ResourcePriority.High,
+              referrerPolicy: Protocol.Network.RequestReferrerPolicy.StrictOriginWhenCrossOrigin,
+            },
+            timestamp: startTs as Protocol.Network.MonotonicTime,
+            wallTime: startTs as Protocol.Network.TimeSinceEpoch,
+            initiator: {type: Protocol.Network.InitiatorType.Other},
+            redirectHasExtraInfo: false,
+            type,
+          },
+          screenshotTarget.sessionId,
+      );
+      const request = networkManager.requestForId(requestId as Protocol.Network.RequestId);
+      assert.exists(request);
+      request.statusCode = 200;
+      request.statusText = 'OK';
+      request.mimeType = type === Protocol.Network.ResourceType.Document ? 'text/html' : 'application/json';
+      request.timing = {
+        requestTime: startTs,
+        proxyStart: -1,
+        proxyEnd: -1,
+        dnsStart: 2,
+        dnsEnd: 12,
+        connectStart: 12,
+        connectEnd: 35,
+        sslStart: 20,
+        sslEnd: 35,
+        workerStart: -1,
+        workerReady: -1,
+        workerFetchStart: -1,
+        workerRespondWithSettled: -1,
+        sendStart: 35,
+        sendEnd: 40,
+        pushStart: 0,
+        pushEnd: 0,
+        receiveHeadersStart: 85,
+        receiveHeadersEnd: 95,
+      };
+      request.endTime = endTs;
+      request.finished = true;
+      Logs.NetworkLog.NetworkLog.instance().dispatchEventToListeners(Logs.NetworkLog.Events.RequestUpdated, {request});
+      return request;
+    };
+
+    addFinishedRequest('req-1', Protocol.Network.ResourceType.Document, 'https://example.com/index.html', 1, 1.15);
+    const apiRequest =
+        addFinishedRequest('req-2', Protocol.Network.ResourceType.XHR, 'https://example.com/api/data.json', 1.1, 1.35);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await doubleRaf();
+
+    await networkPanel.selectAndActivateRequest(apiRequest, NetworkForward.UIRequestLocation.UIRequestTabs.TIMING);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await doubleRaf();
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  it('renders in light mode with overview, settings pane, and timing details', async () => {
+    mountNetworkPanel('light');
+    await populatePanelWithRequests();
+    await assertScreenshot('network/network_panel_light.png');
+  });
+
+  it('renders in dark mode with overview, settings pane, and timing details', async () => {
+    mountNetworkPanel('dark');
+    await populatePanelWithRequests();
+    await assertScreenshot('network/network_panel_dark.png');
   });
 });

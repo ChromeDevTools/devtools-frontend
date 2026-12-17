@@ -4,8 +4,8 @@ URL: https://github.com/llvm/llvm-project
 Version: N/A
 Date: 2022-11-30
 Revision: 3c51ea3619e488db19cd26840ed46d58cfc7062f
-Update Mechanism: Manual
-License: Apache-with-LLVM-Exception
+Update Mechanism: Manual (https://crbug.com/597607274)
+License: Apache-with-LLVM-Exception, NCSA
 License File: src/LICENSE.TXT
 Shipped: no
 Security Critical: yes

@@ -1114,4 +1114,72 @@ describe('ElementsPanel', () => {
     await assertScreenshot('elements/elements_panel.png');
     panel.detach();
   });
+
+  it('selects template content document fragment and sets it as the inspected node', async () => {
+    const inspectedNodeStub = sinon.stub<[Protocol.DOM.SetInspectedNodeRequest], void>();
+    connection.setSuccessHandler('DOM.setInspectedNode', params => {
+      inspectedNodeStub(params);
+      return {};
+    });
+    connection.setHandler('DOM.getDocument', null);
+    connection.setSuccessHandler('DOM.getDocument', () => createDocumentResponse([
+                                                      makeElementNode(8, 'TEMPLATE', {
+                                                        localName: 'template',
+                                                        attributes: ['id', 'tpl'],
+                                                        templateContent: {
+                                                          nodeId: 9 as Protocol.DOM.NodeId,
+                                                          backendNodeId: 109 as Protocol.DOM.BackendNodeId,
+                                                          nodeType: Node.DOCUMENT_FRAGMENT_NODE,
+                                                          nodeName: '#document-fragment',
+                                                          localName: '',
+                                                          nodeValue: '',
+                                                          childNodeCount: 1,
+                                                          children: [
+                                                            makeElementNode(10, 'DIV', {
+                                                              parentId: 9 as Protocol.DOM.NodeId,
+                                                              children: [makeElementNode(11, '#text', {
+                                                                parentId: 10 as Protocol.DOM.NodeId,
+                                                                nodeType: Node.TEXT_NODE,
+                                                                nodeValue: 'Hello!',
+                                                              })],
+                                                            }),
+                                                          ],
+                                                        },
+                                                      }),
+                                                    ]));
+
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    const model = target.model(SDK.DOMModel.DOMModel)!;
+    const panel = Elements.ElementsPanel.ElementsPanel.instance({forceNew: true});
+    panel.markAsRoot();
+    renderElementIntoDOM(panel);
+    try {
+      await model.requestDocument();
+      await UI.Widget.Widget.allUpdatesComplete;
+      inspectedNodeStub.resetHistory();
+
+      const templateNode = model.nodeForId(8 as Protocol.DOM.NodeId)!;
+      const contentNode = templateNode.templateContent();
+      assert.exists(contentNode);
+
+      const setInspectedNodeCalled = expectCall(inspectedNodeStub);
+      panel.selectDOMNode(contentNode, true);
+      await setInspectedNodeCalled;
+      await UI.Widget.Widget.allUpdatesComplete;
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const domTree = panel.getDOMTreeWidgetForTesting();
+      assert.isTrue(domTree?.isNodeExpanded(templateNode));
+      const tree = domTree?.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+      const contentTreeItem = tree?.getInternalTreeOutlineForTest().contentElement.querySelector(
+          'li[role="treeitem"][data-backend-node-id="109"]');
+      assert.exists(contentTreeItem);
+      assert.strictEqual(contentTreeItem.querySelector('.webkit-html-fragment')?.textContent, '#document-fragment');
+      assert.strictEqual(panel.selectedDOMNode(), contentNode);
+      assert.strictEqual(UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode), contentNode);
+      sinon.assert.calledOnceWithExactly(inspectedNodeStub, {nodeId: 9 as Protocol.DOM.NodeId});
+    } finally {
+      panel.detach();
+    }
+  });
 });

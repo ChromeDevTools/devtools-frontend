@@ -1292,7 +1292,6 @@ export default defineConfig([
           // New Light DOM widgets must wrap their styles in '@scope' (see docs/ui_engineering.md#styling).
           burndown: [
             'front_end/panels/console/ConsoleView.ts',
-            'front_end/panels/elements/ElementsPanel.ts',
             'front_end/panels/media/PlayerMessagesView.ts',
             'front_end/panels/network/NetworkPanel.ts',
             'front_end/panels/profiler/ProfilesPanel.ts',

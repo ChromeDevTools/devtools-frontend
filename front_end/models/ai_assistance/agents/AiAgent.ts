@@ -1543,7 +1543,6 @@ export abstract class AiAgent<T> {
         callId,
         output: error,
         canceled: false,
-        toolName: name,
       };
       return {error};
     }

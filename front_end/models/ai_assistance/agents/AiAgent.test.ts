@@ -1863,9 +1863,9 @@ describe('AiAgent', () => {
 
         assert.notExists(responses.find(r => r.type === AiAssistance.AiAgent.ResponseType.ERROR));
         const actions = responses.filter(r => r.type === AiAssistance.AiAgent.ResponseType.ACTION);
-        const missingAction = actions.find(action => action.toolName === 'missingFn');
+        const missingAction = actions.find(action => action.output === 'Error: Function missingFn is not found.');
         assert.exists(missingAction);
-        assert.strictEqual(missingAction.output, 'Error: Function missingFn is not found.');
+        assert.isUndefined(missingAction.toolName);
         assert.deepEqual(aidaClient.doConversation.getCall(1).args[0].current_message.parts, [
           {
             functionResponse:

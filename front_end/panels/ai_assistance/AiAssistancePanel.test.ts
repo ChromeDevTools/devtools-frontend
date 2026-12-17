@@ -1809,6 +1809,24 @@ describe('AI Assistance Panel', () => {
       );
     });
 
+    it('does not log ai-v2-tool-call for undeclared function calls', async () => {
+      const {panel, view} = await createAiAssistancePanel({
+        aidaClient: mockAidaClient([
+          [{explanation: '', functionCalls: [{name: 'getPrivateOrder123', args: {}}]}],
+          [{explanation: 'Done'}],
+        ]),
+      });
+
+      void panel.handleAction('freestyler.elements-floating-button');
+      const nextInput = await view.nextInput;
+      assert(nextInput.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+
+      void nextInput.props.onTextSubmit('call unknown tool');
+      await waitForLoadingToFinish(view);
+
+      sinon.assert.neverCalledWith(recordFunctionCallStub, sinon.match({name: expectedToolCall}));
+    });
+
     it('logs ai-v2-error for non-abort errors and skips abort errors', async () => {
       const runStub = sinon.stub(AiAssistanceModel.AiAgent2.AiAgent2.prototype, 'run');
       runStub.onFirstCall().returns((async function*() {

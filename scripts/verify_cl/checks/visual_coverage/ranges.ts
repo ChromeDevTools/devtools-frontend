@@ -48,7 +48,9 @@ export function findCssInTsRanges(source: string): LineRange[] {
   for (const match of code.matchAll(CSS_IN_TS_CALLS)) {
     const open = (match.index ?? 0) + match[0].length - 1;
     const close = skipBalanced(code, open, '(', ')');
-    ranges.push({start: lineAt(open), end: lineAt(Math.max(open, close - 1))});
+    // An unclosed call extends to the end of the file.
+    const end = close === -1 ? code.length : close;
+    ranges.push({start: lineAt(open), end: lineAt(Math.max(open, end - 1))});
   }
   return ranges;
 }
@@ -76,8 +78,8 @@ export function inRanges(lineNumber: number, ranges: readonly LineRange[]): bool
 /**
  * Returns the index just after the balanced `close` matching `source[openIndex]`. Skips quoted
  * strings (with backslash escapes) and block comments, which covers CSS. It does not understand `//`
- * comments or nested `${...}`, so pass TypeScript through `codeOnly()` first. Returns
- * `source.length` when there is no matching `close`.
+ * comments or nested `${...}`, so pass TypeScript through `codeOnly()` first. Returns -1 when
+ * there is no matching `close`, for example because it is outside a diff block.
  */
 export function skipBalanced(source: string, openIndex: number, open: string, close: string): number {
   let depth = 0;
@@ -86,7 +88,7 @@ export function skipBalanced(source: string, openIndex: number, open: string, cl
     if (ch === '/' && source[k + 1] === '*') {
       const end = source.indexOf('*/', k + 2);
       if (end === -1) {
-        return source.length;
+        return -1;
       }
       k = end + 1;
     } else if (ch === '\'' || ch === '"' || ch === '`') {
@@ -95,7 +97,7 @@ export function skipBalanced(source: string, openIndex: number, open: string, cl
         end += source[end] === '\\' ? 2 : 1;
       }
       if (end >= source.length) {
-        return source.length;
+        return -1;
       }
       k = end;
     } else if (ch === open) {
@@ -104,5 +106,5 @@ export function skipBalanced(source: string, openIndex: number, open: string, cl
       return k + 1;
     }
   }
-  return source.length;
+  return -1;
 }

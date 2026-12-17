@@ -101,9 +101,9 @@ describe('visual-coverage', () => {
       assert.strictEqual(skipBalanced(source, 1, '(', ')'), source.indexOf(' + x'));
     });
 
-    it('returns the source length for unclosed brackets, comments and strings', () => {
+    it('returns -1 for unclosed brackets, comments and strings', () => {
       for (const source of ['f(a', 'f(/* )', 'f(\')']) {
-        assert.strictEqual(skipBalanced(source, 1, '(', ')'), source.length);
+        assert.strictEqual(skipBalanced(source, 1, '(', ')'), -1);
       }
     });
   });

@@ -6,9 +6,35 @@ import type * as postcss from 'postcss';
 import safeParse from 'postcss-safe-parser';
 
 import type {DiffBlock} from './diff.ts';
+import {skipBalanced} from './ranges.ts';
 
 export type BlockReason = 'visual'|'deletion-only'|'subtractive'|'whitespace-only'|'dead-custom-property-fallback'|
     'jslog-or-data-attribute'|'uistrings-reference'|'directive-wrapper'|'css-in-ts'|'no-template-change';
+
+/**
+ * Replaces `var(--name, fallback)` with `fallback` when `--name` is reported dead (unset), so
+ * removing an unused custom-property hook compares equal to its inlined fallback. Scans left to
+ * right and recurses into each fallback, which handles both sibling and nested `var()` calls.
+ */
+export async function inlineDeadVarFallbacks(text: string,
+                                             isDead: (name: string) => Promise<boolean>): Promise<string> {
+  const regex = /var\(\s*(--[\w-]+)\s*,/g;
+  let result = '';
+  let cursor = 0;
+  for (let match = regex.exec(text); match; match = regex.exec(text)) {
+    const openParen = match.index + 'var'.length;
+    const end = skipBalanced(text, openParen, '(', ')');
+    // The closing `)` is outside the diff block, so there is no complete fallback to inline.
+    if (end === -1) {
+      continue;
+    }
+    const fallback = await inlineDeadVarFallbacks(text.slice(match.index + match[0].length, end - 1), isDead);
+    result += text.slice(cursor, match.index);
+    result += (await isDead(match[1])) ? fallback.trim() : `${match[0]}${fallback})`;
+    cursor = regex.lastIndex = end;
+  }
+  return result + text.slice(cursor);
+}
 
 interface CssItem {
   kind: 'selector'|'declaration';
@@ -85,13 +111,17 @@ function cssItems(lines: readonly string[]): ParsedCss {
 
 /**
  * Classifies one changed block of a `.css` file. Removing whole rules or selectors from a selector
- * list and whitespace or comment-only edits are treated as non-visual. Removing declarations from a rule that stays
+ * list, whitespace or comment-only edits, and inlining fallbacks of unset custom properties
+ * (`var(--dead, X)` -> `X`) are treated as non-visual. Removing declarations from a rule that stays
  * is visual: unlike whole rules, which are mostly dead-CSS cleanups, such removals often change
  * how a live element looks. Added items must match removed items in the same order and at the same
  * nesting depth, so moving declarations between rules or in or out of `@media` blocks, and
  * reordering declarations, count as visual.
  */
-export async function classifyCssBlock(block: Pick<DiffBlock, 'removed'|'added'>): Promise<BlockReason> {
+export async function classifyCssBlock(
+    block: Pick<DiffBlock, 'removed'|'added'>,
+    isDead: (name: string) => Promise<boolean> = async () => false,
+    ): Promise<BlockReason> {
   const addedCss = cssItems(block.added.map(entry => entry.text));
   const removedCss = cssItems(block.removed.map(entry => entry.text));
   // Text that parses to nothing, such as one line of a multi-line value, may still be visual.
@@ -106,7 +136,15 @@ export async function classifyCssBlock(block: Pick<DiffBlock, 'removed'|'added'>
   if (added.length === 0) {
     return rawRemoved.some(fromKeptRule) ? 'visual' : rawRemoved.length > 0 ? 'deletion-only' : 'whitespace-only';
   }
-  const removed = rawRemoved;
+  // Removed declarations are also compared with the fallbacks of unset custom properties inlined,
+  // so `var(--unset, X)` -> `X` pairs up. `raw` keeps the text as written.
+  const removed = await Promise.all(
+      rawRemoved.map(async item => ({
+                       ...item,
+                       text: item.kind === 'declaration' ? await inlineDeadVarFallbacks(item.text, isDead) : item.text,
+                     })));
+  // Whether some pair only matched after inlining, which makes the block a fallback cleanup.
+  let usedFallback = false;
   const available = removed.map((item, index) => ({...item, raw: rawRemoved[index].text, used: false}));
   let next = 0;
   // Added and removed blocks must pair up one to one, so declarations cannot move between rules.
@@ -116,12 +154,13 @@ export async function classifyCssBlock(block: Pick<DiffBlock, 'removed'|'added'>
       (addedToRemoved.get(addedBlock) ?? removedBlock) === removedBlock &&
       (removedToAdded.get(removedBlock) ?? addedBlock) === addedBlock;
   // An added item pairs with a removed one when both sit in paired blocks at the same depth, open
-  // paired blocks (if both open one), have the same text, and have the same kind.
+  // paired blocks (if both open one), have the same text before or after inlining unset custom
+  // properties, and have the same kind.
   const canPair = (item: CssItem, candidate: CssItem&{raw: string}): boolean => {
     const samePlace = candidate.depth === item.depth && sameBlock(item.block, candidate.block);
     const opensSameBlock =
         item.opens === undefined || candidate.opens === undefined || sameBlock(item.opens, candidate.opens);
-    const sameText = candidate.text === item.text;
+    const sameText = candidate.raw === item.text || candidate.text === item.text;
     return samePlace && opensSameBlock && sameText && candidate.kind === item.kind;
   };
   for (const item of added) {
@@ -137,12 +176,16 @@ export async function classifyCssBlock(block: Pick<DiffBlock, 'removed'|'added'>
         removedToAdded.set(removedBlock, addedBlock);
       }
     }
+    usedFallback ||= match.raw !== item.text;
     next = index + 1;
   }
   // A rule whose selector was re-added (for example a one-line rule edit) is kept, too.
   const keptAfterAll = (item: CssItem): boolean => item.kind === 'declaration' && removedToAdded.has(item.block);
   if (available.some(item => !item.used && (fromKeptRule(item) || keptAfterAll(item)))) {
     return 'visual';
+  }
+  if (usedFallback) {
+    return 'dead-custom-property-fallback';
   }
   return available.every(item => item.used) && removed.length === added.length ? 'whitespace-only' : 'subtractive';
 }

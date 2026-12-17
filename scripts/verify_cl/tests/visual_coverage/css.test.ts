@@ -5,7 +5,7 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import {classifyCssBlock, stripCssComments} from '../../checks/visual_coverage/css.ts';
+import {classifyCssBlock, inlineDeadVarFallbacks, stripCssComments} from '../../checks/visual_coverage/css.ts';
 
 import {block} from './helpers.ts';
 
@@ -78,8 +78,43 @@ describe('visual-coverage', () => {
                          'subtractive');
     });
 
+    it('treats fallback inlining as visual by default, when nothing says the property is unset', async () => {
+      assert.strictEqual(await classifyCssBlock(block(['  color: var(--maybe-set, red);'], ['  color: red;'])),
+                         'visual');
+    });
+
+    it('treats inlining fallbacks of unset custom properties as non-visual', async () => {
+      assert.strictEqual(
+          await classifyCssBlock(block(['  padding: var(--issue-link-padding, var(--sys-size-3) 0 0 0);'],
+                                       ['  padding: var(--sys-size-3) 0 0 0;']),
+                                 async () => true),
+          'dead-custom-property-fallback');
+    });
+
+    it('treats fallback inlining as visual when the custom property is still assigned', async () => {
+      const isDead = async (name: string) => name !== '--override-menu-background-color';
+      assert.strictEqual(
+          await classifyCssBlock(
+              block(['  background-color: var(--override-menu-background-color, var(--sys-color-base));'],
+                    ['  background-color: var(--sys-color-base);']),
+              isDead),
+          'visual');
+    });
+
     it('treats comment-only edits as whitespace-only', async () => {
       assert.strictEqual(await classifyCssBlock(block(['/* old */'], ['/* new */'])), 'whitespace-only');
+    });
+
+    it('treats reformatting a declaration with an unset custom property as whitespace-only', async () => {
+      assert.strictEqual(
+          await classifyCssBlock(block(['  color:var(--dead, red);'], ['  color: var(--dead, red); /* note */']),
+                                 async () => true),
+          'whitespace-only');
+    });
+
+    it('does not inline a var() whose closing parenthesis is outside the block', async () => {
+      assert.strictEqual(await inlineDeadVarFallbacks('padding: var(--x, 4px', async () => true),
+                         'padding: var(--x, 4px');
     });
 
     it('treats moving declarations between rules as visual', async () => {
@@ -107,6 +142,11 @@ describe('visual-coverage', () => {
 
     it('treats removing a selector inside :not() as visual', async () => {
       assert.strictEqual(await classifyCssBlock(block([':not(.a, .b, .c) {'], [':not(.a, .c) {'])), 'visual');
+    });
+
+    it('does not inline a nested var() whose outer parenthesis is outside the block', async () => {
+      assert.strictEqual(await inlineDeadVarFallbacks('padding: var(--x, var(--y)', async () => true),
+                         'padding: var(--x, var(--y)');
     });
 
     it('treats moving a declaration out of an @media block as visual', async () => {

@@ -2149,6 +2149,10 @@ describe('ConsoleView', () => {
     );
 
     assert.strictEqual(matchesEl.textContent, '1 of 2');
+    interface ConsoleViewWithTestHook {
+      searchFinishedForTests(): void;
+    }
+    const searchFinished = sinon.stub(consoleView as unknown as ConsoleViewWithTestHook, 'searchFinishedForTests');
 
     // Trigger updateMessageList() while chunk 2 is still queued.
     const groupSimilarSetting =
@@ -2159,6 +2163,8 @@ describe('ConsoleView', () => {
     // The previously scheduled chunk must not run and push duplicate matches.
     clock.tick(200);
     assert.strictEqual(matchesEl.textContent, '1 of 4');
+    // The search still reports completion.
+    sinon.assert.calledOnce(searchFinished);
 
     const firstMessage = consoleView.itemElement(0) as Console.ConsoleViewMessage.ConsoleViewMessage;
     assert.isTrue(firstMessage.searchHighlightNode(0).classList.contains('current-search-result'));

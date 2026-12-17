@@ -1967,6 +1967,9 @@ export class ConsoleView extends UI.Widget.VBox implements
 
   private updateMessageList(): void {
     const searchShouldJumpBackwards = this.searchShouldJumpBackwards;
+    // Rebuilding the list searches every message, which completes a pending
+    // chunked search.
+    const completesPendingSearch = Boolean(this.#searchTimeoutId);
     this.cleanupAfterSearch();
     this.regexMatchRanges = [];
     this.hiddenByFilterCount = 0;
@@ -2004,6 +2007,9 @@ export class ConsoleView extends UI.Widget.VBox implements
       this.highlightMatch(this.currentMatchRangeIndex, false);  // Re-highlight current match without scrolling.
     }
     this.requestUpdate();
+    if (completesPendingSearch) {
+      window.setTimeout(this.searchFinishedForTests.bind(this), 0);
+    }
   }
 
   private addGroupableMessagesToEnd(): void {

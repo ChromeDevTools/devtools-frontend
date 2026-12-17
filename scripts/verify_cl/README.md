@@ -64,7 +64,7 @@ by the runner). When `--coverage` is passed, `--json` also includes `coverage` (
 - `checks/run_tests.ts`: Delegates changed or explicit test execution to `scripts/run_on_target.mjs gen/test/run.js --summary-json=...` and maps suite failures and skipped slow suites into `verify-cl` findings and warnings.
 - `checks/diff_coverage.ts`: Intersects git diff lines against Karma's Istanbul `coverage-final.json` and detects when
   the coverage artifact is older than touched source or test files on disk.
-- `mutation/mutator.ts`: Generates Tier 1 logical AST mutants scoped to changed lines in a TypeScript file.
+- `mutation/mutator.ts`: Generates Tier 1 AST mutants (`logical`, `comparison`, `nullish-coalescing`, `statement-removal`, and `unary`) scoped to changed lines in a TypeScript file.
 - `mutation/runner.ts` and `mutation/load_hook.mjs`: Runs diff-scoped mutants against Node foundation unit tests via a
   Node `registerHooks({load})` hook without mutating `out/<target>/gen/` on disk.
 - `cli.ts`: CLI entrypoint for `./dt verify-cl`.
@@ -171,9 +171,10 @@ Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking er
 
 ## mutate
 
-Enabled by passing `--mutate`. Runs diff-scoped logical mutants for changed TypeScript production files under
-`front_end/` against matching Node `foundation_unittests` (co-located `<Stem>.test.ts` plus same-directory
-foundation tests modified in the CL) without writing mutated files into `out/<target>/gen/`.
+Enabled by passing `--mutate`. Runs diff-scoped AST mutants (`logical`, `comparison`, `nullish-coalescing`,
+`statement-removal`, and `unary`) for changed TypeScript production files under `front_end/` against matching Node
+`foundation_unittests` (co-located `<Stem>.test.ts` plus same-directory foundation tests modified in the CL) without
+writing mutated files into `out/<target>/gen/`.
 
 - **Preconditions**: Requires an unbundled build (`devtools_bundle = false` as the last assignment in
   `out/<target>/args.gn`) and built Node foundation tests (`autoninja -C out/<target> test/unit:devtools_node_unit_tests`,

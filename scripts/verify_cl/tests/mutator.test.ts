@@ -353,4 +353,60 @@ describe('mutator', () => {
       '7 [statement-removal]: Remove expression statement | items.forEach(item => add(item));',
     ]);
   });
+
+  it('removes logical negation outside direct branch conditions', () => {
+    const source = [
+      'function isPending() {',
+      '  return !ready;',
+      '}',
+      'const visible = !hidden;',
+      'const filtered = items.filter(x => !x.ignored);',
+      'const both = a && !b;',
+      'const coerced = !!value;',
+      'const grouped = x || !(a && b);',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source).filter(m => m.operator === 'unary')), [
+      '2 [unary]: Remove "!" | !ready => ready',
+      '4 [unary]: Remove "!" | !hidden => hidden',
+      '5 [unary]: Remove "!" | !x.ignored => x.ignored',
+      '6 [unary]: Remove "!" | !b => b',
+      '7 [unary]: Remove "!" | !!value => !value',
+      '8 [unary]: Remove "!" | !(a && b) => (a && b)',
+    ]);
+  });
+
+  it('skips unary negation on direct branch or loop conditions, equality comparisons, and non-null assertions', () => {
+    const source = [
+      'if (!ready) {}',
+      'const v = !ok ? a : b;',
+      'while (!done) {}',
+      'do {} while (!done);',
+      'for (; !done;) {}',
+      'const eq = !(a === b);',
+      'const loose = !(a != b);',
+      'const len = value!.length;',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source)), [
+      '1 [logical]: Replace if condition with true | !ready => true',
+      '1 [logical]: Replace if condition with false | !ready => false',
+      '2 [logical]: Replace ternary with consequent branch | !ok ? a : b => a',
+      '2 [logical]: Replace ternary with alternate branch | !ok ? a : b => b',
+      '6 [comparison]: Replace "===" with "!==" | === => !==',
+      '7 [comparison]: Replace "!=" with "==" | != => ==',
+    ]);
+  });
+
+  it('scopes multi-line unary negation to any changed line', () => {
+    const source = [
+      'const ok = !',
+      '    ready;',
+      'const other = !flag;',
+    ].join('\n');
+
+    assert.deepEqual(summarize(mutate(source, new Set([2]))), [
+      '1 [unary]: Remove "!" | !\n    ready => ready',
+    ]);
+  });
 });

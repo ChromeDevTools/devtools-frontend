@@ -5,7 +5,7 @@
 import {createRequire} from 'node:module';
 import type ts from 'typescript';
 
-export type OperatorKind = 'logical'|'comparison'|'nullish-coalescing'|'statement-removal';
+export type OperatorKind = 'logical'|'comparison'|'nullish-coalescing'|'statement-removal'|'unary';
 
 export interface Mutant {
   file: string;
@@ -223,11 +223,51 @@ function collectStatementRemovalMutants(ctx: MutationContext, node: ts.Node): vo
   emit(node, 'statement-removal', 'Remove expression statement', '');
 }
 
+/**
+ * Removes logical negation (`!`) outside direct branch and loop conditions.
+ */
+function collectUnaryMutants(ctx: MutationContext, node: ts.Node): void {
+  const {tsModule, emit} = ctx;
+  const {SyntaxKind: SK} = tsModule;
+  if (!tsModule.isPrefixUnaryExpression(node) || node.operator !== SK.ExclamationToken) {
+    return;
+  }
+  const {parent} = node;
+  // Skip the inner `!` of `!!x` so `!!x => !x` is emitted once rather than producing two identical `!x` mutants.
+  if (tsModule.isPrefixUnaryExpression(parent) && parent.operator === SK.ExclamationToken) {
+    return;
+  }
+  // Skip direct `if (!x)` conditions because `logical` already covers them with `if (true)` and `if (false)`.
+  if (tsModule.isIfStatement(parent) && parent.expression === node) {
+    return;
+  }
+  // Skip direct `!x ? a : b` conditions because `logical` already covers them with consequent and alternate drops.
+  if (tsModule.isConditionalExpression(parent) && parent.condition === node) {
+    return;
+  }
+  // Skip direct loop conditions because inverting a loop guard risks a synchronous infinite loop.
+  if ((tsModule.isWhileStatement(parent) && parent.expression === node) ||
+      (tsModule.isDoStatement(parent) && parent.expression === node) ||
+      (tsModule.isForStatement(parent) && parent.condition === node)) {
+    return;
+  }
+  // Skip `!(a === b)` / `!(a == b)` because `comparison` already emits the equivalent inner equality flip.
+  if (tsModule.isParenthesizedExpression(node.operand) && tsModule.isBinaryExpression(node.operand.expression)) {
+    const opKind = node.operand.expression.operatorToken.kind;
+    if (opKind === SK.EqualsEqualsEqualsToken || opKind === SK.ExclamationEqualsEqualsToken ||
+        opKind === SK.EqualsEqualsToken || opKind === SK.ExclamationEqualsToken) {
+      return;
+    }
+  }
+  emit(node, 'unary', 'Remove "!"', formatBranchReplacement(ctx, node.operand, node));
+}
+
 const OPERATORS: ReadonlyArray<(ctx: MutationContext, node: ts.Node) => void> = [
   collectLogicalMutants,
   collectComparisonMutants,
   collectNullishCoalescingMutants,
   collectStatementRemovalMutants,
+  collectUnaryMutants,
 ];
 
 /**

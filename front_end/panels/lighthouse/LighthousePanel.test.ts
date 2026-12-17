@@ -939,4 +939,284 @@ describe('LighthousePanel', () => {
 
     instance.detach();
   });
+
+  describe('view', () => {
+    type ViewInput = LighthouseModule.LighthousePanel.ViewInput;
+
+    function createInput(overrides: Partial<ViewInput> = {}): ViewInput {
+      return {
+        contentView: Lighthouse.LighthousePanel.ContentView.START,
+        inProgress: false,
+        reports: {items: [], selectedId: null, onSelect: sinon.stub()},
+        report: null,
+        showSettingsPane: false,
+        settingsCheckboxes: [],
+        settingsDropdowns: [],
+        mode: 'navigation',
+        startButtonEnabled: true,
+        unauditableExplanation: null,
+        warningText: null,
+        onStart: sinon.stub(),
+        onNewReport: sinon.stub(),
+        onClearAll: sinon.stub(),
+        onShowSettingsPaneChanged: sinon.stub(),
+        onBeforePrint: sinon.stub(),
+        onAfterPrint: sinon.stub(),
+        ...overrides,
+      };
+    }
+
+    function renderView(input: ViewInput, output: LighthouseModule.LighthousePanel.ViewOutput = {}): HTMLElement {
+      const target = document.createElement('div');
+      renderElementIntoDOM(target);
+      Lighthouse.LighthousePanel.DEFAULT_VIEW(input, output, target);
+      return target;
+    }
+
+    function getToolbarButtons(target: HTMLElement): {
+      newReportButton: HTMLButtonElement,
+      clearAllButton: HTMLButtonElement,
+      settingsButton: HTMLButtonElement,
+    } {
+      const [newReportButton, clearAllButton, settingsButton] =
+          target.querySelectorAll<HTMLButtonElement>('.lighthouse-toolbar-container devtools-button');
+      assert.strictEqual(newReportButton.title, 'Perform an audit…');
+      assert.strictEqual(clearAllButton.title, 'Clear all');
+      return {newReportButton, clearAllButton, settingsButton};
+    }
+
+    function getReportsSelect(target: HTMLElement): HTMLSelectElement {
+      const select = target.querySelector<HTMLSelectElement>('.lighthouse-toolbar-container select.lighthouse-report');
+      assert.isOk(select);
+      return select;
+    }
+
+    function getSettingsPane(target: HTMLElement): HTMLElement {
+      const settingsPane = target.querySelector<HTMLElement>('.lighthouse-settings-pane');
+      assert.isOk(settingsPane);
+      return settingsPane;
+    }
+
+    it('renders the toolbar for the start view', () => {
+      const target = renderView(createInput());
+
+      const {newReportButton, clearAllButton, settingsButton} = getToolbarButtons(target);
+      assert.isTrue(newReportButton.disabled);
+      assert.isTrue(clearAllButton.disabled);
+      const select = getReportsSelect(target);
+      assert.isTrue(select.disabled);
+      assert.deepEqual([...select.options].map(option => option.textContent), ['(new report)']);
+      const gearToolbar = settingsButton.closest('devtools-toolbar');
+      assert.isOk(gearToolbar);
+      assert.isFalse(gearToolbar.hasAttribute('hidden'));
+      assert.isTrue(getSettingsPane(target).hasAttribute('hidden'));
+      const startViewElement = target.querySelector('devtools-widget[autofocus]');
+      assert.isOk(startViewElement?.parentElement);
+      assert.isFalse(startViewElement.parentElement.hasAttribute('hidden'));
+      assert.isFalse(target.classList.contains('in-progress'));
+    });
+
+    it('renders the reports and hides the settings for a report', () => {
+      const target = renderView(createInput({
+        contentView: Lighthouse.LighthousePanel.ContentView.REPORT,
+        reports: {
+          items: [{id: 2, label: 'Second report'}, {id: 1, label: 'First report'}],
+          selectedId: 1,
+          onSelect: sinon.stub(),
+        },
+        showSettingsPane: true,
+      }));
+
+      const {newReportButton, clearAllButton, settingsButton} = getToolbarButtons(target);
+      assert.isFalse(newReportButton.disabled);
+      assert.isFalse(clearAllButton.disabled);
+      const select = getReportsSelect(target);
+      assert.isFalse(select.disabled);
+      assert.deepEqual([...select.options].map(option => option.textContent),
+                       ['Second report', 'First report', '(new report)']);
+      assert.strictEqual(select.value, '1');
+      const gearToolbar = settingsButton.closest('devtools-toolbar');
+      assert.isOk(gearToolbar);
+      assert.isTrue(gearToolbar.hasAttribute('hidden'));
+      assert.isTrue(getSettingsPane(target).hasAttribute('hidden'));
+      assert.isNull(target.querySelector('devtools-widget'));
+    });
+
+    it('calls onSelect with the id of the selected report, or null for a new report', () => {
+      const onSelect = sinon.stub();
+      const target = renderView(createInput({
+        contentView: Lighthouse.LighthousePanel.ContentView.REPORT,
+        reports: {items: [{id: 7, label: 'Report'}], selectedId: 7, onSelect},
+      }));
+      const select = getReportsSelect(target);
+
+      select.value = '';
+      select.dispatchEvent(new Event('change'));
+      select.value = '7';
+      select.dispatchEvent(new Event('change'));
+
+      assert.deepEqual(onSelect.args, [[null], [7]]);
+    });
+
+    it('calls the toolbar callbacks', () => {
+      const input = createInput({
+        contentView: Lighthouse.LighthousePanel.ContentView.REPORT,
+        reports: {items: [{id: 1, label: 'Report'}], selectedId: 1, onSelect: sinon.stub()},
+      });
+      const target = renderView(input);
+
+      const {newReportButton, clearAllButton, settingsButton} = getToolbarButtons(target);
+      newReportButton.click();
+      clearAllButton.click();
+      settingsButton.click();
+
+      sinon.assert.calledOnce(input.onNewReport as sinon.SinonStub);
+      sinon.assert.calledOnce(input.onClearAll as sinon.SinonStub);
+      sinon.assert.calledOnceWithExactly(input.onShowSettingsPaneChanged as sinon.SinonStub, true);
+    });
+
+    it('shows the settings toolbar in the settings pane of the start view', () => {
+      const settings = Common.Settings.Settings.instance();
+      const onChange = sinon.stub();
+      const target = renderView(createInput({
+        showSettingsPane: true,
+        settingsCheckboxes: [{
+          setting: settings.createSetting('test-clear-storage', true, Common.Settings.SettingStorageType.LOCAL),
+          title: 'Clear storage' as Platform.UIString.LocalizedString,
+          description: 'Clear storage description' as Platform.UIString.LocalizedString,
+        }],
+        settingsDropdowns: [{
+          name: 'test-throttling',
+          title: 'Throttling method' as Platform.UIString.LocalizedString,
+          description: 'Throttling description' as Platform.UIString.LocalizedString,
+          options: [
+            {label: 'Simulated' as Platform.UIString.LocalizedString, value: 'simulate'},
+            {label: 'DevTools' as Platform.UIString.LocalizedString, value: 'devtools'},
+          ],
+          value: 'devtools',
+          learnMore: urlString`https://example.com/throttling`,
+          onChange,
+        }],
+      }));
+
+      const settingsPane = getSettingsPane(target);
+      assert.isFalse(settingsPane.hasAttribute('hidden'));
+      const toolbar = settingsPane.querySelector('devtools-toolbar.lighthouse-settings-toolbar');
+      assert.isOk(toolbar);
+      const checkbox = toolbar.querySelector<UI.UIUtils.CheckboxLabel>('devtools-checkbox');
+      assert.isOk(checkbox);
+      assert.strictEqual(checkbox.textContent, 'Clear storage');
+      assert.strictEqual(checkbox.getAttribute('title'), 'Clear storage description');
+      assert.isTrue(checkbox.checked);
+
+      const select = toolbar.querySelector('select');
+      assert.isOk(select);
+      assert.strictEqual(select.getAttribute('aria-label'), 'Throttling method');
+      assert.strictEqual(select.getAttribute('title'), 'Throttling description');
+      assert.deepEqual([...select.options].map(option => option.value), ['simulate', 'devtools']);
+      assert.strictEqual(select.value, 'devtools');
+      const link = toolbar.querySelector('devtools-link');
+      assert.isOk(link);
+      assert.strictEqual(link.getAttribute('href'), 'https://example.com/throttling');
+
+      select.value = 'simulate';
+      select.dispatchEvent(new Event('change'));
+      sinon.assert.calledOnceWithExactly(onChange, 'simulate');
+    });
+
+    it('passes the start view params to the start view widget', async () => {
+      const onStart = sinon.spy();
+      const input = createInput({
+        mode: 'timespan',
+        startButtonEnabled: false,
+        unauditableExplanation: 'Cannot audit this page.',
+        warningText: 'Stored data may affect results.',
+        onStart,
+      });
+      const target = renderView(input);
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const startViewElement =
+          target.querySelector<UI.Widget.WidgetElement<UI.Widget.Widget>>('devtools-widget[autofocus]');
+      assert.isOk(startViewElement);
+      const startView = startViewElement.getWidget();
+      assert.instanceOf(startView, Lighthouse.LighthouseStartView.StartView);
+      const startButton = startView.contentElement.querySelector<HTMLButtonElement>(
+          '.lighthouse-start-button-container devtools-button');
+      assert.isOk(startButton);
+      assert.strictEqual(startButton.textContent, 'Start timespan');
+      assert.isTrue(startButton.disabled);
+      assert.strictEqual(startView.contentElement.querySelector('.lighthouse-help-text')?.textContent,
+                         'Cannot audit this page.');
+      assert.strictEqual(startView.contentElement.querySelector('.lighthouse-warning-text')?.textContent,
+                         'Stored data may affect results.');
+
+      Lighthouse.LighthousePanel.DEFAULT_VIEW(createInput({startButtonEnabled: true, onStart}), {}, target);
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isFalse(startButton.disabled);
+      startButton.click();
+      sinon.assert.calledOnce(onStart);
+    });
+
+    it('sets autofocus on the start view widget only when the start view is shown', async () => {
+      const target = renderView(createInput());
+      await UI.Widget.Widget.allUpdatesComplete;
+      const startViewElement =
+          target.querySelector<UI.Widget.WidgetElement<UI.Widget.Widget>>('devtools-widget[autofocus]');
+      assert.isOk(startViewElement);
+      const startButton = startViewElement.getWidget()?.contentElement.querySelector(
+          '.lighthouse-start-button-container devtools-button[autofocus]');
+      assert.instanceOf(startButton, HTMLElement);
+
+      Lighthouse.LighthousePanel.DEFAULT_VIEW(createInput({contentView: Lighthouse.LighthousePanel.ContentView.REPORT}),
+                                              {}, target);
+      assert.isNull(target.querySelector('devtools-widget[autofocus]'));
+    });
+
+    it('renders and clears the report widget based on contentView and report', () => {
+      const output: LighthouseModule.LighthousePanel.ViewOutput = {};
+      const target = renderView(createInput({
+                                  contentView: Lighthouse.LighthousePanel.ContentView.REPORT,
+                                  report: LH_REPORT.lhr,
+                                }),
+                                output);
+      const resultsContainer = target.querySelector('.lighthouse-results-container');
+      assert.isOk(resultsContainer);
+      const reportWidgetEl = resultsContainer.querySelector<
+          UI.Widget.WidgetElement<LighthouseModule.LighthouseReportRenderer.LighthouseReportRenderer>>(
+          'devtools-widget');
+      assert.isOk(reportWidgetEl);
+      assert.strictEqual(reportWidgetEl.getWidget()?.report, LH_REPORT.lhr);
+      assert.isFunction(output.focusReportUrl);
+
+      Lighthouse.LighthousePanel.DEFAULT_VIEW(
+          createInput({contentView: Lighthouse.LighthousePanel.ContentView.START, report: LH_REPORT.lhr}), {}, target);
+      assert.lengthOf(resultsContainer.children, 0);
+    });
+
+    it('handles Escape in the results when the report tools menu is open', () => {
+      const target = renderView(createInput({contentView: Lighthouse.LighthousePanel.ContentView.REPORT}));
+      const resultsContainer = target.querySelector('.lighthouse-results-container');
+      assert.isOk(resultsContainer);
+      const toolsButton = resultsContainer.appendChild(document.createElement('button'));
+      toolsButton.classList.add('lh-tools__button');
+
+      const closedMenuEvent = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true});
+      toolsButton.dispatchEvent(closedMenuEvent);
+      assert.isNotOk(closedMenuEvent.handled);
+
+      toolsButton.classList.add('lh-active');
+      const openMenuEvent = new KeyboardEvent('keydown', {key: 'Escape', bubbles: true});
+      toolsButton.dispatchEvent(openMenuEvent);
+      assert.isTrue(openMenuEvent.handled);
+    });
+
+    it('marks the target while a run is in progress', () => {
+      const target = renderView(createInput({inProgress: true}));
+      assert.isTrue(target.classList.contains('in-progress'));
+
+      Lighthouse.LighthousePanel.DEFAULT_VIEW(createInput({inProgress: false}), {}, target);
+      assert.isFalse(target.classList.contains('in-progress'));
+    });
+  });
 });

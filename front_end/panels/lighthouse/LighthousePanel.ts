@@ -76,7 +76,7 @@ const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 let lighthousePanelInstace: LighthousePanel;
 type Nullable<T> = T|null;
 
-const enum ContentView {
+export const enum ContentView {
   /**
    * The start view, with the settings pane above it if the user enabled it.
    */
@@ -87,7 +87,7 @@ const enum ContentView {
   REPORT = 'report',
 }
 
-interface PanelLayoutInput {
+export interface ViewInput {
   contentView: ContentView;
   inProgress: boolean;
   reports: ReportSelectorInput;
@@ -108,6 +108,12 @@ interface PanelLayoutInput {
   onAfterPrint: () => void;
 }
 
+export interface ViewOutput {
+  focusReportUrl?: () => void;
+}
+
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+
 function onResultsKeyDown(event: KeyboardEvent): void {
   // The LHR's tool button is a toggle. When the user hits escape, the default behavior
   // is to close the tool drawer. We want to prevent this behavior and instead let the
@@ -118,11 +124,7 @@ function onResultsKeyDown(event: KeyboardEvent): void {
   }
 }
 
-interface PanelLayoutOutput {
-  reportRenderer?: LighthouseReportRenderer;
-}
-
-function renderLighthousePanelLayout(input: PanelLayoutInput, output: PanelLayoutOutput, target: HTMLElement): void {
+export const DEFAULT_VIEW: View = (input, output, target) => {
   const showStartView = input.contentView === ContentView.START;
   // clang-format off
   render(html`
@@ -162,7 +164,13 @@ function renderLighthousePanelLayout(input: PanelLayoutInput, output: PanelLayou
           afterPrint: input.onAfterPrint,
         })}
         ${widgetRef(LighthouseReportRenderer, renderer => {
-          output.reportRenderer = renderer;
+          output.focusReportUrl = () => {
+            void renderer.updateComplete.then(() => {
+              if (renderer.isShowing() && renderer.element.isConnected) {
+                renderer.focusReportUrl();
+              }
+            });
+          };
         })}
       ></devtools-widget>` : nothing}
     </div>
@@ -180,7 +188,7 @@ function renderLighthousePanelLayout(input: PanelLayoutInput, output: PanelLayou
     </div>` : nothing}
   `, target, {container: {classes: input.inProgress ? ['in-progress'] : []}});
   // clang-format on
-}
+};
 
 export class LighthousePanel extends UI.Panel.Panel {
   private readonly controller: LighthouseController;
@@ -188,6 +196,7 @@ export class LighthousePanel extends UI.Panel.Panel {
   private readonly timespanView: TimespanView;
   // Accessed in e2e tests (test/e2e/helpers/lighthouse-helpers.ts).
   private readonly reportSelector: ReportSelector;
+  readonly #view: View;
   readonly #showSettingsPaneSetting: Common.Settings.Setting<boolean>;
   readonly #targetManager: SDK.TargetManager.TargetManager;
   #contentView = ContentView.START;
@@ -198,9 +207,10 @@ export class LighthousePanel extends UI.Panel.Panel {
   #warningText: Nullable<string> = null;
   #unauditableExplanation: Nullable<string> = null;
 
-  private constructor(controller: LighthouseController) {
+  constructor(controller: LighthouseController, view: View = DEFAULT_VIEW) {
     super('lighthouse');
 
+    this.#view = view;
     this.controller = controller;
     this.#targetManager = SDK.TargetManager.TargetManager.instance();
     this.timespanView = new TimespanView(this);
@@ -220,8 +230,12 @@ export class LighthousePanel extends UI.Panel.Panel {
     UI.Context.Context.instance().setFlavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport, null);
   }
 
-  static instance(opts?: {forceNew: boolean, protocolService: ProtocolService, controller: LighthouseController}):
-      LighthousePanel {
+  static instance(opts?: {
+    forceNew: boolean,
+    protocolService: ProtocolService,
+    controller: LighthouseController,
+    view?: View,
+  }): LighthousePanel {
     if (!lighthousePanelInstace || opts?.forceNew) {
       if (lighthousePanelInstace) {
         lighthousePanelInstace.#dispose();
@@ -229,7 +243,7 @@ export class LighthousePanel extends UI.Panel.Panel {
       const protocolService = opts?.protocolService ?? new ProtocolService();
       const controller = opts?.controller ?? new LighthouseController(protocolService);
 
-      lighthousePanelInstace = new LighthousePanel(controller);
+      lighthousePanelInstace = new LighthousePanel(controller, opts?.view);
     }
 
     return lighthousePanelInstace;
@@ -304,7 +318,7 @@ export class LighthousePanel extends UI.Panel.Panel {
 
   override performUpdate(): void {
     const selectedItem = this.reportSelector.selectedItem();
-    const input: PanelLayoutInput = {
+    const input: ViewInput = {
       contentView: this.#contentView,
       inProgress: this.#inProgress,
       reports: {
@@ -328,20 +342,12 @@ export class LighthousePanel extends UI.Panel.Panel {
       onBeforePrint: this.#onBeforePrint,
       onAfterPrint: this.#onAfterPrint,
     };
-    const output: PanelLayoutOutput = {};
-    renderLighthousePanelLayout(input, output, this.contentElement);
+    const output: ViewOutput = {};
+    this.#view(input, output, this.contentElement);
     if (this.#focusReportUrlWhenShown && this.#contentView === ContentView.REPORT && this.#activeReport &&
         this.isShowing()) {
       this.#focusReportUrlWhenShown = false;
-      const report = output.reportRenderer;
-      if (report) {
-        // The report was just shown; focus its URL once the report has rendered.
-        void report.updateComplete.then(() => {
-          if (this.#contentView === ContentView.REPORT && this.isShowing()) {
-            report.focusReportUrl();
-          }
-        });
-      }
+      output.focusReportUrl?.();
     }
   }
 

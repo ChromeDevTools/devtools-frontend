@@ -2748,6 +2748,26 @@ describe('ConsoleView', () => {
     });
   });
 
+  async function renderConsoleMessages(
+      buildMessages: (runtimeModel: SDK.RuntimeModel.RuntimeModel|null) => SDK.ConsoleModel.ConsoleMessage[],
+      ): Promise<void> {
+    universe.settings.resolve(Settings.ConsoleSettings.consoleGroupSimilarSettingDescriptor).set(false);
+    const target = universe.createTarget();
+    const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+    assert.exists(consoleModel);
+    renderElementIntoDOM(consoleView);
+
+    const messages = buildMessages(target.model(SDK.RuntimeModel.RuntimeModel));
+    for (const message of messages) {
+      message.timestamp = ++globalMessageTimestamp;
+      consoleModel.addMessage(message);
+    }
+
+    await consoleView.getScheduledRefreshPromiseForTest();
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.strictEqual(consoleView.itemCount(), messages.length);
+  }
+
   describe('copying truncated text from selections', () => {
     const LONG_URL = 'www.' +
         'z123456789'.repeat(15) + '.com';
@@ -2780,16 +2800,10 @@ describe('ConsoleView', () => {
               HIGHLIGHTED_URL,
             ],
         ): Promise<void> {
-      universe.settings.resolve(Settings.ConsoleSettings.consoleGroupSimilarSettingDescriptor).set(false);
-      const target = universe.createTarget();
-      const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
-      assert.exists(consoleModel);
-      renderElementIntoDOM(consoleView);
-
       const sourceUrl = urlString`http://example.test/truncation.js`;
-      texts.forEach((text, index) => {
-        const message = new SDK.ConsoleModel.ConsoleMessage(
-            target.model(SDK.RuntimeModel.RuntimeModel),
+      await renderConsoleMessages(runtimeModel => texts.map((text, index) => {
+        return new SDK.ConsoleModel.ConsoleMessage(
+            runtimeModel,
             Protocol.Log.LogEntrySource.Javascript,
             Protocol.Log.LogEntryLevel.Info,
             text,
@@ -2800,13 +2814,7 @@ describe('ConsoleView', () => {
               column: 0,
             },
         );
-        message.timestamp = ++globalMessageTimestamp;
-        consoleModel.addMessage(message);
-      });
-
-      await consoleView.getScheduledRefreshPromiseForTest();
-      await UI.Widget.Widget.allUpdatesComplete;
-      assert.strictEqual(consoleView.itemCount(), texts.length);
+      }));
     }
 
     function messageTextContent(index: number): string {
@@ -3118,6 +3126,406 @@ describe('ConsoleView', () => {
             `Query "${query}" (76..150)`,
         );
       }
+    });
+  });
+
+  describe('clicking messages', () => {
+    async function renderConsoleAPIMessage(options: {
+      text: string,
+      type: SDK.ConsoleModel.MessageType,
+      level: Protocol.Log.LogEntryLevel,
+      parameters?: Array<string|SDK.RemoteObject.RemoteObject>,
+      stackTrace?: Protocol.Runtime.StackTrace,
+    }): Promise<{
+      messageItem: Console.ConsoleViewMessage.ConsoleViewMessage,
+      wrapper: HTMLElement,
+    }> {
+      await renderConsoleMessages(runtimeModel => {
+        return [new SDK.ConsoleModel.ConsoleMessage(
+            runtimeModel,
+            Common.Console.FrontendMessageSource.ConsoleAPI,
+            options.level,
+            options.text,
+            {
+              type: options.type,
+              parameters: options.parameters,
+              stackTrace: options.stackTrace,
+            },
+            )];
+      });
+      if (options.stackTrace) {
+        await universe.debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+        await UI.Widget.Widget.allUpdatesComplete;
+      }
+
+      const messageItem = consoleView.itemElement(0) as Console.ConsoleViewMessage.ConsoleViewMessage | null;
+      assert.exists(messageItem);
+      const wrapper = messageItem.element();
+      assert.deepEqual({
+        selection: readUnselectedState(wrapper),
+        flavor: UI.Context.Context.instance().flavor(Console.ConsoleViewMessage.ConsoleViewMessage),
+        activeElement: UI.DOMUtilities.deepActiveElement(document),
+      },
+                       {
+                         selection: {hasSelectedClass: false, anySelectedElement: null},
+                         flavor: null,
+                         activeElement: document.body,
+                       });
+      return {messageItem, wrapper};
+    }
+
+    function readUnselectedState(wrapper: HTMLElement): {
+      hasSelectedClass: boolean,
+      anySelectedElement: Element|null,
+    } {
+      return {
+        hasSelectedClass: wrapper.classList.contains('console-selected'),
+        anySelectedElement: consoleView.element.querySelector('.console-selected'),
+      };
+    }
+
+    function readSelectionState(wrapper: HTMLElement): {
+      hasSelectedClass: boolean,
+      anySelectedElement: Element|null,
+      flavor: Console.ConsoleViewMessage.ConsoleViewMessage|null,
+    } {
+      return {
+        ...readUnselectedState(wrapper),
+        flavor: UI.Context.Context.instance().flavor(Console.ConsoleViewMessage.ConsoleViewMessage),
+      };
+    }
+
+    async function clickAndFocus(element: HTMLElement): Promise<void> {
+      element.focus();
+      element.click();
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+    }
+
+    async function resetFocusAndSelection(wrapper: HTMLElement): Promise<void> {
+      consoleView.focusPrompt();
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.deepEqual({
+        selection: readUnselectedState(wrapper),
+        wrapperContainsActiveElement: wrapper.contains(UI.DOMUtilities.deepActiveElement(document)),
+        promptHasFocus: consoleView.prompt.hasFocus(),
+      },
+                       {
+                         selection: {hasSelectedClass: false, anySelectedElement: null},
+                         wrapperContainsActiveElement: false,
+                         promptHasFocus: true,
+                       });
+    }
+
+    function getObjectControls(wrapper: HTMLElement): {
+      section: ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget,
+      consoleObject: HTMLElement,
+      rootTreeElement: UI.TreeOutline.TreeElement,
+      rootItem: HTMLElement,
+    } {
+      const objectWidgetEl = wrapper.querySelector('.console-view-object-properties-section');
+      assert.exists(objectWidgetEl);
+      const section = UI.Widget.Widget.get(objectWidgetEl);
+      assert.instanceOf(section, ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget);
+      assert.exists(section.objectTree);
+      const tree = wrapper.querySelector('devtools-tree');
+      assert.exists(tree);
+      const rootTreeElement = tree.getInternalTreeOutlineForTest().firstChild();
+      assert.exists(rootTreeElement);
+      const rootItem = rootTreeElement.listItemElement;
+      const consoleObject = rootItem.querySelector<HTMLElement>('.console-object');
+      assert.exists(consoleObject);
+      return {section, consoleObject, rootTreeElement, rootItem};
+    }
+
+    function readObjectState(wrapper: HTMLElement): {
+      expanded: boolean,
+      rootHasExpandedClass: boolean,
+      rootAriaExpanded: string|null,
+      hasPropertyX: boolean,
+      propertyIncludes1: boolean,
+    } {
+      const {section, rootTreeElement, rootItem} = getObjectControls(wrapper);
+      const propertyEl = rootTreeElement.childrenListElement.querySelector('[data-object-property-name-for-test="x"]');
+      return {
+        expanded: section.objectTree!.expanded,
+        rootHasExpandedClass: rootItem.classList.contains('expanded'),
+        rootAriaExpanded: rootItem.getAttribute('aria-expanded'),
+        hasPropertyX: propertyEl !== null,
+        propertyIncludes1: propertyEl !== null && Boolean(propertyEl.textContent?.includes('1')),
+      };
+    }
+
+    const COLLAPSED_OBJECT_STATE = {
+      expanded: false,
+      rootHasExpandedClass: false,
+      rootAriaExpanded: 'false',
+      hasPropertyX: false,
+      propertyIncludes1: false,
+    };
+
+    const EXPANDED_OBJECT_STATE = {
+      expanded: true,
+      rootHasExpandedClass: true,
+      rootAriaExpanded: 'true',
+      hasPropertyX: true,
+      propertyIncludes1: true,
+    };
+
+    async function clickObject(wrapper: HTMLElement): Promise<HTMLElement> {
+      const {section, consoleObject, rootItem} = getObjectControls(wrapper);
+      const expandedChanged =
+          section.objectTree!.once(ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase.Events.EXPANDED_CHANGED);
+      consoleObject.dispatchEvent(
+          new MouseEvent('mousedown', {bubbles: true, cancelable: true, composed: true, button: 0}));
+      consoleObject.click();
+      await expandedChanged;
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      return rootItem;
+    }
+
+    function readTraceState(wrapper: HTMLElement): {
+      toggle: HTMLElement,
+      state: {ariaExpanded: string|null, hiddenClass: boolean, iconName: string|null},
+    } {
+      const toggle = wrapper.querySelector<HTMLElement>('.console-message-stack-trace-wrapper > div');
+      assert.exists(toggle);
+      const body = wrapper.querySelector<HTMLElement>('.console-message-stack-trace-wrapper > [role="group"]');
+      assert.exists(body);
+      const icon = toggle.querySelector('devtools-icon.console-message-expand-icon');
+      assert.exists(icon);
+      return {
+        toggle,
+        state: {
+          ariaExpanded: toggle.getAttribute('aria-expanded'),
+          hiddenClass: body.classList.contains('hidden-stack-trace'),
+          iconName: icon.getAttribute('name'),
+        },
+      };
+    }
+
+    function readGroupState(
+        groupMessage: Console.ConsoleViewMessage.ConsoleGroupViewMessage,
+        wrapper: HTMLElement,
+        ): {collapsed: boolean, iconName: string|null} {
+      const icon = wrapper.querySelector('devtools-icon.expand-group-icon');
+      assert.exists(icon);
+      return {
+        collapsed: groupMessage.collapsed(),
+        iconName: icon.getAttribute('name'),
+      };
+    }
+
+    it('selects and focuses wrapper when clicking a plain log message', async () => {
+      const {messageItem, wrapper} = await renderConsoleAPIMessage({
+        text: '1',
+        type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+        level: Protocol.Log.LogEntryLevel.Info,
+      });
+
+      await clickAndFocus(wrapper);
+
+      assert.deepEqual({
+        isGroupMessage: messageItem instanceof Console.ConsoleViewMessage.ConsoleGroupViewMessage,
+        objectSection: wrapper.querySelector('.console-view-object-properties-section'),
+        stackTraceAriaExpanded: wrapper.querySelector('.console-message-stack-trace-wrapper > [aria-expanded]'),
+        stackTraceTabIndex: wrapper.querySelector('.console-message-stack-trace-wrapper > [tabindex]'),
+        selection: readSelectionState(wrapper),
+        className: wrapper.className,
+        messageText: wrapper.querySelector('.console-message-text')?.textContent?.trim(),
+        activeElement: UI.DOMUtilities.deepActiveElement(document),
+      },
+                       {
+                         isGroupMessage: false,
+                         objectSection: null,
+                         stackTraceAriaExpanded: null,
+                         stackTraceTabIndex: null,
+                         selection: {hasSelectedClass: true, anySelectedElement: wrapper, flavor: messageItem},
+                         className: 'console-message-wrapper console-from-api console-info-level console-selected',
+                         messageText: '1',
+                         activeElement: wrapper,
+                       });
+    });
+
+    it('selects, focuses message text, and collapses group when clicking an expanded group', async () => {
+      const {messageItem, wrapper} = await renderConsoleAPIMessage({
+        text: 'group1',
+        type: Protocol.Runtime.ConsoleAPICalledEventType.StartGroup,
+        level: Protocol.Log.LogEntryLevel.Info,
+      });
+      assert.instanceOf(messageItem, Console.ConsoleViewMessage.ConsoleGroupViewMessage);
+      const groupMessage = messageItem as Console.ConsoleViewMessage.ConsoleGroupViewMessage;
+      assert.deepEqual(readGroupState(groupMessage, wrapper), {collapsed: false, iconName: 'triangle-down'});
+
+      const messageElement = wrapper.querySelector<HTMLElement>('.console-message');
+      assert.exists(messageElement);
+      await clickAndFocus(messageElement);
+
+      assert.deepEqual({
+        objectSection: wrapper.querySelector('.console-view-object-properties-section'),
+        groupState: readGroupState(groupMessage, wrapper),
+        selection: readSelectionState(wrapper),
+        activeElement: UI.DOMUtilities.deepActiveElement(document),
+      },
+                       {
+                         objectSection: null,
+                         groupState: {collapsed: true, iconName: 'triangle-right'},
+                         selection: {hasSelectedClass: true, anySelectedElement: wrapper, flavor: messageItem},
+                         activeElement: messageElement,
+                       });
+    });
+
+    it('selects, focuses toggle, and expands trace when clicking a warning stack trace', async () => {
+      const {messageItem, wrapper} = await renderConsoleAPIMessage({
+        text: 'warning1',
+        type: Protocol.Runtime.ConsoleAPICalledEventType.Warning,
+        level: Protocol.Log.LogEntryLevel.Warning,
+        stackTrace: createStackTrace(['1::::https://example.com/a.js::1::0']),
+      });
+      const {toggle, state: initialTraceState} = readTraceState(wrapper);
+      assert.deepEqual(initialTraceState, {ariaExpanded: 'false', hiddenClass: true, iconName: 'triangle-right'});
+
+      await clickAndFocus(toggle);
+
+      assert.deepEqual({
+        objectSection: wrapper.querySelector('.console-view-object-properties-section'),
+        traceState: readTraceState(wrapper).state,
+        selection: readSelectionState(wrapper),
+        activeElement: UI.DOMUtilities.deepActiveElement(document),
+      },
+                       {
+                         objectSection: null,
+                         traceState: {ariaExpanded: 'true', hiddenClass: false, iconName: 'triangle-down'},
+                         selection: {hasSelectedClass: true, anySelectedElement: wrapper, flavor: messageItem},
+                         activeElement: toggle,
+                       });
+    });
+
+    it('selects, focuses tree item, and expands object when clicking an object preview', async () => {
+      const {messageItem, wrapper} = await renderConsoleAPIMessage({
+        text: '',
+        type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+        level: Protocol.Log.LogEntryLevel.Info,
+        parameters: [SDK.RemoteObject.RemoteObject.fromLocalObject({x: 1})],
+      });
+      assert.deepEqual(readObjectState(wrapper), COLLAPSED_OBJECT_STATE);
+
+      const rootItem = await clickObject(wrapper);
+
+      assert.deepEqual({
+        objectState: readObjectState(wrapper),
+        rootItemSelected: rootItem.classList.contains('selected'),
+        activeElement: UI.DOMUtilities.deepActiveElement(document),
+        selection: readSelectionState(wrapper),
+      },
+                       {
+                         objectState: EXPANDED_OBJECT_STATE,
+                         rootItemSelected: true,
+                         activeElement: rootItem,
+                         selection: {hasSelectedClass: true, anySelectedElement: wrapper, flavor: messageItem},
+                       });
+    });
+
+    it('toggles object and warning stack trace independently with prompt reset in between', async () => {
+      const {messageItem, wrapper} = await renderConsoleAPIMessage({
+        text: '',
+        type: Protocol.Runtime.ConsoleAPICalledEventType.Warning,
+        level: Protocol.Log.LogEntryLevel.Warning,
+        parameters: ['warn', SDK.RemoteObject.RemoteObject.fromLocalObject({x: 1})],
+        stackTrace: createStackTrace(['1::::https://example.com/a.js::1::0']),
+      });
+      const {toggle, state: initialTraceState} = readTraceState(wrapper);
+      assert.deepEqual({objectState: readObjectState(wrapper), traceState: initialTraceState}, {
+        objectState: COLLAPSED_OBJECT_STATE,
+        traceState: {ariaExpanded: 'false', hiddenClass: true, iconName: 'triangle-right'},
+      });
+
+      const rootItem = await clickObject(wrapper);
+
+      assert.deepEqual({
+        objectState: readObjectState(wrapper),
+        rootItemSelected: rootItem.classList.contains('selected'),
+        activeElement: UI.DOMUtilities.deepActiveElement(document),
+        traceState: readTraceState(wrapper).state,
+        selection: readSelectionState(wrapper),
+      },
+                       {
+                         objectState: EXPANDED_OBJECT_STATE,
+                         rootItemSelected: true,
+                         activeElement: rootItem,
+                         traceState: {ariaExpanded: 'false', hiddenClass: true, iconName: 'triangle-right'},
+                         selection: {hasSelectedClass: true, anySelectedElement: wrapper, flavor: messageItem},
+                       });
+
+      await resetFocusAndSelection(wrapper);
+
+      await clickAndFocus(toggle);
+
+      assert.deepEqual({
+        objectState: readObjectState(wrapper),
+        traceState: readTraceState(wrapper).state,
+        selection: readSelectionState(wrapper),
+        activeElement: UI.DOMUtilities.deepActiveElement(document),
+      },
+                       {
+                         objectState: EXPANDED_OBJECT_STATE,
+                         traceState: {ariaExpanded: 'true', hiddenClass: false, iconName: 'triangle-down'},
+                         selection: {hasSelectedClass: true, anySelectedElement: wrapper, flavor: messageItem},
+                         activeElement: toggle,
+                       });
+    });
+
+    it('toggles object and expanded group independently with prompt reset in between', async () => {
+      const {messageItem, wrapper} = await renderConsoleAPIMessage({
+        text: '',
+        type: Protocol.Runtime.ConsoleAPICalledEventType.StartGroup,
+        level: Protocol.Log.LogEntryLevel.Info,
+        parameters: ['group', SDK.RemoteObject.RemoteObject.fromLocalObject({x: 1})],
+      });
+      assert.instanceOf(messageItem, Console.ConsoleViewMessage.ConsoleGroupViewMessage);
+      const groupMessage = messageItem as Console.ConsoleViewMessage.ConsoleGroupViewMessage;
+      assert.deepEqual({objectState: readObjectState(wrapper), groupState: readGroupState(groupMessage, wrapper)}, {
+        objectState: COLLAPSED_OBJECT_STATE,
+        groupState: {collapsed: false, iconName: 'triangle-down'},
+      });
+
+      const rootItem = await clickObject(wrapper);
+
+      assert.deepEqual({
+        objectState: readObjectState(wrapper),
+        rootItemSelected: rootItem.classList.contains('selected'),
+        activeElement: UI.DOMUtilities.deepActiveElement(document),
+        groupState: readGroupState(groupMessage, wrapper),
+        selection: readSelectionState(wrapper),
+      },
+                       {
+                         objectState: EXPANDED_OBJECT_STATE,
+                         rootItemSelected: true,
+                         activeElement: rootItem,
+                         groupState: {collapsed: false, iconName: 'triangle-down'},
+                         selection: {hasSelectedClass: true, anySelectedElement: wrapper, flavor: messageItem},
+                       });
+
+      await resetFocusAndSelection(wrapper);
+
+      const messageElement = wrapper.querySelector<HTMLElement>('.console-message');
+      assert.exists(messageElement);
+      await clickAndFocus(messageElement);
+
+      assert.deepEqual({
+        objectState: readObjectState(wrapper),
+        groupState: readGroupState(groupMessage, wrapper),
+        selection: readSelectionState(wrapper),
+        activeElement: UI.DOMUtilities.deepActiveElement(document),
+      },
+                       {
+                         objectState: EXPANDED_OBJECT_STATE,
+                         groupState: {collapsed: true, iconName: 'triangle-right'},
+                         selection: {hasSelectedClass: true, anySelectedElement: wrapper, flavor: messageItem},
+                         activeElement: messageElement,
+                       });
     });
   });
 });

@@ -60,7 +60,7 @@ const CHARSET_HTTP_REGEX = /charset\s*=\s*[a-zA-Z0-9\-_:.()]{2,}/i;
 export type CharacterSetInsightModel = InsightModel<typeof UIStrings, {
   data?: {
     hasHttpCharset: boolean,
-    checklist: Checklist<'httpCharset'|'metaCharset'>,
+    checklist: Checklist<'httpCharset'>& Partial<Checklist<'metaCharset'>>,
     metaCharsetDisposition?: Types.Events.MetaCharsetDisposition,
     documentRequest?: Types.Events.SyntheticNetworkRequest,
   },
@@ -73,7 +73,7 @@ export function isCharacterSetInsight(model: InsightModel): model is CharacterSe
 function finalize(partialModel: PartialInsightModel<CharacterSetInsightModel>): CharacterSetInsightModel {
   let hasFailure = false;
   if (partialModel.data) {
-    hasFailure = !partialModel.data.checklist.httpCharset.value && !partialModel.data.checklist.metaCharset.value;
+    hasFailure = !partialModel.data.checklist.httpCharset.value && !partialModel.data.checklist.metaCharset?.value;
   }
 
   return {
@@ -140,22 +140,26 @@ export function generateInsight(
   const metaCharsetDisposition = findMetaCharsetDisposition(data, context);
   const hasMetaCharsetInFirst1024Bytes = metaCharsetDisposition === 'found-in-first-1024-bytes';
 
+  const checklist: Checklist<'httpCharset'>&Partial<Checklist<'metaCharset'>> = {
+    httpCharset: {
+      label: hasHttpCharset ? i18nString(UIStrings.passingHttpHeader) : i18nString(UIStrings.failedHttpHeader),
+      value: hasHttpCharset,
+    },
+  };
+  if (!hasHttpCharset || metaCharsetDisposition !== undefined) {
+    checklist.metaCharset = {
+      label: metaCharsetLabel(metaCharsetDisposition),
+      value: hasMetaCharsetInFirst1024Bytes,
+    };
+  }
+
   return finalize({
     relatedEvents: [documentRequest],
     data: {
       hasHttpCharset,
       metaCharsetDisposition,
       documentRequest,
-      checklist: {
-        httpCharset: {
-          label: hasHttpCharset ? i18nString(UIStrings.passingHttpHeader) : i18nString(UIStrings.failedHttpHeader),
-          value: hasHttpCharset,
-        },
-        metaCharset: {
-          label: metaCharsetLabel(metaCharsetDisposition),
-          value: hasMetaCharsetInFirst1024Bytes,
-        },
-      },
+      checklist,
     },
   });
 }

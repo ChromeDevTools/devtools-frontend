@@ -58,6 +58,9 @@ describe('CharacterSet', function() {
     if (!navigationId) {
       throw new Error('missing navigation id');
     }
+    (data.PageLoadMetrics.metaCharsetCheckEventsByNavigation as
+     WeakMap<Trace.Types.Events.NavigationStart, Trace.Types.Events.MetaCharsetCheck[]>)
+        .delete(context.navigation);
     return {data, context, navigationId};
   }
 
@@ -69,6 +72,7 @@ describe('CharacterSet', function() {
     const insight = Trace.Insights.Models.CharacterSet.generateInsight(data, context);
     assert.strictEqual(insight.state, 'pass');
     assert.isTrue(insight.data?.checklist.httpCharset.value);
+    assert.isUndefined(insight.data?.checklist.metaCharset);
   });
 
   it('passes when meta charset is found in the first 1024 bytes', async function() {
@@ -80,7 +84,7 @@ describe('CharacterSet', function() {
     const insight = Trace.Insights.Models.CharacterSet.generateInsight(data, context);
     assert.strictEqual(insight.state, 'pass');
     assert.isFalse(insight.data?.checklist.httpCharset.value);
-    assert.isTrue(insight.data?.checklist.metaCharset.value);
+    assert.isTrue(insight.data?.checklist.metaCharset?.value);
   });
 
   it('fails when meta charset is declared after the first 1024 bytes', async function() {
@@ -91,7 +95,7 @@ describe('CharacterSet', function() {
 
     const insight = Trace.Insights.Models.CharacterSet.generateInsight(data, context);
     assert.strictEqual(insight.state, 'fail');
-    assert.isFalse(insight.data?.checklist.metaCharset.value);
+    assert.isFalse(insight.data?.checklist.metaCharset?.value);
   });
 
   it('fails when no meta charset is found and HTTP header is missing charset', async function() {
@@ -103,7 +107,21 @@ describe('CharacterSet', function() {
     const insight = Trace.Insights.Models.CharacterSet.generateInsight(data, context);
     assert.strictEqual(insight.state, 'fail');
     assert.isFalse(insight.data?.checklist.httpCharset.value);
-    assert.isFalse(insight.data?.checklist.metaCharset.value);
+    assert.isFalse(insight.data?.checklist.metaCharset?.value);
+  });
+
+  it('fails when HTTP header is missing charset and no MetaCharsetCheck event is present', async function() {
+    const {data, context, navigationId} = await createInsight(this);
+
+    setDocumentResponseHeaders(data, navigationId, [{name: 'content-type', value: 'text/html'}]);
+
+    const insight = Trace.Insights.Models.CharacterSet.generateInsight(data, context);
+    assert.strictEqual(insight.state, 'fail');
+    assert.isFalse(insight.data?.checklist.httpCharset.value);
+    assert.isFalse(insight.data?.checklist.metaCharset?.value);
+    assert.strictEqual(insight.data?.checklist.metaCharset?.label,
+                       Trace.Insights.Models.CharacterSet.i18nString(
+                           Trace.Insights.Models.CharacterSet.UIStrings.failedMetaCharsetUnknown));
   });
 
   it('passes when HTTP header declares charset even if meta charset is missing', async function() {
@@ -115,6 +133,6 @@ describe('CharacterSet', function() {
     const insight = Trace.Insights.Models.CharacterSet.generateInsight(data, context);
     assert.strictEqual(insight.state, 'pass');
     assert.isTrue(insight.data?.checklist.httpCharset.value);
-    assert.isFalse(insight.data?.checklist.metaCharset.value);
+    assert.isFalse(insight.data?.checklist.metaCharset?.value);
   });
 });

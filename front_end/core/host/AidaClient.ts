@@ -60,6 +60,7 @@ export {
   AidaQuotaError,
   AidaTimeoutError,
   AidaUnknownError,
+  AidaValidationRequiredError,
   isPayloadTooLargeError,
   isQuotaError,
   mapError,

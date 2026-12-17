@@ -7,6 +7,20 @@ import {describe, it} from 'mocha';
 
 import * as Host from './host.js';
 
+const ERROR_INFO_TYPE = 'type.googleapis.com/google.rpc.ErrorInfo';
+
+function makeValidationDetails(validationUrl?: string): Array<Record<string, unknown>> {
+  return [{
+    '@type': ERROR_INFO_TYPE,
+    reason: 'VALIDATION_REQUIRED',
+    metadata: validationUrl !== undefined ? {validation_url: validationUrl} : {},
+  }];
+}
+
+function assertValidationRequiredError(err: unknown): asserts err is Host.AidaErrors.AidaValidationRequiredError {
+  assert.instanceOf(err, Host.AidaErrors.AidaValidationRequiredError);
+}
+
 describe('AidaErrors', () => {
   describe('mapError', () => {
     it('returns the same error if it is already an instance of AidaClientError', () => {
@@ -142,6 +156,75 @@ describe('AidaErrors', () => {
       assert.instanceOf(mapped, Host.AidaErrors.AidaUnknownError);
       assert.strictEqual(mapped.message, 'Internal error');
       assert.strictEqual(mapped.cause, structuredError);
+    });
+
+    it('maps 403 VALIDATION_REQUIRED responses to AidaValidationRequiredError', () => {
+      const wrappedUrl = 'https://accounts.google.com/signin/continue?foo=1';
+      const wrappedError = new Host.DispatchHttpRequestClient.DispatchHttpRequestError(
+          Host.DispatchHttpRequestClient.ErrorType.HTTP_RESPONSE_UNAVAILABLE, {
+            statusCode: 403,
+            error: 'Error',
+            detail: JSON.stringify(
+                {error: {code: 403, status: 'PERMISSION_DENIED', details: makeValidationDetails(wrappedUrl)}}),
+          });
+      const mappedWrapped = Host.AidaErrors.mapError(wrappedError);
+      assertValidationRequiredError(mappedWrapped);
+      assert.instanceOf(mappedWrapped, Host.AidaErrors.AidaPermissionDeniedError);
+      assert.strictEqual(mappedWrapped.cause, wrappedError);
+      assert.strictEqual(mappedWrapped.validationUrl, wrappedUrl);
+
+      const streamedUrl = 'https://myaccount.google.com/verify';
+      const streamedError = new Host.DispatchHttpRequestClient.DispatchHttpRequestError(
+          Host.DispatchHttpRequestClient.ErrorType.HTTP_RESPONSE_UNAVAILABLE, {
+            statusCode: 403,
+            error: 'Error',
+            detail: JSON.stringify([{error: {code: 403, details: makeValidationDetails(streamedUrl)}}]),
+          });
+      const mappedStreamed = Host.AidaErrors.mapError(streamedError);
+      assertValidationRequiredError(mappedStreamed);
+      assert.strictEqual(mappedStreamed.validationUrl, streamedUrl);
+
+      const structuredMapped = Host.AidaErrors.mapError({
+        code: 403,
+        status: 'PERMISSION_DENIED',
+        message: 'Verify',
+        details: makeValidationDetails('HTTPS://Accounts.Google.Com/v'),
+      });
+      assertValidationRequiredError(structuredMapped);
+      assert.strictEqual(structuredMapped.message, 'Verify');
+      assert.strictEqual(structuredMapped.validationUrl, 'https://accounts.google.com/v');
+    });
+
+    it('falls back to plain AidaPermissionDeniedError for untrusted, malformed, or missing validation_url', () => {
+      const invalidUrls: Array<string|undefined> = [
+        'http://accounts.google.com/v',
+        'https://accounts.google.com.evil.com/v',
+        'https://accounts.google.com:443/v',
+        'https://accounts.google.com:8443/v',
+        'https://user@accounts.google.com/v',
+        'https://accounts.google.com/%2e%2e/evil',
+        'https://accounts.google.com/v with space',
+        'javascript:alert(1)',
+        undefined,
+      ];
+      for (const invalidUrl of invalidUrls) {
+        const mapped = Host.AidaErrors.mapError({code: 403, details: makeValidationDetails(invalidUrl)});
+        assert.instanceOf(mapped, Host.AidaErrors.AidaPermissionDeniedError);
+        assert.notInstanceOf(mapped, Host.AidaErrors.AidaValidationRequiredError,
+                             `expected ${String(invalidUrl)} to fall back`);
+      }
+    });
+
+    it('keeps plain AidaPermissionDeniedError for non-validation 403 responses', () => {
+      const mapped = Host.AidaErrors.mapError(new Host.DispatchHttpRequestClient.DispatchHttpRequestError(
+          Host.DispatchHttpRequestClient.ErrorType.HTTP_RESPONSE_UNAVAILABLE, {
+            statusCode: 403,
+            error: 'Error',
+            detail:
+                JSON.stringify({error: {code: 403, details: [{'@type': ERROR_INFO_TYPE, reason: 'TOS_NOT_ACCEPTED'}]}}),
+          }));
+      assert.instanceOf(mapped, Host.AidaErrors.AidaPermissionDeniedError);
+      assert.notInstanceOf(mapped, Host.AidaErrors.AidaValidationRequiredError);
     });
   });
 

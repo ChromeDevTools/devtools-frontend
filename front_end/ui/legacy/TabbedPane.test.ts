@@ -7,7 +7,7 @@ import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import {findMenuItemWithLabel, getContextMenuForElement} from '../../testing/ContextMenuHelpers.js';
-import {doubleRaf, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
@@ -1034,6 +1034,67 @@ describe('TabbedPaneElement', () => {
       const widget = UI.Widget.Widget.get(element) as UI.TabbedPane.TabbedPane;
       assert.isTrue(element.vertical);
       assert.isTrue(widget.contentElement.classList.contains('vertical-tab-layout'));
+    });
+
+    it('scrolls vertical tabs when overflowing constrained height', async () => {
+      const container = document.createElement('div');
+      container.style.display = 'flex';
+      container.style.height = '200px';
+      container.style.width = '400px';
+      renderElementIntoDOM(container, {includeCommonStyles: true});
+
+      const tabIndices = Array.from({length: 10}, (_, i) => i + 1);
+      render(html`
+        <devtools-tabbed-pane vertical>
+          <div slot="left" style="padding: 12px 16px; font-weight: bold;">Settings</div>
+          ${tabIndices.map(i => html`<div id=${`tab${i}`} label=${`Tab ${i}`}>Content ${i}</div>`)}
+        </devtools-tabbed-pane>`,
+             container);
+
+      await doubleRaf();
+      const element = container.querySelector('devtools-tabbed-pane')!;
+      const header = element.shadowRoot!.querySelector<HTMLElement>('.tabbed-pane-header')!;
+      const headerContents = element.shadowRoot!.querySelector<HTMLElement>('.tabbed-pane-header-contents')!;
+      const tabs = element.shadowRoot!.querySelectorAll<HTMLElement>('.tabbed-pane-header-tab');
+      const lastTab = tabs[tabs.length - 1];
+      const leftSlotContent = container.querySelector<HTMLElement>('[slot="left"]')!;
+
+      assert.isAbove(headerContents.scrollHeight, headerContents.clientHeight);
+      headerContents.scrollTop = headerContents.scrollHeight;
+      await doubleRaf();
+
+      assert.isAbove(headerContents.scrollTop, 0);
+      assert.isAtMost(lastTab.getBoundingClientRect().bottom, headerContents.getBoundingClientRect().bottom);
+      assert.isAtLeast(leftSlotContent.getBoundingClientRect().top, header.getBoundingClientRect().top);
+      await assertScreenshot('ui/legacy/tabbed_pane_vertical_scroll.png');
+    });
+
+    it('does not overflow vertical tabs when all tabs fit', async () => {
+      const container = document.createElement('div');
+      container.style.display = 'flex';
+      container.style.height = '400px';
+      container.style.width = '400px';
+      renderElementIntoDOM(container, {includeCommonStyles: true});
+
+      render(html`
+        <devtools-tabbed-pane vertical>
+          <div slot="left" style="padding: 12px 16px; font-weight: bold;">Settings</div>
+          <div id="tab1" label="Tab 1">Content 1</div>
+          <div id="tab2" label="Tab 2">Content 2</div>
+          <div id="tab3" label="Tab 3">Content 3</div>
+        </devtools-tabbed-pane>`,
+             container);
+
+      await doubleRaf();
+      const element = container.querySelector('devtools-tabbed-pane')!;
+      const header = element.shadowRoot!.querySelector<HTMLElement>('.tabbed-pane-header')!;
+      const headerContents = element.shadowRoot!.querySelector<HTMLElement>('.tabbed-pane-header-contents')!;
+      const tabs = element.shadowRoot!.querySelectorAll<HTMLElement>('.tabbed-pane-header-tab');
+      const lastTab = tabs[tabs.length - 1];
+
+      assert.isAtMost(headerContents.scrollHeight, headerContents.clientHeight);
+      assert.isAtMost(lastTab.getBoundingClientRect().bottom, header.getBoundingClientRect().bottom);
+      await assertScreenshot('ui/legacy/tabbed_pane_vertical_no_scroll.png');
     });
 
     it('dispatches tabinvoked and select events', async () => {

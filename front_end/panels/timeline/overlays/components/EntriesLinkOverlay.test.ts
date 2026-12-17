@@ -15,9 +15,20 @@ import * as Components from './components.js';
 
 const {DEFAULT_VIEW, EntriesLinkOverlay} = Components.EntriesLinkOverlay;
 
+function resolveSvgUrlReference(element: SVGElement, attribute: string): Element|null {
+  const value = element.getAttribute(attribute);
+  const match = value?.match(/^url\(#(.+)\)$/);
+  if (!match) {
+    return null;
+  }
+  const root = element.getRootNode() as Document | ShadowRoot;
+  return root.getElementById(match[1]);
+}
+
 function createViewInput(overrides: Partial<Components.EntriesLinkOverlay.ViewInput> = {}):
     Components.EntriesLinkOverlay.ViewInput {
   return {
+    id: 1,
     coordinateFrom: {x: 10, y: 20},
     fromEntryDimensions: {width: 40, height: 16},
     fromEntryCutOff: {cutOffTop: false, cutOffBottom: false, cutOffRight: false},
@@ -313,10 +324,10 @@ describe('EntriesLinkOverlay', () => {
                    undefined, target);
 
       const line = target.querySelector<SVGLineElement>('line');
-      assert.strictEqual(line?.getAttribute('stroke'), 'url(#fromVisibleLineGradient)');
-      const fromGradientStops = target.querySelectorAll('#fromVisibleLineGradient stop');
+      assert.strictEqual(line?.getAttribute('stroke'), 'url(#fromVisibleLineGradient-1)');
+      const fromGradientStops = target.querySelectorAll('#fromVisibleLineGradient-1 stop');
       assert.strictEqual(fromGradientStops[1]?.getAttribute('offset'), '25%');
-      const arrowMarker = target.querySelector('#arrow');
+      const arrowMarker = target.querySelector('#arrow-1');
       assert.strictEqual(arrowMarker?.getAttribute('visibility'), 'hidden');
 
       const fromWrapper = target.querySelector<HTMLElement>('.from-highlight-wrapper');
@@ -331,8 +342,8 @@ describe('EntriesLinkOverlay', () => {
                    }),
                    undefined, target);
 
-      assert.strictEqual(line?.getAttribute('stroke'), 'url(#toVisibleLineGradient)');
-      const toGradientStops = target.querySelectorAll('#toVisibleLineGradient stop');
+      assert.strictEqual(line?.getAttribute('stroke'), 'url(#toVisibleLineGradient-1)');
+      const toGradientStops = target.querySelectorAll('#toVisibleLineGradient-1 stop');
       assert.strictEqual(toGradientStops[0]?.getAttribute('offset'), '75%');
       assert.strictEqual(arrowMarker?.getAttribute('visibility'), 'visible');
     });
@@ -384,5 +395,44 @@ describe('EntriesLinkOverlay', () => {
       assert.strictEqual(fromWrapper?.style.visibility, 'visible');
       assert.strictEqual(toWrapper?.style.visibility, 'visible');
     });
+  });
+
+  it('resolves SVG marker and gradient references to each instance\'s own definitions', async () => {
+    const firstOverlay = new EntriesLinkOverlay();
+    firstOverlay.linkState = Trace.Types.File.EntriesLinkState.CONNECTED;
+    firstOverlay.canvasRect = new DOMRect(0, 0, 500, 200);
+    firstOverlay.fromEntryCoordinateAndDimensions = {x: 10, y: 20, length: 40, height: 16};
+    firstOverlay.toEntryCoordinateAndDimensions = {x: 300, y: 60, length: 50, height: 20};
+    firstOverlay.entriesVisibility = {fromEntryVisibility: true, toEntryVisibility: false};
+    renderElementIntoDOM(firstOverlay, {allowMultipleChildren: true});
+    await firstOverlay.updateComplete;
+
+    const secondOverlay = new EntriesLinkOverlay();
+    secondOverlay.linkState = Trace.Types.File.EntriesLinkState.CONNECTED;
+    secondOverlay.canvasRect = new DOMRect(0, 0, 500, 200);
+    secondOverlay.fromEntryCoordinateAndDimensions = {x: 20, y: 40, length: 30, height: 16};
+    secondOverlay.toEntryCoordinateAndDimensions = {x: 150, y: 80, length: 50, height: 20};
+    secondOverlay.entriesVisibility = {fromEntryVisibility: true, toEntryVisibility: true};
+    renderElementIntoDOM(secondOverlay, {allowMultipleChildren: true});
+    await secondOverlay.updateComplete;
+
+    const secondLine = secondOverlay.contentElement.querySelector<SVGLineElement>('line');
+    assert.isNotNull(secondLine);
+
+    const resolvedMarker = resolveSvgUrlReference(secondLine, 'marker-end');
+    assert.isTrue(secondOverlay.contentElement.contains(resolvedMarker));
+    assert.strictEqual(resolvedMarker?.getAttribute('visibility'), 'visible');
+
+    secondOverlay.entriesVisibility = {fromEntryVisibility: true, toEntryVisibility: false};
+    await secondOverlay.updateComplete;
+    const resolvedFromGradient = resolveSvgUrlReference(secondLine, 'stroke');
+    assert.isTrue(secondOverlay.contentElement.contains(resolvedFromGradient));
+    assert.strictEqual(resolvedFromGradient?.querySelectorAll('stop')[1]?.getAttribute('offset'), '25%');
+
+    secondOverlay.entriesVisibility = {fromEntryVisibility: false, toEntryVisibility: true};
+    await secondOverlay.updateComplete;
+    const resolvedToGradient = resolveSvgUrlReference(secondLine, 'stroke');
+    assert.isTrue(secondOverlay.contentElement.contains(resolvedToGradient));
+    assert.strictEqual(resolvedToGradient?.querySelectorAll('stop')[0]?.getAttribute('offset'), '75%');
   });
 });

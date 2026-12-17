@@ -110,6 +110,10 @@ export class StylesAiCodeCompletionProvider {
       AiCodeCompletion.debugLog('Ai Code Completion is not initialized');
       return;
     }
+    // Bail before reading stylesheet content, onRequestTriggered(), and UMA during validation backoff.
+    if (this.#aiCodeCompletion.isValidationBackedOff()) {
+      return;
+    }
 
     const styleSheetId = cssProperty.ownerStyle.styleSheetId;
     if (!styleSheetId) {

@@ -7,6 +7,7 @@ import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Host from '../../core/host/host.js';
+import * as Platform from '../../core/platform/platform.js';
 import {updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
@@ -27,8 +28,10 @@ describe('AiCodeCompletion', () => {
   setupLocaleHooks();
   setupRuntimeHooks();
 
+  let clock: sinon.SinonFakeTimers;
+
   beforeEach(() => {
-    sinon.useFakeTimers();
+    clock = sinon.useFakeTimers();
     updateHostConfig({
       devToolsAiCodeCompletion: {
         enabled: true,
@@ -187,5 +190,43 @@ describe('AiCodeCompletion', () => {
     response = await aiCodeCompletion.completeCode('prefix123', 'suffix', DEFAULT_CURSOR_POSITION);
     sinon.assert.calledTwice(mockAidaClient.completeCode);
     assert.deepEqual(response, {response: nonEmptyResponse, fromCache: false});
+  });
+
+  it('backs off for 15s after AidaValidationRequiredError and resumes after expiry', async () => {
+    const completeCodeResponse = {
+      generatedSamples: [{generationString: 'suggestion', sampleId: 1, score: 1}],
+      metadata: {},
+    };
+    const validationError = new Host.AidaClient.AidaValidationRequiredError(
+        'Server responded: permission denied', Platform.DevToolsPath.urlString`https://accounts.google.com/v`);
+    const mockAidaClient = sinon.createStubInstance(Host.AidaClient.AidaClient);
+    mockAidaClient.completeCode.onFirstCall().rejects(validationError);
+    mockAidaClient.completeCode.onSecondCall().resolves(completeCodeResponse);
+    const instance = new AiCodeCompletion.AiCodeCompletion.AiCodeCompletion(
+        {aidaClient: mockAidaClient},
+        createCallbacks(),
+    );
+
+    let thrownError: unknown;
+    try {
+      await instance.completeCode('prefix', 'suffix', DEFAULT_CURSOR_POSITION);
+    } catch (err) {
+      thrownError = err;
+    }
+    assert.strictEqual(thrownError, validationError);
+
+    clock.tick(10_000);
+    assert.deepEqual(
+        await instance.completeCode('prefix', 'suffix', DEFAULT_CURSOR_POSITION),
+        {response: null, fromCache: false},
+    );
+    sinon.assert.calledOnce(mockAidaClient.completeCode);
+
+    clock.tick(6_000);
+    assert.deepEqual(
+        await instance.completeCode('prefix', 'suffix', DEFAULT_CURSOR_POSITION),
+        {response: completeCodeResponse, fromCache: false},
+    );
+    sinon.assert.calledTwice(mockAidaClient.completeCode);
   });
 });

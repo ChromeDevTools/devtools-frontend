@@ -45,6 +45,7 @@ devtools_foundation_module("foundation_unittests") {
   ts_deps = [
     ":bundle",
     "../../core/host:bundle",
+    "../../core/platform:bundle",
     "../../testing",
   ]
 }

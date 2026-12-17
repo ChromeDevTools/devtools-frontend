@@ -136,6 +136,11 @@ const console = {
 
 const MIN_CHARACTER_THRESHOLD = 5;
 const EMPTY_RESPONSE_DIFF_THRESHOLD = 3;
+// Typing in Console or Styles triggers a code completion request on every debounced edit.
+// When an account requires verification, each edit fails with HTTP 403 and floods the backend
+// with repeated errors. Pause requests for 15s before retrying in case the user verifies their
+// account in another tab.
+const VALIDATION_REQUIRED_BACKOFF_MS = 15_000;
 
 /**
  * The AiCodeCompletion class is responsible for fetching code completion suggestions
@@ -146,6 +151,7 @@ export class AiCodeCompletion {
   #renderingTimeout?: number;
   #aidaRequestCache?: CachedRequest;
   #lastEmptyResponseText?: string;
+  #validationRequiredUntilMs = 0;
   #callbacks?: Callbacks;
 
   readonly #sessionId: string = crypto.randomUUID();
@@ -200,7 +206,15 @@ export class AiCodeCompletion {
       return {response: cachedResponse, fromCache: true};
     }
 
-    const response = await this.#aidaClient.completeCode(request);
+    let response: Host.AidaClient.CompletionResponse|null;
+    try {
+      response = await this.#aidaClient.completeCode(request);
+    } catch (err) {
+      if (err instanceof Host.AidaClient.AidaValidationRequiredError) {
+        this.#validationRequiredUntilMs = Date.now() + VALIDATION_REQUIRED_BACKOFF_MS;
+      }
+      throw err;
+    }
     if (!response) {
       return {
         response: null,
@@ -309,6 +323,9 @@ export class AiCodeCompletion {
     response: Host.AidaClient.CompletionResponse | null,
     fromCache: boolean,
   }> {
+    if (this.isValidationBackedOff()) {
+      return {response: null, fromCache: false};
+    }
     const combinedText = prefix + suffix;
     if (combinedText.length < MIN_CHARACTER_THRESHOLD) {
       return {response: null, fromCache: false};
@@ -340,6 +357,10 @@ export class AiCodeCompletion {
       this.#renderingTimeout = undefined;
     }
     this.#callbacks?.setAiAutoCompletion(null);
+  }
+
+  isValidationBackedOff(): boolean {
+    return Date.now() < this.#validationRequiredUntilMs;
   }
 
   static isAiCodeCompletionAvailable(): boolean {

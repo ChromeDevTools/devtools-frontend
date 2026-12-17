@@ -24,6 +24,12 @@ import {assertScreenshot, raf, renderElementIntoDOM, setTestUniverseForWidgets} 
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
+import {
+  FRAME,
+  getEffectivePayload,
+  getInitializedResourceTreeModel,
+  MAIN_FRAME_ID,
+} from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {beforeEachWithTeardown} from '../../testing/TestTeardown.js';
@@ -108,6 +114,198 @@ describe('NetworkNavigatorView', () => {
     assert.exists(navigatorView);
     return navigatorView;
   }
+
+  interface DumpedTreeNode {
+    title: string;
+    children?: DumpedTreeNode[];
+  }
+
+  async function dumpNavigatorTree(navigatorView: Sources.NavigatorView.NavigatorView): Promise<DumpedTreeNode[]> {
+    await navigatorView.updateComplete;
+    function findUnexpanded(element: UI.TreeOutline.TreeElement): UI.TreeOutline.TreeElement|null {
+      if (element.isExpandable() && !element.expanded) {
+        return element;
+      }
+      for (const child of element.children()) {
+        const found = findUnexpanded(child);
+        if (found) {
+          return found;
+        }
+      }
+      return null;
+    }
+    while (true) {
+      const next = findUnexpanded(getTreeOutline(navigatorView).rootElement());
+      if (!next) {
+        break;
+      }
+      next.expand();
+      await navigatorView.updateComplete;
+    }
+    function dumpElement(element: UI.TreeOutline.TreeElement): DumpedTreeNode {
+      const node: DumpedTreeNode = {title: getTreeElementTitle(element)};
+      const children = element.children();
+      if (children.length > 0) {
+        node.children = children.map(dumpElement);
+      }
+      return node;
+    }
+    return getTreeOutline(navigatorView).rootElement().children().map(dumpElement);
+  }
+
+  it('updates tree as multiple frames sharing resources attach and detach', async () => {
+    sinon.stub(Bindings.NetworkProject.NetworkProjectManager, 'instance')
+        .returns(backend.universe.networkProjectManager);
+    void backend.universe.cssWorkspaceBinding;
+    void backend.universe.debuggerWorkspaceBinding;
+
+    const domain = '127.0.0.1:8000';
+    const securityOrigin = `http://${domain}`;
+    const inspectedPageFolder = 'devtools/resources';
+    const frameFolder = 'devtools/bindings/resources';
+    const inspectedPageUrl = urlString`${securityOrigin}/${inspectedPageFolder}/inspected-page.html`;
+    const magicFrameUrl = urlString`${securityOrigin}/${frameFolder}/magic-frame.html`;
+    const magicScriptUrl = urlString`${securityOrigin}/${frameFolder}/magic-script.js`;
+    const magicStyleUrl = urlString`${securityOrigin}/${frameFolder}/magic-style.css`;
+
+    backend.cdpConnection.setSuccessHandler('Page.getResourceTree',
+                                            () => ({
+                                              frameTree: {
+                                                frame: getEffectivePayload(MAIN_FRAME_ID, FRAME, {
+                                                  loaderId: 'main-loader' as Protocol.Network.LoaderId,
+                                                  url: inspectedPageUrl,
+                                                  secureContextType: Protocol.Page.SecureContextType.SecureLocalhost,
+                                                }),
+                                                resources: [],
+                                              },
+                                            }));
+
+    const target = backend.createTarget();
+    await getInitializedResourceTreeModel(target);
+
+    const navigatorView = await createNetworkNavigatorView();
+    const expectedTopNode = (childFrames: DumpedTreeNode[] = []): DumpedTreeNode => ({
+      title: 'top',
+      children: [
+        {
+          title: domain,
+          children: [{
+            title: inspectedPageFolder,
+            children: [{title: 'inspected-page.html'}],
+          }],
+        },
+        ...childFrames,
+      ],
+    });
+    assert.deepEqual(await dumpNavigatorTree(navigatorView), [expectedTopNode()]);
+
+    async function attachMagicFrame(frameId: Protocol.Page.FrameId, executionContextId: number,
+                                    styleSheetId: Protocol.DOM.StyleSheetId): Promise<void> {
+      backend.cdpConnection.dispatchEvent(
+          'Page.frameAttached',
+          {frameId, parentFrameId: MAIN_FRAME_ID},
+          target.sessionId,
+      );
+      backend.cdpConnection.dispatchEvent('Page.frameNavigated', {
+        frame: getEffectivePayload(
+            frameId,
+            FRAME,
+            {
+              parentId: MAIN_FRAME_ID,
+              loaderId: `${frameId}-loader` as Protocol.Network.LoaderId,
+              name: frameId,
+              url: magicFrameUrl,
+              secureContextType: Protocol.Page.SecureContextType.SecureLocalhost,
+            },
+            ),
+        type: Protocol.Page.NavigationType.Navigation,
+      },
+                                          target.sessionId);
+      backend.cdpConnection.dispatchEvent('Runtime.executionContextCreated', {
+        context: {
+          id: executionContextId as Protocol.Runtime.ExecutionContextId,
+          origin: securityOrigin,
+          name: '',
+          uniqueId: `ctx-${frameId}`,
+          auxData: {isDefault: true, type: 'default', frameId},
+        },
+      },
+                                          target.sessionId);
+      await backend.addScript(target, {
+        url: magicScriptUrl,
+        content: 'console.log(\'magic script loaded\');',
+        executionContextId,
+        hasSourceURL: false,
+      },
+                              null);
+      backend.cdpConnection.dispatchEvent('CSS.styleSheetAdded', {
+        header: {
+          styleSheetId,
+          frameId,
+          sourceURL: magicStyleUrl,
+          origin: Protocol.CSS.StyleSheetOrigin.Regular,
+          title: '',
+          disabled: false,
+          isInline: false,
+          isMutable: false,
+          isConstructed: false,
+          loadingFailed: false,
+          startLine: 0,
+          startColumn: 0,
+          endLine: 0,
+          endColumn: 0,
+          length: 0,
+        },
+      },
+                                          target.sessionId);
+    }
+
+    function detachMagicFrame(frameId: Protocol.Page.FrameId, executionContextId: number,
+                              styleSheetId: Protocol.DOM.StyleSheetId): void {
+      backend.cdpConnection.dispatchEvent('Runtime.executionContextDestroyed', {
+        executionContextId: executionContextId as Protocol.Runtime.ExecutionContextId,
+        executionContextUniqueId: `ctx-${frameId}`,
+      },
+                                          target.sessionId);
+      backend.cdpConnection.dispatchEvent('CSS.styleSheetRemoved', {styleSheetId}, target.sessionId);
+      backend.cdpConnection.dispatchEvent('Page.frameDetached', {
+        frameId,
+        reason: Protocol.Page.FrameDetachedEventReason.Remove,
+      },
+                                          target.sessionId);
+    }
+
+    const expectedMagicFrameNode = (frameId: string): DumpedTreeNode => ({
+      title: `${frameId} (magic-frame.html)`,
+      children: [{
+        title: domain,
+        children: [{
+          title: frameFolder,
+          children: [
+            {title: 'magic-frame.html'},
+            {title: 'magic-script.js'},
+            {title: 'magic-style.css'},
+          ],
+        }],
+      }],
+    });
+
+    const frame1 = 'frame1' as Protocol.Page.FrameId;
+    const frame2 = 'frame2' as Protocol.Page.FrameId;
+    const style1 = 'style1' as Protocol.DOM.StyleSheetId;
+    const style2 = 'style2' as Protocol.DOM.StyleSheetId;
+
+    await attachMagicFrame(frame1, 2, style1);
+    await attachMagicFrame(frame2, 3, style2);
+    assert.deepEqual(await dumpNavigatorTree(navigatorView),
+                     [expectedTopNode([expectedMagicFrameNode('frame1'), expectedMagicFrameNode('frame2')])]);
+
+    detachMagicFrame(frame1, 2, style1);
+    assert.deepEqual(await dumpNavigatorTree(navigatorView), [expectedTopNode([expectedMagicFrameNode('frame2')])]);
+
+    detachMagicFrame(frame2, 3, style2);
+    assert.deepEqual(await dumpNavigatorTree(navigatorView), [expectedTopNode()]);
+  });
 
   describe('reveals main target', () => {
     let tabTarget: SDK.Target.Target;

@@ -25,12 +25,12 @@ selected issue APIs for Node.
 
 ### 1. Register Markdown descriptions and pass plain values in `substitutions`
 
-List every `.md` file in `devtools_issue_description_files` (`BUILD.gn`) and
-`config/gni/devtools_grd_files.gni`, or loading fails at runtime. Start each
-file with a `# ` heading even if `description.title` overrides it, because
-parsing throws without one. Match `{PLACEHOLDER_*}` tokens one-to-one in
-`substitutions` with plain text only; substitutions are never parsed as
-Markdown, so page strings cannot spoof links.
+List every `.md` file in `devtools_issue_description_files`
+(`descriptions.gni`) and `config/gni/devtools_grd_files.gni`, or loading fails
+at runtime. Start each file with a `# ` heading even if `description.title`
+overrides it, because parsing throws without one. Match `{PLACEHOLDER_*}`
+tokens one-to-one in `substitutions` with plain text only; substitutions are
+never parsed as Markdown, so page strings cannot spoof links.
 
 ```ts
 // ❌ BAD: raw Markdown renders as plain text, and an unused key throws.

@@ -809,6 +809,24 @@ describe('AiAgent', () => {
         },
       ]);
     });
+
+    it('yields validation required error with validationUrl when aida throws AidaValidationRequiredError', async () => {
+      const validationUrl = Platform.DevToolsPath.urlString`https://accounts.google.com/v`;
+      const agent = new AiAgentMock({
+        aidaClient: mockAidaClient([[{validationRequiredError: true, validationUrl}]]),
+      });
+
+      const responses = await Array.fromAsync(agent.run('query', {selected: mockConversationContext()}));
+
+      assert.deepEqual(responses, [
+        {type: AiAssistance.AiAgent.ResponseType.QUERYING},
+        {
+          type: AiAssistance.AiAgent.ResponseType.ERROR,
+          error: AiAssistance.AiAgent.ErrorType.VALIDATION_REQUIRED,
+          validationUrl,
+        },
+      ]);
+    });
   });
 
   describe('ConversationContext', () => {

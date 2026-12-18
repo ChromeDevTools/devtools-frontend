@@ -43,9 +43,14 @@ export const MockAidaPayloadLimitError = {
   payloadLimitError: true,
 } as const;
 
-export type MockAidaResponse =
-    Omit<Host.AidaClient.DoConversationResponse, 'completed'|'metadata'>&{metadata?: Host.AidaClient.ResponseMetadata}|
-    typeof MockAidaAbortError|typeof MockAidaFetchError|typeof MockAidaQuotaError|typeof MockAidaPayloadLimitError;
+export interface MockAidaValidationRequiredError {
+  validationRequiredError: true;
+  validationUrl: Platform.DevToolsPath.UrlString;
+}
+
+export type MockAidaResponse = Omit<Host.AidaClient.DoConversationResponse, 'completed'|'metadata'>&
+    {metadata?: Host.AidaClient.ResponseMetadata}|typeof MockAidaAbortError|typeof MockAidaFetchError|
+    typeof MockAidaQuotaError|typeof MockAidaPayloadLimitError|MockAidaValidationRequiredError;
 
 /**
  * Creates a mock AIDA client that responds using `data`.
@@ -74,6 +79,12 @@ export function mockAidaClient(data: Array<[MockAidaResponse, ...MockAidaRespons
       }
       if ('payloadLimitError' in chunk) {
         throw new Host.AidaClient.AidaPayloadTooLargeError('payload size exceeds the limit');
+      }
+      if ('validationRequiredError' in chunk) {
+        throw new Host.AidaClient.AidaValidationRequiredError(
+            'Server responded: permission denied',
+            chunk.validationUrl,
+        );
       }
       const metadata = chunk.metadata ?? {};
       if (metadata?.attributionMetadata?.attributionAction === Host.AidaClient.RecitationAction.BLOCK) {

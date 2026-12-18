@@ -911,6 +911,26 @@ describe('AiConversation', () => {
     assert.isUndefined(serializedAction.autoApproved);
   });
 
+  it('strips validationUrl from serialized error history entry', () => {
+    const conversation =
+        new AiAssistance.AiConversation.AiConversation({type: AiAssistance.AiHistoryStorage.ConversationType.STYLING});
+
+    const errorResponse: AiAssistance.AiAgent.ErrorResponse = {
+      type: AiAssistance.AiAgent.ResponseType.ERROR,
+      error: AiAssistance.AiAgent.ErrorType.VALIDATION_REQUIRED,
+      validationUrl: Platform.DevToolsPath.urlString`https://accounts.google.com/v`,
+    };
+    conversation.history.push(errorResponse);
+
+    const serialized = conversation.serialize();
+
+    assert.lengthOf(serialized.history, 1);
+    const serializedError = serialized.history[0];
+    assert(serializedError.type === AiAssistance.AiAgent.ResponseType.ERROR);
+    assert.strictEqual(serializedError.error, AiAssistance.AiAgent.ErrorType.VALIDATION_REQUIRED);
+    assert.isUndefined(serializedError.validationUrl);
+  });
+
   it('redacts action outputs of tools annotated with REDACT_FROM_HISTORY', () => {
     const conversation =
         new AiAssistance.AiConversation.AiConversation({type: AiAssistance.AiHistoryStorage.ConversationType.STYLING});

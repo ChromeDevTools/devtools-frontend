@@ -8,7 +8,9 @@ import sinon from 'sinon';
 
 import * as Common from '../../../core/common/common.js';
 import * as Host from '../../../core/host/host.js';
+import * as Platform from '../../../core/platform/platform.js';
 import * as AiAssistanceModel from '../../../models/ai_assistance/ai_assistance.js';
+import {mockAidaClient} from '../../../testing/AiAssistanceHelpers.js';
 import {createConsoleInsightWidget} from '../../../testing/ConsoleInsightHelpers.js';
 import {
   assertScreenshot,
@@ -973,5 +975,35 @@ after
                          createViewOutput(), target);
 
     assert.isNull(target.querySelector('details.references'));
+  });
+
+  it('transitions to ERROR with validationUrl when AIDA throws AidaValidationRequiredError', async () => {
+    sinon.stub(console, 'error');
+    const actionTaken = sinon.stub(Host.userMetrics, 'actionTaken');
+    const validationUrl = Platform.DevToolsPath.urlString`https://accounts.google.com/v`;
+    const aidaClient = mockAidaClient([[{validationRequiredError: true, validationUrl}]]);
+
+    const {view, component: widget} = await createConsoleInsightWidget({aidaClient});
+    component = widget;
+    const errorInputPromise = view.nextInput;
+    widget.wasShown();
+    const errorInput = await errorInputPromise;
+
+    assert(errorInput.state.type === Explain.State.ERROR);
+    assert.strictEqual(errorInput.state.validationUrl, validationUrl);
+    sinon.assert.calledWith(actionTaken, Host.UserMetrics.Action.InsightErroredPermissionDenied);
+  });
+
+  it('renders verification link in ERROR state when validationUrl is set', () => {
+    const validationUrl = Platform.DevToolsPath.urlString`https://accounts.google.com/v`;
+    const target = createTarget('574px', '200px');
+    Explain.DEFAULT_VIEW({
+      ...DEFAULT_INPUT,
+      state: {type: Explain.State.ERROR, validationUrl},
+    },
+                         createViewOutput(), target);
+    const link = target.querySelector('.error devtools-link');
+    assert.strictEqual(link?.getAttribute('href'), validationUrl);
+    assert.strictEqual(link?.getAttribute('jslogcontext'), 'verify-account');
   });
 });

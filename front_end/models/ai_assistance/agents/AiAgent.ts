@@ -115,8 +115,8 @@ const SUGGEST_FOLLOW_UPS_PREMATURE_RESULT =
  * ## Saved history
  *
  * `AiConversation` saves every event except `CONTEXT_CHANGE` and partial
- * `ANSWER`s. `AiConversation#serialize()` removes `confirm`, images and
- * widgets, and redacts the `ACTION` output of tools annotated with
+ * `ANSWER`s. `AiConversation#serialize()` removes `confirm`, `validationUrl`,
+ * images and widgets, and redacts the `ACTION` output of tools annotated with
  * `REDACT_FROM_HISTORY`. Saved data has no version field, so new fields must
  * be optional.
  *
@@ -153,6 +153,7 @@ export const enum ErrorType {
   CROSS_ORIGIN = 'cross-origin',
   QUOTA = 'quota',
   PAYLOAD_TOO_LARGE = 'payload-too-large',
+  VALIDATION_REQUIRED = 'validation-required',
 }
 
 export const enum MultimodalInputType {
@@ -188,6 +189,7 @@ export interface SuggestionsResponse {
 export interface ErrorResponse {
   type: ResponseType.ERROR;
   error: ErrorType;
+  validationUrl?: Platform.DevToolsPath.UrlString;
 }
 
 export interface ContextDetail {
@@ -1198,7 +1200,9 @@ export abstract class AiAgent<T> {
       } catch (err) {
         debugLog('Error calling the AIDA API', err);
         const error = aidaErrorToErrorType(err);
-        yield this.#createErrorResponse(error);
+        const validationUrl =
+            err instanceof Host.AidaClient.AidaValidationRequiredError ? err.validationUrl : undefined;
+        yield this.#createErrorResponse(error, validationUrl);
 
         break;
       }
@@ -1748,7 +1752,7 @@ export abstract class AiAgent<T> {
     }
   }
 
-  #createErrorResponse(error: ErrorType): ResponseData {
+  #createErrorResponse(error: ErrorType, validationUrl?: Platform.DevToolsPath.UrlString): ResponseData {
     // MAX_STEPS runs commit their history before yielding this error, so preserve subclass caches for follow-up requests.
     if (error !== ErrorType.MAX_STEPS) {
       this.clearCache();
@@ -1760,6 +1764,7 @@ export abstract class AiAgent<T> {
     return {
       type: ResponseType.ERROR,
       error,
+      ...(validationUrl ? {validationUrl} : {}),
     };
   }
 }
@@ -1884,6 +1889,9 @@ export function aidaErrorToErrorType(err: unknown): ErrorType {
   }
   if (err instanceof Host.AidaClient.AidaPayloadTooLargeError) {
     return ErrorType.PAYLOAD_TOO_LARGE;
+  }
+  if (err instanceof Host.AidaClient.AidaValidationRequiredError) {
+    return ErrorType.VALIDATION_REQUIRED;
   }
   return ErrorType.UNKNOWN;
 }

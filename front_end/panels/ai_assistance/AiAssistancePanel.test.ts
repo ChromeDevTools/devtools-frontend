@@ -2920,6 +2920,54 @@ describe('AI Assistance Panel', () => {
       assert.isFalse(submitted);
       assertNotOptedIn(aidaClient);
     });
+
+    it('attaches validationUrl on live error responses', async () => {
+      setupEligibleUnoptedInPanel();
+      aiAssistanceEnabledSetting().set(true);
+      v2OptInSeenSetting().set(true);
+      const validationUrl = urlString`https://accounts.google.com/v`;
+
+      const {panel, view} = await createAiAssistancePanel(
+          {aidaClient: mockAidaClient([[{validationRequiredError: true, validationUrl}]])});
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      void view.input.props.onTextSubmit('Explain this element');
+      const liveInput = await waitForSubmittedPrompt(panel, view);
+      assert(liveInput.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      const liveMessage = liveInput.props.messages[1];
+      assert.exists(liveMessage);
+      assert(liveMessage.entity === AiAssistancePanel.ChatMessage.ChatMessageEntity.MODEL);
+      assert.strictEqual(liveMessage.validationUrl, validationUrl);
+    });
+
+    it('omits validationUrl in read-only history', async () => {
+      setupEligibleUnoptedInPanel();
+      aiAssistanceEnabledSetting().set(true);
+      v2OptInSeenSetting().set(true);
+      await AiAssistanceModel.AiHistoryStorage.AiHistoryStorage.instance().upsertHistoryEntry({
+        id: 'archived-validation-1',
+        type: AiAssistanceModel.AiHistoryStorage.ConversationType.STYLING,
+        history: [
+          {type: AiAssistanceModel.AiAgent.ResponseType.USER_QUERY, query: 'Past validation question?'},
+          {
+            type: AiAssistanceModel.AiAgent.ResponseType.ERROR,
+            error: AiAssistanceModel.AiAgent.ErrorType.VALIDATION_REQUIRED,
+            validationUrl: urlString`https://accounts.google.com/v`,
+          },
+        ],
+      });
+
+      const {view} = await createAiAssistancePanel();
+      assert(view.input.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      const {contextMenu, id} = openHistoryContextMenu(view.input, 'Past validation question?');
+      assert.isDefined(id);
+      contextMenu.invokeHandler(id);
+      const historicView = await view.nextInput;
+      assert(historicView.state === AiAssistancePanel.ViewState.CHAT_VIEW);
+      const historicMessage = historicView.props.messages[1];
+      assert.exists(historicMessage);
+      assert(historicMessage.entity === AiAssistancePanel.ChatMessage.ChatMessageEntity.MODEL);
+      assert.isUndefined(historicMessage.validationUrl);
+    });
   });
 
   describe('toolbar actions', () => {

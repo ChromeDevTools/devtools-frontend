@@ -34,10 +34,16 @@ async function elementTextContent(element: puppeteer.ElementHandle): Promise<str
   return await element.evaluate(node => node.textContent || '');
 }
 
-async function targetTextContent(selector: string, inspectedPage: InspectedPage): Promise<string> {
-  const handle = await inspectedPage.waitForSelector(selector);
-  assert.isOk(handle, `targetTextContent: could not find element for ${selector}`);
-  return await elementTextContent(handle);
+async function readDumpResults(inspectedPage: InspectedPage,
+                               selectors: string[]): Promise<Record<string, string|null>> {
+  return await inspectedPage.evaluate((ids: string[]) => {
+    const results: Record<string, string|null> = {};
+    for (const selector of ids) {
+      const element = document.querySelector(selector);
+      results[selector] = element ? (element.textContent || '') : null;
+    }
+    return results;
+  }, selectors);
 }
 
 async function setInputValue(selector: string, value: string, devToolsPage: DevToolsPage): Promise<void> {
@@ -71,12 +77,12 @@ describe('Custom devices', () => {
     await selectEdit(devToolsPage);
     await devToolsPage.click(ADD_DEVICE_BUTTON_SELECTOR);
     await devToolsPage.waitFor(FOCUSED_DEVICE_NAME_FIELD_SELECTOR);
-    await devToolsPage.typeText('Test device');
+    await devToolsPage.pasteText('Test device');
 
     await devToolsPage.tabForward();  // Focus width.
     await devToolsPage.tabForward();  // Focus height.
     await devToolsPage.tabForward();  // Focus DPR.
-    await devToolsPage.typeText('1.0');
+    await devToolsPage.pasteText('1.0');
 
     await setInputValue(UA_INPUT_SELECTOR, 'Test device browser 1.0', devToolsPage);
 
@@ -88,33 +94,33 @@ describe('Custom devices', () => {
     await devToolsPage.tabForward();  // Focus info icon
     await devToolsPage.tabForward();  // Focus help button
     await devToolsPage.tabForward();  // Focus brand browser.
-    await devToolsPage.typeText('Test browser');
+    await devToolsPage.pasteText('Test browser');
 
     await devToolsPage.tabForward();  // Focus brand version.
-    await devToolsPage.typeText('1.0');
+    await devToolsPage.pasteText('1.0');
 
     await devToolsPage.tabForward();  // Focus delete button.
     await devToolsPage.tabForward();  // Focus Add brand button.
     await devToolsPage.pressKey('Space');
     await devToolsPage.waitFor('#ua-brand-2-input:focus');
 
-    await devToolsPage.typeText('Friendly Dragon');
+    await devToolsPage.pasteText('Friendly Dragon');
     await devToolsPage.tabForward();  //  Focus second row brand version.
-    await devToolsPage.typeText('1.1');
+    await devToolsPage.pasteText('1.1');
 
     await devToolsPage.tabForward();  // Focus second row delete button.
     await devToolsPage.tabForward();  // Focus Add brand button.
 
     await devToolsPage.tabForward();  // focus full-version-list brand
-    await devToolsPage.typeText('Ready Rover');
+    await devToolsPage.pasteText('Ready Rover');
 
     await devToolsPage.tabForward();  // focus full-version-list brand version
-    await devToolsPage.typeText('2.4.9');
+    await devToolsPage.pasteText('2.4.9');
 
     await devToolsPage.tabForward();  // focus delete full-version-list brand button
     await devToolsPage.tabForward();  // focus add full-version-list brand button
     await devToolsPage.tabForward();  // Focus full version.
-    await devToolsPage.typeText('1.1.2345');
+    await devToolsPage.pasteText('1.1.2345');
 
     // Focus on form factors checkbox
     for (let i = 0; i < 7; ++i) {
@@ -126,16 +132,16 @@ describe('Custom devices', () => {
     }
 
     await devToolsPage.tabForward();  // Focus platform.
-    await devToolsPage.typeText('Cyborg');
+    await devToolsPage.pasteText('Cyborg');
 
     await devToolsPage.tabForward();  // Focus platform version.
-    await devToolsPage.typeText('C-1');
+    await devToolsPage.pasteText('C-1');
 
     await devToolsPage.tabForward();  // Focus architecture.
-    await devToolsPage.typeText('Bipedal');
+    await devToolsPage.pasteText('Bipedal');
 
     await devToolsPage.tabForward();  // Focus device model.
-    await devToolsPage.typeText('C-1-Gardener');
+    await devToolsPage.pasteText('C-1-Gardener');
 
     await devToolsPage.tabForward();  // Focus cancel button.
     await devToolsPage.tabForward();  // Focus add button.
@@ -155,25 +161,32 @@ describe('Custom devices', () => {
     // Reload the test page, and verify things working.
     await inspectedPage.reload();
 
+    const baseExpected = {
+      '#res-ua': 'Test device browser 1.0',
+      '#res-mobile': 'true',
+      '#res-num-brands': '2',
+      '#res-brand-0-name': 'Test browser',
+      '#res-brand-0-version': '1.0',
+      '#res-brand-1-name': 'Friendly Dragon',
+      '#res-brand-1-version': '1.1',
+      '#res-platform': 'Cyborg',
+      '#res-platform-version': 'C-1',
+      '#res-architecture': 'Bipedal',
+      '#res-model': 'C-1-Gardener',
+      '#res-num-full-version-list': '1',
+      '#res-full-version-list-0-name': 'Ready Rover',
+      '#res-full-version-list-0-version': '2.4.9',
+    };
+
     await waitForDomNodeToBeVisible(inspectedPage, '#res-dump-done');
-    assert.strictEqual(await targetTextContent('#res-ua', inspectedPage), 'Test device browser 1.0');
-    assert.strictEqual(await targetTextContent('#res-mobile', inspectedPage), 'true');
-    assert.strictEqual(await targetTextContent('#res-num-brands', inspectedPage), '2');
-    assert.strictEqual(await targetTextContent('#res-brand-0-name', inspectedPage), 'Test browser');
-    assert.strictEqual(await targetTextContent('#res-brand-0-version', inspectedPage), '1.0');
-    assert.strictEqual(await targetTextContent('#res-brand-1-name', inspectedPage), 'Friendly Dragon');
-    assert.strictEqual(await targetTextContent('#res-brand-1-version', inspectedPage), '1.1');
-    assert.strictEqual(await targetTextContent('#res-platform', inspectedPage), 'Cyborg');
-    assert.strictEqual(await targetTextContent('#res-platform-version', inspectedPage), 'C-1');
-    assert.strictEqual(await targetTextContent('#res-architecture', inspectedPage), 'Bipedal');
-    assert.strictEqual(await targetTextContent('#res-model', inspectedPage), 'C-1-Gardener');
-    assert.strictEqual(await targetTextContent('#res-ua-full-version', inspectedPage), '1.1.2345');
-    assert.strictEqual(await targetTextContent('#res-num-full-version-list', inspectedPage), '1');
-    assert.strictEqual(await targetTextContent('#res-full-version-list-0-name', inspectedPage), 'Ready Rover');
-    assert.strictEqual(await targetTextContent('#res-full-version-list-0-version', inspectedPage), '2.4.9');
-    assert.strictEqual(await targetTextContent('#res-num-form-factors', inspectedPage), '2');
-    assert.strictEqual(await targetTextContent('#res-form-factors-0', inspectedPage), 'Desktop');
-    assert.strictEqual(await targetTextContent('#res-form-factors-1', inspectedPage), 'XR');
+    const expectedFirst = {
+      ...baseExpected,
+      '#res-ua-full-version': '1.1.2345',
+      '#res-num-form-factors': '2',
+      '#res-form-factors-0': 'Desktop',
+      '#res-form-factors-1': 'XR',
+    };
+    assert.deepEqual(await readDumpResults(inspectedPage, Object.keys(expectedFirst)), expectedFirst);
 
     // Focus the first item in the device list, which should be the custom entry,
     // and then click the edit button that should appear.
@@ -201,23 +214,13 @@ describe('Custom devices', () => {
     await inspectedPage.reload();
 
     await waitForDomNodeToBeVisible(inspectedPage, '#res-dump-done');
-    assert.strictEqual(await targetTextContent('#res-ua', inspectedPage), 'Test device browser 1.0');
-    assert.strictEqual(await targetTextContent('#res-mobile', inspectedPage), 'true');
-    assert.strictEqual(await targetTextContent('#res-num-brands', inspectedPage), '2');
-    assert.strictEqual(await targetTextContent('#res-brand-0-name', inspectedPage), 'Test browser');
-    assert.strictEqual(await targetTextContent('#res-brand-0-version', inspectedPage), '1.0');
-    assert.strictEqual(await targetTextContent('#res-brand-1-name', inspectedPage), 'Friendly Dragon');
-    assert.strictEqual(await targetTextContent('#res-brand-1-version', inspectedPage), '1.1');
-    assert.strictEqual(await targetTextContent('#res-platform', inspectedPage), 'Cyborg');
-    assert.strictEqual(await targetTextContent('#res-platform-version', inspectedPage), 'C-1');
-    assert.strictEqual(await targetTextContent('#res-architecture', inspectedPage), 'Bipedal');
-    assert.strictEqual(await targetTextContent('#res-model', inspectedPage), 'C-1-Gardener');
-    assert.strictEqual(await targetTextContent('#res-ua-full-version', inspectedPage), '1.1.5');
-    assert.strictEqual(await targetTextContent('#res-num-full-version-list', inspectedPage), '1');
-    assert.strictEqual(await targetTextContent('#res-full-version-list-0-name', inspectedPage), 'Ready Rover');
-    assert.strictEqual(await targetTextContent('#res-full-version-list-0-version', inspectedPage), '2.4.9');
-    assert.strictEqual(await targetTextContent('#res-num-form-factors', inspectedPage), '1');
-    assert.strictEqual(await targetTextContent('#res-form-factors-0', inspectedPage), 'XR');
+    const expectedSecond = {
+      ...baseExpected,
+      '#res-ua-full-version': '1.1.5',
+      '#res-num-form-factors': '1',
+      '#res-form-factors-0': 'XR',
+    };
+    assert.deepEqual(await readDumpResults(inspectedPage, Object.keys(expectedSecond)), expectedSecond);
   });
 
   it('can add and properly display a device with a custom resolution', async ({devToolsPage, inspectedPage}) => {

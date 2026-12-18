@@ -27,6 +27,13 @@ import {
 } from './changed_files.js';
 import {DEVTOOLS_SOURCE_ROOT, SOURCE_ROOT} from './paths.js';
 
+function isGitAvailable(): boolean {
+  const result = childProcess.spawnSync('git', ['--version'], {stdio: 'ignore'});
+  return !result.error && result.status === 0;
+}
+
+const GIT_AVAILABLE = isGitAvailable();
+
 function git(cwd: string, args: string[]): void {
   const result = childProcess.spawnSync('git', args, {cwd, encoding: 'utf-8'});
   assert.strictEqual(result.status, 0, `git ${args.join(' ')} failed: ${result.stderr}`);
@@ -67,7 +74,10 @@ function runCli(args: string[]): childProcess.SpawnSyncReturns<string> {
 
 describe('changed_files', () => {
   describe('discoverChangedFiles', () => {
-    it('discovers committed, staged, unstaged, and untracked files against merge-base', () => {
+    it('discovers committed, staged, unstaged, and untracked files against merge-base', function() {
+      if (!GIT_AVAILABLE) {
+        this.skip();
+      }
       const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dt-changed-files-'));
       try {
         git(repoDir, ['init', '-b', 'main']);

@@ -4,7 +4,7 @@
 
 import {assert} from 'chai';
 import {afterEach, describe, it} from 'mocha';
-import {execFile} from 'node:child_process';
+import {execFile, spawnSync} from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -13,6 +13,13 @@ import {promisify} from 'node:util';
 import {type MutatedModule, type MutationTestRunner, runMutationTesting} from '../mutation/runner.ts';
 
 const execFileAsync = promisify(execFile);
+
+function isGitAvailable(): boolean {
+  const result = spawnSync('git', ['--version'], {stdio: 'ignore'});
+  return !result.error && result.status === 0;
+}
+
+const GIT_AVAILABLE = isGitAvailable();
 
 const CLI_PATH = path.resolve(import.meta.dirname, '../cli.ts');
 const MINIMAL_BUILD_GN = `
@@ -433,7 +440,10 @@ describe('mutation_runner', () => {
       assert.include(recordedSources[1], 'fallback();');
     });
 
-    it('includes untracked production files and untracked same-directory foundation tests', async () => {
+    it('includes untracked production files and untracked same-directory foundation tests', async function() {
+      if (!GIT_AVAILABLE) {
+        this.skip();
+      }
       const rootDir = await initGitRepo();
       const outDir = path.join(rootDir, 'out', 'Default');
       await writeFile(outDir, 'args.gn', 'devtools_bundle = false\n');
@@ -560,7 +570,10 @@ describe('mutation_runner', () => {
       assert.strictEqual(errorWarning.reference, 'scripts/verify_cl/README.md#mutate');
     });
 
-    it('renders human-readable survivors and honors DEVTOOLS_TARGET', async () => {
+    it('renders human-readable survivors and honors DEVTOOLS_TARGET', async function() {
+      if (!GIT_AVAILABLE) {
+        this.skip();
+      }
       const rootDir = await initGitRepo();
       const outDir = path.join(rootDir, 'out', 'CustomTarget');
       await writeFile(rootDir, 'package.json', '{"type": "module"}\n');

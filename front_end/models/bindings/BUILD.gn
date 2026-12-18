@@ -149,7 +149,9 @@ devtools_foundation_module("foundation_unittests") {
 
 devtools_api_test_module("api_tests") {
   sources = [
+    "ApiTestHelpers.ts",
     "CSSWorkspaceBinding.test.api.ts",
+    "DebuggerWorkspaceBinding.test.api.ts",
     "ResourceMapping.test.api.ts",
     "ResourceScriptMapping.test.api.ts",
   ]

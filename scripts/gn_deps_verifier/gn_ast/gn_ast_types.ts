@@ -29,9 +29,18 @@ export interface AstTargetInfo {
   templateName: string;
   buildFile: string;
   sources: string[];
+  declaredSources?: string[];
   deps: string[];
-  // eslint-disable-next-line @typescript-eslint/naming-convention
+  /* eslint-disable @typescript-eslint/naming-convention */
   ts_deps: string[];
+  public_deps?: string[];
+  data_deps?: string[];
+  /* eslint-enable @typescript-eslint/naming-convention */
+  /**
+   * Declared `visibility` entries on the target, or `undefined` when the target never assigns
+   * `visibility`. This reflects declared assignments rather than effective GN visibility defaults.
+   */
+  visibility?: string[];
   testonly: boolean;
 }
 

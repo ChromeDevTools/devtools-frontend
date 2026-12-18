@@ -510,11 +510,92 @@ describe('gn_ast_visitor', () => {
       assert.strictEqual(targetInfo.label, '//build:MyCustomBinary');
       assert.strictEqual(targetInfo.templateName, 'executable');
       assert.deepEqual(targetInfo.sources, ['main.cc', 'extra.cc']);
-      // Verify parent scope variables were not mutated
+      // Verify parent scope variables were not mutated.
       assert.deepEqual(parentVariables.get('configs'), [
         '//build/config:default',
         '//build/config/compiler:MyWarningFlags',
       ]);
+    });
+
+    it('extracts declaredSources separately from inputs and entrypoint along with public_deps, data_deps, and visibility',
+       async () => {
+         const content = `
+devtools_entrypoint("bundle") {
+  entrypoint = "entry.ts"
+  inputs = [ "input.json" ]
+  sources = [
+    "a.ts",
+    "a.ts",
+    "b.ts",
+  ]
+  public_deps = [
+    ":pub_a",
+    ":pub_a",
+    ":pub_b",
+  ]
+  data_deps = [
+    ":data_a",
+    ":data_a",
+  ]
+  visibility = [
+    ":*",
+    ":*",
+    "../other/*",
+  ]
+}
+`;
+         const parsed = await GnBuildFile.fromContent('front_end/panels/demo/BUILD.gn', content, rootDir);
+         const targetInfo = parsed.targets.get('//front_end/panels/demo:bundle');
+         assert.isDefined(targetInfo);
+         assert.deepEqual(targetInfo.declaredSources, ['a.ts', 'b.ts']);
+         assert.deepEqual(targetInfo.sources, ['a.ts', 'b.ts', 'input.json', 'entry.ts']);
+         assert.deepEqual(targetInfo.public_deps, [':pub_a', ':pub_b']);
+         assert.deepEqual(targetInfo.data_deps, [':data_a']);
+         assert.deepEqual(targetInfo.visibility, [':*', '../other/*']);
+       });
+
+    it('preserves targets with empty blocks and distinguishes unset visibility from empty visibility', async () => {
+      const parsed = await GnBuildFile.fromContent(
+          'front_end/panels/demo/BUILD.gn',
+          'devtools_module("empty") {}\ndevtools_module("private") {\n  visibility = []\n}\n',
+          rootDir,
+      );
+      const targetInfo = parsed.targets.get('//front_end/panels/demo:empty');
+      assert.isDefined(targetInfo);
+      assert.strictEqual(targetInfo.label, '//front_end/panels/demo:empty');
+      assert.strictEqual(targetInfo.templateName, 'devtools_module');
+      assert.deepEqual(targetInfo.sources, []);
+      assert.deepEqual(targetInfo.declaredSources, []);
+      assert.deepEqual(targetInfo.deps, []);
+      assert.deepEqual(targetInfo.ts_deps, []);
+      assert.deepEqual(targetInfo.public_deps, []);
+      assert.deepEqual(targetInfo.data_deps, []);
+      assert.isUndefined(targetInfo.visibility);
+      assert.isFalse(targetInfo.testonly);
+
+      const privateTarget = parsed.targets.get('//front_end/panels/demo:private');
+      assert.isDefined(privateTarget);
+      assert.deepEqual(privateTarget.visibility, []);
+    });
+
+    it('applies template testonly defaults and honors explicit false overrides', async () => {
+      const content = `
+node_ts_library("default_node_lib") {}
+
+node_ts_library("prod_node_lib") {
+  testonly = false
+}
+
+devtools_module("overridden_module") {
+  testonly = true
+  testonly = false
+}
+`;
+      const parsed = await GnBuildFile.fromContent('front_end/panels/demo/BUILD.gn', content, rootDir);
+
+      assert.isTrue(parsed.targets.get('//front_end/panels/demo:default_node_lib')?.testonly);
+      assert.isFalse(parsed.targets.get('//front_end/panels/demo:prod_node_lib')?.testonly);
+      assert.isFalse(parsed.targets.get('//front_end/panels/demo:overridden_module')?.testonly);
     });
   });
 

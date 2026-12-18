@@ -7,6 +7,15 @@ import * as path from 'node:path';
 import {unquoteFromGn} from './gn_ast_factory.ts';
 import type {AstTargetInfo, GnAstNode} from './gn_ast_types.ts';
 
+// Templates whose `.gni` definitions set `testonly = true` internally without requiring it at call sites.
+const TESTONLY_BY_DEFAULT_TEMPLATES = new Set([
+  'devtools_api_test_module',
+  'devtools_property_test_module',
+  'node_script_test',
+  'node_ts_library',
+  'script_test',
+]);
+
 function isScalarStringNode(node?: GnAstNode): boolean {
   if (!node) {
     return false;
@@ -261,7 +270,7 @@ export function extractTargetFromFunctionNode(
   }
 
   const block = node.child?.[1];
-  if (!block || block.type !== 'BLOCK' || !block.child) {
+  if (!block || block.type !== 'BLOCK') {
     return null;
   }
 
@@ -273,37 +282,27 @@ export function extractTargetFromFunctionNode(
   const label = `${baseLabel}:${targetName}`;
 
   const scopedVariables = new Map(variables);
-  walkStatements(block.child, statement => {
+  walkStatements(block.child ?? [], statement => {
     applyAssignment(scopedVariables, statement);
   });
 
-  const sources = [
-    ...(scopedVariables.get('sources') || []),
-    ...(scopedVariables.get('inputs') || []),
-    ...(scopedVariables.get('entrypoint') || []),
-  ];
-  const deps = [
-    ...(scopedVariables.get('deps') || []),
-    // TODO: Investigate if we need to add public_deps
-    // ...(scopedVariables.get('public_deps') || []),
-  ];
-  // eslint-disable-next-line @typescript-eslint/naming-convention
-  const ts_deps = [
-    ...(scopedVariables.get('ts_deps') || []),
-  ];
+  const getUnique = (name: string): string[] => Array.from(new Set((scopedVariables.get(name) ?? []).filter(Boolean)));
+  const declaredSources = getUnique('sources');
+  const lastTestonly = scopedVariables.get('testonly')?.at(-1);
+  const testonly =
+      lastTestonly !== undefined ? lastTestonly === 'true' : TESTONLY_BY_DEFAULT_TEMPLATES.has(templateName);
 
-  const testonlyVals = scopedVariables.get('testonly');
-  const testonly = testonlyVals ? testonlyVals.includes('true') : undefined;
-
-  const info: AstTargetInfo = {
+  return {
     label,
     templateName,
     buildFile: buildFilePath,
-    sources: Array.from(new Set(sources)),
-    deps: Array.from(new Set(deps)),
-    ts_deps: Array.from(new Set(ts_deps)),
-    testonly: Boolean(testonly),
+    sources: Array.from(new Set([...declaredSources, ...getUnique('inputs'), ...getUnique('entrypoint')])),
+    declaredSources,
+    deps: getUnique('deps'),
+    ts_deps: getUnique('ts_deps'),
+    public_deps: getUnique('public_deps'),
+    data_deps: getUnique('data_deps'),
+    visibility: scopedVariables.has('visibility') ? getUnique('visibility') : undefined,
+    testonly,
   };
-
-  return info;
 }

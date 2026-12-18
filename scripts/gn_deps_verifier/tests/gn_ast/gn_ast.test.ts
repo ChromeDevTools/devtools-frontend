@@ -8,9 +8,9 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-import {compareAssignmentPriority, GnBuildFile} from '../../gn_ast/gn_ast.ts';
+import {compareAssignmentPriority, COMPILE_DEP_ATTRS, GnBuildFile, resolveTargetDeps} from '../../gn_ast/gn_ast.ts';
 import {createAstNode} from '../../gn_ast/gn_ast_factory.ts';
-import type {GnAstNode} from '../../gn_ast/gn_ast_types.ts';
+import type {AstTargetInfo, GnAstNode} from '../../gn_ast/gn_ast_types.ts';
 import {
   extractStringValues,
   findAssignments,
@@ -157,6 +157,69 @@ describe('GnBuildFile', () => {
     });
   });
 
+  describe('fromContent', () => {
+    it('parses valid GN content without caching the result', async () => {
+      const content = `
+devtools_module("demo") {
+  sources = [ "Demo.ts" ]
+  deps = [ ":helper" ]
+}
+`;
+      const first = await GnBuildFile.fromContent('front_end/panels/demo/BUILD.gn', content, rootDir);
+      const second = await GnBuildFile.fromContent('front_end/panels/demo/BUILD.gn', content, rootDir);
+
+      assert.notStrictEqual(first, second);
+      assert.strictEqual(first.filePath, path.resolve(rootDir, 'front_end/panels/demo/BUILD.gn'));
+      const demoTarget = first.targets.get('//front_end/panels/demo:demo');
+      assert.isDefined(demoTarget);
+      assert.deepEqual(demoTarget.sources, ['Demo.ts']);
+      assert.deepEqual(demoTarget.deps, [':helper']);
+    });
+
+    it('rejects with displayPath in the error message for invalid GN syntax', async () => {
+      try {
+        await GnBuildFile.fromContent('front_end/bad/BUILD.gn', '{{{', rootDir);
+        assert.fail('Expected fromContent to reject');
+      } catch (err) {
+        assert.instanceOf(err, Error);
+        assert.include(err.message, 'front_end/bad/BUILD.gn');
+      }
+    });
+  });
+
+  describe('resolveTargetDeps', () => {
+    it('resolves and deduplicates compile deps separately from data_deps', () => {
+      const target: AstTargetInfo = {
+        label: '//front_end/panels/demo:demo',
+        templateName: 'devtools_module',
+        buildFile: 'front_end/panels/demo/BUILD.gn',
+        sources: [],
+        deps: [':shared', '../../core/common:bundle'],
+        ts_deps: ['../../core/sdk:bundle(//build/toolchain:host)'],
+        public_deps: [':shared', '../../models/workspace'],
+        data_deps: ['../network:bundle'],
+        testonly: false,
+      };
+
+      const compileDeps = resolveTargetDeps(target, rootDir);
+      assert.deepEqual(Array.from(compileDeps), [
+        '//front_end/panels/demo:shared',
+        '//front_end/core/common:bundle',
+        '//front_end/core/sdk:bundle',
+        '//front_end/models/workspace:workspace',
+      ]);
+
+      const allDeps = resolveTargetDeps(target, rootDir, [...COMPILE_DEP_ATTRS, 'data_deps']);
+      assert.deepEqual(Array.from(allDeps), [
+        '//front_end/panels/demo:shared',
+        '//front_end/core/common:bundle',
+        '//front_end/core/sdk:bundle',
+        '//front_end/models/workspace:workspace',
+        '//front_end/panels/network:bundle',
+      ]);
+    });
+  });
+
   describe('writeGnFile', () => {
     let tempDir: string;
     let tempBuildPath: string;
@@ -238,6 +301,41 @@ describe('GnBuildFile', () => {
       assert.include(deps, ':animation');
       assert.include(deps, ':new_dependency');
       assert.notInclude(deps, ':css_files');
+    });
+
+    it('refreshes in-memory targets on modification and leaves targets untouched on no-op', async () => {
+      const gnBuild = await GnBuildFile.fromContent(
+          'front_end/panels/demo/BUILD.gn',
+          'devtools_module("demo") {\n  deps = [ ":old_dep" ]\n  ts_deps = [ ":keep_ts" ]\n}\n',
+          rootDir,
+      );
+      const label = '//front_end/panels/demo:demo';
+      const initialEntry = gnBuild.targets.get(label);
+      assert.isDefined(initialEntry);
+
+      const noopChanged = gnBuild.updateTargetDeps('demo', {
+        unusedDeps: [],
+        missingDeps: ['//front_end/panels/demo:keep_ts'],
+        targetProperty: 'ts_deps',
+      });
+      assert.isFalse(noopChanged);
+      assert.strictEqual(gnBuild.targets.get(label), initialEntry);
+
+      const depsChanged = gnBuild.updateTargetDeps('demo', {
+        unusedDeps: ['//front_end/panels/demo:old_dep'],
+        missingDeps: ['//front_end/panels/demo:new_dep'],
+        targetProperty: 'deps',
+      });
+      assert.isTrue(depsChanged);
+      assert.deepEqual(gnBuild.targets.get(label)?.deps, [':new_dep']);
+
+      const tsDepsChanged = gnBuild.updateTargetDeps('demo', {
+        unusedDeps: [],
+        missingDeps: ['//front_end/panels/demo:added_ts'],
+        targetProperty: 'ts_deps',
+      });
+      assert.isTrue(tsDepsChanged);
+      assert.deepEqual(gnBuild.targets.get(label)?.ts_deps, [':keep_ts', ':added_ts']);
     });
 
     it('creates a new deps assignment when target has no existing deps', async () => {

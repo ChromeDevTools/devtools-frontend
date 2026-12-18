@@ -4,6 +4,7 @@
 
 import {execFile, spawn} from 'node:child_process';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import {promisify} from 'node:util';
 
@@ -44,6 +45,31 @@ export function getGnBinary(rootDir: string): string {
   return gnBinary;
 }
 
+export type TargetDepAttr = 'deps'|'ts_deps'|'public_deps'|'data_deps';
+
+export const COMPILE_DEP_ATTRS = ['deps', 'ts_deps', 'public_deps'] as const;
+
+/**
+ * Resolves and deduplicates declared dependency labels on `target` across the requested attributes.
+ */
+export function resolveTargetDeps(
+    target: AstTargetInfo,
+    rootDir: string,
+    attrs: readonly TargetDepAttr[] = COMPILE_DEP_ATTRS,
+    ): Set<string> {
+  const currentDir = path.dirname(path.resolve(rootDir, target.buildFile));
+  const resolved = new Set<string>();
+  for (const attr of attrs) {
+    for (const rawDep of target[attr] ?? []) {
+      if (!rawDep) {
+        continue;
+      }
+      resolved.add(GnLabel.resolveDeclaredDep(rawDep, currentDir, rootDir));
+    }
+  }
+  return resolved;
+}
+
 function resolveGnBinary(rootDir: string): string {
   let platformDir: string;
   let binaryName = 'gn';
@@ -61,17 +87,19 @@ function resolveGnBinary(rootDir: string): string {
     default:
       throw new Error(`Unsupported platform for GN binary: ${process.platform}`);
   }
-  let currentDir = rootDir;
-  while (true) {
-    const gnPath = path.join(currentDir, 'buildtools', platformDir, binaryName);
-    if (fs.existsSync(gnPath)) {
-      return gnPath;
+  for (const startDir of [rootDir, import.meta.dirname]) {
+    let currentDir = startDir;
+    while (true) {
+      const gnPath = path.join(currentDir, 'buildtools', platformDir, binaryName);
+      if (fs.existsSync(gnPath)) {
+        return gnPath;
+      }
+      const parentDir = path.dirname(currentDir);
+      if (parentDir === currentDir) {
+        break;
+      }
+      currentDir = parentDir;
     }
-    const parentDir = path.dirname(currentDir);
-    if (parentDir === currentDir) {
-      break;
-    }
-    currentDir = parentDir;
   }
   throw new Error(`Could not find GN binary starting from ${rootDir}`);
 }
@@ -122,6 +150,27 @@ export class GnBuildFile {
   readonly ast: GnAstNode;
   readonly targets = new Map<string, AstTargetInfo>();
 
+  static async #dumpGnAst(
+      absPath: string,
+      rootDir: string,
+      displayPath: string,
+      ): Promise<GnAstNode> {
+    try {
+      const {stdout} = await execFileAsync(
+          getGnBinary(rootDir),
+          ['format', '--dump-tree=json', absPath],
+          {
+            encoding: 'utf-8',
+            maxBuffer: 1024 * 1024 * 50,
+          },
+      );
+      return JSON.parse(stdout) as GnAstNode;
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      throw new Error(`Failed to parse ${displayPath}: ${message}`, {cause: e});
+    }
+  }
+
   static async #getGnAstFromFile(
       absPath: string,
       rootDir: string,
@@ -134,22 +183,8 @@ export class GnBuildFile {
       }
       throw new Error(`BUILD.gn file not found: ${absPath}`);
     }
-    try {
-      const {stdout} = await execFileAsync(
-          getGnBinary(rootDir),
-          ['format', '--dump-tree=json', absPath],
-          {
-            encoding: 'utf-8',
-            maxBuffer: 1024 * 1024 * 50,
-          },
-      );
-      const ast = JSON.parse(stdout) as GnAstNode;
-      const gnBuild = new GnBuildFile(absPath, ast, rootDir);
-      gnBuild.init();
-      return gnBuild;
-    } catch (e) {
-      throw new Error(`Failed to parse ${absPath}: ${(e as Error).message}`);
-    }
+    const ast = await GnBuildFile.#dumpGnAst(absPath, rootDir, absPath);
+    return new GnBuildFile(absPath, ast, rootDir);
   }
 
   static async from(filePath: string, rootDir: string): Promise<GnBuildFile> {
@@ -162,6 +197,21 @@ export class GnBuildFile {
     const promise = GnBuildFile.#getGnAstFromFile(absPath, rootDir);
     GnBuildFile.#cache.set(absPath, promise);
     return await promise;
+  }
+
+  /**
+   * Parses in-memory `BUILD.gn` content, using `filePath` to resolve relative labels.
+   */
+  static async fromContent(filePath: string, content: string, rootDir: string): Promise<GnBuildFile> {
+    const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'gn-ast-'));
+    try {
+      const tmpFile = path.join(tmpDir, 'BUILD.gn');
+      await fs.promises.writeFile(tmpFile, content, 'utf-8');
+      const ast = await GnBuildFile.#dumpGnAst(tmpFile, rootDir, filePath);
+      return new GnBuildFile(path.resolve(rootDir, filePath), ast, rootDir);
+    } finally {
+      await fs.promises.rm(tmpDir, {recursive: true, force: true});
+    }
   }
 
   static clearCache(): void {
@@ -177,12 +227,14 @@ export class GnBuildFile {
     this.filePath = path.resolve(rootDir, filePath);
     this.ast = ast;
     this.rootDir = path.resolve(rootDir);
+    this.init();
   }
 
   /**
    * Initializes and populates target metadata extracted from AST nodes.
    */
   init(): void {
+    this.targets.clear();
     const relBuildDir = path.relative(this.rootDir, path.dirname(this.filePath)).split(path.sep).join(path.posix.sep);
     const baseLabel = `//${relBuildDir}`;
 
@@ -318,6 +370,9 @@ export class GnBuildFile {
       }
     }
 
+    if (modified) {
+      this.init();
+    }
     return modified;
   }
 

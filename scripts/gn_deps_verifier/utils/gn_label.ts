@@ -4,6 +4,27 @@
 
 import * as path from 'node:path';
 
+/**
+ * Normalizes a repository-relative path to POSIX separators without leading or trailing slashes,
+ * mapping empty, `/`, `.`, and `./` inputs to `.`.
+ */
+export function normalizeRepoRelPath(relPath: string): string {
+  const normalized = path.posix.normalize(relPath.replaceAll('\\', '/')).replace(/^\/+|\/+$/g, '');
+  return normalized || '.';
+}
+
+/**
+ * Strips a trailing GN toolchain suffix from a label string (for example,
+ * `//front_end/panels/a:unittests(//build/toolchain:host)` -> `//front_end/panels/a:unittests`).
+ */
+function stripToolchainSuffix(label: string): string {
+  const parenIndex = label.indexOf('(');
+  if (parenIndex !== -1 && label.endsWith(')')) {
+    return label.slice(0, parenIndex);
+  }
+  return label;
+}
+
 export class GnLabel {
   dirPath: string;  // e.g. "front_end/path/to"
   name: string;     // e.g. "bundle"
@@ -18,6 +39,7 @@ export class GnLabel {
       currentDir: string,
       rootDir: string,
       ): string {
+    dep = stripToolchainSuffix(dep);
     let targetPart = '';
     let pathPart = dep;
 
@@ -46,16 +68,17 @@ export class GnLabel {
 
   /**
    * Parses a full GN label like //front_end/path/to:target
-   * or //front_end/path/to
+   * or //front_end/path/to.
    */
   static parse(label: string): GnLabel|null {
+    label = stripToolchainSuffix(label);
     if (!label.startsWith('//')) {
       return null;
     }
     const colonIndex = label.indexOf(':');
     if (colonIndex === -1) {
-      // e.g. //front_end/path/to
-      // The target name defaults to the last part of the path
+      // e.g. //front_end/path/to.
+      // The target name defaults to the last part of the path.
       const dirPath = label.substring(2);
       const name = path.basename(dirPath);
       return new GnLabel(dirPath, name);

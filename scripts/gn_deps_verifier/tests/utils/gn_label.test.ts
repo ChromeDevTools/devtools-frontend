@@ -6,7 +6,7 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 import * as path from 'node:path';
 
-import {GnLabel} from '../../utils/gn_label.ts';
+import {GnLabel, normalizeRepoRelPath} from '../../utils/gn_label.ts';
 
 describe('GnLabel', () => {
   const rootDir = path.resolve('/root');
@@ -46,6 +46,18 @@ describe('GnLabel', () => {
       assert.isNull(GnLabel.parse('../common:bundle'));
       assert.isNull(GnLabel.parse('front_end/core/common'));
       assert.isNull(GnLabel.parse(''));
+    });
+
+    it('strips trailing toolchain suffixes', () => {
+      const explicitLabel = GnLabel.parse('//front_end/a:b(//build/toolchain:host)');
+      assert.isNotNull(explicitLabel);
+      assert.strictEqual(explicitLabel.dirPath, 'front_end/a');
+      assert.strictEqual(explicitLabel.name, 'b');
+
+      const implicitLabel = GnLabel.parse('//front_end/a(//build/toolchain:host)');
+      assert.isNotNull(implicitLabel);
+      assert.strictEqual(implicitLabel.dirPath, 'front_end/a');
+      assert.strictEqual(implicitLabel.name, 'a');
     });
   });
 
@@ -165,6 +177,21 @@ describe('GnLabel', () => {
           '//front_end/core/common:common',
       );
     });
+
+    it('strips trailing toolchain suffixes from absolute and relative deps', () => {
+      assert.strictEqual(
+          GnLabel.resolveDeclaredDep('//front_end/a:b(//build/toolchain:host)', currentDir, rootDir),
+          '//front_end/a:b',
+      );
+      assert.strictEqual(
+          GnLabel.resolveDeclaredDep('panels/b(//tc:h)', path.resolve(rootDir, 'front_end'), rootDir),
+          '//front_end/panels/b:b',
+      );
+      assert.strictEqual(
+          GnLabel.resolveDeclaredDep(':bundle(//tc:h)', currentDir, rootDir),
+          '//front_end/core/common:bundle',
+      );
+    });
   });
 
   describe('toRelativeDep', () => {
@@ -246,6 +273,17 @@ describe('GnLabel', () => {
           GnLabel.formatRelativeDep('../../panels/animation:bundle', currentDir, rootDir),
           '../../panels/animation:bundle',
       );
+    });
+  });
+
+  describe('normalizeRepoRelPath', () => {
+    it('normalizes empty, root, dot, Windows, and redundant path segments', () => {
+      assert.strictEqual(normalizeRepoRelPath(''), '.');
+      assert.strictEqual(normalizeRepoRelPath('/'), '.');
+      assert.strictEqual(normalizeRepoRelPath('.'), '.');
+      assert.strictEqual(normalizeRepoRelPath('./'), '.');
+      assert.strictEqual(normalizeRepoRelPath('\\a\\..\\b/'), 'b');
+      assert.strictEqual(normalizeRepoRelPath('/front_end/core/common/'), 'front_end/core/common');
     });
   });
 });

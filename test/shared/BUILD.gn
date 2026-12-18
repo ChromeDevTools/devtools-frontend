@@ -44,8 +44,5 @@ node_ts_library("shared") {
 
 node_ts_library("unittests") {
   sources = [ "css-coverage.test.ts" ]
-  ts_deps = [
-    ":css_coverage",
-    "../conductor:core",
-  ]
+  ts_deps = [ ":css_coverage" ]
 }

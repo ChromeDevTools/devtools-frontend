@@ -14,6 +14,7 @@ import * as UI from '../../ui/legacy/legacy.js';
 import {Directives, html, render} from '../../ui/lit/lit.js';
 import * as SettingUIRegistration from '../../ui/settings/settings.js';
 
+import countersGraphStyles from './countersGraph.css.js';
 import type {TimelineModeViewDelegate} from './TimelinePanel.js';
 
 const {bindToSetting} = UI.UIUtils;
@@ -360,6 +361,7 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
     const dividerPositions = calculateDividerPositions(input.windowMin, input.windowMax, input.zeroTime, canvasWidth);
     // clang-format off
     render(html`
+      <style>${countersGraphStyles}</style>
       <div id="timeline-counters-resizer" class="hbox timeline-memory-header">
         <devtools-toolbar class="timeline-memory-toolbar">
           ${input.counters.map(counter => {

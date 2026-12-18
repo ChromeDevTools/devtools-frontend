@@ -19,8 +19,6 @@ import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as UI from '../../ui/legacy/legacy.js';
 
 import * as Timeline from './timeline.js';
-// The css file isn't exported by the bundle, so we need to import it directly.
-import timelinePanelStyles from './timelinePanel.css.js';
 
 class FakeTimelineModeViewDelegate implements Timeline.TimelinePanel.TimelineModeViewDelegate {
   element = document.createElement('div');
@@ -65,7 +63,6 @@ async function renderCountersGraphForMainThread(
   renderElementIntoDOM(countersGraph, {
     width: size?.width,
     height: size?.height,
-    extraStyles: [timelinePanelStyles],
     includeCommonStyles: true,
   });
 
@@ -419,7 +416,6 @@ describe('CountersGraph', () => {
       renderElementIntoDOM(target, {
         width: size.width,
         height: size.height,
-        extraStyles: [timelinePanelStyles],
         includeCommonStyles: true,
       });
       const jsHeap = Common.Settings.Settings.instance().createSetting('test-js-heap', true);

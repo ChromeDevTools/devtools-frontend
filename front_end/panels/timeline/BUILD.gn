@@ -10,6 +10,7 @@ import("../visibility.gni")
 
 generate_css("css_files") {
   sources = [
+    "countersGraph.css",
     "thirdPartyTreeView.css",
     "timelineDetailsView.css",
     "timelineEventOverview.css",
@@ -265,6 +266,4 @@ devtools_ui_module("unittests") {
     "./components:bundle",
     "./overlays:bundle",
   ]
-
-  deps = [ ":css_files" ]
 }

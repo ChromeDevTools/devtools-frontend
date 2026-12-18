@@ -2251,6 +2251,7 @@ grd_files_unbundled_sources = [
   "front_end/panels/timeline/components/sidebarSingleInsightSet.css.js",
   "front_end/panels/timeline/components/timelineRangeSummaryView.css.js",
   "front_end/panels/timeline/components/timelineSummary.css.js",
+  "front_end/panels/timeline/countersGraph.css.js",
   "front_end/panels/timeline/extensions/ExtensionUI.js",
   "front_end/panels/timeline/overlays/OverlaysImpl.js",
   "front_end/panels/timeline/overlays/components/EntriesLinkOverlay.js",

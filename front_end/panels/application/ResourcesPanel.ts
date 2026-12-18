@@ -8,6 +8,7 @@ import '../../ui/legacy/legacy.js';
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import type * as WebMCP from '../../models/web_mcp/web_mcp.js';
 import * as SourceFrame from '../../ui/legacy/components/source_frame/source_frame.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {nothing, render} from '../../ui/lit/lit.js';
@@ -274,5 +275,12 @@ export class StorageBucketRevealer implements Common.Revealer.Revealer<StorageMe
   async reveal(revealInfo: StorageMetadataView.StorageBucketRevealInfo): Promise<void> {
     const sidebar = await ResourcesPanel.showAndGetSidebar();
     sidebar.showStorageBucket(revealInfo.bucketInfo);
+  }
+}
+
+export class WebMCPToolRevealer implements Common.Revealer.Revealer<WebMCP.WebMCPModel.Tool> {
+  async reveal(tool: WebMCP.WebMCPModel.Tool): Promise<void> {
+    const sidebar = await ResourcesPanel.showAndGetSidebar();
+    await sidebar.showWebMCPTool(tool);
   }
 }

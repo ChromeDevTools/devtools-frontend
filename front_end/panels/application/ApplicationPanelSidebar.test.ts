@@ -12,6 +12,7 @@ import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as AiAssistance from '../../models/ai_assistance/ai_assistance.js';
+import * as WebMCP from '../../models/web_mcp/web_mcp.js';
 import {findMenuItemWithLabel, getContextMenuForElement} from '../../testing/ContextMenuHelpers.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget, expectConsoleLogs, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
@@ -40,6 +41,7 @@ describe('ApplicationPanelSidebar', () => {
   let connection: MockCDPConnection;
   let target: SDK.Target.Target;
   let tabTarget: SDK.Target.Target;
+  let showViewStub: sinon.SinonStub;
 
   const TEST_EXTENSION_NAME = 'Test Extension';
 
@@ -51,13 +53,50 @@ describe('ApplicationPanelSidebar', () => {
     createTarget({parentTarget: tabTarget, subtype: 'prerender'});
     target = createTarget({parentTarget: tabTarget});
     SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
-    sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();  // Silence console error
+    showViewStub = sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();  // Silence console error
   });
 
   it('shows WebMCP tree element', async () => {
     Application.ResourcesPanel.ResourcesPanel.instance({forceNew: true});
     const sidebar = await Application.ResourcesPanel.ResourcesPanel.showAndGetSidebar();
     assert.exists(sidebar.webMcpTreeElement);
+  });
+
+  it('reveals a WebMCP tool through WebMCPToolRevealer', async () => {
+    const panel = Application.ResourcesPanel.ResourcesPanel.instance({forceNew: true});
+    renderElementIntoDOM(panel);
+    const webMCPModel = target.model(WebMCP.WebMCPModel.WebMCPModel);
+    assert.exists(webMCPModel);
+    webMCPModel.toolsAdded({
+      tools: [
+        {
+          toolId: 'tool-1' as Protocol.WebMCP.ToolId,
+          name: 'bookFlight',
+          description: 'Book a flight',
+          inputSchema: {type: 'object'},
+          frameId: 'frame-1' as Protocol.Page.FrameId,
+        },
+      ],
+    });
+    const tool = webMCPModel.toolForId('tool-1' as Protocol.WebMCP.ToolId);
+    assert.exists(tool);
+
+    const revealer = new Application.ResourcesPanel.WebMCPToolRevealer();
+    await revealer.reveal(tool);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    sinon.assert.calledOnceWithExactly(showViewStub, 'resources');
+    const sidebar = await Application.ResourcesPanel.ResourcesPanel.showAndGetSidebar();
+    assert.exists(sidebar.webMcpTreeElement);
+    assert.isTrue(sidebar.webMcpTreeElement.selected);
+    assert.instanceOf(panel.visibleView, Application.WebMCPView.WebMCPView);
+    const detailsSplitView =
+        panel.visibleView.contentElement.querySelector('devtools-split-view[name="webmcp-details-split-view"]');
+    assert.exists(detailsSplitView);
+    assert.strictEqual(detailsSplitView.getAttribute('show'), 'both');
+    const detailsGrid = panel.visibleView.contentElement.querySelector('.tool-details-grid');
+    assert.exists(detailsGrid);
+    assert.include(detailsGrid.textContent, 'bookFlight');
   });
 
   it('shows Ads panel only if the Ads panel config is enabled', async () => {

@@ -40,6 +40,7 @@ import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as AiAssistance from '../../models/ai_assistance/ai_assistance.js';
+import type * as WebMCP from '../../models/web_mcp/web_mcp.js';
 import {createIcon} from '../../ui/kit/kit.js';
 import * as SourceFrame from '../../ui/legacy/components/source_frame/source_frame.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -1141,6 +1142,12 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox implements SDK.Targe
   // Selects the Storage tree element in the sidebar (which opens the StorageView component for the main Storage tab).
   showStorage(): void {
     this.storageTreeElement?.select();
+  }
+
+  async showWebMCPTool(tool: WebMCP.WebMCPModel.Tool): Promise<void> {
+    this.requestUpdate();
+    await this.updateComplete;
+    this.webMcpTreeElement?.revealTool(tool);
   }
 
   readonly #onTreeElementHover = (element: UI.TreeOutline.TreeElement|undefined): void => {

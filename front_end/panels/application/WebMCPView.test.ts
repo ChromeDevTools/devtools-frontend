@@ -670,10 +670,10 @@ describe('WebMCPView Presenter', () => {
     const model = target.model(WebMCP.WebMCPModel.WebMCPModel) as WebMCP.WebMCPModel.WebMCPModel;
 
     const viewStub = createViewFunctionStub(WebMCPView);
-    new WebMCPView(document.createElement('div'), viewStub);
+    const widget = new WebMCPView(document.createElement('div'), viewStub);
     await viewStub.nextInput;
 
-    return {model, viewStub};
+    return {model, viewStub, widget};
   }
 
   afterEach(() => {
@@ -723,6 +723,38 @@ describe('WebMCPView Presenter', () => {
     viewStub.input.onToolSelect(tool);
     const nextInput = await viewStub.nextInput;
     assert.strictEqual(nextInput.selectedTool?.tool, tool);
+  });
+
+  it('updates selected tool via revealTool', async () => {
+    const {model, viewStub, widget} = await setup();
+    model.toolsAdded({
+      tools: [
+        {
+          toolId: 'tool1-id' as Protocol.WebMCP.ToolId,
+          name: 'tool1',
+          description: 'desc1',
+          inputSchema: {type: 'object'},
+          frameId: 'frame1' as Protocol.Page.FrameId,
+        },
+        {
+          toolId: 'tool2-id' as Protocol.WebMCP.ToolId,
+          name: 'tool2',
+          description: 'desc2',
+          inputSchema: {type: 'object'},
+          frameId: 'frame1' as Protocol.Page.FrameId,
+        },
+      ],
+    });
+    const input = await viewStub.nextInput;
+    const [tool1, tool2] = input.tools;
+
+    widget.revealTool(tool1);
+    let nextInput = await viewStub.nextInput;
+    assert.deepEqual(nextInput.selectedTool, {tool: tool1});
+
+    widget.revealTool(tool2);
+    nextInput = await viewStub.nextInput;
+    assert.deepEqual(nextInput.selectedTool, {tool: tool2});
   });
 
   it('updates selected tool and parameters on reveal tool', async () => {

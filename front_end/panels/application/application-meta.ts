@@ -5,6 +5,7 @@
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as WebMCP from '../../models/web_mcp/web_mcp.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import type * as Resources from './application.js';
@@ -193,5 +194,18 @@ Common.Revealer.registerRevealer({
   async loadRevealer() {
     const Resources = await loadResourcesModule();
     return new Resources.StorageView.StorageRevealer();
+  },
+});
+
+Common.Revealer.registerRevealer({
+  contextTypes() {
+    return [
+      WebMCP.WebMCPModel.Tool,
+    ];
+  },
+  destination: Common.Revealer.RevealerDestination.APPLICATION_PANEL,
+  async loadRevealer() {
+    const Resources = await loadResourcesModule();
+    return new Resources.ResourcesPanel.WebMCPToolRevealer();
   },
 });

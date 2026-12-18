@@ -891,6 +891,11 @@ export class WebMCPView extends UI.Widget.VBox {
     const tools = models.flatMap(model => model.tools.toArray());
     return tools.sort((a, b) => a.name.localeCompare(b.name));
   }
+
+  revealTool(tool: WebMCP.WebMCPModel.Tool): void {
+    this.#selectedTool = {tool};
+    this.requestUpdate();
+  }
   override performUpdate(): void {
     const models = SDK.TargetManager.TargetManager.instance().models(WebMCP.WebMCPModel.WebMCPModel);
     const toolCalls = models.flatMap(model => model.toolCalls);

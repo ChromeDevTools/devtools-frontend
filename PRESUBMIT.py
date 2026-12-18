@@ -283,48 +283,64 @@ def CheckPackageJsonScriptsDontCallNpm(input_api, output_api):
     ]
 
 
+_SKIP_ORPHAN_TEST_MANIFEST_CHECK_FOOTER = 'Skip-Orphan-Test-Manifest-Check'
+
+
 def CheckBuildGN(input_api, output_api):
     devtools_root = input_api.PresubmitLocalPath()
-    devtools_front_end = input_api.os_path.join(devtools_root, 'front_end')
-    for_agents_src = input_api.os_path.join(devtools_root, 'for_agents', 'src')
-    for_agents_tests = input_api.os_path.join(devtools_root, 'for_agents',
-                                              'tests')
-    verifier_dir = input_api.os_path.join(devtools_root, 'scripts',
-                                          'gn_deps_verifier')
-    script_path = input_api.os_path.join(verifier_dir, 'cli.ts')
+    sep = input_api.os_path.sep
+    script_path = input_api.os_path.join(devtools_root, 'scripts',
+                                         'gn_deps_verifier', 'cli.ts')
 
-    verifier_files = _GetAffectedFiles(input_api, [verifier_dir], ['D'], [])
-    affected_files = _GetAffectedFiles(
-        input_api, [devtools_front_end, for_agents_src, for_agents_tests],
-        ['D'], ['.ts', '.js', '.css', 'BUILD.gn'])
+    run_full_check = False
+    affected_files = []
+    for f in input_api.AffectedFiles():
+        if f.Action() == 'D':
+            continue
+        abs_path = f.AbsoluteLocalPath()
+        rel_path = input_api.os_path.relpath(abs_path,
+                                             devtools_root).replace(sep, '/')
+        if (rel_path.startswith('scripts/gn_deps_verifier/')
+                or (rel_path.startswith('scripts/build/')
+                    and rel_path.endswith('.gni'))):
+            run_full_check = True
+            continue
+        if ('/fixtures/' in f'/{rel_path}' or rel_path.startswith(
+            ('front_end/legacy_test_runner/', 'test/e2e/resources/'))):
+            continue
+        is_test_or_build = rel_path.endswith(
+            ('.test.ts', '.test.api.ts', '/BUILD.gn'))
+        if rel_path.startswith('front_end/third_party/'):
+            parts = rel_path.split('/')
+            if len(parts) >= 4 and parts[3] == 'package':
+                continue
+            if is_test_or_build:
+                affected_files.append(abs_path)
+        elif rel_path.startswith(
+            ('front_end/', 'for_agents/src/', 'for_agents/tests/')):
+            if is_test_or_build or rel_path.endswith(('.ts', '.js', '.css')):
+                affected_files.append(abs_path)
+        elif rel_path.startswith(('inspector_overlay/', 'test/')):
+            if is_test_or_build:
+                affected_files.append(abs_path)
 
-    excluded_dirs = [
-        input_api.os_path.join(devtools_front_end, 'third_party'),
-        input_api.os_path.join(devtools_front_end, 'legacy_test_runner'),
-        input_api.os_path.join(for_agents_tests, 'fixtures'),
-        input_api.os_path.join(for_agents_tests, 'tools', 'fixtures'),
-    ]
-    affected_files = [
-        f for f in affected_files
-        if not any(excluded_dir in f for excluded_dir in excluded_dirs)
-    ]
-
-    if len(verifier_files) == 0 and len(affected_files) == 0:
+    if not run_full_check and not affected_files:
         return []
 
-    if len(verifier_files) > 0 or len(affected_files) > 50:
+    if run_full_check or len(affected_files) > 50:
         script_arguments = ['--dry-run', '--all']
     else:
         script_arguments = ['--dry-run'] + affected_files
+
+    if input_api.change.GitFootersFromDescription().get(
+            _SKIP_ORPHAN_TEST_MANIFEST_CHECK_FOOTER):
+        script_arguments.append('--skip-orphan-check')
 
     return _CheckWithNodeScript(input_api,
                                 output_api,
                                 script_path,
                                 script_arguments=script_arguments,
                                 message='BUILD.gn dependency check')
-
-
-_SKIP_ORPHAN_TEST_MANIFEST_CHECK_FOOTER = 'Skip-Orphan-Test-Manifest-Check'
 
 
 def CheckOrphanTestManifest(input_api, output_api):

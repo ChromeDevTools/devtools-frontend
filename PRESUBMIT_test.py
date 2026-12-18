@@ -353,6 +353,119 @@ class OrphanTestManifestPresubmitTest(unittest.TestCase):
         self.assertEqual(errors, expected)
 
 
+class BuildGNPresubmitTest(unittest.TestCase):
+
+    def _file(self, *parts, action='A', root='/repo'):
+        return MockAffectedFile(os.path.join(root, *parts), action=action)
+
+    def _assert_runs_check(self,
+                           affected_files,
+                           expected_args,
+                           root='/repo',
+                           footers=None):
+        input_api = MockInputApi(root=root,
+                                 affected_files=affected_files,
+                                 footers=footers)
+        output_api = MockOutputApi()
+
+        with mock.patch.object(PRESUBMIT,
+                               '_CheckWithNodeScript',
+                               return_value=[]) as check_mock:
+            errors = PRESUBMIT.CheckBuildGN(input_api, output_api)
+
+        self.assertEqual(errors, [])
+        if expected_args is None:
+            check_mock.assert_not_called()
+        else:
+            expected_script = os.path.join(root, 'scripts', 'gn_deps_verifier',
+                                           'cli.ts')
+            check_mock.assert_called_once_with(
+                input_api,
+                output_api,
+                expected_script,
+                script_arguments=expected_args,
+                message='BUILD.gn dependency check',
+            )
+
+    def testRunsTargetedDryRunOnAffectedDomainsAndThirdPartyBuildGn(self):
+        affected = [
+            self._file('front_end', 'panels', 'a', 'A.ts'),
+            self._file('inspector_overlay', 'A.test.ts'),
+            self._file('test', 'e2e', 'a', 'A.test.ts'),
+            self._file('front_end', 'third_party', 'i18n', 'BUILD.gn'),
+            self._file('front_end', 'third_party', 'i18n', 'i18n.test.ts'),
+        ]
+        self._assert_runs_check(
+            affected,
+            [
+                '--dry-run',
+                os.path.join('/repo', 'front_end', 'panels', 'a', 'A.ts'),
+                os.path.join('/repo', 'inspector_overlay', 'A.test.ts'),
+                os.path.join('/repo', 'test', 'e2e', 'a', 'A.test.ts'),
+                os.path.join('/repo', 'front_end', 'third_party', 'i18n',
+                             'BUILD.gn'),
+                os.path.join('/repo', 'front_end', 'third_party', 'i18n',
+                             'i18n.test.ts'),
+            ],
+        )
+
+    def testRunsFullDryRunOnBuildGniEdits(self):
+        self._assert_runs_check(
+            [
+                self._file(
+                    'scripts', 'build', 'ninja', 'script_test.gni',
+                    action='M'),
+            ],
+            ['--dry-run', '--all'],
+        )
+
+    def testRunsFullDryRunOnVerifierEdits(self):
+        self._assert_runs_check(
+            [
+                self._file(
+                    'scripts', 'gn_deps_verifier', 'validator.ts', action='M'),
+            ],
+            ['--dry-run', '--all'],
+        )
+
+    def testSkipsExcludedVendoredAndDeletedFiles(self):
+        self._assert_runs_check(
+            [
+                self._file('test', 'e2e', 'resources', 'a.test.ts'),
+                self._file('front_end', 'models', 'a', 'fixtures',
+                           'a.test.ts'),
+                self._file('front_end', 'third_party', 'lit', 'package',
+                           'Internal.test.ts'),
+                self._file('front_end', 'third_party', 'lit', 'package',
+                           'BUILD.gn'),
+                self._file('front_end', 'third_party', 'lit', 'lit.ts'),
+                self._file('front_end', 'legacy_test_runner', 'a.test.ts'),
+                self._file('test_other', 'a.test.ts'),
+                self._file('front_end', 'a', 'A.test.ts', action='D'),
+            ],
+            expected_args=None,
+        )
+
+    def testDoesNotSkipCheckoutUnderFixturesParentDirectory(self):
+        fixtures_root = '/tmp/fixtures/repo'
+        affected_path = os.path.join(fixtures_root, 'front_end', 'panels', 'a',
+                                     'A.ts')
+        self._assert_runs_check(
+            [MockAffectedFile(affected_path, action='A')],
+            ['--dry-run', affected_path],
+            root=fixtures_root,
+        )
+
+    def testPassesSkipOrphanCheckWhenFooterPresent(self):
+        affected_path = os.path.join('/repo', 'front_end', 'panels', 'a',
+                                     'A.test.ts')
+        self._assert_runs_check(
+            [MockAffectedFile(affected_path, action='A')],
+            ['--dry-run', affected_path, '--skip-orphan-check'],
+            footers={'Skip-Orphan-Test-Manifest-Check': ['temporary bypass']},
+        )
+
+
 class NodeModulesPresubmitTest(unittest.TestCase):
 
     ROOT_ONLY_DEPS_TEMPLATE = """deps = {{

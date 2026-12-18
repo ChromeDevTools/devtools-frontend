@@ -378,4 +378,37 @@ describe('WebMCPModel', () => {
     assert.isTrue(tool2.securityOrigin().isOpaque());
     assert.isFalse(tool1.securityOrigin().isSameOriginWith(tool2.securityOrigin()));
   });
+
+  it('clears tools and calls and dispatches toolsRemoved on dispose', () => {
+    const frameId = 'frame-1' as Protocol.Page.FrameId;
+    const protocolTool = createTool('test-tool', frameId);
+    webMCPModel.toolsAdded({tools: [protocolTool]});
+    const addedTool = webMCPModel.toolForId(protocolTool.toolId);
+    assert.exists(addedTool);
+    webMCPModel.toolInvoked({
+      frameId,
+      invocationId: 'inv-1',
+      input: '{}',
+      toolId: protocolTool.toolId,
+    });
+    assert.lengthOf(webMCPModel.toolCalls, 1);
+
+    const removedSpy = sinon.spy();
+    webMCPModel.addEventListener(WebMCP.WebMCPModel.Events.TOOLS_REMOVED, removedSpy);
+
+    webMCPModel.dispose();
+
+    sinon.assert.calledOnce(removedSpy);
+    assert.deepEqual(removedSpy.firstCall.args[0].data, [addedTool]);
+    assert.isEmpty([...webMCPModel.tools]);
+    assert.isEmpty(webMCPModel.toolCalls);
+
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    assert.exists(runtimeModel);
+    runtimeModel.dispatchEventToListeners(SDK.RuntimeModel.Events.ExecutionContextDestroyed, {
+      isDefault: true,
+      frameId,
+    } as SDK.RuntimeModel.ExecutionContext);
+    sinon.assert.calledOnce(removedSpy);
+  });
 });

@@ -757,6 +757,94 @@ describe('WebMCPView Presenter', () => {
     assert.deepEqual(nextInput.selectedTool, {tool: tool2});
   });
 
+  it('ignores revealTool for unregistered tools', async () => {
+    const {model, viewStub, widget} = await setup();
+    const protocolTool = {
+      toolId: 'tool1-id' as Protocol.WebMCP.ToolId,
+      name: 'tool1',
+      description: 'desc1',
+      inputSchema: {type: 'object'},
+      frameId: 'frame1' as Protocol.Page.FrameId,
+    };
+    model.toolsAdded({tools: [protocolTool]});
+    const input = await viewStub.nextInput;
+    const [tool] = input.tools;
+
+    model.toolsRemoved({tools: [protocolTool]});
+    const afterRemove = await viewStub.nextInput;
+    assert.isNull(afterRemove.selectedTool);
+    const callCount = viewStub.callCount;
+
+    widget.revealTool(tool);
+    await UI.Widget.Widget.allUpdatesComplete;
+    sinon.assert.callCount(viewStub, callCount);
+    assert.isNull(viewStub.input.selectedTool);
+  });
+
+  it('clears selected tool when its model is removed', async () => {
+    const {model, viewStub, widget} = await setup();
+    renderElementIntoDOM(widget);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    model.toolsAdded({
+      tools: [
+        {
+          toolId: 'tool1-id' as Protocol.WebMCP.ToolId,
+          name: 'tool1',
+          description: 'desc1',
+          inputSchema: {type: 'object'},
+          frameId: 'frame1' as Protocol.Page.FrameId,
+        },
+      ],
+    });
+    const input = await viewStub.nextInput;
+    const [tool] = input.tools;
+
+    widget.revealTool(tool);
+    const selectedInput = await viewStub.nextInput;
+    assert.deepEqual(selectedInput.selectedTool, {tool});
+
+    target.dispose('test');
+    const afterDispose = await viewStub.nextInput;
+    assert.isNull(afterDispose.selectedTool);
+    assert.isEmpty(afterDispose.tools);
+  });
+
+  it('refreshes on re-show after a model is removed while hidden', async () => {
+    const {model, viewStub, widget} = await setup();
+    renderElementIntoDOM(widget);
+    await viewStub.nextInput;
+
+    model.toolsAdded({
+      tools: [
+        {
+          toolId: 'tool1-id' as Protocol.WebMCP.ToolId,
+          name: 'tool1',
+          description: 'desc1',
+          inputSchema: {type: 'object'},
+          frameId: 'frame1' as Protocol.Page.FrameId,
+        },
+      ],
+    });
+    const input = await viewStub.nextInput;
+    const [tool] = input.tools;
+
+    widget.revealTool(tool);
+    const selectedInput = await viewStub.nextInput;
+    assert.deepEqual(selectedInput.selectedTool, {tool});
+
+    widget.detach();
+    const callCountWhileHidden = viewStub.callCount;
+    target.dispose('test');
+    await UI.Widget.Widget.allUpdatesComplete;
+    sinon.assert.callCount(viewStub, callCountWhileHidden);
+
+    renderElementIntoDOM(widget);
+    const afterShow = await viewStub.nextInput;
+    assert.isNull(afterShow.selectedTool);
+    assert.isEmpty(afterShow.tools);
+  });
+
   it('updates selected tool and parameters on reveal tool', async () => {
     const {model, viewStub} = await setup();
     const toolProtocol = {

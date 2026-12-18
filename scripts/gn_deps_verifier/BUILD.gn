@@ -20,6 +20,7 @@ ts_type_check("gn_deps_verifier") {
 
   sources = [
     "checks/gn_rules.ts",
+    "checks/orphan_test_manifest.ts",
     "cli.ts",
     "extractors/gn_ast_extractor.ts",
     "extractors/typescript_analyzer.ts",
@@ -29,6 +30,7 @@ ts_type_check("gn_deps_verifier") {
     "gn_ast/gn_ast_types.ts",
     "gn_ast/gn_ast_visitor.ts",
     "tests/checks/gn_rules.test.ts",
+    "tests/checks/orphan_test_manifest.test.ts",
     "tests/extractors/gn_ast_extractor.test.ts",
     "tests/extractors/typescript_analyzer.test.ts",
     "tests/extractors/typescript_import.test.ts",

@@ -6,6 +6,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import {checkGnRules} from './checks/gn_rules.ts';
+import {checkOrphanTestManifest} from './checks/orphan_test_manifest.ts';
 import {GnAstExtractor} from './extractors/gn_ast_extractor.ts';
 import {TypeScriptAnalyzer} from './extractors/typescript_analyzer.ts';
 import {getGnBinary, type GnBuildFile} from './gn_ast/gn_ast.ts';
@@ -13,10 +14,17 @@ import {logger} from './utils/debug.ts';
 import {isNotFoundError} from './utils/error.ts';
 import {updateBuildGnFiles} from './utils/gn_ast_updater.ts';
 
+const ORPHAN_DOCS_REFERENCE = 'scripts/gn_deps_verifier/README.md#orphan-test-manifest';
+
+export interface CheckDepsGnOptions {
+  skipOrphanCheck?: boolean;
+}
+
 export async function checkDepsGn(
     rootDir: string,
     files: string[],
     dryRun = false,
+    options: CheckDepsGnOptions = {},
     ): Promise<void> {
   // Fail fast if GN binary is not available.
   getGnBinary(rootDir);
@@ -25,6 +33,7 @@ export async function checkDepsGn(
   const extractionResult = GnAstExtractor.create(rootDir);
   await extractionResult.extractTargetsFromAst(files);
 
+  let runOrphanCheck = false;
   await Promise.all(
       files.map(async file => {
         const absPath = path.resolve(rootDir, file);
@@ -33,17 +42,23 @@ export async function checkDepsGn(
           const info = await fs.promises.stat(absPath);
           isDirectory = info.isDirectory();
           if (isDirectory) {
+            runOrphanCheck = true;
             return;
           }
         } catch (e) {
           if (!isNotFoundError(e)) {
             throw e;
           }
-          // Not a directory or does not exist
+          // Not a directory or does not exist.
           return;
         }
 
-        if (path.basename(absPath) === 'BUILD.gn' || absPath.endsWith('.d.ts')) {
+        const basename = path.basename(absPath);
+        if (basename === 'BUILD.gn' || absPath.endsWith('.test.ts') || absPath.endsWith('.test.api.ts')) {
+          runOrphanCheck = true;
+        }
+
+        if (basename === 'BUILD.gn' || absPath.endsWith('.d.ts')) {
           return;
         }
 
@@ -77,5 +92,19 @@ export async function checkDepsGn(
   const ruleViolations = checkGnRules(requestedBuildFiles.flatMap(bf => [...bf.targets.values()]), rootDir);
   if (ruleViolations.length > 0) {
     throw new Error(ruleViolations.map(v => `${v.file}: ${v.message}`).join('\n'));
+  }
+
+  if (runOrphanCheck && !options.skipOrphanCheck) {
+    logger(`Phase 5: Checking orphan test manifests...`);
+    const report = await checkOrphanTestManifest(rootDir);
+    for (const warning of report.warnings) {
+      console.warn(
+          `Warning: ${warning.file} (${warning.code}): ${warning.message} (see ${ORPHAN_DOCS_REFERENCE})`,
+      );
+    }
+    if (report.findings.length > 0) {
+      const details = report.findings.map(f => `${f.file} (${f.code}): ${f.message}`).join('\n');
+      throw new Error(`${details}\nSee ${ORPHAN_DOCS_REFERENCE} for how to fix these findings.`);
+    }
   }
 }

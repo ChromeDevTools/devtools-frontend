@@ -42,6 +42,11 @@ const argv = yargs(hideBin(process.argv))
                    description: 'Fail on the first found issue without modifying BUILD.gn files',
                    default: false,
                  })
+                 .option('skip-orphan-check', {
+                   type: 'boolean',
+                   description: 'Skip the orphan test manifest check',
+                   default: false,
+                 })
                  .positional('files', {
                    describe: 'Files to check',
                    type: 'string',
@@ -76,6 +81,7 @@ try {
       argv.root,
       files.map(f => path.resolve(f)),
       argv.dryRun,
+      {skipOrphanCheck: argv.skipOrphanCheck},
   );
 } catch (e) {
   console.error((e as Error).message);

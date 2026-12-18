@@ -381,6 +381,10 @@ export class AiConversation {
                        case ResponseType.SIDE_EFFECT: {
                          return {...item, confirm: undefined};
                        }
+                       case ResponseType.ERROR: {
+                         // Strip short-lived verification URLs so stale session challenges are not persisted.
+                         return {...item, validationUrl: undefined};
+                       }
                        case ResponseType.CONTEXT: {
                          return {...item, widgets: undefined, autoLearnedSkills: undefined};
                        }

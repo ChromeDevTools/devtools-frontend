@@ -52,6 +52,21 @@ const {widget} = UI.Widget;
 
 const SCROLL_ROUNDING_OFFSET = 1;
 
+const UIStrings = {
+  /**
+   * @description Link text prompting the user to verify their Google account before retrying.
+   */
+  verifyAccount: 'Verify your Google account',
+  /**
+   * @description Error message shown when the user needs to verify their Google account before retrying.
+   * @example {Verify your Google account} PH1
+   */
+  validationRequiredError: 'Account verification is required before trying again. {PH1}',
+} as const;
+
+const str_ = i18n.i18n.registerUIStrings('panels/ai_assistance/components/ChatMessage.ts', UIStrings);
+const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
+
 /*
 * Strings that don't need to be translated at this time.
 */
@@ -544,6 +559,7 @@ export interface ModelChatMessage {
   entity: ChatMessageEntity.MODEL;
   parts: ModelMessagePart[];
   error?: AiAssistanceModel.AiAgent.ErrorType;
+  validationUrl?: Platform.DevToolsPath.UrlString;
   rpcId?: Host.AidaClient.RpcGlobalId;
   id: string;
 }
@@ -2009,6 +2025,20 @@ function renderError(message: ModelChatMessage): Lit.LitTemplate {
         break;
       case AiAssistanceModel.AiAgent.ErrorType.PAYLOAD_TOO_LARGE:
         errorMessage = UIStringsNotTranslate.payloadTooLargeError;
+        break;
+      case AiAssistanceModel.AiAgent.ErrorType.VALIDATION_REQUIRED:
+        if (message.validationUrl) {
+          // clang-format off
+          const verifyLink = html`<devtools-link
+            href=${message.validationUrl}
+            class="link"
+            jslogcontext="verify-account"
+          >${i18nString(UIStrings.verifyAccount)}</devtools-link>`;
+          return html`<p class="error" jslog=${VisualLogging.section('error')}>${
+              Lit.i18nTemplate(str_, UIStrings.validationRequiredError, {PH1: verifyLink})}</p>`;
+          // clang-format on
+        }
+        errorMessage = UIStringsNotTranslate.systemError;
         break;
       case AiAssistanceModel.AiAgent.ErrorType.ABORT:
         return html`<p class="aborted" jslog=${VisualLogging.section('aborted')}>${

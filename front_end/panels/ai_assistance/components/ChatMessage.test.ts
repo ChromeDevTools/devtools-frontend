@@ -2213,6 +2213,33 @@ describe('ChatMessage', () => {
       );
     });
 
+    it('renders verification link when validationUrl is present', () => {
+      const target = renderView({
+        message: {
+          entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
+          parts: [],
+          error: AIAssistanceModel.AiAgent.ErrorType.VALIDATION_REQUIRED,
+          validationUrl: urlString`https://accounts.google.com/v`,
+          id: '1',
+        },
+      });
+      const link = target.querySelector('.error devtools-link');
+      assert.strictEqual(link?.getAttribute('href'), 'https://accounts.google.com/v');
+    });
+
+    it('renders generic error without link when validationUrl is absent', () => {
+      const target = renderView({
+        message: {
+          entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
+          parts: [],
+          error: AIAssistanceModel.AiAgent.ErrorType.VALIDATION_REQUIRED,
+          id: '2',
+        },
+      });
+      assert.isNull(target.querySelector('.error devtools-link'));
+      assert.include(target.querySelector('.error')?.textContent ?? '', 'Something unforeseen happened');
+    });
+
     it('renders LIGHTHOUSE_REPORT widget as revealer-only when score gauges cannot be rendered', async () => {
       const mockReport = {
         lighthouseVersion: '12.0.0',

@@ -8,6 +8,7 @@ import {describe, it} from '../conductor/mocha-interface.js';
 import {
   ACTIVE_STARTING_STYLE_ADORNER_SELECTOR,
   expandSelectedNodeRecursively,
+  getContentOfSelectedNode,
   INACTIVE_STARTING_STYLE_ADORNER_SELECTOR,
   waitForAndClickTreeElementWithPartialText,
   waitForElementsStyleSection,
@@ -53,6 +54,14 @@ async function waitForActiveRule(devToolsPage: DevToolsPage, expectedText: strin
   await devToolsPage.waitFor(`[aria-label="${expectedText}, css selector"]:not(.styles-section-inactive)`);
 }
 
+async function selectElementById(devToolsPage: DevToolsPage, id: string) {
+  const partialText = `id=\u200B"${id}"`;
+  await devToolsPage.waitForFunction(async () => {
+    await waitForAndClickTreeElementWithPartialText(devToolsPage, partialText);
+    return (await getContentOfSelectedNode(devToolsPage)).includes(partialText);
+  });
+}
+
 describe('The Elements tab', function() {
   it('correctly handles inherited styles, pseudo elements, and highlight pseudos on focus change',
      async ({devToolsPage, inspectedPage}) => {
@@ -60,7 +69,7 @@ describe('The Elements tab', function() {
        await togglePreferenceInSettingsTab(devToolsPage, 'Show inactive CSS rules', true);
 
        await expandSelectedNodeRecursively(devToolsPage);
-       await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"inherited-target"');
+       await selectElementById(devToolsPage, 'inherited-target');
        await waitForElementsStyleSection(devToolsPage, 'inherited-target');
        await waitForActiveRule(devToolsPage, '.parent-inherited');
 
@@ -68,21 +77,20 @@ describe('The Elements tab', function() {
        let rules = await getRuleActivity(devToolsPage);
        assert.deepEqual(rules, [
          {selector: 'element.style', active: true},
-         {selector: 'button', active: true},
+         {selector: 'div', active: true},
          {selector: '.parent-inherited', active: true},
          {selector: '.parent-inherited::selection', active: true},
          {selector: '--my-prop', active: true},
        ]);
 
-       // Focus the target button
+       // Focus the target element
        await inspectedPage.click('#inherited-target');
        await waitForActiveRule(devToolsPage, '.intermediate-inherited:focus-within');
 
        rules = await getRuleActivity(devToolsPage);
        assert.deepEqual(rules, [
          {selector: 'element.style', active: true},
-         {selector: 'button:enabled:hover', active: true},
-         {selector: 'button', active: true},
+         {selector: 'div', active: true},
          {selector: '.intermediate-inherited:focus-within', active: true},
          {selector: '.parent-inherited', active: true},
          {selector: '.inherited-target:focus::before', active: true},
@@ -99,8 +107,7 @@ describe('The Elements tab', function() {
        rules = await getRuleActivity(devToolsPage);
        assert.deepEqual(rules, [
          {selector: 'element.style', active: true},
-         {selector: 'button:enabled:hover', active: false},
-         {selector: 'button', active: true},
+         {selector: 'div', active: true},
          {selector: '.intermediate-inherited:focus-within', active: false},
          {selector: '.parent-inherited', active: true},
          {selector: '.inherited-target:focus::before', active: false},
@@ -109,15 +116,14 @@ describe('The Elements tab', function() {
          {selector: '--my-prop', active: true},
        ]);
 
-       // Re-focus the target button and ensure no duplicate rules or stale inactive blocks remain
+       // Re-focus the target element and ensure no duplicate rules or stale inactive blocks remain
        await inspectedPage.click('#inherited-target');
        await waitForActiveRule(devToolsPage, '.intermediate-inherited:focus-within');
 
        rules = await getRuleActivity(devToolsPage);
        assert.deepEqual(rules, [
          {selector: 'element.style', active: true},
-         {selector: 'button:enabled:hover', active: true},
-         {selector: 'button', active: true},
+         {selector: 'div', active: true},
          {selector: '.intermediate-inherited:focus-within', active: true},
          {selector: '.parent-inherited', active: true},
          {selector: '.inherited-target:focus::before', active: true},
@@ -131,8 +137,7 @@ describe('The Elements tab', function() {
     await inspectedPage.goToResource('elements/inactive-styles.html');
     await togglePreferenceInSettingsTab(devToolsPage, 'Show inactive CSS rules', true);
 
-    await expandSelectedNodeRecursively(devToolsPage);
-    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"starting-style-target"');
+    await selectElementById(devToolsPage, 'starting-style-target');
     await waitForElementsStyleSection(devToolsPage, 'starting-style-target');
     await waitForActiveRule(devToolsPage, '.starting-style-target');
 
@@ -236,7 +241,7 @@ describe('The Elements tab', function() {
     // Select the target element
     await expandSelectedNodeRecursively(devToolsPage);
 
-    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"target"');
+    await selectElementById(devToolsPage, 'target');
     await waitForElementsStyleSection(devToolsPage, 'target-element');
 
     await waitForActiveRule(devToolsPage, '.target-element:not(:focus)');
@@ -246,7 +251,7 @@ describe('The Elements tab', function() {
     assert.deepEqual(rules, [
       {selector: 'element.style', active: true},
       {selector: '.target-element:not(:focus)', active: true},
-      {selector: 'button', active: true},
+      {selector: 'div', active: true},
       {selector: '.container:not(:focus-within)', active: true},
       {selector: '@font-palette-values --my-palette-2', active: true},
       {selector: '--my-prop', active: true},
@@ -262,8 +267,7 @@ describe('The Elements tab', function() {
       {selector: 'element.style', active: true},
       {selector: '.target-element:not(:focus)', active: false},
       {selector: '.target-element:focus', active: true},
-      {selector: 'button:enabled:hover', active: true},
-      {selector: 'button', active: true},
+      {selector: 'div', active: true},
       {selector: '.container:not(:focus-within)', active: false},
       {selector: '.container:focus-within', active: true},
       {selector: '@font-palette-values --my-palette-2', active: false},
@@ -284,8 +288,7 @@ describe('The Elements tab', function() {
       {selector: 'element.style', active: true},
       {selector: '.target-element:not(:focus)', active: true},
       {selector: '.target-element:focus', active: false},
-      {selector: 'button:enabled:hover', active: false},
-      {selector: 'button', active: true},
+      {selector: 'div', active: true},
       {selector: '.container:not(:focus-within)', active: true},
       {selector: '.container:focus-within', active: false},
       {selector: '@font-palette-values --my-palette-2', active: true},
@@ -303,7 +306,7 @@ describe('The Elements tab', function() {
     // Select the target element
     await expandSelectedNodeRecursively(devToolsPage);
 
-    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"target"');
+    await selectElementById(devToolsPage, 'target');
     await waitForElementsStyleSection(devToolsPage, 'target-element');
 
     await waitForActiveRule(devToolsPage, '.target-element:not(:focus)');
@@ -313,7 +316,7 @@ describe('The Elements tab', function() {
     assert.deepEqual(rules, [
       {selector: 'element.style', active: true},
       {selector: '.target-element:not(:focus)', active: true},
-      {selector: 'button', active: true},
+      {selector: 'div', active: true},
       {selector: '.container:not(:focus-within)', active: true},
       {selector: '@font-palette-values --my-palette-2', active: true},
       {selector: '--my-prop', active: true},
@@ -328,8 +331,7 @@ describe('The Elements tab', function() {
     assert.deepEqual(rules, [
       {selector: 'element.style', active: true},
       {selector: '.target-element:focus', active: true},
-      {selector: 'button:enabled:hover', active: true},
-      {selector: 'button', active: true},
+      {selector: 'div', active: true},
       {selector: '.container:focus-within', active: true},
       {selector: '@font-palette-values --my-palette-1', active: true},
       {selector: '--my-prop', active: true},
@@ -345,7 +347,7 @@ describe('The Elements tab', function() {
     assert.deepEqual(rules, [
       {selector: 'element.style', active: true},
       {selector: '.target-element:not(:focus)', active: true},
-      {selector: 'button', active: true},
+      {selector: 'div', active: true},
       {selector: '.container:not(:focus-within)', active: true},
       {selector: '@font-palette-values --my-palette-2', active: true},
       {selector: '--my-prop', active: true},
@@ -362,7 +364,7 @@ describe('The Elements tab', function() {
     await togglePreferenceInSettingsTab(devToolsPage, 'Show inactive CSS rules', true);
 
     // Actually click the element with the exact text "id="animated""
-    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"animated"');
+    await selectElementById(devToolsPage, 'animated');
     await waitForElementsStyleSection(devToolsPage, 'animated-element');
 
     async function waitForInactiveRule(expectedText: string) {
@@ -418,7 +420,7 @@ describe('The Elements tab', function() {
     await togglePreferenceInSettingsTab(devToolsPage, 'Show inactive CSS rules', true);
 
     // Select the ab element
-    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"ab-target"');
+    await selectElementById(devToolsPage, 'ab-target');
     await waitForElementsStyleSection(devToolsPage, 'ab-element');
 
     // Initially State A

@@ -113,9 +113,9 @@
   </head>
   <body>
     <div class="container" id="container">
-      <button class="target-element" id="target">Focus me!</button>
+      <div class="target-element" id="target" tabindex="0">Focus me!</div>
     </div>
-    <button class="other-element" id="other">Or focus me!</button>
+    <div class="other-element" id="other" tabindex="0">Or focus me!</div>
 
     <div class="animated-element" id="animated">Click on me for animation!</div>
 
@@ -139,7 +139,7 @@
 
     <div class="parent-inherited" id="parent-inherited">
       <div class="intermediate-inherited" id="intermediate-inherited">
-        <button class="inherited-target" id="inherited-target">Inherited test button</button>
+        <div class="inherited-target" id="inherited-target" tabindex="0">Inherited test element</div>
       </div>
     </div>
 

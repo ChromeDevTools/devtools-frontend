@@ -45,7 +45,6 @@ import {
   DetachedElementsProfileType,
   DetachedElementsProfileView,
 } from './HeapDetachedElementsView.js';
-import heapProfilerStyles from './heapProfiler.css.js';
 import {HeapProfileView, SamplingHeapProfileHeader, SamplingHeapProfileType} from './HeapProfileView.js';
 import {
   HeapProfileHeader,
@@ -174,7 +173,6 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
   render(html`
     <style>${objectValueStyles}</style>
     <style>${profilesPanelStyles}</style>
-    <style>${heapProfilerStyles}</style>
     <devtools-split-view direction="column" name=${`${input.panelName}-panel-split-view-state`}
                          sidebar-initial-size="200">
       <devtools-widget slot="sidebar" class="panel-sidebar profiles-tree-sidebar"

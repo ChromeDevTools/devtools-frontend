@@ -12,6 +12,7 @@ import * as Lit from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as Elements from '../elements/elements.js';
 
+import heapProfilerStyles from './heapProfiler.css.js';
 import {
   type DataDisplayDelegate,
   ProfileEvents as ProfileTypeEvents,
@@ -70,6 +71,7 @@ export interface ViewInput {
 export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement): void => {
   // clang-format off
   render(html`
+    <style>${heapProfilerStyles}</style>
     <devtools-data-grid striped class="flex-auto" name=${i18nString(UIStrings.detachedElementsList)}>
       <table>
         <tr>

@@ -3,13 +3,14 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
+import {dispatchClickEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
@@ -24,16 +25,22 @@ describe('ColorSwatchPopoverIcon', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
   let connection: MockCDPConnection;
+  let helper: InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper;
   setupActionRegistry();
   beforeEach(() => {
     connection = new MockCDPConnection();
     Bindings.CSSWorkspaceBinding.CSSWorkspaceBinding.instance();
+    helper = new InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper();
   });
-  it('correctly reports changed colors with custom property color names', async () => {
+  afterEach(() => {
+    helper.hide(true);
+  });
+
+  async function createTreeElement(color: string) {
     const property =
         new SDK.CSSProperty.CSSProperty(sinon.createStubInstance(SDK.CSSStyleDeclaration.CSSStyleDeclaration), 0,
-                                        'color', 'red', true, false, true, false, '', undefined, []);
-    const treeElement = new Elements.StylePropertyTreeElement.StylePropertyTreeElement({
+                                        'color', color, true, false, true, false, '', undefined, []);
+    return new Elements.StylePropertyTreeElement.StylePropertyTreeElement({
       stylesContainer:
           new Elements.StylesSidebarPane.StylesSidebarPane(new ComputedStyle.ComputedStyleModel.ComputedStyleModel()),
       section: Object.assign(sinon.createStubInstance(Elements.StylePropertiesSection.StylePropertiesSection),
@@ -45,8 +52,34 @@ describe('ColorSwatchPopoverIcon', () => {
       overloaded: false,
       newProperty: true,
     });
+  }
 
-    const helper = new InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper();
+  function createRenderedSwatch(color: string) {
+    const swatch = new InlineEditor.ColorSwatch.ColorSwatch();
+    renderElementIntoDOM(swatch, {allowMultipleChildren: true});
+    swatch.renderColor(Common.Color.parse(color)!);
+    const inner = swatch.shadowRoot!.querySelector('.color-swatch-inner');
+    assert.instanceOf(inner, HTMLElement);
+    return {swatch, inner};
+  }
+
+  /**
+   * Simulates a user click (`mousedown`, default focus move, then `click`).
+   * Synthetic `mousedown` events do not move focus on their own, so we focus
+   * the swatch manually unless a listener called `preventDefault()`.
+   */
+  function simulateMouseClick(swatch: InlineEditor.ColorSwatch.ColorSwatch, inner: HTMLElement): MouseEvent {
+    const mouseDownEvent = new MouseEvent('mousedown', {bubbles: true, cancelable: true, composed: true});
+    inner.dispatchEvent(mouseDownEvent);
+    if (!mouseDownEvent.defaultPrevented) {
+      swatch.focus();
+    }
+    dispatchClickEvent(inner, {bubbles: true, composed: true});
+    return mouseDownEvent;
+  }
+
+  it('correctly reports changed colors with custom property color names', async () => {
+    const treeElement = await createTreeElement('red');
     const swatch = new InlineEditor.ColorSwatch.ColorSwatch();
     swatch.setColor(Common.Color.parse('red')!);
     const showPopoverStub = sinon.stub(helper, 'show');
@@ -63,5 +96,47 @@ describe('ColorSwatchPopoverIcon', () => {
     sinon.assert.calledOnce(iconColorChanged);
     assert.strictEqual(iconColorChanged.args[0][0].data.asString(), '#ffff00');
     assert.strictEqual(iconColorChanged.args[0][0].data.getAuthoredText(), 'var(--yellow)');
+  });
+
+  it('closes the color picker on a single click on the same swatch', async () => {
+    const treeElement = await createTreeElement('red');
+    const {swatch, inner} = createRenderedSwatch('red');
+    new Elements.ColorSwatchPopoverIcon.ColorSwatchPopoverIcon(treeElement, helper, swatch);
+
+    // First click opens the color picker.
+    simulateMouseClick(swatch, inner);
+    assert.isTrue(helper.isShowing());
+
+    // Second click on the same swatch prevents mousedown focus steal and closes the color picker.
+    const secondMouseDown = simulateMouseClick(swatch, inner);
+    assert.isTrue(secondMouseDown.defaultPrevented);
+    assert.isFalse(helper.isShowing());
+
+    // After closing, mousedown on the swatch is no longer prevented.
+    const afterCloseMouseDown = new MouseEvent('mousedown', {bubbles: true, cancelable: true, composed: true});
+    inner.dispatchEvent(afterCloseMouseDown);
+    assert.isFalse(afterCloseMouseDown.defaultPrevented);
+  });
+
+  it('switches to another color swatch on a single click', async () => {
+    const treeElement1 = await createTreeElement('red');
+    const treeElement2 = await createTreeElement('blue');
+    const {swatch: swatch1, inner: inner1} = createRenderedSwatch('red');
+    const {swatch: swatch2, inner: inner2} = createRenderedSwatch('blue');
+    new Elements.ColorSwatchPopoverIcon.ColorSwatchPopoverIcon(treeElement1, helper, swatch1);
+    new Elements.ColorSwatchPopoverIcon.ColorSwatchPopoverIcon(treeElement2, helper, swatch2);
+    const showSpy = sinon.spy(helper, 'show');
+
+    // Open popover for swatch1.
+    simulateMouseClick(swatch1, inner1);
+    assert.isTrue(helper.isShowing());
+
+    // Clicking swatch2 should not prevent default on mousedown, allowing
+    // focusout to close swatch1 and click to open swatch2.
+    const swatch2MouseDown = simulateMouseClick(swatch2, inner2);
+    assert.isFalse(swatch2MouseDown.defaultPrevented);
+    sinon.assert.calledTwice(showSpy);
+    assert.strictEqual(showSpy.secondCall.args[1], swatch2);
+    assert.isTrue(helper.isShowing());
   });
 });

@@ -16,6 +16,7 @@ export class SwatchPopoverHelper extends Common.ObjectWrapper.ObjectWrapper<Even
   private readonly hideProxy: () => void;
   private readonly boundOnKeyDown: (event: KeyboardEvent) => void;
   private readonly boundFocusOut: (event: FocusEvent) => void;
+  private readonly boundOnAnchorMouseDown: (event: Event) => void;
   private isHidden: boolean;
   private anchorElement: Element|null;
   private view?: UI.Widget.Widget;
@@ -33,6 +34,7 @@ export class SwatchPopoverHelper extends Common.ObjectWrapper.ObjectWrapper<Even
     this.hideProxy = this.hide.bind(this, true);
     this.boundOnKeyDown = this.onKeyDown.bind(this);
     this.boundFocusOut = this.onFocusOut.bind(this);
+    this.boundOnAnchorMouseDown = this.onAnchorMouseDown.bind(this);
     this.isHidden = true;
     this.anchorElement = null;
   }
@@ -43,6 +45,20 @@ export class SwatchPopoverHelper extends Common.ObjectWrapper.ObjectWrapper<Even
       return;
     }
     this.hideProxy();
+  }
+
+  /**
+   * Stops `mousedown` on the anchor from moving focus out of the popover.
+   * Without this, `onFocusOut` hides the popover before `click` runs, so the
+   * `click` handler reopens it instead of closing it.
+   *
+   * Must be registered in the capture phase (`true`) because anchor internals
+   * such as `ColorSwatch` stop `mousedown` propagation.
+   */
+  private onAnchorMouseDown(event: Event): void {
+    if (this.anchorElement && event.composedPath().includes(this.anchorElement)) {
+      event.preventDefault();
+    }
   }
 
   setAnchorElement(anchorElement: Element): void {
@@ -75,6 +91,7 @@ export class SwatchPopoverHelper extends Common.ObjectWrapper.ObjectWrapper<Even
     view.focus();
 
     const document = this.popover.element.ownerDocument;
+    document.addEventListener('mousedown', this.boundOnAnchorMouseDown, true);
     document.addEventListener('mousedown', this.hideProxy, false);
     if (document.defaultView) {
       document.defaultView.addEventListener('resize', this.hideProxy, false);
@@ -117,6 +134,7 @@ export class SwatchPopoverHelper extends Common.ObjectWrapper.ObjectWrapper<Even
     this.isHidden = true;
     this.popover.hide();
 
+    document.removeEventListener('mousedown', this.boundOnAnchorMouseDown, true);
     document.removeEventListener('mousedown', this.hideProxy, false);
     if (document.defaultView) {
       document.defaultView.removeEventListener('resize', this.hideProxy, false);

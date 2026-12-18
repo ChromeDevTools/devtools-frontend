@@ -46,6 +46,12 @@ describe('TestIdGeneration', () => {
       assert.strictEqual(escapeTestIdBlock('a"b'), 'a_dblquote_b');
     });
 
+    it('replaces Windows cmd metacharacters', () => {
+      assert.strictEqual(escapeTestIdBlock('a<b>c&d|e^f%g'), 'a_lt_b_gt_c_amp_d_pipe_e_caret_f_pct_g');
+      assert.strictEqual(escapeTestIdBlock('resolves let -> var'), 'resolves_let_-_gt__var');
+      assert.strictEqual(escapeTestIdBlock('inline <script> tags'), 'inline__lt_script_gt__tags');
+    });
+
     it('handles combinations of replacements', () => {
       assert.strictEqual(escapeTestIdBlock('  HELLO: world\n'), '_hello__world_lf_');
     });

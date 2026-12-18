@@ -12,6 +12,18 @@ const replacements: Record<string, string|undefined> = {
 
 const nonPrintRegex = /[^\x20-\x7E]/ug;
 
+// Windows wrapper scripts (run_*.bat) pass --isolated-script-test-filter through
+// cmd.exe without quotes when a test ID has no spaces, so escape cmd metacharacters.
+export const SHELL_META_REPLACEMENTS: Record<string, string> = {
+  '"': '_dblquote_',
+  '<': '_lt_',
+  '>': '_gt_',
+  '&': '_amp_',
+  '|': '_pipe_',
+  '^': '_caret_',
+  '%': '_pct_',
+};
+
 function replaceNonPrintable(str: string) {
   return str.replace(nonPrintRegex, match => {
     return replacements[match] !== undefined ? replacements[match] : '';
@@ -19,7 +31,10 @@ function replaceNonPrintable(str: string) {
 }
 
 export function escapeTestIdBlock(block: string): string {
-  return replaceNonPrintable(block.toLowerCase()).replace(/"/g, '_dblquote_').replace(/\s+/g, '_').replace(/:/g, '_');
+  return replaceNonPrintable(block.toLowerCase())
+      .replace(/["<>&|^%]/g, match => SHELL_META_REPLACEMENTS[match])
+      .replace(/\s+/g, '_')
+      .replace(/:/g, '_');
 }
 
 /**

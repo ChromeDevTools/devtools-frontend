@@ -2514,7 +2514,13 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
   },
   {
     name: "closest",
-    signatures: [["selector"],["selectors"]]
+    signatures: [["selector"],["selectors"]],
+    receivers: ["Element"]
+  },
+  {
+    name: "closest",
+    signatures: [["selectors"]],
+    receivers: ["SandboxWorldNode"]
   },
   {
     name: "getAttribute",
@@ -2529,7 +2535,7 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
   {
     name: "getAttribute",
     signatures: [["name"]],
-    receivers: ["ProcessingInstruction"]
+    receivers: ["SandboxWorldNode","ProcessingInstruction"]
   },
   {
     name: "getAttributeNS",
@@ -2555,7 +2561,7 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
   {
     name: "hasAttribute",
     signatures: [["name"]],
-    receivers: ["ProcessingInstruction"]
+    receivers: ["SandboxWorldNode","ProcessingInstruction"]
   },
   {
     name: "hasAttributeNS",
@@ -6476,6 +6482,11 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
   },
   {
     name: "",
+    signatures: [["name"]],
+    receivers: ["SandboxWorldNode","WindowProperties","StyleSheetList"]
+  },
+  {
+    name: "",
     signatures: [["name","?value"]],
     receivers: ["HTMLEmbedElement","HTMLObjectElement","DOMStringMap"]
   },
@@ -6493,11 +6504,6 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
     name: "",
     signatures: [["index","option"]],
     receivers: ["HTMLSelectElement"]
-  },
-  {
-    name: "",
-    signatures: [["name"]],
-    receivers: ["WindowProperties","StyleSheetList"]
   },
   {
     name: "",
@@ -7322,12 +7328,20 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
     signatures: [["worker","?options","?transfer"]]
   },
   {
+    name: "RTCRtpSFrameEncryptor",
+    signatures: [["options"]]
+  },
+  {
     name: "setHeaderExtensionsToNegotiate",
     signatures: [["extensions"]]
   },
   {
     name: "RTCSessionDescription",
     signatures: [["?descriptionInitDict"]]
+  },
+  {
+    name: "setEncryptionKey",
+    signatures: [["key","keyId"]]
   },
   {
     name: "copyPayloadTo",
@@ -8322,10 +8336,6 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
     signatures: [["privateToken"]]
   },
   {
-    name: "setAttributionReporting",
-    signatures: [["options"]]
-  },
-  {
     name: "Worker",
     signatures: [["scriptURL","?options"]]
   },
@@ -8500,6 +8510,14 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
   {
     name: "waitForToolsUntil",
     signatures: [["promise"]]
+  },
+  {
+    name: "execute",
+    signatures: [["?inputObject","?options"]]
+  },
+  {
+    name: "ToolSource",
+    signatures: [["source","?options"]]
   },
   {
     name: "TaskController",

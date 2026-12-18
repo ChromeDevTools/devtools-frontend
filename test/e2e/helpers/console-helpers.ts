@@ -444,7 +444,7 @@ export async function clickOnContextMenu(devToolsPage: DevToolsPage, selectorFor
 export function checkCommandResultFunction(offset = 0) {
   return async function(devToolsPage: DevToolsPage, command: string, expected: string,
                         message: string|undefined = undefined): Promise<void> {
-    await typeIntoConsoleAndWaitForResult(devToolsPage, command, 1);
+    await typeIntoConsoleAndWaitForResult(devToolsPage, command, 1, CONSOLE_SELECTOR);
     assert.strictEqual(await getLastConsoleMessages(devToolsPage, offset), expected, message);
   };
 }

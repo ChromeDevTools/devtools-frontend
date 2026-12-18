@@ -557,4 +557,48 @@ describe('Button', () => {
       }, 'Toolbar button requires an icon');
     });
   });
+
+  describe('textButton.css link-style', () => {
+    it('respects --text-link while letting .invalid-link override it', () => {
+      const container = document.createElement('div');
+      container.style.setProperty('--text-link', 'rgb(10, 20, 30)');
+      container.style.setProperty('--text-disabled', 'rgb(110, 120, 130)');
+
+      const link = document.createElement('button');
+      link.className = 'devtools-link text-button link-style';
+      link.textContent = 'app.js:1';
+
+      const invalidLink = document.createElement('button');
+      invalidLink.className = 'devtools-link text-button link-style invalid-link';
+      invalidLink.textContent = 'invalid';
+
+      container.append(link, invalidLink);
+      renderElementIntoDOM(container, {includeCommonStyles: true});
+
+      assert.strictEqual(getComputedStyle(link).color, 'rgb(10, 20, 30)');
+      assert.strictEqual(getComputedStyle(invalidLink).color, 'rgb(110, 120, 130)');
+
+      invalidLink.focus();
+      assert.strictEqual(getComputedStyle(invalidLink).color, 'rgb(110, 120, 130)');
+    });
+
+    it('preserves focus-visible outline and --text-link color when focused', () => {
+      const container = document.createElement('div');
+      container.style.setProperty('--text-link', 'rgb(10, 20, 30)');
+
+      const link = document.createElement('button');
+      link.className = 'devtools-link text-button link-style';
+      link.textContent = 'app.js:1';
+      container.append(link);
+      renderElementIntoDOM(container, {includeCommonStyles: true});
+
+      // Programmatic focus on a button triggers :focus-visible in Chromium unless preceded by pointer input.
+      link.focus();
+
+      assert.isTrue(link.matches(':focus-visible'));
+      assert.strictEqual(getComputedStyle(link).color, 'rgb(10, 20, 30)');
+      assert.notStrictEqual(getComputedStyle(link).outlineStyle, 'none');
+      assert.notStrictEqual(getComputedStyle(link).outlineWidth, '0px');
+    });
+  });
 });

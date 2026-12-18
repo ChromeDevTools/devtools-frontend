@@ -4,416 +4,427 @@
  * found in the LICENSE file.
  */
 
-.data-grid {
-  position: relative;
-  border: var(--sys-size-1) solid var(--sys-color-divider) !important; /* stylelint-disable-line declaration-no-important */
-  /* See: crbug.com/1152736 for color variable migration. */
-  line-height: 120%;
-
-  :focus-visible {
-    outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-    outline-offset: calc(-1 * var(--sys-size-2));
-  }
-}
-
-.data-grid table {
-  table-layout: fixed;
-  border-spacing: 0;
-  border-collapse: separate;
-  height: 100%;
-  width: 100%;
-}
-
-.data-grid .data-container {
-  position: absolute;
-  inset: 0;
-  overflow: hidden auto;
-  transform: translateZ(0);
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-.data-grid thead {
-  position: sticky;
-  top: 0;
-  /* 20px (--sys-size-9) row height + 1px (--sys-size-1) th bottom border */
-  height: calc(var(--sys-size-9) + var(--sys-size-1));
-  z-index: 2;
-}
-
-.data-grid .aria-live-label {
-  width: var(--sys-size-1);
-  height: var(--sys-size-1);
-  overflow: hidden;
-}
-
-.data-grid.inline .data-container {
-  position: static;
-}
-
-.data-grid .corner {
-  width: var(--sys-size-7);
-  padding-right: 0;
-  padding-left: 0;
-  border-left: 0 none transparent !important; /* stylelint-disable-line declaration-no-important */
-}
-
-.data-grid.inline .corner {
-  display: none;
-}
-
-.data-grid.data-grid-fits-viewport .corner {
-  display: none;
-}
-
-.data-grid .top-filler-td,
-.data-grid .bottom-filler-td {
-  height: auto !important; /* stylelint-disable-line declaration-no-important */
-  padding: 0 !important; /* stylelint-disable-line declaration-no-important */
-}
-
-.data-grid table.data {
-  position: absolute;
-  inset: 0;
-  border-top: 0 none transparent;
-  table-layout: fixed;
-}
-
-.data-grid.inline table.data {
-  position: static;
-}
-
-.data-grid tbody tr {
-  display: none;
-  height: var(--sys-size-9);
-
-  &:has(td.show-more) {
-    height: var(--sys-size-13);
-  }
-}
-
-.data-grid tbody tr.revealed {
-  display: table-row;
-}
-
-.striped-data-grid .revealed.data-grid-data-grid-node:nth-child(odd):not(.dirty, .selected),
-.striped-data-grid-starts-with-odd .revealed.data-grid-data-grid-node:nth-child(even):not(.dirty, .selected) {
-  background-color: var(--sys-color-surface1);
-}
-
-.data-grid td,
-.data-grid th {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  line-height: var(--sys-typescale-body3-5-line-height);
-  /* 20px (--sys-size-9) row height minus 2x 1px (--sys-size-1) vertical cell padding */
-  height: calc(var(--sys-size-9) - 2 * var(--sys-size-1));
-  border-left: var(--sys-size-1) solid var(--sys-color-divider);
-  padding: var(--sys-size-1) var(--sys-size-3);
-}
-
-.data-grid.auto-row-height tbody tr {
-  height: auto;
-}
-
-.data-grid.auto-row-height td {
-  white-space: normal;
-  height: auto;
-}
-
-
-.data-grid td {
-  vertical-align: top;
-  user-select: text;
-}
-
-.data-grid tr {
-  background-color: var(--sys-color-surface);
-
-  &:has(th) {
-    background-color: var(--sys-color-surface1);
-  }
-}
-
-.data-grid th {
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  text-align: left;
-  font-weight: normal;
-  vertical-align: middle;
-}
-
-.data-grid th:first-child,
-.data-grid td:first-child {
-  border-left-width: 0;
-}
-
-.data-grid:focus-within tr.selected td,
-.data-grid:focus-within tr.selected th {
-  border-left-color: var(--sys-color-divider-on-tonal-container);
-}
-
-.data-grid td > div,
-.data-grid th > div {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  min-width: var(--sys-size-5);
-}
-
-.data-grid td.editing > div {
-  text-overflow: clip;
-}
-
-.data-grid .center {
-  text-align: center;
-}
-
-.data-grid .right {
-  text-align: right;
-}
-
-.data-grid th.sortable {
-  position: relative;
-}
-
-.data-grid th .sort-order-icon-container {
-  min-width: 0;
-  position: absolute;
-  top: var(--sys-size-1);
-  right: 0;
-  bottom: var(--sys-size-1);
-  display: flex;
-  align-items: center;
-}
-
-.data-grid th .sort-order-icon {
-  margin-right: var(--sys-size-3);
-  margin-bottom: calc(-1 * var(--sys-size-2));
-  width: var(--sys-size-7);
-  height: var(--sys-size-7);
-  display: none;
-  background-color: var(--icon-default);
-}
-
-.data-grid th.sort-ascending .sort-order-icon {
-  display: inline-block;
-  mask-image: var(--image-file-triangle-up);
-}
-
-.data-grid th.sort-descending .sort-order-icon {
-  display: inline-block;
-  mask-image: var(--image-file-triangle-down);
-}
-
-.data-grid th.sort-ascending,
-.data-grid th.sort-descending {
-  padding-right: var(--sys-size-7);
-}
-
-.data-grid th.sortable:hover,
-.data-grid th.sortable:focus-within {
-  background-color: var(--sys-color-state-hover-on-subtle);
-}
-
-.data-grid .top-filler-td {
-  border-bottom: 0 none transparent;
-  line-height: 0;
-}
-
-.data-grid button {
-  line-height: var(--sys-typescale-body3-5-line-height);
-  color: inherit;
-}
-
-.data-grid td.disclosure::before {
-  user-select: none;
-  mask-image: var(--image-file-triangle-right);
-  float: left;
-  width: var(--sys-size-7);
-  height: var(--sys-size-7);
-  margin-right: var(--sys-size-2);
-  content: "";
-  position: relative;
-  top: var(--sys-size-2);
-  background-color: var(--icon-default);
-  transition: transform 200ms;
-}
-
-.data-grid tr:not(.parent) td.disclosure::before {
-  background-color: transparent;
-}
-
-.data-grid tr.expanded td.disclosure::before {
-  transform: rotate(90deg);
-}
-
-.data-grid tbody tr.revealed.selected {
-  background-color: var(--sys-color-neutral-container);
-  color: inherit;
-  outline: var(--sys-size-1) solid var(--sys-color-on-surface-subtle);
-  outline-offset: calc(-1 * var(--sys-size-1));
-
-  & ::selection {
-    background-color: var(--sys-color-state-focus-select);
-    color: currentcolor;
-  }
-}
-
-.data-grid:focus-within tbody tr.revealed.selected {
-  background-color: var(--sys-color-tonal-container);
-}
-
-.data-grid:focus-visible tbody tr.revealed.selected {
-  outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-  outline-offset: calc(-1 * var(--sys-size-2));
-}
-
-.data-grid tbody tr.revealed:not(.data-grid-filler-row, .selected):hover {
-  background-color: var(--sys-color-state-hover-on-subtle);
-}
-
-.data-grid tbody tr.revealed.selected.dirty {
-  color: var(--sys-color-on-tonal-container);
-}
-
-.data-grid.no-selection:focus-visible {
-  outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-  outline-offset: calc(-1 * var(--sys-size-2));
-}
-
-.data-grid:focus tbody tr.selected {
-  background-color: var(--sys-color-tonal-container);
-  color: var(--sys-color-on-tonal-container);
-}
-
-.data-grid tbody tr.selected.dirty {
-  --override-data-grid-dirty-background-color: var(--sys-color-error);
-
-  background-color: var(--override-data-grid-dirty-background-color);
-}
-
-.data-grid:focus tr.selected.dirty {
-  --override-data-grid-dirty-background-color: var(--sys-color-error-container);
-}
-
-.data-grid:focus tr.selected .devtools-link {
-  color: var(--sys-color-on-tonal-container);
-}
-
-.data-grid:focus tr.parent.selected td.disclosure::before {
-  background-color: var(--sys-color-on-tonal-container);
-}
-
-.data-grid tr.inactive {
-  color: var(--sys-color-state-disabled);
-  font-style: italic;
-}
-
-.data-grid tr.dirty {
-  --override-data-grid-dirty-background-color: var(--sys-color-surface-error);
-
-  background-color: var(--override-data-grid-dirty-background-color);
-  color: var(--sys-color-error);
-  font-style: normal;
-}
-
-.data-grid tr.highlighted:not(.selected) {
-  background-color: var(--sys-color-surface-yellow);
-}
-
-.striped-data-grid .revealed.data-grid-data-grid-node.highlighted:nth-child(odd):not(.dirty, .selected),
-.striped-data-grid-starts-with-odd .revealed.data-grid-data-grid-node.highlighted:nth-child(even):not(.dirty, .selected) {
-  background-color: var(--sys-color-surface-yellow-high);
-}
-
-.data-grid td.show-more {
-  white-space: normal;
-  gap: var(--sys-size-3);
-
-  devtools-button {
-    margin-right: var(--sys-size-6);
+@scope to (devtools-widget > *) {
+  .data-grid {
     position: relative;
-    /* 2px (--sys-size-2) focus outline + 2px (--sys-size-2) outline-offset minus 1px (--sys-size-1) cell padding */
-    margin-block: calc(2 * var(--sys-size-2) - var(--sys-size-1));
-  }
-}
+    /* stylelint-disable-next-line declaration-no-important */
+    border: var(--sys-size-1) solid var(--sys-color-divider) !important;
+    /* See: crbug.com/1152736 for color variable migration. */
+    line-height: 120%;
 
-.data-grid td.show-more::before {
-  display: none;
-}
-
-.data-grid-resizer {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: var(--sys-size-3);
-  z-index: 500;
-}
-
-@media (forced-colors: active) {
-  .sort-order-icon-container .sort-order-icon {
-    forced-color-adjust: none;
-    background-color: ButtonText;
+    :focus-visible {
+      outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+      outline-offset: calc(-1 * var(--sys-size-2));
+    }
   }
 
-  .data-grid td.disclosure::before {
-    forced-color-adjust: none;
-    color: ButtonText;
+  .data-grid table {
+    table-layout: fixed;
+    border-spacing: 0;
+    border-collapse: separate;
+    height: 100%;
+    width: 100%;
   }
 
-  .data-grid.no-selection:focus-visible * {
-    color: ButtonText;
+  .data-grid .data-container {
+    position: absolute;
+    inset: 0;
+    overflow: hidden auto;
+    transform: translateZ(0);
+    background-color: var(--sys-color-cdt-base-container);
   }
 
-  .data-grid tbody tr.revealed:not(.data-grid-filler-row, .selected):hover,
-  .data-grid:focus-within tbody tr.revealed.selected {
-    background-color: Highlight;
+  .data-grid thead {
+    position: sticky;
+    top: 0;
+    /* 20px (--sys-size-9) row height + 1px (--sys-size-1) th bottom border */
+    height: calc(var(--sys-size-9) + var(--sys-size-1));
+    z-index: 2;
   }
 
-  .data-grid th.sortable:hover *,
-  .data-grid tr.parent.selected td.disclosure::before,
-  .data-grid:focus tr.parent.selected td.disclosure::before,
-  .data-grid tbody tr.parent.revealed:hover td.disclosure::before {
-    color: HighlightText;
+  .data-grid .aria-live-label {
+    width: var(--sys-size-1);
+    height: var(--sys-size-1);
+    overflow: hidden;
   }
 
-  .data-grid th.sortable:hover .sort-order-icon-container .sort-order-icon {
-    background-color: HighlightText;
+  .data-grid.inline .data-container {
+    position: static;
+  }
+
+  .data-grid .corner {
+    width: var(--sys-size-7);
+    padding-right: 0;
+    padding-left: 0;
+    /* stylelint-disable-next-line declaration-no-important */
+    border-left: 0 none transparent !important;
+  }
+
+  .data-grid.inline .corner {
+    display: none;
+  }
+
+  .data-grid.data-grid-fits-viewport .corner {
+    display: none;
+  }
+
+  .data-grid .top-filler-td,
+  .data-grid .bottom-filler-td {
+    /* stylelint-disable-next-line declaration-no-important */
+    height: auto !important;
+    /* stylelint-disable-next-line declaration-no-important */
+    padding: 0 !important;
+  }
+
+  .data-grid table.data {
+    position: absolute;
+    inset: 0;
+    border-top: 0 none transparent;
+    table-layout: fixed;
+  }
+
+  .data-grid.inline table.data {
+    position: static;
+  }
+
+  .data-grid tbody tr {
+    display: none;
+    height: var(--sys-size-9);
+
+    &:has(td.show-more) {
+      height: var(--sys-size-13);
+    }
+  }
+
+  .data-grid tbody tr.revealed {
+    display: table-row;
   }
 
   .striped-data-grid .revealed.data-grid-data-grid-node:nth-child(odd):not(.dirty, .selected),
   .striped-data-grid-starts-with-odd .revealed.data-grid-data-grid-node:nth-child(even):not(.dirty, .selected) {
-    background-color: canvas;
+    background-color: var(--sys-color-surface1);
   }
 
-  .data-grid.no-selection:focus-visible {
-    forced-color-adjust: none;
-    border-color: Highlight;
+  .data-grid td,
+  .data-grid th {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    line-height: var(--sys-typescale-body3-5-line-height);
+    /* 20px (--sys-size-9) row height minus 2x 1px (--sys-size-1) vertical cell padding */
+    height: calc(var(--sys-size-9) - 2 * var(--sys-size-1));
+    border-left: var(--sys-size-1) solid var(--sys-color-divider);
+    padding: var(--sys-size-1) var(--sys-size-3);
   }
 
-  .data-grid th.sortable:hover,
-  .data-grid tbody tr.revealed:hover,
-  .data-grid tbody tr.revealed.selected,
-  .striped-data-grid .revealed:hover.data-grid-data-grid-node:nth-child(odd):not(.dirty, .selected),
-  .striped-data-grid-starts-with-odd .revealed:hover.data-grid-data-grid-node:nth-child(even):not(.dirty, .selected) {
-    forced-color-adjust: none;
-    background-color: Highlight;
+  .data-grid.auto-row-height tbody tr {
+    height: auto;
   }
 
-  .data-grid tbody tr.revealed:hover *,
-  .data-grid tbody tr.revealed.selected *,
-  .data-grid tbody tr.revealed:focus *,
-  .data-grid tbody tr.revealed:hover .heap-object-tag {
-    color: HighlightText;
+  .data-grid.auto-row-height td {
+    white-space: normal;
+    height: auto;
   }
 
-  .data-grid tbody tr.revealed.selected,
-  .data-grid:focus-visible tbody tr.revealed.selected {
-    outline-color: HighlightText;
+  .data-grid td {
+    vertical-align: top;
+    user-select: text;
+  }
+
+  .data-grid tr {
+    background-color: var(--sys-color-surface);
+
+    &:has(th) {
+      background-color: var(--sys-color-surface1);
+    }
   }
 
   .data-grid th {
-    background-color: canvas;
-    border-color: Highlight;
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    text-align: left;
+    font-weight: normal;
+    vertical-align: middle;
+  }
+
+  .data-grid th:first-child,
+  .data-grid td:first-child {
+    border-left-width: 0;
+  }
+
+  .data-grid:focus-within tr.selected td,
+  .data-grid:focus-within tr.selected th {
+    border-left-color: var(--sys-color-divider-on-tonal-container);
+  }
+
+  .data-grid td > div,
+  .data-grid th > div {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    min-width: var(--sys-size-5);
+  }
+
+  .data-grid td.editing > div {
+    text-overflow: clip;
+  }
+
+  .data-grid .center {
+    text-align: center;
+  }
+
+  .data-grid .right {
+    text-align: right;
+  }
+
+  .data-grid th.sortable {
+    position: relative;
+  }
+
+  .data-grid th .sort-order-icon-container {
+    min-width: 0;
+    position: absolute;
+    top: var(--sys-size-1);
+    right: 0;
+    bottom: var(--sys-size-1);
+    display: flex;
+    align-items: center;
+  }
+
+  .data-grid th .sort-order-icon {
+    margin-right: var(--sys-size-3);
+    margin-bottom: calc(-1 * var(--sys-size-2));
+    width: var(--sys-size-7);
+    height: var(--sys-size-7);
+    display: none;
+    background-color: var(--icon-default);
+  }
+
+  .data-grid th.sort-ascending .sort-order-icon {
+    display: inline-block;
+    mask-image: var(--image-file-triangle-up);
+  }
+
+  .data-grid th.sort-descending .sort-order-icon {
+    display: inline-block;
+    mask-image: var(--image-file-triangle-down);
+  }
+
+  .data-grid th.sort-ascending,
+  .data-grid th.sort-descending {
+    padding-right: var(--sys-size-7);
+  }
+
+  .data-grid th.sortable:hover,
+  .data-grid th.sortable:focus-within {
+    background-color: var(--sys-color-state-hover-on-subtle);
+  }
+
+  .data-grid .top-filler-td {
+    border-bottom: 0 none transparent;
+    line-height: 0;
+  }
+
+  .data-grid button {
+    line-height: var(--sys-typescale-body3-5-line-height);
+    color: inherit;
+  }
+
+  .data-grid td.disclosure::before {
+    user-select: none;
+    mask-image: var(--image-file-triangle-right);
+    float: left;
+    width: var(--sys-size-7);
+    height: var(--sys-size-7);
+    margin-right: var(--sys-size-2);
+    content: "";
+    position: relative;
+    top: var(--sys-size-2);
+    background-color: var(--icon-default);
+    transition: transform 200ms;
+  }
+
+  .data-grid tr:not(.parent) td.disclosure::before {
+    background-color: transparent;
+  }
+
+  .data-grid tr.expanded td.disclosure::before {
+    transform: rotate(90deg);
+  }
+
+  .data-grid tbody tr.revealed.selected {
+    background-color: var(--sys-color-neutral-container);
+    color: inherit;
+    outline: var(--sys-size-1) solid var(--sys-color-on-surface-subtle);
+    outline-offset: calc(-1 * var(--sys-size-1));
+
+    & ::selection {
+      background-color: var(--sys-color-state-focus-select);
+      color: currentcolor;
+    }
+  }
+
+  .data-grid:focus-within tbody tr.revealed.selected {
+    background-color: var(--sys-color-tonal-container);
+  }
+
+  .data-grid:focus-visible tbody tr.revealed.selected {
+    outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+    outline-offset: calc(-1 * var(--sys-size-2));
+  }
+
+  .data-grid tbody tr.revealed:not(.data-grid-filler-row, .selected):hover {
+    background-color: var(--sys-color-state-hover-on-subtle);
+  }
+
+  .data-grid tbody tr.revealed.selected.dirty {
+    color: var(--sys-color-on-tonal-container);
+  }
+
+  .data-grid.no-selection:focus-visible {
+    outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+    outline-offset: calc(-1 * var(--sys-size-2));
+  }
+
+  .data-grid:focus tbody tr.selected {
+    background-color: var(--sys-color-tonal-container);
+    color: var(--sys-color-on-tonal-container);
+
+    --text-link: var(--sys-color-on-tonal-container);
+  }
+
+  .data-grid tbody tr.selected.dirty {
+    --override-data-grid-dirty-background-color: var(--sys-color-error);
+
+    background-color: var(--override-data-grid-dirty-background-color);
+  }
+
+  .data-grid:focus tr.selected.dirty {
+    --override-data-grid-dirty-background-color: var(--sys-color-error-container);
+  }
+
+  .data-grid:focus tr.selected .devtools-link {
+    color: var(--sys-color-on-tonal-container);
+  }
+
+  .data-grid:focus tr.parent.selected td.disclosure::before {
+    background-color: var(--sys-color-on-tonal-container);
+  }
+
+  .data-grid tr.inactive {
+    color: var(--sys-color-state-disabled);
+    font-style: italic;
+  }
+
+  .data-grid tr.dirty {
+    --override-data-grid-dirty-background-color: var(--sys-color-surface-error);
+
+    background-color: var(--override-data-grid-dirty-background-color);
+    color: var(--sys-color-error);
+    font-style: normal;
+  }
+
+  .data-grid tr.highlighted:not(.selected) {
+    background-color: var(--sys-color-surface-yellow);
+  }
+
+  .striped-data-grid
+  .revealed.data-grid-data-grid-node.highlighted:nth-child(odd):not(.dirty, .selected),
+  .striped-data-grid-starts-with-odd
+  .revealed.data-grid-data-grid-node.highlighted:nth-child(even):not(.dirty, .selected) {
+    background-color: var(--sys-color-surface-yellow-high);
+  }
+
+  .data-grid td.show-more {
+    white-space: normal;
+    gap: var(--sys-size-3);
+
+    devtools-button {
+      margin-right: var(--sys-size-6);
+      position: relative;
+      /* 2px (--sys-size-2) focus outline + 2px (--sys-size-2) outline-offset
+       * minus 1px (--sys-size-1) cell padding. */
+      margin-block: calc(2 * var(--sys-size-2) - var(--sys-size-1));
+    }
+  }
+
+  .data-grid td.show-more::before {
+    display: none;
+  }
+
+  .data-grid-resizer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: var(--sys-size-3);
+    z-index: 500;
+  }
+
+  @media (forced-colors: active) {
+    .sort-order-icon-container .sort-order-icon {
+      forced-color-adjust: none;
+      background-color: ButtonText;
+    }
+
+    .data-grid td.disclosure::before {
+      forced-color-adjust: none;
+      color: ButtonText;
+    }
+
+    .data-grid.no-selection:focus-visible * {
+      color: ButtonText;
+    }
+
+    .data-grid tbody tr.revealed:not(.data-grid-filler-row, .selected):hover,
+    .data-grid:focus-within tbody tr.revealed.selected {
+      background-color: Highlight;
+    }
+
+    .data-grid th.sortable:hover *,
+    .data-grid tr.parent.selected td.disclosure::before,
+    .data-grid:focus tr.parent.selected td.disclosure::before,
+    .data-grid tbody tr.parent.revealed:hover td.disclosure::before {
+      color: HighlightText;
+    }
+
+    .data-grid th.sortable:hover .sort-order-icon-container .sort-order-icon {
+      background-color: HighlightText;
+    }
+
+    .striped-data-grid .revealed.data-grid-data-grid-node:nth-child(odd):not(.dirty, .selected),
+    .striped-data-grid-starts-with-odd .revealed.data-grid-data-grid-node:nth-child(even):not(.dirty, .selected) {
+      background-color: canvas;
+    }
+
+    .data-grid.no-selection:focus-visible {
+      forced-color-adjust: none;
+      border-color: Highlight;
+    }
+
+    .data-grid th.sortable:hover,
+    .data-grid tbody tr.revealed:hover,
+    .data-grid tbody tr.revealed.selected,
+    .striped-data-grid .revealed:hover.data-grid-data-grid-node:nth-child(odd):not(.dirty, .selected),
+    .striped-data-grid-starts-with-odd
+    .revealed:hover.data-grid-data-grid-node:nth-child(even):not(.dirty, .selected) {
+      forced-color-adjust: none;
+      background-color: Highlight;
+    }
+
+    .data-grid tbody tr.revealed:hover *,
+    .data-grid tbody tr.revealed.selected *,
+    .data-grid tbody tr.revealed:focus *,
+    .data-grid tbody tr.revealed:hover .heap-object-tag {
+      color: HighlightText;
+    }
+
+    .data-grid tbody tr.revealed.selected,
+    .data-grid:focus-visible tbody tr.revealed.selected {
+      outline-color: HighlightText;
+    }
+
+    .data-grid th {
+      background-color: canvas;
+      border-color: Highlight;
+    }
   }
 }

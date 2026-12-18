@@ -411,7 +411,7 @@ describe('CSSMatchedStyles', () => {
       assert.strictEqual(matchedStyles.computeCSSVariable(afterStyles[0], '--color')?.value, 'red');
     });
 
-    it('correcty handles cycles', async () => {
+    describe('correctly handles cycles', () => {
       async function compute(name: string, styleRules: string[], inheritedRules: string[][]) {
         const ruleToRuleMatch = (rule: string, index: number) => ruleMatch(
             `.${index}`,
@@ -427,68 +427,11 @@ describe('CSSMatchedStyles', () => {
         return matchedStyles.computeCSSVariable(matchedStyles.nodeStyles()[0], name)?.value ?? null;
       }
 
-      const simpleCycle = `
-        --a: var(--b);
-        --b: var(--a);
-        `;
-      assert.isNull(await compute('--a', [simpleCycle], []));
-      assert.isNull(await compute('--b', [simpleCycle], []));
-
-      const cycleOnUnusedFallback = `
-        --a: 2;
-        --b: var(--a, var(--c));
-        --c: var(--b);
-        `;
-      assert.strictEqual(await compute('--a', [cycleOnUnusedFallback], []), '2');
-      assert.strictEqual(await compute('--b', [cycleOnUnusedFallback], []), '2');
-      assert.strictEqual(await compute('--c', [cycleOnUnusedFallback], []), '2');
-
-      const simpleCycleWithFallbacks = `
-        --a: var(--b, 1);
-        --b: var(--a, 2);
-        `;
-      assert.isNull(await compute('--a', [simpleCycleWithFallbacks], []));
-      assert.isNull(await compute('--b', [simpleCycleWithFallbacks], []));
-
       const longerCycle = `
         --a: var(--b);
         --b: var(--c);
         --c: var(--a);
         `;
-      assert.isNull(await compute('--a', [longerCycle], []));
-      assert.isNull(await compute('--b', [longerCycle], []));
-      assert.isNull(await compute('--c', [longerCycle], []));
-
-      const longerCycleWithFallbacks = `
-        --a: var(--b, 2);
-        --b: var(--c, 3);
-        --c: var(--a, 4);
-        `;
-      assert.isNull(await compute('--a', [longerCycleWithFallbacks], []));
-      assert.isNull(await compute('--b', [longerCycleWithFallbacks], []));
-      assert.isNull(await compute('--c', [longerCycleWithFallbacks], []));
-
-      const pointingIntoCycle = `
-        ${longerCycle}
-        --d: var(--a);
-        --e: var(--b);
-        `;
-      assert.isNull(await compute('--a', [pointingIntoCycle], []));
-      assert.isNull(await compute('--b', [pointingIntoCycle], []));
-      assert.isNull(await compute('--c', [pointingIntoCycle], []));
-      assert.isNull(await compute('--d', [pointingIntoCycle], []));
-      assert.isNull(await compute('--e', [pointingIntoCycle], []));
-
-      const pointingIntoCycleWithFallback = `
-        ${longerCycle}
-        --d: var(--a, 4);
-        --e: var(--b, 5);
-        `;
-      assert.isNull(await compute('--a', [pointingIntoCycleWithFallback], []));
-      assert.isNull(await compute('--b', [pointingIntoCycleWithFallback], []));
-      assert.isNull(await compute('--c', [pointingIntoCycleWithFallback], []));
-      assert.strictEqual(await compute('--d', [pointingIntoCycleWithFallback], []), '4');
-      assert.strictEqual(await compute('--e', [pointingIntoCycleWithFallback], []), '5');
 
       const multipleEdges = `
         --a: var(--b);
@@ -496,55 +439,138 @@ describe('CSSMatchedStyles', () => {
         --c: var(--a) var(--b);
         --d: var(--c);
         `;
-      assert.isNull(await compute('--a', [multipleEdges], []));
-      assert.isNull(await compute('--b', [multipleEdges], []));
-      assert.isNull(await compute('--c', [multipleEdges], []));
-      assert.isNull(await compute('--d', [multipleEdges], []));
 
-      const pointingIntoMultipleEdgeCycle = `
-        ${multipleEdges}
-        --e: var(--c) var(--d);
-        `;
-      assert.isNull(await compute('--a', [pointingIntoMultipleEdgeCycle], []));
-      assert.isNull(await compute('--b', [pointingIntoMultipleEdgeCycle], []));
-      assert.isNull(await compute('--c', [pointingIntoMultipleEdgeCycle], []));
-      assert.isNull(await compute('--d', [pointingIntoMultipleEdgeCycle], []));
-      assert.isNull(await compute('--e', [pointingIntoMultipleEdgeCycle], []));
+      it('simple cycle', async () => {
+        const simpleCycle = `
+          --a: var(--b);
+          --b: var(--a);
+          `;
+        assert.isNull(await compute('--a', [simpleCycle], []));
+        assert.isNull(await compute('--b', [simpleCycle], []));
+      });
 
-      const pointingIntoMultipleEdgeCycleWithFallback = `
-        ${multipleEdges}
-        --e: var(--c, 4) var(--d, 5);
-        `;
-      assert.isNull(await compute('--a', [pointingIntoMultipleEdgeCycleWithFallback], []));
-      assert.isNull(await compute('--b', [pointingIntoMultipleEdgeCycleWithFallback], []));
-      assert.isNull(await compute('--c', [pointingIntoMultipleEdgeCycleWithFallback], []));
-      assert.isNull(await compute('--d', [pointingIntoMultipleEdgeCycleWithFallback], []));
-      assert.strictEqual(await compute('--e', [pointingIntoMultipleEdgeCycleWithFallback], []), '4 5');
+      it('cycle on unused fallback', async () => {
+        const cycleOnUnusedFallback = `
+          --a: 2;
+          --b: var(--a, var(--c));
+          --c: var(--b);
+          `;
+        assert.strictEqual(await compute('--a', [cycleOnUnusedFallback], []), '2');
+        assert.strictEqual(await compute('--b', [cycleOnUnusedFallback], []), '2');
+        assert.strictEqual(await compute('--c', [cycleOnUnusedFallback], []), '2');
+      });
 
-      const multipleCyclesWithFallback = `
-        ${longerCycle}
-        --d: var(--e);
-        --e: var(--f);
-        --f: var(--d);
-        --g: var(--a, var(--d, 5));
-        `;
-      assert.isNull(await compute('--a', [multipleCyclesWithFallback], []));
-      assert.isNull(await compute('--b', [multipleCyclesWithFallback], []));
-      assert.isNull(await compute('--c', [multipleCyclesWithFallback], []));
-      assert.isNull(await compute('--d', [multipleCyclesWithFallback], []));
-      assert.isNull(await compute('--e', [multipleCyclesWithFallback], []));
-      assert.isNull(await compute('--f', [multipleCyclesWithFallback], []));
-      assert.strictEqual(await compute('--g', [multipleCyclesWithFallback], []), '5');
+      it('simple cycle with fallbacks', async () => {
+        const simpleCycleWithFallbacks = `
+          --a: var(--b, 1);
+          --b: var(--a, 2);
+          `;
+        assert.isNull(await compute('--a', [simpleCycleWithFallbacks], []));
+        assert.isNull(await compute('--b', [simpleCycleWithFallbacks], []));
+      });
 
-      const notACycle = `
-        --a: var(--b, 1);
-        `;
-      const inherited = `
-        --a: var(--b);
-        --b: var(--a);
-        `;
-      assert.strictEqual(await compute('--a', [notACycle], [[inherited]]), '1');
-      assert.isNull(await compute('--b', [notACycle], [[inherited]]));
+      it('longer cycle', async () => {
+        assert.isNull(await compute('--a', [longerCycle], []));
+        assert.isNull(await compute('--b', [longerCycle], []));
+        assert.isNull(await compute('--c', [longerCycle], []));
+      });
+
+      it('longer cycle with fallbacks', async () => {
+        const longerCycleWithFallbacks = `
+          --a: var(--b, 2);
+          --b: var(--c, 3);
+          --c: var(--a, 4);
+          `;
+        assert.isNull(await compute('--a', [longerCycleWithFallbacks], []));
+        assert.isNull(await compute('--b', [longerCycleWithFallbacks], []));
+        assert.isNull(await compute('--c', [longerCycleWithFallbacks], []));
+      });
+
+      it('pointing into cycle', async () => {
+        const pointingIntoCycle = `
+          ${longerCycle}
+          --d: var(--a);
+          --e: var(--b);
+          `;
+        assert.isNull(await compute('--a', [pointingIntoCycle], []));
+        assert.isNull(await compute('--b', [pointingIntoCycle], []));
+        assert.isNull(await compute('--c', [pointingIntoCycle], []));
+        assert.isNull(await compute('--d', [pointingIntoCycle], []));
+        assert.isNull(await compute('--e', [pointingIntoCycle], []));
+      });
+
+      it('pointing into cycle with fallback', async () => {
+        const pointingIntoCycleWithFallback = `
+          ${longerCycle}
+          --d: var(--a, 4);
+          --e: var(--b, 5);
+          `;
+        assert.isNull(await compute('--a', [pointingIntoCycleWithFallback], []));
+        assert.isNull(await compute('--b', [pointingIntoCycleWithFallback], []));
+        assert.isNull(await compute('--c', [pointingIntoCycleWithFallback], []));
+        assert.strictEqual(await compute('--d', [pointingIntoCycleWithFallback], []), '4');
+        assert.strictEqual(await compute('--e', [pointingIntoCycleWithFallback], []), '5');
+      });
+
+      it('multiple edges', async () => {
+        assert.isNull(await compute('--a', [multipleEdges], []));
+        assert.isNull(await compute('--b', [multipleEdges], []));
+        assert.isNull(await compute('--c', [multipleEdges], []));
+        assert.isNull(await compute('--d', [multipleEdges], []));
+      });
+
+      it('pointing into multiple-edge cycle', async () => {
+        const pointingIntoMultipleEdgeCycle = `
+          ${multipleEdges}
+          --e: var(--c) var(--d);
+          `;
+        assert.isNull(await compute('--a', [pointingIntoMultipleEdgeCycle], []));
+        assert.isNull(await compute('--b', [pointingIntoMultipleEdgeCycle], []));
+        assert.isNull(await compute('--c', [pointingIntoMultipleEdgeCycle], []));
+        assert.isNull(await compute('--d', [pointingIntoMultipleEdgeCycle], []));
+        assert.isNull(await compute('--e', [pointingIntoMultipleEdgeCycle], []));
+      });
+
+      it('pointing into multiple-edge cycle with fallback', async () => {
+        const pointingIntoMultipleEdgeCycleWithFallback = `
+          ${multipleEdges}
+          --e: var(--c, 4) var(--d, 5);
+          `;
+        assert.isNull(await compute('--a', [pointingIntoMultipleEdgeCycleWithFallback], []));
+        assert.isNull(await compute('--b', [pointingIntoMultipleEdgeCycleWithFallback], []));
+        assert.isNull(await compute('--c', [pointingIntoMultipleEdgeCycleWithFallback], []));
+        assert.isNull(await compute('--d', [pointingIntoMultipleEdgeCycleWithFallback], []));
+        assert.strictEqual(await compute('--e', [pointingIntoMultipleEdgeCycleWithFallback], []), '4 5');
+      });
+
+      it('multiple cycles with fallback', async () => {
+        const multipleCyclesWithFallback = `
+          ${longerCycle}
+          --d: var(--e);
+          --e: var(--f);
+          --f: var(--d);
+          --g: var(--a, var(--d, 5));
+          `;
+        assert.isNull(await compute('--a', [multipleCyclesWithFallback], []));
+        assert.isNull(await compute('--b', [multipleCyclesWithFallback], []));
+        assert.isNull(await compute('--c', [multipleCyclesWithFallback], []));
+        assert.isNull(await compute('--d', [multipleCyclesWithFallback], []));
+        assert.isNull(await compute('--e', [multipleCyclesWithFallback], []));
+        assert.isNull(await compute('--f', [multipleCyclesWithFallback], []));
+        assert.strictEqual(await compute('--g', [multipleCyclesWithFallback], []), '5');
+      });
+
+      it('inherited cycle overridden by non-cycle', async () => {
+        const notACycle = `
+          --a: var(--b, 1);
+          `;
+        const inherited = `
+          --a: var(--b);
+          --b: var(--a);
+          `;
+        assert.strictEqual(await compute('--a', [notACycle], [[inherited]]), '1');
+        assert.isNull(await compute('--b', [notACycle], [[inherited]]));
+      });
     });
   });
 

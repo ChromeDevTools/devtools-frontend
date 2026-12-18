@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
 import * as Trace from '../../../../models/trace/trace.js';
+import {assertScreenshot, raf, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 
 import * as PerfUI from './perf_ui.js';
@@ -152,5 +153,27 @@ describe('TimelineGrid', () => {
       ],
       precision: 0,
     });
+  });
+
+  it('renders grid dividers, labels, and event dividers', async () => {
+    const calculator = new PerfUI.TimelineOverviewCalculator.TimelineOverviewCalculator();
+    calculator.setDisplayWidth(500);
+    calculator.setBounds(MilliSeconds(0), MilliSeconds(200));
+
+    const timelineGrid = new PerfUI.TimelineGrid.TimelineGrid();
+    timelineGrid.element.style.position = 'relative';
+    timelineGrid.element.style.width = '100%';
+    timelineGrid.element.style.height = '100%';
+    renderElementIntoDOM(timelineGrid.element, {includeCommonStyles: true, width: 500, height: 80});
+
+    timelineGrid.updateDividers(calculator);
+    const eventDivider = document.createElement('div');
+    eventDivider.className = 'resources-event-divider';
+    eventDivider.style.left = '35%';
+    eventDivider.style.backgroundColor = 'var(--sys-color-error)';
+    timelineGrid.addEventDividers([eventDivider]);
+
+    await raf();
+    await assertScreenshot('perf_ui/timeline_grid.png');
   });
 });

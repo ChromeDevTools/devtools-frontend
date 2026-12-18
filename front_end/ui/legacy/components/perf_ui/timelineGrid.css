@@ -4,60 +4,62 @@
  * found in the LICENSE file.
  */
 
-.resources-dividers {
-  position: absolute;
-  inset: 0;
-  z-index: -100;
-}
+@scope to (devtools-widget > *) {
+  .resources-dividers {
+    position: absolute;
+    inset: 0;
+    z-index: -100;
+  }
 
-.resources-event-dividers {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 100%;
-  top: 0;
-  z-index: 300;
-  pointer-events: none;
-}
+  .resources-event-dividers {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 100%;
+    top: 0;
+    z-index: 300;
+    pointer-events: none;
+  }
 
-.resources-dividers-label-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  background-clip: padding-box;
-  height: var(--sys-size-9);
-  z-index: 200;
-  pointer-events: none;
-  overflow: hidden;
-}
+  .resources-dividers-label-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background-clip: padding-box;
+    height: var(--sys-size-9);
+    z-index: 200;
+    pointer-events: none;
+    overflow: hidden;
+  }
 
-.resources-divider {
-  position: absolute;
-  width: var(--sys-size-1);
-  top: 0;
-  bottom: 0;
-  background-color: var(--sys-color-divider);
-}
+  .resources-divider {
+    position: absolute;
+    width: var(--sys-size-1);
+    top: 0;
+    bottom: 0;
+    background-color: var(--sys-color-divider);
+  }
 
-.resources-event-divider {
-  position: absolute;
-  width: var(--sys-size-1);
-  top: 0;
-  bottom: 0;
-  z-index: 300;
-}
+  .resources-event-divider {
+    position: absolute;
+    width: var(--sys-size-1);
+    top: 0;
+    bottom: 0;
+    z-index: 300;
+  }
 
-.resources-divider-label {
-  position: absolute;
-  top: var(--sys-size-3);
-  right: var(--sys-size-2);
-  font-size: 80%;
-  white-space: nowrap;
-  pointer-events: none;
-}
+  .resources-divider-label {
+    position: absolute;
+    top: var(--sys-size-3);
+    right: var(--sys-size-2);
+    font-size: 80%;
+    white-space: nowrap;
+    pointer-events: none;
+  }
 
-.timeline-grid-header {
-  height: var(--sys-size-9);
-  pointer-events: none;
+  .timeline-grid-header {
+    height: var(--sys-size-9);
+    pointer-events: none;
+  }
 }

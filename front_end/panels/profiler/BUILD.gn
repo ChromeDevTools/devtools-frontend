@@ -79,6 +79,8 @@ devtools_ui_entrypoint("bundle") {
 
   ts_deps = [ ":profiler" ]
 
+  data_deps = [ "../../entrypoints/heap_snapshot_worker:worker_entrypoint" ]
+
   visibility = [
     ":*",
     "../../entrypoints/*",

@@ -15,10 +15,12 @@ in [core/sdk](../../core/sdk/README.md), file I/O in
 
 ## Public Interface & Entrypoints
 
-`profiler.ts` is the public barrel for `:bundle`. Besides this directory, entrypoints, and
-`devtools_panels_visibility`, it is also visible to the timeline panel. `profiler-meta.ts` is
-visible to entrypoints only and registers the Memory panel, `profiler.*` actions, the
-`RemoteObject` reveal menu, and `profilerMenu` items.
+`profiler.ts` is the public barrel for `:bundle`. `:bundle` pulls in
+`../../entrypoints/heap_snapshot_worker:worker_entrypoint` via `data_deps` because
+`HeapSnapshotProxy` resolves the worker URL dynamically at runtime. Besides this directory,
+entrypoints, and `devtools_panels_visibility`, it is also visible to the timeline panel.
+`profiler-meta.ts` is visible to entrypoints only and registers the Memory panel, `profiler.*`
+actions, the `RemoteObject` reveal menu, and `profilerMenu` items.
 
 ## Local Invariants & Anti-Patterns
 

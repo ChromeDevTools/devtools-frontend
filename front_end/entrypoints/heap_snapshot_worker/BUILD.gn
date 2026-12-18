@@ -49,6 +49,7 @@ devtools_entrypoint("worker_entrypoint") {
     ":*",
     "../../../for_agents/*",
     "../../../front_end",
+    "../../panels/profiler/*",
   ]
 
   visibility += devtools_entrypoints_visibility

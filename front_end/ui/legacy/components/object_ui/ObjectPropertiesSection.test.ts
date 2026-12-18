@@ -2397,6 +2397,167 @@ describe('ObjectTree auto-expand and search helpers', () => {
     assert.isFalse(completed);
     assert.isUndefined(search.currentMatch());
   });
+
+  describe('singleOwnDataPropertyOnly (Console envelope unwrap)', () => {
+    function createFakeRemoteObject(options: {
+      objectId?: string,
+      subtype?: string,
+      className?: string|null,
+      arrayLength?: number,
+      properties?: SDK.RemoteObject.RemoteObjectProperty[],
+      getOwnPropertiesSpy?: sinon.SinonSpy,
+    }): sinon.SinonStubbedInstance<SDK.RemoteObject.RemoteObjectImpl> {
+      const stub = sinon.createStubInstance(SDK.RemoteObject.RemoteObjectImpl);
+      stub.customPreview.returns(null);
+      stub.arrayLength.returns(options.arrayLength ?? 0);
+      stub.getOwnProperties.callsFake(async () => {
+        options.getOwnPropertiesSpy?.();
+        return {properties: options.properties ?? [], internalProperties: null};
+      });
+      stub.getAllProperties.resolves({properties: [], internalProperties: null});
+      sinon.stub(stub, 'type').get(() => 'object');
+      sinon.stub(stub, 'subtype').get(() => options.subtype);
+      sinon.stub(stub, 'className').get(() => options.className === undefined ? 'Object' : options.className);
+      sinon.stub(stub, 'objectId').get(() => options.objectId as Protocol.Runtime.RemoteObjectId | undefined);
+      sinon.stub(stub, 'hasChildren').get(() => true);
+      return stub;
+    }
+
+    it('unwraps chains of single own enumerable data properties on plain Objects and Arrays', async () => {
+      const leaf = createLocalTree({data: [{user: {id: 1, name: 'Ada'}}]});
+      leaf.expanded = true;
+
+      const applied =
+          await ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(leaf, {singleOwnDataPropertyOnly: true});
+      assert.isTrue(applied);
+
+      const data = findProperty(leaf, 'data');
+      assert.isTrue(data?.expanded);
+      const first = findProperty(data!, '0');
+      assert.isTrue(first?.expanded);
+      const user = findProperty(first!, 'user');
+      assert.isTrue(user?.expanded);
+      assert.exists(findProperty(user!, 'id'));
+      assert.exists(findProperty(user!, 'name'));
+    });
+
+    it('does not unwrap objects with multiple own properties', async () => {
+      const tree = createLocalTree({meta: 'ok', data: {user: {id: 1}}});
+      tree.expanded = true;
+
+      const applied =
+          await ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(tree, {singleOwnDataPropertyOnly: true});
+      assert.isTrue(applied);
+
+      assert.isFalse(findProperty(tree, 'data')?.expanded);
+    });
+
+    it('does not populate or unwrap proxy children', async () => {
+      const proxyPopulateSpy = sinon.spy();
+      const proxyChild = createFakeRemoteObject({
+        objectId: 'proxy-1',
+        subtype: 'proxy',
+        className: 'Proxy',
+        getOwnPropertiesSpy: proxyPopulateSpy,
+      });
+      const proxyWrapper = createFakeRemoteObject({
+        objectId: 'wrap-proxy',
+        properties: [new SDK.RemoteObject.RemoteObjectProperty('data', proxyChild, true, true, true)],
+      });
+      const proxyTree = new ObjectUI.ObjectPropertiesSection.ObjectTree(proxyWrapper, {
+        readOnly: true,
+        propertiesMode: ObjectUI.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED,
+      });
+      proxyTree.expanded = true;
+      await ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(proxyTree, {singleOwnDataPropertyOnly: true});
+      sinon.assert.notCalled(proxyPopulateSpy);
+      assert.isFalse(findProperty(proxyTree, 'data')?.expanded);
+    });
+
+    it('does not populate or unwrap custom class instances', async () => {
+      const customClassPopulateSpy = sinon.spy();
+      const customChild = createFakeRemoteObject({
+        objectId: 'custom-1',
+        className: 'CustomWidget',
+        getOwnPropertiesSpy: customClassPopulateSpy,
+      });
+      const customWrapper = createFakeRemoteObject({
+        objectId: 'wrap-custom',
+        properties: [new SDK.RemoteObject.RemoteObjectProperty('widget', customChild, true, true, true)],
+      });
+      const customTree = new ObjectUI.ObjectPropertiesSection.ObjectTree(customWrapper, {
+        readOnly: true,
+        propertiesMode: ObjectUI.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED,
+      });
+      customTree.expanded = true;
+      await ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(customTree, {singleOwnDataPropertyOnly: true});
+      sinon.assert.notCalled(customClassPopulateSpy);
+    });
+
+    it('does not unwrap or invoke getter accessor properties', async () => {
+      const getterFn = createFakeRemoteObject({objectId: 'getter-fn', className: 'Function'});
+      const getterProp = new SDK.RemoteObject.RemoteObjectProperty('secret', null, true, false, true);
+      getterProp.getter = getterFn;
+      const getterWrapper = createFakeRemoteObject({
+        objectId: 'wrap-getter',
+        properties: [getterProp],
+      });
+      getterWrapper.getAllProperties.resolves({properties: [getterProp], internalProperties: null});
+      const getterTree = new ObjectUI.ObjectPropertiesSection.ObjectTree(getterWrapper, {
+        readOnly: true,
+        propertiesMode: ObjectUI.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED,
+      });
+      getterTree.expanded = true;
+      await ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(getterTree, {singleOwnDataPropertyOnly: true});
+      const secret = findProperty(getterTree, 'secret');
+      assert.exists(secret);
+      assert.isFalse(secret.expanded);
+      sinon.assert.notCalled(getterWrapper.callFunction);
+    });
+
+    it('halts on cyclic object references', async () => {
+      const cycleObj = createFakeRemoteObject({objectId: 'cycle-1', properties: []});
+      const selfProp = new SDK.RemoteObject.RemoteObjectProperty('self', cycleObj, true, true, true);
+      cycleObj.getOwnProperties.resolves({properties: [selfProp], internalProperties: null});
+      const cycleTree = new ObjectUI.ObjectPropertiesSection.ObjectTree(cycleObj, {
+        readOnly: true,
+        propertiesMode: ObjectUI.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED,
+      });
+      cycleTree.expanded = true;
+      await ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(cycleTree, {singleOwnDataPropertyOnly: true});
+      assert.isFalse(findProperty(cycleTree, 'self')?.expanded);
+    });
+
+    it('stops unwrapping when leaf exceeds the row budget', async () => {
+      const bigLeaf: Record<string, number> = {};
+      for (let i = 0; i < 40; i++) {
+        bigLeaf[`k${i}`] = i;
+      }
+      const budgetedTree = createLocalTree({data: bigLeaf});
+      budgetedTree.expanded = true;
+      await ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(budgetedTree,
+                                                                  {singleOwnDataPropertyOnly: true, rowBudget: 30});
+      assert.isFalse(findProperty(budgetedTree, 'data')?.expanded);
+    });
+
+    it('auto-unwraps on user expand of ObjectPropertiesSectionWidget when opted in', async () => {
+      const section = new ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget();
+      section.autoExpandSingleChildChain = true;
+      section.root = SDK.RemoteObject.RemoteObject.fromLocalObject({data: {user: {id: 7}}});
+      section.title = html`root`;
+      renderElementIntoDOM(section);
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      section.onExpand(true);
+      await raf();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const data = findProperty(section.objectTree!, 'data');
+      assert.isTrue(data?.expanded);
+      const user = findProperty(data!, 'user');
+      assert.isTrue(user?.expanded);
+    });
+  });
 });
 
 describe('defaultObjectPresentation', () => {

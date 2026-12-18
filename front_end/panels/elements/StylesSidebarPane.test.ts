@@ -28,7 +28,7 @@ import type {Icon} from '../../ui/kit/kit.js';
 import * as InlineEditor from '../../ui/legacy/components/inline_editor/inline_editor.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
-import {html, render} from '../../ui/lit/lit.js';
+import {html, nothing, render} from '../../ui/lit/lit.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 import * as PanelsCommon from '../common/common.js';
 
@@ -640,6 +640,174 @@ describe('StylesSidebarPane', () => {
 
         assert.isTrue(view.input.showNoMatches);
         sinon.assert.calledTwice(cachedCascadeStub);
+      });
+
+      it('detaches child widgets of removed sections only after section removal and keeps surviving ones', async () => {
+        const createChildWidget = (element: HTMLElement): UI.Widget.Widget => new UI.Widget.Widget(element);
+        const stylesSidebarPane =
+            new Elements.StylesSidebarPane.StylesSidebarPane(new ComputedStyle.ComputedStyleModel.ComputedStyleModel());
+        mountedPane = stylesSidebarPane;
+
+        const removedSection = createSection();
+        const survivingSection = createSection();
+        render(html`<devtools-widget ${UI.Widget.widget(createChildWidget)}></devtools-widget>`,
+               removedSection.element);
+        render(html`<devtools-widget ${UI.Widget.widget(createChildWidget)}></devtools-widget>`,
+               survivingSection.element);
+
+        const block = new Elements.StylesSidebarPane.SectionBlock(null);
+        block.sections = [removedSection, survivingSection];
+        stylesSidebarPane.sectionBlocks = [block];
+
+        renderElementIntoDOM(stylesSidebarPane);
+        await stylesSidebarPane.updateComplete;
+
+        const removedWidgetElement = removedSection.element.querySelector('devtools-widget');
+        assert.exists(removedWidgetElement);
+        const removedChild = UI.Widget.Widget.get(removedWidgetElement);
+        assert.exists(removedChild);
+
+        const survivingWidgetElement = survivingSection.element.querySelector('devtools-widget');
+        assert.exists(survivingWidgetElement);
+        const survivingChild = UI.Widget.Widget.get(survivingWidgetElement);
+        assert.exists(survivingChild);
+
+        assert.strictEqual<UI.Widget.AnyWidget|null>(removedChild.parentWidget(), stylesSidebarPane);
+        assert.strictEqual<UI.Widget.AnyWidget|null>(survivingChild.parentWidget(), stylesSidebarPane);
+
+        const sectionConnectedAtDetach: boolean[] = [];
+        const originalDetach = removedChild.detach.bind(removedChild);
+        sinon.stub(removedChild, 'detach').callsFake(() => {
+          sectionConnectedAtDetach.push(removedSection.element.isConnected);
+          originalDetach();
+        });
+        const survivingDetachSpy = sinon.spy(survivingChild, 'detach');
+
+        stylesSidebarPane.removeSection(removedSection);
+        await stylesSidebarPane.updateComplete;
+
+        assert.deepEqual(sectionConnectedAtDetach, [false]);
+        assert.isNull(removedChild.parentWidget());
+        assert.notInclude(stylesSidebarPane.children(), removedChild);
+
+        sinon.assert.notCalled(survivingDetachSpy);
+        assert.strictEqual<UI.Widget.AnyWidget|null>(survivingChild.parentWidget(), stylesSidebarPane);
+        assert.include(stylesSidebarPane.children(), survivingChild);
+        assert.isTrue(survivingSection.element.isConnected);
+      });
+
+      it('detaches section child widgets when disconnected outside renderCurrentView', async () => {
+        const createChildWidget = (element: HTMLElement): UI.Widget.Widget => new UI.Widget.Widget(element);
+        const stylesSidebarPane =
+            new Elements.StylesSidebarPane.StylesSidebarPane(new ComputedStyle.ComputedStyleModel.ComputedStyleModel());
+        mountedPane = stylesSidebarPane;
+
+        const section = createSection();
+        render(html`<devtools-widget ${UI.Widget.widget(createChildWidget)}></devtools-widget>`, section.element);
+
+        const block = new Elements.StylesSidebarPane.SectionBlock(null);
+        block.sections = [section];
+        stylesSidebarPane.sectionBlocks = [block];
+
+        renderElementIntoDOM(stylesSidebarPane);
+        await stylesSidebarPane.updateComplete;
+
+        const childWidgetElement = section.element.querySelector('devtools-widget');
+        assert.exists(childWidgetElement);
+        const childWidget = UI.Widget.Widget.get(childWidgetElement);
+        assert.exists(childWidget);
+        assert.strictEqual<UI.Widget.AnyWidget|null>(childWidget.parentWidget(), stylesSidebarPane);
+
+        const detachSpy = sinon.spy(childWidget, 'detach');
+        render(nothing, stylesSidebarPane.contentElement);
+
+        sinon.assert.calledOnce(detachSpy);
+        assert.isNull(childWidget.parentWidget());
+        assert.notInclude(stylesSidebarPane.children(), childWidget);
+      });
+
+      it('keeps child widgets attached when a section moves between section blocks in one render', async () => {
+        const createChildWidget = (element: HTMLElement): UI.Widget.Widget => new UI.Widget.Widget(element);
+        const stylesSidebarPane =
+            new Elements.StylesSidebarPane.StylesSidebarPane(new ComputedStyle.ComputedStyleModel.ComputedStyleModel());
+        mountedPane = stylesSidebarPane;
+
+        const section = createSection();
+        render(html`<devtools-widget ${UI.Widget.widget(createChildWidget)}></devtools-widget>`, section.element);
+
+        const firstBlock = new Elements.StylesSidebarPane.SectionBlock(null);
+        firstBlock.sections = [section];
+        const secondBlock = new Elements.StylesSidebarPane.SectionBlock({text: 'Second'});
+        stylesSidebarPane.sectionBlocks = [firstBlock, secondBlock];
+
+        renderElementIntoDOM(stylesSidebarPane);
+        await stylesSidebarPane.updateComplete;
+
+        const childWidgetElement = section.element.querySelector('devtools-widget');
+        assert.exists(childWidgetElement);
+        const childWidget = UI.Widget.Widget.get(childWidgetElement);
+        assert.exists(childWidget);
+        assert.strictEqual<UI.Widget.AnyWidget|null>(childWidget.parentWidget(), stylesSidebarPane);
+
+        const detachSpy = sinon.spy(childWidget, 'detach');
+
+        firstBlock.sections = [];
+        secondBlock.sections = [section];
+        stylesSidebarPane.setEditingStyle(true);
+        await stylesSidebarPane.updateComplete;
+
+        sinon.assert.notCalled(detachSpy);
+        assert.isTrue(section.element.isConnected);
+        assert.isTrue(stylesSidebarPane.contentElement.contains(section.element));
+        assert.strictEqual<UI.Widget.AnyWidget|null>(childWidget.parentWidget(), stylesSidebarPane);
+        assert.include(stylesSidebarPane.children(), childWidget);
+      });
+
+      it('detaches widgets from disconnected sections when view throws partway through', async () => {
+        const createChildWidget = (element: HTMLElement): UI.Widget.Widget => new UI.Widget.Widget(element);
+        let shouldThrowAfterRender = false;
+        const view: Elements.StylesSidebarPane.View = (input, output, target) => {
+          Elements.StylesSidebarPane.DEFAULT_VIEW(input, output, target);
+          if (shouldThrowAfterRender) {
+            shouldThrowAfterRender = false;
+            throw new Error('view failed');
+          }
+        };
+        const stylesSidebarPane = new Elements.StylesSidebarPane.StylesSidebarPane(
+            new ComputedStyle.ComputedStyleModel.ComputedStyleModel(), undefined, view);
+        mountedPane = stylesSidebarPane;
+
+        const section = createSection();
+        render(html`<devtools-widget ${UI.Widget.widget(createChildWidget)}></devtools-widget>`, section.element);
+
+        const block = new Elements.StylesSidebarPane.SectionBlock(null);
+        block.sections = [section];
+        stylesSidebarPane.sectionBlocks = [block];
+
+        renderElementIntoDOM(stylesSidebarPane);
+        await stylesSidebarPane.updateComplete;
+
+        const childWidgetElement = section.element.querySelector('devtools-widget');
+        assert.exists(childWidgetElement);
+        const childWidget = UI.Widget.Widget.get(childWidgetElement);
+        assert.exists(childWidget);
+        assert.strictEqual<UI.Widget.AnyWidget|null>(childWidget.parentWidget(), stylesSidebarPane);
+
+        const detachSpy = sinon.spy(childWidget, 'detach');
+
+        shouldThrowAfterRender = true;
+        stylesSidebarPane.removeSection(section);
+        let caughtError: unknown;
+        try {
+          await stylesSidebarPane.performUpdate();
+        } catch (error) {
+          caughtError = error;
+        }
+
+        assert.instanceOf(caughtError, Error);
+        sinon.assert.calledOnce(detachSpy);
+        assert.isNull(childWidget.parentWidget());
+        assert.notInclude(stylesSidebarPane.children(), childWidget);
       });
     });
 

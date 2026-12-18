@@ -49,6 +49,10 @@ describe('CSSModel API Test', () => {
            <div id="formatted">Formatted</div>
          `);
 
+         // Wait for any in-flight document request triggered by DocumentUpdated during navigation,
+         // then request a fresh document snapshot once the page load has completed.
+         await domModel.requestDocument();
+         domModel.setDocumentForTest(null);
          const documentNode = await domModel.requestDocument();
          assert.isNotNull(documentNode);
 
@@ -57,6 +61,7 @@ describe('CSSModel API Test', () => {
 
          const nodeId = await domModel.querySelector(documentNode.id, '#formatted');
          assert.isNotNull(nodeId);
+         assert.isNotNull(domModel.nodeForId(nodeId));
 
          const matchedResult = await cssModel.getMatchedStyles(nodeId);
          assert.isNotNull(matchedResult);

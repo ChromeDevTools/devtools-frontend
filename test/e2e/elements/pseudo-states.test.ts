@@ -8,15 +8,17 @@ import {describe, it, setup} from '../conductor/mocha-interface.js';
 import {
   assertGutterDecorationForDomNodeExists,
   EMULATE_FOCUSED_PAGE,
-  findElementById,
+  expandSelectedNodeRecursively,
   forcePseudoState,
   getComputedStylesForDomNode,
   removePseudoState,
+  waitForAndClickTreeElementWithPartialText,
   waitForContentOfSelectedElementsNode,
   waitForDomNodeToBeHidden,
   waitForDomNodeToBeVisible,
   waitForElementsStyleSection,
   waitForPartialContentOfSelectedElementsNode,
+  waitForSelectedNodeToBeExpanded,
 } from '../helpers/elements-helpers.js';
 
 const TARGET_SHOWN_ON_HOVER_SELECTOR = '.show-on-hover';
@@ -34,7 +36,8 @@ describe('The Elements tab', function() {
 
     await waitForElementsStyleSection(devToolsPage, '<body');
 
-    await devToolsPage.pressKey('ArrowRight');
+    await waitForSelectedNodeToBeExpanded(devToolsPage);
+    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"hover"');
     await waitForContentOfSelectedElementsNode(devToolsPage, '<div id=\u200B"hover">\u200B…\u200B</div>\u200B');
 
     await forcePseudoState(devToolsPage, ':hover', undefined);
@@ -51,7 +54,8 @@ describe('The Elements tab', function() {
 
     await waitForElementsStyleSection(devToolsPage, '<body');
 
-    await devToolsPage.pressKey('ArrowRight');
+    await waitForSelectedNodeToBeExpanded(devToolsPage);
+    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"show-on-target"');
     await waitForContentOfSelectedElementsNode(
         devToolsPage, '<span id=\u200B"show-on-target">\u200BSome text here, only shown on :target\u200B</span>\u200B');
 
@@ -69,7 +73,8 @@ describe('The Elements tab', function() {
 
     await waitForElementsStyleSection(devToolsPage, '<body');
 
-    await devToolsPage.pressKey('ArrowRight');
+    await waitForSelectedNodeToBeExpanded(devToolsPage);
+    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"focus"');
     await waitForContentOfSelectedElementsNode(devToolsPage,
                                                '<div id=\u200B"focus" tabindex=\u200B"0">\u200B…\u200B</div>\u200B');
 
@@ -90,7 +95,8 @@ describe('The Elements tab', function() {
 
     await waitForElementsStyleSection(devToolsPage, '<body');
 
-    await devToolsPage.pressKey('ArrowRight');
+    await waitForSelectedNodeToBeExpanded(devToolsPage);
+    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"focus"');
     await waitForContentOfSelectedElementsNode(devToolsPage,
                                                '<div id=\u200B"focus" tabindex=\u200B"0">\u200B…\u200B</div>\u200B');
 
@@ -118,11 +124,12 @@ describe('The Elements tab', function() {
     await waitForElementsStyleSection(devToolsPage, '<body');
 
     // Navigate to #query input
-    await devToolsPage.pressKey('ArrowRight');
+    await waitForSelectedNodeToBeExpanded(devToolsPage);
+    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"query"');
     await waitForContentOfSelectedElementsNode(devToolsPage, '<input id=\u200B"query" type=\u200B"text">\u200B');
 
     // Verify #result is hidden
-    await devToolsPage.pressKey('ArrowDown');
+    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"result"');
     await waitForPartialContentOfSelectedElementsNode(devToolsPage, '<p id=\u200B"result" class=\u200B"hide">\u200B');
 
     // Verify #result is visible
@@ -163,7 +170,9 @@ describe('The Elements tab', function() {
       assert.strictEqual(ids.length, elementCount);
 
       const id = ids[0];
-      await findElementById(devToolsPage, id);
+      await expandSelectedNodeRecursively(devToolsPage);
+      await waitForAndClickTreeElementWithPartialText(devToolsPage, `id=\u200B"${id}"`);
+      await waitForPartialContentOfSelectedElementsNode(devToolsPage, `id=\u200B"${id}"`);
       const unforcedSelector = `#${id}:${start}`;
       const forcedSelector = `#${id}:${dual}`;
       assert.deepEqual(await inspectedPage.page.$$(forcedSelector), []);
@@ -205,7 +214,9 @@ describe('The Elements tab', function() {
       assert.strictEqual(ids.length, elementCount);
 
       const id = ids[0];
-      await findElementById(devToolsPage, id);
+      await expandSelectedNodeRecursively(devToolsPage);
+      await waitForAndClickTreeElementWithPartialText(devToolsPage, `id=\u200B"${id}"`);
+      await waitForPartialContentOfSelectedElementsNode(devToolsPage, `id=\u200B"${id}"`);
       const unforcedSelector = `#${id}:${start}`;
       const forcedSelector = `#${id}:${dual}`;
       assert.deepEqual(await inspectedPage.page.$$(forcedSelector), []);

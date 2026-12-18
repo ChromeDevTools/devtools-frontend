@@ -742,7 +742,7 @@ export default defineConfig([
     rules: {
       '@devtools/no-instance-of-migrated-singletons': 'error',
       // Foundation modules (core/ and models/) must never depend on the UI
-      // layers. See .agents/rules/models-and-core/core-gn-build-and-module-layering.md.
+      // layers. See scripts/gn_deps_verifier/checks/gn_rules.ts.
       'no-restricted-imports': ['error', {patterns: FOUNDATION_LAYER_PATTERNS, paths: [FAST_CHECK_RESTRICTION]}],
     },
   },

@@ -69,7 +69,7 @@ Karma and Node test runners execute **only** the compiled test files listed in t
 
 Watch out for two GN pitfalls:
 
-- **Unreachable subdirectory targets never run:** Adding a new `devtools_ui_module("unittests")` (e.g. `panels/foo/components:unittests`), `devtools_foundation_module("foundation_unittests")`, or `devtools_api_test_module("api_tests")` target in a subdirectory `BUILD.gn` does nothing unless `front_end/BUILD.gn` reaches it through the matching root `group(...)`. Build, lint, and presubmit do not warn when a test target is unreachable; always verify the test runs with a non-zero test count (see `devtools-verification`).
+- **Unreachable subdirectory targets never run:** Adding a new `devtools_ui_module("unittests")` (e.g. `panels/foo/components:unittests`), `devtools_foundation_module("foundation_unittests")`, or `devtools_api_test_module("api_tests")` target in a subdirectory `BUILD.gn` does nothing unless `front_end/BUILD.gn` reaches it through the matching root `group(...)`. Build and lint do not warn when a test target is unreachable; verify wiring with `./dt check-gn --dry-run <modified-files...>` (or `--all`) and a non-zero test count (see `devtools-verification`).
 - **No empty `api_tests` targets:** GN (`ts_library`) rejects empty `devtools_api_test_module("api_tests")` targets with zero `sources`. Only define an `api_tests` target when it lists at least one `.test.api.ts` file, and remove both the target and its `front_end/BUILD.gn` `group("api_tests")` entry when deleting its last test file.
 
 ### Duplicate Test ID Collisions (`MochaHelpers.checkForDuplicateTests`)

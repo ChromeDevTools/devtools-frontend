@@ -23,16 +23,11 @@ agentic_review: {
     review_capability_skills: [".agents/skills/devtools-uistrings/SKILL.md"]
   }
   capability_groups: {
-    path_expression: [
-      "front_end/(core|models|entrypoints|generated)/.*\\.ts",
-      ".*BUILD\\.gn",
-      ".*\\.gni"
-    ]
+    path_expression: ["front_end/(core|models|entrypoints|generated)/.*\\.ts"]
     path_expression_exclusion: [".*\\.test\\.ts"]
     rules: [
       ".agents/rules/models-and-core/core-trace-engine-handler-invariants.md",
       ".agents/rules/models-and-core/core-sdk-model-and-target-lifecycle.md",
-      ".agents/rules/models-and-core/core-gn-build-and-module-layering.md",
       ".agents/rules/models-and-core/core-ai-agent-context-and-prompt-discipline.md",
       ".agents/rules/models-and-core/core-runtime-neutrality-and-platform-utils.md",
       ".agents/rules/models-and-core/core-cdp-and-extension-error-handling.md",

@@ -69,7 +69,7 @@ Load the skill or `.agents/rules/` files that match what the diff touches, and a
 | Rendering user-controlled strings (URLs, names, console text) | `devtools-unicode-escaping` |
 | Adding or modifying `UIStrings` or `@description` / `@example` L10n comments | `devtools-uistrings` |
 | `front_end/models/*`, `BUILD.gn`, `devtools_grd_files.gni`, entrypoints | `devtools-model-management` |
-| Reviewing foundation, models, and build configs (`front_end/(core|models|entrypoints|generated)/**`, `BUILD.gn`, `*.gni`) | `.agents/rules/models-and-core/*.md` |
+| Reviewing foundation and models (`front_end/(core|models|entrypoints|generated)/**`) | `.agents/rules/models-and-core/*.md` |
 | Merging modules or consolidating `BUILD.gn` | `merging-devtools-module` |
 | `Settings` registrations and descriptors | `devtools-setting-migration` |
 | Stack traces, source maps, `DebuggerWorkspaceBinding` | `devtools-source-maps` |

@@ -97,7 +97,7 @@ export interface UnmatchedTestPolicy {
 
   /**
    * File is not registered in any suite's `BUILD.gn` manifest. `'warn'` under `--changed`
-   * (reminding the caller to run `./dt verify-cl`); `'error'` when passed explicitly.
+   * (reminding the caller to run `./dt check-gn --dry-run <file>`); `'error'` when passed explicitly.
    */
   unwiredTest: 'warn'|'error';
 
@@ -173,12 +173,14 @@ export function classifyUnmatchedTest(input: {
   if (policy.unwiredTest === 'warn') {
     return {
       kind: 'warn',
-      message: `Skipping unwired or excluded test file '${repoRelPath}' — run ./dt verify-cl to check BUILD.gn wiring`,
+      message: `Skipping unwired or excluded test file '${repoRelPath}' — run ./dt check-gn --dry-run ${
+          repoRelPath} to check BUILD.gn wiring`,
     };
   }
   return {
     kind: 'error',
-    message: `No test suite matched '${repoRelPath}' — run ./dt verify-cl to check BUILD.gn wiring`,
+    message:
+        `No test suite matched '${repoRelPath}' — run ./dt check-gn --dry-run ${repoRelPath} to check BUILD.gn wiring`,
   };
 }
 

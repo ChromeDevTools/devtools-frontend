@@ -19,16 +19,6 @@ import {
 
 const CLI_PATH = path.resolve(import.meta.dirname, '../cli.ts');
 const MOCK_ROOT = path.resolve('mock-repo');
-const MINIMAL_BUILD_GN = `
-generated_file("test_inputs") {
-  testonly = true
-  deps = []
-}
-generated_file("foundation_test_inputs") {
-  testonly = true
-  deps = []
-}
-`;
 
 function runCli(args: readonly string[]): Promise<{exitCode: number, stdout: string, stderr: string}> {
   return new Promise((resolve, reject) => {
@@ -361,7 +351,7 @@ describe('cli validation', () => {
   });
 
   it('outputs {ok, findings, warnings} JSON shape', async () => {
-    const rootDir = await createWorkspace({'front_end/BUILD.gn': MINIMAL_BUILD_GN});
+    const rootDir = await createWorkspace({});
     const result = await runCli(['--json', '--root', rootDir]);
 
     assert.strictEqual(result.exitCode, 0);
@@ -371,10 +361,8 @@ describe('cli validation', () => {
     assert.isTrue(parsed.ok);
   });
 
-  it('merges orphan findings, test failures, and skipped-test-file warnings under --run-tests', async () => {
+  it('reports test failures and skipped-test-file warnings under --run-tests', async () => {
     const rootDir = await createWorkspace({
-      'front_end/BUILD.gn': MINIMAL_BUILD_GN,
-      'front_end/panels/demo/Orphan.test.ts': '',
       'scripts/run_on_target.mjs': `
 import * as fs from 'node:fs';
 const args = process.argv.slice(2);
@@ -421,8 +409,8 @@ process.exit(1);
     };
     assert.deepEqual(Object.keys(parsed), ['ok', 'findings', 'warnings', 'executedTestFiles']);
     assert.isFalse(parsed.ok);
-    assert.deepEqual(parsed.findings.map(finding => finding.code), ['unwired-test-file', 'test-failure']);
-    assert.include(parsed.findings[1].message, 'AssertionError: expected 1 to equal 2');
+    assert.deepEqual(parsed.findings.map(finding => finding.code), ['test-failure']);
+    assert.include(parsed.findings[0].message, 'AssertionError: expected 1 to equal 2');
     assert.deepEqual(parsed.warnings.map(warning => warning.code), ['skipped-test-file']);
     assert.deepEqual(parsed.executedTestFiles, ['front_end/a.test.ts']);
 
@@ -436,7 +424,7 @@ process.exit(1);
       'front_end/a.test.ts',
     ]);
     assert.strictEqual(humanResult.exitCode, 1);
-    assert.include(humanResult.stdout, 'verify-cl: FAIL (2 error(s), 1 warning(s))');
+    assert.include(humanResult.stdout, 'verify-cl: FAIL (1 error(s), 1 warning(s))');
     assert.include(humanResult.stdout, '    AssertionError: expected 1 to equal 2\n      at line 10');
     assert.include(humanResult.stdout, 'WARNING test/e2e/smoke.test.ts (skipped-test-file)');
     assert.include(humanResult.stdout, 'Ran 1 test file(s): front_end/a.test.ts');
@@ -444,7 +432,6 @@ process.exit(1);
 
   it('exits 2 when the test runner exits 2 under --run-tests', async () => {
     const rootDir = await createWorkspace({
-      'front_end/BUILD.gn': MINIMAL_BUILD_GN,
       'scripts/run_on_target.mjs': `
 process.stderr.write('git merge-base failed. Pass explicit test files instead.\\n');
 process.exit(2);

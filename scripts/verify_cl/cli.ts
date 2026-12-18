@@ -17,7 +17,6 @@ import {
   type DiffCoverageReport,
   type LineCoverageCounts,
 } from './checks/diff_coverage.ts';
-import {checkOrphanTestManifest} from './checks/orphan_test_manifest.ts';
 import {runTestsCheck, type RunTestsReport, type VerifyFinding} from './checks/run_tests.ts';
 import {type MutationReport, runMutationTesting} from './mutation/runner.ts';
 
@@ -287,10 +286,7 @@ async function main(): Promise<void> {
   }
 
   try {
-    const [orphanReport, boundaryWarnings] = await Promise.all([
-      checkOrphanTestManifest(argv.root),
-      checkBuildGnBoundary(argv.root),
-    ]);
+    const boundaryWarnings = await checkBuildGnBoundary(argv.root);
     let runTestsReport: RunTestsReport|undefined;
     if (argv['run-tests']) {
       const explicitFiles = readPositionalFiles(argv['files']);
@@ -320,12 +316,8 @@ async function main(): Promise<void> {
       }
     }
 
-    const findings: VerifyFinding[] = [...orphanReport.findings, ...(runTestsReport?.findings ?? [])];
-    const warnings: VerifyFinding[] = [
-      ...orphanReport.warnings,
-      ...boundaryWarnings,
-      ...(runTestsReport?.warnings ?? []),
-    ];
+    const findings: VerifyFinding[] = [...(runTestsReport?.findings ?? [])];
+    const warnings: VerifyFinding[] = [...boundaryWarnings, ...(runTestsReport?.warnings ?? [])];
 
     let mutationReport: MutationReport|undefined;
     if (argv.mutate && (!runTestsReport || runTestsReport.findings.length === 0)) {

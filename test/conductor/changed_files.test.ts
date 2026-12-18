@@ -531,7 +531,7 @@ describe('changed_files', () => {
           {
             kind: 'error',
             message:
-                'No test suite matched \'front_end/core/common/Unwired.property.test.ts\' — run ./dt verify-cl to check BUILD.gn wiring',
+                'No test suite matched \'front_end/core/common/Unwired.property.test.ts\' — run ./dt check-gn --dry-run front_end/core/common/Unwired.property.test.ts to check BUILD.gn wiring',
           },
       );
     });
@@ -563,7 +563,7 @@ describe('changed_files', () => {
           {
             kind: 'warn',
             message:
-                'Skipping unwired or excluded test file \'front_end/panels/network/Unwired.test.ts\' — run ./dt verify-cl to check BUILD.gn wiring',
+                'Skipping unwired or excluded test file \'front_end/panels/network/Unwired.test.ts\' — run ./dt check-gn --dry-run front_end/panels/network/Unwired.test.ts to check BUILD.gn wiring',
           },
       );
     });
@@ -579,7 +579,7 @@ describe('changed_files', () => {
           {
             kind: 'error',
             message:
-                'No test suite matched \'front_end/panels/network/Unwired.test.ts\' — run ./dt verify-cl to check BUILD.gn wiring',
+                'No test suite matched \'front_end/panels/network/Unwired.test.ts\' — run ./dt check-gn --dry-run front_end/panels/network/Unwired.test.ts to check BUILD.gn wiring',
           },
       );
     });

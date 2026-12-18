@@ -37,16 +37,16 @@ JSON output (`--json`; entries in `warnings` use the same `{code, file, message,
 
 ```json
 {
-  "ok": false,
-  "findings": [
+  "ok": true,
+  "findings": [],
+  "warnings": [
     {
-      "code": "unwired-test-file",
-      "file": "front_end/panels/demo/Demo.test.ts",
-      "message": "Not reachable from manifest root \"//front_end:test_inputs\".",
-      "reference": "scripts/verify_cl/README.md#orphan-test-manifest"
+      "code": "build-gn-boundary-dep",
+      "file": "front_end/panels/a/BUILD.gn",
+      "message": "Target \"//front_end/panels/a:a\" added dependency on \"//front_end/panels/b:bundle\" (cross-panel dependency).",
+      "reference": "scripts/verify_cl/README.md#build-gn-boundary"
     }
-  ],
-  "warnings": []
+  ]
 }
 ```
 
@@ -58,9 +58,7 @@ by the runner). When `--coverage` is passed, `--json` also includes `coverage` (
 
 ## Modules
 
-- `gn_reader.ts`: `GnBuildReader` for parsing `BUILD.gn` target metadata (`resolvedSources`, `compileDeps`, `allDeps`, `visibility`, `testonly`) from disk or in-memory content (`parseBuildContent()`), and querying test-graph reachability and unresolved dependency labels via `getReachableTargets()`. Strips trailing toolchain suffixes and assumes conditionals in `BUILD.gn` use additive (`+=`) assignments on dependencies rather than branch-overwriting assignments.
 - `checks/build_gn_boundary.ts`: Diffs changed and untracked `BUILD.gn` files against git merge-base to warn on newly added cross-directory non-entrypoint and cross-panel compile dependencies on non-`testonly` targets.
-- `checks/orphan_test_manifest.ts`: Verifies test files on disk are wired into their GN test manifest roots.
 - `checks/run_tests.ts`: Delegates changed or explicit test execution to `scripts/run_on_target.mjs gen/test/run.js --summary-json=...` and maps suite failures and skipped slow suites into `verify-cl` findings and warnings.
 - `checks/diff_coverage.ts`: Intersects git diff lines against Karma's Istanbul `coverage-final.json` and detects when
   the coverage artifact is older than touched source or test files on disk.
@@ -68,38 +66,6 @@ by the runner). When `--coverage` is passed, `--json` also includes `coverage` (
 - `mutation/runner.ts` and `mutation/load_hook.mjs`: Runs diff-scoped mutants against Node foundation unit tests via a
   Node `registerHooks({load})` hook without mutating `out/<target>/gen/` on disk.
 - `cli.ts`: CLI entrypoint for `./dt verify-cl`.
-
-## orphan-test-manifest
-
-Verifies that test files on disk are reachable from their GN test manifest roots through `testonly` `ts_library`-based targets, and that `devtools_foundation_module` test targets reachable from `//front_end:test_inputs` are also reachable from `//front_end:foundation_test_inputs`. Note that `no_emit = true` on `ts_library` targets is not checked statically.
-
-| Directory | Suffix | Manifest root |
-| --- | --- | --- |
-| `front_end` | `.test.ts` (excluding `.property.test.ts`) | `//front_end:test_inputs` |
-| `front_end` | `.property.test.ts` | `//front_end:foundation_test_inputs` (excluded from `//front_end:test_inputs`) |
-| `front_end` | `.test.api.ts` | `//front_end:api_test_inputs` |
-| `inspector_overlay` | `.test.ts` | `//inspector_overlay:test_inputs` |
-| `test/e2e` | `.test.ts` | `//test/e2e:test_inputs` |
-| `test/perf` | `.test.ts` | `//test/perf:test_inputs` |
-| `test/harness/e2e` | `.test.ts` | `//test/harness:e2e_test_inputs` |
-| `test/harness/unit` | `.test.ts` | `//test/harness:unit_test_inputs` |
-| `test/harness/unit` | `.test.ts` | `//test/harness:foundation_test_inputs` |
-
-Each row is enforced independently, so `test/harness/unit` `.test.ts` files must be reachable from both `//test/harness:unit_test_inputs` and `//test/harness:foundation_test_inputs`.
-
-Files under `/fixtures/`, `/node_modules/`, `front_end/third_party/*/package/`, `front_end/legacy_test_runner/`, and `test/e2e/resources/` are excluded.
-
-### Fixing Findings
-
-Blocking errors (reported in `findings`, exit code `1`):
-
-- `missing-manifest-root`: A configured manifest root target could not be found in its `BUILD.gn`. Restore the target or update `MANIFEST_DOMAINS` (or `FRONT_END_FOUNDATION_ROOT` for `//front_end:foundation_test_inputs`) in `scripts/verify_cl/checks/orphan_test_manifest.ts`.
-- `unwired-test-file`: Add the test file to `sources` of a `testonly = true` `ts_library`-based target in its owning `BUILD.gn`, and ensure that target is listed in `deps` (directly or via an intermediate group) of the reported manifest root. If a `.property.test.ts` file is flagged against `//front_end:test_inputs`, move it out of Karma-reachable targets into a `devtools_property_test_module("property_unittests")` target reachable only from `//front_end:foundation_test_inputs`.
-- `unreachable-foundation-test-target`: Add the reported `devtools_foundation_module` test target to `deps` of `//front_end:foundation_test_inputs` (typically via `front_end/BUILD.gn`).
-
-Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking errors exist):
-
-- `unresolved-gn-target`: Static traversal from a manifest root encountered a transitive GN dependency label that could not be resolved to a literal target (for example, a typo or a target defined inside a `foreach`/template block). To avoid false-positive `unwired-test-file` and `unreachable-foundation-test-target` findings for files potentially wired behind that target, orphan and foundation checks are skipped under that label's directory — unless the label sits at the domain's top-level directory or an ancestor, in which case all domain checks stay active. Verify the label exists in `BUILD.gn` or update the dependency so `GnBuildReader` can traverse it statically.
 
 ## build-gn-boundary
 
@@ -122,7 +88,7 @@ Scope and exclusions:
 
 ## run-tests
 
-Enabled by passing `--run-tests`. After running `orphan-test-manifest`, `./dt verify-cl` invokes `scripts/run_on_target.mjs gen/test/run.js` with `--repeat` (default `3`), `--shuffle` (or `--shuffle-seed=<seed>`), and `--summary-json=<tmp>`.
+Enabled by passing `--run-tests`. `./dt verify-cl` invokes `scripts/run_on_target.mjs gen/test/run.js` with `--repeat` (default `3`), `--shuffle` (or `--shuffle-seed=<seed>`), and `--summary-json=<tmp>`.
 
 - When no positional `[files...]` are passed, `test/run.ts --changed` discovers modified test files and existing exact sibling `*.test.ts` / `*.test.js` files for modified `.ts` / `.js` production files via git (against upstream or `origin/main`), and routes them across Karma (`unit`), Node foundation (`node-unit`), and script (`scripts`) runners under one shared shuffle seed. Pass explicit `[files...]` when a modified production file has no exact sibling test, when you want broader directory coverage, or in Cog/non-git checkouts (where git discovery fails with exit code `2`).
 
@@ -186,12 +152,6 @@ Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking er
   or `test/unit/run-mocha.js` from `test/unit:devtools_node_unit_tests`).
 - `mutation-error`: Mutation testing failed at runtime (for example, git diff computation failed in a non-git checkout).
 
-## Presubmit Integration
-
-`CheckOrphanTestManifest` in `PRESUBMIT.py` runs `orphan-test-manifest` on upload and commit whenever a CL adds or
-modifies `*.test.ts`, `*.test.api.ts`, `BUILD.gn`, `scripts/build/**/*.gni`, or files under `scripts/verify_cl/` or
-`scripts/gn_deps_verifier/`. Add a `Skip-Orphan-Test-Manifest-Check: <reason>` footer in the CL description to bypass
-only this check if an unrelated issue on `main` blocks upload or submission.
 
 ## Development
 

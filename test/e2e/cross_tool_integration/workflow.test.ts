@@ -57,19 +57,15 @@ describe('A user can navigate across', function() {
 
     await startRecording(devToolsPage);
 
-    // Wait until we have collected a bit of trace data (indicated by the progress bar
-    // changing at least twice), to ensure that there's at least a single tick within
-    // `default.html` below.
-    const statusIndicator = await devToolsPage.waitFor('.timeline-status-dialog .progress .indicator');
-    const statusIndicatorValues = new Set<number>();
-    await devToolsPage.waitForFunction(async () => {
-      const indicatorValue = await statusIndicator.evaluate(n => Number(n.getAttribute('aria-valuenow')));
-      if (statusIndicatorValues.has(indicatorValue)) {
-        await devToolsPage.timeout(50);
-      } else {
-        statusIndicatorValues.add(indicatorValue);
+    // Run JS work in default.html for a short burst so the CPU profiler reliably
+    // captures samples attributed to default.html without waiting for slow
+    // trace-buffer progress ticks.
+    await inspectedPage.evaluate(() => {
+      const end = performance.now() + 150;
+      while (performance.now() < end) {
+        // global getTime is defined in cross_tool/default.html
+        (window as unknown as {getTime: () => void}).getTime();
       }
-      return statusIndicatorValues.size > 1;
     });
 
     await stopRecording(devToolsPage);

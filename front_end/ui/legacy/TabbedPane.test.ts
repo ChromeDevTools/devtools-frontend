@@ -1097,6 +1097,68 @@ describe('TabbedPaneElement', () => {
       await assertScreenshot('ui/legacy/tabbed_pane_vertical_no_scroll.png');
     });
 
+    it('scrolls programmatically selected vertical tab into view without scrolling outer containers', async () => {
+      const outerContainer = document.createElement('div');
+      outerContainer.style.height = '150px';
+      outerContainer.style.width = '400px';
+      outerContainer.style.overflow = 'auto';
+      const paneContainer = document.createElement('div');
+      paneContainer.style.display = 'flex';
+      paneContainer.style.height = '200px';
+      paneContainer.style.width = '400px';
+      outerContainer.appendChild(paneContainer);
+      renderElementIntoDOM(outerContainer, {includeCommonStyles: true});
+
+      const tabIndices = Array.from({length: 10}, (_, i) => i + 1);
+      render(html`
+        <devtools-tabbed-pane vertical>
+          <div slot="left" style="padding: 12px 16px; font-weight: bold;">Settings</div>
+          ${tabIndices.map(i => html`<div id=${`tab${i}`} label=${`Tab ${i}`}>Content ${i}</div>`)}
+        </devtools-tabbed-pane>`,
+             paneContainer);
+
+      await doubleRaf();
+      const element = paneContainer.querySelector('devtools-tabbed-pane')!;
+      const headerContents = element.shadowRoot!.querySelector<HTMLElement>('.tabbed-pane-header-contents')!;
+      const tabs = element.shadowRoot!.querySelectorAll<HTMLElement>('.tabbed-pane-header-tab');
+      const firstTab = tabs[0];
+      const lastTab = tabs[tabs.length - 1];
+
+      assert.isAbove(outerContainer.scrollHeight, outerContainer.clientHeight);
+      assert.isAbove(headerContents.scrollHeight, headerContents.clientHeight);
+      assert.strictEqual(outerContainer.scrollTop, 0);
+      assert.strictEqual(headerContents.scrollTop, 0);
+      assert.isAbove(lastTab.getBoundingClientRect().bottom, headerContents.getBoundingClientRect().bottom);
+
+      const widget = UI.Widget.Widget.get(element) as UI.TabbedPane.TabbedPane;
+      const tabsStyle = getComputedStyle(widget.tabsElement);
+      const paddingTop = parseFloat(tabsStyle.paddingTop) || 0;
+      const paddingBottom = parseFloat(tabsStyle.paddingBottom) || 0;
+      const assertTabVisible = (tab: HTMLElement) => {
+        const headerRect = headerContents.getBoundingClientRect();
+        const tabRect = tab.getBoundingClientRect();
+        assert.isAtLeast(tabRect.top - paddingTop, headerRect.top);
+        assert.isAtMost(tabRect.bottom + paddingBottom, headerRect.bottom);
+        assert.strictEqual(outerContainer.scrollTop, 0);
+      };
+
+      element.selectedTab = 'tab10';
+      await doubleRaf();
+      assert.isAbove(headerContents.scrollTop, 0);
+      assertTabVisible(lastTab);
+
+      // Re-showing on the same lower tab after detach resets scrollTop to 0.
+      widget.detach();
+      widget.show(paneContainer);
+      await doubleRaf();
+      assert.isAbove(headerContents.scrollTop, 0);
+      assertTabVisible(lastTab);
+
+      element.selectedTab = 'tab1';
+      await doubleRaf();
+      assertTabVisible(firstTab);
+    });
+
     it('dispatches tabinvoked and select events', async () => {
       const container = document.createElement('div');
       renderElementIntoDOM(container);

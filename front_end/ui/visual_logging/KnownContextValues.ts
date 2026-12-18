@@ -1056,6 +1056,7 @@ export const knownContextValues: Set<string> = new Set([
   'console.collapse-all',
   'console.create-pin',
   'console.sidebar-selected-filter',
+  'console.sidebar.width',
   'console.text-filter',
   'console.textFilter',
   'console.toggle',

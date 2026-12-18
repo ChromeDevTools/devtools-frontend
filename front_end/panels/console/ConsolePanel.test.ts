@@ -202,6 +202,8 @@ describe('ConsolePanel', () => {
 
   it('delegates searchableView to ConsoleView', () => {
     panel = Console.ConsolePanel.ConsolePanel.instance({forceNew: true});
+    renderElementIntoDOM(panel);
+    assert.exists(panel.searchableView());
     assert.strictEqual(panel.searchableView(), consoleView.searchableView());
   });
 

@@ -1,7 +1,6 @@
 // Copyright 2020 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api */
 
 /*
  * Copyright (C) 2007, 2008 Apple Inc.  All rights reserved.
@@ -66,7 +65,7 @@ import {ConsoleContextSelector} from './ConsoleContextSelector.js';
 import {ConsoleFilter, FilterType, type LevelsMask} from './ConsoleFilter.js';
 import {ConsolePinPane} from './ConsolePinPane.js';
 import {ConsolePrompt} from './ConsolePrompt.js';
-import {ConsoleSidebar, Events} from './ConsoleSidebar.js';
+import {ConsoleSidebar} from './ConsoleSidebar.js';
 import consoleViewStyles from './consoleView.css.js';
 import {
   ConsoleCommand,
@@ -299,9 +298,6 @@ const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 let consoleViewInstance: ConsoleView|null;
 
 const MIN_HISTORY_LENGTH_FOR_DISABLING_SELF_XSS_WARNING = 5;
-const DISCLAIMER_TOOLTIP_ID = 'console-ai-code-completion-disclaimer-tooltip';
-const SPINNER_TOOLTIP_ID = 'console-ai-code-completion-spinner-tooltip';
-const CITATIONS_TOOLTIP_ID = 'console-ai-code-completion-citations-tooltip';
 
 const {widget, widgetRef} = UI.Widget;
 const {bindToAction, bindToSetting} = UI.UIUtils;
@@ -376,31 +372,6 @@ function renderSettingsPane(input: SettingsPaneInput): LitTemplate {
   // clang-format on
 }
 
-export interface SettingsAndPinPaneInput extends SettingsPaneInput {
-  onPinFocusOut: () => void;
-}
-
-export interface SettingsAndPinPaneOutput {
-  addPin?: (expression: string, userGesture?: boolean) => void;
-}
-
-export type SettingsPaneView =
-    (input: SettingsAndPinPaneInput, output: SettingsAndPinPaneOutput, target: HTMLElement) => void;
-
-export const SETTINGS_PANE_VIEW: SettingsPaneView = (input, output, target) => {
-  // clang-format off
-  render(html`
-    ${renderSettingsPane(input)}
-    <devtools-widget
-        class="console-view-pinpane"
-        ${widget(ConsolePinPane, {focusOut: input.onPinFocusOut})}
-        ${widgetRef(ConsolePinPane, pinPane => {
-          output.addPin = (expression, userGesture) => pinPane.addPin(expression, userGesture);
-        })}>
-    </devtools-widget>`, target);
-  // clang-format on
-};
-
 export interface ProgressViewInput {
   title: string;
   worked: number;
@@ -408,6 +379,10 @@ export interface ProgressViewInput {
   onCancel: () => void;
 }
 
+/**
+ * Renders the progress of a long-running search or export. The stop button of
+ * `devtools-progress` invokes `onCancel`.
+ */
 export function renderProgress(progressInput: ProgressViewInput|null): LitTemplate {
   // clang-format off
   return progressInput ? html`
@@ -512,10 +487,82 @@ function renderToolbar(input: ToolbarViewInput): LitTemplate {
   // clang-format on
 }
 
-export type ToolbarView = (input: ToolbarViewInput, output: undefined, target: HTMLElement) => void;
+export interface AiCodeCompletionSummaryState {
+  loading: boolean;
+  citations: ReadonlySet<string>;
+}
 
-export const TOOLBAR_VIEW: ToolbarView = (input, _output, target) => {
-  render(renderToolbar(input), target);
+export interface ViewInput extends ToolbarViewInput, SettingsPaneInput {
+  onSplitChange: (showMode: UI.SplitWidget.ShowMode) => void;
+  onSidebarFilterSelected: () => void;
+  onPinFocusOut: () => void;
+  searchable: UI.SearchableView.Searchable;
+  messagesElement: HTMLElement;
+  aiCodeCompletionSummary: AiCodeCompletionSummaryState|null;
+}
+
+export interface ViewOutput {
+  addSidebarMessage?: (message: ConsoleViewMessage) => void;
+  shouldSidebarShowMessage?: (message: ConsoleViewMessage) => boolean;
+  clearSidebar?: () => void;
+  addPin?: (expression: string, userGesture?: boolean) => void;
+  searchableView?: UI.SearchableView.SearchableView;
+}
+
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+
+export const DEFAULT_VIEW: View = (input, output, target) => {
+  // clang-format off
+  render(html`
+    ${renderToolbar(input)}
+    <devtools-split-view direction="column" sidebar-position="first" name="console.sidebar.width"
+        sidebar-initial-size="100" show=${input.isSidebarOpen ? 'both' : 'main'}
+        @change=${(event: Event) => {
+          if (event.target === event.currentTarget && event instanceof CustomEvent) {
+            input.onSplitChange(event.detail);
+          }
+        }}>
+      <devtools-widget slot="sidebar"
+          @FilterSelected=${input.onSidebarFilterSelected}
+          ${widget(ConsoleSidebar)}
+          ${widgetRef(ConsoleSidebar, sidebar => {
+            output.addSidebarMessage = message => sidebar.onMessageAdded(message);
+            output.shouldSidebarShowMessage = message => sidebar.shouldBeVisible(message);
+            output.clearSidebar = () => sidebar.clear();
+          })}>
+      </devtools-widget>
+      <devtools-widget slot="main" class="vbox flex-auto console-searchable-view"
+          ${widget(UI.SearchableView.SearchableView, {
+            searchProvider: input.searchable,
+            placeholder: i18nString(UIStrings.findStringInLogs),
+            minimalSearchQuerySize: 0,
+          })}
+          ${widgetRef(UI.SearchableView.SearchableView, sv => {
+            output.searchableView = sv;
+          })}>
+        ${renderSettingsPane(input)}
+        <devtools-widget
+            class="console-view-pinpane"
+            ${widget(ConsolePinPane, {focusOut: input.onPinFocusOut})}
+            ${widgetRef(ConsolePinPane, pinPane => {
+              output.addPin = (expression, userGesture) => pinPane.addPin(expression, userGesture);
+            })}>
+        </devtools-widget>
+        ${input.messagesElement}
+      </devtools-widget>
+    </devtools-split-view>
+    ${input.aiCodeCompletionSummary ? html`
+      <div class="ai-code-completion-summary-toolbar-container">
+        ${widget(AiCodeCompletionSummaryToolbar.AiCodeCompletionSummaryToolbar, {
+          citationsTooltipId: 'console-ai-code-completion-citations-tooltip',
+          disclaimerTooltipId: 'console-ai-code-completion-disclaimer-tooltip',
+          spinnerTooltipId: 'console-ai-code-completion-spinner-tooltip',
+          disclaimerTextVariant: 'console',
+          loading: input.aiCodeCompletionSummary.loading,
+          citations: input.aiCodeCompletionSummary.citations,
+        })}
+      </div>` : nothing}`, target, {container: {classes: ['console-view']}});
+  // clang-format on
 };
 
 export interface ViewportFooterInput {
@@ -599,13 +646,18 @@ export const VIEWPORT_FOOTER_VIEW: ViewportFooterView =
 export class ConsoleView extends UI.Widget.VBox implements
     UI.SearchableView.Searchable, ConsoleViewportProvider,
     SDK.TargetManager.SDKModelObserver<SDK.ConsoleModel.ConsoleModel> {
-  readonly #searchableView: UI.SearchableView.SearchableView;
-  private readonly sidebar: ConsoleSidebar;
-  private isSidebarOpen: boolean;
+  readonly #view: View;
+  readonly #viewportFooterView: ViewportFooterView;
+  readonly #viewOutput: ViewOutput = {};
+  readonly #footerOutput: ViewportFooterOutput = {};
+  readonly #onPinFocusOut = (): void => this.focusPrompt();
+  #hasRenderedOnce = false;
+  readonly #sidebarSplitSetting: Common.Settings.Setting<{
+    vertical?: UI.SplitWidget.SettingForOrientation,
+    horizontal?: UI.SplitWidget.SettingForOrientation,
+  }>;
+  private isSidebarOpen = false;
   private filter: ConsoleViewFilter;
-  private readonly consoleToolbarContainer: HTMLElement;
-  private readonly splitWidget: UI.SplitWidget.SplitWidget;
-  private readonly contentsElement: typeof UI.Widget.Widget.prototype.element;
   private visibleViewMessages: ConsoleViewMessage[];
   private hiddenByFilterCount: number;
   private shouldBeHiddenCache: Set<ConsoleViewMessage>;
@@ -626,7 +678,6 @@ export class ConsoleView extends UI.Widget.VBox implements
   readonly #consoleEagerEvalSetting: Common.Settings.Setting<boolean>;
   readonly #preserveConsoleLogSetting: Common.Settings.Setting<boolean>;
   readonly #userActivationEvalSetting: Common.Settings.Setting<boolean>;
-  readonly #settingsPaneContainer = document.createElement('div');
   private selfXssWarningDisabledSetting: Common.Settings.Setting<boolean>;
   private viewport: ConsoleViewport;
   private messagesElement: HTMLElement;
@@ -673,72 +724,28 @@ export class ConsoleView extends UI.Widget.VBox implements
   };
   #allCollapsed = false;
   aiCodeCompletionConfig?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig;
-  private aiCodeCompletionSummaryToolbarContainer?: HTMLElement;
-  private aiCodeCompletionSummaryToolbar?: AiCodeCompletionSummaryToolbar.AiCodeCompletionSummaryToolbar;
-  readonly #settingsPaneView: SettingsPaneView;
-  readonly #toolbarView: ToolbarView;
-  readonly #viewportFooterView: ViewportFooterView;
-  readonly #settingsPaneOutput: SettingsAndPinPaneOutput = {};
-  readonly #footerOutput: ViewportFooterOutput = {};
-  readonly #onPinFocusOut = (): void => this.focusPrompt();
-  #hasRenderedOnce = false;
+  #hasAiCodeCompletionSummaryToolbar = false;
+  #aiCodeCompletionLoading = false;
+  #aiCodeCompletionCitations = new Set<string>();
 
-  constructor(viewportThrottlerTimeout: number, settingsPaneView: SettingsPaneView = SETTINGS_PANE_VIEW,
-              toolbarView: ToolbarView = TOOLBAR_VIEW, viewportFooterView: ViewportFooterView = VIEWPORT_FOOTER_VIEW) {
-    super();
-    this.#settingsPaneView = settingsPaneView;
-    this.#toolbarView = toolbarView;
+  constructor(element?: HTMLElement, viewportThrottlerTimeout = 50, view: View = DEFAULT_VIEW,
+              viewportFooterView: ViewportFooterView = VIEWPORT_FOOTER_VIEW) {
+    super(element);
+    this.#view = view;
     this.#viewportFooterView = viewportFooterView;
     this.setMinimumSize(0, 35);
+    // eslint-disable-next-line @devtools/no-imperative-dom-api
     this.registerRequiredCSS(consoleViewStyles, objectValueStyles, CodeHighlighter.codeHighlighterStyles);
 
-    this.#searchableView = new UI.SearchableView.SearchableView(this, null);
-    this.#searchableView.element.classList.add('console-searchable-view');
-    this.#searchableView.setPlaceholder(i18nString(UIStrings.findStringInLogs));
-    this.#searchableView.setMinimalSearchQuerySize(0);
-    this.sidebar = new ConsoleSidebar();
-    this.sidebar.addEventListener(Events.FILTER_SELECTED, this.onFilterChanged.bind(this));
-    this.isSidebarOpen = false;
     this.filter = new ConsoleViewFilter(this.onFilterChanged.bind(this));
-
-    this.consoleToolbarContainer = this.element.createChild('div');
-    this.consoleToolbarContainer.style.display = 'contents';
-    this.splitWidget = new UI.SplitWidget.SplitWidget(true /* isVertical */, false /* secondIsSidebar */,
-                                                      'console.sidebar.width', 100);
-    this.splitWidget.setMainWidget(this.#searchableView);
-    this.splitWidget.setSidebarWidget(this.sidebar);
-    this.splitWidget.show(this.element);
-    this.splitWidget.hideSidebar();
-    this.splitWidget.enableShowModeSaving();
-    this.isSidebarOpen = this.splitWidget.showMode() === UI.SplitWidget.ShowMode.BOTH;
+    this.#sidebarSplitSetting = Common.Settings.Settings.instance().createSetting<{
+      vertical?: UI.SplitWidget.SettingForOrientation,
+      horizontal?: UI.SplitWidget.SettingForOrientation,
+    }>('console.sidebar.width', {});
+    const sidebarSetting = this.#sidebarSplitSetting.get();
+    this.isSidebarOpen =
+        (sidebarSetting.vertical?.showMode ?? sidebarSetting.horizontal?.showMode) === UI.SplitWidget.ShowMode.BOTH;
     this.filter.setLevelMenuOverridden(this.isSidebarOpen);
-    this.splitWidget.addEventListener(UI.SplitWidget.Events.SHOW_MODE_CHANGED, event => {
-      this.isSidebarOpen = event.data === UI.SplitWidget.ShowMode.BOTH;
-
-      if (this.isSidebarOpen) {
-        if (!this.userHasOpenedSidebarAtLeastOnce) {
-          /**
-           * We only want to know if the user opens the sidebar once, not how
-           * many times in a given session they might open and close it, hence
-           * the userHasOpenedSidebarAtLeastOnce variable to track this.
-           */
-          Host.userMetrics.actionTaken(Host.UserMetrics.Action.ConsoleSidebarOpened);
-          this.userHasOpenedSidebarAtLeastOnce = true;
-        }
-
-        // If the user has now opened the sidebar, we need to update it, so send
-        // through all the pending messages.
-        this.pendingSidebarMessages.forEach(message => {
-          this.sidebar.onMessageAdded(message);
-        });
-        this.pendingSidebarMessages = [];
-      }
-      this.filter.setLevelMenuOverridden(this.isSidebarOpen);
-      this.onFilterChanged();
-      this.requestUpdate();
-    });
-    this.contentsElement = this.#searchableView.element;
-    this.element.classList.add('console-view');
 
     this.visibleViewMessages = [];
     this.hiddenByFilterCount = 0;
@@ -787,14 +794,11 @@ export class ConsoleView extends UI.Widget.VBox implements
         Common.Settings.Settings.instance().resolve(SDK.SDKSettings.preserveConsoleLogSettingDescriptor);
     this.#userActivationEvalSetting =
         Common.Settings.Settings.instance().resolve(SDK.SDKSettings.consoleUserActivationEvalSettingDescriptor);
-    this.#settingsPaneContainer.style.display = 'contents';
-    this.contentsElement.appendChild(this.#settingsPaneContainer);
     this.showSettingsPaneSetting.addChangeListener(this.#onShowSettingsPaneChanged);
 
     this.viewport = new ConsoleViewport(this);
     this.viewport.setStickToBottom(true);
     this.viewport.contentElement().classList.add('console-group', 'console-group-messages');
-    this.contentsElement.appendChild(this.viewport.element);
     this.messagesElement = this.viewport.element;
     this.messagesElement.id = 'console-messages';
     this.messagesElement.classList.add('monospace');
@@ -920,32 +924,15 @@ export class ConsoleView extends UI.Widget.VBox implements
   }
 
   override performUpdate(): void {
-    if (this.#disposed) {
+    if (this.#disposed || this.#isDetached) {
       return;
     }
-    this.#settingsPaneView({
-      showSettingsPane: this.showSettingsPaneSetting.get(),
-      networkMessagesSetting: this.filter.networkMessagesSetting,
-      monitoringXHREnabledSetting: this.#monitoringXHREnabledSetting,
-      preserveConsoleLogSetting: this.#preserveConsoleLogSetting,
-      consoleEagerEvalSetting: this.#consoleEagerEvalSetting,
-      filterByExecutionContextSetting: this.filter.filterByExecutionContextSetting,
-      consoleHistoryAutocompleteSetting: this.consoleHistoryAutocompleteSetting,
-      groupSimilarSetting: this.groupSimilarSetting,
-      userActivationEvalSetting: this.#userActivationEvalSetting,
-      showCorsErrorsSetting: this.showCorsErrorsSetting,
-      onPinFocusOut: this.#onPinFocusOut,
-    },
-                           this.#settingsPaneOutput, this.#settingsPaneContainer);
-    if (this.#pendingPins.length > 0 && this.#settingsPaneOutput.addPin) {
-      for (const {expression, userGesture} of this.#pendingPins) {
-        this.#settingsPaneOutput.addPin(expression, userGesture);
-      }
-      this.#pendingPins = [];
-    }
-    this.#toolbarView({
+    this.#view({
       isSidebarOpen: this.isSidebarOpen,
       onToggleSidebar: this.#onToggleSidebar,
+      onSplitChange: this.#onSplitChange,
+      onSidebarFilterSelected: () => this.onFilterChanged(),
+      onPinFocusOut: this.#onPinFocusOut,
       allCollapsed: this.#allCollapsed,
       onToggleCollapseAll: () => this.#toggleCollapseAll(),
       contextSelectorToolbarItem: this.consoleContextSelector.toolbarItem(),
@@ -956,11 +943,41 @@ export class ConsoleView extends UI.Widget.VBox implements
       issueCounterTitle: this.#issueCounterTitle,
       hiddenByFilterCount: this.hiddenByFilterCount,
       showSettingsPaneSetting: this.showSettingsPaneSetting,
+      showSettingsPane: this.showSettingsPaneSetting.get(),
+      networkMessagesSetting: this.filter.networkMessagesSetting,
+      monitoringXHREnabledSetting: this.#monitoringXHREnabledSetting,
+      preserveConsoleLogSetting: this.#preserveConsoleLogSetting,
+      consoleEagerEvalSetting: this.#consoleEagerEvalSetting,
+      filterByExecutionContextSetting: this.filter.filterByExecutionContextSetting,
+      consoleHistoryAutocompleteSetting: this.consoleHistoryAutocompleteSetting,
+      groupSimilarSetting: this.groupSimilarSetting,
+      userActivationEvalSetting: this.#userActivationEvalSetting,
+      showCorsErrorsSetting: this.showCorsErrorsSetting,
       filteredMessagesCount: this.visibleViewMessages.length,
+      searchable: this,
+      messagesElement: this.messagesElement,
+      aiCodeCompletionSummary: this.#hasAiCodeCompletionSummaryToolbar ?
+          {loading: this.#aiCodeCompletionLoading, citations: this.#aiCodeCompletionCitations} :
+          null,
     },
-                      undefined, this.consoleToolbarContainer);
+               this.#viewOutput, this.contentElement);
+    if (this.#pendingPins.length > 0 && this.#viewOutput.addPin) {
+      for (const {expression, userGesture} of this.#pendingPins) {
+        this.#viewOutput.addPin(expression, userGesture);
+      }
+      this.#pendingPins = [];
+    }
     this.#renderViewportFooter();
     this.#hasRenderedOnce = true;
+    const hadPendingSidebarMessages = this.pendingSidebarMessages.length > 0;
+    this.#flushPendingSidebarMessages();
+    if (hadPendingSidebarMessages && this.pendingSidebarMessages.length === 0) {
+      queueMicrotask(() => {
+        if (!this.#isDetached) {
+          this.onFilterChanged();
+        }
+      });
+    }
   }
 
   #renderViewportFooter(): void {
@@ -1008,10 +1025,50 @@ export class ConsoleView extends UI.Widget.VBox implements
   }
 
   readonly #onToggleSidebar = (): void => {
-    const isShown = this.splitWidget.toggleSidebar();
-    UI.ARIAUtils.LiveAnnouncer.alert(isShown ? i18nString(UIStrings.consoleSidebarShown) :
-                                               i18nString(UIStrings.consoleSidebarHidden));
+    this.#setSidebarOpen(!this.isSidebarOpen);
+    UI.ARIAUtils.LiveAnnouncer.alert(this.isSidebarOpen ? i18nString(UIStrings.consoleSidebarShown) :
+                                                          i18nString(UIStrings.consoleSidebarHidden));
   };
+
+  readonly #onSplitChange = (showMode: UI.SplitWidget.ShowMode): void => {
+    if (this.#isDetached) {
+      return;
+    }
+    this.#setSidebarOpen(showMode === UI.SplitWidget.ShowMode.BOTH);
+  };
+
+  #setSidebarOpen(isSidebarOpen: boolean): void {
+    if (this.isSidebarOpen === isSidebarOpen) {
+      return;
+    }
+    this.isSidebarOpen = isSidebarOpen;
+    const state = this.#sidebarSplitSetting.get();
+    const vertical: UI.SplitWidget.SettingForOrientation = {
+      size: state.vertical?.size ?? 0,
+      showMode: isSidebarOpen ? UI.SplitWidget.ShowMode.BOTH : UI.SplitWidget.ShowMode.ONLY_MAIN,
+    };
+    this.#sidebarSplitSetting.set({...state, vertical});
+    if (isSidebarOpen) {
+      if (!this.userHasOpenedSidebarAtLeastOnce) {
+        Host.userMetrics.actionTaken(Host.UserMetrics.Action.ConsoleSidebarOpened);
+        this.userHasOpenedSidebarAtLeastOnce = true;
+      }
+      this.#flushPendingSidebarMessages();
+    }
+    this.filter.setLevelMenuOverridden(isSidebarOpen);
+    this.onFilterChanged();
+    this.requestUpdate();
+  }
+
+  #flushPendingSidebarMessages(): void {
+    if (!this.isSidebarOpen || this.pendingSidebarMessages.length === 0 || !this.#viewOutput.addSidebarMessage) {
+      return;
+    }
+    for (const message of this.pendingSidebarMessages) {
+      this.#viewOutput.addSidebarMessage(message);
+    }
+    this.pendingSidebarMessages = [];
+  }
 
   static clearConsoleViewInstanceForTest(): void {
     consoleViewInstance = null;
@@ -1019,14 +1076,14 @@ export class ConsoleView extends UI.Widget.VBox implements
 
   static instance(opts?: {forceNew: boolean, viewportThrottlerTimeout?: number}): ConsoleView {
     if (!consoleViewInstance || opts?.forceNew) {
-      consoleViewInstance = new ConsoleView(opts?.viewportThrottlerTimeout ?? 50);
+      consoleViewInstance = new ConsoleView(undefined, opts?.viewportThrottlerTimeout ?? 50);
     }
     return consoleViewInstance;
   }
 
   addPin(expression: string, userGesture?: boolean): void {
-    if (this.#settingsPaneOutput.addPin) {
-      this.#settingsPaneOutput.addPin(expression, userGesture);
+    if (this.#viewOutput.addPin) {
+      this.#viewOutput.addPin(expression, userGesture);
     } else {
       this.#pendingPins.push({expression, userGesture});
       this.requestUpdate();
@@ -1034,34 +1091,41 @@ export class ConsoleView extends UI.Widget.VBox implements
   }
 
   createAiCodeCompletionSummaryToolbar(): void {
-    if (this.aiCodeCompletionSummaryToolbar) {
+    if (this.#hasAiCodeCompletionSummaryToolbar) {
       return;
     }
-    this.aiCodeCompletionSummaryToolbar = new AiCodeCompletionSummaryToolbar.AiCodeCompletionSummaryToolbar({
-      citationsTooltipId: CITATIONS_TOOLTIP_ID,
-      disclaimerTooltipId: DISCLAIMER_TOOLTIP_ID,
-      spinnerTooltipId: SPINNER_TOOLTIP_ID,
-      disclaimerTextVariant: 'console',
-    });
-    this.aiCodeCompletionSummaryToolbarContainer =
-        this.element.createChild('div', 'ai-code-completion-summary-toolbar-container');
-    this.aiCodeCompletionSummaryToolbar.show(this.aiCodeCompletionSummaryToolbarContainer, undefined, true);
+    this.#hasAiCodeCompletionSummaryToolbar = true;
+    this.#aiCodeCompletionLoading = false;
+    this.#aiCodeCompletionCitations = new Set();
+    this.requestUpdate();
   }
 
   #onAiCodeCompletionSuggestionAccepted(citations: Host.AidaClient.Citation[]): void {
-    if (!this.aiCodeCompletionSummaryToolbar || citations.length === 0) {
+    if (!this.#hasAiCodeCompletionSummaryToolbar || citations.length === 0) {
       return;
     }
     const citationsUri = citations.map(citation => citation.uri).filter((uri): uri is string => Boolean(uri));
-    this.aiCodeCompletionSummaryToolbar.updateCitations(citationsUri);
+    if (citationsUri.length === 0) {
+      return;
+    }
+    this.#aiCodeCompletionCitations = new Set([...this.#aiCodeCompletionCitations, ...citationsUri]);
+    this.requestUpdate();
   }
 
   #onAiCodeCompletionRequestTriggered(): void {
-    this.aiCodeCompletionSummaryToolbar?.setLoading(true);
+    if (!this.#hasAiCodeCompletionSummaryToolbar) {
+      return;
+    }
+    this.#aiCodeCompletionLoading = true;
+    this.requestUpdate();
   }
 
   #onAiCodeCompletionResponseReceived(): void {
-    this.aiCodeCompletionSummaryToolbar?.setLoading(false);
+    if (!this.#hasAiCodeCompletionSummaryToolbar) {
+      return;
+    }
+    this.#aiCodeCompletionLoading = false;
+    this.requestUpdate();
   }
 
   clearConsole(): void {
@@ -1185,8 +1249,8 @@ export class ConsoleView extends UI.Widget.VBox implements
     return mounted;
   }
 
-  searchableView(): UI.SearchableView.SearchableView {
-    return this.#searchableView;
+  searchableView(): UI.SearchableView.SearchableView|null {
+    return this.#viewOutput.searchableView ?? null;
   }
 
   clearHistory(): void {
@@ -1308,6 +1372,9 @@ export class ConsoleView extends UI.Widget.VBox implements
     this.updateIssuesToolbarItem();
     this.viewport.refresh();
     if (!this.#hasRenderedOnce) {
+      // Flush the initial render synchronously when first shown so callers such as
+      // ActionDelegate ('console.toggle') and legacy web_tests can immediately call
+      // focusPrompt(), searchableView(), and insertIntoPrompt() via #viewOutput/#footerOutput.
       this.performUpdate();
     } else {
       this.requestUpdate();
@@ -1501,8 +1568,8 @@ export class ConsoleView extends UI.Widget.VBox implements
     }
 
     this.filter.onMessageAdded(message);
-    if (this.isSidebarOpen) {
-      this.sidebar.onMessageAdded(viewMessage);
+    if (this.isSidebarOpen && this.#viewOutput.addSidebarMessage) {
+      this.#viewOutput.addSidebarMessage(viewMessage);
     } else {
       this.pendingSidebarMessages.push(viewMessage);
     }
@@ -1527,7 +1594,7 @@ export class ConsoleView extends UI.Widget.VBox implements
           viewMessage,
           !shouldGroupSimilar /* crbug.com/1082963: prevent collapse of same messages when "Group similar" is false */);
       this.updateFilterStatus();
-      this.#searchableView.updateSearchMatchesCount(this.regexMatchRanges.length);
+      this.#viewOutput.searchableView?.updateSearchMatchesCount(this.regexMatchRanges.length);
     } else {
       this.needsFullUpdate = true;
     }
@@ -1582,7 +1649,7 @@ export class ConsoleView extends UI.Widget.VBox implements
 
   private computeShouldMessageBeVisible(viewMessage: ConsoleViewMessage): void {
     if (this.filter.shouldBeVisible(viewMessage) &&
-        (!this.isSidebarOpen || this.sidebar.shouldBeVisible(viewMessage))) {
+        (!this.isSidebarOpen || (this.#viewOutput.shouldSidebarShowMessage?.(viewMessage) ?? true))) {
       this.shouldBeHiddenCache.delete(viewMessage);
     } else {
       this.shouldBeHiddenCache.add(viewMessage);
@@ -1721,7 +1788,7 @@ export class ConsoleView extends UI.Widget.VBox implements
     this.consoleMessages = [];
     this.groupableMessages.clear();
     this.groupableMessageTitle.clear();
-    this.sidebar.clear();
+    this.#viewOutput.clearSidebar?.();
     this.pendingSidebarMessages = [];
     this.updateMessageList();
     this.hidePromptSuggestBox();
@@ -1730,7 +1797,10 @@ export class ConsoleView extends UI.Widget.VBox implements
     this.filter.clear();
     this.requestResolver.clear();
     this.consoleGroupStarts = [];
-    this.aiCodeCompletionSummaryToolbar?.clearCitations();
+    if (this.#hasAiCodeCompletionSummaryToolbar && this.#aiCodeCompletionCitations.size > 0) {
+      this.#aiCodeCompletionCitations = new Set();
+      this.requestUpdate();
+    }
     if (hadFocus) {
       this.#footerOutput.focusPrompt?.();
     }
@@ -1925,7 +1995,7 @@ export class ConsoleView extends UI.Widget.VBox implements
     this.updateFilterStatus();
     this.#updateCollapseAllButton();
     this.viewport.invalidate();
-    this.#searchableView.updateSearchMatchesCount(this.regexMatchRanges.length);
+    this.#viewOutput.searchableView?.updateSearchMatchesCount(this.regexMatchRanges.length);
     if (typeof searchShouldJumpBackwards !== 'undefined') {
       this.highlightMatch(searchShouldJumpBackwards ? -1 : 0);
     } else if (this.currentMatchRangeIndex >= 0) {
@@ -2085,7 +2155,7 @@ export class ConsoleView extends UI.Widget.VBox implements
 
   performSearch(searchConfig: UI.SearchableView.SearchConfig, shouldJump: boolean, jumpBackwards?: boolean): void {
     this.onSearchCanceled();
-    this.#searchableView.updateSearchMatchesCount(0);
+    this.#viewOutput.searchableView?.updateSearchMatchesCount(0);
 
     this.searchRegex = searchConfig.toSearchRegex(true).regex;
 
@@ -2139,12 +2209,12 @@ export class ConsoleView extends UI.Widget.VBox implements
       this.searchMessage(index);
     }
 
-    this.#searchableView.updateSearchMatchesCount(this.regexMatchRanges.length);
+    this.#viewOutput.searchableView?.updateSearchMatchesCount(this.regexMatchRanges.length);
     if (typeof this.searchShouldJumpBackwards !== 'undefined' && this.regexMatchRanges.length) {
       this.highlightMatch(this.searchShouldJumpBackwards ? -1 : 0);
       delete this.searchShouldJumpBackwards;
     } else if (this.currentMatchRangeIndex >= 0 && this.currentMatchRangeIndex < this.regexMatchRanges.length) {
-      this.#searchableView.updateCurrentMatchIndex(this.currentMatchRangeIndex);
+      this.#viewOutput.searchableView?.updateCurrentMatchIndex(this.currentMatchRangeIndex);
     }
 
     if (index === this.visibleViewMessages.length) {
@@ -2202,7 +2272,7 @@ export class ConsoleView extends UI.Widget.VBox implements
 
     index = Platform.NumberUtilities.mod(index, this.regexMatchRanges.length);
     this.currentMatchRangeIndex = index;
-    this.#searchableView.updateCurrentMatchIndex(index);
+    this.#viewOutput.searchableView?.updateCurrentMatchIndex(index);
     matchRange = this.regexMatchRanges[index];
     const message = this.visibleViewMessages[matchRange.messageIndex];
     const highlightNode = message.searchHighlightNode(matchRange.matchIndex);
@@ -2280,10 +2350,13 @@ export class ConsoleView extends UI.Widget.VBox implements
   }
 
   private cleanupAiCodeCompletion(): void {
-    this.aiCodeCompletionSummaryToolbar?.detach();
-    this.aiCodeCompletionSummaryToolbarContainer?.remove();
-    this.aiCodeCompletionSummaryToolbarContainer = undefined;
-    this.aiCodeCompletionSummaryToolbar = undefined;
+    if (!this.#hasAiCodeCompletionSummaryToolbar) {
+      return;
+    }
+    this.#hasAiCodeCompletionSummaryToolbar = false;
+    this.#aiCodeCompletionLoading = false;
+    this.#aiCodeCompletionCitations = new Set();
+    this.requestUpdate();
   }
 }
 
@@ -2292,6 +2365,7 @@ globalThis.Console = globalThis.Console || {};
 // @ts-expect-error exported for Tests.js
 globalThis.Console.ConsoleView = ConsoleView;
 
+/* eslint-disable @devtools/no-imperative-dom-api */
 export class ConsoleViewFilter {
   private readonly filterChanged: () => void;
   messageLevelFiltersSetting: Common.Settings.Setting<LevelsMask>;

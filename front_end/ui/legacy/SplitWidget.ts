@@ -1009,6 +1009,13 @@ export class SplitWidgetElement extends WidgetElement<SplitWidget> {
                          }));
   }
 
+  override controlsChildWidget(child: HTMLElement): boolean {
+    const splitWidget = this.getWidget();
+    const childWidget = Widget.get(child);
+    return Boolean(splitWidget && childWidget &&
+                   (splitWidget.mainWidget() === childWidget || splitWidget.sidebarWidget() === childWidget));
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.#syncResizers();

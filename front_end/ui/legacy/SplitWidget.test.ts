@@ -321,6 +321,54 @@ describe('SplitWidget', () => {
     splitWidget.detach();
   });
 
+  it('preserves slotted main and sidebar widgets across disconnect macrotask and reconnect', async () => {
+    const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+    const host = new UI.Widget.Widget();
+    renderElementIntoDOM(host);
+    let splitWidget!: UI.SplitWidget.SplitWidget;
+
+    class MinWidthSidebar extends UI.Widget.Widget {
+      constructor(element?: HTMLElement) {
+        super(element);
+        this.setMinimumSize(125, 0);
+      }
+    }
+
+    const renderSplitView = (show: UI.SplitWidget.ShowAttribute) => {
+      // clang-format off
+      render(html`
+        <devtools-split-view direction="column" sidebar-position="first" show=${show}
+                             ${widgetRef(SplitWidget, e => {splitWidget = e;})}>
+          <devtools-widget slot="sidebar" ${UI.Widget.widget(MinWidthSidebar)}></devtools-widget>
+          <devtools-widget slot="main" ${UI.Widget.widget(UI.Widget.VBox)}></devtools-widget>
+        </devtools-split-view>`, host.contentElement);
+      // clang-format on
+    };
+
+    try {
+      renderSplitView('both');
+      await Promise.all([slotChanged(splitWidget, 'main'), slotChanged(splitWidget, 'sidebar')]);
+      const mainBefore = splitWidget.mainWidget();
+      const sidebarBefore = splitWidget.sidebarWidget();
+      assert.exists(mainBefore);
+      assert.exists(sidebarBefore);
+
+      renderSplitView('main');
+      host.detach();
+      await clock.tickAsync(0);
+
+      renderElementIntoDOM(host);
+      assert.isTrue(sidebarBefore.isHidden());
+      renderSplitView('both');
+
+      assert.strictEqual(splitWidget.mainWidget(), mainBefore);
+      assert.strictEqual(splitWidget.sidebarWidget(), sidebarBefore);
+      assert.isAtLeast(splitWidget.calculateConstraints().minimum.width, 125);
+    } finally {
+      host.detach();
+    }
+  });
+
   it('keeps dynamically slotted main and sidebar widgets hidden when show attribute hides them', async () => {
     const container = document.createElement('div');
     renderElementIntoDOM(container);

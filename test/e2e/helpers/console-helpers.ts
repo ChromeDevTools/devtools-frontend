@@ -44,7 +44,7 @@ export const AUTOCOMPLETE_FROM_HISTORY_SELECTOR = '[title="Autocomplete from his
 export const SHOW_CORS_ERRORS_SELECTOR = '[title="CORS errors in console"]';
 export const LOG_XML_HTTP_REQUESTS_SELECTOR = '[title="Log XMLHttpRequests"]';
 export const CONSOLE_CREATE_LIVE_EXPRESSION_SELECTOR = '[aria-label^="Create live expression"]';
-export const CONSOLE_SIDEBAR_SELECTOR = 'div[slot="sidebar"]';
+export const CONSOLE_SIDEBAR_SELECTOR = '.console-view [slot="sidebar"]:not(.hidden)';
 
 export const Level: Record<'All'|'Info'|'Error', string> = {
   All: CONSOLE_ALL_MESSAGES_SELECTOR,

@@ -123,7 +123,7 @@ export class AiCodeCompletionSummaryToolbar extends UI.Widget.Widget {
 
   #disclaimerTooltipId?: string;
   #spinnerTooltipId?: string;
-  #citationsTooltipId: string;
+  #citationsTooltipId = '';
   #citations = new Set<string>();
   #loading = false;
   #hasTopBorder = false;
@@ -133,16 +133,84 @@ export class AiCodeCompletionSummaryToolbar extends UI.Widget.Widget {
   #boundOnAidaAvailabilityChange:
       (ev: Common.EventTarget.EventTargetEvent<Host.AidaClient.AidaAccessPreconditions>) => void;
 
-  constructor(props: AiCodeCompletionSummaryToolbarProps, view?: View) {
-    super();
-    this.#disclaimerTooltipId = props.disclaimerTooltipId;
-    this.#spinnerTooltipId = props.spinnerTooltipId;
-    this.#citationsTooltipId = props.citationsTooltipId;
-    this.#hasTopBorder = props.hasTopBorder ?? false;
-    this.#disclaimerTextVariant = props.disclaimerTextVariant;
+  constructor(propsOrElement?: AiCodeCompletionSummaryToolbarProps|HTMLElement, view?: View) {
+    super(propsOrElement instanceof HTMLElement ? propsOrElement : undefined);
     this.#boundOnAidaAvailabilityChange = this.#onAidaAvailabilityChange.bind(this);
     this.#view = view ?? DEFAULT_SUMMARY_TOOLBAR_VIEW;
+    if (propsOrElement && !(propsOrElement instanceof HTMLElement)) {
+      this.#disclaimerTooltipId = propsOrElement.disclaimerTooltipId;
+      this.#spinnerTooltipId = propsOrElement.spinnerTooltipId;
+      this.#citationsTooltipId = propsOrElement.citationsTooltipId;
+      this.#hasTopBorder = propsOrElement.hasTopBorder ?? false;
+      this.#disclaimerTextVariant = propsOrElement.disclaimerTextVariant;
+    }
     this.requestUpdate();
+  }
+
+  set disclaimerTooltipId(value: string|undefined) {
+    if (this.#disclaimerTooltipId === value) {
+      return;
+    }
+    this.#disclaimerTooltipId = value;
+    this.requestUpdate();
+  }
+
+  set spinnerTooltipId(value: string|undefined) {
+    if (this.#spinnerTooltipId === value) {
+      return;
+    }
+    this.#spinnerTooltipId = value;
+    this.requestUpdate();
+  }
+
+  set citationsTooltipId(value: string) {
+    if (this.#citationsTooltipId === value) {
+      return;
+    }
+    this.#citationsTooltipId = value;
+    this.requestUpdate();
+  }
+
+  set hasTopBorder(value: boolean) {
+    if (this.#hasTopBorder === value) {
+      return;
+    }
+    this.#hasTopBorder = value;
+    this.requestUpdate();
+  }
+
+  set disclaimerTextVariant(value: TextEditor.AiCodeCompletionDisclaimer.DisclaimerTextVariant|undefined) {
+    if (this.#disclaimerTextVariant === value) {
+      return;
+    }
+    this.#disclaimerTextVariant = value;
+    this.requestUpdate();
+  }
+
+  set loading(loading: boolean) {
+    if (this.#loading !== loading) {
+      this.setLoading(loading);
+    }
+  }
+
+  set citations(citations: ReadonlySet<string>) {
+    const next = [...citations].filter(isHttpOrHttps);
+    if (next.length === 0) {
+      if (this.#citations.size > 0) {
+        this.clearCitations();
+      }
+      return;
+    }
+    const nextSet = new Set(next);
+    if ([...this.#citations].some(c => !nextSet.has(c))) {
+      this.clearCitations();
+      this.updateCitations(next);
+      return;
+    }
+    const added = next.filter(c => !this.#citations.has(c));
+    if (added.length > 0) {
+      this.updateCitations(added);
+    }
   }
 
   #updateAidaAvailability(aidaAvailability: Host.AidaClient.AidaAccessPreconditions): void {

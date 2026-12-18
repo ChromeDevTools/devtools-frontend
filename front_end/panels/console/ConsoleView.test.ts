@@ -35,11 +35,13 @@ import {dispatchEvent} from '../../testing/MockConnection.js';
 import {getInitializedResourceTreeModel, MAIN_FRAME_ID, mockResourceTree} from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import type {TestUniverse} from '../../testing/TestUniverse.js';
+import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import {render} from '../../ui/lit/lit.js';
 import * as Settings from '../../ui/settings/settings.js';
 import {AiCodeCompletionSummaryToolbar} from '../common/common.js';
 
@@ -182,26 +184,10 @@ describe('ConsoleView', () => {
     await consoleView.getScheduledRefreshPromiseForTest();
   });
 
-  it('invokes onCancel when TOOLBAR_VIEW progress receives a canceled event', () => {
+  it('invokes onCancel when renderProgress receives a canceled event', () => {
     const target = document.createElement('div');
     const onCancel = sinon.spy();
-    const showSettingsPaneSetting = Common.Settings.Settings.instance().createSetting('test-console-settings', false);
-    Console.ConsoleView.TOOLBAR_VIEW({
-      isSidebarOpen: false,
-      onToggleSidebar: () => {},
-      allCollapsed: false,
-      onToggleCollapseAll: () => {},
-      contextSelectorToolbarItem: new UI.Toolbar.ToolbarText('top'),
-      textFilterUI: new UI.Toolbar.ToolbarFilter(),
-      levelMenuButton: new UI.Toolbar.ToolbarMenuButton(() => {}),
-      progress: {title: 'Searching', worked: 1, totalWork: 10, onCancel},
-      issueCounterData: {issuesManager: universe.issuesManager},
-      issueCounterTitle: '',
-      hiddenByFilterCount: 0,
-      showSettingsPaneSetting,
-      filteredMessagesCount: 0,
-    },
-                                     undefined, target);
+    render(Console.ConsoleView.renderProgress({title: 'Searching', worked: 1, totalWork: 10, onCancel}), target);
     const indicator = target.querySelector('devtools-progress');
     assert.exists(indicator);
 
@@ -218,7 +204,7 @@ describe('ConsoleView', () => {
   });
 
   it('lazily mounts ConsolePrompt before initial performUpdate and preserves it after mounting', async () => {
-    const unrenderedView = new Console.ConsoleView.ConsoleView(0);
+    const unrenderedView = new Console.ConsoleView.ConsoleView(undefined, 0);
     try {
       assert.isNull(unrenderedView.element.querySelector('#console-prompt > devtools-widget'));
       const promptBeforeMount = unrenderedView.prompt;
@@ -247,7 +233,7 @@ describe('ConsoleView', () => {
 
   it('queues addPin called before initial render', async () => {
     const pinsSetting = Common.Settings.Settings.instance().createLocalSetting<string[]>('console-pins', []);
-    const unrenderedView = new Console.ConsoleView.ConsoleView(0);
+    const unrenderedView = new Console.ConsoleView.ConsoleView(undefined, 0);
     try {
       unrenderedView.addPin('2 + 3');
       await UI.Widget.Widget.allUpdatesComplete;
@@ -279,7 +265,7 @@ describe('ConsoleView', () => {
   it('queues clearHistory called before initial render', async () => {
     const historySetting = Common.Settings.Settings.instance().createLocalSetting<string[]>('console-history', []);
     historySetting.set(['previous-command']);
-    const unrenderedView = new Console.ConsoleView.ConsoleView(0);
+    const unrenderedView = new Console.ConsoleView.ConsoleView(undefined, 0);
     try {
       unrenderedView.clearHistory();
       await UI.Widget.Widget.allUpdatesComplete;
@@ -291,7 +277,7 @@ describe('ConsoleView', () => {
   });
 
   it('queues insertIntoPrompt called before initial render', async () => {
-    const unrenderedView = new Console.ConsoleView.ConsoleView(0);
+    const unrenderedView = new Console.ConsoleView.ConsoleView(undefined, 0);
     try {
       unrenderedView.insertIntoPrompt('fetch("https://example.com")');
       renderElementIntoDOM(unrenderedView);
@@ -300,6 +286,181 @@ describe('ConsoleView', () => {
     } finally {
       unrenderedView.dispose();
     }
+  });
+
+  describe('presenter and lifecycle', () => {
+    it('passes initial state to the view function', async () => {
+      const view = createViewFunctionStub(Console.ConsoleView.ConsoleView);
+      const customConsoleView = new Console.ConsoleView.ConsoleView(undefined, 0, view);
+      try {
+        await customConsoleView.updateComplete;
+
+        assert.isFalse(view.input.isSidebarOpen);
+        assert.isFalse(view.input.allCollapsed);
+        assert.strictEqual(view.input.hiddenByFilterCount, 0);
+        assert.isFalse(view.input.showSettingsPane);
+        assert.strictEqual(view.input.filteredMessagesCount, 0);
+        assert.isNull(view.input.progress);
+        assert.isNull(view.input.aiCodeCompletionSummary);
+
+        await customConsoleView.getScheduledRefreshPromiseForTest();
+      } finally {
+        customConsoleView.dispose();
+        customConsoleView.detach();
+      }
+    });
+
+    it('updates showSettingsPane when the setting changes', async () => {
+      const view = createViewFunctionStub(Console.ConsoleView.ConsoleView);
+      const customConsoleView = new Console.ConsoleView.ConsoleView(undefined, 0, view);
+      try {
+        await customConsoleView.updateComplete;
+
+        const nextInput = view.nextInput;
+        view.input.showSettingsPaneSetting.set(true);
+        assert.isTrue((await nextInput).showSettingsPane);
+
+        await customConsoleView.getScheduledRefreshPromiseForTest();
+      } finally {
+        customConsoleView.dispose();
+        customConsoleView.detach();
+      }
+    });
+
+    it('updates isSidebarOpen when split mode changes', async () => {
+      const view = createViewFunctionStub(Console.ConsoleView.ConsoleView);
+      const customConsoleView = new Console.ConsoleView.ConsoleView(undefined, 0, view);
+      try {
+        await customConsoleView.updateComplete;
+
+        const nextInput = view.nextInput;
+        view.input.onSplitChange(UI.SplitWidget.ShowMode.BOTH);
+        assert.isTrue((await nextInput).isSidebarOpen);
+
+        await customConsoleView.getScheduledRefreshPromiseForTest();
+      } finally {
+        customConsoleView.dispose();
+        customConsoleView.detach();
+      }
+    });
+
+    it('restores isSidebarOpen from console.sidebar.width and persists showMode on toggle', async () => {
+      const sidebarSetting = Common.Settings.Settings.instance().createSetting<{
+        vertical?: UI.SplitWidget.SettingForOrientation,
+        horizontal?: UI.SplitWidget.SettingForOrientation,
+      }>('console.sidebar.width', {});
+      sidebarSetting.set({vertical: {size: 160, showMode: UI.SplitWidget.ShowMode.BOTH}});
+
+      const view = createViewFunctionStub(Console.ConsoleView.ConsoleView);
+      const customConsoleView = new Console.ConsoleView.ConsoleView(undefined, 0, view);
+      try {
+        await customConsoleView.updateComplete;
+        assert.isTrue(view.input.isSidebarOpen);
+
+        const nextClosed = view.nextInput;
+        view.input.onToggleSidebar();
+        assert.isFalse((await nextClosed).isSidebarOpen);
+        assert.strictEqual(sidebarSetting.get().vertical?.showMode, UI.SplitWidget.ShowMode.ONLY_MAIN);
+        assert.strictEqual(sidebarSetting.get().vertical?.size, 160);
+
+        const nextOpen = view.nextInput;
+        view.input.onToggleSidebar();
+        assert.isTrue((await nextOpen).isSidebarOpen);
+        assert.strictEqual(sidebarSetting.get().vertical?.showMode, UI.SplitWidget.ShowMode.BOTH);
+
+        await customConsoleView.getScheduledRefreshPromiseForTest();
+      } finally {
+        customConsoleView.dispose();
+        customConsoleView.detach();
+      }
+    });
+
+    it('flushes pendingSidebarMessages on initial render when isSidebarOpen starts true', async () => {
+      Common.Settings.Settings.instance().createSetting('console.sidebar.width', {}).set({
+        vertical: {size: 150, showMode: UI.SplitWidget.ShowMode.BOTH},
+      });
+      const target = createTarget();
+      const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+      assert.exists(consoleModel);
+
+      const addSidebarMessage = sinon.spy();
+      const view = createViewFunctionStub(Console.ConsoleView.ConsoleView, {addSidebarMessage});
+      const customConsoleView = new Console.ConsoleView.ConsoleView(undefined, 0, view);
+      try {
+        consoleModel.addMessage(createConsoleMessage(target, 'early message'));
+        sinon.assert.notCalled(addSidebarMessage);
+
+        await customConsoleView.updateComplete;
+        sinon.assert.calledOnce(addSidebarMessage);
+        assert.strictEqual(addSidebarMessage.firstCall.args[0].consoleMessage().messageText, 'early message');
+
+        await customConsoleView.getScheduledRefreshPromiseForTest();
+      } finally {
+        customConsoleView.dispose();
+        customConsoleView.detach();
+      }
+    });
+
+    it('removes element from DOM on repeated detach cycles', async () => {
+      renderElementIntoDOM(consoleView);
+      assert.isTrue(consoleView.element.classList.contains('console-view'));
+      assert.isNotNull(consoleView.element.parentElement);
+
+      consoleView.detach();
+      assert.isNull(consoleView.element.parentElement);
+      await consoleView.updateComplete;
+
+      renderElementIntoDOM(consoleView);
+      assert.isFalse(consoleView.shouldHideOnDetach());
+
+      consoleView.detach();
+      assert.isNull(consoleView.element.parentElement);
+      await consoleView.getScheduledRefreshPromiseForTest();
+    });
+
+    it('preserves split view sidebar constraints when detached across a macrotask and reattached', async () => {
+      const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout'], shouldClearNativeTimers: true});
+      const customConsoleView = new Console.ConsoleView.ConsoleView(undefined, 0);
+      try {
+        renderElementIntoDOM(customConsoleView);
+        await customConsoleView.updateComplete;
+        await UI.Widget.Widget.allUpdatesComplete;
+
+        const splitEl = customConsoleView.element.querySelector('devtools-split-view');
+        assert.exists(splitEl);
+        const splitWidget = UI.Widget.Widget.get(splitEl);
+        assert.instanceOf(splitWidget, UI.SplitWidget.SplitWidget);
+
+        // Open and close the sidebar before detaching, then wait past WidgetElement's disconnect timer.
+        const toggleButton =
+            customConsoleView.element.querySelector<Buttons.Button.Button>('devtools-button[jslog*="console-sidebar"]');
+        assert.exists(toggleButton);
+        toggleButton.click();
+        await customConsoleView.updateComplete;
+        const sidebarBefore = splitWidget.sidebarWidget();
+        assert.exists(sidebarBefore);
+
+        toggleButton.click();
+        await customConsoleView.updateComplete;
+
+        customConsoleView.detach();
+        await clock.tickAsync(0);
+
+        renderElementIntoDOM(customConsoleView);
+        await customConsoleView.updateComplete;
+        await UI.Widget.Widget.allUpdatesComplete;
+
+        toggleButton.click();
+        await customConsoleView.updateComplete;
+
+        assert.strictEqual(splitWidget.sidebarWidget(), sidebarBefore);
+        assert.isAtLeast(splitWidget.calculateConstraints().minimum.width, 125);
+        assert.isFalse(customConsoleView.shouldHideOnDetach());
+      } finally {
+        customConsoleView.dispose();
+        customConsoleView.detach();
+      }
+    });
   });
 
   function createConsoleMessage(
@@ -678,20 +839,21 @@ describe('ConsoleView', () => {
       assert.exists(providerConfig);
 
       providerConfig.onFeatureEnabled();
+      await consoleView.updateComplete;
 
       assert.exists(consoleView.element.querySelector('div.ai-code-completion-summary-toolbar-container'));
     });
 
     it('cleans up toolbar when the feature is disabled', async () => {
-      const detachSpy = sinon.spy(AiCodeCompletionSummaryToolbar.AiCodeCompletionSummaryToolbar.prototype, 'detach');
       const providerConfig = consoleView.aiCodeCompletionConfig;
       assert.exists(providerConfig);
       providerConfig.onFeatureEnabled();
+      await consoleView.updateComplete;
       assert.exists(consoleView.element.querySelector('div.ai-code-completion-summary-toolbar-container'));
 
       providerConfig.onFeatureDisabled();
+      await consoleView.updateComplete;
 
-      sinon.assert.calledOnce(detachSpy);
       assert.notExists(consoleView.element.querySelector('div.ai-code-completion-summary-toolbar-container'));
     });
 
@@ -701,8 +863,10 @@ describe('ConsoleView', () => {
       const providerConfig = consoleView.aiCodeCompletionConfig;
       assert.exists(providerConfig);
       providerConfig.onFeatureEnabled();
+      await consoleView.updateComplete;
 
       providerConfig.onRequestTriggered();
+      await consoleView.updateComplete;
 
       sinon.assert.calledOnce(setLoadingSpy);
       assert.isTrue(setLoadingSpy.firstCall.args[0]);
@@ -710,15 +874,18 @@ describe('ConsoleView', () => {
 
     it('hides the loading indicator when a response is received', async () => {
       const setLoadingSpy =
-          sinon.stub(AiCodeCompletionSummaryToolbar.AiCodeCompletionSummaryToolbar.prototype, 'setLoading');
+          sinon.spy(AiCodeCompletionSummaryToolbar.AiCodeCompletionSummaryToolbar.prototype, 'setLoading');
       const providerConfig = consoleView.aiCodeCompletionConfig;
       assert.exists(providerConfig);
       providerConfig.onFeatureEnabled();
+      await consoleView.updateComplete;
       providerConfig.onRequestTriggered();
+      await consoleView.updateComplete;
       sinon.assert.calledOnce(setLoadingSpy);
       assert.isTrue(setLoadingSpy.firstCall.args[0]);
 
       providerConfig.onResponseReceived();
+      await consoleView.updateComplete;
 
       sinon.assert.calledTwice(setLoadingSpy);
       assert.isFalse(setLoadingSpy.secondCall.args[0]);
@@ -731,9 +898,12 @@ describe('ConsoleView', () => {
       assert.exists(providerConfig);
 
       providerConfig.onFeatureEnabled();
+      await consoleView.updateComplete;
       providerConfig.onResponseReceived();
+      await consoleView.updateComplete;
 
       providerConfig.onSuggestionAccepted([{uri: 'https://example.com/source'}]);
+      await consoleView.updateComplete;
 
       sinon.assert.calledOnce(updateCitationsSpy);
       assert.deepEqual(updateCitationsSpy.firstCall.args, [['https://example.com/source']]);
@@ -746,9 +916,12 @@ describe('ConsoleView', () => {
       assert.exists(providerConfig);
 
       providerConfig.onFeatureEnabled();
+      await consoleView.updateComplete;
       providerConfig.onResponseReceived();
+      await consoleView.updateComplete;
 
       providerConfig.onSuggestionAccepted([]);
+      await consoleView.updateComplete;
 
       sinon.assert.notCalled(updateCitationsSpy);
     });
@@ -1924,6 +2097,7 @@ describe('ConsoleView', () => {
     nowStub.returns(baseTime + 200);
 
     const searchableView = consoleView.searchableView();
+    assert.exists(searchableView);
     searchableView.showSearchField();
     const searchInput = searchableView.contentElement.querySelector<HTMLInputElement>('#search-input-field');
     assert.exists(searchInput);

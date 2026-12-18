@@ -7,6 +7,7 @@ import {assert} from 'chai';
 import {describe, it} from '../conductor/mocha-interface.js';
 import {
   CONSOLE_SETTINGS_SELECTOR,
+  CONSOLE_SIDEBAR_SELECTOR,
   CONSOLE_TAB_SELECTOR,
   focusConsolePrompt,
   getCurrentConsoleMessages,
@@ -79,10 +80,10 @@ describe('The Console Tab', function() {
 
     // Check that the sidebar is also cleared.
     await devToolsPage.click('[aria-label="Show Console sidebar"]');
-    await devToolsPage.waitFor('div[slot="sidebar"]');
+    await devToolsPage.waitFor(CONSOLE_SIDEBAR_SELECTOR);
     const entriesText = await devToolsPage.waitForFunction(async () => {
       // Find the sidebar element explicitly inside the polling loop, in case lit removes and recreates elements
-      const sideBarHandle = await devToolsPage.$('div[slot="sidebar"]');
+      const sideBarHandle = await devToolsPage.$(CONSOLE_SIDEBAR_SELECTOR);
       if (!sideBarHandle) {
         return false;
       }

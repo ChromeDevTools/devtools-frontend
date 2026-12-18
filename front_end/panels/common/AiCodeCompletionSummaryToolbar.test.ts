@@ -100,6 +100,24 @@ describe('AiCodeCompletionSummaryToolbar', () => {
     widget.detach();
   });
 
+  it('replaces and clears citations via the citations setter', async () => {
+    const {view, widget} = await createToolbar();
+
+    widget.citations = new Set(['https://example.com/1', 'https://example.com/2']);
+    await view.nextInput;
+    assert.deepEqual(view.input.citations, new Set(['https://example.com/1', 'https://example.com/2']));
+
+    widget.citations = new Set(['https://example.com/2', 'https://example.com/3']);
+    await view.nextInput;
+    assert.deepEqual(view.input.citations, new Set(['https://example.com/2', 'https://example.com/3']));
+
+    widget.citations = new Set();
+    await view.nextInput;
+    assert.deepEqual(view.input.citations, new Set());
+
+    widget.detach();
+  });
+
   it('renders when AIDA becomes available', async () => {
     aidaAvailabilityStub.get(() => Host.AidaClient.AidaAccessPreconditions.NO_ACCOUNT_EMAIL);
 

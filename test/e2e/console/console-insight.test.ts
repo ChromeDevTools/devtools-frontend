@@ -370,6 +370,7 @@ describe('ConsoleInsight', function() {
 
     const messageGetter = async (consoleModule: typeof Console, consoleElement: Element) => {
       const consoleViewMessage = consoleModule.ConsoleViewMessage.getMessageForElement(consoleElement);
+      await consoleViewMessage?.formatErrorStackPromiseForTest();
       const message = consoleViewMessage?.toMessageTextString() || '';
       // Replace dynamic line and column numbers in stacktraces with ':1:1'.
       // Ignore stacktrace added by Puppeteer.

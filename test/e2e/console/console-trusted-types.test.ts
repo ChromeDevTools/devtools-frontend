@@ -27,13 +27,13 @@ describe('Logging and preview of Trusted Types objects in the Console', () => {
     await devToolsPage.pasteText('x = policy.createHTML("<foo>"); x');
     await devToolsPage.page.keyboard.press('Enter');
 
-    await devToolsPage.page.waitForFunction(() => {
-      return document.querySelectorAll('.console-user-command-result').length === 2;
-    });
-
-    const evaluateResult = await devToolsPage.evaluate(() => {
-      return document.querySelectorAll('.console-user-command-result')[1].deepTextContent();
-    });
+    const evaluateResult = await devToolsPage.waitForFunction(() => devToolsPage.evaluate(() => {
+      const results = document.querySelectorAll('.console-user-command-result');
+      if (results.length !== 2) {
+        return undefined;
+      }
+      return results[1].deepTextContent() || undefined;
+    }));
     assert.strictEqual(evaluateResult, 'TrustedHTML \'<foo>\'', 'Trusted Type log is not the expected.');
   });
 

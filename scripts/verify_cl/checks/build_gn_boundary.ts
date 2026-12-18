@@ -7,9 +7,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {promisify} from 'node:util';
 
+import {isCheckedFrontEndDir} from '../../gn_deps_verifier/checks/gn_rules.ts';
+import {GnBuildFile, resolveTargetDeps} from '../../gn_deps_verifier/gn_ast/gn_ast.ts';
+import type {AstTargetInfo} from '../../gn_deps_verifier/gn_ast/gn_ast_types.ts';
 import {isNotFoundError} from '../../gn_deps_verifier/utils/error.ts';
-import {GnLabel} from '../../gn_deps_verifier/utils/gn_label.ts';
-import {GnBuildReader, type GnTarget, normalizeRepoRelPath} from '../gn_reader.ts';
+import {GnLabel, normalizeRepoRelPath} from '../../gn_deps_verifier/utils/gn_label.ts';
 
 import type {VerifyFinding} from './run_tests.ts';
 
@@ -19,11 +21,6 @@ const GIT_MAX_BUFFER_BYTES = 10 * 1024 * 1024;
 const REFERENCE = 'scripts/verify_cl/README.md#build-gn-boundary';
 const GIT_BUILD_GLOBS = ['--', 'BUILD.gn', '*/BUILD.gn'] as const;
 
-/**
- * Ordered DevTools architectural layers under `front_end/<layer>`, from lowest to highest.
- * Lower-index layers must not depend on higher-index layers (for example, `core` -> `models` or `ui` -> `panels`).
- */
-const ARCHITECTURAL_LAYERS = ['core', 'models', 'ui', 'panels'] as const;
 const PUBLIC_ENTRYPOINT_NAMES = new Set(['bundle', 'meta']);
 const SHARED_PANEL_DIRS = new Set(['common', 'utils']);
 const PUBLIC_STANDALONE_TARGETS = new Set([
@@ -37,36 +34,17 @@ const PUBLIC_STANDALONE_TARGETS = new Set([
   '//front_end/generated:supported_css_properties',
 ]);
 
-type ArchLayer = typeof ARCHITECTURAL_LAYERS[number];
-
 export interface BuildGnDiff {
   path: string;
   baseContent: string|null;
   headContent: string;
 }
 
-export type BuildGnBoundaryCode = 'build-gn-boundary-dep'|'build-gn-visibility-widening';
+export type BuildGnBoundaryCode = 'build-gn-boundary-dep';
 
 export type BuildGnBoundaryFinding = VerifyFinding<BuildGnBoundaryCode>;
 
 export type GitRunner = (cwd: string, args: readonly string[]) => Promise<string|null>;
-
-function isUnderDir(dir: string, root: string): boolean {
-  return dir === root || dir.startsWith(`${root}/`);
-}
-
-/**
- * Returns the architectural layer (`core`, `models`, `ui`, or `panels`) for a `front_end/<layer>`
- * directory, or `null` if `dir` is outside those layers.
- */
-function getArchitecturalLayer(dir: string): ArchLayer|null {
-  for (const layer of ARCHITECTURAL_LAYERS) {
-    if (isUnderDir(dir, `front_end/${layer}`)) {
-      return layer;
-    }
-  }
-  return null;
-}
 
 function panelName(dir: string): string|null {
   return dir.startsWith('front_end/panels/') ? dir.slice('front_end/panels/'.length).split('/')[0] || null : null;
@@ -77,24 +55,12 @@ function isPublicTarget(targetDir: string, targetName: string): boolean {
       targetDir.startsWith('front_end/third_party/');
 }
 
-function isFoundation(dir: string): boolean {
-  return isUnderDir(dir, 'front_end/foundation');
-}
-
-function isCheckedDir(dir: string): boolean {
-  if (!dir.startsWith('front_end/')) {
-    return false;
-  }
-  return !isUnderDir(dir, 'front_end/testing') && !dir.split('/').includes('fixtures');
-}
-
 function isCheckedBuildFile(relPath: string): boolean {
-  const dir = path.posix.dirname(normalizeRepoRelPath(relPath));
-  return isCheckedDir(dir === '.' ? '' : dir);
+  return isCheckedFrontEndDir(path.posix.dirname(normalizeRepoRelPath(relPath)));
 }
 
 function findBoundaryViolation(consumerDir: string, targetDir: string, targetName: string): string|null {
-  if (consumerDir === targetDir || !isCheckedDir(consumerDir)) {
+  if (consumerDir === targetDir) {
     return null;
   }
   if (!isPublicTarget(targetDir, targetName)) {
@@ -105,64 +71,32 @@ function findBoundaryViolation(consumerDir: string, targetDir: string, targetNam
   if (consumerPanel && targetPanel && consumerPanel !== targetPanel && !SHARED_PANEL_DIRS.has(targetPanel)) {
     return 'cross-panel dependency';
   }
-  const consumerLayer = getArchitecturalLayer(consumerDir);
-  const targetLayer = getArchitecturalLayer(targetDir);
-  if (consumerLayer && targetLayer &&
-      ARCHITECTURAL_LAYERS.indexOf(consumerLayer) < ARCHITECTURAL_LAYERS.indexOf(targetLayer)) {
-    return 'upward layer dependency';
-  }
-  if (isFoundation(consumerDir) && targetLayer !== null && targetLayer !== 'core') {
-    return 'foundation dependency on non-core layer';
-  }
   return null;
 }
 
-function checkTargetCompileDeps(headTarget: GnTarget, baseTarget: GnTarget|undefined, parsedLabel: GnLabel,
-                                warnings: BuildGnBoundaryFinding[]): void {
-  const baseDeps = new Set(baseTarget?.compileDeps ?? []);
-  for (const dep of headTarget.compileDeps) {
+function checkTargetCompileDeps(
+    headTarget: AstTargetInfo,
+    baseTarget: AstTargetInfo|undefined,
+    targetDir: string,
+    relBuildFile: string,
+    rootDir: string,
+    warnings: BuildGnBoundaryFinding[],
+    ): void {
+  const baseDeps = baseTarget ? resolveTargetDeps(baseTarget, rootDir) : new Set<string>();
+  for (const dep of resolveTargetDeps(headTarget, rootDir)) {
     if (baseDeps.has(dep)) {
       continue;
     }
     const parsedDep = GnLabel.parse(dep);
-    const reason = parsedDep ? findBoundaryViolation(parsedLabel.dirPath, parsedDep.dirPath, parsedDep.name) : null;
+    const reason = parsedDep ? findBoundaryViolation(targetDir, parsedDep.dirPath, parsedDep.name) : null;
     if (reason) {
       warnings.push({
         code: 'build-gn-boundary-dep',
-        file: headTarget.buildFile,
+        file: relBuildFile,
         message: `Target "${headTarget.label}" added dependency on "${dep}" (${reason}).`,
         reference: REFERENCE,
       });
     }
-  }
-}
-
-function isUnrestrictedWildcard(entry: string, targetDir: string): boolean {
-  if (entry === '*' || entry === '//*') {
-    return true;
-  }
-  if (!entry.endsWith('/*')) {
-    return false;
-  }
-  const prefix = entry.slice(0, -2);
-  const resolvedDir = prefix.startsWith('//') ? path.posix.normalize(prefix.slice(2)) :
-                                                path.posix.normalize(targetDir ? `${targetDir}/${prefix}` : prefix);
-  return resolvedDir === '.';
-}
-
-function checkTargetVisibility(headTarget: GnTarget, baseTarget: GnTarget|undefined, targetDir: string,
-                               warnings: BuildGnBoundaryFinding[]): void {
-  // Flags only explicit unrestricted wildcards; deleting `visibility` on templates whose
-  // default is `["*"]` is intentionally not tracked here to avoid duplicating `.gni` defaults.
-  const hasWildcard = (entries: readonly string[]|undefined): boolean =>
-      Boolean(entries?.some(entry => isUnrestrictedWildcard(entry, targetDir)));
-  if (hasWildcard(headTarget.visibility) && !hasWildcard(baseTarget?.visibility)) {
-    warnings.push({
-      code: 'build-gn-visibility-widening',
-      file: headTarget.buildFile,
-      message: `Target "${headTarget.label}" widened visibility to unrestricted "*".`,
-      reference: REFERENCE,
-    });
   }
 }
 
@@ -217,38 +151,41 @@ async function loadChangedBuildGnFiles(rootDir: string, runGit: GitRunner): Prom
 }
 
 /**
- * Evaluates base-vs-head `BUILD.gn` diffs for newly introduced boundary-crossing compile
- * dependencies and unrestricted `"*"` `visibility` widening on non-`testonly` targets.
+ * Evaluates base-vs-head `BUILD.gn` diffs for newly introduced cross-panel and cross-directory
+ * non-entrypoint compile dependencies on non-`testonly` targets.
  */
-export async function checkBuildGnBoundaryDiffs(gn: GnBuildReader,
-                                                diffs: readonly BuildGnDiff[]): Promise<BuildGnBoundaryFinding[]> {
+export async function checkBuildGnBoundaryDiffs(
+    rootDir: string,
+    diffs: readonly BuildGnDiff[],
+    ): Promise<BuildGnBoundaryFinding[]> {
   const warnings: BuildGnBoundaryFinding[] = [];
   for (const diff of diffs) {
-    if (!isCheckedBuildFile(diff.path)) {
+    const relBuildFile = normalizeRepoRelPath(diff.path);
+    const targetDir = path.posix.dirname(relBuildFile);
+    if (!isCheckedFrontEndDir(targetDir)) {
       continue;
     }
-    const baseTargets = diff.baseContent !== null ? await gn.parseBuildContent(diff.path, diff.baseContent) : null;
-    const headTargets = await gn.parseBuildContent(diff.path, diff.headContent);
-    for (const headTarget of headTargets.values()) {
-      const parsedLabel = headTarget.testonly ? null : GnLabel.parse(headTarget.label);
-      if (!parsedLabel) {
+    const baseBuild =
+        diff.baseContent !== null ? await GnBuildFile.fromContent(relBuildFile, diff.baseContent, rootDir) : null;
+    const headBuild = await GnBuildFile.fromContent(relBuildFile, diff.headContent, rootDir);
+    for (const headTarget of headBuild.targets.values()) {
+      if (headTarget.testonly) {
         continue;
       }
-      const baseTarget = baseTargets?.get(headTarget.label);
-      checkTargetCompileDeps(headTarget, baseTarget, parsedLabel, warnings);
-      checkTargetVisibility(headTarget, baseTarget, parsedLabel.dirPath, warnings);
+      const baseTarget = baseBuild?.targets.get(headTarget.label);
+      checkTargetCompileDeps(headTarget, baseTarget, targetDir, relBuildFile, rootDir, warnings);
     }
   }
   warnings.sort(
-      (first, second) => first.file.localeCompare(second.file) || first.code.localeCompare(second.code) ||
-          first.message.localeCompare(second.message),
+      (first, second) => first.file.localeCompare(second.file) || first.message.localeCompare(second.message),
   );
   return warnings;
 }
 
 /**
- * Checks changed and untracked `BUILD.gn` files in `rootDir` against git merge-base for boundary
- * and visibility regressions, returning an empty array silently outside a git checkout.
+ * Checks changed and untracked `BUILD.gn` files in `rootDir` against git merge-base for
+ * cross-panel and cross-directory non-entrypoint dependency regressions, returning an empty
+ * array silently outside a git checkout.
  */
 export async function checkBuildGnBoundary(
     rootDir: string,
@@ -259,5 +196,5 @@ export async function checkBuildGnBoundary(
   if (diffs.length === 0) {
     return [];
   }
-  return await checkBuildGnBoundaryDiffs(new GnBuildReader(resolvedRoot), diffs);
+  return await checkBuildGnBoundaryDiffs(resolvedRoot, diffs);
 }

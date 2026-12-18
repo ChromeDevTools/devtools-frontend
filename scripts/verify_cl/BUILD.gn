@@ -45,6 +45,7 @@ ts_type_check("verify_cl") {
   inputs = typescript_diff_types_inputs + typescript_yargs_types_inputs + [
              "../devtools_paths.js",
              "../env-utils.mjs",
+             "../gn_deps_verifier/checks/gn_rules.ts",
              "../gn_deps_verifier/gn_ast/gn_ast.ts",
              "../gn_deps_verifier/gn_ast/gn_ast_factory.ts",
              "../gn_deps_verifier/gn_ast/gn_ast_types.ts",

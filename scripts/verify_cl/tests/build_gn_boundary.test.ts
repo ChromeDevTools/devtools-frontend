@@ -14,7 +14,6 @@ import {
   checkBuildGnBoundaryDiffs,
   type GitRunner,
 } from '../checks/build_gn_boundary.ts';
-import {GnBuildReader} from '../gn_reader.ts';
 
 function gnTarget(template: string, name: string, attrs: Record<string, string[]|boolean> = {}): string {
   const lines = Object.entries(attrs).map(([key, value]) => {
@@ -41,7 +40,6 @@ function targetDiff(
 }
 
 describe('checkBuildGnBoundary', () => {
-  const sharedGnReader = new GnBuildReader(import.meta.dirname);
   const tempDirs: string[] = [];
 
   async function writeFiles(rootDir: string, files: Record<string, string>): Promise<void> {
@@ -60,7 +58,7 @@ describe('checkBuildGnBoundary', () => {
   }
 
   async function runDiffs(diffs: readonly BuildGnDiff[]) {
-    return await checkBuildGnBoundaryDiffs(sharedGnReader, diffs);
+    return await checkBuildGnBoundaryDiffs(import.meta.dirname, diffs);
   }
 
   afterEach(async () => {
@@ -82,43 +80,6 @@ describe('checkBuildGnBoundary', () => {
     assert.strictEqual(warnings[0].file, 'front_end/panels/application/BUILD.gn');
     assert.include(warnings[0].message, '//front_end/panels/console:bundle');
     assert.include(warnings[0].message, 'cross-panel dependency');
-  });
-
-  it('warns on upward layer deps and ignores downward and model-to-model deps', async () => {
-    const warnings = await runDiffs([
-      targetDiff('front_end/core/sdk/BUILD.gn', 'devtools_module', 'sdk', {deps: []},
-                 {deps: ['../../models/workspace:bundle']}),
-      targetDiff('front_end/ui/components/buttons/BUILD.gn', 'devtools_ui_module', 'buttons', {deps: []},
-                 {deps: ['../../../panels/elements:bundle']}),
-      targetDiff('front_end/panels/security/BUILD.gn', 'devtools_ui_module', 'security', {deps: []}, {
-        deps: ['../../core/common:bundle', '../../models/workspace:bundle', '../../ui/legacy:bundle'],
-      }),
-      targetDiff('front_end/models/badges/BUILD.gn', 'devtools_module', 'badges', {deps: []},
-                 {deps: ['../trace:bundle']}),
-    ]);
-
-    assert.lengthOf(warnings, 2);
-    assert.strictEqual(warnings[0].code, 'build-gn-boundary-dep');
-    assert.strictEqual(warnings[0].file, 'front_end/core/sdk/BUILD.gn');
-    assert.include(warnings[0].message, '//front_end/models/workspace:bundle');
-    assert.strictEqual(warnings[1].code, 'build-gn-boundary-dep');
-    assert.strictEqual(warnings[1].file, 'front_end/ui/components/buttons/BUILD.gn');
-    assert.include(warnings[1].message, '//front_end/panels/elements:bundle');
-  });
-
-  it('warns on foundation deps on non-core layers and ignores core deps', async () => {
-    const warnings = await runDiffs([
-      targetDiff('front_end/foundation/BUILD.gn', 'devtools_module', 'foundation', {deps: []}, {
-        deps: ['../core/platform:bundle', '../models/issues_manager:bundle', '../ui/lit:bundle'],
-      }),
-    ]);
-
-    assert.lengthOf(warnings, 2);
-    assert.strictEqual(warnings[0].file, 'front_end/foundation/BUILD.gn');
-    assert.include(warnings[0].message, '//front_end/models/issues_manager:bundle');
-    assert.include(warnings[0].message, 'foundation dependency on non-core layer');
-    assert.strictEqual(warnings[1].file, 'front_end/foundation/BUILD.gn');
-    assert.include(warnings[1].message, '//front_end/ui/lit:bundle');
   });
 
   it('warns on cross-directory non-entrypoint targets and ignores bundle, meta, generated, Images, third_party, and same-directory targets',
@@ -153,45 +114,6 @@ describe('checkBuildGnBoundary', () => {
        assert.include(warnings[2].message, '//front_end/ui/legacy/components/utils:css_files');
      });
 
-  it('warns on visibility widened to unrestricted wildcard including relative repo-root patterns and ignores scoped entries',
-     async () => {
-       const warnings = await runDiffs([
-         {
-           path: 'front_end/models/demo/BUILD.gn',
-           baseContent: gnTarget('devtools_module', 'demo', {visibility: [':*']}) +
-               gnTarget('devtools_entrypoint', 'bundle', {visibility: [':*']}) +
-               gnTarget('devtools_module', 'relative_root', {visibility: [':*']}) +
-               gnTarget('devtools_module', 'already_open', {visibility: ['*']}) +
-               gnTarget('devtools_module', 'scoped', {visibility: [':*']}),
-           headContent: gnTarget('devtools_module', 'demo', {visibility: ['*']}) +
-               gnTarget('devtools_entrypoint', 'bundle', {visibility: ['//*']}) +
-               gnTarget('devtools_module', 'relative_root', {visibility: ['../../../*']}) +
-               gnTarget('devtools_module', 'already_open', {visibility: ['*', '../other/*']}) +
-               gnTarget('devtools_module', 'scoped', {visibility: [':*', './*', '../other/*', '../../*']}),
-         },
-       ]);
-
-       assert.lengthOf(warnings, 3);
-       assert.strictEqual(warnings[0].code, 'build-gn-visibility-widening');
-       assert.strictEqual(warnings[0].file, 'front_end/models/demo/BUILD.gn');
-       assert.strictEqual(
-           warnings[0].message,
-           'Target "//front_end/models/demo:bundle" widened visibility to unrestricted "*".',
-       );
-       assert.strictEqual(warnings[1].code, 'build-gn-visibility-widening');
-       assert.strictEqual(warnings[1].file, 'front_end/models/demo/BUILD.gn');
-       assert.strictEqual(
-           warnings[1].message,
-           'Target "//front_end/models/demo:demo" widened visibility to unrestricted "*".',
-       );
-       assert.strictEqual(warnings[2].code, 'build-gn-visibility-widening');
-       assert.strictEqual(warnings[2].file, 'front_end/models/demo/BUILD.gn');
-       assert.strictEqual(
-           warnings[2].message,
-           'Target "//front_end/models/demo:relative_root" widened visibility to unrestricted "*".',
-       );
-     });
-
   it('ignores testonly targets, out-of-scope BUILD.gn files before parsing, sources-only edits, data_deps, and dep removals',
      async () => {
        const warnings = await runDiffs([
@@ -209,8 +131,8 @@ describe('checkBuildGnBoundary', () => {
                     {public_deps: ['entrypoints/devtools_app:entrypoint']}),
          targetDiff('scripts/tools/BUILD.gn', 'ts_library', 'tools', {deps: []},
                     {deps: ['../gn_deps_verifier:gn_deps_verifier']}),
-         targetDiff('front_end/testing/BUILD.gn', 'devtools_foundation_module', 'shuffle', {visibility: [':*']},
-                    {visibility: ['*']}),
+         targetDiff('front_end/testing/BUILD.gn', 'devtools_foundation_module', 'shuffle', {deps: []},
+                    {deps: ['../models/demo:demo']}),
          {
            path: 'front_end/models/demo/tests/fixtures/BUILD.gn',
            baseContent: null,

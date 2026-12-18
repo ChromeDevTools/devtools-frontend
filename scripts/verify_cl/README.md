@@ -59,7 +59,7 @@ by the runner). When `--coverage` is passed, `--json` also includes `coverage` (
 ## Modules
 
 - `gn_reader.ts`: `GnBuildReader` for parsing `BUILD.gn` target metadata (`resolvedSources`, `compileDeps`, `allDeps`, `visibility`, `testonly`) from disk or in-memory content (`parseBuildContent()`), and querying test-graph reachability and unresolved dependency labels via `getReachableTargets()`. Strips trailing toolchain suffixes and assumes conditionals in `BUILD.gn` use additive (`+=`) assignments on dependencies rather than branch-overwriting assignments.
-- `checks/build_gn_boundary.ts`: Diffs changed and untracked `BUILD.gn` files against git merge-base to warn on newly added boundary-crossing compile dependencies and unrestricted `"*"` `visibility` widening on non-`testonly` targets.
+- `checks/build_gn_boundary.ts`: Diffs changed and untracked `BUILD.gn` files against git merge-base to warn on newly added cross-directory non-entrypoint and cross-panel compile dependencies on non-`testonly` targets.
 - `checks/orphan_test_manifest.ts`: Verifies test files on disk are wired into their GN test manifest roots.
 - `checks/run_tests.ts`: Delegates changed or explicit test execution to `scripts/run_on_target.mjs gen/test/run.js --summary-json=...` and maps suite failures and skipped slow suites into `verify-cl` findings and warnings.
 - `checks/diff_coverage.ts`: Intersects git diff lines against Karma's Istanbul `coverage-final.json` and detects when
@@ -103,26 +103,22 @@ Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking er
 
 ## build-gn-boundary
 
-Compares changed and untracked `BUILD.gn` files against `git merge-base HEAD @{upstream}` (falling back to `origin/main`) to emit advisory, non-blocking warnings when a CL introduces new architectural boundary crossings or widens `visibility` to `"*"` on non-`testonly` targets. Outside a git checkout (such as Cog or a non-git directory), this check skips silently and returns no warnings.
+Compares changed and untracked `BUILD.gn` files against `git merge-base HEAD @{upstream}` (falling back to `origin/main`) to emit advisory, non-blocking warnings when a CL introduces new cross-directory non-entrypoint or cross-panel compile dependencies on non-`testonly` targets. Outside a git checkout (such as Cog or a non-git directory), this check skips silently and returns no warnings.
 
 Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking errors exist):
 
 - `build-gn-boundary-dep`: A non-`testonly` target added a compile-time dependency (`deps`, `ts_deps`, or `public_deps`) violating one of the compile-dependency rules below.
-- `build-gn-visibility-widening`: A non-`testonly` target added an explicit unrestricted wildcard (`"*"`, `"//*"`, or a relative wildcard resolving to repo root such as `"../*"`) to `visibility` when its base target did not already allow one.
 
 Rules enforced:
 
 1. **Cross-directory non-entrypoint target**: Cross-directory compile dependencies must target `:bundle`, `:meta`, `//front_end/generated:{generated,aria_properties,deprecation,inspector_backend_metadata,supported_css_properties}`, `//front_end/Images:{Images,optimize_images}`, `//extension-api:extension-api`, or `front_end/third_party/*`.
 2. **Cross-panel dependency**: Targets under `front_end/panels/<a>` must not depend on `front_end/panels/<b>` when `a !== b` and `b` is not `"common"` or `"utils"`.
-3. **Upward layer dependency**: Lower layers must not depend on higher layers (`core` < `models` < `ui` < `panels`).
-4. **`foundation/` dependency on non-`core` layer**: Targets under `front_end/foundation/` must not add dependencies on `front_end/models/`, `front_end/ui/`, or `front_end/panels/`.
-5. **Unrestricted `visibility`**: Adding an explicit unrestricted repo-root wildcard (`"*"`, `"//*"`, or relative equivalent) to `visibility` when the base target did not already include one.
 
 Scope and exclusions:
 
 - Checked files: `BUILD.gn` files under `front_end/<subdir>/...` (excluding `front_end/testing/` and any `/fixtures/` directory). Root `BUILD.gn`, `front_end/BUILD.gn`, `scripts/`, and `test/` are outside scope.
-- Global exclusions: `testonly` targets (explicit or template-default), `data_deps`, `sources`-only edits, dependency removals, targets whose base `visibility` already included an unrestricted wildcard, and same-directory dependencies are ignored.
-- Cross-panel exemptions (Rule 2 only): `panels/common`, legacy shared-helper `panels/utils` (new shared panel code belongs in `panels/common`), and intra-panel subdirectories targeting public entrypoints (`:bundle`, `:meta`) are exempt from cross-panel checks, while still subject to Rule 1 (non-entrypoint targets) and layer rules.
+- Global exclusions: `testonly` targets (explicit or template-default), `data_deps`, `sources`-only edits, dependency removals, and same-directory dependencies are ignored.
+- Cross-panel exemptions (Rule 2 only): `panels/common`, legacy shared-helper `panels/utils` (new shared panel code belongs in `panels/common`), and intra-panel subdirectories targeting public entrypoints (`:bundle`, `:meta`) are exempt from cross-panel checks, while still subject to Rule 1 (non-entrypoint targets).
 
 ## run-tests
 

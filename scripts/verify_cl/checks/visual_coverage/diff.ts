@@ -4,7 +4,7 @@
 
 import {parsePatch} from 'diff';
 
-import {normalizeRepoRelPath} from '../../gn_reader.ts';
+import {normalizeRepoRelPath} from '../../../gn_deps_verifier/utils/gn_label.ts';
 
 /** A run of consecutive removed and/or added lines in a unified diff hunk. */
 export interface DiffBlock {

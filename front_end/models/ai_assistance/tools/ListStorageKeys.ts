@@ -16,6 +16,7 @@ import {
   type OriginLockCapability,
   PermissionPrompt,
   type ServerLoggingCapability,
+  type StepAction,
   ToolAnnotation,
   type ToolArgs,
   ToolName,
@@ -74,7 +75,7 @@ export class ListStorageKeysTool implements DataTool<ListStorageKeysArgs, ListSt
 
   displayInfoFromArgs(args: ListStorageKeysArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     let title: string;
     switch (args.type) {
@@ -89,7 +90,7 @@ export class ListStorageKeysTool implements DataTool<ListStorageKeysArgs, ListSt
     }
     return {
       title,
-      action: `listStorageKeys('${args.type}', ${JSON.stringify(args.origins)})`,
+      action: {kind: 'call', code: `listStorageKeys('${args.type}', ${JSON.stringify(args.origins)})`},
     };
   }
 

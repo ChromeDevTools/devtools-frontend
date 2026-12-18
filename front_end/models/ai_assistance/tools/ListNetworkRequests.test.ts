@@ -806,15 +806,15 @@ req4;texttrack;-;/captions.vtt;200;0\xA0s;0.0\xA0kB`,
 
     assert.deepEqual(tool.displayInfoFromArgs(), {
       title: 'Listing network requests',
-      action: 'listNetworkRequests()',
+      action: {kind: 'call', code: 'listNetworkRequests()'},
     });
     assert.deepEqual(tool.displayInfoFromArgs({}), {
       title: 'Listing network requests',
-      action: 'listNetworkRequests()',
+      action: {kind: 'call', code: 'listNetworkRequests()'},
     });
     assert.deepEqual(tool.displayInfoFromArgs({resourceTypes: []}), {
       title: 'Listing network requests',
-      action: 'listNetworkRequests()',
+      action: {kind: 'call', code: 'listNetworkRequests()'},
     });
   });
 
@@ -823,7 +823,7 @@ req4;texttrack;-;/captions.vtt;200;0\xA0s;0.0\xA0kB`,
 
     assert.deepEqual(tool.displayInfoFromArgs({resourceTypes: ['Fetch', ' xhr ', 'fetch']}), {
       title: 'Listing network requests (fetch, xhr)',
-      action: 'listNetworkRequests({resourceTypes: ["fetch","xhr"]})',
+      action: {kind: 'call', code: 'listNetworkRequests({resourceTypes: ["fetch","xhr"]})'},
     });
   });
 
@@ -832,15 +832,15 @@ req4;texttrack;-;/captions.vtt;200;0\xA0s;0.0\xA0kB`,
 
     assert.deepEqual(tool.displayInfoFromArgs(untrustedArgs({resourceTypes: 'fetch'})), {
       title: 'Listing network requests',
-      action: 'listNetworkRequests()',
+      action: {kind: 'call', code: 'listNetworkRequests()'},
     });
     assert.deepEqual(tool.displayInfoFromArgs(untrustedArgs({resourceTypes: [null, 'fetch']})), {
       title: 'Listing network requests (fetch)',
-      action: 'listNetworkRequests({resourceTypes: ["fetch"]})',
+      action: {kind: 'call', code: 'listNetworkRequests({resourceTypes: ["fetch"]})'},
     });
     assert.deepEqual(tool.displayInfoFromArgs(untrustedArgs({resourceTypes: ['fetch\nbar']})), {
       title: 'Listing network requests (fetchbar)',
-      action: 'listNetworkRequests({resourceTypes: ["fetchbar"]})',
+      action: {kind: 'call', code: 'listNetworkRequests({resourceTypes: ["fetchbar"]})'},
     });
   });
 
@@ -1065,9 +1065,9 @@ req0;fetch;-;/req/0;200;0\xA0s;0.0\xA0kB`;
 
   it('omits pageIdx from displayInfoFromArgs when omitted, null, negative, or invalid', () => {
     const tool = new AiAssistance.ListNetworkRequests.ListNetworkRequestsTool(networkLog);
-    const expected = {
+    const expected: {title: string, action: AiAssistance.Tool.StepAction} = {
       title: 'Listing network requests',
-      action: 'listNetworkRequests()',
+      action: {kind: 'call', code: 'listNetworkRequests()'},
     };
 
     assert.deepEqual(tool.displayInfoFromArgs({}), expected);
@@ -1082,15 +1082,15 @@ req0;fetch;-;/req/0;200;0\xA0s;0.0\xA0kB`;
 
     assert.deepEqual(tool.displayInfoFromArgs({pageIdx: 0}), {
       title: 'Listing network requests (page 1)',
-      action: 'listNetworkRequests({pageIdx: 0})',
+      action: {kind: 'call', code: 'listNetworkRequests({pageIdx: 0})'},
     });
     assert.deepEqual(tool.displayInfoFromArgs({pageIdx: 1}), {
       title: 'Listing network requests (page 2)',
-      action: 'listNetworkRequests({pageIdx: 1})',
+      action: {kind: 'call', code: 'listNetworkRequests({pageIdx: 1})'},
     });
     assert.deepEqual(tool.displayInfoFromArgs({resourceTypes: ['fetch'], pageIdx: 1}), {
       title: 'Listing network requests (fetch, page 2)',
-      action: 'listNetworkRequests({resourceTypes: ["fetch"], pageIdx: 1})',
+      action: {kind: 'call', code: 'listNetworkRequests({resourceTypes: ["fetch"], pageIdx: 1})'},
     });
   });
 });

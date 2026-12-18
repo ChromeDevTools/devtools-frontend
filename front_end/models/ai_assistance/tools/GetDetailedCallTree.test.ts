@@ -37,7 +37,7 @@ describe('GetDetailedCallTreeTool', () => {
     const tool = new GetDetailedCallTreeTool();
     const displayInfo = tool.displayInfoFromArgs({eventKey: 'event-key-1'});
     assert.strictEqual(displayInfo.title, 'Looking at call tree');
-    assert.strictEqual(displayInfo.action, 'getDetailedCallTree(\'event-key-1\')');
+    assert.deepEqual(displayInfo.action, {kind: 'call', code: 'getDetailedCallTree(\'event-key-1\')'});
   });
 
   it('returns error when PerformanceTraceContext is not available', async () => {

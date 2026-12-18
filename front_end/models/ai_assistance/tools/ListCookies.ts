@@ -14,6 +14,7 @@ import {
   type OriginLockCapability,
   PermissionPrompt,
   type ServerLoggingCapability,
+  type StepAction,
   ToolAnnotation,
   type ToolArgs,
   ToolName,
@@ -55,11 +56,11 @@ export class ListCookiesTool implements
 
   displayInfoFromArgs(args: ListCookiesArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString('Reading cookies'),
-      action: `listCookies(${JSON.stringify(args?.origins ?? [])})`,
+      action: {kind: 'call', code: `listCookies(${JSON.stringify(args?.origins ?? [])})`},
     };
   }
 

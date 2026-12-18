@@ -71,7 +71,7 @@ describe('GetInsightDetailsTool', () => {
     const tool = new GetInsightDetailsTool();
     const displayInfo = tool.displayInfoFromArgs({insightSetId: 'set-1', insightName: 'LCPBreakdown'});
     assert.strictEqual(displayInfo.title, 'Investigating insight LCPBreakdown');
-    assert.strictEqual(displayInfo.action, 'getInsightDetails(\'set-1\', \'LCPBreakdown\')');
+    assert.deepEqual(displayInfo.action, {kind: 'call', code: 'getInsightDetails(\'set-1\', \'LCPBreakdown\')'});
   });
 
   it('returns error when PerformanceTraceContext is not available', async () => {

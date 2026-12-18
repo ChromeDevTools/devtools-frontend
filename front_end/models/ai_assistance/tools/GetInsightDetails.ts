@@ -19,6 +19,7 @@ import {
   MAX_FUNCTION_RESULT_BYTE_LENGTH,
   type PerformanceTraceCapability,
   PermissionPrompt,
+  type StepAction,
   type TargetCapability,
   type ToolArgs,
   ToolName,
@@ -85,11 +86,11 @@ export class GetInsightDetailsTool implements
 
   displayInfoFromArgs(params: GetInsightDetailsArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString(`Investigating insight ${params.insightName}`),
-      action: `getInsightDetails('${params.insightSetId}', '${params.insightName}')`,
+      action: {kind: 'call', code: `getInsightDetails('${params.insightSetId}', '${params.insightName}')`},
     };
   }
 

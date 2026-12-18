@@ -162,7 +162,7 @@ describe('ResolveDevtoolsNodePathTool', () => {
       assert.deepEqual(displayInfo, {
         title: 'Resolving element (button.submit)',
         thought: 'Resolve failing button',
-        action: 'resolveDevtoolsNodePath(\'1,HTML,1,BODY,2,BUTTON\')',
+        action: {kind: 'call', code: 'resolveDevtoolsNodePath(\'1,HTML,1,BODY,2,BUTTON\')'},
       });
     });
 

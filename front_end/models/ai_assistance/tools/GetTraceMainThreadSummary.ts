@@ -13,6 +13,7 @@ import {
   MAX_FUNCTION_RESULT_BYTE_LENGTH,
   type PerformanceTraceCapability,
   PermissionPrompt,
+  type StepAction,
   type ToolArgs,
   ToolName,
 } from './Tool.js';
@@ -51,11 +52,11 @@ export class GetTraceMainThreadSummaryTool implements
 
   displayInfoFromArgs(params: GetTraceMainThreadSummaryArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: `${lockedString(UIStringsNotTranslate.mainThreadActivity)}: ${params.label}`,
-      action: `getTraceMainThreadSummary('${params.label}')`,
+      action: {kind: 'call', code: `getTraceMainThreadSummary('${params.label}')`},
     };
   }
 

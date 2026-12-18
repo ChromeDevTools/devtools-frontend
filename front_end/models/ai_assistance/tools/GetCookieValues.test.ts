@@ -517,7 +517,10 @@ describe('GetCookieValuesTool', () => {
     });
 
     assert.strictEqual(displayInfo.title, 'Reading cookie values and metadata');
-    assert.strictEqual(displayInfo.action, 'getCookieValues(["session-cookie"], ["https://example.com"])');
+    assert.deepEqual(displayInfo.action, {
+      kind: 'call',
+      code: 'getCookieValues(["session-cookie"], ["https://example.com"])',
+    });
   });
 
   it('has REDACT_FROM_HISTORY annotation', () => {

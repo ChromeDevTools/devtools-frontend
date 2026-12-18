@@ -367,7 +367,7 @@ describe('ListCookiesTool', () => {
     const displayInfo = tool.displayInfoFromArgs({origins: ['https://example.com']});
 
     assert.strictEqual(displayInfo.title, 'Reading cookies');
-    assert.strictEqual(displayInfo.action, 'listCookies(["https://example.com"])');
+    assert.deepEqual(displayInfo.action, {kind: 'call', code: 'listCookies(["https://example.com"])'});
   });
 
   it('has REDACT_FROM_HISTORY annotation', () => {

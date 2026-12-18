@@ -12,6 +12,7 @@ import {
   MAX_FUNCTION_RESULT_BYTE_LENGTH,
   type PerformanceTraceCapability,
   PermissionPrompt,
+  type StepAction,
   type ToolArgs,
   ToolName,
 } from './Tool.js';
@@ -55,7 +56,7 @@ export class GetTraceNetworkSummaryTool implements
 
   displayInfoFromArgs(params: GetTraceNetworkSummaryArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     const parts = [];
     if (params.min !== undefined) {
@@ -66,7 +67,7 @@ export class GetTraceNetworkSummaryTool implements
     }
     return {
       title: lockedString(UIStringsNotTranslate.networkActivitySummary),
-      action: `getTraceNetworkSummary({${parts.join(', ')}})`,
+      action: {kind: 'call', code: `getTraceNetworkSummary({${parts.join(', ')}})`},
     };
   }
 

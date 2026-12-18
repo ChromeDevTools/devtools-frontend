@@ -68,7 +68,7 @@ describe('RecordPerformanceTraceTool', () => {
     const tool = new RecordPerformanceTraceTool();
     const displayInfo = tool.displayInfoFromArgs();
     assert.strictEqual(displayInfo.title, 'Recording a performance trace');
-    assert.strictEqual(displayInfo.action, 'recordPerformanceTrace()');
+    assert.deepEqual(displayInfo.action, {kind: 'call', code: 'recordPerformanceTrace()'});
   });
 
   it('calls performanceRecordAndReload callback and returns trace context and widget', async () => {

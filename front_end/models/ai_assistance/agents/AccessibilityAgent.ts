@@ -228,7 +228,7 @@ export class AccessibilityAgent extends AiAgent<LHModel.ReporterTypes.ReportJSON
       displayInfoFromArgs: params => {
         return {
           title: i18n.i18n.lockedString(`Getting Lighthouse audits for ${params.categoryId}`),
-          action: `getLighthouseAudits('${params.categoryId}')`,
+          action: {kind: 'call', code: `getLighthouseAudits('${params.categoryId}')`},
         };
       },
       handler: async params => {
@@ -297,7 +297,7 @@ export class AccessibilityAgent extends AiAgent<LHModel.ReporterTypes.ReportJSON
         return {
           title: i18n.i18n.lockedString('Running accessibility audits'),
           thought: params.explanation,
-          action: 'runAccessibilityAudits()',
+          action: {kind: 'call', code: 'runAccessibilityAudits()'},
         };
       },
       handler: async params => {
@@ -387,7 +387,7 @@ export class AccessibilityAgent extends AiAgent<LHModel.ReporterTypes.ReportJSON
         return {
           title: 'Reading computed styles',
           thought: params.explanation,
-          action: `getStyles('${params.path}', ${JSON.stringify(params.styleProperties)})`,
+          action: {kind: 'call', code: `getStyles('${params.path}', ${JSON.stringify(params.styleProperties)})`},
         };
       },
       handler: async params => {
@@ -462,7 +462,7 @@ export class AccessibilityAgent extends AiAgent<LHModel.ReporterTypes.ReportJSON
         return {
           title: 'Reading accessibility details',
           thought: params.explanation,
-          action: `getElementAccessibilityDetails('${params.path}')`,
+          action: {kind: 'call', code: `getElementAccessibilityDetails('${params.path}')`},
         };
       },
       handler: async params => {

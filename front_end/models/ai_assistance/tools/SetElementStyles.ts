@@ -23,6 +23,7 @@ import {
   isOriginAllowedByLock,
   type OriginLockCapability,
   PermissionPrompt,
+  type StepAction,
   type StyleMutationCapability,
   type TargetCapability,
   type ToolArgs,
@@ -112,13 +113,13 @@ export class SetElementStylesTool implements DataTool<
   displayInfoFromArgs(params: SetElementStylesArgs): {
     title: string,
     thought: string,
-    action: string,
+    action: StepAction,
   } {
     const styles = Object.fromEntries(params.styleProperties?.map(p => [p.name, p.value]) ?? []);
     return {
       title: 'Applying style changes',
       thought: params.explanation,
-      action: `setElementStyles(${JSON.stringify(params.elements)}, ${JSON.stringify(styles)})`,
+      action: {kind: 'call', code: `setElementStyles(${JSON.stringify(params.elements)}, ${JSON.stringify(styles)})`},
     };
   }
 

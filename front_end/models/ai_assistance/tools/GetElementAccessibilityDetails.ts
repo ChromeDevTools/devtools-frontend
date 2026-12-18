@@ -14,6 +14,7 @@ import {
   isOriginAllowedByLock,
   type OriginLockCapability,
   PermissionPrompt,
+  type StepAction,
   type TargetCapability,
   type ToolArgs,
   ToolName,
@@ -63,12 +64,12 @@ export class GetElementAccessibilityDetailsTool implements
   displayInfoFromArgs(params: GetElementAccessibilityDetailsArgs): {
     title: string,
     thought: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: 'Reading accessibility details',
       thought: params.explanation,
-      action: `getElementAccessibilityDetails(${params.element})`,
+      action: {kind: 'call', code: `getElementAccessibilityDetails(${params.element})`},
     };
   }
 

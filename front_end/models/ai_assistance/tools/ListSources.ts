@@ -18,6 +18,7 @@ import {
   type OriginLockState,
   PermissionPrompt,
   resolveOriginFromLock,
+  type StepAction,
   type ToolArgs,
   ToolName,
 } from './Tool.js';
@@ -172,17 +173,17 @@ export class ListSourcesTool implements DataTool<ListSourcesArgs, string, BaseTo
 
   displayInfoFromArgs(args?: ListSourcesArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     if (typeof args?.pageIdx === 'number' && Number.isInteger(args.pageIdx) && args.pageIdx >= 0) {
       return {
         title: lockedString(`${UIStringsNotTranslate.listingSources} (page ${args.pageIdx + 1})`),
-        action: `listSources({pageIdx: ${args.pageIdx}})`,
+        action: {kind: 'call', code: `listSources({pageIdx: ${args.pageIdx}})`},
       };
     }
     return {
       title: lockedString(UIStringsNotTranslate.listingSources),
-      action: 'listSources()',
+      action: {kind: 'call', code: 'listSources()'},
     };
   }
 

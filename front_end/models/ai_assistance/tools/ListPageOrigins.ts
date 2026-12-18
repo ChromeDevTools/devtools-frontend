@@ -14,6 +14,7 @@ import {
   type OriginLockCapability,
   PermissionPrompt,
   resolveOriginFromLock,
+  type StepAction,
   ToolName,
 } from './Tool.js';
 
@@ -36,11 +37,11 @@ export class ListPageOriginsTool implements
 
   displayInfoFromArgs(): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString('Listing page origins'),
-      action: 'listPageOrigins()',
+      action: {kind: 'call', code: 'listPageOrigins()'},
     };
   }
 

@@ -14,6 +14,7 @@ import {
   isOriginAllowedByLock,
   type OriginLockCapability,
   PermissionPrompt,
+  type StepAction,
   type TargetCapability,
   type ToolArgs,
   type ToolErrorResult,
@@ -76,12 +77,15 @@ export class GetStylesTool implements
   displayInfoFromArgs(params: GetStylesArgs): {
     title: string,
     thought: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: 'Reading computed and source styles',
       thought: params.explanation,
-      action: `getStyles(${JSON.stringify(params.elements)}, ${JSON.stringify(params.styleProperties)})`,
+      action: {
+        kind: 'call',
+        code: `getStyles(${JSON.stringify(params.elements)}, ${JSON.stringify(params.styleProperties)})`,
+      },
     };
   }
 

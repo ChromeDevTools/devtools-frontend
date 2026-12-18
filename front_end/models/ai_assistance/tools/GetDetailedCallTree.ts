@@ -13,6 +13,7 @@ import {
   type DataTool,
   type PerformanceTraceCapability,
   PermissionPrompt,
+  type StepAction,
   type ToolArgs,
   ToolName,
 } from './Tool.js';
@@ -50,11 +51,11 @@ export class GetDetailedCallTreeTool implements
 
   displayInfoFromArgs(params: GetDetailedCallTreeArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString(UIStringsNotTranslate.lookingAtCallTree),
-      action: `getDetailedCallTree('${params.eventKey}')`,
+      action: {kind: 'call', code: `getDetailedCallTree('${params.eventKey}')`},
     };
   }
 

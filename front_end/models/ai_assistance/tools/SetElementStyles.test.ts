@@ -102,9 +102,9 @@ describe('SetElementStylesTool', () => {
 
     assert.strictEqual(displayInfo.title, 'Applying style changes');
     assert.strictEqual(displayInfo.thought, 'Set flex container');
-    assert.strictEqual(
+    assert.deepEqual(
         displayInfo.action,
-        'setElementStyles([42], {"display":"flex","justify-content":"center"})',
+        {kind: 'call', code: 'setElementStyles([42], {"display":"flex","justify-content":"center"})'},
     );
   });
 

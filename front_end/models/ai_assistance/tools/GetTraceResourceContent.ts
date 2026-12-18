@@ -15,6 +15,7 @@ import {
   type DataTool,
   type PerformanceTraceCapability,
   PermissionPrompt,
+  type StepAction,
   type TargetCapability,
   type ToolArgs,
   ToolName,
@@ -68,11 +69,11 @@ export class GetTraceResourceContentTool implements DataTool<
 
   displayInfoFromArgs(params: GetTraceResourceContentArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString(UIStringsNotTranslate.lookingAtResourceContent),
-      action: `getTraceResourceContent('${params.url}')`,
+      action: {kind: 'call', code: `getTraceResourceContent('${params.url}')`},
     };
   }
 

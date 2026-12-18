@@ -17,6 +17,7 @@ import {
   MAX_FUNCTION_RESULT_BYTE_LENGTH,
   type OriginLockCapability,
   PermissionPrompt,
+  type StepAction,
   type TargetCapability,
   type ToolArgs,
   ToolName,
@@ -131,11 +132,11 @@ export class GetWebMcpToolCallsTool implements DataTool<GetWebMcpToolCallsArgs, 
 
   displayInfoFromArgs(args?: GetWebMcpToolCallsArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString('Getting WebMCP tool calls'),
-      action: `getWebMcpToolCalls(${JSON.stringify(args ?? {})})`,
+      action: {kind: 'call', code: `getWebMcpToolCalls(${JSON.stringify(args ?? {})})`},
     };
   }
 

@@ -17,6 +17,7 @@ import {
   type OriginLockCapability,
   PermissionPrompt,
   type ServerLoggingCapability,
+  type StepAction,
   ToolAnnotation,
   type ToolArgs,
   ToolName,
@@ -89,7 +90,7 @@ export class GetStorageValuesTool implements DataTool<GetStorageValuesArgs, GetS
 
   displayInfoFromArgs(args: GetStorageValuesArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     let title: string;
     switch (args.type) {
@@ -104,7 +105,10 @@ export class GetStorageValuesTool implements DataTool<GetStorageValuesArgs, GetS
     }
     return {
       title,
-      action: `getStorageValues('${args.type}', ${JSON.stringify(args.keys)}, ${JSON.stringify(args.origins)})`,
+      action: {
+        kind: 'call',
+        code: `getStorageValues('${args.type}', ${JSON.stringify(args.keys)}, ${JSON.stringify(args.origins)})`,
+      },
     };
   }
 

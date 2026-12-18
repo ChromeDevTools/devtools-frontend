@@ -54,7 +54,10 @@ describe('GetTraceResourceContentTool', () => {
     const tool = new GetTraceResourceContentTool();
     const displayInfo = tool.displayInfoFromArgs({url: 'https://example.com/script.js'});
     assert.strictEqual(displayInfo.title, 'Looking at resource content');
-    assert.strictEqual(displayInfo.action, 'getTraceResourceContent(\'https://example.com/script.js\')');
+    assert.deepEqual(
+        displayInfo.action,
+        {kind: 'call', code: 'getTraceResourceContent(\'https://example.com/script.js\')'},
+    );
   });
 
   it('returns error when PerformanceTraceContext is not available', async () => {

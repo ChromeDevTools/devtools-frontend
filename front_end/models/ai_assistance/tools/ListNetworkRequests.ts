@@ -18,6 +18,7 @@ import {
   type OriginLockCapability,
   PermissionPrompt,
   resolveOriginFromLock,
+  type StepAction,
   type ToolArgs,
   ToolName,
 } from './Tool.js';
@@ -305,13 +306,13 @@ export class ListNetworkRequestsTool implements
 
   displayInfoFromArgs(args?: ListNetworkRequestsArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     const types = normalizeDisplayResourceTypes(args?.resourceTypes);
     const pageIdx = parseDisplayPageIdx(args?.pageIdx);
     return {
       title: formatDisplayTitle(types, pageIdx),
-      action: formatDisplayAction(types, pageIdx),
+      action: {kind: 'call', code: formatDisplayAction(types, pageIdx)},
     };
   }
 

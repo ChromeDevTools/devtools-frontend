@@ -36,7 +36,7 @@ describe('GetTraceEventByKeyTool', () => {
     const tool = new GetTraceEventByKeyTool();
     const displayInfo = tool.displayInfoFromArgs({eventKey: 'event-key-1'});
     assert.strictEqual(displayInfo.title, 'Looking at trace event');
-    assert.strictEqual(displayInfo.action, 'getTraceEventByKey(\'event-key-1\')');
+    assert.deepEqual(displayInfo.action, {kind: 'call', code: 'getTraceEventByKey(\'event-key-1\')'});
   });
 
   it('returns error when PerformanceTraceContext is not available', async () => {

@@ -13,6 +13,7 @@ import {
   isOriginAllowedByLock,
   type OriginLockCapability,
   PermissionPrompt,
+  type StepAction,
   type TargetCapability,
   type ToolArgs,
   ToolName,
@@ -77,13 +78,13 @@ export class ResolveDevtoolsNodePathTool implements DataTool<ResolveDevtoolsNode
   displayInfoFromArgs(params: ResolveDevtoolsNodePathArgs): {
     title: string,
     thought: string,
-    action: string,
+    action: StepAction,
   } {
     const selector = params.selector?.trim().replace(/^body\s*>\s*/i, '');
     return {
       title: selector ? `Resolving element (${selector})` : 'Resolving element path',
       thought: params.explanation,
-      action: `resolveDevtoolsNodePath('${params.path}')`,
+      action: {kind: 'call', code: `resolveDevtoolsNodePath('${params.path}')`},
     };
   }
 

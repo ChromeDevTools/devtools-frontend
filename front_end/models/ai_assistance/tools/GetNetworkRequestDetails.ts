@@ -16,6 +16,7 @@ import {
   type OriginLockCapability,
   PermissionPrompt,
   resolveOriginFromLock,
+  type StepAction,
   type ToolArgs,
   ToolName,
 } from './Tool.js';
@@ -69,11 +70,11 @@ export class GetNetworkRequestDetailsTool implements
 
   displayInfoFromArgs(args: GetNetworkRequestDetailsArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString(UIStringsNotTranslate.gettingNetworkRequestDetails),
-      action: `getNetworkRequestDetails(${args.id})`,
+      action: {kind: 'call', code: `getNetworkRequestDetails(${args.id})`},
     };
   }
 

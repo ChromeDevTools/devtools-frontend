@@ -316,8 +316,8 @@ interface SerializedSideEffectResponse extends Omit<SideEffectResponse, 'confirm
 export interface ActionResponse extends ToolCallEvent {
   type: ResponseType.ACTION;
   /**
-   * The structured action shown in the step and approval prompts, normalized
-   * from `displayInfoFromArgs().action`.
+   * The structured action shown in the step and approval prompts, from
+   * `displayInfoFromArgs().action` or overridden by `ToolApprovalResult.action`.
    */
   action?: StepAction;
   /**
@@ -780,18 +780,14 @@ export interface FunctionDeclaration<Args extends Record<string, unknown>, Retur
    *
    * - `title`: the step heading, sent as `TITLE`.
    * - `thought`: optional explanation shown in the step, sent as `THOUGHT`.
-   * - `action`: the action shown in the step and approval prompts, sent as
-   *   `ACTION.action`. A plain string is normalized to `{kind: 'call', code}`
-   *   (a readable form of the call, for example
-   *   `getInsightDetails('NAVIGATION_0', 'LCPBreakdown')`, that is never
-   *   executed). Tools that run JavaScript in the page return
-   *   `{kind: 'javascript', code}`.
+   * - `action`: the structured `StepAction` shown in the step and approval
+   *   prompts, sent as `ACTION.action`. See `StepAction` for available kinds.
    * - `suggestions`: `AiAgent` does not use this field.
    */
   displayInfoFromArgs?: (
       args: Args,
       ) => {
-    title?: string, thought?: string, action?: string|StepAction, suggestions?: [string, ...string[]],
+    title?: string, thought?: string, action?: StepAction, suggestions?: [string, ...string[]],
   };
   /**
    * Choices the permission prompt offers when the handler returns
@@ -1556,8 +1552,7 @@ export abstract class AiAgent<T> {
     let action: StepAction|undefined;
     if (call.displayInfoFromArgs) {
       const {title, thought, action: callAction} = call.displayInfoFromArgs(args);
-      action =
-          typeof callAction === 'string' ? (callAction ? {kind: 'call', code: callAction} : undefined) : callAction;
+      action = callAction;
       if (title) {
         yield {
           type: ResponseType.TITLE,

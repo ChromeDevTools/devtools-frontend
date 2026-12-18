@@ -11,6 +11,7 @@ import {
   type DataTool,
   type LighthouseReportCapability,
   PermissionPrompt,
+  type StepAction,
   type ToolArgs,
   ToolName,
 } from './Tool.js';
@@ -41,10 +42,10 @@ export class GetLighthouseAuditsTool implements
     required: ['categoryId'],
   };
 
-  displayInfoFromArgs(params: GetLighthouseAuditsArgs): {title: string, action: string} {
+  displayInfoFromArgs(params: GetLighthouseAuditsArgs): {title: string, action: StepAction} {
     return {
       title: `Getting Lighthouse audits for ${params.categoryId}`,
-      action: `getLighthouseAudits('${params.categoryId}')`,
+      action: {kind: 'call', code: `getLighthouseAudits('${params.categoryId}')`},
     };
   }
 

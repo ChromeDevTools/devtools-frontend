@@ -331,8 +331,11 @@ describe('GetSourceContentTool', () => {
 
     describe('displayInfoFromArgs', () => {
       it('shows the offset in the action only when it is set', () => {
-        assert.strictEqual(tool.displayInfoFromArgs({id: 1}).action, 'getSourceContent(1)');
-        assert.strictEqual(tool.displayInfoFromArgs({id: 1, offset: 10_000}).action, 'getSourceContent(1, 10000)');
+        assert.deepEqual(tool.displayInfoFromArgs({id: 1}).action, {kind: 'call', code: 'getSourceContent(1)'});
+        assert.deepEqual(
+            tool.displayInfoFromArgs({id: 1, offset: 10_000}).action,
+            {kind: 'call', code: 'getSourceContent(1, 10000)'},
+        );
       });
 
       it('names a listed file in the title', () => {

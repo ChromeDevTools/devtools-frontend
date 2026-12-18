@@ -1455,7 +1455,8 @@ describe('AiAgent', () => {
             properties: {},
             required: [],
           },
-          displayInfoFromArgs: () => ({title: 'Running testFn', thought: 'Because', action: 'testFn()'}),
+          displayInfoFromArgs: () =>
+              ({title: 'Running testFn', thought: 'Because', action: {kind: 'call', code: 'testFn()'}}),
           handler: async (_args, options) => {
             if (needsApproval && !options?.approved) {
               return {requiresApproval: true, description: 'test approval'};
@@ -2059,7 +2060,7 @@ describe('AiAgent', () => {
           description: 'test',
           parameters: {type: Host.AidaClient.ParametersTypes.OBJECT, description: '', properties: {}, required: []},
           handler: async () => ({result: 'ok'}),
-          displayInfoFromArgs: () => ({action: 'testFn'}),
+          displayInfoFromArgs: () => ({action: {kind: 'call', code: 'testFn'}}),
         });
 
         await Array.fromAsync(agent.run('query 1', {selected: null}));

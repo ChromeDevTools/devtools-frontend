@@ -15,6 +15,7 @@ import {
   type OriginLockCapability,
   PermissionPrompt,
   resolveOriginFromLock,
+  type StepAction,
   type ToolArgs,
   ToolName,
 } from './Tool.js';
@@ -108,11 +109,14 @@ export class GetSourceContentTool implements
 
   displayInfoFromArgs(args: GetSourceContentArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: titleFromArgs(args),
-      action: args.offset ? `getSourceContent(${args.id}, ${args.offset})` : `getSourceContent(${args.id})`,
+      action: {
+        kind: 'call',
+        code: args.offset ? `getSourceContent(${args.id}, ${args.offset})` : `getSourceContent(${args.id})`,
+      },
     };
   }
 

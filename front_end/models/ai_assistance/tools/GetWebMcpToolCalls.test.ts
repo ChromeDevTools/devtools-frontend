@@ -396,7 +396,7 @@ describe('GetWebMcpToolCallsTool', () => {
         tool.displayInfoFromArgs({toolId: 'tool-1', status: Protocol.WebMCP.InvocationStatus.Error}),
         {
           title: 'Getting WebMCP tool calls',
-          action: 'getWebMcpToolCalls({"toolId":"tool-1","status":"Error"})',
+          action: {kind: 'call', code: 'getWebMcpToolCalls({"toolId":"tool-1","status":"Error"})'},
         },
     );
   });

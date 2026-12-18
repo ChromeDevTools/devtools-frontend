@@ -1380,9 +1380,9 @@ describe('ListSourcesTool', () => {
 
   describe('displayInfoFromArgs', () => {
     it('omits page from title and action when pageIdx is omitted or invalid', () => {
-      const expected = {
+      const expected: {title: string, action: AiAssistance.Tool.StepAction} = {
         title: 'Listing workspace sources',
-        action: 'listSources()',
+        action: {kind: 'call', code: 'listSources()'},
       };
       assert.deepEqual(tool.displayInfoFromArgs(), expected);
       assert.deepEqual(tool.displayInfoFromArgs({}), expected);
@@ -1394,11 +1394,11 @@ describe('ListSourcesTool', () => {
     it('includes page number in title and pageIdx in action when pageIdx is non-negative', () => {
       assert.deepEqual(tool.displayInfoFromArgs({pageIdx: 0}), {
         title: 'Listing workspace sources (page 1)',
-        action: 'listSources({pageIdx: 0})',
+        action: {kind: 'call', code: 'listSources({pageIdx: 0})'},
       });
       assert.deepEqual(tool.displayInfoFromArgs({pageIdx: 1}), {
         title: 'Listing workspace sources (page 2)',
-        action: 'listSources({pageIdx: 1})',
+        action: {kind: 'call', code: 'listSources({pageIdx: 1})'},
       });
     });
   });

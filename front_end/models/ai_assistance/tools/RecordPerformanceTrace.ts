@@ -16,6 +16,7 @@ import {
   type PerformanceRecordingCapability,
   PermissionPrompt,
   resolveLiveTargetForOriginLock,
+  type StepAction,
   type TargetCapability,
   ToolName,
 } from './Tool.js';
@@ -44,11 +45,11 @@ export class RecordPerformanceTraceTool implements
 
   displayInfoFromArgs(): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString(UIStringsNotTranslate.recordingPerformanceTrace),
-      action: 'recordPerformanceTrace()',
+      action: {kind: 'call', code: 'recordPerformanceTrace()'},
     };
   }
 

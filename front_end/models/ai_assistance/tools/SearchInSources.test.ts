@@ -695,7 +695,7 @@ describe('SearchInSources helpers', () => {
       };
       assert.deepEqual(tool.displayInfoFromArgs(args), {
         title: 'Searching sources for "checkout"',
-        action: 'searchInSources({query: "checkout"})',
+        action: {kind: 'call', code: 'searchInSources({query: "checkout"})'},
       });
 
       const response = await tool.handler(args, originContext());
@@ -731,28 +731,28 @@ describe('SearchInSources helpers', () => {
 
       assert.deepEqual(tool.displayInfoFromArgs({query: 'foo'}), {
         title: 'Searching sources for "foo"',
-        action: 'searchInSources({query: "foo"})',
+        action: {kind: 'call', code: 'searchInSources({query: "foo"})'},
       });
       assert.deepEqual(tool.displayInfoFromArgs({query: 'foo', id}), {
         title: 'Searching app.js for "foo"',
-        action: `searchInSources({query: "foo", id: ${id}})`,
+        action: {kind: 'call', code: `searchInSources({query: "foo", id: ${id}})`},
       });
       assert.deepEqual(tool.displayInfoFromArgs({query: 'foo', id: 999}), {
         title: 'Searching sources for "foo"',
-        action: 'searchInSources({query: "foo", id: 999})',
+        action: {kind: 'call', code: 'searchInSources({query: "foo", id: 999})'},
       });
       assert.deepEqual(tool.displayInfoFromArgs({query: 'foo', caseSensitive: true}), {
         title: 'Searching sources for "foo"',
-        action: 'searchInSources({query: "foo", caseSensitive: true})',
+        action: {kind: 'call', code: 'searchInSources({query: "foo", caseSensitive: true})'},
       });
       const longQuery = 'a'.repeat(50);
       assert.deepEqual(tool.displayInfoFromArgs({query: longQuery}), {
         title: `Searching sources for "${'a'.repeat(39)}…"`,
-        action: `searchInSources({query: "${longQuery}"})`,
+        action: {kind: 'call', code: `searchInSources({query: "${longQuery}"})`},
       });
       assert.deepEqual(tool.displayInfoFromArgs({query: ''}), {
         title: 'Searching workspace sources',
-        action: 'searchInSources({query: ""})',
+        action: {kind: 'call', code: 'searchInSources({query: ""})'},
       });
     });
   });

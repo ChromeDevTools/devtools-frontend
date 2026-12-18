@@ -328,7 +328,7 @@ describe('ListWebMcpToolsTool', () => {
   it('formats display info', () => {
     assert.deepEqual(tool.displayInfoFromArgs(), {
       title: 'Listing WebMCP tools',
-      action: 'listWebMcpTools()',
+      action: {kind: 'call', code: 'listWebMcpTools()'},
     });
   });
 });

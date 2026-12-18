@@ -15,6 +15,7 @@ import {
   type DataTool,
   type OriginLockCapability,
   PermissionPrompt,
+  type StepAction,
   ToolName,
 } from './Tool.js';
 
@@ -46,11 +47,11 @@ export class GetStorageBreakdownTool implements
 
   displayInfoFromArgs(): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString('Retrieving storage breakdown'),
-      action: 'getStorageBreakdown()',
+      action: {kind: 'call', code: 'getStorageBreakdown()'},
     };
   }
 

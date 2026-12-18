@@ -13,6 +13,7 @@ import {
   isOriginAllowedByLock,
   type OriginLockCapability,
   PermissionPrompt,
+  type StepAction,
   type TargetCapability,
   ToolName,
 } from './Tool.js';
@@ -49,11 +50,11 @@ export class ListWebMcpToolsTool implements
 
   displayInfoFromArgs(): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString('Listing WebMCP tools'),
-      action: 'listWebMcpTools()',
+      action: {kind: 'call', code: 'listWebMcpTools()'},
     };
   }
 

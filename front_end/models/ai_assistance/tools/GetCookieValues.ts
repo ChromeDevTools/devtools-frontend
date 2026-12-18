@@ -19,6 +19,7 @@ import {
   type OriginLockCapability,
   PermissionPrompt,
   type ServerLoggingCapability,
+  type StepAction,
   ToolAnnotation,
   type ToolArgs,
   ToolName,
@@ -73,11 +74,14 @@ export class GetCookieValuesTool implements DataTool<GetCookieValuesArgs, GetCoo
 
   displayInfoFromArgs(args: GetCookieValuesArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString('Reading cookie values and metadata'),
-      action: `getCookieValues(${JSON.stringify(args?.cookieNames ?? [])}, ${JSON.stringify(args?.origins ?? [])})`,
+      action: {
+        kind: 'call',
+        code: `getCookieValues(${JSON.stringify(args?.cookieNames ?? [])}, ${JSON.stringify(args?.origins ?? [])})`,
+      },
     };
   }
 

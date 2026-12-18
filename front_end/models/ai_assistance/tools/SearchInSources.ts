@@ -21,6 +21,7 @@ import {
   type OriginLockState,
   PermissionPrompt,
   resolveOriginFromLock,
+  type StepAction,
   type ToolArgs,
   type ToolErrorResult,
   ToolName,
@@ -85,7 +86,7 @@ export class SearchInSourcesTool implements
 
   displayInfoFromArgs(args: SearchInSourcesArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     const parts = [`query: ${JSON.stringify(args.query)}`];
     if (args.id !== undefined && args.id !== null) {
@@ -94,7 +95,7 @@ export class SearchInSourcesTool implements
     if (args.caseSensitive !== undefined && args.caseSensitive !== null) {
       parts.push(`caseSensitive: ${args.caseSensitive}`);
     }
-    const action = `searchInSources({${parts.join(', ')}})`;
+    const action: StepAction = {kind: 'call', code: `searchInSources({${parts.join(', ')}})`};
 
     if (!args.query) {
       return {

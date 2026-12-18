@@ -311,7 +311,7 @@ describe('GetWebMcpToolDetailsTool', () => {
   it('formats display info', () => {
     assert.deepEqual(tool.displayInfoFromArgs({toolIds: ['tool-1', 'tool-2']}), {
       title: 'Getting WebMCP tool details',
-      action: 'getWebMcpToolDetails(["tool-1","tool-2"])',
+      action: {kind: 'call', code: 'getWebMcpToolDetails(["tool-1","tool-2"])'},
     });
   });
 });

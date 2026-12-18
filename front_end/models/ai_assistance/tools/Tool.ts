@@ -455,18 +455,14 @@ export interface BaseTool<ArgsType extends ToolArgs = ToolArgs> {
    *
    * - `title`: the step heading, sent as `TITLE`.
    * - `thought`: optional explanation shown in the step, sent as `THOUGHT`.
-   * - `action`: the action shown in the step and approval prompts, sent as
-   *   `ACTION.action`. A plain string is normalized to `{kind: 'call', code}`
-   *   (a readable form of the call, for example
-   *   `getInsightDetails('NAVIGATION_0', 'LCPBreakdown')`, that is never
-   *   executed). Tools that run JavaScript in the page return
-   *   `{kind: 'javascript', code}`.
+   * - `action`: the structured `StepAction` shown in the step and approval
+   *   prompts, sent as `ACTION.action`. See `StepAction` for available kinds.
    * - `suggestions`: `AiAgent` does not use this field.
    */
   readonly displayInfoFromArgs?: (
       args: ArgsType,
       ) => {
-    title?: string, thought?: string, action?: string|StepAction, suggestions?: [string, ...string[]],
+    title?: string, thought?: string, action?: StepAction, suggestions?: [string, ...string[]],
   };
   readonly annotations?: ToolAnnotation[];
 }

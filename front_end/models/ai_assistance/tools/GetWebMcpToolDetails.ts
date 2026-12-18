@@ -16,6 +16,7 @@ import {
   isOriginAllowedByLock,
   type OriginLockCapability,
   PermissionPrompt,
+  type StepAction,
   type TargetCapability,
   type ToolArgs,
   ToolName,
@@ -110,11 +111,11 @@ export class GetWebMcpToolDetailsTool implements DataTool<GetWebMcpToolDetailsAr
 
   displayInfoFromArgs(args: GetWebMcpToolDetailsArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString('Getting WebMCP tool details'),
-      action: `getWebMcpToolDetails(${JSON.stringify(args?.toolIds ?? [])})`,
+      action: {kind: 'call', code: `getWebMcpToolDetails(${JSON.stringify(args?.toolIds ?? [])})`},
     };
   }
 

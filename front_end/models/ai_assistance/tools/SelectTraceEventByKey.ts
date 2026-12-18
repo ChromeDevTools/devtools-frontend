@@ -13,6 +13,7 @@ import {
   type DataTool,
   type PerformanceTraceCapability,
   PermissionPrompt,
+  type StepAction,
   type ToolArgs,
   ToolName,
 } from './Tool.js';
@@ -49,11 +50,11 @@ export class SelectTraceEventByKeyTool implements
 
   displayInfoFromArgs(params: SelectTraceEventByKeyArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString(UIStringsNotTranslate.selectingTraceEvent),
-      action: `selectTraceEventByKey('${params.eventKey}')`,
+      action: {kind: 'call', code: `selectTraceEventByKey('${params.eventKey}')`},
     };
   }
 

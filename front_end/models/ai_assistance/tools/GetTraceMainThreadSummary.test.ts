@@ -37,7 +37,7 @@ describe('GetTraceMainThreadSummaryTool', () => {
     const tool = new GetTraceMainThreadSummaryTool();
     const displayInfo = tool.displayInfoFromArgs({label: 'nav-to-lcp'});
     assert.strictEqual(displayInfo.title, 'Main thread activity: nav-to-lcp');
-    assert.strictEqual(displayInfo.action, 'getTraceMainThreadSummary(\'nav-to-lcp\')');
+    assert.deepEqual(displayInfo.action, {kind: 'call', code: 'getTraceMainThreadSummary(\'nav-to-lcp\')'});
   });
 
   it('returns error when PerformanceTraceContext is not available', async () => {

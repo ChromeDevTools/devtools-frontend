@@ -342,14 +342,20 @@ describe('GetStorageValuesTool', () => {
     const tool = new AiAssistance.GetStorageValues.GetStorageValuesTool();
     const info = tool.displayInfoFromArgs({type: 'localStorage', keys: ['key1'], origins: ['https://example.com']});
     assert.strictEqual(info.title, 'Reading local storage values');
-    assert.strictEqual(info.action, 'getStorageValues(\'localStorage\', ["key1"], ["https://example.com"])');
+    assert.deepEqual(info.action, {
+      kind: 'call',
+      code: 'getStorageValues(\'localStorage\', ["key1"], ["https://example.com"])',
+    });
   });
 
   it('returns correct displayInfoFromArgs for sessionStorage', () => {
     const tool = new AiAssistance.GetStorageValues.GetStorageValuesTool();
     const info = tool.displayInfoFromArgs({type: 'sessionStorage', keys: ['key1'], origins: ['https://example.com']});
     assert.strictEqual(info.title, 'Reading session storage values');
-    assert.strictEqual(info.action, 'getStorageValues(\'sessionStorage\', ["key1"], ["https://example.com"])');
+    assert.deepEqual(info.action, {
+      kind: 'call',
+      code: 'getStorageValues(\'sessionStorage\', ["key1"], ["https://example.com"])',
+    });
   });
 
   it('omits non-existent keys from returned values', async () => {

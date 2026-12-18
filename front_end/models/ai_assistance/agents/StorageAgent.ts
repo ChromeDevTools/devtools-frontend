@@ -140,7 +140,7 @@ export class StorageAgent extends AiAgent<StorageItem> {
       displayInfoFromArgs: () => {
         return {
           title: lockedString('Listing page origins'),
-          action: 'listPageOrigins()',
+          action: {kind: 'call', code: 'listPageOrigins()'},
         };
       },
       handler: async () => {
@@ -204,7 +204,7 @@ export class StorageAgent extends AiAgent<StorageItem> {
       displayInfoFromArgs: args => {
         return {
           title: lockedString('Reading storage keys'),
-          action: `listStorageKeys('${args.type}', ${JSON.stringify(args.origins)})`,
+          action: {kind: 'call', code: `listStorageKeys('${args.type}', ${JSON.stringify(args.origins)})`},
         };
       },
 
@@ -289,8 +289,11 @@ export class StorageAgent extends AiAgent<StorageItem> {
       displayInfoFromArgs: args => {
         return {
           title: lockedString('Reading storage values'),
-          action: `getStorageValues('${args.type}', ${JSON.stringify(args.keys)}, ${JSON.stringify(args.origins)}${
-              args.storageKey ? `, '${args.storageKey}'` : ''})`,
+          action: {
+            kind: 'call',
+            code: `getStorageValues('${args.type}', ${JSON.stringify(args.keys)}, ${JSON.stringify(args.origins)}${
+                args.storageKey ? `, '${args.storageKey}'` : ''})`,
+          },
         };
       },
 
@@ -391,7 +394,7 @@ export class StorageAgent extends AiAgent<StorageItem> {
       displayInfoFromArgs: args => {
         return {
           title: lockedString('Reading cookies'),
-          action: `listCookies(${JSON.stringify(args.origins)})`,
+          action: {kind: 'call', code: `listCookies(${JSON.stringify(args.origins)})`},
         };
       },
       handler: async args => {
@@ -451,7 +454,10 @@ export class StorageAgent extends AiAgent<StorageItem> {
       displayInfoFromArgs: args => {
         return {
           title: lockedString('Reading cookie values and metadata'),
-          action: `getCookieValues(${JSON.stringify(args.cookieNames)}, ${JSON.stringify(args.origins)})`,
+          action: {
+            kind: 'call',
+            code: `getCookieValues(${JSON.stringify(args.cookieNames)}, ${JSON.stringify(args.origins)})`,
+          },
         };
       },
       handler: async (args, options) => {
@@ -531,7 +537,7 @@ export class StorageAgent extends AiAgent<StorageItem> {
       displayInfoFromArgs: () => {
         return {
           title: lockedString('Retrieving storage breakdown'),
-          action: 'getStorageBreakdown()',
+          action: {kind: 'call', code: 'getStorageBreakdown()'},
         };
       },
       handler: async () => {

@@ -43,7 +43,10 @@ describe('GetTraceFunctionCodeTool', () => {
     const tool = new GetTraceFunctionCodeTool();
     const displayInfo = tool.displayInfoFromArgs({scriptUrl: 'https://example.com/app.js', line: 10, column: 5});
     assert.strictEqual(displayInfo.title, 'Looking up function code');
-    assert.strictEqual(displayInfo.action, 'getTraceFunctionCode(\'https://example.com/app.js\', 10, 5)');
+    assert.deepEqual(
+        displayInfo.action,
+        {kind: 'call', code: 'getTraceFunctionCode(\'https://example.com/app.js\', 10, 5)'},
+    );
   });
 
   it('returns error when PerformanceTraceContext is not available', async () => {

@@ -12,6 +12,7 @@ import {
   type DataTool,
   type PerformanceTraceCapability,
   PermissionPrompt,
+  type StepAction,
   type ToolArgs,
   ToolName,
 } from './Tool.js';
@@ -74,11 +75,11 @@ export class GetTraceFunctionCodeTool implements
 
   displayInfoFromArgs(params: GetTraceFunctionCodeArgs): {
     title: string,
-    action: string,
+    action: StepAction,
   } {
     return {
       title: lockedString(UIStringsNotTranslate.lookingUpFunctionCode),
-      action: `getTraceFunctionCode('${params.scriptUrl}', ${params.line}, ${params.column})`,
+      action: {kind: 'call', code: `getTraceFunctionCode('${params.scriptUrl}', ${params.line}, ${params.column})`},
     };
   }
 

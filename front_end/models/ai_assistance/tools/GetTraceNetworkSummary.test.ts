@@ -37,7 +37,7 @@ describe('GetTraceNetworkSummaryTool', () => {
     const tool = new GetTraceNetworkSummaryTool();
     const displayInfo = tool.displayInfoFromArgs({min: 10, max: 50});
     assert.strictEqual(displayInfo.title, 'Network activity summary');
-    assert.strictEqual(displayInfo.action, 'getTraceNetworkSummary({min: 10, max: 50})');
+    assert.deepEqual(displayInfo.action, {kind: 'call', code: 'getTraceNetworkSummary({min: 10, max: 50})'});
   });
 
   it('returns error when PerformanceTraceContext is not available', async () => {

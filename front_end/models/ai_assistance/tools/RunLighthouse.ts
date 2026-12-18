@@ -15,6 +15,7 @@ import {
   type OriginLockCapability,
   PermissionPrompt,
   resolveLiveTargetForOriginLock,
+  type StepAction,
   type TargetCapability,
   type ToolArgs,
   ToolName,
@@ -70,12 +71,12 @@ export class RunLighthouseTool implements
     required: ['explanation', 'categoryId', 'mode'],
   };
 
-  displayInfoFromArgs(params: RunLighthouseArgs): {title: string, thought: string, action: string} {
+  displayInfoFromArgs(params: RunLighthouseArgs): {title: string, thought: string, action: StepAction} {
     const mode = resolveMode(params);
     return {
       title: `Running Lighthouse audits: ${params.categoryId} (${mode})`,
       thought: params.explanation,
-      action: `runLighthouse('${params.categoryId}', '${mode}')`,
+      action: {kind: 'call', code: `runLighthouse('${params.categoryId}', '${mode}')`},
     };
   }
 

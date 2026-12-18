@@ -36,7 +36,7 @@ describe('GetNetworkRequestDetailsTool', () => {
     const displayInfo = tool.displayInfoFromArgs({id: 'req123'});
 
     assert.strictEqual(displayInfo.title, 'Getting network request details');
-    assert.strictEqual(displayInfo.action, 'getNetworkRequestDetails(req123)');
+    assert.deepEqual(displayInfo.action, {kind: 'call', code: 'getNetworkRequestDetails(req123)'});
   });
 
   it('retrieves details successfully', async () => {

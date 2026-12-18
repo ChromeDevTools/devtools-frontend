@@ -142,4 +142,49 @@ describe('validator', () => {
       await fs.promises.rm(tempDir, {recursive: true, force: true});
     }
   });
+
+  it('throws on upward layer rule violation added to an ancestor BUILD.gn during update', async () => {
+    const tempDir = await fs.promises.mkdtemp(
+        path.join(import.meta.dirname, 'gn-test-'),
+    );
+    const demoDir = path.join(tempDir, 'front_end', 'core', 'demo');
+    const subDir = path.join(demoDir, 'sub');
+    const otherDir = path.join(tempDir, 'front_end', 'models', 'other');
+    await fs.promises.mkdir(subDir, {recursive: true});
+    await fs.promises.mkdir(otherDir, {recursive: true});
+
+    await fs.promises.writeFile(
+        path.join(otherDir, 'BUILD.gn'),
+        'devtools_module("other") {\n  sources = [ "Other.ts" ]\n}\n' +
+            'devtools_entrypoint("bundle") {\n  entrypoint = "other.ts"\n  ts_deps = [ ":other" ]\n}\n',
+    );
+    await fs.promises.writeFile(path.join(otherDir, 'Other.ts'), 'export const value = 1;\n');
+    await fs.promises.writeFile(path.join(otherDir, 'other.ts'), 'export {value} from \'./Other.js\';\n');
+
+    await fs.promises.writeFile(
+        path.join(demoDir, 'BUILD.gn'),
+        'devtools_module("demo") {\n  sources = [ "sub/child.ts" ]\n}\n',
+    );
+    await fs.promises.writeFile(
+        path.join(subDir, 'BUILD.gn'),
+        'devtools_module("sub") {\n  sources = [ "other.ts" ]\n}\n',
+    );
+    await fs.promises.writeFile(
+        path.join(subDir, 'child.ts'),
+        'import {value} from \'../../../models/other/other.js\';\nexport const child = value;\n',
+    );
+    await fs.promises.writeFile(path.join(subDir, 'other.ts'), 'export const other = 1;\n');
+
+    let thrownError: Error|undefined;
+    try {
+      await checkDepsGn(tempDir, ['front_end/core/demo/sub/child.ts'], false);
+    } catch (e) {
+      if (e instanceof Error) {
+        thrownError = e;
+      }
+    }
+    assert.isDefined(thrownError);
+    assert.include(thrownError.message, 'upward layer dependency: core -> models');
+    assert.include(thrownError.message, '//front_end/core/demo:demo');
+  });
 });

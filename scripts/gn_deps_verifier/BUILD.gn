@@ -19,6 +19,7 @@ ts_type_check("gn_deps_verifier") {
   rootdir = ".."
 
   sources = [
+    "checks/gn_rules.ts",
     "cli.ts",
     "extractors/gn_ast_extractor.ts",
     "extractors/typescript_analyzer.ts",
@@ -27,6 +28,7 @@ ts_type_check("gn_deps_verifier") {
     "gn_ast/gn_ast_factory.ts",
     "gn_ast/gn_ast_types.ts",
     "gn_ast/gn_ast_visitor.ts",
+    "tests/checks/gn_rules.test.ts",
     "tests/extractors/gn_ast_extractor.test.ts",
     "tests/extractors/typescript_analyzer.test.ts",
     "tests/extractors/typescript_import.test.ts",

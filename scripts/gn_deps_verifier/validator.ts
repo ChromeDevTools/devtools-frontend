@@ -5,9 +5,10 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+import {checkGnRules} from './checks/gn_rules.ts';
 import {GnAstExtractor} from './extractors/gn_ast_extractor.ts';
 import {TypeScriptAnalyzer} from './extractors/typescript_analyzer.ts';
-import {getGnBinary} from './gn_ast/gn_ast.ts';
+import {getGnBinary, type GnBuildFile} from './gn_ast/gn_ast.ts';
 import {logger} from './utils/debug.ts';
 import {isNotFoundError} from './utils/error.ts';
 import {updateBuildGnFiles} from './utils/gn_ast_updater.ts';
@@ -16,7 +17,7 @@ export async function checkDepsGn(
     rootDir: string,
     files: string[],
     dryRun = false,
-) {
+    ): Promise<void> {
   // Fail fast if GN binary is not available.
   getGnBinary(rootDir);
 
@@ -62,10 +63,19 @@ export async function checkDepsGn(
       }),
   );
 
+  const requestedBuildFiles =
+      (await Promise.all(extractionResult.buildFiles.values())).filter((bf): bf is GnBuildFile => bf !== null);
+
   logger(`Phase 2: Analyzing TypeScript dependencies...`);
   const analyzer = TypeScriptAnalyzer.create(rootDir);
   const requiredDeps = await analyzer.analyze(files);
 
   logger(`Phase 3: Updating BUILD.gn ASTs...`);
   await updateBuildGnFiles(requiredDeps, rootDir, dryRun);
+
+  logger(`Phase 4: Checking GN build rules...`);
+  const ruleViolations = checkGnRules(requestedBuildFiles.flatMap(bf => [...bf.targets.values()]), rootDir);
+  if (ruleViolations.length > 0) {
+    throw new Error(ruleViolations.map(v => `${v.file}: ${v.message}`).join('\n'));
+  }
 }

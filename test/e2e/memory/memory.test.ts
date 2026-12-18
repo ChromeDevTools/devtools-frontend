@@ -12,7 +12,6 @@ import {describe, it, setup} from '../conductor/mocha-interface.js';
 import {
   changeAllocationSampleViewViaDropdown,
   changeViewViaDropdown,
-  checkRetainerChainSatisfies,
   clickOnContextMenuForRetainer,
   expandFocusedRow,
   findSearchResult,
@@ -276,21 +275,24 @@ describe('The Memory Panel', function() {
   });
 
   it('Shows a tooltip', async ({devToolsPage, inspectedPage}) => {
-    await inspectedPage.goToResource('memory/detached-dom-tree.html');
+    await inspectedPage.goToHtml(`
+      <script>
+        class RetainingWrapper {
+          constructor(node) {
+            this.retaining_wrapper = node;
+          }
+        }
+        window.holder = new RetainingWrapper(document.createElement('div'));
+      </script>
+    `);
     await navigateToMemoryTab(devToolsPage);
     await takeHeapSnapshot(devToolsPage, undefined);
     await waitForNonEmptyHeapSnapshotData(devToolsPage);
     await setSearchFilter(devToolsPage, 'Detached <div>');
-    await waitForSearchResultNumber(devToolsPage, 3);
-    await devToolsPage.waitForFunction(async () => {
-      if (await checkRetainerChainSatisfies(devToolsPage, retainerChain => {
-            return retainerChain.length > 0 && retainerChain[0].propertyName === 'retaining_wrapper';
-          })) {
-        return true;
-      }
-      await devToolsPage.click('[aria-label="Show next result"]');
-      return false;
-    });
+    await waitForSearchResultNumber(devToolsPage, 1);
+    await waitUntilRetainerChainSatisfies(
+        devToolsPage,
+        retainerChain => retainerChain.length > 0 && retainerChain[0].propertyName === 'retaining_wrapper');
     const rows = await getDataGridRows(devToolsPage, '.retaining-paths-view table.data');
     const propertyNameElement = await rows[0].$('span.property-name');
     await propertyNameElement!.hover();

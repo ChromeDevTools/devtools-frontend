@@ -64,7 +64,7 @@ describe('AI Assistance', function() {
   async function inspectNode(
       devToolsPage: DevToolsPage, selector: string, iframeId?: string, shadowRoot?: string): Promise<void> {
     await devToolsPage.click('#tab-console');
-    await devToolsPage.click('aria/Console prompt');
+    const consoleElement = await devToolsPage.click('.console-prompt-editor-container');
     let inspectText = `inspect(document.querySelector(${JSON.stringify(selector)}))`;
     if (iframeId) {
       inspectText = `inspect(document.querySelector('iframe#${iframeId}').contentDocument.querySelector((${
@@ -74,7 +74,15 @@ describe('AI Assistance', function() {
       inspectText = `inspect(document.querySelector(${JSON.stringify(shadowRoot)}).shadowRoot.querySelector((${
           JSON.stringify(selector)})))`;
     }
-    await devToolsPage.typeText(inspectText);
+    await devToolsPage.pasteText(inspectText);
+    const line = await devToolsPage.waitFor('[aria-label="Console prompt"]', consoleElement);
+    const autocomplete = await devToolsPage.$('.cm-tooltip');
+    if (autocomplete && await autocomplete.evaluate(e => e.textContent)) {
+      await devToolsPage.pressKey('Escape');
+    }
+    await devToolsPage.waitForFunction(async () => {
+      return await line.evaluate((ln, msg) => ln.textContent === msg, inspectText);
+    });
     await devToolsPage.pressKey('Enter');
   }
 
@@ -110,8 +118,11 @@ describe('AI Assistance', function() {
   async function typeQuery(devtoolsPage: DevToolsPage, query: string): Promise<void> {
     await devtoolsPage.waitFor('textarea.chat-input');
     await devtoolsPage.scrollElementIntoView('textarea.chat-input');
-    await devtoolsPage.click('textarea.chat-input');
-    await devtoolsPage.typeText(query);
+    const input = await devtoolsPage.click('textarea.chat-input');
+    await devtoolsPage.pasteText(query);
+    await devtoolsPage.waitForFunction(async () => {
+      return await input.evaluate((el, expected) => (el as HTMLTextAreaElement).value === expected, query);
+    });
   }
 
   /**

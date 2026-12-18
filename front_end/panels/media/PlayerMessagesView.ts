@@ -4,11 +4,12 @@
 /* eslint-disable @devtools/no-imperative-dom-api */
 /* eslint-disable @devtools/no-lit-render-outside-of-view */
 
+import '../../ui/kit/kit.js';
 import '../../ui/legacy/legacy.js';
 
 import type * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
-import type * as Protocol from '../../generated/protocol.js';
+import * as Protocol from '../../generated/protocol.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
@@ -78,205 +79,86 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/media/PlayerMessagesView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
-const enum MessageLevelBitfield {
-  ERROR = 0b0001,
-  WARNING = 0b0010,
-  INFO = 0b0100,
-  DEBUG = 0b1000,
+const DEFAULT_LEVELS: readonly Protocol.Media.PlayerMessageLevel[] = [
+  Protocol.Media.PlayerMessageLevel.Error,
+  Protocol.Media.PlayerMessageLevel.Warning,
+  Protocol.Media.PlayerMessageLevel.Info,
+];
 
-  DEFAULT = 0b0111,  // Error, Warning, Info
-  ALL = 0b1111,      // Error, Warning, Info, Debug
-  CUSTOM = 0,
+const ALL_LEVELS: readonly Protocol.Media.PlayerMessageLevel[] = [
+  Protocol.Media.PlayerMessageLevel.Error,
+  Protocol.Media.PlayerMessageLevel.Warning,
+  Protocol.Media.PlayerMessageLevel.Info,
+  Protocol.Media.PlayerMessageLevel.Debug,
+];
+
+function levelLabel(level: Protocol.Media.PlayerMessageLevel): Common.UIString.LocalizedString {
+  switch (level) {
+    case Protocol.Media.PlayerMessageLevel.Error:
+      return i18nString(UIStrings.error);
+    case Protocol.Media.PlayerMessageLevel.Warning:
+      return i18nString(UIStrings.warning);
+    case Protocol.Media.PlayerMessageLevel.Info:
+      return i18nString(UIStrings.info);
+    case Protocol.Media.PlayerMessageLevel.Debug:
+      return i18nString(UIStrings.debug);
+  }
 }
 
-interface SelectableLevel {
-  title: string;
-  value: MessageLevelBitfield;
-  stringValue: string;
-  selectable?: boolean;
-  overwrite?: boolean;
+interface LevelMenuButtonOptions {
+  levelSummaryText: string;
+  selectedLevels: ReadonlySet<Protocol.Media.PlayerMessageLevel>;
+  onSelectDefault: () => void;
+  onSelectAll: () => void;
+  onToggleLevel: (level: Protocol.Media.PlayerMessageLevel) => void;
 }
 
-class MessageLevelSelector implements UI.SoftDropDown.Delegate<SelectableLevel> {
-  readonly #items: UI.ListModel.ListModel<SelectableLevel>;
-  readonly #view: PlayerMessagesView;
-  readonly #itemMap: Map<number, SelectableLevel>;
-  #hiddenLevels: string[];
-  #bitFieldValue: MessageLevelBitfield;
-  readonly #defaultTitle: Common.UIString.LocalizedString;
-  readonly #customTitle: Common.UIString.LocalizedString;
-  readonly #allTitle: Common.UIString.LocalizedString;
-  elementsForItems: WeakMap<SelectableLevel, ShadowRoot>;
-
-  constructor(items: UI.ListModel.ListModel<SelectableLevel>, view: PlayerMessagesView) {
-    this.#items = items;
-    this.#view = view;
-    this.#itemMap = new Map();
-
-    this.#hiddenLevels = [];
-
-    this.#bitFieldValue = MessageLevelBitfield.DEFAULT;
-
-    this.#defaultTitle = i18nString(UIStrings.default);
-    this.#customTitle = i18nString(UIStrings.custom);
-    this.#allTitle = i18nString(UIStrings.all);
-
-    this.elementsForItems = new WeakMap();
-  }
-
-  defaultTitle(): Common.UIString.LocalizedString {
-    return this.#defaultTitle;
-  }
-
-  setDefault(dropdown: UI.SoftDropDown.SoftDropDown<SelectableLevel>): void {
-    dropdown.selectItem(this.#items.at(0));
-  }
-
-  populate(): void {
-    const defaultLevel = {
-      title: this.#defaultTitle,
-      overwrite: true,
-      stringValue: '',
-      value: MessageLevelBitfield.DEFAULT,
-    };
-    this.#items.insert(this.#items.length, defaultLevel);
-    this.#itemMap.set(defaultLevel.value, defaultLevel);
-
-    const allLevel = {
-      title: this.#allTitle,
-      overwrite: true,
-      stringValue: '',
-      value: MessageLevelBitfield.ALL,
-    };
-    this.#items.insert(this.#items.length, allLevel);
-    this.#itemMap.set(allLevel.value, allLevel);
-
-    const errorLevel = {
-      title: i18nString(UIStrings.error),
-      overwrite: false,
-      stringValue: 'error',
-      value: MessageLevelBitfield.ERROR,
-    };
-    this.#items.insert(this.#items.length, errorLevel);
-    this.#itemMap.set(errorLevel.value, errorLevel);
-
-    const warningLevel = {
-      title: i18nString(UIStrings.warning),
-      overwrite: false,
-      stringValue: 'warning',
-      value: MessageLevelBitfield.WARNING,
-    };
-    this.#items.insert(this.#items.length, warningLevel);
-    this.#itemMap.set(warningLevel.value, warningLevel);
-
-    const infoLevel = {
-      title: i18nString(UIStrings.info),
-      overwrite: false,
-      stringValue: 'info',
-      value: MessageLevelBitfield.INFO,
-    };
-    this.#items.insert(this.#items.length, infoLevel);
-    this.#itemMap.set(infoLevel.value, infoLevel);
-
-    const debugLevel = {
-      title: i18nString(UIStrings.debug),
-      overwrite: false,
-      stringValue: 'debug',
-      value: MessageLevelBitfield.DEBUG,
-    };
-    this.#items.insert(this.#items.length, debugLevel);
-    this.#itemMap.set(debugLevel.value, debugLevel);
-  }
-
-  #renderItem(item: SelectableLevel, target: ShadowRoot|HTMLElement): void {
-    const checked = Boolean(item.value & this.#bitFieldValue);
-    // clang-format off
-    render(html`
-      <div class="media-messages-level-dropdown-element">
-        <div class="media-messages-level-dropdown-checkbox">
-          ${!item.overwrite && checked ? html`<div>\u2713</div>` : nothing}
-        </div>
-        <span class="media-messages-level-dropdown-text">${item.title}</span>
-      </div>
-    `, target, {host: this});
-    // clang-format on
-  }
-
-  #updateCheckMarks(): void {
-    this.#hiddenLevels = [];
-    for (const [key, item] of this.#itemMap) {
-      if (!item.overwrite) {
-        if (!(key & this.#bitFieldValue)) {
-          this.#hiddenLevels.push(item.stringValue);
-        }
-        const target = this.elementsForItems.get(item);
-        if (target) {
-          this.#renderItem(item, target);
-        }
-      }
+function renderLevelMenuButton(options: LevelMenuButtonOptions): LitTemplate {
+  const openMenu = (event: Event): void => {
+    const buttonElement = event.currentTarget as HTMLElement;
+    const buttonRect = buttonElement.getBoundingClientRect();
+    const contextMenu = new UI.ContextMenu.ContextMenu(event, {
+      x: buttonRect.left,
+      y: buttonRect.top + buttonElement.offsetHeight,
+      onSoftMenuClosed: () => setTimeout(() => buttonElement.removeAttribute('aria-expanded'), 50),
+    });
+    contextMenu.headerSection().appendItem(i18nString(UIStrings.default), options.onSelectDefault,
+                                           {jslogContext: 'default'});
+    contextMenu.headerSection().appendItem(i18nString(UIStrings.all), options.onSelectAll, {jslogContext: 'all'});
+    for (const level of ALL_LEVELS) {
+      contextMenu.defaultSection().appendCheckboxItem(
+          levelLabel(level), () => options.onToggleLevel(level),
+          {checked: options.selectedLevels.has(level), jslogContext: level});
     }
-  }
-
-  titleFor(item: SelectableLevel): string {
-    // This would make a lot more sense to have in |itemSelected|, but this
-    // method gets called first.
-    if (item.overwrite) {
-      this.#bitFieldValue = item.value;
-    } else {
-      this.#bitFieldValue ^= item.value;
-    }
-
-    if (this.#bitFieldValue === MessageLevelBitfield.DEFAULT) {
-      return this.#defaultTitle;
-    }
-
-    if (this.#bitFieldValue === MessageLevelBitfield.ALL) {
-      return this.#allTitle;
-    }
-
-    const potentialMatch = this.#itemMap.get(this.#bitFieldValue);
-    if (potentialMatch) {
-      return potentialMatch.title;
-    }
-
-    return this.#customTitle;
-  }
-
-  createElementForItem(item: SelectableLevel): Element {
-    const element = document.createElement('div');
-    const shadowRoot = UI.UIUtils.createShadowRootWithCoreStyles(element, {cssFile: playerMessagesViewStyles});
-    this.elementsForItems.set(item, shadowRoot);
-    this.#itemMap.set(item.value, item);
-    this.#renderItem(item, shadowRoot);
-    this.#updateCheckMarks();
-    this.#view.regenerateMessageDisplayCss(this.#hiddenLevels);
-    return element;
-  }
-
-  isItemSelectable(_item: SelectableLevel): boolean {
-    return true;
-  }
-
-  itemSelected(_item: SelectableLevel|null): void {
-    this.#updateCheckMarks();
-    this.#view.regenerateMessageDisplayCss(this.#hiddenLevels);
-  }
-
-  highlightedItemChanged(
-      _from: SelectableLevel|null, _to: SelectableLevel|null, _fromElement: Element|null,
-      _toElement: Element|null): void {
-  }
+    buttonElement.setAttribute('aria-expanded', 'true');
+    void contextMenu.show();
+  };
+  // clang-format off
+  return html`
+    <button
+        type="button"
+        class="toolbar-button toolbar-item toolbar-has-dropdown"
+        title=${options.levelSummaryText}
+        aria-label=${`${i18nString(UIStrings.logLevel)} ${options.levelSummaryText}`}
+        aria-haspopup="true"
+        jslog=${VisualLogging.dropDown('log-level').track({click: true})}
+        @click=${openMenu}>
+      <div class="toolbar-text">${options.levelSummaryText}</div>
+      <devtools-icon name="triangle-down" class="toolbar-dropdown-arrow"></devtools-icon>
+    </button>
+  `;
+  // clang-format on
 }
 
 interface MessageItem {
   type: 'message';
-  level: string;
+  level: Protocol.Media.PlayerMessageLevel;
   message: Protocol.Media.PlayerMessage;
 }
 
 interface ErrorItem {
   type: 'error';
-  level: 'error';
+  level: Protocol.Media.PlayerMessageLevel.Error;
   error: Protocol.Media.PlayerError;
 }
 
@@ -285,11 +167,9 @@ type MessageOrErrorItem = MessageItem|ErrorItem;
 export class PlayerMessagesView extends UI.Widget.VBox {
   readonly #headerPanel: HTMLElement;
   readonly #bodyPanel: HTMLElement;
-  #messageLevelSelector?: MessageLevelSelector;
   #items: MessageOrErrorItem[] = [];
-  #hiddenLevels: string[] = [];
+  #selectedLevels = new Set<Protocol.Media.PlayerMessageLevel>(DEFAULT_LEVELS);
   #filterString = '';
-  #dropDownItem?: UI.Toolbar.ToolbarItem;
   #filterInput?: UI.Toolbar.ToolbarInput;
 
   constructor() {
@@ -299,28 +179,43 @@ export class PlayerMessagesView extends UI.Widget.VBox {
     this.#headerPanel = this.contentElement.createChild('div', 'media-messages-header');
     this.#bodyPanel = this.contentElement.createChild('div', 'media-messages-body');
 
-    this.#dropDownItem = this.#createDropdown();
     this.#filterInput = this.#createFilterInput();
     this.performUpdate();
   }
 
-  #createDropdown(): UI.Toolbar.ToolbarItem {
-    const items = new UI.ListModel.ListModel<SelectableLevel>();
-    this.#messageLevelSelector = new MessageLevelSelector(items, this);
-    const dropDown = new UI.SoftDropDown.SoftDropDown<SelectableLevel>(items, this.#messageLevelSelector, 'log-level');
-    dropDown.setRowHeight(18);
-
-    this.#messageLevelSelector.populate();
-    this.#messageLevelSelector.setDefault(dropDown);
-
-    const dropDownItem = new UI.Toolbar.ToolbarItem(dropDown.element);
-    dropDownItem.element.classList.add('toolbar-has-dropdown');
-    dropDownItem.setEnabled(true);
-    dropDownItem.setTitle(this.#messageLevelSelector.defaultTitle());
-    UI.ARIAUtils.setLabel(dropDownItem.element,
-                          `${i18nString(UIStrings.logLevel)} ${this.#messageLevelSelector.defaultTitle()}`);
-    return dropDownItem;
+  #levelSummaryText(): Common.UIString.LocalizedString {
+    if (this.#selectedLevels.size === ALL_LEVELS.length) {
+      return i18nString(UIStrings.all);
+    }
+    if (this.#selectedLevels.size === DEFAULT_LEVELS.length &&
+        DEFAULT_LEVELS.every(level => this.#selectedLevels.has(level))) {
+      return i18nString(UIStrings.default);
+    }
+    if (this.#selectedLevels.size === 1) {
+      const [onlyLevel] = this.#selectedLevels;
+      return levelLabel(onlyLevel);
+    }
+    return i18nString(UIStrings.custom);
   }
+
+  #onSelectDefault = (): void => {
+    this.#selectedLevels = new Set(DEFAULT_LEVELS);
+    this.performUpdate();
+  };
+
+  #onSelectAll = (): void => {
+    this.#selectedLevels = new Set(ALL_LEVELS);
+    this.performUpdate();
+  };
+
+  #onToggleLevel = (level: Protocol.Media.PlayerMessageLevel): void => {
+    if (this.#selectedLevels.has(level)) {
+      this.#selectedLevels.delete(level);
+    } else {
+      this.#selectedLevels.add(level);
+    }
+    this.performUpdate();
+  };
 
   #createFilterInput(): UI.Toolbar.ToolbarInput {
     const filterInput = new UI.Toolbar.ToolbarFilter(i18nString(UIStrings.filterByLogMessages), 1, 1);
@@ -342,7 +237,13 @@ export class PlayerMessagesView extends UI.Widget.VBox {
     render(html`
       <devtools-toolbar class="media-messages-toolbar">
         <div class="toolbar-text">${i18nString(UIStrings.logLevel)}</div>
-        ${this.#dropDownItem?.element}
+        ${renderLevelMenuButton({
+          levelSummaryText: this.#levelSummaryText(),
+          selectedLevels: this.#selectedLevels,
+          onSelectDefault: this.#onSelectDefault,
+          onSelectAll: this.#onSelectAll,
+          onToggleLevel: this.#onToggleLevel,
+        })}
         <div class="toolbar-divider"></div>
         ${this.#filterInput?.element}
       </devtools-toolbar>
@@ -354,7 +255,7 @@ export class PlayerMessagesView extends UI.Widget.VBox {
     // clang-format off
     render(html`
       ${this.#items.map(item => {
-        const isUnselected = this.#isLevelHidden(item.level);
+        const isUnselected = !this.#selectedLevels.has(item.level);
         let isFiltered = false;
         if (this.#filterString !== '') {
           if (item.type === 'message') {
@@ -379,10 +280,6 @@ export class PlayerMessagesView extends UI.Widget.VBox {
     // clang-format on
   }
 
-  #isLevelHidden(level: string): boolean {
-    return this.#hiddenLevels.includes(level);
-  }
-
   #errorMatchesFilter(error: Protocol.Media.PlayerError, filter: string): boolean {
     if (error.errorType.includes(filter) || error.code.toString().includes(filter)) {
       return true;
@@ -403,11 +300,6 @@ export class PlayerMessagesView extends UI.Widget.VBox {
       }
     }
     return false;
-  }
-
-  regenerateMessageDisplayCss(hiddenLevels: string[]): void {
-    this.#hiddenLevels = hiddenLevels;
-    this.performUpdate();
   }
 
   #filterByString(userStringData: {data: string}): void {
@@ -485,7 +377,7 @@ export class PlayerMessagesView extends UI.Widget.VBox {
   }
 
   addError(error: Protocol.Media.PlayerError): void {
-    this.#items.push({type: 'error', level: 'error', error});
+    this.#items.push({type: 'error', level: Protocol.Media.PlayerMessageLevel.Error, error});
     this.performUpdate();
   }
 }

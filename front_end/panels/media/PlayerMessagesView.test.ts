@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
 import * as Protocol from '../../generated/protocol.js';
+import {findMenuItemWithLabel, getMenu, getMenuItemLabels} from '../../testing/ContextMenuHelpers.js';
 import {assertScreenshot, dispatchInputEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -15,6 +16,22 @@ import * as Media from './media.js';
 describe('PlayerMessagesView', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
+
+  function getLevelMenuButton(view: Media.PlayerMessagesView.PlayerMessagesView): HTMLButtonElement {
+    const button = view.contentElement.querySelector('button.toolbar-has-dropdown');
+    assert.instanceOf(button, HTMLButtonElement);
+    return button;
+  }
+
+  function invokeLevelMenuItem(view: Media.PlayerMessagesView.PlayerMessagesView, section: 'header'|'default',
+                               label: string): void {
+    const menu = getMenu(() => getLevelMenuButton(view).click());
+    const menuSection = section === 'header' ? menu.headerSection() : menu.defaultSection();
+    const item = findMenuItemWithLabel(menuSection, label);
+    assert.isDefined(item);
+    menu.invokeHandler(item.id());
+  }
+
   it('renders messages and errors correctly', async () => {
     const view = new Media.PlayerMessagesView.PlayerMessagesView();
     renderElementIntoDOM(view, {includeCommonStyles: true});
@@ -56,8 +73,7 @@ describe('PlayerMessagesView', () => {
       data: {extra: 'info'},
     } as Protocol.Media.PlayerError);
 
-    view.regenerateMessageDisplayCss([]);
-    view.performUpdate();
+    invokeLevelMenuItem(view, 'header', 'All');
 
     await assertScreenshot('media/PlayerMessagesView.png');
   });
@@ -65,6 +81,11 @@ describe('PlayerMessagesView', () => {
   it('filters messages by log level', () => {
     const view = new Media.PlayerMessagesView.PlayerMessagesView();
     renderElementIntoDOM(view);
+
+    view.addMessage({
+      level: Protocol.Media.PlayerMessageLevel.Debug,
+      message: 'Debug message',
+    } as Protocol.Media.PlayerMessage);
 
     view.addMessage({
       level: Protocol.Media.PlayerMessageLevel.Info,
@@ -77,16 +98,56 @@ describe('PlayerMessagesView', () => {
     } as Protocol.Media.PlayerMessage);
 
     const messages = view.contentElement.getElementsByClassName('media-messages-message-container');
-    assert.lengthOf(messages, 2);
-    assert.isFalse(messages[0].classList.contains('media-messages-message-unselected'));
-    assert.isFalse(messages[1].classList.contains('media-messages-message-unselected'));
-
-    view.regenerateMessageDisplayCss(['info']);
+    assert.lengthOf(messages, 3);
     assert.isTrue(messages[0].classList.contains('media-messages-message-unselected'));
     assert.isFalse(messages[1].classList.contains('media-messages-message-unselected'));
+    assert.isFalse(messages[2].classList.contains('media-messages-message-unselected'));
 
-    view.regenerateMessageDisplayCss([]);
+    const button = getLevelMenuButton(view);
+    assert.strictEqual(button.textContent?.trim(), 'Default');
+    const initialMenu = getMenu(() => button.click());
+    assert.deepEqual(getMenuItemLabels(initialMenu.headerSection()), ['Default', 'All']);
+    assert.deepEqual(getMenuItemLabels(initialMenu.defaultSection()), ['Error', 'Warning', 'Info', 'Debug']);
+    assert.isTrue(findMenuItemWithLabel(initialMenu.defaultSection(), 'Error')?.buildDescriptor().checked);
+    assert.isTrue(findMenuItemWithLabel(initialMenu.defaultSection(), 'Warning')?.buildDescriptor().checked);
+    assert.isTrue(findMenuItemWithLabel(initialMenu.defaultSection(), 'Info')?.buildDescriptor().checked);
+    assert.isFalse(findMenuItemWithLabel(initialMenu.defaultSection(), 'Debug')?.buildDescriptor().checked);
+
+    const allItem = findMenuItemWithLabel(initialMenu.headerSection(), 'All');
+    assert.isDefined(allItem);
+    initialMenu.invokeHandler(allItem.id());
+    assert.strictEqual(button.textContent?.trim(), 'All');
+    assert.strictEqual(button.title, 'All');
+    assert.strictEqual(button.getAttribute('aria-label'), 'Log level: All');
     assert.isFalse(messages[0].classList.contains('media-messages-message-unselected'));
+
+    const allMenu = getMenu(() => button.click());
+    const debugItem = findMenuItemWithLabel(allMenu.defaultSection(), 'Debug');
+    assert.isDefined(debugItem);
+    assert.isTrue(debugItem.buildDescriptor().checked);
+    allMenu.invokeHandler(debugItem.id());
+    assert.strictEqual(button.textContent?.trim(), 'Default');
+    assert.strictEqual(button.getAttribute('aria-label'), 'Log level: Default');
+    assert.isTrue(messages[0].classList.contains('media-messages-message-unselected'));
+
+    invokeLevelMenuItem(view, 'default', 'Info');
+    assert.strictEqual(button.textContent?.trim(), 'Custom');
+    assert.isTrue(messages[1].classList.contains('media-messages-message-unselected'));
+
+    invokeLevelMenuItem(view, 'default', 'Warning');
+    assert.strictEqual(button.textContent?.trim(), 'Error');
+
+    invokeLevelMenuItem(view, 'default', 'Error');
+    assert.strictEqual(button.textContent?.trim(), 'Custom');
+    assert.isTrue(messages[2].classList.contains('media-messages-message-unselected'));
+
+    invokeLevelMenuItem(view, 'default', 'Error');
+    assert.strictEqual(button.textContent?.trim(), 'Error');
+    assert.isFalse(messages[2].classList.contains('media-messages-message-unselected'));
+
+    invokeLevelMenuItem(view, 'header', 'Default');
+    assert.strictEqual(button.textContent?.trim(), 'Default');
+    assert.isTrue(messages[0].classList.contains('media-messages-message-unselected'));
     assert.isFalse(messages[1].classList.contains('media-messages-message-unselected'));
   });
 

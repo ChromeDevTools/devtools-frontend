@@ -25,7 +25,8 @@ describe('Event listeners in the elements sidebar', () => {
     await waitForSelectedNodeToBeExpanded(devToolsPage);
 
     // Select the button that has the events and make sure it's selected
-    await devToolsPage.page.keyboard.press('ArrowRight');
+    const buttonNode = await waitForElementWithPartialText(devToolsPage, 'id=\u200B"test-button"');
+    await buttonNode.click();
     await waitForContentOfSelectedElementsNode(devToolsPage,
                                                '<button id=\u200B"test-button">\u200Bhello world\u200B</button>\u200B');
   };

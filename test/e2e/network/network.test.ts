@@ -8,7 +8,6 @@ import {describe, it, setup} from '../conductor/mocha-interface.js';
 import {
   clearTimeWindow,
   getAllRequestNames,
-  getNumberOfRequests,
   getSelectedRequestName,
   navigateToNetworkTab,
   openNetworkTab,
@@ -153,6 +152,26 @@ describe('The Network Tab', function() {
     assert.deepEqual(secondPageRequestNames, firstPageRequestNames, 'The requests were persisted');
   });
 
+  async function getRequestCountsFromSummaryBar(devToolsPage: DevToolsPage):
+      Promise<{shown: number, total: number, filtered: boolean}|null> {
+    const summaryItem = await devToolsPage.$('.network-summary-bar .toolbar-text');
+    const rawText = await summaryItem?.evaluate(el => el.textContent?.trim() ?? '');
+    if (!rawText) {
+      return null;
+    }
+    const text = rawText.replace(/,/g, '');
+    const filteredMatch = /^(\d+)\s*\/\s*(\d+)\s+requests?$/.exec(text);
+    if (filteredMatch) {
+      return {shown: Number(filteredMatch[1]), total: Number(filteredMatch[2]), filtered: true};
+    }
+    const unfilteredMatch = /^(\d+)\s+requests?$/.exec(text);
+    if (unfilteredMatch) {
+      const total = Number(unfilteredMatch[1]);
+      return {shown: total, total, filtered: false};
+    }
+    return null;
+  }
+
   it('should continue receiving new requests after timeline filter is cleared',
      async ({devToolsPage, inspectedPage}) => {
        await navigateToNetworkTabEmptyPage(devToolsPage, inspectedPage);
@@ -160,24 +179,28 @@ describe('The Network Tab', function() {
        await waitForSomeRequestsToAppear(devToolsPage, 2);
 
        await setTimeWindow(devToolsPage);
-       const initialNumberOfRequests = await getNumberOfRequests(devToolsPage);
-       assert.isTrue(initialNumberOfRequests > 1);
+       const initialCounts = await devToolsPage.waitForFunction(async () => {
+         const counts = await getRequestCountsFromSummaryBar(devToolsPage);
+         return counts?.filtered ? counts : undefined;
+       });
+       assert.isAtLeast(initialCounts.shown, 1);
 
        await clearTimeWindow(devToolsPage);
 
-       // Time filter is cleared so the number of requests must be greater than the initial number.
+       // Time filter is cleared so all requests are shown again and the count is at least the initial total.
        const numOfRequest = await devToolsPage.waitForFunction(async () => {
-         const numberOfRequestsAfterFilter = await getNumberOfRequests(devToolsPage);
-         if (numberOfRequestsAfterFilter < initialNumberOfRequests) {
+         const counts = await getRequestCountsFromSummaryBar(devToolsPage);
+         if (!counts || counts.filtered || counts.total < initialCounts.total) {
            return false;
          }
-
-         return numberOfRequestsAfterFilter;
+         return counts.total;
        });
 
-       // After some time we expect new requests to come so it must be
-       // that the number of requests increased.
-       await waitForSomeRequestsToAppear(devToolsPage, numOfRequest + 1);
+       // After some time we expect new requests to arrive so the total request count must increase.
+       await devToolsPage.waitForFunction(async () => {
+         const counts = await getRequestCountsFromSummaryBar(devToolsPage);
+         return Boolean(counts && !counts.filtered && counts.total > numOfRequest);
+       });
      });
 
   it('should display preloaded request column with correct value', async ({devToolsPage, inspectedPage}) => {

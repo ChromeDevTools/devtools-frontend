@@ -125,7 +125,15 @@ export async function setInvert(devToolsPage: DevToolsPage, invert: boolean): Pr
 
 export async function setTimeWindow(devToolsPage: DevToolsPage): Promise<void> {
   const overviewGridCursorArea = await devToolsPage.waitFor('.overview-grid-cursor-area');
-  await overviewGridCursorArea.click({offset: {x: 0, y: 10}});
+  const box = await overviewGridCursorArea.boundingBox();
+  assert.isNotNull(box);
+  const y = box.y + 10;
+  // Drag from inside the overview area to its left edge so the initial pointerdown
+  // clears the split-widget resizer while anchoring the time window at t = 0.
+  await devToolsPage.page.mouse.move(box.x + 20, y);
+  await devToolsPage.page.mouse.down();
+  await devToolsPage.page.mouse.move(box.x, y);
+  await devToolsPage.page.mouse.up();
 }
 
 export async function clearTimeWindow(devToolsPage: DevToolsPage): Promise<void> {

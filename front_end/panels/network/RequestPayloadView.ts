@@ -102,6 +102,10 @@ const UIStrings = {
    * @description Text for toggling payload data (e.g. query string parameters) from encoded to decoded in the payload tab or in the cookies preview
    */
   viewDecoded: 'View decoded',
+  /**
+   * @description Placeholder text for the search input in the Request Payload view of the Network panel.
+   */
+  find: 'Find',
 } as const;
 const str_ = i18n.i18n.registerUIStrings('panels/network/RequestPayloadView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
@@ -136,6 +140,8 @@ export interface ViewInput {
   /** Raw binary content data for the request body (when base64-encoded by backend). */
   binaryPayloadContentData: TextUtils.ContentData.ContentData|null;
   requestUrl: Platform.DevToolsPath.UrlString;
+  searchProvider?: UI.SearchableView.Searchable|null;
+  searchTarget?: UI.SearchableView.SearchTarget|null;
 }
 
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
@@ -243,7 +249,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
   };
 
   // clang-format off
-  render(html`<style>${requestPayloadViewStyles}</style>
+  const content = html`
    <devtools-tree dense show-selection-on-keyboard-focus class=request-payload-tree .template=${html`
      <style>${objectValueStyles}</style>
      <style>${objectPropertiesSectionStyles}</style>
@@ -349,6 +355,17 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
              element);
        })}
      </div>` : nothing}
+  `;
+
+  render(html`<style>${requestPayloadViewStyles}</style>
+   <div class="vbox flex-auto" tabindex="-1"
+        ${widget(UI.SearchableView.SearchableView, {
+          searchProvider: input.searchProvider ?? null,
+          searchTarget: input.searchTarget ?? null,
+          placeholder: i18nString(UIStrings.find),
+        })}>
+     ${content}
+   </div>
    `, target, {
       container: {
         classes: ['request-payload-view'],
@@ -359,13 +376,16 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
   // clang-format on
 };
 
-export class RequestPayloadView extends UI.Widget.VBox {
+export class RequestPayloadView extends UI.Widget.VBox implements UI.SearchableView.Searchable,
+                                                                  UI.SearchableView.SearchTarget {
   #request?: SDK.NetworkRequest.NetworkRequest;
   #decodeQueryParameters = true;
   #decodeFormParameters = true;
   #formData?: string;
   #formParameters?: SDK.NetworkRequest.NameValue[];
   #objectTree: ObjectUI.ObjectPropertiesSection.ObjectTree|null = null;
+  #objectTreeRequest?: SDK.NetworkRequest.NetworkRequest;
+  #objectTreeFormData?: string;
   #binaryPayloadContentData: TextUtils.ContentData.ContentData|null = null;
   #view: View;
   #viewJSONPayloadSource = false;
@@ -375,6 +395,12 @@ export class RequestPayloadView extends UI.Widget.VBox {
   #formDataExpandedSetting: Common.Settings.Setting<boolean>;
   #requestPayloadExpandedSetting: Common.Settings.Setting<boolean>;
   #refreshFormDataPromiseForTest = Promise.resolve();
+  readonly #search = new UI.TreeOutline.TreeSearch<ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase>();
+  #searchableView: UI.SearchableView.SearchableView|null = null;
+  #autoExpandCanceled = false;
+  #hasJumpedToMatch = false;
+  #searchGeneration = 0;
+  #refreshGeneration = 0;
 
   constructor(target?: HTMLElement, view: View = DEFAULT_VIEW) {
     super(target);
@@ -392,6 +418,8 @@ export class RequestPayloadView extends UI.Widget.VBox {
       this.#request.removeEventListener(SDK.NetworkRequest.Events.REQUEST_HEADERS_CHANGED, this.#refreshFormData, this);
     }
     this.#request = request;
+    this.#autoExpandCanceled = true;
+    this.onSearchCanceled();
 
     this.#decodeQueryParameters = true;
     this.#decodeFormParameters = true;
@@ -461,6 +489,9 @@ export class RequestPayloadView extends UI.Widget.VBox {
       viewJSONPayloadSource: this.#viewJSONPayloadSource,
       setViewJSONPayloadSource: (value: boolean): void => {
         this.#viewJSONPayloadSource = value;
+        if (value) {
+          this.onSearchCanceled();
+        }
         this.requestUpdate();
       },
       queryStringExpanded: this.#queryStringExpandedSetting.get(),
@@ -497,6 +528,7 @@ export class RequestPayloadView extends UI.Widget.VBox {
                 this.requestUpdate();
               },
               collapseChildren: () => {
+                this.#autoExpandCanceled = true;
                 objectTree.collapseRecursively();
                 this.requestUpdate();
               },
@@ -515,6 +547,9 @@ export class RequestPayloadView extends UI.Widget.VBox {
         if (!this.#objectTree) {
           return;
         }
+        if (!expanded) {
+          this.#autoExpandCanceled = true;
+        }
         if (expanded && recursively) {
           void this.#objectTree.expandRecursively();
           return;
@@ -523,8 +558,101 @@ export class RequestPayloadView extends UI.Widget.VBox {
       },
       binaryPayloadContentData: this.#binaryPayloadContentData,
       requestUrl: this.request?.url() ?? Platform.DevToolsPath.EmptyUrlString,
+      searchProvider: this.#hasSearchableJsonPayload() ? this : null,
+      searchTarget: this.#hasSearchableJsonPayload() ? this : null,
     };
     this.#view(input, undefined, this.element);
+  }
+
+  #hasSearchableJsonPayload(): boolean {
+    return Boolean(this.#objectTree && !this.#viewJSONPayloadSource);
+  }
+
+  setSearchableView(view: UI.SearchableView.SearchResultsListener|null): void {
+    this.#searchableView = view instanceof UI.SearchableView.SearchableView ? view : null;
+  }
+
+  #jumpToMatch(): void {
+    this.#hasJumpedToMatch = true;
+    if (this.#searchableView) {
+      this.#search.updateSearchableView(this.#searchableView);
+    }
+    const currentMatch = this.#search.currentMatch();
+    if (currentMatch) {
+      this.#requestPayloadExpandedSetting.set(true);
+      ObjectUI.ObjectPropertiesSection.revealObjectTreeNode(currentMatch.node);
+      this.requestUpdate();
+    }
+  }
+
+  onSearchCanceled(): void {
+    this.#searchGeneration++;
+    this.#hasJumpedToMatch = false;
+    this.#search.reset();
+    if (this.#searchableView) {
+      this.#search.updateSearchableView(this.#searchableView);
+    }
+  }
+
+  async performSearch(searchConfig: UI.SearchableView.SearchConfig, shouldJump: boolean,
+                      jumpBackwards?: boolean): Promise<void> {
+    this.#autoExpandCanceled = true;
+    this.onSearchCanceled();
+    const generation = this.#searchGeneration;
+    const tree = this.#objectTree;
+    if (!tree || this.#viewJSONPayloadSource) {
+      return;
+    }
+
+    const completed = await ObjectUI.ObjectPropertiesSection.searchObjectTree(tree, this.#search, searchConfig, {
+      jumpBackwards,
+      isCanceled: () =>
+          this.#objectTree !== tree || this.#searchGeneration !== generation || this.#viewJSONPayloadSource,
+    });
+    if (!completed) {
+      return;
+    }
+
+    if (shouldJump) {
+      this.#jumpToMatch();
+    } else if (this.#searchableView) {
+      this.#search.updateSearchableView(this.#searchableView);
+      this.#searchableView.updateCurrentMatchIndex(-1);
+    }
+  }
+
+  jumpToNextSearchResult(): void {
+    if (!this.#search.currentMatch()) {
+      return;
+    }
+    if (this.#hasJumpedToMatch) {
+      this.#search.next();
+    }
+    this.#jumpToMatch();
+  }
+
+  jumpToPreviousSearchResult(): void {
+    if (!this.#search.currentMatch()) {
+      return;
+    }
+    this.#search.prev();
+    this.#jumpToMatch();
+  }
+
+  supportsMatchCounts(): boolean {
+    return true;
+  }
+
+  supportsCaseSensitiveSearch(): boolean {
+    return true;
+  }
+
+  supportsWholeWordSearch(): boolean {
+    return true;
+  }
+
+  supportsRegexSearch(): boolean {
+    return true;
   }
 
   #refreshFormData(): void {
@@ -532,9 +660,23 @@ export class RequestPayloadView extends UI.Widget.VBox {
   }
 
   async #doRefreshFormData(): Promise<void> {
-    this.#formData = await this.request?.requestFormData() ?? undefined;
-    if (this.#formData) {
-      this.#formParameters = await this.request?.formParameters() ?? undefined;
+    const generation = ++this.#refreshGeneration;
+    const request = this.#request;
+    const formData = await request?.requestFormData() ?? undefined;
+    if (this.#refreshGeneration !== generation) {
+      return;
+    }
+    const formParameters = formData ? (await request?.formParameters() ?? undefined) : undefined;
+    if (this.#refreshGeneration !== generation) {
+      return;
+    }
+    this.#formData = formData;
+    this.#formParameters = formParameters;
+
+    if (this.#objectTree && this.#objectTreeRequest === request && this.#objectTreeFormData === formData &&
+        !this.#formParameters) {
+      this.requestUpdate();
+      return;
     }
 
     if (this.#objectTree) {
@@ -543,20 +685,34 @@ export class RequestPayloadView extends UI.Widget.VBox {
       this.#objectTree.removeEventListener(ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase.Events.EXPANDED_CHANGED,
                                            this.requestUpdate, this);
       this.#objectTree = null;
+      this.#objectTreeRequest = undefined;
+      this.#objectTreeFormData = undefined;
+      this.onSearchCanceled();
     }
     if (this.#formData && !this.#formParameters) {
       try {
         const parsedFormData = JSON.parse(this.#formData);
         const object = new SDK.RemoteObject.LocalJSONObject(parsedFormData);
-        this.#objectTree = new ObjectUI.ObjectPropertiesSection.ObjectTree(object, {
+        const objectTree = new ObjectUI.ObjectPropertiesSection.ObjectTree(object, {
           readOnly: true,
           propertiesMode: ObjectUI.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED,
+          search: this.#search,
         });
-        this.#objectTree.expanded = true;
-        this.#objectTree.addEventListener(ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase.Events.CHILDREN_CHANGED,
-                                          this.requestUpdate, this);
-        this.#objectTree.addEventListener(ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase.Events.EXPANDED_CHANGED,
-                                          this.requestUpdate, this);
+        this.#objectTree = objectTree;
+        this.#autoExpandCanceled = false;
+        objectTree.expanded = true;
+        objectTree.addEventListener(ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase.Events.CHILDREN_CHANGED,
+                                    this.requestUpdate, this);
+        objectTree.addEventListener(ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase.Events.EXPANDED_CHANGED,
+                                    this.requestUpdate, this);
+        await ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(objectTree, {
+          isCanceled: () => this.#objectTree !== objectTree || this.#autoExpandCanceled,
+        });
+        if (this.#refreshGeneration !== generation) {
+          return;
+        }
+        this.#objectTreeRequest = request;
+        this.#objectTreeFormData = formData;
       } catch {
       }
     }
@@ -565,8 +721,11 @@ export class RequestPayloadView extends UI.Widget.VBox {
     // returns base64-encoded data. This enables the binary viewer (hex,
     // base64, utf-8) in the Payload tab for compressed/binary bodies.
     this.#binaryPayloadContentData = null;
-    if (this.request && !this.#formParameters) {
-      const contentData = await this.request.requestFormDataContentData();
+    if (request && !this.#formParameters) {
+      const contentData = await request.requestFormDataContentData();
+      if (this.#refreshGeneration !== generation) {
+        return;
+      }
       if (!TextUtils.ContentData.ContentData.isError(contentData) && !contentData.isTextContent &&
           contentData.createdFromBase64) {
         this.#binaryPayloadContentData = contentData;
@@ -574,6 +733,7 @@ export class RequestPayloadView extends UI.Widget.VBox {
     }
 
     this.requestUpdate();
+    this.#searchableView?.refreshSearch();
   }
 
   static decodeParameter(value: string, decodeParameters: boolean): {value: string, errorDecoding: boolean} {

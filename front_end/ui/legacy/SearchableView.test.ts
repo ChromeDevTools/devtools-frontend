@@ -89,6 +89,38 @@ describe('SearchableView', () => {
     });
   });
 
+  describe('searchProvider', () => {
+    it('cancels active search and skips fromElement when searchProvider is null', () => {
+      const outerSearchable = createSearchable();
+      const outerView = new UI.SearchableView.SearchableView(outerSearchable, null);
+      outerView.markAsRoot();
+      const host = document.createElement('div');
+      outerView.show(host);
+      const innerSearchable = createSearchable();
+      const innerView = new UI.SearchableView.SearchableView(innerSearchable, null);
+      innerView.show(outerView.element);
+      const child = document.createElement('div');
+      innerView.element.appendChild(child);
+
+      assert.strictEqual(UI.SearchableView.SearchableView.fromElement(child), innerView);
+
+      innerView.showSearchField();
+      const searchBar = innerView.contentElement.querySelector<HTMLElement>('.search-bar')!;
+      assert.isFalse(searchBar.classList.contains('hidden'));
+
+      innerView.searchProvider = null;
+
+      assert.isTrue(searchBar.classList.contains('hidden'));
+      assert.strictEqual(UI.SearchableView.SearchableView.fromElement(child), outerView);
+      assert.isFalse(innerView.handleFindShortcut());
+
+      outerView.searchProvider = null;
+      assert.isNull(UI.SearchableView.SearchableView.fromElement(child));
+
+      outerView.detach();
+    });
+  });
+
   describe('placeholder', () => {
     it('updates the search input placeholder', () => {
       const searchableView = new UI.SearchableView.SearchableView(createSearchable(), null);

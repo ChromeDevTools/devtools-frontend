@@ -317,7 +317,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
 export class SearchableView extends VBox implements SearchResultsListener {
   readonly #view: View;
   readonly #viewOutput: ViewOutput = {};
-  #searchProvider!: Searchable;
+  #searchProvider: Searchable|null = null;
   #searchTarget: SearchTarget|null = null;
   replaceProvider: Replaceable|null = null;
   #setting: Common.Settings.Setting<{caseSensitive?: boolean, wholeWord?: boolean, isRegex?: boolean}>|null = null;
@@ -428,13 +428,16 @@ export class SearchableView extends VBox implements SearchResultsListener {
     this.performUpdate();
   }
 
-  get searchProvider(): Searchable {
+  get searchProvider(): Searchable|null {
     return this.#searchProvider;
   }
 
-  set searchProvider(searchable: Searchable) {
+  set searchProvider(searchable: Searchable|null) {
     if (this.#searchProvider === searchable) {
       return;
+    }
+    if (!searchable) {
+      this.cancelSearch();
     }
     this.#searchProvider = searchable;
     this.#loadSetting();
@@ -482,7 +485,10 @@ export class SearchableView extends VBox implements SearchResultsListener {
   static fromElement(element: Element|null): SearchableView|null {
     let view: (SearchableView|null)|null = null;
     while (element && !view) {
-      view = searchableViewsByElement.get(element) || null;
+      const candidate = searchableViewsByElement.get(element) || null;
+      if (candidate && candidate.#searchProvider) {
+        view = candidate;
+      }
       element = element.parentElementOrShadowHost();
     }
     return view;
@@ -557,19 +563,19 @@ export class SearchableView extends VBox implements SearchResultsListener {
   }
 
   updateSearchMatchesCount(matches: number): void {
-    if (this.searchProvider.currentSearchMatches === matches) {
+    if (!this.#searchProvider || this.#searchProvider.currentSearchMatches === matches) {
       return;
     }
-    this.searchProvider.currentSearchMatches = matches;
-    this.updateSearchMatchesCountAndCurrentMatchIndex(this.searchProvider.currentQuery ? matches : 0, -1);
+    this.#searchProvider.currentSearchMatches = matches;
+    this.updateSearchMatchesCountAndCurrentMatchIndex(this.#searchProvider.currentQuery ? matches : 0, -1);
   }
 
   updateCurrentMatchIndex(currentMatchIndex: number): void {
-    if (!this.searchProvider.currentSearchMatches) {
+    if (!this.#searchProvider?.currentSearchMatches) {
       return;
     }
 
-    this.updateSearchMatchesCountAndCurrentMatchIndex(this.searchProvider.currentSearchMatches, currentMatchIndex);
+    this.updateSearchMatchesCountAndCurrentMatchIndex(this.#searchProvider.currentSearchMatches, currentMatchIndex);
   }
 
   closeSearch(): void {
@@ -578,7 +584,7 @@ export class SearchableView extends VBox implements SearchResultsListener {
       this.focus();
     }
 
-    this.searchProvider.onSearchClosed?.();
+    this.#searchProvider?.onSearchClosed?.();
   }
 
   private toggleSearchBar(toggled: boolean): void {
@@ -604,7 +610,7 @@ export class SearchableView extends VBox implements SearchResultsListener {
   }
 
   refreshSearch(): void {
-    if (!this.searchIsVisible) {
+    if (!this.searchIsVisible || !this.#searchProvider) {
       return;
     }
     this.resetSearch();
@@ -612,22 +618,25 @@ export class SearchableView extends VBox implements SearchResultsListener {
   }
 
   handleFindNextShortcut(): boolean {
-    if (!this.searchIsVisible) {
+    if (!this.searchIsVisible || !this.#searchProvider) {
       return false;
     }
-    this.searchProvider.jumpToNextSearchResult();
+    this.#searchProvider.jumpToNextSearchResult();
     return true;
   }
 
   handleFindPreviousShortcut(): boolean {
-    if (!this.searchIsVisible) {
+    if (!this.searchIsVisible || !this.#searchProvider) {
       return false;
     }
-    this.searchProvider.jumpToPreviousSearchResult();
+    this.#searchProvider.jumpToPreviousSearchResult();
     return true;
   }
 
   handleFindShortcut(): boolean {
+    if (!this.#searchProvider) {
+      return false;
+    }
     this.showSearchField();
     return true;
   }
@@ -659,6 +668,9 @@ export class SearchableView extends VBox implements SearchResultsListener {
   }
 
   showSearchField(): void {
+    if (!this.#searchProvider) {
+      return;
+    }
     if (this.searchIsVisible) {
       this.cancelSearch();
     }
@@ -745,14 +757,14 @@ export class SearchableView extends VBox implements SearchResultsListener {
   }
 
   private jumpToNextSearchResult(isBackwardSearch?: boolean): void {
-    if (!this.currentQuery) {
+    if (!this.currentQuery || !this.#searchProvider) {
       return;
     }
 
     if (isBackwardSearch) {
-      this.searchProvider.jumpToPreviousSearchResult();
+      this.#searchProvider.jumpToPreviousSearchResult();
     } else {
-      this.searchProvider.jumpToNextSearchResult();
+      this.#searchProvider.jumpToNextSearchResult();
     }
   }
 
@@ -766,14 +778,17 @@ export class SearchableView extends VBox implements SearchResultsListener {
 
   private clearSearch(): void {
     this.currentQuery = undefined;
-    if (Boolean(this.searchProvider.currentQuery)) {
-      this.searchProvider.currentQuery = undefined;
-      this.searchProvider.onSearchCanceled();
+    if (this.#searchProvider?.currentQuery) {
+      this.#searchProvider.currentQuery = undefined;
+      this.#searchProvider.onSearchCanceled();
     }
     this.updateSearchMatchesCountAndCurrentMatchIndex(0, -1);
   }
 
   private performSearch(forceSearch: boolean, shouldJump: boolean, jumpBackwards?: boolean): void {
+    if (!this.#searchProvider) {
+      return;
+    }
     const query = this.searchInputElement?.value ?? '';
     if (!query || (!forceSearch && query.length < this.minimalSearchQuerySize && !this.currentQuery)) {
       this.clearSearch();
@@ -781,10 +796,10 @@ export class SearchableView extends VBox implements SearchResultsListener {
     }
 
     this.currentQuery = query;
-    this.searchProvider.currentQuery = query;
+    this.#searchProvider.currentQuery = query;
 
     const searchConfig = this.currentSearchConfig();
-    this.searchProvider.performSearch(searchConfig, shouldJump, jumpBackwards);
+    this.#searchProvider.performSearch(searchConfig, shouldJump, jumpBackwards);
   }
 
   private currentSearchConfig(): SearchConfig {

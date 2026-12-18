@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 import {assert} from 'chai';
-import {describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
-import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
@@ -25,6 +25,12 @@ const {urlString} = Platform.DevToolsPath;
 describe('RequestPayloadView', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
+  const cleanHighlights = () => {
+    CSS.highlights.get('highlighted-search-result')?.clear();
+    CSS.highlights.get('current-search-result')?.clear();
+  };
+  beforeEach(cleanHighlights);
+  afterEach(cleanHighlights);
   it('decodes headers', async () => {
     const encoded = 'Test+%21%40%23%24%25%5E%26*%28%29_%2B+parameters.';
     const parameterElement = document.createDocumentFragment();
@@ -861,5 +867,418 @@ describe('RequestPayloadView', () => {
     await view.updateComplete;
 
     assert.strictEqual(sectionElement.childCount(), 1, 'expected section to render children when expanded');
+  });
+
+  it('auto-expands single-child JSON payload wrapper chains within the row budget', async () => {
+    const request = createNetworkRequest({
+      url: 'https://example.com/api',
+      requestHeaders: [{name: 'Content-Type', value: 'application/json'}],
+    });
+    sinon.stub(request, 'requestFormData').resolves('{"data":{"viewer":{"user":{"id":42,"name":"Ada"}}}}');
+
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.request = request;
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+    await doubleRaf();
+
+    const tree = view.element.querySelector('devtools-tree');
+    assert.exists(tree);
+    const findChild = (parent: UI.TreeOutline.TreeElement, name: string): UI.TreeOutline.TreeElement|undefined =>
+        parent.children().find(c => c.listItemElement.dataset.objectPropertyNameForTest === name);
+
+    const payloadSection = tree.getInternalTreeOutlineForTest().rootElement().childAt(2);
+    assert.exists(payloadSection);
+    const root = payloadSection.childAt(0);
+    assert.exists(root);
+    assert.isTrue(root.expanded);
+    const data = findChild(root, 'data');
+    assert.exists(data);
+    assert.isTrue(data.expanded);
+    const viewer = findChild(data, 'viewer');
+    assert.exists(viewer);
+    assert.isTrue(viewer.expanded);
+    const user = findChild(viewer, 'user');
+    assert.exists(user);
+    assert.isTrue(user.expanded);
+    assert.exists(findChild(user, 'name'));
+  });
+
+  it('keeps JSON payload levels collapsed when expanding them would exceed the row budget', async () => {
+    const items = Array.from({length: 35}, (_, i) => ({id: `item-${i}`}));
+    const request = createNetworkRequest({
+      url: 'https://example.com/api',
+      requestHeaders: [{name: 'Content-Type', value: 'application/json'}],
+    });
+    sinon.stub(request, 'requestFormData').resolves(JSON.stringify({items, meta: {page: 1, total: 35}}));
+
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.request = request;
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+    await doubleRaf();
+
+    const tree = view.element.querySelector('devtools-tree');
+    assert.exists(tree);
+    const payloadSection = tree.getInternalTreeOutlineForTest().rootElement().childAt(2);
+    assert.exists(payloadSection);
+    const root = payloadSection.childAt(0);
+    assert.exists(root);
+    assert.isTrue(root.expanded);
+    const itemsElement = root.children().find(c => c.listItemElement.dataset.objectPropertyNameForTest === 'items');
+    const metaElement = root.children().find(c => c.listItemElement.dataset.objectPropertyNameForTest === 'meta');
+    assert.exists(itemsElement);
+    assert.exists(metaElement);
+    assert.isFalse(itemsElement.expanded);
+    assert.isFalse(metaElement.expanded);
+  });
+
+  it('searches nested JSON payload values and dot/bracket property paths', async () => {
+    const payload = {
+      items: Array.from({length: 35}, (_, i) => ({id: i === 1 ? 'target-id' : `other-${i}`})),
+    };
+    const request = createNetworkRequest({
+      url: 'https://example.com/api',
+      requestHeaders: [{name: 'Content-Type', value: 'application/json'}],
+    });
+    sinon.stub(request, 'requestFormData').resolves(JSON.stringify(payload));
+
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.request = request;
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+    await doubleRaf();
+
+    const tree = view.element.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+    assert.exists(tree);
+    assert.exists(UI.SearchableView.SearchableView.fromElement(tree));
+
+    await view.performSearch(new UI.SearchableView.SearchConfig('items[1].id', false, false, false), true);
+    await doubleRaf();
+
+    assert.exists(tree.shadowRoot);
+    assert.include(tree.shadowRoot.textContent ?? '', 'target-id');
+    let currentMatches = CSS.highlights.get('current-search-result');
+    assert.strictEqual(currentMatches?.size, 1);
+    assert.exists(currentMatches);
+    assert.strictEqual(Array.from(currentMatches.values())[0]?.toString(), 'id');
+
+    await view.performSearch(new UI.SearchableView.SearchConfig('items.1.id', false, false, false), true);
+    await doubleRaf();
+
+    currentMatches = CSS.highlights.get('current-search-result');
+    assert.strictEqual(currentMatches?.size, 1);
+    assert.exists(currentMatches);
+    assert.strictEqual(Array.from(currentMatches.values())[0]?.toString(), 'id');
+
+    await view.performSearch(new UI.SearchableView.SearchConfig('target-id', false, false, false), true);
+    await doubleRaf();
+
+    currentMatches = CSS.highlights.get('current-search-result');
+    assert.strictEqual(currentMatches?.size, 1);
+    assert.exists(currentMatches);
+    assert.strictEqual(Array.from(currentMatches.values())[0]?.toString(), 'target-id');
+
+    view.onSearchCanceled();
+    await doubleRaf();
+    assert.strictEqual(CSS.highlights.get('current-search-result')?.size ?? 0, 0);
+    assert.strictEqual(CSS.highlights.get('highlighted-search-result')?.size ?? 0, 0);
+  });
+
+  async function mountSearchableJsonPayload(json: string, query: string) {
+    const request = createNetworkRequest({
+      url: 'https://example.com/api',
+      requestHeaders: [{name: 'Content-Type', value: 'application/json'}],
+    });
+    sinon.stub(request, 'requestFormData').resolves(json);
+
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.request = request;
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+    await doubleRaf();
+
+    const tree = view.element.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+    assert.exists(tree);
+    const searchableView = UI.SearchableView.SearchableView.fromElement(tree);
+    assert.exists(searchableView);
+    searchableView.showSearchField();
+    const searchInput = searchableView.contentElement.querySelector<HTMLInputElement>('#search-input-field');
+    assert.exists(searchInput);
+    searchInput.value = query;
+    searchInput.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+    await doubleRaf();
+    await doubleRaf();
+    return {view, tree, searchableView};
+  }
+
+  it('expands a collapsed request payload section when jumping to a search match', async () => {
+    const setting =
+        Common.Settings.Settings.instance().createSetting('request-info-request-payload-category-expanded', true);
+    setting.set(false);
+    const {searchableView} = await mountSearchableJsonPayload('{"first":"needle","second":"needle"}', 'needle');
+
+    assert.isTrue(setting.get());
+    assert.strictEqual(searchableView.contentElement.querySelector('.search-results-matches')?.textContent, '1 of 2');
+    assert.strictEqual(CSS.highlights.get('current-search-result')?.size, 1);
+    assert.strictEqual(CSS.highlights.get('highlighted-search-result')?.size, 1);
+  });
+
+  it('cycles forward and backward through JSON payload search matches', async () => {
+    const {view, searchableView} = await mountSearchableJsonPayload('{"first":"needle","second":"needle"}', 'needle');
+
+    const firstRange = Array.from(CSS.highlights.get('current-search-result')?.values() ?? [])[0];
+    assert.exists(firstRange);
+
+    view.jumpToNextSearchResult();
+    await doubleRaf();
+    assert.strictEqual(searchableView.contentElement.querySelector('.search-results-matches')?.textContent, '2 of 2');
+    const secondRange = Array.from(CSS.highlights.get('current-search-result')?.values() ?? [])[0];
+    assert.exists(secondRange);
+    assert.notStrictEqual(secondRange.startContainer, firstRange.startContainer);
+
+    view.jumpToPreviousSearchResult();
+    await doubleRaf();
+    assert.strictEqual(searchableView.contentElement.querySelector('.search-results-matches')?.textContent, '1 of 2');
+    const thirdRange = Array.from(CSS.highlights.get('current-search-result')?.values() ?? [])[0];
+    assert.exists(thirdRange);
+    assert.strictEqual(thirdRange.startContainer, firstRange.startContainer);
+  });
+
+  it('does not attach SearchableView for non-JSON payloads', async () => {
+    const request = createNetworkRequest({
+      url: 'https://example.com/api?foo=bar',
+      requestHeaders: [{name: 'Content-Type', value: 'application/x-www-form-urlencoded'}],
+    });
+    sinon.stub(request, 'requestFormData').resolves('a=1&b=2');
+
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.request = request;
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+    await doubleRaf();
+
+    const tree = view.element.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+    assert.exists(tree);
+    assert.isNull(UI.SearchableView.SearchableView.fromElement(tree));
+  });
+
+  it('disables Previous and Next buttons when JSON search has zero matches', async () => {
+    const {searchableView} = await mountSearchableJsonPayload('{"first":"needle"}', 'doesNotExist');
+
+    assert.strictEqual(searchableView.contentElement.querySelector('.search-results-matches')?.textContent, '0 of 0');
+    const prevButton =
+        searchableView.contentElement.querySelector<HTMLButtonElement>('[aria-label="Show previous result"]');
+    const nextButton =
+        searchableView.contentElement.querySelector<HTMLButtonElement>('[aria-label="Show next result"]');
+    assert.exists(prevButton);
+    assert.exists(nextButton);
+    assert.isTrue(prevButton.disabled);
+    assert.isTrue(nextButton.disabled);
+  });
+
+  it('reports match count without expanding when shouldJump is false and reveals match 1 on first next', async () => {
+    const payload = {
+      items: Array.from({length: 35}, (_, i) => ({label: i === 1 || i === 2 ? 'needle' : `other-${i}`})),
+    };
+    const request = createNetworkRequest({
+      url: 'https://example.com/api',
+      requestHeaders: [{name: 'Content-Type', value: 'application/json'}],
+    });
+    sinon.stub(request, 'requestFormData').resolves(JSON.stringify(payload));
+
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.request = request;
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+    await doubleRaf();
+
+    const tree = view.element.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+    assert.exists(tree);
+    const searchableView = UI.SearchableView.SearchableView.fromElement(tree);
+    assert.exists(searchableView);
+    searchableView.showSearchField();
+    const searchInput = searchableView.contentElement.querySelector<HTMLInputElement>('#search-input-field');
+    assert.exists(searchInput);
+    searchInput.value = 'needle';
+    searchableView.refreshSearch();
+    await doubleRaf();
+    await doubleRaf();
+
+    const payloadSection = tree.getInternalTreeOutlineForTest().rootElement().childAt(2);
+    assert.exists(payloadSection);
+    const root = payloadSection.childAt(0);
+    assert.exists(root);
+    const itemsElement = root.children().find(c => c.listItemElement.dataset.objectPropertyNameForTest === 'items');
+    assert.exists(itemsElement);
+    assert.isFalse(itemsElement.expanded);
+    assert.strictEqual(searchableView.contentElement.querySelector('.search-results-matches')?.textContent,
+                       '2 matches');
+
+    searchInput.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+    await doubleRaf();
+    assert.isTrue(itemsElement.expanded);
+    assert.strictEqual(searchableView.contentElement.querySelector('.search-results-matches')?.textContent, '1 of 2');
+
+    searchInput.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+    await doubleRaf();
+    assert.strictEqual(searchableView.contentElement.querySelector('.search-results-matches')?.textContent, '2 of 2');
+  });
+
+  it('preserves active search match index across wasShown when form data is unchanged', async () => {
+    const {view, searchableView} = await mountSearchableJsonPayload('{"first":"needle","second":"needle"}', 'needle');
+
+    view.jumpToNextSearchResult();
+    await doubleRaf();
+    assert.strictEqual(searchableView.contentElement.querySelector('.search-results-matches')?.textContent, '2 of 2');
+
+    view.wasShown();
+    await view.refreshFormDataPromiseForTest;
+    await doubleRaf();
+    assert.strictEqual(searchableView.contentElement.querySelector('.search-results-matches')?.textContent, '2 of 2');
+    assert.strictEqual(CSS.highlights.get('current-search-result')?.size, 1);
+  });
+
+  it('refreshes active search when form data changes', async () => {
+    const request = createNetworkRequest({
+      url: 'https://example.com/api',
+      requestHeaders: [{name: 'Content-Type', value: 'application/json'}],
+    });
+    let currentFormData = '{"first":"needle","second":"needle"}';
+    sinon.stub(request, 'requestFormData').callsFake(async () => currentFormData);
+
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.request = request;
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+    await doubleRaf();
+
+    const tree = view.element.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+    assert.exists(tree);
+    const searchableView = UI.SearchableView.SearchableView.fromElement(tree);
+    assert.exists(searchableView);
+    searchableView.showSearchField();
+    const searchInput = searchableView.contentElement.querySelector<HTMLInputElement>('#search-input-field');
+    assert.exists(searchInput);
+    searchInput.value = 'needle';
+    searchInput.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+    await doubleRaf();
+    await doubleRaf();
+    assert.strictEqual(searchableView.contentElement.querySelector('.search-results-matches')?.textContent, '1 of 2');
+
+    currentFormData = '{"first":"needle","second":"needle","third":"needle"}';
+    view.wasShown();
+    await view.refreshFormDataPromiseForTest;
+    await doubleRaf();
+    await doubleRaf();
+    assert.strictEqual(searchableView.contentElement.querySelector('.search-results-matches')?.textContent,
+                       '3 matches');
+  });
+
+  it('disables SearchableView in View source mode and re-enables it in View parsed mode', async () => {
+    const request = createNetworkRequest({
+      url: 'https://example.com/api',
+      requestHeaders: [{name: 'Content-Type', value: 'application/json'}],
+    });
+    sinon.stub(request, 'requestFormData').resolves('{"first":"needle","second":"needle"}');
+
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.request = request;
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+    await doubleRaf();
+
+    const tree = view.element.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+    assert.exists(tree);
+    assert.exists(tree.shadowRoot);
+    const searchableView = UI.SearchableView.SearchableView.fromElement(tree);
+    assert.exists(searchableView);
+    searchableView.showSearchField();
+    const searchInput = searchableView.contentElement.querySelector<HTMLInputElement>('#search-input-field');
+    assert.exists(searchInput);
+    searchInput.value = 'needle';
+    searchInput.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+    await doubleRaf();
+    await doubleRaf();
+    assert.strictEqual(searchableView.contentElement.querySelector('.search-results-matches')?.textContent, '1 of 2');
+
+    const requestPayloadItem = tree.shadowRoot.querySelector('li[jslog*="request-payload"]');
+    assert.exists(requestPayloadItem);
+    const viewSourceButton = Array.from(requestPayloadItem.querySelectorAll<HTMLElement>('.payload-toggle'))
+                                 .find(b => b.textContent?.includes('View source'));
+    assert.exists(viewSourceButton);
+    viewSourceButton.click();
+    await view.updateComplete;
+    await doubleRaf();
+    assert.isNull(UI.SearchableView.SearchableView.fromElement(tree));
+    assert.isTrue(searchableView.contentElement.querySelector('.search-bar')?.classList.contains('hidden'));
+    assert.strictEqual(CSS.highlights.get('current-search-result')?.size ?? 0, 0);
+
+    const viewParsedButton = Array.from(requestPayloadItem.querySelectorAll<HTMLElement>('.payload-toggle'))
+                                 .find(b => b.textContent?.includes('View parsed'));
+    assert.exists(viewParsedButton);
+    viewParsedButton.click();
+    await view.updateComplete;
+    await doubleRaf();
+    assert.strictEqual(UI.SearchableView.SearchableView.fromElement(tree), searchableView);
+  });
+
+  it('renders auto-expanded JSON payload with search bar and highlights', async () => {
+    const request = createNetworkRequest({
+      url: 'https://example.com/api',
+      requestHeaders: [{name: 'Content-Type', value: 'application/json'}],
+    });
+    sinon.stub(request, 'requestFormData').resolves('{"data":{"viewer":{"user":{"id":42,"name":"Ada"}}}}');
+
+    const view = new Network.RequestPayloadView.RequestPayloadView();
+    view.element.style.width = '500px';
+    view.element.style.height = '260px';
+    view.request = request;
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    await view.updateComplete;
+    await doubleRaf();
+
+    const tree = view.element.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+    assert.exists(tree);
+    const searchableView = UI.SearchableView.SearchableView.fromElement(tree);
+    assert.exists(searchableView);
+    searchableView.showSearchField();
+    const searchInput = searchableView.contentElement.querySelector<HTMLInputElement>('#search-input-field');
+    assert.exists(searchInput);
+    searchInput.value = 'data.viewer.user.name';
+    searchInput.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+    await doubleRaf();
+    await doubleRaf();
+
+    const matchesEl = searchableView.contentElement.querySelector('.search-results-matches');
+    assert.strictEqual(matchesEl?.textContent, '1 of 1');
+    await assertScreenshot('network/request-payload-json-search.png');
   });
 });

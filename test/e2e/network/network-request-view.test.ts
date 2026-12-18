@@ -729,4 +729,53 @@ describe('The Network Request view', () => {
       await searchInPreview(devToolsPage, 'bar', 2);
     });
   });
+
+  describe('payload', () => {
+    it('auto-expands nested JSON request payload and supports dot/bracket path search',
+       async ({devToolsPage, inspectedPage}) => {
+         await navigateToNetworkTab(devToolsPage, inspectedPage, 'hello.html');
+         await inspectedPage.evaluate(
+             () => fetch('image.svg?json-payload', {
+               method: 'POST',
+               headers: {'Content-Type': 'application/json'},
+               body: JSON.stringify({
+                 data: {
+                   viewer: {
+                     user: {id: 42, name: 'Ada'},
+                     items: Array.from({length: 35}, (_, i) => ({id: i === 1 ? 'target-id' : `item-${i}`})),
+                   },
+                 },
+               }),
+             }));
+         await waitForSomeRequestsToAppear(devToolsPage, 2);
+
+         await selectRequestByName(devToolsPage, 'image.svg?json-payload', {});
+
+         const networkView = await devToolsPage.waitFor('.network-item-view');
+         await devToolsPage.click('[aria-label=Payload].tabbed-pane-header-tab', {
+           root: networkView,
+         });
+         await devToolsPage.waitFor('[aria-label=Payload].tabbed-pane-header-tab[aria-selected=true]', networkView);
+
+         const payloadView = await devToolsPage.waitFor('.request-payload-view');
+         // Single-child wrapper chain (`data` -> `viewer`) auto-expands immediately.
+         await devToolsPage.waitForElementWithTextContent('viewer', payloadView);
+         await devToolsPage.waitForElementWithTextContent('items', payloadView);
+
+         await devToolsPage.click('.request-payload-tree', {
+           root: payloadView,
+           clickOptions: {offset: {x: 10, y: 10}},
+         });
+
+         await devToolsPage.summonSearchBox();
+         const searchInput = await devToolsPage.waitFor('.search-replace.search', payloadView);
+         await searchInput.focus();
+         await searchInput.type('data.viewer.items[1].id');
+         await devToolsPage.waitForFunction(async () => {
+           const status = await devToolsPage.getTextContent('.search-results-matches', payloadView);
+           return status === '1 of 1';
+         });
+         await devToolsPage.waitForElementWithTextContent('"target-id"', payloadView);
+       });
+  });
 });

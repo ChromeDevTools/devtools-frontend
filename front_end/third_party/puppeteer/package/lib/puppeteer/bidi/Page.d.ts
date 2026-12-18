@@ -128,6 +128,10 @@ export declare class BidiPage extends Page {
     isServiceWorkerBypassed(): never;
     target(): Target;
     waitForFileChooser(options?: WaitTimeoutOptions): Promise<FileChooser>;
+    /**
+     * @internal
+     */
+    _onFileDialogOpened(frame: BidiFrame, info: Bidi.Input.FileDialogInfo): void;
     workers(): BidiWebWorker[];
     get isNetworkInterceptionEnabled(): boolean;
     setRequestInterception(enable: boolean): Promise<void>;

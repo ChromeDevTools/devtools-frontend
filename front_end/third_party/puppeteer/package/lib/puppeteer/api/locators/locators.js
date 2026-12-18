@@ -50,7 +50,7 @@ var __disposeResources = (this && this.__disposeResources) || (function (Suppres
     var e = new Error(message);
     return e.name = "SuppressedError", e.error = error, e.suppressed = suppressed, e;
 });
-import { EMPTY, catchError, defaultIfEmpty, defer, filter, first, firstValueFrom, from, identity, ignoreElements, map, merge, mergeMap, noop, of, pipe, race, raceWith, retry, tap, throwIfEmpty, } from '../../../third_party/rxjs/rxjs.js';
+import { EMPTY, catchError, defaultIfEmpty, defer, filter, first, firstValueFrom, from, identity, ignoreElements, map, merge, mergeMap, noop, of, pipe, race, raceWith, retry, tap, throwIfEmpty, timer, } from '../../../third_party/rxjs/rxjs.js';
 import { DEBUG_PREFIXES } from '../../common/Debug.js';
 import { EventEmitter } from '../../common/EventEmitter.js';
 import { fromAbortSignal, timeout } from '../../common/util.js';
@@ -71,6 +71,9 @@ export var LocatorEvent;
  * them. If the action fails because the object is not ready for the action, the
  * whole operation is retried. Various preconditions for a successful action are
  * checked automatically.
+ *
+ * If the operation times out or is aborted, the error of the last failed
+ * attempt, if any, is included in the cause chain of the thrown error.
  *
  * See {@link https://pptr.dev/guides/page-interactions#locators} for details.
  *
@@ -128,7 +131,16 @@ export class Locator extends EventEmitter {
                 candidates.push(fromAbortSignal(signal, cause));
             }
             candidates.push(timeout(this._timeout, cause));
-            return pipe(retry({ delay: RETRY_DELAY }), raceWith(...candidates));
+            return pipe(retry({
+                delay: error => {
+                    // The timeout and abort errors only tell when the locator gave
+                    // up. Keep why the last attempt failed next to the call site.
+                    if (cause) {
+                        cause.cause = error;
+                    }
+                    return timer(RETRY_DELAY);
+                },
+            }), raceWith(...candidates));
         },
     };
     // Determines when the locator will timeout for actions.
@@ -836,6 +848,15 @@ export class RaceLocator extends Locator {
                 return undefined;
             }));
         this.#locators = locators;
+        if (locators.length > 0) {
+            this._timeout = locators.some(locator => {
+                return locator.timeout === 0;
+            })
+                ? 0
+                : Math.max(...locators.map(locator => {
+                    return locator.timeout;
+                }));
+        }
     }
     _clone() {
         return new RaceLocator(this.#locators.map(locator => {

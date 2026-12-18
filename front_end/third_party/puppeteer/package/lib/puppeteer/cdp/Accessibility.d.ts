@@ -148,7 +148,8 @@ export interface SnapshotOptions {
      */
     includeIframes?: boolean;
     /**
-     * Root node to get the accessibility tree for
+     * Root node to get the accessibility tree for. With interestingOnly, an
+     * uninteresting root is retained if it has multiple promoted descendants.
      * @defaultValue The root node of the entire page.
      */
     root?: ElementHandle<Node>;

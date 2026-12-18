@@ -4182,7 +4182,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
    */
   // If moved update release-please config
   // x-release-please-start-version
-  const packageVersion = '26.1.0';
+  const packageVersion = '26.3.0';
   // x-release-please-end
 
   /**
@@ -4621,9 +4621,13 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       bottom: convertPrintParameterToInches(options.margin?.bottom, lengthUnit) || 0,
       right: convertPrintParameterToInches(options.margin?.right, lengthUnit) || 0
     };
+    // Options that are explicitly set to `undefined` keep their default value.
+    const definedOptions = Object.fromEntries(Object.entries(options).filter(([, value]) => {
+      return value !== undefined;
+    }));
     const parsed = {
       ...defaults,
-      ...options,
+      ...definedOptions,
       width,
       height,
       margin
@@ -5004,7 +5008,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
      * compared to launching the browser with network restrictions, where such targets
      * are detached immediately upon initial attach.
      *
-     * The restrictions have the same WebTransport and WebRTC limitations as
+     * The restrictions have the same WebRTC/P2P limitations as
      * {@link ConnectOptions.blocklist} and {@link ConnectOptions.allowlist}.
      *
      * @experimental
@@ -5708,8 +5712,11 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       value = value.replace(new RegExp(`PLACEHOLDER\\(\\s*(?:'${name}'|"${name}")\\s*\\)`, 'g'),
       // Wrapping this ensures tersers that accidentally inline PLACEHOLDER calls
       // are still valid. Without, we may get calls like ()=>{...}() which is
-      // not valid.
-      `(${jsValue})`);
+      // not valid. A replacer function is used so that `$` sequences in the
+      // value (e.g. `$$` or `$&`) are not treated as replacement patterns.
+      () => {
+        return `(${jsValue})`;
+      });
     }
     return createFunction(value);
   };
@@ -6227,7 +6234,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
   }) => {
     return cssQuerySelectorAll(element, selector);
   });
-  const source = "\"use strict\";var b=Object.defineProperty;var X=Object.getOwnPropertyDescriptor;var Y=Object.getOwnPropertyNames;var G=Object.prototype.hasOwnProperty;var l=(t,e)=>{for(var r in e)b(t,r,{get:e[r],enumerable:!0})},J=(t,e,r,o)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let n of Y(e))!G.call(t,n)&&n!==r&&b(t,n,{get:()=>e[n],enumerable:!(o=X(e,n))||o.enumerable});return t};var z=t=>J(b({},\"__esModule\",{value:!0}),t);var Se={};l(Se,{default:()=>Te});module.exports=z(Se);var g=class extends Error{constructor(e,r){super(e,r),this.name=this.constructor.name}get[Symbol.toStringTag](){return this.constructor.name}},h=class extends g{};var c=class t{static create(e){return new t(e)}static async race(e){let r=new Set;try{let o=e.map(n=>n instanceof t?(n.#s&&r.add(n),n.valueOrThrow()):n);return await Promise.race(o)}finally{for(let o of r)o.reject(new Error(\"Timeout cleared\"))}}#e=!1;#r=!1;#t;#o;#n=new Promise(e=>{this.#o=e});#s;#l;constructor(e){e&&e.timeout>0&&(this.#l=new h(e.message),this.#s=setTimeout(()=>{this.reject(this.#l)},e.timeout))}#a(e){clearTimeout(this.#s),this.#t=e,this.#o()}resolve(e){this.#r||this.#e||(this.#e=!0,this.#a(e))}reject(e){this.#r||this.#e||(this.#r=!0,this.#a(e))}resolved(){return this.#e}finished(){return this.#e||this.#r}value(){return this.#t}#i;valueOrThrow(){return this.#i||(this.#i=(async()=>{if(await this.#n,this.#r)throw this.#t;return this.#t})()),this.#i}};var W=new Map,F=t=>{let e=W.get(t);return e||(e=new Function(`return ${t}`)(),W.set(t,e),e)};var E={};l(E,{ariaQuerySelector:()=>K,ariaQuerySelectorAll:()=>x});var K=(t,e)=>globalThis.__ariaQuerySelector(t,e),x=async function*(t,e){yield*await globalThis.__ariaQuerySelectorAll(t,e)};var v={};l(v,{cssQuerySelector:()=>Z,cssQuerySelectorAll:()=>ee});var Z=(t,e)=>t.querySelector(e),ee=function(t,e){return t.querySelectorAll(e)};var P={};l(P,{CustomQuerySelectorRegistry:()=>p,customQuerySelectors:()=>A});var p=class{#e=new Map;register(e,r){if(!r.queryOne&&r.queryAll){let o=r.queryAll;r.queryOne=(n,i)=>{for(let s of o(n,i))return s;return null}}else if(r.queryOne&&!r.queryAll){let o=r.queryOne;r.queryAll=(n,i)=>{let s=o(n,i);return s?[s]:[]}}else if(!r.queryOne||!r.queryAll)throw new Error(\"At least one query method must be defined.\");this.#e.set(e,{querySelector:r.queryOne,querySelectorAll:r.queryAll})}unregister(e){this.#e.delete(e)}get(e){return this.#e.get(e)}clear(){this.#e.clear()}},A=new p;var R={};l(R,{pierceQuerySelector:()=>te,pierceQuerySelectorAll:()=>re});var te=(t,e)=>{let r=null,o=n=>{let i=document.createTreeWalker(n,NodeFilter.SHOW_ELEMENT);do{let s=i.currentNode;s.shadowRoot&&o(s.shadowRoot),!(s instanceof ShadowRoot)&&s!==n&&!r&&s.matches(e)&&(r=s)}while(!r&&i.nextNode())};return t instanceof Document&&(t=t.documentElement),o(t),r},re=(t,e)=>{let r=[],o=n=>{let i=document.createTreeWalker(n,NodeFilter.SHOW_ELEMENT);do{let s=i.currentNode;s.shadowRoot&&o(s.shadowRoot),!(s instanceof ShadowRoot)&&s!==n&&s.matches(e)&&r.push(s)}while(i.nextNode())};return t instanceof Document&&(t=t.documentElement),o(t),r};var y=(t,e)=>{if(!t)throw new Error(e)};var oe={childList:!0,subtree:!0,attributes:!0};function ne(t){return t.nodeType===Node.ELEMENT_NODE||t.nodeType===Node.DOCUMENT_FRAGMENT_NODE}function se(t){return t.parentNode??t.host??null}function ie(t,e){let r=t,o;for(;o=se(r);){if(e.has(o))return!0;r=o}return!1}var w=class{#e;#r;#t;#o=new WeakSet;#n;#s=!1;constructor(e,r){this.#e=e,this.#r=r}async start(){if(this.#s)return;let e=this.#n=c.create(),r=await this.#e();if(!this.#s){if(r){e.resolve(r);return}this.#o=new WeakSet,this.#t=new MutationObserver(async o=>{this.#a(o);let n=await this.#e();n&&(e.resolve(n),await this.stop())}),this.#l(this.#r)}}#l(e){!this.#t||this.#o.has(e)||(this.#o.add(e),this.#t.observe(e,oe),this.#i(e))}#a(e){let r=new Set;for(let o of e)for(let n of o.addedNodes)ne(n)&&r.add(n);for(let o of r)ie(o,r)||this.#i(o)}#i(e){let r=document.createTreeWalker(e,NodeFilter.SHOW_ELEMENT);do{let{shadowRoot:o}=r.currentNode;o&&this.#l(o)}while(r.nextNode())}async stop(){this.#s=!0,this.#n&&(this.#n.finished()||this.#n.reject(new Error(\"Polling stopped\")),this.#t&&(this.#t.disconnect(),this.#t=void 0))}result(){return y(this.#n,\"Polling never started.\"),this.#n.valueOrThrow()}},N=class{#e;#r;#t=!1;constructor(e){this.#e=e}async start(){if(this.#t)return;let e=this.#r=c.create(),r=await this.#e();if(this.#t)return;if(r){e.resolve(r);return}let o=async()=>{if(e.finished())return;let n=await this.#e();if(!n){window.requestAnimationFrame(o);return}e.resolve(n),await this.stop()};window.requestAnimationFrame(o)}async stop(){this.#t=!0,this.#r&&(this.#r.finished()||this.#r.reject(new Error(\"Polling stopped\")))}result(){return y(this.#r,\"Polling never started.\"),this.#r.valueOrThrow()}},T=class{#e;#r;#t;#o;#n=!1;constructor(e,r){this.#e=e,this.#r=r}async start(){if(this.#n)return;let e=this.#o=c.create(),r=await this.#e();if(!this.#n){if(r){e.resolve(r);return}this.#t=setInterval(async()=>{let o=await this.#e();o&&(e.resolve(o),await this.stop())},this.#r)}}async stop(){this.#n=!0,this.#o&&(this.#o.finished()||this.#o.reject(new Error(\"Polling stopped\")),this.#t&&(clearInterval(this.#t),this.#t=void 0))}result(){return y(this.#o,\"Polling never started.\"),this.#o.valueOrThrow()}};var L={};l(L,{PCombinator:()=>V,pQuerySelector:()=>we,pQuerySelectorAll:()=>B});var a=class{static async*map(e,r){for await(let o of e)yield await r(o)}static async*flatMap(e,r){for await(let o of e)yield*r(o)}static async collect(e){let r=[];for await(let o of e)r.push(o);return r}static async first(e){for await(let r of e)return r}};var C={};l(C,{textQuerySelectorAll:()=>f});var le=new Set([\"checkbox\",\"image\",\"radio\"]),ae=t=>t instanceof HTMLSelectElement||t instanceof HTMLTextAreaElement||t instanceof HTMLInputElement&&!le.has(t.type),ce=new Set([\"SCRIPT\",\"STYLE\"]),d=t=>!ce.has(t.nodeName)&&!document.head?.contains(t),O=new WeakMap,H=t=>{for(;t;)O.delete(t),t instanceof ShadowRoot?t=t.host:t=t.parentNode},j=new WeakSet,I,ue=()=>{let t=globalThis.MutationObserver;if(!t)throw new Error(\"MutationObserver is not available in this environment.\");return I||(I=new t(e=>{for(let r of e)H(r.target)})),I},u=t=>{let e=O.get(t);if(e||(e={full:\"\",immediate:[]},!d(t)))return e;let r=\"\";if(ae(t))e.full=t.value,e.immediate.push(t.value),t.addEventListener(\"input\",o=>{H(o.target)},{once:!0,capture:!0});else{for(let o=t.firstChild;o;o=o.nextSibling){if(o.nodeType===Node.TEXT_NODE){e.full+=o.nodeValue??\"\",r+=o.nodeValue??\"\";continue}r&&e.immediate.push(r),r=\"\",o.nodeType===Node.ELEMENT_NODE&&(e.full+=u(o).full)}r&&e.immediate.push(r),t instanceof Element&&t.shadowRoot&&(e.full+=u(t.shadowRoot).full),j.has(t)||(ue().observe(t,{childList:!0,characterData:!0,subtree:!0}),j.add(t))}return O.set(t,e),e};var f=function*(t,e){let r=!1;for(let o of t.childNodes)if(o instanceof Element&&d(o))for(let n of f(o,e))yield n,r=!0;if(t instanceof Element&&t.shadowRoot)for(let o of f(t.shadowRoot,e))yield o,r=!0;r||t instanceof Element&&d(t)&&u(t).full.includes(e)&&(yield t)};var k={};l(k,{checkVisibility:()=>fe,pierce:()=>S,pierceAll:()=>M});var de=[\"hidden\",\"collapse\"],fe=(t,e)=>{if(!t)return e===!1;if(e===void 0)return t;let r=t.nodeType===Node.TEXT_NODE?t.parentElement??t.parentNode?.host:t;if(!r)return e===!1;let o=window.getComputedStyle(r),n=o&&!de.includes(o.visibility)&&!me(r);return e===n?t:!1};function me(t){let e=t.getBoundingClientRect();return e.width===0||e.height===0}var he=t=>\"shadowRoot\"in t&&t.shadowRoot instanceof ShadowRoot;function*S(t){he(t)?yield t.shadowRoot:yield t}function*M(t){t=S(t).next().value,yield t;let e=[document.createTreeWalker(t,NodeFilter.SHOW_ELEMENT)];for(let r of e){let o;for(;o=r.nextNode();)o.shadowRoot&&(yield o.shadowRoot,e.push(document.createTreeWalker(o.shadowRoot,NodeFilter.SHOW_ELEMENT)))}}var _={};l(_,{xpathQuerySelectorAll:()=>D});var D=function*(t,e,r=-1){let n=(t.ownerDocument||document).evaluate(e,t,null,XPathResult.ORDERED_NODE_ITERATOR_TYPE),i=[],s;for(;(s=n.iterateNext())&&(i.push(s),!(r&&i.length===r)););for(let m=0;m<i.length;m++)s=i[m],yield s,i[m]=null};var pe=/[-\\w\\P{ASCII}*]/u,V=(r=>(r.Descendent=\">>>\",r.Child=\">>>>\",r))(V||{}),U=t=>\"querySelectorAll\"in t,q=class{#e;#r=[];#t=void 0;elements;constructor(e,r){this.elements=[e],this.#e=r,this.#o()}async run(){for(typeof this.#t==\"string\"&&this.#t.trimStart()===\":scope\"&&this.#o();this.#t!==void 0;this.#o()){let e=this.#t;typeof e==\"string\"?e[0]&&pe.test(e[0])?this.elements=a.flatMap(this.elements,async function*(r){U(r)&&(yield*r.querySelectorAll(e))}):this.elements=a.flatMap(this.elements,async function*(r){if(!r.parentElement){if(!U(r))return;yield*r.querySelectorAll(e);return}let o=0;for(let n of r.parentElement.children)if(++o,n===r)break;yield*r.parentElement.querySelectorAll(`:scope>:nth-child(${o})${e}`)}):this.elements=a.flatMap(this.elements,async function*(r){switch(e.name){case\"text\":yield*f(r,e.value);break;case\"xpath\":yield*D(r,e.value);break;case\"aria\":yield*x(r,e.value);break;default:let o=A.get(e.name);if(!o)throw new Error(`Unknown selector type: ${e.name}`);yield*o.querySelectorAll(r,e.value)}})}}#o(){if(this.#r.length!==0){this.#t=this.#r.shift();return}if(this.#e.length===0){this.#t=void 0;return}let e=this.#e.shift();switch(e){case\">>>>\":{this.elements=a.flatMap(this.elements,S),this.#o();break}case\">>>\":{this.elements=a.flatMap(this.elements,M),this.#o();break}default:this.#r=e,this.#o();break}}},Q=class{#e=new WeakMap;calculate(e,r=[]){if(e===null)return r;e instanceof ShadowRoot&&(e=e.host);let o=this.#e.get(e);if(o)return[...o,...r];let n=0;for(let s=e.previousSibling;s;s=s.previousSibling)++n;let i=this.calculate(e.parentNode,[n]);return this.#e.set(e,i),[...i,...r]}},$=(t,e)=>{if(t.length+e.length===0)return 0;let[r=-1,...o]=t,[n=-1,...i]=e;return r===n?$(o,i):r<n?-1:1},ye=async function*(t){let e=new Set;for await(let o of t)e.add(o);let r=new Q;yield*[...e.values()].map(o=>[o,r.calculate(o)]).sort(([,o],[,n])=>$(o,n)).map(([o])=>o)},B=function(t,e){let r=JSON.parse(e);if(r.some(o=>{let n=0;return o.some(i=>(typeof i==\"string\"?++n:n=0,n>1))}))throw new Error(\"Multiple deep combinators found in sequence.\");return ye(a.flatMap(r,o=>{let n=new q(t,o);return n.run(),n.elements}))},we=async function(t,e){for await(let r of B(t,e))return r;return null};var Ne=Object.freeze({...E,...P,...R,...L,...C,...k,..._,...v,Deferred:c,createFunction:F,createTextContent:u,IntervalPoller:T,isSuitableNodeForTextMatching:d,MutationPoller:w,RAFPoller:N}),Te=Ne;\n";
+  const source = "\"use strict\";var g=Object.defineProperty;var J=Object.getOwnPropertyDescriptor;var K=Object.getOwnPropertyNames;var Z=Object.prototype.hasOwnProperty;var l=(t,e)=>{for(var r in e)g(t,r,{get:e[r],enumerable:!0})},ee=(t,e,r,o)=>{if(e&&typeof e==\"object\"||typeof e==\"function\")for(let n of K(e))!Z.call(t,n)&&n!==r&&g(t,n,{get:()=>e[n],enumerable:!(o=J(e,n))||o.enumerable});return t};var te=t=>ee(g({},\"__esModule\",{value:!0}),t);var ve={};l(ve,{default:()=>Ee});module.exports=te(ve);var b=class extends Error{constructor(e,r){super(e,r),this.name=this.constructor.name}get[Symbol.toStringTag](){return this.constructor.name}},m=class extends b{};var c=class t{static create(e){return new t(e)}static async race(e){let r=new Set;try{let o=e.map(n=>n instanceof t?(n.#s&&r.add(n),n.valueOrThrow()):n);return await Promise.race(o)}finally{for(let o of r)o.reject(new Error(\"Timeout cleared\"))}}#e=!1;#r=!1;#t;#o;#n=new Promise(e=>{this.#o=e});#s;#l;constructor(e){e&&e.timeout>0&&(this.#l=new m(e.message),this.#s=setTimeout(()=>{this.reject(this.#l)},e.timeout))}#a(e){clearTimeout(this.#s),this.#t=e,this.#o()}resolve(e){this.#r||this.#e||(this.#e=!0,this.#a(e))}reject(e){this.#r||this.#e||(this.#r=!0,this.#a(e))}resolved(){return this.#e}finished(){return this.#e||this.#r}value(){return this.#t}#i;valueOrThrow(){return this.#i||(this.#i=(async()=>{if(await this.#n,this.#r)throw this.#t;return this.#t})()),this.#i}};var j=new Map,U=t=>{let e=j.get(t);return e||(e=new Function(`return ${t}`)(),j.set(t,e),e)};var E={};l(E,{ariaQuerySelector:()=>re,ariaQuerySelectorAll:()=>x});var re=(t,e)=>globalThis.__ariaQuerySelector(t,e),x=async function*(t,e){yield*await globalThis.__ariaQuerySelectorAll(t,e)};var v={};l(v,{cssQuerySelector:()=>oe,cssQuerySelectorAll:()=>ne});var oe=(t,e)=>t.querySelector(e),ne=function(t,e){return t.querySelectorAll(e)};var P={};l(P,{CustomQuerySelectorRegistry:()=>h,customQuerySelectors:()=>A});var h=class{#e=new Map;register(e,r){if(!r.queryOne&&r.queryAll){let o=r.queryAll;r.queryOne=(n,i)=>{for(let s of o(n,i))return s;return null}}else if(r.queryOne&&!r.queryAll){let o=r.queryOne;r.queryAll=(n,i)=>{let s=o(n,i);return s?[s]:[]}}else if(!r.queryOne||!r.queryAll)throw new Error(\"At least one query method must be defined.\");this.#e.set(e,{querySelector:r.queryOne,querySelectorAll:r.queryAll})}unregister(e){this.#e.delete(e)}get(e){return this.#e.get(e)}clear(){this.#e.clear()}},A=new h;var R={};l(R,{pierceQuerySelector:()=>se,pierceQuerySelectorAll:()=>ie});var se=(t,e)=>{let r=null,o=n=>{let i=document.createTreeWalker(n,NodeFilter.SHOW_ELEMENT);do{let s=i.currentNode;s.shadowRoot&&o(s.shadowRoot),!(s instanceof ShadowRoot)&&s!==n&&!r&&s.matches(e)&&(r=s)}while(!r&&i.nextNode())};return t instanceof Document&&(t=t.documentElement),o(t),r},ie=(t,e)=>{let r=[],o=n=>{let i=document.createTreeWalker(n,NodeFilter.SHOW_ELEMENT);do{let s=i.currentNode;s.shadowRoot&&o(s.shadowRoot),!(s instanceof ShadowRoot)&&s!==n&&s.matches(e)&&r.push(s)}while(i.nextNode())};return t instanceof Document&&(t=t.documentElement),o(t),r};var p=(t,e)=>{if(!t)throw new Error(e)};var le={childList:!0,subtree:!0,attributes:!0};function ae(t){return t.nodeType===Node.ELEMENT_NODE||t.nodeType===Node.DOCUMENT_FRAGMENT_NODE}function ce(t){return t.parentNode??t.host??null}function ue(t,e){let r=t,o;for(;o=ce(r);){if(e.has(o))return!0;r=o}return!1}var y=class{#e;#r;#t;#o=new WeakSet;#n;#s=!1;constructor(e,r){this.#e=e,this.#r=r}async start(){if(this.#s)return;let e=this.#n=c.create(),r=await this.#e();if(!this.#s){if(r){e.resolve(r);return}this.#o=new WeakSet,this.#t=new MutationObserver(async o=>{this.#a(o);let n=await this.#e();n&&(e.resolve(n),await this.stop())}),this.#l(this.#r)}}#l(e){!this.#t||this.#o.has(e)||(this.#o.add(e),this.#t.observe(e,le),this.#i(e))}#a(e){let r=new Set;for(let o of e)for(let n of o.addedNodes)ae(n)&&r.add(n);for(let o of r)ue(o,r)||this.#i(o)}#i(e){let r=document.createTreeWalker(e,NodeFilter.SHOW_ELEMENT);do{let{shadowRoot:o}=r.currentNode;o&&this.#l(o)}while(r.nextNode())}async stop(){this.#s=!0,this.#n&&(this.#n.finished()||this.#n.reject(new Error(\"Polling stopped\")),this.#t&&(this.#t.disconnect(),this.#t=void 0))}result(){return p(this.#n,\"Polling never started.\"),this.#n.valueOrThrow()}},w=class{#e;#r;#t=!1;constructor(e){this.#e=e}async start(){if(this.#t)return;let e=this.#r=c.create(),r=await this.#e();if(this.#t)return;if(r){e.resolve(r);return}let o=async()=>{if(e.finished())return;let n=await this.#e();if(!n){window.requestAnimationFrame(o);return}e.resolve(n),await this.stop()};window.requestAnimationFrame(o)}async stop(){this.#t=!0,this.#r&&(this.#r.finished()||this.#r.reject(new Error(\"Polling stopped\")))}result(){return p(this.#r,\"Polling never started.\"),this.#r.valueOrThrow()}},N=class{#e;#r;#t;#o;#n=!1;constructor(e,r){this.#e=e,this.#r=r}async start(){if(this.#n)return;let e=this.#o=c.create(),r=await this.#e();if(!this.#n){if(r){e.resolve(r);return}this.#t=setInterval(async()=>{let o=await this.#e();o&&(e.resolve(o),await this.stop())},this.#r)}}async stop(){this.#n=!0,this.#o&&(this.#o.finished()||this.#o.reject(new Error(\"Polling stopped\")),this.#t&&(clearInterval(this.#t),this.#t=void 0))}result(){return p(this.#o,\"Polling never started.\"),this.#o.valueOrThrow()}};var H={};l(H,{PCombinator:()=>X,pQuerySelector:()=>be,pQuerySelectorAll:()=>Y});var a=class{static async*map(e,r){for await(let o of e)yield await r(o)}static async*flatMap(e,r){for await(let o of e)yield*r(o)}static async collect(e){let r=[];for await(let o of e)r.push(o);return r}static async first(e){for await(let r of e)return r}};var D={};l(D,{normalizedTextQuerySelectorAll:()=>k,textQuerySelectorAll:()=>M});var de=new Set([\"checkbox\",\"image\",\"radio\"]),fe=t=>t instanceof HTMLSelectElement||t instanceof HTMLTextAreaElement||t instanceof HTMLInputElement&&!de.has(t.type),me=new Set([\"SCRIPT\",\"STYLE\"]),d=t=>!me.has(t.nodeName)&&!document.head?.contains(t),he=/[ \\t\\r\\n\\f]+/g,C=t=>t.replace(he,\" \"),O=new WeakMap,$=t=>{for(;t;)O.delete(t),t instanceof ShadowRoot?t=t.host:t=t.parentNode},V=new WeakSet,I,pe=()=>{let t=globalThis.MutationObserver;if(!t)throw new Error(\"MutationObserver is not available in this environment.\");return I||(I=new t(e=>{for(let r of e)$(r.target)})),I},u=t=>{let e=O.get(t);if(e||(e={full:\"\",immediate:[]},!d(t)))return e;let r=\"\";if(fe(t))e.full=t.value,e.immediate.push(t.value),t.addEventListener(\"input\",o=>{$(o.target)},{once:!0,capture:!0});else{for(let o=t.firstChild;o;o=o.nextSibling){if(o.nodeType===Node.TEXT_NODE){e.full+=o.nodeValue??\"\",r+=o.nodeValue??\"\";continue}r&&e.immediate.push(r),r=\"\",o.nodeType===Node.ELEMENT_NODE&&(e.full+=u(o).full)}r&&e.immediate.push(r),t instanceof Element&&t.shadowRoot&&(e.full+=u(t.shadowRoot).full),V.has(t)||(pe().observe(t,{childList:!0,characterData:!0,subtree:!0}),V.add(t))}return O.set(t,e),e},z=t=>{let e=u(t);return e.normalized===void 0&&(e.normalized=C(e.full)),e.normalized};var T=function*(t,e,r){let o=!1;for(let n of t.childNodes)if(n instanceof Element&&d(n))for(let i of T(n,e,r))yield i,o=!0;if(t instanceof Element&&t.shadowRoot)for(let n of T(t.shadowRoot,e,r))yield n,o=!0;o||t instanceof Element&&d(t)&&(r?z(t):u(t).full).includes(e)&&(yield t)},M=function*(t,e){yield*T(t,e,!1)},k=function*(t,e){yield*T(t,C(e),!0)};var q={};l(q,{checkVisibility:()=>we,pierce:()=>S,pierceAll:()=>_});var ye=[\"hidden\",\"collapse\"],we=(t,e)=>{if(!t)return e===!1;if(e===void 0)return t;let r=t.nodeType===Node.TEXT_NODE?t.parentElement??t.parentNode?.host:t;if(!r)return e===!1;let o=window.getComputedStyle(r),n=o&&!ye.includes(o.visibility)&&!Ne(r);return e===n?t:!1};function Ne(t){let e=t.getBoundingClientRect();return e.width===0||e.height===0}var Te=t=>\"shadowRoot\"in t&&t.shadowRoot instanceof ShadowRoot;function*S(t){Te(t)?yield t.shadowRoot:yield t}function*_(t){t=S(t).next().value,yield t;let e=[document.createTreeWalker(t,NodeFilter.SHOW_ELEMENT)];for(let r of e){let o;for(;o=r.nextNode();)o.shadowRoot&&(yield o.shadowRoot,e.push(document.createTreeWalker(o.shadowRoot,NodeFilter.SHOW_ELEMENT)))}}var L={};l(L,{xpathQuerySelectorAll:()=>Q});var Q=function*(t,e,r=-1){let n=(t.ownerDocument||document).evaluate(e,t,null,XPathResult.ORDERED_NODE_ITERATOR_TYPE),i=[],s;for(;(s=n.iterateNext())&&(i.push(s),!(r&&i.length===r)););for(let f=0;f<i.length;f++)s=i[f],yield s,i[f]=null};var Se=/[-\\w\\P{ASCII}*]/u,X=(r=>(r.Descendent=\">>>\",r.Child=\">>>>\",r))(X||{}),B=t=>\"querySelectorAll\"in t,W=class{#e;#r=[];#t=void 0;elements;constructor(e,r){this.elements=[e],this.#e=r,this.#o()}async run(){for(typeof this.#t==\"string\"&&this.#t.trimStart()===\":scope\"&&this.#o();this.#t!==void 0;this.#o()){let e=this.#t;typeof e==\"string\"?e[0]&&Se.test(e[0])?this.elements=a.flatMap(this.elements,async function*(r){B(r)&&(yield*r.querySelectorAll(e))}):this.elements=a.flatMap(this.elements,async function*(r){if(!r.parentElement){if(!B(r))return;yield*r.querySelectorAll(e);return}let o=0;for(let n of r.parentElement.children)if(++o,n===r)break;yield*r.parentElement.querySelectorAll(`:scope>:nth-child(${o})${e}`)}):this.elements=a.flatMap(this.elements,async function*(r){switch(e.name){case\"text\":yield*M(r,e.value);break;case\"text-normalized\":yield*k(r,e.value);break;case\"xpath\":yield*Q(r,e.value);break;case\"aria\":yield*x(r,e.value);break;default:let o=A.get(e.name);if(!o)throw new Error(`Unknown selector type: ${e.name}`);yield*o.querySelectorAll(r,e.value)}})}}#o(){if(this.#r.length!==0){this.#t=this.#r.shift();return}if(this.#e.length===0){this.#t=void 0;return}let e=this.#e.shift();switch(e){case\">>>>\":{this.elements=a.flatMap(this.elements,S),this.#o();break}case\">>>\":{this.elements=a.flatMap(this.elements,_),this.#o();break}default:this.#r=e,this.#o();break}}},F=class{#e=new WeakMap;calculate(e,r=[]){if(e===null)return r;e instanceof ShadowRoot&&(e=e.host);let o=this.#e.get(e);if(o)return[...o,...r];let n=0;for(let s=e.previousSibling;s;s=s.previousSibling)++n;let i=this.calculate(e.parentNode,[n]);return this.#e.set(e,i),[...i,...r]}},G=(t,e)=>{if(t.length+e.length===0)return 0;let[r=-1,...o]=t,[n=-1,...i]=e;return r===n?G(o,i):r<n?-1:1},ge=async function*(t){let e=new Set;for await(let o of t)e.add(o);let r=new F;yield*[...e.values()].map(o=>[o,r.calculate(o)]).sort(([,o],[,n])=>G(o,n)).map(([o])=>o)},Y=function(t,e){let r=JSON.parse(e);if(r.some(o=>{let n=0;return o.some(i=>(typeof i==\"string\"?++n:n=0,n>1))}))throw new Error(\"Multiple deep combinators found in sequence.\");return ge(a.flatMap(r,o=>{let n=new W(t,o);return n.run(),n.elements}))},be=async function(t,e){for await(let r of Y(t,e))return r;return null};var xe=Object.freeze({...E,...P,...R,...H,...D,...q,...L,...v,Deferred:c,createFunction:U,createTextContent:u,IntervalPoller:N,isSuitableNodeForTextMatching:d,MutationPoller:y,RAFPoller:w}),Ee=xe;\n";
 
   /**
    * @license
@@ -7367,6 +7374,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
    * whole operation is retried. Various preconditions for a successful action are
    * checked automatically.
    *
+   * If the operation times out or is aborted, the error of the last failed
+   * attempt, if any, is included in the cause chain of the thrown error.
+   *
    * See {@link https://pptr.dev/guides/page-interactions#locators} for details.
    *
    * @public
@@ -7416,7 +7426,14 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           }
           candidates.push(timeout(this._timeout, cause));
           return pipe(retry({
-            delay: RETRY_DELAY
+            delay: error => {
+              // The timeout and abort errors only tell when the locator gave
+              // up. Keep why the last attempt failed next to the call site.
+              if (cause) {
+                cause.cause = error;
+              }
+              return timer(RETRY_DELAY);
+            }
           }), raceWith(...candidates));
         }
       });
@@ -8108,6 +8125,13 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       }));
       _classPrivateFieldInitSpec(this, _locators, void 0);
       _classPrivateFieldSet(_locators, this, locators);
+      if (locators.length > 0) {
+        this._timeout = locators.some(locator => {
+          return locator.timeout === 0;
+        }) ? 0 : Math.max(...locators.map(locator => {
+          return locator.timeout;
+        }));
+      }
     }
     _clone() {
       return new RaceLocator(_classPrivateFieldGet(_locators, this).map(locator => {
@@ -8744,7 +8768,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
        */
       async toElement(tagName) {
         const isMatchingTagName = await this.evaluate((node, tagName) => {
-          return node.nodeName === tagName.toUpperCase();
+          // Only HTML elements have an upper-case `nodeName`. SVG elements keep the
+          // case of the tag name, e.g. `svg` or `linearGradient`.
+          return node.nodeName.toLowerCase() === tagName.toLowerCase();
         }, tagName);
         if (!isMatchingTagName) {
           throw new Error(`Element is not a(n) \`${tagName}\` element`);
@@ -9257,7 +9283,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           await this.scrollIntoViewIfNeeded();
         }
         const elementClip = await _assertClassBrand(_ElementHandle_brand, this, _nonEmptyVisibleBoundingBox).call(this);
-        const [pageLeft, pageTop] = await this.evaluate(() => {
+        const [pageLeft, pageTop] = await page.mainFrame().isolatedRealm().evaluate(() => {
           if (!window.visualViewport) {
             throw new Error('window.visualViewport is not supported.');
           }
@@ -9863,7 +9889,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           // elementFromPoint is only defined on Document and ShadowRoot. For
           // other roots the covered check cannot run.
           const topElement = root instanceof Document || root instanceof ShadowRoot ? root.elementFromPoint(offset ? x + offset.x : x + width / 2, offset ? y + offset.y : y + height / 2) : null;
-          if (!topElement || isFlatTreeAncestor(element, topElement) || isFlatTreeAncestor(topElement, element)) {
+          if (!topElement || isFlatTreeAncestor(element, topElement)) {
             continue;
           }
           // A click on a label activates its control and the other way round.
@@ -14372,6 +14398,27 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       return false;
     }
     /**
+     * Loads an unloaded `"tab"` target without focusing the tab, and returns its
+     * {@link Page}.
+     *
+     * @remarks
+     *
+     * If the tab already has a primary page target (for example, it is already
+     * loaded or crashed), returns its {@link Page} without reloading.
+     *
+     * Throws if the target is not of type `"tab"` or is already closed. Rejects
+     * if the tab closes or the browser disconnects while loading, if the load
+     * times out, or if `signal` aborts.
+     *
+     * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+     * throws {@link UnsupportedOperation}.
+     *
+     * @experimental
+     */
+    async load(options) {
+      throw new UnsupportedOperation();
+    }
+    /**
      * Returns the target that Puppeteer attached this target through. For
      * example, the parent of a `"page"` target is the `"tab"` target of its tab.
      * Returns `undefined` for top-level targets, such as `"tab"` targets.
@@ -14825,7 +14872,13 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       }
       const interestingNodes = new Set();
       this.collectInterestingNodes(interestingNodes, defaultRoot, false);
-      return this.serializeTree(needle, interestingNodes)[0] ?? null;
+      const serializedNodes = this.serializeTree(needle, interestingNodes);
+      if (serializedNodes.length > 1) {
+        const container = needle.serialize();
+        container.children = serializedNodes;
+        return container;
+      }
+      return serializedNodes[0] ?? null;
     }
     serializeTree(node, interestingNodes) {
       const children = [];
@@ -16783,6 +16836,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
    */
   var _client2 = /*#__PURE__*/new WeakMap();
   var _enabled2 = /*#__PURE__*/new WeakMap();
+  var _generation = /*#__PURE__*/new WeakMap();
   var _scriptURLs = /*#__PURE__*/new WeakMap();
   var _scriptSources = /*#__PURE__*/new WeakMap();
   var _subscriptions = /*#__PURE__*/new WeakMap();
@@ -16799,6 +16853,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateMethodInitSpec(this, _JSCoverage_brand);
       _classPrivateFieldInitSpec(this, _client2, void 0);
       _classPrivateFieldInitSpec(this, _enabled2, false);
+      _classPrivateFieldInitSpec(this, _generation, 0);
       _classPrivateFieldInitSpec(this, _scriptURLs, new Map());
       _classPrivateFieldInitSpec(this, _scriptSources, new Map());
       _classPrivateFieldInitSpec(this, _subscriptions, void 0);
@@ -16816,6 +16871,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldSet(_client2, this, client);
     }
     async start(options = {}) {
+      var _this$generation, _this$generation2;
       assert(!_classPrivateFieldGet(_enabled2, this), 'JSCoverage is already enabled');
       const {
         resetOnNavigation = true,
@@ -16827,24 +16883,48 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldSet(_reportAnonymousScripts, this, reportAnonymousScripts);
       _classPrivateFieldSet(_includeRawScriptCoverage, this, includeRawScriptCoverage);
       _classPrivateFieldSet(_enabled2, this, true);
+      _classPrivateFieldSet(_generation, this, (_this$generation = _classPrivateFieldGet(_generation, this), _this$generation2 = _this$generation++, _this$generation)), _this$generation2;
       _classPrivateFieldGet(_scriptURLs, this).clear();
       _classPrivateFieldGet(_scriptSources, this).clear();
-      _classPrivateFieldSet(_subscriptions, this, new DisposableStack());
-      const clientEmitter = _classPrivateFieldGet(_subscriptions, this).use(new EventEmitter(_classPrivateFieldGet(_client2, this)));
+      _classPrivateFieldGet(_subscriptions, this)?.dispose();
+      const subscriptions = new DisposableStack();
+      _classPrivateFieldSet(_subscriptions, this, subscriptions);
+      const clientEmitter = subscriptions.use(new EventEmitter(_classPrivateFieldGet(_client2, this)));
       clientEmitter.on('Debugger.scriptParsed', _assertClassBrand(_JSCoverage_brand, this, _onScriptParsed).bind(this));
       clientEmitter.on('Runtime.executionContextsCleared', _assertClassBrand(_JSCoverage_brand, this, _onExecutionContextsCleared).bind(this));
-      await Promise.all([_classPrivateFieldGet(_client2, this).send('Profiler.enable'), _classPrivateFieldGet(_client2, this).send('Profiler.startPreciseCoverage', {
-        callCount: _classPrivateFieldGet(_includeRawScriptCoverage, this),
-        detailed: useBlockCoverage
-      }), _classPrivateFieldGet(_client2, this).send('Debugger.enable'), _classPrivateFieldGet(_client2, this).send('Debugger.setSkipAllPauses', {
-        skip: true
-      })]);
+      try {
+        await Promise.all([_classPrivateFieldGet(_client2, this).send('Profiler.enable'), _classPrivateFieldGet(_client2, this).send('Profiler.startPreciseCoverage', {
+          callCount: _classPrivateFieldGet(_includeRawScriptCoverage, this),
+          detailed: useBlockCoverage
+        }), _classPrivateFieldGet(_client2, this).send('Debugger.enable'), _classPrivateFieldGet(_client2, this).send('Debugger.setSkipAllPauses', {
+          skip: true
+        })]);
+      } catch (error) {
+        subscriptions.dispose();
+        if (_classPrivateFieldGet(_subscriptions, this) === subscriptions) {
+          var _this$generation3, _this$generation4;
+          _classPrivateFieldSet(_enabled2, this, false);
+          _classPrivateFieldSet(_generation, this, (_this$generation3 = _classPrivateFieldGet(_generation, this), _this$generation4 = _this$generation3++, _this$generation3)), _this$generation4;
+          _classPrivateFieldSet(_subscriptions, this, undefined);
+        }
+        throw error;
+      }
     }
     async stop() {
       assert(_classPrivateFieldGet(_enabled2, this), 'JSCoverage is not enabled');
       _classPrivateFieldSet(_enabled2, this, false);
-      const result = await Promise.all([_classPrivateFieldGet(_client2, this).send('Profiler.takePreciseCoverage'), _classPrivateFieldGet(_client2, this).send('Profiler.stopPreciseCoverage'), _classPrivateFieldGet(_client2, this).send('Profiler.disable'), _classPrivateFieldGet(_client2, this).send('Debugger.disable')]);
-      _classPrivateFieldGet(_subscriptions, this)?.dispose();
+      const subscriptions = _classPrivateFieldGet(_subscriptions, this);
+      let result;
+      try {
+        result = await Promise.all([_classPrivateFieldGet(_client2, this).send('Profiler.takePreciseCoverage'), _classPrivateFieldGet(_client2, this).send('Profiler.stopPreciseCoverage'), _classPrivateFieldGet(_client2, this).send('Profiler.disable'), _classPrivateFieldGet(_client2, this).send('Debugger.disable')]);
+      } finally {
+        subscriptions?.dispose();
+        if (_classPrivateFieldGet(_subscriptions, this) === subscriptions) {
+          var _this$generation7, _this$generation8;
+          _classPrivateFieldSet(_generation, this, (_this$generation7 = _classPrivateFieldGet(_generation, this), _this$generation8 = _this$generation7++, _this$generation7)), _this$generation8;
+          _classPrivateFieldSet(_subscriptions, this, undefined);
+        }
+      }
       const coverage = [];
       const profileResponse = result[0];
       for (const entry of profileResponse.result) {
@@ -16883,9 +16963,11 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
    * @public
    */
   function _onExecutionContextsCleared() {
+    var _this$generation5, _this$generation6;
     if (!_classPrivateFieldGet(_resetOnNavigation, this)) {
       return;
     }
+    _classPrivateFieldSet(_generation, this, (_this$generation5 = _classPrivateFieldGet(_generation, this), _this$generation6 = _this$generation5++, _this$generation5)), _this$generation6;
     _classPrivateFieldGet(_scriptURLs, this).clear();
     _classPrivateFieldGet(_scriptSources, this).clear();
   }
@@ -16898,10 +16980,14 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     if (!event.url && !_classPrivateFieldGet(_reportAnonymousScripts, this)) {
       return;
     }
+    const generation = _classPrivateFieldGet(_generation, this);
     try {
       const response = await _classPrivateFieldGet(_client2, this).send('Debugger.getScriptSource', {
         scriptId: event.scriptId
       });
+      if (generation !== _classPrivateFieldGet(_generation, this)) {
+        return;
+      }
       _classPrivateFieldGet(_scriptURLs, this).set(event.scriptId, event.url);
       _classPrivateFieldGet(_scriptSources, this).set(event.scriptId, response.scriptSource);
     } catch (error) {
@@ -16911,6 +16997,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
   }
   var _client3 = /*#__PURE__*/new WeakMap();
   var _enabled3 = /*#__PURE__*/new WeakMap();
+  var _generation2 = /*#__PURE__*/new WeakMap();
   var _stylesheetURLs = /*#__PURE__*/new WeakMap();
   var _stylesheetSources = /*#__PURE__*/new WeakMap();
   var _eventListeners = /*#__PURE__*/new WeakMap();
@@ -16922,6 +17009,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateMethodInitSpec(this, _CSSCoverage_brand);
       _classPrivateFieldInitSpec(this, _client3, void 0);
       _classPrivateFieldInitSpec(this, _enabled3, false);
+      _classPrivateFieldInitSpec(this, _generation2, 0);
       _classPrivateFieldInitSpec(this, _stylesheetURLs, new Map());
       _classPrivateFieldInitSpec(this, _stylesheetSources, new Map());
       _classPrivateFieldInitSpec(this, _eventListeners, void 0);
@@ -16937,26 +17025,51 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldSet(_client3, this, client);
     }
     async start(options = {}) {
+      var _this$generation9, _this$generation0;
       assert(!_classPrivateFieldGet(_enabled3, this), 'CSSCoverage is already enabled');
       const {
         resetOnNavigation = true
       } = options;
       _classPrivateFieldSet(_resetOnNavigation2, this, resetOnNavigation);
       _classPrivateFieldSet(_enabled3, this, true);
+      _classPrivateFieldSet(_generation2, this, (_this$generation9 = _classPrivateFieldGet(_generation2, this), _this$generation0 = _this$generation9++, _this$generation9)), _this$generation0;
       _classPrivateFieldGet(_stylesheetURLs, this).clear();
       _classPrivateFieldGet(_stylesheetSources, this).clear();
-      _classPrivateFieldSet(_eventListeners, this, new DisposableStack());
-      const clientEmitter = _classPrivateFieldGet(_eventListeners, this).use(new EventEmitter(_classPrivateFieldGet(_client3, this)));
+      _classPrivateFieldGet(_eventListeners, this)?.dispose();
+      const eventListeners = new DisposableStack();
+      _classPrivateFieldSet(_eventListeners, this, eventListeners);
+      const clientEmitter = eventListeners.use(new EventEmitter(_classPrivateFieldGet(_client3, this)));
       clientEmitter.on('CSS.styleSheetAdded', _assertClassBrand(_CSSCoverage_brand, this, _onStyleSheet).bind(this));
       clientEmitter.on('Runtime.executionContextsCleared', _assertClassBrand(_CSSCoverage_brand, this, _onExecutionContextsCleared2).bind(this));
-      await Promise.all([_classPrivateFieldGet(_client3, this).send('DOM.enable'), _classPrivateFieldGet(_client3, this).send('CSS.enable'), _classPrivateFieldGet(_client3, this).send('CSS.startRuleUsageTracking')]);
+      try {
+        await Promise.all([_classPrivateFieldGet(_client3, this).send('DOM.enable'), _classPrivateFieldGet(_client3, this).send('CSS.enable'), _classPrivateFieldGet(_client3, this).send('CSS.startRuleUsageTracking')]);
+      } catch (error) {
+        eventListeners.dispose();
+        if (_classPrivateFieldGet(_eventListeners, this) === eventListeners) {
+          var _this$generation1, _this$generation10;
+          _classPrivateFieldSet(_enabled3, this, false);
+          _classPrivateFieldSet(_generation2, this, (_this$generation1 = _classPrivateFieldGet(_generation2, this), _this$generation10 = _this$generation1++, _this$generation1)), _this$generation10;
+          _classPrivateFieldSet(_eventListeners, this, undefined);
+        }
+        throw error;
+      }
     }
     async stop() {
       assert(_classPrivateFieldGet(_enabled3, this), 'CSSCoverage is not enabled');
       _classPrivateFieldSet(_enabled3, this, false);
-      const ruleTrackingResponse = await _classPrivateFieldGet(_client3, this).send('CSS.stopRuleUsageTracking');
-      await Promise.all([_classPrivateFieldGet(_client3, this).send('CSS.disable'), _classPrivateFieldGet(_client3, this).send('DOM.disable')]);
-      _classPrivateFieldGet(_eventListeners, this)?.dispose();
+      const eventListeners = _classPrivateFieldGet(_eventListeners, this);
+      let ruleTrackingResponse;
+      try {
+        ruleTrackingResponse = await _classPrivateFieldGet(_client3, this).send('CSS.stopRuleUsageTracking');
+        await Promise.all([_classPrivateFieldGet(_client3, this).send('CSS.disable'), _classPrivateFieldGet(_client3, this).send('DOM.disable')]);
+      } finally {
+        eventListeners?.dispose();
+        if (_classPrivateFieldGet(_eventListeners, this) === eventListeners) {
+          var _this$generation13, _this$generation14;
+          _classPrivateFieldSet(_generation2, this, (_this$generation13 = _classPrivateFieldGet(_generation2, this), _this$generation14 = _this$generation13++, _this$generation13)), _this$generation14;
+          _classPrivateFieldSet(_eventListeners, this, undefined);
+        }
+      }
       // aggregate by styleSheetId
       const styleSheetIdToCoverage = new Map();
       for (const entry of ruleTrackingResponse.ruleUsage) {
@@ -16988,9 +17101,11 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     }
   }
   function _onExecutionContextsCleared2() {
+    var _this$generation11, _this$generation12;
     if (!_classPrivateFieldGet(_resetOnNavigation2, this)) {
       return;
     }
+    _classPrivateFieldSet(_generation2, this, (_this$generation11 = _classPrivateFieldGet(_generation2, this), _this$generation12 = _this$generation11++, _this$generation11)), _this$generation12;
     _classPrivateFieldGet(_stylesheetURLs, this).clear();
     _classPrivateFieldGet(_stylesheetSources, this).clear();
   }
@@ -17000,10 +17115,14 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     if (!header.sourceURL) {
       return;
     }
+    const generation = _classPrivateFieldGet(_generation2, this);
     try {
       const response = await _classPrivateFieldGet(_client3, this).send('CSS.getStyleSheetText', {
         styleSheetId: header.styleSheetId
       });
+      if (generation !== _classPrivateFieldGet(_generation2, this)) {
+        return;
+      }
       _classPrivateFieldGet(_stylesheetURLs, this).set(header.styleSheetId, header.sourceURL);
       _classPrivateFieldGet(_stylesheetSources, this).set(header.styleSheetId, response.text);
     } catch (error) {
@@ -24832,6 +24951,12 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldInitSpec(this, _backendNodeId2, void 0);
       _classPrivateFieldInitSpec(this, _formElement, void 0);
       /**
+       * Opaque tool identifier, unique per registration.
+       *
+       * @internal
+       */
+      _defineProperty(this, "_id", void 0);
+      /**
        * Tool name.
        */
       _defineProperty(this, "name", void 0);
@@ -24864,6 +24989,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
        */
       _defineProperty(this, "rawStackTrace", void 0);
       _classPrivateFieldSet(_webmcp, this, webmcp);
+      this._id = tool.toolId;
       this.name = tool.name;
       this.description = tool.description;
       this.inputSchema = tool.inputSchema;
@@ -25015,7 +25141,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
             _assertClassBrand(_WebMCP_brand, this, _listenToContextDestroyed).call(this, frame);
           }
           const addedTool = new WebMCPTool(this, tool, frame);
-          frameTools.set(tool.name, addedTool);
+          frameTools.set(tool.toolId, addedTool);
           tools.push(addedTool);
         }
         this.emit('toolsadded', {
@@ -25025,23 +25151,21 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       _classPrivateFieldInitSpec(this, _onToolsRemoved, event => {
         const tools = [];
         event.tools.forEach(tool => {
-          const removedTool = _classPrivateFieldGet(_tools, this).get(tool.frameId)?.get(tool.name);
+          const removedTool = _classPrivateFieldGet(_tools, this).get(tool.frameId)?.get(tool.toolId);
           if (removedTool) {
             tools.push(removedTool);
           }
-          _classPrivateFieldGet(_tools, this).get(tool.frameId)?.delete(tool.name);
+          _classPrivateFieldGet(_tools, this).get(tool.frameId)?.delete(tool.toolId);
         });
         this.emit('toolsremoved', {
           tools
         });
       });
       _classPrivateFieldInitSpec(this, _onToolInvoked, event => {
-        // The protocol omits `toolName` when the tool was invoked by its
-        // identifier and could not be found.
-        if (event.toolName === undefined) {
+        if (!event.toolId) {
           return;
         }
-        const tool = _classPrivateFieldGet(_tools, this).get(event.frameId)?.get(event.toolName);
+        const tool = _classPrivateFieldGet(_tools, this).get(event.frameId)?.get(event.toolId);
         if (!tool) {
           return;
         }
@@ -25098,7 +25222,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     async invokeTool(tool, input) {
       return await _classPrivateFieldGet(_client18, this).send('WebMCP.invokeTool', {
         frameId: tool.frame._id,
-        toolName: tool.name,
+        toolId: tool._id,
         input
       });
     }
@@ -26854,6 +26978,42 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
     isUnloaded() {
       return this.type() === exports.TargetType.TAB && this._subtype() === 'unloaded';
     }
+    async load(options = {}) {
+      if (this.type() !== exports.TargetType.TAB) {
+        throw new Error('Only tab targets can be loaded.');
+      }
+      const browser = this.browser();
+      if (this._isClosedDeferred.resolved() || !browser.connected) {
+        throw new TargetCloseError('Target closed');
+      }
+      const existingChild = this._primaryChildTarget();
+      if (existingChild) {
+        const page = await existingChild.page();
+        if (!page) {
+          throw new Error('Failed to create a page for the tab target.');
+        }
+        return page;
+      }
+      const {
+        timeout: ms = 30_000,
+        signal
+      } = options;
+      const childTarget$ = merge(fromEmitterEvent(browser, "targetcreated" /* BrowserEvent.TargetCreated */), fromEmitterEvent(browser, "targetchanged" /* BrowserEvent.TargetChanged */)).pipe(filter(target => {
+        return target.parent() === this && !target.subtype();
+      }));
+      const closed$ = merge(from(this._isClosedDeferred.valueOrThrow()), fromEmitterEvent(browser, "disconnected" /* BrowserEvent.Disconnected */)).pipe(map(() => {
+        throw new TargetCloseError('Target closed');
+      }));
+      const loadCommand$ = defer(() => {
+        return from(browser._loadTarget(this._targetId));
+      }).pipe(ignoreElements());
+      const childTarget = await firstValueFrom(race(fromAbortSignal(signal), closed$, timeout(ms), merge(childTarget$, loadCommand$)));
+      const page = await childTarget.page();
+      if (!page) {
+        throw new Error('Failed to create a page for the tab target.');
+      }
+      return page;
+    }
     parent() {
       return _classPrivateFieldGet(_parentTarget, this);
     }
@@ -26927,6 +27087,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       });
     }
     url() {
+      if (this.type() === exports.TargetType.TAB) {
+        return this._primaryChildTarget()?.url() || _classPrivateFieldGet(_targetInfo, this).url;
+      }
       return _classPrivateFieldGet(_targetInfo, this).url;
     }
     type() {
@@ -27351,7 +27514,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
         if (!target) {
           return;
         }
-        const previousURL = target.url();
+        const previousURL = target._getTargetInfo().url;
         const previousSubtype = target._subtype();
         const wasInitialized = target._initializedDeferred.value() === exports.InitializationStatus.SUCCESS;
         if (isPageTargetBecomingPrimary(target, event.targetInfo)) {
@@ -27360,7 +27523,7 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
           session.parentSession()?.emit(exports.CDPSessionEvent.Swapped, session);
         }
         target._targetInfoChanged(event.targetInfo);
-        if (wasInitialized && (previousURL !== target.url() || previousSubtype !== target._subtype())) {
+        if (wasInitialized && (previousURL !== target._getTargetInfo().url || previousSubtype !== target._subtype())) {
           this.emit("targetChanged" /* TargetManagerEvent.TargetChanged */, {
             target,
             wasInitialized,
@@ -27587,9 +27750,14 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
         } else if (_classPrivateFieldGet(_blocklist, this).length > 0) {
           offline = true;
         }
+        const blockP2P = _assertClassBrand(_TargetManager_brand, this, _hasNetworkRules).call(this);
         promises.push(session.send('Network.emulateNetworkConditionsByRule', {
           offline,
-          matchedNetworkConditions
+          matchedNetworkConditions,
+          // TODO: remove @ts-expect-error once devtools-protocol includes
+          // blockP2P on Network.emulateNetworkConditionsByRule.
+          // @ts-expect-error blockP2P is not in devtools-protocol yet.
+          blockP2P
         }));
         return Promise.all(promises).catch(error => {
           _classPrivateFieldGet(_logger26, this)?.call(this, DEBUG_PREFIXES.error)?.(error);
@@ -28050,6 +28218,14 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
       if (success === false) {
         throw new Error('The target does not support closing');
       }
+    }
+    async _loadTarget(targetId) {
+      // TODO: remove @ts-expect-error once devtools-protocol includes
+      // Target.loadTarget.
+      // @ts-expect-error Target.loadTarget is not in devtools-protocol yet.
+      await _classPrivateFieldGet(_connection5, this).send('Target.loadTarget', {
+        targetId
+      });
     }
     wsEndpoint() {
       return _classPrivateFieldGet(_connection5, this).url();
@@ -28758,9 +28934,9 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
   class BrowserWebSocketTransport {
     static create(url, _headers, logger,
     // Accepted so this stays call-compatible with NodeWebSocketTransport, which
-    // BrowserConnector picks between at runtime. The keep-alive and handshake
-    // timeout options are Node-only: the browser WebSocket API exposes neither
-    // ping frames nor a handshake timeout.
+    // BrowserConnector picks between at runtime. These options are Node-only:
+    // the browser WebSocket API exposes neither ping frames, a handshake
+    // timeout, nor upgrade response headers.
     _options) {
       return new Promise((resolve, reject) => {
         const ws = new WebSocket(url);
@@ -30897,8 +31073,8 @@ var Puppeteer = function (exports, _i2, _n, _t, _e, _s, _l, _o, _d, _p, _g, _Cla
    * @internal
    */
   const PUPPETEER_REVISIONS = Object.freeze({
-    chrome: '159.0.8154.59',
-    'chrome-headless-shell': '159.0.8154.59',
+    chrome: '160.0.8195.19',
+    'chrome-headless-shell': '160.0.8195.19',
     firefox: 'stable_162.0'
   });
 

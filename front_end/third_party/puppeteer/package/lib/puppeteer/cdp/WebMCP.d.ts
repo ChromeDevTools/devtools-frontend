@@ -22,6 +22,12 @@ export declare class WebMCPTool extends EventEmitter<{
 }> {
     #private;
     /**
+     * Opaque tool identifier, unique per registration.
+     *
+     * @internal
+     */
+    _id: Protocol.WebMCP.ToolId;
+    /**
      * Tool name.
      */
     name: string;

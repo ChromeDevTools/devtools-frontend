@@ -207,7 +207,13 @@ export class Accessibility {
         }
         const interestingNodes = new Set();
         this.collectInterestingNodes(interestingNodes, defaultRoot, false);
-        return this.serializeTree(needle, interestingNodes)[0] ?? null;
+        const serializedNodes = this.serializeTree(needle, interestingNodes);
+        if (serializedNodes.length > 1) {
+            const container = needle.serialize();
+            container.children = serializedNodes;
+            return container;
+        }
+        return serializedNodes[0] ?? null;
     }
     serializeTree(node, interestingNodes) {
         const children = [];

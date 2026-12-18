@@ -221,6 +221,9 @@ let BidiFrame = (() => {
                 this.page().trustedEmitter.emit("framenavigated" /* PageEvent.FrameNavigated */, this);
                 this.page().trustedEmitter.emit("framenavigatednewdocument" /* PageEvent.FrameNavigatedNewDocument */, this);
             });
+            this.browsingContext.on('filedialogopened', info => {
+                this.page()._onFileDialogOpened(this, info);
+            });
             this.browsingContext.on('userprompt', userPrompt => {
                 this.page().trustedEmitter.emit("dialog" /* PageEvent.Dialog */, BidiDialog.from(userPrompt));
             });

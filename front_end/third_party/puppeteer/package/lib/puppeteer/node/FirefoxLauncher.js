@@ -112,10 +112,14 @@ export class FirefoxLauncher extends BrowserLauncher {
                 const backupFiles = ['prefs.js', 'user.js'];
                 const results = await Promise.allSettled(backupFiles.map(async (file) => {
                     const prefsBackupPath = path.join(userDataDir, file + backupSuffix);
+                    const prefsPath = path.join(userDataDir, file);
                     if (fs.existsSync(prefsBackupPath)) {
-                        const prefsPath = path.join(userDataDir, file);
                         await unlink(prefsPath);
                         await rename(prefsBackupPath, prefsPath);
+                    }
+                    else if (file === 'user.js') {
+                        // The profile had no user.js, so it is the one Puppeteer wrote.
+                        await unlink(prefsPath);
                     }
                 }));
                 for (const result of results) {

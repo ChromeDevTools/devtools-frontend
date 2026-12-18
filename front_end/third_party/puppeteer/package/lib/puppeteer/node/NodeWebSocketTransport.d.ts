@@ -40,6 +40,11 @@ export interface NodeWebSocketTransportOptions {
      * Time in milliseconds to wait for the opening handshake.
      */
     handshakeTimeout?: number;
+    /**
+     * Called with the HTTP response headers from the WebSocket upgrade
+     * handshake (`101 Switching Protocols`).
+     */
+    onResponseHeaders?: (headers: Record<string, string | string[] | undefined>) => void;
 }
 /**
  * @internal

@@ -119,7 +119,7 @@ export class Browser extends EventEmitter {
      * compared to launching the browser with network restrictions, where such targets
      * are detached immediately upon initial attach.
      *
-     * The restrictions have the same WebTransport and WebRTC limitations as
+     * The restrictions have the same WebRTC/P2P limitations as
      * {@link ConnectOptions.blocklist} and {@link ConnectOptions.allowlist}.
      *
      * @experimental

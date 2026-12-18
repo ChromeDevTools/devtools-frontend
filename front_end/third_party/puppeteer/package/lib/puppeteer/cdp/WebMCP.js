@@ -17,6 +17,12 @@ export class WebMCPTool extends EventEmitter {
     #backendNodeId;
     #formElement;
     /**
+     * Opaque tool identifier, unique per registration.
+     *
+     * @internal
+     */
+    _id;
+    /**
      * Tool name.
      */
     name;
@@ -54,6 +60,7 @@ export class WebMCPTool extends EventEmitter {
     constructor(webmcp, tool, frame) {
         super();
         this.#webmcp = webmcp;
+        this._id = tool.toolId;
         this.name = tool.name;
         this.description = tool.description;
         this.inputSchema = tool.inputSchema;
@@ -184,7 +191,7 @@ export class WebMCP extends EventEmitter {
                 this.#listenToContextDestroyed(frame);
             }
             const addedTool = new WebMCPTool(this, tool, frame);
-            frameTools.set(tool.name, addedTool);
+            frameTools.set(tool.toolId, addedTool);
             tools.push(addedTool);
         }
         this.emit('toolsadded', { tools });
@@ -192,21 +199,19 @@ export class WebMCP extends EventEmitter {
     #onToolsRemoved = (event) => {
         const tools = [];
         event.tools.forEach(tool => {
-            const removedTool = this.#tools.get(tool.frameId)?.get(tool.name);
+            const removedTool = this.#tools.get(tool.frameId)?.get(tool.toolId);
             if (removedTool) {
                 tools.push(removedTool);
             }
-            this.#tools.get(tool.frameId)?.delete(tool.name);
+            this.#tools.get(tool.frameId)?.delete(tool.toolId);
         });
         this.emit('toolsremoved', { tools });
     };
     #onToolInvoked = (event) => {
-        // The protocol omits `toolName` when the tool was invoked by its
-        // identifier and could not be found.
-        if (event.toolName === undefined) {
+        if (!event.toolId) {
             return;
         }
-        const tool = this.#tools.get(event.frameId)?.get(event.toolName);
+        const tool = this.#tools.get(event.frameId)?.get(event.toolId);
         if (!tool) {
             return;
         }
@@ -271,7 +276,7 @@ export class WebMCP extends EventEmitter {
     async invokeTool(tool, input) {
         return await this.#client.send('WebMCP.invokeTool', {
             frameId: tool.frame._id,
-            toolName: tool.name,
+            toolId: tool._id,
             input,
         });
     }

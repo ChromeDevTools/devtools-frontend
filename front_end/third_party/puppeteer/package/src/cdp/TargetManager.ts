@@ -349,7 +349,7 @@ export class TargetManager
     if (!target) {
       return;
     }
-    const previousURL = target.url();
+    const previousURL = target._getTargetInfo().url;
     const previousSubtype = target._subtype();
     const wasInitialized =
       target._initializedDeferred.value() === InitializationStatus.SUCCESS;
@@ -367,7 +367,8 @@ export class TargetManager
 
     if (
       wasInitialized &&
-      (previousURL !== target.url() || previousSubtype !== target._subtype())
+      (previousURL !== target._getTargetInfo().url ||
+        previousSubtype !== target._subtype())
     ) {
       this.emit(TargetManagerEvent.TargetChanged, {
         target,
@@ -807,10 +808,16 @@ export class TargetManager
       offline = true;
     }
 
+    const blockP2P = this.#hasNetworkRules();
+
     promises.push(
       session.send('Network.emulateNetworkConditionsByRule', {
         offline,
         matchedNetworkConditions,
+        // TODO: remove @ts-expect-error once devtools-protocol includes
+        // blockP2P on Network.emulateNetworkConditionsByRule.
+        // @ts-expect-error blockP2P is not in devtools-protocol yet.
+        blockP2P,
       }),
     );
     return Promise.all(promises).catch(error => {

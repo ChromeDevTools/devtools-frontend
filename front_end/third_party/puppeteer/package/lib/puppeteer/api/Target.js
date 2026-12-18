@@ -3,6 +3,7 @@
  * Copyright 2023 Google Inc.
  * SPDX-License-Identifier: Apache-2.0
  */
+import { UnsupportedOperation } from '../common/Errors.js';
 /**
  * @public
  */
@@ -115,6 +116,28 @@ export class Target {
      */
     isUnloaded() {
         return false;
+    }
+    /**
+     * Loads an unloaded `"tab"` target without focusing the tab, and returns its
+     * {@link Page}.
+     *
+     * @remarks
+     *
+     * If the tab already has a primary page target (for example, it is already
+     * loaded or crashed), returns its {@link Page} without reloading.
+     *
+     * Throws if the target is not of type `"tab"` or is already closed. Rejects
+     * if the tab closes or the browser disconnects while loading, if the load
+     * times out, or if `signal` aborts.
+     *
+     * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+     * throws {@link UnsupportedOperation}.
+     *
+     * @experimental
+     */
+    async load(options) {
+        void options;
+        throw new UnsupportedOperation();
     }
     /**
      * Returns the target that Puppeteer attached this target through. For

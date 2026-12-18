@@ -42,6 +42,7 @@ export declare class CdpBrowser extends BrowserBase {
     defaultBrowserContext(): CdpBrowserContext;
     _disposeContext(contextId?: string): Promise<void>;
     _closeTarget(targetId: string): Promise<void>;
+    _loadTarget(targetId: string): Promise<void>;
     wsEndpoint(): string;
     newPage(options?: CreatePageOptions): Promise<Page>;
     _createPageInContext(contextId?: string, options?: CreatePageOptions): Promise<Page>;

@@ -717,7 +717,9 @@ export abstract class ElementHandle<
     K extends keyof HTMLElementTagNameMap | keyof SVGElementTagNameMap,
   >(tagName: K): Promise<HandleFor<ElementFor<K>>> {
     const isMatchingTagName = await this.evaluate((node, tagName) => {
-      return node.nodeName === tagName.toUpperCase();
+      // Only HTML elements have an upper-case `nodeName`. SVG elements keep the
+      // case of the tag name, e.g. `svg` or `linearGradient`.
+      return node.nodeName.toLowerCase() === tagName.toLowerCase();
     }, tagName);
     if (!isMatchingTagName) {
       throw new Error(`Element is not a(n) \`${tagName}\` element`);
@@ -1303,11 +1305,7 @@ export abstract class ElementHandle<
                   offset ? y + offset.y : y + height / 2,
                 )
               : null;
-          if (
-            !topElement ||
-            isFlatTreeAncestor(element, topElement) ||
-            isFlatTreeAncestor(topElement, element)
-          ) {
+          if (!topElement || isFlatTreeAncestor(element, topElement)) {
             continue;
           }
           // A click on a label activates its control and the other way round.
@@ -1608,15 +1606,18 @@ export abstract class ElementHandle<
     }
     const elementClip = await this.#nonEmptyVisibleBoundingBox();
 
-    const [pageLeft, pageTop] = await this.evaluate(() => {
-      if (!window.visualViewport) {
-        throw new Error('window.visualViewport is not supported.');
-      }
-      return [
-        window.visualViewport.pageLeft,
-        window.visualViewport.pageTop,
-      ] as const;
-    });
+    const [pageLeft, pageTop] = await page
+      .mainFrame()
+      .isolatedRealm()
+      .evaluate(() => {
+        if (!window.visualViewport) {
+          throw new Error('window.visualViewport is not supported.');
+        }
+        return [
+          window.visualViewport.pageLeft,
+          window.visualViewport.pageTop,
+        ] as const;
+      });
     elementClip.x += pageLeft;
     elementClip.y += pageTop;
     if (clip) {

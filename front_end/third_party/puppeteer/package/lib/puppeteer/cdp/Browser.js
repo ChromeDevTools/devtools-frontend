@@ -186,6 +186,14 @@ export class CdpBrowser extends BrowserBase {
             throw new Error('The target does not support closing');
         }
     }
+    async _loadTarget(targetId) {
+        // TODO: remove @ts-expect-error once devtools-protocol includes
+        // Target.loadTarget.
+        // @ts-expect-error Target.loadTarget is not in devtools-protocol yet.
+        await this.#connection.send('Target.loadTarget', {
+            targetId,
+        });
+    }
     #createTarget = (targetInfo, session, parentSession) => {
         const { browserContextId } = targetInfo;
         const context = browserContextId && this.#contexts.has(browserContextId)

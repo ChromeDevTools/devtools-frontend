@@ -14,6 +14,7 @@ export declare class BrowserWebSocketTransport implements ConnectionTransport {
         keepAlive?: boolean;
         keepAliveIntervalMs?: number;
         handshakeTimeout?: number;
+        onResponseHeaders?: (headers: Record<string, string | string[] | undefined>) => void;
     }): Promise<BrowserWebSocketTransport>;
     onmessage?: (message: string) => void;
     onclose?: () => void;

@@ -3,10 +3,12 @@
  * Copyright 2019 Google Inc.
  * SPDX-License-Identifier: Apache-2.0
  */
+import { defer, filter, firstValueFrom, from, ignoreElements, map, merge, race, } from '../../third_party/rxjs/rxjs.js';
 import { Target, TargetType } from '../api/Target.js';
 import { WebWorkerEvent } from '../api/WebWorker.js';
 import { DEBUG_PREFIXES } from '../common/Debug.js';
 import { TargetCloseError } from '../common/Errors.js';
+import { fromAbortSignal, fromEmitterEvent, timeout } from '../common/util.js';
 import { Deferred } from '../util/Deferred.js';
 import { CdpPage } from './Page.js';
 import { CdpWebWorker } from './WebWorker.js';
@@ -107,6 +109,39 @@ export class CdpTarget extends Target {
     isUnloaded() {
         return this.type() === TargetType.TAB && this._subtype() === 'unloaded';
     }
+    async load(options = {}) {
+        if (this.type() !== TargetType.TAB) {
+            throw new Error('Only tab targets can be loaded.');
+        }
+        const browser = this.browser();
+        if (this._isClosedDeferred.resolved() || !browser.connected) {
+            throw new TargetCloseError('Target closed');
+        }
+        const existingChild = this._primaryChildTarget();
+        if (existingChild) {
+            const page = await existingChild.page();
+            if (!page) {
+                throw new Error('Failed to create a page for the tab target.');
+            }
+            return page;
+        }
+        const { timeout: ms = 30_000, signal } = options;
+        const childTarget$ = merge(fromEmitterEvent(browser, "targetcreated" /* BrowserEvent.TargetCreated */), fromEmitterEvent(browser, "targetchanged" /* BrowserEvent.TargetChanged */)).pipe(filter(target => {
+            return target.parent() === this && !target.subtype();
+        }));
+        const closed$ = merge(from(this._isClosedDeferred.valueOrThrow()), fromEmitterEvent(browser, "disconnected" /* BrowserEvent.Disconnected */)).pipe(map(() => {
+            throw new TargetCloseError('Target closed');
+        }));
+        const loadCommand$ = defer(() => {
+            return from(browser._loadTarget(this._targetId));
+        }).pipe(ignoreElements());
+        const childTarget = await firstValueFrom(race(fromAbortSignal(signal), closed$, timeout(ms), merge(childTarget$, loadCommand$)));
+        const page = await childTarget.page();
+        if (!page) {
+            throw new Error('Failed to create a page for the tab target.');
+        }
+        return page;
+    }
     parent() {
         return this.#parentTarget;
     }
@@ -180,6 +215,9 @@ export class CdpTarget extends Target {
         });
     }
     url() {
+        if (this.type() === TargetType.TAB) {
+            return this._primaryChildTarget()?.url() || this.#targetInfo.url;
+        }
         return this.#targetInfo.url;
     }
     type() {

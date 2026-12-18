@@ -36,10 +36,34 @@ export class NodeWebSocketTransport {
                     ...headers,
                 },
             });
+            let settled = false;
+            if (options.onResponseHeaders) {
+                const onResponseHeaders = options.onResponseHeaders;
+                ws.once('upgrade', response => {
+                    try {
+                        onResponseHeaders(response.headers);
+                    }
+                    catch (error) {
+                        settled = true;
+                        ws.terminate();
+                        reject(error);
+                    }
+                });
+            }
             ws.addEventListener('open', () => {
+                if (settled) {
+                    return;
+                }
+                settled = true;
                 return resolve(new NodeWebSocketTransport(ws, logger, options));
             });
-            ws.addEventListener('error', reject);
+            ws.addEventListener('error', error => {
+                if (settled) {
+                    return;
+                }
+                settled = true;
+                reject(error);
+            });
         });
     }
     #ws;

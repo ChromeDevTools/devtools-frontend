@@ -6,7 +6,7 @@
 import { AsyncIterableUtil } from '../util/AsyncIterableUtil.js';
 import { ariaQuerySelectorAll } from './ARIAQuerySelector.js';
 import { customQuerySelectors } from './CustomQuerySelector.js';
-import { textQuerySelectorAll } from './TextQuerySelector.js';
+import { normalizedTextQuerySelectorAll, textQuerySelectorAll, } from './TextQuerySelector.js';
 import { pierce, pierceAll } from './util.js';
 import { xpathQuerySelectorAll } from './XPathQuerySelector.js';
 const IDENT_TOKEN_START = /[-\w\P{ASCII}*]/u;
@@ -76,6 +76,9 @@ class PQueryEngine {
                     switch (selector.name) {
                         case 'text':
                             yield* textQuerySelectorAll(element, selector.value);
+                            break;
+                        case 'text-normalized':
+                            yield* normalizedTextQuerySelectorAll(element, selector.value);
                             break;
                         case 'xpath':
                             yield* xpathQuerySelectorAll(element, selector.value);

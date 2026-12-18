@@ -75,6 +75,9 @@ export interface LocatorEvents extends Record<EventType, unknown> {
  * whole operation is retried. Various preconditions for a successful action are
  * checked automatically.
  *
+ * If the operation times out or is aborted, the error of the last failed
+ * attempt, if any, is included in the cause chain of the thrown error.
+ *
  * See {@link https://pptr.dev/guides/page-interactions#locators} for details.
  *
  * @public

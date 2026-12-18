@@ -5,9 +5,9 @@ import { DEBUG_PREFIXES } from './Debug.js';
 export class BrowserWebSocketTransport {
     static create(url, _headers, logger, 
     // Accepted so this stays call-compatible with NodeWebSocketTransport, which
-    // BrowserConnector picks between at runtime. The keep-alive and handshake
-    // timeout options are Node-only: the browser WebSocket API exposes neither
-    // ping frames nor a handshake timeout.
+    // BrowserConnector picks between at runtime. These options are Node-only:
+    // the browser WebSocket API exposes neither ping frames, a handshake
+    // timeout, nor upgrade response headers.
     _options) {
         return new Promise((resolve, reject) => {
             const ws = new WebSocket(url);

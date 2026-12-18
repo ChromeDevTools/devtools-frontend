@@ -3,24 +3,19 @@
  * Copyright 2022 Google Inc.
  * SPDX-License-Identifier: Apache-2.0
  */
-import { createTextContent, isSuitableNodeForTextMatching, } from './TextContent.js';
-/**
- * Queries the given node for all nodes matching the given text selector.
- *
- * @internal
- */
-export const textQuerySelectorAll = function* (root, selector) {
+import { createNormalizedTextContent, createTextContent, isSuitableNodeForTextMatching, normalizeWhitespace, } from './TextContent.js';
+const queryAll = function* (root, selector, normalized) {
     let yielded = false;
     for (const node of root.childNodes) {
         if (node instanceof Element && isSuitableNodeForTextMatching(node)) {
-            for (const match of textQuerySelectorAll(node, selector)) {
+            for (const match of queryAll(node, selector, normalized)) {
                 yield match;
                 yielded = true;
             }
         }
     }
     if (root instanceof Element && root.shadowRoot) {
-        for (const match of textQuerySelectorAll(root.shadowRoot, selector)) {
+        for (const match of queryAll(root.shadowRoot, selector, normalized)) {
             yield match;
             yielded = true;
         }
@@ -29,10 +24,30 @@ export const textQuerySelectorAll = function* (root, selector) {
         return;
     }
     if (root instanceof Element && isSuitableNodeForTextMatching(root)) {
-        const textContent = createTextContent(root);
-        if (textContent.full.includes(selector)) {
+        const text = normalized
+            ? createNormalizedTextContent(root)
+            : createTextContent(root).full;
+        if (text.includes(selector)) {
             yield root;
         }
     }
+};
+/**
+ * Queries the given node for all nodes matching the given text selector.
+ *
+ * @internal
+ */
+export const textQuerySelectorAll = function* (root, selector) {
+    yield* queryAll(root, selector, false);
+};
+/**
+ * Queries the given node for all nodes matching the given text selector.
+ * Runs of ASCII whitespace in the text of the nodes and in the selector are
+ * collapsed into a single space before matching.
+ *
+ * @internal
+ */
+export const normalizedTextQuerySelectorAll = function* (root, selector) {
+    yield* queryAll(root, normalizeWhitespace(selector), true);
 };
 //# sourceMappingURL=TextQuerySelector.js.map

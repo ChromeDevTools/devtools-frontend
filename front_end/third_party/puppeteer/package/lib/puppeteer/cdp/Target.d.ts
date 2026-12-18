@@ -8,7 +8,7 @@ import { type Browser } from '../api/Browser.js';
 import { type BrowserContext } from '../api/BrowserContext.js';
 import type { CDPSession } from '../api/CDPSession.js';
 import { type Page } from '../api/Page.js';
-import { Target, TargetType } from '../api/Target.js';
+import { Target, TargetType, type LoadTargetOptions } from '../api/Target.js';
 import { type Logger } from '../common/Debug.js';
 import type { Viewport } from '../common/Viewport.js';
 import { Deferred } from '../util/Deferred.js';
@@ -45,6 +45,7 @@ export declare class CdpTarget extends Target {
     _subtype(): string | undefined;
     subtype(): string | undefined;
     isUnloaded(): boolean;
+    load(options?: LoadTargetOptions): Promise<Page>;
     parent(): CdpTarget | undefined;
     _session(): CdpCDPSession | undefined;
     _setSession(session: CdpCDPSession): void;

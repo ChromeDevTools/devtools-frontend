@@ -14,12 +14,15 @@ class UnserializableError extends Error {
  */
 export class BidiSerializer {
     static serialize(arg) {
+        return this.#serialize(arg);
+    }
+    static #serialize(arg, seen = new Set()) {
         switch (typeof arg) {
             case 'symbol':
             case 'function':
                 throw new UnserializableError(`Unable to serializable ${typeof arg}`);
             case 'object':
-                return this.#serializeObject(arg);
+                return this.#serializeObject(arg, seen);
             case 'undefined':
                 return {
                     type: 'undefined',
@@ -65,40 +68,48 @@ export class BidiSerializer {
             value,
         };
     }
-    static #serializeObject(arg) {
+    static #serializeObject(arg, seen) {
         if (arg === null) {
             return {
                 type: 'null',
             };
         }
-        else if (Array.isArray(arg)) {
-            const parsedArray = arg.map(subArg => {
-                return this.serialize(subArg);
-            });
-            return {
-                type: 'array',
-                value: parsedArray,
-            };
+        if (seen.has(arg)) {
+            throw new UnserializableError('Recursive objects are not allowed.');
+        }
+        if (Array.isArray(arg)) {
+            seen.add(arg);
+            try {
+                const parsedArray = Array.from(arg, subArg => {
+                    return this.#serialize(subArg, seen);
+                });
+                return {
+                    type: 'array',
+                    value: parsedArray,
+                };
+            }
+            finally {
+                seen.delete(arg);
+            }
         }
         else if (isPlainObject(arg)) {
+            seen.add(arg);
             try {
-                JSON.stringify(arg);
-            }
-            catch (error) {
-                if (error instanceof TypeError &&
-                    error.message.startsWith('Converting circular structure to JSON')) {
-                    error.message += ' Recursive objects are not allowed.';
+                const parsedObject = [];
+                for (const key in arg) {
+                    parsedObject.push([
+                        this.#serialize(key, seen),
+                        this.#serialize(arg[key], seen),
+                    ]);
                 }
-                throw error;
+                return {
+                    type: 'object',
+                    value: parsedObject,
+                };
             }
-            const parsedObject = [];
-            for (const key in arg) {
-                parsedObject.push([this.serialize(key), this.serialize(arg[key])]);
+            finally {
+                seen.delete(arg);
             }
-            return {
-                type: 'object',
-                value: parsedObject,
-            };
         }
         else if (isRegExp(arg)) {
             return {

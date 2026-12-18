@@ -25,6 +25,7 @@ declare const PuppeteerUtil: Readonly<{
     pierceAll(root: Node): IterableIterator<Node | ShadowRoot>;
     checkVisibility: (node: Node | null, visible?: boolean) => Node | boolean;
     textQuerySelectorAll: (root: Node, selector: string) => Generator<Element>;
+    normalizedTextQuerySelectorAll: (root: Node, selector: string) => Generator<Element>;
     PCombinator: typeof PQuerySelector.PCombinator;
     pQuerySelectorAll: (root: Node, selector: string) => import("../index-browser.js").AwaitableIterable<Node>;
     pQuerySelector: (root: Node, selector: string) => Promise<Node | null>;

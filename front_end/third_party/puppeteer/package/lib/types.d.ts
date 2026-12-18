@@ -459,7 +459,7 @@ export declare abstract class Browser extends EventEmitter<BrowserEvents> {
    * compared to launching the browser with network restrictions, where such targets
    * are detached immediately upon initial attach.
    *
-   * The restrictions have the same WebTransport and WebRTC limitations as
+   * The restrictions have the same WebRTC/P2P limitations as
    * {@link ConnectOptions.blocklist} and {@link ConnectOptions.allowlist}.
    *
    * @experimental
@@ -1839,11 +1839,10 @@ export declare interface ConnectOptions {
    * attached to every service worker while this option is set. As a
    * consequence, the browser never idle-terminates service workers.
    *
-   * The blocklist does not apply to WebTransport and WebRTC at this time.
-   * The browser opens WebTransport connections to URLs that match a blocked
-   * pattern. The browser also connects WebRTC peers and sends requests to
-   * STUN and TURN servers (over UDP and TCP) on blocked hosts. Patterns such
-   * as `stun:*` and `turn:*` do not block these requests.
+   * URL patterns do not apply to WebRTC and other P2P traffic because this
+   * traffic has no URL. When you set a blocklist, Puppeteer sets `blockP2P`
+   * (requires Chrome 161+). This blocks all WebRTC and P2P traffic, including
+   * peer connections and STUN/TURN requests over UDP and TCP.
    *
    * Cannot be used along with {@link ConnectOptions.allowlist}.
    *
@@ -1889,14 +1888,11 @@ export declare interface ConnectOptions {
    * attached to every service worker while this option is set. As a
    * consequence, the browser never idle-terminates service workers.
    *
-   * The allowlist does not apply to WebTransport and to TURN over TCP at
-   * this time. The browser opens WebTransport connections to URLs that do
-   * not match a pattern in the allowlist. The browser also opens TCP
-   * connections to TURN servers that are not in the allowlist.
-   *
-   * The allowlist blocks all WebRTC traffic over UDP. WebRTC peers do not
-   * connect and the browser does not send UDP requests to STUN and TURN
-   * servers. A pattern in the allowlist cannot allow this traffic.
+   * URL patterns do not apply to WebRTC and other P2P traffic because this
+   * traffic has no URL. When you set an allowlist, Puppeteer sets `blockP2P`
+   * (requires Chrome 161+). This blocks all WebRTC and P2P traffic, including
+   * peer connections and STUN/TURN requests over UDP and TCP. An allowlist
+   * pattern cannot allow this traffic.
    *
    * Cannot be used along with {@link ConnectOptions.blocklist}.
    *
@@ -5867,10 +5863,32 @@ export declare interface LaunchPWAOptions {
 }
 
 /**
+ * Options for {@link Target.load}.
+ *
+ * @public
+ * @experimental
+ */
+export declare interface LoadTargetOptions {
+  /**
+   * Maximum wait time in milliseconds. Pass `0` to disable the timeout.
+   *
+   * @defaultValue `30_000`
+   */
+  timeout?: number;
+  /**
+   * A signal object that allows you to cancel the load wait.
+   */
+  signal?: AbortSignal;
+}
+
+/**
  * Locators describe a strategy of locating objects and performing an action on
  * them. If the action fails because the object is not ready for the action, the
  * whole operation is retried. Various preconditions for a successful action are
  * checked automatically.
+ *
+ * If the operation times out or is aborted, the error of the last failed
+ * attempt, if any, is included in the cause chain of the thrown error.
  *
  * See {@link https://pptr.dev/guides/page-interactions#locators} for details.
  *
@@ -6508,8 +6526,9 @@ export declare interface NetworkRestrictions {
    * Passing `[]` or omitting this option means no restriction.
    *
    * @remarks
-   * The blocklist does not apply to WebTransport and WebRTC at this time.
-   * See {@link ConnectOptions.blocklist}.
+   * URL patterns do not apply to WebRTC and P2P traffic. Setting a blocklist
+   * sets `blockP2P` (requires Chrome 161+) and blocks all WebRTC and P2P
+   * traffic. See {@link ConnectOptions.blocklist}.
    */
   blocklist?: string[];
   /**
@@ -6518,9 +6537,9 @@ export declare interface NetworkRestrictions {
    * Passing `[]` or omitting this option means no restriction.
    *
    * @remarks
-   * The allowlist does not apply to WebTransport and to TURN over TCP at
-   * this time. It blocks all WebRTC traffic over UDP.
-   * See {@link ConnectOptions.allowlist}.
+   * URL patterns do not apply to WebRTC and P2P traffic. Setting an allowlist
+   * sets `blockP2P` (requires Chrome 161+) and blocks all WebRTC and P2P
+   * traffic. See {@link ConnectOptions.allowlist}.
    */
   allowlist?: string[];
 }
@@ -9317,6 +9336,7 @@ declare namespace Puppeteer_2 {
     HeapSnapshotOptions,
     TabInfo,
     WritableDestination,
+    LoadTargetOptions,
     WebWorkerEvents,
     VisibilityOption,
     ActionOptions,
@@ -10463,7 +10483,8 @@ export declare interface SnapshotOptions {
    */
   includeIframes?: boolean;
   /**
-   * Root node to get the accessibility tree for
+   * Root node to get the accessibility tree for. With interestingOnly, an
+   * uninteresting root is retained if it has multiple promoted descendants.
    * @defaultValue The root node of the entire page.
    */
   root?: ElementHandle<Node>;
@@ -10583,6 +10604,19 @@ export declare abstract class Target {
    * for a target with the `"prerender"` {@link Target.subtype | subtype}.
    */
   abstract asPage(): Promise<Page>;
+  /**
+   * Returns the URL of the target.
+   *
+   * @remarks
+   *
+   * For a `"tab"` target with CDP, `url()` returns the URL of its primary child
+   * target and falls back to the tab target's own URL when no primary child has
+   * a URL (for example, when the tab is unloaded).
+   *
+   * During normal navigations, `targetchanged` fires on the `"page"` target and
+   * not on the `"tab"` target. Callers using {@link Browser.waitForTarget} to
+   * wait for a URL should therefore match the `"page"` target.
+   */
   abstract url(): string;
   /**
    * Creates a Chrome Devtools Protocol session attached to the target.
@@ -10662,6 +10696,25 @@ export declare abstract class Target {
    * returns `false`.
    */
   isUnloaded(): boolean;
+  /**
+   * Loads an unloaded `"tab"` target without focusing the tab, and returns its
+   * {@link Page}.
+   *
+   * @remarks
+   *
+   * If the tab already has a primary page target (for example, it is already
+   * loaded or crashed), returns its {@link Page} without reloading.
+   *
+   * Throws if the target is not of type `"tab"` or is already closed. Rejects
+   * if the tab closes or the browser disconnects while loading, if the load
+   * times out, or if `signal` aborts.
+   *
+   * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+   * throws {@link UnsupportedOperation}.
+   *
+   * @experimental
+   */
+  load(options?: LoadTargetOptions): Promise<Page>;
   /**
    * Returns the target that Puppeteer attached this target through. For
    * example, the parent of a `"page"` target is the `"tab"` target of its tab.
@@ -11504,6 +11557,14 @@ export declare interface WsOptions {
    * @defaultValue no timeout
    */
   handshakeTimeout?: number;
+  /**
+   * Called with the HTTP response headers from the WebSocket upgrade
+   * handshake (`101 Switching Protocols`) before the connection resolves.
+   * Header names are lowercased. Node.js only.
+   */
+  onResponseHeaders?: (
+    headers: Record<string, string | string[] | undefined>,
+  ) => void;
 }
 
 export {};

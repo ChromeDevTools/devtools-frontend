@@ -27,6 +27,24 @@ export declare enum TargetType {
     TAB = "tab"
 }
 /**
+ * Options for {@link Target.load}.
+ *
+ * @public
+ * @experimental
+ */
+export interface LoadTargetOptions {
+    /**
+     * Maximum wait time in milliseconds. Pass `0` to disable the timeout.
+     *
+     * @defaultValue `30_000`
+     */
+    timeout?: number;
+    /**
+     * A signal object that allows you to cancel the load wait.
+     */
+    signal?: AbortSignal;
+}
+/**
  * Target represents a
  * {@link https://chromedevtools.github.io/devtools-protocol/tot/Target/ | CDP target}.
  * In CDP a target is something that can be debugged, such as a frame, a page or a
@@ -89,6 +107,19 @@ export declare abstract class Target {
      * for a target with the `"prerender"` {@link Target.subtype | subtype}.
      */
     abstract asPage(): Promise<Page>;
+    /**
+     * Returns the URL of the target.
+     *
+     * @remarks
+     *
+     * For a `"tab"` target with CDP, `url()` returns the URL of its primary child
+     * target and falls back to the tab target's own URL when no primary child has
+     * a URL (for example, when the tab is unloaded).
+     *
+     * During normal navigations, `targetchanged` fires on the `"page"` target and
+     * not on the `"tab"` target. Callers using {@link Browser.waitForTarget} to
+     * wait for a URL should therefore match the `"page"` target.
+     */
     abstract url(): string;
     /**
      * Creates a Chrome Devtools Protocol session attached to the target.
@@ -168,6 +199,25 @@ export declare abstract class Target {
      * returns `false`.
      */
     isUnloaded(): boolean;
+    /**
+     * Loads an unloaded `"tab"` target without focusing the tab, and returns its
+     * {@link Page}.
+     *
+     * @remarks
+     *
+     * If the tab already has a primary page target (for example, it is already
+     * loaded or crashed), returns its {@link Page} without reloading.
+     *
+     * Throws if the target is not of type `"tab"` or is already closed. Rejects
+     * if the tab closes or the browser disconnects while loading, if the load
+     * times out, or if `signal` aborts.
+     *
+     * Only supported for Chrome and the CDP protocol. With WebDriver BiDi,
+     * throws {@link UnsupportedOperation}.
+     *
+     * @experimental
+     */
+    load(options?: LoadTargetOptions): Promise<Page>;
     /**
      * Returns the target that Puppeteer attached this target through. For
      * example, the parent of a `"page"` target is the `"tab"` target of its tab.

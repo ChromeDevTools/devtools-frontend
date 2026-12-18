@@ -729,7 +729,6 @@ describe('The Network Request view', () => {
       await searchInPreview(devToolsPage, 'bar', 2);
     });
   });
-
   describe('payload', () => {
     it('auto-expands nested JSON request payload and supports dot/bracket path search',
        async ({devToolsPage, inspectedPage}) => {
@@ -776,6 +775,45 @@ describe('The Network Request view', () => {
            return status === '1 of 1';
          });
          await devToolsPage.waitForElementWithTextContent('"target-id"', payloadView);
+       });
+
+    it('toggles optional Payload and Response split view alongside Preview and Response',
+       async ({devToolsPage, inspectedPage}) => {
+         await navigateToNetworkTab(devToolsPage, inspectedPage, 'hello.html');
+         await inspectedPage.evaluate(() => fetch('small-json.rawresponse?split-test', {
+                                        method: 'POST',
+                                        headers: {'Content-Type': 'application/json'},
+                                        body: JSON.stringify({action: 'brew', roast: 'dark'}),
+                                      }));
+         await waitForSomeRequestsToAppear(devToolsPage, 2);
+
+         await selectRequestByName(devToolsPage, 'small-json.rawresponse?split-test', {});
+         const networkView = await devToolsPage.waitFor('.network-item-view');
+         await devToolsPage.click('[aria-label=Payload].tabbed-pane-header-tab', {root: networkView});
+         await devToolsPage.waitFor('[aria-label=Payload].tabbed-pane-header-tab[aria-selected=true]', networkView);
+
+         // Enable split view from the Payload tab: both Payload and Preview appear side-by-side.
+         await devToolsPage.click('[aria-label="Show payload alongside response"]', {root: networkView});
+         const splitView = await devToolsPage.waitFor('#payload .network-item-payload-split', networkView);
+         await devToolsPage.waitFor('.request-payload-view', splitView);
+         await devToolsPage.waitFor('.json-view', splitView);
+
+         // Switching to Response keeps Payload pinned beside raw Response.
+         await devToolsPage.click('[aria-label=Response].tabbed-pane-header-tab', {root: networkView});
+         await devToolsPage.waitFor('[aria-label=Response].tabbed-pane-header-tab[aria-selected=true]', networkView);
+         const responseSplit = await devToolsPage.waitFor('#response .network-item-payload-split', networkView);
+         await devToolsPage.waitFor('.request-payload-view', responseSplit);
+         await devToolsPage.waitFor('devtools-text-editor', responseSplit);
+
+         // Switching to Headers collapses split view and hides the toggle.
+         await devToolsPage.click('#tab-headers-component', {root: networkView});
+         await devToolsPage.waitFor('#tab-headers-component.tabbed-pane-header-tab[aria-selected=true]', networkView);
+         await devToolsPage.waitForNone('[aria-label="Hide split payload view"]', networkView);
+
+         // Return to Preview and disable split view to clean up persisted state.
+         await devToolsPage.click('[aria-label=Preview].tabbed-pane-header-tab', {root: networkView});
+         await devToolsPage.click('[aria-label="Hide split payload view"]', {root: networkView});
+         await devToolsPage.waitForNone('.network-item-payload-split', networkView);
        });
   });
 });

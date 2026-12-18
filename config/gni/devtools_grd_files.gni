@@ -1924,6 +1924,7 @@ grd_files_unbundled_sources = [
   "front_end/panels/network/forward/UIFilter.js",
   "front_end/panels/network/forward/UIRequestLocation.js",
   "front_end/panels/network/networkConfigView.css.js",
+  "front_end/panels/network/networkItemView.css.js",
   "front_end/panels/network/networkLogView.css.js",
   "front_end/panels/network/networkManageCustomHeadersView.css.js",
   "front_end/panels/network/networkPanel.css.js",

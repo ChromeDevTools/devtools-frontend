@@ -1,0 +1,35 @@
+/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  .network-item-split-pane {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .network-item-split-pane-header {
+    flex: none;
+    height: var(--sys-size-11);
+    line-height: var(--sys-size-11);
+    padding: 0 var(--sys-size-5);
+    font-size: var(--sys-typescale-body4-size);
+    font-weight: var(--ref-typeface-weight-medium);
+    color: var(--sys-color-on-surface-subtle);
+    background-color: var(--app-color-toolbar-background);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .network-item-split-pane-body {
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+}

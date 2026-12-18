@@ -8,8 +8,9 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
-import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
@@ -229,5 +230,223 @@ describe('NetworkItemView', () => {
     assert.isNotNull(networkItemView.element.querySelector('.raw-headers-row'));
 
     networkItemView.detach();
+  });
+
+  describe('Payload and Response split view', () => {
+    function createRequestWithJsonPayload(): SDK.NetworkRequest.NetworkRequest {
+      const req = createNetworkRequest({
+        url: 'https://www.example.com/api/orders?region=eu',
+        statusCode: 200,
+        finished: true,
+        mimeType: 'application/json',
+        requestHeaders: [{name: 'Content-Type', value: 'application/json'}],
+      });
+      sinon.stub(req, 'requestFormData').resolves(JSON.stringify({id: 42, status: 'pending'}));
+      sinon.stub(req, 'requestContentData')
+          .resolves(new TextUtils.ContentData.ContentData(JSON.stringify({result: {ok: true, orderId: 42}}), false,
+                                                          'application/json'));
+      return req;
+    }
+
+    it('exposes the split toggle on Payload, Preview, and Response tabs when the request has a payload', async () => {
+      const req = createRequestWithJsonPayload();
+      const view = createViewFunctionStub(Network.NetworkItemView.NetworkItemView);
+      const networkItemView =
+          new Network.NetworkItemView.NetworkItemView(req, new NetworkTimeCalculator.NetworkTimeCalculator(true),
+                                                      NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD, view);
+      renderElementIntoDOM(networkItemView);
+
+      let input = await view.nextInput;
+      assert.isTrue(input.showSplitToggle);
+      assert.isFalse(input.splitPayloadAndResponse);
+      assert.strictEqual(input.splitResponseTab, NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW);
+
+      input.onTabSelect(NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW);
+      input = await view.nextInput;
+      assert.isTrue(input.showSplitToggle);
+
+      input.onTabSelect(NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE);
+      input = await view.nextInput;
+      assert.isTrue(input.showSplitToggle);
+
+      networkItemView.detach();
+    });
+
+    it('hides the split toggle on non-split tabs', async () => {
+      const reqWithPayload = createRequestWithJsonPayload();
+      const view = createViewFunctionStub(Network.NetworkItemView.NetworkItemView);
+      const networkItemView = new Network.NetworkItemView.NetworkItemView(
+          reqWithPayload, new NetworkTimeCalculator.NetworkTimeCalculator(true),
+          NetworkForward.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT, view);
+      renderElementIntoDOM(networkItemView);
+
+      const headersInput = await view.nextInput;
+      assert.isFalse(headersInput.showSplitToggle);
+      networkItemView.detach();
+    });
+
+    it('hides the split toggle for requests without a payload', async () => {
+      const plainReq = createNetworkRequest({url: 'https://www.example.com/plain.json', finished: true});
+      const plainView = createViewFunctionStub(Network.NetworkItemView.NetworkItemView);
+      const plainItemView = new Network.NetworkItemView.NetworkItemView(
+          plainReq, new NetworkTimeCalculator.NetworkTimeCalculator(true),
+          NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW, plainView);
+      renderElementIntoDOM(plainItemView);
+
+      const plainInput = await plainView.nextInput;
+      assert.isFalse(plainInput.showSplitToggle);
+      plainItemView.detach();
+    });
+
+    it('persists split toggle state in settings when toggled', async () => {
+      const req = createRequestWithJsonPayload();
+      const view = createViewFunctionStub(Network.NetworkItemView.NetworkItemView);
+      const networkItemView =
+          new Network.NetworkItemView.NetworkItemView(req, new NetworkTimeCalculator.NetworkTimeCalculator(true),
+                                                      NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD, view);
+      renderElementIntoDOM(networkItemView);
+
+      const initialInput = await view.nextInput;
+      assert.isFalse(initialInput.splitPayloadAndResponse);
+
+      initialInput.onToggleSplitPayloadAndResponse();
+      const enabledInput = await view.nextInput;
+      assert.isTrue(enabledInput.splitPayloadAndResponse);
+      assert.isTrue(
+          Common.Settings.Settings.instance().createSetting('network-item-view-split-payload-response', false).get());
+
+      enabledInput.onToggleSplitPayloadAndResponse();
+      const disabledInput = await view.nextInput;
+      assert.isFalse(disabledInput.splitPayloadAndResponse);
+      networkItemView.detach();
+    });
+
+    it('remembers whether Preview or Response was last visited for the Payload split view', async () => {
+      const req = createRequestWithJsonPayload();
+      const view = createViewFunctionStub(Network.NetworkItemView.NetworkItemView);
+      const networkItemView =
+          new Network.NetworkItemView.NetworkItemView(req, new NetworkTimeCalculator.NetworkTimeCalculator(true),
+                                                      NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE, view);
+      renderElementIntoDOM(networkItemView);
+
+      let input = await view.nextInput;
+      assert.strictEqual(input.splitResponseTab, NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE);
+
+      input.onTabSelect(NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD);
+      input = await view.nextInput;
+      assert.strictEqual(input.splitResponseTab, NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE);
+
+      input.onTabSelect(NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW);
+      input = await view.nextInput;
+      assert.strictEqual(input.splitResponseTab, NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW);
+
+      input.onTabSelect(NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD);
+      input = await view.nextInput;
+      assert.strictEqual(input.splitResponseTab, NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW);
+      networkItemView.detach();
+    });
+
+    it('uses Response as the split secondary tab for EventStream requests', async () => {
+      const req = createRequestWithJsonPayload();
+      req.mimeType = 'text/event-stream';
+      const view = createViewFunctionStub(Network.NetworkItemView.NetworkItemView);
+      const networkItemView =
+          new Network.NetworkItemView.NetworkItemView(req, new NetworkTimeCalculator.NetworkTimeCalculator(true),
+                                                      NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD, view);
+      renderElementIntoDOM(networkItemView);
+
+      const input = await view.nextInput;
+      assert.isTrue(input.showSplitToggle);
+      assert.strictEqual(input.splitResponseTab, NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE);
+      networkItemView.detach();
+    });
+
+    it('renders Payload and Preview inside a split view via DEFAULT_VIEW and wires the toggle callback', async () => {
+      const req = createRequestWithJsonPayload();
+      const onToggleSplitPayloadAndResponse = sinon.spy();
+      const host = new UI.Widget.VBox();
+      renderElementIntoDOM(host, {includeCommonStyles: true, width: 640, height: 320});
+
+      const baseInput: Network.NetworkItemView.ViewInput = {
+        request: req,
+        calculator: new NetworkTimeCalculator.NetworkTimeCalculator(true),
+        selectedTab: NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD,
+        isDirectSocket: false,
+        isWebSocket: false,
+        isEventStream: false,
+        hasPayload: true,
+        hasTrustTokens: false,
+        hasUnsuccessfulTrustToken: false,
+        hasCookies: false,
+        hasThirdPartyCookiePhaseoutIssue: false,
+        hasDeviceBoundSessions: false,
+        hasOverriddenHeaders: false,
+        hasSignedExchangeErrors: false,
+        hasOverriddenContent: false,
+        showSplitToggle: true,
+        splitPayloadAndResponse: false,
+        splitResponseTab: NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW,
+        onTabSelect: sinon.spy(),
+        onToggleSplitPayloadAndResponse,
+        onClose: sinon.spy(),
+      };
+
+      Network.NetworkItemView.DEFAULT_VIEW(baseInput, {}, host.contentElement);
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isNull(host.contentElement.querySelector('devtools-split-view.network-item-payload-split'));
+      const toggleButton = host.contentElement.querySelector<HTMLElement>('.tabbed-pane-right-toolbar devtools-button');
+      assert.exists(toggleButton);
+      toggleButton.click();
+      sinon.assert.calledOnce(onToggleSplitPayloadAndResponse);
+
+      Network.NetworkItemView.DEFAULT_VIEW({...baseInput, splitPayloadAndResponse: true}, {}, host.contentElement);
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+
+      const splitView = host.contentElement.querySelector('devtools-split-view.network-item-payload-split');
+      assert.exists(splitView);
+      const headers =
+          Array.from(splitView.querySelectorAll('.network-item-split-pane-header')).map(el => el.textContent?.trim());
+      assert.deepEqual(headers, ['Payload', 'Preview']);
+      assert.exists(splitView.querySelector('.request-payload-view'));
+      host.detach();
+    });
+
+    it('reveals response body when split view is active', async () => {
+      Common.Settings.Settings.instance().createSetting('network-item-view-split-payload-response', false).set(true);
+      const revealResponseBody = sinon.stub().resolves();
+      const view = createViewFunctionStub(Network.NetworkItemView.NetworkItemView, {revealResponseBody});
+      const req = createRequestWithJsonPayload();
+      const networkItemView =
+          new Network.NetworkItemView.NetworkItemView(req, new NetworkTimeCalculator.NetworkTimeCalculator(true),
+                                                      NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD, view);
+      renderElementIntoDOM(networkItemView);
+      await view.nextInput;
+
+      await networkItemView.revealResponseBody({lineNumber: 0, columnNumber: 2});
+
+      assert.strictEqual(view.input.selectedTab, NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE);
+      assert.isTrue(view.input.splitPayloadAndResponse);
+      sinon.assert.calledOnceWithExactly(revealResponseBody, {lineNumber: 0, columnNumber: 2});
+      networkItemView.detach();
+    });
+
+    it('renders Payload and Preview side-by-side screenshot', async () => {
+      Common.Settings.Settings.instance().createSetting('network-item-view-split-payload-response', false).set(true);
+      const req = createRequestWithJsonPayload();
+      const networkItemView =
+          new Network.NetworkItemView.NetworkItemView(req, new NetworkTimeCalculator.NetworkTimeCalculator(true),
+                                                      NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW);
+      renderElementIntoDOM(networkItemView, {includeCommonStyles: true, width: 640, height: 320});
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await doubleRaf();
+
+      const splitView = networkItemView.element.querySelector('devtools-split-view.network-item-payload-split');
+      assert.exists(splitView);
+      await assertScreenshot('network/network_item_view_payload_split.png');
+      networkItemView.detach();
+    });
   });
 });

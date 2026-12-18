@@ -17,7 +17,9 @@ Use it for self-review before upload and for reviewing other people's CLs.
   - **Local change:** `git diff origin/main...HEAD` (or `git show HEAD` for a
     single-commit branch). To learn about the branch and upload workflow, see the
     `devtools-version-control` skill.
-  - **Gerrit CL:** strip the leading `)]}'` line from each response to get JSON:
+  - **Gerrit CL:** Use `devtools-version-control` for diffs, comments, messages,
+    drafts, votes, and findings. Unauthenticated `curl` fallback (strip the
+    leading `)]}'` line to get JSON):
     - Diff: `git cl diff` (for the current branch), or fetch the patch set.
     - Inline comments:
       `curl -s https://chromium-review.googlesource.com/changes/devtools%2Fdevtools-frontend~<CL_NUMBER>/comments | tail -n +2`

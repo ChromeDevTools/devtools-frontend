@@ -1,6 +1,11 @@
 ---
 name: devtools-version-control
-description: Use when starting a new task, creating a branch, switching branches, managing branches, creating and uploading CLs, handling stacked changes, or checking release and roll status in the DevTools Gerrit-based workflow. ALWAYS use this instead of running standard git checkout/switch commands for branch creation.
+description: >-
+  Manages DevTools git branches, CL uploads, and Gerrit interactions (crrev/c/,
+  chromium-review URLs). Use when creating/switching branches (`git new-branch`,
+  never `git checkout -b`), stacking/rebasing, uploading CLs, or using the
+  `gerrit` CLI for diffs, comments/drafts, CQ votes, AI findings, or reviewers.
+  Also release/roll status.
 ---
 
 # DevTools Version Control
@@ -192,6 +197,13 @@ git cl upload -f --cq-dry-run -t "<one sentence patch set description>"
 * **Updating an existing stack of CLs:** Once all CLs in a stack have been initially created, **only run `git cl upload` from the leaf (latest) branch in the chain** for subsequent updates. Uploading from the leaf branch automatically runs presubmit checks and uploads new patchsets for all parent CLs in the stack simultaneously. Never upload intermediate CLs one by one when updating a stack.
 * **Cog (`citc`) Workspaces & Continuous Stack CQ/CRUAS Checks:** In Cog workspaces (`/google/cog/cloud/...`), use `cog_api.py` / `vcs.sh` instead of raw `git new-branch`, and **always finish on a clean, empty working copy `@`** (`The working copy has no changes`) by squashing or abandoning temporary `@` commits immediately. After publishing a stack from its leaf commit, trigger `Commit-Queue+1` (`"notify": "NONE"`, never `Commit-Queue+2`) and check `ChromiumCodeReviewAgent` (`gerrit findings --all` and inline comments) across **every** CL in the stack throughout development rather than waiting until human review.
 
+### Interacting with CLs (`gerrit` CLI)
+
+Use `/google/bin/releases/gemini-agents-gerrit/gerrit` with `--host=https://chromium-review.googlesource.com` (bare `gerrit` on `PATH` is `depot_tools`' chromite wrapper).
+
+* `diff` and `comments list` (`--drafts`) inspect CLs.
+* `comments post` (`--unresolved=false` for nits; supports fenced ```` ```suggestion ```` blocks in `--message`) and `comments reply` (`--resolve` to resolve, `--resolve=false` to keep open) create **unpublished drafts**. Never run `comments publish` without user confirmation.
+
 ## Release and Roll Status
 
 To check whether a DevTools commit (`devtools/devtools-frontend`) has rolled into `chromium/src` (`Roll status`) and what version or channel it is deployed to (`Release status`), look it up via the Chromium Dash API:
@@ -206,6 +218,9 @@ To check whether a DevTools commit (`devtools/devtools-frontend`) has rolled int
 | Create stacked CL | `git new-branch --upstream_current <name>` |
 | Update current CL | `git commit --amend` |
 | Initial WIP CL upload + CQ dry run | `git cl upload -f --cq-dry-run -o wip --commit-description=+` |
+| List CL comments or drafts | `/google/bin/releases/gemini-agents-gerrit/gerrit comments list --change=<CL> [--drafts] --host=https://chromium-review.googlesource.com` |
+| Create draft comment (or suggested edit) | `/google/bin/releases/gemini-agents-gerrit/gerrit comments post --change=<CL> --revision=<PS> --file=<path> --line=<n> --message="..." --host=https://chromium-review.googlesource.com` |
+| Reply to comment as draft | `/google/bin/releases/gemini-agents-gerrit/gerrit comments reply --change=<CL> --comment-id=<id> --message="..." --resolve\|--resolve=false --host=https://chromium-review.googlesource.com` |
 | Poll `ChromiumCodeReviewAgent` findings | `/google/bin/releases/gemini-agents-gerrit/gerrit findings --change=<CL> --patchset=<PS> --all --json --host=https://chromium-review.googlesource.com` |
 | Mark Ready for Review & add reviewers | `/google/bin/releases/gemini-agents-gerrit/gerrit reviewers add --change=<CL> --ready --reviewer=<emails> --host=https://chromium-review.googlesource.com` |
 | Subsequent CL upload (or update stack from leaf) | `git cl upload -f --cq-dry-run -t "<message>"` |

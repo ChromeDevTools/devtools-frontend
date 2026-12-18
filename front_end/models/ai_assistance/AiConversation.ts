@@ -43,7 +43,7 @@ import {LighthouseContext} from './contexts/LighthouseContext.js';
 import {PerformanceTraceContext} from './contexts/PerformanceTraceContext.js';
 import {RequestContext} from './contexts/RequestContext.js';
 import {StorageContext} from './contexts/StorageContext.js';
-import {type OriginLockState, type StepAction, ToolAnnotation} from './tools/Tool.js';
+import {type OriginLockState, sanitizePageToolName, type StepAction, ToolAnnotation} from './tools/Tool.js';
 import {ToolRegistry} from './tools/ToolRegistry.js';
 
 type AiHistoryStorage = AiUtils.AiHistoryStorage.AiHistoryStorage;
@@ -73,8 +73,37 @@ export function generateContextDetailsMarkdown(details: ContextDetail[]): string
   return detailsMarkdown.join('\n\n');
 }
 
+function longestBacktickRun(text: string): number {
+  const runs = text.match(/`+/g);
+  return runs ? runs.reduce((max, run) => Math.max(max, run.length), 0) : 0;
+}
+
+/**
+ * Formats a string as a CommonMark inline code span using a delimiter longer
+ * than any backtick run in `text`.
+ */
+function formatInlineCodeSpan(text: string): string {
+  const delimiter = '`'.repeat(longestBacktickRun(text) + 1);
+  const startsOrEndsWithBacktick = text.startsWith('`') || text.endsWith('`');
+  const wrappedInSpaces = text.startsWith(' ') && text.endsWith(' ') && text.trim().length > 0;
+  const needsPadding = startsOrEndsWithBacktick || wrappedInSpaces;
+  return `${delimiter}${needsPadding ? ` ${text} ` : text}${delimiter}`;
+}
+
 export function formatStepActionForMarkdown(action: StepAction): string {
-  return `**Code executed:**\n\`\`\`\n${action.code.trim()}\n\`\`\``;
+  switch (action.kind) {
+    case 'call':
+    case 'javascript':
+      return `**Code executed:**\n\`\`\`\n${action.code.trim()}\n\`\`\``;
+    case 'page-tool': {
+      const formattedName = formatInlineCodeSpan(sanitizePageToolName(action.name));
+      const args = action.argumentsJson.trim();
+      const fence = '`'.repeat(Math.max(3, longestBacktickRun(args) + 1));
+      return `**Tool called:** ${formattedName} on ${action.origin}\n${fence}json\n${args}\n${fence}`;
+    }
+    default:
+      Platform.assertNever(action, 'Unknown StepAction kind');
+  }
 }
 export interface AiConversationOptions {
   type: ConversationType;

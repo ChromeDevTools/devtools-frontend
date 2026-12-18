@@ -41,6 +41,7 @@ import {
   createViewFunctionStub,
   type ViewFunctionStub,
 } from '../../../testing/ViewFunctionHelpers.js';
+import type * as MarkdownView from '../../../ui/components/markdown_view/markdown_view.js';
 import * as Snackbars from '../../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 import * as Lit from '../../../ui/lit/lit.js';
@@ -83,6 +84,15 @@ describe('ChatMessage', () => {
     component.wasShown();
     return [view, component];
   }
+
+  const PAGE_TOOL_ACTION: AIAssistanceModel.Tool.PageToolAction = {
+    kind: 'page-tool',
+    name: 'search_books',
+    origin: 'https://example.com',
+    argumentsJson: '{"query": "dune"}',
+  };
+  const HOSTILE_NAME = 'a` **b**\u202E [c](https://evil.example)\u0000\n `d';
+  const LARGE_JSON = JSON.stringify({items: Array.from({length: 500}, (_, i) => i)}, null, 2);
 
   const DEFAULT_WALKTHROUGH: AiAssistance.ChatMessage.ChatMessageViewInput['walkthrough'] = {
     onOpen: () => {},
@@ -1318,6 +1328,7 @@ describe('ChatMessage', () => {
     describe('permission prompt', () => {
       function createPermissionPromptMessage(
           dialog: Partial<AiAssistance.ChatMessage.ConfirmSideEffectDialog> = {},
+          step: Partial<AiAssistance.ChatMessage.Step> = {},
           ): AiAssistance.ChatMessage.ModelChatMessage {
         return {
           entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
@@ -1337,6 +1348,7 @@ describe('ChatMessage', () => {
                 },
                 title: 'Reading cookie values and metadata',
                 action: {kind: 'call', code: 'getCookieValues({cookieNames: ["session"]})'},
+                ...step,
               },
             },
           ],
@@ -1378,6 +1390,60 @@ describe('ChatMessage', () => {
 
         assert.isNull(target.querySelector('.permission-prompt'));
         assert.isNull(target.querySelector('.side-effect-confirmation'));
+      });
+
+      describe('legacy confirmation', () => {
+        beforeEach(() => {
+          updateHostConfig({devToolsAiNaturalLanguageInterface: {enabled: false}});
+        });
+
+        it('renders a sanitized page tool name without Markdown parsing', () => {
+          const target = renderView({
+            message: createPermissionPromptMessage({}, {action: {...PAGE_TOOL_ACTION, name: HOSTILE_NAME}}),
+          });
+
+          const call = querySelectorErrorOnMissing(target, '.side-effect-container .page-tool-call');
+          const codeElements = Array.from(call.querySelectorAll('code'));
+          const cleanedName = 'a` **b** [c](https://evil.example) `d';
+          assert.lengthOf(codeElements, 1);
+          assert.strictEqual(codeElements[0].textContent, cleanedName);
+          assert.isNull(call.querySelector('strong, a, devtools-link'));
+          assert.strictEqual(call.textContent, `${cleanedName} on https://example.com`);
+        });
+
+        it('limits the height of the tool arguments block', () => {
+          const target = document.createElement('div');
+          renderElementIntoDOM(target);
+          renderView(
+              {
+                message: createPermissionPromptMessage({}, {action: {...PAGE_TOOL_ACTION, argumentsJson: LARGE_JSON}}),
+              },
+              target,
+          );
+
+          const codeBlock = querySelectorErrorOnMissing<MarkdownView.CodeBlock.CodeBlock>(
+              target,
+              '.side-effect-container devtools-code-block.page-tool-arguments',
+          );
+          assert.strictEqual(codeBlock.code, LARGE_JSON);
+          assert.strictEqual(codeBlock.header, 'Tool arguments');
+          assert.strictEqual(
+              getComputedStyle(codeBlock).getPropertyValue('--code-block-max-code-height').trim(),
+              '112px',
+          );
+          assert.isNull(target.querySelector('.side-effect-container .action-result'));
+        });
+
+        it('focuses the Cancel button when the confirmation appears', async () => {
+          const target = document.createElement('div');
+          renderElementIntoDOM(target);
+          renderView({message: createPermissionPromptMessage()}, target);
+          await Promise.resolve();
+
+          const cancelButton = querySelectorErrorOnMissing(target, '.side-effect-buttons-container devtools-button');
+          assert.strictEqual(cancelButton.textContent?.trim(), 'Cancel');
+          assert.strictEqual(document.activeElement, cancelButton);
+        });
       });
     });
 
@@ -2307,6 +2373,30 @@ describe('ChatMessage', () => {
                  container);
       assert.isNotNull(container.querySelector('details'));
       assert.isNull(container.querySelector('.step-widgets-wrapper'));
+    });
+
+    it('keeps the page tool call in a completed step', () => {
+      const step: AiAssistance.ChatMessage.Step = {
+        state: {type: 'completed'},
+        title: 'Calling a page tool',
+        output: '{}',
+        action: PAGE_TOOL_ACTION,
+      };
+      const container = document.createElement('div');
+      Lit.render(AiAssistance.ChatMessage.renderStep({
+        step,
+        markdownRenderer: new AiAssistance.MarkdownRendererWithCodeBlock(),
+        isLast: true,
+      }),
+                 container);
+
+      const code = querySelectorErrorOnMissing(container, '.page-tool-call code');
+      assert.strictEqual(code.textContent, 'search_books');
+      const codeBlock =
+          querySelectorErrorOnMissing<HTMLElement&{code: string}>(container, 'devtools-code-block.page-tool-arguments');
+      assert.strictEqual(codeBlock.code, PAGE_TOOL_ACTION.argumentsJson);
+      const details = querySelectorErrorOnMissing(container, 'details.step');
+      assert.isFalse(details.classList.contains('empty'));
     });
 
     it('renders SOURCE_FILE widget using displayName for root document URLs and reveals the file on click',

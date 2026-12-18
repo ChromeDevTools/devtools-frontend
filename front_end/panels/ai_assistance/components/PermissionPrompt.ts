@@ -7,6 +7,7 @@ import '../../../ui/kit/kit.js';
 
 import * as Common from '../../../core/common/common.js';
 import * as i18n from '../../../core/i18n/i18n.js';
+import * as Platform from '../../../core/platform/platform.js';
 import * as AiAssistanceModel from '../../../models/ai_assistance/ai_assistance.js';
 import * as Marked from '../../../third_party/marked/marked.js';
 import * as Buttons from '../../../ui/components/buttons/buttons.js';
@@ -54,6 +55,14 @@ const UIStringsNotTranslate = {
    * @description Heading text for the code block that shows the code to be executed after the user allows it.
    */
   codeToExecute: 'Code to execute',
+  /**
+   * @description Heading text for the code block that shows the JSON arguments for a page-defined tool call.
+   */
+  toolArguments: 'Tool arguments',
+  /**
+   * @description Preposition between a page-defined tool name and the origin of the page that registered it.
+   */
+  pageToolOn: ' on ',
 } as const;
 
 function openAllowedToolsSettings(): void {
@@ -73,11 +82,13 @@ function renderChangePermissionsInSettings(): Lit.LitTemplate {
 }
 
 /**
- * Moves focus to the "No" button when the prompt first appears. Must stay at
- * module level: Lit only invokes a ref callback when its identity changes, so
- * a stable function runs once per element instead of on every re-render.
+ * Moves focus to the reject button of a prompt when it first appears. Must stay
+ * at module level: Lit only invokes a ref callback when its identity changes,
+ * so a stable function runs once per element instead of on every re-render.
+ * This holds only while one element holds it at a time, and the two prompts
+ * are mutually exclusive.
  */
-function focusOnFirstRender(element: Element|undefined): void {
+export function focusOnFirstRender(element: Element|undefined): void {
   // Lit calls this before the element is in the DOM, so delay focus().
   queueMicrotask(() => (element as HTMLElement | undefined)?.focus());
 }
@@ -85,6 +96,7 @@ function focusOnFirstRender(element: Element|undefined): void {
 /**
  * Renders backtick-delimited spans as inline `<code>` elements and leaves all
  * other tokens as plain text so page-controlled keys cannot inject Markdown.
+ * Page-controlled tool names must go through `renderPageToolCall()` instead.
  */
 export function renderApprovalDescription(description: string): Lit.LitTemplate {
   const tokens = Marked.Marked.Lexer.lexInline(description);
@@ -93,6 +105,24 @@ export function renderApprovalDescription(description: string): Lit.LitTemplate 
           token => token.type === 'codespan' && typeof token.text === 'string' ? html`<code>${token.text}</code>` :
                                                                                  token.raw,
           )}`;
+}
+
+/**
+ * Renders a page-defined tool call with a sanitized, direction-isolated name,
+ * the registering origin, and a read-only JSON arguments block.
+ */
+export function renderPageToolCall(call: AiAssistanceModel.Tool.PageToolAction): Lit.LitTemplate {
+  const name = AiAssistanceModel.Tool.sanitizePageToolName(call.name);
+  // clang-format off
+  return html`<p class="page-tool-call"><code dir="ltr">${name}</code>${
+      lockedString(UIStringsNotTranslate.pageToolOn)}${call.origin}</p>
+    <devtools-code-block
+      class="page-tool-arguments"
+      .code=${call.argumentsJson}
+      .codeLang=${'json'}
+      .header=${lockedString(UIStringsNotTranslate.toolArguments)}
+    ></devtools-code-block>`;
+  // clang-format on
 }
 
 /**
@@ -121,14 +151,27 @@ export function renderPermissionPrompt(step: Step, disclaimerText: string): Lit.
       html`<p class="permission-prompt-description">${renderApprovalDescription(dialog.description)}</p>` :
       Lit.nothing;
 
-  const code = step.action?.kind === 'javascript' ? html`<devtools-code-block
-      class="permission-prompt-code"
-      .code=${step.action.code.trim()}
-      .codeLang=${'js'}
-      .displayNotice=${true}
-      .header=${lockedString(UIStringsNotTranslate.codeToExecute)}
-    ></devtools-code-block>` :
-                                                    Lit.nothing;
+  let action: Lit.LitTemplate = Lit.nothing;
+  if (step.action) {
+    switch (step.action.kind) {
+      case 'javascript':
+        action = html`<devtools-code-block
+          class="permission-prompt-code"
+          .code=${step.action.code.trim()}
+          .codeLang=${'js'}
+          .displayNotice=${true}
+          .header=${lockedString(UIStringsNotTranslate.codeToExecute)}
+        ></devtools-code-block>`;
+        break;
+      case 'page-tool':
+        action = renderPageToolCall(step.action);
+        break;
+      case 'call':
+        break;
+      default:
+        Platform.assertNever(step.action, 'Unknown StepAction kind');
+    }
+  }
 
   const allowAlwaysButton = dialog.permissionPrompt === AiAssistanceModel.Tool.PermissionPrompt.ALLOW_ONCE_OR_ALWAYS ?
       html`<devtools-button
@@ -152,7 +195,7 @@ export function renderPermissionPrompt(step: Step, disclaimerText: string): Lit.
       <h2 class="permission-prompt-title">${title}</h2>
     </div>
     ${description}
-    ${code}
+    ${action}
     <div class="permission-prompt-buttons">
       <devtools-button
         .data=${{

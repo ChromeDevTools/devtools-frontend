@@ -1635,6 +1635,7 @@ export abstract class AiAgent<T> {
     }
 
     if ('requiresApproval' in result) {
+      action = result.action ?? action;
       if (action) {
         yield {
           type: ResponseType.ACTION,

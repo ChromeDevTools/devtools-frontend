@@ -42,7 +42,7 @@ import * as TimelineUtils from '../../timeline/utils/utils.js';
 import {PanelUtils} from '../../utils/utils.js';
 
 import chatMessageStyles from './chatMessage.css.js';
-import {renderApprovalDescription} from './PermissionPrompt.js';
+import {focusOnFirstRender, renderApprovalDescription, renderPageToolCall} from './PermissionPrompt.js';
 import {getButtonLabel} from './WalkthroughUtils.js';
 import {walkthroughCloseTitle, walkthroughTitle, WalkthroughView} from './WalkthroughView.js';
 
@@ -724,17 +724,31 @@ function renderStepAction(step: Step): Lit.LitTemplate {
 
   // If there is output, we don't show notice on this code block and instead show
   // it in the data returned code block.
+  let code: Lit.LitTemplate = Lit.nothing;
+  if (step.action) {
+    switch (step.action.kind) {
+      case 'page-tool':
+        code = renderPageToolCall(step.action);
+        break;
+      case 'call':
+      case 'javascript':
+        // clang-format off
+        code = html`<div class="action-result">
+          <devtools-code-block
+            .code=${step.action.code.trim()}
+            .codeLang=${'js'}
+            .displayNotice=${!Boolean(step.output)}
+            .header=${codeHeadingText}
+            .showCopyButton=${true}
+          ></devtools-code-block>
+        </div>`;
+        // clang-format on
+        break;
+      default:
+        Platform.assertNever(step.action, 'Unknown StepAction kind');
+    }
+  }
   // clang-format off
-  const code = step.action ? html`<div class="action-result">
-      <devtools-code-block
-        .code=${step.action.code.trim()}
-        .codeLang=${'js'}
-        .displayNotice=${!Boolean(step.output)}
-        .header=${codeHeadingText}
-        .showCopyButton=${true}
-      ></devtools-code-block>
-  </div>` :
-                           Lit.nothing;
   const output = step.output ? html`<div class="js-code-output">
     <devtools-code-block
       .code=${step.output}
@@ -1986,6 +2000,7 @@ function renderSideEffectConfirmationUi(step: Step): Lit.LitTemplate {
           } as Buttons.Button.ButtonData
         }
         @click=${() => dialog.onAnswer(AiAssistanceModel.Tool.PermissionDecision.REJECT)}
+        ${ref(focusOnFirstRender)}
       >${lockedString(
         UIStringsNotTranslate.declineActionRequestApproval,
       )}</devtools-button>

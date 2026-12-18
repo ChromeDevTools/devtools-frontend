@@ -196,6 +196,10 @@ export class CodeBlock extends HTMLElement {
     void this.#render();
   }
 
+  get header(): string|undefined {
+    return this.#header;
+  }
+
   set showCopyButton(show: boolean) {
     this.#showCopyButton = show;
     void this.#render();

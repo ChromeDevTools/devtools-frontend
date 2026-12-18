@@ -1223,6 +1223,53 @@ describe('AiAgent', () => {
       sinon.assert.calledWith(removeEventListenerSpy, 'abort', abortListener);
     });
 
+    it('uses the action returned by the approval result on ACTION events', async () => {
+      const pageToolAction: AiAssistance.Tool.PageToolAction = {
+        kind: 'page-tool',
+        name: 'search_books',
+        origin: 'https://example.com',
+        argumentsJson: '{"query": "dune"}',
+      };
+      const agent = new AiAgentMock({
+        aidaClient: mockAidaClient([
+          [{explanation: '', functionCalls: [{name: 'pageTool', args: {}}]}],
+          [{explanation: 'Final answer'}],
+        ]),
+      });
+      agent.declareFunctionForTest('pageTool', {
+        description: 'page tool description',
+        parameters: {
+          type: Host.AidaClient.ParametersTypes.OBJECT,
+          description: 'test parameters',
+          properties: {},
+          required: [],
+        },
+        displayInfoFromArgs: () => ({action: {kind: 'call', code: 'fallback()'}}),
+        handler: async (_args, options) => {
+          if (!options?.approved) {
+            return {requiresApproval: true, description: 'test approval', action: pageToolAction};
+          }
+          return {result: 'success'};
+        },
+      });
+
+      const responses: AiAssistance.AiAgent.ResponseData[] = [];
+      for await (const response of agent.run('query', {selected: mockConversationContext()})) {
+        responses.push(response);
+        if (response.type === AiAssistance.AiAgent.ResponseType.SIDE_EFFECT) {
+          response.confirm(AiAssistance.Tool.PermissionDecision.ALLOW_ONCE);
+        }
+      }
+
+      const actions = responses.filter(r => r.type === AiAssistance.AiAgent.ResponseType.ACTION);
+      assert.lengthOf(actions, 2);
+      const [preApprovalAction, resultAction] = actions;
+      assert.isUndefined(preApprovalAction.output);
+      assert.deepEqual(preApprovalAction.action, pageToolAction);
+      assert.strictEqual(resultAction.output, 'success');
+      assert.deepEqual(resultAction.action, pageToolAction);
+    });
+
     it('should yield MAX_STEPS error and pair the final functionCall in history if the model still does not return a final answer after MAX_STEPS',
        async () => {
          const agent = new AgentWithFunction({

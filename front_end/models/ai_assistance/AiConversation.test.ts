@@ -1887,4 +1887,30 @@ describe('AiConversation', () => {
       assert.notInclude(markdown, '    ```');
     });
   });
+
+  describe('formatStepActionForMarkdown', () => {
+    it('formats normal page-tool actions with single backtick spans and standard JSON fences', () => {
+      assert.strictEqual(
+          AiAssistance.AiConversation.formatStepActionForMarkdown({
+            kind: 'page-tool',
+            name: 'search_books',
+            origin: 'https://example.com',
+            argumentsJson: '{"query": "dune"}',
+          }),
+          '**Tool called:** `search_books` on https://example.com\n```json\n{"query": "dune"}\n```',
+      );
+    });
+
+    it('formats page-tool actions with sanitized names, escaped backticks, and dynamic JSON fences', () => {
+      assert.strictEqual(
+          AiAssistance.AiConversation.formatStepActionForMarkdown({
+            kind: 'page-tool',
+            name: 'a` **b**\u202E [c](https://evil.example)\u0000\n `d',
+            origin: 'https://example.com',
+            argumentsJson: '{"note": "```\\n# injected"}',
+          }),
+          '**Tool called:** ``a` **b** [c](https://evil.example) `d`` on https://example.com\n````json\n{"note": "```\\n# injected"}\n````',
+      );
+    });
+  });
 });

@@ -16,6 +16,7 @@ import {
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import type * as Buttons from '../../../ui/components/buttons/buttons.js';
+import type * as MarkdownView from '../../../ui/components/markdown_view/markdown_view.js';
 import * as Lit from '../../../ui/lit/lit.js';
 import * as AiAssistance from '../ai_assistance.js';
 
@@ -75,6 +76,15 @@ describe('renderApprovalDescription', () => {
 describe('PermissionPrompt', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
+  const PAGE_TOOL_ACTION: AIAssistanceModel.Tool.PageToolAction = {
+    kind: 'page-tool',
+    name: 'search_books',
+    origin: 'https://example.com',
+    argumentsJson: '{"query": "dune"}',
+  };
+  const HOSTILE_NAME = 'a` **b**\u202E [c](https://evil.example)\u0000\n `d';
+  const LARGE_JSON = JSON.stringify({items: Array.from({length: 500}, (_, i) => i)}, null, 2);
+
   function createStep(dialog: Partial<AiAssistance.ChatMessage.ConfirmSideEffectDialog> = {}):
       AiAssistance.ChatMessage.Step {
     return {
@@ -139,6 +149,56 @@ describe('PermissionPrompt', () => {
     assert.strictEqual(codeBlock.code, 'document.title = "Hello";');
     assert.strictEqual(codeBlock.shadowRoot?.querySelector('.heading-text')?.textContent, 'Code to execute');
     assert.include(codeBlock.shadowRoot?.querySelector('.notice')?.textContent, 'Use code snippets with caution');
+  });
+
+  it('renders a sanitized, bidi-isolated tool name without Markdown parsing', () => {
+    const target = document.createElement('div');
+    renderElementIntoDOM(target);
+    renderPrompt({...createStep(), action: {...PAGE_TOOL_ACTION, name: HOSTILE_NAME}}, target);
+
+    const call = querySelectorErrorOnMissing(target, '.page-tool-call');
+    const codeElements = Array.from(call.querySelectorAll('code'));
+    const cleanedName = 'a` **b** [c](https://evil.example) `d';
+    assert.lengthOf(codeElements, 1);
+    assert.strictEqual(codeElements[0].textContent, cleanedName);
+    assert.strictEqual(getComputedStyle(codeElements[0]).unicodeBidi, 'isolate');
+    assert.isNull(call.querySelector('strong, a, devtools-link'));
+    assert.strictEqual(call.textContent, `${cleanedName} on https://example.com`);
+  });
+
+  it('truncates a tool name at 128 UTF-16 code units without splitting combining marks', () => {
+    const name = `${'a'.repeat(126)}b${'\u0301'.repeat(10)}`;
+    const target = renderPrompt({...createStep(), action: {...PAGE_TOOL_ACTION, name}});
+
+    const code = querySelectorErrorOnMissing(target, '.page-tool-call code');
+    assert.strictEqual(code.textContent, `${'a'.repeat(126)}…`);
+  });
+
+  it('wraps a long origin inside the prompt', () => {
+    const target = document.createElement('div');
+    renderElementIntoDOM(target, {width: 300});
+    renderPrompt({...createStep(), action: {...PAGE_TOOL_ACTION, origin: `https://${'a'.repeat(200)}.example`}},
+                 target);
+
+    const call = querySelectorErrorOnMissing(target, '.page-tool-call');
+    assert.strictEqual(call.scrollWidth, call.clientWidth);
+  });
+
+  it('limits the height of the tool arguments block', () => {
+    const target = document.createElement('div');
+    renderElementIntoDOM(target);
+    renderPrompt({...createStep(), action: {...PAGE_TOOL_ACTION, argumentsJson: LARGE_JSON}}, target);
+
+    const codeBlock = querySelectorErrorOnMissing<MarkdownView.CodeBlock.CodeBlock>(
+        target,
+        'devtools-code-block.page-tool-arguments',
+    );
+    assert.strictEqual(codeBlock.code, LARGE_JSON);
+    assert.strictEqual(codeBlock.header, 'Tool arguments');
+    assert.strictEqual(
+        getComputedStyle(codeBlock).getPropertyValue('--code-block-max-code-height').trim(),
+        '112px',
+    );
   });
 
   it('falls back to a generic title when the tool has none', () => {

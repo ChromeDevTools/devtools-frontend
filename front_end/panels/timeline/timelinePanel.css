@@ -136,17 +136,6 @@ button.timeline-filmstrip-preview {
   border: var(--sys-size-1) solid var(--sys-color-divider);
 }
 
-.timeline-stack-view-header {
-  /* Match adjacent .timeline-tree-view devtools-toolbar height (toolbar.css
-   * --toolbar-height plus timelineTreeView.css var(--sys-size-1) border-bottom). */
-  height: calc(var(--sys-size-12) - var(--sys-size-2) + var(--sys-size-1));
-  background-color: var(--sys-color-cdt-base-container);
-  padding: var(--sys-size-4) var(--sys-size-3);
-  color: var(--sys-color-on-surface);
-  white-space: nowrap;
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
 .timeline-landing-page {
   position: absolute;
   background-color: var(--sys-color-cdt-base-container);
@@ -164,10 +153,6 @@ button.timeline-filmstrip-preview {
 
 .timeline.panel .status-pane-container > :is(div, devtools-widget) {
   pointer-events: auto;
-}
-
-.timeline-tree-view .data-grid .name-container div {
-  flex: none;
 }
 
 devtools-toolbar {

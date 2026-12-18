@@ -40,16 +40,22 @@ describe('Third party tree', function() {
     const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
     const mapper = new Trace.EntityMapper.EntityMapper(parsedTrace);
     const treeView = new Timeline.ThirdPartyTreeView.ThirdPartyTreeViewWidget();
-    renderElementIntoDOM(treeView);
+    renderElementIntoDOM(treeView, {includeCommonStyles: true});
     treeView.model = {selectedEvents: null, parsedTrace, entityMapper: mapper};
+    await UI.Widget.Widget.allUpdatesComplete;
     assert.isTrue(treeView.element.classList.contains('empty-table'));
+    assert.strictEqual(getComputedStyle(treeView.element).display, 'none');
 
     const events = [...mapper.mappings().eventsByEntity.values()].flat().sort((a, b) => a.ts - b.ts);
     treeView.model = {selectedEvents: events, parsedTrace, entityMapper: mapper};
+    await UI.Widget.Widget.allUpdatesComplete;
     assert.isFalse(treeView.element.classList.contains('empty-table'));
+    assert.strictEqual(getComputedStyle(treeView.element).display, 'flex');
 
     treeView.model = {selectedEvents: [], parsedTrace, entityMapper: mapper};
+    await UI.Widget.Widget.allUpdatesComplete;
     assert.isTrue(treeView.element.classList.contains('empty-table'));
+    assert.strictEqual(getComputedStyle(treeView.element).display, 'none');
   });
 
   it('includes 1p and extension badges', async function() {

@@ -15,6 +15,7 @@ import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelp
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 
@@ -938,6 +939,250 @@ describe('LighthousePanel', () => {
     assert.strictEqual(getComputedStyle(checkbox, '::before').boxSizing, 'content-box');
 
     instance.detach();
+  });
+
+  describe('presenter', () => {
+    let recomputePageAuditability: sinon.SinonStub;
+
+    beforeEach(() => {
+      // Stub on the prototype before construction because LighthouseController binds
+      // `this.recomputePageAuditability` onto runtime setting listeners in its constructor.
+      recomputePageAuditability =
+          sinon.stub(Lighthouse.LighthouseController.LighthouseController.prototype, 'recomputePageAuditability');
+      controller = new Lighthouse.LighthouseController.LighthouseController(protocolService);
+      sinon.stub(controller, 'getFlags').returns({formFactor: 'desktop', mode: 'navigation'});
+      recomputePageAuditability.resetHistory();
+    });
+
+    async function createPanel(mount = true) {
+      const view = createViewFunctionStub(Lighthouse.LighthousePanel.LighthousePanel);
+      const panel =
+          Lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller, view});
+      if (mount) {
+        renderElementIntoDOM(panel);
+      }
+      await panel.updateComplete;
+      return {panel, view};
+    }
+
+    it('renders the start view without reports initially', async () => {
+      const {view} = await createPanel();
+
+      const {input} = view;
+      assert.strictEqual(input.contentView, Lighthouse.LighthousePanel.ContentView.START);
+      assert.isFalse(input.inProgress);
+      assert.deepEqual(input.reports.items, []);
+      assert.isNull(input.reports.selectedId);
+      assert.isNull(input.report);
+      assert.isFalse(input.showSettingsPane);
+      assert.strictEqual(input.mode, 'navigation');
+    });
+
+    it('passes the page auditability to the start view', async () => {
+      const {panel, view} = await createPanel();
+      controller.dispatchEventToListeners(Lighthouse.LighthouseController.Events.PageAuditabilityChanged,
+                                          {helpText: 'Cannot audit this page.'});
+      await panel.updateComplete;
+      assert.isFalse(view.input.startButtonEnabled);
+      assert.strictEqual(view.input.unauditableExplanation, 'Cannot audit this page.');
+
+      controller.dispatchEventToListeners(Lighthouse.LighthouseController.Events.PageAuditabilityChanged,
+                                          {helpText: ''});
+      await panel.updateComplete;
+      assert.isTrue(view.input.startButtonEnabled);
+    });
+
+    it('passes the page warnings to the start view', async () => {
+      const {panel, view} = await createPanel();
+      controller.dispatchEventToListeners(Lighthouse.LighthouseController.Events.PageWarningsChanged,
+                                          {warning: 'Stored data may affect results.'});
+      await panel.updateComplete;
+      assert.strictEqual(view.input.warningText, 'Stored data may affect results.');
+    });
+
+    it('shows the report and selects it in the report selector when a run completes', async () => {
+      const {panel, view} = await createPanel();
+
+      await panel.handleCompleteRun();
+      await panel.updateComplete;
+
+      const {input} = view;
+      assert.strictEqual(input.contentView, Lighthouse.LighthousePanel.ContentView.REPORT);
+      assert.isFalse(input.inProgress);
+      assert.lengthOf(input.reports.items, 1);
+      assert.match(input.reports.items[0].label, / - example\.com$/);
+      assert.strictEqual(input.reports.selectedId, input.reports.items[0].id);
+      assert.strictEqual(input.report, LH_REPORT.lhr);
+    });
+
+    it('shows the start view when a new report is requested', async () => {
+      const {panel, view} = await createPanel();
+      await panel.handleCompleteRun();
+      await panel.updateComplete;
+
+      view.input.onNewReport();
+      await panel.updateComplete;
+
+      assert.strictEqual(view.input.contentView, Lighthouse.LighthousePanel.ContentView.START);
+      assert.isNull(view.input.reports.selectedId);
+      assert.isNull(UI.Context.Context.instance().flavor(LighthouseModel.ReporterTypes.ActiveLighthouseReport));
+    });
+
+    it('shows the selected report or the start view when the report selection changes', async () => {
+      const {panel, view} = await createPanel();
+      await panel.handleCompleteRun();
+      await panel.updateComplete;
+      const [{id}] = view.input.reports.items;
+
+      view.input.reports.onSelect(null);
+      await panel.updateComplete;
+
+      assert.strictEqual(view.input.contentView, Lighthouse.LighthousePanel.ContentView.START);
+
+      view.input.reports.onSelect(id);
+      await panel.updateComplete;
+
+      assert.strictEqual(view.input.contentView, Lighthouse.LighthousePanel.ContentView.REPORT);
+      assert.strictEqual(view.input.reports.selectedId, id);
+      assert.strictEqual(view.input.report, LH_REPORT.lhr);
+    });
+
+    it('removes all reports and shows the start view when all reports are cleared', async () => {
+      const {panel, view} = await createPanel();
+      await panel.handleCompleteRun();
+      await panel.updateComplete;
+
+      view.input.onClearAll();
+      await panel.updateComplete;
+
+      assert.deepEqual(view.input.reports.items, []);
+      assert.isNull(view.input.reports.selectedId);
+      assert.isNull(view.input.report);
+      assert.strictEqual(view.input.contentView, Lighthouse.LighthousePanel.ContentView.START);
+    });
+
+    it('starts a timespan in timespan mode', async () => {
+      (controller.getFlags as sinon.SinonStub).returns({formFactor: 'desktop', mode: 'timespan'});
+      const {panel, view} = await createPanel();
+      const handleTimespanStart = sinon.stub(panel, 'handleTimespanStart').resolves();
+      const handleCompleteRun = sinon.stub(panel, 'handleCompleteRun').resolves({status: 'cancelled'});
+
+      assert.strictEqual(view.input.mode, 'timespan');
+      view.input.onStart();
+
+      sinon.assert.calledOnce(handleTimespanStart);
+      sinon.assert.notCalled(handleCompleteRun);
+    });
+
+    it('starts a complete run in navigation mode', async () => {
+      const {panel, view} = await createPanel();
+      const handleTimespanStart = sinon.stub(panel, 'handleTimespanStart').resolves();
+      const handleCompleteRun = sinon.stub(panel, 'handleCompleteRun').resolves({status: 'cancelled'});
+
+      view.input.onStart();
+
+      sinon.assert.calledOnce(handleCompleteRun);
+      sinon.assert.notCalled(handleTimespanStart);
+    });
+
+    it('focuses the panel when the start view is shown for an auditable page', async () => {
+      const {panel, view} = await createPanel();
+      controller.dispatchEventToListeners(Lighthouse.LighthouseController.Events.PageAuditabilityChanged,
+                                          {helpText: ''});
+      await panel.handleCompleteRun();
+      await panel.updateComplete;
+      const focus = sinon.spy(panel, 'focus');
+
+      view.input.onNewReport();
+      await panel.updateComplete;
+
+      sinon.assert.calledOnce(focus);
+    });
+
+    it('does not focus the panel when the page cannot be audited', async () => {
+      const {panel, view} = await createPanel();
+      controller.dispatchEventToListeners(Lighthouse.LighthouseController.Events.PageAuditabilityChanged,
+                                          {helpText: 'Cannot audit this page.'});
+      await panel.handleCompleteRun();
+      await panel.updateComplete;
+      const focus = sinon.spy(panel, 'focus');
+
+      view.input.onNewReport();
+      await panel.updateComplete;
+
+      sinon.assert.notCalled(focus);
+    });
+
+    it('recomputes the page auditability when the start view is shown', async () => {
+      const {panel, view} = await createPanel(false);
+      sinon.assert.notCalled(recomputePageAuditability);
+
+      renderElementIntoDOM(panel);
+      sinon.assert.calledOnce(recomputePageAuditability);
+
+      await panel.handleCompleteRun();
+      await panel.updateComplete;
+      recomputePageAuditability.resetHistory();
+      view.input.onNewReport();
+      sinon.assert.calledOnce(recomputePageAuditability);
+    });
+
+    it('shows and hides the settings pane when the setting changes', async () => {
+      const {panel, view} = await createPanel();
+
+      view.input.onShowSettingsPaneChanged(true);
+      await panel.updateComplete;
+
+      assert.isTrue(view.input.showSettingsPane);
+
+      view.input.onShowSettingsPaneChanged(false);
+      await panel.updateComplete;
+
+      assert.isFalse(view.input.showSettingsPane);
+    });
+
+    it('passes the settings toolbar checkboxes and throttling dropdown to the view', async () => {
+      const {view} = await createPanel();
+      const {input} = view;
+
+      assert.deepEqual(input.settingsCheckboxes.map(checkbox => checkbox.setting.name), [
+        'lighthouse.clear-storage',
+        'lighthouse.enable-sampling',
+      ]);
+      assert.deepEqual(input.settingsCheckboxes.map(checkbox => checkbox.title),
+                       ['Clear storage', 'Enable JS sampling']);
+      assert.lengthOf(input.settingsDropdowns, 1);
+      const [throttling] = input.settingsDropdowns;
+      assert.strictEqual(throttling.name, 'lighthouse.throttling');
+      assert.deepEqual(throttling.options.map(option => option.value), ['simulate', 'devtools']);
+      assert.strictEqual(throttling.value, 'simulate');
+    });
+
+    it('updates the throttling setting when the dropdown changes', async () => {
+      const {panel, view} = await createPanel();
+      const [throttling] = view.input.settingsDropdowns;
+
+      throttling.onChange('devtools');
+      await panel.updateComplete;
+
+      assert.strictEqual(
+          Common.Settings.Settings.instance().resolve(SettingsUI.LighthouseSettings.throttlingSettingDescriptor).get(),
+          'devtools');
+      assert.strictEqual(view.input.settingsDropdowns[0].value, 'devtools');
+    });
+
+    it('stops listening to throttling setting changes when hidden', async () => {
+      const {panel, view} = await createPanel();
+
+      const callCount = view.callCount;
+      panel.detach();
+      Common.Settings.Settings.instance()
+          .resolve(SettingsUI.LighthouseSettings.throttlingSettingDescriptor)
+          .set('devtools');
+      await panel.updateComplete;
+
+      sinon.assert.callCount(view, callCount);
+    });
   });
 
   describe('view', () => {

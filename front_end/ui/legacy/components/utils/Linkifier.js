@@ -1094,16 +1094,26 @@ export class ScriptLocationLink extends UI.Widget.Widget {
     lineNumber;
     options;
     linkifier = new Linkifier();
+    #disposed = false;
     #view;
     constructor(element, view = DEFAULT_SCRIPT_LOCATION_VIEW) {
         super(element);
         this.#view = view;
+    }
+    wasShown() {
+        super.wasShown();
+        if (this.#disposed) {
+            this.linkifier = new Linkifier();
+            this.#disposed = false;
+            this.requestUpdate();
+        }
     }
     performUpdate() {
         this.#view(this, undefined, this.contentElement);
     }
     onDetach() {
         this.linkifier.dispose();
+        this.#disposed = true;
     }
 }
 //# sourceMappingURL=Linkifier.js.map

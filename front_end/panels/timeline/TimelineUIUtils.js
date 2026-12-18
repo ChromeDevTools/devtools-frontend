@@ -1258,7 +1258,7 @@ export class TimelineUIUtils {
                             case CLSInsight.AnimationFailureReasons.TRANSFORM_RELATED_PROPERTY_CANNOT_BE_ACCELERATED_ON_TARGET:
                                 str = i18nString(UIStrings.compositingFailedTransformRelatedPropertyCannotBeAcceleratedOnTarget);
                                 break;
-                            case CLSInsight.AnimationFailureReasons.TRANSFROM_BOX_SIZE_DEPENDENT:
+                            case CLSInsight.AnimationFailureReasons.TRANSFORM_BOX_SIZE_DEPENDENT:
                                 str = i18nString(UIStrings.compositingFailedTransformDependsBoxSize);
                                 break;
                             case CLSInsight.AnimationFailureReasons.FILTER_RELATED_PROPERTY_MAY_MOVE_PIXELS:

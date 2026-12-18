@@ -51,6 +51,7 @@
     "../../../../../../test/e2e/console/alert-toString-exception.test.ts",
     "../../../../../../test/e2e/console/command-line-api.test.ts",
     "../../../../../../test/e2e/console/console-accessors.test.ts",
+    "../../../../../../test/e2e/console/console-assert.test.ts",
     "../../../../../../test/e2e/console/console-async-callstack-network-initiator.test.ts",
     "../../../../../../test/e2e/console/console-autocomplete.test.ts",
     "../../../../../../test/e2e/console/console-bind-fake.test.ts",

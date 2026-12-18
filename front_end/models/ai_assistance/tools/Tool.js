@@ -109,6 +109,7 @@ export var ToolName;
     ToolName["SET_ELEMENT_STYLES"] = "setElementStyles";
     ToolName["LIST_WEBMCP_TOOLS"] = "listWebMcpTools";
     ToolName["GET_WEBMCP_TOOL_DETAILS"] = "getWebMcpToolDetails";
+    ToolName["GET_WEBMCP_TOOL_CALLS"] = "getWebMcpToolCalls";
 })(ToolName || (ToolName = {}));
 /**
  * Choices the permission prompt offers when a tool asks for approval.

@@ -5,11 +5,12 @@ import type * as ComputedStyle from '../../models/computed_style/computed_style.
 import type * as InlineEditor from '../../ui/legacy/components/inline_editor/inline_editor.js';
 import type * as Components from '../../ui/legacy/components/utils/utils.js';
 import type * as ElementsComponents from './components/components.js';
+import type { CSSAngle } from './CSSAngle.js';
 import type { StylePropertiesSection } from './StylePropertiesSection.js';
 import type { StylePropertyData } from './StylePropertyTreeElement.js';
 import type { WebCustomData } from './WebCustomData.js';
 export interface StylesContainer {
-    activeCSSAngle: InlineEditor.CSSAngle.CSSAngle | null;
+    activeCSSAngle: CSSAngle | null;
     readonly webCustomData: WebCustomData | undefined;
     isEditingStyle: boolean;
     readonly sectionByElement: WeakMap<Node, StylePropertiesSection>;

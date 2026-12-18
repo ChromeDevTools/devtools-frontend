@@ -119,20 +119,24 @@ export function populatePlusButtonMenu(contextMenu, context) {
 }
 /**
  * Reveals an overflowed tab and persists its new position via
- * `moveTab(firstHidden - 1)` so the tab stays in the visible region
- * after a reload — independent of any runtime `currentTab` /
- * `lastSelectedOverflowTab` priority logic. The previously-last-visible
- * tab is pushed to the start of the overflow region, matching the
- * intuition that the newly opened tab replaces the one the user
- * implicitly stopped using.
+ * `moveTab(...)` right before the last currently-visible tab so it stays
+ * in the visible region after a reload — independent of any runtime
+ * `currentTab` / `lastSelectedOverflowTab` priority logic. The
+ * previously-last-visible tab is pushed to the start of the overflow
+ * region, matching the intuition that the newly opened tab replaces the
+ * one the user implicitly stopped using, even when hidden tabs are
+ * interleaved among visible tabs.
  *
  * Exported only for testing.
  */
 export function revealOverflowTab(tabbedPane, tabId) {
-    const firstHidden = tabbedPane.firstHiddenTabIndex();
-    if (firstHidden > 0) {
-        // `firstHidden - 1` is the index of the last currently-visible tab.
-        tabbedPane.moveTab(tabId, firstHidden - 1);
+    if (tabbedPane.hiddenTabs().some(tab => tab.id === tabId)) {
+        const lastShown = tabbedPane.lastShownTabIndex();
+        if (lastShown >= 0) {
+            const currentIndex = tabbedPane.tabIndex(tabId);
+            const targetIndex = currentIndex !== -1 && currentIndex < lastShown ? lastShown - 1 : lastShown;
+            tabbedPane.moveTab(tabId, targetIndex);
+        }
     }
     tabbedPane.selectTab(tabId, /* userGesture */ true, /* forceFocus */ true);
 }

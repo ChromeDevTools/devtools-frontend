@@ -10,9 +10,6 @@
   "files": [
     "bezierEditor.css.js",
     "colorSwatch.css.js",
-    "cssAngle.css.js",
-    "cssAngleEditor.css.js",
-    "cssAngleSwatch.css.js",
     "cssShadowEditor.css.js",
     "positionAreaEditor.css.js",
     "swatchPopover.css.js"

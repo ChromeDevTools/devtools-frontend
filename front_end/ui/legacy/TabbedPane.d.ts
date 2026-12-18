@@ -121,10 +121,10 @@ export declare class TabbedPane extends TabbedPaneBase {
         jslogContext?: string;
     }>;
     /**
-     * Returns the index in tab order of the first overflowed (hidden) tab,
-     * or -1 if every tab fits.
+     * Returns the index in tab order of the last currently-shown (visible) tab,
+     * or -1 if no tab is currently shown.
      */
-    firstHiddenTabIndex(): number;
+    lastShownTabIndex(): number;
     /**
      * Reorders `tabId` to position `newIndex` in the tab list. Unlike
      * {@link insertBefore}, this does not require the tab to currently be in
@@ -147,6 +147,13 @@ export declare class TabbedPane extends TabbedPaneBase {
     leftToolbar(): Toolbar;
     rightToolbar(): Toolbar;
     setAllowTabReorder(allow: boolean, automatic?: boolean): void;
+    /**
+     * Sets tab IDs that stay visible ahead of other tabs when the header
+     * overflows. Visible tabs are still rendered in their tab-strip order.
+     * Reordering tabs clears this priority so manual tab order controls
+     * left-to-right overflow visibility.
+     */
+    setOverflowPriorityTabIds(tabIds: readonly string[]): void;
     private keyDown;
 }
 export interface EventData {

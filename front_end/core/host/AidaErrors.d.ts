@@ -1,3 +1,4 @@
+import type * as Platform from '../platform/platform.js';
 import * as UserMetrics from './UserMetrics.js';
 export declare abstract class AidaClientError extends Error {
     name: string;
@@ -19,6 +20,21 @@ export declare class AidaPayloadTooLargeError extends AidaClientError {
 }
 export declare class AidaPermissionDeniedError extends AidaClientError {
     name: string;
+}
+/**
+ * Error returned when an HTTP 403 `PERMISSION_DENIED` response carries a
+ * `VALIDATION_REQUIRED` `ErrorInfo` detail and a sanitized Google account URL.
+ *
+ * Subclasses `AidaPermissionDeniedError` instead of `AidaClientError` because
+ * this is a specialized permission-denied error. Existing `instanceof
+ * AidaPermissionDeniedError` checks (such as UMA classification and Console
+ * Insights metrics) keep matching automatically, while callers that handle
+ * account verification can narrow to this class for a guaranteed `validationUrl`.
+ */
+export declare class AidaValidationRequiredError extends AidaPermissionDeniedError {
+    readonly validationUrl: Platform.DevToolsPath.UrlString;
+    name: string;
+    constructor(message: string, validationUrl: Platform.DevToolsPath.UrlString, options?: ErrorOptions);
 }
 export declare class AidaTimeoutError extends AidaClientError {
     name: string;

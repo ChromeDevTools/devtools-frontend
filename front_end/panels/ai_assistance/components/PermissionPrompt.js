@@ -103,9 +103,9 @@ export function renderPermissionPrompt(step, disclaimerText) {
     const description = dialog.description ?
         html `<p class="permission-prompt-description">${renderApprovalDescription(dialog.description)}</p>` :
         Lit.nothing;
-    const code = step.javascriptCode ? html `<devtools-code-block
+    const code = step.action?.kind === 'javascript' ? html `<devtools-code-block
       class="permission-prompt-code"
-      .code=${step.javascriptCode.trim()}
+      .code=${step.action.code.trim()}
       .codeLang=${'js'}
       .displayNotice=${true}
       .header=${lockedString(UIStringsNotTranslate.codeToExecute)}

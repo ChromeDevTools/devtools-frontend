@@ -40,7 +40,7 @@ export declare const i18nString: i18n.LocalizeString;
 export type CharacterSetInsightModel = InsightModel<typeof UIStrings, {
     data?: {
         hasHttpCharset: boolean;
-        checklist: Checklist<'httpCharset' | 'metaCharset'>;
+        checklist: Checklist<'httpCharset'> & Partial<Checklist<'metaCharset'>>;
         metaCharsetDisposition?: Types.Events.MetaCharsetDisposition;
         documentRequest?: Types.Events.SyntheticNetworkRequest;
     };

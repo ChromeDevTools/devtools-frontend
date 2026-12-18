@@ -6735,6 +6735,9 @@ var NavigatorView = class _NavigatorView extends NavigatorViewBase {
   #groupByFolder;
   #selectedNode = null;
   #expandedNodes = /* @__PURE__ */ new WeakSet();
+  #primaryOriginDomainNodes = /* @__PURE__ */ new WeakSet();
+  #autoExpandedFolders = /* @__PURE__ */ new WeakSet();
+  #userCollapsedNodeIds = /* @__PURE__ */ new Set();
   #renamingNode = null;
   #view;
   constructor(element, [
@@ -7086,18 +7089,51 @@ var NavigatorView = class _NavigatorView extends NavigatorViewBase {
     this.#selectedNode = node;
     this.requestUpdate();
   }
+  #mergedChain(node) {
+    const chain = [node];
+    let curr = node;
+    while (curr instanceof NavigatorFolderTreeNode) {
+      const children = curr.children();
+      if (children.length === 1 && children[0].isMerged) {
+        curr = children[0];
+        chain.push(curr);
+      } else {
+        break;
+      }
+    }
+    return chain;
+  }
   expandNode(node) {
     const leaf = node instanceof NavigatorFolderTreeNode ? node.mergedLeafNode() : node;
+    for (const chainNode of this.#mergedChain(node)) {
+      this.#autoExpandedFolders.delete(chainNode);
+      this.#userCollapsedNodeIds.delete(this.#collapseKey(chainNode));
+    }
     this.#expandedNodes.add(node);
     this.#expandedNodes.add(leaf);
     node.populate();
     leaf.populate();
     this.requestUpdate();
   }
+  #collapseKey(node) {
+    if (node.type === Types.Domain && node.parent) {
+      return `${node.parent.id}/${node.id}`;
+    }
+    return node.id;
+  }
+  #autoExpandNode(node) {
+    if (this.#mergedChain(node).some((chainNode) => this.#userCollapsedNodeIds.has(this.#collapseKey(chainNode)))) {
+      return false;
+    }
+    this.expandNode(node);
+    return true;
+  }
   collapseNode(node) {
-    const leaf = node instanceof NavigatorFolderTreeNode ? node.mergedLeafNode() : node;
-    this.#expandedNodes.delete(node);
-    this.#expandedNodes.delete(leaf);
+    for (const chainNode of this.#mergedChain(node)) {
+      this.#autoExpandedFolders.delete(chainNode);
+      this.#userCollapsedNodeIds.add(this.#collapseKey(chainNode));
+      this.#expandedNodes.delete(chainNode);
+    }
     this.requestUpdate();
   }
   isNodeExpanded(node) {
@@ -7129,14 +7165,27 @@ var NavigatorView = class _NavigatorView extends NavigatorViewBase {
   }
   #onExpand(node, expanded) {
     const leaf = node instanceof NavigatorFolderTreeNode ? node.mergedLeafNode() : node;
+    const isCurrentlyExpanded = this.#expandedNodes.has(node) || this.#expandedNodes.has(leaf);
+    if (expanded === isCurrentlyExpanded) {
+      return;
+    }
+    const chain = this.#mergedChain(node);
+    for (const chainNode of chain) {
+      this.#autoExpandedFolders.delete(chainNode);
+    }
     if (expanded) {
+      for (const chainNode of chain) {
+        this.#userCollapsedNodeIds.delete(this.#collapseKey(chainNode));
+      }
       this.#expandedNodes.add(node);
       this.#expandedNodes.add(leaf);
       node.populate();
       leaf.populate();
     } else {
-      this.#expandedNodes.delete(node);
-      this.#expandedNodes.delete(leaf);
+      for (const chainNode of chain) {
+        this.#userCollapsedNodeIds.add(this.#collapseKey(chainNode));
+        this.#expandedNodes.delete(chainNode);
+      }
     }
     this.requestUpdate();
   }
@@ -7424,6 +7473,24 @@ var NavigatorView = class _NavigatorView extends NavigatorViewBase {
     folderNode = new NavigatorFolderTreeNode(this, project, folderId, type, folderPath, name, projectOrigin);
     this.#subfolderNodes.set(folderId, folderNode);
     parentNode.appendChild(folderNode);
+    if (this.#primaryOriginDomainNodes.has(parentNode)) {
+      const folderChildren = parentNode.children().filter((child) => child instanceof NavigatorFolderTreeNode);
+      if (folderChildren.length === 1) {
+        if (this.isNodeExpanded(parentNode) && this.#autoExpandNode(folderNode)) {
+          this.#autoExpandedFolders.add(folderNode);
+        }
+      } else {
+        for (const sibling of folderChildren) {
+          if (sibling !== folderNode && this.#autoExpandedFolders.has(sibling)) {
+            for (const chainNode of this.#mergedChain(sibling)) {
+              this.#autoExpandedFolders.delete(chainNode);
+              this.#expandedNodes.delete(chainNode);
+            }
+            this.requestUpdate();
+          }
+        }
+      }
+    }
     return folderNode;
   }
   #domainNode(uiSourceCode, project, target, frame, projectOrigin) {
@@ -7443,12 +7510,16 @@ var NavigatorView = class _NavigatorView extends NavigatorViewBase {
       Types.Domain,
       this.#computeProjectDisplayName(target, projectOrigin)
     );
+    const isMainFramePrimaryOrigin = Boolean(frame && !frame.parentFrame() && projectOrigin === Common8.ParsedURL.ParsedURL.extractOrigin(frame.url));
     if (frame && projectOrigin === Common8.ParsedURL.ParsedURL.extractOrigin(frame.url)) {
       domainNode.boostOrder = true;
     }
+    if (isMainFramePrimaryOrigin) {
+      this.#primaryOriginDomainNodes.add(domainNode);
+    }
     frameNode.appendChild(domainNode);
-    if (isAuthored && this.#groupByAuthored) {
-      this.expandNode(domainNode);
+    if (isAuthored && this.#groupByAuthored || isMainFramePrimaryOrigin) {
+      this.#autoExpandNode(domainNode);
     }
     return domainNode;
   }
@@ -7476,7 +7547,7 @@ var NavigatorView = class _NavigatorView extends NavigatorViewBase {
     }
     this.#frameNode(project, parentFrame ? parentFrame.resourceTreeModel().target() : target, parentFrame, isAuthored).appendChild(frameNode);
     if (!parentFrame) {
-      this.expandNode(frameNode);
+      this.#autoExpandNode(frameNode);
     }
     return frameNode;
   }
@@ -7492,7 +7563,7 @@ var NavigatorView = class _NavigatorView extends NavigatorViewBase {
           i18nString5(UIStrings6.authoredTooltip)
         );
         this.rootNode.appendChild(this.#authoredNode);
-        this.expandNode(this.#authoredNode);
+        this.#autoExpandNode(this.#authoredNode);
       }
       return this.#authoredNode;
     }
@@ -7669,6 +7740,8 @@ var NavigatorView = class _NavigatorView extends NavigatorViewBase {
     this.#selectedNode = null;
     this.#renamingNode = null;
     this.#expandedNodes = /* @__PURE__ */ new WeakSet();
+    this.#primaryOriginDomainNodes = /* @__PURE__ */ new WeakSet();
+    this.#autoExpandedFolders = /* @__PURE__ */ new WeakSet();
     this.#uiSourceCodeNodes.clear();
     this.#subfolderNodes.clear();
     this.#frameNodes.clear();

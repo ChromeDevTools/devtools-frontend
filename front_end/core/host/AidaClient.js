@@ -13,7 +13,7 @@ import { InspectorFrontendHostInstance } from './InspectorFrontendHost.js';
 import { bindOutputStream, discardOutputStream } from './ResourceLoader.js';
 import * as UserMetrics from './UserMetrics.js';
 export * from './AidaClientTypes.js';
-export { AidaAbortError, AidaBlockError, AidaClientError, AidaInvalidJsonResponseError, AidaPayloadTooLargeError, AidaPermissionDeniedError, AidaQuotaError, AidaTimeoutError, AidaUnknownError, isPayloadTooLargeError, isQuotaError, mapError, } from './AidaErrors.js';
+export { AidaAbortError, AidaBlockError, AidaClientError, AidaInvalidJsonResponseError, AidaPayloadTooLargeError, AidaPermissionDeniedError, AidaQuotaError, AidaTimeoutError, AidaUnknownError, AidaValidationRequiredError, isPayloadTooLargeError, isQuotaError, mapError, } from './AidaErrors.js';
 export const CLIENT_NAME = 'CHROME_DEVTOOLS';
 export const SERVICE_NAME = 'aidaService';
 const CODE_CHUNK_SEPARATOR = (lang = '') => ('\n`````' + lang + '\n');

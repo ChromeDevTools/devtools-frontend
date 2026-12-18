@@ -1,4 +1,4 @@
-import * as Lit from '../../../lit/lit.js';
+import * as Lit from '../../ui/lit/lit.js';
 import { type Angle } from './CSSAngleUtils.js';
 export interface CSSAngleSwatchOptions {
     onClick?: (event: MouseEvent) => void;

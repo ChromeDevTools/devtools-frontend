@@ -1,9 +1,9 @@
 // Copyright 2020 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-import * as Platform from '../../../../core/platform/platform.js';
-import * as Geometry from '../../../geometry/geometry.js';
-import * as UI from '../../legacy.js';
+import * as Platform from '../../core/platform/platform.js';
+import * as Geometry from '../../ui/geometry/geometry.js';
+import * as UI from '../../ui/legacy/legacy.js';
 const CSSAngleRegex = /(?<value>[+-]?\d*\.?\d+)(?<unit>deg|grad|rad|turn)/;
 export var AngleUnit;
 (function (AngleUnit) {

@@ -1,4 +1,4 @@
-import * as UI from '../../legacy.js';
+import * as UI from '../../ui/legacy/legacy.js';
 import { type Angle } from './CSSAngleUtils.js';
 export interface ViewInput {
     angle: Angle;

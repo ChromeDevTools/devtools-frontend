@@ -27,6 +27,7 @@
     "serviceWorkerCacheViews.css.js",
     "serviceWorkerUpdateCycleView.css.js",
     "serviceWorkersView.css.js",
+    "storageItemsToolbar.css.js",
     "storageView.css.js",
     "subAppsView.css.js",
     "webMCPView.css.js"

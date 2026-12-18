@@ -9,159 +9,162 @@ export default `/*
  * found in the LICENSE file.
  */
 
-.overview-grid-window-selector {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background-color: var(--sys-color-state-ripple-primary);
-  z-index: 250;
-  pointer-events: none;
-}
+@scope to (devtools-widget > *) {
+  .overview-grid-window-selector {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background-color: var(--sys-color-state-ripple-primary);
+    z-index: 250;
+    pointer-events: none;
+  }
 
-.overview-grid-window-resizer {
-  position: absolute;
-  top: 0;
-  /* 20px (--sys-size-9) timeline header height minus 1px (--sys-size-1) bottom clearance */
-  height: calc(var(--sys-size-9) - var(--sys-size-1));
-  /* 8px (--sys-size-5) inner grip box plus 2x 1px (--sys-size-1) for left and right borders */
-  width: calc(var(--sys-size-5) + 2 * var(--sys-size-1));
-  /* Negative half of the 10px outer width: 4px (--sys-size-3) inner half-width plus 1px (--sys-size-1) border */
-  margin-left: calc(-1 * (var(--sys-size-3) + var(--sys-size-1)));
-  background-color: var(--sys-color-tonal-container);
-  border: var(--sys-size-1) solid var(--sys-color-tonal-outline);
-  z-index: 500;
-  border-radius: var(--sys-shape-corner-extra-small);
-}
+  .overview-grid-window-resizer {
+    position: absolute;
+    top: 0;
+    /* 20px (--sys-size-9) timeline header height minus 1px (--sys-size-1) bottom clearance */
+    height: calc(var(--sys-size-9) - var(--sys-size-1));
+    /* 8px (--sys-size-5) inner grip box plus 2x 1px (--sys-size-1) for left and right borders */
+    width: calc(var(--sys-size-5) + 2 * var(--sys-size-1));
+    /* Negative half of the 10px outer width: 4px (--sys-size-3) inner half-width plus 1px (--sys-size-1) border */
+    margin-left: calc(-1 * (var(--sys-size-3) + var(--sys-size-1)));
+    background-color: var(--sys-color-tonal-container);
+    border: var(--sys-size-1) solid var(--sys-color-tonal-outline);
+    z-index: 500;
+    border-radius: var(--sys-shape-corner-extra-small);
+  }
 
-/* Grip lines within the handle */
-.overview-grid-window-resizer::before,
-.overview-grid-window-resizer::after {
-  content: "";
-  width: var(--sys-size-1);
-  background: var(--sys-color-primary);
-  position: absolute;
-  left: var(--sys-size-2);
-  /* 6px (--sys-size-4) outer offset minus 1px (--sys-size-1) handle border
-   * gives symmetric 5px top/bottom insets (7px grip line) in 17px box */
-  inset-block: calc(var(--sys-size-4) - var(--sys-size-1));
-  border-radius: var(--sys-size-1);
-}
+  /* Grip lines within the handle */
+  .overview-grid-window-resizer::before,
+  .overview-grid-window-resizer::after {
+    content: "";
+    width: var(--sys-size-1);
+    background: var(--sys-color-primary);
+    position: absolute;
+    left: var(--sys-size-2);
+    /* 6px (--sys-size-4) outer offset minus 1px (--sys-size-1) handle border
+     * gives symmetric 5px top/bottom insets (7px grip line) in 17px box */
+    inset-block: calc(var(--sys-size-4) - var(--sys-size-1));
+    border-radius: var(--sys-size-1);
+  }
 
-.overview-grid-window-resizer::after {
-  /* 2px (--sys-size-2) ::before left inset + 1px (--sys-size-1) ::before width + 2px (--sys-size-2) inter-grip gap */
-  left: calc(2 * var(--sys-size-2) + var(--sys-size-1));
-}
+  .overview-grid-window-resizer::after {
+    /* 2px (--sys-size-2) ::before left inset + 1px (--sys-size-1) ::before width
+     * + 2px (--sys-size-2) inter-grip gap. */
+    left: calc(2 * var(--sys-size-2) + var(--sys-size-1));
+  }
 
-.overview-grid-window-resizer:focus-visible {
-  background-color: var(--sys-color-state-focus-highlight);
-}
+  .overview-grid-window-resizer:focus-visible {
+    background-color: var(--sys-color-state-focus-highlight);
+  }
 
-.overview-grid-cursor-area {
-  position: absolute;
-  inset: var(--sys-size-9) 0 0;
-  z-index: 500;
-  cursor: text;
-}
+  .overview-grid-cursor-area {
+    position: absolute;
+    inset: var(--sys-size-9) 0 0;
+    z-index: 500;
+    cursor: text;
+  }
 
-.overview-grid-cursor-position {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: var(--sys-size-2);
-  background-color: var(--sys-color-primary);
-  z-index: 500;
-  pointer-events: none;
-  visibility: hidden;
-  overflow: hidden;
-}
-
-.window-curtain-left,
-.window-curtain-right {
-  background-color: var(--sys-color-state-ripple-primary);
-  position: absolute;
-  top: 0;
-  height: 100%;
-  z-index: 300;
-  pointer-events: none;
-  border: var(--sys-size-2) none var(--sys-color-tonal-outline);
-}
-
-.window-curtain-left {
-  left: 0;
-  border-right-style: solid;
-}
-
-.window-curtain-right {
-  right: 0;
-  border-left-style: solid;
-}
-
-.create-breadcrumb-button-container {
-  visibility: hidden;
-  opacity: 0%;
-  transition: opacity 100ms 250ms;
-  display: flex;
-  position: absolute;
-  top: var(--sys-size-8);
-  justify-content: center;
-  z-index: 600;
-  left: 0;
-  right: 0;
-}
-
-.is-breadcrumb-button-visible {
-  visibility: visible;
-  opacity: 100%;
-}
-
-.create-breadcrumb-button-container.with-screenshots {
-  /* We have more room when screenshots are enabled,
-   * so push the button down slightly */
-  top: var(--sys-size-9);
-}
-
-.create-breadcrumb-button {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  background: var(--sys-color-cdt-base-container);
-  box-shadow: var(--drop-shadow-depth-3);
-  border-radius: var(--sys-shape-corner-full);
-  padding: var(--sys-size-1) var(--sys-size-4);
-  gap: var(--sys-size-2);
-}
-
-.create-breadcrumb-button:active {
-  /* On minimap cursor changes to text to selected an area,
-  * so keep it as default on the breadcrumb button */
-  cursor: default;
-}
-
-.create-breadcrumb-button:hover {
-  background: var(--sys-color-neutral-container);
-}
-
-@media (forced-colors: active) {
   .overview-grid-cursor-position {
-    forced-color-adjust: none;
-    background-color: Highlight;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: var(--sys-size-2);
+    background-color: var(--sys-color-primary);
+    z-index: 500;
+    pointer-events: none;
+    visibility: hidden;
+    overflow: hidden;
   }
 
   .window-curtain-left,
   .window-curtain-right {
-    background-color: transparent;
-    border-color: ButtonText;
+    background-color: var(--sys-color-state-ripple-primary);
+    position: absolute;
+    top: 0;
+    height: 100%;
+    z-index: 300;
+    pointer-events: none;
+    border: var(--sys-size-2) none var(--sys-color-tonal-outline);
   }
 
-  .overview-grid-window-resizer {
-    background-color: ButtonText;
+  .window-curtain-left {
+    left: 0;
+    border-right-style: solid;
   }
 
-  .overview-grid-window-resizer:hover,
-  .overview-grid-window-resizer:active,
-  .overview-grid-window-resizer:focus-visible {
-    forced-color-adjust: none;
-    background-color: Highlight;
+  .window-curtain-right {
+    right: 0;
+    border-left-style: solid;
+  }
+
+  .create-breadcrumb-button-container {
+    visibility: hidden;
+    opacity: 0%;
+    transition: opacity 100ms 250ms;
+    display: flex;
+    position: absolute;
+    top: var(--sys-size-8);
+    justify-content: center;
+    z-index: 600;
+    left: 0;
+    right: 0;
+  }
+
+  .is-breadcrumb-button-visible {
+    visibility: visible;
+    opacity: 100%;
+  }
+
+  .create-breadcrumb-button-container.with-screenshots {
+    /* We have more room when screenshots are enabled,
+     * so push the button down slightly */
+    top: var(--sys-size-9);
+  }
+
+  .create-breadcrumb-button {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    background: var(--sys-color-cdt-base-container);
+    box-shadow: var(--drop-shadow-depth-3);
+    border-radius: var(--sys-shape-corner-full);
+    padding: var(--sys-size-1) var(--sys-size-4);
+    gap: var(--sys-size-2);
+  }
+
+  .create-breadcrumb-button:active {
+    /* On minimap cursor changes to text to selected an area,
+     * so keep it as default on the breadcrumb button */
+    cursor: default;
+  }
+
+  .create-breadcrumb-button:hover {
+    background: var(--sys-color-neutral-container);
+  }
+
+  @media (forced-colors: active) {
+    .overview-grid-cursor-position {
+      forced-color-adjust: none;
+      background-color: Highlight;
+    }
+
+    .window-curtain-left,
+    .window-curtain-right {
+      background-color: transparent;
+      border-color: ButtonText;
+    }
+
+    .overview-grid-window-resizer {
+      background-color: ButtonText;
+    }
+
+    .overview-grid-window-resizer:hover,
+    .overview-grid-window-resizer:active,
+    .overview-grid-window-resizer:focus-visible {
+      forced-color-adjust: none;
+      background-color: Highlight;
+    }
   }
 }
 

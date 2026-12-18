@@ -266,8 +266,8 @@ function Je(o5) {
   a.append(" ", l, " ", s, " ", c, " ", d, " ");
   let h = o5.createElementNS("http://www.w3.org/2000/svg", "g", "lh-exp-gauge__outer"), p = o5.createElementNS("http://www.w3.org/2000/svg", "circle", "lh-cover");
   h.append(" ", p, " ");
-  let m = o5.createElementNS("http://www.w3.org/2000/svg", "text", "lh-exp-gauge__label");
-  return m.setAttribute("text-anchor", "middle"), m.setAttribute("x", "0"), m.setAttribute("y", "60"), i.append(" ", a, " ", h, " ", m, " "), r.append(" ", i, " "), n.append(" ", r, " "), t.append(" ", n, " "), e.append(t), e;
+  let g = o5.createElementNS("http://www.w3.org/2000/svg", "text", "lh-exp-gauge__label");
+  return g.setAttribute("text-anchor", "middle"), g.setAttribute("x", "0"), g.setAttribute("y", "60"), i.append(" ", a, " ", h, " ", g, " "), r.append(" ", i, " "), n.append(" ", r, " "), t.append(" ", n, " "), e.append(t), e;
 }
 function Qe(o5) {
   let e = o5.createFragment(), t = o5.createElement("style");
@@ -1332,10 +1332,10 @@ function st(o5) {
 
 
 .lh-metricfilter {
-  display: grid;
-  justify-content: end;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  grid-auto-flow: column;
   gap: 4px;
   color: var(--color-gray-700);
 }
@@ -3135,10 +3135,10 @@ function ct(o5) {
   h.setAttribute("id", "lh-button__swap-locales"), h.setAttribute("title", "Show Language Picker"), h.setAttribute("aria-label", "Toggle language picker"), h.setAttribute("aria-haspopup", "menu"), h.setAttribute("aria-expanded", "false"), h.setAttribute("aria-controls", "lh-tools-locale__selector-wrapper");
   let p = o5.createElementNS("http://www.w3.org/2000/svg", "svg");
   p.setAttribute("width", "20px"), p.setAttribute("height", "20px"), p.setAttribute("viewBox", "0 0 24 24"), p.setAttribute("fill", "currentColor");
-  let m = o5.createElementNS("http://www.w3.org/2000/svg", "path");
-  m.setAttribute("d", "M0 0h24v24H0V0z"), m.setAttribute("fill", "none");
+  let g = o5.createElementNS("http://www.w3.org/2000/svg", "path");
+  g.setAttribute("d", "M0 0h24v24H0V0z"), g.setAttribute("fill", "none");
   let b = o5.createElementNS("http://www.w3.org/2000/svg", "path");
-  b.setAttribute("d", "M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"), p.append(m, b), h.append(" ", p, " ");
+  b.setAttribute("d", "M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"), p.append(g, b), h.append(" ", p, " ");
   let w = o5.createElement("div", "lh-tools-locale__selector-wrapper");
   w.setAttribute("id", "lh-tools-locale__selector-wrapper"), w.setAttribute("role", "menu"), w.setAttribute("aria-labelledby", "lh-button__swap-locales"), w.setAttribute("aria-hidden", "true"), w.append(" ", " "), d.append(" ", h, " ", w, " ");
   let f = o5.createElement("button", "lh-tools__button");
@@ -3345,7 +3345,7 @@ var Q = class {
   }
 };
 var be = 0;
-var g = class o2 {
+var m = class o2 {
   static i18n = null;
   static strings = {};
   static reportJson = null;
@@ -3480,19 +3480,19 @@ var k = class o3 {
     };
   }
   static getEmulationDescriptions(e) {
-    let t, n, r, i = e.throttling, a = g.i18n, l = g.strings;
+    let t, n, r, i = e.throttling, a = m.i18n, l = m.strings;
     switch (e.throttlingMethod) {
       case "provided":
         r = n = t = l.throttlingProvided;
         break;
       case "devtools": {
-        let { cpuSlowdownMultiplier: p, requestLatencyMs: m } = i;
-        t = `${a.formatNumber(p)}x slowdown (DevTools)`, n = `${a.formatMilliseconds(m)} HTTP RTT, ${a.formatKbps(i.downloadThroughputKbps)} down, ${a.formatKbps(i.uploadThroughputKbps)} up (DevTools)`, r = m === 150 * 3.75 && i.downloadThroughputKbps === 1.6 * 1024 * 0.9 && i.uploadThroughputKbps === 750 * 0.9 ? l.runtimeSlow4g : l.runtimeCustom;
+        let { cpuSlowdownMultiplier: p, requestLatencyMs: g } = i;
+        t = `${a.formatNumber(p)}x slowdown (DevTools)`, n = `${a.formatMilliseconds(g)} HTTP RTT, ${a.formatKbps(i.downloadThroughputKbps)} down, ${a.formatKbps(i.uploadThroughputKbps)} up (DevTools)`, r = g === 150 * 3.75 && i.downloadThroughputKbps === 1.6 * 1024 * 0.9 && i.uploadThroughputKbps === 750 * 0.9 ? l.runtimeSlow4g : l.runtimeCustom;
         break;
       }
       case "simulate": {
-        let { cpuSlowdownMultiplier: p, rttMs: m, throughputKbps: b } = i;
-        t = `${a.formatNumber(p)}x slowdown (Simulated)`, n = `${a.formatMilliseconds(m)} TCP RTT, ${a.formatKbps(b)} throughput (Simulated)`, r = m === 150 && b === 1.6 * 1024 ? l.runtimeSlow4g : l.runtimeCustom;
+        let { cpuSlowdownMultiplier: p, rttMs: g, throughputKbps: b } = i;
+        t = `${a.formatNumber(p)}x slowdown (Simulated)`, n = `${a.formatMilliseconds(g)} TCP RTT, ${a.formatKbps(b)} throughput (Simulated)`, r = g === 150 && b === 1.6 * 1024 ? l.runtimeSlow4g : l.runtimeCustom;
         break;
       }
       default:
@@ -3549,10 +3549,10 @@ var B = class {
     this.dom = e, this.detailsRenderer = t;
   }
   get _clumpTitles() {
-    return { warning: g.strings.warningAuditsGroupTitle, manual: g.strings.manualAuditsGroupTitle, passed: g.strings.passedAuditsGroupTitle, notApplicable: g.strings.notApplicableAuditsGroupTitle };
+    return { warning: m.strings.warningAuditsGroupTitle, manual: m.strings.manualAuditsGroupTitle, passed: m.strings.passedAuditsGroupTitle, notApplicable: m.strings.notApplicableAuditsGroupTitle };
   }
   renderAudit(e) {
-    let t = g.strings, n = this.dom.createComponent("audit"), r = this.dom.find("div.lh-audit", n);
+    let t = m.strings, n = this.dom.createComponent("audit"), r = this.dom.find("div.lh-audit", n);
     r.id = e.result.id;
     let i = e.result.scoreDisplayMode;
     e.result.displayValue && (this.dom.find(".lh-audit__display-text", r).textContent = e.result.displayValue);
@@ -3561,18 +3561,18 @@ var B = class {
     let l = this.dom.find(".lh-audit__description", r);
     l.append(this.dom.convertMarkdownLinkSnippets(e.result.description));
     for (let p of e.relevantMetrics || []) {
-      let m = this.dom.createChildOf(l, "span", "lh-audit__adorn");
-      m.title = `Relevant to ${p.result.title}`, m.textContent = p.acronym || p.id;
+      let g = this.dom.createChildOf(l, "span", "lh-audit__adorn");
+      g.title = `Relevant to ${p.result.title}`, g.textContent = p.acronym || p.id;
     }
     if (e.weight === 0) {
       let p = this.dom.createChildOf(l, "span", "lh-audit__adorn");
-      p.title = g.strings.unscoredTitle, p.textContent = g.strings.unscoredLabel;
+      p.title = m.strings.unscoredTitle, p.textContent = m.strings.unscoredLabel;
     }
     e.stackPacks && e.stackPacks.forEach((p) => {
-      let m = this.dom.createElement("img", "lh-audit__stackpack__img");
-      this.dom.safelySetImageSrc(m, p.iconDataURL), m.alt = p.title;
+      let g = this.dom.createElement("img", "lh-audit__stackpack__img");
+      this.dom.safelySetImageSrc(g, p.iconDataURL), g.alt = p.title;
       let b = this.dom.convertMarkdownLinkSnippets(p.description, { alwaysAppendUtmSource: true }), w = this.dom.createElement("div", "lh-audit__stackpack");
-      w.append(m, b), this.dom.find(".lh-audit__stackpacks", r).append(w);
+      w.append(g, b), this.dom.find(".lh-audit__stackpacks", r).append(w);
     });
     let s = this.dom.find("details", r);
     if (e.result.details) {
@@ -3583,8 +3583,8 @@ var B = class {
       r.classList.add("lh-audit--error");
       let p = this.dom.find(".lh-audit__display-text", r);
       p.textContent = t.errorLabel, p.classList.add("lh-tooltip-boundary");
-      let m = this.dom.createChildOf(p, "div", "lh-tooltip lh-tooltip--error");
-      m.textContent = e.result.errorMessage || t.errorMissingAuditInfo;
+      let g = this.dom.createChildOf(p, "div", "lh-tooltip lh-tooltip--error");
+      g.textContent = e.result.errorMessage || t.errorMissingAuditInfo;
     } else if (e.result.explanation) {
       let p = this.dom.createChildOf(a, "div", "lh-audit-explanation");
       p.textContent = e.result.explanation;
@@ -3595,9 +3595,9 @@ var B = class {
     if (this.dom.createChildOf(h, "span").textContent = t.warningHeader, c.length === 1) h.append(this.dom.createTextNode(c.join("")));
     else {
       let p = this.dom.createChildOf(h, "ul");
-      for (let m of c) {
+      for (let g of c) {
         let b = this.dom.createChildOf(p, "li");
-        b.textContent = m;
+        b.textContent = g;
       }
     }
     return r;
@@ -3635,21 +3635,21 @@ var B = class {
   _renderGroupedAudits(e, t) {
     let n = /* @__PURE__ */ new Map(), r = "NotAGroup";
     n.set(r, []);
-    for (let a of e) {
-      let l = a.group || r, s = n.get(l) || [];
-      s.push(a), n.set(l, s);
+    for (let c of e) {
+      let d = c.group || r, h = n.get(d) || [];
+      h.push(c), n.set(d, h);
     }
-    let i = [];
-    for (let [a, l] of n) {
-      if (a === r) {
-        for (let h of l) i.push(this.renderAudit(h));
+    let i = Object.keys(t), a = (c) => c === r ? -1 : i.indexOf(c), l = [...n].sort(([c], [d]) => a(c) - a(d)), s = [];
+    for (let [c, d] of l) {
+      if (c === r) {
+        for (let b of d) s.push(this.renderAudit(b));
         continue;
       }
-      let s = t[a], [c, d] = this.renderAuditGroup(s);
-      for (let h of l) c.insertBefore(this.renderAudit(h), d);
-      c.classList.add(`lh-audit-group--${a}`), i.push(c);
+      let h = t[c], [p, g] = this.renderAuditGroup(h);
+      for (let b of d) p.insertBefore(this.renderAudit(b), g);
+      p.classList.add(`lh-audit-group--${c}`), s.push(p);
     }
-    return i;
+    return s;
   }
   renderUnexpandableClump(e, t) {
     let n = this.dom.createElement("div");
@@ -3669,7 +3669,7 @@ var B = class {
       let p = this.dom.convertMarkdownLinkSnippets(n);
       p.classList.add("lh-audit-group__description", "lh-audit-group__footer"), h.append(p);
     }
-    return this.dom.find(".lh-clump-toggletext--show", h).textContent = g.strings.show, this.dom.find(".lh-clump-toggletext--hide", h).textContent = g.strings.hide, a.classList.add(`lh-clump--${e.toLowerCase()}`), h;
+    return this.dom.find(".lh-clump-toggletext--show", h).textContent = m.strings.show, this.dom.find(".lh-clump-toggletext--hide", h).textContent = m.strings.hide, a.classList.add(`lh-clump--${e.toLowerCase()}`), h;
   }
   renderCategoryScore(e, t, n) {
     let r;
@@ -3685,7 +3685,7 @@ var B = class {
     let i = Number(e.score), a = this.dom.find(".lh-gauge", n), l = this.dom.find("circle.lh-gauge-arc", a);
     l && this._setGaugeArc(l, i);
     let s = Math.round(i * 100), c = this.dom.find("div.lh-gauge__percentage", n);
-    return c.textContent = s.toString(), e.score === null && (c.classList.add("lh-gauge--error"), c.textContent = "", c.title = g.strings.errorLabel), e.auditRefs.length === 0 || this.hasApplicableAudits(e) ? r.classList.add(`lh-gauge__wrapper--${k.calculateRating(e.score)}`) : (r.classList.add("lh-gauge__wrapper--not-applicable"), c.textContent = "-", c.title = g.strings.notApplicableAuditsGroupTitle), this.dom.find(".lh-gauge__label", n).textContent = e.title, n;
+    return c.textContent = s.toString(), e.score === null && (c.classList.add("lh-gauge--error"), c.textContent = "", c.title = m.strings.errorLabel), e.auditRefs.length === 0 || this.hasApplicableAudits(e) ? r.classList.add(`lh-gauge__wrapper--${k.calculateRating(e.score)}`) : (r.classList.add("lh-gauge__wrapper--not-applicable"), c.textContent = "-", c.title = m.strings.notApplicableAuditsGroupTitle), this.dom.find(".lh-gauge__label", n).textContent = e.title, n;
   }
   renderCategoryFraction(e) {
     let t = this.dom.createComponent("fraction"), n = this.dom.find("a.lh-fraction__wrapper", t), { numPassed: r, numPassableAudits: i, totalWeight: a } = k.calculateCategoryFraction(e), l = r / i, s = this.dom.find(".lh-fraction__content", t), c = this.dom.createElement("span");
@@ -3733,6 +3733,27 @@ var B = class {
     }
     return r;
   }
+  renderAuditFilter(e, t, n) {
+    let r = [{ id: "All", label: "All" }, ...e], i = this.dom.createElement("div", "lh-metricfilter"), a = this.dom.createChildOf(i, "span", "lh-metricfilter__text");
+    a.textContent = m.strings.showRelevantAudits;
+    let l = m.getUniqueSuffix();
+    for (let s of r) {
+      let c = `auditfilter-${s.id}-${l}`, d = this.dom.createChildOf(i, "input", "lh-metricfilter__radio");
+      d.type = "radio", d.name = `auditfilter-${l}`, d.id = c;
+      let h = this.dom.createChildOf(i, "label", "lh-metricfilter__label");
+      h.htmlFor = c, h.title = s.title || "", h.textContent = s.label, s.id === "All" && (d.checked = true, h.classList.add("lh-metricfilter__label--active")), d.addEventListener("input", (p) => {
+        for (let b of i.querySelectorAll("label.lh-metricfilter__label")) b.classList.toggle("lh-metricfilter__label--active", b.htmlFor === c);
+        t.classList.toggle("lh-category--filtered", s.id !== "All"), n(s.id);
+        let g = t.querySelectorAll("div.lh-audit-group, details.lh-audit-group");
+        for (let b of g) {
+          b.hidden = false;
+          let w = Array.from(b.querySelectorAll("div.lh-audit")), f = !!w.length && w.every((u) => u.hidden);
+          b.hidden = f;
+        }
+      });
+    }
+    t.append(i);
+  }
 };
 var Y = class {
   static createSegment(e, t, n, r) {
@@ -3749,14 +3770,14 @@ var Y = class {
       let u = f ? "lh-tree-marker lh-vert" : "lh-tree-marker";
       h.append(e.createElement("span", u), e.createElement("span", "lh-tree-marker"));
     });
-    let p = t.isLastChild ? "lh-tree-marker lh-up-right" : "lh-tree-marker lh-vert-right", m = t.hasChildren ? "lh-tree-marker lh-horiz-down" : "lh-tree-marker lh-right";
-    h.append(e.createElement("span", p), e.createElement("span", "lh-tree-marker lh-right"), e.createElement("span", m));
+    let p = t.isLastChild ? "lh-tree-marker lh-up-right" : "lh-tree-marker lh-vert-right", g = t.hasChildren ? "lh-tree-marker lh-horiz-down" : "lh-tree-marker lh-right";
+    h.append(e.createElement("span", p), e.createElement("span", "lh-tree-marker lh-right"), e.createElement("span", g));
     let b = n.renderTextURL(l), w = e.find(".lh-crc-node__tree-value", r);
     if (w.append(b), !t.hasChildren || s) {
       let f = e.createElement("span", "lh-crc-node__chain-duration");
-      f.textContent = " - " + g.i18n.formatMilliseconds(i) + ", ";
+      f.textContent = " - " + m.i18n.formatMilliseconds(i) + ", ";
       let u = e.createElement("span", "lh-crc-node__chain-size");
-      u.textContent = g.i18n.formatBytesToKiB(a, 0.01), w.append(f, u);
+      u.textContent = m.i18n.formatBytesToKiB(a, 0.01), w.append(f, u);
     }
     return r;
   }
@@ -3768,7 +3789,7 @@ var Y = class {
   }
   static render(e, t, n) {
     let r = e.createComponent("crc"), i = e.find(".lh-crc", r);
-    e.find(".lh-crc-initial-nav", r).textContent = g.strings.crcInitialNavigation, e.find(".lh-crc__longest_duration_label", r).textContent = g.strings.crcLongestDurationLabel, e.find(".lh-crc__longest_duration", r).textContent = g.i18n.formatMilliseconds(t.longestChain.duration);
+    e.find(".lh-crc-initial-nav", r).textContent = m.strings.crcInitialNavigation, e.find(".lh-crc__longest_duration_label", r).textContent = m.strings.crcLongestDurationLabel, e.find(".lh-crc__longest_duration", r).textContent = m.i18n.formatMilliseconds(t.longestChain.duration);
     let a = t.chains;
     for (let l of Object.keys(a)) {
       let s = X.createSegment(a, l);
@@ -3793,12 +3814,12 @@ var G = class o4 {
     return { screenshot: { left: i, top: a }, clip: { left: e.left - i, top: e.top - a } };
   }
   static renderClipPathInScreenshot(e, t, n, r, i) {
-    let a = e.find("clipPath", t), l = `clip-${g.getUniqueSuffix()}`;
+    let a = e.find("clipPath", t), l = `clip-${m.getUniqueSuffix()}`;
     a.id = l, t.style.clipPath = `url(#${l})`;
     let s = n.top / i.height, c = s + r.height / i.height, d = n.left / i.width, h = d + r.width / i.width, p = [`0,0             1,0            1,${s}          0,${s}`, `0,${c}     1,${c}    1,1               0,1`, `0,${s}        ${d},${s} ${d},${c} 0,${c}`, `${h},${s} 1,${s}       1,${c}       ${h},${c}`];
-    for (let m of p) {
+    for (let g of p) {
       let b = e.createElementNS("http://www.w3.org/2000/svg", "polygon");
-      b.setAttribute("points", m), a.append(b);
+      b.setAttribute("points", g), a.append(b);
     }
   }
   static installFullPageScreenshot(e, t) {
@@ -3813,12 +3834,12 @@ var G = class o4 {
       if (!c) return;
       let d = t.createElement("div", "lh-element-screenshot__overlay");
       r.append(d);
-      let h = { width: d.clientWidth * 0.95, height: d.clientHeight * 0.8 }, p = { width: Number(c.dataset.rectWidth), height: Number(c.dataset.rectHeight), left: Number(c.dataset.rectLeft), right: Number(c.dataset.rectLeft) + Number(c.dataset.rectWidth), top: Number(c.dataset.rectTop), bottom: Number(c.dataset.rectTop) + Number(c.dataset.rectHeight) }, m = o4.render(t, i.screenshot, p, h);
-      if (!m) {
+      let h = { width: d.clientWidth * 0.95, height: d.clientHeight * 0.8 }, p = { width: Number(c.dataset.rectWidth), height: Number(c.dataset.rectHeight), left: Number(c.dataset.rectLeft), right: Number(c.dataset.rectLeft) + Number(c.dataset.rectWidth), top: Number(c.dataset.rectTop), bottom: Number(c.dataset.rectTop) + Number(c.dataset.rectHeight) }, g = o4.render(t, i.screenshot, p, h);
+      if (!g) {
         d.remove();
         return;
       }
-      d.append(m), d.addEventListener("click", () => d.remove());
+      d.append(g), d.addEventListener("click", () => d.remove());
     }));
   }
   static _computeZoomFactor(e, t) {
@@ -3835,8 +3856,8 @@ var G = class o4 {
     h.style.width = c.width + "px", h.style.height = c.height + "px", h.style.backgroundPositionY = -(d.screenshot.top * l) + "px", h.style.backgroundPositionX = -(d.screenshot.left * l) + "px", h.style.backgroundSize = `${t.width * l}px ${t.height * l}px`;
     let p = e.find("div.lh-element-screenshot__element-marker", a);
     p.style.width = n.width * l + "px", p.style.height = n.height * l + "px", p.style.left = d.clip.left * l + "px", p.style.top = d.clip.top * l + "px";
-    let m = e.find("div.lh-element-screenshot__mask", a);
-    return m.style.width = c.width + "px", m.style.height = c.height + "px", o4.renderClipPathInScreenshot(e, m, d.clip, n, s), a;
+    let g = e.find("div.lh-element-screenshot__mask", a);
+    return g.style.width = c.width + "px", g.style.height = c.height + "px", o4.renderClipPathInScreenshot(e, g, d.clip, n, s), a;
   }
 };
 var ut = ["http://", "https://", "data:"];
@@ -3868,12 +3889,12 @@ var ee = class {
     }
   }
   _renderBytes(e) {
-    let t = g.i18n.formatBytesToKiB(e.value, e.granularity || 0.1), n = this._renderText(t);
-    return n.title = g.i18n.formatBytes(e.value), n;
+    let t = m.i18n.formatBytesToKiB(e.value, e.granularity || 0.1), n = this._renderText(t);
+    return n.title = m.i18n.formatBytes(e.value), n;
   }
   _renderMilliseconds(e) {
     let t;
-    return e.displayUnit === "duration" ? t = g.i18n.formatDuration(e.value) : t = g.i18n.formatMilliseconds(e.value, e.granularity || 10), this._renderText(t);
+    return e.displayUnit === "duration" ? t = m.i18n.formatDuration(e.value) : t = m.i18n.formatMilliseconds(e.value, e.granularity || 10), this._renderText(t);
   }
   renderTextURL(e) {
     let t = e, n, r, i;
@@ -3910,7 +3931,7 @@ var ee = class {
     return t.classList.add(`lh-baseline-status--${n}`), t.textContent = String(e.displayString), t;
   }
   _renderNumeric(e) {
-    let t = g.i18n.formatNumber(e.value, e.granularity || 0.1), n = this._dom.createElement("div", "lh-numeric");
+    let t = m.i18n.formatNumber(e.value, e.granularity || 0.1), n = this._dom.createElement("div", "lh-numeric");
     return n.textContent = t, n;
   }
   _renderThumbnail(e) {
@@ -4022,11 +4043,11 @@ var ee = class {
     }
     if (n.isFirstParty) {
       let i = this._dom.createElement("span");
-      i.classList.add("lh-audit__adorn", "lh-audit__adorn1p"), i.textContent = g.strings.firstPartyChipLabel, r.append(" ", i);
+      i.classList.add("lh-audit__adorn", "lh-audit__adorn1p"), i.textContent = m.strings.firstPartyChipLabel, r.append(" ", i);
     }
     if (n.homepage) {
       let i = this._dom.createElement("a");
-      this._dom.safelySetHref(i, n.homepage), i.href && (i.target = "_blank", i.rel = "noopener", i.title = g.strings.openInANewTabTooltip, i.classList.add("lh-report-icon--external"), r.append(" ", i));
+      this._dom.safelySetHref(i, n.homepage), i.href && (i.target = "_blank", i.rel = "noopener", i.title = m.strings.openInANewTabTooltip, i.classList.add("lh-report-icon--external"), r.append(" ", i));
     }
   }
   _renderEntityGroupRow(e, t) {
@@ -4044,8 +4065,8 @@ var ee = class {
     if (!l) return [];
     let s = /* @__PURE__ */ new Map();
     for (let d of t) {
-      let h = typeof d.entity == "string" ? d.entity : void 0, p = s.get(h) || { [l]: h || g.strings.unattributable, entity: h };
-      for (let m of a) p[m] = Number(p[m] || 0) + Number(d[m] || 0);
+      let h = typeof d.entity == "string" ? d.entity : void 0, p = s.get(h) || { [l]: h || m.strings.unattributable, entity: h };
+      for (let g of a) p[g] = Number(p[g] || 0) + Number(d[g] || 0);
       s.set(h, p);
     }
     let c = [...s.values()];
@@ -4223,18 +4244,18 @@ function mt(o5, e, t) {
   }, endDiffInner: l, endDiffOuter: c, strokeWidth: t, strokeGap: r };
 }
 function ft(o5, e, t) {
-  let i = Number(t.score), { radiusInner: a, radiusOuter: l, circumferenceInner: s, circumferenceOuter: c, getArcLength: d, getMetricArcLength: h, endDiffInner: p, endDiffOuter: m, strokeWidth: b, strokeGap: w } = mt(128, i), f = o5.find("svg.lh-exp-gauge", e);
+  let i = Number(t.score), { radiusInner: a, radiusOuter: l, circumferenceInner: s, circumferenceOuter: c, getArcLength: d, getMetricArcLength: h, endDiffInner: p, endDiffOuter: g, strokeWidth: b, strokeGap: w } = mt(128, i), f = o5.find("svg.lh-exp-gauge", e);
   o5.find(".lh-exp-gauge__label", f).textContent = t.title, f.setAttribute("viewBox", [-64, -64 / 2, 128, 128 / 2].join(" ")), f.style.setProperty("--stroke-width", `${b}px`), f.style.setProperty("--circle-meas", (2 * Math.PI).toFixed(4));
   let u = o5.find("g.lh-exp-gauge__outer", e), v = o5.find("g.lh-exp-gauge__inner", e), _ = o5.find("circle.lh-cover", u), y = o5.find("circle.lh-exp-gauge__arc", v), S = o5.find("text.lh-exp-gauge__percentage", v);
   u.style.setProperty("--scale-initial", String(a / l)), u.style.setProperty("--radius", `${l}px`), _.style.setProperty("--radius", `${0.5 * (a + l)}px`), _.setAttribute("stroke-width", String(w)), f.style.setProperty("--radius", `${a}px`), y.setAttribute("stroke-dasharray", `${d()} ${(s - d()).toFixed(4)}`), y.setAttribute("stroke-dashoffset", String(0.25 * s - p)), S.textContent = Math.round(i * 100).toString();
-  let C = l + b, z = l - b, A = t.auditRefs.filter((x) => x.group === "metrics" && x.weight), V = A.reduce((x, L) => x += L.weight, 0), I = 0.25 * c - m - 0.5 * w, N = -0.5 * Math.PI;
+  let C = l + b, z = l - b, A = t.auditRefs.filter((x) => x.group === "metrics" && x.weight), V = A.reduce((x, L) => x += L.weight, 0), I = 0.25 * c - g - 0.5 * w, N = -0.5 * Math.PI;
   u.querySelectorAll(".metric").forEach((x) => {
     A.map((R) => `metric--${R.id}`).find((R) => x.classList.contains(R)) || x.remove();
   }), A.forEach((x, L) => {
     let M = x.acronym ?? x.id, R = !u.querySelector(`.metric--${M}`), T = o5.maybeFind(`g.metric--${M}`, u) || o5.createSVGElement("g"), K = o5.maybeFind(`.metric--${M} circle.lh-exp-gauge--faded`, u) || o5.createSVGElement("circle"), q = o5.maybeFind(`.metric--${M} circle.lh-exp-gauge--miniarc`, u) || o5.createSVGElement("circle"), U = o5.maybeFind(`.metric--${M} circle.lh-exp-gauge-hovertarget`, u) || o5.createSVGElement("circle"), D = o5.maybeFind(`.metric--${M} text.metric__label`, u) || o5.createSVGElement("text"), F = o5.maybeFind(`.metric--${M} text.metric__value`, u) || o5.createSVGElement("text");
     T.classList.add("metric", `metric--${M}`), K.classList.add("lh-exp-gauge__arc", "lh-exp-gauge__arc--metric", "lh-exp-gauge--faded"), q.classList.add("lh-exp-gauge__arc", "lh-exp-gauge__arc--metric", "lh-exp-gauge--miniarc"), U.classList.add("lh-exp-gauge__arc", "lh-exp-gauge__arc--metric", "lh-exp-gauge-hovertarget");
     let j = x.weight / V, ce = h(j), de = x.result.score ? x.result.score * j : 0, he = h(de), De = j * c, pe = h(j, true), ue = k.calculateRating(x.result.score, x.result.scoreDisplayMode);
-    T.style.setProperty("--metric-rating", ue), T.style.setProperty("--metric-color", `var(--color-${ue})`), T.style.setProperty("--metric-offset", `${I}`), T.style.setProperty("--i", L.toString()), K.setAttribute("stroke-dasharray", `${ce} ${c - ce}`), q.style.setProperty("--metric-array", `${he} ${c - he}`), U.setAttribute("stroke-dasharray", `${pe} ${c - pe - m}`), D.classList.add("metric__label"), F.classList.add("metric__value"), D.textContent = M, F.textContent = `+${Math.round(de * 100)}`;
+    T.style.setProperty("--metric-rating", ue), T.style.setProperty("--metric-color", `var(--color-${ue})`), T.style.setProperty("--metric-offset", `${I}`), T.style.setProperty("--i", L.toString()), K.setAttribute("stroke-dasharray", `${ce} ${c - ce}`), q.style.setProperty("--metric-array", `${he} ${c - he}`), U.setAttribute("stroke-dasharray", `${pe} ${c - pe - g}`), D.classList.add("metric__label"), F.classList.add("metric__value"), D.textContent = M, F.textContent = `+${Math.round(de * 100)}`;
     let ge = N + j * Math.PI, Z = Math.cos(ge), J = Math.sin(ge);
     switch (true) {
       case Z > 0:
@@ -4263,7 +4284,7 @@ function ft(o5, e, t) {
   let P = u.querySelector(".lh-exp-gauge-underhovertarget") || o5.createSVGElement("circle");
   P.classList.add("lh-exp-gauge__arc", "lh-exp-gauge__arc--metric", "lh-exp-gauge-hovertarget", "lh-exp-gauge-underhovertarget");
   let H = h(1, true);
-  if (P.setAttribute("stroke-dasharray", `${H} ${c - H - m}`), P.isConnected || u.prepend(P), f.dataset.listenersSetup) return;
+  if (P.setAttribute("stroke-dasharray", `${H} ${c - H - g}`), P.isConnected || u.prepend(P), f.dataset.listenersSetup) return;
   f.dataset.listenersSetup = true, Fe(f), f.addEventListener("pointerover", (x) => {
     if (x.target === f && f.classList.contains("state--expanded")) {
       f.classList.remove("state--expanded"), f.classList.contains("state--highlight") && (f.classList.remove("state--highlight"), o5.find(".metric--highlight", f).classList.remove("metric--highlight"));
@@ -4333,7 +4354,7 @@ var oe = class extends B {
       let p;
       return typeof h.result.numericValue == "number" ? (p = h.id === "cumulative-layout-shift" ? a(h.result.numericValue) : Math.round(h.result.numericValue), p = p.toString()) : p = "null", [h.acronym || h.id, p];
     })];
-    g.reportJson && (s.push(["device", g.reportJson.configSettings.formFactor]), s.push(["version", g.reportJson.lighthouseVersion]));
+    m.reportJson && (s.push(["device", m.reportJson.configSettings.formFactor]), s.push(["version", m.reportJson.lighthouseVersion]));
     let c = new URLSearchParams(s), d = new URL("https://googlechrome.github.io/lighthouse/scorecalc/");
     return d.hash = c.toString(), d.href;
   }
@@ -4342,7 +4363,7 @@ var oe = class extends B {
     let n = 0, r = 0;
     for (let [i, a] of Object.entries(e.result.metricSavings)) {
       if (a === void 0) continue;
-      let l = t.find((m) => m.acronym === i);
+      let l = t.find((g) => g.acronym === i);
       if (!l || l.result.score === null) continue;
       let s = l.result.numericValue;
       if (!s) continue;
@@ -4356,18 +4377,18 @@ var oe = class extends B {
     return { overallImpact: n, overallLinearImpact: r };
   }
   render(e, t, n) {
-    let r = g.strings, i = this.dom.createElement("div", "lh-category");
+    let r = m.strings, i = this.dom.createElement("div", "lh-category");
     i.id = e.id, i.append(this.renderCategoryHeader(e, t, n));
     let a = e.auditRefs.filter((p) => p.group === "metrics");
     if (a.length) {
-      let [p, m] = this.renderAuditGroup(t.metrics), b = this.dom.createElement("input", "lh-metrics-toggle__input"), w = `lh-metrics-toggle${g.getUniqueSuffix()}`;
+      let [p, g] = this.renderAuditGroup(t.metrics), b = this.dom.createElement("input", "lh-metrics-toggle__input"), w = `lh-metrics-toggle${m.getUniqueSuffix()}`;
       b.setAttribute("aria-label", "Toggle the display of metric descriptions"), b.type = "checkbox", b.id = w, p.prepend(b);
       let f = this.dom.find(".lh-audit-group__header", p), u = this.dom.createChildOf(f, "label", "lh-metrics-toggle__label");
       u.htmlFor = w;
       let v = this.dom.createChildOf(u, "span", "lh-metrics-toggle__labeltext--show"), _ = this.dom.createChildOf(u, "span", "lh-metrics-toggle__labeltext--hide");
-      v.textContent = g.strings.expandView, _.textContent = g.strings.collapseView;
+      v.textContent = m.strings.expandView, _.textContent = m.strings.collapseView;
       let y = this.dom.createElement("div", "lh-metrics-container");
-      if (p.insertBefore(y, m), a.forEach((S) => {
+      if (p.insertBefore(y, g), a.forEach((S) => {
         y.append(this._renderMetric(S));
       }), i.querySelector(".lh-gauge__wrapper")) {
         let S = this.dom.find(".lh-category-header__description", i), C = this.dom.createChildOf(S, "div", "lh-metrics__disclaimer"), z = this.dom.convertMarkdownLinkSnippets(r.varianceDisclaimer);
@@ -4423,13 +4444,20 @@ var oe = class extends B {
         y.insertBefore(v.auditEl, S);
       }
     }
-    let m = /* @__PURE__ */ new Set();
+    let g = /* @__PURE__ */ new Set();
     for (let u of c) {
       let v = u.auditRef.result.metricSavings || {};
-      for (let [_, y] of Object.entries(v)) typeof y == "number" && m.add(_);
+      for (let [_, y] of Object.entries(v)) typeof y == "number" && g.add(_);
     }
-    let b = r.filter((u) => u.acronym && m.has(u.acronym));
-    b.length && this.renderMetricAuditFilter(b, i, p), p("All");
+    let b = r.filter((u) => u.acronym && g.has(u.acronym));
+    if (b.length) {
+      let u = b.map((v) => {
+        let _ = v.acronym || v.id;
+        return { id: _, label: _, title: v.result.title };
+      });
+      this.renderAuditFilter(u, i, p);
+    }
+    p("All");
     for (let u of n) if (c.some((v) => a(v.auditRef) === u)) {
       let v = h[u];
       if (!v) continue;
@@ -4438,26 +4466,6 @@ var oe = class extends B {
     if (!d.length) return i;
     let w = { auditRefsOrEls: d.map((u) => u.auditEl), groupDefinitions: t }, f = this.renderClump("passed", w);
     return i.append(f), i;
-  }
-  renderMetricAuditFilter(e, t, n) {
-    let r = this.dom.createElement("div", "lh-metricfilter"), i = this.dom.createChildOf(r, "span", "lh-metricfilter__text");
-    i.textContent = g.strings.showRelevantAudits;
-    let a = [{ acronym: "All", id: "All" }, ...e], l = g.getUniqueSuffix();
-    for (let s of a) {
-      let c = `metric-${s.acronym}-${l}`, d = this.dom.createChildOf(r, "input", "lh-metricfilter__radio");
-      d.type = "radio", d.name = `metricsfilter-${l}`, d.id = c;
-      let h = this.dom.createChildOf(r, "label", "lh-metricfilter__label");
-      h.htmlFor = c, h.title = "result" in s ? s.result.title : "", h.textContent = s.acronym || s.id, s.acronym === "All" && (d.checked = true, h.classList.add("lh-metricfilter__label--active")), t.append(r), d.addEventListener("input", (p) => {
-        for (let b of t.querySelectorAll("label.lh-metricfilter__label")) b.classList.toggle("lh-metricfilter__label--active", b.htmlFor === c);
-        t.classList.toggle("lh-category--filtered", s.acronym !== "All"), n(s.acronym || "All");
-        let m = t.querySelectorAll("div.lh-audit-group, details.lh-audit-group");
-        for (let b of m) {
-          b.hidden = false;
-          let w = Array.from(b.querySelectorAll("div.lh-audit")), f = !!w.length && w.every((u) => u.hidden);
-          b.hidden = f;
-        }
-      });
-    }
   }
 };
 var te = class {
@@ -4484,16 +4492,16 @@ var te = class {
   }
   _renderReportFooter(e) {
     let t = this._dom.createComponent("footer");
-    return this._renderMetaBlock(e, t), this._dom.find(".lh-footer__version_issue", t).textContent = g.strings.footerIssue, this._dom.find(".lh-footer__version", t).textContent = e.lighthouseVersion, t;
+    return this._renderMetaBlock(e, t), this._dom.find(".lh-footer__version_issue", t).textContent = m.strings.footerIssue, this._dom.find(".lh-footer__version", t).textContent = e.lighthouseVersion, t;
   }
   _renderMetaBlock(e, t) {
-    let n = k.getEmulationDescriptions(e.configSettings || {}), r = e.userAgent.match(/(\w*Chrome\/[\d.]+)/), i = Array.isArray(r) ? r[1].replace("/", " ").replace("Chrome", "Chromium") : "Chromium", a = e.configSettings.channel, l = e.environment.benchmarkIndex.toFixed(0), s = e.environment.credits?.["axe-core"], c = e.environment.credits?.ard, d = [`${g.strings.runtimeSettingsBenchmark}: ${l}`, `${g.strings.runtimeSettingsCPUThrottling}: ${n.cpuThrottling}`];
-    n.screenEmulation && d.push(`${g.strings.runtimeSettingsScreenEmulation}: ${n.screenEmulation}`), s && d.push(`${g.strings.runtimeSettingsAxeVersion}: ${s}`), c && d.push(`${g.strings.runtimeSettingsArdVersion}: ${c}`);
-    let h = g.strings.runtimeAnalysisWindow;
-    e.gatherMode === "timespan" ? h = g.strings.runtimeAnalysisWindowTimespan : e.gatherMode === "snapshot" && (h = g.strings.runtimeAnalysisWindowSnapshot);
-    let p = [["date", `Captured at ${g.i18n.formatDateTime(e.fetchTime)}`], ["devices", `${n.deviceEmulation} with Lighthouse ${e.lighthouseVersion}`, d.join(`
-`)], ["samples-one", g.strings.runtimeSingleLoad, g.strings.runtimeSingleLoadTooltip], ["stopwatch", h], ["networkspeed", `${n.summary}`, `${g.strings.runtimeSettingsNetworkThrottling}: ${n.networkThrottling}`], ["chrome", `Using ${i}` + (a ? ` with ${a}` : ""), `${g.strings.runtimeSettingsUANetwork}: "${e.environment.networkUserAgent}"`]], m = Object.keys(e.categories).filter((w) => k.isPluginCategory(w));
-    for (let w of m) {
+    let n = k.getEmulationDescriptions(e.configSettings || {}), r = e.userAgent.match(/(\w*Chrome\/[\d.]+)/), i = Array.isArray(r) ? r[1].replace("/", " ").replace("Chrome", "Chromium") : "Chromium", a = e.configSettings.channel, l = e.environment.benchmarkIndex.toFixed(0), s = e.environment.credits?.["axe-core"], c = e.environment.credits?.ard, d = [`${m.strings.runtimeSettingsBenchmark}: ${l}`, `${m.strings.runtimeSettingsCPUThrottling}: ${n.cpuThrottling}`];
+    n.screenEmulation && d.push(`${m.strings.runtimeSettingsScreenEmulation}: ${n.screenEmulation}`), s && d.push(`${m.strings.runtimeSettingsAxeVersion}: ${s}`), c && d.push(`${m.strings.runtimeSettingsArdVersion}: ${c}`);
+    let h = m.strings.runtimeAnalysisWindow;
+    e.gatherMode === "timespan" ? h = m.strings.runtimeAnalysisWindowTimespan : e.gatherMode === "snapshot" && (h = m.strings.runtimeAnalysisWindowSnapshot);
+    let p = [["date", `Captured at ${m.i18n.formatDateTime(e.fetchTime)}`], ["devices", `${n.deviceEmulation} with Lighthouse ${e.lighthouseVersion}`, d.join(`
+`)], ["samples-one", m.strings.runtimeSingleLoad, m.strings.runtimeSingleLoadTooltip], ["stopwatch", h], ["networkspeed", `${n.summary}`, `${m.strings.runtimeSettingsNetworkThrottling}: ${n.networkThrottling}`], ["chrome", `Using ${i}` + (a ? ` with ${a}` : ""), `${m.strings.runtimeSettingsUANetwork}: "${e.environment.networkUserAgent}"`]], g = Object.keys(e.categories).filter((w) => k.isPluginCategory(w));
+    for (let w of g) {
       let f = e.environment.credits?.[w];
       p.push(["plugin", f ? `${w} ${f}` : w, void 0, `https://www.npmjs.com/package/${w}`]);
     }
@@ -4515,7 +4523,7 @@ var te = class {
   _renderReportWarnings(e) {
     if (!e.runWarnings || e.runWarnings.length === 0) return this._dom.createElement("div");
     let t = this._dom.createComponent("warningsToplevel"), n = this._dom.find(".lh-warnings__msg", t);
-    n.textContent = g.strings.toplevelWarningsMessage;
+    n.textContent = m.strings.toplevelWarningsMessage;
     let r = [];
     for (let i of e.runWarnings) {
       let a = this._dom.createElement("li");
@@ -4531,14 +4539,14 @@ var te = class {
         if (!c.matches('[href^="#"]')) return;
         let h = c.getAttribute("href"), p = this._dom.rootEl;
         if (!h || !p) return;
-        let m = this._dom.find(h, p);
-        d.preventDefault(), m.scrollIntoView();
+        let g = this._dom.find(h, p);
+        d.preventDefault(), g.scrollIntoView();
       }), this._opts.onPageAnchorRendered?.(c)), k.isPluginCategory(a.id) ? i.push(s) : r.push(s);
     }
     return [...r, ...i];
   }
   _renderReport(e) {
-    g.apply({ providedStrings: e.i18n.rendererFormattedStrings, i18n: new re(e.configSettings.locale), reportJson: e });
+    m.apply({ providedStrings: e.i18n.rendererFormattedStrings, i18n: new re(e.configSettings.locale), reportJson: e });
     let t = new ee(this._dom, { fullPageScreenshot: e.fullPageScreenshot ?? void 0, entities: e.entities }), n = new B(this._dom, t), r = { performance: new oe(this._dom, t) }, i = this._dom.createElement("div");
     i.append(this._renderReportHeader());
     let a = this._dom.createElement("div", "lh-container"), l = this._dom.createElement("div", "lh-report");
@@ -4560,8 +4568,8 @@ var te = class {
       w.dom.createChildOf(h, "div", "lh-category-wrapper").append(w.render(b, e.categoryGroups, p));
     }
     n.injectFinalScreenshot(h, e.audits, d);
-    let m = this._dom.createFragment();
-    return this._opts.omitGlobalStyles || m.append(this._dom.createComponent("styles")), this._opts.omitTopbar || m.append(this._renderReportTopbar(e)), m.append(a), l.append(this._renderReportFooter(e)), a.append(i, l), e.fullPageScreenshot && G.installFullPageScreenshot(this._dom.rootEl, e.fullPageScreenshot.screenshot), m;
+    let g = this._dom.createFragment();
+    return this._opts.omitGlobalStyles || g.append(this._dom.createComponent("styles")), this._opts.omitTopbar || g.append(this._renderReportTopbar(e)), g.append(a), l.append(this._renderReportFooter(e)), a.append(i, l), e.fullPageScreenshot && G.installFullPageScreenshot(this._dom.rootEl, e.fullPageScreenshot.screenshot), g;
   }
 };
 function W(o5, e) {
@@ -4822,10 +4830,10 @@ var ne = class {
       let s = this._dom.find("input.lh-metrics-toggle__input", this._dom.rootEl);
       s.checked = true;
     }
-    this.json.audits["script-treemap-data"] && this.json.audits["script-treemap-data"].details && this.addButton({ text: g.strings.viewTreemapLabel, icon: "treemap", onClick: () => Me(this.json) }), this._opts.onViewTrace && (e.configSettings.throttlingMethod === "simulate" ? this._dom.find('a[data-action="view-unthrottled-trace"]', this._dom.rootEl).classList.remove("lh-hidden") : this.addButton({ text: g.strings.viewTraceLabel, onClick: () => this._opts.onViewTrace?.() })), this._opts.getStandaloneReportHTML && this._dom.find('a[data-action="save-html"]', this._dom.rootEl).classList.remove("lh-hidden"), this._topbar && !this._opts.onSaveGist && this._dom.find('.lh-tools__dropdown a[data-action="save-gist"]', this._dom.rootEl).setAttribute("disabled", "true");
+    this.json.audits["script-treemap-data"] && this.json.audits["script-treemap-data"].details && this.addButton({ text: m.strings.viewTreemapLabel, icon: "treemap", onClick: () => Me(this.json) }), this._opts.onViewTrace && (e.configSettings.throttlingMethod === "simulate" ? this._dom.find('a[data-action="view-unthrottled-trace"]', this._dom.rootEl).classList.remove("lh-hidden") : this.addButton({ text: m.strings.viewTraceLabel, onClick: () => this._opts.onViewTrace?.() })), this._opts.getStandaloneReportHTML && this._dom.find('a[data-action="save-html"]', this._dom.rootEl).classList.remove("lh-hidden"), this._topbar && !this._opts.onSaveGist && this._dom.find('.lh-tools__dropdown a[data-action="save-gist"]', this._dom.rootEl).setAttribute("disabled", "true");
     for (let s of this._dom.findAll("[data-i18n]", this._dom.rootEl)) {
       let d = s.getAttribute("data-i18n");
-      s.textContent = g.strings[d];
+      s.textContent = m.strings[d];
     }
   }
   addButton(e) {
@@ -4881,13 +4889,13 @@ var ne = class {
         }
       });
       let p = s.filter((f) => !f.classList.contains("lh-row--group")).length;
-      this._dom.find(".lh-3p-filter-count", d).textContent = `${p}`, this._dom.find(".lh-3p-ui-string", d).textContent = g.strings.thirdPartyResourcesLabel;
-      let m = s.length === l.length, b = !s.length;
-      if ((m || b) && (this._dom.find("div.lh-3p-filter", d).hidden = true), !i.parentNode) return;
+      this._dom.find(".lh-3p-filter-count", d).textContent = `${p}`, this._dom.find(".lh-3p-ui-string", d).textContent = m.strings.thirdPartyResourcesLabel;
+      let g = s.length === l.length, b = !s.length;
+      if ((g || b) && (this._dom.find("div.lh-3p-filter", d).hidden = true), !i.parentNode) return;
       i.parentNode.insertBefore(d, i);
       let w = i.closest(".lh-audit");
       if (!w) throw new Error(".lh-table not within audit");
-      t.includes(w.id) && !m && h.click();
+      t.includes(w.id) && !g && h.click();
     });
   }
   _setupElementScreenshotOverlay(e) {

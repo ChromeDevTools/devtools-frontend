@@ -80,7 +80,7 @@ export interface ViewInput extends ToolbarViewInput, SettingsPaneViewInput {
     requestDetailsConfig: NetworkItemViewConfig | null;
     largeRows: boolean;
     createProgressIndicator: () => Common.Progress.Progress;
-    onSidebarSplitChange: (isOpen: boolean) => void;
+    onSidebarSplitChange: (isOpen: boolean, fromEscape?: boolean) => void;
     onFilterChanged: () => void;
     onOverviewWindowChanged: (startTimeMs: number, endTimeMs: number) => void;
     onFilmFrameSelected: (timestampMs: number) => void;
@@ -173,7 +173,7 @@ export declare class FilmStripRecorder implements Tracing.TracingManager.Tracing
     stopRecording(callback: (filmStrip: Trace.Extras.FilmStrip.Data) => void): void;
 }
 export declare class ActionDelegate implements UI.ActionRegistration.ActionDelegate {
-    handleAction(context: UI.Context.Context, actionId: string): boolean;
+    handleAction(context: UI.Context.Context, actionId: string, opts?: Record<string, unknown>): boolean;
 }
 export declare class RequestLocationRevealer implements Common.Revealer.Revealer<NetworkForward.UIRequestLocation.UIRequestLocation> {
     reveal(location: NetworkForward.UIRequestLocation.UIRequestLocation): Promise<void>;

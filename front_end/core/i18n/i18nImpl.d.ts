@@ -22,6 +22,11 @@ export declare function getAllSupportedDevToolsLocales(): string[];
  * fetched locally or remotely.
  */
 export declare function fetchAndRegisterLocaleData(locale: Intl.UnicodeBCP47LocaleIdentifier, location?: string): Promise<void>;
+/**
+ * Registers empty locale data for the default locale ('en-US') so lookups
+ * resolve directly from each module's `UIStrings` without fetching `en-US.json`.
+ */
+export declare function registerDefaultLocaleData(): void;
 export declare function hasLocaleDataForTest(locale: Intl.UnicodeBCP47LocaleIdentifier): boolean;
 export declare function resetLocaleDataForTest(): void;
 export declare function registerLocaleDataForTest(locale: Intl.UnicodeBCP47LocaleIdentifier, messages: I18n.I18n.LocalizedMessages): void;

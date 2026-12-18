@@ -52,7 +52,15 @@ export declare class MarkdownInsightRenderer extends MarkdownLitRenderer {
     detectCodeLanguage(token: Marked.Marked.Tokens.Code): string;
     templateForToken(token: Marked.Marked.Token): Lit.LitTemplate | null;
 }
-export declare function renderTextAsMarkdown(text: string, markdownRenderer?: MarkdownLitRenderer, { animate, ref: refFn }?: {
+/**
+ * Renders Markdown text into a `<devtools-markdown-view>` template, falling back
+ * to plain text when lexing or rendering throws.
+ *
+ * Set `normalizeClosingFences` to `true` for LLM-generated Markdown so
+ * over-indented closing code fences are dedented before lexing.
+ */
+export declare function renderTextAsMarkdown(text: string, markdownRenderer?: MarkdownLitRenderer, { animate, ref: refFn, normalizeClosingFences }?: {
     animate?: boolean;
     ref?: (element?: Element) => void;
+    normalizeClosingFences?: boolean;
 }): Lit.TemplateResult;

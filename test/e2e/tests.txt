@@ -18,6 +18,7 @@ changes/changes.test.js
 console/alert-toString-exception.test.js
 console/command-line-api.test.js
 console/console-accessors.test.js
+console/console-assert.test.js
 console/console-async-callstack-network-initiator.test.js
 console/console-autocomplete.test.js
 console/console-bind-fake.test.js

@@ -9,183 +9,193 @@ export default `/*
  * found in the LICENSE file.
  */
 
-.filter-bar,
-.filter-bar.hbox {
-  background-color: var(--sys-color-cdt-base-container);
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  color: var(--sys-color-on-surface-subtle);
-}
-
-.text-filter {
-  flex-grow: 1;
-  min-width: var(--sys-size-25);
-  max-width: var(--sys-size-36);
-}
-
-.filter-bitset-filter {
-  padding: var(--sys-size-2);
-  display: inline-flex;
-  overflow: hidden;
-  min-height: var(--sys-size-11);
-  height: auto;
-  flex-wrap: wrap;
-  row-gap: var(--sys-size-2);
-  position: relative;
-  margin: 0;
-}
-
-.filter-bitset-filter span {
-  color: var(--sys-color-on-surface);
-  outline: var(--sys-size-1) solid var(--sys-color-neutral-outline);
-  outline-offset: calc(-1 * var(--sys-size-1));
-  box-sizing: border-box;
-  display: inline-block;
-  flex: none;
-  margin: auto var(--sys-size-2);
-  /* 16px line-height (--sys-typescale-body5-medium) + 2*2px vertical padding (--sys-size-2)
-   * = 20px (--sys-size-9) pill inside 24px (--sys-size-11) .filter-bitset-filter bar. */
-  padding: var(--sys-size-2) var(--sys-size-4);
-  background: transparent;
-  border-radius: var(--sys-size-4);
-  overflow: hidden;
-  cursor: pointer;
-  font: var(--sys-typescale-body5-medium);
-}
-
-.filter-bitset-filter span:focus-visible {
-  outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-}
-
-.filter-bitset-filter span:hover {
-  background: var(--sys-color-state-hover-on-subtle);
-}
-
-.filter-bitset-filter span:hover:not(:focus-visible) {
-  outline: none;
-}
-
-.filter-bitset-filter span.selected,
-.filter-bitset-filter span:active {
-  color: var(--sys-color-on-tonal-container);
-  background-color: var(--sys-color-tonal-container);
-}
-
-.filter-bitset-filter span.selected:not(:focus-visible),
-.filter-bitset-filter span:active:not(:focus-visible) {
-  outline: none;
-}
-
-.filter-bitset-filter-divider {
-  background-color: var(--sys-color-divider);
-  height: var(--sys-size-8);
-  width: var(--sys-size-1);
-  margin: auto var(--sys-size-2);
-  display: inline-block;
-}
-
-.filter-checkbox-filter {
-  padding-left: var(--sys-size-1);
-  padding-right: var(--sys-size-4);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  display: inline-flex;
-  vertical-align: middle;
-  height: var(--sys-size-11);
-  position: relative;
-}
-
-.filter-checkbox-filter > devtools-checkbox {
-  display: flex;
-  margin: auto 0;
-}
-
-.toolbar-has-dropdown-shrinkable {
-  flex-shrink: 1;
-}
-
-.filter-divider {
-  background-color: var(--sys-color-divider);
-  width: var(--sys-size-1);
-  margin: var(--sys-size-3);
-  height: var(--sys-size-8);
-}
-
-.toolbar-button {
-  white-space: nowrap;
-  overflow: hidden;
-  min-width: var(--sys-size-12);
-  background: transparent;
-  border-radius: 0;
-}
-
-.toolbar-button .active-filters-count {
-  margin-right: var(--sys-size-3);
-
-  --override-adorner-background-color: var(--sys-color-tonal-container);
-  --override-adorner-border-color: var(--sys-color-tonal-container);
-  --override-adorner-text-color: var(--sys-color-primary);
-  --override-adorner-font-size: var(--sys-typescale-body5-size);
-
-  font-weight: 700;
-
-  span {
-    line-height: 1;
-  }
-}
-
-.toolbar-text {
-  margin: 0 var(--sys-size-3) 0 0;
-  text-overflow: ellipsis;
-  flex: auto;
-  overflow: hidden;
-  text-align: right;
-}
-
-.dropdown-filterbar {
-  justify-content: space-between;
-  align-items: center;
-  height: var(--sys-size-9);
-  margin: 0 var(--sys-size-3) 0 var(--sys-size-5);
-  border: none;
-  border-radius: var(--sys-shape-corner-extra-small);
-  display: flex;
-  background-color: transparent;
-  color: var(--sys-color-on-surface-subtle);
-
-  .toolbar-dropdown-arrow {
-    top: var(--sys-size-1);
+@scope to (devtools-widget > *) {
+  :scope.filter-bar,
+  :scope.filter-bar.hbox,
+  .filter-bar,
+  .filter-bar.hbox {
+    background-color: var(--sys-color-cdt-base-container);
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    color: var(--sys-color-on-surface-subtle);
   }
 
-  &:hover {
-    background-color: var(--sys-color-state-hover-on-subtle);
+  .text-filter {
+    flex-grow: 1;
+    min-width: var(--sys-size-25);
+    max-width: var(--sys-size-36);
   }
 
-  &:active {
-    background-color: var(--sys-color-state-ripple-neutral-on-subtle);
+  .filter-bitset-filter {
+    padding: var(--sys-size-2);
+    display: inline-flex;
+    overflow: hidden;
+    min-height: var(--sys-size-11);
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: var(--sys-size-2);
+    position: relative;
+    margin: 0;
   }
 
-  &:hover:active {
-    background:
-      linear-gradient(var(--sys-color-state-hover-on-subtle), var(--sys-color-state-hover-on-subtle)),
-      linear-gradient(var(--sys-color-state-ripple-neutral-on-subtle), var(--sys-color-state-ripple-neutral-on-subtle));
+  .filter-bitset-filter span {
+    color: var(--sys-color-on-surface);
+    outline: var(--sys-size-1) solid var(--sys-color-neutral-outline);
+    outline-offset: calc(-1 * var(--sys-size-1));
+    box-sizing: border-box;
+    display: inline-block;
+    flex: none;
+    margin: auto var(--sys-size-2);
+    /* 16px line-height (--sys-typescale-body5-medium) + 2*2px vertical padding (--sys-size-2)
+     * = 20px (--sys-size-9) pill inside 24px (--sys-size-11) .filter-bitset-filter bar. */
+    padding: var(--sys-size-2) var(--sys-size-4);
+    background: transparent;
+    border-radius: var(--sys-size-4);
+    overflow: hidden;
+    cursor: pointer;
+    font: var(--sys-typescale-body5-medium);
   }
 
-  &:focus-visible {
+  .filter-bitset-filter span:focus-visible {
     outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
   }
-}
 
-@media (forced-colors: active) {
-  .filter-bitset-filter span:hover,
+  .filter-bitset-filter span:hover {
+    background: var(--sys-color-state-hover-on-subtle);
+  }
+
+  .filter-bitset-filter span:hover:not(:focus-visible) {
+    outline: none;
+  }
+
   .filter-bitset-filter span.selected,
   .filter-bitset-filter span:active {
-    forced-color-adjust: none;
-    background: Highlight;
-    color: HighlightText;
+    color: var(--sys-color-on-tonal-container);
+    background-color: var(--sys-color-tonal-container);
+  }
+
+  .filter-bitset-filter span.selected:not(:focus-visible),
+  .filter-bitset-filter span:active:not(:focus-visible) {
+    outline: none;
+  }
+
+  .filter-bitset-filter-divider {
+    background-color: var(--sys-color-divider);
+    height: var(--sys-size-8);
+    width: var(--sys-size-1);
+    margin: auto var(--sys-size-2);
+    display: inline-block;
+  }
+
+  .filter-checkbox-filter {
+    padding-left: var(--sys-size-1);
+    padding-right: var(--sys-size-4);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    display: inline-flex;
+    vertical-align: middle;
+    height: var(--sys-size-11);
+    position: relative;
+  }
+
+  .filter-checkbox-filter > devtools-checkbox {
+    display: flex;
+    margin: auto 0;
+  }
+
+  .toolbar-has-dropdown-shrinkable {
+    flex-shrink: 1;
+  }
+
+  .filter-divider {
+    background-color: var(--sys-color-divider);
+    width: var(--sys-size-1);
+    margin: var(--sys-size-3);
+    height: var(--sys-size-8);
+  }
+
+  .toolbar-button {
+    white-space: nowrap;
+    overflow: hidden;
+    min-width: var(--sys-size-12);
+    background: transparent;
+    border-radius: 0;
+  }
+
+  .toolbar-button .active-filters-count {
+    margin-right: var(--sys-size-3);
+
+    --override-adorner-background-color: var(--sys-color-tonal-container);
+    --override-adorner-border-color: var(--sys-color-tonal-container);
+    --override-adorner-text-color: var(--sys-color-primary);
+    --override-adorner-font-size: var(--sys-typescale-body5-size);
+
+    font-weight: 700;
+
+    span {
+      line-height: 1;
+    }
+  }
+
+  .toolbar-text {
+    margin: 0 var(--sys-size-3) 0 0;
+    text-overflow: ellipsis;
+    flex: auto;
+    overflow: hidden;
+    text-align: right;
+  }
+
+  .dropdown-filterbar {
+    justify-content: space-between;
+    align-items: center;
+    height: var(--sys-size-9);
+    margin: 0 var(--sys-size-3) 0 var(--sys-size-5);
+    border: none;
+    border-radius: var(--sys-shape-corner-extra-small);
+    display: flex;
+    background-color: transparent;
+    color: var(--sys-color-on-surface-subtle);
+
+    .toolbar-dropdown-arrow {
+      top: var(--sys-size-1);
+    }
+
+    &:hover {
+      background-color: var(--sys-color-state-hover-on-subtle);
+    }
+
+    &:active {
+      background-color: var(--sys-color-state-ripple-neutral-on-subtle);
+    }
+
+    &:hover:active {
+      background:
+        linear-gradient(
+          var(--sys-color-state-hover-on-subtle),
+          var(--sys-color-state-hover-on-subtle)
+        ),
+        linear-gradient(
+          var(--sys-color-state-ripple-neutral-on-subtle),
+          var(--sys-color-state-ripple-neutral-on-subtle)
+        );
+    }
+
+    &:focus-visible {
+      outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .filter-bitset-filter span:hover,
+    .filter-bitset-filter span.selected,
+    .filter-bitset-filter span:active {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
   }
 }
 

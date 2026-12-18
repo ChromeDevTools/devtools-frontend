@@ -6,6 +6,7 @@ import * as InlineEditor from '../../ui/legacy/components/inline_editor/inline_e
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import type * as ElementsComponents from './components/components.js';
+import type { CSSAngle } from './CSSAngle.js';
 import { StylePropertiesSection } from './StylePropertiesSection.js';
 import type { StylePropertyData } from './StylePropertyTreeElement.js';
 import type { StylesContainer } from './StylesContainer.js';
@@ -24,7 +25,7 @@ export interface EventTypes {
 declare const StandaloneStylesContainerBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI.Widget.VBox>;
 export declare class StandaloneStylesContainer extends StandaloneStylesContainerBase implements StylesContainer {
     #private;
-    activeCSSAngle: InlineEditor.CSSAngle.CSSAngle | null;
+    activeCSSAngle: CSSAngle | null;
     isEditingStyle: boolean;
     readonly sectionByElement: WeakMap<Node, StylePropertiesSection>;
     userOperation: boolean;

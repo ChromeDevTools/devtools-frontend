@@ -8,6 +8,7 @@ import { SplitWidget } from './SplitWidget.js';
 import { type TabbedPane, type TabbedPaneTabDelegate } from './TabbedPane.js';
 import type { View as TabbedView, ViewLocation, ViewLocationResolver } from './View.js';
 import { VBox, type Widget } from './Widget.js';
+export declare const ESCAPE_DRAWER_SUPPRESSION_WINDOW_MS = 500;
 export declare enum DrawerOrientation {
     VERTICAL = "vertical",
     HORIZONTAL = "horizontal",
@@ -100,9 +101,11 @@ export declare class InspectorView extends VBox implements ViewLocationResolver 
     displayChromeRestartRequiredWarning(message: string): void;
     displaySelectOverrideFolderInfobar(callback: () => void): void;
     renderStatusBar(visible?: boolean): void;
+    suppressEscapeDrawerToggle(): void;
+    isEscapeDrawerToggleSuppressed(): boolean;
 }
 export declare class ActionDelegate implements ActionDelegateInterface {
-    handleAction(_context: Context, actionId: string): boolean;
+    handleAction(_context: Context, actionId: string, opts?: Record<string, unknown>): boolean;
 }
 export declare class InspectorViewTabDelegate implements TabbedPaneTabDelegate {
     closeTabs(tabbedPane: TabbedPane, ids: string[]): void;

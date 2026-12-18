@@ -15065,8 +15065,12 @@ var DEFAULT_VIEW12 = (input, output, target) => {
   })}
           @keydown=${(event) => {
     if (event.key === Platform8.KeyboardUtilities.ESCAPE_KEY && !event.isComposing) {
-      input.onSidebarSplitChange(false);
-      event.consume();
+      input.onSidebarSplitChange(
+        false,
+        /* fromEscape */
+        true
+      );
+      event.consume(true);
       void VisualLogging12.logKeyDown(event.currentTarget, event, "hide-sidebar");
     }
   }}>
@@ -15534,7 +15538,12 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
         showOverviewSetting: this.#networkLogShowOverviewSetting,
         recordFilmStripSetting: this.networkRecordFilmStripSetting,
         createProgressIndicator: this.#createProgressIndicatorBound,
-        onSidebarSplitChange: (isOpen) => void this.#setSidebarOpen(isOpen),
+        onSidebarSplitChange: (isOpen, fromEscape) => {
+          void this.#setSidebarOpen(isOpen);
+          if (!isOpen && fromEscape) {
+            UI15.InspectorView.InspectorView.maybeGetInspectorViewInstance()?.suppressEscapeDrawerToggle();
+          }
+        },
         onFilterChanged: () => this.#handleFilterChanged(),
         onOverviewWindowChanged: (startTimeMs, endTimeMs) => this.#updateNetworkLogWindow(startTimeMs, endTimeMs),
         onFilmFrameSelected: (timestampMs) => this.#onFilmFrameSelected(timestampMs),
@@ -15926,7 +15935,7 @@ var FilmStripRecorder = class {
   }
 };
 var ActionDelegate2 = class {
-  handleAction(context, actionId) {
+  handleAction(context, actionId, opts) {
     const panel3 = context.flavor(NetworkPanel);
     if (panel3 === null) {
       return false;
@@ -15942,6 +15951,10 @@ var ActionDelegate2 = class {
         }
         panel3.hideRequestPanel();
         panel3.resetNetworkLogFocus();
+        const keyboardEvent = opts?.["keyboardEvent"];
+        if (keyboardEvent instanceof KeyboardEvent && Platform8.KeyboardUtilities.isEscKey(keyboardEvent)) {
+          UI15.InspectorView.InspectorView.maybeGetInspectorViewInstance()?.suppressEscapeDrawerToggle();
+        }
         return true;
       }
       case "network.search": {

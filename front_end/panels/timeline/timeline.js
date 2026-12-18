@@ -14457,7 +14457,7 @@ var TimelineUIUtils = class _TimelineUIUtils {
               case CLSInsight.AnimationFailureReasons.TRANSFORM_RELATED_PROPERTY_CANNOT_BE_ACCELERATED_ON_TARGET:
                 str = i18nString18(UIStrings18.compositingFailedTransformRelatedPropertyCannotBeAcceleratedOnTarget);
                 break;
-              case CLSInsight.AnimationFailureReasons.TRANSFROM_BOX_SIZE_DEPENDENT:
+              case CLSInsight.AnimationFailureReasons.TRANSFORM_BOX_SIZE_DEPENDENT:
                 str = i18nString18(UIStrings18.compositingFailedTransformDependsBoxSize);
                 break;
               case CLSInsight.AnimationFailureReasons.FILTER_RELATED_PROPERTY_MAY_MOVE_PIXELS:
@@ -17560,13 +17560,25 @@ var thirdPartyTreeView_css_default = `/*
        * padding required */
       padding-left: 0;
       padding-top: var(--sys-size-4);
+
+      &.has-max-rows {
+        /* Include padding-top (--sys-size-4) because max-height uses border-box sizing */
+        max-height: calc((var(--max-rows) + 1) * var(--sys-size-10) + var(--sys-size-4));
+      }
     }
   }
 
   .has-max-rows {
     /* Header row plus --max-rows body rows, each matching tr { height: var(--sys-size-10) } */
     max-height: calc((var(--max-rows) + 1) * var(--sys-size-10));
-    padding: var(--sys-size-3) 0;
+
+    .data-grid .data-container {
+      overflow: hidden auto;
+    }
+
+    .data-grid table.data {
+      width: 100%;
+    }
   }
 
   /* While timeline treeview name-container uses flexbox to layout, it's overkill for this table's purposes.

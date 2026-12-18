@@ -541,6 +541,7 @@ export class SearchableView extends VBox {
             return false;
         }
         this.closeSearch();
+        InspectorView.maybeGetInspectorViewInstance()?.suppressEscapeDrawerToggle();
         return true;
     }
     updateSearchMatchesCountAndCurrentMatchIndex(matches, currentMatchIndex) {
@@ -611,6 +612,7 @@ export class SearchableView extends VBox {
         }
         if (Platform.KeyboardUtilities.isEscKey(event)) {
             this.closeSearch();
+            InspectorView.maybeGetInspectorViewInstance()?.suppressEscapeDrawerToggle();
             event.consume(true);
             return;
         }
@@ -630,6 +632,12 @@ export class SearchableView extends VBox {
         }
     }
     onReplaceKeyDown(event) {
+        if (Platform.KeyboardUtilities.isEscKey(event)) {
+            this.closeSearch();
+            InspectorView.maybeGetInspectorViewInstance()?.suppressEscapeDrawerToggle();
+            event.consume(true);
+            return;
+        }
         if (event.key === 'Enter') {
             this.replace();
         }

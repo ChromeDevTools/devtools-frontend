@@ -24,6 +24,24 @@ export class AidaPayloadTooLargeError extends AidaClientError {
 export class AidaPermissionDeniedError extends AidaClientError {
     name = 'AidaPermissionDeniedError';
 }
+/**
+ * Error returned when an HTTP 403 `PERMISSION_DENIED` response carries a
+ * `VALIDATION_REQUIRED` `ErrorInfo` detail and a sanitized Google account URL.
+ *
+ * Subclasses `AidaPermissionDeniedError` instead of `AidaClientError` because
+ * this is a specialized permission-denied error. Existing `instanceof
+ * AidaPermissionDeniedError` checks (such as UMA classification and Console
+ * Insights metrics) keep matching automatically, while callers that handle
+ * account verification can narrow to this class for a guaranteed `validationUrl`.
+ */
+export class AidaValidationRequiredError extends AidaPermissionDeniedError {
+    validationUrl;
+    name = 'AidaValidationRequiredError';
+    constructor(message, validationUrl, options) {
+        super(message, options);
+        this.validationUrl = validationUrl;
+    }
+}
 export class AidaTimeoutError extends AidaClientError {
     name = 'AidaTimeoutError';
 }
@@ -71,6 +89,52 @@ function isRecord(value) {
     const proto = Object.getPrototypeOf(value);
     return proto === Object.prototype || proto === null;
 }
+const ALLOWED_VALIDATION_HOSTS = new Set(['accounts.google.com', 'myaccount.google.com']);
+const ERROR_INFO_TYPE_URL = 'type.googleapis.com/google.rpc.ErrorInfo';
+const VALIDATION_REQUIRED_REASON = 'VALIDATION_REQUIRED';
+const MAX_VALIDATION_URL_LENGTH = 8_192;
+/**
+ * Validates and normalizes `google.rpc.ErrorInfo.metadata.validation_url` to an allowlisted
+ * HTTPS Google account host without userinfo, explicit ports, control characters, or path traversal.
+ */
+function sanitizeValidationUrl(raw) {
+    if (typeof raw !== 'string' || raw.length === 0 || raw.length > MAX_VALIDATION_URL_LENGTH ||
+        /[\u0000-\u0020\u007f]/.test(raw)) {
+        return undefined;
+    }
+    let url;
+    try {
+        url = new URL(raw);
+    }
+    catch {
+        return undefined;
+    }
+    if (url.protocol !== 'https:' || !ALLOWED_VALIDATION_HOSTS.has(url.host) || url.username || url.password) {
+        return undefined;
+    }
+    // Reject explicit ports (e.g. :443), empty '@' userinfo, backslashes, and normalized '.'/'..'/'%2e' segments.
+    const rawPath = raw.slice(url.origin.length).split(/[?#]/, 1)[0];
+    if (raw.slice(0, url.origin.length).toLowerCase() !== url.origin || (rawPath || '/') !== url.pathname) {
+        return undefined;
+    }
+    return url.href;
+}
+/**
+ * Extracts and sanitizes `metadata.validation_url` from a structured error's
+ * `google.rpc.ErrorInfo` detail when `reason` is `'VALIDATION_REQUIRED'`.
+ *
+ * Returns `undefined` if no matching `ErrorInfo` exists or the URL fails
+ * allowlist sanitization. Example matching detail:
+ * `{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "VALIDATION_REQUIRED",`
+ * `"metadata": {"validation_url": "https://accounts.google.com/..."}}`
+ */
+function extractValidationUrl(structured) {
+    const info = Array.isArray(structured?.details) ?
+        structured.details.find(entry => isRecord(entry) && entry['@type'] === ERROR_INFO_TYPE_URL &&
+            entry.reason === VALIDATION_REQUIRED_REASON) :
+        undefined;
+    return isRecord(info) && isRecord(info.metadata) ? sanitizeValidationUrl(info.metadata.validation_url) : undefined;
+}
 /**
  * Maps AIDA-specific errors, DispatchHttpRequestErrors, strings, structured
  * error objects, and generic Errors to dedicated AidaClientError subclasses.
@@ -89,6 +153,13 @@ export function mapError(err, detail) {
                 return new AidaQuotaError('Server responded: quota exceeded');
             }
             if (response.statusCode === 403) {
+                const structured = 'detail' in response && typeof response.detail === 'string' ?
+                    extractStructuredError(response.detail) :
+                    null;
+                const validationUrl = extractValidationUrl(structured);
+                if (validationUrl) {
+                    return new AidaValidationRequiredError('Server responded: permission denied', validationUrl, { cause: err });
+                }
                 return new AidaPermissionDeniedError('Server responded: permission denied');
             }
             if ('netErrorName' in response && response.netErrorName === 'net::ERR_TIMED_OUT') {
@@ -133,7 +204,12 @@ export function mapError(err, detail) {
             return new AidaQuotaError(message ?? 'Server responded: quota exceeded', { cause: err });
         }
         if (code === 403 || status === 'PERMISSION_DENIED') {
-            return new AidaPermissionDeniedError(message ?? 'Server responded: permission denied', { cause: err });
+            const errorMessage = message ?? 'Server responded: permission denied';
+            const validationUrl = extractValidationUrl(err);
+            if (validationUrl) {
+                return new AidaValidationRequiredError(errorMessage, validationUrl, { cause: err });
+            }
+            return new AidaPermissionDeniedError(errorMessage, { cause: err });
         }
         if (isPayloadTooLargeError(message, details)) {
             return new AidaPayloadTooLargeError(message ?? 'Server responded: payload size exceeds the limit', { cause: err });

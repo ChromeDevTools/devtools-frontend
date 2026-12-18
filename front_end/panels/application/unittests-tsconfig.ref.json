@@ -35,6 +35,7 @@
     "../../../../../../front_end/panels/application/PrivateVerificationTokensView.test.ts",
     "../../../../../../front_end/panels/application/ReportingApiTreeElement.test.ts",
     "../../../../../../front_end/panels/application/ReportingApiView.test.ts",
+    "../../../../../../front_end/panels/application/ResourcesPanel.test.ts",
     "../../../../../../front_end/panels/application/ServiceWorkerCacheTreeElement.test.ts",
     "../../../../../../front_end/panels/application/ServiceWorkerCacheViews.test.ts",
     "../../../../../../front_end/panels/application/ServiceWorkerUpdateCycleView.test.ts",
@@ -112,6 +113,9 @@
     },
     {
       "path": "../../ui/legacy/components/perf_ui/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../ui/legacy/components/source_frame/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../ui/lit/bundle-tsconfig.ref.json"

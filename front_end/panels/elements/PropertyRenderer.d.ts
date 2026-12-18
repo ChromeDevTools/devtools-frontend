@@ -2,9 +2,9 @@ import * as Common from '../../core/common/common.js';
 import type * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as CodeMirror from '../../third_party/codemirror.next/codemirror.next.js';
-import type * as InlineEditor from '../../ui/legacy/components/inline_editor/inline_editor.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { type LitTemplate } from '../../ui/lit/lit.js';
+import type { Angle } from './CSSAngleUtils.js';
 export declare function precedingSpace(node: CodeMirror.SyntaxNode, ast: SDK.CSSPropertyParser.SyntaxTree, matchedResult?: SDK.CSSPropertyParser.BottomUpTreeMatching): string;
 export type RendererBase<MatchT extends SDK.CSSPropertyParser.Match> = abstract new () => MatchRenderer<MatchT>;
 export interface MatchRenderer<MatchT extends SDK.CSSPropertyParser.Match> {
@@ -90,7 +90,7 @@ export interface RenderingCallbacks {
     /**
      * Called by a child angle renderer whenever the angle changes.
      */
-    onAngle?: (angle: InlineEditor.CSSAngleUtils.Angle) => void;
+    onAngle?: (angle: Angle) => void;
 }
 /**
  * Tracks the changes that renderers make to the text of the value of a declaration, e.g. because the user picked a

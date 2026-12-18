@@ -11,6 +11,7 @@ import * as InlineEditor from '../../ui/legacy/components/inline_editor/inline_e
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as ElementsComponents from './components/components.js';
+import type { CSSAngle } from './CSSAngle.js';
 import { ElementsSidebarPane } from './ElementsSidebarPane.js';
 import { StylePropertiesSection } from './StylePropertiesSection.js';
 import type { StylePropertyData, StylePropertyTreeElement } from './StylePropertyTreeElement.js';
@@ -87,7 +88,7 @@ export declare class StylesSidebarPane extends StylesSidebarPaneBase implements 
     private scrollerElement?;
     private readonly boundOnScroll;
     private readonly imagePreviewPopover;
-    activeCSSAngle: InlineEditor.CSSAngle.CSSAngle | null;
+    activeCSSAngle: CSSAngle | null;
     aiCodeCompletionConfig?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig;
     aiCodeCompletionProvider?: StylesAiCodeCompletionProvider.StylesAiCodeCompletionProvider;
     constructor(computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel, changeTracker?: ChangeTracker.ChangeTracker.ChangeTracker, view?: View);

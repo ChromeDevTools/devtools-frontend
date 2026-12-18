@@ -1,6 +1,7 @@
 // Copyright 2016 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
+import * as CodeMirror from '../../third_party/codemirror.next/codemirror.next.js';
 import * as Common from '../common/common.js';
 import * as HostModule from '../host/host.js';
 import * as Platform from '../platform/platform.js';
@@ -172,10 +173,10 @@ export class CSSProperty extends Common.ObjectWrapper.ObjectWrapper {
         const endIndentation = this.ownerStyle.cssText ? indentation.substring(0, this.ownerStyle.range.endColumn) : '';
         const text = new TextUtils.Text.Text(this.ownerStyle.cssText || '');
         const newStyleText = text.replaceRange(range, Platform.StringUtilities.sprintf(';%s;', propertyText));
-        const styleText = await CSSProperty.formatStyle(newStyleText, indentation, endIndentation);
+        const styleText = CSSProperty.formatStyle(newStyleText, indentation, endIndentation);
         return await this.ownerStyle.setText(styleText, majorChange);
     }
-    static async formatStyle(styleText, indentation, endIndentation) {
+    static formatStyle(styleText, indentation, endIndentation) {
         const doubleIndent = indentation.substring(endIndentation.length) + indentation;
         if (indentation) {
             indentation = '\n' + indentation;
@@ -185,19 +186,29 @@ export class CSSProperty extends Common.ObjectWrapper.ObjectWrapper {
         let propertyText = '';
         let insideProperty = false;
         let needsSemi = false;
-        const tokenize = TextUtils.CodeMirrorUtils.createCssTokenizer();
-        await tokenize('*{' + styleText + '}', processToken);
+        tokenizeCss(styleText, processToken);
         if (insideProperty) {
-            result += propertyText;
+            flushProperty('');
         }
-        result = result.substring(2, result.length - 1).trimEnd();
+        result = result.trimEnd();
         return result + (indentation ? '\n' + endIndentation : '');
+        function flushProperty(terminator) {
+            // While `propertyText` can generally be trimmed, doing so
+            // breaks valid CSS declarations such as `--foo:  ;` which would
+            // then produce invalid CSS of the form `--foo:;`. This
+            // implementation takes special care to restore a single
+            // whitespace token in this edge case. https://crbug.com/1071296
+            const trimmedPropertyText = propertyText.trim();
+            result = result.trimEnd() + indentation + trimmedPropertyText + (trimmedPropertyText.endsWith(':') ? ' ' : '') +
+                terminator;
+            needsSemi = false;
+            insideProperty = false;
+            propertyName = '';
+        }
         function processToken(token, tokenType) {
             if (!insideProperty) {
-                const disabledProperty = tokenType?.includes('comment') && isDisabledProperty(token);
-                const isPropertyStart = (tokenType?.includes('def') || tokenType?.includes('string') || tokenType?.includes('meta') ||
-                    tokenType?.includes('property') ||
-                    (tokenType?.includes('variableName') && tokenType !== ('variableName.function')));
+                const disabledProperty = tokenType === 'comment' && isDisabledProperty(token);
+                const isPropertyStart = tokenType === 'property';
                 if (disabledProperty) {
                     result = result.trimEnd() + indentation + token;
                 }
@@ -207,7 +218,7 @@ export class CSSProperty extends Common.ObjectWrapper.ObjectWrapper {
                 }
                 else if (token !== ';' || needsSemi) {
                     result += token;
-                    if (token.trim() && !(tokenType?.includes('comment'))) {
+                    if (token.trim() && tokenType !== 'comment') {
                         needsSemi = token !== ';';
                     }
                 }
@@ -217,17 +228,7 @@ export class CSSProperty extends Common.ObjectWrapper.ObjectWrapper {
                 return;
             }
             if (token === '}' || token === ';') {
-                // While `propertyText` can generally be trimmed, doing so
-                // breaks valid CSS declarations such as `--foo:  ;` which would
-                // then produce invalid CSS of the form `--foo:;`. This
-                // implementation takes special care to restore a single
-                // whitespace token in this edge case. https://crbug.com/1071296
-                const trimmedPropertyText = propertyText.trim();
-                result = result.trimEnd() + indentation + trimmedPropertyText + (trimmedPropertyText.endsWith(':') ? ' ' : '') +
-                    token;
-                needsSemi = false;
-                insideProperty = false;
-                propertyName = '';
+                flushProperty(token);
                 return;
             }
             if (cssMetadata().isGridAreaDefiningProperty(propertyName)) {
@@ -340,5 +341,73 @@ export class CSSProperty extends Common.ObjectWrapper.ObjectWrapper {
         }
         return false;
     }
+}
+const cssStylesParser = CodeMirror.css.cssLanguage.parser.configure({ top: 'Styles' });
+function tokenizeCss(line, callback) {
+    const tree = cssStylesParser.parse(line);
+    let pos = 0;
+    tree.iterate({
+        enter(node) {
+            if (node.node.firstChild || node.to <= node.from) {
+                return;
+            }
+            const from = Math.max(pos, node.from);
+            if (node.to <= from) {
+                return;
+            }
+            if (from > pos) {
+                callback(line.slice(pos, from), null);
+            }
+            let tokenType = null;
+            switch (node.name) {
+                case 'Comment':
+                    tokenType = 'comment';
+                    break;
+                case 'PropertyName':
+                case 'VariableName':
+                    if (node.node.parent?.name === 'Declaration' && !prevNonCommentSibling(node.node)) {
+                        tokenType = 'property';
+                    }
+                    break;
+                case 'TagName':
+                    // Incomplete or malformed declarations (e.g. after ":;") can be parsed
+                    // as a TagName inside an error-recovered RuleSet without a Block.
+                    // Skip TagName when it belongs to an actual nested RuleSet with a Block
+                    // (e.g. "& div { color: blue; }").
+                    if (!isInsideRuleSetWithBlock(node.node)) {
+                        tokenType = 'property';
+                    }
+                    break;
+                case 'PseudoClassName':
+                    // After malformed declarations like ":; color: red;" or ":; /* c */ color: red;",
+                    // Lezer's error recovery parses the following property name as a PseudoClassName
+                    // preceded by an error node rather than a ":" or "::" token.
+                    if (!isInsideRuleSetWithBlock(node.node) && prevNonCommentSibling(node.node)?.type.isError) {
+                        tokenType = 'property';
+                    }
+                    break;
+            }
+            callback(line.slice(from, node.to), tokenType);
+            pos = node.to;
+        },
+    });
+    if (pos < line.length) {
+        callback(line.slice(pos), null);
+    }
+}
+function prevNonCommentSibling(node) {
+    let sibling = node.prevSibling;
+    while (sibling?.name === 'Comment') {
+        sibling = sibling.prevSibling;
+    }
+    return sibling;
+}
+function isInsideRuleSetWithBlock(node) {
+    for (let parent = node.parent; parent; parent = parent.parent) {
+        if (parent.name === 'RuleSet') {
+            return parent.getChild('Block') !== null;
+        }
+    }
+    return false;
 }
 //# sourceMappingURL=CSSProperty.js.map

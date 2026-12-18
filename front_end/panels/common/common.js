@@ -4596,7 +4596,8 @@ var DEFAULT_VIEW7 = (input, _output, target) => {
               <div class="response-header">${i18nString7(UIStrings7.response)}</div>
               ${MarkdownView.MarkdownView.renderTextAsMarkdown(
     comment.text,
-    new MarkdownView.MarkdownView.MarkdownInsightRenderer()
+    new MarkdownView.MarkdownView.MarkdownInsightRenderer(),
+    { normalizeClosingFences: true }
   )}
             </div>
           </div>

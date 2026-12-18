@@ -3441,7 +3441,7 @@ function isCharacterSetInsight(model) {
 function finalize2(partialModel) {
   let hasFailure = false;
   if (partialModel.data) {
-    hasFailure = !partialModel.data.checklist.httpCharset.value && !partialModel.data.checklist.metaCharset.value;
+    hasFailure = !partialModel.data.checklist.httpCharset.value && !partialModel.data.checklist.metaCharset?.value;
   }
   return {
     insightKey: "CharacterSet" /* CHARACTER_SET */,
@@ -3494,22 +3494,25 @@ function generateInsight2(data, context) {
   const hasHttpCharset = hasCharsetInContentType(documentRequest);
   const metaCharsetDisposition = findMetaCharsetDisposition(data, context);
   const hasMetaCharsetInFirst1024Bytes = metaCharsetDisposition === "found-in-first-1024-bytes";
+  const checklist = {
+    httpCharset: {
+      label: hasHttpCharset ? i18nString2(UIStrings2.passingHttpHeader) : i18nString2(UIStrings2.failedHttpHeader),
+      value: hasHttpCharset
+    }
+  };
+  if (!hasHttpCharset || metaCharsetDisposition !== void 0) {
+    checklist.metaCharset = {
+      label: metaCharsetLabel(metaCharsetDisposition),
+      value: hasMetaCharsetInFirst1024Bytes
+    };
+  }
   return finalize2({
     relatedEvents: [documentRequest],
     data: {
       hasHttpCharset,
       metaCharsetDisposition,
       documentRequest,
-      checklist: {
-        httpCharset: {
-          label: hasHttpCharset ? i18nString2(UIStrings2.passingHttpHeader) : i18nString2(UIStrings2.failedHttpHeader),
-          value: hasHttpCharset
-        },
-        metaCharset: {
-          label: metaCharsetLabel(metaCharsetDisposition),
-          value: hasMetaCharsetInFirst1024Bytes
-        }
-      }
+      checklist
     }
   });
 }
@@ -3605,7 +3608,7 @@ var AnimationFailureReasons = /* @__PURE__ */ ((AnimationFailureReasons2) => {
   AnimationFailureReasons2["TARGET_HAS_CSS_OFFSET"] = "TARGET_HAS_CSS_OFFSET";
   AnimationFailureReasons2["ANIMATION_AFFECTS_NON_CSS_PROPERTIES"] = "ANIMATION_AFFECTS_NON_CSS_PROPERTIES";
   AnimationFailureReasons2["TRANSFORM_RELATED_PROPERTY_CANNOT_BE_ACCELERATED_ON_TARGET"] = "TRANSFORM_RELATED_PROPERTY_CANNOT_BE_ACCELERATED_ON_TARGET";
-  AnimationFailureReasons2["TRANSFROM_BOX_SIZE_DEPENDENT"] = "TRANSFROM_BOX_SIZE_DEPENDENT";
+  AnimationFailureReasons2["TRANSFORM_BOX_SIZE_DEPENDENT"] = "TRANSFORM_BOX_SIZE_DEPENDENT";
   AnimationFailureReasons2["FILTER_RELATED_PROPERTY_MAY_MOVE_PIXELS"] = "FILTER_RELATED_PROPERTY_MAY_MOVE_PIXELS";
   AnimationFailureReasons2["UNSUPPORTED_CSS_PROPERTY"] = "UNSUPPORTED_CSS_PROPERTY";
   AnimationFailureReasons2["MIXED_KEYFRAME_VALUE_TYPES"] = "MIXED_KEYFRAME_VALUE_TYPES";
@@ -3666,7 +3669,7 @@ var ACTIONABLE_FAILURE_REASONS = [
   },
   {
     flag: 1 << 11,
-    failure: "TRANSFROM_BOX_SIZE_DEPENDENT" /* TRANSFROM_BOX_SIZE_DEPENDENT */
+    failure: "TRANSFORM_BOX_SIZE_DEPENDENT" /* TRANSFORM_BOX_SIZE_DEPENDENT */
   },
   {
     flag: 1 << 12,
@@ -5374,6 +5377,13 @@ var UIStrings12 = {
    */
   fetchPriorityShouldBeAppliedToImagePreload: "fetchpriority=high should be applied to the image preload request",
   /**
+   * @description Checklist item label in the LCP request discovery insight of the Performance panel
+   * sidebar telling the user that a preload request overrode fetchpriority=high on the LCP image
+   * element and must set fetchpriority=high itself. "fetchpriority=high" is an HTML attribute-value
+   * pair and should not be translated.
+   */
+  fetchPriorityOverriddenByImagePreload: "Preload overrode the image\u2019s fetchpriority=high. Apply it to the preload request.",
+  /**
    * @description Text to tell the user that the LCP request is discoverable in the initial document.
    */
   requestDiscoverable: "Request is discoverable in initial document",
@@ -5444,7 +5454,17 @@ function generateInsight12(data, context) {
   const imageFetchPriorityHint = lcpRequest?.args.data.fetchPriorityHint;
   const earliestDiscoveryTime = calculateDocFirstByteTs(docRequest);
   const priorityHintFound = imageFetchPriorityHint === "high";
-  const missingPriorityHintLabel = lcpRequest.args.data.isLinkPreload ? i18nString12(UIStrings12.fetchPriorityShouldBeAppliedToImagePreload) : i18nString12(UIStrings12.fetchPriorityShouldBeApplied);
+  const imageHasHighPriorityHint = lcpEvent.args.data?.fetchPriorityAttr?.toLowerCase() === "high";
+  let priorityHintLabel;
+  if (priorityHintFound) {
+    priorityHintLabel = i18nString12(UIStrings12.fetchPriorityApplied);
+  } else if (!lcpRequest.args.data.isLinkPreload) {
+    priorityHintLabel = i18nString12(UIStrings12.fetchPriorityShouldBeApplied);
+  } else if (imageHasHighPriorityHint) {
+    priorityHintLabel = i18nString12(UIStrings12.fetchPriorityOverriddenByImagePreload);
+  } else {
+    priorityHintLabel = i18nString12(UIStrings12.fetchPriorityShouldBeAppliedToImagePreload);
+  }
   const lcpNotLazyLoaded = lcpEvent.args.data?.loadingAttr !== "lazy" || lcpRequest.args.data.isLinkPreload;
   return finalize12({
     lcpEvent,
@@ -5452,7 +5472,7 @@ function generateInsight12(data, context) {
     earliestDiscoveryTimeTs: earliestDiscoveryTime ? Types9.Timing.Micro(earliestDiscoveryTime) : void 0,
     checklist: {
       priorityHinted: {
-        label: priorityHintFound ? i18nString12(UIStrings12.fetchPriorityApplied) : missingPriorityHintLabel,
+        label: priorityHintLabel,
         value: priorityHintFound
       },
       requestDiscoverable: { label: i18nString12(UIStrings12.requestDiscoverable), value: imgPreloadedOrFoundInHTML },

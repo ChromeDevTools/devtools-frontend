@@ -101,9 +101,10 @@ const UIStringsNotTranslate = {
      */
     quotaError: 'You reached your limit for AI assistance requests. Try again later.',
     /**
-     * @description The error message when the LLM gets stuck in a loop (max steps reached).
+     * @description Error message shown in the AI assistance chat message when the
+     * agent reaches the per-turn step limit and cannot produce a final summary.
      */
-    maxStepsError: 'Seems like I am stuck with the investigation. It would be better if you start over.',
+    maxStepsError: 'Reached the step limit for this response. Send a follow-up message to continue.',
     /**
      * @description The error message when the LLM selects context from a different origin.
      */
@@ -472,7 +473,10 @@ export const DEFAULT_VIEW = (input, output, target) => {
         ${Lit.Directives.repeat(message.parts, (_, index) => index, (part, index) => {
         const isLastPart = index === message.parts.length - 1;
         if (part.type === 'answer') {
-            return html `<p>${MarkdownView.MarkdownView.renderTextAsMarkdown(part.text, input.markdownRenderer, { animate: !input.isReadOnly && input.isLoading && isLastPart && input.isLastMessage })}</p>`;
+            return html `<p>${MarkdownView.MarkdownView.renderTextAsMarkdown(part.text, input.markdownRenderer, {
+                animate: !input.isReadOnly && input.isLoading && isLastPart && input.isLastMessage,
+                normalizeClosingFences: true,
+            })}</p>`;
         }
         if (part.type === 'widget') {
             return html `${Lit.Directives.until(renderWidgets(part.widgets, { wrapperClass: 'main-widgets-wrapper' }))}`;
@@ -510,7 +514,7 @@ function renderStepAction(step) {
     // clang-format off
     const code = step.action ? html `<div class="action-result">
       <devtools-code-block
-        .code=${step.action.trim()}
+        .code=${step.action.code.trim()}
         .codeLang=${'js'}
         .displayNotice=${!Boolean(step.output)}
         .header=${codeHeadingText}
@@ -534,7 +538,9 @@ function renderStepAction(step) {
 function renderStepDetails({ step, markdownRenderer, isLast, }) {
     const sideEffects = isLast && step.state.type === 'needs_approval' ? renderSideEffectConfirmationUi(step) : Lit.nothing;
     const thought = step.thought ?
-        html `<p>${MarkdownView.MarkdownView.renderTextAsMarkdown(step.thought, markdownRenderer)}</p>` :
+        html `<p>${MarkdownView.MarkdownView.renderTextAsMarkdown(step.thought, markdownRenderer, {
+            normalizeClosingFences: true,
+        })}</p>` :
         Lit.nothing;
     // clang-format off
     const contextDetails = step.contextDetails ?
@@ -709,10 +715,19 @@ function renderStepBadge({ step, isLast }) {
       .name=${iconName}
     ></devtools-icon>`;
 }
+/**
+ * Returns whether a step has no visible body content to expand.
+ */
+function isStepEmpty(step) {
+    if (step.state.type === 'needs_approval') {
+        return false;
+    }
+    return !step.thought && !step.action && !step.contextDetails;
+}
 export function renderStep({ step, markdownRenderer, isLast }) {
     const stepClasses = Lit.Directives.classMap({
         step: true,
-        empty: !step.thought && !step.action && !step.contextDetails && step.state.type !== 'needs_approval',
+        empty: isStepEmpty(step),
         paused: step.state.type === 'needs_approval',
         canceled: step.state.type === 'canceled',
     });

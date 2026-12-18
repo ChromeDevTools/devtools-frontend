@@ -65,6 +65,7 @@
     "../../../../../../for_agents/tests/utils/raceWithSignal.test.ts",
     "../../../../../../for_agents/tests/utils/raceWithTimeout.test.ts",
     "../../../../../../for_agents/tests/utils/resourceType.test.ts",
+    "../../../../../../for_agents/tests/utils/target.test.ts",
     "../../../../../../for_agents/tests/utils/text.test.ts",
     "../../../../../../for_agents/tests/utils/timeout.test.ts",
     "../../../../../../for_agents/tests/utils/url.test.ts",

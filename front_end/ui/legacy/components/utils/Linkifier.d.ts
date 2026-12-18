@@ -232,6 +232,7 @@ export declare class ScriptLocationLink extends UI.Widget.Widget {
     options?: LinkifyOptions;
     linkifier: Linkifier;
     constructor(element: HTMLElement, view?: ScriptLocationView);
+    wasShown(): void;
     performUpdate(): void;
     onDetach(): void;
 }

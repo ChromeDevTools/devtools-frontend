@@ -273,7 +273,9 @@ export class SoftDropDown {
         this.delegate.highlightedItemChanged(from, to, fromElement?.firstElementChild ?? null, toElement?.firstElementChild ?? null);
     }
     updateSelectedItemARIA(_fromElement, _toElement) {
-        return false;
+        // `aria-activedescendant` on the menu already marks the highlighted item, and `menuitem`
+        // does not support `aria-selected`.
+        return true;
     }
     selectHighlightedItem() {
         this.selectItem(this.list.selectedItem());

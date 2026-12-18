@@ -1,6 +1,6 @@
 import * as Host from '../../../core/host/host.js';
 import type { FunctionHandlerOptions } from '../agents/AiAgent.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, type PageExecutionCapability, PermissionPrompt, type StyleMutationCapability, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, type PageExecutionCapability, PermissionPrompt, type StepAction, type StyleMutationCapability, type ToolArgs, ToolName } from './Tool.js';
 export interface ExecuteJavaScriptArgs extends ToolArgs {
     code: string;
     explanation: string;
@@ -25,8 +25,7 @@ export declare class ExecuteJavaScriptTool implements DataTool<ExecuteJavaScript
     displayInfoFromArgs(params: ExecuteJavaScriptArgs): {
         title: string;
         thought: string;
-        action: string;
-        javascriptCode: string;
+        action?: StepAction;
     };
     handler(params: ExecuteJavaScriptArgs, context: BaseToolCapability & PageExecutionCapability & StyleMutationCapability & OriginLockCapability, options?: FunctionHandlerOptions): Promise<DataHandlerResult<unknown>>;
 }

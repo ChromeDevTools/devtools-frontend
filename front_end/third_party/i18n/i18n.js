@@ -78,7 +78,10 @@ var LocalizedStringSet = class {
     }
     const i18nId = `${this.filename} | ${keyname}`;
     const localeMessage = this.localizedMessages[i18nId];
-    return localeMessage ? localeMessage.message : message;
+    if (localeMessage) {
+      return localeMessage.message;
+    }
+    return stripBackticks(message);
   }
   getMessageFormatterFor(message) {
     const messageToTranslate = this.getMessageToTranslate(message);
@@ -100,7 +103,7 @@ var LocalizedStringSet = class {
       this.cachedSimpleStrings.set(message, translatedString);
       return translatedString;
     } catch {
-      const fallbackFormatter = new IntlMessageFormat.IntlMessageFormat(message, this.localeForFormatter, void 0, { ignoreTag: true });
+      const fallbackFormatter = new IntlMessageFormat.IntlMessageFormat(stripBackticks(message), this.localeForFormatter, void 0, { ignoreTag: true });
       const translatedString = fallbackFormatter.format();
       this.cachedSimpleStrings.set(message, translatedString);
       return translatedString;
@@ -115,11 +118,14 @@ var LocalizedStringSet = class {
     try {
       return formatter.format(values);
     } catch {
-      const formatter2 = new IntlMessageFormat.IntlMessageFormat(message, this.localeForFormatter, void 0, { ignoreTag: true });
+      const formatter2 = new IntlMessageFormat.IntlMessageFormat(stripBackticks(message), this.localeForFormatter, void 0, { ignoreTag: true });
       return formatter2.format(values);
     }
   }
 };
+function stripBackticks(message) {
+  return message.includes("`") ? message.replaceAll("`", "") : message;
+}
 
 // ../../front_end/third_party/i18n/i18n-impl.ts
 var I18n = class {

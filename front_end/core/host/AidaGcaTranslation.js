@@ -39,7 +39,7 @@ function getConversationExperience(clientFeature) {
     }
     return CLIENT_FEATURE_TO_EXPERIENCE[clientFeature];
 }
-export function aidaDoConversationRequestToGcaRequest(request) {
+export function aidaDoConversationRequestToGcaRequest(request, options) {
     try {
         const contents = [];
         if (request.facts) {
@@ -59,6 +59,13 @@ export function aidaDoConversationRequestToGcaRequest(request) {
                         parameters: convertAidaParamToGcaSchema(fd.parameters),
                     })),
                 }];
+            if (options?.disableFunctionCalling && request.function_declarations.length > 0) {
+                gcaRequest.toolConfig = {
+                    functionCallingConfig: {
+                        mode: GCA.Mode.NONE,
+                    },
+                };
+            }
         }
         AIDA.debugLog('Translation succeeded:', JSON.stringify(request), JSON.stringify(gcaRequest));
         return gcaRequest;

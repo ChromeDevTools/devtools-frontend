@@ -42,13 +42,16 @@ export const DEFAULT_VIEW = (input, _output, target) => {
         input.entryToVisible && !input.arrowHidden && input.toEntryIsSource &&
         input.toEntryDimensions.width >= MIN_WIDTH_TO_DRAW_CONNECTOR_CIRCLES;
     const showConnectorLine = !isCreationNotStarted && !input.arrowHidden && (input.entryFromVisible || input.entryToVisible);
+    const fromVisibleLineGradientId = `fromVisibleLineGradient-${input.id}`;
+    const toVisibleLineGradientId = `toVisibleLineGradient-${input.id}`;
+    const arrowId = `arrow-${input.id}`;
     let connectorStroke = input.arrowColor;
     if (input.toEntryDimensions && !(input.entryFromVisible && input.entryToVisible)) {
         if (input.entryFromVisible && !input.entryToVisible) {
-            connectorStroke = 'url(#fromVisibleLineGradient)';
+            connectorStroke = `url(#${fromVisibleLineGradientId})`;
         }
         else if (input.entryToVisible && !input.entryFromVisible) {
-            connectorStroke = 'url(#toVisibleLineGradient)';
+            connectorStroke = `url(#${toVisibleLineGradientId})`;
         }
     }
     // Only draw the entry wrapper if that entry is visible.
@@ -93,7 +96,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
         <svg class="connectorContainer" width="100%" height="100%" role="region" aria-label=${i18nString(UIStrings.diagram)}>
           <defs>
             <linearGradient
-              id="fromVisibleLineGradient"
+              id=${fromVisibleLineGradientId}
               x1="0%" y1="0%" x2="100%" y2="0%">
               <stop
                 offset="0%"
@@ -106,7 +109,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
             </linearGradient>
 
             <linearGradient
-              id="toVisibleLineGradient"
+              id=${toVisibleLineGradientId}
               x1="0%" y1="0%" x2="100%" y2="0%">
               <stop
                 offset="${100 - input.partlyVisibleConnectionLinePercentage}%"
@@ -118,7 +121,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
                 stop-opacity="1" />
             </linearGradient>
             <marker
-              id="arrow"
+              id=${arrowId}
               orient="auto"
               markerWidth="3"
               markerHeight="4"
@@ -130,7 +133,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
             </marker>
           </defs>
           <line
-            marker-end="url(#arrow)"
+            marker-end="url(#${arrowId})"
             stroke=${connectorStroke}
             stroke-width="2"
             stroke-dasharray=${!input.fromEntryIsSource || !input.toEntryIsSource ? DASHED_STROKE_AMOUNT : 'none'}
@@ -159,6 +162,8 @@ export const DEFAULT_VIEW = (input, _output, target) => {
     // clang-format on
 };
 export class EntriesLinkOverlay extends UI.Widget.Widget {
+    static #nextId = 0;
+    #id;
     #coordinateFrom = { x: 0, y: 0 };
     #fromEntryDimensions = { width: 0, height: 0 };
     #fromEntryCutOff = { cutOffTop: false, cutOffBottom: false, cutOffRight: false };
@@ -180,6 +185,7 @@ export class EntriesLinkOverlay extends UI.Widget.Widget {
     #view;
     constructor(element, view = DEFAULT_VIEW) {
         super(element);
+        this.#id = ++EntriesLinkOverlay.#nextId;
         this.#view = view;
     }
     wasShown() {
@@ -308,6 +314,7 @@ export class EntriesLinkOverlay extends UI.Widget.Widget {
     performUpdate() {
         const arrowColor = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-text-primary');
         this.#view({
+            id: this.#id,
             coordinateFrom: this.#coordinateFrom,
             fromEntryDimensions: this.#fromEntryDimensions,
             fromEntryCutOff: this.#fromEntryCutOff,

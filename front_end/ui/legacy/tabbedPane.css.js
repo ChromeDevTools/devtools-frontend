@@ -269,7 +269,9 @@ export default `/*
 
 .tabbed-pane-shadow.vertical-tab-layout .tabbed-pane-header-contents {
   margin: 0;
-  flex: none;
+  overflow: hidden auto;
+  /* Override base \\'pointer-events: none\\' so wheel and scrollbar scrolling work. */
+  pointer-events: auto;
 }
 
 .tabbed-pane-shadow.vertical-tab-layout .tabbed-pane-header-tabs {
@@ -277,6 +279,8 @@ export default `/*
   flex-direction: column;
   width: var(--sys-size-24);
   margin-right: var(--sys-size-5);
+  /* Leave room for the focus ring so the scroll container does not clip it. */
+  padding: var(--sys-size-2) 0 var(--sys-size-5);
 }
 
 .tabbed-pane-shadow.vertical-tab-layout .tabbed-pane-header-tab {
@@ -351,11 +355,19 @@ export default `/*
 .tabbed-pane-left-toolbar {
   margin-right: calc(-1 * var(--sys-size-3));
   flex: none;
+
+  &::slotted(*) {
+    flex: none;
+  }
 }
 
 .tabbed-pane-right-toolbar {
   margin-left: calc(-1 * var(--sys-size-3));
   flex: none;
+
+  &::slotted(*) {
+    flex: none;
+  }
 }
 
 .preview-icon {

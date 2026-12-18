@@ -60,15 +60,10 @@ export interface Step {
      */
     title?: string;
     /**
-     * Display string of the tool call, e.g. `getCookieValues(["session"])`.
-     * Shown in the walkthrough step.
+     * Structured action for the tool call, shown in the walkthrough step and
+     * approval prompts.
      */
-    action?: string;
-    /**
-     * Exact JavaScript the tool runs in the page. Shown in the permission prompt.
-     * Only set for tools that execute JavaScript.
-     */
-    javascriptCode?: string;
+    action?: AiAssistanceModel.Tool.StepAction;
     /**
      * Raw string output or data returned by code execution.
      */

@@ -22,6 +22,8 @@ import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import { mixedColor, renderColorMixSwatch, serializeColorMix, } from './ColorMixSwatch.js';
 import { BezierPopoverIcon, ColorSwatchPopoverIcon, ShadowSwatchPopoverHelper, } from './ColorSwatchPopoverIcon.js';
 import * as ElementsComponents from './components/components.js';
+import { CSSAngle } from './CSSAngle.js';
+import * as CSSAngleUtils from './CSSAngleUtils.js';
 import { cssRuleValidatorsMap } from './CSSRuleValidator.js';
 import { renderCSSShadowSwatch } from './CSSShadowSwatch.js';
 import { CSSValueTraceView } from './CSSValueTraceView.js';
@@ -964,7 +966,7 @@ export class AngleRenderer extends AngleRendererBase {
             if (backgroundNode) {
                 cssAngle.updateProperty(context.matchedResult.getComputedText(backgroundNode, m => m === match ? value : null));
             }
-            const angle = InlineEditor.CSSAngleUtils.parseText(value);
+            const angle = CSSAngleUtils.parseText(value);
             if (angle) {
                 context.callbacks.onAngle?.(angle);
             }
@@ -979,7 +981,7 @@ export class AngleRenderer extends AngleRendererBase {
       slot="icon"
       class="css-angle-widget"
       jslog=${VisualLogging.showStyleEditor().track({ click: true }).context('css-angle')}
-      ${widget(InlineEditor.CSSAngle.CSSAngle, {
+      ${widget(CSSAngle, {
             angleText,
             containingPane,
             propertyValue: initialPropertyValue,

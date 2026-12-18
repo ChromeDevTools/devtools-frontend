@@ -255,7 +255,7 @@ export class ShortcutRegistry {
                     handled = await handlers[action.id()]();
                 }
                 if (!handlers) {
-                    handled = await action.execute();
+                    handled = await action.execute(event ? { keyboardEvent: event } : undefined);
                 }
                 if (handled) {
                     Host.userMetrics.keyboardShortcutFired(action.id());

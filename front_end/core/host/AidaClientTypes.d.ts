@@ -149,6 +149,15 @@ export interface DoConversationRequest {
      */
     client_feature: ClientFeature;
 }
+export interface DoConversationOptions {
+    signal?: AbortSignal;
+    /**
+     * Keeps declared tools in the request while setting GCA's
+     * `toolConfig.functionCallingConfig.mode` to `NONE` so the model responds
+     * with text only. Ignored on the legacy AIDA path.
+     */
+    disableFunctionCalling?: boolean;
+}
 export interface CompleteCodeOptions {
     temperature?: number;
     model_id?: string;

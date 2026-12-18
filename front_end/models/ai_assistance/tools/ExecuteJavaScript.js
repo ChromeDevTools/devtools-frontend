@@ -327,8 +327,7 @@ const data = {
         return {
             title: params.title,
             thought: params.explanation,
-            action: params.code,
-            javascriptCode: params.code,
+            action: params.code ? { kind: 'javascript', code: params.code } : undefined,
         };
     }
     async handler(params, context, options) {

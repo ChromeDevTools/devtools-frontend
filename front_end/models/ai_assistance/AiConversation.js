@@ -2,6 +2,7 @@ import * as Host from '../../core/host/host.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as AiUtils from '../ai-utils/ai-utils.js';
 import { AccessibilityAgent } from './agents/AccessibilityAgent.js';
 import { ServerSideLoggingPolicy, } from './agents/AiAgent.js';
@@ -40,6 +41,9 @@ export function generateContextDetailsMarkdown(details) {
     }
     return detailsMarkdown.join('\n\n');
 }
+export function formatStepActionForMarkdown(action) {
+    return `**Code executed:**\n\`\`\`\n${action.code.trim()}\n\`\`\``;
+}
 export class AiConversation {
     /** Restores a read-only conversation with server-side logging disabled. */
     static fromSerializedConversation(serializedConversation) {
@@ -47,10 +51,13 @@ export class AiConversation {
             if (entry.type === "side-effect" /* ResponseType.SIDE_EFFECT */) {
                 return { ...entry, confirm: () => { } };
             }
-            if (entry.type === "action" /* ResponseType.ACTION */ && 'code' in entry) {
-                // Entries saved before `ActionResponse.code` was renamed to `action`.
-                const { code, ...rest } = entry;
-                return { ...rest, action: rest.action ?? code };
+            if (entry.type === "action" /* ResponseType.ACTION */) {
+                // Normalize legacy entries that stored `code: string` or `action: string`
+                // into `StepAction`.
+                const { code, action, ...rest } = entry;
+                const rawAction = action ?? code;
+                const normalizedAction = typeof rawAction === 'string' ? (rawAction ? { kind: 'call', code: rawAction } : undefined) : rawAction;
+                return normalizedAction ? { ...rest, action: normalizedAction } : rest;
             }
             return entry;
         });
@@ -221,7 +228,7 @@ export class AiConversation {
                     break;
                 }
                 case "thought" /* ResponseType.THOUGHT */: {
-                    contentParts.push(`${item.thought}`);
+                    contentParts.push(TextUtils.Markdown.normalizeOverIndentedClosingFences(item.thought));
                     break;
                 }
                 case "action" /* ResponseType.ACTION */: {
@@ -230,14 +237,15 @@ export class AiConversation {
                         break;
                     }
                     if (item.action) {
-                        contentParts.push(`**Code executed:**\n\`\`\`\n${item.action.trim()}\n\`\`\``);
+                        contentParts.push(formatStepActionForMarkdown(item.action));
                     }
                     contentParts.push(`**Data returned:**\n\`\`\`\n${item.output}\n\`\`\``);
                     break;
                 }
                 case "answer" /* ResponseType.ANSWER */: {
                     if (item.complete) {
-                        contentParts.push(`### Answer\n\n${item.text.trim()}`);
+                        const normalizedText = TextUtils.Markdown.normalizeOverIndentedClosingFences(item.text.trim());
+                        contentParts.push(`### Answer\n\n${normalizedText}`);
                     }
                     break;
                 }

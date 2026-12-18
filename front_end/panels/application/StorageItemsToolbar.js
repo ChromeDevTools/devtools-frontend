@@ -10,6 +10,7 @@ import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as ApplicationComponents from './components/components.js';
+import storageItemsToolbarStyles from './storageItemsToolbar.css.js';
 const UIStrings = {
     /**
      * @description Tooltip text for the refresh button in the storage items toolbar of the Application panel.
@@ -57,6 +58,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
     render(
     // clang-format off
     html `
+      <style>${storageItemsToolbarStyles}</style>
       <devtools-toolbar class="top-resources-toolbar"
                         jslog=${VisualLogging.toolbar()}>
         <devtools-button title=${i18nString(UIStrings.refresh)}

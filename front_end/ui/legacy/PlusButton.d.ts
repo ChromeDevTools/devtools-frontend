@@ -20,7 +20,8 @@ export interface PlusButtonTabbedPane {
         jslogContext?: string;
     }>;
     hasTab(id: string): boolean;
-    firstHiddenTabIndex(): number;
+    lastShownTabIndex(): number;
+    tabIndex(tabId: string): number;
     moveTab(tabId: string, newIndex: number): void;
     selectTab(tabId: string, userGesture?: boolean, forceFocus?: boolean): boolean;
 }
@@ -74,12 +75,13 @@ export declare class PlusButtonPresenter {
 export declare function populatePlusButtonMenu(contextMenu: ContextMenu, context: PlusButtonMenuContext): void;
 /**
  * Reveals an overflowed tab and persists its new position via
- * `moveTab(firstHidden - 1)` so the tab stays in the visible region
- * after a reload — independent of any runtime `currentTab` /
- * `lastSelectedOverflowTab` priority logic. The previously-last-visible
- * tab is pushed to the start of the overflow region, matching the
- * intuition that the newly opened tab replaces the one the user
- * implicitly stopped using.
+ * `moveTab(...)` right before the last currently-visible tab so it stays
+ * in the visible region after a reload — independent of any runtime
+ * `currentTab` / `lastSelectedOverflowTab` priority logic. The
+ * previously-last-visible tab is pushed to the start of the overflow
+ * region, matching the intuition that the newly opened tab replaces the
+ * one the user implicitly stopped using, even when hidden tabs are
+ * interleaved among visible tabs.
  *
  * Exported only for testing.
  */

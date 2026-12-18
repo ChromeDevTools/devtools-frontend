@@ -52,7 +52,7 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/lighthouse/LighthousePanel.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 let lighthousePanelInstace;
-var ContentView;
+export var ContentView;
 (function (ContentView) {
     /**
      * The start view, with the settings pane above it if the user enabled it.
@@ -72,7 +72,7 @@ function onResultsKeyDown(event) {
         event.handled = true;
     }
 }
-function renderLighthousePanelLayout(input, output, target) {
+export const DEFAULT_VIEW = (input, output, target) => {
     const showStartView = input.contentView === "start" /* ContentView.START */;
     // clang-format off
     render(html `
@@ -112,7 +112,13 @@ function renderLighthousePanelLayout(input, output, target) {
         afterPrint: input.onAfterPrint,
     })}
         ${widgetRef(LighthouseReportRenderer, renderer => {
-        output.reportRenderer = renderer;
+        output.focusReportUrl = () => {
+            void renderer.updateComplete.then(() => {
+                if (renderer.isShowing() && renderer.element.isConnected) {
+                    renderer.focusReportUrl();
+                }
+            });
+        };
     })}
       ></devtools-widget>` : nothing}
     </div>
@@ -130,13 +136,14 @@ function renderLighthousePanelLayout(input, output, target) {
     </div>` : nothing}
   `, target, { container: { classes: input.inProgress ? ['in-progress'] : [] } });
     // clang-format on
-}
+};
 export class LighthousePanel extends UI.Panel.Panel {
     controller;
     statusView;
     timespanView;
     // Accessed in e2e tests (test/e2e/helpers/lighthouse-helpers.ts).
     reportSelector;
+    #view;
     #showSettingsPaneSetting;
     #targetManager;
     #contentView = "start" /* ContentView.START */;
@@ -146,8 +153,9 @@ export class LighthousePanel extends UI.Panel.Panel {
     #focusReportUrlWhenShown = false;
     #warningText = null;
     #unauditableExplanation = null;
-    constructor(controller) {
+    constructor(controller, view = DEFAULT_VIEW) {
         super('lighthouse');
+        this.#view = view;
         this.controller = controller;
         this.#targetManager = SDK.TargetManager.TargetManager.instance();
         this.timespanView = new TimespanView(this);
@@ -166,7 +174,7 @@ export class LighthousePanel extends UI.Panel.Panel {
             }
             const protocolService = opts?.protocolService ?? new ProtocolService();
             const controller = opts?.controller ?? new LighthouseController(protocolService);
-            lighthousePanelInstace = new LighthousePanel(controller);
+            lighthousePanelInstace = new LighthousePanel(controller, opts?.view);
         }
         return lighthousePanelInstace;
     }
@@ -253,19 +261,11 @@ export class LighthousePanel extends UI.Panel.Panel {
             onAfterPrint: this.#onAfterPrint,
         };
         const output = {};
-        renderLighthousePanelLayout(input, output, this.contentElement);
+        this.#view(input, output, this.contentElement);
         if (this.#focusReportUrlWhenShown && this.#contentView === "report" /* ContentView.REPORT */ && this.#activeReport &&
             this.isShowing()) {
             this.#focusReportUrlWhenShown = false;
-            const report = output.reportRenderer;
-            if (report) {
-                // The report was just shown; focus its URL once the report has rendered.
-                void report.updateComplete.then(() => {
-                    if (this.#contentView === "report" /* ContentView.REPORT */ && this.isShowing()) {
-                        report.focusReportUrl();
-                    }
-                });
-            }
+            output.focusReportUrl?.();
         }
     }
     #onStart = () => {

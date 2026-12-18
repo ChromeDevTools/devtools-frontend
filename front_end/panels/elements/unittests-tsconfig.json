@@ -49,6 +49,7 @@
   "files": [
     "../../../../../../front_end/panels/elements/AccessibilityTreeView.test.ts",
     "../../../../../../front_end/panels/elements/AdoptedStyleSheetTreeElement.test.ts",
+    "../../../../../../front_end/panels/elements/CSSAngle.test.ts",
     "../../../../../../front_end/panels/elements/CSSRuleValidator.test.ts",
     "../../../../../../front_end/panels/elements/CSSShadowSwatch.test.ts",
     "../../../../../../front_end/panels/elements/CSSSpecificityBreakdown.test.ts",

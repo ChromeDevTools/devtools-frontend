@@ -12,6 +12,7 @@ import * as i18n21 from "../../core/i18n/i18n.js";
 import * as Platform5 from "../../core/platform/platform.js";
 import * as Root4 from "../../core/root/root.js";
 import * as SDK6 from "../../core/sdk/sdk.js";
+import * as TextUtils4 from "../../core/text_utils/text_utils.js";
 import * as AiAssistanceModel8 from "../../models/ai_assistance/ai_assistance.js";
 import * as Badges from "../../models/badges/badges.js";
 import * as LHModel from "../../models/lighthouse/lighthouse.js";
@@ -35,43 +36,45 @@ var aiAssistancePanel_css_default = `/*
  * found in the LICENSE file.
  */
 
-.toolbar-container {
-  display: flex;
-  flex-wrap: wrap;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  flex: 0 0 auto;
-  justify-content: space-between;
-}
+@scope to (devtools-widget > *) {
+  .toolbar-container {
+    display: flex;
+    flex-wrap: wrap;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    flex: 0 0 auto;
+    justify-content: space-between;
+  }
 
-.ai-assistance-view-container {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  align-items: center;
-  overflow: hidden;
-
-  & .fill-panel {
-    width: 100%;
-    height: 100%;
+  .ai-assistance-view-container {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-  }
-
-  devtools-split-view {
     width: 100%;
     height: 100%;
-  }
-}
+    align-items: center;
+    overflow: hidden;
 
-.toolbar-feedback-link {
-  color: var(--sys-color-primary);
-  margin: 0 var(--sys-size-3);
-  height: auto;
-  font-size: var(--sys-typescale-body4-size);
+    & .fill-panel {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    devtools-split-view {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .toolbar-feedback-link {
+    color: var(--sys-color-primary);
+    margin: 0 var(--sys-size-3);
+    height: auto;
+    font-size: var(--sys-typescale-body4-size);
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("././aiAssistancePanel.css")} */`;
@@ -1106,34 +1109,36 @@ var relevantDataDisclaimer_css_default = `/*
  * found in the LICENSE file.
  */
 
-.link {
-  color: var(--text-link);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-button.link {
-  border: none;
-  background: none;
-  font: inherit;
-
-  &:focus-visible {
-    outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-    outline-offset: 0;
-    border-radius: var(--sys-shape-corner-extra-small);
+@scope to (devtools-widget > *) {
+  .link {
+    color: var(--text-link);
+    text-decoration: underline;
+    cursor: pointer;
   }
-}
 
-.info-tooltip-container {
-  max-width: var(--sys-size-28);
-  padding: var(--sys-size-4) var(--sys-size-5);
-}
+  button.link {
+    border: none;
+    background: none;
+    font: inherit;
 
-.tooltip-link {
-  display: block;
-  margin-top: var(--sys-size-4);
-  color: var(--sys-color-primary);
-  padding-left: 0;
+    &:focus-visible {
+      outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+      outline-offset: 0;
+      border-radius: var(--sys-shape-corner-extra-small);
+    }
+  }
+
+  .info-tooltip-container {
+    max-width: var(--sys-size-28);
+    padding: var(--sys-size-4) var(--sys-size-5);
+  }
+
+  .tooltip-link {
+    display: block;
+    margin-top: var(--sys-size-4);
+    color: var(--sys-color-primary);
+    padding-left: 0;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("././components/relevantDataDisclaimer.css")} */`;
@@ -1255,9 +1260,9 @@ function renderPermissionPrompt(step, disclaimerText) {
   const dialog3 = step.state.sideEffectDialog;
   const title = dialog3.permissionTitle ?? lockedString2(UIStringsNotTranslate2.allowThisAction);
   const description = dialog3.description ? html5`<p class="permission-prompt-description">${renderApprovalDescription(dialog3.description)}</p>` : Lit5.nothing;
-  const code = step.javascriptCode ? html5`<devtools-code-block
+  const code = step.action?.kind === "javascript" ? html5`<devtools-code-block
       class="permission-prompt-code"
-      .code=${step.javascriptCode.trim()}
+      .code=${step.action.code.trim()}
       .codeLang=${"js"}
       .displayNotice=${true}
       .header=${lockedString2(UIStringsNotTranslate2.codeToExecute)}
@@ -1942,9 +1947,10 @@ var UIStringsNotTranslate3 = {
    */
   quotaError: "You reached your limit for AI assistance requests. Try again later.",
   /**
-   * @description The error message when the LLM gets stuck in a loop (max steps reached).
+   * @description Error message shown in the AI assistance chat message when the
+   * agent reaches the per-turn step limit and cannot produce a final summary.
    */
-  maxStepsError: "Seems like I am stuck with the investigation. It would be better if you start over.",
+  maxStepsError: "Reached the step limit for this response. Send a follow-up message to continue.",
   /**
    * @description The error message when the LLM selects context from a different origin.
    */
@@ -2311,7 +2317,10 @@ var DEFAULT_VIEW2 = (input, output, target) => {
     (part, index) => {
       const isLastPart = index === message.parts.length - 1;
       if (part.type === "answer") {
-        return html7`<p>${MarkdownView5.MarkdownView.renderTextAsMarkdown(part.text, input.markdownRenderer, { animate: !input.isReadOnly && input.isLoading && isLastPart && input.isLastMessage })}</p>`;
+        return html7`<p>${MarkdownView5.MarkdownView.renderTextAsMarkdown(part.text, input.markdownRenderer, {
+          animate: !input.isReadOnly && input.isLoading && isLastPart && input.isLastMessage,
+          normalizeClosingFences: true
+        })}</p>`;
       }
       if (part.type === "widget") {
         return html7`${Lit7.Directives.until(renderWidgets(part.widgets, { wrapperClass: "main-widgets-wrapper" }))}`;
@@ -2340,7 +2349,7 @@ function renderStepAction(step) {
   const codeHeadingText = step.output && step.state.type !== "canceled" ? lockedString4(UIStringsNotTranslate3.codeExecuted) : lockedString4(UIStringsNotTranslate3.codeToExecute);
   const code = step.action ? html7`<div class="action-result">
       <devtools-code-block
-        .code=${step.action.trim()}
+        .code=${step.action.code.trim()}
         .codeLang=${"js"}
         .displayNotice=${!Boolean(step.output)}
         .header=${codeHeadingText}
@@ -2364,7 +2373,9 @@ function renderStepDetails({
   isLast
 }) {
   const sideEffects = isLast && step.state.type === "needs_approval" ? renderSideEffectConfirmationUi(step) : Lit7.nothing;
-  const thought = step.thought ? html7`<p>${MarkdownView5.MarkdownView.renderTextAsMarkdown(step.thought, markdownRenderer)}</p>` : Lit7.nothing;
+  const thought = step.thought ? html7`<p>${MarkdownView5.MarkdownView.renderTextAsMarkdown(step.thought, markdownRenderer, {
+    normalizeClosingFences: true
+  })}</p>` : Lit7.nothing;
   const contextDetails = step.contextDetails ? html7`${Lit7.Directives.repeat(
     step.contextDetails,
     (contextDetail) => {
@@ -2503,10 +2514,16 @@ function renderStepBadge({ step, isLast }) {
       .name=${iconName}
     ></devtools-icon>`;
 }
+function isStepEmpty(step) {
+  if (step.state.type === "needs_approval") {
+    return false;
+  }
+  return !step.thought && !step.action && !step.contextDetails;
+}
 function renderStep({ step, markdownRenderer, isLast }) {
   const stepClasses = Lit7.Directives.classMap({
     step: true,
-    empty: !step.thought && !step.action && !step.contextDetails && step.state.type !== "needs_approval",
+    empty: isStepEmpty(step),
     paused: step.state.type === "needs_approval",
     canceled: step.state.type === "canceled"
   });
@@ -11133,7 +11150,6 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
           case AiAssistanceModel8.AiAgent.ResponseType.SIDE_EFFECT: {
             step = stepForCall2(data.callId);
             const approvalStep = step;
-            approvalStep.javascriptCode = data.javascriptCode;
             const promptShownAt = performance.now();
             approvalStep.state = {
               type: "needs_approval",
@@ -11296,9 +11312,10 @@ function getResponseMarkdown(message) {
   const contentParts = ["## AI"];
   for (const part of message.parts) {
     if (part.type === "answer") {
+      const normalizedText = TextUtils4.Markdown.normalizeOverIndentedClosingFences(part.text);
       contentParts.push(`### Answer
 
-${part.text}`);
+${normalizedText}`);
     } else if (part.type === "step") {
       const step = part.step;
       if (step.title) {
@@ -11308,13 +11325,10 @@ ${part.text}`);
         contentParts.push(AiAssistanceModel8.AiConversation.generateContextDetailsMarkdown(step.contextDetails));
       }
       if (step.thought) {
-        contentParts.push(step.thought);
+        contentParts.push(TextUtils4.Markdown.normalizeOverIndentedClosingFences(step.thought));
       }
       if (step.action) {
-        contentParts.push(`**Code executed:**
-\`\`\`
-${step.action.trim()}
-\`\`\``);
+        contentParts.push(AiAssistanceModel8.AiConversation.formatStepActionForMarkdown(step.action));
       }
       if (step.output) {
         contentParts.push(`**Data returned:**
@@ -11461,6 +11475,7 @@ export {
   ViewState,
   WalkthroughUtils_exports as WalkthroughUtils,
   WalkthroughView_exports as WalkthroughView,
+  defaultView,
   getContextTypeString,
   getResponseMarkdown
 };

@@ -696,6 +696,116 @@ export class ObjectTree extends ObjectTreeNodeBase {
         return this.#object;
     }
 }
+export const AUTO_EXPAND_ROW_BUDGET = 30;
+export const AUTO_EXPAND_MAX_DEPTH = 4;
+export const MAX_SEARCH_NODES = 10000;
+export async function autoExpandObjectTree(root, options) {
+    const rowBudget = options?.rowBudget ?? AUTO_EXPAND_ROW_BUDGET;
+    const maxDepth = options?.maxDepth ?? AUTO_EXPAND_MAX_DEPTH;
+    const isCanceled = options?.isCanceled;
+    await root.populateChildrenIfNeeded();
+    if (!root.expanded || isCanceled?.()) {
+        return false;
+    }
+    const rootChildren = Array.from(root.treeNodeChildren());
+    let visibleRows = Math.max(rootChildren.length, root.arrayLength);
+    let frontier = rootChildren.filter(n => n.hasChildren && n.canExpandRecursively);
+    for (let depth = 1; depth < maxDepth && frontier.length > 0; depth++) {
+        // Rule 1: always unwrap a single-child wrapper chain (e.g. {data: {user: ...}}).
+        if (frontier.length === 1 && visibleRows <= rowBudget) {
+            const only = frontier[0];
+            await only.populateChildrenIfNeeded();
+            if (!root.expanded || isCanceled?.()) {
+                return false;
+            }
+            const onlyChildren = Array.from(only.treeNodeChildren());
+            const added = Math.max(onlyChildren.length, only.arrayLength);
+            if (added > 1 && visibleRows + added > rowBudget) {
+                break;
+            }
+            only.expanded = true;
+            visibleRows += added;
+            frontier = onlyChildren.filter(n => n.hasChildren && n.canExpandRecursively);
+            continue;
+        }
+        // Rule 2: level-atomic expansion — expand every node at this depth or none.
+        let addedRows = 0;
+        for (const node of frontier) {
+            await node.populateChildrenIfNeeded();
+            if (!root.expanded || isCanceled?.()) {
+                return false;
+            }
+            const nodeChildren = Array.from(node.treeNodeChildren());
+            addedRows += Math.max(nodeChildren.length, node.arrayLength);
+            if (visibleRows + addedRows > rowBudget) {
+                break;
+            }
+        }
+        if (visibleRows + addedRows > rowBudget) {
+            break;
+        }
+        const nextFrontier = [];
+        for (const node of frontier) {
+            node.expanded = true;
+            for (const child of node.treeNodeChildren()) {
+                if (child.hasChildren && child.canExpandRecursively) {
+                    nextFrontier.push(child);
+                }
+            }
+        }
+        visibleRows += addedRows;
+        frontier = nextFrontier;
+    }
+    root.dispatchEventToListeners("children-changed" /* ObjectTreeNodeBase.Events.CHILDREN_CHANGED */);
+    return true;
+}
+export async function searchObjectTree(root, search, searchConfig, options) {
+    const maxNodes = options?.maxNodes ?? MAX_SEARCH_NODES;
+    const isCanceled = options?.isCanceled;
+    const searchRegex = searchConfig.toSearchRegex(true).regex;
+    const queue = [root];
+    let queueIndex = 0;
+    let visited = 0;
+    while (queueIndex < queue.length && visited < maxNodes) {
+        if (isCanceled?.()) {
+            return false;
+        }
+        const node = queue[queueIndex++];
+        if (!node || !node.canExpandRecursively) {
+            continue;
+        }
+        visited++;
+        await node.populateChildrenIfNeeded();
+        if (isCanceled?.()) {
+            return false;
+        }
+        for (const child of node.treeNodeChildren()) {
+            if (child.hasChildren) {
+                queue.push(child);
+            }
+        }
+    }
+    if (isCanceled?.()) {
+        return false;
+    }
+    search.search(root, options?.jumpBackwards ?? false, (node, closeTag) => {
+        if (closeTag || !searchRegex) {
+            return [];
+        }
+        return node.match(searchRegex);
+    });
+    return true;
+}
+export function revealObjectTreeNode(node) {
+    let current = node.parent;
+    while (current) {
+        if (current instanceof ObjectTreeNode) {
+            current.showAllChildren = true;
+        }
+        current.expanded = true;
+        current = current.parent;
+    }
+}
 class ArrayGroupTreeNode extends ObjectTreeNodeBase {
     #object;
     #range;

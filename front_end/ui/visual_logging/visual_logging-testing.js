@@ -3347,6 +3347,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "panel-by-index-timeline",
   "panel-closeableTabs",
   "panel-deprecated",
+  "panel-tab-order",
   "panel-tabOrder",
   "parameters",
   "parentTreeItem",

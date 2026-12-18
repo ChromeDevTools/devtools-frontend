@@ -56,6 +56,13 @@ location = globalThis.location?.toString() ?? '') {
     const localeData = await Promise.race([timeoutPromise, localeDataTextPromise]);
     i18nInstance.registerLocaleData(locale, localeData);
 }
+/**
+ * Registers empty locale data for the default locale ('en-US') so lookups
+ * resolve directly from each module's `UIStrings` without fetching `en-US.json`.
+ */
+export function registerDefaultLocaleData() {
+    i18nInstance.registerLocaleData(DEFAULT_LOCALE, {});
+}
 export function hasLocaleDataForTest(locale) {
     return i18nInstance.hasLocaleDataForTest(locale);
 }

@@ -1967,6 +1967,9 @@
   "models/trace/insights/LCPDiscovery.ts | fetchPriorityApplied": {
     "message": "fetchpriority=high applied"
   },
+  "models/trace/insights/LCPDiscovery.ts | fetchPriorityOverriddenByImagePreload": {
+    "message": "Preload overrode the image’s fetchpriority=high. Apply it to the preload request."
+  },
   "models/trace/insights/LCPDiscovery.ts | fetchPriorityShouldBeApplied": {
     "message": "fetchpriority=high should be applied"
   },

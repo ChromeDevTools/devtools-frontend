@@ -8,6 +8,7 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
 import * as Badges from '../../models/badges/badges.js';
 import * as LHModel from '../../models/lighthouse/lighthouse.js';
@@ -402,7 +403,7 @@ function toolbarView(input) {
   `;
     // clang-format on
 }
-function defaultView(input, output, target) {
+export function defaultView(input, output, target) {
     // clang-format off
     function renderState() {
         switch (input.state) {
@@ -1858,7 +1859,6 @@ export class AiAssistancePanel extends UI.Panel.Panel {
                     case "side-effect" /* AiAssistanceModel.AiAgent.ResponseType.SIDE_EFFECT */: {
                         step = stepForCall(data.callId);
                         const approvalStep = step;
-                        approvalStep.javascriptCode = data.javascriptCode;
                         const promptShownAt = performance.now();
                         approvalStep.state = {
                             type: 'needs_approval',
@@ -2043,7 +2043,8 @@ export function getResponseMarkdown(message) {
     const contentParts = ['## AI'];
     for (const part of message.parts) {
         if (part.type === 'answer') {
-            contentParts.push(`### Answer\n\n${part.text}`);
+            const normalizedText = TextUtils.Markdown.normalizeOverIndentedClosingFences(part.text);
+            contentParts.push(`### Answer\n\n${normalizedText}`);
         }
         else if (part.type === 'step') {
             const step = part.step;
@@ -2054,10 +2055,10 @@ export function getResponseMarkdown(message) {
                 contentParts.push(AiAssistanceModel.AiConversation.generateContextDetailsMarkdown(step.contextDetails));
             }
             if (step.thought) {
-                contentParts.push(step.thought);
+                contentParts.push(TextUtils.Markdown.normalizeOverIndentedClosingFences(step.thought));
             }
             if (step.action) {
-                contentParts.push(`**Code executed:**\n\`\`\`\n${step.action.trim()}\n\`\`\``);
+                contentParts.push(AiAssistanceModel.AiConversation.formatStepActionForMarkdown(step.action));
             }
             if (step.output) {
                 contentParts.push(`**Data returned:**\n\`\`\`\n${step.output}\n\`\`\``);

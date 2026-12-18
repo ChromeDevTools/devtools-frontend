@@ -1336,784 +1336,6 @@ var ColorSwatch = class extends HTMLElement {
 };
 customElements.define("devtools-color-swatch", ColorSwatch);
 
-// ../../front_end/ui/legacy/components/inline_editor/CSSAngle.ts
-var CSSAngle_exports = {};
-__export(CSSAngle_exports, {
-  CSSAngle: () => CSSAngle,
-  DEFAULT_VIEW: () => DEFAULT_VIEW3
-});
-import * as Platform4 from "../../../../core/platform/platform.js";
-import * as Lit4 from "../../../lit/lit.js";
-import * as UI6 from "../../legacy.js";
-
-// gen/front_end/ui/legacy/components/inline_editor/cssAngle.css.js
-var cssAngle_css_default = `/*
- * Copyright 2021 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-@scope to (devtools-widget > *) {
-  :scope.widget.css-angle-widget {
-    display: inline-block;
-    contain: none;
-  }
-
-  .css-angle {
-    display: inline-block;
-    position: relative;
-    outline: none;
-
-    .preview {
-      display: inline-block;
-    }
-
-    .css-angle-swatch {
-      display: inline-block;
-      contain: none;
-      user-select: none;
-    }
-
-    .popover-css-angle {
-      --override-dial-color: var(--sys-color-neutral-outline);
-
-      position: fixed;
-      z-index: 2;
-    }
-  }
-}
-
-/*# sourceURL=${import.meta.resolve("./cssAngle.css")} */`;
-
-// ../../front_end/ui/legacy/components/inline_editor/CSSAngleEditor.ts
-import * as Common2 from "../../../../core/common/common.js";
-import * as Lit2 from "../../../lit/lit.js";
-import * as VisualLogging5 from "../../../visual_logging/visual_logging.js";
-import * as UI5 from "../../legacy.js";
-
-// gen/front_end/ui/legacy/components/inline_editor/cssAngleEditor.css.js
-var cssAngleEditor_css_default = `/*
- * Copyright 2021 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-:host {
-  --override-dial-color: var(--sys-color-neutral-outline);
-  --clock-dial-length: 6px;
-
-  position: fixed;
-  z-index: 2;
-}
-
-.editor.interacting::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-}
-
-.clock,
-.pointer,
-.center,
-.hand,
-.dial {
-  position: absolute;
-}
-
-.clock {
-  box-sizing: content-box;
-  top: var(--sys-size-4);
-  width: 6em;
-  height: 6em;
-  background-color: var(--sys-color-cdt-base-container);
-  border: 0.5em solid var(--sys-color-neutral-outline);
-  border-radius: 9em;
-  box-shadow:
-    var(--drop-shadow),
-    inset 0 0 var(--sys-size-7) var(--box-shadow-outline-color);
-  transform: translateX(-3em);
-}
-
-.center,
-.hand {
-  box-shadow: 0 0 var(--sys-size-2) var(--box-shadow-outline-color);
-}
-
-.pointer {
-  margin: auto;
-  top: 0;
-  left: -0.4em;
-  right: 0;
-  width: 0;
-  height: 0;
-  border-style: solid;
-  border-width: 0 0.9em 0.9em;
-  border-color: transparent transparent var(--sys-color-neutral-outline)
-    transparent;
-}
-
-.center,
-.hand,
-.dial {
-  margin: auto;
-  inset: 0;
-}
-
-.center {
-  width: 0.7em;
-  height: 0.7em;
-  border-radius: var(--sys-shape-corner-full);
-}
-
-.dial {
-  width: var(--sys-size-2);
-  height: var(--clock-dial-length);
-  background-color: var(--override-dial-color);
-  border-radius: var(--sys-size-1);
-}
-
-.hand {
-  height: 50%;
-  width: 0.3em;
-  background: var(--sys-color-tonal-container);
-}
-
-.hand::before {
-  content: '';
-  display: inline-block;
-  position: absolute;
-  top: -0.6em;
-  left: -0.35em;
-  width: 1em;
-  height: 1em;
-  border-radius: var(--sys-shape-corner-full);
-  cursor: pointer;
-  box-shadow: 0 0 var(--sys-size-3) var(--box-shadow-outline-color);
-}
-
-.hand::before,
-.center {
-  background-color: var(--sys-color-tonal-container);
-}
-
-:host-context(.theme-with-dark-background) .hand::before {
-  /* stylelint-disable-next-line plugin/use_theme_colors */
-  box-shadow: 0 0 var(--sys-size-3) hsl(0deg 0% 0% / 80%);
-}
-
-:host-context(.theme-with-dark-background) .center,
-:host-context(.theme-with-dark-background) .hand {
-  /* stylelint-disable-next-line plugin/use_theme_colors */
-  box-shadow: 0 0 var(--sys-size-2) hsl(0deg 0% 0% / 60%);
-}
-
-:host-context(.theme-with-dark-background) .clock {
-  /* stylelint-disable-next-line plugin/use_theme_colors */
-  background-color: hsl(225deg 5% 27%);
-}
-
-/*# sourceURL=${import.meta.resolve("./cssAngleEditor.css")} */`;
-
-// ../../front_end/ui/legacy/components/inline_editor/CSSAngleUtils.ts
-var CSSAngleUtils_exports = {};
-__export(CSSAngleUtils_exports, {
-  AngleUnit: () => AngleUnit,
-  convertAngleUnit: () => convertAngleUnit,
-  get2DTranslationsForAngle: () => get2DTranslationsForAngle,
-  getAngleFromRadians: () => getAngleFromRadians,
-  getNewAngleFromEvent: () => getNewAngleFromEvent,
-  getNextUnit: () => getNextUnit,
-  getRadiansFromAngle: () => getRadiansFromAngle,
-  parseText: () => parseText,
-  roundAngleByUnit: () => roundAngleByUnit
-});
-import * as Platform3 from "../../../../core/platform/platform.js";
-import * as Geometry4 from "../../../geometry/geometry.js";
-import * as UI4 from "../../legacy.js";
-var CSSAngleRegex = /(?<value>[+-]?\d*\.?\d+)(?<unit>deg|grad|rad|turn)/;
-var AngleUnit = /* @__PURE__ */ ((AngleUnit2) => {
-  AngleUnit2["DEG"] = "deg";
-  AngleUnit2["GRAD"] = "grad";
-  AngleUnit2["RAD"] = "rad";
-  AngleUnit2["TURN"] = "turn";
-  return AngleUnit2;
-})(AngleUnit || {});
-var parseText = (text) => {
-  const result = text.match(CSSAngleRegex);
-  if (!result?.groups) {
-    return null;
-  }
-  return {
-    value: Number(result.groups.value),
-    unit: result.groups.unit
-  };
-};
-var getAngleFromRadians = (rad, targetUnit) => {
-  let value2 = rad;
-  switch (targetUnit) {
-    case "grad" /* GRAD */:
-      value2 = Geometry4.radiansToGradians(rad);
-      break;
-    case "deg" /* DEG */:
-      value2 = Geometry4.radiansToDegrees(rad);
-      break;
-    case "turn" /* TURN */:
-      value2 = Geometry4.radiansToTurns(rad);
-      break;
-  }
-  return {
-    value: value2,
-    unit: targetUnit
-  };
-};
-var getRadiansFromAngle = (angle) => {
-  switch (angle.unit) {
-    case "deg" /* DEG */:
-      return Geometry4.degreesToRadians(angle.value);
-    case "grad" /* GRAD */:
-      return Geometry4.gradiansToRadians(angle.value);
-    case "turn" /* TURN */:
-      return Geometry4.turnsToRadians(angle.value);
-  }
-  return angle.value;
-};
-var get2DTranslationsForAngle = (angle, radius) => {
-  const radian = getRadiansFromAngle(angle);
-  return {
-    translateX: Math.sin(radian) * radius,
-    translateY: -Math.cos(radian) * radius
-  };
-};
-var roundAngleByUnit = (angle) => {
-  let roundedValue = angle.value;
-  switch (angle.unit) {
-    case "deg" /* DEG */:
-    case "grad" /* GRAD */:
-      roundedValue = Math.round(angle.value);
-      break;
-    case "rad" /* RAD */:
-      roundedValue = Math.round(angle.value * 1e4) / 1e4;
-      break;
-    case "turn" /* TURN */:
-      roundedValue = Math.round(angle.value * 100) / 100;
-      break;
-    default:
-      Platform3.assertNever(angle.unit, `Unknown angle unit: ${angle.unit}`);
-  }
-  return {
-    value: roundedValue,
-    unit: angle.unit
-  };
-};
-var getNextUnit = (currentUnit) => {
-  switch (currentUnit) {
-    case "deg" /* DEG */:
-      return "grad" /* GRAD */;
-    case "grad" /* GRAD */:
-      return "rad" /* RAD */;
-    case "rad" /* RAD */:
-      return "turn" /* TURN */;
-    default:
-      return "deg" /* DEG */;
-  }
-};
-var convertAngleUnit = (angle, newUnit) => {
-  if (angle.unit === newUnit) {
-    return angle;
-  }
-  const radian = getRadiansFromAngle(angle);
-  return getAngleFromRadians(radian, newUnit);
-};
-var getNewAngleFromEvent = (angle, event) => {
-  const direction = UI4.UIUtils.getValueModificationDirection(event);
-  if (direction === null) {
-    return;
-  }
-  let diff = direction === "Up" ? Math.PI / 180 : -Math.PI / 180;
-  if (event.shiftKey) {
-    diff *= 10;
-  }
-  const radian = getRadiansFromAngle(angle);
-  return getAngleFromRadians(radian + diff, angle.unit);
-};
-
-// ../../front_end/ui/legacy/components/inline_editor/CSSAngleEditor.ts
-var { render: render2, html: html2, Directives: { styleMap: styleMap2, classMap: classMap2 } } = Lit2;
-var CLOCK_DIAL_LENGTH = 6;
-var DEFAULT_CLOCK_RADIUS = 77 / 2;
-var DEFAULT_VIEW2 = (input, _output, target) => {
-  const clockStyles = {
-    background: input.background
-  };
-  const { translateX, translateY } = get2DTranslationsForAngle(input.angle, input.clockRadius / 2);
-  const handStyles = {
-    transform: `translate(${translateX}px, ${translateY}px) rotate(${input.angle.value}${input.angle.unit})`
-  };
-  const dialRadius = input.clockRadius - CLOCK_DIAL_LENGTH - 3;
-  const dials = [0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
-    const dialPos = get2DTranslationsForAngle({ value: deg, unit: "deg" /* DEG */ }, dialRadius);
-    const dialStyles = {
-      transform: `translate(${dialPos.translateX}px, ${dialPos.translateY}px) rotate(${deg}deg)`
-    };
-    return html2`<span class="dial" style=${styleMap2(dialStyles)}></span>`;
-  });
-  render2(html2`
-    <style>${cssAngleEditor_css_default}</style>
-    <div
-      class=${classMap2({ editor: true, interacting: input.interacting })}
-      jslog=${VisualLogging5.dialog("cssAngleEditor").track({ click: true, drag: true, resize: true, keydown: "Enter|Escape" })}
-    >
-      <span class="pointer"></span>
-      <div
-        class="clock"
-        style=${styleMap2(clockStyles)}
-        @mousedown=${(event) => {
-    event.stopPropagation();
-    input.onStartDrag(
-      event.pageX,
-      event.pageY,
-      event.shiftKey,
-      event.target instanceof Node ? event.target.ownerDocument : null
-    );
-  }}
-        @wheel=${(event) => {
-    event.preventDefault();
-    const newAngle = getNewAngleFromEvent(input.angle, event);
-    if (newAngle) {
-      input.onAngleChange(newAngle);
-    }
-  }}>
-        ${dials}
-        <div class="hand" style=${styleMap2(handStyles)}></div>
-        <span class="center"></span>
-      </div>
-    </div>
-  `, target, { container: { classes: ["css-angle-editor"] } });
-};
-var CSSAngleEditor = class extends UI5.Widget.Widget {
-  #view;
-  #angle = {
-    value: 0,
-    unit: "rad" /* RAD */
-  };
-  #onAngleUpdate;
-  #background = "";
-  #clockRadius = DEFAULT_CLOCK_RADIUS;
-  #interacting = false;
-  #mousemoveThrottler = new Common2.Throttler.Throttler(
-    16.67
-    /* 60fps */
-  );
-  #activeDocument = null;
-  #mousemoveListener = this.#onMousemove.bind(this);
-  #mouseupListener = this.#onMouseup.bind(this);
-  #onStartDrag = this.#startDrag.bind(this);
-  #onWheelAngleChange = (angle) => this.#onAngleUpdate?.(angle);
-  constructor(element, view = DEFAULT_VIEW2) {
-    super(element, { useShadowDom: "pure" });
-    this.#view = view;
-  }
-  get angle() {
-    return this.#angle;
-  }
-  set angle(angle) {
-    if (this.#angle.value === angle.value && this.#angle.unit === angle.unit) {
-      return;
-    }
-    this.#angle = angle;
-    this.requestUpdate();
-  }
-  get onAngleUpdate() {
-    return this.#onAngleUpdate;
-  }
-  set onAngleUpdate(onAngleUpdate) {
-    if (this.#onAngleUpdate === onAngleUpdate) {
-      return;
-    }
-    this.#onAngleUpdate = onAngleUpdate;
-  }
-  get background() {
-    return this.#background;
-  }
-  set background(background) {
-    if (this.#background === background) {
-      return;
-    }
-    this.#background = background;
-    this.requestUpdate();
-  }
-  willHide() {
-    super.willHide();
-    this.#cleanupDragListeners();
-  }
-  #cleanupDragListeners() {
-    if (this.#activeDocument) {
-      this.#activeDocument.removeEventListener("mousemove", this.#mousemoveListener, { capture: true });
-      this.#activeDocument.removeEventListener("mouseup", this.#mouseupListener);
-      this.#activeDocument = null;
-    }
-    if (this.#interacting) {
-      this.#interacting = false;
-      this.requestUpdate();
-    }
-  }
-  #updateAngleFromMousePosition(mouseX, mouseY, shouldSnapToMultipleOf15Degrees) {
-    const clock = this.contentElement.querySelector(".clock");
-    if (!clock || !this.#onAngleUpdate) {
-      return;
-    }
-    const { top, right, bottom, left } = clock.getBoundingClientRect();
-    this.#clockRadius = (right - left) / 2;
-    const clockCenterX = (left + right) / 2;
-    const clockCenterY = (bottom + top) / 2;
-    const radian = -Math.atan2(mouseX - clockCenterX, mouseY - clockCenterY) + Math.PI;
-    if (shouldSnapToMultipleOf15Degrees) {
-      const multipleInRadian = getRadiansFromAngle({
-        value: 15,
-        unit: "deg" /* DEG */
-      });
-      const closestMultipleOf15Degrees = Math.round(radian / multipleInRadian) * multipleInRadian;
-      this.#onAngleUpdate(getAngleFromRadians(closestMultipleOf15Degrees, this.#angle.unit));
-    } else {
-      this.#onAngleUpdate(getAngleFromRadians(radian, this.#angle.unit));
-    }
-  }
-  #startDrag(pageX, pageY, shiftKey, targetDocument) {
-    this.#updateAngleFromMousePosition(pageX, pageY, shiftKey);
-    if (targetDocument) {
-      this.#cleanupDragListeners();
-      this.#activeDocument = targetDocument;
-      this.#interacting = true;
-      this.requestUpdate();
-      targetDocument.addEventListener("mousemove", this.#mousemoveListener, { capture: true });
-      targetDocument.addEventListener("mouseup", this.#mouseupListener, { once: true });
-    }
-  }
-  #onMouseup() {
-    this.#cleanupDragListeners();
-  }
-  #onMousemove(event) {
-    const isPressed = event.buttons === 1;
-    if (!isPressed) {
-      return;
-    }
-    event.preventDefault();
-    void this.#mousemoveThrottler.schedule(() => {
-      this.#updateAngleFromMousePosition(event.pageX, event.pageY, event.shiftKey);
-      return Promise.resolve();
-    });
-  }
-  performUpdate() {
-    this.#view(
-      {
-        angle: this.#angle,
-        background: this.#background,
-        clockRadius: this.#clockRadius,
-        interacting: this.#interacting,
-        onStartDrag: this.#onStartDrag,
-        onAngleChange: this.#onWheelAngleChange
-      },
-      void 0,
-      this.contentElement
-    );
-  }
-};
-
-// ../../front_end/ui/legacy/components/inline_editor/CSSAngleSwatch.ts
-import * as Lit3 from "../../../lit/lit.js";
-
-// gen/front_end/ui/legacy/components/inline_editor/cssAngleSwatch.css.js
-var cssAngleSwatch_css_default = `/*
- * Copyright 2021 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-@scope (.css-angle-swatch) {
-  :scope {
-    display: inline-block;
-    user-select: none;
-  }
-
-  .swatch {
-    box-sizing: content-box;
-    position: relative;
-    display: inline-block;
-    margin-bottom: calc(-1 * var(--sys-size-2));
-    width: 1em;
-    height: 1em;
-    border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
-    border-radius: var(--sys-shape-corner-full);
-    overflow: hidden;
-    cursor: pointer;
-    background-color: var(--sys-color-neutral-container);
-  }
-
-  .mini-hand {
-    position: absolute;
-    margin: auto;
-    inset: 0;
-    height: 55%;
-    width: var(--sys-size-2);
-    background-color: var(--sys-color-tonal-container);
-    border-radius: 5px;
-  }
-}
-
-/*# sourceURL=${import.meta.resolve("./cssAngleSwatch.css")} */`;
-
-// ../../front_end/ui/legacy/components/inline_editor/CSSAngleSwatch.ts
-var { html: html3, Directives: { styleMap: styleMap3 } } = Lit3;
-var SWATCH_WIDTH = 11;
-function renderCSSAngleSwatch(angle, options) {
-  const { translateX, translateY } = get2DTranslationsForAngle(angle, SWATCH_WIDTH / 4);
-  const miniHandStyle = {
-    transform: `translate(${translateX}px, ${translateY}px) rotate(${angle.value}${angle.unit})`
-  };
-  return html3`
-    <span
-      class="css-angle-swatch"
-      @click=${options?.onClick}
-      @mousedown=${options?.onMousedown}
-      @dblclick=${options?.onDblclick}
-    ><style>${cssAngleSwatch_css_default}</style><span class="swatch"><span class="mini-hand" style=${styleMap3(miniHandStyle)}></span></span></span>
-  `;
-}
-
-// ../../front_end/ui/legacy/components/inline_editor/CSSAngle.ts
-var { render: render3, html: html4, nothing, Directives: { styleMap: styleMap4 } } = Lit4;
-var { widget } = UI6.Widget;
-var DEFAULT_ANGLE = {
-  value: 0,
-  unit: "rad" /* RAD */
-};
-var DEFAULT_VIEW3 = (input, _output, target) => {
-  const onIconActivate = (shiftKey) => {
-    if (shiftKey && !input.popoverOpen) {
-      input.onCycleUnit();
-    } else {
-      input.onTogglePopover();
-    }
-  };
-  const onKeydown = (event) => {
-    if (!input.popoverOpen) {
-      if (Platform4.KeyboardUtilities.isEnterOrSpaceKey(event)) {
-        event.consume(true);
-        onIconActivate(event.shiftKey);
-      }
-      return;
-    }
-    if (event.key === "Escape") {
-      event.consume(true);
-      input.onMinify();
-      if (event.currentTarget instanceof HTMLElement) {
-        event.currentTarget.blur();
-      }
-    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-      const newAngle = getNewAngleFromEvent(input.angle, event);
-      if (newAngle) {
-        input.onAngleUpdate(newAngle);
-      }
-      event.consume(true);
-    }
-  };
-  const consume = (event) => event.consume();
-  render3(html4`
-    <style>${cssAngle_css_default}</style>
-    <div class="css-angle" @focusout=${input.onMinify} @keydown=${onKeydown} tabindex="-1">
-      <div class="preview">
-        ${renderCSSAngleSwatch(input.angle, {
-    onClick: (event) => {
-      event.consume();
-      onIconActivate(event.shiftKey);
-    },
-    onMousedown: consume,
-    onDblclick: consume
-  })}
-      </div>
-      ${input.popoverOpen ? html4`
-        <devtools-widget
-          class="popover popover-css-angle"
-          style=${styleMap4({ top: input.popoverStyleTop, left: input.popoverStyleLeft })}
-          ${widget(CSSAngleEditor, { angle: input.angle, onAngleUpdate: input.onAngleUpdate, background: input.contextualBackground })}
-        ></devtools-widget>
-      ` : nothing}
-    </div>
-  `, target, { container: { classes: ["css-angle-widget"] } });
-};
-var CSSAngle = class extends UI6.Widget.Widget {
-  #view;
-  #angle = DEFAULT_ANGLE;
-  #displayedAngle = DEFAULT_ANGLE;
-  #angleText = "";
-  #propertyValue = "";
-  #containingPane;
-  #popoverOpen = false;
-  #popoverStyleTop = "";
-  #popoverStyleLeft = "";
-  #onPopoverToggled;
-  #onValueChanged;
-  #onUnitChanged;
-  #onMinifyingAction = this.minify.bind(this);
-  #onTogglePopover = () => {
-    this.#popoverOpen ? this.minify() : this.popOver();
-  };
-  #onCycleUnit = () => this.#displayNextUnit();
-  #onMinify = () => this.minify();
-  #onAngleUpdate = (angle) => this.updateAngle(angle);
-  constructor(element, view = DEFAULT_VIEW3) {
-    super(element);
-    this.#view = view;
-  }
-  get angleText() {
-    return this.#angleText;
-  }
-  set angleText(angleText) {
-    if (this.#angleText === angleText) {
-      return;
-    }
-    const parsedResult = parseText(angleText);
-    if (!parsedResult) {
-      return;
-    }
-    this.#angleText = angleText;
-    this.#angle = parsedResult;
-    this.#displayedAngle = { ...parsedResult };
-    this.requestUpdate();
-  }
-  get containingPane() {
-    return this.#containingPane;
-  }
-  set containingPane(containingPane) {
-    if (this.#containingPane === containingPane) {
-      return;
-    }
-    if (this.#popoverOpen) {
-      this.#unbindMinifyingAction();
-    }
-    this.#containingPane = containingPane;
-    if (this.#popoverOpen) {
-      this.#bindMinifyingAction();
-    }
-  }
-  get propertyValue() {
-    return this.#propertyValue;
-  }
-  set propertyValue(value2) {
-    if (this.#propertyValue === value2) {
-      return;
-    }
-    this.#propertyValue = value2;
-    this.requestUpdate();
-  }
-  get onPopoverToggled() {
-    return this.#onPopoverToggled;
-  }
-  set onPopoverToggled(callback) {
-    this.#onPopoverToggled = callback;
-  }
-  get onValueChanged() {
-    return this.#onValueChanged;
-  }
-  set onValueChanged(callback) {
-    this.#onValueChanged = callback;
-  }
-  get onUnitChanged() {
-    return this.#onUnitChanged;
-  }
-  set onUnitChanged(callback) {
-    this.#onUnitChanged = callback;
-  }
-  willHide() {
-    super.willHide();
-    this.minify();
-  }
-  // We bind and unbind mouse event listeners upon popping over and minifying,
-  // because we anticipate most of the time this widget is minified even when
-  // it's attached to the DOM tree.
-  popOver() {
-    if (!this.#containingPane) {
-      return;
-    }
-    const angleElement = this.contentElement.querySelector(".css-angle");
-    const swatchElement = this.contentElement.querySelector(".css-angle-swatch");
-    if (!angleElement || !swatchElement) {
-      return;
-    }
-    this.#onPopoverToggled?.(true, this);
-    this.#bindMinifyingAction();
-    const miniIconBottom = swatchElement.getBoundingClientRect().bottom;
-    const miniIconLeft = swatchElement.getBoundingClientRect().left;
-    if (miniIconBottom && miniIconLeft) {
-      const offsetTop = this.#containingPane.getBoundingClientRect().top;
-      const offsetLeft = this.#containingPane.getBoundingClientRect().left;
-      this.#popoverStyleTop = `${miniIconBottom - offsetTop}px`;
-      this.#popoverStyleLeft = `${miniIconLeft - offsetLeft}px`;
-    }
-    this.#popoverOpen = true;
-    this.requestUpdate();
-    angleElement.focus();
-  }
-  minify() {
-    if (!this.#popoverOpen) {
-      return;
-    }
-    this.#popoverOpen = false;
-    this.#onPopoverToggled?.(false, this);
-    this.#unbindMinifyingAction();
-    this.requestUpdate();
-  }
-  updateProperty(value2) {
-    this.propertyValue = value2;
-  }
-  updateAngle(angle) {
-    this.#displayedAngle = roundAngleByUnit(convertAngleUnit(angle, this.#displayedAngle.unit));
-    this.#angle = this.#displayedAngle;
-    this.#angleText = `${this.#angle.value}${this.#angle.unit}`;
-    this.#onValueChanged?.(this.#angleText, this);
-    this.performUpdate();
-  }
-  #displayNextUnit() {
-    const nextUnit = getNextUnit(this.#displayedAngle.unit);
-    this.#displayedAngle = roundAngleByUnit(convertAngleUnit(this.#angle, nextUnit));
-    this.#angleText = `${this.#displayedAngle.value}${this.#displayedAngle.unit}`;
-    this.#onUnitChanged?.(this.#angleText, this);
-  }
-  #bindMinifyingAction() {
-    document.addEventListener("mousedown", this.#onMinifyingAction);
-    if (this.#containingPane) {
-      this.#containingPane.addEventListener("scroll", this.#onMinifyingAction);
-    }
-  }
-  #unbindMinifyingAction() {
-    document.removeEventListener("mousedown", this.#onMinifyingAction);
-    if (this.#containingPane) {
-      this.#containingPane.removeEventListener("scroll", this.#onMinifyingAction);
-    }
-  }
-  performUpdate() {
-    let contextualBackground = "";
-    if (this.#propertyValue && !this.#propertyValue.match(/url\(.*\)/i)) {
-      contextualBackground = this.#propertyValue;
-    }
-    this.#view(
-      {
-        angle: this.#angle,
-        popoverOpen: this.#popoverOpen,
-        popoverStyleTop: this.#popoverStyleTop,
-        popoverStyleLeft: this.#popoverStyleLeft,
-        contextualBackground,
-        onTogglePopover: this.#onTogglePopover,
-        onCycleUnit: this.#onCycleUnit,
-        onMinify: this.#onMinify,
-        onAngleUpdate: this.#onAngleUpdate
-      },
-      void 0,
-      this.contentElement
-    );
-  }
-};
-
 // ../../front_end/ui/legacy/components/inline_editor/CSSShadowEditor.ts
 var CSSShadowEditor_exports = {};
 __export(CSSShadowEditor_exports, {
@@ -2121,12 +1343,12 @@ __export(CSSShadowEditor_exports, {
   CSSShadowEditor: () => CSSShadowEditor,
   Events: () => Events
 });
-import * as Common3 from "../../../../core/common/common.js";
+import * as Common2 from "../../../../core/common/common.js";
 import * as i18n5 from "../../../../core/i18n/i18n.js";
-import * as Platform5 from "../../../../core/platform/platform.js";
-import * as Geometry5 from "../../../geometry/geometry.js";
-import * as VisualLogging6 from "../../../visual_logging/visual_logging.js";
-import * as UI7 from "../../legacy.js";
+import * as Platform3 from "../../../../core/platform/platform.js";
+import * as Geometry4 from "../../../geometry/geometry.js";
+import * as VisualLogging5 from "../../../visual_logging/visual_logging.js";
+import * as UI4 from "../../legacy.js";
 
 // gen/front_end/ui/legacy/components/inline_editor/cssShadowEditor.css.js
 var cssShadowEditor_css_default = `/*
@@ -2303,8 +1525,8 @@ var CSSLength = class _CSSLength {
     return this.amount + this.unit;
   }
 };
-var CSSShadowEditorBase = Common3.ObjectWrapper.eventMixin(
-  UI7.Widget.VBox
+var CSSShadowEditorBase = Common2.ObjectWrapper.eventMixin(
+  UI4.Widget.VBox
 );
 var CSSShadowEditor = class extends CSSShadowEditorBase {
   typeField;
@@ -2329,7 +1551,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     this.contentElement.tabIndex = 0;
     this.contentElement.setAttribute(
       "jslog",
-      `${VisualLogging6.dialog("cssShadowEditor").parent("mapped").track({ keydown: "Enter|Escape" })}`
+      `${VisualLogging5.dialog("cssShadowEditor").parent("mapped").track({ keydown: "Enter|Escape" })}`
     );
     this.setDefaultFocusedElement(this.contentElement);
     this.typeField = this.contentElement.createChild("div", "shadow-editor-field shadow-editor-flex-field");
@@ -2345,7 +1567,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     const yField = this.contentElement.createChild("div", "shadow-editor-field");
     this.yInput = this.createTextInput(yField, i18nString3(UIStrings3.yOffset), "y-offset");
     this.xySlider = xField.createChild("canvas", "shadow-editor-2D-slider");
-    this.xySlider.setAttribute("jslog", `${VisualLogging6.slider("xy").track({
+    this.xySlider.setAttribute("jslog", `${VisualLogging5.slider("xy").track({
       click: true,
       drag: true,
       keydown: "ArrowUp|ArrowDown|ArrowLeft|ArrowRight"
@@ -2355,7 +1577,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     this.xySlider.tabIndex = -1;
     this.halfCanvasSize = canvasSize / 2;
     this.innerCanvasSize = this.halfCanvasSize - sliderThumbRadius;
-    UI7.UIUtils.installDragHandle(this.xySlider, this.dragStart.bind(this), this.dragMove.bind(this), null, "default");
+    UI4.UIUtils.installDragHandle(this.xySlider, this.dragStart.bind(this), this.dragMove.bind(this), null, "default");
     this.xySlider.addEventListener("keydown", this.onCanvasArrowKey.bind(this), false);
     this.xySlider.addEventListener("blur", this.onCanvasBlur.bind(this), false);
     const blurField = this.contentElement.createChild("div", "shadow-editor-field shadow-editor-flex-field shadow-editor-blur-field");
@@ -2369,7 +1591,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     const label = field.createChild("label", "shadow-editor-label");
     label.textContent = propertyName;
     label.setAttribute("for", propertyName);
-    const textInput = UI7.UIUtils.createInput("shadow-editor-text-input", "text");
+    const textInput = UI4.UIUtils.createInput("shadow-editor-text-input", "text");
     field.appendChild(textInput);
     textInput.id = propertyName;
     textInput.addEventListener("keydown", this.handleValueModification.bind(this), false);
@@ -2378,14 +1600,14 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     textInput.addEventListener("blur", this.onTextBlur.bind(this), false);
     textInput.setAttribute(
       "jslog",
-      `${VisualLogging6.value().track({ change: true, keydown: "ArrowUp|ArrowDown" }).context(jslogContext)}`
+      `${VisualLogging5.value().track({ change: true, keydown: "ArrowUp|ArrowDown" }).context(jslogContext)}`
     );
     return textInput;
   }
   createSlider(field, jslogContext) {
-    const slider2 = UI7.UIUtils.createSlider(0, maxRange, -1);
+    const slider2 = UI4.UIUtils.createSlider(0, maxRange, -1);
     slider2.addEventListener("input", this.onSliderInput.bind(this), false);
-    slider2.setAttribute("jslog", `${VisualLogging6.slider().track({ click: true, drag: true }).context(jslogContext)}`);
+    slider2.setAttribute("jslog", `${VisualLogging5.slider().track({ click: true, drag: true }).context(jslogContext)}`);
     field.appendChild(slider2);
     return slider2;
   }
@@ -2461,7 +1683,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
   }
   handleValueModification(event) {
     const target = event.currentTarget;
-    const modifiedValue = UI7.UIUtils.createReplacementString(target.value, event, customNumberHandler);
+    const modifiedValue = UI4.UIUtils.createReplacementString(target.value, event, customNumberHandler);
     if (!modifiedValue) {
       return;
     }
@@ -2562,11 +1784,11 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
   dragStart(event) {
     this.xySlider.focus();
     this.updateCanvas(true);
-    this.canvasOrigin = new Geometry5.Point(
+    this.canvasOrigin = new Geometry4.Point(
       this.xySlider.getBoundingClientRect().left + this.halfCanvasSize,
       this.xySlider.getBoundingClientRect().top + this.halfCanvasSize
     );
-    const clickedPoint = new Geometry5.Point(event.x - this.canvasOrigin.x, event.y - this.canvasOrigin.y);
+    const clickedPoint = new Geometry4.Point(event.x - this.canvasOrigin.x, event.y - this.canvasOrigin.y);
     const thumbPoint = this.sliderThumbPosition();
     if (clickedPoint.distanceTo(thumbPoint) >= sliderThumbRadius) {
       this.dragMove(event);
@@ -2574,7 +1796,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     return true;
   }
   dragMove(event) {
-    let point = new Geometry5.Point(event.x - this.canvasOrigin.x, event.y - this.canvasOrigin.y);
+    let point = new Geometry4.Point(event.x - this.canvasOrigin.x, event.y - this.canvasOrigin.y);
     if (event.shiftKey) {
       point = this.snapToClosestDirection(point);
     }
@@ -2588,7 +1810,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
       if (!event.altKey) {
         this.model.setOffsetX(new CSSLength(newX, this.model.offsetX().unit || defaultUnit));
       }
-      if (!UI7.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event)) {
+      if (!UI4.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event)) {
         this.model.setOffsetY(new CSSLength(newY, this.model.offsetY().unit || defaultUnit));
       }
     }
@@ -2621,7 +1843,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     event.consume(true);
     if (shiftX) {
       const offsetX = this.model.offsetX();
-      const newAmount = Platform5.NumberUtilities.clamp(offsetX.amount + shiftX, -maxRange, maxRange);
+      const newAmount = Platform3.NumberUtilities.clamp(offsetX.amount + shiftX, -maxRange, maxRange);
       if (newAmount === offsetX.amount) {
         return;
       }
@@ -2631,7 +1853,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     }
     if (shiftY) {
       const offsetY = this.model.offsetY();
-      const newAmount = Platform5.NumberUtilities.clamp(offsetY.amount + shiftY, -maxRange, maxRange);
+      const newAmount = Platform3.NumberUtilities.clamp(offsetY.amount + shiftY, -maxRange, maxRange);
       if (newAmount === offsetY.amount) {
         return;
       }
@@ -2644,7 +1866,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
   }
   constrainPoint(point, max) {
     if (Math.abs(point.x) <= max && Math.abs(point.y) <= max) {
-      return new Geometry5.Point(point.x, point.y);
+      return new Geometry4.Point(point.x, point.y);
     }
     return point.scale(max / Math.max(Math.abs(point.x), Math.abs(point.y)));
   }
@@ -2652,10 +1874,10 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
     let minDistance = Number.MAX_VALUE;
     let closestPoint = point;
     const directions = [
-      new Geometry5.Point(0, -1),
-      new Geometry5.Point(1, -1),
-      new Geometry5.Point(1, 0),
-      new Geometry5.Point(1, 1)
+      new Geometry4.Point(0, -1),
+      new Geometry4.Point(1, -1),
+      new Geometry4.Point(1, 0),
+      new Geometry4.Point(1, 1)
       // Southeast
     ];
     for (const direction of directions) {
@@ -2671,7 +1893,7 @@ var CSSShadowEditor = class extends CSSShadowEditorBase {
   sliderThumbPosition() {
     const x = this.model.offsetX().amount / maxRange * this.innerCanvasSize;
     const y = this.model.offsetY().amount / maxRange * this.innerCanvasSize;
-    return this.constrainPoint(new Geometry5.Point(x, y), this.innerCanvasSize);
+    return this.constrainPoint(new Geometry4.Point(x, y), this.innerCanvasSize);
   }
 };
 var Events = /* @__PURE__ */ ((Events4) => {
@@ -2697,7 +1919,7 @@ var ValueChangedEvent = class _ValueChangedEvent extends Event {
 var PositionAreaEditor_exports = {};
 __export(PositionAreaEditor_exports, {
   Axis: () => Axis,
-  DEFAULT_VIEW: () => DEFAULT_VIEW4,
+  DEFAULT_VIEW: () => DEFAULT_VIEW2,
   Events: () => Events2,
   Keyword: () => Keyword,
   Mode: () => Mode,
@@ -2706,11 +1928,11 @@ __export(PositionAreaEditor_exports, {
   stringifyPositionArea: () => stringifyPositionArea
 });
 import "../../../kit/kit.js";
-import * as Common4 from "../../../../core/common/common.js";
+import * as Common3 from "../../../../core/common/common.js";
 import * as i18n7 from "../../../../core/i18n/i18n.js";
-import * as Lit5 from "../../../lit/lit.js";
-import * as VisualLogging7 from "../../../visual_logging/visual_logging.js";
-import * as UI8 from "../../legacy.js";
+import * as Lit2 from "../../../lit/lit.js";
+import * as VisualLogging6 from "../../../visual_logging/visual_logging.js";
+import * as UI5 from "../../legacy.js";
 
 // gen/front_end/ui/legacy/components/inline_editor/positionAreaEditor.css.js
 var positionAreaEditor_css_default = `/*
@@ -2982,7 +2204,7 @@ var UIStrings4 = {
 };
 var str_4 = i18n7.i18n.registerUIStrings("ui/legacy/components/inline_editor/PositionAreaEditor.ts", UIStrings4);
 var i18nString4 = i18n7.i18n.getLocalizedString.bind(void 0, str_4);
-var { Directives, html: html5, nothing: nothing2, render: render4 } = Lit5;
+var { Directives, html: html2, nothing, render: render2 } = Lit2;
 var { repeat } = Directives;
 var Mode = /* @__PURE__ */ ((Mode2) => {
   Mode2["PHYSICAL"] = "physical";
@@ -3175,15 +2397,15 @@ var ALIGNMENT_VALUES = [
   { value: "stretch", iconName: "align-self-stretch" },
   { value: "anchor-center", iconName: "center-focus-weak" }
 ];
-var DEFAULT_VIEW4 = (input, output, target) => {
+var DEFAULT_VIEW2 = (input, output, target) => {
   const container = {
     attributes: {
       tabindex: "0",
-      jslog: `${VisualLogging7.dialog("position-area-editor").parent("mapped").track({ keydown: "Enter|Escape" })}`
+      jslog: `${VisualLogging6.dialog("position-area-editor").parent("mapped").track({ keydown: "Enter|Escape" })}`
     }
   };
   if (!input.area) {
-    render4(nothing2, target, { container });
+    render2(nothing, target, { container });
     return;
   }
   const x = input.area.primaryAxis === "inline" /* INLINE */ ? input.area.first : input.area.second;
@@ -3347,11 +2569,11 @@ var DEFAULT_VIEW4 = (input, output, target) => {
       { mode: "logical" /* LOGICAL */, label: i18nString4(UIStrings4.logical) },
       { mode: "auto" /* AUTO */, label: i18nString4(UIStrings4.auto) }
     ];
-    return html5`
+    return html2`
       <fieldset class="chip-radio-group" aria-label=${i18nString4(UIStrings4.mode)}>
         ${modes.map(({ mode, label }) => {
       const id = `mode-${mode}`;
-      return html5`
+      return html2`
                 <input
                   type="radio"
                   id=${id}
@@ -3362,7 +2584,7 @@ var DEFAULT_VIEW4 = (input, output, target) => {
                 >
                 <label
                   for=${id}
-                  jslog=${VisualLogging7.toggle(mode).track({ click: true })}
+                  jslog=${VisualLogging6.toggle(mode).track({ click: true })}
                 >${label}</label>
               `;
     })}
@@ -3377,25 +2599,25 @@ var DEFAULT_VIEW4 = (input, output, target) => {
       "property-value": true,
       "not-authored": notAuthored
     });
-    return html5`
+    return html2`
       <div class=axis-section>
         <div class=axis-header>
           <div class=property>
             <span class=property-name>${propertyName}:</span>
-            ${shownValue ? html5`<span class=${valueClasses}><span class=property-keyword>${shownValue}</span></span>` : nothing2}
+            ${shownValue ? html2`<span class=${valueClasses}><span class=property-keyword>${shownValue}</span></span>` : nothing}
           </div>
         </div>
         <div class=${Directives.classMap({ "alignment-buttons": true, "justify-self": propertyName === "justify-self" })}>
           ${ALIGNMENT_VALUES.map(({ value: value2, iconName }) => {
       const selected = authoredValue === value2;
       const title = selected ? i18nString4(UIStrings4.deselectButton, { propertyName, propertyValue: value2 }) : i18nString4(UIStrings4.selectButton, { propertyName, propertyValue: value2 });
-      return html5`
+      return html2`
               <button
                 type="button"
                 title=${title}
                 class=${Directives.classMap({ "alignment-button": true, selected })}
                 aria-pressed=${selected}
-                jslog=${VisualLogging7.item(`${propertyName}-${value2}`).track({ click: true })}
+                jslog=${VisualLogging6.item(`${propertyName}-${value2}`).track({ click: true })}
                 @click=${() => input.onPropertyChange?.(propertyName, selected ? void 0 : value2)}>
                 <devtools-icon name=${iconName}></devtools-icon>
               </button>
@@ -3404,13 +2626,13 @@ var DEFAULT_VIEW4 = (input, output, target) => {
         </div>
       </div>`;
   }
-  render4(
-    html5`
+  render2(
+    html2`
     <style>${positionAreaEditor_css_default}</style>
     <div class=property aria-live="polite" aria-atomic="true">
       <span class=property-name>position-area:</span>
       <span class=property-value>${propertyValue.split(" ").map(
-      (keyword, i) => html5`${i > 0 ? " " : ""}<span class=property-keyword>${keyword}</span>`
+      (keyword, i) => html2`${i > 0 ? " " : ""}<span class=property-keyword>${keyword}</span>`
     )}</span>
     </div>
     <div class=position-area-builder
@@ -3418,7 +2640,7 @@ var DEFAULT_VIEW4 = (input, output, target) => {
         aria-label=${i18nString4(UIStrings4.positionAreaGrid)}
         aria-description=${i18nString4(UIStrings4.positionAreaGridDescription)}
         aria-multiselectable="true"
-        jslog=${VisualLogging7.canvas("position-area-grid").track({ click: true, drag: true, keydown: "ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Space" })}
+        jslog=${VisualLogging6.canvas("position-area-grid").track({ click: true, drag: true, keydown: "ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Space" })}
         data-x-start=${x.start} data-x-end=${x.end} data-y-start=${y.start} data-y-end=${y.end}
         @pointerdown=${onPointerDown}
         @pointermove=${onPointerMove}
@@ -3429,7 +2651,7 @@ var DEFAULT_VIEW4 = (input, output, target) => {
       const isFocused = cellX === focusedX && cellY === focusedY;
       const isSelected = cellX >= x.start && cellX <= x.end && cellY >= y.start && cellY <= y.end;
       const cellTitle = getCellTitle(cellX, cellY);
-      return html5`
+      return html2`
          <div
            role="gridcell"
            data-x=${cellX}
@@ -3451,7 +2673,7 @@ var DEFAULT_VIEW4 = (input, output, target) => {
             .checked=${selfChecked}
             .indeterminate=${selfIndeterminate}
             ?disabled=${selfDisabled}
-            jslog=${VisualLogging7.toggle("self").track({ change: true })}
+            jslog=${VisualLogging6.toggle("self").track({ change: true })}
             @change=${(e) => input.onSelfChange(e.target.checked)}>
             <span class="self-checkbox-label source-code">self</span>
           </devtools-checkbox>
@@ -3472,15 +2694,15 @@ var Events2 = /* @__PURE__ */ ((Events4) => {
   Events4["PROPERTY_CHANGED"] = "propertyChanged";
   return Events4;
 })(Events2 || {});
-var PositionAreaEditorBase = Common4.ObjectWrapper.eventMixin(
-  UI8.Widget.VBox
+var PositionAreaEditorBase = Common3.ObjectWrapper.eventMixin(
+  UI5.Widget.VBox
 );
 var PositionAreaEditor = class extends PositionAreaEditorBase {
   #view;
   #area;
   #properties = /* @__PURE__ */ new Map();
   #inProgressSelection;
-  constructor(element, view = DEFAULT_VIEW4) {
+  constructor(element, view = DEFAULT_VIEW2) {
     super(element);
     this.setDefaultFocusedElement(this.contentElement);
     this.#view = view;
@@ -3656,10 +2878,10 @@ __export(SwatchPopoverHelper_exports, {
   Events: () => Events3,
   SwatchPopoverHelper: () => SwatchPopoverHelper
 });
-import * as Common5 from "../../../../core/common/common.js";
-import * as Platform6 from "../../../../core/platform/platform.js";
-import * as VisualLogging8 from "../../../visual_logging/visual_logging.js";
-import * as UI9 from "../../legacy.js";
+import * as Common4 from "../../../../core/common/common.js";
+import * as Platform4 from "../../../../core/platform/platform.js";
+import * as VisualLogging7 from "../../../visual_logging/visual_logging.js";
+import * as UI6 from "../../legacy.js";
 
 // gen/front_end/ui/legacy/components/inline_editor/swatchPopover.css.js
 var swatchPopover_css_default = `/*
@@ -3687,7 +2909,7 @@ var swatchPopover_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./swatchPopover.css")} */`;
 
 // ../../front_end/ui/legacy/components/inline_editor/SwatchPopoverHelper.ts
-var SwatchPopoverHelper = class extends Common5.ObjectWrapper.ObjectWrapper {
+var SwatchPopoverHelper = class extends Common4.ObjectWrapper.ObjectWrapper {
   popover;
   hideProxy;
   boundOnKeyDown;
@@ -3699,10 +2921,10 @@ var SwatchPopoverHelper = class extends Common5.ObjectWrapper.ObjectWrapper {
   focusRestorer;
   constructor() {
     super();
-    this.popover = new UI9.GlassPane.GlassPane();
+    this.popover = new UI6.GlassPane.GlassPane();
     this.popover.contentElement.classList.add("swatch-popover");
-    this.popover.setSizeBehavior(UI9.GlassPane.SizeBehavior.MEASURE_CONTENT);
-    this.popover.setMarginBehavior(UI9.GlassPane.MarginBehavior.DEFAULT_MARGIN);
+    this.popover.setSizeBehavior(UI6.GlassPane.SizeBehavior.MEASURE_CONTENT);
+    this.popover.setMarginBehavior(UI6.GlassPane.MarginBehavior.DEFAULT_MARGIN);
     this.popover.element.addEventListener("mousedown", (e) => e.consume(), false);
     this.hideProxy = this.hide.bind(this, true);
     this.boundOnKeyDown = this.onKeyDown.bind(this);
@@ -3730,7 +2952,7 @@ var SwatchPopoverHelper = class extends Common5.ObjectWrapper.ObjectWrapper {
       }
       this.hide(true);
     }
-    VisualLogging8.setMappedParent(view.contentElement, anchorElement);
+    VisualLogging7.setMappedParent(view.contentElement, anchorElement);
     this.popover.registerRequiredCSS(swatchPopover_css_default);
     this.dispatchEventToListeners("WillShowPopover" /* WILL_SHOW_POPOVER */);
     this.isHidden = false;
@@ -3766,7 +2988,7 @@ var SwatchPopoverHelper = class extends Common5.ObjectWrapper.ObjectWrapper {
     }
     this.view.contentElement.addEventListener("focusout", this.boundFocusOut, false);
     if (!this.focusRestorer) {
-      this.focusRestorer = new UI9.Widget.WidgetFocusRestorer(this.view);
+      this.focusRestorer = new UI6.Widget.WidgetFocusRestorer(this.view);
     }
   }
   hide(commitEdit) {
@@ -3800,7 +3022,7 @@ var SwatchPopoverHelper = class extends Common5.ObjectWrapper.ObjectWrapper {
       event.consume(true);
       return;
     }
-    if (event.key === Platform6.KeyboardUtilities.ESCAPE_KEY) {
+    if (event.key === Platform4.KeyboardUtilities.ESCAPE_KEY) {
       this.hide(false);
       event.consume(true);
     }
@@ -3815,8 +3037,6 @@ export {
   AnimationTimingUI_exports as AnimationTimingUI,
   BezierEditor_exports as BezierEditor,
   BezierUI_exports as BezierUI,
-  CSSAngle_exports as CSSAngle,
-  CSSAngleUtils_exports as CSSAngleUtils,
   CSSLinearEasingModel_exports as CSSLinearEasingModel,
   CSSShadowEditor_exports as CSSShadowEditor,
   ColorSwatch_exports as ColorSwatch,

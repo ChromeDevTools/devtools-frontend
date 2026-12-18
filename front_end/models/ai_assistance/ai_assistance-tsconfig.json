@@ -99,6 +99,7 @@
     "../../../../../../front_end/models/ai_assistance/tools/GetTraceMainThreadSummary.ts",
     "../../../../../../front_end/models/ai_assistance/tools/GetTraceNetworkSummary.ts",
     "../../../../../../front_end/models/ai_assistance/tools/GetTraceResourceContent.ts",
+    "../../../../../../front_end/models/ai_assistance/tools/GetWebMcpToolCalls.ts",
     "../../../../../../front_end/models/ai_assistance/tools/GetWebMcpToolDetails.ts",
     "../../../../../../front_end/models/ai_assistance/tools/ListCookies.ts",
     "../../../../../../front_end/models/ai_assistance/tools/ListNetworkRequests.ts",

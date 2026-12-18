@@ -5,6 +5,7 @@
 import './CodeBlock.js';
 import './MarkdownImage.js';
 import '../../kit/kit.js';
+import * as TextUtils from '../../../core/text_utils/text_utils.js';
 import * as Marked from '../../../third_party/marked/marked.js';
 import * as Lit from '../../lit/lit.js';
 import * as VisualLogging from '../../visual_logging/visual_logging.js';
@@ -455,10 +456,18 @@ export class MarkdownInsightRenderer extends MarkdownLitRenderer {
         return super.templateForToken(token);
     }
 }
-export function renderTextAsMarkdown(text, markdownRenderer = new MarkdownLitRenderer(), { animate, ref: refFn } = {}) {
+/**
+ * Renders Markdown text into a `<devtools-markdown-view>` template, falling back
+ * to plain text when lexing or rendering throws.
+ *
+ * Set `normalizeClosingFences` to `true` for LLM-generated Markdown so
+ * over-indented closing code fences are dedented before lexing.
+ */
+export function renderTextAsMarkdown(text, markdownRenderer = new MarkdownLitRenderer(), { animate, ref: refFn, normalizeClosingFences } = {}) {
     let tokens = [];
     try {
-        tokens = Marked.Marked.lexer(text);
+        const markdownText = normalizeClosingFences ? TextUtils.Markdown.normalizeOverIndentedClosingFences(text) : text;
+        tokens = Marked.Marked.lexer(markdownText);
         for (const token of tokens) {
             // Try to render all the tokens to make sure that
             // they all have a template defined for them. If there

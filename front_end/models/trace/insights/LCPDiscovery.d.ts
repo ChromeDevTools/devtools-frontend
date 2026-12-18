@@ -29,6 +29,13 @@ export declare const UIStrings: {
      */
     readonly fetchPriorityShouldBeAppliedToImagePreload: 'fetchpriority=high should be applied to the image preload request';
     /**
+     * @description Checklist item label in the LCP request discovery insight of the Performance panel
+     * sidebar telling the user that a preload request overrode fetchpriority=high on the LCP image
+     * element and must set fetchpriority=high itself. "fetchpriority=high" is an HTML attribute-value
+     * pair and should not be translated.
+     */
+    readonly fetchPriorityOverriddenByImagePreload: 'Preload overrode the image’s fetchpriority=high. Apply it to the preload request.';
+    /**
      * @description Text to tell the user that the LCP request is discoverable in the initial document.
      */
     readonly requestDiscoverable: 'Request is discoverable in initial document';

@@ -36,6 +36,7 @@ export interface PanelViewOutput {
     chatView?: ChatView;
 }
 type View = (input: ViewInput, output: PanelViewOutput, target: HTMLElement) => void;
+export declare function defaultView(input: ViewInput, output: PanelViewOutput, target: HTMLElement): void;
 export declare class AiAssistancePanel extends UI.Panel.Panel {
     #private;
     static panelName: string;

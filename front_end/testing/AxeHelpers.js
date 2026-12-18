@@ -34,9 +34,6 @@ export const DISABLED_RULES = {
     'aria-allowed-role': {
         enabled: false,
     },
-    'aria-dpub-role-fallback': {
-        enabled: false,
-    },
     'audio-caption': {
         enabled: false,
     },
@@ -104,9 +101,6 @@ export const DISABLED_RULES = {
         enabled: false,
     },
     'video-caption': {
-        enabled: false,
-    },
-    'video-description': {
         enabled: false,
     },
     'valid-lang': {

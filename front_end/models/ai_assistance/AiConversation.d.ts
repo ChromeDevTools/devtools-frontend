@@ -8,7 +8,7 @@ import type * as NetworkTimeCalculator from '../network_time_calculator/network_
 import { type AllowedOriginResult, type ContextDetail, type ConversationContext, type MultimodalInput, type ResponseData } from './agents/AiAgent.js';
 import type { AlwaysAllowedTools } from './AlwaysAllowedTools.js';
 import type { ChangeManager } from './ChangeManager.js';
-import { type OriginLockState } from './tools/Tool.js';
+import { type OriginLockState, type StepAction } from './tools/Tool.js';
 type AiHistoryStorage = AiUtils.AiHistoryStorage.AiHistoryStorage;
 type ConversationType = AiUtils.AiHistoryStorage.ConversationType;
 type SerializedConversation = AiUtils.AiHistoryStorage.SerializedConversation;
@@ -22,6 +22,7 @@ export declare const CONTEXT_TITLE = "Analyzing data";
  */
 export declare const ALLOWED_PAGE_NAVIGATIONS: Platform.DevToolsPath.UrlString[];
 export declare function generateContextDetailsMarkdown(details: ContextDetail[]): string;
+export declare function formatStepActionForMarkdown(action: StepAction): string;
 export interface AiConversationOptions {
     type: ConversationType;
     data?: ResponseData[];

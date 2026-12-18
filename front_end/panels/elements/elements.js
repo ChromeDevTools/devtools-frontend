@@ -10,7 +10,7 @@ __export(InspectElementModeController_exports, {
   InspectElementModeController: () => InspectElementModeController,
   ToggleSearchActionDelegate: () => ToggleSearchActionDelegate
 });
-import * as Common16 from "../../core/common/common.js";
+import * as Common17 from "../../core/common/common.js";
 import * as Root6 from "../../core/root/root.js";
 import * as SDK19 from "../../core/sdk/sdk.js";
 
@@ -2764,9 +2764,9 @@ var Runtime;
 })(Runtime || (Runtime = {}));
 
 // ../../front_end/panels/elements/InspectElementModeController.ts
-import * as UI23 from "../../ui/legacy/legacy.js";
+import * as UI26 from "../../ui/legacy/legacy.js";
 import * as SettingsUI8 from "../../ui/settings/settings.js";
-import * as VisualLogging17 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging18 from "../../ui/visual_logging/visual_logging.js";
 
 // ../../front_end/panels/elements/ElementsPanel.ts
 var ElementsPanel_exports = {};
@@ -2779,18 +2779,18 @@ __export(ElementsPanel_exports, {
   PseudoStateMarkerDecorator: () => PseudoStateMarkerDecorator,
   SidebarPaneTabId: () => SidebarPaneTabId
 });
-import * as Common15 from "../../core/common/common.js";
+import * as Common16 from "../../core/common/common.js";
 import * as Host7 from "../../core/host/host.js";
 import * as i18n40 from "../../core/i18n/i18n.js";
-import * as Platform10 from "../../core/platform/platform.js";
+import * as Platform12 from "../../core/platform/platform.js";
 import * as Root5 from "../../core/root/root.js";
 import * as SDK18 from "../../core/sdk/sdk.js";
 import * as ComputedStyle3 from "../../models/computed_style/computed_style.js";
 import * as ElementsModel from "../../models/elements/elements.js";
 import * as PanelCommon from "../common/common.js";
-import * as UI22 from "../../ui/legacy/legacy.js";
+import * as UI25 from "../../ui/legacy/legacy.js";
 import * as SettingsUI7 from "../../ui/settings/settings.js";
-import * as VisualLogging16 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging17 from "../../ui/visual_logging/visual_logging.js";
 
 // ../../front_end/panels/elements/AccessibilityTreeView.ts
 var AccessibilityTreeView_exports = {};
@@ -3121,13 +3121,13 @@ __export(ColorSwatchPopoverIcon_exports, {
   ShadowEvents: () => ShadowEvents,
   ShadowSwatchPopoverHelper: () => ShadowSwatchPopoverHelper
 });
-import * as Common7 from "../../core/common/common.js";
+import * as Common8 from "../../core/common/common.js";
 import * as i18n20 from "../../core/i18n/i18n.js";
-import * as Platform5 from "../../core/platform/platform.js";
+import * as Platform7 from "../../core/platform/platform.js";
 import * as Bindings4 from "../../models/bindings/bindings.js";
 import * as ColorPicker2 from "../../ui/legacy/components/color_picker/color_picker.js";
 import * as InlineEditor3 from "../../ui/legacy/components/inline_editor/inline_editor.js";
-import * as UI12 from "../../ui/legacy/legacy.js";
+import * as UI15 from "../../ui/legacy/legacy.js";
 
 // ../../front_end/panels/elements/PropertyRenderer.ts
 var PropertyRenderer_exports = {};
@@ -3135,7 +3135,7 @@ __export(PropertyRenderer_exports, {
   BinOpRenderer: () => BinOpRenderer,
   CSSPropertyValueWidget: () => CSSPropertyValueWidget,
   DEFAULT_CSS_PROPERTY_VALUE_VIEW: () => DEFAULT_CSS_PROPERTY_VALUE_VIEW,
-  DEFAULT_VIEW: () => DEFAULT_VIEW7,
+  DEFAULT_VIEW: () => DEFAULT_VIEW9,
   EditableContent: () => EditableContent,
   Highlighting: () => Highlighting,
   Renderer: () => Renderer,
@@ -3148,13 +3148,13 @@ __export(PropertyRenderer_exports, {
   precedingSpace: () => precedingSpace,
   rendererBase: () => rendererBase
 });
-import * as Common6 from "../../core/common/common.js";
+import * as Common7 from "../../core/common/common.js";
 import * as i18n18 from "../../core/i18n/i18n.js";
 import * as SDK7 from "../../core/sdk/sdk.js";
 import * as Components4 from "../../ui/legacy/components/utils/utils.js";
-import * as UI11 from "../../ui/legacy/legacy.js";
-import { AsyncDirective as AsyncDirective2, Directives as Directives7, html as html13, nothing as nothing6, render as render8 } from "../../ui/lit/lit.js";
-import * as VisualLogging9 from "../../ui/visual_logging/visual_logging.js";
+import * as UI14 from "../../ui/legacy/legacy.js";
+import { AsyncDirective as AsyncDirective2, Directives as Directives7, html as html16, nothing as nothing7, render as render10 } from "../../ui/lit/lit.js";
+import * as VisualLogging10 from "../../ui/visual_logging/visual_logging.js";
 
 // ../../front_end/panels/elements/ImagePreviewPopover.ts
 var ImagePreviewPopover_exports = {};
@@ -3216,7 +3216,7 @@ __export(StylesSidebarPane_exports, {
   ActionDelegate: () => ActionDelegate,
   ButtonProvider: () => ButtonProvider2,
   CSSPropertyPrompt: () => CSSPropertyPrompt,
-  DEFAULT_VIEW: () => DEFAULT_VIEW6,
+  DEFAULT_VIEW: () => DEFAULT_VIEW8,
   Events: () => Events,
   FUNCTION_SECTION_NAME: () => FUNCTION_SECTION_NAME,
   REGISTERED_PROPERTY_SECTION_NAME: () => REGISTERED_PROPERTY_SECTION_NAME,
@@ -3229,10 +3229,10 @@ __export(StylesSidebarPane_exports, {
 });
 import "../../ui/kit/kit.js";
 import "../../ui/legacy/legacy.js";
-import * as Common5 from "../../core/common/common.js";
+import * as Common6 from "../../core/common/common.js";
 import * as Host4 from "../../core/host/host.js";
 import * as i18n16 from "../../core/i18n/i18n.js";
-import * as Platform4 from "../../core/platform/platform.js";
+import * as Platform6 from "../../core/platform/platform.js";
 import * as Root3 from "../../core/root/root.js";
 import * as SDK6 from "../../core/sdk/sdk.js";
 import * as TextUtils5 from "../../core/text_utils/text_utils.js";
@@ -3243,10 +3243,10 @@ import * as CodeMirror from "../../third_party/codemirror.next/codemirror.next.j
 import * as TextEditor2 from "../../ui/components/text_editor/text_editor.js";
 import * as InlineEditor2 from "../../ui/legacy/components/inline_editor/inline_editor.js";
 import * as Components3 from "../../ui/legacy/components/utils/utils.js";
-import * as UI10 from "../../ui/legacy/legacy.js";
-import { AsyncDirective, Directives as Directives6, html as html12, nothing as nothing5, render as render7 } from "../../ui/lit/lit.js";
+import * as UI13 from "../../ui/legacy/legacy.js";
+import { AsyncDirective, Directives as Directives6, html as html15, nothing as nothing6, render as render9 } from "../../ui/lit/lit.js";
 import * as SettingsUI3 from "../../ui/settings/settings.js";
-import * as VisualLogging8 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging9 from "../../ui/visual_logging/visual_logging.js";
 import * as PanelsCommon2 from "../common/common.js";
 import * as PanelUtils2 from "../utils/utils.js";
 import * as ElementsComponents4 from "./components/components.js";
@@ -3484,14 +3484,14 @@ var ButtonProvider = class _ButtonProvider {
 // ../../front_end/panels/elements/StyleEditorWidget.ts
 var StyleEditorWidget_exports = {};
 __export(StyleEditorWidget_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW4,
+  DEFAULT_VIEW: () => DEFAULT_VIEW6,
   StyleEditorWidget: () => StyleEditorWidget
 });
 import "../../ui/kit/kit.js";
 import * as Elements2 from "../../models/elements/elements.js";
-import * as UI8 from "../../ui/legacy/legacy.js";
-import { Directives as Directives4, html as html10, nothing as nothing3, render as render5 } from "../../ui/lit/lit.js";
-import * as VisualLogging6 from "../../ui/visual_logging/visual_logging.js";
+import * as UI11 from "../../ui/legacy/legacy.js";
+import { Directives as Directives4, html as html13, nothing as nothing4, render as render7 } from "../../ui/lit/lit.js";
+import * as VisualLogging7 from "../../ui/visual_logging/visual_logging.js";
 
 // ../../front_end/panels/elements/StylePropertyTreeElement.ts
 var StylePropertyTreeElement_exports = {};
@@ -3529,10 +3529,10 @@ __export(StylePropertyTreeElement_exports, {
   getPropertyRenderers: () => getPropertyRenderers,
   handleVarDefinitionActivate: () => handleVarDefinitionActivate
 });
-import * as Common2 from "../../core/common/common.js";
+import * as Common3 from "../../core/common/common.js";
 import * as Host from "../../core/host/host.js";
 import * as i18n9 from "../../core/i18n/i18n.js";
-import * as Platform from "../../core/platform/platform.js";
+import * as Platform3 from "../../core/platform/platform.js";
 import * as SDK4 from "../../core/sdk/sdk.js";
 import * as TextUtils from "../../core/text_utils/text_utils.js";
 import * as Badges from "../../models/badges/badges.js";
@@ -3542,16 +3542,16 @@ import * as Tooltips from "../../ui/components/tooltips/tooltips.js";
 import { createIcon } from "../../ui/kit/kit.js";
 import * as ColorPicker from "../../ui/legacy/components/color_picker/color_picker.js";
 import * as InlineEditor from "../../ui/legacy/components/inline_editor/inline_editor.js";
-import * as UI7 from "../../ui/legacy/legacy.js";
+import * as UI10 from "../../ui/legacy/legacy.js";
 import {
   Directives as Directives3,
-  html as html9,
+  html as html12,
   i18nTemplate as litI18nTemplate,
-  nothing as nothing2,
-  render as render4
+  nothing as nothing3,
+  render as render6
 } from "../../ui/lit/lit.js";
 import * as SettingsUI from "../../ui/settings/settings.js";
-import * as VisualLogging5 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging6 from "../../ui/visual_logging/visual_logging.js";
 
 // ../../front_end/panels/elements/ColorMixSwatch.ts
 var ColorMixSwatch_exports = {};
@@ -3594,6 +3594,793 @@ function renderColorMixSwatch(input) {
 // ../../front_end/panels/elements/StylePropertyTreeElement.ts
 import * as ElementsComponents2 from "./components/components.js";
 
+// ../../front_end/panels/elements/CSSAngle.ts
+var CSSAngle_exports = {};
+__export(CSSAngle_exports, {
+  CSSAngle: () => CSSAngle,
+  DEFAULT_VIEW: () => DEFAULT_VIEW4
+});
+import * as Platform2 from "../../core/platform/platform.js";
+import * as UI8 from "../../ui/legacy/legacy.js";
+import * as Lit6 from "../../ui/lit/lit.js";
+
+// gen/front_end/panels/elements/cssAngle.css.js
+var cssAngle_css_default = `/*
+ * Copyright 2021 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  :scope.widget.css-angle-widget {
+    display: inline-block;
+    contain: none;
+  }
+
+  .css-angle {
+    display: inline-block;
+    position: relative;
+    outline: none;
+
+    .preview {
+      display: inline-block;
+    }
+
+    .css-angle-swatch {
+      display: inline-block;
+      contain: none;
+      user-select: none;
+    }
+
+    .popover-css-angle {
+      --override-dial-color: var(--sys-color-neutral-outline);
+
+      position: fixed;
+      z-index: 2;
+    }
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./cssAngle.css")} */`;
+
+// ../../front_end/panels/elements/CSSAngleEditor.ts
+var CSSAngleEditor_exports = {};
+__export(CSSAngleEditor_exports, {
+  CSSAngleEditor: () => CSSAngleEditor,
+  DEFAULT_VIEW: () => DEFAULT_VIEW3
+});
+import * as Common2 from "../../core/common/common.js";
+import * as UI7 from "../../ui/legacy/legacy.js";
+import * as Lit4 from "../../ui/lit/lit.js";
+import * as VisualLogging4 from "../../ui/visual_logging/visual_logging.js";
+
+// gen/front_end/panels/elements/cssAngleEditor.css.js
+var cssAngleEditor_css_default = `/*
+ * Copyright 2021 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+:host {
+  --override-dial-color: var(--sys-color-neutral-outline);
+  --clock-dial-length: 6px;
+
+  position: fixed;
+  z-index: 2;
+}
+
+.editor.interacting::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+}
+
+.clock,
+.pointer,
+.center,
+.hand,
+.dial {
+  position: absolute;
+}
+
+.clock {
+  box-sizing: content-box;
+  top: var(--sys-size-4);
+  width: 6em;
+  height: 6em;
+  background-color: var(--sys-color-cdt-base-container);
+  border: 0.5em solid var(--sys-color-neutral-outline);
+  border-radius: 9em;
+  box-shadow:
+    var(--drop-shadow),
+    inset 0 0 var(--sys-size-7) var(--box-shadow-outline-color);
+  transform: translateX(-3em);
+}
+
+.center,
+.hand {
+  box-shadow: 0 0 var(--sys-size-2) var(--box-shadow-outline-color);
+}
+
+.pointer {
+  margin: auto;
+  top: 0;
+  left: -0.4em;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 0.9em 0.9em;
+  border-color: transparent transparent var(--sys-color-neutral-outline)
+    transparent;
+}
+
+.center,
+.hand,
+.dial {
+  margin: auto;
+  inset: 0;
+}
+
+.center {
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: var(--sys-shape-corner-full);
+}
+
+.dial {
+  width: var(--sys-size-2);
+  height: var(--clock-dial-length);
+  background-color: var(--override-dial-color);
+  border-radius: var(--sys-size-1);
+}
+
+.hand {
+  height: 50%;
+  width: 0.3em;
+  background: var(--sys-color-tonal-container);
+}
+
+.hand::before {
+  content: '';
+  display: inline-block;
+  position: absolute;
+  top: -0.6em;
+  left: -0.35em;
+  width: 1em;
+  height: 1em;
+  border-radius: var(--sys-shape-corner-full);
+  cursor: pointer;
+  box-shadow: 0 0 var(--sys-size-3) var(--box-shadow-outline-color);
+}
+
+.hand::before,
+.center {
+  background-color: var(--sys-color-tonal-container);
+}
+
+:host-context(.theme-with-dark-background) .hand::before {
+  /* stylelint-disable-next-line plugin/use_theme_colors */
+  box-shadow: 0 0 var(--sys-size-3) hsl(0deg 0% 0% / 80%);
+}
+
+:host-context(.theme-with-dark-background) .center,
+:host-context(.theme-with-dark-background) .hand {
+  /* stylelint-disable-next-line plugin/use_theme_colors */
+  box-shadow: 0 0 var(--sys-size-2) hsl(0deg 0% 0% / 60%);
+}
+
+:host-context(.theme-with-dark-background) .clock {
+  /* stylelint-disable-next-line plugin/use_theme_colors */
+  background-color: hsl(225deg 5% 27%);
+}
+
+/*# sourceURL=${import.meta.resolve("./cssAngleEditor.css")} */`;
+
+// ../../front_end/panels/elements/CSSAngleUtils.ts
+var CSSAngleUtils_exports = {};
+__export(CSSAngleUtils_exports, {
+  AngleUnit: () => AngleUnit,
+  convertAngleUnit: () => convertAngleUnit,
+  get2DTranslationsForAngle: () => get2DTranslationsForAngle,
+  getAngleFromRadians: () => getAngleFromRadians,
+  getNewAngleFromEvent: () => getNewAngleFromEvent,
+  getNextUnit: () => getNextUnit,
+  getRadiansFromAngle: () => getRadiansFromAngle,
+  parseText: () => parseText,
+  roundAngleByUnit: () => roundAngleByUnit
+});
+import * as Platform from "../../core/platform/platform.js";
+import * as Geometry from "../../ui/geometry/geometry.js";
+import * as UI6 from "../../ui/legacy/legacy.js";
+var CSSAngleRegex = /(?<value>[+-]?\d*\.?\d+)(?<unit>deg|grad|rad|turn)/;
+var AngleUnit = /* @__PURE__ */ ((AngleUnit2) => {
+  AngleUnit2["DEG"] = "deg";
+  AngleUnit2["GRAD"] = "grad";
+  AngleUnit2["RAD"] = "rad";
+  AngleUnit2["TURN"] = "turn";
+  return AngleUnit2;
+})(AngleUnit || {});
+var parseText = (text) => {
+  const result = text.match(CSSAngleRegex);
+  if (!result?.groups) {
+    return null;
+  }
+  return {
+    value: Number(result.groups.value),
+    unit: result.groups.unit
+  };
+};
+var getAngleFromRadians = (rad, targetUnit) => {
+  let value5 = rad;
+  switch (targetUnit) {
+    case "grad" /* GRAD */:
+      value5 = Geometry.radiansToGradians(rad);
+      break;
+    case "deg" /* DEG */:
+      value5 = Geometry.radiansToDegrees(rad);
+      break;
+    case "turn" /* TURN */:
+      value5 = Geometry.radiansToTurns(rad);
+      break;
+  }
+  return {
+    value: value5,
+    unit: targetUnit
+  };
+};
+var getRadiansFromAngle = (angle) => {
+  switch (angle.unit) {
+    case "deg" /* DEG */:
+      return Geometry.degreesToRadians(angle.value);
+    case "grad" /* GRAD */:
+      return Geometry.gradiansToRadians(angle.value);
+    case "turn" /* TURN */:
+      return Geometry.turnsToRadians(angle.value);
+  }
+  return angle.value;
+};
+var get2DTranslationsForAngle = (angle, radius) => {
+  const radian = getRadiansFromAngle(angle);
+  return {
+    translateX: Math.sin(radian) * radius,
+    translateY: -Math.cos(radian) * radius
+  };
+};
+var roundAngleByUnit = (angle) => {
+  let roundedValue = angle.value;
+  switch (angle.unit) {
+    case "deg" /* DEG */:
+    case "grad" /* GRAD */:
+      roundedValue = Math.round(angle.value);
+      break;
+    case "rad" /* RAD */:
+      roundedValue = Math.round(angle.value * 1e4) / 1e4;
+      break;
+    case "turn" /* TURN */:
+      roundedValue = Math.round(angle.value * 100) / 100;
+      break;
+    default:
+      Platform.assertNever(angle.unit, `Unknown angle unit: ${angle.unit}`);
+  }
+  return {
+    value: roundedValue,
+    unit: angle.unit
+  };
+};
+var getNextUnit = (currentUnit) => {
+  switch (currentUnit) {
+    case "deg" /* DEG */:
+      return "grad" /* GRAD */;
+    case "grad" /* GRAD */:
+      return "rad" /* RAD */;
+    case "rad" /* RAD */:
+      return "turn" /* TURN */;
+    default:
+      return "deg" /* DEG */;
+  }
+};
+var convertAngleUnit = (angle, newUnit) => {
+  if (angle.unit === newUnit) {
+    return angle;
+  }
+  const radian = getRadiansFromAngle(angle);
+  return getAngleFromRadians(radian, newUnit);
+};
+var getNewAngleFromEvent = (angle, event) => {
+  const direction = UI6.UIUtils.getValueModificationDirection(event);
+  if (direction === null) {
+    return;
+  }
+  let diff = direction === "Up" ? Math.PI / 180 : -Math.PI / 180;
+  if (event.shiftKey) {
+    diff *= 10;
+  }
+  const radian = getRadiansFromAngle(angle);
+  return getAngleFromRadians(radian + diff, angle.unit);
+};
+
+// ../../front_end/panels/elements/CSSAngleEditor.ts
+var { render: render3, html: html5, Directives: { styleMap: styleMap2, classMap: classMap2 } } = Lit4;
+var CLOCK_DIAL_LENGTH = 6;
+var DEFAULT_CLOCK_RADIUS = 77 / 2;
+var DEFAULT_VIEW3 = (input, _output, target) => {
+  const clockStyles = {
+    background: input.background
+  };
+  const { translateX, translateY } = get2DTranslationsForAngle(input.angle, input.clockRadius / 2);
+  const handStyles = {
+    transform: `translate(${translateX}px, ${translateY}px) rotate(${input.angle.value}${input.angle.unit})`
+  };
+  const dialRadius = input.clockRadius - CLOCK_DIAL_LENGTH - 3;
+  const dials = [0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+    const dialPos = get2DTranslationsForAngle({ value: deg, unit: "deg" /* DEG */ }, dialRadius);
+    const dialStyles = {
+      transform: `translate(${dialPos.translateX}px, ${dialPos.translateY}px) rotate(${deg}deg)`
+    };
+    return html5`<span class="dial" style=${styleMap2(dialStyles)}></span>`;
+  });
+  render3(html5`
+    <style>${cssAngleEditor_css_default}</style>
+    <div
+      class=${classMap2({ editor: true, interacting: input.interacting })}
+      jslog=${VisualLogging4.dialog("cssAngleEditor").track({ click: true, drag: true, resize: true, keydown: "Enter|Escape" })}
+    >
+      <span class="pointer"></span>
+      <div
+        class="clock"
+        style=${styleMap2(clockStyles)}
+        @mousedown=${(event) => {
+    event.stopPropagation();
+    input.onStartDrag(
+      event.pageX,
+      event.pageY,
+      event.shiftKey,
+      event.target instanceof Node ? event.target.ownerDocument : null
+    );
+  }}
+        @wheel=${(event) => {
+    event.preventDefault();
+    const newAngle = getNewAngleFromEvent(input.angle, event);
+    if (newAngle) {
+      input.onAngleChange(newAngle);
+    }
+  }}>
+        ${dials}
+        <div class="hand" style=${styleMap2(handStyles)}></div>
+        <span class="center"></span>
+      </div>
+    </div>
+  `, target, { container: { classes: ["css-angle-editor"] } });
+};
+var CSSAngleEditor = class extends UI7.Widget.Widget {
+  #view;
+  #angle = {
+    value: 0,
+    unit: "rad" /* RAD */
+  };
+  #onAngleUpdate;
+  #background = "";
+  #clockRadius = DEFAULT_CLOCK_RADIUS;
+  #interacting = false;
+  #mousemoveThrottler = new Common2.Throttler.Throttler(
+    16.67
+    /* 60fps */
+  );
+  #activeDocument = null;
+  #mousemoveListener = this.#onMousemove.bind(this);
+  #mouseupListener = this.#onMouseup.bind(this);
+  #onStartDrag = this.#startDrag.bind(this);
+  #onWheelAngleChange = (angle) => this.#onAngleUpdate?.(angle);
+  constructor(element, view = DEFAULT_VIEW3) {
+    super(element, { useShadowDom: "pure" });
+    this.#view = view;
+  }
+  get angle() {
+    return this.#angle;
+  }
+  set angle(angle) {
+    if (this.#angle.value === angle.value && this.#angle.unit === angle.unit) {
+      return;
+    }
+    this.#angle = angle;
+    this.requestUpdate();
+  }
+  get onAngleUpdate() {
+    return this.#onAngleUpdate;
+  }
+  set onAngleUpdate(onAngleUpdate) {
+    if (this.#onAngleUpdate === onAngleUpdate) {
+      return;
+    }
+    this.#onAngleUpdate = onAngleUpdate;
+  }
+  get background() {
+    return this.#background;
+  }
+  set background(background) {
+    if (this.#background === background) {
+      return;
+    }
+    this.#background = background;
+    this.requestUpdate();
+  }
+  willHide() {
+    super.willHide();
+    this.#cleanupDragListeners();
+  }
+  #cleanupDragListeners() {
+    if (this.#activeDocument) {
+      this.#activeDocument.removeEventListener("mousemove", this.#mousemoveListener, { capture: true });
+      this.#activeDocument.removeEventListener("mouseup", this.#mouseupListener);
+      this.#activeDocument = null;
+    }
+    if (this.#interacting) {
+      this.#interacting = false;
+      this.requestUpdate();
+    }
+  }
+  #updateAngleFromMousePosition(mouseX, mouseY, shouldSnapToMultipleOf15Degrees) {
+    const clock = this.contentElement.querySelector(".clock");
+    if (!clock || !this.#onAngleUpdate) {
+      return;
+    }
+    const { top, right, bottom, left } = clock.getBoundingClientRect();
+    this.#clockRadius = (right - left) / 2;
+    const clockCenterX = (left + right) / 2;
+    const clockCenterY = (bottom + top) / 2;
+    const radian = -Math.atan2(mouseX - clockCenterX, mouseY - clockCenterY) + Math.PI;
+    if (shouldSnapToMultipleOf15Degrees) {
+      const multipleInRadian = getRadiansFromAngle({
+        value: 15,
+        unit: "deg" /* DEG */
+      });
+      const closestMultipleOf15Degrees = Math.round(radian / multipleInRadian) * multipleInRadian;
+      this.#onAngleUpdate(getAngleFromRadians(closestMultipleOf15Degrees, this.#angle.unit));
+    } else {
+      this.#onAngleUpdate(getAngleFromRadians(radian, this.#angle.unit));
+    }
+  }
+  #startDrag(pageX, pageY, shiftKey, targetDocument) {
+    this.#updateAngleFromMousePosition(pageX, pageY, shiftKey);
+    if (targetDocument) {
+      this.#cleanupDragListeners();
+      this.#activeDocument = targetDocument;
+      this.#interacting = true;
+      this.requestUpdate();
+      targetDocument.addEventListener("mousemove", this.#mousemoveListener, { capture: true });
+      targetDocument.addEventListener("mouseup", this.#mouseupListener, { once: true });
+    }
+  }
+  #onMouseup() {
+    this.#cleanupDragListeners();
+  }
+  #onMousemove(event) {
+    const isPressed = event.buttons === 1;
+    if (!isPressed) {
+      return;
+    }
+    event.preventDefault();
+    void this.#mousemoveThrottler.schedule(() => {
+      this.#updateAngleFromMousePosition(event.pageX, event.pageY, event.shiftKey);
+      return Promise.resolve();
+    });
+  }
+  performUpdate() {
+    this.#view(
+      {
+        angle: this.#angle,
+        background: this.#background,
+        clockRadius: this.#clockRadius,
+        interacting: this.#interacting,
+        onStartDrag: this.#onStartDrag,
+        onAngleChange: this.#onWheelAngleChange
+      },
+      void 0,
+      this.contentElement
+    );
+  }
+};
+
+// ../../front_end/panels/elements/CSSAngleSwatch.ts
+var CSSAngleSwatch_exports = {};
+__export(CSSAngleSwatch_exports, {
+  renderCSSAngleSwatch: () => renderCSSAngleSwatch
+});
+import * as Lit5 from "../../ui/lit/lit.js";
+
+// gen/front_end/panels/elements/cssAngleSwatch.css.js
+var cssAngleSwatch_css_default = `/*
+ * Copyright 2021 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope (.css-angle-swatch) {
+  :scope {
+    display: inline-block;
+    user-select: none;
+  }
+
+  .swatch {
+    box-sizing: content-box;
+    position: relative;
+    display: inline-block;
+    margin-bottom: calc(-1 * var(--sys-size-2));
+    width: 1em;
+    height: 1em;
+    border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
+    border-radius: var(--sys-shape-corner-full);
+    overflow: hidden;
+    cursor: pointer;
+    background-color: var(--sys-color-neutral-container);
+  }
+
+  .mini-hand {
+    position: absolute;
+    margin: auto;
+    inset: 0;
+    height: 55%;
+    width: var(--sys-size-2);
+    background-color: var(--sys-color-tonal-container);
+    border-radius: 5px;
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./cssAngleSwatch.css")} */`;
+
+// ../../front_end/panels/elements/CSSAngleSwatch.ts
+var { html: html6, Directives: { styleMap: styleMap3 } } = Lit5;
+var SWATCH_WIDTH = 11;
+function renderCSSAngleSwatch(angle, options) {
+  const { translateX, translateY } = get2DTranslationsForAngle(angle, SWATCH_WIDTH / 4);
+  const miniHandStyle = {
+    transform: `translate(${translateX}px, ${translateY}px) rotate(${angle.value}${angle.unit})`
+  };
+  return html6`
+    <span
+      class="css-angle-swatch"
+      @click=${options?.onClick}
+      @mousedown=${options?.onMousedown}
+      @dblclick=${options?.onDblclick}
+    ><style>${cssAngleSwatch_css_default}</style><span class="swatch"><span class="mini-hand" style=${styleMap3(miniHandStyle)}></span></span></span>
+  `;
+}
+
+// ../../front_end/panels/elements/CSSAngle.ts
+var { render: render4, html: html7, nothing, Directives: { styleMap: styleMap4 } } = Lit6;
+var { widget: widget2 } = UI8.Widget;
+var DEFAULT_ANGLE = {
+  value: 0,
+  unit: "rad" /* RAD */
+};
+var DEFAULT_VIEW4 = (input, _output, target) => {
+  const onIconActivate = (shiftKey) => {
+    if (shiftKey && !input.popoverOpen) {
+      input.onCycleUnit();
+    } else {
+      input.onTogglePopover();
+    }
+  };
+  const onKeydown = (event) => {
+    if (!input.popoverOpen) {
+      if (Platform2.KeyboardUtilities.isEnterOrSpaceKey(event)) {
+        event.consume(true);
+        onIconActivate(event.shiftKey);
+      }
+      return;
+    }
+    if (event.key === "Escape") {
+      event.consume(true);
+      input.onMinify();
+      if (event.currentTarget instanceof HTMLElement) {
+        event.currentTarget.blur();
+      }
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      const newAngle = getNewAngleFromEvent(input.angle, event);
+      if (newAngle) {
+        input.onAngleUpdate(newAngle);
+      }
+      event.consume(true);
+    }
+  };
+  const consume = (event) => event.consume();
+  render4(html7`
+    <style>${cssAngle_css_default}</style>
+    <div class="css-angle" @focusout=${input.onMinify} @keydown=${onKeydown} tabindex="-1">
+      <div class="preview">
+        ${renderCSSAngleSwatch(input.angle, {
+    onClick: (event) => {
+      event.consume();
+      onIconActivate(event.shiftKey);
+    },
+    onMousedown: consume,
+    onDblclick: consume
+  })}
+      </div>
+      ${input.popoverOpen ? html7`
+        <devtools-widget
+          class="popover popover-css-angle"
+          style=${styleMap4({ top: input.popoverStyleTop, left: input.popoverStyleLeft })}
+          ${widget2(CSSAngleEditor, { angle: input.angle, onAngleUpdate: input.onAngleUpdate, background: input.contextualBackground })}
+        ></devtools-widget>
+      ` : nothing}
+    </div>
+  `, target, { container: { classes: ["css-angle-widget"] } });
+};
+var CSSAngle = class extends UI8.Widget.Widget {
+  #view;
+  #angle = DEFAULT_ANGLE;
+  #displayedAngle = DEFAULT_ANGLE;
+  #angleText = "";
+  #propertyValue = "";
+  #containingPane;
+  #popoverOpen = false;
+  #popoverStyleTop = "";
+  #popoverStyleLeft = "";
+  #onPopoverToggled;
+  #onValueChanged;
+  #onUnitChanged;
+  #onMinifyingAction = this.minify.bind(this);
+  #onTogglePopover = () => {
+    this.#popoverOpen ? this.minify() : this.popOver();
+  };
+  #onCycleUnit = () => this.#displayNextUnit();
+  #onMinify = () => this.minify();
+  #onAngleUpdate = (angle) => this.updateAngle(angle);
+  constructor(element, view = DEFAULT_VIEW4) {
+    super(element);
+    this.#view = view;
+  }
+  get angleText() {
+    return this.#angleText;
+  }
+  set angleText(angleText) {
+    if (this.#angleText === angleText) {
+      return;
+    }
+    const parsedResult = parseText(angleText);
+    if (!parsedResult) {
+      return;
+    }
+    this.#angleText = angleText;
+    this.#angle = parsedResult;
+    this.#displayedAngle = { ...parsedResult };
+    this.requestUpdate();
+  }
+  get containingPane() {
+    return this.#containingPane;
+  }
+  set containingPane(containingPane) {
+    if (this.#containingPane === containingPane) {
+      return;
+    }
+    if (this.#popoverOpen) {
+      this.#unbindMinifyingAction();
+    }
+    this.#containingPane = containingPane;
+    if (this.#popoverOpen) {
+      this.#bindMinifyingAction();
+    }
+  }
+  get propertyValue() {
+    return this.#propertyValue;
+  }
+  set propertyValue(value5) {
+    if (this.#propertyValue === value5) {
+      return;
+    }
+    this.#propertyValue = value5;
+    this.requestUpdate();
+  }
+  get onPopoverToggled() {
+    return this.#onPopoverToggled;
+  }
+  set onPopoverToggled(callback) {
+    this.#onPopoverToggled = callback;
+  }
+  get onValueChanged() {
+    return this.#onValueChanged;
+  }
+  set onValueChanged(callback) {
+    this.#onValueChanged = callback;
+  }
+  get onUnitChanged() {
+    return this.#onUnitChanged;
+  }
+  set onUnitChanged(callback) {
+    this.#onUnitChanged = callback;
+  }
+  willHide() {
+    super.willHide();
+    this.minify();
+  }
+  // We bind and unbind mouse event listeners upon popping over and minifying,
+  // because we anticipate most of the time this widget is minified even when
+  // it's attached to the DOM tree.
+  popOver() {
+    if (!this.#containingPane) {
+      return;
+    }
+    const angleElement = this.contentElement.querySelector(".css-angle");
+    const swatchElement = this.contentElement.querySelector(".css-angle-swatch");
+    if (!angleElement || !swatchElement) {
+      return;
+    }
+    this.#onPopoverToggled?.(true, this);
+    this.#bindMinifyingAction();
+    const miniIconBottom = swatchElement.getBoundingClientRect().bottom;
+    const miniIconLeft = swatchElement.getBoundingClientRect().left;
+    if (miniIconBottom && miniIconLeft) {
+      const offsetTop = this.#containingPane.getBoundingClientRect().top;
+      const offsetLeft = this.#containingPane.getBoundingClientRect().left;
+      this.#popoverStyleTop = `${miniIconBottom - offsetTop}px`;
+      this.#popoverStyleLeft = `${miniIconLeft - offsetLeft}px`;
+    }
+    this.#popoverOpen = true;
+    this.requestUpdate();
+    angleElement.focus();
+  }
+  minify() {
+    if (!this.#popoverOpen) {
+      return;
+    }
+    this.#popoverOpen = false;
+    this.#onPopoverToggled?.(false, this);
+    this.#unbindMinifyingAction();
+    this.requestUpdate();
+  }
+  updateProperty(value5) {
+    this.propertyValue = value5;
+  }
+  updateAngle(angle) {
+    this.#displayedAngle = roundAngleByUnit(convertAngleUnit(angle, this.#displayedAngle.unit));
+    this.#angle = this.#displayedAngle;
+    this.#angleText = `${this.#angle.value}${this.#angle.unit}`;
+    this.#onValueChanged?.(this.#angleText, this);
+    this.performUpdate();
+  }
+  #displayNextUnit() {
+    const nextUnit = getNextUnit(this.#displayedAngle.unit);
+    this.#displayedAngle = roundAngleByUnit(convertAngleUnit(this.#angle, nextUnit));
+    this.#angleText = `${this.#displayedAngle.value}${this.#displayedAngle.unit}`;
+    this.#onUnitChanged?.(this.#angleText, this);
+  }
+  #bindMinifyingAction() {
+    document.addEventListener("mousedown", this.#onMinifyingAction);
+    if (this.#containingPane) {
+      this.#containingPane.addEventListener("scroll", this.#onMinifyingAction);
+    }
+  }
+  #unbindMinifyingAction() {
+    document.removeEventListener("mousedown", this.#onMinifyingAction);
+    if (this.#containingPane) {
+      this.#containingPane.removeEventListener("scroll", this.#onMinifyingAction);
+    }
+  }
+  performUpdate() {
+    let contextualBackground = "";
+    if (this.#propertyValue && !this.#propertyValue.match(/url\(.*\)/i)) {
+      contextualBackground = this.#propertyValue;
+    }
+    this.#view(
+      {
+        angle: this.#angle,
+        popoverOpen: this.#popoverOpen,
+        popoverStyleTop: this.#popoverStyleTop,
+        popoverStyleLeft: this.#popoverStyleLeft,
+        contextualBackground,
+        onTogglePopover: this.#onTogglePopover,
+        onCycleUnit: this.#onCycleUnit,
+        onMinify: this.#onMinify,
+        onAngleUpdate: this.#onAngleUpdate
+      },
+      void 0,
+      this.contentElement
+    );
+  }
+};
+
 // ../../front_end/panels/elements/CSSRuleValidator.ts
 var CSSRuleValidator_exports = {};
 __export(CSSRuleValidator_exports, {
@@ -3619,21 +4406,21 @@ __export(CSSRuleValidator_exports, {
 import * as i18n5 from "../../core/i18n/i18n.js";
 import * as SDK3 from "../../core/sdk/sdk.js";
 import * as uiI18n from "../../ui/i18n/i18n.js";
-import { html as html6 } from "../../ui/lit/lit.js";
+import { html as html9 } from "../../ui/lit/lit.js";
 
 // ../../front_end/panels/elements/CSSRuleValidatorHelper.ts
-import { html as html5 } from "../../ui/lit/lit.js";
+import { html as html8 } from "../../ui/lit/lit.js";
 var buildPropertyDefinitionText = (property, value5) => {
   if (value5 === void 0) {
     return buildPropertyName(property);
   }
-  return html5`<code class="unbreakable-text"><span class="property">${property}</span>: ${value5}</code>`;
+  return html8`<code class="unbreakable-text"><span class="property">${property}</span>: ${value5}</code>`;
 };
 var buildPropertyName = (property) => {
-  return html5`<code class="unbreakable-text"><span class="property">${property}</span></code>`;
+  return html8`<code class="unbreakable-text"><span class="property">${property}</span></code>`;
 };
 var buildPropertyValue = (property) => {
-  return html5`<code class="unbreakable-text">${property}</code>`;
+  return html8`<code class="unbreakable-text">${property}</code>`;
 };
 var isFlexContainer = (computedStyles) => {
   if (!computedStyles) {
@@ -4000,7 +4787,7 @@ var FlexOrGridItemValidator = class extends CSSRuleValidator {
       return;
     }
     const reasonPropertyDeclaration = buildPropertyDefinitionText("display", parentComputedStyles?.get("display"));
-    const targetParentPropertyDeclaration = html6`${buildPropertyDefinitionText("display", "flex")} or ${buildPropertyDefinitionText("display", "grid")}`;
+    const targetParentPropertyDeclaration = html9`${buildPropertyDefinitionText("display", "flex")} or ${buildPropertyDefinitionText("display", "grid")}`;
     const affectedPropertyDeclarationCode = buildPropertyName(propertyName);
     return new Hint(
       i18nLazyStringTemplate(UIStrings3.ruleViolatedByParentElementRuleReason, {
@@ -4324,8 +5111,8 @@ __export(CSSShadowSwatch_exports, {
 });
 import "../../ui/kit/kit.js";
 import * as i18n7 from "../../core/i18n/i18n.js";
-import { html as html7 } from "../../ui/lit/lit.js";
-import * as VisualLogging4 from "../../ui/visual_logging/visual_logging.js";
+import { html as html10 } from "../../ui/lit/lit.js";
+import * as VisualLogging5 from "../../ui/visual_logging/visual_logging.js";
 var UIStrings4 = {
   /**
    * @description Tooltip text for an icon that opens the shadow editor. The shadow editor is a tool
@@ -4336,11 +5123,11 @@ var UIStrings4 = {
 var str_4 = i18n7.i18n.registerUIStrings("panels/elements/CSSShadowSwatch.ts", UIStrings4);
 var i18nString4 = i18n7.i18n.getLocalizedString.bind(void 0, str_4);
 function renderCSSShadowSwatch(options) {
-  return html7`<span
+  return html10`<span
     class="css-shadow-swatch"
     role="button"
     title=${i18nString4(UIStrings4.openShadowEditor)}
-    jslog=${VisualLogging4.showStyleEditor("css-shadow").track({ click: true })}
+    jslog=${VisualLogging5.showStyleEditor("css-shadow").track({ click: true })}
     @click=${options.onClick}
     @keydown=${options.onKeydown}
     @mousedown=${options.onMousedown}
@@ -4351,11 +5138,11 @@ function renderCSSShadowSwatch(options) {
 var CSSValueTraceView_exports = {};
 __export(CSSValueTraceView_exports, {
   CSSValueTraceView: () => CSSValueTraceView,
-  DEFAULT_VIEW: () => DEFAULT_VIEW3
+  DEFAULT_VIEW: () => DEFAULT_VIEW5
 });
 import "../../ui/kit/kit.js";
-import * as UI6 from "../../ui/legacy/legacy.js";
-import { Directives as Directives2, html as html8, nothing, render as render3 } from "../../ui/lit/lit.js";
+import * as UI9 from "../../ui/legacy/legacy.js";
+import { Directives as Directives2, html as html11, nothing as nothing2, render as render5 } from "../../ui/lit/lit.js";
 
 // gen/front_end/panels/elements/cssValueTraceView.css.js
 var cssValueTraceView_css_default = `/*
@@ -4847,8 +5634,8 @@ devtools-icon.position-try-swatch-icon {
 /*# sourceURL=${import.meta.resolve("./stylePropertiesTreeOutline.css")} */`;
 
 // ../../front_end/panels/elements/CSSValueTraceView.ts
-var { classMap: classMap2, ifDefined: ifDefined2 } = Directives2;
-var DEFAULT_VIEW3 = (input, _output, target) => {
+var { classMap: classMap3, ifDefined: ifDefined2 } = Directives2;
+var DEFAULT_VIEW5 = (input, _output, target) => {
   const substitutions = [...input.substitutions];
   const evaluations = [...input.evaluations];
   const finalResult = evaluations.pop() ?? substitutions.pop();
@@ -4856,19 +5643,19 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
   const hiddenSummary = !firstEvaluation || intermediateEvaluations.length === 0;
   const summaryTabIndex = hiddenSummary ? void 0 : 0;
   const singleResult = evaluations.length === 0 && substitutions.length === 0;
-  render3(
-    html8`
+  render5(
+    html11`
       <style>${cssValueTraceView_css_default}</style>
       <style>${stylePropertiesTreeOutline_css_default}</style>
       <div role=dialog class="css-value-trace monospace" @keydown=${onKeyDown}>
         ${substitutions.map(
-      (line) => html8`
+      (line) => html11`
           <span class="trace-line-icon" aria-label="is equal to">\u21b3</span>
           <span class="trace-line">${line}</span>`
     )}
-        ${firstEvaluation && intermediateEvaluations.length === 0 ? html8`
+        ${firstEvaluation && intermediateEvaluations.length === 0 ? html11`
           <span class="trace-line-icon" aria-label="is equal to">\u21b3</span>
-          <span class="trace-line">${firstEvaluation}</span>` : html8`
+          <span class="trace-line">${firstEvaluation}</span>` : html11`
           <details @toggle=${input.onToggle} ?hidden=${hiddenSummary}>
             <summary tabindex=${ifDefined2(summaryTabIndex)} ?autofocus=${!hiddenSummary && input.substitutions.length === 0}>
               <span class="trace-line-icon" aria-label="is equal to">\u21b3</span>
@@ -4877,17 +5664,17 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
             </summary>
             <div>
               ${intermediateEvaluations.map(
-      (evaluation) => html8`
+      (evaluation) => html11`
                   <span class="trace-line-icon" aria-label="is equal to" >\u21b3</span>
                   <span class="trace-line">${evaluation}</span>`
     )}
             </div>
           </details>`}
-        ${finalResult ? html8`
+        ${finalResult ? html11`
           <span class="trace-line-icon" aria-label="is equal to" ?hidden=${singleResult}>\u21b3</span>
-          <span class=${classMap2({ "trace-line": true, "full-row": singleResult })}>
+          <span class=${classMap3({ "trace-line": true, "full-row": singleResult })}>
             ${finalResult}
-          </span>` : nothing}
+          </span>` : nothing2}
       </div>`,
     target
   );
@@ -4916,13 +5703,13 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
     }
   }
 };
-var CSSValueTraceView = class extends UI6.Widget.VBox {
+var CSSValueTraceView = class extends UI9.Widget.VBox {
   #highlighting;
   #view;
   #evaluations = [];
   #substitutions = [];
   #pendingFocus = false;
-  constructor(element, view = DEFAULT_VIEW3) {
+  constructor(element, view = DEFAULT_VIEW5) {
     super(element, { useShadowDom: true });
     this.#view = view;
     this.requestUpdate();
@@ -5057,13 +5844,13 @@ function escapeAsSingleQuotedJsString(text) {
 }
 
 // ../../front_end/panels/elements/StylePropertyTreeElement.ts
-var { classMap: classMap3, ifDefined: ifDefined3, ref: ref3, until } = Directives3;
+var { classMap: classMap4, ifDefined: ifDefined3, ref: ref3, until } = Directives3;
 var { ifExpanded } = Tooltips.Tooltip;
 var ASTUtils = SDK4.CSSPropertyParser.ASTUtils;
 var FlexboxEditor = ElementsComponents2.StylePropertyEditor.FlexboxEditor;
 var GridEditor = ElementsComponents2.StylePropertyEditor.GridEditor;
 var GridLanesEditor = ElementsComponents2.StylePropertyEditor.GridLanesEditor;
-var { widget: widget2 } = UI7.Widget;
+var { widget: widget3 } = UI10.Widget;
 var UIStrings5 = {
   /**
    * @description Text in the color swatch popover icon of the Elements panel.
@@ -5206,7 +5993,7 @@ var EnvFunctionRenderer = class extends EnvFunctionRendererBase {
       const substitution = context.tracing?.substitution();
       if (substitution) {
         if (match.varNameIsValid) {
-          return html9`${match.value}`;
+          return html12`${match.value}`;
         }
         return Renderer.render(fallbackNodes, substitution.renderingContext(context), context.callbacks);
       }
@@ -5223,9 +6010,9 @@ var EnvFunctionRenderer = class extends EnvFunctionRendererBase {
       this.propertyData.property,
       this.propertyData.parentShorthand()?.property.name
     ) : "env";
-    const valueClass = classMap3({ "inactive-value": !match.varNameIsValid });
-    const fallbackClass = classMap3({ "inactive-value": match.varNameIsValid });
-    return html9`<span>${func}(<span class=${valueClass}>${match.varName}</span>${fallbackNodes ? html9`, <span class=${fallbackClass}>${Renderer.render(fallbackNodes, context)}</span>` : nothing2})</span>`;
+    const valueClass = classMap4({ "inactive-value": !match.varNameIsValid });
+    const fallbackClass = classMap4({ "inactive-value": match.varNameIsValid });
+    return html12`<span>${func}(<span class=${valueClass}>${match.varName}</span>${fallbackNodes ? html12`, <span class=${fallbackClass}>${Renderer.render(fallbackNodes, context)}</span>` : nothing3})</span>`;
   }
 };
 var FlexGridRendererBase = rendererBase(SDK4.CSSPropertyParserMatchers.FlexGridGridLanesMatch);
@@ -5285,7 +6072,7 @@ var FlexGridRenderer = class extends FlexGridRendererBase {
         Host.userMetrics.swatchActivated(getSwatchType(match.layoutType));
       }
     );
-    return html9`${children}${button}`;
+    return html12`${children}${button}`;
   }
 };
 var CSSWideKeywordRendererBase = rendererBase(SDK4.CSSPropertyParserMatchers.CSSWideKeywordMatch);
@@ -5301,7 +6088,7 @@ var CSSWideKeywordRenderer = class extends CSSWideKeywordRendererBase {
   render(match, context) {
     const resolvedProperty = match.resolveProperty();
     if (!resolvedProperty) {
-      return html9`${match.text}`;
+      return html12`${match.text}`;
     }
     const swatch = ElementsComponents2.LinkSwatch.renderLinkSwatch({
       text: match.text,
@@ -5311,10 +6098,10 @@ var CSSWideKeywordRenderer = class extends CSSWideKeywordRendererBase {
       jslogContext: "css-wide-keyword-link"
     });
     if (SDK4.CSSMetadata.cssMetadata().isColorAwareProperty(resolvedProperty.name) || SDK4.CSSMetadata.cssMetadata().isCustomProperty(resolvedProperty.name)) {
-      const color = Common2.Color.parse(context.matchedResult.getComputedText(match.node));
+      const color = Common3.Color.parse(context.matchedResult.getComputedText(match.node));
       if (color) {
         const colorSwatch = new ColorRenderer(this.#stylesContainer, this.#propertyData).renderColorSwatch(color, match, context);
-        return this.#propertyData?.editable() ? html9`<devtools-widget ${widget2(EditableContent)}>${colorSwatch}${swatch}</devtools-widget>` : html9`${colorSwatch}${swatch}`;
+        return this.#propertyData?.editable() ? html12`<devtools-widget ${widget3(EditableContent)}>${colorSwatch}${swatch}</devtools-widget>` : html12`${colorSwatch}${swatch}`;
       }
     }
     return swatch;
@@ -5401,28 +6188,28 @@ var VariableRenderer = class extends VariableRendererBase {
       this.#propertyData.parentShorthand()?.property.name
     ) : void 0;
     const tooltipId = getTooltipId(this.#propertyData, "custom-property-var");
-    const varSwatch = html9`<span
+    const varSwatch = html12`<span
         data-title=${computedValue || ""}
-        jslog=${VisualLogging5.link("css-variable").track({ click: true, hover: true })}>${varCall ?? "var"}(${ElementsComponents2.LinkSwatch.renderLinkSwatch({
+        jslog=${VisualLogging6.link("css-variable").track({ click: true, hover: true })}>${varCall ?? "var"}(${ElementsComponents2.LinkSwatch.renderLinkSwatch({
       classes: "css-var-link",
       tooltipId,
       text: match.name,
       isDefined: computedValue !== null && !fromFallback,
       onLinkActivate
-    })}${renderedFallback ? html9`, ${renderedFallback}` : nothing2})</span>${tooltipId ? html9`<devtools-tooltip
+    })}${renderedFallback ? html12`, ${renderedFallback}` : nothing3})</span>${tooltipId ? html12`<devtools-tooltip
             id=${tooltipId}
             variant=rich
-            jslogContext=elements.css-var>${widget2(ElementsComponents2.CSSVariableValueView.CSSVariableValueView, {
+            jslogContext=elements.css-var>${widget3(ElementsComponents2.CSSVariableValueView.CSSVariableValueView, {
       variableName: match.name,
       value: variableValue ?? void 0,
       details: this.#stylesContainer.getRegisteredPropertyDetails(this.#matchedStyles, match.name)
-    })}</devtools-tooltip>` : nothing2}`;
-    const color = computedValue && Common2.Color.parse(computedValue);
+    })}</devtools-tooltip>` : nothing3}`;
+    const color = computedValue && Common3.Color.parse(computedValue);
     if (!color) {
       return varSwatch;
     }
     colorSwatch = new ColorRenderer(this.#stylesContainer, this.#propertyData).renderColorSwatch(color, match, context);
-    return this.#propertyData?.editable() ? html9`<devtools-widget ${widget2(EditableContent)}>${colorSwatch}${varSwatch}</devtools-widget>` : html9`${colorSwatch}${varSwatch}`;
+    return this.#propertyData?.editable() ? html12`<devtools-widget ${widget3(EditableContent)}>${colorSwatch}${varSwatch}</devtools-widget>` : html12`${colorSwatch}${varSwatch}`;
   }
 };
 var VariableNameRendererBase = rendererBase(SDK4.CSSPropertyParserMatchers.VariableNameMatch);
@@ -5439,26 +6226,26 @@ var VariableNameRenderer = class extends VariableNameRendererBase {
   }
   render(match, _context) {
     if (this.#propertyData?.property.ownerStyle.parentRule instanceof SDK4.CSSRule.CSSFunctionRule) {
-      return html9`${match.text}`;
+      return html12`${match.text}`;
     }
     const { declaration, value: variableValue } = match.resolveVariable() ?? {};
     const isDefined = variableValue !== void 0;
     const onLinkActivate = (name) => handleVarDefinitionActivate(declaration ?? name, this.#stylesContainer);
     const tooltipId = getTooltipId(this.#propertyData, "custom-property-var");
-    return html9`${ElementsComponents2.LinkSwatch.renderLinkSwatch({
+    return html12`${ElementsComponents2.LinkSwatch.renderLinkSwatch({
       classes: "css-var-link",
       tooltipId,
       text: match.text,
       isDefined,
       onLinkActivate
-    })}${tooltipId ? html9`<devtools-tooltip
+    })}${tooltipId ? html12`<devtools-tooltip
         id=${tooltipId}
         variant=rich
-        jslogContext=elements.css-var>${widget2(ElementsComponents2.CSSVariableValueView.CSSVariableValueView, {
+        jslogContext=elements.css-var>${widget3(ElementsComponents2.CSSVariableValueView.CSSVariableValueView, {
       variableName: match.text,
       value: variableValue ?? void 0,
       details: this.#stylesContainer.getRegisteredPropertyDetails(this.#matchedStyles, match.text)
-    })}</devtools-tooltip>` : nothing2}`;
+    })}</devtools-tooltip>` : nothing3}`;
   }
 };
 var AttributeRendererBase = rendererBase(SDK4.CSSPropertyParserMatchers.AttributeMatch);
@@ -5541,26 +6328,26 @@ var AttributeRenderer = class extends AttributeRendererBase {
       this.#propertyData.parentShorthand()?.property.name
     ) : void 0;
     const tooltipId = attributeMissing ? void 0 : getTooltipId(this.#propertyData, "custom-attribute");
-    const varSwatch = html9`<span
+    const varSwatch = html12`<span
         data-title=${computedValue || ""}
-        jslog=${VisualLogging5.link("css-variable").track({ click: true, hover: true })}
+        jslog=${VisualLogging6.link("css-variable").track({ click: true, hover: true })}
         >${attrCall ?? "attr"}(${ElementsComponents2.LinkSwatch.renderLinkSwatch({
       classes: attributeClass,
       tooltipId,
       text: match.name,
       isDefined: true,
       onLinkActivate: () => this.#handleAttributeActivate(this.#matchedStyles.originatingNodeForStyle(match.style), match.name)
-    })}${tooltipId ? html9`<devtools-tooltip
+    })}${tooltipId ? html12`<devtools-tooltip
           id=${tooltipId}
           variant=rich
           jslogContext=elements.css-var
-        >${JSON.stringify(rawValue)}</devtools-tooltip>` : nothing2}${match.type ? html9` <span class=${typeClass}>${match.type}</span>` : nothing2}${renderedFallback ? html9`, <span class=${fallbackClass}>${renderedFallback}</span>` : nothing2})</span>`;
-    const color = computedValue && Common2.Color.parse(computedValue);
+        >${JSON.stringify(rawValue)}</devtools-tooltip>` : nothing3}${match.type ? html12` <span class=${typeClass}>${match.type}</span>` : nothing3}${renderedFallback ? html12`, <span class=${fallbackClass}>${renderedFallback}</span>` : nothing3})</span>`;
+    const color = computedValue && Common3.Color.parse(computedValue);
     if (!color) {
       return varSwatch;
     }
     colorSwatch = new ColorRenderer(this.#stylesContainer, this.#propertyData).renderColorSwatch(color, match, context);
-    return this.#propertyData?.editable() ? html9`<devtools-widget ${widget2(EditableContent)}>${colorSwatch}${varSwatch}</devtools-widget>` : html9`${colorSwatch}${varSwatch}`;
+    return this.#propertyData?.editable() ? html12`<devtools-widget ${widget3(EditableContent)}>${colorSwatch}${varSwatch}</devtools-widget>` : html12`${colorSwatch}${varSwatch}`;
   }
   #handleAttributeActivate(node, attribute) {
     if (!node) {
@@ -5582,21 +6369,21 @@ var RelativeColorChannelRenderer = class extends RelativeColorChannelRendererBas
   render(match, context) {
     const color = context.findParent(match.node, SDK4.CSSPropertyParserMatchers.ColorMatch);
     if (!color?.relativeColor) {
-      return html9`${match.text}`;
+      return html12`${match.text}`;
     }
     const value5 = match.getColorChannelValue(color.relativeColor);
     if (value5 === null) {
-      return html9`${match.text}`;
+      return html12`${match.text}`;
     }
-    const evaluation = context.tracing?.applyEvaluation([], () => ({ template: html9`${value5.toFixed(3)}` }));
+    const evaluation = context.tracing?.applyEvaluation([], () => ({ template: html12`${value5.toFixed(3)}` }));
     if (evaluation) {
       return evaluation;
     }
     const tooltipId = getTooltipId(this.#propertyData, "relative-color-channel");
     if (!tooltipId) {
-      return html9`<span>${match.text}</span>`;
+      return html12`<span>${match.text}</span>`;
     }
-    return html9`<span aria-details=${tooltipId}>${match.text}</span><devtools-tooltip
+    return html12`<span aria-details=${tooltipId}>${match.text}</span><devtools-tooltip
         id=${tooltipId}
         variant=rich
         jslogContext=elements.relative-color-channel>${value5.toFixed(3)}</devtools-tooltip>`;
@@ -5617,14 +6404,14 @@ var ColorRenderer = class _ColorRenderer extends ColorRendererBase {
   }
   #getValueChild(match, context, onAngle) {
     if (match.node.name !== "CallExpression") {
-      return { valueChild: html9`<span>${match.text}</span>` };
+      return { valueChild: html12`<span>${match.text}</span>` };
     }
     const func = context.matchedResult.ast.text(match.node.getChild("Callee"));
     const args = ASTUtils.siblings(match.node.getChild("ArgList"));
     const childTracingContexts = context.tracing?.evaluation([args], { match, context }) ?? void 0;
     const renderingContext = childTracingContexts?.at(0)?.renderingContext(context) ?? context;
     const nodes = Renderer.render(args, renderingContext, { onAngle });
-    const valueChild = html9`<span>${this.#propertyData ? getTracingTooltip(
+    const valueChild = html12`<span>${this.#propertyData ? getTracingTooltip(
       func,
       match.node,
       this.#propertyData.matchedStyles(),
@@ -5641,15 +6428,15 @@ var ColorRenderer = class _ColorRenderer extends ColorRendererBase {
   render(match, context) {
     let colorSwatch = null;
     const onAngle = match.node.name === "CallExpression" && context.ast.text(match.node.getChild("Callee")).match(/^(hsla?|hwba?)/) ? (angle) => {
-      const hue = Common2.Color.parseHueNumeric(`${angle.value}${angle.unit}`);
+      const hue = Common3.Color.parseHueNumeric(`${angle.value}${angle.unit}`);
       const color2 = colorSwatch?.color;
       if (hue === null || !colorSwatch || !color2) {
         return;
       }
-      if (color2.is(Common2.Color.Format.HSL) || color2.is(Common2.Color.Format.HSLA)) {
-        colorSwatch.setColor(new Common2.Color.HSL(hue, color2.s, color2.l, color2.alpha));
-      } else if (color2.is(Common2.Color.Format.HWB) || color2.is(Common2.Color.Format.HWBA)) {
-        colorSwatch.setColor(new Common2.Color.HWB(hue, color2.w, color2.b, color2.alpha));
+      if (color2.is(Common3.Color.Format.HSL) || color2.is(Common3.Color.Format.HSLA)) {
+        colorSwatch.setColor(new Common3.Color.HSL(hue, color2.s, color2.l, color2.alpha));
+      } else if (color2.is(Common3.Color.Format.HWB) || color2.is(Common3.Color.Format.HWBA)) {
+        colorSwatch.setColor(new Common3.Color.HWB(hue, color2.w, color2.b, color2.alpha));
       }
     } : void 0;
     const { valueChild, childTracingContexts } = this.#getValueChild(match, context, onAngle);
@@ -5660,29 +6447,29 @@ var ColorRenderer = class _ColorRenderer extends ColorRendererBase {
       colorText = window.getComputedStyle(fakeSpan).backgroundColor?.toString() || colorText;
       fakeSpan.remove();
     }
-    const color = Common2.Color.parse(colorText);
+    const color = Common3.Color.parse(colorText);
     if (!color) {
       if (match.node.name === "CallExpression") {
         return Renderer.render(ASTUtils.children(match.node), context);
       }
-      return html9`${colorText}`;
+      return html12`${colorText}`;
     }
     if (match.node.name === "CallExpression" && childTracingContexts) {
       const evaluation = context.tracing?.applyEvaluation(childTracingContexts, () => {
-        const displayColor = color.as((color.alpha ?? 1) !== 1 ? Common2.Color.Format.HEXA : Common2.Color.Format.HEX);
+        const displayColor = color.as((color.alpha ?? 1) !== 1 ? Common3.Color.Format.HEXA : Common3.Color.Format.HEX);
         const swatch = new _ColorRenderer(this.#stylesContainer, null).renderColorSwatch(
           displayColor.isGamutClipped() ? color : displayColor.nickname() ?? displayColor,
           match,
           context
         );
-        return { template: html9`${swatch}<span>${displayColor.asString()}</span>` };
+        return { template: html12`${swatch}<span>${displayColor.asString()}</span>` };
       });
       if (evaluation) {
         return evaluation;
       }
     }
     colorSwatch = this.renderColorSwatch(color, match, context);
-    return this.#propertyData?.editable() ? html9`<devtools-widget ${widget2(EditableContent)}>${colorSwatch}${valueChild}</devtools-widget>` : html9`${colorSwatch}${valueChild}`;
+    return this.#propertyData?.editable() ? html12`<devtools-widget ${widget3(EditableContent)}>${colorSwatch}${valueChild}</devtools-widget>` : html12`${colorSwatch}${valueChild}`;
   }
   // Renders a swatch for `color`. When the user changes the color through the swatch, a `ValueEditEvent` is dispatched
   // to update the enclosing `EditableContent`, and the new text is recorded as the edit of `match`.
@@ -5756,9 +6543,9 @@ var LightDarkColorRenderer = class extends LightDarkColorRendererBase {
     this.#matchedStyles = matchedStyles;
   }
   #renderContent(match, light, dark, activeColor) {
-    const lightClasses = classMap3({ "inactive-value": activeColor === match.dark });
-    const darkClasses = classMap3({ "inactive-value": activeColor === match.light });
-    return html9`<span>light-dark(<span class=${lightClasses}>${light}</span>, <span class=${darkClasses}>${dark}</span>)</span>`;
+    const lightClasses = classMap4({ "inactive-value": activeColor === match.dark });
+    const darkClasses = classMap4({ "inactive-value": activeColor === match.light });
+    return html12`<span>light-dark(<span class=${lightClasses}>${light}</span>, <span class=${darkClasses}>${dark}</span>)</span>`;
   }
   render(match, context) {
     let colorSwatch = null;
@@ -5774,7 +6561,7 @@ var LightDarkColorRenderer = class extends LightDarkColorRendererBase {
     if (context.matchedResult.hasUnresolvedSubstitutions(match.node)) {
       return content;
     }
-    const color = Common2.Color.parse(
+    const color = Common3.Color.parse(
       context.matchedResult.getComputedTextRange(match.light[0], match.light[match.light.length - 1])
     );
     if (!color) {
@@ -5784,7 +6571,7 @@ var LightDarkColorRenderer = class extends LightDarkColorRendererBase {
     const styledContent = until(this.applyColorScheme(match, context, colorSwatch, light, dark, (active) => {
       activeColor = active;
     }), content);
-    return this.#propertyData?.editable() ? html9`<devtools-widget ${widget2(EditableContent)}>${colorSwatch}${styledContent}</devtools-widget>` : html9`${colorSwatch}${styledContent}`;
+    return this.#propertyData?.editable() ? html12`<devtools-widget ${widget3(EditableContent)}>${colorSwatch}${styledContent}</devtools-widget>` : html12`${colorSwatch}${styledContent}`;
   }
   async applyColorScheme(match, context, colorSwatch, light, dark, onActiveColor) {
     const activeColor = await this.#activeColor(match);
@@ -5793,7 +6580,7 @@ var LightDarkColorRenderer = class extends LightDarkColorRendererBase {
     }
     onActiveColor(activeColor);
     const colorText = context.matchedResult.getComputedTextRange(activeColor[0], activeColor[activeColor.length - 1]);
-    const color = colorText && Common2.Color.parse(colorText);
+    const color = colorText && Common3.Color.parse(colorText);
     if (color) {
       colorSwatch.renderColor(color);
     }
@@ -5826,7 +6613,7 @@ var LightDarkColorRenderer = class extends LightDarkColorRendererBase {
   }
 };
 var COLOR_MIX_VIEW = (input, _output, target) => {
-  render4(renderColorMixSwatch(input), target);
+  render6(renderColorMixSwatch(input), target);
 };
 var ColorMixRendererBase = rendererBase(SDK4.CSSPropertyParserMatchers.ColorMixMatch);
 var ColorMixRenderer = class extends ColorMixRendererBase {
@@ -5872,7 +6659,7 @@ var ColorMixRenderer = class extends ColorMixRendererBase {
         }
       })
     );
-    const contentChild = html9`<span>${this.#propertyData ? getTracingTooltip(
+    const contentChild = html12`<span>${this.#propertyData ? getTracingTooltip(
       "color-mix",
       match.node,
       this.#matchedStyles,
@@ -5883,7 +6670,7 @@ var ColorMixRenderer = class extends ColorMixRendererBase {
       this.#propertyData.tooltipIdFactory,
       this.#propertyData.property,
       this.#propertyData.parentShorthand()?.property.name
-    ) : "color-mix"}(${match.space.length ? html9`${Renderer.render(match.space, spaceRenderingContext)}, ` : ""}${items.map((item2, i) => html9`${i > 0 ? ", " : ""}${item2}`)})</span>`;
+    ) : "color-mix"}(${match.space.length ? html12`${Renderer.render(match.space, spaceRenderingContext)}, ` : ""}${items.map((item2, i) => html12`${i > 0 ? ", " : ""}${item2}`)})</span>`;
     if (context.matchedResult.hasUnresolvedSubstitutions(match.node) || origins.some((itemOrigins) => itemOrigins.size !== 1)) {
       return contentChild;
     }
@@ -5893,7 +6680,7 @@ var ColorMixRenderer = class extends ColorMixRendererBase {
     const nodeId = this.#stylesContainer.node()?.id;
     if (nodeId !== void 0 && childTracingContexts) {
       const evaluation = context.tracing?.applyEvaluation(childTracingContexts, () => {
-        const initialColor = Common2.Color.parse("#000");
+        const initialColor = Common3.Color.parse("#000");
         const swatch = new ColorRenderer(this.#stylesContainer, null).renderColorSwatch(initialColor, match, context);
         const asyncEvalCallback = async () => {
           const results = await this.#stylesContainer.cssModel()?.resolveValues(void 0, nodeId, colorMixText);
@@ -5901,17 +6688,17 @@ var ColorMixRenderer = class extends ColorMixRendererBase {
             return null;
           }
           if (results) {
-            const color = Common2.Color.parse(results[0]);
+            const color = Common3.Color.parse(results[0]);
             if (color) {
-              const formattedColor = color.as(Common2.Color.Format.HEXA);
+              const formattedColor = color.as(Common3.Color.Format.HEXA);
               swatch.setColor(formattedColor);
-              return html9`${swatch}<span>${formattedColor.asString()}</span>`;
+              return html12`${swatch}<span>${formattedColor.asString()}</span>`;
             }
           }
           return null;
         };
         return {
-          template: html9`${swatch}<span>${initialColor.asString()}</span>`,
+          template: html12`${swatch}<span>${initialColor.asString()}</span>`,
           asyncEvalCallback
         };
       });
@@ -5927,7 +6714,7 @@ var ColorMixRenderer = class extends ColorMixRendererBase {
     if (onColor) {
       onColor(colorMixText, match);
     }
-    const swatchTemplate = html9`<span
+    const swatchTemplate = html12`<span
         style="display: contents"
         ${Directives3.ref((el) => {
       swatchContainer = el;
@@ -5937,19 +6724,19 @@ var ColorMixRenderer = class extends ColorMixRendererBase {
     })}
       ></span>`;
     if (!tooltipId) {
-      return html9`${swatchTemplate}${contentChild}`;
+      return html12`${swatchTemplate}${contentChild}`;
     }
-    return html9`${swatchTemplate}${contentChild}<devtools-tooltip
+    return html12`${swatchTemplate}${contentChild}<devtools-tooltip
         id=${tooltipId}
         variant=rich
         jslogContext=elements.css-color-mix
       >${ifExpanded(() => {
       const color = mixedColor(swatchContainer?.querySelector(".color-mix-swatch") ?? null);
       if (!color) {
-        return nothing2;
+        return nothing3;
       }
-      const rgb = color.as(Common2.Color.Format.HEX);
-      return html9`${rgb.isGamutClipped() ? color.asString() : rgb.asString()}`;
+      const rgb = color.as(Common3.Color.Format.HEX);
+      return html12`${rgb.isGamutClipped() ? color.asString() : rgb.asString()}`;
     })}</devtools-tooltip>`;
   }
 };
@@ -5964,7 +6751,7 @@ var ContrastColorRenderer = class extends ContrastColorRendererBase {
     this.#stylesContainer = stylesContainer;
   }
   render(match, context) {
-    const content = html9`<span>contrast-color(${Renderer.render(match.color, context)})</span>`;
+    const content = html12`<span>contrast-color(${Renderer.render(match.color, context)})</span>`;
     if (context.matchedResult.hasUnresolvedSubstitutions(match.node)) {
       return content;
     }
@@ -5973,12 +6760,12 @@ var ContrastColorRenderer = class extends ContrastColorRendererBase {
     fakeSpan.style.color = colorText;
     const resolvedColorText = window.getComputedStyle(fakeSpan).color;
     fakeSpan.remove();
-    const color = Common2.Color.parse(resolvedColorText);
+    const color = Common3.Color.parse(resolvedColorText);
     if (!color) {
       return content;
     }
     const colorSwatch = new ColorRenderer(this.#stylesContainer, this.#propertyData).renderColorSwatch(color, match, context);
-    return this.#propertyData?.editable() ? html9`<devtools-widget ${widget2(EditableContent)}>${colorSwatch}${content}</devtools-widget>` : html9`${colorSwatch}${content}`;
+    return this.#propertyData?.editable() ? html12`<devtools-widget ${widget3(EditableContent)}>${colorSwatch}${content}</devtools-widget>` : html12`${colorSwatch}${content}`;
   }
 };
 var AngleRendererBase = rendererBase(SDK4.CSSPropertyParserMatchers.AngleMatch);
@@ -6008,7 +6795,7 @@ var AngleRenderer = class extends AngleRendererBase {
   render(match, context) {
     const angleText = match.text;
     if (!this.#propertyData?.editable()) {
-      return html9`${angleText}`;
+      return html12`${angleText}`;
     }
     const propertyData = this.#propertyData;
     const containingPane = propertyData.stylesContainer().element.enclosingNodeOrSelfWithClass("style-panes-wrapper");
@@ -6021,7 +6808,7 @@ var AngleRenderer = class extends AngleRendererBase {
       if (backgroundNode) {
         cssAngle.updateProperty(context.matchedResult.getComputedText(backgroundNode, (m) => m === match ? value5 : null));
       }
-      const angle = InlineEditor.CSSAngleUtils.parseText(value5);
+      const angle = parseText(value5);
       if (angle) {
         context.callbacks.onAngle?.(angle);
       }
@@ -6031,11 +6818,11 @@ var AngleRenderer = class extends AngleRendererBase {
       cssAngle.element.dispatchEvent(new ValueEditEvent(value5));
       context.recordEdit(match, value5);
     };
-    return html9`<devtools-widget ${widget2(EditableContent)}><devtools-widget
+    return html12`<devtools-widget ${widget3(EditableContent)}><devtools-widget
       slot="icon"
       class="css-angle-widget"
-      jslog=${VisualLogging5.showStyleEditor().track({ click: true }).context("css-angle")}
-      ${widget2(InlineEditor.CSSAngle.CSSAngle, {
+      jslog=${VisualLogging6.showStyleEditor().track({ click: true }).context("css-angle")}
+      ${widget3(CSSAngle, {
       angleText,
       containingPane,
       propertyValue: initialPropertyValue,
@@ -6114,17 +6901,17 @@ var LinkableNameRenderer = class extends LinkableNameRendererBase {
     if (match.propertyName === SDK4.CSSPropertyParserMatchers.LinkableNameProperties.ANIMATION || match.propertyName === SDK4.CSSPropertyParserMatchers.LinkableNameProperties.ANIMATION_NAME) {
       const node = this.#stylesContainer.node();
       const animationModel = node?.domModel().target().model(SDK4.AnimationModel.AnimationModel);
-      const icon = node && animationModel ? until(animationModel.getAnimationGroupForAnimation(match.text, node.id).then((maybeAnimationGroup) => maybeAnimationGroup ? html9`<devtools-icon
+      const icon = node && animationModel ? until(animationModel.getAnimationGroupForAnimation(match.text, node.id).then((maybeAnimationGroup) => maybeAnimationGroup ? html12`<devtools-icon
                   class="open-in-animations-panel"
                   name="animation"
-                  jslog=${VisualLogging5.link("open-in-animations-panel").track({ click: true })}
+                  jslog=${VisualLogging6.link("open-in-animations-panel").track({ click: true })}
                   role="button"
                   title=${i18nString5(UIStrings5.jumpToAnimationsPanel)}
                   @mouseup=${(ev) => {
         ev.consume(true);
-        void Common2.Revealer.reveal(maybeAnimationGroup);
-      }}></devtools-icon>` : nothing2)) : nothing2;
-      return html9`<span>${icon}${swatch}</span>`;
+        void Common3.Revealer.reveal(maybeAnimationGroup);
+      }}></devtools-icon>` : nothing3)) : nothing3;
+      return html12`<span>${icon}${swatch}</span>`;
     }
     return swatch;
   }
@@ -6142,18 +6929,18 @@ var BezierRenderer = class extends BezierRendererBase {
     if (!this.#propertyData?.editable() || !InlineEditor.AnimationTimingModel.AnimationTimingModel.parse(
       context.matchedResult.getComputedText(match.node)
     )) {
-      return html9`${nodes}`;
+      return html12`${nodes}`;
     }
     const swatchPopoverHelper = this.#propertyData.stylesContainer().swatchPopoverHelper();
     const icon = createIcon("bezier-curve-filled", "bezier-swatch-icon");
     icon.slot = "icon";
-    icon.setAttribute("jslog", `${VisualLogging5.showStyleEditor("bezier")}`);
+    icon.setAttribute("jslog", `${VisualLogging6.showStyleEditor("bezier")}`);
     icon.tabIndex = -1;
     icon.addEventListener("click", () => {
       Host.userMetrics.swatchActivated(Host.UserMetrics.SwatchType.ANIMATION_TIMING);
     });
     new BezierPopoverIcon({ propertyData: this.#propertyData, swatchPopoverHelper, swatch: icon, match, context });
-    return html9`<devtools-widget class="bezier-icon-and-text" ${widget2(EditableContent)}>${icon}${nodes}</devtools-widget>`;
+    return html12`<devtools-widget class="bezier-icon-and-text" ${widget3(EditableContent)}>${icon}${nodes}</devtools-widget>`;
   }
 };
 var AutoBaseRendererBase = rendererBase(SDK4.CSSPropertyParserMatchers.AutoBaseMatch);
@@ -6168,8 +6955,8 @@ var AutoBaseRenderer = class extends AutoBaseRendererBase {
     const auto = Renderer.render(match.auto, context);
     const base = Renderer.render(match.base, context);
     const isAppearanceBase = Boolean(this.#computedStyleExtraFields?.isAppearanceBase);
-    return html9`<span>-internal-auto-base(<span class=${classMap3({ "inactive-value": isAppearanceBase })}>${auto}</span>,
-        <span class=${classMap3({ "inactive-value": !isAppearanceBase })}>${base}</span>)</span>`;
+    return html12`<span>-internal-auto-base(<span class=${classMap4({ "inactive-value": isAppearanceBase })}>${auto}</span>,
+        <span class=${classMap4({ "inactive-value": !isAppearanceBase })}>${base}</span>)</span>`;
   }
 };
 var ShadowPropertyType = /* @__PURE__ */ ((ShadowPropertyType2) => {
@@ -6304,7 +7091,7 @@ var ShadowModel = class {
       }
       parts.push(typeof part === "string" ? part : Renderer.render(part.node, part.context));
     }
-    return html9`${parts}`;
+    return html12`${parts}`;
   }
   // The text of the shadow as `renderContents` renders it, including the changes that renderers recorded for its parts.
   text() {
@@ -6319,13 +7106,13 @@ var ShadowModel = class {
   }
 };
 var SHADOW_WIDGET_DEFAULT_VIEW = (input, _output, target) => {
-  render4(html9`${renderCSSShadowSwatch({
+  render6(html12`${renderCSSShadowSwatch({
     onClick: (event) => {
       event.consume(true);
       input.showPopover(input.model, event.currentTarget);
     },
     onKeydown: (event) => {
-      if (!event.isComposing && Platform.KeyboardUtilities.isEnterOrSpaceKey(event)) {
+      if (!event.isComposing && Platform3.KeyboardUtilities.isEnterOrSpaceKey(event)) {
         event.consume(true);
         input.showPopover(input.model, event.currentTarget);
       }
@@ -6333,7 +7120,7 @@ var SHADOW_WIDGET_DEFAULT_VIEW = (input, _output, target) => {
     onMousedown: (event) => event.consume()
   })}${input.model.renderContents()}`, target);
 };
-var ShadowWidget = class extends UI7.Widget.Widget {
+var ShadowWidget = class extends UI10.Widget.Widget {
   #view;
   #model;
   #propertyData;
@@ -6489,7 +7276,7 @@ var ShadowRenderer = class extends ShadowRendererBase {
         continue;
       }
       result.push(
-        html9`<devtools-widget ${widget2(ShadowWidget, { model, propertyData: this.#propertyData })}></devtools-widget>`
+        html12`<devtools-widget ${widget3(ShadowWidget, { model, propertyData: this.#propertyData })}></devtools-widget>`
       );
       texts.push(() => isImportant ? `${model.text()} ${nestedEdits.textRange(isImportant, isImportant)}` : model.text());
       if (isImportant) {
@@ -6497,7 +7284,7 @@ var ShadowRenderer = class extends ShadowRendererBase {
       }
     }
     context.recordEdit(match, () => texts.map((text) => text()).join(", "));
-    return html9`${result}`;
+    return html12`${result}`;
   }
 };
 var GridTemplateRendererBase = rendererBase(SDK4.CSSPropertyParserMatchers.GridTemplateMatch);
@@ -6507,10 +7294,10 @@ var GridTemplateRenderer = class extends GridTemplateRendererBase {
     if (match.lines.length <= 1) {
       return Renderer.render(ASTUtils.siblings(ASTUtils.declValue(match.node)), context);
     }
-    const indent = Common2.Settings.Settings.instance().resolve(SDK4.SDKSettings.textEditorIndentSettingDescriptor).get();
-    return html9`${match.lines.map((line) => {
+    const indent = Common3.Settings.Settings.instance().resolve(SDK4.SDKSettings.textEditorIndentSettingDescriptor).get();
+    return html12`${match.lines.map((line) => {
       const lines = Renderer.render(line, context);
-      return html9`<br><span class="styles-clipboard-only">${indent.repeat(2)}</span>${lines}`;
+      return html12`<br><span class="styles-clipboard-only">${indent.repeat(2)}</span>${lines}`;
     })}`;
   }
 };
@@ -6549,16 +7336,16 @@ var LengthRenderer = class extends LengthRendererBase {
     this.#propertyName = propertyName;
   }
   render(match, context) {
-    const template = html9`${match.text}`;
+    const template = html12`${match.text}`;
     const evaluation = context.tracing?.applyEvaluation([], () => ({
       template,
       asyncEvalCallback: () => this.getTooltipValue(match, context)
     }));
     const tooltipId = getTooltipId(this.#propertyData, "length");
     if (evaluation || !tooltipId) {
-      return html9`<span tabindex=-1>${evaluation ?? template}</span>`;
+      return html12`<span tabindex=-1>${evaluation ?? template}</span>`;
     }
-    return html9`<span tabindex=-1 aria-details=${tooltipId}>${template}</span><devtools-tooltip
+    return html12`<span tabindex=-1 aria-details=${tooltipId}>${template}</span><devtools-tooltip
       variant=rich
       id=${tooltipId}
       jslogContext=length-popover
@@ -6569,7 +7356,7 @@ var LengthRenderer = class extends LengthRendererBase {
     if (context.signal?.aborted || !pixelValue || pixelValue === match.text) {
       return null;
     }
-    return html9`${pixelValue}`;
+    return html12`${pixelValue}`;
   }
 };
 var BaseFunctionRendererBase = rendererBase(SDK4.CSSPropertyParserMatchers.BaseFunctionMatch);
@@ -6591,9 +7378,9 @@ var BaseFunctionRenderer = class extends BaseFunctionRendererBase {
     this.#propertyName = propertyName;
   }
   #renderArgs(renderedArgs, activeArgs) {
-    return html9`${renderedArgs.map((arg, idx) => {
-      const classes = classMap3({ "inactive-value": activeArgs?.[idx] === false });
-      return html9`${idx === 0 ? nothing2 : ", "}<span class=${classes}>${arg}</span>`;
+    return html12`${renderedArgs.map((arg, idx) => {
+      const classes = classMap4({ "inactive-value": activeArgs?.[idx] === false });
+      return html12`${idx === 0 ? nothing3 : ", "}<span class=${classes}>${arg}</span>`;
     })}`;
   }
   render(match, context) {
@@ -6616,18 +7403,18 @@ var BaseFunctionRenderer = class extends BaseFunctionRendererBase {
     ) : match.func;
     const args = this.#renderArgs(renderedArgs);
     if (childTracingContexts) {
-      const template = html9`${func}(${args})`;
+      const template = html12`${func}(${args})`;
       const evaluation = context.tracing?.applyEvaluation(
         childTracingContexts,
         () => ({ template, asyncEvalCallback: () => this.applyEvaluation(match, context) })
       );
       if (evaluation) {
-        return html9`<span>${evaluation}</span>`;
+        return html12`<span>${evaluation}</span>`;
       }
     } else if (match instanceof SDK4.CSSPropertyParserMatchers.MathFunctionMatch && !match.isArithmeticFunctionCall()) {
-      return html9`<span>${func}(${until(this.applyMathFunction(renderedArgs, match, context), args)})</span>`;
+      return html12`<span>${func}(${until(this.applyMathFunction(renderedArgs, match, context), args)})</span>`;
     }
-    return html9`<span>${func}(${args})</span>`;
+    return html12`<span>${func}(${args})</span>`;
   }
   async applyEvaluation(match, context) {
     const value5 = context.matchedResult.getComputedText(match.node, (match2) => {
@@ -6641,7 +7428,7 @@ var BaseFunctionRenderer = class extends BaseFunctionRendererBase {
     if (context.signal?.aborted || !evaled?.[0] || evaled[0] === value5) {
       return null;
     }
-    return html9`${evaled[0]}`;
+    return html12`${evaled[0]}`;
   }
   async applyMathFunction(renderedArgs, match, context) {
     const values = match.args.map((arg) => {
@@ -6670,13 +7457,13 @@ var AnchorFunctionRenderer = class _AnchorFunctionRenderer extends AnchorFunctio
   static async decorateAnchorForAnchorLink(stylesContainer, { identifier, needsSpace }) {
     const anchorNode = await stylesContainer.node()?.getAnchorBySpecifier(identifier) ?? void 0;
     if (!identifier && !anchorNode) {
-      return nothing2;
+      return nothing3;
     }
     const onLinkActivate = () => {
       if (!anchorNode) {
         return;
       }
-      void Common2.Revealer.reveal(anchorNode, false);
+      void Common3.Revealer.reveal(anchorNode, false);
     };
     const handleIconClick = (ev) => {
       ev.stopPropagation();
@@ -6689,7 +7476,7 @@ var AnchorFunctionRenderer = class _AnchorFunctionRenderer extends AnchorFunctio
       SDK4.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK4.TargetManager.TargetManager.instance());
     };
     if (identifier) {
-      return html9`${ElementsComponents2.LinkSwatch.renderLinkSwatch({
+      return html12`${ElementsComponents2.LinkSwatch.renderLinkSwatch({
         text: identifier,
         title: anchorNode ? void 0 : i18nString5(UIStrings5.sIsNotDefined, { PH1: identifier }),
         isDefined: Boolean(anchorNode),
@@ -6697,19 +7484,19 @@ var AnchorFunctionRenderer = class _AnchorFunctionRenderer extends AnchorFunctio
         onLinkActivate,
         onMouseEnter,
         onMouseLeave
-      })}${needsSpace ? " " : nothing2}`;
+      })}${needsSpace ? " " : nothing3}`;
     }
-    return html9`<devtools-icon
+    return html12`<devtools-icon
       role='button'
       title=${i18nString5(UIStrings5.jumpToAnchorNode)}
       class='icon-link'
       name='open-externally'
-      jslog=${VisualLogging5.action("jump-to-anchor-node").track({ click: true })}
+      jslog=${VisualLogging6.action("jump-to-anchor-node").track({ click: true })}
       @mouseenter=${onMouseEnter}
       @mouseleave=${onMouseLeave}
       @mousedown=${(ev) => ev.stopPropagation()}
       @click=${handleIconClick}
-    ></devtools-icon>${needsSpace ? " " : nothing2}`;
+    ></devtools-icon>${needsSpace ? " " : nothing3}`;
   }
   constructor(stylesContainer) {
     super();
@@ -6717,14 +7504,14 @@ var AnchorFunctionRenderer = class _AnchorFunctionRenderer extends AnchorFunctio
   }
   render(match, context) {
     if (match.node.name === "VariableName") {
-      return html9`<span>${until(
+      return html12`<span>${until(
         _AnchorFunctionRenderer.decorateAnchorForAnchorLink(this.#stylesContainer, { identifier: match.text }),
         match.text
       )}</span>`;
     }
     const args = ASTUtils.children(match.node.getChild("ArgList"));
     const remainingArgs = args.splice(1);
-    return html9`<span>${match.functionName}(${until(_AnchorFunctionRenderer.decorateAnchorForAnchorLink(
+    return html12`<span>${match.functionName}(${until(_AnchorFunctionRenderer.decorateAnchorForAnchorLink(
       this.#stylesContainer,
       { needsSpace: remainingArgs.length > 1 }
     ))}${Renderer.render(remainingArgs, context)}</span>`;
@@ -6739,7 +7526,7 @@ var PositionAnchorRenderer = class extends PositionAnchorRendererBase {
     this.#stylesContainer = stylesContainer;
   }
   render(match) {
-    return html9`<span>${until(
+    return html12`<span>${until(
       AnchorFunctionRenderer.decorateAnchorForAnchorLink(this.#stylesContainer, { identifier: match.text }),
       match.text
     )}</span>`;
@@ -6775,7 +7562,7 @@ var PositionAreaRenderer = class _PositionAreaRenderer extends PositionAreaRende
   render(match, context) {
     const children = Renderer.render(ASTUtils.siblings(ASTUtils.declValue(match.node)), context);
     if (!this.#propertyData?.editable() || !InlineEditor.PositionAreaEditor.parsePositionArea(context.matchedResult.getComputedPropertyValueText())) {
-      return html9`${children}`;
+      return html12`${children}`;
     }
     const section5 = this.#propertyData.section();
     const key2 = section5 ? `${section5.getSectionIdx()}_${section5.nextEditorTriggerButtonIdx++}` : void 0;
@@ -6881,7 +7668,7 @@ var PositionAreaRenderer = class _PositionAreaRenderer extends PositionAreaRende
         this.#stylesContainer.setEditingStyle(false);
       });
     };
-    return html9`<devtools-widget ${widget2(EditableContent)}><devtools-icon
+    return html12`<devtools-widget ${widget3(EditableContent)}><devtools-icon
       ${ref3((e) => {
       button = e;
       if (e && isActive) {
@@ -6894,7 +7681,7 @@ var PositionAreaRenderer = class _PositionAreaRenderer extends PositionAreaRende
       title=${i18nString5(UIStrings5.positionAreaEditorButton)}
       role="button"
       tabindex="-1"
-      jslog=${VisualLogging5.showStyleEditor().track({ click: true }).context("position-area")}
+      jslog=${VisualLogging6.showStyleEditor().track({ click: true }).context("position-area")}
       @click=${onClick}
       @mousedown=${(event) => event.consume()}
       @mouseup=${(event) => event.consume()}
@@ -6920,34 +7707,34 @@ var PositionTryRenderer = class extends PositionTryRendererBase {
     const fallbackLabels = [];
     for (const [i, fallback] of match.fallbacks.entries()) {
       const important = fallback.find((node2) => node2.name === "Important");
-      const classes = classMap3({
+      const classes = classMap4({
         "inactive-value": !this.#propertyData?.inherited() && node === this.#matchedStyles.node() && i !== this.#matchedStyles.activePositionFallbackIndex()
       });
-      content.push(html9`<span class=${classes}>${i > 0 ? ", " : nothing2}${Renderer.render(fallback.filter((node2) => node2.name !== "Important"), context)}</span>`);
+      content.push(html12`<span class=${classes}>${i > 0 ? ", " : nothing3}${Renderer.render(fallback.filter((node2) => node2.name !== "Important"), context)}</span>`);
       if (important) {
-        content.push(html9` ${Renderer.render(important, context)}`);
+        content.push(html12` ${Renderer.render(important, context)}`);
       }
       fallbackLabels.push(
         context.matchedResult.getComputedTextRange(fallback[0], fallback[fallback.length - 1]).trim()
       );
     }
     if (!this.#propertyData || this.#propertyData.overloaded() || this.#propertyData.inherited() || !this.#propertyData.property.activeInStyle() || !node) {
-      return html9`${content}`;
+      return html12`${content}`;
     }
     const cssModel = this.#matchedStyles.cssModel();
     const forcedIndex = cssModel.forcedPositionTryOption(node);
     const isForced = forcedIndex !== void 0;
-    return html9`<devtools-icon
+    return html12`<devtools-icon
       name=${isForced ? "layers-filled" : "layers"}
       class=${isForced ? "position-try-swatch-icon toggled" : "position-try-swatch-icon"}
       title=${i18nString5(UIStrings5.positionTrySwatchButton)}
       role=button
       tabindex=-1
-      jslog=${VisualLogging5.dropDown("position-try").track({ click: true })}
+      jslog=${VisualLogging6.dropDown("position-try").track({ click: true })}
       @click=${(event) => {
       event.consume(true);
       const currentForced = cssModel.forcedPositionTryOption(node);
-      const contextMenu = new UI7.ContextMenu.ContextMenu(event);
+      const contextMenu = new UI10.ContextMenu.ContextMenu(event);
       contextMenu.defaultSection().appendCheckboxItem(i18nString5(UIStrings5.defaultPositionTryOption), () => {
         cssModel.forcePositionTryOption(node, void 0);
       }, { checked: currentForced === void 0, jslogContext: "default" });
@@ -7016,14 +7803,14 @@ function getLinkableFunction(functionName, matchedStyles, property, stylesContai
 }
 function getTracingTooltip(functionName, node, matchedStyles, computedStyles, computedStyleExtraFields, context, stylesContainer, tooltipIdFactory, styleProperty, shorthandName) {
   if (context.tracing || !context.property) {
-    return html9`${functionName}`;
+    return html12`${functionName}`;
   }
   const text = context.ast.text(node);
   const expandPercentagesInShorthands = context.matchedResult.getLonghandValuesCount() > 1;
   const shorthandPositionOffset = context.matchedResult.getComputedLonghandName(node);
   const { property } = context;
   const tooltipId = getTooltipId(tooltipIdFactory, `${functionName}-trace`, styleProperty, shorthandName);
-  return html9`
+  return html12`
         <span tabIndex=-1 class=tracing-anchor aria-details=${tooltipId}>${functionName.startsWith("--") ? getLinkableFunction(functionName, matchedStyles, context.property, stylesContainer) : functionName}</span>
         <devtools-tooltip
             id=${tooltipId}
@@ -7069,7 +7856,7 @@ function getTracingTooltip(functionName, node, matchedStyles, computedStyles, co
       e.consume(true);
     }
   }}
-            ${widget2(CSSValueTraceView)}>
+            ${widget3(CSSValueTraceView)}>
           </devtools-widget>
         </devtools-tooltip>`;
 }
@@ -7125,14 +7912,14 @@ function exclamationMarkTemplate(propertyData, details) {
     propertyData.property,
     propertyData.parentShorthand()?.property.name
   ) : void 0;
-  return html9`<span><span
+  return html12`<span><span
       class="exclamation-mark"
       tabindex="-1"
       title=${ifDefined3(details ? void 0 : getInvalidPropertyMessage(propertyData.property))}
-      aria-details=${ifDefined3(tooltipId)}></span>${details && tooltipId ? html9`<devtools-tooltip
+      aria-details=${ifDefined3(tooltipId)}></span>${details && tooltipId ? html12`<devtools-tooltip
         id=${tooltipId}
         variant="rich"
-        jslogContext="elements.invalid-property-decl-popover">${widget2(ElementsComponents2.CSSVariableValueView.CSSVariableParserError, { details })}</devtools-tooltip>` : nothing2}</span>`;
+        jslogContext="elements.invalid-property-decl-popover">${widget3(ElementsComponents2.CSSVariableValueView.CSSVariableParserError, { details })}</devtools-tooltip>` : nothing3}</span>`;
 }
 function authoringHintTemplate(propertyData, hint) {
   const tooltipId = getTooltipId(
@@ -7141,7 +7928,7 @@ function authoringHintTemplate(propertyData, hint) {
     propertyData.property,
     propertyData.parentShorthand()?.property.name
   );
-  return html9`<span class="hint-wrapper"><devtools-icon
+  return html12`<span class="hint-wrapper"><devtools-icon
       name="info"
       class="hint small"
       tabindex="-1"
@@ -7149,7 +7936,7 @@ function authoringHintTemplate(propertyData, hint) {
       id=${tooltipId}
       variant="rich"
       padding="large"
-      jslogContext="elements.css-hint">${widget2(ElementsComponents2.CSSHintDetailsView.CSSHintDetailsView, { authoringHint: hint })}</devtools-tooltip>`;
+      jslogContext="elements.css-hint">${widget3(ElementsComponents2.CSSHintDetailsView.CSSHintDetailsView, { authoringHint: hint })}</devtools-tooltip>`;
 }
 function animationOverrideHintTemplate(propertyData) {
   const tooltipId = getTooltipId(
@@ -7158,7 +7945,7 @@ function animationOverrideHintTemplate(propertyData) {
     propertyData.property,
     propertyData.parentShorthand()?.property.name
   );
-  return html9`<span class="animation-override-hint-wrapper hint-wrapper"><devtools-icon
+  return html12`<span class="animation-override-hint-wrapper hint-wrapper"><devtools-icon
       name="info"
       class="hint small"
       tabindex="-1"
@@ -7166,14 +7953,14 @@ function animationOverrideHintTemplate(propertyData) {
       id=${tooltipId}
       variant="rich"
       padding="large"
-      jslogContext="elements.css-animation-hint"><div class="animation-override-hint">${i18nTemplate(UIStrings5.overriddenByAnimation, { PH1: html9`<devtools-link
+      jslogContext="elements.css-animation-hint"><div class="animation-override-hint">${i18nTemplate(UIStrings5.overriddenByAnimation, { PH1: html12`<devtools-link
           jslogContext="open-in-animations-panel"
           @click=${(event) => {
     event.preventDefault();
-    void UI7.ViewManager.ViewManager.instance().showView("animations");
+    void UI10.ViewManager.ViewManager.instance().showView("animations");
   }}>${i18nString5(UIStrings5.openAnimationsPanel)}</devtools-link>` })}</div></devtools-tooltip>`;
 }
-var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeOutline.TreeElement {
+var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI10.TreeOutline.TreeElement {
   style;
   #matchedStyles;
   property;
@@ -7182,7 +7969,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
   #stylesContainer;
   #parentSection;
   isShorthand;
-  applyStyleThrottler = new Common2.Throttler.Throttler(0);
+  applyStyleThrottler = new Common3.Throttler.Throttler(0);
   newProperty;
   expandedDueToFilter = false;
   valueElement = null;
@@ -7602,7 +8389,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     this.updateState();
     if (this.isExpandable()) {
       this.expandElement = createIcon("triangle-right", "expand-icon");
-      this.expandElement.setAttribute("jslog", `${VisualLogging5.expand().track({ click: true })}`);
+      this.expandElement.setAttribute("jslog", `${VisualLogging6.expand().track({ click: true })}`);
     }
     const renderers = this.property.parsedOk ? getPropertyRenderers(
       this.name,
@@ -7616,7 +8403,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     this.listItemElement.removeChildren();
     const existingValueWidget = this.valueElement?.firstElementChild;
     if (existingValueWidget) {
-      UI7.Widget.Widget.get(existingValueWidget)?.detach(
+      UI10.Widget.Widget.get(existingValueWidget)?.detach(
         /* overrideHideOnDetach= */
         true
       );
@@ -7628,8 +8415,8 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     if (!this.treeOutline) {
       return;
     }
-    const indent = Common2.Settings.Settings.instance().resolve(SDK4.SDKSettings.textEditorIndentSettingDescriptor).get();
-    UI7.UIUtils.createTextChild(
+    const indent = Common3.Settings.Settings.instance().resolve(SDK4.SDKSettings.textEditorIndentSettingDescriptor).get();
+    UI10.UIUtils.createTextChild(
       this.listItemElement.createChild("span", "styles-clipboard-only"),
       indent.repeat(this.section().nestingLevel + 1) + (this.property.disabled ? "/* " : "")
     );
@@ -7638,10 +8425,10 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
       const tooltipId = getTooltipId(this.tooltipIdFactory, "custom-property-decl", this.property, this.getLonghand()?.name);
       this.nameElement.setAttribute("aria-details", tooltipId);
       const fragment = document.createDocumentFragment();
-      render4(html9`<devtools-tooltip
+      render6(html12`<devtools-tooltip
           id=${tooltipId}
           variant="rich"
-          jslogContext="elements.css-var">${ifExpanded(() => html9`${widget2(
+          jslogContext="elements.css-var">${ifExpanded(() => html12`${widget3(
         ElementsComponents2.CSSVariableValueView.CSSVariableValueView,
         {
           variableName: this.property.name,
@@ -7650,17 +8437,17 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
         }
       )}`)}</devtools-tooltip>`, fragment);
       this.listItemElement.append(fragment);
-    } else if (this.property.name && !this.property.name.startsWith("--") && Common2.Settings.Settings.instance().resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor).get()) {
+    } else if (this.property.name && !this.property.name.startsWith("--") && Common3.Settings.Settings.instance().resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor).get()) {
       const tooltipId = getTooltipId(this.tooltipIdFactory, "property-doc", this.property, this.getLonghand()?.name);
       this.nameElement.setAttribute("aria-details", tooltipId);
       const getCssProperty = () => {
-        if (!Common2.Settings.Settings.instance().resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor).get()) {
+        if (!Common3.Settings.Settings.instance().resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor).get()) {
           return void 0;
         }
         return this.#stylesContainer.webCustomData?.findCssProperty(this.name);
       };
       const fragment = document.createDocumentFragment();
-      render4(html9`<devtools-tooltip
+      render6(html12`<devtools-tooltip
           id=${tooltipId}
           variant="rich"
           padding="large"
@@ -7671,7 +8458,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
         }
       }}>${ifExpanded(() => {
         const cssProperty = getCssProperty();
-        return cssProperty ? html9`${widget2(ElementsComponents2.CSSPropertyDocsView.CSSPropertyDocsView, { cssProperty })}` : nothing2;
+        return cssProperty ? html12`${widget3(ElementsComponents2.CSSPropertyDocsView.CSSPropertyDocsView, { cssProperty })}` : nothing3;
       })}</devtools-tooltip>`, fragment);
       this.listItemElement.append(fragment);
     }
@@ -7689,7 +8476,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
       semicolon.textContent = ";";
       semicolon.onmouseup = this.mouseUp.bind(this);
       if (this.property.disabled) {
-        UI7.UIUtils.createTextChild(this.listItemElement.createChild("span", "styles-clipboard-only"), " */");
+        UI10.UIUtils.createTextChild(this.listItemElement.createChild("span", "styles-clipboard-only"), " */");
       }
     }
     if (this.property.parsedOk) {
@@ -7718,14 +8505,14 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
       enabledCheckboxElement.classList.add("enabled-button", "small");
       enabledCheckboxElement.type = "checkbox";
       enabledCheckboxElement.checked = !this.property.disabled;
-      enabledCheckboxElement.setAttribute("jslog", `${VisualLogging5.toggle().track({ click: true })}`);
+      enabledCheckboxElement.setAttribute("jslog", `${VisualLogging6.toggle().track({ click: true })}`);
       enabledCheckboxElement.addEventListener("mousedown", (event) => event.consume(), false);
       enabledCheckboxElement.addEventListener("click", (event) => {
         void this.toggleDisabled(!this.property.disabled);
         event.consume();
       }, false);
       if (this.nameElement && this.valueElement) {
-        UI7.ARIAUtils.setLabel(enabledCheckboxElement, `${this.name} ${this.value}`);
+        UI10.ARIAUtils.setLabel(enabledCheckboxElement, `${this.name} ${this.value}`);
       }
       this.listItemElement.insertBefore(enabledCheckboxElement, this.listItemElement.firstChild);
     }
@@ -7744,15 +8531,15 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
       }
     });
     function isStartEditingKey(element, event) {
-      if (UI7.UIUtils.isBeingEdited(element)) {
+      if (UI10.UIUtils.isBeingEdited(element)) {
         return false;
       }
-      return !event.isComposing && Platform.KeyboardUtilities.isEnterOrSpaceKey(event);
+      return !event.isComposing && Platform3.KeyboardUtilities.isEnterOrSpaceKey(event);
     }
   }
   createExclamationMark(property, details) {
     const fragment = document.createDocumentFragment();
-    render4(exclamationMarkTemplate(this, details), fragment);
+    render6(exclamationMarkTemplate(this, details), fragment);
     const invalidString = i18nString5(
       UIStrings5.invalidString,
       { PH1: getInvalidPropertyMessage(property), PH2: property.name, PH3: property.value }
@@ -7786,7 +8573,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
       );
       if (hint) {
         const fragment = document.createDocumentFragment();
-        render4(authoringHintTemplate(this, hint), fragment);
+        render6(authoringHintTemplate(this, hint), fragment);
         this.listItemElement.append(fragment);
         this.listItemElement.classList.add("inactive-property");
         break;
@@ -7798,11 +8585,11 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     if (existingElement) {
       existingElement?.remove();
     }
-    if (!this.overriddenByAnimation() || UI7.ViewManager.ViewManager.instance().isViewVisible("animations") || !Common2.Settings.Settings.instance().resolve(SettingsUI.ElementsSettings.cssAnimationsOnlyWhenAnimationsTabOpenSettingDescriptor).get()) {
+    if (!this.overriddenByAnimation() || UI10.ViewManager.ViewManager.instance().isViewVisible("animations") || !Common3.Settings.Settings.instance().resolve(SettingsUI.ElementsSettings.cssAnimationsOnlyWhenAnimationsTabOpenSettingDescriptor).get()) {
       return;
     }
     const fragment = document.createDocumentFragment();
-    render4(animationOverrideHintTemplate(this), fragment);
+    render6(animationOverrideHintTemplate(this), fragment);
     this.listItemElement.append(fragment);
   }
   overriddenByAnimation() {
@@ -7817,7 +8604,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     if (this.listItemElement.hasSelection()) {
       return;
     }
-    if (UI7.UIUtils.isBeingEdited(event.target)) {
+    if (UI10.UIUtils.isBeingEdited(event.target)) {
       return;
     }
     if (event.composedPath()[0] instanceof HTMLButtonElement) {
@@ -7828,7 +8615,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
       return;
     }
     let selectedElement = event.target;
-    if (UI7.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) && this.#parentSection.navigable) {
+    if (UI10.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) && this.#parentSection.navigable) {
       this.navigateToSource(selectedElement);
       return;
     }
@@ -7840,15 +8627,15 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     }
     selectedElement = selectedElement.enclosingNodeOrSelfWithClass("webkit-css-property") || selectedElement.enclosingNodeOrSelfWithClass("value") || selectedElement.enclosingNodeOrSelfWithClass("styles-semicolon");
     if (!selectedElement || selectedElement === this.nameElement) {
-      VisualLogging5.logClick(this.nameElement, event);
+      VisualLogging6.logClick(this.nameElement, event);
       this.startEditingName();
     } else {
-      VisualLogging5.logClick(this.valueElement, event);
+      VisualLogging6.logClick(this.valueElement, event);
       this.startEditingValue();
     }
   }
   handleContextMenuEvent(context, event) {
-    const contextMenu = new UI7.ContextMenu.ContextMenu(event);
+    const contextMenu = new UI10.ContextMenu.ContextMenu(event);
     if (this.property.parsedOk && this.parent?.root) {
       const sectionIndex = this.#stylesContainer.focusedSectionIndex();
       contextMenu.defaultSection().appendCheckboxItem(
@@ -7882,7 +8669,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     void contextMenu.show();
   }
   createCopyContextMenu(event) {
-    const contextMenu = new UI7.ContextMenu.ContextMenu(event);
+    const contextMenu = new UI10.ContextMenu.ContextMenu(event);
     contextMenu.headerSection().appendItem(i18nString5(UIStrings5.copyDeclaration), () => {
       const propertyText = `${this.property.name}: ${this.property.value};`;
       Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(propertyText);
@@ -7919,7 +8706,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
   async viewComputedValue() {
     const computedStyleWidget = ElementsPanel.instance().getComputedStyleWidget();
     if (computedStyleWidget.isHidden()) {
-      await UI7.ViewManager.ViewManager.instance().showView("computed");
+      await UI10.ViewManager.ViewManager.instance().showView("computed");
     }
     let propertyNamePattern = "";
     if (this.isShorthand) {
@@ -7950,7 +8737,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
       propertyNameClicked
     );
     if (uiLocation) {
-      void Common2.Revealer.reveal(uiLocation, omitFocus);
+      void Common3.Revealer.reveal(uiLocation, omitFocus);
     }
   }
   startEditingValue() {
@@ -7991,7 +8778,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     if (!selectedElement) {
       return;
     }
-    if (UI7.UIUtils.isBeingEdited(selectedElement)) {
+    if (UI10.UIUtils.isBeingEdited(selectedElement)) {
       return;
     }
     this.setExpandable(false);
@@ -8048,12 +8835,12 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     selectedElement.parentElement?.scrollIntoViewIfNeeded(false);
     this.prompt = new CSSPropertyPrompt(this, context.isEditingName, Array.from(this.#gridNames ?? []));
     this.prompt.setAutocompletionTimeout(0);
-    this.prompt.addEventListener(UI7.TextPrompt.Events.TEXT_CHANGED, () => {
+    this.prompt.addEventListener(UI10.TextPrompt.Events.TEXT_CHANGED, () => {
       void this.applyFreeFlowStyleTextEdit(context);
     });
     const invalidString = this.property.getInvalidStringForInvalidProperty();
     if (invalidString) {
-      UI7.ARIAUtils.LiveAnnouncer.alert(invalidString);
+      UI10.ARIAUtils.LiveAnnouncer.alert(invalidString);
     }
     const proxyElement = this.prompt.attachAndStartEditing(selectedElement, blurListener.bind(this, context));
     this.navigateToSource(selectedElement, true);
@@ -8074,9 +8861,9 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     let result;
     if (keyboardEvent.key === "Enter" && !keyboardEvent.shiftKey || context.isEditingName && keyboardEvent.key === " ") {
       result = "forward";
-    } else if (keyboardEvent.keyCode === UI7.KeyboardShortcut.Keys.Esc.code || keyboardEvent.key === Platform.KeyboardUtilities.ESCAPE_KEY) {
+    } else if (keyboardEvent.keyCode === UI10.KeyboardShortcut.Keys.Esc.code || keyboardEvent.key === Platform3.KeyboardUtilities.ESCAPE_KEY) {
       result = "cancel";
-    } else if (!context.isEditingName && this.newProperty && keyboardEvent.keyCode === UI7.KeyboardShortcut.Keys.Backspace.code) {
+    } else if (!context.isEditingName && this.newProperty && keyboardEvent.keyCode === UI10.KeyboardShortcut.Keys.Backspace.code) {
       const selection = target.getComponentSelection();
       if (selection && selection.isCollapsed && !selection.focusOffset) {
         event.preventDefault();
@@ -8219,7 +9006,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     this.editingEnded(context);
   }
   async commitAiSuggestion(fullText) {
-    const isEditingName = UI7.UIUtils.isBeingEdited(this.nameElement);
+    const isEditingName = UI10.UIUtils.isBeingEdited(this.nameElement);
     const context = {
       expanded: this.expanded,
       hasChildren: this.isExpandable(),
@@ -8273,13 +9060,13 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     if (moveTo !== null && this.treeOutline) {
       moveToIndex = this.treeOutline.rootElement().indexOfChild(moveTo);
     }
-    const blankInput = Platform.StringUtilities.isWhitespace(userInput);
+    const blankInput = Platform3.StringUtilities.isWhitespace(userInput);
     const shouldCommitNewProperty = this.newProperty && (isPropertySplitPaste || moveToOther || !moveDirection && !isEditingName || isEditingName && blankInput || nameValueEntered);
     if ((userInput !== context.previousContent || isDirtyViaPaste) && !this.newProperty || shouldCommitNewProperty) {
       let propertyText;
       if (nameValueEntered) {
         propertyText = this.nameElement.textContent;
-      } else if (blankInput || this.newProperty && Platform.StringUtilities.isWhitespace(this.valueElement.textContent || "")) {
+      } else if (blankInput || this.newProperty && Platform3.StringUtilities.isWhitespace(this.valueElement.textContent || "")) {
         propertyText = "";
       } else if (isEditingName) {
         propertyText = userInput + ": " + this.property.value;
@@ -8407,8 +9194,8 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     const currentNode = this.#stylesContainer.node();
     this.#stylesContainer.setUserOperation(true);
     this.#stylesContainer.suppressResets();
-    styleText += Platform.StringUtilities.findUnclosedCssQuote(styleText);
-    styleText += ")".repeat(Platform.StringUtilities.countUnmatchedLeftParentheses(styleText));
+    styleText += Platform3.StringUtilities.findUnclosedCssQuote(styleText);
+    styleText += ")".repeat(Platform3.StringUtilities.countUnmatchedLeftParentheses(styleText));
     if (styleText.length && !/;\s*$/.test(styleText)) {
       styleText += ";";
     }
@@ -8472,7 +9259,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI7.TreeO
     if (!this.prompt) {
       return;
     }
-    const isEditingName = UI7.UIUtils.isBeingEdited(this.nameElement);
+    const isEditingName = UI10.UIUtils.isBeingEdited(this.nameElement);
     if (isEditingName) {
       this.prompt.applySuggestion({ text: activeAiSuggestion.name, disableAcceptSuggestionOnStopCharacters: true }, true);
       this.#showGhostTextInValue(activeAiSuggestion.value);
@@ -8550,28 +9337,28 @@ var GhostStylePropertyTreeElement = class extends StylePropertyTreeElement {
 // ../../front_end/panels/elements/StyleEditorWidget.ts
 var { ref: ref4, repeat } = Directives4;
 var instance = null;
-var DEFAULT_VIEW4 = (input, output, target) => {
-  render5(
-    html10`<div tabindex="0" autofocus>${input.editorClass ? repeat(
+var DEFAULT_VIEW6 = (input, output, target) => {
+  render7(
+    html13`<div tabindex="0" autofocus>${input.editorClass ? repeat(
       [input.editorClass],
       (editorClass) => editorClass,
-      (editorClass) => html10`<devtools-widget
-            ${UI8.Widget.widget(editorClass, {
+      (editorClass) => html13`<devtools-widget
+            ${UI11.Widget.widget(editorClass, {
         authoredProperties: input.authoredProperties,
         computedProperties: input.computedProperties
       })}
-            ${UI8.Widget.widgetRef(editorClass, (editor) => {
+            ${UI11.Widget.widgetRef(editorClass, (editor) => {
         output.waitForEditorUpdate = () => editor.updateComplete;
       })}
             @propertyselected=${input.onPropertySelected}
             @propertydeselected=${input.onPropertyDeselected}
           ></devtools-widget>`
-    ) : nothing3}</div>`,
+    ) : nothing4}</div>`,
     target,
     { container: { classes: ["with-padding"] } }
   );
 };
-var StyleEditorWidget = class _StyleEditorWidget extends UI8.Widget.VBox {
+var StyleEditorWidget = class _StyleEditorWidget extends UI11.Widget.VBox {
   #editorClass;
   #stylesContainer;
   #section;
@@ -8579,7 +9366,7 @@ var StyleEditorWidget = class _StyleEditorWidget extends UI8.Widget.VBox {
   #viewOutput = {};
   #triggerKey;
   #initialProperties = null;
-  constructor(element, view = DEFAULT_VIEW4) {
+  constructor(element, view = DEFAULT_VIEW6) {
     super(element);
     this.#view = view;
   }
@@ -8705,7 +9492,7 @@ var StyleEditorWidget = class _StyleEditorWidget extends UI8.Widget.VBox {
   static createTriggerButton(stylesContainer, section5, editorClass, buttonTitle, triggerKey, jslogContext, onClick) {
     const popoverHelper = stylesContainer.swatchPopoverHelper();
     let triggerButton;
-    return html10`<devtools-icon
+    return html13`<devtools-icon
       ${ref4((e) => {
       triggerButton = e;
       if (e && popoverHelper.isShowing(_StyleEditorWidget.instance()) && _StyleEditorWidget.instance().getTriggerKey() === triggerKey) {
@@ -8717,42 +9504,42 @@ var StyleEditorWidget = class _StyleEditorWidget extends UI8.Widget.VBox {
       title=${buttonTitle}
       role="button"
       tabindex="-1"
-      jslog=${VisualLogging6.showStyleEditor(jslogContext).track({ click: true })}
+      jslog=${VisualLogging7.showStyleEditor(jslogContext).track({ click: true })}
       @click=${async (event) => {
       event.stopPropagation();
       onClick?.();
       if (!triggerButton) {
         return;
       }
-      const widget9 = _StyleEditorWidget.instance();
+      const widget10 = _StyleEditorWidget.instance();
       if (popoverHelper.isShowing()) {
-        const isSameTrigger = popoverHelper.isShowing(widget9) && widget9.getTriggerKey() === triggerKey;
+        const isSameTrigger = popoverHelper.isShowing(widget10) && widget10.getTriggerKey() === triggerKey;
         popoverHelper.hide(true);
         if (isSameTrigger) {
           return;
         }
       }
-      widget9.setEditor(editorClass);
-      widget9.bindContext(stylesContainer, section5);
-      widget9.setTriggerKey(triggerKey);
-      await widget9.render();
+      widget10.setEditor(editorClass);
+      widget10.bindContext(stylesContainer, section5);
+      widget10.setTriggerKey(triggerKey);
+      await widget10.render();
       if (!triggerButton.isConnected) {
-        widget9.unbindContext();
-        widget9.#clearEditor();
+        widget10.unbindContext();
+        widget10.#clearEditor();
         return;
       }
       const scrollerElement = triggerButton.enclosingNodeOrSelfWithClass("style-panes-wrapper");
       const onScroll = () => {
         popoverHelper.hide(true);
       };
-      const onStylesUpdateCompleted = widget9.requestUpdate.bind(widget9);
+      const onStylesUpdateCompleted = widget10.requestUpdate.bind(widget10);
       stylesContainer.addStyleUpdateListener(onStylesUpdateCompleted);
       stylesContainer.setEditingStyle(true);
-      popoverHelper.show(widget9, triggerButton, () => {
+      popoverHelper.show(widget10, triggerButton, () => {
         stylesContainer.setEditingStyle(false);
-        widget9.#trackChanges();
-        widget9.unbindContext();
-        widget9.#clearEditor();
+        widget10.#trackChanges();
+        widget10.unbindContext();
+        widget10.#clearEditor();
         if (scrollerElement) {
           scrollerElement.removeEventListener("scroll", onScroll);
         }
@@ -8801,7 +9588,7 @@ var StylePropertiesSection_exports = {};
 __export(StylePropertiesSection_exports, {
   AtRuleSection: () => AtRuleSection,
   BlankStylePropertiesSection: () => BlankStylePropertiesSection,
-  DEFAULT_VIEW: () => DEFAULT_VIEW5,
+  DEFAULT_VIEW: () => DEFAULT_VIEW7,
   FUNCTION_CONDITION_VIEW: () => FUNCTION_CONDITION_VIEW,
   FunctionRuleSection: () => FunctionRuleSection,
   HighlightPseudoStylePropertiesSection: () => HighlightPseudoStylePropertiesSection,
@@ -8813,10 +9600,10 @@ __export(StylePropertiesSection_exports, {
 import "../../ui/components/tooltips/tooltips.js";
 import "../../ui/kit/kit.js";
 import "../../ui/legacy/legacy.js";
-import * as Common3 from "../../core/common/common.js";
+import * as Common4 from "../../core/common/common.js";
 import * as Host2 from "../../core/host/host.js";
 import * as i18n13 from "../../core/i18n/i18n.js";
-import * as Platform2 from "../../core/platform/platform.js";
+import * as Platform4 from "../../core/platform/platform.js";
 import * as SDK5 from "../../core/sdk/sdk.js";
 import * as TextUtils3 from "../../core/text_utils/text_utils.js";
 import * as Badges2 from "../../models/badges/badges.js";
@@ -8825,10 +9612,10 @@ import * as Elements3 from "../../models/elements/elements.js";
 import * as Buttons from "../../ui/components/buttons/buttons.js";
 import * as Tooltips2 from "../../ui/components/tooltips/tooltips.js";
 import * as Components2 from "../../ui/legacy/components/utils/utils.js";
-import * as UI9 from "../../ui/legacy/legacy.js";
-import { Directives as Directives5, html as html11, nothing as nothing4, render as render6 } from "../../ui/lit/lit.js";
+import * as UI12 from "../../ui/legacy/legacy.js";
+import { Directives as Directives5, html as html14, nothing as nothing5, render as render8 } from "../../ui/lit/lit.js";
 import * as SettingsUI2 from "../../ui/settings/settings.js";
-import * as VisualLogging7 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging8 from "../../ui/visual_logging/visual_logging.js";
 import * as PanelsCommon from "../common/common.js";
 import * as ElementsComponents3 from "./components/components.js";
 
@@ -8982,41 +9769,41 @@ var UIStrings7 = {
 };
 var str_7 = i18n13.i18n.registerUIStrings("panels/elements/StylePropertiesSection.ts", UIStrings7);
 var i18nString7 = i18n13.i18n.getLocalizedString.bind(void 0, str_7);
-var { widget: widget3, widgetRef } = UI9.Widget;
-var { classMap: classMap4, ifDefined: ifDefined4, ref: ref5, repeat: repeat2, styleMap: styleMap2 } = Directives5;
+var { widget: widget4, widgetRef } = UI12.Widget;
+var { classMap: classMap5, ifDefined: ifDefined4, ref: ref5, repeat: repeat2, styleMap: styleMap5 } = Directives5;
 var createEagerly = () => {
 };
 var STYLE_TAG = "<style>";
 var DEFAULT_MAX_PROPERTIES = 50;
-var renderSelectors = (selectors, onNavigateSelector) => html11`${selectors.map((selector, index) => html11`${index > 0 ? ", " : nothing4}<span class=${classMap4({
+var renderSelectors = (selectors, onNavigateSelector) => html14`${selectors.map((selector, index) => html14`${index > 0 ? ", " : nothing5}<span class=${classMap5({
   "simple-selector": true,
   "selector-matches": selector.matches,
   "filter-match": selector.filterMatch
 })} aria-details=${ifDefined4(selector.tooltipId)} @click=${onNavigateSelector ? (event) => {
-  if (UI9.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) && onNavigateSelector(index)) {
+  if (UI12.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) && onNavigateSelector(index)) {
     event.consume(true);
   }
-} : nothing4}>${selector.text}</span>`)}`;
-var renderSpecificityTooltips = (selectors) => html11`${repeat2(selectors, (selector, index) => selector.tooltipId ?? index, (selector) => {
+} : nothing5}>${selector.text}</span>`)}`;
+var renderSpecificityTooltips = (selectors) => html14`${repeat2(selectors, (selector, index) => selector.tooltipId ?? index, (selector) => {
   if (!selector.tooltipId || !selector.specificity) {
-    return nothing4;
+    return nothing5;
   }
   const specificitySummary = formatSpecificitySummary(selector.specificity);
   const breakdownLines = getSpecificityBreakdownLines(selector.specificity);
-  return html11`
+  return html14`
       <devtools-tooltip id=${selector.tooltipId} class="styles-specificity-tooltip" variant="rich" hover-delay="500"
-          jslogContext="elements.css-selector-specificity">${breakdownLines.length > 0 ? html11`
+          jslogContext="elements.css-selector-specificity">${breakdownLines.length > 0 ? html14`
         <details class="selector-specificity-tooltip-disclosure">
           <summary>${specificitySummary}</summary>
           <ul class="selector-specificity-tooltip-list">
-            ${breakdownLines.map((line) => html11`<li>${line}</li>`)}
+            ${breakdownLines.map((line) => html14`<li>${line}</li>`)}
           </ul>
-        </details>` : html11`
+        </details>` : html14`
         <div class="selector-specificity-tooltip-summary">${specificitySummary}</div>`}
       </devtools-tooltip>`;
 })}`;
-var renderIndent = (indent, nestingLevel, slot) => html11`<span class="styles-clipboard-only" slot=${ifDefined4(slot)}>${indent.repeat(nestingLevel)}</span>`;
-var renderCollapseIcon = (collapsed, propertiesId, onToggleCollapsed, slot) => html11`
+var renderIndent = (indent, nestingLevel, slot) => html14`<span class="styles-clipboard-only" slot=${ifDefined4(slot)}>${indent.repeat(nestingLevel)}</span>`;
+var renderCollapseIcon = (collapsed, propertiesId, onToggleCollapsed, slot) => html14`
   <devtools-icon class="section-collapse-icon" slot=${ifDefined4(slot)}
       name=${collapsed ? "triangle-right" : "triangle-down"} role="button" tabindex="0"
       aria-controls=${propertiesId} aria-expanded=${collapsed ? "false" : "true"}
@@ -9026,53 +9813,53 @@ var renderCollapseIcon = (collapsed, propertiesId, onToggleCollapsed, slot) => h
   onToggleCollapsed();
 }}
       @keydown=${(event) => {
-  if (!event.isComposing && Platform2.KeyboardUtilities.isEnterOrSpaceKey(event)) {
+  if (!event.isComposing && Platform4.KeyboardUtilities.isEnterOrSpaceKey(event)) {
     event.consume(true);
     onToggleCollapsed();
   }
 }}></devtools-icon>`;
-var renderStatusIcon = (inactive) => html11`
+var renderStatusIcon = (inactive) => html14`
   <devtools-icon class="styles-section-status medium" ?hidden=${!inactive}
       name="warning" title=${ifDefined4(inactive ? i18nString7(UIStrings7.notMatching) : void 0)}>
   </devtools-icon>`;
 var renderAncestorRuleItem = (rule, nestingLevel, isLast, indent, isImplicitNestedRule, collapsed, inactive, propertiesId, onToggleCollapsed, onSelectorMouseLeave) => {
   const hasIcons = isLast && isImplicitNestedRule;
-  const icons = hasIcons ? html11`${renderCollapseIcon(collapsed, propertiesId, onToggleCollapsed, "indent")}${renderStatusIcon(inactive)}` : nothing4;
-  const style = styleMap2({ paddingLeft: `${nestingLevel}ch` });
+  const icons = hasIcons ? html14`${renderCollapseIcon(collapsed, propertiesId, onToggleCollapsed, "indent")}${renderStatusIcon(inactive)}` : nothing5;
+  const style = styleMap5({ paddingLeft: `${nestingLevel}ch` });
   switch (rule.type) {
     case "query":
-      return html11`
-        <devtools-widget class=${classMap4({ "css-query": true, "has-collapse-icon": hasIcons })} style=${style}
-            ${widget3(ElementsComponents3.CSSQuery.CSSQuery, { data: rule.data, styleQueryContext: rule.styleQueryContext })}
+      return html14`
+        <devtools-widget class=${classMap5({ "css-query": true, "has-collapse-icon": hasIcons })} style=${style}
+            ${widget4(ElementsComponents3.CSSQuery.CSSQuery, { data: rule.data, styleQueryContext: rule.styleQueryContext })}
             ${widgetRef(ElementsComponents3.CSSQuery.CSSQuery, createEagerly)}>
           ${renderIndent(indent, nestingLevel, "indent")}${icons}
         </devtools-widget>`;
     case "parent-rule":
-      return html11`
-        <div class=${classMap4({ "has-collapse-icon": hasIcons })} style=${style}>
+      return html14`
+        <div class=${classMap5({ "has-collapse-icon": hasIcons })} style=${style}>
           ${renderIndent(indent, nestingLevel, "indent")}
           <span class="selector" @mouseenter=${rule.onMouseEnter} @mouseleave=${onSelectorMouseLeave}>${renderSelectors(rule.selectors)}</span>
           <span>${renderSpecificityTooltips(rule.selectors)}</span>
           <span class="sidebar-pane-open-brace">${" {"}</span>${icons}
         </div>`;
     case "nesting":
-      return html11`
-        <div class=${classMap4({ "has-collapse-icon": hasIcons })} style=${style}
+      return html14`
+        <div class=${classMap5({ "has-collapse-icon": hasIcons })} style=${style}
             @mouseenter=${rule.onMouseEnter} @mouseleave=${onSelectorMouseLeave}>
           ${renderIndent(indent, nestingLevel, "indent")}${rule.text}${icons}
         </div>`;
     default:
-      Platform2.assertNever(rule, `Unhandled ancestor rule: ${JSON.stringify(rule)}`);
+      Platform4.assertNever(rule, `Unhandled ancestor rule: ${JSON.stringify(rule)}`);
   }
 };
-var renderAncestorListContent = (ancestorRulesKey, queryContainers, ancestorRules, indent, isImplicitNestedRule, collapsed, inactive, propertiesId, onToggleCollapsed, onSelectorMouseLeave) => html11`${repeat2([ancestorRulesKey], (key2) => key2, () => html11`${repeat2(queryContainers, (container) => container, (container) => html11`
+var renderAncestorListContent = (ancestorRulesKey, queryContainers, ancestorRules, indent, isImplicitNestedRule, collapsed, inactive, propertiesId, onToggleCollapsed, onSelectorMouseLeave) => html14`${repeat2([ancestorRulesKey], (key2) => key2, () => html14`${repeat2(queryContainers, (container) => container, (container) => html14`
         <devtools-widget @queriedsizerequested=${(event) => {
-  const queryContainer = event.currentTarget instanceof HTMLElement ? UI9.Widget.Widget.get(event.currentTarget) : void 0;
+  const queryContainer = event.currentTarget instanceof HTMLElement ? UI12.Widget.Widget.get(event.currentTarget) : void 0;
   if (queryContainer instanceof ElementsComponents3.QueryContainer.QueryContainer) {
     container.onQueriedSizeRequested((details) => queryContainer.updateContainerQueriedSizeDetails(details));
   }
 }}
-            ${widget3(ElementsComponents3.QueryContainer.QueryContainer, { data: container.data })}
+            ${widget4(ElementsComponents3.QueryContainer.QueryContainer, { data: container.data })}
             ${widgetRef(ElementsComponents3.QueryContainer.QueryContainer, createEagerly)}></devtools-widget>`)}${ancestorRules.map((rule, index) => renderAncestorRuleItem(
   rule,
   index,
@@ -9087,29 +9874,29 @@ var renderAncestorListContent = (ancestorRulesKey, queryContainers, ancestorRule
 ))}`)}`;
 var renderClosingBracesContent = (ancestorRules, indent, isImplicitNestedRule) => {
   const closingBraceLevels = ancestorRules.map((_rule, index) => ancestorRules.length - 1 - index);
-  return html11`${closingBraceLevels.map((nestingLevel, index) => html11`
-    <div class=${classMap4({ "sidebar-pane-closing-brace": index === 0 && isImplicitNestedRule })}
-        style=${styleMap2({ paddingLeft: `${nestingLevel}ch` })}>${renderIndent(indent, nestingLevel, "indent")}}</div>`)}`;
+  return html14`${closingBraceLevels.map((nestingLevel, index) => html14`
+    <div class=${classMap5({ "sidebar-pane-closing-brace": index === 0 && isImplicitNestedRule })}
+        style=${styleMap5({ paddingLeft: `${nestingLevel}ch` })}>${renderIndent(indent, nestingLevel, "indent")}}</div>`)}`;
 };
-var renderSelectorContainerContent = (indent, nestingLevel, isImplicitNestedRule, collapsed, inactive, propertiesId, selectorClass, selectorKey, selectorText, selectors, hasHeaderText, onToggleCollapsed, onSelectorMouseEnter, onSelectorMouseLeave, onSelectorClick) => html11`
+var renderSelectorContainerContent = (indent, nestingLevel, isImplicitNestedRule, collapsed, inactive, propertiesId, selectorClass, selectorKey, selectorText, selectors, hasHeaderText, onToggleCollapsed, onSelectorMouseEnter, onSelectorMouseLeave, onSelectorClick) => html14`
   <div class="selector-container">
     ${renderIndent(indent, nestingLevel)}
-    ${isImplicitNestedRule ? nothing4 : renderCollapseIcon(collapsed, propertiesId, onToggleCollapsed)}
-    ${repeat2([selectorKey], (key2) => key2, () => html11`
+    ${isImplicitNestedRule ? nothing5 : renderCollapseIcon(collapsed, propertiesId, onToggleCollapsed)}
+    ${repeat2([selectorKey], (key2) => key2, () => html14`
       <span class=${selectorClass} aria-label=${i18nString7(UIStrings7.cssSelector)}
-          jslog=${VisualLogging7.cssRuleHeader("selector").track({ click: true, change: true })}
+          jslog=${VisualLogging8.cssRuleHeader("selector").track({ click: true, change: true })}
           @mouseenter=${onSelectorMouseEnter} @mouseleave=${onSelectorMouseLeave}
           @click=${(event) => {
   if (onSelectorClick()) {
     event.consume(true);
   }
 }}>${selectors ? renderSelectors(selectors, onSelectorClick) : selectorText}</span>
-      <span>${selectors ? renderSpecificityTooltips(selectors) : nothing4}</span>`)}
-    ${isImplicitNestedRule ? nothing4 : renderStatusIcon(inactive)}
-    ${isImplicitNestedRule ? nothing4 : html11`
+      <span>${selectors ? renderSpecificityTooltips(selectors) : nothing5}</span>`)}
+    ${isImplicitNestedRule ? nothing5 : renderStatusIcon(inactive)}
+    ${isImplicitNestedRule ? nothing5 : html14`
       <span class="sidebar-pane-open-brace">${hasHeaderText ? " {" : "{"}</span>`}
   </div>`;
-var renderNewRuleToolbarContent = (showNewRuleButton, onNewRule) => showNewRuleButton ? html11`
+var renderNewRuleToolbarContent = (showNewRuleButton, onNewRule) => showNewRuleButton ? html14`
       <devtools-toolbar class="sidebar-pane-section-toolbar new-rule-toolbar" aria-hidden="true">
         <devtools-button class="toolbar-button" tabindex="-1"
             .title=${i18nString7(UIStrings7.insertStyleRuleBelow)}
@@ -9120,8 +9907,8 @@ var renderNewRuleToolbarContent = (showNewRuleButton, onNewRule) => showNewRuleB
   event.consume();
   onNewRule();
 }}></devtools-button>
-      </devtools-toolbar>` : nothing4;
-var DEFAULT_VIEW5 = (input, output, target) => {
+      </devtools-toolbar>` : nothing5;
+var DEFAULT_VIEW7 = (input, output, target) => {
   const classes = ["styles-section", "matched-styles", "monospace"];
   for (const [className, enabled] of Object.entries({
     navigable: input.navigable,
@@ -9136,7 +9923,7 @@ var DEFAULT_VIEW5 = (input, output, target) => {
       classes.push(className);
     }
   }
-  render6(html11`
+  render8(html14`
     <div class="styles-section-subtitle">${input.ruleOrigin}</div>
     <div class="ancestor-rule-list">${renderAncestorListContent(
     input.ancestorRulesKey,
@@ -9150,8 +9937,8 @@ var DEFAULT_VIEW5 = (input, output, target) => {
     input.onToggleCollapsed,
     input.onSelectorMouseLeave
   )}</div>
-    <div class="style-rule" style=${styleMap2({ paddingLeft: `${input.nestingLevel}ch` })}>
-      <div class=${classMap4({
+    <div class="style-rule" style=${styleMap5({ paddingLeft: `${input.nestingLevel}ch` })}>
+      <div class=${classMap5({
     "styles-section-title": true,
     "styles-selector": input.hasRule
   })}
@@ -9172,7 +9959,7 @@ var DEFAULT_VIEW5 = (input, output, target) => {
     input.onSelectorMouseLeave,
     input.onSelectorClick
   )}</div>
-      <div id=${input.propertiesId} class=${classMap4({
+      <div id=${input.propertiesId} class=${classMap5({
     "style-properties": true,
     "matched-styles": true,
     monospace: true,
@@ -9184,7 +9971,7 @@ var DEFAULT_VIEW5 = (input, output, target) => {
            ?hidden=${input.collapsed}
            ${ref5((element) => {
     output.createPropertiesTreeOutline = element instanceof HTMLElement ? () => {
-      return new UI9.TreeOutline.TreeOutlineInShadow(void 0, element);
+      return new UI12.TreeOutline.TreeOutlineInShadow(void 0, element);
     } : void 0;
   })}></div>
       <devtools-button class="styles-show-all" ?hidden=${input.showAllText === null}
@@ -9194,11 +9981,11 @@ var DEFAULT_VIEW5 = (input, output, target) => {
     input.onShowAll();
   }}
           @keydown=${(event) => {
-    if (!event.isComposing && Platform2.KeyboardUtilities.isEnterOrSpaceKey(event)) {
+    if (!event.isComposing && Platform4.KeyboardUtilities.isEnterOrSpaceKey(event)) {
       event.stopImmediatePropagation();
     }
-  }}>${input.showAllText ?? nothing4}</devtools-button>
-      ${input.isImplicitNestedRule ? nothing4 : html11`
+  }}>${input.showAllText ?? nothing5}</devtools-button>
+      ${input.isImplicitNestedRule ? nothing5 : html14`
         <div class="sidebar-pane-closing-brace">${renderIndent(input.indent, input.nestingLevel)}<span>}</span></div>`}
     </div>
     <div class="ancestor-closing-braces">${renderClosingBracesContent(
@@ -9210,7 +9997,7 @@ var DEFAULT_VIEW5 = (input, output, target) => {
     container: {
       classes,
       attributes: {
-        jslog: `${VisualLogging7.section("style-properties").track({
+        jslog: `${VisualLogging8.section("style-properties").track({
           keydown: "ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Space"
         })}`,
         "aria-label": input.ariaLabel,
@@ -9232,7 +10019,7 @@ var DEFAULT_VIEW5 = (input, output, target) => {
           if (!event.target) {
             return;
           }
-          const contextMenu = new UI9.ContextMenu.ContextMenu(event);
+          const contextMenu = new UI12.ContextMenu.ContextMenu(event);
           contextMenu.clipboardSection().appendItem(
             i18nString7(UIStrings7.copySelector),
             input.onCopySelector,
@@ -9257,8 +10044,8 @@ var DEFAULT_VIEW5 = (input, output, target) => {
           if (clickTarget && (clickTarget.classList.contains("header") || clickTarget.enclosingNodeOrSelfWithClass("ancestor-rule-list"))) {
             sectionClickTarget = { type: "header" };
           } else {
-            const deepTarget = UI9.UIUtils.deepElementFromEvent(event);
-            const treeElement = deepTarget && UI9.TreeOutline.TreeElement.getTreeElementBylistItemNode(deepTarget);
+            const deepTarget = UI12.UIUtils.deepElementFromEvent(event);
+            const treeElement = deepTarget && UI12.TreeOutline.TreeElement.getTreeElementBylistItemNode(deepTarget);
             if (treeElement instanceof StylePropertyTreeElement) {
               sectionClickTarget = { type: "after-property", propertyIndex: treeElement.property.index };
             } else if (clickTarget && (clickTarget.classList.contains("selector-container") || clickTarget.classList.contains("styles-section-subtitle"))) {
@@ -9277,7 +10064,7 @@ var DEFAULT_VIEW5 = (input, output, target) => {
         mousemove: (event) => {
           const mouseEvent = event;
           input.onMouseMove(
-            UI9.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(mouseEvent),
+            UI12.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(mouseEvent),
             mouseEvent.pageX,
             mouseEvent.pageY
           );
@@ -9288,12 +10075,12 @@ var DEFAULT_VIEW5 = (input, output, target) => {
   });
 };
 var FUNCTION_CONDITION_VIEW = (input, _output, target) => {
-  const indent = html11`
+  const indent = html14`
     <span class="styles-clipboard-only" slot="indent">${input.indent.repeat(input.nestingLevel)}</span>`;
-  render6(input.condition ? html11`
+  render8(input.condition ? html14`
     <devtools-widget class="css-function-inline-block"
-        ${widget3(ElementsComponents3.CSSQuery.CSSQuery, { data: input.condition.data })}
-        ${widgetRef(ElementsComponents3.CSSQuery.CSSQuery, createEagerly)}>${indent}</devtools-widget>` : html11`
+        ${widget4(ElementsComponents3.CSSQuery.CSSQuery, { data: input.condition.data })}
+        ${widgetRef(ElementsComponents3.CSSQuery.CSSQuery, createEagerly)}>${indent}</devtools-widget>` : html14`
     <div class="css-function-inline-block sidebar-pane-closing-brace">${indent}}</div>`, target);
 };
 var StylePropertiesSection = class _StylePropertiesSection {
@@ -9332,8 +10119,8 @@ var StylePropertiesSection = class _StylePropertiesSection {
   #view;
   #viewOutput = {};
   #isConstructing = true;
-  #propertiesId = UI9.ARIAUtils.nextId("style-properties");
-  #ruleOrigin = nothing4;
+  #propertiesId = UI12.ARIAUtils.nextId("style-properties");
+  #ruleOrigin = nothing5;
   #ancestorRules = [];
   #queryContainers = [];
   #ancestorRulesKey = 0;
@@ -9345,7 +10132,7 @@ var StylePropertiesSection = class _StylePropertiesSection {
   #visible = true;
   #noAffect = false;
   #showAllText = null;
-  constructor(stylesContainer, matchedStyles, style, sectionIdx, computedStyles, parentsComputedStyles, computedStyleExtraFields, customHeaderText, view = DEFAULT_VIEW5) {
+  constructor(stylesContainer, matchedStyles, style, sectionIdx, computedStyles, parentsComputedStyles, computedStyleExtraFields, customHeaderText, view = DEFAULT_VIEW7) {
     this.#customHeaderText = customHeaderText;
     this.stylesContainer = stylesContainer;
     this.sectionIdx = sectionIdx;
@@ -9374,7 +10161,7 @@ var StylePropertiesSection = class _StylePropertiesSection {
     this.updateAncestorRuleList();
     this.#performRender();
     this.propertiesTreeOutline = // eslint-disable-next-line @devtools/no-imperative-dom-api
-    this.#viewOutput.createPropertiesTreeOutline?.() ?? new UI9.TreeOutline.TreeOutlineInShadow();
+    this.#viewOutput.createPropertiesTreeOutline?.() ?? new UI12.TreeOutline.TreeOutlineInShadow();
     this.propertiesTreeOutline.setFocusable(false);
     this.propertiesTreeOutline.registerRequiredCSS(stylePropertiesTreeOutline_css_default);
     this.updateRuleOrigin();
@@ -9415,7 +10202,7 @@ var StylePropertiesSection = class _StylePropertiesSection {
         ancestorRulesKey: this.#ancestorRulesKey,
         queryContainers: this.#queryContainers,
         ancestorRules: this.#ancestorRules.map((ancestorRule) => ancestorRule.type === "parent-rule" ? { ...ancestorRule, selectors: this.#withFilterMatches(ancestorRule.selectors) } : ancestorRule),
-        indent: Common3.Settings.Settings.instance().resolve(SDK5.SDKSettings.textEditorIndentSettingDescriptor).get(),
+        indent: Common4.Settings.Settings.instance().resolve(SDK5.SDKSettings.textEditorIndentSettingDescriptor).get(),
         nestingLevel: this.#styleRuleNestingLevel,
         hasHeaderText: headerText.length > 0,
         hasRule: Boolean(rule),
@@ -9550,7 +10337,7 @@ var StylePropertiesSection = class _StylePropertiesSection {
   }
   static createRuleOriginNode(matchedStyles, linkifier, rule) {
     if (!rule) {
-      return nothing4;
+      return nothing5;
     }
     const ruleLocation = _StylePropertiesSection.getRuleLocationFromCSSRule(rule);
     const header = rule.header;
@@ -9570,13 +10357,13 @@ var StylePropertiesSection = class _StylePropertiesSection {
     }
     function linkifyNode(label) {
       if (header?.ownerNode) {
-        return html11`<devtools-widget ${widget3((e) => new PanelsCommon.DOMLinkifier.DeferredDOMNodeLink(e, header.ownerNode))}>
+        return html14`<devtools-widget ${widget4((e) => new PanelsCommon.DOMLinkifier.DeferredDOMNodeLink(e, header.ownerNode))}>
           ${label}
         </devtools-widget>`;
       }
       if (rule && rule.style.styleSheetId && rule.treeScope) {
         const ownerNode = new SDK5.DOMModel.DeferredDOMNode(rule.cssModelInternal.target(), rule.treeScope);
-        return html11`<devtools-widget ${widget3(
+        return html14`<devtools-widget ${widget4(
           (e) => new PanelsCommon.DOMLinkifier.DeferredDOMNodeLink(e, ownerNode, void 0, rule.style.styleSheetId)
         )}>
           ${label}
@@ -9587,33 +10374,33 @@ var StylePropertiesSection = class _StylePropertiesSection {
     if (header?.isMutable && !header.isViaInspector()) {
       const location2 = header.isConstructedByNew() && !header.sourceMapURL ? null : linkifyRuleLocation();
       if (location2) {
-        return html11`${location2}`;
+        return html14`${location2}`;
       }
       const label = header.isConstructedByNew() ? i18nString7(UIStrings7.constructedStylesheet) : STYLE_TAG;
       const node2 = linkifyNode(label);
       if (node2) {
         return node2;
       }
-      return html11`${label}`;
+      return html14`${label}`;
     }
     const location = linkifyRuleLocation();
     if (location) {
-      return html11`${location}`;
+      return html14`${location}`;
     }
     if (rule.isUserAgent()) {
-      return html11`${i18nString7(UIStrings7.userAgentStylesheet)}`;
+      return html14`${i18nString7(UIStrings7.userAgentStylesheet)}`;
     }
     if (rule.isInjected()) {
-      return html11`${i18nString7(UIStrings7.injectedStylesheet)}`;
+      return html14`${i18nString7(UIStrings7.injectedStylesheet)}`;
     }
     if (rule.isViaInspector()) {
-      return html11`${i18nString7(UIStrings7.viaInspector)}`;
+      return html14`${i18nString7(UIStrings7.viaInspector)}`;
     }
     const node = linkifyNode(STYLE_TAG);
     if (node) {
       return node;
     }
-    return nothing4;
+    return nothing5;
   }
   createRuleOriginNode(matchedStyles, linkifier, rule) {
     return _StylePropertiesSection.createRuleOriginNode(matchedStyles, linkifier, rule);
@@ -9690,7 +10477,7 @@ var StylePropertiesSection = class _StylePropertiesSection {
     return false;
   }
   onKeyDown(key2, shiftKey, onSection) {
-    if (UI9.UIUtils.isEditing() || !this.editable) {
+    if (UI12.UIUtils.isEditing() || !this.editable) {
       return false;
     }
     switch (key2) {
@@ -10390,7 +11177,7 @@ var StylePropertiesSection = class _StylePropertiesSection {
    * since the user intentionally toggled them off and they should remain visible.
    */
   #shouldCollapse() {
-    if (!Common3.Settings.Settings.instance().resolve(SettingsUI2.ElementsSettings.collapseNonContributingCSSRulesSettingDescriptor).get()) {
+    if (!Common4.Settings.Settings.instance().resolve(SettingsUI2.ElementsSettings.collapseNonContributingCSSRulesSettingDescriptor).get()) {
       return false;
     }
     if (this.#isInactive) {
@@ -10525,10 +11312,10 @@ var StylePropertiesSection = class _StylePropertiesSection {
   }
   handleQueryRuleClick(query, event) {
     const element = event.currentTarget;
-    if (UI9.UIUtils.isBeingEdited(element)) {
+    if (UI12.UIUtils.isBeingEdited(element)) {
       return;
     }
-    if (UI9.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) && this.navigable) {
+    if (UI12.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) && this.navigable) {
       const location = query.rawLocation();
       if (!location) {
         event.consume(true);
@@ -10536,7 +11323,7 @@ var StylePropertiesSection = class _StylePropertiesSection {
       }
       const uiLocation = Bindings2.CSSWorkspaceBinding.CSSWorkspaceBinding.instance().rawLocationToUILocation(location);
       if (uiLocation) {
-        void Common3.Revealer.reveal(uiLocation);
+        void Common4.Revealer.reveal(uiLocation);
       }
       event.consume(true);
       return;
@@ -10544,13 +11331,13 @@ var StylePropertiesSection = class _StylePropertiesSection {
     if (!this.editable) {
       return;
     }
-    const config = new UI9.InplaceEditor.Config(
+    const config = new UI12.InplaceEditor.Config(
       this.editingMediaCommitted.bind(this, query),
       this.editingMediaCancelled.bind(this, element),
       void 0,
       this.editingMediaBlurHandler.bind(this)
     );
-    UI9.InplaceEditor.InplaceEditor.startEditing(element, config);
+    UI12.InplaceEditor.InplaceEditor.startEditing(element, config);
     const selection = element.getComponentSelection();
     if (selection) {
       selection.selectAllChildren(element);
@@ -10653,7 +11440,7 @@ var StylePropertiesSection = class _StylePropertiesSection {
   }
   formatLeadingProperties() {
     const selectorText = this.headerText();
-    const indent = Common3.Settings.Settings.instance().resolve(SDK5.SDKSettings.textEditorIndentSettingDescriptor).get();
+    const indent = Common4.Settings.Settings.instance().resolve(SDK5.SDKSettings.textEditorIndentSettingDescriptor).get();
     const style = this.style();
     const lines = [];
     for (const property of style.leadingProperties()) {
@@ -10691,7 +11478,7 @@ ${allDeclarationText}
   static revealSelectorSource(rawLocation, focus) {
     const uiLocation = Bindings2.CSSWorkspaceBinding.CSSWorkspaceBinding.instance().rawLocationToUILocation(rawLocation);
     if (uiLocation) {
-      void Common3.Revealer.reveal(uiLocation, !focus);
+      void Common4.Revealer.reveal(uiLocation, !focus);
     }
   }
   isHeaderEditable() {
@@ -10712,18 +11499,18 @@ ${allDeclarationText}
       return;
     }
     const element = this.selectorElement;
-    if (UI9.UIUtils.isBeingEdited(element) || !this.headerText()) {
+    if (UI12.UIUtils.isBeingEdited(element) || !this.headerText()) {
       return;
     }
     element.scrollIntoViewIfNeeded(false);
     this.#editingSelectorText = (element.textContent ?? "").replace(/\s+/g, " ").trim();
     this.#render();
-    const config = new UI9.InplaceEditor.Config(
+    const config = new UI12.InplaceEditor.Config(
       this.editingSelectorCommitted.bind(this),
       this.editingSelectorCancelled.bind(this),
       void 0
     );
-    this.#selectorEditor = UI9.InplaceEditor.InplaceEditor.startEditing(element, config);
+    this.#selectorEditor = UI12.InplaceEditor.InplaceEditor.startEditing(element, config);
     const selection = element.getComponentSelection();
     if (selection) {
       selection.selectAllChildren(element);
@@ -10827,7 +11614,7 @@ ${allDeclarationText}
     }
   }
   editingSelectorCancelled() {
-    if (this.#selectorEditor && UI9.UIUtils.isBeingEdited(this.selectorElement)) {
+    if (this.#selectorEditor && UI12.UIUtils.isBeingEdited(this.selectorElement)) {
       const editor = this.#selectorEditor;
       this.#selectorEditor = null;
       editor.cancel();
@@ -10867,7 +11654,7 @@ var BlankStylePropertiesSection = class extends StylePropertiesSection {
       styleSheetHeader,
       this.actualRuleLocation()
     );
-    this.setRuleOrigin(html11`${locationNode}`);
+    this.setRuleOrigin(html14`${locationNode}`);
     this.maybeCreateAncestorRules(insertAfterStyle);
   }
   actualRuleLocation() {
@@ -10976,7 +11763,7 @@ var RegisteredPropertiesSection = class extends StylePropertiesSection {
     if (rule) {
       return super.createRuleOriginNode(matchedStyles, linkifier, rule);
     }
-    return html11`CSS.registerProperty`;
+    return html14`CSS.registerProperty`;
   }
 };
 var FunctionRuleSection = class extends StylePropertiesSection {
@@ -11028,7 +11815,7 @@ var FunctionRuleSection = class extends StylePropertiesSection {
     this.#conditionView(
       {
         condition,
-        indent: Common3.Settings.Settings.instance().resolve(SDK5.SDKSettings.textEditorIndentSettingDescriptor).get(),
+        indent: Common4.Settings.Settings.instance().resolve(SDK5.SDKSettings.textEditorIndentSettingDescriptor).get(),
         nestingLevel: this.nestingLevel
       },
       void 0,
@@ -11044,7 +11831,7 @@ var FunctionRuleSection = class extends StylePropertiesSection {
         let newParent = parent;
         this.nestingLevel++;
         if (condition) {
-          const treeElement = new UI9.TreeOutline.TreeElement();
+          const treeElement = new UI12.TreeOutline.TreeElement();
           this.#renderCondition(condition, treeElement);
           treeElement.setExpandable(true);
           treeElement.setCollapsible(false);
@@ -11053,7 +11840,7 @@ var FunctionRuleSection = class extends StylePropertiesSection {
         }
         this.addChildren(child.children, newParent);
         if (condition) {
-          const treeElement = new UI9.TreeOutline.TreeElement();
+          const treeElement = new UI12.TreeOutline.TreeElement();
           this.#renderCondition(null, treeElement);
           parent.appendChild(treeElement);
         }
@@ -11247,7 +12034,7 @@ var StylesAiCodeCompletionProvider_exports = {};
 __export(StylesAiCodeCompletionProvider_exports, {
   StylesAiCodeCompletionProvider: () => StylesAiCodeCompletionProvider
 });
-import * as Common4 from "../../core/common/common.js";
+import * as Common5 from "../../core/common/common.js";
 import * as Host3 from "../../core/host/host.js";
 import * as i18n15 from "../../core/i18n/i18n.js";
 import * as Root from "../../core/root/root.js";
@@ -11256,7 +12043,7 @@ import * as AiCodeCompletion from "../../models/ai_code_completion/ai_code_compl
 import * as TextEditor from "../../ui/components/text_editor/text_editor.js";
 var StylesAiCodeCompletionProvider = class _StylesAiCodeCompletionProvider {
   #aidaClient = new Host3.AidaClient.AidaClient();
-  #aiCodeCompletionSetting = Common4.Settings.Settings.instance().createSetting("ai-code-completion-enabled", false);
+  #aiCodeCompletionSetting = Common5.Settings.Settings.instance().createSetting("ai-code-completion-enabled", false);
   #aiCodeCompletion;
   #aiCodeCompletionConfig;
   getCompletionHint;
@@ -12006,13 +12793,13 @@ var SPINNER_TOOLTIP_ID = "styles-ai-code-completion-spinner-tooltip";
 var CITATIONS_TOOLTIP_ID = "styles-ai-code-completion-citations-tooltip";
 var TOOLBAR_PANE_SLIDE_IN_ANIMATION = "styles-element-state-pane-slidein";
 var TOOLBAR_PANE_SLIDE_OUT_ANIMATION = "styles-element-state-pane-slideout";
-var { classMap: classMap5, ifDefined: ifDefined5, ref: ref6, repeat: repeat3, styleMap: styleMap3 } = Directives6;
-var { widget: widget4 } = UI10.Widget;
+var { classMap: classMap6, ifDefined: ifDefined5, ref: ref6, repeat: repeat3, styleMap: styleMap6 } = Directives6;
+var { widget: widget5 } = UI13.Widget;
 var StyleSectionDirective = class extends AsyncDirective.AsyncDirective {
   #cleanup;
   #key;
   render(section5) {
-    let mountedElement = nothing5;
+    let mountedElement = nothing6;
     const cleanup = section5.mount((element) => {
       mountedElement = element;
     });
@@ -12043,42 +12830,42 @@ function sectionBlockTitleClasses(block) {
 function renderSectionBlockTitleContent(block, onRevealLayer) {
   const title = block.title;
   if (!title) {
-    return nothing5;
+    return nothing6;
   }
   if (title.layerName !== void 0) {
-    return html12`
+    return html15`
       <div>${title.text}</div>
-      ${title.canRevealLayer ? html12`
+      ${title.canRevealLayer ? html15`
         <button class="link" title=${i18nString8(UIStrings8.clickToRevealLayer)}
-            jslog=${VisualLogging8.action("css-layers").track({ click: true })}
+            jslog=${VisualLogging9.action("css-layers").track({ click: true })}
             @click=${() => onRevealLayer(title.layerName ?? "")}>
           ${title.layerName}
         </button>
-      ` : html12`
+      ` : html15`
         <div>${title.layerName}</div>
       `}
     `;
   }
-  return html12`
-    ${block.expandable ? html12`
+  return html15`
+    ${block.expandable ? html15`
       <devtools-icon class="section-block-expand-icon"
           name=${block.expanded ? "triangle-down" : "triangle-right"}>
       </devtools-icon>
-    ` : nothing5}
+    ` : nothing6}
     ${title.text}
-    ${title.node ? widget4(PanelsCommon2.DOMLinkifier.DOMNodeLink, {
+    ${title.node ? widget5(PanelsCommon2.DOMLinkifier.DOMNodeLink, {
     node: title.node,
     options: { preventKeyboardFocus: true }
-  }) : nothing5}
+  }) : nothing6}
   `;
 }
 var initializedToolbarLocations = /* @__PURE__ */ new WeakMap();
 function renderToolbarAndEmptyState(input) {
-  return html12`
+  return html15`
     <div class="styles-sidebar-pane-toolbar-container" role="toolbar" data-sticky-occluder>
       <div class="hbox styles-sidebar-pane-toolbar">
         <devtools-toolbar class="styles-pane-toolbar" role="presentation" ${ref6((element) => {
-    if (element instanceof UI10.Toolbar.Toolbar) {
+    if (element instanceof UI13.Toolbar.Toolbar) {
       if (input.toolbarItemsLocation && initializedToolbarLocations.get(element) !== input.toolbarItemsLocation) {
         initializedToolbarLocations.set(element, input.toolbarItemsLocation);
         void element.appendItemsAtLocation(input.toolbarItemsLocation);
@@ -12098,50 +12885,50 @@ function renderToolbarAndEmptyState(input) {
       </div>
       <div class="styles-sidebar-toolbar-pane-container">
         <div class="styles-sidebar-toolbar-pane"
-            style=${styleMap3({ "animation-name": input.toolbarPaneAnimation ?? void 0 })}
+            style=${styleMap6({ "animation-name": input.toolbarPaneAnimation ?? void 0 })}
             @animationend=${(event) => input.onToolbarPaneAnimationEnd(event.animationName)}>
-          ${widget4(UI10.Widget.WrapperWidget, { widget: input.toolbarPane })}
+          ${widget5(UI13.Widget.WrapperWidget, { widget: input.toolbarPane })}
         </div>
       </div>
     </div>
     <div class="gray-info-message" ?hidden=${!input.showNoMatches}>
-      ${input.showNoMatches ? i18nString8(UIStrings8.noMatchingSelectorOrStyle) : nothing5}
+      ${input.showNoMatches ? i18nString8(UIStrings8.noMatchingSelectorOrStyle) : nothing6}
     </div>`;
 }
 function renderSectionBlockTitle(block, onToggleSectionBlock, onRevealLayer, onRef) {
   const title = block.title;
   if (!title) {
-    return nothing5;
+    return nothing6;
   }
-  return html12`
+  return html15`
     <div class=${sectionBlockTitleClasses(block).join(" ")} ?hidden=${block.hidden}
-        jslog=${title.jslogContext ? VisualLogging8.sectionHeader(title.jslogContext) : nothing5}
+        jslog=${title.jslogContext ? VisualLogging9.sectionHeader(title.jslogContext) : nothing6}
         role=${ifDefined5(block.expandable ? "button" : void 0)}
         tabindex=${ifDefined5(block.expandable ? 0 : void 0)}
         aria-expanded=${ifDefined5(block.expandable ? block.expanded ? "true" : "false" : void 0)}
-        @click=${block.expandable ? () => onToggleSectionBlock(block.key) : nothing5}
+        @click=${block.expandable ? () => onToggleSectionBlock(block.key) : nothing6}
         @keydown=${block.expandable ? (event) => {
-    if (!event.isComposing && Platform4.KeyboardUtilities.isEnterOrSpaceKey(event)) {
+    if (!event.isComposing && Platform6.KeyboardUtilities.isEnterOrSpaceKey(event)) {
       event.consume(true);
       onToggleSectionBlock(block.key);
     }
-  } : nothing5}
-        ${onRef ? ref6(onRef) : nothing5}>
+  } : nothing6}
+        ${onRef ? ref6(onRef) : nothing6}>
       ${renderSectionBlockTitleContent(block, onRevealLayer)}
     </div>
   `;
 }
 var blockTitleElements = /* @__PURE__ */ new WeakMap();
-var DEFAULT_VIEW6 = (input, output, target) => {
+var DEFAULT_VIEW8 = (input, output, target) => {
   output.highlightSectionBlock = (blockKey) => {
     const el = blockTitleElements.get(blockKey);
     if (el) {
       PanelUtils2.PanelUtils.highlightElement(el);
     }
   };
-  render7(html12`
+  render9(html15`
     <style>${stylesSidebarPane_css_default}</style>
-    <div class=${classMap5({ "styles-pane": true, "is-editing-style": input.isEditingStyle })} style="display: contents">
+    <div class=${classMap6({ "styles-pane": true, "is-editing-style": input.isEditingStyle })} style="display: contents">
       ${renderToolbarAndEmptyState(input)}
       <div class="vbox" role="list"
           @keydown=${(event) => {
@@ -12158,7 +12945,7 @@ var DEFAULT_VIEW6 = (input, output, target) => {
       output.sectionsHaveFocus = void 0;
     }
   })}>
-        ${repeat3(input.sectionBlocks, (block) => block.key, (block) => html12`
+        ${repeat3(input.sectionBlocks, (block) => block.key, (block) => html15`
           ${renderSectionBlockTitle(block, input.onToggleSectionBlock, input.onRevealLayer, (el) => {
     if (el instanceof HTMLElement) {
       blockTitleElements.set(block.key, el);
@@ -12168,7 +12955,7 @@ var DEFAULT_VIEW6 = (input, output, target) => {
   })}
           ${repeat3(block.sections, (section5) => section5.key, (section5) => renderSection(section5))}
         `)}
-        ${input.showSpinner ? html12`<span class="spinner"></span>` : nothing5}
+        ${input.showSpinner ? html15`<span class="spinner"></span>` : nothing6}
       </div>
     </div>`, target, {
     container: {
@@ -12177,7 +12964,7 @@ var DEFAULT_VIEW6 = (input, output, target) => {
     }
   });
 };
-var StylesSidebarPaneBase = Common5.ObjectWrapper.eventMixin(
+var StylesSidebarPaneBase = Common6.ObjectWrapper.eventMixin(
   ElementsSidebarPane
 );
 var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
@@ -12222,9 +13009,9 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   #lastNode = null;
   needsForceUpdate = false;
   isSuppressingResets = false;
-  resizeThrottler = new Common5.Throttler.Throttler(100);
-  resetUpdateThrottler = new Common5.Throttler.Throttler(500);
-  computedStyleUpdateThrottler = new Common5.Throttler.Throttler(500);
+  resizeThrottler = new Common6.Throttler.Throttler(100);
+  resetUpdateThrottler = new Common6.Throttler.Throttler(500);
+  computedStyleUpdateThrottler = new Common6.Throttler.Throttler(500);
   scrollerElement;
   boundOnScroll;
   imagePreviewPopover;
@@ -12243,14 +13030,14 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   #elementsForSyncViewportCheck = [];
   #updateId = 0;
   #changeTracker;
-  constructor(computedStyleModel, changeTracker, view = DEFAULT_VIEW6) {
+  constructor(computedStyleModel, changeTracker, view = DEFAULT_VIEW8) {
     super(computedStyleModel, { delegatesFocus: true, useShadowDom: "pure" });
     this.#changeTracker = changeTracker;
     this.#view = view;
     this.setMinimumSize(96, 26);
-    Common5.Settings.Settings.instance().resolve(SDK6.SDKSettings.textEditorIndentSettingDescriptor).addChangeListener(this.requestUpdate, this);
-    Common5.Settings.Settings.instance().resolve(SettingsUI3.ElementsSettings.collapseNonContributingCSSRulesSettingDescriptor).addChangeListener(this.updateCollapsedSectionsSetting, this);
-    Common5.Settings.Settings.instance().resolve(SettingsUI3.ElementsSettings.showInactiveCSSRulesSettingDescriptor).addChangeListener(this.requestUpdate, this);
+    Common6.Settings.Settings.instance().resolve(SDK6.SDKSettings.textEditorIndentSettingDescriptor).addChangeListener(this.requestUpdate, this);
+    Common6.Settings.Settings.instance().resolve(SettingsUI3.ElementsSettings.collapseNonContributingCSSRulesSettingDescriptor).addChangeListener(this.updateCollapsedSectionsSetting, this);
+    Common6.Settings.Settings.instance().resolve(SettingsUI3.ElementsSettings.showInactiveCSSRulesSettingDescriptor).addChangeListener(this.requestUpdate, this);
     this.#swatchPopoverHelper.addEventListener(
       InlineEditor2.SwatchPopoverHelper.Events.WILL_SHOW_POPOVER,
       this.hideAllPopovers,
@@ -12262,7 +13049,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       this
     );
     this.decorator = new StylePropertyHighlighter(this);
-    UI10.Context.Context.instance().addFlavorChangeListener(SDK6.DOMModel.DOMNode, this.forceUpdate, this);
+    UI13.Context.Context.instance().addFlavorChangeListener(SDK6.DOMModel.DOMNode, this.forceUpdate, this);
     this.boundOnScroll = this.onScroll.bind(this);
     this.imagePreviewPopover = new ImagePreviewPopover(
       this.element,
@@ -12278,7 +13065,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
         return features;
       }
     );
-    UI10.ViewManager.ViewManager.instance().addEventListener(UI10.ViewManager.Events.VIEW_VISIBILITY_CHANGED, (event) => {
+    UI13.ViewManager.ViewManager.instance().addEventListener(UI13.ViewManager.Events.VIEW_VISIBILITY_CHANGED, (event) => {
       if (event.data.revealedViewId === "animations" || event.data.hiddenViewId === "animations") {
         this.#scheduleResetUpdateIfNotEditing();
       }
@@ -12352,13 +13139,13 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
     });
   }
   get webCustomData() {
-    if (!this.#webCustomData && Common5.Settings.Settings.instance().resolve(SettingsUI3.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor).get()) {
+    if (!this.#webCustomData && Common6.Settings.Settings.instance().resolve(SettingsUI3.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor).get()) {
       this.#webCustomData = WebCustomData.create();
     }
     return this.#webCustomData;
   }
   get changeTracker() {
-    this.#changeTracker ??= UI10.Widget.lookupUniverseForElement(this.element)?.get(ChangeTracker.ChangeTracker.ChangeTracker);
+    this.#changeTracker ??= UI13.Widget.lookupUniverseForElement(this.element)?.get(ChangeTracker.ChangeTracker.ChangeTracker);
     return this.#changeTracker;
   }
   onScroll(_event) {
@@ -12415,7 +13202,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
     }
   }
   #navigateSectionByKey(key2) {
-    const activeElement = UI10.DOMUtilities.deepActiveElement(this.element.ownerDocument);
+    const activeElement = UI13.DOMUtilities.deepActiveElement(this.element.ownerDocument);
     if (!activeElement) {
       return false;
     }
@@ -12491,7 +13278,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       contextMenuDescriptors.push({ text: Bindings3.ResourceUtils.displayNameForURL(header.resourceURL()), handler });
     }
     contextMenuDescriptors.sort(compareDescriptors);
-    const contextMenu = new UI10.ContextMenu.ContextMenu(event);
+    const contextMenu = new UI13.ContextMenu.ContextMenu(event);
     for (let i = 0; i < contextMenuDescriptors.length; ++i) {
       const descriptor = contextMenuDescriptors[i];
       contextMenu.defaultSection().appendItem(
@@ -12507,7 +13294,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
     );
     void contextMenu.show();
     function compareDescriptors(descriptor1, descriptor2) {
-      return Platform4.StringUtilities.naturalOrderComparator(descriptor1.text, descriptor2.text);
+      return Platform6.StringUtilities.naturalOrderComparator(descriptor1.text, descriptor2.text);
     }
     function styleSheetResourceHeader(header) {
       return !header.isViaInspector() && !header.isInline && Boolean(header.resourceURL());
@@ -12523,7 +13310,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       } catch {
       }
     }
-    return new RegExp(Platform4.StringUtilities.escapeForRegExp(text), "i");
+    return new RegExp(Platform6.StringUtilities.escapeForRegExp(text), "i");
   }
   onFilterChanged(event) {
     this.#filterText = event.data;
@@ -12542,7 +13329,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       if (this.lastFilterChange) {
         const stillTyping = Date.now() - this.lastFilterChange < FILTER_IDLE_PERIOD;
         if (!stillTyping) {
-          UI10.ARIAUtils.LiveAnnouncer.alert(this.visibleSections ? i18nString8(UIStrings8.visibleSelectors, { n: this.visibleSections }) : i18nString8(UIStrings8.noMatchingSelectorOrStyle));
+          UI13.ARIAUtils.LiveAnnouncer.alert(this.visibleSections ? i18nString8(UIStrings8.visibleSelectors, { n: this.visibleSections }) : i18nString8(UIStrings8.noMatchingSelectorOrStyle));
         }
       }
     }, FILTER_IDLE_PERIOD);
@@ -12684,7 +13471,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       }
       this.#updateId += 1;
       const currentUpdateId = this.#updateId;
-      void UI10.Widget.Widget.allUpdatesComplete.then(() => {
+      void UI13.Widget.Widget.allUpdatesComplete.then(() => {
         if (this.#updateId === currentUpdateId) {
           this.nodeStylesUpdatedForTest(this.node(), true);
           this.dispatchEventToListeners("StylesUpdateCompleted" /* STYLES_UPDATE_COMPLETED */, { hasMatchedStyles: this.hasMatchedStyles });
@@ -12854,7 +13641,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       this.#scheduleResetUpdateIfNotEditing();
       return;
     }
-    if (!UI10.ViewManager.ViewManager.instance().isViewVisible("animations")) {
+    if (!UI13.ViewManager.ViewManager.instance().isViewVisible("animations")) {
       return;
     }
     const updateStyleSection = (currentStyle, newStyle) => {
@@ -13033,7 +13820,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
         this.lastRevealedProperty = null;
       }
       this.swatchPopoverHelper().reposition();
-      UI10.UIUserMetrics.UIUserMetrics.instance().panelLoaded("elements", "DevTools.Launch.Elements");
+      UI13.UIUserMetrics.UIUserMetrics.instance().panelLoaded("elements", "DevTools.Launch.Elements");
       this.dispatchEventToListeners("StylesUpdateCompleted" /* STYLES_UPDATE_COMPLETED */, { hasMatchedStyles: false });
     };
   }
@@ -13110,8 +13897,8 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       }
     };
     ButtonProvider.instance().item().setVisible(false);
-    const animationsPanelVisible = UI10.ViewManager.ViewManager.instance().isViewVisible("animations");
-    const cssAnimationsOnlyWhenAnimationsTabOpen = Common5.Settings.Settings.instance().resolve(SettingsUI3.ElementsSettings.cssAnimationsOnlyWhenAnimationsTabOpenSettingDescriptor).get();
+    const animationsPanelVisible = UI13.ViewManager.ViewManager.instance().isViewVisible("animations");
+    const cssAnimationsOnlyWhenAnimationsTabOpen = Common6.Settings.Settings.instance().resolve(SettingsUI3.ElementsSettings.cssAnimationsOnlyWhenAnimationsTabOpenSettingDescriptor).get();
     let totalProperties = 0;
     for (const style of matchedStyles.nodeStyles()) {
       totalProperties += style.leadingProperties().length;
@@ -13275,7 +14062,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
     } else if (LayersWidget.instance().isShowing()) {
       ElementsPanel.instance().showToolbarPane(null, ButtonProvider.instance().item());
     }
-    const showInactiveCSSRules = Common5.Settings.Settings.instance().resolve(SettingsUI3.ElementsSettings.showInactiveCSSRulesSettingDescriptor).get();
+    const showInactiveCSSRules = Common6.Settings.Settings.instance().resolve(SettingsUI3.ElementsSettings.showInactiveCSSRulesSettingDescriptor).get();
     if (!showInactiveCSSRules) {
       return blocks;
     }
@@ -13431,7 +14218,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
     this.#requestViewUpdate();
   }
   wasShown() {
-    UI10.Context.Context.instance().setFlavor(_StylesSidebarPane, this);
+    UI13.Context.Context.instance().setFlavor(_StylesSidebarPane, this);
     super.wasShown();
     if (!this.#hasRenderedOnce) {
       this.#requestViewUpdate();
@@ -13443,7 +14230,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   willHide() {
     this.hideAllPopovers();
     super.willHide();
-    UI10.Context.Context.instance().setFlavor(_StylesSidebarPane, null);
+    UI13.Context.Context.instance().setFlavor(_StylesSidebarPane, null);
   }
   hideAllPopovers() {
     this.#swatchPopoverHelper.hide();
@@ -13469,17 +14256,17 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   clipboardCopy() {
     Host4.userMetrics.actionTaken(Host4.UserMetrics.Action.StyleRuleCopied);
   }
-  showToolbarPane(widget9, toggle5) {
+  showToolbarPane(widget10, toggle5) {
     if (this.pendingWidgetToggle) {
       this.pendingWidgetToggle.setToggled(false);
     }
     this.pendingWidgetToggle = toggle5;
     if (this.animatedToolbarPane) {
-      this.pendingWidget = widget9;
+      this.pendingWidget = widget10;
     } else {
-      this.startToolbarPaneAnimation(widget9);
+      this.startToolbarPaneAnimation(widget10);
     }
-    if (widget9 && toggle5) {
+    if (widget10 && toggle5) {
       toggle5.setToggled(true);
     }
   }
@@ -13493,15 +14280,15 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   removeStyleUpdateListener(listener) {
     this.removeEventListener("StylesUpdateCompleted" /* STYLES_UPDATE_COMPLETED */, listener);
   }
-  startToolbarPaneAnimation(widget9) {
-    if (widget9 === this.currentToolbarPane) {
+  startToolbarPaneAnimation(widget10) {
+    if (widget10 === this.currentToolbarPane) {
       return;
     }
-    if (widget9 && this.currentToolbarPane) {
-      this.currentToolbarPane = widget9;
+    if (widget10 && this.currentToolbarPane) {
+      this.currentToolbarPane = widget10;
       this.#toolbarPaneAnimation = null;
       this.#requestViewUpdate();
-      const paneToFocus = widget9;
+      const paneToFocus = widget10;
       void this.updateComplete.then(() => {
         if (this.currentToolbarPane === paneToFocus) {
           paneToFocus.focus();
@@ -13509,10 +14296,10 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       });
       return;
     }
-    this.animatedToolbarPane = widget9;
+    this.animatedToolbarPane = widget10;
     if (this.currentToolbarPane) {
       this.#toolbarPaneAnimation = TOOLBAR_PANE_SLIDE_OUT_ANIMATION;
-    } else if (widget9) {
+    } else if (widget10) {
       this.#toolbarPaneAnimation = TOOLBAR_PANE_SLIDE_IN_ANIMATION;
     }
     this.#requestViewUpdate();
@@ -13540,22 +14327,22 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
     }
   }
   createRenderingShortcuts() {
-    const prefersColorSchemeSetting = Common5.Settings.Settings.instance().resolve(
+    const prefersColorSchemeSetting = Common6.Settings.Settings.instance().resolve(
       SDK6.SDKSettings.emulatedCSSMediaFeaturePrefersColorSchemeSettingDescriptor
     );
-    const autoDarkModeSetting = Common5.Settings.Settings.instance().resolve(SDK6.SDKSettings.emulateAutoDarkModeSettingDescriptor);
+    const autoDarkModeSetting = Common6.Settings.Settings.instance().resolve(SDK6.SDKSettings.emulateAutoDarkModeSettingDescriptor);
     const decorateStatus = (condition, title) => `${condition ? "\u2713 " : ""}${title}`;
-    const button = new UI10.Toolbar.ToolbarToggle(
+    const button = new UI13.Toolbar.ToolbarToggle(
       i18nString8(UIStrings8.toggleRenderingEmulations),
       "brush",
       "brush-filled",
       void 0,
       false
     );
-    button.element.setAttribute("jslog", `${VisualLogging8.dropDown("rendering-emulations").track({ click: true })}`);
+    button.element.setAttribute("jslog", `${VisualLogging9.dropDown("rendering-emulations").track({ click: true })}`);
     button.element.addEventListener("click", (event) => {
       const boundingRect = button.element.getBoundingClientRect();
-      const menu = new UI10.ContextMenu.ContextMenu(event, {
+      const menu = new UI13.ContextMenu.ContextMenu(event, {
         x: boundingRect.left,
         y: boundingRect.bottom
       });
@@ -13831,7 +14618,7 @@ var SectionBlock = class _SectionBlock {
 function quoteFamilyName(familyName) {
   return `'${familyName.replaceAll("'", "\\'")}'`;
 }
-var CSSPropertyPrompt = class extends UI10.TextPrompt.TextPrompt {
+var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
   isColorAware;
   cssCompletions;
   selectedNodeComputedStyles;
@@ -13841,12 +14628,12 @@ var CSSPropertyPrompt = class extends UI10.TextPrompt.TextPrompt {
   cssVariables;
   aiCodeCompletionProvider;
   activeAiSuggestionInfo;
-  #debouncedTriggerAiCodeCompletion = Common5.Debouncer.debounce(() => {
+  #debouncedTriggerAiCodeCompletion = Common6.Debouncer.debounce(() => {
     void this.triggerAiCodeCompletion();
   }, TextEditor2.AiCodeCompletionProvider.AIDA_REQUEST_DEBOUNCE_TIMEOUT_MS);
   constructor(treeElement, isEditingName, completions = []) {
     super();
-    this.initialize(this.buildPropertyCompletions.bind(this), UI10.UIUtils.StyleValueDelimiters);
+    this.initialize(this.buildPropertyCompletions.bind(this), UI13.UIUtils.StyleValueDelimiters);
     const cssMetadata = SDK6.CSSMetadata.cssMetadata();
     this.isColorAware = SDK6.CSSMetadata.cssMetadata().isColorAwareProperty(treeElement.property.name);
     this.cssCompletions = [];
@@ -13869,7 +14656,7 @@ var CSSPropertyPrompt = class extends UI10.TextPrompt.TextPrompt {
     this.isEditingName = isEditingName;
     this.cssVariables = treeElement.matchedStyles().availableCSSVariables(treeElement.property.ownerStyle);
     if (this.cssVariables.length < 1e3) {
-      this.cssVariables.sort(Platform4.StringUtilities.naturalOrderComparator);
+      this.cssVariables.sort(Platform6.StringUtilities.naturalOrderComparator);
     } else {
       this.cssVariables.sort();
     }
@@ -14001,7 +14788,7 @@ var CSSPropertyPrompt = class extends UI10.TextPrompt.TextPrompt {
       }
       return prefix + number + suffix;
     }
-    if (!this.isEditingName && this.treeElement.valueElement && UI10.UIUtils.handleElementValueModifications(
+    if (!this.isEditingName && this.treeElement.valueElement && UI13.UIUtils.handleElementValueModifications(
       event,
       this.treeElement.valueElement,
       finishHandler.bind(this),
@@ -14128,7 +14915,7 @@ var CSSPropertyPrompt = class extends UI10.TextPrompt.TextPrompt {
       if (!iconInfo) {
         continue;
       }
-      result.iconTemplate = html12`<devtools-icon class="extra-small" name=${iconInfo.iconName} style=${styleMap3({
+      result.iconTemplate = html15`<devtools-icon class="extra-small" name=${iconInfo.iconName} style=${styleMap6({
         transform: `rotate(${iconInfo.rotate}deg) scale(${iconInfo.scaleX * 1.1}, ${iconInfo.scaleY * 1.1})`,
         "max-height": "var(--sys-size-6)",
         "max-width": "var(--sys-size-6)"
@@ -14152,13 +14939,13 @@ var CSSPropertyPrompt = class extends UI10.TextPrompt.TextPrompt {
       if (variable) {
         const computedValue = this.treeElement.matchedStyles().computeCSSVariable(this.treeElement.property.ownerStyle, completion);
         if (computedValue) {
-          const color = Common5.Color.parse(computedValue.value);
+          const color = Common6.Color.parse(computedValue.value);
           if (color) {
-            result.subtitleTemplate = html12`<devtools-color-swatch class="suggestion-subtitle"
+            result.subtitleTemplate = html15`<devtools-color-swatch class="suggestion-subtitle"
                 style="pointer-events: none;" .color=${color}></devtools-color-swatch>`;
             result.isCSSVariableColor = true;
           } else {
-            result.subtitleTemplate = html12`<span class="suggestion-subtitle" style="max-width: 100px;"
+            result.subtitleTemplate = html15`<span class="suggestion-subtitle" style="max-width: 100px;"
                 title=${computedValue.value}>${computedValue.value}</span>`;
           }
         }
@@ -14252,7 +15039,7 @@ var CSSPropertyPrompt = class extends UI10.TextPrompt.TextPrompt {
     if (args.rpcGlobalId) {
       args.onImpression(args.rpcGlobalId, latency, args.sampleId);
     }
-    UI10.ARIAUtils.LiveAnnouncer.status(lockedString(styleText));
+    UI13.ARIAUtils.LiveAnnouncer.status(lockedString(styleText));
   }
   #getAiSuggestedProperties(suggestionText) {
     const cssParser = CodeMirror.css.cssLanguage.parser.configure({ top: "Styles" });
@@ -14340,7 +15127,7 @@ var CSSPropertyPrompt = class extends UI10.TextPrompt.TextPrompt {
       );
     }
     if (suggestionText) {
-      UI10.ARIAUtils.LiveAnnouncer.status(i18nString8(UIStrings8.aiSuggestionAccepted, { PH1: suggestionText }));
+      UI13.ARIAUtils.LiveAnnouncer.status(i18nString8(UIStrings8.aiSuggestionAccepted, { PH1: suggestionText }));
     }
     this.setAiAutoCompletion(null);
   }
@@ -14437,14 +15224,14 @@ var buttonProviderInstance2;
 var ButtonProvider2 = class _ButtonProvider {
   button;
   constructor() {
-    const action5 = UI10.ActionRegistry.ActionRegistry.instance().getAction("elements.new-style-rule");
-    this.button = UI10.Toolbar.Toolbar.createActionButton(action5);
+    const action5 = UI13.ActionRegistry.ActionRegistry.instance().getAction("elements.new-style-rule");
+    this.button = UI13.Toolbar.Toolbar.createActionButton(action5);
     this.button.setLongClickable(true);
-    new UI10.UIUtils.LongClickController(this.button.element, this.longClicked.bind(this));
-    UI10.Context.Context.instance().addFlavorChangeListener(SDK6.DOMModel.DOMNode, onNodeChanged.bind(this));
+    new UI13.UIUtils.LongClickController(this.button.element, this.longClicked.bind(this));
+    UI13.Context.Context.instance().addFlavorChangeListener(SDK6.DOMModel.DOMNode, onNodeChanged.bind(this));
     onNodeChanged.call(this);
     function onNodeChanged() {
-      let node = UI10.Context.Context.instance().flavor(SDK6.DOMModel.DOMNode);
+      let node = UI13.Context.Context.instance().flavor(SDK6.DOMModel.DOMNode);
       node = node ? node.enclosingElementOrSelf() : null;
       this.button.setEnabled(Boolean(node));
     }
@@ -14479,7 +15266,7 @@ var UIStrings9 = {
 };
 var str_9 = i18n18.i18n.registerUIStrings("panels/elements/PropertyRenderer.ts", UIStrings9);
 var i18nString9 = i18n18.i18n.getLocalizedString.bind(void 0, str_9);
-var { widget: widget5 } = UI11.Widget;
+var { widget: widget6 } = UI14.Widget;
 function precedingSpace(node, ast, matchedResult) {
   let cur = node;
   while (cur && !cur.prevSibling) {
@@ -14499,7 +15286,7 @@ function rendererBase(matchT) {
   class RendererBaseClass {
     matchType = matchT;
     render(_match, _context) {
-      return nothing6;
+      return nothing7;
     }
   }
   return RendererBaseClass;
@@ -14619,9 +15406,9 @@ function highlight(highlighting, match, template, tabbable = true, autofocus = f
     }
   });
   if (!tabbable) {
-    return html13`<span ${register}>${template}</span>`;
+    return html16`<span ${register}>${template}</span>`;
   }
-  return html13`<span
+  return html16`<span
       tabindex="0"
       ?autofocus=${autofocus}
       @mouseenter=${highlighting.onEnter}
@@ -14819,7 +15606,7 @@ var TracingContext = class _TracingContext {
     }
     const blackboard = new LazyEvaluationBlackboard(result.asyncEvalCallback);
     this.#asyncEvalCallbacks.push(blackboard.asyncEvalCallback);
-    return html13`${lazyEvaluation(result.template, blackboard)}`;
+    return html16`${lazyEvaluation(result.template, blackboard)}`;
   }
   #setHasMoreSubstitutions() {
     if (this.#parent) {
@@ -14949,17 +15736,17 @@ var ValueEditEvent = class _ValueEditEvent extends CustomEvent {
     super(_ValueEditEvent.eventName, { bubbles: true, detail: value5 });
   }
 };
-var DEFAULT_VIEW7 = (input, _output, target) => {
+var DEFAULT_VIEW9 = (input, _output, target) => {
   const onValueEdit = (event) => {
     event.stopPropagation();
     input.onValueEdit(event.detail);
   };
-  render8(html13`<slot name="icon" @valueedit=${onValueEdit}></slot>${input.editedValue ?? html13`<slot></slot>`}`, target);
+  render10(html16`<slot name="icon" @valueedit=${onValueEdit}></slot>${input.editedValue ?? html16`<slot></slot>`}`, target);
 };
-var EditableContent = class extends UI11.Widget.Widget {
+var EditableContent = class extends UI14.Widget.Widget {
   #editedValue = null;
   #view;
-  constructor(element, view = DEFAULT_VIEW7) {
+  constructor(element, view = DEFAULT_VIEW9) {
     super(element, { useShadowDom: "pure" });
     this.element.classList.remove("widget");
     this.#view = view;
@@ -14985,9 +15772,9 @@ var DEFAULT_CSS_PROPERTY_VALUE_VIEW = (input, _output, target) => {
     input.signal,
     input.edits
   );
-  render8(nodes, target);
+  render10(nodes, target);
 };
-var CSSPropertyValueWidget = class extends UI11.Widget.Widget {
+var CSSPropertyValueWidget = class extends UI14.Widget.Widget {
   #property;
   #matchedResult = null;
   #renderers = [];
@@ -15183,13 +15970,13 @@ var Renderer = class _Renderer extends SDK7.CSSPropertyParser.TreeWalker {
       if (renderer !== renderers[0]) {
         const spacing = precedingSpace(renderer.ast.tree, context.ast, context.matchedResult);
         if (spacing) {
-          nodes2.push(html13`${spacing}`);
+          nodes2.push(html16`${spacing}`);
         }
       }
       nodes2.push(...renderer.#output);
       return nodes2;
     }, []);
-    return html13`${nodes}`;
+    return html16`${nodes}`;
   }
   renderedMatchForTest(_nodes, _match) {
   }
@@ -15198,14 +15985,14 @@ var Renderer = class _Renderer extends SDK7.CSSPropertyParser.TreeWalker {
     const renderer = match && this.#context.renderers.get(match.constructor);
     if (renderer || match instanceof SDK7.CSSPropertyParserMatchers.TextMatch) {
       this.#context.tracing?.beginMatch();
-      const rendered = renderer?.render(match, this.#context) ?? html13`<span>${match.text}</span>`;
-      const { substituted, autofocus } = this.#context.tracing?.endMatch(rendered !== nothing6) ?? { substituted: false, autofocus: false };
-      const output = rendered === nothing6 ? nothing6 : highlight(this.#context.tracing?.highlighting, match, rendered, !substituted, autofocus);
+      const rendered = renderer?.render(match, this.#context) ?? html16`<span>${match.text}</span>`;
+      const { substituted, autofocus } = this.#context.tracing?.endMatch(rendered !== nothing7) ?? { substituted: false, autofocus: false };
+      const output = rendered === nothing7 ? nothing7 : highlight(this.#context.tracing?.highlighting, match, rendered, !substituted, autofocus);
       this.renderedMatchForTest(output, match);
-      if (this.#output.some((t) => t !== nothing6)) {
+      if (this.#output.some((t) => t !== nothing7)) {
         const spacing = precedingSpace(node, this.#context.ast, this.#matchedResult);
         if (spacing) {
-          this.#output.push(html13`${spacing}`);
+          this.#output.push(html16`${spacing}`);
         }
       }
       this.#output.push(output);
@@ -15215,15 +16002,15 @@ var Renderer = class _Renderer extends SDK7.CSSPropertyParser.TreeWalker {
   }
   static renderNameElement(name) {
     const fragment = document.createDocumentFragment();
-    render8(this.nameTemplate(name), fragment);
+    render10(this.nameTemplate(name), fragment);
     const nameElement = fragment.firstElementChild;
     nameElement.remove();
     nameElement.normalize();
     return nameElement;
   }
   static nameTemplate(name) {
-    return html13`<span
-      jslog=${VisualLogging9.key().track({
+    return html16`<span
+      jslog=${VisualLogging10.key().track({
       change: true,
       keydown: "ArrowLeft|ArrowUp|PageUp|Home|PageDown|ArrowRight|ArrowDown|End|Space|Tab|Enter|Escape"
     })}
@@ -15246,7 +16033,7 @@ var Renderer = class _Renderer extends SDK7.CSSPropertyParser.TreeWalker {
   static renderValueElement(property, matchedResult, renderers, tracing, signal, edits) {
     const template = this.valueTemplate(property, matchedResult, renderers, tracing, signal, edits);
     const fragment = document.createDocumentFragment();
-    render8(template, fragment);
+    render10(template, fragment);
     const valueElement = fragment.firstElementChild;
     valueElement.remove();
     return valueElement;
@@ -15255,9 +16042,9 @@ var Renderer = class _Renderer extends SDK7.CSSPropertyParser.TreeWalker {
   // on the next animation frame after the element enters the document. Without a `matchedResult` (such as lazy
   // placeholders), the plain text is rendered directly to avoid widget overhead.
   static valueTemplate(property, matchedResult, renderers, tracing, signal, edits) {
-    const content = matchedResult ? widget5(CSSPropertyValueWidget, { property, matchedResult, renderers, tracing, signal, edits }) : property.value;
-    return html13`<span
-      jslog=${VisualLogging9.value().track({
+    const content = matchedResult ? widget6(CSSPropertyValueWidget, { property, matchedResult, renderers, tracing, signal, edits }) : property.value;
+    return html16`<span
+      jslog=${VisualLogging10.value().track({
       change: true,
       keydown: "ArrowLeft|ArrowUp|PageUp|Home|PageDown|ArrowRight|ArrowDown|End|Space|Tab|Enter|Escape"
     })}
@@ -15268,7 +16055,7 @@ var Renderer = class _Renderer extends SDK7.CSSPropertyParser.TreeWalker {
   }
   static renderValueNodes(property, matchedResult, renderers, tracing, signal, edits, callbacks) {
     if (!matchedResult) {
-      return html13`${property.value}`;
+      return html16`${property.value}`;
     }
     const rendererMap = /* @__PURE__ */ new Map();
     for (const renderer of renderers) {
@@ -15301,7 +16088,7 @@ var URLRenderer = class extends URLRendererBase {
     const url = unescapeCssString(match.url);
     let hrefUrl = null;
     if (this.#rule?.resourceURL()) {
-      hrefUrl = Common6.ParsedURL.ParsedURL.completeURL(this.#rule.resourceURL(), url);
+      hrefUrl = Common7.ParsedURL.ParsedURL.completeURL(this.#rule.resourceURL(), url);
     } else if (this.#node) {
       hrefUrl = this.#node.resolveURL(url);
     }
@@ -15318,22 +16105,22 @@ var URLRenderer = class extends URLRendererBase {
       }),
       hrefUrl || url
     );
-    return html13`url(${link2})`;
+    return html16`url(${link2})`;
   }
 };
 var StringRendererBase = rendererBase(SDK7.CSSPropertyParserMatchers.StringMatch);
 var StringRenderer = class extends StringRendererBase {
   // clang-format on
   render(match) {
-    return html13`<span title=${unescapeCssString(match.text)}>${match.text}</span>`;
+    return html16`<span title=${unescapeCssString(match.text)}>${match.text}</span>`;
   }
 };
 var BinOpRendererBase = rendererBase(SDK7.CSSPropertyParserMatchers.BinOpMatch);
 var BinOpRenderer = class extends BinOpRendererBase {
   // clang-format on
   render(match, context) {
-    const [lhs, binop, rhs] = SDK7.CSSPropertyParser.ASTUtils.children(match.node).map((child) => html13`<span>${Renderer.render(child, context)}</span>`);
-    return html13`${lhs} ${binop} ${rhs}`;
+    const [lhs, binop, rhs] = SDK7.CSSPropertyParser.ASTUtils.children(match.node).map((child) => html16`<span>${Renderer.render(child, context)}</span>`);
+    return html16`${lhs} ${binop} ${rhs}`;
   }
 };
 
@@ -15370,7 +16157,7 @@ var BezierPopoverIcon = class {
     this.#swatch = swatch;
     this.#match = match;
     this.#context = context;
-    UI12.Tooltip.Tooltip.install(this.#swatch, i18nString10(UIStrings10.openCubicBezierEditor));
+    UI15.Tooltip.Tooltip.install(this.#swatch, i18nString10(UIStrings10.openCubicBezierEditor));
     this.#swatch.addEventListener("click", this.#iconClick.bind(this), false);
     this.#swatch.addEventListener("keydown", this.#iconClick.bind(this), false);
     this.#swatch.addEventListener("mousedown", (event) => event.consume(), false);
@@ -15378,7 +16165,7 @@ var BezierPopoverIcon = class {
     this.#boundOnScroll = this.#onScroll.bind(this);
   }
   #iconClick(event) {
-    if (event instanceof KeyboardEvent && !Platform5.KeyboardUtilities.isEnterOrSpaceKey(event)) {
+    if (event instanceof KeyboardEvent && !Platform7.KeyboardUtilities.isEnterOrSpaceKey(event)) {
       return;
     }
     event.consume(true);
@@ -15406,7 +16193,7 @@ var BezierPopoverIcon = class {
       /* forName */
     );
     if (uiLocation) {
-      void Common7.Revealer.reveal(
+      void Common8.Revealer.reveal(
         uiLocation,
         true
         /* omitFocus */
@@ -15442,7 +16229,7 @@ var ColorSwatchPopoverIconEvents = /* @__PURE__ */ ((ColorSwatchPopoverIconEvent
   ColorSwatchPopoverIconEvents2["COLOR_CHANGED"] = "colorchanged";
   return ColorSwatchPopoverIconEvents2;
 })(ColorSwatchPopoverIconEvents || {});
-var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common7.ObjectWrapper.ObjectWrapper {
+var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common8.ObjectWrapper.ObjectWrapper {
   #propertyData;
   #swatchPopoverHelper;
   #swatch;
@@ -15478,7 +16265,7 @@ var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common7.Objec
       if (!value5) {
         continue;
       }
-      const color = Common7.Color.parse(value5.value);
+      const color = Common8.Color.parse(value5.value);
       if (!color) {
         continue;
       }
@@ -15530,47 +16317,47 @@ var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common7.Objec
       /* forName */
     );
     if (uiLocation) {
-      void Common7.Revealer.reveal(
+      void Common8.Revealer.reveal(
         uiLocation,
         true
         /* omitFocus */
       );
     }
-    UI12.Context.Context.instance().setFlavor(_ColorSwatchPopoverIcon, this);
+    UI15.Context.Context.instance().setFlavor(_ColorSwatchPopoverIcon, this);
   }
   #spectrumResized() {
     this.#swatchPopoverHelper.reposition();
   }
   async #spectrumChanged(event) {
     const getColor = (colorText) => {
-      const color2 = Common7.Color.parse(colorText);
+      const color2 = Common8.Color.parse(colorText);
       const customProperty = this.#spectrum?.colorName()?.startsWith("--") && `var(${this.#spectrum.colorName()})`;
       if (!color2 || !customProperty) {
         return color2;
       }
-      if (color2.is(Common7.Color.Format.HEX) || color2.is(Common7.Color.Format.HEXA) || color2.is(Common7.Color.Format.RGB) || color2.is(Common7.Color.Format.RGBA)) {
-        return new Common7.Color.Legacy(color2.rgba(), color2.format(), customProperty);
+      if (color2.is(Common8.Color.Format.HEX) || color2.is(Common8.Color.Format.HEXA) || color2.is(Common8.Color.Format.RGB) || color2.is(Common8.Color.Format.RGBA)) {
+        return new Common8.Color.Legacy(color2.rgba(), color2.format(), customProperty);
       }
-      if (color2.is(Common7.Color.Format.HSL)) {
-        return new Common7.Color.HSL(color2.h, color2.s, color2.l, color2.alpha, customProperty);
+      if (color2.is(Common8.Color.Format.HSL)) {
+        return new Common8.Color.HSL(color2.h, color2.s, color2.l, color2.alpha, customProperty);
       }
-      if (color2.is(Common7.Color.Format.HWB)) {
-        return new Common7.Color.HWB(color2.h, color2.w, color2.b, color2.alpha, customProperty);
+      if (color2.is(Common8.Color.Format.HWB)) {
+        return new Common8.Color.HWB(color2.h, color2.w, color2.b, color2.alpha, customProperty);
       }
-      if (color2.is(Common7.Color.Format.LCH)) {
-        return new Common7.Color.LCH(color2.l, color2.c, color2.h, color2.alpha, customProperty);
+      if (color2.is(Common8.Color.Format.LCH)) {
+        return new Common8.Color.LCH(color2.l, color2.c, color2.h, color2.alpha, customProperty);
       }
-      if (color2.is(Common7.Color.Format.OKLCH)) {
-        return new Common7.Color.Oklch(color2.l, color2.c, color2.h, color2.alpha, customProperty);
+      if (color2.is(Common8.Color.Format.OKLCH)) {
+        return new Common8.Color.Oklch(color2.l, color2.c, color2.h, color2.alpha, customProperty);
       }
-      if (color2.is(Common7.Color.Format.LAB)) {
-        return new Common7.Color.Lab(color2.l, color2.a, color2.b, color2.alpha, customProperty);
+      if (color2.is(Common8.Color.Format.LAB)) {
+        return new Common8.Color.Lab(color2.l, color2.a, color2.b, color2.alpha, customProperty);
       }
-      if (color2.is(Common7.Color.Format.OKLAB)) {
-        return new Common7.Color.Oklab(color2.l, color2.a, color2.b, color2.alpha, customProperty);
+      if (color2.is(Common8.Color.Format.OKLAB)) {
+        return new Common8.Color.Oklab(color2.l, color2.a, color2.b, color2.alpha, customProperty);
       }
-      if (color2.is(Common7.Color.Format.SRGB) || color2.is(Common7.Color.Format.SRGB_LINEAR) || color2.is(Common7.Color.Format.DISPLAY_P3) || color2.is(Common7.Color.Format.DISPLAY_P3_LINEAR) || color2.is(Common7.Color.Format.A98_RGB) || color2.is(Common7.Color.Format.PROPHOTO_RGB) || color2.is(Common7.Color.Format.REC_2020) || color2.is(Common7.Color.Format.XYZ) || color2.is(Common7.Color.Format.XYZ_D50) || color2.is(Common7.Color.Format.XYZ_D65)) {
-        return new Common7.Color.ColorFunction(
+      if (color2.is(Common8.Color.Format.SRGB) || color2.is(Common8.Color.Format.SRGB_LINEAR) || color2.is(Common8.Color.Format.DISPLAY_P3) || color2.is(Common8.Color.Format.DISPLAY_P3_LINEAR) || color2.is(Common8.Color.Format.A98_RGB) || color2.is(Common8.Color.Format.PROPHOTO_RGB) || color2.is(Common8.Color.Format.REC_2020) || color2.is(Common8.Color.Format.XYZ) || color2.is(Common8.Color.Format.XYZ_D50) || color2.is(Common8.Color.Format.XYZ_D65)) {
+        return new Common8.Color.ColorFunction(
           color2.colorSpace,
           color2.p0,
           color2.p1,
@@ -15610,14 +16397,14 @@ var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common7.Objec
     void this.#propertyData.applyStyleText(propertyText, true);
     this.#propertyData.stylesContainer().setEditingStyle(false);
     this.#originalPropertyText = void 0;
-    UI12.Context.Context.instance().setFlavor(_ColorSwatchPopoverIcon, null);
+    UI15.Context.Context.instance().setFlavor(_ColorSwatchPopoverIcon, null);
   }
 };
 var ShadowEvents = /* @__PURE__ */ ((ShadowEvents2) => {
   ShadowEvents2["SHADOW_CHANGED"] = "shadowChanged";
   return ShadowEvents2;
 })(ShadowEvents || {});
-var ShadowSwatchPopoverHelper = class extends Common7.ObjectWrapper.ObjectWrapper {
+var ShadowSwatchPopoverHelper = class extends Common8.ObjectWrapper.ObjectWrapper {
   #propertyData;
   #swatchPopoverHelper;
   #boundShadowChanged;
@@ -15657,7 +16444,7 @@ var ShadowSwatchPopoverHelper = class extends Common7.ObjectWrapper.ObjectWrappe
       /* forName */
     );
     if (uiLocation) {
-      void Common7.Revealer.reveal(
+      void Common8.Revealer.reveal(
         uiLocation,
         true
         /* omitFocus */
@@ -15695,18 +16482,18 @@ import * as ElementsComponents8 from "./components/components.js";
 var ComputedStyleWidget_exports = {};
 __export(ComputedStyleWidget_exports, {
   ComputedStyleWidget: () => ComputedStyleWidget,
-  DEFAULT_VIEW: () => DEFAULT_VIEW8
+  DEFAULT_VIEW: () => DEFAULT_VIEW10
 });
 import "../../ui/legacy/components/inline_editor/inline_editor.js";
 import "../../ui/legacy/legacy.js";
-import * as Common8 from "../../core/common/common.js";
+import * as Common9 from "../../core/common/common.js";
 import * as i18n22 from "../../core/i18n/i18n.js";
-import * as Platform6 from "../../core/platform/platform.js";
+import * as Platform8 from "../../core/platform/platform.js";
 import * as SDK9 from "../../core/sdk/sdk.js";
 import * as ComputedStyleModule from "../../models/computed_style/computed_style.js";
 import * as Components5 from "../../ui/legacy/components/utils/utils.js";
-import * as UI13 from "../../ui/legacy/legacy.js";
-import { Directives as Directives8, html as html14, nothing as nothing7, render as render9 } from "../../ui/lit/lit.js";
+import * as UI16 from "../../ui/legacy/legacy.js";
+import { Directives as Directives8, html as html17, nothing as nothing8, render as render11 } from "../../ui/lit/lit.js";
 import * as ElementsComponents5 from "./components/components.js";
 
 // gen/front_end/panels/elements/computedStyleWidget.css.js
@@ -15952,9 +16739,9 @@ var categorizePropertyName = (propertyName) => {
 };
 
 // ../../front_end/panels/elements/ComputedStyleWidget.ts
-var { classMap: classMap6, repeat: repeat4 } = Directives8;
-var { bindToSetting, clonedRef } = UI13.UIUtils;
-var { widget: widget6 } = UI13.Widget;
+var { classMap: classMap7, repeat: repeat4 } = Directives8;
+var { bindToSetting, clonedRef } = UI16.UIUtils;
+var { widget: widget7 } = UI16.Widget;
 var UIStrings11 = {
   /**
    * @description Text for a checkbox setting that controls whether the user-supplied filter text
@@ -16017,9 +16804,9 @@ function renderPropertyContents(node, cache, propertyName, propertyValue, catego
 }
 var createPropertyElement = (node, cache, propertyName, propertyValue, traceable, inherited, activeProperty, onContextMenu, category) => {
   const { name, value: value5 } = renderPropertyContents(node, cache, propertyName, propertyValue, category);
-  return html14`<devtools-widget
+  return html17`<devtools-widget
         class="computed-style-property"
-        ${widget6(ElementsComponents5.ComputedStyleProperty.ComputedStyleProperty, {
+        ${widget7(ElementsComponents5.ComputedStyleProperty.ComputedStyleProperty, {
     traceable,
     inherited,
     onNavigateToSource: () => {
@@ -16055,12 +16842,12 @@ var createTraceElement = (node, property, isPropertyOverloaded, matchedStyles, l
   } else if (property.ownerStyle.type === SDK9.CSSStyleDeclaration.Type.Transition) {
     selector = "transitions style";
   }
-  return html14`<devtools-widget
-        ${widget6(ElementsComponents5.ComputedStyleTrace.ComputedStyleTrace, {
+  return html17`<devtools-widget
+        ${widget7(ElementsComponents5.ComputedStyleTrace.ComputedStyleTrace, {
     selector,
     active: !isPropertyOverloaded,
     onNavigateToSource: getBoundNavigateToSource(navigateToSource, property),
-    ruleOriginNode: ruleOriginNode ?? nothing7
+    ruleOriginNode: ruleOriginNode ?? nothing8
   })}
         @contextmenu=${onContextMenu}>
           <span slot="trace-value" ${clonedRef((el) => {
@@ -16073,11 +16860,11 @@ var createTraceElement = (node, property, isPropertyOverloaded, matchedStyles, l
 var ColorRenderer2 = class extends rendererBase(SDK9.CSSPropertyParserMatchers.ColorMatch) {
   // clang-format on
   render(match) {
-    const color = Common8.Color.parse(match.text);
+    const color = Common9.Color.parse(match.text);
     if (!color) {
-      return html14`${match.text}`;
+      return html17`${match.text}`;
     }
-    return html14`<devtools-color-swatch
+    return html17`<devtools-color-swatch
       .color=${color}
       .readonly=${true}
     ></devtools-color-swatch><span>${match.text}</span>`;
@@ -16087,7 +16874,7 @@ var ColorRenderer2 = class extends rendererBase(SDK9.CSSPropertyParserMatchers.C
   }
 };
 var navigateToSource = (cssProperty, event) => {
-  void Common8.Revealer.reveal(cssProperty);
+  void Common9.Revealer.reveal(cssProperty);
   event?.consume(true);
 };
 var boundNavigateCallbacks = /* @__PURE__ */ new WeakMap();
@@ -16108,13 +16895,13 @@ var renderTreeNode = (node, renderNode, expandedNodeIds, collapsedCategoryIds, o
   const isCategory = node.treeNodeData.tag === "category";
   const hasChildren = Boolean(node.children?.length);
   const isOpen = hasChildren && (isCategory ? !collapsedCategoryIds.has(node.id) : expandedNodeIds.has(node.id));
-  return html14`
+  return html17`
         <li role="treeitem"
             ?open=${isOpen}
             @expand=${(event) => onToggleExpand(node.id, event.detail.expanded, isCategory)}
-            jslog-context=${node.jslogContext ?? nothing7}>
+            jslog-context=${node.jslogContext ?? nothing8}>
           ${renderNode(node)}
-          ${node.children?.length ? html14`
+          ${node.children?.length ? html17`
             <ul role="group">
               ${isOpen ? repeat4(
     node.children,
@@ -16126,15 +16913,15 @@ var renderTreeNode = (node, renderNode, expandedNodeIds, collapsedCategoryIds, o
       collapsedCategoryIds,
       onToggleExpand
     )
-  ) : nothing7}
+  ) : nothing8}
             </ul>
-          ` : nothing7}
+          ` : nothing8}
         </li>`;
 };
-var DEFAULT_VIEW8 = (input, _output, target) => {
-  render9(html14`
+var DEFAULT_VIEW10 = (input, _output, target) => {
+  render11(html17`
     <style>${computedStyleWidget_css_default}</style>
-    ${input.includeToolbar ? html14`
+    ${input.includeToolbar ? html17`
       <div class="styles-sidebar-pane-toolbar">
         <devtools-toolbar class="styles-pane-toolbar" role="presentation">
           <devtools-toolbar-input
@@ -16156,11 +16943,11 @@ var DEFAULT_VIEW8 = (input, _output, target) => {
           >${i18nString11(UIStrings11.group)}</devtools-checkbox>
         </devtools-toolbar>
       </div>
-      ` : nothing7}
+      ` : nothing8}
     <devtools-tree
       ?hidden=${!input.hasMatches}
-      class=${classMap6({ "computed-narrow": input.isNarrow })}
-      .template=${html14`
+      class=${classMap7({ "computed-narrow": input.isNarrow })}
+      .template=${html17`
         <style>
           :host {
             padding: 0;
@@ -16188,10 +16975,10 @@ var DEFAULT_VIEW8 = (input, _output, target) => {
         </ul>
       `}
     ></devtools-tree>
-    ${!input.hasMatches ? html14`<div class="gray-info-message">${i18nString11(UIStrings11.noMatchingProperty)}</div>` : nothing7}
+    ${!input.hasMatches ? html17`<div class="gray-info-message">${i18nString11(UIStrings11.noMatchingProperty)}</div>` : nothing8}
   `, target, { container: { classes: ["styles-sidebar-computed-style-widget"] } });
 };
-var ComputedStyleWidget = class extends UI13.Widget.VBox {
+var ComputedStyleWidget = class extends UI16.Widget.VBox {
   /**
    * We store these because they are used when calculating the dimensions for the image preview.
    * When we need to get those dimensions, we try to resolve them against the
@@ -16231,7 +17018,7 @@ var ComputedStyleWidget = class extends UI13.Widget.VBox {
   #filterDirty = true;
   #filteredTreeData = {
     tree: [],
-    renderNode: (node) => html14`${node.id}`
+    renderNode: (node) => html17`${node.id}`
   };
   #expandedNodeIds = /* @__PURE__ */ new Set();
   #collapsedCategoryIds = /* @__PURE__ */ new Set();
@@ -16245,11 +17032,11 @@ var ComputedStyleWidget = class extends UI13.Widget.VBox {
   #filterText = "";
   #filterIsRegex = false;
   #allowUserControl = true;
-  constructor(element, view = DEFAULT_VIEW8) {
+  constructor(element, view = DEFAULT_VIEW10) {
     super(element, { useShadowDom: true });
     this.#view = view;
-    this.#showInheritedComputedStylePropertiesSetting = Common8.Settings.Settings.instance().createSetting("show-inherited-computed-style-properties", false);
-    this.#groupComputedStylesSetting = Common8.Settings.Settings.instance().createSetting("group-computed-styles", false);
+    this.#showInheritedComputedStylePropertiesSetting = Common9.Settings.Settings.instance().createSetting("show-inherited-computed-style-properties", false);
+    this.#groupComputedStylesSetting = Common9.Settings.Settings.instance().createSetting("group-computed-styles", false);
     this.#filterRegex = null;
     this.linkifier = new Components5.Linkifier.Linkifier(maxLinkLength);
     this.imagePreviewPopover = new ImagePreviewPopover(
@@ -16392,7 +17179,7 @@ var ComputedStyleWidget = class extends UI13.Widget.VBox {
       this.#treeData = void 0;
       this.#filteredTreeData = {
         tree: [],
-        renderNode: (node) => html14`${node.id}`
+        renderNode: (node) => html17`${node.id}`
       };
       this.#hasMatches = false;
       this.#treeDataDirty = false;
@@ -16584,7 +17371,7 @@ var ComputedStyleWidget = class extends UI13.Widget.VBox {
           this.handleContextMenuEvent.bind(this, matchedStyles, data.property)
         );
       }
-      return html14`<span style="cursor: text; color: var(--sys-color-on-surface-subtle);">${data.name}</span>`;
+      return html17`<span style="cursor: text; color: var(--sys-color-on-surface-subtle);">${data.name}</span>`;
     };
   }
   buildTreeNode(propertyTraces, propertyName, propertyValue, isInherited, category) {
@@ -16614,7 +17401,7 @@ var ComputedStyleWidget = class extends UI13.Widget.VBox {
     };
   }
   handleContextMenuEvent(matchedStyles, property, event) {
-    const contextMenu = new UI13.ContextMenu.ContextMenu(event);
+    const contextMenu = new UI16.ContextMenu.ContextMenu(event);
     const rule = property.ownerStyle.parentRule;
     if (rule) {
       const header = rule.header;
@@ -16626,7 +17413,7 @@ var ComputedStyleWidget = class extends UI13.Widget.VBox {
     }
     contextMenu.defaultSection().appendItem(
       i18nString11(UIStrings11.navigateToStyle),
-      () => Common8.Revealer.reveal(property),
+      () => Common9.Revealer.reveal(property),
       { jslogContext: "navigate-to-style" }
     );
     void contextMenu.show();
@@ -16641,7 +17428,7 @@ var ComputedStyleWidget = class extends UI13.Widget.VBox {
       } catch {
       }
     }
-    return new RegExp(Platform6.StringUtilities.escapeForRegExp(text), "i");
+    return new RegExp(Platform8.StringUtilities.escapeForRegExp(text), "i");
   }
   async #onRegexToggled(isRegex) {
     if (this.#filterIsRegex === isRegex) {
@@ -16654,7 +17441,7 @@ var ComputedStyleWidget = class extends UI13.Widget.VBox {
     this.#filterText = filterText;
     await this.filterComputedStyles(this.#buildFilterRegex(filterText));
     if (filterText) {
-      UI13.ARIAUtils.LiveAnnouncer.alert(
+      UI16.ARIAUtils.LiveAnnouncer.alert(
         i18nString11(UIStrings11.filterUpdateAriaText, { PH1: filterText, PH2: this.#filteredTreeData.tree.length })
       );
     }
@@ -16713,11 +17500,11 @@ var maxLinkLength = 30;
 // ../../front_end/panels/elements/DOMTreeWidget.ts
 var DOMTreeWidget_exports = {};
 __export(DOMTreeWidget_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW11,
+  DEFAULT_VIEW: () => DEFAULT_VIEW13,
   DOMTreeWidget: () => DOMTreeWidget,
   domTreeWidgetStyles: () => domTreeWidget_css_default
 });
-import * as Common12 from "../../core/common/common.js";
+import * as Common13 from "../../core/common/common.js";
 import * as Host6 from "../../core/host/host.js";
 import * as i18n34 from "../../core/i18n/i18n.js";
 import * as SDK15 from "../../core/sdk/sdk.js";
@@ -16728,10 +17515,10 @@ import * as Buttons3 from "../../ui/components/buttons/buttons.js";
 import * as CodeHighlighter5 from "../../ui/components/code_highlighter/code_highlighter.js";
 import * as IssueCounter from "../../ui/components/issue_counter/issue_counter.js";
 import * as UIComponentUtils from "../../ui/legacy/components/utils/utils.js";
-import * as UI18 from "../../ui/legacy/legacy.js";
-import * as Lit6 from "../../ui/lit/lit.js";
+import * as UI21 from "../../ui/legacy/legacy.js";
+import * as Lit9 from "../../ui/lit/lit.js";
 import * as SettingsUI5 from "../../ui/settings/settings.js";
-import * as VisualLogging13 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging14 from "../../ui/visual_logging/visual_logging.js";
 
 // ../../front_end/panels/elements/AdoptedStyleSheetTreeElement.ts
 var AdoptedStyleSheetTreeElement_exports = {};
@@ -16742,10 +17529,10 @@ __export(AdoptedStyleSheetTreeElement_exports, {
 import * as SDK10 from "../../core/sdk/sdk.js";
 import * as TextUtils6 from "../../core/text_utils/text_utils.js";
 import * as CodeHighlighter from "../../ui/components/code_highlighter/code_highlighter.js";
-import * as UI14 from "../../ui/legacy/legacy.js";
-import * as Lit4 from "../../ui/lit/lit.js";
-import * as VisualLogging10 from "../../ui/visual_logging/visual_logging.js";
-var { Directives: { ref: ref7 }, html: html15, render: render10 } = Lit4;
+import * as UI17 from "../../ui/legacy/legacy.js";
+import * as Lit7 from "../../ui/lit/lit.js";
+import * as VisualLogging11 from "../../ui/visual_logging/visual_logging.js";
+var { Directives: { ref: ref7 }, html: html18, render: render12 } = Lit7;
 var DEFAULT_ADOPTED_STYLESHEET_CONTENTS_VIEW = (input, _output, target) => {
   const highlightNode = ref7((el) => {
     if (el) {
@@ -16753,9 +17540,9 @@ var DEFAULT_ADOPTED_STYLESHEET_CONTENTS_VIEW = (input, _output, target) => {
       void CodeHighlighter.CodeHighlighter.highlightNode(el, "text/css");
     }
   });
-  render10(html15`
+  render12(html18`
         <span class="webkit-html-text-node webkit-html-css-node"
-              jslog=${VisualLogging10.value("css-text-node").track({
+              jslog=${VisualLogging11.value("css-text-node").track({
     change: true,
     dblclick: true
   })}
@@ -16763,7 +17550,7 @@ var DEFAULT_ADOPTED_STYLESHEET_CONTENTS_VIEW = (input, _output, target) => {
               @dblclick=${input.onDblClick}></span>
       `, target);
 };
-var AdoptedStyleSheetContentsWidget = class extends UI14.Widget.Widget {
+var AdoptedStyleSheetContentsWidget = class extends UI17.Widget.Widget {
   #styleSheetHeader;
   #text = "";
   #fetchContentPromise = null;
@@ -16859,7 +17646,7 @@ var AdoptedStyleSheetContentsWidget = class extends UI14.Widget.Widget {
       return;
     }
     const textNode = (target ? target.enclosingNodeOrSelfWithClass("webkit-html-text-node") : null) ?? this.contentElement.querySelector(".webkit-html-text-node");
-    if (!textNode || UI14.UIUtils.isBeingEdited(textNode)) {
+    if (!textNode || UI17.UIUtils.isBeingEdited(textNode)) {
       return;
     }
     const dummyEditorHandles = {
@@ -16878,12 +17665,12 @@ var AdoptedStyleSheetContentsWidget = class extends UI14.Widget.Widget {
       }
       const data = await this.#styleSheetHeader.requestContentData();
       textNode.textContent = TextUtils6.ContentData.ContentData.isError(data) || !data.isTextContent ? "" : data.text;
-      const config = new UI14.InplaceEditor.Config(
+      const config = new UI17.InplaceEditor.Config(
         (element, newText, oldText) => this.#editingCommitted(element, newText, oldText),
         () => this.#editingCancelled(),
         void 0
       );
-      const editorHandles = UI14.InplaceEditor.InplaceEditor.startEditing(textNode, config);
+      const editorHandles = UI17.InplaceEditor.InplaceEditor.startEditing(textNode, config);
       if (!editorHandles) {
         this.#editing = null;
         return;
@@ -17254,16 +18041,16 @@ __export(DOMTreeContextMenu_exports, {
   populateNodeContextMenu: () => populateNodeContextMenu,
   showContextMenu: () => showContextMenu
 });
-import * as Common11 from "../../core/common/common.js";
+import * as Common12 from "../../core/common/common.js";
 import * as i18n32 from "../../core/i18n/i18n.js";
 import * as SDK14 from "../../core/sdk/sdk.js";
-import * as UI17 from "../../ui/legacy/legacy.js";
+import * as UI20 from "../../ui/legacy/legacy.js";
 import * as Emulation2 from "../emulation/emulation.js";
 
 // ../../front_end/panels/elements/DOMTreeElementWidget.ts
 var DOMTreeElementWidget_exports = {};
 __export(DOMTreeElementWidget_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW10,
+  DEFAULT_VIEW: () => DEFAULT_VIEW12,
   DOMTreeElementWidget: () => DOMTreeElementWidget,
   EditTagBlocklist: () => EditTagBlocklist,
   ForbiddenClosingTagElements: () => ForbiddenClosingTagElements,
@@ -17279,10 +18066,10 @@ __export(DOMTreeElementWidget_exports, {
 });
 import "../../ui/components/adorners/adorners.js";
 import "../../ui/components/buttons/buttons.js";
-import * as Common10 from "../../core/common/common.js";
+import * as Common11 from "../../core/common/common.js";
 import * as Host5 from "../../core/host/host.js";
 import * as i18n30 from "../../core/i18n/i18n.js";
-import * as Platform7 from "../../core/platform/platform.js";
+import * as Platform9 from "../../core/platform/platform.js";
 import * as Root4 from "../../core/root/root.js";
 import * as SDK13 from "../../core/sdk/sdk.js";
 import * as TextUtils7 from "../../core/text_utils/text_utils.js";
@@ -17298,10 +18085,10 @@ import * as CodeHighlighter3 from "../../ui/components/code_highlighter/code_hig
 import * as Highlighting2 from "../../ui/components/highlighting/highlighting.js";
 import * as TextEditor3 from "../../ui/components/text_editor/text_editor.js";
 import * as Components6 from "../../ui/legacy/components/utils/utils.js";
-import * as UI16 from "../../ui/legacy/legacy.js";
-import * as Lit5 from "../../ui/lit/lit.js";
+import * as UI19 from "../../ui/legacy/legacy.js";
+import * as Lit8 from "../../ui/lit/lit.js";
 import * as SettingsUI4 from "../../ui/settings/settings.js";
-import * as VisualLogging12 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging13 from "../../ui/visual_logging/visual_logging.js";
 import * as PanelsCommon3 from "../common/common.js";
 import * as ElementsComponents6 from "./components/components.js";
 
@@ -17482,17 +18269,17 @@ function getTooltipFromElementAccessibilityIssue(reason) {
 var ElementStatePaneWidget_exports = {};
 __export(ElementStatePaneWidget_exports, {
   ButtonProvider: () => ButtonProvider3,
-  DEFAULT_VIEW: () => DEFAULT_VIEW9,
+  DEFAULT_VIEW: () => DEFAULT_VIEW11,
   ElementStatePaneWidget: () => ElementStatePaneWidget
 });
-import * as Common9 from "../../core/common/common.js";
+import * as Common10 from "../../core/common/common.js";
 import * as i18n26 from "../../core/i18n/i18n.js";
 import * as SDK12 from "../../core/sdk/sdk.js";
 import * as Buttons2 from "../../ui/components/buttons/buttons.js";
 import * as UIHelpers from "../../ui/helpers/helpers.js";
-import * as UI15 from "../../ui/legacy/legacy.js";
-import { html as html16, render as render11 } from "../../ui/lit/lit.js";
-import * as VisualLogging11 from "../../ui/visual_logging/visual_logging.js";
+import * as UI18 from "../../ui/legacy/legacy.js";
+import { html as html19, render as render13 } from "../../ui/lit/lit.js";
+import * as VisualLogging12 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/elementStatePaneWidget.css.js
 var elementStatePaneWidget_css_default = `/**
@@ -17551,7 +18338,7 @@ var elementStatePaneWidget_css_default = `/**
 /*# sourceURL=${import.meta.resolve("./elementStatePaneWidget.css")} */`;
 
 // ../../front_end/panels/elements/ElementStatePaneWidget.ts
-var { bindToSetting: bindToSetting2 } = UI15.UIUtils;
+var { bindToSetting: bindToSetting2 } = UI18.UIUtils;
 var UIStrings13 = {
   /**
    * @description Title of a section in the force element state section of the Styles tab in the Elements panel. The
@@ -17584,24 +18371,24 @@ var UIStrings13 = {
 };
 var str_13 = i18n26.i18n.registerUIStrings("panels/elements/ElementStatePaneWidget.ts", UIStrings13);
 var i18nString13 = i18n26.i18n.getLocalizedString.bind(void 0, str_13);
-var DEFAULT_VIEW9 = (input, _output, target) => {
+var DEFAULT_VIEW11 = (input, _output, target) => {
   const createElementStateCheckbox = (state) => {
-    return html16`
+    return html19`
         <div id=${state.state}>
           <devtools-checkbox class="small" @click=${input.onStateCheckboxClicked}
-              jslog=${VisualLogging11.toggle(state.state).track({ change: true })} .checked=${Boolean(state.checked)} ?disabled=${state.disabled}
+              jslog=${VisualLogging12.toggle(state.state).track({ change: true })} .checked=${Boolean(state.checked)} ?disabled=${state.disabled}
               title=${":" + state.state}>
           <span class="source-code">${":" + state.state}</span>
         </devtools-checkbox>
         </div>`;
   };
-  render11(html16`
+  render13(html19`
     <style>${elementStatePaneWidget_css_default}</style>
     <div class="styles-element-state-pane"
-        jslog=${VisualLogging11.pane("element-states")}>
+        jslog=${VisualLogging12.pane("element-states")}>
       <div class="page-state-checkbox">
         <devtools-checkbox class="small" title=${i18nString13(UIStrings13.emulatesAFocusedPage)}
-            ${bindToSetting2(Common9.Settings.Settings.instance().resolve(SDK12.SDKSettings.emulatePageFocusSettingDescriptor))}>${i18nString13(UIStrings13.emulateFocusedPage)}</devtools-checkbox>
+            ${bindToSetting2(Common10.Settings.Settings.instance().resolve(SDK12.SDKSettings.emulatePageFocusSettingDescriptor))}>${i18nString13(UIStrings13.emulateFocusedPage)}</devtools-checkbox>
         <devtools-button
             @click=${() => UIHelpers.openInNewTab("https://developer.chrome.com/docs/devtools/rendering/apply-effects#emulate_a_focused_page")}
            .data=${{
@@ -17628,12 +18415,12 @@ var DEFAULT_VIEW9 = (input, _output, target) => {
       </details>
     </div>`, target);
 };
-var ElementStatePaneWidget = class extends UI15.Widget.Widget {
+var ElementStatePaneWidget = class extends UI18.Widget.Widget {
   #duals;
   #cssModel;
   #states = /* @__PURE__ */ new Map();
   #view;
-  constructor(view = DEFAULT_VIEW9) {
+  constructor(view = DEFAULT_VIEW11) {
     super({ useShadowDom: true });
     this.#view = view;
     this.#duals = /* @__PURE__ */ new Map();
@@ -17681,11 +18468,11 @@ var ElementStatePaneWidget = class extends UI15.Widget.Widget {
     setDualStateCheckboxes("in-range" /* IN_RANGE */, "out-of-range" /* OUT_OF_RANGE */);
     setDualStateCheckboxes("enabled" /* ENABLED */, "disabled" /* DISABLED */);
     setDualStateCheckboxes("visited" /* VISITED */, "link" /* LINK */);
-    UI15.Context.Context.instance().addFlavorChangeListener(SDK12.DOMModel.DOMNode, this.requestUpdate, this);
+    UI18.Context.Context.instance().addFlavorChangeListener(SDK12.DOMModel.DOMNode, this.requestUpdate, this);
   }
   #onStateCheckboxClicked(event) {
-    const node = UI15.Context.Context.instance().flavor(SDK12.DOMModel.DOMNode);
-    if (!node || !(event.target instanceof UI15.UIUtils.CheckboxLabel)) {
+    const node = UI18.Context.Context.instance().flavor(SDK12.DOMModel.DOMNode);
+    if (!node || !(event.target instanceof UI18.UIUtils.CheckboxLabel)) {
       return;
     }
     const state = event.target.title.slice(1);
@@ -17716,7 +18503,7 @@ var ElementStatePaneWidget = class extends UI15.Widget.Widget {
     this.requestUpdate();
   }
   async performUpdate() {
-    let node = UI15.Context.Context.instance().flavor(SDK12.DOMModel.DOMNode);
+    let node = UI18.Context.Context.instance().flavor(SDK12.DOMModel.DOMNode);
     if (node) {
       node = node.enclosingElementOrSelf();
     }
@@ -17874,10 +18661,10 @@ var ButtonProvider3 = class _ButtonProvider {
   #button;
   #view;
   constructor() {
-    this.#button = new UI15.Toolbar.ToolbarToggle(i18nString13(UIStrings13.toggleElementState), "hover");
-    this.#button.addEventListener(UI15.Toolbar.ToolbarButton.Events.CLICK, this.#clicked, this);
+    this.#button = new UI18.Toolbar.ToolbarToggle(i18nString13(UIStrings13.toggleElementState), "hover");
+    this.#button.addEventListener(UI18.Toolbar.ToolbarButton.Events.CLICK, this.#clicked, this);
     this.#button.element.classList.add("element-state");
-    this.#button.element.setAttribute("jslog", `${VisualLogging11.toggleSubpane("element-states").track({ click: true })}`);
+    this.#button.element.setAttribute("jslog", `${VisualLogging12.toggleSubpane("element-states").track({ click: true })}`);
     this.#button.element.style.setProperty("--dot-toggle-top", "12px");
     this.#button.element.style.setProperty("--dot-toggle-left", "18px");
     this.#view = new ElementStatePaneWidget();
@@ -17978,8 +18765,8 @@ function buildChangeSelector(tracker, node) {
   }
   return void 0;
 }
-var { html: html18, nothing: nothing8, render: render12, Directives: { classMap: classMap7, ifDefined: ifDefined6, ref: ref8, repeat: repeat5, styleMap: styleMap4, until: until2 } } = Lit5;
-var { animateOn } = UI16.UIUtils;
+var { html: html21, nothing: nothing9, render: render14, Directives: { classMap: classMap8, ifDefined: ifDefined6, ref: ref8, repeat: repeat5, styleMap: styleMap7, until: until2 } } = Lit8;
+var { animateOn } = UI19.UIUtils;
 var { RegisteredAdorners } = ElementsComponents6.AdornerManager;
 var UIStrings15 = {
   /**
@@ -18296,7 +19083,7 @@ function renderTitle(node, input) {
         if (pseudoIdentifier) {
           pseudoElementName += `(${pseudoIdentifier})`;
         }
-        return html18`<span class="webkit-html-pseudo-element">${pseudoElementName}</span>\u200B`;
+        return html21`<span class="webkit-html-pseudo-element">${pseudoElementName}</span>\u200B`;
       }
       const tagName = node.nodeNameInCorrectCase();
       if (isClosingTag) {
@@ -18306,11 +19093,11 @@ function renderTitle(node, input) {
       const renderClosingTag = () => renderTag(node, tagName, true, expanded, false, updateRecord, issues);
       if (isExpandable) {
         if (!expanded) {
-          return html18`${openingTag}<button
+          return html21`${openingTag}<button
               class="elements-tree-expand-button expand-button"
               tabindex="-1"
               aria-label=${i18nString14(UIStrings15.expand)}
-              jslog=${VisualLogging12.action("expand").track({
+              jslog=${VisualLogging13.action("expand").track({
             click: true
           })}
               @click=${onExpand}><span class="expand-button-icon"></span></button><span style="font-size: 0;"
@@ -18324,20 +19111,20 @@ function renderTitle(node, input) {
           throw new Error("DOMTreeElementWidget._nodeTitleInfo expects node.firstChild to be defined.");
         }
         const result = convertUnicodeCharsToHTMLEntities(firstChild.nodeValue());
-        const textContent = Platform7.StringUtilities.collapseWhitespace(result.text);
+        const textContent = Platform9.StringUtilities.collapseWhitespace(result.text);
         const renderTextNode = ref8((el) => {
           if (el) {
             el.textContent = textContent;
             Highlighting2.highlightRangesWithStyleClass(el, result.entityRanges, "webkit-html-entity-value");
           }
         });
-        return html18`${openingTag}<span class="webkit-html-text-node" jslog=${VisualLogging12.value("text-node").track({ change: true, dblclick: true })} ${animateOn(
+        return html21`${openingTag}<span class="webkit-html-text-node" jslog=${VisualLogging13.value("text-node").track({ change: true, dblclick: true })} ${animateOn(
           Boolean(updateRecord?.hasChangedChildren() || updateRecord?.isCharDataModified()),
           DOM_UPDATE_ANIMATION_CLASS_NAME
         )} ${renderTextNode}></span>\u200B${renderClosingTag()}`;
       }
       if (isXMLMimeType || !ForbiddenClosingTagElements.has(tagName)) {
-        return html18`${openingTag}${renderClosingTag()}`;
+        return html21`${openingTag}${renderClosingTag()}`;
       }
       return openingTag;
     }
@@ -18354,7 +19141,7 @@ function renderTitle(node, input) {
             void CodeHighlighter3.CodeHighlighter.highlightNode(el, "text/javascript").then(onHighlightSearchResults);
           }
         });
-        return html18`<span class=${classMap7({ ...textNodeClasses, "webkit-html-js-node": true })} jslog=${VisualLogging12.value("script-text-node").track({ change: true, dblclick: true })} ${highlightNode}></span>`;
+        return html21`<span class=${classMap8({ ...textNodeClasses, "webkit-html-js-node": true })} jslog=${VisualLogging13.value("script-text-node").track({ change: true, dblclick: true })} ${highlightNode}></span>`;
       }
       if (node.parentNode && node.parentNode.nodeName().toLowerCase() === "style") {
         const text = node.nodeValue();
@@ -18364,23 +19151,23 @@ function renderTitle(node, input) {
             void CodeHighlighter3.CodeHighlighter.highlightNode(el, "text/css").then(onHighlightSearchResults);
           }
         });
-        return html18`<span class=${classMap7({ ...textNodeClasses, "webkit-html-css-node": true })} jslog=${VisualLogging12.value("css-text-node").track({ change: true, dblclick: true })} ${highlightNode}></span>`;
+        return html21`<span class=${classMap8({ ...textNodeClasses, "webkit-html-css-node": true })} jslog=${VisualLogging13.value("css-text-node").track({ change: true, dblclick: true })} ${highlightNode}></span>`;
       }
       const result = convertUnicodeCharsToHTMLEntities(node.nodeValue());
-      const textContent = Platform7.StringUtilities.collapseWhitespace(result.text);
+      const textContent = Platform9.StringUtilities.collapseWhitespace(result.text);
       const renderTextNode = ref8((el) => {
         if (el) {
           el.textContent = textContent;
           Highlighting2.highlightRangesWithStyleClass(el, result.entityRanges, "webkit-html-entity-value");
         }
       });
-      return html18`"<span class=${classMap7(textNodeClasses)} jslog=${VisualLogging12.value("text-node").track({
+      return html21`"<span class=${classMap8(textNodeClasses)} jslog=${VisualLogging13.value("text-node").track({
         change: true,
         dblclick: true
       })} ${animateOn(Boolean(updateRecord?.isCharDataModified()), DOM_UPDATE_ANIMATION_CLASS_NAME)} ${renderTextNode}></span>"`;
     }
     case Node.COMMENT_NODE: {
-      return html18`<span class="webkit-html-comment">&lt;!--${node.nodeValue()}--&gt;</span>`;
+      return html21`<span class="webkit-html-comment">&lt;!--${node.nodeValue()}--&gt;</span>`;
     }
     case Node.DOCUMENT_TYPE_NODE: {
       let doctype = "<!DOCTYPE " + node.nodeName();
@@ -18396,42 +19183,42 @@ function renderTitle(node, input) {
         doctype += " [" + node.internalSubset + "]";
       }
       doctype += ">";
-      return html18`<span class="webkit-html-doctype">${doctype}</span>`;
+      return html21`<span class="webkit-html-doctype">${doctype}</span>`;
     }
     case Node.CDATA_SECTION_NODE: {
-      return html18`<span class="webkit-html-text-node">&lt;![CDATA[${node.nodeValue()}]]&gt;</span>`;
+      return html21`<span class="webkit-html-text-node">&lt;![CDATA[${node.nodeValue()}]]&gt;</span>`;
     }
     case Node.DOCUMENT_NODE: {
       const text = node.documentURL;
-      return html18`<span>#document (<span>${Components6.Linkifier.Linkifier.renderLinkifiedUrl(text, {
+      return html21`<span>#document (<span>${Components6.Linkifier.Linkifier.renderLinkifiedUrl(text, {
         text,
         preventClick: true,
         showColumnNumber: false
       })}</span>)</span>`;
     }
     case Node.DOCUMENT_FRAGMENT_NODE: {
-      return html18`<span class="webkit-html-fragment">${Platform7.StringUtilities.collapseWhitespace(node.nodeNameInCorrectCase())}</span>`;
+      return html21`<span class="webkit-html-fragment">${Platform9.StringUtilities.collapseWhitespace(node.nodeNameInCorrectCase())}</span>`;
     }
     case Node.PROCESSING_INSTRUCTION_NODE: {
       const nodeValue = node.nodeValue();
       const maybeSpace = nodeValue ? " " : "";
-      return html18`<span class="webkit-html-processing-instruction">&lt;?<span
-          class="webkit-html-tag-name" jslog=${VisualLogging12.value("tag-name").track({ change: true, dblclick: true })}>${node.nodeName()}</span>${maybeSpace}<span class="webkit-html-processing-instruction-value" jslog=${VisualLogging12.value("processing-instruction-value").track({
+      return html21`<span class="webkit-html-processing-instruction">&lt;?<span
+          class="webkit-html-tag-name" jslog=${VisualLogging13.value("tag-name").track({ change: true, dblclick: true })}>${node.nodeName()}</span>${maybeSpace}<span class="webkit-html-processing-instruction-value" jslog=${VisualLogging13.value("processing-instruction-value").track({
         change: true,
         dblclick: true
       })}>${nodeValue}</span>?&gt;</span>`;
     }
     default: {
-      return html18`${Platform7.StringUtilities.collapseWhitespace(node.nodeNameInCorrectCase())}`;
+      return html21`${Platform9.StringUtilities.collapseWhitespace(node.nodeNameInCorrectCase())}`;
     }
   }
 }
 function renderLinkifiedSrcset(tokens, node) {
-  return html18`${repeat5(tokens, (token) => {
+  return html21`${repeat5(tokens, (token) => {
     switch (token.type) {
-      case Common10.Srcset.TokenType.URL:
+      case Common11.Srcset.TokenType.URL:
         return renderLinkifiedValue(token.value, node);
-      case Common10.Srcset.TokenType.LITERAL:
+      case Common11.Srcset.TokenType.LITERAL:
         return token.value;
     }
   })}`;
@@ -18461,7 +19248,7 @@ function setValueWithEntities(element, value5) {
 function renderLinkifiedValue(value5, node) {
   const rewrittenHref = node ? node.resolveURL(value5) : null;
   if (rewrittenHref === null) {
-    return html18`<span ${ref8((el) => {
+    return html21`<span ${ref8((el) => {
       if (el) {
         setValueWithEntities(el, value5);
       }
@@ -18469,15 +19256,15 @@ function renderLinkifiedValue(value5, node) {
   }
   value5 = value5.replace(closingPunctuationRegex, "$&\u200B");
   if (value5.startsWith("data:")) {
-    value5 = Platform7.StringUtilities.trimMiddle(value5, 60);
+    value5 = Platform9.StringUtilities.trimMiddle(value5, 60);
   }
-  const isAnchor = node && node.nodeName().toLowerCase() === "a" && Common10.ParsedURL.hasWebSafeScheme(rewrittenHref);
+  const isAnchor = node && node.nodeName().toLowerCase() === "a" && Common11.ParsedURL.hasWebSafeScheme(rewrittenHref);
   if (isAnchor) {
-    return html18`<devtools-link class="devtools-link image-url" href=${rewrittenHref} ${ref8((el) => {
+    return html21`<devtools-link class="devtools-link image-url" href=${rewrittenHref} ${ref8((el) => {
       if (el) {
         ImagePreviewPopover.setImageUrl(el, rewrittenHref);
       }
-    })}>${Platform7.StringUtilities.trimMiddle(value5, 150)}</devtools-link>`;
+    })}>${Platform9.StringUtilities.trimMiddle(value5, 150)}</devtools-link>`;
   }
   return Components6.Linkifier.Linkifier.renderLinkifiedUrl(rewrittenHref, {
     text: value5,
@@ -18575,21 +19362,21 @@ function renderAttribute(attr, updateRecord, isDiff, node, issues) {
   } else if (nodeName === "image" && (name === "xlink:href" || name === "href")) {
     valueType = 2 /* SRCSET */;
   }
-  let valueContent = nothing8;
+  let valueContent = nothing9;
   if (valueType === 1 /* SRC */) {
     valueContent = renderLinkifiedValue(value5, node);
   } else if (valueType === 2 /* SRCSET */) {
-    valueContent = renderLinkifiedSrcset(Common10.Srcset.parseSrcset(value5), node);
+    valueContent = renderLinkifiedSrcset(Common11.Srcset.parseSrcset(value5), node);
   } else if (linkifyValue && relationPromise) {
     valueContent = until2(relationPromise, value5);
   } else if (valueType === 0 /* UNKNOWN */ && !isRelation) {
-    valueContent = html18`<span ${ref8((el) => {
+    valueContent = html21`<span ${ref8((el) => {
       if (el) {
         setValueWithEntities(el, value5);
       }
     })}></span>`;
   }
-  const jslog = VisualLogging12.value(name === "style" ? "style-attribute" : "attribute").track({
+  const jslog = VisualLogging13.value(name === "style" ? "style-attribute" : "attribute").track({
     change: true,
     dblclick: true
   });
@@ -18598,11 +19385,11 @@ function renderAttribute(attr, updateRecord, isDiff, node, issues) {
     "webkit-html-attribute-name": true,
     "violating-element": hasAttributeIssues
   };
-  return html18`<span class="webkit-html-attribute" jslog=${jslog}><span class=${classMap7(attributeNameClasses)}
-      ${animateOn(Boolean(updateRecord?.isAttributeModified(name) && !hasText), DOM_UPDATE_ANIMATION_CLASS_NAME)}>${linkifyName && relationPromise ? until2(relationPromise, name) : name}</span>${hasText ? html18`=\u200B"<span class="webkit-html-attribute-value" ${animateOn(
+  return html21`<span class="webkit-html-attribute" jslog=${jslog}><span class=${classMap8(attributeNameClasses)}
+      ${animateOn(Boolean(updateRecord?.isAttributeModified(name) && !hasText), DOM_UPDATE_ANIMATION_CLASS_NAME)}>${linkifyName && relationPromise ? until2(relationPromise, name) : name}</span>${hasText ? html21`=\u200B"<span class="webkit-html-attribute-value" ${animateOn(
     Boolean(updateRecord?.isAttributeModified(name) && hasText),
     DOM_UPDATE_ANIMATION_CLASS_NAME
-  )}>${valueContent}</span>"` : nothing8}</span>`;
+  )}>${valueContent}</span>"` : nothing9}</span>`;
 }
 function renderTag(node, tagName, isClosingTag, expanded, isDistinctTreeElement, updateRecord, issues) {
   const tagClasses = {
@@ -18622,41 +19409,41 @@ function renderTag(node, tagName, isClosingTag, expanded, isDistinctTreeElement,
     "violating-element": hasTagIssues
   };
   const tagString = (isClosingTag ? "/" : "") + tagName;
-  const jslog = !isClosingTag ? VisualLogging12.value("tag-name").track({ change: true, dblclick: true }) : "";
+  const jslog = !isClosingTag ? VisualLogging13.value("tag-name").track({ change: true, dblclick: true }) : "";
   const ariaLabel = isClosingTag ? `</${tagName}>` : `<${tagName}${attributes.map((attr) => attr.value ? ` ${attr.name}="${attr.value}"` : ` ${attr.name}`).join("")}>`;
-  return html18`<span
-      class=${classMap7(tagClasses)} aria-label=${ariaLabel}
-      >&lt;<span class=${classMap7(tagNameClasses)} jslog=${jslog || nothing8} ${animateOn(hasUpdates, DOM_UPDATE_ANIMATION_CLASS_NAME)}>${tagString}</span>${attributes.map((attr) => html18` ${renderAttribute(attr, updateRecord, false, node, issues)}`)}&gt;</span>\u200B`;
+  return html21`<span
+      class=${classMap8(tagClasses)} aria-label=${ariaLabel}
+      >&lt;<span class=${classMap8(tagNameClasses)} jslog=${jslog || nothing9} ${animateOn(hasUpdates, DOM_UPDATE_ANIMATION_CLASS_NAME)}>${tagString}</span>${attributes.map((attr) => html21` ${renderAttribute(attr, updateRecord, false, node, issues)}`)}&gt;</span>\u200B`;
 }
 function renderAdorner(adorner3) {
   const interactive = Boolean(adorner3.onClick);
   const toggleable = adorner3.active !== void 0;
   const classes = [adorner3.classes, interactive ? "clickable" : void 0].filter(Boolean).join(" ");
-  const onKeyDown = adorner3.onClick && adorner3.keyboardActivatable !== false ? handleAdornerKeydown(adorner3.onClick) : nothing8;
-  return html18`<devtools-adorner
+  const onKeyDown = adorner3.onClick && adorner3.keyboardActivatable !== false ? handleAdornerKeydown(adorner3.onClick) : nothing9;
+  return html21`<devtools-adorner
       class=${classes}
       role=${ifDefined6(interactive ? "button" : void 0)}
       tabindex=${ifDefined6(interactive ? 0 : void 0)}
       toggleable=${ifDefined6(toggleable ? "true" : void 0)}
       active=${ifDefined6(adorner3.active)}
       .name=${adorner3.name}
-      jslog=${VisualLogging12.adorner(adorner3.name).track({ click: true })}
+      jslog=${VisualLogging13.adorner(adorner3.name).track({ click: true })}
       aria-label=${ifDefined6(adorner3.ariaLabel)}
-      @click=${adorner3.onClick ?? nothing8}
+      @click=${adorner3.onClick ?? nothing9}
       @keydown=${onKeyDown}
-      @mousedown=${adorner3.onMouseDown ?? nothing8}
-      ${adornerRef()}>${adorner3.content ?? html18`<span>${adorner3.name}</span>`}</devtools-adorner>`;
+      @mousedown=${adorner3.onMouseDown ?? nothing9}
+      ${adornerRef()}>${adorner3.content ?? html21`<span>${adorner3.name}</span>`}</devtools-adorner>`;
 }
 function maybeRenderAdAdorner(input) {
   if (!input.adProvenance) {
-    return nothing8;
+    return nothing9;
   }
-  return html18`
+  return html21`
     <devtools-adorner
       aria-details=${input.adTooltipId}
       aria-label=${i18nString14(UIStrings15.thisElementWasIdentifiedAsAnAd)}
       .name=${RegisteredAdorners.AD}
-      jslog=${VisualLogging12.adorner(RegisteredAdorners.AD)}
+      jslog=${VisualLogging13.adorner(RegisteredAdorners.AD)}
       ${adornerRef()}>
       <span>${RegisteredAdorners.AD}</span>
     </devtools-adorner>
@@ -18667,17 +19454,17 @@ function maybeRenderAdAdorner(input) {
     -->
     <devtools-tooltip id=${input.adTooltipId} variant=rich @copy=${(e) => e.stopPropagation()}>
       <div class="ad-provenance-tooltip">
-        ${input.adProvenance.filterlistRule ? html18`
+        ${input.adProvenance.filterlistRule ? html21`
           <div class="ad-provenance-tooltip-title">${i18nString14(UIStrings15.filterListRule)}</div>
           <div class="ad-provenance-tooltip-content">${input.adProvenance.filterlistRule}</div>
-        ` : nothing8}
+        ` : nothing9}
 
-        ${input.adProvenance.adScriptAncestry && input.target ? html18`
+        ${input.adProvenance.adScriptAncestry && input.target ? html21`
           <div class="ad-provenance-tooltip-title">${i18nString14(UIStrings15.creatorAdScriptAncestry)}</div>
           <div class="ad-provenance-tooltip-content">
-            ${input.adProvenance.adScriptAncestry.ancestryChain.map((script) => html18`
+            ${input.adProvenance.adScriptAncestry.ancestryChain.map((script) => html21`
               <div>
-                ${UI16.Widget.widget(Components6.Linkifier.ScriptLocationLink, {
+                ${UI19.Widget.widget(Components6.Linkifier.ScriptLocationLink, {
     target: input.target,
     scriptId: script.scriptId,
     options: { jslogContext: "ad-script" }
@@ -18686,22 +19473,22 @@ function maybeRenderAdAdorner(input) {
             `)}
           </div>
 
-          ${input.adProvenance.adScriptAncestry.rootScriptFilterlistRule ? html18`
+          ${input.adProvenance.adScriptAncestry.rootScriptFilterlistRule ? html21`
             <div class="ad-provenance-tooltip-title">${i18nString14(UIStrings15.rootScriptFilterListRule)}</div>
             <div class="ad-provenance-tooltip-content">
               ${input.adProvenance.adScriptAncestry.rootScriptFilterlistRule}
             </div>
-          ` : nothing8}
-        ` : nothing8}
+          ` : nothing9}
+        ` : nothing9}
 
-        ${!input.adProvenance.adScriptAncestry && !input.adProvenance.filterlistRule ? html18`
+        ${!input.adProvenance.adScriptAncestry && !input.adProvenance.filterlistRule ? html21`
             <div class="ad-provenance-tooltip-title">${i18nString14(UIStrings15.noProvenanceAvailable)}</div>
-          ` : nothing8}
+          ` : nothing9}
       </div>
     </devtools-tooltip>
   `;
 }
-var DEFAULT_VIEW10 = (input, output, target) => {
+var DEFAULT_VIEW12 = (input, output, target) => {
   const hasAdorners = !!input.adProvenance || input.showContainerAdorner || input.showFlexAdorner || input.showGridAdorner || input.showGridLanesAdorner || input.showMediaAdorner || input.showPopoverAdorner || input.showInterestAdorner || input.showTopLayerAdorner || input.showViewSourceAdorner || input.showScrollAdorner || input.showScrollSnapAdorner || input.showSlotAdorner || input.showStartingStyleAdorner || input.showCustomElementAdorner;
   const gutterContainerClasses = {
     "has-decorations": input.decorations.length || input.descendantDecorations.length,
@@ -18709,130 +19496,130 @@ var DEFAULT_VIEW10 = (input, output, target) => {
     hidden: Boolean(input.editorState)
   };
   if (input.clearDOM) {
-    render12(nothing8, target);
+    render14(nothing9, target);
   }
-  render12(html18`
-    <div style=${styleMap4({ "--indent": `${input.indent}px` })}
+  render14(html21`
+    <div style=${styleMap7({ "--indent": `${input.indent}px` })}
          @dblclick=${input.onDblClick}
          ${ref8((el) => {
     output.contentElement = el;
   })}>
-      ${input.node ? html18`<span class="highlight ${input.editorState ? "hidden" : ""}">${renderTitle(input.node, input)}</span>` : nothing8}
-      ${input.renderSelection !== false ? html18`<div class="selection fill ${input.editorState ? "hidden" : ""}" style=${`margin-left: ${-input.indent}px`}></div>` : nothing8}
-      <div class=${classMap7(gutterContainerClasses)}
+      ${input.node ? html21`<span class="highlight ${input.editorState ? "hidden" : ""}">${renderTitle(input.node, input)}</span>` : nothing9}
+      ${input.renderSelection !== false ? html21`<div class="selection fill ${input.editorState ? "hidden" : ""}" style=${`margin-left: ${-input.indent}px`}></div>` : nothing9}
+      <div class=${classMap8(gutterContainerClasses)}
            style="left: ${-input.indent}px"
            @click=${input.onGutterClick}>
         <devtools-icon name="dots-horizontal"></devtools-icon>
-        ${input.decorations.length || input.descendantDecorations.length ? html18`
+        ${input.decorations.length || input.descendantDecorations.length ? html21`
         <div class="elements-gutter-decoration-container"
              title=${input.decorationsTooltip}>
-             ${input.decorations.map((d) => html18`<div class="elements-gutter-decoration" style="--decoration-color: ${d.color}"></div>`)}
-             ${input.descendantDecorations.map((d) => html18`<div class="elements-gutter-decoration elements-has-decorated-children" style="--decoration-color: ${d.color}"></div>`)}
-        </div>` : nothing8}
+             ${input.decorations.map((d) => html21`<div class="elements-gutter-decoration" style="--decoration-color: ${d.color}"></div>`)}
+             ${input.descendantDecorations.map((d) => html21`<div class="elements-gutter-decoration elements-has-decorated-children" style="--decoration-color: ${d.color}"></div>`)}
+        </div>` : nothing9}
       </div>
-      ${hasAdorners ? html18`<div class="adorner-container ${input.editorState ? "hidden" : ""}">
+      ${hasAdorners ? html21`<div class="adorner-container ${input.editorState ? "hidden" : ""}">
         ${maybeRenderAdAdorner(input)}
         ${input.showViewSourceAdorner ? renderAdorner({
     name: RegisteredAdorners.VIEW_SOURCE,
     ariaLabel: i18nString14(UIStrings15.viewSourceCode),
     onClick: input.onViewSourceAdornerClick
-  }) : nothing8}
+  }) : nothing9}
         ${input.showCustomElementAdorner ? renderAdorner({
     name: RegisteredAdorners.CUSTOM_ELEMENT,
     classes: "custom-element",
     ariaLabel: i18nString14(UIStrings15.showCustomElementDefinition),
     onClick: input.onCustomElementAdornerClick
-  }) : nothing8}
+  }) : nothing9}
         ${input.showContainerAdorner ? renderAdorner({
     name: RegisteredAdorners.CONTAINER,
     active: input.containerAdornerActive,
     ariaLabel: input.containerAdornerActive ? i18nString14(UIStrings15.enableContainer) : i18nString14(UIStrings15.disableContainer),
     onClick: input.onContainerAdornerClick,
-    content: html18`<span class="adorner-with-icon">
+    content: html21`<span class="adorner-with-icon">
             <devtools-icon name="container"></devtools-icon>
             <span>${input.containerType}</span>
           </span>`
-  }) : nothing8}
+  }) : nothing9}
         ${input.showFlexAdorner ? renderAdorner({
     name: RegisteredAdorners.FLEX,
     active: input.flexAdornerActive,
     ariaLabel: input.flexAdornerActive ? i18nString14(UIStrings15.disableFlexMode) : i18nString14(UIStrings15.enableFlexMode),
     onClick: input.onFlexAdornerClick
-  }) : nothing8}
+  }) : nothing9}
         ${input.showGridAdorner ? renderAdorner({
     name: input.isSubgrid ? RegisteredAdorners.SUBGRID : RegisteredAdorners.GRID,
     active: input.gridAdornerActive,
     ariaLabel: input.gridAdornerActive ? i18nString14(UIStrings15.disableGridMode) : i18nString14(UIStrings15.enableGridMode),
     onClick: input.onGridAdornerClick
-  }) : nothing8}
+  }) : nothing9}
         ${input.showGridLanesAdorner ? renderAdorner({
     name: RegisteredAdorners.GRID_LANES,
     active: input.gridAdornerActive,
     ariaLabel: input.gridAdornerActive ? i18nString14(UIStrings15.disableGridLanesMode) : i18nString14(UIStrings15.enableGridLanesMode),
     onClick: input.onGridAdornerClick
-  }) : nothing8}
+  }) : nothing9}
         ${input.showMediaAdorner ? renderAdorner({
     name: RegisteredAdorners.MEDIA,
     ariaLabel: i18nString14(UIStrings15.openMediaPanel),
     onClick: input.onMediaAdornerClick,
-    content: html18`<span class="adorner-with-icon">
+    content: html21`<span class="adorner-with-icon">
             ${RegisteredAdorners.MEDIA}<devtools-icon name="select-element"></devtools-icon>
           </span>`
-  }) : nothing8}
+  }) : nothing9}
         ${input.showPopoverAdorner ? renderAdorner({
     name: RegisteredAdorners.POPOVER,
     active: input.popoverAdornerActive,
     ariaLabel: input.popoverAdornerActive ? i18nString14(UIStrings15.stopForceOpenPopover) : i18nString14(UIStrings15.forceOpenPopover),
     onClick: input.onPopoverAdornerClick
-  }) : nothing8}
+  }) : nothing9}
         ${input.showInterestAdorner ? renderAdorner({
     name: RegisteredAdorners.INTEREST,
     active: input.interestAdornerActive,
     ariaLabel: input.interestAdornerActive ? i18nString14(UIStrings15.stopForceShowInterest) : i18nString14(UIStrings15.forceShowInterest),
     onClick: input.onInterestAdornerClick
-  }) : nothing8}
+  }) : nothing9}
         ${input.showTopLayerAdorner ? renderAdorner({
     name: RegisteredAdorners.TOP_LAYER,
     ariaLabel: i18nString14(UIStrings15.reveal),
     onClick: input.onTopLayerAdornerClick,
-    content: html18`<span class="adorner-with-icon">
+    content: html21`<span class="adorner-with-icon">
             ${`top-layer (${input.topLayerIndex})`}<devtools-icon name="select-element"></devtools-icon>
           </span>`
-  }) : nothing8}
+  }) : nothing9}
         ${input.showStartingStyleAdorner ? renderAdorner({
     name: RegisteredAdorners.STARTING_STYLE,
     classes: "starting-style",
     active: input.startingStyleAdornerActive,
     ariaLabel: input.startingStyleAdornerActive ? i18nString14(UIStrings15.disableStartingStyle) : i18nString14(UIStrings15.enableStartingStyle),
     onClick: input.onStartingStyleAdornerClick
-  }) : nothing8}
+  }) : nothing9}
         ${input.showScrollAdorner ? renderAdorner({
     name: RegisteredAdorners.SCROLL,
     classes: "scroll",
     ariaLabel: i18nString14(UIStrings15.elementHasScrollableOverflow)
-  }) : nothing8}
+  }) : nothing9}
         ${input.showSlotAdorner ? renderAdorner({
     name: RegisteredAdorners.SLOT,
     onClick: input.onSlotAdornerClick,
     keyboardActivatable: false,
     onMouseDown: (e) => e.stopPropagation(),
-    content: html18`<span class="adorner-with-icon">
+    content: html21`<span class="adorner-with-icon">
             <devtools-icon name="select-element"></devtools-icon>
             <span>${RegisteredAdorners.SLOT}</span>
           </span>`
-  }) : nothing8}
+  }) : nothing9}
         ${input.showScrollSnapAdorner ? renderAdorner({
     name: RegisteredAdorners.SCROLL_SNAP,
     classes: "scroll-snap",
     active: input.scrollSnapAdornerActive,
     ariaLabel: input.scrollSnapAdornerActive ? i18nString14(UIStrings15.disableScrollSnap) : i18nString14(UIStrings15.enableScrollSnap),
     onClick: input.onScrollSnapAdornerClick
-  }) : nothing8}
-      </div>` : nothing8}
-      ${input.isSelected && input.canInspect ? html18`
+  }) : nothing9}
+      </div>` : nothing9}
+      ${input.isSelected && input.canInspect ? html21`
         <span class="selected-hint ${input.editorState ? "hidden" : ""}" title=${i18nString14(UIStrings15.useSInTheConsoleToReferToThis, { PH1: "$0" })} aria-hidden="true"></span>
-      ` : nothing8}
-      ${input.showAiButton ? html18`
+      ` : nothing9}
+      ${input.showAiButton ? html21`
         <span class="ai-button-container ${input.editorState ? "hidden" : ""}">
           <devtools-floating-button
             icon-name=${AIAssistance.AiUtils.getIconName()}
@@ -18842,8 +19629,8 @@ var DEFAULT_VIEW10 = (input, output, target) => {
             @mousedown=${(e) => e.stopPropagation()}>
           </devtools-floating-button>
         </span>
-      ` : nothing8}
-      ${input.editorState ? html18`<div @keydown=${(event) => {
+      ` : nothing9}
+      ${input.editorState ? html21`<div @keydown=${(event) => {
     if (event.key === "Escape") {
       event.consume(true);
     }
@@ -18854,7 +19641,7 @@ var DEFAULT_VIEW10 = (input, output, target) => {
         <devtools-text-editor .state=${input.editorState} ${ref8((el) => {
     output.editorRef = el;
   })}></devtools-text-editor>
-      </div>` : nothing8}
+      </div>` : nothing9}
     </div>
   `, target);
 };
@@ -18893,7 +19680,7 @@ function createEditAsHTMLState(initialValue, callbacks) {
           event.consume(true);
           const { from, to, empty } = view.state.selection.main;
           const copy = () => Host5.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(view.state.sliceDoc(from, to));
-          const contextMenu = new UI16.ContextMenu.ContextMenu(event, {
+          const contextMenu = new UI19.ContextMenu.ContextMenu(event, {
             onSoftMenuClosed: () => callbacks.onContextMenuToggled(false)
           });
           contextMenu.clipboardSection().appendItem(i18nString14(UIStrings15.cut), () => {
@@ -18923,7 +19710,7 @@ function createEditAsHTMLState(initialValue, callbacks) {
     ]
   });
 }
-var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widget {
+var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI19.Widget.Widget {
   static INJECT = [
     IssuesManager2.DOMIssuesManager.DOMIssuesManager,
     ChangeTracker3.ChangeTracker.ChangeTracker
@@ -18972,7 +19759,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
   visibleWidth;
   #view;
   #searchQuery = null;
-  #decorationsThrottler = new Common10.Throttler.Throttler(100);
+  #decorationsThrottler = new Common11.Throttler.Throttler(100);
   #hovered;
   editing;
   #editorRef;
@@ -18982,7 +19769,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
   #editorState = null;
   #editorWidth = null;
   #highlights = [];
-  #adornersThrottler = new Common10.Throttler.Throttler(100);
+  #adornersThrottler = new Common11.Throttler.Throttler(100);
   // Whether the corresponding persistent overlay is currently shown for the node.
   #overlayActive = {
     container: false,
@@ -19119,7 +19906,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
   }
   get issues() {
     if (!this.#domIssuesManager) {
-      const universe = UI16.Widget.lookupUniverseForElement(this.contentElement);
+      const universe = UI19.Widget.lookupUniverseForElement(this.contentElement);
       if (universe) {
         this.#domIssuesManager = universe.get(IssuesManager2.DOMIssuesManager.DOMIssuesManager);
       }
@@ -19174,10 +19961,10 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
     this.#issueSubscriptionNodeIds = nodeIds;
   }
   get changeTracker() {
-    this.#changeTracker ??= UI16.Widget.lookupUniverseForElement(this.contentElement)?.get(ChangeTracker3.ChangeTracker.ChangeTracker);
+    this.#changeTracker ??= UI19.Widget.lookupUniverseForElement(this.contentElement)?.get(ChangeTracker3.ChangeTracker.ChangeTracker);
     return this.#changeTracker;
   }
-  constructor(element, [domIssuesManager, changeTracker] = [], view = DEFAULT_VIEW10) {
+  constructor(element, [domIssuesManager, changeTracker] = [], view = DEFAULT_VIEW12) {
     super(element);
     this.#domIssuesManager = domIssuesManager;
     this.#changeTracker = changeTracker;
@@ -19205,7 +19992,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
   }
   static visibleShadowRoots(node) {
     let roots = node.shadowRoots();
-    if (roots.length && !Common10.Settings.Settings.instance().resolve(SettingsUI4.ElementsSettings.showUAShadowDOMSettingDescriptor).get()) {
+    if (roots.length && !Common11.Settings.Settings.instance().resolve(SettingsUI4.ElementsSettings.showUAShadowDOMSettingDescriptor).get()) {
       roots = roots.filter(filter);
     }
     function filter(root) {
@@ -19338,7 +20125,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
           if (this.node.assignedSlot) {
             const deferredNode = this.node.assignedSlot.deferredNode;
             deferredNode.resolve((node) => {
-              void Common10.Revealer.reveal(node);
+              void Common11.Revealer.reveal(node);
             });
           }
         },
@@ -19358,10 +20145,10 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
         isSelected: this.#selected,
         canInspect: this.node.canInspectNode(),
         showAiButton: Boolean(this.#hovered || this.#selected) && this.node.nodeType() === Node.ELEMENT_NODE && this.isAiButtonEnabled() && this.showAIButton,
-        aiButtonTitle: this.isAiButtonEnabled() ? UI16.ActionRegistry.ActionRegistry.instance().getAction("freestyler.elements-floating-button").title() : void 0,
+        aiButtonTitle: this.isAiButtonEnabled() ? UI19.ActionRegistry.ActionRegistry.instance().getAction("freestyler.elements-floating-button").title() : void 0,
         onAiButtonClick: (ev) => {
           ev.stopPropagation();
-          const action5 = UI16.ActionRegistry.ActionRegistry.instance().getAction("freestyler.elements-floating-button");
+          const action5 = UI19.ActionRegistry.ActionRegistry.instance().getAction("freestyler.elements-floating-button");
           if (action5) {
             void action5.execute();
           }
@@ -19438,7 +20225,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
             functionDetails.location
           );
           if (uiLocation) {
-            void Common10.Revealer.reveal(uiLocation);
+            void Common11.Revealer.reveal(uiLocation);
           }
         }
       }
@@ -19469,7 +20256,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
   }
   #onMediaAdornerClick(event) {
     event.stopPropagation();
-    void Common10.Revealer.reveal(new SDK13.DOMModel.RevealableMediaNode(this.node));
+    void Common11.Revealer.reveal(new SDK13.DOMModel.RevealableMediaNode(this.node));
   }
   highlightAttribute(attributeName) {
     let animationElement = this.contentElement.querySelector(".webkit-html-tag-name") ?? this.element;
@@ -19484,7 +20271,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
         }
       }
     }
-    UI16.UIUtils.runCSSAnimationOnce(animationElement, DOM_UPDATE_ANIMATION_CLASS_NAME);
+    UI19.UIUtils.runCSSAnimationOnce(animationElement, DOM_UPDATE_ANIMATION_CLASS_NAME);
   }
   get isEditing() {
     return Boolean(this.editing);
@@ -19563,7 +20350,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
     if (!this.#nodeEventListeners.length || !this.#node) {
       return;
     }
-    Common10.EventTarget.removeEventListeners(this.#nodeEventListeners);
+    Common11.EventTarget.removeEventListeners(this.#nodeEventListeners);
     this.#nodeEventListeners = [];
     this.#syncIssueSubscriptions();
   }
@@ -19594,9 +20381,9 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
       }
       const nodeName = matchResult[1];
       tag.textContent = "";
-      UI16.UIUtils.createTextChild(tag, "<" + nodeName);
+      UI19.UIUtils.createTextChild(tag, "<" + nodeName);
       tag.appendChild(node);
-      UI16.UIUtils.createTextChild(tag, ">");
+      UI19.UIUtils.createTextChild(tag, ">");
     }
   }
   startEditingTarget(eventTarget) {
@@ -19630,12 +20417,12 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
       const frame = SDK13.FrameManager.FrameManager.instance().getFrame(frameOwnerId);
       if (frame) {
         const sourceCode = Workspace.Workspace.WorkspaceImpl.instance().uiSourceCodeForURL(frame.url);
-        void Common10.Revealer.reveal(sourceCode);
+        void Common11.Revealer.reveal(sourceCode);
       }
     }
   }
   isAiButtonEnabled() {
-    return UI16.ActionRegistry.ActionRegistry.instance().hasAction("freestyler.elements-floating-button");
+    return UI19.ActionRegistry.ActionRegistry.instance().hasAction("freestyler.elements-floating-button");
   }
   startEditing() {
     if (!this.isDOMNodeSelected) {
@@ -19670,11 +20457,11 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
   }
   addNewAttribute() {
     const container = document.createDocumentFragment();
-    render12(renderAttribute({ name: " ", value: "" }, null, false, this.node), container);
+    render14(renderAttribute({ name: " ", value: "" }, null, false, this.node), container);
     const attr = container.firstElementChild;
     attr.style.marginLeft = "2px";
     attr.style.marginRight = "2px";
-    attr.setAttribute("jslog", `${VisualLogging12.value("new-attribute").track({ change: true, resize: true })}`);
+    attr.setAttribute("jslog", `${VisualLogging13.value("new-attribute").track({ change: true, resize: true })}`);
     const tag = this.contentElement.querySelectorAll(".webkit-html-tag")[0];
     this.insertInLastAttributePosition(tag, attr);
     attr.scrollIntoViewIfNeeded(true);
@@ -19699,7 +20486,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
   }
   startEditingAttribute(attribute, elementForSelection) {
     console.assert(this.element.isAncestor(attribute));
-    if (UI16.UIUtils.isBeingEdited(attribute)) {
+    if (UI19.UIUtils.isBeingEdited(attribute)) {
       return true;
     }
     const attributeNameElement = attribute.getElementsByClassName("webkit-html-attribute-name")[0];
@@ -19737,16 +20524,16 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
       );
     }
     removeZeroWidthSpaceRecursive(attribute);
-    const config = new UI16.InplaceEditor.Config(
+    const config = new UI19.InplaceEditor.Config(
       this.attributeEditingCommitted.bind(this),
       this.editingCancelled.bind(this),
       attributeName
     );
     function postKeyDownFinishHandler(event) {
-      UI16.UIUtils.handleElementValueModifications(event, attribute);
+      UI19.UIUtils.handleElementValueModifications(event, attribute);
       return "";
     }
-    if (!Common10.ParsedURL.ParsedURL.fromString(attributeValueElement?.textContent || "")) {
+    if (!Common11.ParsedURL.ParsedURL.fromString(attributeValueElement?.textContent || "")) {
       config.setPostKeydownFinishHandler(postKeyDownFinishHandler);
     }
     this.updateEditorHandles(attribute, config);
@@ -19755,7 +20542,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
     return true;
   }
   startEditingTextNode(textNodeElement) {
-    if (UI16.UIUtils.isBeingEdited(textNodeElement)) {
+    if (UI19.UIUtils.isBeingEdited(textNodeElement)) {
       return true;
     }
     let textNode = this.node;
@@ -19769,7 +20556,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
     if (container) {
       container.textContent = textNode.nodeValue();
     }
-    const config = new UI16.InplaceEditor.Config(
+    const config = new UI19.InplaceEditor.Config(
       this.textNodeEditingCommitted.bind(this, textNode),
       this.editingCancelled.bind(this),
       null
@@ -19788,7 +20575,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
     if (tagName !== null && EditTagBlocklist.has(tagName.toLowerCase())) {
       return false;
     }
-    if (UI16.UIUtils.isBeingEdited(tagNameElement)) {
+    if (UI19.UIUtils.isBeingEdited(tagNameElement)) {
       return true;
     }
     const closingTagElement = this.distinctClosingTagElement();
@@ -19818,14 +20605,14 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
     };
     tagNameElement.addEventListener("keyup", keyupListener, false);
     tagNameElement.addEventListener("keydown", keydownListener, false);
-    const config = new UI16.InplaceEditor.Config(editingCommitted, editingCancelled, tagName);
+    const config = new UI19.InplaceEditor.Config(editingCommitted, editingCancelled, tagName);
     this.updateEditorHandles(tagNameElement, config);
     const componentSelection = this.element.getComponentSelection();
     componentSelection?.selectAllChildren(tagNameElement);
     return true;
   }
   updateEditorHandles(element, config) {
-    const editorHandles = UI16.InplaceEditor.InplaceEditor.startEditing(element, config);
+    const editorHandles = UI19.InplaceEditor.InplaceEditor.startEditing(element, config);
     if (!editorHandles) {
       this.editing = null;
     } else {
@@ -19932,7 +20719,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
           this.triggerEditAttribute(attributes[attributes.length - 2].name);
         }
       } else if (moveDirection === "forward") {
-        if (!Platform7.StringUtilities.isWhitespace(newText)) {
+        if (!Platform9.StringUtilities.isWhitespace(newText)) {
           this.addNewAttribute();
         } else {
           this.startEditingTagName();
@@ -20172,7 +20959,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
       return;
     }
     const text = this.contentElement.deepTextContent();
-    const regexObject = Platform7.StringUtilities.createPlainTextSearchRegex(this.searchQuery, "gi");
+    const regexObject = Platform9.StringUtilities.createPlainTextSearchRegex(this.searchQuery, "gi");
     const matchRanges = [];
     let match = regexObject.exec(text);
     while (match) {
@@ -20248,7 +21035,7 @@ var DOMTreeElementWidget = class _DOMTreeElementWidget extends UI16.Widget.Widge
         y = rect.bottom;
       }
     }
-    const contextMenu = new UI16.ContextMenu.ContextMenu(event, {
+    const contextMenu = new UI19.ContextMenu.ContextMenu(event, {
       useSoftMenu: true,
       x,
       y,
@@ -20418,10 +21205,10 @@ var PERSISTENT_OVERLAYS = {
   }
 };
 function loggingParentProvider(e) {
-  const treeElement = UI16.TreeOutline.TreeElement.getTreeElementBylistItemNode(e);
+  const treeElement = UI19.TreeOutline.TreeElement.getTreeElementBylistItemNode(e);
   return treeElement?.treeOutline?.contentElement;
 }
-VisualLogging12.registerParentProvider("elementsTreeOutline", loggingParentProvider);
+VisualLogging13.registerParentProvider("elementsTreeOutline", loggingParentProvider);
 
 // ../../front_end/panels/elements/DOMTreeContextMenu.ts
 var UIStrings16 = {
@@ -20542,12 +21329,12 @@ function populateNodeContextMenu(contextMenu, domTreeWidget, domNode) {
     );
   }
   const isShadowRoot = domNode.isShadowRoot();
-  const createShortcut = UI17.KeyboardShortcut.KeyboardShortcut.shortcutToString.bind(null);
-  const modifier = UI17.KeyboardShortcut.Modifiers.CtrlOrMeta.value;
+  const createShortcut = UI20.KeyboardShortcut.KeyboardShortcut.shortcutToString.bind(null);
+  const modifier = UI20.KeyboardShortcut.Modifiers.CtrlOrMeta.value;
   let menuItem;
   const openAiAssistanceId = "freestyler.element-panel-context";
-  if (UI17.ActionRegistry.ActionRegistry.instance().hasAction(openAiAssistanceId)) {
-    UI17.Context.Context.instance().setFlavor(SDK14.DOMModel.DOMNode, domNode);
+  if (UI20.ActionRegistry.ActionRegistry.instance().hasAction(openAiAssistanceId)) {
+    UI20.Context.Context.instance().setFlavor(SDK14.DOMModel.DOMNode, domNode);
     contextMenu.footerSection().appendAction(openAiAssistanceId);
   }
   menuItem = contextMenu.clipboardSection().appendItem(
@@ -20629,7 +21416,7 @@ function populateNodeContextMenu(contextMenu, domTreeWidget, domNode) {
     }
   );
   menuItem.setShortcut(
-    UI17.ShortcutRegistry.ShortcutRegistry.instance().shortcutTitleForAction("elements.hide-element") || ""
+    UI20.ShortcutRegistry.ShortcutRegistry.instance().shortcutTitleForAction("elements.hide-element") || ""
   );
   if (isEditable) {
     contextMenu.editSection().appendItem(
@@ -20658,7 +21445,7 @@ function populateNodeContextMenu(contextMenu, domTreeWidget, domNode) {
     i18nString15(UIStrings16.captureNodeScreenshot),
     deviceModeWrapperAction.handleAction.bind(
       null,
-      UI17.Context.Context.instance(),
+      UI20.Context.Context.instance(),
       "emulation.capture-node-screenshot"
     ),
     { jslogContext: "emulation.capture-node-screenshot" }
@@ -20668,13 +21455,13 @@ function populateNodeContextMenu(contextMenu, domTreeWidget, domNode) {
       const frameOwnerFrameId = domNode.frameOwnerFrameId();
       if (frameOwnerFrameId) {
         const frame = SDK14.FrameManager.FrameManager.instance().getFrame(frameOwnerFrameId);
-        void Common11.Revealer.reveal(frame);
+        void Common12.Revealer.reveal(frame);
       }
     }, { jslogContext: "show-frame-details" });
   }
 }
 async function showContextMenu(domTreeWidget, domNode, event) {
-  if (UI17.UIUtils.isEditing()) {
+  if (UI20.UIUtils.isEditing()) {
     return;
   }
   if (!domTreeWidget.enableContextMenu) {
@@ -20686,7 +21473,7 @@ async function showContextMenu(domTreeWidget, domNode, event) {
   }
   event.stopPropagation();
   event.preventDefault();
-  const contextMenu = new UI17.ContextMenu.ContextMenu(event);
+  const contextMenu = new UI20.ContextMenu.ContextMenu(event);
   const isPseudoElement = Boolean(domNode.pseudoType());
   const isTag = domNode.nodeType() === Node.ELEMENT_NODE && !isPseudoElement;
   let textNode = node.enclosingNodeOrSelfWithClass?.("webkit-html-text-node");
@@ -20762,7 +21549,7 @@ async function showContextMenu(domTreeWidget, domNode, event) {
       }
     );
     hideItem.setShortcut(
-      UI17.ShortcutRegistry.ShortcutRegistry.instance().shortcutTitleForAction("elements.hide-element") || ""
+      UI20.ShortcutRegistry.ShortcutRegistry.instance().shortcutTitleForAction("elements.hide-element") || ""
     );
     if (domNode.childNodeCount() !== 0 || domNode.hasPseudoElements()) {
       contextMenu.viewSection().appendItem(
@@ -21327,8 +22114,8 @@ li.shadow-root + ol.children {
 /*# sourceURL=${import.meta.resolve("./domTreeWidget.css")} */`;
 
 // ../../front_end/panels/elements/DOMTreeWidget.ts
-var { html: html19, nothing: nothing9, render: render13, Directives: { classMap: classMap8, ifDefined: ifDefined7, repeat: repeat6, styleMap: styleMap5 } } = Lit6;
-var { clonedRef: clonedRef2 } = UI18.UIUtils;
+var { html: html22, nothing: nothing10, render: render15, Directives: { classMap: classMap9, ifDefined: ifDefined7, repeat: repeat6, styleMap: styleMap8 } } = Lit9;
+var { clonedRef: clonedRef2 } = UI21.UIUtils;
 var scrollHighlightedRowIntoView = (element) => {
   element?.scrollIntoViewIfNeeded(
     /* center= */
@@ -21476,7 +22263,7 @@ function findVisibleSibling(node, visibleChildren) {
 function computeLeftIndent(depth, isExpandable) {
   return 12 * (depth - 1) + (isExpandable ? 1 : 12);
 }
-var DEFAULT_VIEW11 = (input, _output, target) => {
+var DEFAULT_VIEW13 = (input, _output, target) => {
   let allRootNodes = [];
   let rootNodes = [];
   const rootDOMNode = input.rootDOMNode;
@@ -21489,8 +22276,8 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       rootNodes = [rootDOMNode];
     }
   }
-  const on = Lit6.Directive.directive(Lit6.CustomDirectives.InterceptBindingDirective);
-  const treeItemJslog = (context, drag) => VisualLogging13.treeItem(context).parent("elementsTreeOutline").track({
+  const on = Lit9.Directive.directive(Lit9.CustomDirectives.InterceptBindingDirective);
+  const treeItemJslog = (context, drag) => VisualLogging14.treeItem(context).parent("elementsTreeOutline").track({
     keydown: "ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Backspace|Delete|Enter|Space|Home|End",
     resize: true,
     ...drag ? { drag: true } : {},
@@ -21524,12 +22311,12 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       event.stopPropagation();
       SDK15.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK15.TargetManager.TargetManager.instance());
     };
-    return html19`
+    return html22`
       <li role="treeitem"
           ?selected=${isShortcutSelected}
           ?open=${isShortcutExpanded}
           class="elements-tree-shortcut"
-          style=${styleMap5({ "--indent": `${computeLeftIndent(shortcutDepth, hasShortcutChildren)}px` })}
+          style=${styleMap8({ "--indent": `${computeLeftIndent(shortcutDepth, hasShortcutChildren)}px` })}
           @select=${on(onShortcutSelect)}
           @expand=${on(onShortcutExpand)}
           @mousemove=${on(onShortcutMouseMove)}
@@ -21541,7 +22328,7 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
             class="adorner-reveal clickable"
             role=button
             tabindex=0
-            jslog=${VisualLogging13.adorner("reveal").track({ click: true })}
+            jslog=${VisualLogging14.adorner("reveal").track({ click: true })}
             aria-label=${i18nString16(UIStrings17.reveal)}
             @click=${on(onReveal)}
             @keydown=${handleAdornerKeydown(onReveal)}
@@ -21552,18 +22339,18 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
             <span>${ElementsComponents7.AdornerManager.RegisteredAdorners.REVEAL}</span>
           </span>
         </devtools-adorner>
-        ${hasShortcutChildren ? html19`
+        ${hasShortcutChildren ? html22`
           <ul role="group">
             ${shortcut.childShortcuts.map((child) => renderShortcut(child, shortcutDepth + 1))}
           </ul>
-        ` : nothing9}
+        ` : nothing10}
       </li>
     `;
   };
   const renderTopLayerContainer = (doc, containerDepth) => {
     const shortcuts = input.getTopLayerShortcuts(doc);
     if (shortcuts.length === 0) {
-      return nothing9;
+      return nothing10;
     }
     const isTopLayerExpanded = input.isTopLayerExpanded(doc);
     const onTopLayerExpand = (event) => {
@@ -21574,11 +22361,11 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
         input.onSelectTopLayerContainer(doc);
       }
     };
-    return html19`
+    return html22`
           <li role="treeitem"
               ?open=${isTopLayerExpanded}
               class="elements-tree-top-layer-container"
-              style=${styleMap5({ "--indent": `${computeLeftIndent(containerDepth, true)}px` })}
+              style=${styleMap8({ "--indent": `${computeLeftIndent(containerDepth, true)}px` })}
               @select=${on(onTopLayerSelect)}
               @expand=${on(onTopLayerExpand)}
               jslog=${treeItemJslog()}>
@@ -21602,30 +22389,30 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
         input.onSelectAdoptedStyleSheet(sheet);
       }
     };
-    return html19`
+    return html22`
       <li role="treeitem"
           ?selected=${isSelected}
           ?open=${isExpanded}
           class="elements-tree-adopted-style-sheet"
-          style=${styleMap5({ "--indent": `${computeLeftIndent(depth, true)}px` })}
+          style=${styleMap8({ "--indent": `${computeLeftIndent(depth, true)}px` })}
           @select=${on(onSelect)}
           @expand=${on(onExpand)}
           jslog=${treeItemJslog("adopted-style-sheet")}>
-        <span class="elements-tree-shortcut-title">#adopted-style-sheet${linkText ? html19` (${UIComponentUtils.Linkifier.Linkifier.linkifyURL(linkText, {
+        <span class="elements-tree-shortcut-title">#adopted-style-sheet${linkText ? html22` (${UIComponentUtils.Linkifier.Linkifier.linkifyURL(linkText, {
       text: linkText,
       preventClick: true,
       showColumnNumber: false
-    })})` : nothing9}</span>
+    })})` : nothing10}</span>
         <ul role="group">
-          ${UI18.TreeOutline.ifExpanded(html19`
-            ${header ? html19`
+          ${UI21.TreeOutline.ifExpanded(html22`
+            ${header ? html22`
               <li role="treeitem"
                   class="elements-tree-adopted-style-sheet-contents"
-                  style=${styleMap5({ "--indent": `${computeLeftIndent(depth + 1, false)}px` })}
+                  style=${styleMap8({ "--indent": `${computeLeftIndent(depth + 1, false)}px` })}
                   jslog=${treeItemJslog("adopted-style-sheet-contents")}>
-                ${UI18.Widget.widget(AdoptedStyleSheetContentsWidget, { styleSheetHeader: header })}
+                ${UI21.Widget.widget(AdoptedStyleSheetContentsWidget, { styleSheetHeader: header })}
               </li>
-            ` : nothing9}
+            ` : nothing10}
           `)}
         </ul>
       </li>
@@ -21634,7 +22421,7 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
   const renderAdoptedStyleSheets = (node, depth) => {
     const sheets = node.adoptedStyleSheetsForNode;
     if (!sheets || sheets.length === 0) {
-      return nothing9;
+      return nothing10;
     }
     const isExpanded = input.isAdoptedStyleSheetsExpanded(node);
     const onExpand = (event) => {
@@ -21645,17 +22432,17 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
         input.onSelectAdoptedStyleSheets(node);
       }
     };
-    return html19`
+    return html22`
       <li role="treeitem"
           ?open=${isExpanded}
           class="elements-tree-adopted-style-sheets"
-          style=${styleMap5({ "--indent": `${computeLeftIndent(depth, true)}px` })}
+          style=${styleMap8({ "--indent": `${computeLeftIndent(depth, true)}px` })}
           @select=${on(onSelect)}
           @expand=${on(onExpand)}
           jslog=${treeItemJslog("adopted-style-sheets")}>
         <span class="elements-tree-shortcut-title">#adopted-style-sheets</span>
         <ul role="group">
-          ${UI18.TreeOutline.ifExpanded(html19`
+          ${UI21.TreeOutline.ifExpanded(html22`
             ${sheets.map((sheet) => renderAdoptedStyleSheet(sheet, depth + 1))}
           `)}
         </ul>
@@ -21775,7 +22562,7 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
     const isDragOver = input.dragOverNode?.node === node && !input.dragOverNode.isClosingTag;
     const isClosingTagDragOver = input.dragOverNode?.node === node && Boolean(input.dragOverNode.isClosingTag);
     const isDraggable = !input.disableEdits && input.isValidDragSource(node);
-    const classes = classMap8({
+    const classes = classMap9({
       selected: isSelected && !input.selectedClosingTag,
       hovered: isOpeningHovered,
       "in-clipboard": input.isNodeInClipboard(node),
@@ -21789,7 +22576,7 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       if (currentTarget && event.target.closest('li[role="treeitem"]') !== currentTarget) {
         return;
       }
-      const showInfo = !UI18.KeyboardShortcut.KeyboardShortcut.eventHasEitherCtrlOrMeta(event);
+      const showInfo = !UI21.KeyboardShortcut.KeyboardShortcut.eventHasEitherCtrlOrMeta(event);
       input.onHoverNode(node, showInfo, isClosingTag);
     };
     const onContextMenu = (event) => {
@@ -21797,7 +22584,7 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       input.onContextMenu(node, event);
     };
     const onMouseDown = (event) => {
-      if (event.detail < 2 || UI18.UIUtils.isBeingEdited(event.target)) {
+      if (event.detail < 2 || UI21.UIUtils.isBeingEdited(event.target)) {
         return;
       }
       event.preventDefault();
@@ -21824,15 +22611,15 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       event.stopPropagation();
       input.onDragEnd(event);
     };
-    return html19`
+    return html22`
       <li role="treeitem"
           data-backend-node-id=${ifDefined7(node.backendNodeId())}
           data-target-id=${ifDefined7(node.domModel().target().id())}
           selectable=${input.selectEnabled ? "true" : "false"}
           ?selected=${isSelected && !input.selectedClosingTag}
-          ${input.currentHighlightedNode === node ? clonedRef2(scrollHighlightedRowIntoView) : nothing9}
+          ${input.currentHighlightedNode === node ? clonedRef2(scrollHighlightedRowIntoView) : nothing10}
           class=${classes}
-          style=${styleMap5({ "--indent": `${computeLeftIndent(depth, isExpandable)}px` })}
+          style=${styleMap8({ "--indent": `${computeLeftIndent(depth, isExpandable)}px` })}
           ?open=${hasChildren && isExpanded && !isEditingAsHTML}
           draggable=${isDraggable ? "true" : "false"}
           @select=${on((event) => onSelect(false, Boolean(event.detail?.selectedByUser)))}
@@ -21854,7 +22641,7 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       false
     ))}
           @dragend=${on(onDragEnd)}
-          jslog=${treeItemJslog(void 0, true)}>${UI18.Widget.widget(DOMTreeElementWidget, {
+          jslog=${treeItemJslog(void 0, true)}>${UI21.Widget.widget(DOMTreeElementWidget, {
       node,
       isClosingTag: false,
       renderSelection: false,
@@ -21886,15 +22673,15 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       isToggledToHidden: input.isToggledToHidden,
       showContextMenu: input.onContextMenu,
       updateRecord: input.updateRecordForNode(node) ?? null
-    })}${hasChildren ? html19`<ul role="group">
-            ${isExpanded && !isEditingAsHTML ? html19`
-              ${node.adoptedStyleSheetsForNode.length > 0 ? renderAdoptedStyleSheets(node, depth + 1) : nothing9}
+    })}${hasChildren ? html22`<ul role="group">
+            ${isExpanded && !isEditingAsHTML ? html22`
+              ${node.adoptedStyleSheetsForNode.length > 0 ? renderAdoptedStyleSheets(node, depth + 1) : nothing10}
               ${repeat6(children, (child) => child.id, (child) => renderNode(child, depth + 1))}
-              ${remainingChildrenCount > 0 ? html19`
+              ${remainingChildrenCount > 0 ? html22`
                 <li role="treeitem"
                     selectable="false"
                     class="elements-tree-expand-all"
-                    style=${styleMap5({ "--indent": `${computeLeftIndent(depth + 1, false)}px` })}
+                    style=${styleMap8({ "--indent": `${computeLeftIndent(depth + 1, false)}px` })}
                     jslog=${treeItemJslog("show-all-nodes")}><devtools-button
                       .variant=${Buttons3.Button.Variant.OUTLINED}
                       title=${i18nString16(UIStrings17.showAllNodesDMore, { PH1: remainingChildrenCount })}
@@ -21902,21 +22689,21 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       event.stopPropagation();
       input.onExpandAllChildren(node);
     })}>${i18nString16(UIStrings17.showAllNodesDMore, { PH1: remainingChildrenCount })}</devtools-button></li>
-              ` : nothing9}
-              ${node.isInsertionPoint() ? node.distributedNodes().map((distributedNode) => renderShortcut(distributedNode, depth + 1)) : nothing9}
-              ${node instanceof SDK15.DOMModel.DOMDocument ? renderTopLayerContainer(node, depth + 1) : nothing9}
-              ${needsClosingTag ? html19`
+              ` : nothing10}
+              ${node.isInsertionPoint() ? node.distributedNodes().map((distributedNode) => renderShortcut(distributedNode, depth + 1)) : nothing10}
+              ${node instanceof SDK15.DOMModel.DOMDocument ? renderTopLayerContainer(node, depth + 1) : nothing10}
+              ${needsClosingTag ? html22`
                 <li role="treeitem"
                     data-backend-node-id=${ifDefined7(node.backendNodeId())}
                     data-target-id=${ifDefined7(node.domModel().target().id())}
                     selectable=${input.selectEnabled ? "true" : "false"}
                     ?selected=${isSelected && input.selectedClosingTag}
-                    class=${classMap8({
+                    class=${classMap9({
       selected: isSelected && input.selectedClosingTag,
       hovered: isClosingHovered,
       "elements-drag-over": isClosingTagDragOver
     })}
-                    style=${styleMap5({ "--indent": `${computeLeftIndent(depth + 1, false)}px` })}
+                    style=${styleMap8({ "--indent": `${computeLeftIndent(depth + 1, false)}px` })}
                     draggable=${isDraggable ? "true" : "false"}
                     jslog=${treeItemJslog(void 0, true)}
                     @select=${on((event) => onSelect(true, Boolean(event.detail?.selectedByUser)))}
@@ -21936,7 +22723,7 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       /* isClosingTag= */
       true
     ))}
-                    @dragend=${on(onDragEnd)}>${UI18.Widget.widget(DOMTreeElementWidget, {
+                    @dragend=${on(onDragEnd)}>${UI21.Widget.widget(DOMTreeElementWidget, {
       node,
       isClosingTag: true,
       renderSelection: false,
@@ -21951,31 +22738,31 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       showContextMenu: input.onContextMenu,
       updateRecord: input.updateRecordForNode(node) ?? null
     })}</li>
-              ` : nothing9}
-            ` : nothing9}
-          </ul>` : nothing9}</li>
+              ` : nothing10}
+            ` : nothing10}
+          </ul>` : nothing10}</li>
     `;
   };
   const isSingleNode = Boolean(input.deindentSingleNode && rootNodes.length === 1 && !nodeHasVisibleChildren(rootNodes[0], input));
-  const disclosureClasses = classMap8({
+  const disclosureClasses = classMap9({
     "elements-disclosure": true,
     "single-node": isSingleNode,
     "elements-tree-truncated": Boolean(input.maxRowsShown)
   });
-  const disclosureStyles = styleMap5({
+  const disclosureStyles = styleMap8({
     "--max-rows": input.maxRowsShown ? String(input.maxRowsShown) : null
   });
   const totalVisibleRows = input.maxRowsShown ? countAllVisibleRows() : 0;
   const truncatedLines = input.maxRowsShown ? Math.max(0, totalVisibleRows - input.maxRowsShown) : 0;
-  render13(html19`
-    <style>@scope to (devtools-widget > *) { ${UI18.inspectorCommonStyles} }</style>
+  render15(html22`
+    <style>@scope to (devtools-widget > *) { ${UI21.inspectorCommonStyles} }</style>
     <style>@scope to (devtools-widget > *) { ${domTreeWidget_css_default} }</style>
     <style>@scope to (devtools-widget > *) { ${CodeHighlighter5.codeHighlighterStyles} }</style>
     <div class=${disclosureClasses} style=${disclosureStyles}>
       <devtools-tree
         class="elements-tree-outline ${input.wrap ? "" : "elements-tree-nowrap"} ${input.hideGutter ? "elements-hide-gutter" : ""} ${isSingleNode ? "single-node" : ""}"
         disclosure-class="elements-disclosure ${isSingleNode ? "single-node" : ""} ${input.maxRowsShown ? "elements-tree-truncated" : ""}"
-        jslog=${VisualLogging13.tree("elements")}
+        jslog=${VisualLogging14.tree("elements")}
         ?show-selection-on-keyboard-focus=${input.showSelectionOnKeyboardFocus}
         @enter=${(event) => event.preventDefault()}
         @keydown=${input.onKeyDown}
@@ -21983,24 +22770,24 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
         @clipboard-cut=${(event) => input.onCopyOrCut(true, event)}
         @clipboard-paste=${(event) => input.onPaste(event)}
         @mouseleave=${input.onLeave}
-        .template=${html19`
-          <style>${UI18.inspectorCommonStyles}</style>
+        .template=${html22`
+          <style>${UI21.inspectorCommonStyles}</style>
           <style>${domTreeWidget_css_default}</style>
           <style>${CodeHighlighter5.codeHighlighterStyles}</style>
           <ul role="tree" class="elements-tree-outline source-code ${input.wrap ? "" : "elements-tree-nowrap"} ${input.hideGutter ? "elements-hide-gutter" : ""} ${isSingleNode ? "single-node" : ""}" aria-label=${i18nString16(UIStrings17.pageDom)}>
-            ${input.omitRootDOMNode && input.rootDOMNode && input.rootDOMNode.adoptedStyleSheetsForNode.length > 0 ? renderAdoptedStyleSheets(input.rootDOMNode, 0) : nothing9}
+            ${input.omitRootDOMNode && input.rootDOMNode && input.rootDOMNode.adoptedStyleSheetsForNode.length > 0 ? renderAdoptedStyleSheets(input.rootDOMNode, 0) : nothing10}
             ${repeat6(rootNodes, (node) => node.id, (node) => renderNode(node))}
             ${input.omitRootDOMNode && input.rootDOMNode ? (() => {
     const remaining = allRootNodes.length - rootNodes.length;
     if (remaining <= 0) {
-      return nothing9;
+      return nothing10;
     }
     const root = input.rootDOMNode;
-    return html19`
+    return html22`
                 <li role="treeitem"
                     selectable="false"
                     class="elements-tree-expand-all"
-                    style=${styleMap5({ "--indent": `${computeLeftIndent(0, false)}px` })}
+                    style=${styleMap8({ "--indent": `${computeLeftIndent(0, false)}px` })}
                     jslog=${treeItemJslog("show-all-nodes")}><devtools-button
                     .variant=${Buttons3.Button.Variant.OUTLINED}
                     title=${i18nString16(UIStrings17.showAllNodesDMore, { PH1: remaining })}
@@ -22009,21 +22796,21 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
       input.onExpandAllChildren(root);
     })}>${i18nString16(UIStrings17.showAllNodesDMore, { PH1: remaining })}</devtools-button></li>
               `;
-  })() : nothing9}
-            ${input.omitRootDOMNode && input.rootDOMNode instanceof SDK15.DOMModel.DOMDocument ? renderTopLayerContainer(input.rootDOMNode, 0) : nothing9}
+  })() : nothing10}
+            ${input.omitRootDOMNode && input.rootDOMNode instanceof SDK15.DOMModel.DOMDocument ? renderTopLayerContainer(input.rootDOMNode, 0) : nothing10}
           </ul>
         `}>
       </devtools-tree>
     </div>
-    ${truncatedLines > 0 ? html19`
+    ${truncatedLines > 0 ? html22`
       <button
         type="button"
         class="elements-tree-show-all"
-        jslog=${VisualLogging13.action("show-all-nodes").track({ click: true })}
+        jslog=${VisualLogging14.action("show-all-nodes").track({ click: true })}
         @click=${input.onClearMaxRows}>
         ${i18nString16(UIStrings17.showAllLines, { PH1: truncatedLines })}
       </button>
-    ` : nothing9}
+    ` : nothing10}
   `, target);
   if (input.nodesWithDirtyAdorners.size > 0) {
     input.onDirtyAdornersUpdated();
@@ -22035,9 +22822,9 @@ function getElementsTreeWidgetAndNode(element) {
     if (current.tagName === "LI") {
       const devtoolsWidget = current.querySelector(":scope > devtools-widget, :scope > .tree-element-title > devtools-widget");
       if (devtoolsWidget) {
-        const widget9 = UI18.Widget.Widget.get(devtoolsWidget);
-        if (widget9 instanceof DOMTreeElementWidget) {
-          return { node: widget9.node, widget: widget9 };
+        const widget10 = UI21.Widget.Widget.get(devtoolsWidget);
+        if (widget10 instanceof DOMTreeElementWidget) {
+          return { node: widget10.node, widget: widget10 };
         }
       }
     }
@@ -22045,7 +22832,7 @@ function getElementsTreeWidgetAndNode(element) {
   }
   return {};
 }
-var DOMTreeWidget = class extends UI18.Widget.Widget {
+var DOMTreeWidget = class extends UI21.Widget.Widget {
   static INJECT = [ChangeTracker5.ChangeTracker.ChangeTracker];
   omitRootDOMNode = false;
   selectEnabled = false;
@@ -22064,7 +22851,7 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
   };
   #maxTreeDepth;
   #enableContextMenu = true;
-  #showHTMLCommentsSetting = Common12.Settings.Settings.instance().resolve(SettingsUI5.ElementsSettings.showHTMLCommentsSettingDescriptor);
+  #showHTMLCommentsSetting = Common13.Settings.Settings.instance().resolve(SettingsUI5.ElementsSettings.showHTMLCommentsSettingDescriptor);
   #lastObservedShowHTMLCommentsSetting = this.#showHTMLCommentsSetting.get();
   #showComments = this.#lastObservedShowHTMLCommentsSetting;
   #showAIButton = true;
@@ -22183,12 +22970,12 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
   #imagePreviewPopover;
   #issuePopoverHelper;
   #view;
-  #highlightThrottler = new Common12.Throttler.Throttler(100);
+  #highlightThrottler = new Common13.Throttler.Throttler(100);
   get changeTracker() {
-    this.#changeTracker ??= UI18.Widget.lookupUniverseForElement(this.contentElement)?.get(ChangeTracker5.ChangeTracker.ChangeTracker);
+    this.#changeTracker ??= UI21.Widget.lookupUniverseForElement(this.contentElement)?.get(ChangeTracker5.ChangeTracker.ChangeTracker);
     return this.#changeTracker;
   }
-  constructor(element, [changeTracker] = [], view = DEFAULT_VIEW11) {
+  constructor(element, [changeTracker] = [], view = DEFAULT_VIEW13) {
     super(element, {
       useShadowDom: false,
       delegatesFocus: false
@@ -22207,7 +22994,7 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
     }
     this.#globalListenersRegistered = true;
     this.#showHTMLCommentsSetting.addChangeListener(this.#onShowHTMLCommentsChange, this);
-    if (Common12.Settings.Settings.instance().resolve(SettingsUI5.ElementsSettings.highlightNodeOnHoverInOverlaySettingDescriptor).get()) {
+    if (Common13.Settings.Settings.instance().resolve(SettingsUI5.ElementsSettings.highlightNodeOnHoverInOverlaySettingDescriptor).get()) {
       SDK15.TargetManager.TargetManager.instance().addModelListener(
         SDK15.OverlayModel.OverlayModel,
         SDK15.OverlayModel.Events.HIGHLIGHT_NODE_REQUESTED,
@@ -22259,17 +23046,17 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
         return await UIComponentUtils.ImagePreview.loadPrecomputedFeatures(node);
       }
     );
-    this.#issuePopoverHelper = new UI18.PopoverHelper.PopoverHelper(this.contentElement, (event) => {
+    this.#issuePopoverHelper = new UI21.PopoverHelper.PopoverHelper(this.contentElement, (event) => {
       const hoveredNode = event.composedPath()[0];
       const violatingElement = hoveredNode instanceof Element ? hoveredNode.closest(".violating-element") : null;
       if (!violatingElement) {
         return null;
       }
-      const { node, widget: widget9 } = getElementsTreeWidgetAndNode(violatingElement);
+      const { node, widget: widget10 } = getElementsTreeWidgetAndNode(violatingElement);
       if (!node) {
         return null;
       }
-      let issues = widget9?.issues ?? [];
+      let issues = widget10?.issues ?? [];
       if (violatingElement.classList.contains("webkit-html-attribute-name")) {
         const attrName = violatingElement.textContent;
         issues = issues.filter((issue) => getElementIssueDetails(issue)?.attribute === attrName);
@@ -22286,16 +23073,16 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
         box: violatingElement.boxInWindow(),
         show: async (popover) => {
           popover.setIgnoreLeftMargin(true);
-          render13(html19`
+          render15(html22`
             <div class="squiggles-content">
               ${issues.map((issue) => {
             const elementIssueDetails = getElementIssueDetails(issue);
             if (!elementIssueDetails) {
-              return nothing9;
+              return nothing10;
             }
             const issueKindIconName = IssueCounter.IssueCounter.getIssueKindIconName(issue.getKind());
-            const openIssueEvent = () => Common12.Revealer.reveal(issue);
-            return html19`
+            const openIssueEvent = () => Common13.Revealer.reveal(issue);
+            return html22`
                   <div class="squiggles-content-item">
                     <devtools-icon .name=${issueKindIconName} @click=${openIssueEvent}></devtools-icon>
                     <devtools-link class="link" @click=${openIssueEvent}>${i18nString16(UIStrings17.viewIssue)}</devtools-link>
@@ -22467,7 +23254,7 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
     this.#domModelListeners.set(domModel, listeners);
   }
   #unwireDOMModel(domModel) {
-    Common12.EventTarget.removeEventListeners(this.#domModelListeners.get(domModel) ?? []);
+    Common13.EventTarget.removeEventListeners(this.#domModelListeners.get(domModel) ?? []);
     this.#domModelListeners.delete(domModel);
   }
   #onShowHTMLCommentsChange() {
@@ -23236,7 +24023,7 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
     if (selection && selection.type === "Range" && !selection.isCollapsed && selection.toString().length > 0 && target.hasSelection()) {
       return false;
     }
-    if (UI18.UIUtils.isEditing() || this.#multilineEditing) {
+    if (UI21.UIUtils.isEditing() || this.#multilineEditing) {
       event.preventDefault();
       return false;
     }
@@ -23426,7 +24213,7 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
     this.performUpdate();
   }
   addNewAttribute(node) {
-    if (UI18.UIUtils.isEditing()) {
+    if (UI21.UIUtils.isEditing()) {
       return;
     }
     if (node.nodeType() !== Node.ELEMENT_NODE || node.isShadowRoot() || node.ancestorUserAgentShadowRoot()) {
@@ -23436,14 +24223,14 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
     this.performUpdate();
   }
   startEditingTextNode(node) {
-    if (UI18.UIUtils.isEditing() || !DOMTreeElementWidget.canEditTextNode(node)) {
+    if (UI21.UIUtils.isEditing() || !DOMTreeElementWidget.canEditTextNode(node)) {
       return;
     }
     this.#nodeToEdit = { node, isTextNode: true };
     this.performUpdate();
   }
   startEditing(node, attributeName) {
-    if (UI18.UIUtils.isEditing()) {
+    if (UI21.UIUtils.isEditing()) {
       return;
     }
     const nodeType = node.nodeType();
@@ -23477,14 +24264,14 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
     }
   }
   onKeyDown(event) {
-    if (UI18.UIUtils.isEditing()) {
+    if (UI21.UIUtils.isEditing()) {
       return false;
     }
     const node = this.selectedDOMNode();
     if (!node) {
       return false;
     }
-    if (UI18.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) && node.parentNode) {
+    if (UI21.KeyboardShortcut.KeyboardShortcut.eventHasCtrlEquivalentKey(event) && node.parentNode) {
       if (event.key === "ArrowUp" && node.previousSibling) {
         this.#moveNodeAmongSiblings(
           node,
@@ -23567,7 +24354,7 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
   async copyOuterHTML(node, includeShadowRoots = false) {
     const outerHTML = await node.getOuterHTML(includeShadowRoots);
     if (outerHTML !== null) {
-      UI18.UIUtils.copyTextToClipboard(outerHTML);
+      UI21.UIUtils.copyTextToClipboard(outerHTML);
     }
   }
   copyCSSPath(node) {
@@ -23588,7 +24375,7 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
     if (!cascade) {
       return;
     }
-    const indent = Common12.Settings.Settings.instance().resolve(SDK15.SDKSettings.textEditorIndentSettingDescriptor).get();
+    const indent = Common13.Settings.Settings.instance().resolve(SDK15.SDKSettings.textEditorIndentSettingDescriptor).get();
     const lines = [];
     for (const style of cascade.nodeStyles().reverse()) {
       for (const property of style.leadingProperties()) {
@@ -23681,7 +24468,7 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
     if (originalEvent.target instanceof Node && originalEvent.target.hasSelection?.()) {
       return;
     }
-    if (UI18.UIUtils.isEditing()) {
+    if (UI21.UIUtils.isEditing()) {
       return;
     }
     const targetNode = this.selectedDOMNode();
@@ -23695,7 +24482,7 @@ var DOMTreeWidget = class extends UI18.Widget.Widget {
     this.performCopyOrCut(isCut, targetNode);
   }
   onPaste(event) {
-    if (UI18.UIUtils.isEditing()) {
+    if (UI21.UIUtils.isEditing()) {
       return;
     }
     const targetNode = this.selectedDOMNode();
@@ -23857,15 +24644,15 @@ __export(LayoutPane_exports, {
   LayoutPane: () => LayoutPane
 });
 import "../../ui/components/node_text/node_text.js";
-import * as Common13 from "../../core/common/common.js";
+import * as Common14 from "../../core/common/common.js";
 import * as i18n36 from "../../core/i18n/i18n.js";
-import * as Platform8 from "../../core/platform/platform.js";
+import * as Platform10 from "../../core/platform/platform.js";
 import * as SDK16 from "../../core/sdk/sdk.js";
 import * as Buttons4 from "../../ui/components/buttons/buttons.js";
-import * as UI19 from "../../ui/legacy/legacy.js";
-import * as Lit7 from "../../ui/lit/lit.js";
+import * as UI22 from "../../ui/legacy/legacy.js";
+import * as Lit10 from "../../ui/lit/lit.js";
 import * as SettingsUI6 from "../../ui/settings/settings.js";
-import * as VisualLogging14 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging15 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/layoutPane.css.js
 var layoutPane_css_default = `/*
@@ -24056,7 +24843,7 @@ var UIStrings18 = {
 };
 var str_18 = i18n36.i18n.registerUIStrings("panels/elements/LayoutPane.ts", UIStrings18);
 var i18nString17 = i18n36.i18n.getLocalizedString.bind(void 0, str_18);
-var { render: render14, html: html20 } = Lit7;
+var { render: render16, html: html23 } = Lit10;
 var nodeToLayoutElement = (node) => {
   const className = node.getAttribute("class");
   const nodeId = node.id;
@@ -24068,7 +24855,7 @@ var nodeToLayoutElement = (node) => {
     domClasses: className ? className.split(/\s+/).filter((s) => !!s) : void 0,
     enabled: false,
     reveal: () => {
-      void Common13.Revealer.reveal(node);
+      void Common14.Revealer.reveal(node);
       void node.scrollIntoView();
     },
     highlight: () => {
@@ -24130,13 +24917,13 @@ var flexContainerNodesToElements = (nodes) => {
   });
 };
 function isEnumSetting(setting) {
-  return setting.type === Common13.Settings.SettingType.ENUM;
+  return setting.type === Common14.Settings.SettingType.ENUM;
 }
 function isBooleanSetting(setting) {
-  return setting.type === Common13.Settings.SettingType.BOOLEAN;
+  return setting.type === Common14.Settings.SettingType.BOOLEAN;
 }
 var layoutPaneInstance;
-var DEFAULT_VIEW12 = (input, output, target) => {
+var DEFAULT_VIEW14 = (input, output, target) => {
   const onColorLabelKeyUp = (event) => {
     if (event.key !== "Enter" && event.key !== " ") {
       return;
@@ -24144,7 +24931,7 @@ var DEFAULT_VIEW12 = (input, output, target) => {
     const target2 = event.target;
     const input2 = target2.querySelector("input");
     input2.click();
-    UI19.ARIAUtils.LiveAnnouncer.alert(i18nString17(UIStrings18.colorPickerOpened));
+    UI22.ARIAUtils.LiveAnnouncer.alert(i18nString17(UIStrings18.colorPickerOpened));
     event.preventDefault();
   };
   const onColorLabelKeyDown = (event) => {
@@ -24152,15 +24939,15 @@ var DEFAULT_VIEW12 = (input, output, target) => {
       event.preventDefault();
     }
   };
-  const renderElement = (element) => html20`<div
+  const renderElement = (element) => html23`<div
           class="element"
-          jslog=${VisualLogging14.item().track({ resize: true })}>
+          jslog=${VisualLogging15.item().track({ resize: true })}>
         <devtools-checkbox
           data-element="true"
           class="checkbox-label"
           .checked=${element.enabled}
           @change=${(e) => input.onElementToggle(element, e)}
-          jslog=${VisualLogging14.toggle().track({ click: true, resize: true })}>
+          jslog=${VisualLogging15.toggle().track({ click: true, resize: true })}>
           <span
               class="node-text-container"
               data-label="true"
@@ -24179,7 +24966,7 @@ var DEFAULT_VIEW12 = (input, output, target) => {
             @keydown=${onColorLabelKeyDown}
             class="color-picker-label"
             style="background: ${element.color};"
-            jslog=${VisualLogging14.showStyleEditor("color").track({
+            jslog=${VisualLogging15.showStyleEditor("color").track({
     click: true
   })}>
           <input
@@ -24201,66 +24988,66 @@ var DEFAULT_VIEW12 = (input, output, target) => {
            @click=${(e) => input.onElementClick(element, e)}
            ></devtools-button>
       </div>`;
-  render14(
-    html20`
-      <div style="min-width: min-content;" jslog=${VisualLogging14.pane("layout").track({ resize: true })}>
+  render16(
+    html23`
+      <div style="min-width: min-content;" jslog=${VisualLogging15.pane("layout").track({ resize: true })}>
         <style>${layoutPane_css_default}</style>
-        <style>@scope to (devtools-widget > *) { ${UI19.inspectorCommonStyles} }</style>
+        <style>@scope to (devtools-widget > *) { ${UI22.inspectorCommonStyles} }</style>
         <details open>
           <summary class="header"
             @keydown=${input.onSummaryKeyDown}
-            jslog=${VisualLogging14.sectionHeader("grid-settings").track({ click: true })}>
+            jslog=${VisualLogging15.sectionHeader("grid-settings").track({ click: true })}>
             ${i18nString17(UIStrings18.gridOrGridLanes)}
           </summary>
-          <div class="content-section" jslog=${VisualLogging14.section("grid-settings")}>
+          <div class="content-section" jslog=${VisualLogging15.section("grid-settings")}>
             <h3 class="content-section-title">${i18nString17(UIStrings18.overlayDisplaySettings)}</h3>
             <div class="select-settings">
-              ${input.enumSettings.map((setting) => html20`<label data-enum-setting="true" class="select-label" title=${setting.title}>
+              ${input.enumSettings.map((setting) => html23`<label data-enum-setting="true" class="select-label" title=${setting.title}>
                       <select
                         data-input="true"
-                        jslog=${VisualLogging14.dropDown().track({ change: true }).context(setting.name)}
+                        jslog=${VisualLogging15.dropDown().track({ change: true }).context(setting.name)}
                         @change=${(e) => input.onEnumSettingChange(setting, e)}>
-                        ${setting.options.map((opt) => html20`<option
+                        ${setting.options.map((opt) => html23`<option
                                 value=${opt.value}
                                 .selected=${setting.value === opt.value}
-                                jslog=${VisualLogging14.item(Platform8.StringUtilities.toKebabCase(opt.value)).track({
+                                jslog=${VisualLogging15.item(Platform10.StringUtilities.toKebabCase(opt.value)).track({
       click: true
     })}>${opt.title}</option>`)}
                       </select>
                     </label>`)}
             </div>
             <div class="checkbox-settings">
-              ${input.booleanSettings.map((setting) => html20`<div><devtools-checkbox
+              ${input.booleanSettings.map((setting) => html23`<div><devtools-checkbox
                       data-boolean-setting="true"
                       class="checkbox-label"
                       title=${setting.title}
                       .checked=${setting.value}
                       @change=${(e) => input.onBooleanSettingChange(setting, e)}
-                      jslog=${VisualLogging14.toggle().track({ click: true }).context(setting.name)}>
+                      jslog=${VisualLogging15.toggle().track({ click: true }).context(setting.name)}>
                     ${setting.title}
                   </devtools-checkbox></div>`)}
             </div>
           </div>
-          ${input.gridElements ? html20`<div class="content-section" jslog=${VisualLogging14.section("grid-overlays")}>
+          ${input.gridElements ? html23`<div class="content-section" jslog=${VisualLogging15.section("grid-overlays")}>
               <h3 class="content-section-title">
                 ${input.gridElements.length ? i18nString17(UIStrings18.gridOrGridLanesOverlays) : i18nString17(UIStrings18.noGridOrGridLanesLayoutsFoundOnThisPage)}
               </h3>
-              ${input.gridElements.length ? html20`<div class="elements">${input.gridElements.map(renderElement)}</div>` : ""}
+              ${input.gridElements.length ? html23`<div class="elements">${input.gridElements.map(renderElement)}</div>` : ""}
             </div>` : ""}
         </details>
-        ${input.flexContainerElements !== void 0 ? html20`
+        ${input.flexContainerElements !== void 0 ? html23`
           <details open>
             <summary
                 class="header"
                 @keydown=${input.onSummaryKeyDown}
-                jslog=${VisualLogging14.sectionHeader("flexbox-overlays").track({ click: true })}>
+                jslog=${VisualLogging15.sectionHeader("flexbox-overlays").track({ click: true })}>
               ${i18nString17(UIStrings18.flexbox)}
             </summary>
-            ${input.flexContainerElements ? html20`<div class="content-section" jslog=${VisualLogging14.section("flexbox-overlays")}>
+            ${input.flexContainerElements ? html23`<div class="content-section" jslog=${VisualLogging15.section("flexbox-overlays")}>
                 <h3 class="content-section-title">
                   ${input.flexContainerElements.length ? i18nString17(UIStrings18.flexboxOverlays) : i18nString17(UIStrings18.noFlexboxLayoutsFoundOnThisPage)}
                 </h3>
-                ${input.flexContainerElements.length ? html20`<div class="elements">${input.flexContainerElements.map(renderElement)}</div>` : ""}
+                ${input.flexContainerElements.length ? html23`<div class="elements">${input.flexContainerElements.map(renderElement)}</div>` : ""}
               </div>` : ""}
           </details>` : ""}
       </div>`,
@@ -24268,14 +25055,14 @@ var DEFAULT_VIEW12 = (input, output, target) => {
     target
   );
 };
-var LayoutPane = class _LayoutPane extends UI19.Widget.Widget {
+var LayoutPane = class _LayoutPane extends UI22.Widget.Widget {
   #settings;
   #uaShadowDOMSetting;
   #domModels;
   #view;
-  constructor(element, view = DEFAULT_VIEW12) {
+  constructor(element, view = DEFAULT_VIEW14) {
     super(element);
-    const settings = Common13.Settings.Settings.instance();
+    const settings = Common14.Settings.Settings.instance();
     this.#settings = [
       settings.resolve(SDK16.SDKSettings.showGridLineLabelsSettingDescriptor),
       settings.resolve(SDK16.SDKSettings.showGridTrackSizesSettingDescriptor),
@@ -24361,7 +25148,7 @@ var LayoutPane = class _LayoutPane extends UI19.Widget.Widget {
       if (!settingType) {
         throw new Error("A setting provided to LayoutSidebarPane does not have a setting type");
       }
-      if (settingType !== Common13.Settings.SettingType.BOOLEAN && settingType !== Common13.Settings.SettingType.ENUM) {
+      if (settingType !== Common14.Settings.SettingType.BOOLEAN && settingType !== Common14.Settings.SettingType.ENUM) {
         throw new Error("A setting provided to LayoutSidebarPane does not have a supported setting type");
       }
       const uiDescriptor = SettingsUI6.SettingUIRegistration.maybeResolve(setting.descriptor());
@@ -24406,7 +25193,7 @@ var LayoutPane = class _LayoutPane extends UI19.Widget.Widget {
     }
     this.#domModels = [];
     SDK16.TargetManager.TargetManager.instance().observeModels(SDK16.DOMModel.DOMModel, this, { scoped: true });
-    UI19.Context.Context.instance().addFlavorChangeListener(SDK16.DOMModel.DOMNode, this.requestUpdate, this);
+    UI22.Context.Context.instance().addFlavorChangeListener(SDK16.DOMModel.DOMNode, this.requestUpdate, this);
     this.#uaShadowDOMSetting.addChangeListener(this.requestUpdate, this);
     this.requestUpdate();
   }
@@ -24416,7 +25203,7 @@ var LayoutPane = class _LayoutPane extends UI19.Widget.Widget {
       setting.removeChangeListener(this.requestUpdate, this);
     }
     SDK16.TargetManager.TargetManager.instance().unobserveModels(SDK16.DOMModel.DOMModel, this);
-    UI19.Context.Context.instance().removeFlavorChangeListener(SDK16.DOMModel.DOMNode, this.requestUpdate, this);
+    UI22.Context.Context.instance().removeFlavorChangeListener(SDK16.DOMModel.DOMNode, this.requestUpdate, this);
     this.#uaShadowDOMSetting.removeChangeListener(this.requestUpdate, this);
   }
   #onSummaryKeyDown(event) {
@@ -24491,12 +25278,12 @@ var MetricsSidebarPane_exports = {};
 __export(MetricsSidebarPane_exports, {
   MetricsSidebarPane: () => MetricsSidebarPane
 });
-import * as Common14 from "../../core/common/common.js";
-import * as Platform9 from "../../core/platform/platform.js";
+import * as Common15 from "../../core/common/common.js";
+import * as Platform11 from "../../core/platform/platform.js";
 import * as SDK17 from "../../core/sdk/sdk.js";
-import * as UI20 from "../../ui/legacy/legacy.js";
-import { Directives as Directives9, html as html21, nothing as nothing10, render as render15 } from "../../ui/lit/lit.js";
-import * as VisualLogging15 from "../../ui/visual_logging/visual_logging.js";
+import * as UI23 from "../../ui/legacy/legacy.js";
+import { Directives as Directives9, html as html24, nothing as nothing11, render as render17 } from "../../ui/lit/lit.js";
+import * as VisualLogging16 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/metricsSidebarPane.css.js
 var metricsSidebarPane_css_default = `/**
@@ -24652,7 +25439,7 @@ visible. */
 
 // ../../front_end/panels/elements/MetricsSidebarPane.ts
 var { live } = Directives9;
-var DEFAULT_VIEW13 = (input, output, target) => {
+var DEFAULT_VIEW15 = (input, output, target) => {
   const { style, highlightedMode, node, contentWidth, contentHeight, onHighlightNode, onStartEditing } = input;
   function createBoxPartElement(style2, name, side, suffix) {
     const propertyName = (name !== "position" ? name + "-" : "") + side + suffix;
@@ -24663,8 +25450,8 @@ var DEFAULT_VIEW13 = (input, output, target) => {
       value5 = "\u2012";
     }
     value5 = value5?.replace(/px$/, "");
-    value5 = value5 ? Platform9.NumberUtilities.toFixedIfFloating(value5) : value5;
-    return html21`<div class=${side} jslog=${VisualLogging15.value(propertyName).track({
+    value5 = value5 ? Platform11.NumberUtilities.toFixedIfFloating(value5) : value5;
+    return html24`<div class=${side} jslog=${VisualLogging16.value(propertyName).track({
       dblclick: true,
       keydown: "Enter|Escape|ArrowUp|ArrowDown|PageUp|PageDown",
       change: true
@@ -24693,14 +25480,14 @@ var DEFAULT_VIEW13 = (input, output, target) => {
   const noPositionType = /* @__PURE__ */ new Set(["static"]);
   const boxes = ["content", "padding", "border", "margin", "position"];
   const boxColors = [
-    Common14.Color.PageHighlight.Content,
-    Common14.Color.PageHighlight.Padding,
-    Common14.Color.PageHighlight.Border,
-    Common14.Color.PageHighlight.Margin,
-    Common14.Color.Legacy.fromRGBA([0, 0, 0, 0])
+    Common15.Color.PageHighlight.Content,
+    Common15.Color.PageHighlight.Padding,
+    Common15.Color.PageHighlight.Border,
+    Common15.Color.PageHighlight.Margin,
+    Common15.Color.Legacy.fromRGBA([0, 0, 0, 0])
   ];
   const boxLabels = ["content", "padding", "border", "margin", "position"];
-  let previousBox = nothing10;
+  let previousBox = nothing11;
   for (let i = 0; i < boxes.length; ++i) {
     const name = boxes[i];
     const display = style.get("display");
@@ -24718,19 +25505,19 @@ var DEFAULT_VIEW13 = (input, output, target) => {
       continue;
     }
     const shouldHighlight = !node || highlightedMode === "all" || name === highlightedMode;
-    const backgroundColor = boxColors[i].asString(Common14.Color.Format.RGBA) || "";
+    const backgroundColor = boxColors[i].asString(Common15.Color.Format.RGBA) || "";
     const suffix = name === "border" ? "-width" : "";
-    const box = html21`
+    const box = html24`
       <div
           class="${name} ${shouldHighlight ? "highlighted" : ""}"
           style="background-color: ${shouldHighlight ? backgroundColor : ""}"
-          jslog=${VisualLogging15.metricsBox().context(name).track({ hover: true })}
+          jslog=${VisualLogging16.metricsBox().context(name).track({ hover: true })}
           @mouseover=${(e) => {
       e.consume();
       onHighlightNode(true, name === "position" ? "all" : name);
     }}>
-      ${name === "content" ? html21`
-        <span jslog=${VisualLogging15.value("width").track({
+      ${name === "content" ? html24`
+        <span jslog=${VisualLogging16.value("width").track({
       dblclick: true,
       keydown: "Enter|Escape|ArrowUp|ArrowDown|PageUp|PageDown",
       change: true
@@ -24739,14 +25526,14 @@ var DEFAULT_VIEW13 = (input, output, target) => {
             .innerText=${live(contentWidth)}>
         </span>
         <span> × </span>
-        <span jslog=${VisualLogging15.value("height").track({
+        <span jslog=${VisualLogging16.value("height").track({
       dblclick: true,
       keydown: "Enter|Escape|ArrowUp|ArrowDown|PageUp|PageDown",
       change: true
     })}
             @dblclick=${(e) => onStartEditing(e.currentTarget, "height", "height", style)}
             .innerText=${live(contentHeight)}>
-        </span>` : html21`
+        </span>` : html24`
         <div class="label">${boxLabels[i]}</div>
           ${createBoxPartElement(style, name, "top", suffix)}
           <br>
@@ -24758,8 +25545,8 @@ var DEFAULT_VIEW13 = (input, output, target) => {
         </div>`;
     previousBox = box;
   }
-  render15(
-    html21`
+  render17(
+    html24`
     <style>${metricsSidebarPane_css_default}</style>
     <div class="metrics ${!node ? "collapsed" : ""}" @mouseover=${(e) => {
       e.consume();
@@ -24772,7 +25559,7 @@ var DEFAULT_VIEW13 = (input, output, target) => {
       ${previousBox}
     </div>`,
     target,
-    { container: { classes: ["flex-none"], attributes: { jslog: `${VisualLogging15.section("styles-metrics")}` } } }
+    { container: { classes: ["flex-none"], attributes: { jslog: `${VisualLogging16.section("styles-metrics")}` } } }
   );
 };
 var MetricsSidebarPane = class extends ElementsSidebarPane {
@@ -24784,7 +25571,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
   #boxModelInternal = null;
   #isEditingMetrics = false;
   #view;
-  constructor(computedStyleModel, view = DEFAULT_VIEW13) {
+  constructor(computedStyleModel, view = DEFAULT_VIEW15) {
     super(computedStyleModel, { useShadowDom: "pure" });
     this.originalPropertyData = null;
     this.previousPropertyDataCandidate = null;
@@ -24918,7 +25705,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
   #getContentAreaWidthPx(style, boxModel) {
     if (boxModel && this.#isDOMQuad(boxModel.content)) {
       const width2 = this.#computeQuadWidth(boxModel.content);
-      return Platform9.NumberUtilities.toFixedIfFloating(width2.toString());
+      return Platform11.NumberUtilities.toFixedIfFloating(width2.toString());
     }
     let width = style.get("width");
     if (!width) {
@@ -24931,7 +25718,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
       const paddingBox = this.#getBox(style, "padding");
       width = (widthValue - borderBox.left - borderBox.right - paddingBox.left - paddingBox.right).toString();
     }
-    return Platform9.NumberUtilities.toFixedIfFloating(width);
+    return Platform11.NumberUtilities.toFixedIfFloating(width);
   }
   /**
    * Computes the content area height in pixels for display in the Box Model diagram.
@@ -24943,7 +25730,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
   #getContentAreaHeightPx(style, boxModel) {
     if (boxModel && this.#isDOMQuad(boxModel.content)) {
       const height2 = this.#computeQuadHeight(boxModel.content);
-      return Platform9.NumberUtilities.toFixedIfFloating(height2.toString());
+      return Platform11.NumberUtilities.toFixedIfFloating(height2.toString());
     }
     let height = style.get("height");
     if (!height) {
@@ -24956,7 +25743,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
       const paddingBox = this.#getBox(style, "padding");
       height = (heightValue - borderBox.top - borderBox.bottom - paddingBox.top - paddingBox.bottom).toString();
     }
-    return Platform9.NumberUtilities.toFixedIfFloating(height);
+    return Platform11.NumberUtilities.toFixedIfFloating(height);
   }
   #updateMetrics(style, highlightedMode = "all", boxModel) {
     const boxModelToUse = boxModel ?? this.#boxModelInternal;
@@ -24975,7 +25762,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
     );
   }
   startEditing(targetElement, box, styleProperty, computedStyle) {
-    if (UI20.UIUtils.isBeingEdited(targetElement)) {
+    if (UI23.UIUtils.isBeingEdited(targetElement)) {
       return;
     }
     const context = { box, styleProperty, computedStyle, keyDownHandler: () => {
@@ -24984,8 +25771,8 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
     context.keyDownHandler = boundKeyDown;
     targetElement.addEventListener("keydown", boundKeyDown, false);
     this.#isEditingMetrics = true;
-    const config = new UI20.InplaceEditor.Config(this.#editingCommitted.bind(this), this.editingCancelled.bind(this), context);
-    UI20.InplaceEditor.InplaceEditor.startEditing(targetElement, config);
+    const config = new UI23.InplaceEditor.Config(this.#editingCommitted.bind(this), this.editingCancelled.bind(this), context);
+    UI23.InplaceEditor.InplaceEditor.startEditing(targetElement, config);
     const selection = targetElement.getComponentSelection();
     selection?.selectAllChildren(targetElement);
   }
@@ -25000,7 +25787,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
       }
       return prefix + number + suffix;
     }
-    UI20.UIUtils.handleElementValueModifications(
+    UI23.UIUtils.handleElementValueModifications(
       event,
       element,
       finishHandler.bind(this),
@@ -25051,7 +25838,7 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
     const computedStyle = context.computedStyle;
     if (computedStyle.get("box-sizing") === "border-box" && (styleProperty === "width" || styleProperty === "height")) {
       if (!userInput.match(/px$/)) {
-        Common14.Console.Console.instance().error(
+        Common15.Console.Console.instance().error(
           "For elements with box-sizing: border-box, only absolute content area dimensions can be applied"
         );
         return;
@@ -25109,13 +25896,13 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
 // ../../front_end/panels/elements/PlatformFontsWidget.ts
 var PlatformFontsWidget_exports = {};
 __export(PlatformFontsWidget_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW14,
+  DEFAULT_VIEW: () => DEFAULT_VIEW16,
   PlatformFontsWidget: () => PlatformFontsWidget
 });
 import * as i18n38 from "../../core/i18n/i18n.js";
 import * as ComputedStyle2 from "../../models/computed_style/computed_style.js";
-import * as UI21 from "../../ui/legacy/legacy.js";
-import { html as html22, render as render16 } from "../../ui/lit/lit.js";
+import * as UI24 from "../../ui/legacy/legacy.js";
+import { html as html25, render as render18 } from "../../ui/lit/lit.js";
 
 // gen/front_end/panels/elements/platformFontsWidget.css.js
 var platformFontsWidget_css_default = `/**
@@ -25199,19 +25986,19 @@ var UIStrings19 = {
 };
 var str_19 = i18n38.i18n.registerUIStrings("panels/elements/PlatformFontsWidget.ts", UIStrings19);
 var i18nString18 = i18n38.i18n.getLocalizedString.bind(void 0, str_19);
-var DEFAULT_VIEW14 = (input, _output, target) => {
+var DEFAULT_VIEW16 = (input, _output, target) => {
   const isEmptySection = !input.platformFonts?.length;
-  render16(
-    html22`
+  render18(
+    html25`
     <style>${platformFontsWidget_css_default}</style>
     <div class="platform-fonts">
-      ${isEmptySection ? "" : html22`
+      ${isEmptySection ? "" : html25`
         <div class="title">${i18nString18(UIStrings19.renderedFonts)}</div>
         <div class="stats-section">
           ${input.platformFonts?.map((platformFont) => {
       const fontOrigin = platformFont.isCustomFont ? i18nString18(UIStrings19.networkResource) : i18nString18(UIStrings19.localFile);
       const usage = platformFont.glyphCount;
-      return html22`
+      return html25`
               <div class="font-stats-item">
                 <div><span class="font-property-name">${i18nString18(UIStrings19.familyName)}</span>: ${platformFont.familyName}</div>
                 <div><span class="font-property-name">${i18nString18(UIStrings19.postScriptName)}</span>: ${platformFont.postScriptName}</div>
@@ -25225,10 +26012,10 @@ var DEFAULT_VIEW14 = (input, _output, target) => {
     target
   );
 };
-var PlatformFontsWidget = class extends UI21.Widget.VBox {
+var PlatformFontsWidget = class extends UI24.Widget.VBox {
   #view;
   #sharedModel = null;
-  constructor(element, view = DEFAULT_VIEW14) {
+  constructor(element, view = DEFAULT_VIEW16) {
     super(element, { useShadowDom: true });
     this.#view = view;
   }
@@ -25353,7 +26140,7 @@ var SidebarPaneTabId = /* @__PURE__ */ ((SidebarPaneTabId2) => {
   return SidebarPaneTabId2;
 })(SidebarPaneTabId || {});
 var elementsPanelInstance;
-var ElementsPanel = class _ElementsPanel extends UI22.Panel.Panel {
+var ElementsPanel = class _ElementsPanel extends UI25.Panel.Panel {
   splitWidget;
   #searchableView;
   mainContainer;
@@ -25403,15 +26190,15 @@ var ElementsPanel = class _ElementsPanel extends UI22.Panel.Panel {
   constructor(targetManager, settings) {
     super("elements");
     this.#targetManager = targetManager ?? SDK18.TargetManager.TargetManager.instance();
-    this.#settings = settings ?? Common15.Settings.Settings.instance();
+    this.#settings = settings ?? Common16.Settings.Settings.instance();
     this.registerRequiredCSS(elementsPanel_css_default);
-    this.splitWidget = new UI22.SplitWidget.SplitWidget(true, true, "elements-panel-split-view-state", 325, 325);
+    this.splitWidget = new UI25.SplitWidget.SplitWidget(true, true, "elements-panel-split-view-state", 325, 325);
     this.splitWidget.addEventListener(
-      UI22.SplitWidget.Events.SIDEBAR_SIZE_CHANGED,
+      UI25.SplitWidget.Events.SIDEBAR_SIZE_CHANGED,
       this.updateTreeOutlineVisibleWidth.bind(this)
     );
     this.splitWidget.show(this.element);
-    this.#searchableView = new UI22.SearchableView.SearchableView(this, null);
+    this.#searchableView = new UI25.SearchableView.SearchableView(this, null);
     this.#searchableView.setMinimalSearchQuerySize(0);
     this.#searchableView.setMinimumSize(25, 28);
     this.#searchableView.setPlaceholder(i18nString19(UIStrings20.findByStringSelectorOrXpath));
@@ -25422,8 +26209,8 @@ var ElementsPanel = class _ElementsPanel extends UI22.Panel.Panel {
     this.mainContainer.appendChild(this.domTreeContainer);
     stackElement.appendChild(this.mainContainer);
     stackElement.appendChild(crumbsContainer);
-    UI22.ARIAUtils.markAsMain(this.domTreeContainer);
-    UI22.ARIAUtils.setLabel(this.domTreeContainer, i18nString19(UIStrings20.domTreeExplorer));
+    UI25.ARIAUtils.markAsMain(this.domTreeContainer);
+    UI25.ARIAUtils.setLabel(this.domTreeContainer, i18nString19(UIStrings20.domTreeExplorer));
     this.splitWidget.setMainWidget(this.#searchableView);
     this.splitMode = null;
     this.mainContainer.id = "main-content";
@@ -25442,13 +26229,13 @@ var ElementsPanel = class _ElementsPanel extends UI22.Panel.Panel {
     });
     this.breadcrumbs.show(crumbsContainer);
     this.#computedStyleModel = new ComputedStyle3.ComputedStyleModel.ComputedStyleModel(
-      UI22.Context.Context.instance().flavor(SDK18.DOMModel.DOMNode)
+      UI25.Context.Context.instance().flavor(SDK18.DOMModel.DOMNode)
     );
-    UI22.Context.Context.instance().addFlavorChangeListener(SDK18.DOMModel.DOMNode, (event) => {
+    UI25.Context.Context.instance().addFlavorChangeListener(SDK18.DOMModel.DOMNode, (event) => {
       this.evaluateTrackingComputedStyleUpdatesForNode();
       this.#computedStyleModel.node = event.data;
     });
-    UI22.Context.Context.instance().addFlavorChangeListener(
+    UI25.Context.Context.instance().addFlavorChangeListener(
       StylesSidebarPane,
       this.evaluateTrackingComputedStyleUpdatesForNode,
       this
@@ -25505,15 +26292,15 @@ var ElementsPanel = class _ElementsPanel extends UI22.Panel.Panel {
     if (selectedTabId === "computed" /* COMPUTED */) {
       return true;
     }
-    return selectedTabId === "styles" /* STYLES */ && this.#stylesSplitWidget?.showMode() === UI22.SplitWidget.ShowMode.BOTH;
+    return selectedTabId === "styles" /* STYLES */ && this.#stylesSplitWidget?.showMode() === UI25.SplitWidget.ShowMode.BOTH;
   }
   evaluateTrackingComputedStyleUpdatesForNode() {
-    const selectedNode = UI22.Context.Context.instance().flavor(SDK18.DOMModel.DOMNode);
+    const selectedNode = UI25.Context.Context.instance().flavor(SDK18.DOMModel.DOMNode);
     if (!selectedNode) {
       return;
     }
     const isComputedStyleWidgetVisible = this.#isComputedStylePaneVisible();
-    const isStylesTabVisible = Boolean(UI22.Context.Context.instance().flavor(StylesSidebarPane));
+    const isStylesTabVisible = Boolean(UI25.Context.Context.instance().flavor(StylesSidebarPane));
     const shouldTrackComputedStyleUpdates = isComputedStyleWidgetVisible || isStylesTabVisible && Root5.Runtime.hostConfig.devToolsAnimationStylesInStylesTab?.enabled;
     void selectedNode.domModel()?.cssModel()?.trackComputedStyleUpdatesForNode(
       shouldTrackComputedStyleUpdates ? selectedNode.id : void 0
@@ -25531,7 +26318,7 @@ var ElementsPanel = class _ElementsPanel extends UI22.Panel.Panel {
   showAccessibilityTree() {
     if (this.accessibilityTreeView) {
       this.splitWidget.setMainWidget(this.accessibilityTreeView);
-      const toggleAction = UI22.ActionRegistry.ActionRegistry.instance().getAction("elements.toggle-a11y-tree");
+      const toggleAction = UI25.ActionRegistry.ActionRegistry.instance().getAction("elements.toggle-a11y-tree");
       if (toggleAction) {
         toggleAction.setToggled(true);
       }
@@ -25539,7 +26326,7 @@ var ElementsPanel = class _ElementsPanel extends UI22.Panel.Panel {
   }
   showDOMTree() {
     this.splitWidget.setMainWidget(this.#searchableView);
-    const toggleAction = UI22.ActionRegistry.ActionRegistry.instance().getAction("elements.toggle-a11y-tree");
+    const toggleAction = UI25.ActionRegistry.ActionRegistry.instance().getAction("elements.toggle-a11y-tree");
     if (toggleAction) {
       toggleAction.setToggled(false);
     }
@@ -25574,8 +26361,8 @@ var ElementsPanel = class _ElementsPanel extends UI22.Panel.Panel {
   resolveLocation(_locationName) {
     return this.sidebarPaneView || null;
   }
-  showToolbarPane(widget9, toggle5) {
-    this.stylesWidget.showToolbarPane(widget9, toggle5);
+  showToolbarPane(widget10, toggle5) {
+    this.stylesWidget.showToolbarPane(widget10, toggle5);
   }
   modelAdded(domModel) {
     this.setupStyleTracking(domModel.cssModel());
@@ -25645,7 +26432,7 @@ ${node.simpleSelector()} {}`, false);
   }
   wasShown() {
     super.wasShown();
-    UI22.Context.Context.instance().setFlavor(_ElementsPanel, this);
+    UI25.Context.Context.instance().setFlavor(_ElementsPanel, this);
     this.#domTreeWidget.show(this.domTreeContainer);
     this.evaluateTrackingComputedStyleUpdatesForNode();
   }
@@ -25653,7 +26440,7 @@ ${node.simpleSelector()} {}`, false);
     SDK18.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK18.TargetManager.TargetManager.instance());
     this.#domTreeWidget.detach();
     super.willHide();
-    UI22.Context.Context.instance().setFlavor(_ElementsPanel, null);
+    UI25.Context.Context.instance().setFlavor(_ElementsPanel, null);
   }
   wasHidden() {
     super.wasHidden();
@@ -25676,7 +26463,7 @@ ${node.simpleSelector()} {}`, false);
     if (selectedNode && this.accessibilityTreeView) {
       void this.accessibilityTreeView.selectedNodeChanged(selectedNode);
     }
-    UI22.Context.Context.instance().setFlavor(SDK18.DOMModel.DOMNode, selectedNode);
+    UI25.Context.Context.instance().setFlavor(SDK18.DOMModel.DOMNode, selectedNode);
     if (!selectedNode) {
       return;
     }
@@ -25692,7 +26479,7 @@ ${node.simpleSelector()} {}`, false);
     const nodeFrameId = selectedNode.frameId();
     for (const context of executionContexts) {
       if (context.frameId === nodeFrameId) {
-        UI22.Context.Context.instance().setFlavor(SDK18.RuntimeModel.ExecutionContext, context);
+        UI25.Context.Context.instance().setFlavor(SDK18.RuntimeModel.ExecutionContext, context);
         break;
       }
     }
@@ -25946,7 +26733,7 @@ ${node.simpleSelector()} {}`, false);
     }
     this.sidebarPaneView.tabbedPane().selectTab(tabId);
     if (this.isHidden()) {
-      void UI22.ViewManager.ViewManager.instance().showView("elements");
+      void UI25.ViewManager.ViewManager.instance().showView("elements");
     }
   }
   updateBreadcrumbIfNeeded() {
@@ -25974,7 +26761,7 @@ ${node.simpleSelector()} {}`, false);
       void this.accessibilityTreeView.revealAndSelectNode(nodeToReveal);
     }
     if (showPanel) {
-      await UI22.ViewManager.ViewManager.instance().showView("elements", false, !focusNode);
+      await UI25.ViewManager.ViewManager.instance().showView("elements", false, !focusNode);
     }
     this.selectDOMNode(node, focusNode);
     delete this.omitDefaultSelection;
@@ -25989,7 +26776,7 @@ ${node.simpleSelector()} {}`, false);
     const { showPanel = true, focusNode = false } = opts ?? {};
     this.omitDefaultSelection = true;
     if (showPanel) {
-      await UI22.ViewManager.ViewManager.instance().showView("elements", false, !focusNode);
+      await UI25.ViewManager.ViewManager.instance().showView("elements", false, !focusNode);
     }
     this.selectDOMNode(nodeToReveal, focusNode);
     delete this.omitDefaultSelection;
@@ -26044,21 +26831,21 @@ ${node.simpleSelector()} {}`, false);
       null
       /* toggle */
     );
-    const matchedStylePanesWrapper = new UI22.Widget.VBox();
+    const matchedStylePanesWrapper = new UI25.Widget.VBox();
     matchedStylePanesWrapper.element.classList.add("style-panes-wrapper");
-    matchedStylePanesWrapper.element.setAttribute("jslog", `${VisualLogging16.pane("styles").track({ resize: true })}`);
+    matchedStylePanesWrapper.element.setAttribute("jslog", `${VisualLogging17.pane("styles").track({ resize: true })}`);
     this.stylesWidget.show(matchedStylePanesWrapper.element);
     this.setupTextSelectionHack(matchedStylePanesWrapper.element);
-    const computedStylePanesWrapper = new UI22.Widget.VBox();
+    const computedStylePanesWrapper = new UI25.Widget.VBox();
     computedStylePanesWrapper.element.classList.add("style-panes-wrapper", "computed-styles-pane-wrapper");
-    computedStylePanesWrapper.element.setAttribute("jslog", `${VisualLogging16.pane("computed").track({ resize: true })}`);
+    computedStylePanesWrapper.element.setAttribute("jslog", `${VisualLogging17.pane("computed").track({ resize: true })}`);
     this.#computedStyleWidget.element.classList.add("computed-styles-wrapper");
     this.#computedStyleWidget.show(computedStylePanesWrapper.element);
     const platformFontsWidget = new PlatformFontsWidget();
     platformFontsWidget.element.classList.add("platform-fonts-wrapper");
     platformFontsWidget.sharedModel = this.#computedStyleModel;
     platformFontsWidget.show(computedStylePanesWrapper.element);
-    const stylesSplitWidget = new UI22.SplitWidget.SplitWidget(
+    const stylesSplitWidget = new UI25.SplitWidget.SplitWidget(
       true,
       true,
       "elements.styles.sidebar.width",
@@ -26068,7 +26855,7 @@ ${node.simpleSelector()} {}`, false);
     stylesSplitWidget.setMainWidget(matchedStylePanesWrapper);
     stylesSplitWidget.hideSidebar();
     stylesSplitWidget.enableShowModeSaving();
-    stylesSplitWidget.addEventListener(UI22.SplitWidget.Events.SHOW_MODE_CHANGED, () => {
+    stylesSplitWidget.addEventListener(UI25.SplitWidget.Events.SHOW_MODE_CHANGED, () => {
       showMetricsWidgetInStylesPane();
       this.evaluateTrackingComputedStyleUpdatesForNode();
     });
@@ -26086,7 +26873,7 @@ ${node.simpleSelector()} {}`, false);
       this.stylesWidget.removeEventListener("StylesUpdateCompleted" /* STYLES_UPDATE_COMPLETED */, toggleMetricsWidget);
     };
     const showMetricsWidgetInStylesPane = () => {
-      const showMergedComputedPane = stylesSplitWidget.showMode() === UI22.SplitWidget.ShowMode.BOTH;
+      const showMergedComputedPane = stylesSplitWidget.showMode() === UI25.SplitWidget.ShowMode.BOTH;
       if (showMergedComputedPane) {
         showMetricsWidgetInComputedPane();
       } else {
@@ -26116,8 +26903,8 @@ ${node.simpleSelector()} {}`, false);
         showMetricsWidgetInStylesPane();
       }
     };
-    this.sidebarPaneView = UI22.ViewManager.ViewManager.instance().createTabbedLocation(
-      () => UI22.ViewManager.ViewManager.instance().showView("elements"),
+    this.sidebarPaneView = UI25.ViewManager.ViewManager.instance().createTabbedLocation(
+      () => UI25.ViewManager.ViewManager.instance().showView("elements"),
       "styles-pane-sidebar",
       true,
       true
@@ -26125,30 +26912,30 @@ ${node.simpleSelector()} {}`, false);
     const tabbedPane = this.sidebarPaneView.tabbedPane();
     tabbedPane.headerElement().setAttribute(
       "jslog",
-      `${VisualLogging16.toolbar("sidebar").track({ keydown: "ArrowUp|ArrowLeft|ArrowDown|ArrowRight|Enter|Space" })}`
+      `${VisualLogging17.toolbar("sidebar").track({ keydown: "ArrowUp|ArrowLeft|ArrowDown|ArrowRight|Enter|Space" })}`
     );
     if (this.splitMode !== "Vertical" /* VERTICAL */) {
       this.splitWidget.installResizer(tabbedPane.headerElement());
     }
     const headerElement = tabbedPane.headerElement();
-    UI22.ARIAUtils.markAsNavigation(headerElement);
-    UI22.ARIAUtils.setLabel(headerElement, i18nString19(UIStrings20.sidePanelToolbar));
+    UI25.ARIAUtils.markAsNavigation(headerElement);
+    UI25.ARIAUtils.setLabel(headerElement, i18nString19(UIStrings20.sidePanelToolbar));
     const contentElement = tabbedPane.tabbedPaneContentElement();
-    UI22.ARIAUtils.markAsComplementary(contentElement);
-    UI22.ARIAUtils.setLabel(contentElement, i18nString19(UIStrings20.sidePanelContent));
-    const stylesView = new UI22.View.SimpleView({
+    UI25.ARIAUtils.markAsComplementary(contentElement);
+    UI25.ARIAUtils.setLabel(contentElement, i18nString19(UIStrings20.sidePanelContent));
+    const stylesView = new UI25.View.SimpleView({
       title: i18nString19(UIStrings20.styles),
       viewId: "styles" /* STYLES */
     });
     this.sidebarPaneView.appendView(stylesView);
     stylesView.element.classList.add("flex-auto");
     stylesSplitWidget.show(stylesView.element);
-    const computedView = new UI22.View.SimpleView({
+    const computedView = new UI25.View.SimpleView({
       title: i18nString19(UIStrings20.computed),
       viewId: "computed" /* COMPUTED */
     });
     computedView.element.classList.add("composite", "fill");
-    tabbedPane.addEventListener(UI22.TabbedPane.Events.TabSelected, tabSelected, this);
+    tabbedPane.addEventListener(UI25.TabbedPane.Events.TabSelected, tabSelected, this);
     this.sidebarPaneView.appendView(computedView);
     this.stylesViewToReveal = stylesView;
     this.sidebarPaneView.appendApplicableItems("elements-sidebar");
@@ -26334,7 +27121,7 @@ var ContextMenuProvider = class {
     }
     contextMenu.revealSection().appendItem(
       i18nString19(UIStrings20.openInElementsPanel),
-      () => Common15.Revealer.reveal(object),
+      () => Common16.Revealer.reveal(object),
       { jslogContext: "elements.reveal-node" }
     );
   }
@@ -26346,12 +27133,12 @@ var DOMNodeRevealer = class {
     panel.cancelPendingRestoration();
     return new Promise(revealPromise).catch((reason) => {
       let message;
-      if (Platform10.UserVisibleError.isUserVisibleError(reason)) {
+      if (Platform12.UserVisibleError.isUserVisibleError(reason)) {
         message = reason.message;
       } else {
         message = i18nString19(UIStrings20.nodeCannotBeFoundInTheCurrent);
       }
-      Common15.Console.Console.instance().warn(message);
+      Common16.Console.Console.instance().warn(message);
       throw reason;
     });
     function revealPromise(resolve, reject) {
@@ -26369,7 +27156,7 @@ var DOMNodeRevealer = class {
           void domModel.pushObjectAsNodeToFrontend(node).then(checkRemoteObjectThenReveal);
         } else {
           const msg = i18nString19(UIStrings20.nodeCannotBeFoundInTheCurrent);
-          reject(new Platform10.UserVisibleError.UserVisibleError(msg));
+          reject(new Platform12.UserVisibleError.UserVisibleError(msg));
         }
       }
       function onNodeResolved(resolvedNode) {
@@ -26382,7 +27169,7 @@ var DOMNodeRevealer = class {
         const isDocument = node instanceof SDK18.DOMModel.DOMDocument;
         if (!isDocument && isDetached) {
           const msg2 = i18nString19(UIStrings20.nodeCannotBeFoundInTheCurrent);
-          reject(new Platform10.UserVisibleError.UserVisibleError(msg2));
+          reject(new Platform12.UserVisibleError.UserVisibleError(msg2));
           return;
         }
         if (resolvedNode) {
@@ -26392,12 +27179,12 @@ var DOMNodeRevealer = class {
           return;
         }
         const msg = i18nString19(UIStrings20.nodeCannotBeFoundInTheCurrent);
-        reject(new Platform10.UserVisibleError.UserVisibleError(msg));
+        reject(new Platform12.UserVisibleError.UserVisibleError(msg));
       }
       function checkRemoteObjectThenReveal(resolvedNode) {
         if (!resolvedNode) {
           const msg = i18nString19(UIStrings20.theRemoteObjectCouldNotBe);
-          reject(new Platform10.UserVisibleError.UserVisibleError(msg));
+          reject(new Platform12.UserVisibleError.UserVisibleError(msg));
           return;
         }
         onNodeResolved(resolvedNode);
@@ -26405,7 +27192,7 @@ var DOMNodeRevealer = class {
       function checkDeferredDOMNodeThenReveal(resolvedNode) {
         if (!resolvedNode) {
           const msg = i18nString19(UIStrings20.theDeferredDomNodeCouldNotBe);
-          reject(new Platform10.UserVisibleError.UserVisibleError(msg));
+          reject(new Platform12.UserVisibleError.UserVisibleError(msg));
           return;
         }
         onNodeResolved(resolvedNode);
@@ -26461,7 +27248,7 @@ var ElementsActionDelegate = class {
         ElementsPanel.instance().selectAndShowSidebarTab("computed" /* COMPUTED */);
         return true;
       case "elements.toggle-eye-dropper": {
-        const colorSwatchPopoverIcon = UI22.Context.Context.instance().flavor(ColorSwatchPopoverIcon);
+        const colorSwatchPopoverIcon = UI25.Context.Context.instance().flavor(ColorSwatchPopoverIcon);
         if (!colorSwatchPopoverIcon) {
           return false;
         }
@@ -26500,7 +27287,7 @@ var InspectElementModeController = class _InspectElementModeController {
   #mode;
   #showDetailedInspectTooltipSetting;
   constructor() {
-    this.#toggleSearchAction = UI23.ActionRegistry.ActionRegistry.instance().getAction("elements.toggle-element-search");
+    this.#toggleSearchAction = UI26.ActionRegistry.ActionRegistry.instance().getAction("elements.toggle-element-search");
     this.#mode = Overlay.InspectMode.None;
     SDK19.TargetManager.TargetManager.instance().addEventListener(
       SDK19.TargetManager.Events.SUSPEND_STATE_CHANGED,
@@ -26516,12 +27303,12 @@ var InspectElementModeController = class _InspectElementModeController {
     );
     SDK19.OverlayModel.OverlayModel.setInspectNodeHandler(this.#inspectNode.bind(this));
     SDK19.TargetManager.TargetManager.instance().observeModels(SDK19.OverlayModel.OverlayModel, this, { scoped: true });
-    this.#showDetailedInspectTooltipSetting = Common16.Settings.Settings.instance().resolve(
+    this.#showDetailedInspectTooltipSetting = Common17.Settings.Settings.instance().resolve(
       SettingsUI8.ElementsSettings.showDetailedInspectTooltipSettingDescriptor
     );
     this.#showDetailedInspectTooltipSetting.addChangeListener(this.#showDetailedInspectTooltipChanged.bind(this));
     document.addEventListener("keydown", (event) => {
-      if (event.keyCode !== UI23.KeyboardShortcut.Keys.Esc.code) {
+      if (event.keyCode !== UI26.KeyboardShortcut.Keys.Esc.code) {
         return;
       }
       if (!this.#isInInspectElementMode()) {
@@ -26529,7 +27316,7 @@ var InspectElementModeController = class _InspectElementModeController {
       }
       this.#setMode(Overlay.InspectMode.None);
       event.consume(true);
-      void VisualLogging17.logKeyDown(null, event, "cancel-inspect-mode");
+      void VisualLogging18.logKeyDown(null, event, "cancel-inspect-mode");
     }, true);
   }
   static instance({ forceNew } = { forceNew: false }) {
@@ -26554,7 +27341,7 @@ var InspectElementModeController = class _InspectElementModeController {
     if (this.#isInInspectElementMode()) {
       mode = Overlay.InspectMode.None;
     } else {
-      mode = Common16.Settings.Settings.instance().resolve(SettingsUI8.ElementsSettings.showUAShadowDOMSettingDescriptor).get() ? Overlay.InspectMode.SearchForUAShadowDOM : Overlay.InspectMode.SearchForNode;
+      mode = Common17.Settings.Settings.instance().resolve(SettingsUI8.ElementsSettings.showUAShadowDOMSettingDescriptor).get() ? Overlay.InspectMode.SearchForUAShadowDOM : Overlay.InspectMode.SearchForNode;
     }
     this.#setMode(mode);
   }
@@ -26563,7 +27350,7 @@ var InspectElementModeController = class _InspectElementModeController {
   }
   #onExitedInspectMode(event) {
     const { reason, modifiers = 0 } = event.data;
-    if (reason === SDK19.OverlayModel.InspectModeExitReason.NODE_INSPECTED && (modifiers & ALT_MODIFIER) !== 0 && !UI23.Context.Context.instance().flavor(Common16.ReturnToPanel.ReturnToPanelFlavor)) {
+    if (reason === SDK19.OverlayModel.InspectModeExitReason.NODE_INSPECTED && (modifiers & ALT_MODIFIER) !== 0 && !UI26.Context.Context.instance().flavor(Common17.ReturnToPanel.ReturnToPanelFlavor)) {
       return;
     }
     this.#setMode(Overlay.InspectMode.None);
@@ -26589,11 +27376,11 @@ var InspectElementModeController = class _InspectElementModeController {
     this.#toggleSearchAction.setToggled(false);
   }
   #inspectNode(node) {
-    const returnToPanel = UI23.Context.Context.instance().flavor(Common16.ReturnToPanel.ReturnToPanelFlavor);
-    UI23.Context.Context.instance().setFlavor(Common16.ReturnToPanel.ReturnToPanelFlavor, null);
+    const returnToPanel = UI26.Context.Context.instance().flavor(Common17.ReturnToPanel.ReturnToPanelFlavor);
+    UI26.Context.Context.instance().setFlavor(Common17.ReturnToPanel.ReturnToPanelFlavor, null);
     if (returnToPanel) {
       return ElementsPanel.instance().revealAndSelectNode(node, { showPanel: false, highlightInOverlay: false }).then(() => {
-        void UI23.ViewManager.ViewManager.instance().showView(returnToPanel.viewId, false, false);
+        void UI26.ViewManager.ViewManager.instance().showView(returnToPanel.viewId, false, false);
       });
     }
     return ElementsPanel.instance().revealAndSelectNode(
@@ -26627,19 +27414,19 @@ var ToggleSearchActionDelegate = class {
 var EventListenersWidget_exports = {};
 __export(EventListenersWidget_exports, {
   ActionDelegate: () => ActionDelegate2,
-  DEFAULT_VIEW: () => DEFAULT_VIEW15,
+  DEFAULT_VIEW: () => DEFAULT_VIEW17,
   DispatchFilterBy: () => DispatchFilterBy,
   EventListenersWidget: () => EventListenersWidget
 });
-import * as Common17 from "../../core/common/common.js";
+import * as Common18 from "../../core/common/common.js";
 import * as i18n42 from "../../core/i18n/i18n.js";
 import * as SDK20 from "../../core/sdk/sdk.js";
-import * as UI24 from "../../ui/legacy/legacy.js";
-import { html as html23, render as render17 } from "../../ui/lit/lit.js";
+import * as UI27 from "../../ui/legacy/legacy.js";
+import { html as html26, render as render19 } from "../../ui/lit/lit.js";
 import * as SettingsUI9 from "../../ui/settings/settings.js";
-import * as VisualLogging18 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging19 from "../../ui/visual_logging/visual_logging.js";
 import * as EventListeners from "../event_listeners/event_listeners.js";
-var { bindToAction, bindToSetting: bindToSetting3 } = UI24.UIUtils;
+var { bindToAction, bindToSetting: bindToSetting3 } = UI27.UIUtils;
 var UIStrings21 = {
   /**
    * @description Title of show framework listeners setting in the Event listeners tab of the Elements panel.
@@ -26676,11 +27463,11 @@ var UIStrings21 = {
 };
 var str_21 = i18n42.i18n.registerUIStrings("panels/elements/EventListenersWidget.ts", UIStrings21);
 var i18nString20 = i18n42.i18n.getLocalizedString.bind(void 0, str_21);
-var { widget: widget7 } = UI24.Widget;
+var { widget: widget8 } = UI27.Widget;
 var eventListenersWidgetInstance;
-var DEFAULT_VIEW15 = (input, _output, target) => {
-  render17(html23`
-    <div jslog=${VisualLogging18.pane("elements.event-listeners").track({ resize: true })}>
+var DEFAULT_VIEW17 = (input, _output, target) => {
+  render19(html26`
+    <div jslog=${VisualLogging19.pane("elements.event-listeners").track({ resize: true })}>
       <devtools-toolbar class="event-listener-toolbar" role="presentation">
         <devtools-button ${bindToAction(input.refreshEventListenersActionName)}></devtools-button>
         <devtools-checkbox title=${i18nString20(UIStrings21.showListenersOnTheAncestors)}
@@ -26690,9 +27477,9 @@ var DEFAULT_VIEW15 = (input, _output, target) => {
         <select class="dispatch-filter"
           title=${i18nString20(UIStrings21.eventListenersCategory)}
           aria-label=${i18nString20(UIStrings21.eventListenersCategory)}
-          jslog=${VisualLogging18.filterDropdown().track({ change: true })}
+          jslog=${VisualLogging19.filterDropdown().track({ change: true })}
           @change=${(e) => input.onDispatchFilterTypeChange(e.target.value)}>
-          ${input.dispatchFilters.map((filter) => html23`
+          ${input.dispatchFilters.map((filter) => html26`
             <option value=${filter.value} .selected=${filter.value === input.selectedDispatchFilter}>
               ${filter.name}
             </option>`)}
@@ -26702,32 +27489,32 @@ var DEFAULT_VIEW15 = (input, _output, target) => {
           ${i18nString20(UIStrings21.frameworkListeners)}
         </devtools-checkbox>
       </devtools-toolbar>
-      ${widget7(EventListeners.EventListenersView.EventListenersView, {
+      ${widget8(EventListeners.EventListenersView.EventListenersView, {
     objects: input.eventListenerObjects,
     filter: input.filter
   })}
     </div>`, target);
 };
-var EventListenersWidget = class _EventListenersWidget extends UI24.Widget.VBox {
+var EventListenersWidget = class _EventListenersWidget extends UI27.Widget.VBox {
   #showForAncestorsSetting;
   #dispatchFilterBySetting;
   #showFrameworkListenersSetting;
   #lastRequestedNode;
   #view;
-  constructor(view = DEFAULT_VIEW15) {
+  constructor(view = DEFAULT_VIEW17) {
     super();
     this.#view = view;
-    this.#showForAncestorsSetting = Common17.Settings.Settings.instance().resolve(
+    this.#showForAncestorsSetting = Common18.Settings.Settings.instance().resolve(
       SettingsUI9.ElementsSettings.showEventListenersForAncestorsSettingDescriptor
     );
     this.#showForAncestorsSetting.addChangeListener(this.requestUpdate.bind(this));
-    this.#dispatchFilterBySetting = Common17.Settings.Settings.instance().createSetting("event-listener-dispatch-filter-type", DispatchFilterBy.All);
+    this.#dispatchFilterBySetting = Common18.Settings.Settings.instance().createSetting("event-listener-dispatch-filter-type", DispatchFilterBy.All);
     this.#dispatchFilterBySetting.addChangeListener(this.requestUpdate.bind(this));
-    this.#showFrameworkListenersSetting = Common17.Settings.Settings.instance().resolve(
+    this.#showFrameworkListenersSetting = Common18.Settings.Settings.instance().resolve(
       SettingsUI9.ElementsSettings.showFrameworkListenersSettingDescriptor
     );
     this.#showFrameworkListenersSetting.addChangeListener(this.requestUpdate.bind(this));
-    UI24.Context.Context.instance().addFlavorChangeListener(SDK20.DOMModel.DOMNode, this.requestUpdate.bind(this));
+    UI27.Context.Context.instance().addFlavorChangeListener(SDK20.DOMModel.DOMNode, this.requestUpdate.bind(this));
     this.requestUpdate();
   }
   static instance(opts = { forceNew: null }) {
@@ -26763,7 +27550,7 @@ var EventListenersWidget = class _EventListenersWidget extends UI24.Widget.VBox 
       this.#lastRequestedNode.domModel().runtimeModel().releaseObjectGroup(objectGroupName);
       this.#lastRequestedNode = void 0;
     }
-    const node = UI24.Context.Context.instance().flavor(SDK20.DOMModel.DOMNode);
+    const node = UI27.Context.Context.instance().flavor(SDK20.DOMModel.DOMNode);
     if (node) {
       this.#lastRequestedNode = node;
       const selectedNodeOnly = !this.#showForAncestorsSetting.get();
@@ -26782,12 +27569,12 @@ var EventListenersWidget = class _EventListenersWidget extends UI24.Widget.VBox 
     this.#view(input, void 0, this.contentElement);
   }
   wasShown() {
-    UI24.Context.Context.instance().setFlavor(_EventListenersWidget, this);
+    UI27.Context.Context.instance().setFlavor(_EventListenersWidget, this);
     super.wasShown();
   }
   willHide() {
     super.willHide();
-    UI24.Context.Context.instance().setFlavor(_EventListenersWidget, null);
+    UI27.Context.Context.instance().setFlavor(_EventListenersWidget, null);
   }
   #windowObjectInNodeContext(node) {
     const executionContexts = node.domModel().runtimeModel().executionContexts();
@@ -26844,19 +27631,19 @@ var ActionDelegate2 = class {
 // ../../front_end/panels/elements/PropertiesWidget.ts
 var PropertiesWidget_exports = {};
 __export(PropertiesWidget_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW16,
+  DEFAULT_VIEW: () => DEFAULT_VIEW18,
   PropertiesWidget: () => PropertiesWidget
 });
 import "../../ui/legacy/legacy.js";
-import * as Common18 from "../../core/common/common.js";
+import * as Common19 from "../../core/common/common.js";
 import * as Host8 from "../../core/host/host.js";
 import * as i18n44 from "../../core/i18n/i18n.js";
-import * as Platform11 from "../../core/platform/platform.js";
+import * as Platform13 from "../../core/platform/platform.js";
 import * as SDK21 from "../../core/sdk/sdk.js";
 import * as ObjectUI from "../../ui/legacy/components/object_ui/object_ui.js";
-import * as UI25 from "../../ui/legacy/legacy.js";
-import { html as html24, nothing as nothing11, render as render18 } from "../../ui/lit/lit.js";
-import * as VisualLogging19 from "../../ui/visual_logging/visual_logging.js";
+import * as UI28 from "../../ui/legacy/legacy.js";
+import { html as html27, nothing as nothing12, render as render20 } from "../../ui/lit/lit.js";
+import * as VisualLogging20 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/propertiesWidget.css.js
 var propertiesWidget_css_default = `/*
@@ -26878,8 +27665,8 @@ var propertiesWidget_css_default = `/*
 
 // ../../front_end/panels/elements/PropertiesWidget.ts
 var OBJECT_GROUP_NAME = "properties-sidebar-pane";
-var { bindToSetting: bindToSetting4 } = UI25.UIUtils;
-var { widget: widget8, widgetRef: widgetRef2 } = UI25.Widget;
+var { bindToSetting: bindToSetting4 } = UI28.UIUtils;
+var { widget: widget9, widgetRef: widgetRef2 } = UI28.Widget;
 var UIStrings22 = {
   /**
    * @description Text on the checkbox in the Properties tab of the Elements panel, which controls whether
@@ -26901,10 +27688,10 @@ var UIStrings22 = {
 };
 var str_22 = i18n44.i18n.registerUIStrings("panels/elements/PropertiesWidget.ts", UIStrings22);
 var i18nString21 = i18n44.i18n.getLocalizedString.bind(void 0, str_22);
-var DEFAULT_VIEW16 = (input, _output, target) => {
-  render18(html24`
+var DEFAULT_VIEW18 = (input, _output, target) => {
+  render20(html27`
     <style>${propertiesWidget_css_default}</style>
-    <div jslog=${VisualLogging19.pane("element-properties").track({ resize: true })}>
+    <div jslog=${VisualLogging20.pane("element-properties").track({ resize: true })}>
       <div class="hbox properties-widget-toolbar">
         <devtools-toolbar class="styles-pane-toolbar" role="presentation">
           <devtools-toolbar-input
@@ -26919,13 +27706,13 @@ var DEFAULT_VIEW16 = (input, _output, target) => {
           </devtools-checkbox>
         </devtools-toolbar>
       </div>
-      ${input.objectTree && input.allChildrenFiltered ? html24`
+      ${input.objectTree && input.allChildrenFiltered ? html27`
         <div class="gray-info-message">${i18nString21(UIStrings22.noMatchingProperty)}</div>
-      ` : nothing11}
-      <devtools-tree show-selection-on-keyboard-focus .template=${html24`
+      ` : nothing12}
+      <devtools-tree show-selection-on-keyboard-focus .template=${html27`
         <style>${ObjectUI.ObjectPropertiesSection.objectValueStyles}</style>
         <style>${ObjectUI.ObjectPropertiesSection.objectPropertiesSectionStyles}</style>
-        <ul role=tree open class="source-code object-properties-section" ${widget8(ObjectUI.ObjectPropertiesSection.ObjectTreeWidget, {
+        <ul role=tree open class="source-code object-properties-section" ${widget9(ObjectUI.ObjectPropertiesSection.ObjectTreeWidget, {
     objectTree: input.objectTree ?? void 0,
     skipProto: true,
     skipGettersAndSetters: true
@@ -26935,12 +27722,12 @@ var DEFAULT_VIEW16 = (input, _output, target) => {
       `}></devtools-tree>
     </div>`, target);
 };
-var getShowAllPropertiesSetting = () => Common18.Settings.Settings.instance().createSetting(
+var getShowAllPropertiesSetting = () => Common19.Settings.Settings.instance().createSetting(
   "show-all-properties",
   /* defaultValue */
   false
 );
-var PropertiesWidget = class extends UI25.Widget.VBox {
+var PropertiesWidget = class extends UI28.Widget.VBox {
   #showAllPropertiesSetting;
   #filterRegex = null;
   #lastRequestedNode = null;
@@ -26973,7 +27760,7 @@ var PropertiesWidget = class extends UI25.Widget.VBox {
       this
     );
   }
-  constructor(view = DEFAULT_VIEW16) {
+  constructor(view = DEFAULT_VIEW18) {
     super({ useShadowDom: true });
     this.#showAllPropertiesSetting = getShowAllPropertiesSetting();
     this.#showAllPropertiesSetting.addChangeListener(this.#onFilterChanged.bind(this));
@@ -27005,7 +27792,7 @@ var PropertiesWidget = class extends UI25.Widget.VBox {
       this,
       { scoped: true }
     );
-    UI25.Context.Context.instance().addFlavorChangeListener(SDK21.DOMModel.DOMNode, this.#setNode, this);
+    UI28.Context.Context.instance().addFlavorChangeListener(SDK21.DOMModel.DOMNode, this.#setNode, this);
     this.#view = view;
     this.requestUpdate();
   }
@@ -27019,7 +27806,7 @@ var PropertiesWidget = class extends UI25.Widget.VBox {
       } catch {
       }
     }
-    return new RegExp(Platform11.StringUtilities.escapeForRegExp(text), "i");
+    return new RegExp(Platform13.StringUtilities.escapeForRegExp(text), "i");
   }
   #onFilterChanged(event) {
     if ("detail" in event) {
@@ -27051,7 +27838,7 @@ var PropertiesWidget = class extends UI25.Widget.VBox {
     }
     this.#pendingNodeUpdate = false;
     this.#lastRequestedNode?.domModel().runtimeModel().releaseObjectGroup(OBJECT_GROUP_NAME);
-    this.#lastRequestedNode = UI25.Context.Context.instance().flavor(SDK21.DOMModel.DOMNode);
+    this.#lastRequestedNode = UI28.Context.Context.instance().flavor(SDK21.DOMModel.DOMNode);
     this.#objectTree?.removeEventListener(
       ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase.Events.NODE_EXPANDED,
       this.#onNodeExpanded,
@@ -27115,15 +27902,15 @@ __export(ClassesPaneWidget_exports, {
   ButtonProvider: () => ButtonProvider4,
   ClassNamePrompt: () => ClassNamePrompt,
   ClassesPaneWidget: () => ClassesPaneWidget,
-  DEFAULT_VIEW: () => DEFAULT_VIEW17
+  DEFAULT_VIEW: () => DEFAULT_VIEW19
 });
-import * as Common19 from "../../core/common/common.js";
+import * as Common20 from "../../core/common/common.js";
 import * as i18n46 from "../../core/i18n/i18n.js";
-import * as Platform12 from "../../core/platform/platform.js";
+import * as Platform14 from "../../core/platform/platform.js";
 import * as SDK22 from "../../core/sdk/sdk.js";
-import * as UI26 from "../../ui/legacy/legacy.js";
-import { Directives as Directives10, html as html25, render as render19 } from "../../ui/lit/lit.js";
-import * as VisualLogging20 from "../../ui/visual_logging/visual_logging.js";
+import * as UI29 from "../../ui/legacy/legacy.js";
+import { Directives as Directives10, html as html28, render as render21 } from "../../ui/lit/lit.js";
+import * as VisualLogging21 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/classesPaneWidget.css.js
 var classesPaneWidget_css_default = `/**
@@ -27193,16 +27980,16 @@ var UIStrings23 = {
 var str_23 = i18n46.i18n.registerUIStrings("panels/elements/ClassesPaneWidget.ts", UIStrings23);
 var i18nString22 = i18n46.i18n.getLocalizedString.bind(void 0, str_23);
 var { ref: ref9, repeat: repeat7 } = Directives10;
-var DEFAULT_VIEW17 = (input, output, target) => {
+var DEFAULT_VIEW19 = (input, output, target) => {
   const onKeyDown = (event) => {
-    if (event.key === Platform12.KeyboardUtilities.ENTER_KEY && !event.isComposing) {
+    if (event.key === Platform14.KeyboardUtilities.ENTER_KEY && !event.isComposing) {
       event.consume();
       input.onCommit();
-    } else if (Platform12.KeyboardUtilities.isEscKey(event) && input.onCancel()) {
+    } else if (Platform14.KeyboardUtilities.isEscKey(event) && input.onCancel()) {
       event.consume(true);
     }
   };
-  render19(html25`
+  render21(html28`
     <style>${classesPaneWidget_css_default}</style>
     <div class="styles-element-classes-pane">
       <div class="title-container" @keydown=${onKeyDown}>
@@ -27211,18 +27998,18 @@ var DEFAULT_VIEW17 = (input, output, target) => {
   })}></div>
       </div>
       <div class="source-code styles-element-classes-container">
-        ${repeat7(input.classes, (item2) => item2.className, (item2) => html25`
+        ${repeat7(input.classes, (item2) => item2.className, (item2) => html28`
           <devtools-checkbox
               class="monospace"
               small
               .checked=${item2.enabled}
               title=${item2.className}
-              jslog=${VisualLogging20.toggle("element-class").track({ change: true })}
+              jslog=${VisualLogging21.toggle("element-class").track({ change: true })}
               @click=${(event) => input.onClick(item2.className, event.target.checked)}>${item2.className}</devtools-checkbox>`)}
       </div>
-    </div>`, target, { container: { attributes: { jslog: `${VisualLogging20.pane("elements-classes")}` } } });
+    </div>`, target, { container: { attributes: { jslog: `${VisualLogging21.pane("elements-classes")}` } } });
 };
-var ClassesPaneWidget = class extends UI26.Widget.Widget {
+var ClassesPaneWidget = class extends UI29.Widget.Widget {
   #view;
   #prompt;
   #promptAttached = false;
@@ -27230,7 +28017,7 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
   #pendingNodeClasses;
   #updateNodeThrottler;
   #previousTarget;
-  constructor(element, view = DEFAULT_VIEW17) {
+  constructor(element, view = DEFAULT_VIEW19) {
     super(element, {
       useShadowDom: true
     });
@@ -27238,7 +28025,7 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
     this.#prompt = new ClassNamePrompt(this.#nodeClasses.bind(this));
     this.#prompt.setAutocompletionTimeout(0);
     this.#prompt.renderAsBlock();
-    this.#prompt.addEventListener(UI26.TextPrompt.Events.TEXT_CHANGED, this.#onTextChanged, this);
+    this.#prompt.addEventListener(UI29.TextPrompt.Events.TEXT_CHANGED, this.#onTextChanged, this);
     SDK22.TargetManager.TargetManager.instance().addModelListener(
       SDK22.DOMModel.DOMModel,
       SDK22.DOMModel.Events.DOMMutated,
@@ -27248,9 +28035,9 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
     );
     this.#mutatingNodes = /* @__PURE__ */ new Set();
     this.#pendingNodeClasses = /* @__PURE__ */ new Map();
-    this.#updateNodeThrottler = new Common19.Throttler.Throttler(0);
+    this.#updateNodeThrottler = new Common20.Throttler.Throttler(0);
     this.#previousTarget = null;
-    UI26.Context.Context.instance().addFlavorChangeListener(SDK22.DOMModel.DOMNode, this.#onSelectedNodeChanged, this);
+    UI29.Context.Context.instance().addFlavorChangeListener(SDK22.DOMModel.DOMNode, this.#onSelectedNodeChanged, this);
   }
   #splitTextIntoClasses(text) {
     return text.split(/[,\s]/).map((className) => className.trim().replace(/^\./, "")).filter((className) => className.length);
@@ -27263,13 +28050,13 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
   }
   /** Discards the prompt text and returns whether there was any non-whitespace text to discard. */
   #onCancel() {
-    const hadText = !Platform12.StringUtilities.isWhitespace(this.#prompt.text());
+    const hadText = !Platform14.StringUtilities.isWhitespace(this.#prompt.text());
     this.#applyPromptText("");
     return hadText;
   }
   #applyPromptText(text) {
     this.#prompt.setText("");
-    const node = UI26.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
+    const node = UI29.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
     if (!node) {
       return;
     }
@@ -27283,12 +28070,12 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
     }
     const joinClassString = classNames.join(" ");
     const announcementString = classNames.length > 1 ? i18nString22(UIStrings23.classesSAdded, { PH1: joinClassString }) : i18nString22(UIStrings23.classSAdded, { PH1: joinClassString });
-    UI26.ARIAUtils.LiveAnnouncer.alert(announcementString);
+    UI29.ARIAUtils.LiveAnnouncer.alert(announcementString);
     this.#installNodeClasses(node);
     this.requestUpdate();
   }
   #onTextChanged() {
-    const node = UI26.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
+    const node = UI29.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
     if (!node) {
       return;
     }
@@ -27315,13 +28102,13 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
     this.performUpdate();
   }
   performUpdate() {
-    let node = UI26.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
+    let node = UI29.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
     if (node) {
       node = node.enclosingElementOrSelf();
     }
     const classes = node ? this.#nodeClasses(node) : /* @__PURE__ */ new Map();
     const keys = [...classes.keys()];
-    keys.sort(Platform12.StringUtilities.caseInsensetiveComparator);
+    keys.sort(Platform14.StringUtilities.caseInsensetiveComparator);
     const input = {
       classes: keys.map((className) => ({ className, enabled: Boolean(classes.get(className)) })),
       onCommit: this.#onCommit.bind(this),
@@ -27340,7 +28127,7 @@ var ClassesPaneWidget = class extends UI26.Widget.Widget {
     }
   }
   #onClick(className, enabled) {
-    const node = UI26.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
+    const node = UI29.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
     if (!node) {
       return;
     }
@@ -27406,14 +28193,14 @@ var ButtonProvider4 = class _ButtonProvider {
   #button;
   #view;
   constructor() {
-    this.#button = new UI26.Toolbar.ToolbarToggle(i18nString22(UIStrings23.elementClasses), "class");
+    this.#button = new UI29.Toolbar.ToolbarToggle(i18nString22(UIStrings23.elementClasses), "class");
     this.#button.element.style.setProperty("--dot-toggle-top", "12px");
     this.#button.element.style.setProperty("--dot-toggle-left", "18px");
     this.#button.element.setAttribute(
       "jslog",
-      `${VisualLogging20.toggleSubpane("elements-classes").track({ click: true })}`
+      `${VisualLogging21.toggleSubpane("elements-classes").track({ click: true })}`
     );
-    this.#button.addEventListener(UI26.Toolbar.ToolbarButton.Events.CLICK, this.#clicked, this);
+    this.#button.addEventListener(UI29.Toolbar.ToolbarButton.Events.CLICK, this.#clicked, this);
     this.#view = new ClassesPaneWidget();
   }
   static instance(opts = { forceNew: null }) {
@@ -27430,7 +28217,7 @@ var ButtonProvider4 = class _ButtonProvider {
     return this.#button;
   }
 };
-var ClassNamePrompt = class extends UI26.TextPrompt.TextPrompt {
+var ClassNamePrompt = class extends UI29.TextPrompt.TextPrompt {
   #nodeClasses;
   #selectedFrameId;
   #classNamesPromise;
@@ -27473,7 +28260,7 @@ var ClassNamePrompt = class extends UI26.TextPrompt.TextPrompt {
     if (!prefix || force) {
       this.#classNamesPromise = null;
     }
-    const selectedNode = UI26.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
+    const selectedNode = UI29.Context.Context.instance().flavor(SDK22.DOMModel.DOMNode);
     if (!selectedNode || !prefix && !force && !expression.trim()) {
       return [];
     }
@@ -27504,23 +28291,23 @@ var ClassNamePrompt = class extends UI26.TextPrompt.TextPrompt {
 // ../../front_end/panels/elements/StandaloneStylesContainer.ts
 var StandaloneStylesContainer_exports = {};
 __export(StandaloneStylesContainer_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW18,
+  DEFAULT_VIEW: () => DEFAULT_VIEW20,
   Events: () => Events2,
   StandaloneStylesContainer: () => StandaloneStylesContainer
 });
-import * as Common20 from "../../core/common/common.js";
+import * as Common21 from "../../core/common/common.js";
 import * as ComputedStyle4 from "../../models/computed_style/computed_style.js";
 import * as InlineEditor4 from "../../ui/legacy/components/inline_editor/inline_editor.js";
 import * as Components7 from "../../ui/legacy/components/utils/utils.js";
-import * as UI27 from "../../ui/legacy/legacy.js";
-import { html as html26, render as render20 } from "../../ui/lit/lit.js";
+import * as UI30 from "../../ui/legacy/legacy.js";
+import { html as html29, render as render22 } from "../../ui/lit/lit.js";
 import * as SettingsUI10 from "../../ui/settings/settings.js";
-import * as VisualLogging21 from "../../ui/visual_logging/visual_logging.js";
-var DEFAULT_VIEW18 = (input, _output, target) => {
-  render20(
-    html26`
+import * as VisualLogging22 from "../../ui/visual_logging/visual_logging.js";
+var DEFAULT_VIEW20 = (input, _output, target) => {
+  render22(
+    html29`
     <style>${stylesSidebarPane_css_default}</style>
-    <div class="style-panes-wrapper" jslog=${VisualLogging21.section("standalone-styles").track({
+    <div class="style-panes-wrapper" jslog=${VisualLogging22.section("standalone-styles").track({
       resize: true
     })}>
       <div class="styles-pane">
@@ -27535,8 +28322,8 @@ var Events2 = /* @__PURE__ */ ((Events3) => {
   Events3["STYLES_UPDATE_COMPLETED"] = "StylesUpdateCompleted";
   return Events3;
 })(Events2 || {});
-var StandaloneStylesContainerBase = Common20.ObjectWrapper.eventMixin(
-  UI27.Widget.VBox
+var StandaloneStylesContainerBase = Common21.ObjectWrapper.eventMixin(
+  UI30.Widget.VBox
 );
 var StandaloneStylesContainer = class extends StandaloneStylesContainerBase {
   activeCSSAngle = null;
@@ -27551,8 +28338,8 @@ var StandaloneStylesContainer = class extends StandaloneStylesContainerBase {
   #computedStyleModelInternal = new ComputedStyle4.ComputedStyleModel.ComputedStyleModel();
   #view;
   #filter = null;
-  #rebuildThrottler = new Common20.Throttler.Throttler(200);
-  constructor(element, view = DEFAULT_VIEW18) {
+  #rebuildThrottler = new Common21.Throttler.Throttler(200);
+  constructor(element, view = DEFAULT_VIEW20) {
     super(element, { useShadowDom: true });
     this.#view = view;
   }
@@ -27605,7 +28392,7 @@ var StandaloneStylesContainer = class extends StandaloneStylesContainerBase {
     this.#rebuildAndUpdate();
   }
   get webCustomData() {
-    if (!this.#webCustomData && Common20.Settings.Settings.instance().resolve(SettingsUI10.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor).get()) {
+    if (!this.#webCustomData && Common21.Settings.Settings.instance().resolve(SettingsUI10.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor).get()) {
       this.#webCustomData = WebCustomData.create();
     }
     return this.#webCustomData;
@@ -27798,6 +28585,10 @@ export {
   AccessibilityTreeUtils_exports as AccessibilityTreeUtils,
   AccessibilityTreeView_exports as AccessibilityTreeView,
   AdoptedStyleSheetTreeElement_exports as AdoptedStyleSheetTreeElement,
+  CSSAngle_exports as CSSAngle,
+  CSSAngleEditor_exports as CSSAngleEditor,
+  CSSAngleSwatch_exports as CSSAngleSwatch,
+  CSSAngleUtils_exports as CSSAngleUtils,
   CSSRuleValidator_exports as CSSRuleValidator,
   CSSShadowSwatch_exports as CSSShadowSwatch,
   CSSSpecificityBreakdown_exports as CSSSpecificityBreakdown,

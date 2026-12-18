@@ -2278,79 +2278,28 @@ var JSONView = class _JSONView extends UI5.Widget.VBox {
       propertiesMode: ObjectUI.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED,
       search: this.search
     });
+    const tree = this.objectTree;
     if (!this.startCollapsed) {
-      this.objectTree.expanded = true;
-      void this.#autoExpandInitial(this.objectTree);
+      tree.expanded = true;
     }
-    this.objectTree.addEventListener(
+    tree.addEventListener(
       ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase.Events.CHILDREN_CHANGED,
       this.#onChildrenChanged,
       this
     );
-    this.objectTree.addEventListener(
+    tree.addEventListener(
       ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase.Events.EXPANDED_CHANGED,
       this.#onChildrenChanged,
       this
     );
+    if (!this.startCollapsed) {
+      void ObjectUI.ObjectPropertiesSection.autoExpandObjectTree(tree, {
+        isCanceled: () => this.objectTree !== tree || this.#autoExpandCanceled
+      });
+    }
   }
-  static #AUTO_EXPAND_ROW_BUDGET = 30;
-  static #AUTO_EXPAND_MAX_DEPTH = 4;
   #autoExpandCanceled = false;
-  async #autoExpandInitial(tree) {
-    await tree.populateChildrenIfNeeded();
-    if (this.objectTree !== tree || !tree.expanded || this.#autoExpandCanceled) {
-      return;
-    }
-    const rootChildren = Array.from(tree.treeNodeChildren());
-    let visibleRows = Math.max(rootChildren.length, tree.arrayLength);
-    let frontier = rootChildren.filter((n) => n.hasChildren && n.canExpandRecursively);
-    for (let depth = 1; depth < _JSONView.#AUTO_EXPAND_MAX_DEPTH && frontier.length > 0; depth++) {
-      if (frontier.length === 1 && visibleRows <= _JSONView.#AUTO_EXPAND_ROW_BUDGET) {
-        const only = frontier[0];
-        await only.populateChildrenIfNeeded();
-        if (this.objectTree !== tree || !tree.expanded || this.#autoExpandCanceled) {
-          return;
-        }
-        const onlyChildren = Array.from(only.treeNodeChildren());
-        const added = Math.max(onlyChildren.length, only.arrayLength);
-        if (added > 1 && visibleRows + added > _JSONView.#AUTO_EXPAND_ROW_BUDGET) {
-          break;
-        }
-        only.expanded = true;
-        visibleRows += added;
-        frontier = onlyChildren.filter((n) => n.hasChildren && n.canExpandRecursively);
-        continue;
-      }
-      let addedRows = 0;
-      for (const node of frontier) {
-        await node.populateChildrenIfNeeded();
-        if (this.objectTree !== tree || !tree.expanded || this.#autoExpandCanceled) {
-          return;
-        }
-        const nodeChildren = Array.from(node.treeNodeChildren());
-        addedRows += Math.max(nodeChildren.length, node.arrayLength);
-        if (visibleRows + addedRows > _JSONView.#AUTO_EXPAND_ROW_BUDGET) {
-          break;
-        }
-      }
-      if (visibleRows + addedRows > _JSONView.#AUTO_EXPAND_ROW_BUDGET) {
-        break;
-      }
-      const nextFrontier = [];
-      for (const node of frontier) {
-        node.expanded = true;
-        for (const child of node.treeNodeChildren()) {
-          if (child.hasChildren && child.canExpandRecursively) {
-            nextFrontier.push(child);
-          }
-        }
-      }
-      visibleRows += addedRows;
-      frontier = nextFrontier;
-    }
-    tree.dispatchEventToListeners(ObjectUI.ObjectPropertiesSection.ObjectTreeNodeBase.Events.CHILDREN_CHANGED);
-    this.requestUpdate();
-  }
+  #searchGeneration = 0;
   #onChildrenChanged() {
     this.requestUpdate();
   }
@@ -2361,42 +2310,18 @@ var JSONView = class _JSONView extends UI5.Widget.VBox {
     }
     this.view({ objectTree: this.objectTree, parsedJSON: this.#parsedJSON }, void 0, this.contentElement);
   }
-  static #MAX_SEARCH_NODES = 1e4;
-  async #populateForSearch(root) {
-    const queue = [root];
-    let visited = 0;
-    while (queue.length > 0 && visited < _JSONView.#MAX_SEARCH_NODES) {
-      const node = queue.shift();
-      if (!node || !node.canExpandRecursively) {
-        continue;
-      }
-      visited++;
-      await node.populateChildrenIfNeeded();
-      for (const child of node.treeNodeChildren()) {
-        if (child.hasChildren) {
-          queue.push(child);
-        }
-      }
-    }
-  }
   jumpToMatch() {
     if (this.searchableView) {
       this.search.updateSearchableView(this.searchableView);
     }
     const currentMatch = this.search.currentMatch();
     if (currentMatch) {
-      let current = currentMatch.node.parent;
-      while (current) {
-        if (current instanceof ObjectUI.ObjectPropertiesSection.ObjectTreeNode) {
-          current.showAllChildren = true;
-        }
-        current.expanded = true;
-        current = current.parent;
-      }
+      ObjectUI.ObjectPropertiesSection.revealObjectTreeNode(currentMatch.node);
       this.requestUpdate();
     }
   }
   onSearchCanceled() {
+    this.#searchGeneration++;
     this.search.reset();
     if (this.searchableView) {
       this.search.updateSearchableView(this.searchableView);
@@ -2406,17 +2331,18 @@ var JSONView = class _JSONView extends UI5.Widget.VBox {
     this.initialize();
     this.#autoExpandCanceled = true;
     this.onSearchCanceled();
-    const searchRegex = searchConfig.toSearchRegex(true).regex;
-    if (!this.objectTree) {
+    const generation = this.#searchGeneration;
+    const tree = this.objectTree;
+    if (!tree) {
       return;
     }
-    await this.#populateForSearch(this.objectTree);
-    this.search.search(this.objectTree, jumpBackwards ?? false, (node, closeTag) => {
-      if (closeTag || !searchRegex) {
-        return [];
-      }
-      return node.match(searchRegex);
+    const completed = await ObjectUI.ObjectPropertiesSection.searchObjectTree(tree, this.search, searchConfig, {
+      jumpBackwards,
+      isCanceled: () => this.objectTree !== tree || this.#searchGeneration !== generation
     });
+    if (!completed) {
+      return;
+    }
     if (shouldJump) {
       this.jumpToMatch();
     } else if (this.searchableView) {

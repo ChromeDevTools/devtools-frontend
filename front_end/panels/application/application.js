@@ -13305,6 +13305,24 @@ import * as UI20 from "../../ui/legacy/legacy.js";
 import * as Lit2 from "../../ui/lit/lit.js";
 import * as VisualLogging12 from "../../ui/visual_logging/visual_logging.js";
 import * as ApplicationComponents10 from "./components/components.js";
+
+// gen/front_end/panels/application/storageItemsToolbar.css.js
+var storageItemsToolbar_css_default = `/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  .top-resources-toolbar {
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    background-color: var(--sys-color-cdt-base-container);
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./storageItemsToolbar.css")} */`;
+
+// ../../front_end/panels/application/StorageItemsToolbar.ts
 var UIStrings21 = {
   /**
    * @description Tooltip text for the refresh button in the storage items toolbar of the Application panel.
@@ -13360,6 +13378,7 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
   render15(
     // clang-format off
     html15`
+      <style>${storageItemsToolbar_css_default}</style>
       <devtools-toolbar class="top-resources-toolbar"
                         jslog=${VisualLogging12.toolbar()}>
         <devtools-button title=${i18nString21(UIStrings21.refresh)}
@@ -15804,48 +15823,45 @@ var resourcesPanel_css_default = `/*
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-.resources-toolbar {
-  border-top: var(--sys-size-1) solid var(--sys-color-divider);
-  background-color: var(--sys-color-cdt-base-container);
-}
+@scope to (devtools-widget > *) {
+  .resources-toolbar {
+    border-top: var(--sys-size-1) solid var(--sys-color-divider);
+    background-color: var(--sys-color-cdt-base-container);
+  }
 
-.top-resources-toolbar {
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  background-color: var(--sys-color-cdt-base-container);
-}
+  :scope.resources.panel .status {
+    float: right;
+    height: var(--sys-size-8);
+    margin-top: var(--sys-size-1);
+    margin-left: var(--sys-size-3);
+    line-height: 1em;
+  }
 
-.resources.panel .status {
-  float: right;
-  height: var(--sys-size-8);
-  margin-top: var(--sys-size-1);
-  margin-left: var(--sys-size-3);
-  line-height: 1em;
-}
+  .storage-view {
+    display: flex;
+    overflow: hidden;
+  }
 
-.storage-view {
-  display: flex;
-  overflow: hidden;
-}
+  .storage-view .data-grid:not(.inline) {
+    border: none;
+    flex: auto;
+  }
 
-.storage-view .data-grid:not(.inline) {
-  border: none;
-  flex: auto;
-}
+  .storage-view.query {
+    padding: var(--sys-size-2) 0;
+    overflow: hidden auto;
+  }
 
-.storage-view.query {
-  padding: var(--sys-size-2) 0;
-  overflow: hidden auto;
-}
+  .storage-view .filter-bar {
+    border-top: none;
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 
-.storage-view .filter-bar {
-  border-top: none;
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.resources-sidebar {
-  padding: 0;
-  overflow-x: auto;
-  background-color: var(--sys-color-cdt-base-container);
+  .resources-sidebar {
+    padding: 0;
+    overflow-x: auto;
+    background-color: var(--sys-color-cdt-base-container);
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./resourcesPanel.css")} */`;
@@ -19363,9 +19379,7 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
         return;
       }
       this.sidebarTree.addEventListener(UI32.TreeOutline.Events.ElementAttached, this.treeElementAdded, this);
-      for (let current = this.sidebarTree.firstChild(); current; current = current.traverseNextTreeElement(false, null, true)) {
-        this.treeElementAdded({ data: current });
-      }
+      this.treeElementAdded({ data: this.sidebarTree.rootElement() });
       const currentSelection = this.panel.lastSelectedItemPath();
       if (!currentSelection.length && !this.sidebarTree.selectedTreeElement) {
         manifestTreeElement.selectWithoutTriggeringOnSelect();
@@ -19552,24 +19566,45 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     if (!selection.length) {
       return;
     }
-    const element = event.data;
-    const elementPath = [element];
-    for (let parent = element.parent; parent && "itemURL" in parent && parent.itemURL; parent = parent.parent) {
-      elementPath.push(parent);
+    const getElementPath = (element) => {
+      const elementPath = [element];
+      for (let parent = element.parent; parent && "itemURL" in parent && parent.itemURL; parent = parent.parent) {
+        elementPath.push(parent);
+      }
+      return elementPath;
+    };
+    let bestMatchDepth = 0;
+    if (this.sidebarTree?.selectedTreeElement) {
+      const selectedPath = getElementPath(this.sidebarTree.selectedTreeElement);
+      let i = selection.length - 1;
+      let j = selectedPath.length - 1;
+      while (i >= 0 && j >= 0 && selection[i] === selectedPath[j].itemURL) {
+        bestMatchDepth++;
+        i--;
+        j--;
+      }
     }
-    let i = selection.length - 1;
-    let j = elementPath.length - 1;
-    while (i >= 0 && j >= 0 && selection[i] === elementPath[j].itemURL) {
-      if (!elementPath[j].expanded) {
-        if (i > 0) {
+    let elementToSelect = null;
+    for (let element = event.data; element; element = element.traverseNextTreeElement(false, event.data, true)) {
+      const elementPath = getElementPath(element);
+      let i = selection.length - 1;
+      let j = elementPath.length - 1;
+      let matchDepth = 0;
+      while (i >= 0 && j >= 0 && selection[i] === elementPath[j].itemURL) {
+        matchDepth++;
+        if (i > 0 && !elementPath[j].expanded) {
           elementPath[j].expand();
         }
-        if (!elementPath[j].selected) {
-          elementPath[j].select();
+        if (matchDepth > bestMatchDepth) {
+          bestMatchDepth = matchDepth;
+          elementToSelect = elementPath[j];
         }
+        i--;
+        j--;
       }
-      i--;
-      j--;
+    }
+    if (elementToSelect && !elementToSelect.selected) {
+      elementToSelect.select();
     }
   }
   reset() {

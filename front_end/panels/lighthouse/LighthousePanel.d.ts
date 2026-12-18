@@ -4,17 +4,55 @@ import * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { Events, LighthouseController } from './LighthouseController.js';
 import { ProtocolService } from './LighthouseProtocolService.js';
+import { type ReportSelectorInput } from './LighthouseReportSelector.js';
+import { type ToolbarCheckboxInput, type ToolbarDropdownInput } from './LighthouseStartView.js';
+export declare const enum ContentView {
+    /**
+     * The start view, with the settings pane above it if the user enabled it.
+     */
+    START = "start",
+    /**
+     * The selected Lighthouse report.
+     */
+    REPORT = "report"
+}
+export interface ViewInput {
+    contentView: ContentView;
+    inProgress: boolean;
+    reports: ReportSelectorInput;
+    report: LighthouseModel.ReporterTypes.ReportJSON | null;
+    artifacts?: LighthouseModel.ReporterTypes.RunnerResultArtifacts;
+    showSettingsPane: boolean;
+    settingsCheckboxes: ToolbarCheckboxInput[];
+    settingsDropdowns: ToolbarDropdownInput[];
+    mode: string;
+    startButtonEnabled: boolean;
+    unauditableExplanation: string | null;
+    warningText: string | null;
+    onStart: () => void;
+    onNewReport: () => void;
+    onClearAll: () => void;
+    onShowSettingsPaneChanged: (show: boolean) => void;
+    onBeforePrint: () => void;
+    onAfterPrint: () => void;
+}
+export interface ViewOutput {
+    focusReportUrl?: () => void;
+}
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+export declare const DEFAULT_VIEW: View;
 export declare class LighthousePanel extends UI.Panel.Panel {
     #private;
     private readonly controller;
     private readonly statusView;
     private readonly timespanView;
     private readonly reportSelector;
-    private constructor();
+    constructor(controller: LighthouseController, view?: View);
     static instance(opts?: {
         forceNew: boolean;
         protocolService: ProtocolService;
         controller: LighthouseController;
+        view?: View;
     }): LighthousePanel;
     /**
      * Used downstream in Lighthouse's CI (pptr-run-devtools.js, see

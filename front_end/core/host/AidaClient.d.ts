@@ -1,8 +1,8 @@
 import * as Common from '../common/common.js';
-import { AidaAccessPreconditions, type AidaRegisterClientEvent, ClientFeature, type CompletionRequest, type CompletionResponse, type DoConversationRequest, type DoConversationResponse, type GenerateCodeRequest, type GenerateCodeResponse, UserTier } from './AidaClientTypes.js';
+import { AidaAccessPreconditions, type AidaRegisterClientEvent, ClientFeature, type CompletionRequest, type CompletionResponse, type DoConversationOptions, type DoConversationRequest, type DoConversationResponse, type GenerateCodeRequest, type GenerateCodeResponse, UserTier } from './AidaClientTypes.js';
 import { type AidaClientResult } from './InspectorFrontendHostAPI.js';
 export * from './AidaClientTypes.js';
-export { AidaAbortError, AidaBlockError, AidaClientError, AidaInvalidJsonResponseError, AidaPayloadTooLargeError, AidaPermissionDeniedError, AidaQuotaError, AidaTimeoutError, AidaUnknownError, isPayloadTooLargeError, isQuotaError, mapError, } from './AidaErrors.js';
+export { AidaAbortError, AidaBlockError, AidaClientError, AidaInvalidJsonResponseError, AidaPayloadTooLargeError, AidaPermissionDeniedError, AidaQuotaError, AidaTimeoutError, AidaUnknownError, AidaValidationRequiredError, isPayloadTooLargeError, isQuotaError, mapError, } from './AidaErrors.js';
 export declare const CLIENT_NAME = "CHROME_DEVTOOLS";
 export declare const SERVICE_NAME = "aidaService";
 /**
@@ -26,9 +26,7 @@ export declare class AidaClient {
     #private;
     static buildConsoleInsightsRequest(input: string): DoConversationRequest;
     static checkAccessPreconditions(): Promise<AidaAccessPreconditions>;
-    doConversation(request: DoConversationRequest, options?: {
-        signal?: AbortSignal;
-    }): AsyncGenerator<DoConversationResponse, void, void>;
+    doConversation(request: DoConversationRequest, options?: DoConversationOptions): AsyncGenerator<DoConversationResponse, void, void>;
     registerClientEvent(clientEvent: AidaRegisterClientEvent): Promise<AidaClientResult>;
     completeCode(request: CompletionRequest): Promise<CompletionResponse | null>;
     generateCode(request: GenerateCodeRequest, options?: {

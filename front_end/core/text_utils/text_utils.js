@@ -4,32 +4,6 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// ../../front_end/core/text_utils/CodeMirrorUtils.ts
-var CodeMirrorUtils_exports = {};
-__export(CodeMirrorUtils_exports, {
-  createCssTokenizer: () => createCssTokenizer
-});
-import * as CodeMirror from "../../third_party/codemirror.next/codemirror.next.js";
-function createCssTokenizer() {
-  async function tokenize(line, callback) {
-    const streamParser = await CodeMirror.cssStreamParser();
-    const stream = new CodeMirror.StringStream(line, 4, 2);
-    const state = streamParser.startState(2);
-    let lastPos = stream.pos;
-    while (!stream.eol()) {
-      stream.start = lastPos;
-      let tokenType = streamParser.token(stream, state);
-      if (tokenType === "error" && state.state === "maybeprop") {
-        tokenType = "property";
-      }
-      const segment = stream.current();
-      callback(segment, tokenType);
-      lastPos = stream.pos;
-    }
-  }
-  return tokenize;
-}
-
 // ../../front_end/core/text_utils/ContentData.ts
 var ContentData_exports = {};
 __export(ContentData_exports, {
@@ -1270,7 +1244,6 @@ var WasmDisassembly = class extends ContentData {
   }
 };
 export {
-  CodeMirrorUtils_exports as CodeMirrorUtils,
   ContentData_exports as ContentData,
   ContentProvider_exports as ContentProvider,
   Markdown_exports as Markdown,

@@ -103,6 +103,7 @@ utils/pagination.test.js
 utils/raceWithSignal.test.js
 utils/raceWithTimeout.test.js
 utils/resourceType.test.js
+utils/target.test.js
 utils/text.test.js
 utils/timeout.test.js
 utils/url.test.js

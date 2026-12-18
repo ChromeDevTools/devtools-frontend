@@ -110,6 +110,9 @@
       "path": "../../ui/components/snackbars/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../ui/components/tooltips/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../ui/kit/bundle-tsconfig.ref.json"
     },
     {

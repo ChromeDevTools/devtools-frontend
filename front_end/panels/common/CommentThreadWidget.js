@@ -248,7 +248,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
             <div class="elbow"></div>
             <div class="response-content">
               <div class="response-header">${i18nString(UIStrings.response)}</div>
-              ${MarkdownView.MarkdownView.renderTextAsMarkdown(comment.text, new MarkdownView.MarkdownView.MarkdownInsightRenderer())}
+              ${MarkdownView.MarkdownView.renderTextAsMarkdown(comment.text, new MarkdownView.MarkdownView.MarkdownInsightRenderer(), { normalizeClosingFences: true })}
             </div>
           </div>
         `)}</div>

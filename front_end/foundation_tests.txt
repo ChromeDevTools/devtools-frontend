@@ -186,6 +186,7 @@ models/ai_assistance/tools/GetTraceFunctionCode.test.js
 models/ai_assistance/tools/GetTraceMainThreadSummary.test.js
 models/ai_assistance/tools/GetTraceNetworkSummary.test.js
 models/ai_assistance/tools/GetTraceResourceContent.test.js
+models/ai_assistance/tools/GetWebMcpToolCalls.test.js
 models/ai_assistance/tools/GetWebMcpToolDetails.test.js
 models/ai_assistance/tools/ListCookies.test.js
 models/ai_assistance/tools/ListNetworkRequests.test.js

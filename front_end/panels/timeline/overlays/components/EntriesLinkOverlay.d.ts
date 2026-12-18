@@ -29,6 +29,7 @@ export interface ToEntryDimensionAndCoordinates {
     cutOffRight?: boolean;
 }
 export interface ViewInput {
+    id: number;
     coordinateFrom: {
         x: number;
         y: number;

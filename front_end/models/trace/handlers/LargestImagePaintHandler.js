@@ -59,7 +59,7 @@ export async function finalize() {
         }
         const startTime = navigation?.ts ?? traceBounds.min;
         const endTime = lcpImagePaintEvent.ts;
-        let lcpRequest;
+        const candidates = [];
         for (const request of requests) {
             if (request.ts < startTime) {
                 continue;
@@ -67,11 +67,20 @@ export async function finalize() {
             if (request.ts >= endTime) {
                 break;
             }
-            if (request.args.data.url === lcpUrl || request.args.data.redirects.some(r => r.url === lcpUrl)) {
-                lcpRequest = request;
-                break;
+            const { frame, url, redirects } = request.args.data;
+            // Another frame, such as an iframe, can request the same URL before this
+            // frame does. That request did not load this frame's LCP image.
+            if (frame !== navigation.args.frame) {
+                continue;
+            }
+            const matchesLcpUrl = url === lcpUrl || redirects.some(r => r.url === lcpUrl);
+            if (matchesLcpUrl) {
+                candidates.push(request);
             }
         }
+        // A second request for the same URL means that the image did not reuse the
+        // preload, so a preload is selected only when no other request matches.
+        const lcpRequest = candidates.find(request => !request.args.data.isLinkPreload) ?? candidates.at(0);
         if (lcpRequest) {
             lcpRequestByNavigationId.set(navigationId, lcpRequest);
         }

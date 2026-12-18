@@ -96,6 +96,22 @@ export declare class ObjectTree extends ObjectTreeNodeBase {
     constructor(object: SDK.RemoteObject.RemoteObject, options: ObjectTreeOptions);
     get object(): SDK.RemoteObject.RemoteObject;
 }
+export declare const AUTO_EXPAND_ROW_BUDGET = 30;
+export declare const AUTO_EXPAND_MAX_DEPTH = 4;
+export declare const MAX_SEARCH_NODES = 10000;
+export interface AutoExpandOptions {
+    rowBudget?: number;
+    maxDepth?: number;
+    isCanceled?: () => boolean;
+}
+export declare function autoExpandObjectTree(root: ObjectTreeNodeBase, options?: AutoExpandOptions): Promise<boolean>;
+export interface SearchObjectTreeOptions {
+    jumpBackwards?: boolean;
+    maxNodes?: number;
+    isCanceled?: () => boolean;
+}
+export declare function searchObjectTree(root: ObjectTree, search: UI.TreeOutline.TreeSearch<ObjectTreeNodeBase>, searchConfig: UI.SearchableView.SearchConfig, options?: SearchObjectTreeOptions): Promise<boolean>;
+export declare function revealObjectTreeNode(node: ObjectTreeNodeBase): void;
 interface ArrayGroupRange {
     fromIndex: number;
     toIndex: number;

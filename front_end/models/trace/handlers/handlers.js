@@ -6375,7 +6375,7 @@ async function finalize19() {
     }
     const startTime = navigation?.ts ?? traceBounds2.min;
     const endTime = lcpImagePaintEvent.ts;
-    let lcpRequest;
+    const candidates = [];
     for (const request of requests) {
       if (request.ts < startTime) {
         continue;
@@ -6383,11 +6383,16 @@ async function finalize19() {
       if (request.ts >= endTime) {
         break;
       }
-      if (request.args.data.url === lcpUrl || request.args.data.redirects.some((r) => r.url === lcpUrl)) {
-        lcpRequest = request;
-        break;
+      const { frame, url, redirects } = request.args.data;
+      if (frame !== navigation.args.frame) {
+        continue;
+      }
+      const matchesLcpUrl = url === lcpUrl || redirects.some((r) => r.url === lcpUrl);
+      if (matchesLcpUrl) {
+        candidates.push(request);
       }
     }
+    const lcpRequest = candidates.find((request) => !request.args.data.isLinkPreload) ?? candidates.at(0);
     if (lcpRequest) {
       lcpRequestByNavigationId.set(navigationId, lcpRequest);
     }

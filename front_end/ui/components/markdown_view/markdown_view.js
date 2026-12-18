@@ -621,7 +621,7 @@ __export(MarkdownPlaceholderLitRenderer_exports, {
   tokenizeWithPlaceholders: () => tokenizeWithPlaceholders
 });
 import * as Platform from "../../../core/platform/platform.js";
-import * as TextUtils from "../../../core/text_utils/text_utils.js";
+import * as TextUtils2 from "../../../core/text_utils/text_utils.js";
 import * as Lit4 from "../../lit/lit.js";
 
 // ../../front_end/ui/components/markdown_view/MarkdownView.ts
@@ -633,6 +633,7 @@ __export(MarkdownView_exports, {
   renderTextAsMarkdown: () => renderTextAsMarkdown
 });
 import "../../kit/kit.js";
+import * as TextUtils from "../../../core/text_utils/text_utils.js";
 import * as Marked from "../../../third_party/marked/marked.js";
 import * as Lit3 from "../../lit/lit.js";
 import * as VisualLogging2 from "../../visual_logging/visual_logging.js";
@@ -1166,10 +1167,11 @@ var MarkdownInsightRenderer = class extends MarkdownLitRenderer {
     return super.templateForToken(token);
   }
 };
-function renderTextAsMarkdown(text, markdownRenderer = new MarkdownLitRenderer(), { animate, ref: refFn } = {}) {
+function renderTextAsMarkdown(text, markdownRenderer = new MarkdownLitRenderer(), { animate, ref: refFn, normalizeClosingFences } = {}) {
   let tokens = [];
   try {
-    tokens = Marked.Marked.lexer(text);
+    const markdownText = normalizeClosingFences ? TextUtils.Markdown.normalizeOverIndentedClosingFences(text) : text;
+    tokens = Marked.Marked.lexer(markdownText);
     for (const token of tokens) {
       markdownRenderer.renderToken(token);
     }
@@ -1184,7 +1186,7 @@ function renderTextAsMarkdown(text, markdownRenderer = new MarkdownLitRenderer()
 
 // ../../front_end/ui/components/markdown_view/MarkdownPlaceholderLitRenderer.ts
 var { html: html6 } = Lit4;
-var tokenizeWithPlaceholders = TextUtils.Markdown.tokenizeWithPlaceholders;
+var tokenizeWithPlaceholders = TextUtils2.Markdown.tokenizeWithPlaceholders;
 var MarkdownPlaceholderLitRenderer = class extends MarkdownLitRenderer {
   #substitutions;
   constructor(substitutions) {
@@ -1197,7 +1199,7 @@ var MarkdownPlaceholderLitRenderer = class extends MarkdownLitRenderer {
   }
   unescape(text) {
     return super.unescape(text).replace(
-      TextUtils.Markdown.VALID_PLACEHOLDER_MATCH_PATTERN,
+      TextUtils2.Markdown.VALID_PLACEHOLDER_MATCH_PATTERN,
       (raw, key) => this.#resolvePlaceholder(key, raw)
     );
   }

@@ -186,6 +186,7 @@ models/ai_assistance/tools/GetTraceFunctionCode.test.js
 models/ai_assistance/tools/GetTraceMainThreadSummary.test.js
 models/ai_assistance/tools/GetTraceNetworkSummary.test.js
 models/ai_assistance/tools/GetTraceResourceContent.test.js
+models/ai_assistance/tools/GetWebMcpToolCalls.test.js
 models/ai_assistance/tools/GetWebMcpToolDetails.test.js
 models/ai_assistance/tools/ListCookies.test.js
 models/ai_assistance/tools/ListNetworkRequests.test.js
@@ -452,6 +453,7 @@ panels/application/PreloadingTreeElement.test.js
 panels/application/PrivateVerificationTokensView.test.js
 panels/application/ReportingApiTreeElement.test.js
 panels/application/ReportingApiView.test.js
+panels/application/ResourcesPanel.test.js
 panels/application/ServiceWorkerCacheTreeElement.test.js
 panels/application/ServiceWorkerCacheViews.test.js
 panels/application/ServiceWorkerUpdateCycleView.test.js
@@ -523,6 +525,7 @@ panels/css_overview/CSSOverviewProcessingView.test.js
 panels/developer_resources/DeveloperResourcesView.test.js
 panels/elements/AccessibilityTreeView.test.js
 panels/elements/AdoptedStyleSheetTreeElement.test.js
+panels/elements/CSSAngle.test.js
 panels/elements/CSSRuleValidator.test.js
 panels/elements/CSSShadowSwatch.test.js
 panels/elements/CSSSpecificityBreakdown.test.js
@@ -945,7 +948,6 @@ ui/legacy/components/data_grid/ViewportDataGrid.test.js
 ui/legacy/components/inline_editor/AnimationTimingModel.test.js
 ui/legacy/components/inline_editor/AnimationTimingUI.test.js
 ui/legacy/components/inline_editor/BezierUI.test.js
-ui/legacy/components/inline_editor/CSSAngle.test.js
 ui/legacy/components/inline_editor/CSSLinearEasingModel.test.js
 ui/legacy/components/inline_editor/CSSShadowEditor.test.js
 ui/legacy/components/inline_editor/ColorSwatch.test.js
@@ -960,6 +962,7 @@ ui/legacy/components/perf_ui/ChartViewport.test.js
 ui/legacy/components/perf_ui/FilmStripView.test.js
 ui/legacy/components/perf_ui/FlameChart.test.js
 ui/legacy/components/perf_ui/LineLevelProfile.test.js
+ui/legacy/components/perf_ui/OverviewGrid.test.js
 ui/legacy/components/perf_ui/PieChart.test.js
 ui/legacy/components/perf_ui/TimelineGrid.test.js
 ui/legacy/components/perf_ui/TimelineOverviewCalculator.test.js

@@ -1,7 +1,7 @@
 // Copyright 2020 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-import * as Lit from '../../../lit/lit.js';
+import * as Lit from '../../ui/lit/lit.js';
 import cssAngleSwatchStyles from './cssAngleSwatch.css.js';
 import { get2DTranslationsForAngle } from './CSSAngleUtils.js';
 const { html, Directives: { styleMap } } = Lit;

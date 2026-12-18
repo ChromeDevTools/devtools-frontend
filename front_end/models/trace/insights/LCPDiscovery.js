@@ -34,6 +34,13 @@ export const UIStrings = {
      */
     fetchPriorityShouldBeAppliedToImagePreload: 'fetchpriority=high should be applied to the image preload request',
     /**
+     * @description Checklist item label in the LCP request discovery insight of the Performance panel
+     * sidebar telling the user that a preload request overrode fetchpriority=high on the LCP image
+     * element and must set fetchpriority=high itself. "fetchpriority=high" is an HTML attribute-value
+     * pair and should not be translated.
+     */
+    fetchPriorityOverriddenByImagePreload: 'Preload overrode the image’s fetchpriority=high. Apply it to the preload request.',
+    /**
      * @description Text to tell the user that the LCP request is discoverable in the initial document.
      */
     requestDiscoverable: 'Request is discoverable in initial document',
@@ -109,9 +116,22 @@ export function generateInsight(data, context) {
     // This is the earliest discovery time an LCP request could have - it's TTFB (as an absolute timestamp).
     const earliestDiscoveryTime = calculateDocFirstByteTs(docRequest);
     const priorityHintFound = imageFetchPriorityHint === 'high';
-    const missingPriorityHintLabel = lcpRequest.args.data.isLinkPreload ?
-        i18nString(UIStrings.fetchPriorityShouldBeAppliedToImagePreload) :
-        i18nString(UIStrings.fetchPriorityShouldBeApplied);
+    // largestContentfulPaint::Candidate args.data.fetchPriorityAttr records the raw HTML fetchpriority attribute (for
+    // example 'high' or 'HIGH'), unlike fetchPriorityHint which Chromium normalizes to lowercase.
+    const imageHasHighPriorityHint = lcpEvent.args.data?.fetchPriorityAttr?.toLowerCase() === 'high';
+    let priorityHintLabel;
+    if (priorityHintFound) {
+        priorityHintLabel = i18nString(UIStrings.fetchPriorityApplied);
+    }
+    else if (!lcpRequest.args.data.isLinkPreload) {
+        priorityHintLabel = i18nString(UIStrings.fetchPriorityShouldBeApplied);
+    }
+    else if (imageHasHighPriorityHint) {
+        priorityHintLabel = i18nString(UIStrings.fetchPriorityOverriddenByImagePreload);
+    }
+    else {
+        priorityHintLabel = i18nString(UIStrings.fetchPriorityShouldBeAppliedToImagePreload);
+    }
     // A lazy-loaded LCP image can still be eagerly loaded when its request is
     // initiated by a preload.
     const lcpNotLazyLoaded = lcpEvent.args.data?.loadingAttr !== 'lazy' || lcpRequest.args.data.isLinkPreload;
@@ -121,7 +141,7 @@ export function generateInsight(data, context) {
         earliestDiscoveryTimeTs: earliestDiscoveryTime ? Types.Timing.Micro(earliestDiscoveryTime) : undefined,
         checklist: {
             priorityHinted: {
-                label: priorityHintFound ? i18nString(UIStrings.fetchPriorityApplied) : missingPriorityHintLabel,
+                label: priorityHintLabel,
                 value: priorityHintFound,
             },
             requestDiscoverable: { label: i18nString(UIStrings.requestDiscoverable), value: imgPreloadedOrFoundInHTML },

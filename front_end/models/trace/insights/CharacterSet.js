@@ -46,7 +46,7 @@ export function isCharacterSetInsight(model) {
 function finalize(partialModel) {
     let hasFailure = false;
     if (partialModel.data) {
-        hasFailure = !partialModel.data.checklist.httpCharset.value && !partialModel.data.checklist.metaCharset.value;
+        hasFailure = !partialModel.data.checklist.httpCharset.value && !partialModel.data.checklist.metaCharset?.value;
     }
     return {
         insightKey: InsightKeys.CHARACTER_SET,
@@ -101,22 +101,25 @@ export function generateInsight(data, context) {
     const hasHttpCharset = hasCharsetInContentType(documentRequest);
     const metaCharsetDisposition = findMetaCharsetDisposition(data, context);
     const hasMetaCharsetInFirst1024Bytes = metaCharsetDisposition === 'found-in-first-1024-bytes';
+    const checklist = {
+        httpCharset: {
+            label: hasHttpCharset ? i18nString(UIStrings.passingHttpHeader) : i18nString(UIStrings.failedHttpHeader),
+            value: hasHttpCharset,
+        },
+    };
+    if (!hasHttpCharset || metaCharsetDisposition !== undefined) {
+        checklist.metaCharset = {
+            label: metaCharsetLabel(metaCharsetDisposition),
+            value: hasMetaCharsetInFirst1024Bytes,
+        };
+    }
     return finalize({
         relatedEvents: [documentRequest],
         data: {
             hasHttpCharset,
             metaCharsetDisposition,
             documentRequest,
-            checklist: {
-                httpCharset: {
-                    label: hasHttpCharset ? i18nString(UIStrings.passingHttpHeader) : i18nString(UIStrings.failedHttpHeader),
-                    value: hasHttpCharset,
-                },
-                metaCharset: {
-                    label: metaCharsetLabel(metaCharsetDisposition),
-                    value: hasMetaCharsetInFirst1024Bytes,
-                },
-            },
+            checklist,
         },
     });
 }

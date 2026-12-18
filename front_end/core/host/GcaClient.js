@@ -25,7 +25,7 @@ export class GcaClient {
     }
     async conversationRequest(request, streamId, options) {
         try {
-            const gcaRequest = aidaDoConversationRequestToGcaRequest(request);
+            const gcaRequest = aidaDoConversationRequestToGcaRequest(request, options);
             const response = await DispatchHttpRequestClient.makeHttpRequest({
                 service: SERVICE_NAME,
                 path: ENDPOINTS.STREAM_CONTENT,

@@ -4,6 +4,7 @@
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import * as i18n from '../../core/i18n/i18n.js';
+import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
@@ -113,6 +114,20 @@ const MIN_VERTICAL_DRAWER_WIDTH = 280;
 const MIN_INSPECTOR_WIDTH_HORIZONTAL_DRAWER = 250;
 const MIN_INSPECTOR_WIDTH_VERTICAL_DRAWER = 530;
 const MIN_INSPECTOR_HEIGHT = 72;
+// Suppress Escape-triggered drawer toggles immediately after Escape closes
+// an inline search bar or Network details/sidebar pane so accidental
+// double-Escapes do not open or close the drawer.
+export const ESCAPE_DRAWER_SUPPRESSION_WINDOW_MS = 500;
+// Keep high-traffic core panels visible ahead of lower-traffic panels when
+// the main tab bar overflows (for example when docked right), while preserving
+// the user's left-to-right tab order.
+const CORE_MAIN_PANEL_OVERFLOW_PRIORITY = [
+    'elements',
+    'console',
+    'network',
+    'sources',
+    'resources',
+];
 export var DrawerOrientation;
 (function (DrawerOrientation) {
     DrawerOrientation["VERTICAL"] = "vertical";
@@ -194,6 +209,7 @@ export class InspectorView extends VBox {
     #resizeObserver;
     #drawerShowModeBeforeDockSideChange = null;
     #drawerMinimizedBeforeDockSideChange = null;
+    #lastEscapeDismissTime = null;
     constructor(element, view = DEFAULT_VIEW) {
         super(element);
         this.#view = view;
@@ -302,6 +318,9 @@ export class InspectorView extends VBox {
         });
         const tabbedPane = tabbedLocation.tabbedPane();
         tabbedPane.setMinimumSize(MIN_MAIN_PANEL_WIDTH, 0);
+        if (!this.#hasCustomMainPanelOrder(tabbedPane.tabIds())) {
+            tabbedPane.setOverflowPriorityTabIds(CORE_MAIN_PANEL_OVERFLOW_PRIORITY);
+        }
         tabbedPane.element.classList.add('main-tabbed-pane');
         // The 'Inspect element' and 'Device mode' buttons in the tabs toolbar takes longer to load than
         // the tabs themselves, so a space equal to the buttons' total width is preemptively allocated
@@ -329,6 +348,44 @@ export class InspectorView extends VBox {
             tabbedPane.setAutoSelectFirstItemOnShow(false);
         }
         return tabbedLocation;
+    }
+    #hasCustomMainPanelOrder(tabIds) {
+        const persistedOrder = Common.Settings.Settings.instance().createSetting('panel-tab-order', {}).get();
+        const views = ViewManager.instance().viewsForLocation('panel');
+        const defaultIndexById = new Map();
+        const closeableIds = new Set();
+        views.forEach((view, index) => {
+            const id = view.viewId();
+            defaultIndexById.set(id, index);
+            if (view.isCloseable()) {
+                closeableIds.add(id);
+            }
+        });
+        // Opening or reopening a closeable panel appends it to the end of
+        // `panel-tab-order`, which can put closeable panels out of default order
+        // without any manual reorder. Treat the order as customized only when a
+        // permanent panel appears out of its default order or a closeable panel
+        // was moved ahead of a permanent panel that defaults before it.
+        let maxSeenDefaultIndex = -1;
+        for (const id of tabIds) {
+            if (!Object.hasOwn(persistedOrder, id)) {
+                continue;
+            }
+            const defaultIndex = defaultIndexById.get(id);
+            if (defaultIndex === undefined) {
+                continue;
+            }
+            if (closeableIds.has(id)) {
+                maxSeenDefaultIndex = Math.max(maxSeenDefaultIndex, defaultIndex);
+            }
+            else {
+                if (defaultIndex < maxSeenDefaultIndex) {
+                    return true;
+                }
+                maxSeenDefaultIndex = defaultIndex;
+            }
+        }
+        return false;
     }
     static instance(opts = { forceNew: null }) {
         const { forceNew, element, view } = opts;
@@ -876,6 +933,16 @@ export class InspectorView extends VBox {
         this.requestUpdate();
         void this.updateComplete.then(() => this.doResize());
     }
+    suppressEscapeDrawerToggle() {
+        this.#lastEscapeDismissTime = performance.now();
+    }
+    isEscapeDrawerToggleSuppressed() {
+        if (this.#lastEscapeDismissTime === null) {
+            return false;
+        }
+        const elapsed = performance.now() - this.#lastEscapeDismissTime;
+        return elapsed >= 0 && elapsed < ESCAPE_DRAWER_SUPPRESSION_WINDOW_MS;
+    }
 }
 function getDisableLocaleInfoBarSetting() {
     return Common.Settings.Settings.instance().createSetting('disable-locale-info-bar', false);
@@ -947,9 +1014,14 @@ function reloadDebuggedTab() {
     void ActionRegistry.instance().getAction('inspector-main.reload').execute();
 }
 export class ActionDelegate {
-    handleAction(_context, actionId) {
+    handleAction(_context, actionId, opts) {
         switch (actionId) {
-            case 'main.toggle-drawer':
+            case 'main.toggle-drawer': {
+                const keyboardEvent = opts?.['keyboardEvent'];
+                if (keyboardEvent instanceof KeyboardEvent && Platform.KeyboardUtilities.isEscKey(keyboardEvent) &&
+                    InspectorView.instance().isEscapeDrawerToggleSuppressed()) {
+                    return false;
+                }
                 if (InspectorView.instance().drawerVisible()) {
                     InspectorView.instance().closeDrawer();
                 }
@@ -960,6 +1032,7 @@ export class ActionDelegate {
                     });
                 }
                 return true;
+            }
             case 'main.toggle-drawer-orientation':
                 InspectorView.instance().toggleDrawerOrientation();
                 return true;

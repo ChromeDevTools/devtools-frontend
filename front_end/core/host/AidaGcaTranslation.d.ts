@@ -1,6 +1,6 @@
 import * as AIDA from './AidaClientTypes.js';
 import * as GCA from './GcaTypes.js';
-export declare function aidaDoConversationRequestToGcaRequest(request: AIDA.DoConversationRequest): GCA.GenerateContentRequest;
+export declare function aidaDoConversationRequestToGcaRequest(request: AIDA.DoConversationRequest, options?: Pick<AIDA.DoConversationOptions, 'disableFunctionCalling'>): GCA.GenerateContentRequest;
 export declare function gcaResponseToAidaDoConversationResponse(response: GCA.GenerateContentResponse): AIDA.DoConversationResponse;
 export declare function aidaEventToGcaTelemetryRequest(clientEvent: AIDA.AidaRegisterClientEvent): GCA.SendTelemetryRequest;
 export declare function aidaCompletionRequestToGcaRequest(request: AIDA.CompletionRequest): GCA.GenerateContentRequest;

@@ -613,6 +613,7 @@ export interface LargestContentfulPaintCandidate extends Mark {
             /** Landed in Chrome M116 (May 2023, crrev.com/c/3625434); marked optional so the engine supports earlier traces. */
             isOutermostMainFrame?: boolean;
             loadingAttr?: string;
+            fetchPriorityAttr?: string;
             size?: number;
             type?: string;
             nodeName?: string;
@@ -631,6 +632,7 @@ export interface LargestContentfulPaintCandidateForSoftNavigation extends Mark {
             /** Landed in Chrome M116 (May 2023, crrev.com/c/3625434); marked optional so the engine supports earlier traces. */
             isOutermostMainFrame?: boolean;
             loadingAttr?: string;
+            fetchPriorityAttr?: string;
             size?: number;
             type?: string;
             nodeName?: string;

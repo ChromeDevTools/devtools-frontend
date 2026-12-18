@@ -179,8 +179,8 @@ describe('Third party tree', function() {
     const parsedTrace = await TraceLoader.traceEngine(context, traceName);
     const mapper = new Trace.EntityMapper.EntityMapper(parsedTrace);
     const events = [...mapper.mappings().eventsByEntity.values()].flat().sort((a, b) => a.ts - b.ts);
-    // Mount inside a shadow-DOM host so :host-scoped rules in thirdPartyTreeView.css apply,
-    // matching how TimelineRangeSummaryView hosts ThirdPartyTreeViewWidget.
+    // Mount inside a shadow-DOM host to match how TimelineRangeSummaryView hosts
+    // ThirdPartyTreeViewWidget.
     const host = new UI.Widget.VBox({useShadowDom: true});
     const treeView = new Timeline.ThirdPartyTreeView.ThirdPartyTreeViewWidget();
     if (options.maxRows !== undefined) {

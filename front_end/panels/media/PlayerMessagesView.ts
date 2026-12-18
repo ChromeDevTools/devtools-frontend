@@ -1,11 +1,8 @@
 // Copyright 2020 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api */
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 
 import '../../ui/kit/kit.js';
-import '../../ui/legacy/legacy.js';
 
 import type * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
@@ -164,23 +161,132 @@ interface ErrorItem {
 
 type MessageOrErrorItem = MessageItem|ErrorItem;
 
+export interface RenderedMessageItem {
+  item: MessageOrErrorItem;
+  levelHidden: boolean;
+  textFiltered: boolean;
+}
+
+export interface ViewInput {
+  items: readonly RenderedMessageItem[];
+  selectedLevels: ReadonlySet<Protocol.Media.PlayerMessageLevel>;
+  levelSummaryText: string;
+  onSelectDefault: () => void;
+  onSelectAll: () => void;
+  onToggleLevel: (level: Protocol.Media.PlayerMessageLevel) => void;
+  onFilterChanged: (text: string) => void;
+}
+
+export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
+
+export const DEFAULT_VIEW: View = (input, _output, target) => {
+  const renderError = (error: Protocol.Media.PlayerError): LitTemplate => {
+    // clang-format off
+    return html`
+      <div class="status-error-box">
+        <div class="status-error-field-labeled">
+          <span class="status-error-field-label">${i18nString(UIStrings.errorGroupLabel)}</span>
+          <span>${error.errorType}</span>
+        </div>
+        <div class="status-error-field-labeled">
+          <span class="status-error-field-label">${i18nString(UIStrings.errorCodeLabel)}</span>
+          <span>${error.code}</span>
+        </div>
+        <div class="status-error-field-labeled">
+          ${Object.keys(error.data).length !== 0 ? html`
+            <span class="status-error-field-label">${i18nString(UIStrings.errorDataLabel)}</span>
+            <div>
+              ${Object.entries(error.data).map(([key, value]) => html`<div>${key}: ${value}</div>`)}
+            </div>` : nothing}
+        </div>
+        <div class="status-error-field-labeled">
+          ${error.stack.length !== 0 ? html`
+            <span class="status-error-field-label">${i18nString(UIStrings.errorStackLabel)}</span>
+            <div>
+              ${error.stack.map(stackEntry => html`<div>${stackEntry.file}:${stackEntry.line}</div>`)}
+            </div>` : nothing}
+        </div>
+        <div class="status-error-field-labeled">
+          ${error.cause.length !== 0 ? html`
+            <span class="status-error-field-label">${i18nString(UIStrings.errorCauseLabel)}</span>
+            <div>
+              ${error.cause.map(cause => renderError(cause))}
+            </div>` : nothing}
+        </div>
+      </div>
+    `;
+    // clang-format on
+  };
+
+  // clang-format off
+  render(html`
+    <style>${playerMessagesViewStyles}</style>
+    <div class="media-messages-header">
+      <devtools-toolbar class="media-messages-toolbar">
+        <div class="toolbar-text">${i18nString(UIStrings.logLevel)}</div>
+        ${renderLevelMenuButton(input)}
+        <div class="toolbar-divider"></div>
+        <devtools-toolbar-input type="filter" placeholder=${i18nString(UIStrings.filterByLogMessages)}
+            @change=${(event: CustomEvent<string>) => input.onFilterChanged(event.detail)}>
+        </devtools-toolbar-input>
+      </devtools-toolbar>
+    </div>
+    <div class="media-messages-body">
+      ${input.items.map(({item, levelHidden, textFiltered}) => {
+        const classes = {
+          'media-messages-message-container': true,
+          [`media-message-${item.level}`]: true,
+          'media-messages-message-unselected': levelHidden,
+          'media-messages-message-filtered': textFiltered,
+        };
+        return html`
+          <div class=${classMap(classes)}>
+            ${item.type === 'message' ? item.message.message : renderError(item.error)}
+          </div>
+        `;
+      })}
+    </div>
+  `, target, {
+    container: {
+      attributes: {
+        jslog: `${VisualLogging.pane('messages')}`,
+      },
+    },
+  });
+  // clang-format on
+};
+
 export class PlayerMessagesView extends UI.Widget.VBox {
-  readonly #headerPanel: HTMLElement;
-  readonly #bodyPanel: HTMLElement;
-  #items: MessageOrErrorItem[] = [];
+  readonly #view: View;
+  readonly #items: MessageOrErrorItem[] = [];
   #selectedLevels = new Set<Protocol.Media.PlayerMessageLevel>(DEFAULT_LEVELS);
   #filterString = '';
-  #filterInput?: UI.Toolbar.ToolbarInput;
 
-  constructor() {
-    super({jslog: `${VisualLogging.pane('messages')}`});
-    this.registerRequiredCSS(playerMessagesViewStyles);
+  constructor(element?: HTMLElement, view: View = DEFAULT_VIEW) {
+    super(element);
+    this.#view = view;
+  }
 
-    this.#headerPanel = this.contentElement.createChild('div', 'media-messages-header');
-    this.#bodyPanel = this.contentElement.createChild('div', 'media-messages-body');
+  override wasShown(): void {
+    super.wasShown();
+    this.requestUpdate();
+  }
 
-    this.#filterInput = this.#createFilterInput();
-    this.performUpdate();
+  override performUpdate(): void {
+    const viewInput: ViewInput = {
+      items: this.#items.map(item => ({
+                               item,
+                               levelHidden: !this.#selectedLevels.has(item.level),
+                               textFiltered: this.#isItemFiltered(item),
+                             })),
+      selectedLevels: new Set(this.#selectedLevels),
+      levelSummaryText: this.#levelSummaryText(),
+      onSelectDefault: this.#onSelectDefault,
+      onSelectAll: this.#onSelectAll,
+      onToggleLevel: this.#onToggleLevel,
+      onFilterChanged: this.#onFilterChanged,
+    };
+    this.#view(viewInput, undefined, this.contentElement);
   }
 
   #levelSummaryText(): Common.UIString.LocalizedString {
@@ -200,12 +306,12 @@ export class PlayerMessagesView extends UI.Widget.VBox {
 
   #onSelectDefault = (): void => {
     this.#selectedLevels = new Set(DEFAULT_LEVELS);
-    this.performUpdate();
+    this.requestUpdate();
   };
 
   #onSelectAll = (): void => {
     this.#selectedLevels = new Set(ALL_LEVELS);
-    this.performUpdate();
+    this.requestUpdate();
   };
 
   #onToggleLevel = (level: Protocol.Media.PlayerMessageLevel): void => {
@@ -214,70 +320,25 @@ export class PlayerMessagesView extends UI.Widget.VBox {
     } else {
       this.#selectedLevels.add(level);
     }
-    this.performUpdate();
+    this.requestUpdate();
   };
 
-  #createFilterInput(): UI.Toolbar.ToolbarInput {
-    const filterInput = new UI.Toolbar.ToolbarFilter(i18nString(UIStrings.filterByLogMessages), 1, 1);
-    filterInput.addEventListener(UI.Toolbar.ToolbarInput.Event.TEXT_CHANGED, (data: {data: string}) => {
-      this.#filterByString(data as {
-        data: string,
-      });
-    }, this);
-    return filterInput;
-  }
+  #onFilterChanged = (text: string): void => {
+    if (this.#filterString === text) {
+      return;
+    }
+    this.#filterString = text;
+    this.requestUpdate();
+  };
 
-  override performUpdate(): void {
-    this.#renderToolbar();
-    this.#renderMessages();
-  }
-
-  #renderToolbar(): void {
-    // clang-format off
-    render(html`
-      <devtools-toolbar class="media-messages-toolbar">
-        <div class="toolbar-text">${i18nString(UIStrings.logLevel)}</div>
-        ${renderLevelMenuButton({
-          levelSummaryText: this.#levelSummaryText(),
-          selectedLevels: this.#selectedLevels,
-          onSelectDefault: this.#onSelectDefault,
-          onSelectAll: this.#onSelectAll,
-          onToggleLevel: this.#onToggleLevel,
-        })}
-        <div class="toolbar-divider"></div>
-        ${this.#filterInput?.element}
-      </devtools-toolbar>
-    `, this.#headerPanel, {host: this});
-    // clang-format on
-  }
-
-  #renderMessages(): void {
-    // clang-format off
-    render(html`
-      ${this.#items.map(item => {
-        const isUnselected = !this.#selectedLevels.has(item.level);
-        let isFiltered = false;
-        if (this.#filterString !== '') {
-          if (item.type === 'message') {
-            isFiltered = !item.message.message.includes(this.#filterString);
-          } else {
-            isFiltered = !this.#errorMatchesFilter(item.error, this.#filterString);
-          }
-        }
-        const classes = {
-          'media-messages-message-container': true,
-          [`media-message-${item.level}`]: true,
-          'media-messages-message-unselected': isUnselected,
-          'media-messages-message-filtered': isFiltered,
-        };
-        return html`
-          <div class=${classMap(classes)}>
-            ${item.type === 'message' ? item.message.message : this.#renderError(item.error)}
-          </div>
-        `;
-      })}
-    `, this.#bodyPanel, {host: this});
-    // clang-format on
+  #isItemFiltered(item: MessageOrErrorItem): boolean {
+    if (this.#filterString === '') {
+      return false;
+    }
+    if (item.type === 'message') {
+      return !item.message.message.includes(this.#filterString);
+    }
+    return !this.#errorMatchesFilter(item.error, this.#filterString);
   }
 
   #errorMatchesFilter(error: Protocol.Media.PlayerError, filter: string): boolean {
@@ -302,82 +363,13 @@ export class PlayerMessagesView extends UI.Widget.VBox {
     return false;
   }
 
-  #filterByString(userStringData: {data: string}): void {
-    this.#filterString = userStringData.data;
-    this.performUpdate();
-  }
-
   addMessage(message: Protocol.Media.PlayerMessage): void {
     this.#items.push({type: 'message', level: message.level, message});
-    this.performUpdate();
-  }
-
-  #renderError(error: Protocol.Media.PlayerError): LitTemplate {
-    // clang-format off
-    return html`
-      <div class="status-error-box">
-        <div class="status-error-field-labeled">
-          <span class="status-error-field-label"
-            >${i18nString(UIStrings.errorGroupLabel)}</span
-          >
-          <span>${error.errorType}</span>
-        </div>
-        <div class="status-error-field-labeled">
-          <span class="status-error-field-label"
-            >${i18nString(UIStrings.errorCodeLabel)}</span
-          >
-          <span>${error.code}</span>
-        </div>
-        <div class="status-error-field-labeled">
-        ${
-          Object.keys(error.data).length !== 0
-            ? html`<span class="status-error-field-label"
-                  >${i18nString(UIStrings.errorDataLabel)}</span
-                >
-                <div>
-                  ${Object.entries(error.data).map(
-                    ([key, value]) => html`<div>${key}: ${value}</div>`,
-                  )}
-                </div>`
-            : nothing
-        }
-        </div>
-        <div class="status-error-field-labeled">
-          ${
-            error.stack.length !== 0
-              ? html`<span class="status-error-field-label"
-                    >${i18nString(UIStrings.errorStackLabel)}</span
-                  >
-                  <div>
-                    ${error.stack.map(
-                      stackEntry =>
-                        html`<div>${stackEntry.file}:${stackEntry.line}</div>`,
-                    )}
-                  </div>`
-              : nothing
-          }
-        </div>
-        <div class="status-error-field-labeled">
-          ${
-            error.cause.length !== 0
-              ? html`
-                  <span class="status-error-field-label"
-                    >${i18nString(UIStrings.errorCauseLabel)}</span
-                  >
-                  <div>
-                    ${error.cause.map(cause => this.#renderError(cause))}
-                  </div>
-                `
-              : nothing
-          }
-        </div>
-      </div>
-    `;
-    // clang-format on
+    this.requestUpdate();
   }
 
   addError(error: Protocol.Media.PlayerError): void {
     this.#items.push({type: 'error', level: Protocol.Media.PlayerMessageLevel.Error, error});
-    this.performUpdate();
+    this.requestUpdate();
   }
 }

@@ -7,6 +7,11 @@
   background-color: var(--sys-color-cdt-base-container);
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   flex: none;
+
+  .media-messages-toolbar devtools-toolbar-input {
+    flex-grow: 1;
+    flex-shrink: 1;
+  }
 }
 
 .media-messages-body {

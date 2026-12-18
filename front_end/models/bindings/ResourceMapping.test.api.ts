@@ -131,4 +131,35 @@ describe('ResourceMapping', () => {
          '',
        ].join('\n'));
      });
+
+  it('uses HTTP header MIME type instead of URL extension for network UISourceCodes',
+     async ({inspectedPage, universe}) => {
+       assert.strictEqual(Common.ResourceType.ResourceType.mimeFromExtension('php'), 'application/x-httpd-php');
+
+       const phpUrl =
+           Platform.DevToolsPath.urlString`${inspectedPage.getResourcesPath()}/sources/ui-source-code-highlight.php`;
+
+       const {promise: uiSourceCodePromise, resolve: resolveUISourceCode} =
+           Promise.withResolvers<Workspace.UISourceCode.UISourceCode>();
+       const onUISourceCodeAdded =
+           (event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void => {
+             if (event.data.url() === phpUrl &&
+                 event.data.project().type() === Workspace.Workspace.projectTypes.Network) {
+               resolveUISourceCode(event.data);
+             }
+           };
+
+       universe.workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded, onUISourceCodeAdded);
+       let uiSourceCode: Workspace.UISourceCode.UISourceCode;
+       try {
+         [, uiSourceCode] = await Promise.all([inspectedPage.goTo(phpUrl), uiSourceCodePromise]);
+       } finally {
+         universe.workspace.removeEventListener(Workspace.Workspace.Events.UISourceCodeAdded, onUISourceCodeAdded);
+       }
+
+       assert.strictEqual(uiSourceCode.url(), phpUrl);
+       assert.strictEqual(uiSourceCode.project().type(), Workspace.Workspace.projectTypes.Network);
+       assert.strictEqual(uiSourceCode.contentType(), Common.ResourceType.resourceTypes.Document);
+       assert.strictEqual(uiSourceCode.mimeType(), 'text/html');
+     });
 });

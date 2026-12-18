@@ -155,6 +155,8 @@ copy_to_gen("sources") {
     "sourcemap-without-mappings.map",
     "sourceurl.html",
     "stylesheet-source-url-comment.html",
+    "ui-source-code-highlight.php",
+    "ui-source-code-highlight.php.headers",
     "wasm/add.wasm",
     "wasm/call-to-add-wasm.html",
     "wasm/callstack-wasm-to-js.html",

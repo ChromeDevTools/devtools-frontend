@@ -6,17 +6,49 @@ import {assert} from 'chai';
 
 import {describe, it} from '../conductor/mocha-interface.js';
 import {
-  checkCommandResultFunction,
   CONSOLE_ALL_MESSAGES_SELECTOR,
+  CONSOLE_PROMPT_SELECTOR,
+  CONSOLE_SELECTOR,
+  CONSOLE_TOOLTIP_SELECTOR,
   getCurrentConsoleMessages,
+  getLastConsoleMessages,
   Level,
   navigateToConsoleTab,
   waitForConsoleMessagesToBeNonEmpty,
 } from '../helpers/console-helpers.js';
+import type {DevToolsPage} from '../shared/DevToolsPage.js';
 
-// offset is 1 because Console.log returns undefined after logging, so we want
-// to check the output before the last one.
-const checkCommandResult = checkCommandResultFunction(1);
+async function checkCommandResult(devToolsPage: DevToolsPage, command: string, expected: string,
+                                  message: string): Promise<void> {
+  const originalLength =
+      await devToolsPage.evaluate(selector => document.querySelectorAll(selector).length, CONSOLE_SELECTOR);
+  const consoleElement = await devToolsPage.waitFor(CONSOLE_PROMPT_SELECTOR);
+  await consoleElement.click();
+  await devToolsPage.pasteText(command);
+  const line = await devToolsPage.waitFor('[aria-label="Console prompt"]', consoleElement);
+  const autocomplete = await devToolsPage.$(CONSOLE_TOOLTIP_SELECTOR);
+  if (autocomplete && await autocomplete.evaluate(e => e.textContent)) {
+    await devToolsPage.pressKey('Escape');
+  }
+  await devToolsPage.waitForFunction(async () => (await line.evaluate(el => el.textContent)) === command);
+  await devToolsPage.pressKey('Enter');
+  await devToolsPage.waitForFunction(async () => {
+    return await devToolsPage.evaluate((resultSelector, allSelector, prevLength) => {
+      if (document.querySelectorAll(resultSelector).length <= prevLength) {
+        return false;
+      }
+      const messages = document.querySelectorAll(allSelector);
+      const loggedMessage = messages[messages.length - 2];
+      if (!loggedMessage || !loggedMessage.deepTextContent()) {
+        return false;
+      }
+      return Array.from(loggedMessage.querySelectorAll('devtools-widget'))
+          .every(widget => Boolean(widget.deepTextContent()));
+    }, CONSOLE_SELECTOR, CONSOLE_ALL_MESSAGES_SELECTOR, originalLength);
+  });
+  // offset is 1 because console.log returns undefined after logging, so we check the output before the last one.
+  assert.strictEqual(await getLastConsoleMessages(devToolsPage, 1), expected, message);
+}
 
 describe('The Console Tab', function() {
   // This test takes longer than usual because each command is typed and

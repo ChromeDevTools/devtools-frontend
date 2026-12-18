@@ -172,6 +172,7 @@ devtools_ui_module("unittests") {
 
   sources = [
     "BinaryResourceView.test.ts",
+    "EventSourceMessagesView.test.ts",
     "FetchHeaderCommenting.test.ts",
     "LinkPreloadGenerator.test.ts",
     "NetworkConfigView.test.ts",

@@ -59,7 +59,7 @@ export interface ViewInput {
   filterSetting: Common.Settings.Setting<string>;
   onClear: () => void;
   onFilterChanged: (event: Event) => void;
-  onRowContextMenu: (message: SDK.NetworkRequest.EventSourceMessage, event: MouseEvent) => void;
+  onRowContextMenu: (message: SDK.NetworkRequest.EventSourceMessage, contextMenu: UI.ContextMenu.ContextMenu) => void;
 }
 
 export type View = (input: ViewInput, output: unknown, target: HTMLElement) => void;
@@ -97,9 +97,8 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
             <tbody>
               ${repeat(input.messages, message => message, message => {
                 const date = new Date(message.time * 1000);
-                return html`<tr @contextmenu=${(e: MouseEvent) => {
-                                e.preventDefault();
-                                input.onRowContextMenu(message, e);
+                return html`<tr @contextmenu=${(e: CustomEvent<UI.ContextMenu.ContextMenu>) => {
+                                input.onRowContextMenu(message, e.detail);
                               }}>
                                 <td>${message.eventId}</td>
                                 <td>${message.eventName}</td>
@@ -202,14 +201,12 @@ export class EventSourceMessagesView extends UI.Widget.VBox {
     }
   }
 
-  #onRowContextMenu(message: SDK.NetworkRequest.EventSourceMessage, event: MouseEvent): void {
-    const contextMenu = new UI.ContextMenu.ContextMenu(event);
+  #onRowContextMenu(message: SDK.NetworkRequest.EventSourceMessage, contextMenu: UI.ContextMenu.ContextMenu): void {
     contextMenu.clipboardSection().appendItem(
         i18nString(UIStrings.copyMessage),
         Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText.bind(
             Host.InspectorFrontendHost.InspectorFrontendHostInstance, message.data),
         {jslogContext: 'copy'});
-    void contextMenu.show();
   }
 
   override performUpdate(): void {

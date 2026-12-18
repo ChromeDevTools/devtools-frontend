@@ -1312,11 +1312,8 @@ describe('LoggingDriver', () => {
         clock.tick(60);
         return false;
       });
-      for (let i = 0; i < 30; ++i) {
-        renderLoggable();
-        await nextImpressionTime(5000);
-      }
-      const lastBatch = impressionTimes[impressionTimes.length - 1];
+      renderLoggable();
+      const lastBatch = await nextImpressionTime(5000);
 
       document.getElementById('element')!.click();
       renderLoggable();

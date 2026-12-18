@@ -264,6 +264,11 @@ const CustomChrome = function(this: any, _baseBrowserDecorator: unknown, args: B
       '--password-store=basic',
       '--disable-extensions',
       '--disable-gpu',
+      // Disable Blink's main-thread idle encoding for canvas.toBlob() and
+      // OffscreenCanvas.convertToBlob(), whose idle-task deadlines (1s start,
+      // 5.7s complete) exceed Mocha's 5s timeout when headless Linux Chrome
+      // starves idle tasks after screenshot tests.
+      '--enable-blink-features=NoIdleEncodingForWebTests',
       '--disable-font-subpixel-positioning',
       '--disable-lcd-text',
       '--force-color-profile=srgb',

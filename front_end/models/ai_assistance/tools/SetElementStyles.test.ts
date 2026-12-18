@@ -485,4 +485,64 @@ describe('SetElementStylesTool', () => {
     assertIsError(response);
     assert.strictEqual(response.error, 'Error: inspector-stylesheet is not found');
   });
+
+  it('validates all target elements before mutating any node', async () => {
+    const validNode = createStubNode({backendNodeId: 42, localName: 'button'});
+    const detachedFrameNode = createStubNode({backendNodeId: 43, localName: 'div'});
+    detachedFrameNode.frameId.returns(null);
+    sinon.stub(SDK.DOMModel.DeferredDOMNode.prototype, 'resolvePromise')
+        .onFirstCall()
+        .resolves(validNode)
+        .onSecondCall()
+        .resolves(detachedFrameNode);
+
+    const changeManager = sinon.createStubInstance(AiAssistance.ChangeManager.ChangeManager);
+    changeManager.addChange.resolves('');
+
+    const tool = new AiAssistance.SetElementStyles.SetElementStylesTool();
+    const response = await tool.handler({
+      explanation: 'Update both nodes',
+      elements: [42, 43],
+      styleProperties: [{name: 'color', value: 'red'}],
+    },
+                                        createMockContext({changeManager}));
+
+    assertIsError(response);
+    assert.strictEqual(response.error, 'Error: Main frame is not found for applying styles.');
+    sinon.assert.notCalled(validNode.setAttributeValuePromise);
+    sinon.assert.notCalled(changeManager.addChange);
+  });
+
+  it('aborts before applying styles when navigation blocks the origin lock during prepare', async () => {
+    const resolvedNode = createStubNode({backendNodeId: 42, localName: 'button'});
+    sinon.stub(SDK.DOMModel.DeferredDOMNode.prototype, 'resolvePromise').resolves(resolvedNode);
+
+    let originLock: AiAssistance.Tool.OriginLockState = {
+      status: 'ESTABLISHED_ORIGIN',
+      origin: SDK.SecurityOrigin.SecurityOrigin.create('https://example.com'),
+    };
+    cssModel.getMatchedStyles.callsFake(async () => {
+      originLock = {status: 'BLOCKED_BY_NAVIGATION'};
+      return null;
+    });
+
+    const changeManager = sinon.createStubInstance(AiAssistance.ChangeManager.ChangeManager);
+    changeManager.addChange.resolves('');
+
+    const tool = new AiAssistance.SetElementStyles.SetElementStylesTool();
+    const response = await tool.handler({
+      explanation: 'Update button color',
+      elements: [42],
+      styleProperties: [{name: 'color', value: 'red'}],
+    },
+                                        {
+                                          ...createMockContext({changeManager}),
+                                          getOriginLock: () => originLock,
+                                        });
+
+    assertIsError(response);
+    assert.strictEqual(response.error, 'Error: Node does not belong to the current origin.');
+    sinon.assert.notCalled(resolvedNode.setAttributeValuePromise);
+    sinon.assert.notCalled(changeManager.addChange);
+  });
 });

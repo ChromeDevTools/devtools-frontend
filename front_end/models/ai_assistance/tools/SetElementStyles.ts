@@ -41,6 +41,14 @@ export interface SetElementStylesArgs extends ToolArgs {
   explanation: string;
 }
 
+interface PreparedStyleChange {
+  resolvedNode: SDK.DOMModel.DOMNode;
+  cssModel: SDK.CSSModel.CSSModel;
+  frameId: Protocol.Page.FrameId;
+  selector: string;
+  sanitized: SanitizedStyleChanges;
+}
+
 /**
  * V2 SDK-based equivalent of the page-injected `setElementStyles` function
  * used by V1 `StylingAgent` (see `injected.ts` and
@@ -166,14 +174,23 @@ export class SetElementStylesTool implements DataTool<
       resolvedNodes.push(resolved);
     }
 
-    const nodeResults: SanitizedStyleChanges[] = [];
+    const preparedNodes: PreparedStyleChange[] = [];
     try {
+      // Validate frame availability and sanitize CSS declarations for all target
+      // nodes before mutating any node so multi-element errors do not leave
+      // partial live style modifications behind.
       for (const resolvedNode of resolvedNodes) {
-        const nodeResult = await this.#applyStyleChangesToNode(resolvedNode, styles, context.changeManager);
-        if ('error' in nodeResult) {
-          return nodeResult;
+        const prepared = await this.#prepareStyleChangesForNode(resolvedNode, styles);
+        if ('error' in prepared) {
+          return prepared;
         }
-        nodeResults.push(nodeResult);
+        preparedNodes.push(prepared);
+      }
+      for (const prepared of preparedNodes) {
+        if (!isOriginAllowedByLock(context.getOriginLock(), prepared.resolvedNode.securityOrigin())) {
+          return {error: 'Error: Node does not belong to the current origin.'};
+        }
+        await this.#applyPreparedStyleChanges(prepared, context.changeManager);
       }
     } catch (error) {
       return {
@@ -182,15 +199,15 @@ export class SetElementStylesTool implements DataTool<
     }
 
     const ignored = this.#describeIgnored(
-        [...new Set(nodeResults.flatMap(r => r.invalid))],
-        [...new Set(nodeResults.flatMap(r => r.disallowed))],
+        [...new Set(preparedNodes.flatMap(p => p.sanitized.invalid))],
+        [...new Set(preparedNodes.flatMap(p => p.sanitized.disallowed))],
     );
     if (!ignored) {
       return {result: 'Successfully updated styles.'};
     }
     return {
       result: `Successfully updated styles (${
-              [...new Set(nodeResults.flatMap(r => Object.keys(r.styles)))].join(', ')}). ${ignored}`,
+              [...new Set(preparedNodes.flatMap(p => Object.keys(p.sanitized.styles)))].join(', ')}). ${ignored}`,
     };
   }
 
@@ -208,14 +225,13 @@ export class SetElementStylesTool implements DataTool<
   }
 
   /**
-   * Applies style changes to a single resolved DOMNode using the same steps as
-   * `setElementStyles` (`injected.ts`) and `ExtensionScope#bindingCalled`.
+   * Resolves the target frame, selector, and sanitized CSS declarations for a
+   * single DOMNode without mutating the page.
    */
-  async #applyStyleChangesToNode(
+  async #prepareStyleChangesForNode(
       resolvedNode: SDK.DOMModel.DOMNode,
       styles: Record<string, string>,
-      changeManager: ChangeManager,
-      ): Promise<{error: string}|SanitizedStyleChanges> {
+      ): Promise<{error: string}|PreparedStyleChange> {
     const domModel = resolvedNode.domModel();
     const cssModel = domModel.cssModel();
     const frameId =
@@ -238,12 +254,25 @@ export class SetElementStylesTool implements DataTool<
     const selector = ExtensionScope.getSelectorForElement(resolvedNode, matchedStyles);
 
     const sanitized = await sanitizeStyleChanges(selector, styles);
-    const sanitizedStyles = sanitized.styles;
-    if (Object.keys(sanitizedStyles).length === 0) {
+    if (Object.keys(sanitized.styles).length === 0) {
       return {
         error: 'Error: No styles were applied. ' + this.#describeIgnored(sanitized.invalid, sanitized.disallowed),
       };
     }
+
+    return {resolvedNode, cssModel, frameId, selector, sanitized};
+  }
+
+  /**
+   * Applies validated style changes to a single DOMNode using the same steps as
+   * `setElementStyles` (`injected.ts`) and `ExtensionScope#bindingCalled`.
+   */
+  async #applyPreparedStyleChanges(
+      prepared: PreparedStyleChange,
+      changeManager: ChangeManager,
+      ): Promise<void> {
+    const {resolvedNode, cssModel, frameId, selector, sanitized} = prepared;
+    const sanitizedStyles = sanitized.styles;
 
     // Reuse an existing AI style class if present to prevent appending
     // duplicates on successive tool calls against the same element.
@@ -287,7 +316,5 @@ export class SetElementStylesTool implements DataTool<
         }
       }
     }
-
-    return sanitized;
   }
 }

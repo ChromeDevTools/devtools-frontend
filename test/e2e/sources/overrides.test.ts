@@ -524,7 +524,6 @@ describe('Overrides panel > Delete context menus', () => {
     await devToolsPage.click('aria/OK');
     await devToolsPage.waitForNone('[role="dialog"]');
 
-    const treeItems = await devToolsPage.$$('.navigator-file-tree-item');
-    assert.lengthOf(treeItems, 0);
+    await devToolsPage.waitForNone('.navigator-file-tree-item');
   });
 });

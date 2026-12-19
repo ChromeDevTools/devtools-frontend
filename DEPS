@@ -12,13 +12,13 @@ vars = {
   'build_with_chromium': False,
 
   'build_url': 'https://chromium.googlesource.com/chromium/src/build.git',
-  'build_revision': 'b217c07d16e42d57ff1a78b3ad7f4d4ca7fb6c3c',
+  'build_revision': '8c9d3dafe9a85c0e44ea98fe6873a4b16a1af1e1',
 
   'buildtools_url': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
   'buildtools_revision': 'efc0f3fe3fd0435490ab5415034c6ad2c1d9473a',
 
   'depot_tools_url': 'https://chromium.googlesource.com/chromium/tools/depot_tools.git',
-  'depot_tools_revision': 'b821a287cabf238f306f303b49c976f553202a0d',
+  'depot_tools_revision': '9a899a1991789f547adef5a5655932f17ccaecc9',
 
   'inspector_protocol_url': 'https://chromium.googlesource.com/deps/inspector_protocol',
   'inspector_protocol_revision': 'e0ccc8cb9793da4b7c0c0cbeb2eaa2ec6cae0c09',
@@ -27,7 +27,7 @@ vars = {
   'chromium_browser_protocol_revision' : '4f47af7be64cfd9b69505aa73188f086bfd9e07a',
 
   'clang_format_url': 'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/clang/tools/clang-format.git',
-  'clang_format_revision': '65b9a76faeba5f10c1f331ad729b3bae89defbbb',
+  'clang_format_revision': 'd1b4bad9388fe37f0cddca3eb7f69c0ec7529640',
 
   # GN CIPD package version.
   'gn_version': 'git_revision:3592282f644d1cad80a621d2789de2b6cf6ce16a',

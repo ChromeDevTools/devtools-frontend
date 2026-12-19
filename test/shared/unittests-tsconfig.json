@@ -57,9 +57,6 @@
   "references": [
     {
       "path": "css_coverage-tsconfig.ref.json"
-    },
-    {
-      "path": "../conductor/core-tsconfig.ref.json"
     }
   ]
 }

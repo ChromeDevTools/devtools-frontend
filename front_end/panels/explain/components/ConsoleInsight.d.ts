@@ -1,6 +1,7 @@
 import '../../../ui/components/spinners/spinners.js';
 import '../../../ui/kit/kit.js';
 import * as Host from '../../../core/host/host.js';
+import type * as Platform from '../../../core/platform/platform.js';
 import * as MarkdownView from '../../../ui/components/markdown_view/markdown_view.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 import * as Lit from '../../../ui/lit/lit.js';
@@ -15,7 +16,10 @@ export interface ViewInput {
     state: Extract<StateData, {
         type: State.INSIGHT;
     }> | {
-        type: Exclude<State, State.INSIGHT>;
+        type: State.ERROR;
+        validationUrl?: Platform.DevToolsPath.UrlString;
+    } | {
+        type: Exclude<State, State.INSIGHT | State.ERROR>;
     };
     closing: boolean;
     disableAnimations: boolean;
@@ -71,6 +75,7 @@ type StateData = {
 } & Host.AidaClient.DoConversationResponse) | {
     type: State.ERROR;
     error: string;
+    validationUrl?: Platform.DevToolsPath.UrlString;
 } | {
     type: State.CONSENT_REMINDER;
     sources: Console.PromptBuilder.Source[];

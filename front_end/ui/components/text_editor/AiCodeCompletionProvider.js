@@ -261,6 +261,10 @@ export class AiCodeCompletionProvider {
         void this.#requestAidaSuggestion(prefix, suffix, cursorPositionAtRequest, inferenceLanguage, additionalFiles);
     }, AIDA_REQUEST_DEBOUNCE_TIMEOUT_MS);
     async #requestAidaSuggestion(prefix, suffix, cursorPositionAtRequest, inferenceLanguage, additionalFiles) {
+        // Bail before onRequestTriggered() and UMA so debounced keystrokes during backoff do not inflate request counts.
+        if (this.#aiCodeCompletion?.isValidationBackedOff()) {
+            return;
+        }
         this.#aiCodeCompletionCitations = [];
         if (!this.#aiCodeCompletion) {
             AiCodeCompletion.debugLog('Ai Code Completion is not initialized');

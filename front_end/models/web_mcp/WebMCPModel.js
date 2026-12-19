@@ -145,6 +145,19 @@ export class WebMCPModel extends SDK.SDKModel.SDKModel {
         }
         void this.enable();
     }
+    dispose() {
+        const runtimeModel = this.target().model(SDK.RuntimeModel.RuntimeModel);
+        if (runtimeModel) {
+            runtimeModel.removeEventListener(SDK.RuntimeModel.Events.ExecutionContextDestroyed, this.#executionContextDestroyed, this);
+        }
+        if (this.#tools.size > 0) {
+            const removedTools = [...this.#tools.values()];
+            this.#tools.clear();
+            this.dispatchEventToListeners("ToolsRemoved" /* Events.TOOLS_REMOVED */, removedTools);
+        }
+        this.#calls.clear();
+        super.dispose();
+    }
     get tools() {
         return this.#tools.values();
     }

@@ -1,6 +1,6 @@
 import * as Host from '../../../core/host/host.js';
 import * as Logs from '../../logs/logs.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StepAction, type ToolArgs, ToolName } from './Tool.js';
 export interface GetNetworkRequestDetailsArgs extends ToolArgs {
     id: string;
 }
@@ -17,7 +17,7 @@ export declare class GetNetworkRequestDetailsTool implements DataTool<GetNetwork
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof GetNetworkRequestDetailsArgs>;
     displayInfoFromArgs(args: GetNetworkRequestDetailsArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     /**
      * Handles the request to retrieve details for a network request by its ID.

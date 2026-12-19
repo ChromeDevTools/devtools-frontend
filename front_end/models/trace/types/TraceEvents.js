@@ -92,6 +92,9 @@ export function isLegacySyntheticScreenshot(event) {
 export function isScreenshot(event) {
     return event.name === Name.SCREENSHOT && 'source_id' in (event.args ?? {});
 }
+export function isVideoScreenshot(event) {
+    return event.name === Name.VIDEO_SCREENSHOT;
+}
 export function isSoftNavigationStart(event) {
     return event.name === Name.SOFT_NAVIGATION_START;
 }
@@ -858,6 +861,7 @@ export var Name;
     Name["FRAME_STARTED_LOADING"] = "FrameStartedLoading";
     Name["PIPELINE_REPORTER"] = "PipelineReporter";
     Name["SCREENSHOT"] = "Screenshot";
+    Name["VIDEO_SCREENSHOT"] = "VideoScreenshot";
     /* Network request events */
     Name["RESOURCE_WILL_SEND_REQUEST"] = "ResourceWillSendRequest";
     Name["RESOURCE_SEND_REQUEST"] = "ResourceSendRequest";
@@ -954,6 +958,7 @@ export const OptionalCategories = {
         'disabled-by-default-blink.graphics_context_annotations',
     ],
     Screenshot: ['disabled-by-default-devtools.screenshot'],
+    VideoScreenshot: ['disabled-by-default-devtools.video_screenshot'],
     CssSelectorStats: [
         'disabled-by-default-blink.debug',
         'disabled-by-default-devtools.timeline.invalidationTracking',

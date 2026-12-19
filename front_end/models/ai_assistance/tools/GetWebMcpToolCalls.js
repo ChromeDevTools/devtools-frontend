@@ -87,7 +87,7 @@ export class GetWebMcpToolCallsTool {
     displayInfoFromArgs(args) {
         return {
             title: lockedString('Getting WebMCP tool calls'),
-            action: `getWebMcpToolCalls(${JSON.stringify(args ?? {})})`,
+            action: { kind: 'call', code: `getWebMcpToolCalls(${JSON.stringify(args ?? {})})` },
         };
     }
     /**

@@ -20,7 +20,7 @@ export class ListWebMcpToolsTool {
     displayInfoFromArgs() {
         return {
             title: lockedString('Listing WebMCP tools'),
-            action: 'listWebMcpTools()',
+            action: { kind: 'call', code: 'listWebMcpTools()' },
         };
     }
     /**

@@ -14,6 +14,7 @@ export declare class CodeBlock extends HTMLElement {
     set timeout(value: number);
     set displayNotice(value: boolean);
     set header(header: string);
+    get header(): string | undefined;
     set showCopyButton(show: boolean);
     set citations(citations: Citation[]);
     set displayToolbar(value: boolean);

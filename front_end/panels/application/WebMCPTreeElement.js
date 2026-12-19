@@ -29,5 +29,12 @@ export class WebMCPTreeElement extends ApplicationPanelTreeElement {
         UI.UIUserMetrics.UIUserMetrics.instance().panelShown('web-mcp');
         return false;
     }
+    revealTool(tool) {
+        if (!this.#view) {
+            this.#view = new WebMCPView();
+        }
+        this.#view.revealTool(tool);
+        this.revealAndSelect(true);
+    }
 }
 //# sourceMappingURL=WebMCPTreeElement.js.map

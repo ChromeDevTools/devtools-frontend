@@ -99,9 +99,16 @@ export declare class ObjectTree extends ObjectTreeNodeBase {
 export declare const AUTO_EXPAND_ROW_BUDGET = 30;
 export declare const AUTO_EXPAND_MAX_DEPTH = 4;
 export declare const MAX_SEARCH_NODES = 10000;
+/**
+ * Returns true only for plain JS Objects and Arrays whose own data properties
+ * can be inspected via Runtime.getProperties without running proxy traps,
+ * custom formatters, or exotic host-object behavior.
+ */
+export declare function isPlainObjectOrArray(object: SDK.RemoteObject.RemoteObject | undefined): boolean;
 export interface AutoExpandOptions {
     rowBudget?: number;
     maxDepth?: number;
+    singleOwnDataPropertyOnly?: boolean;
     isCanceled?: () => boolean;
 }
 export declare function autoExpandObjectTree(root: ObjectTreeNodeBase, options?: AutoExpandOptions): Promise<boolean>;
@@ -164,6 +171,8 @@ export declare class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
     set linkifier(val: Components.Linkifier.Linkifier);
     get showOverflow(): boolean;
     set showOverflow(val: boolean);
+    get autoExpandSingleChildChain(): boolean;
+    set autoExpandSingleChildChain(val: boolean);
     onExpand: (expanded: boolean, recursively?: boolean) => void;
     performUpdate(): void;
     onDetach(): void;

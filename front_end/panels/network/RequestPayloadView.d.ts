@@ -32,10 +32,12 @@ export interface ViewInput {
     /** Raw binary content data for the request body (when base64-encoded by backend). */
     binaryPayloadContentData: TextUtils.ContentData.ContentData | null;
     requestUrl: Platform.DevToolsPath.UrlString;
+    searchProvider?: UI.SearchableView.Searchable | null;
+    searchTarget?: UI.SearchableView.SearchTarget | null;
 }
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;
-export declare class RequestPayloadView extends UI.Widget.VBox {
+export declare class RequestPayloadView extends UI.Widget.VBox implements UI.SearchableView.Searchable, UI.SearchableView.SearchTarget {
     #private;
     constructor(target?: HTMLElement, view?: View);
     set request(request: SDK.NetworkRequest.NetworkRequest);
@@ -44,6 +46,15 @@ export declare class RequestPayloadView extends UI.Widget.VBox {
     wasShown(): void;
     willHide(): void;
     performUpdate(): void;
+    setSearchableView(view: UI.SearchableView.SearchResultsListener | null): void;
+    onSearchCanceled(): void;
+    performSearch(searchConfig: UI.SearchableView.SearchConfig, shouldJump: boolean, jumpBackwards?: boolean): Promise<void>;
+    jumpToNextSearchResult(): void;
+    jumpToPreviousSearchResult(): void;
+    supportsMatchCounts(): boolean;
+    supportsCaseSensitiveSearch(): boolean;
+    supportsWholeWordSearch(): boolean;
+    supportsRegexSearch(): boolean;
     static decodeParameter(value: string, decodeParameters: boolean): {
         value: string;
         errorDecoding: boolean;

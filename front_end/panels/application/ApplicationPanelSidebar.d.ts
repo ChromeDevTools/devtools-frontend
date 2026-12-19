@@ -2,6 +2,7 @@ import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
+import type * as WebMCP from '../../models/web_mcp/web_mcp.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { ApplicationPanelTreeElement, ExpandableApplicationPanelTreeElement } from './ApplicationPanelTreeElement.js';
 import { BackgroundServiceModel } from './BackgroundServiceModel.js';
@@ -107,6 +108,7 @@ export declare class ApplicationPanelSidebar extends UI.Widget.VBox implements S
     showPreloadingAttemptViewWithFilter(filter: PreloadingHelper.PreloadingForward.AttemptViewWithFilter): void;
     showStorageBucket(bucketInfo: Protocol.Storage.StorageBucketInfo): void;
     showStorage(): void;
+    showWebMCPTool(tool: WebMCP.WebMCPModel.Tool): Promise<void>;
 }
 export declare class BackgroundServiceTreeElement extends ApplicationPanelTreeElement {
     #private;

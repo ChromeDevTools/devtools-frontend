@@ -99,6 +99,11 @@ const console = {
 /* clang-format on */
 const MIN_CHARACTER_THRESHOLD = 5;
 const EMPTY_RESPONSE_DIFF_THRESHOLD = 3;
+// Typing in Console or Styles triggers a code completion request on every debounced edit.
+// When an account requires verification, each edit fails with HTTP 403 and floods the backend
+// with repeated errors. Pause requests for 15s before retrying in case the user verifies their
+// account in another tab.
+const VALIDATION_REQUIRED_BACKOFF_MS = 15_000;
 /**
  * The AiCodeCompletion class is responsible for fetching code completion suggestions
  * from the AIDA backend.
@@ -108,6 +113,7 @@ export class AiCodeCompletion {
     #renderingTimeout;
     #aidaRequestCache;
     #lastEmptyResponseText;
+    #validationRequiredUntilMs = 0;
     #callbacks;
     #sessionId = crypto.randomUUID();
     #aidaClient;
@@ -150,7 +156,16 @@ export class AiCodeCompletion {
         if (cachedResponse) {
             return { response: cachedResponse, fromCache: true };
         }
-        const response = await this.#aidaClient.completeCode(request);
+        let response;
+        try {
+            response = await this.#aidaClient.completeCode(request);
+        }
+        catch (err) {
+            if (err instanceof Host.AidaClient.AidaValidationRequiredError) {
+                this.#validationRequiredUntilMs = Date.now() + VALIDATION_REQUIRED_BACKOFF_MS;
+            }
+            throw err;
+        }
         if (!response) {
             return {
                 response: null,
@@ -242,6 +257,9 @@ export class AiCodeCompletion {
         this.#aidaRequestCache = undefined;
     }
     async completeCode(prefix, suffix, cursorPositionAtRequest, inferenceLanguage, additionalFiles) {
+        if (this.isValidationBackedOff()) {
+            return { response: null, fromCache: false };
+        }
         const combinedText = prefix + suffix;
         if (combinedText.length < MIN_CHARACTER_THRESHOLD) {
             return { response: null, fromCache: false };
@@ -268,6 +286,9 @@ export class AiCodeCompletion {
             this.#renderingTimeout = undefined;
         }
         this.#callbacks?.setAiAutoCompletion(null);
+    }
+    isValidationBackedOff() {
+        return Date.now() < this.#validationRequiredUntilMs;
     }
     static isAiCodeCompletionAvailable() {
         return Root.Runtime.hostConfig.devToolsAiCodeCompletion?.enabled ?? false;

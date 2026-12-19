@@ -29,7 +29,7 @@ export class SelectTraceEventByKeyTool {
     displayInfoFromArgs(params) {
         return {
             title: lockedString(UIStringsNotTranslate.selectingTraceEvent),
-            action: `selectTraceEventByKey('${params.eventKey}')`,
+            action: { kind: 'call', code: `selectTraceEventByKey('${params.eventKey}')` },
         };
     }
     async handler(params, capabilities) {

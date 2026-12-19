@@ -1,7 +1,7 @@
 import type { JSONSchema7 } from 'json-schema';
 import * as Host from '../../../core/host/host.js';
 import type * as Protocol from '../../../generated/protocol.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StepAction, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
 export interface GetWebMcpToolDetailsArgs extends ToolArgs {
     toolIds: string[];
 }
@@ -34,7 +34,7 @@ export declare class GetWebMcpToolDetailsTool implements DataTool<GetWebMcpToolD
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof GetWebMcpToolDetailsArgs>;
     displayInfoFromArgs(args: GetWebMcpToolDetailsArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     /**
      * Resolves detailed metadata for the requested WebMCP tool IDs within the

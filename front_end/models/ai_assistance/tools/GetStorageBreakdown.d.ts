@@ -1,5 +1,5 @@
 import * as Host from '../../../core/host/host.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StepAction, ToolName } from './Tool.js';
 export interface StorageBreakdownEntry {
     storageType: string;
     usage: string;
@@ -14,7 +14,7 @@ export declare class GetStorageBreakdownTool implements DataTool<Record<string, 
     readonly parameters: Host.AidaClient.FunctionObjectParam<never>;
     displayInfoFromArgs(): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     handler(_args: Record<string, never>, context: BaseToolCapability & OriginLockCapability): Promise<DataHandlerResult<GetStorageBreakdownResult>>;
 }

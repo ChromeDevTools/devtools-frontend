@@ -39,7 +39,10 @@ export class GetCookieValuesTool {
     displayInfoFromArgs(args) {
         return {
             title: lockedString('Reading cookie values and metadata'),
-            action: `getCookieValues(${JSON.stringify(args?.cookieNames ?? [])}, ${JSON.stringify(args?.origins ?? [])})`,
+            action: {
+                kind: 'call',
+                code: `getCookieValues(${JSON.stringify(args?.cookieNames ?? [])}, ${JSON.stringify(args?.origins ?? [])})`,
+            },
         };
     }
     async handler(args, context, options) {

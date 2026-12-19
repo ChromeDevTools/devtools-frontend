@@ -1367,6 +1367,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
+    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -3431,6 +3432,12 @@ var SystemInfo;
     ImageType2["Webp"] = "webp";
     ImageType2["Unknown"] = "unknown";
   })(ImageType = SystemInfo2.ImageType || (SystemInfo2.ImageType = {}));
+  let ScrollbarType;
+  ((ScrollbarType2) => {
+    ScrollbarType2["Overlay"] = "overlay";
+    ScrollbarType2["Classic"] = "classic";
+    ScrollbarType2["Default"] = "default";
+  })(ScrollbarType = SystemInfo2.ScrollbarType || (SystemInfo2.ScrollbarType = {}));
 })(SystemInfo || (SystemInfo = {}));
 var Target;
 ((Target4) => {
@@ -6461,10 +6468,50 @@ import * as i18n49 from "../../core/i18n/i18n.js";
 import * as Platform14 from "../../core/platform/platform.js";
 import * as SDK17 from "../../core/sdk/sdk.js";
 import * as NetworkForward6 from "./forward/forward.js";
+import * as Buttons11 from "../../ui/components/buttons/buttons.js";
 import * as UI24 from "../../ui/legacy/legacy.js";
 import { Directives as Directives16, html as html23, nothing as nothing15, render as render22 } from "../../ui/lit/lit.js";
 import * as VisualLogging19 from "../../ui/visual_logging/visual_logging.js";
 import * as NetworkComponents2 from "./components/components.js";
+
+// gen/front_end/panels/network/networkItemView.css.js
+var networkItemView_css_default = `/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  .network-item-split-pane {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .network-item-split-pane-header {
+    flex: none;
+    height: var(--sys-size-11);
+    line-height: var(--sys-size-11);
+    padding: 0 var(--sys-size-5);
+    font-size: var(--sys-typescale-body4-size);
+    font-weight: var(--ref-typeface-weight-medium);
+    color: var(--sys-color-on-surface-subtle);
+    background-color: var(--app-color-toolbar-background);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .network-item-split-pane-body {
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./networkItemView.css")} */`;
 
 // ../../front_end/panels/network/RequestCookiesView.ts
 var RequestCookiesView_exports = {};
@@ -17038,7 +17085,11 @@ var UIStrings18 = {
   /**
    * @description Text for toggling payload data (e.g. query string parameters) from encoded to decoded in the payload tab or in the cookies preview
    */
-  viewDecoded: "View decoded"
+  viewDecoded: "View decoded",
+  /**
+   * @description Placeholder text for the search input in the Request Payload view of the Network panel.
+   */
+  find: "Find"
 };
 var str_18 = i18n35.i18n.registerUIStrings("panels/network/RequestPayloadView.ts", UIStrings18);
 var i18nString17 = i18n35.i18n.getLocalizedString.bind(void 0, str_18);
@@ -17130,7 +17181,7 @@ var DEFAULT_VIEW15 = (input, output, target) => {
     }
     void contextMenu.show();
   };
-  render16(html16`<style>${requestPayloadView_css_default}</style>
+  const content = html16`
    <devtools-tree dense show-selection-on-keyboard-focus class=request-payload-tree .template=${html16`
      <style>${objectValue_css_default}</style>
      <style>${objectPropertiesSection_css_default}</style>
@@ -17236,6 +17287,16 @@ var DEFAULT_VIEW15 = (input, output, target) => {
     );
   })}
      </div>` : nothing12}
+  `;
+  render16(html16`<style>${requestPayloadView_css_default}</style>
+   <div class="vbox flex-auto" tabindex="-1"
+        ${widget7(UI18.SearchableView.SearchableView, {
+    searchProvider: input.searchProvider ?? null,
+    searchTarget: input.searchTarget ?? null,
+    placeholder: i18nString17(UIStrings18.find)
+  })}>
+     ${content}
+   </div>
    `, target, {
     container: {
       classes: ["request-payload-view"],
@@ -17252,6 +17313,8 @@ var RequestPayloadView = class _RequestPayloadView extends UI18.Widget.VBox {
   #formData;
   #formParameters;
   #objectTree = null;
+  #objectTreeRequest;
+  #objectTreeFormData;
   #binaryPayloadContentData = null;
   #view;
   #viewJSONPayloadSource = false;
@@ -17261,6 +17324,12 @@ var RequestPayloadView = class _RequestPayloadView extends UI18.Widget.VBox {
   #formDataExpandedSetting;
   #requestPayloadExpandedSetting;
   #refreshFormDataPromiseForTest = Promise.resolve();
+  #search = new UI18.TreeOutline.TreeSearch();
+  #searchableView = null;
+  #autoExpandCanceled = false;
+  #hasJumpedToMatch = false;
+  #searchGeneration = 0;
+  #refreshGeneration = 0;
   constructor(target, view = DEFAULT_VIEW15) {
     super(target);
     this.#view = view;
@@ -17273,6 +17342,8 @@ var RequestPayloadView = class _RequestPayloadView extends UI18.Widget.VBox {
       this.#request.removeEventListener(SDK14.NetworkRequest.Events.REQUEST_HEADERS_CHANGED, this.#refreshFormData, this);
     }
     this.#request = request;
+    this.#autoExpandCanceled = true;
+    this.onSearchCanceled();
     this.#decodeQueryParameters = true;
     this.#decodeFormParameters = true;
     const contentType = request.requestContentType();
@@ -17332,6 +17403,9 @@ var RequestPayloadView = class _RequestPayloadView extends UI18.Widget.VBox {
       viewJSONPayloadSource: this.#viewJSONPayloadSource,
       setViewJSONPayloadSource: (value) => {
         this.#viewJSONPayloadSource = value;
+        if (value) {
+          this.onSearchCanceled();
+        }
         this.requestUpdate();
       },
       queryStringExpanded: this.#queryStringExpandedSetting.get(),
@@ -17368,6 +17442,7 @@ var RequestPayloadView = class _RequestPayloadView extends UI18.Widget.VBox {
               this.requestUpdate();
             },
             collapseChildren: () => {
+              this.#autoExpandCanceled = true;
               objectTree.collapseRecursively();
               this.requestUpdate();
             },
@@ -17386,6 +17461,9 @@ var RequestPayloadView = class _RequestPayloadView extends UI18.Widget.VBox {
         if (!this.#objectTree) {
           return;
         }
+        if (!expanded) {
+          this.#autoExpandCanceled = true;
+        }
         if (expanded && recursively) {
           void this.#objectTree.expandRecursively();
           return;
@@ -17393,17 +17471,107 @@ var RequestPayloadView = class _RequestPayloadView extends UI18.Widget.VBox {
         this.#objectTree.expanded = expanded;
       },
       binaryPayloadContentData: this.#binaryPayloadContentData,
-      requestUrl: this.request?.url() ?? Platform10.DevToolsPath.EmptyUrlString
+      requestUrl: this.request?.url() ?? Platform10.DevToolsPath.EmptyUrlString,
+      searchProvider: this.#hasSearchableJsonPayload() ? this : null,
+      searchTarget: this.#hasSearchableJsonPayload() ? this : null
     };
     this.#view(input, void 0, this.element);
+  }
+  #hasSearchableJsonPayload() {
+    return Boolean(this.#objectTree && !this.#viewJSONPayloadSource);
+  }
+  setSearchableView(view) {
+    this.#searchableView = view instanceof UI18.SearchableView.SearchableView ? view : null;
+  }
+  #jumpToMatch() {
+    this.#hasJumpedToMatch = true;
+    if (this.#searchableView) {
+      this.#search.updateSearchableView(this.#searchableView);
+    }
+    const currentMatch = this.#search.currentMatch();
+    if (currentMatch) {
+      this.#requestPayloadExpandedSetting.set(true);
+      ObjectUI2.ObjectPropertiesSection.revealObjectTreeNode(currentMatch.node);
+      this.requestUpdate();
+    }
+  }
+  onSearchCanceled() {
+    this.#searchGeneration++;
+    this.#hasJumpedToMatch = false;
+    this.#search.reset();
+    if (this.#searchableView) {
+      this.#search.updateSearchableView(this.#searchableView);
+    }
+  }
+  async performSearch(searchConfig, shouldJump, jumpBackwards) {
+    this.#autoExpandCanceled = true;
+    this.onSearchCanceled();
+    const generation = this.#searchGeneration;
+    const tree2 = this.#objectTree;
+    if (!tree2 || this.#viewJSONPayloadSource) {
+      return;
+    }
+    const completed = await ObjectUI2.ObjectPropertiesSection.searchObjectTree(tree2, this.#search, searchConfig, {
+      jumpBackwards,
+      isCanceled: () => this.#objectTree !== tree2 || this.#searchGeneration !== generation || this.#viewJSONPayloadSource
+    });
+    if (!completed) {
+      return;
+    }
+    if (shouldJump) {
+      this.#jumpToMatch();
+    } else if (this.#searchableView) {
+      this.#search.updateSearchableView(this.#searchableView);
+      this.#searchableView.updateCurrentMatchIndex(-1);
+    }
+  }
+  jumpToNextSearchResult() {
+    if (!this.#search.currentMatch()) {
+      return;
+    }
+    if (this.#hasJumpedToMatch) {
+      this.#search.next();
+    }
+    this.#jumpToMatch();
+  }
+  jumpToPreviousSearchResult() {
+    if (!this.#search.currentMatch()) {
+      return;
+    }
+    this.#search.prev();
+    this.#jumpToMatch();
+  }
+  supportsMatchCounts() {
+    return true;
+  }
+  supportsCaseSensitiveSearch() {
+    return true;
+  }
+  supportsWholeWordSearch() {
+    return true;
+  }
+  supportsRegexSearch() {
+    return true;
   }
   #refreshFormData() {
     this.#refreshFormDataPromiseForTest = this.#doRefreshFormData();
   }
   async #doRefreshFormData() {
-    this.#formData = await this.request?.requestFormData() ?? void 0;
-    if (this.#formData) {
-      this.#formParameters = await this.request?.formParameters() ?? void 0;
+    const generation = ++this.#refreshGeneration;
+    const request = this.#request;
+    const formData = await request?.requestFormData() ?? void 0;
+    if (this.#refreshGeneration !== generation) {
+      return;
+    }
+    const formParameters = formData ? await request?.formParameters() ?? void 0 : void 0;
+    if (this.#refreshGeneration !== generation) {
+      return;
+    }
+    this.#formData = formData;
+    this.#formParameters = formParameters;
+    if (this.#objectTree && this.#objectTreeRequest === request && this.#objectTreeFormData === formData && !this.#formParameters) {
+      this.requestUpdate();
+      return;
     }
     if (this.#objectTree) {
       this.#objectTree.removeEventListener(
@@ -17417,37 +17585,55 @@ var RequestPayloadView = class _RequestPayloadView extends UI18.Widget.VBox {
         this
       );
       this.#objectTree = null;
+      this.#objectTreeRequest = void 0;
+      this.#objectTreeFormData = void 0;
+      this.onSearchCanceled();
     }
     if (this.#formData && !this.#formParameters) {
       try {
         const parsedFormData = JSON.parse(this.#formData);
         const object = new SDK14.RemoteObject.LocalJSONObject(parsedFormData);
-        this.#objectTree = new ObjectUI2.ObjectPropertiesSection.ObjectTree(object, {
+        const objectTree = new ObjectUI2.ObjectPropertiesSection.ObjectTree(object, {
           readOnly: true,
-          propertiesMode: ObjectUI2.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED
+          propertiesMode: ObjectUI2.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED,
+          search: this.#search
         });
-        this.#objectTree.expanded = true;
-        this.#objectTree.addEventListener(
+        this.#objectTree = objectTree;
+        this.#autoExpandCanceled = false;
+        objectTree.expanded = true;
+        objectTree.addEventListener(
           ObjectUI2.ObjectPropertiesSection.ObjectTreeNodeBase.Events.CHILDREN_CHANGED,
           this.requestUpdate,
           this
         );
-        this.#objectTree.addEventListener(
+        objectTree.addEventListener(
           ObjectUI2.ObjectPropertiesSection.ObjectTreeNodeBase.Events.EXPANDED_CHANGED,
           this.requestUpdate,
           this
         );
+        await ObjectUI2.ObjectPropertiesSection.autoExpandObjectTree(objectTree, {
+          isCanceled: () => this.#objectTree !== objectTree || this.#autoExpandCanceled
+        });
+        if (this.#refreshGeneration !== generation) {
+          return;
+        }
+        this.#objectTreeRequest = request;
+        this.#objectTreeFormData = formData;
       } catch {
       }
     }
     this.#binaryPayloadContentData = null;
-    if (this.request && !this.#formParameters) {
-      const contentData = await this.request.requestFormDataContentData();
+    if (request && !this.#formParameters) {
+      const contentData = await request.requestFormDataContentData();
+      if (this.#refreshGeneration !== generation) {
+        return;
+      }
       if (!TextUtils5.ContentData.ContentData.isError(contentData) && !contentData.isTextContent && contentData.createdFromBase64) {
         this.#binaryPayloadContentData = contentData;
       }
     }
     this.requestUpdate();
+    this.#searchableView?.refreshSearch();
   }
   static decodeParameter(value, decodeParameters) {
     if (!decodeParameters) {
@@ -18608,13 +18794,11 @@ var ResourceChunkView = class extends UI23.Widget.VBox {
     if (binaryView) {
       binaryView.addCopyToContextMenu(contextMenu, i18nString21(UIStrings22.copyMessageD));
     } else {
-      const dataVal = node.data.data;
-      const textToCopy = typeof dataVal === "string" ? dataVal : node.dataText();
       contextMenu.clipboardSection().appendItem(
         i18nString21(UIStrings22.copyMessage),
         Host11.InspectorFrontendHost.InspectorFrontendHostInstance.copyText.bind(
           Host11.InspectorFrontendHost.InspectorFrontendHostInstance,
-          textToCopy
+          node.dataText()
         ),
         { jslogContext: "copy" }
       );
@@ -19352,13 +19536,97 @@ var UIStrings25 = {
    * network item view of the Network panel when response content is overridden
    * by DevTools.
    */
-  responseIsOverridden: "This response is overridden by DevTools"
+  responseIsOverridden: "This response is overridden by DevTools",
+  /**
+   * @description Tooltip and accessible label for the toolbar toggle button in
+   * the request details tab bar of the Network panel that displays the request
+   * payload alongside the response.
+   */
+  showPayloadAlongsideResponse: "Show payload alongside response",
+  /**
+   * @description Tooltip and accessible label for the toolbar toggle button in
+   * the request details tab bar of the Network panel that exits the split
+   * payload and response view.
+   */
+  hidePayloadAlongsideResponse: "Hide split payload view"
 };
 var str_25 = i18n49.i18n.registerUIStrings("panels/network/NetworkItemView.ts", UIStrings25);
 var i18nString24 = i18n49.i18n.getLocalizedString.bind(void 0, str_25);
 var DEFAULT_VIEW21 = (input, output, target) => {
   const shouldRenderTab = (tabId) => input.selectedTab === tabId || Boolean(input.visitedTabs?.has(tabId));
+  const splitToggleTitle = input.splitPayloadAndResponse ? i18nString24(UIStrings25.hidePayloadAlongsideResponse) : i18nString24(UIStrings25.showPayloadAlongsideResponse);
+  const renderSplitPane = (responseLabel, responseContent) => (
+    // clang-format off
+    html23`
+        <devtools-split-view
+          class="network-item-payload-split flex-auto"
+          direction="auto"
+          sidebar-position="first"
+          name="network-item-payload-split"
+          sidebar-initial-size="0.5">
+          <div slot="sidebar" role="region" class="vbox flex-auto network-item-split-pane"
+               aria-label=${i18nString24(UIStrings25.payload)}>
+            <div class="network-item-split-pane-header">${i18nString24(UIStrings25.payload)}</div>
+            <div class="vbox flex-auto network-item-split-pane-body">
+              ${widget10(RequestPayloadView, { request: input.request })}
+            </div>
+          </div>
+          <div slot="main" role="region" class="vbox flex-auto network-item-split-pane"
+               aria-label=${responseLabel}>
+            <div class="network-item-split-pane-header">${responseLabel}</div>
+            <div class="vbox flex-auto network-item-split-pane-body">
+              ${responseContent}
+            </div>
+          </div>
+        </devtools-split-view>
+      `
+  );
+  const renderResponseWidget = () => (
+    // clang-format off
+    html23`
+        <devtools-widget
+          ${widget10(RequestResponseView, { request: input.request })}
+          ${widgetRef3(RequestResponseView, (w) => {
+      output.revealResponseBody = w.revealPosition.bind(w);
+    })}>
+        </devtools-widget>
+      `
+  );
+  const renderPayloadTabContent = () => {
+    if (input.splitPayloadAndResponse) {
+      if (input.selectedTab !== NetworkForward6.UIRequestLocation.UIRequestTabs.PAYLOAD) {
+        return nothing15;
+      }
+      if (input.splitResponseTab === NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE) {
+        return renderSplitPane(
+          i18nString24(UIStrings25.response),
+          html23`${widget10(RequestResponseView, { request: input.request })}`
+        );
+      }
+      return renderSplitPane(
+        i18nString24(UIStrings25.preview),
+        html23`${widget10(RequestPreviewView, { request: input.request })}`
+      );
+    }
+    return shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.PAYLOAD) ? html23`${widget10(RequestPayloadView, { request: input.request })}` : nothing15;
+  };
+  const renderPreviewTabContent = () => {
+    if (input.splitPayloadAndResponse) {
+      return input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW ? renderSplitPane(
+        i18nString24(UIStrings25.preview),
+        html23`${widget10(RequestPreviewView, { request: input.request })}`
+      ) : nothing15;
+    }
+    return shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW) ? html23`${widget10(RequestPreviewView, { request: input.request })}` : nothing15;
+  };
+  const renderResponseTabContent = () => {
+    if (input.splitPayloadAndResponse) {
+      return input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE ? renderSplitPane(i18nString24(UIStrings25.response), renderResponseWidget()) : nothing15;
+    }
+    return shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE) ? renderResponseWidget() : nothing15;
+  };
   render22(html23`
+    <style>${networkItemView_css_default}</style>
     <devtools-tabbed-pane
       class="network-item-view flex-auto vbox"
       .headerJslog=${`${VisualLogging19.toolbar("request-details").track({
@@ -19372,6 +19640,24 @@ var DEFAULT_VIEW21 = (input, output, target) => {
       <devtools-toolbar class="tabbed-pane-left-toolbar" slot="left">
         <dt-close-button style="margin: 0 5px;" @click=${input.onClose}></dt-close-button>
       </devtools-toolbar>
+      ${input.showSplitToggle ? html23`
+        <devtools-toolbar class="tabbed-pane-right-toolbar" slot="right">
+          <devtools-button
+            .data=${{
+    variant: Buttons11.Button.Variant.ICON_TOGGLE,
+    toggleType: Buttons11.Button.ToggleType.PRIMARY,
+    iconName: "left-panel-open",
+    toggledIconName: "left-panel-close",
+    toggled: input.splitPayloadAndResponse,
+    toggleOnClick: false,
+    title: splitToggleTitle,
+    accessibleLabel: splitToggleTitle,
+    jslogContext: "split-payload-response"
+  }}
+            @click=${input.onToggleSplitPayloadAndResponse}>
+          </devtools-button>
+        </devtools-toolbar>
+      ` : nothing15}
       ${input.isDirectSocket ? html23`
         <div
           id=${NetworkForward6.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CONNECTION}
@@ -19409,7 +19695,7 @@ var DEFAULT_VIEW21 = (input, output, target) => {
           label=${i18nString24(UIStrings25.payload)}
           tab-tooltip=${i18nString24(UIStrings25.payload)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.PAYLOAD)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.PAYLOAD) ? widget10(RequestPayloadView, { request: input.request }) : nothing15}
+          ${renderPayloadTabContent()}
         </div>
       ` : nothing15}
       ${input.isWebSocket ? html23`
@@ -19444,14 +19730,7 @@ var DEFAULT_VIEW21 = (input, output, target) => {
           label=${i18nString24(UIStrings25.response)}
           tab-tooltip=${i18nString24(UIStrings25.rawResponseData)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE) ? html23`
-            <devtools-widget
-              ${widget10(RequestResponseView, { request: input.request })}
-              ${widgetRef3(RequestResponseView, (w) => {
-    output.revealResponseBody = w.revealPosition.bind(w);
-  })}>
-            </devtools-widget>
-          ` : nothing15}
+          ${renderResponseTabContent()}
         </div>
       ` : html23`
         <div
@@ -19460,7 +19739,7 @@ var DEFAULT_VIEW21 = (input, output, target) => {
           label=${i18nString24(UIStrings25.preview)}
           tab-tooltip=${i18nString24(UIStrings25.responsePreview)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW) ? widget10(RequestPreviewView, { request: input.request }) : nothing15}
+          ${renderPreviewTabContent()}
         </div>
         ${input.hasSignedExchangeErrors ? html23`
           <devtools-icon slot=${`icon-${NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW}`} class="small" name="cross-circle-filled"
@@ -19472,14 +19751,7 @@ var DEFAULT_VIEW21 = (input, output, target) => {
           label=${i18nString24(UIStrings25.response)}
           tab-tooltip=${i18nString24(UIStrings25.rawResponseData)}
           ?selected=${Directives16.live(input.selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE)}>
-          ${shouldRenderTab(NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE) ? html23`
-            <devtools-widget
-              ${widget10(RequestResponseView, { request: input.request })}
-              ${widgetRef3(RequestResponseView, (w) => {
-    output.revealResponseBody = w.revealPosition.bind(w);
-  })}>
-            </devtools-widget>
-          ` : nothing15}
+          ${renderResponseTabContent()}
         </div>
         ${input.hasOverriddenContent ? html23`
           <div slot=${`suffix-${NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE}`} class="status-dot"
@@ -19547,10 +19819,12 @@ var NetworkItemView = class extends UI24.Widget.VBox {
   #request;
   #calculator;
   #resourceViewTabSetting;
+  #splitPayloadAndResponseSetting;
   #view;
   #viewOutput = {};
   #visitedTabs = /* @__PURE__ */ new Set();
   #selectedTab = NetworkForward6.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT;
+  #lastSplitResponseTab = NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW;
   #hasPayload = false;
   #lastSelectionRevision;
   constructor(requestOrElement, calculatorOrView, initialTab, view = DEFAULT_VIEW21) {
@@ -19580,7 +19854,11 @@ var NetworkItemView = class extends UI24.Widget.VBox {
     this.#calculator = calculator;
     const firstTab = request.resourceType() === Common22.ResourceType.resourceTypes.DirectSocket ? NetworkForward6.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CONNECTION : NetworkForward6.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT;
     this.#resourceViewTabSetting = Common22.Settings.Settings.instance().createSetting("resource-view-tab", firstTab);
+    this.#splitPayloadAndResponseSetting = Common22.Settings.Settings.instance().createSetting("network-item-view-split-payload-response", false);
     this.#selectedTab = initialTab || this.#resourceViewTabSetting.get();
+    if (this.#selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW || this.#selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE) {
+      this.#lastSplitResponseTab = this.#selectedTab;
+    }
     this.#hasPayload = Boolean(request.queryParameters);
     if (this.isShowing() && requestChanged) {
       this.#attachRequestListeners();
@@ -19664,6 +19942,11 @@ var NetworkItemView = class extends UI24.Widget.VBox {
     const selectedTab = availableTabs.has(this.#selectedTab) ? this.#selectedTab : firstTab;
     this.#visitedTabs.add(selectedTab);
     const trustTokenResult = this.#request.trustTokenOperationDoneEvent();
+    const canSplitPayload = this.#hasPayload && !isWebSocket && !isDirectSocket;
+    const isSplitCompatibleTab = selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.PAYLOAD || selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW || selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE;
+    const showSplitToggle = canSplitPayload && isSplitCompatibleTab;
+    const splitPayloadAndResponse = canSplitPayload && Boolean(this.#splitPayloadAndResponseSetting?.get());
+    const splitResponseTab = isEventStream || selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE ? NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE : selectedTab === NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW ? NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW : this.#lastSplitResponseTab;
     this.#view(
       {
         request: this.#request,
@@ -19682,12 +19965,25 @@ var NetworkItemView = class extends UI24.Widget.VBox {
         hasOverriddenHeaders: this.#request.hasOverriddenHeaders(),
         hasSignedExchangeErrors: Boolean(this.#request.signedExchangeInfo()?.errors?.length),
         hasOverriddenContent: this.#request.hasOverriddenContent,
+        showSplitToggle,
+        splitPayloadAndResponse,
+        splitResponseTab,
         onTabSelect: (tabId) => {
           if (this.#selectedTab !== tabId) {
             this.#selectedTab = tabId;
+            if (tabId === NetworkForward6.UIRequestLocation.UIRequestTabs.PREVIEW || tabId === NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE) {
+              this.#lastSplitResponseTab = tabId;
+            }
             this.#resourceViewTabSetting?.set(tabId);
             this.requestUpdate();
           }
+        },
+        onToggleSplitPayloadAndResponse: () => {
+          if (!this.#splitPayloadAndResponseSetting) {
+            return;
+          }
+          this.#splitPayloadAndResponseSetting.set(!this.#splitPayloadAndResponseSetting.get());
+          this.requestUpdate();
         },
         onClose: () => {
           if (UI24.ActionRegistry.ActionRegistry.instance().hasAction("network.hide-request-details")) {
@@ -19721,6 +20017,7 @@ var NetworkItemView = class extends UI24.Widget.VBox {
   }
   async revealResponseBody(position) {
     this.#selectedTab = NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE;
+    this.#lastSplitResponseTab = NetworkForward6.UIRequestLocation.UIRequestTabs.RESPONSE;
     this.performUpdate();
     await this.#viewOutput.revealResponseBody?.(position);
   }

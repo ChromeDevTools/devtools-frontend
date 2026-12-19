@@ -35,7 +35,7 @@ export class GetElementAccessibilityDetailsTool {
         return {
             title: 'Reading accessibility details',
             thought: params.explanation,
-            action: `getElementAccessibilityDetails(${params.element})`,
+            action: { kind: 'call', code: `getElementAccessibilityDetails(${params.element})` },
         };
     }
     /**

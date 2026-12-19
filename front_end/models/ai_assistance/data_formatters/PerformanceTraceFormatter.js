@@ -1030,6 +1030,15 @@ export function formatEventForAI(event) {
             },
         });
     }
+    if (Trace.Types.Events.isVideoScreenshot(event)) {
+        return JSON.stringify({
+            ...event,
+            args: {
+                ...event.args,
+                av1_chunk: '<redacted base64 video data>',
+            },
+        });
+    }
     if (Trace.Types.Events.isLegacySyntheticScreenshot(event)) {
         return JSON.stringify({
             ...event,

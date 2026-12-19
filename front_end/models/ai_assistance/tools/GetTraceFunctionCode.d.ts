@@ -1,5 +1,5 @@
 import * as Host from '../../../core/host/host.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type PerformanceTraceCapability, PermissionPrompt, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type PerformanceTraceCapability, PermissionPrompt, type StepAction, type ToolArgs, ToolName } from './Tool.js';
 /**
  * Arguments for {@link GetTraceFunctionCodeTool}.
  */
@@ -25,7 +25,7 @@ export declare class GetTraceFunctionCodeTool implements DataTool<GetTraceFuncti
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof GetTraceFunctionCodeArgs>;
     displayInfoFromArgs(params: GetTraceFunctionCodeArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     handler(params: GetTraceFunctionCodeArgs, capabilities: BaseToolCapability & PerformanceTraceCapability): Promise<DataHandlerResult<string>>;
 }

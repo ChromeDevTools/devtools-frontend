@@ -2512,7 +2512,13 @@ var NativeFunctions = [
   },
   {
     name: "closest",
-    signatures: [["selector"], ["selectors"]]
+    signatures: [["selector"], ["selectors"]],
+    receivers: ["Element"]
+  },
+  {
+    name: "closest",
+    signatures: [["selectors"]],
+    receivers: ["SandboxWorldNode"]
   },
   {
     name: "getAttribute",
@@ -2527,7 +2533,7 @@ var NativeFunctions = [
   {
     name: "getAttribute",
     signatures: [["name"]],
-    receivers: ["ProcessingInstruction"]
+    receivers: ["SandboxWorldNode", "ProcessingInstruction"]
   },
   {
     name: "getAttributeNS",
@@ -2553,7 +2559,7 @@ var NativeFunctions = [
   {
     name: "hasAttribute",
     signatures: [["name"]],
-    receivers: ["ProcessingInstruction"]
+    receivers: ["SandboxWorldNode", "ProcessingInstruction"]
   },
   {
     name: "hasAttributeNS",
@@ -6474,6 +6480,11 @@ var NativeFunctions = [
   },
   {
     name: "",
+    signatures: [["name"]],
+    receivers: ["SandboxWorldNode", "WindowProperties", "StyleSheetList"]
+  },
+  {
+    name: "",
     signatures: [["name", "?value"]],
     receivers: ["HTMLEmbedElement", "HTMLObjectElement", "DOMStringMap"]
   },
@@ -6491,11 +6502,6 @@ var NativeFunctions = [
     name: "",
     signatures: [["index", "option"]],
     receivers: ["HTMLSelectElement"]
-  },
-  {
-    name: "",
-    signatures: [["name"]],
-    receivers: ["WindowProperties", "StyleSheetList"]
   },
   {
     name: "",
@@ -7320,12 +7326,20 @@ var NativeFunctions = [
     signatures: [["worker", "?options", "?transfer"]]
   },
   {
+    name: "RTCRtpSFrameEncryptor",
+    signatures: [["options"]]
+  },
+  {
     name: "setHeaderExtensionsToNegotiate",
     signatures: [["extensions"]]
   },
   {
     name: "RTCSessionDescription",
     signatures: [["?descriptionInitDict"]]
+  },
+  {
+    name: "setEncryptionKey",
+    signatures: [["key", "keyId"]]
   },
   {
     name: "copyPayloadTo",
@@ -8320,10 +8334,6 @@ var NativeFunctions = [
     signatures: [["privateToken"]]
   },
   {
-    name: "setAttributionReporting",
-    signatures: [["options"]]
-  },
-  {
     name: "Worker",
     signatures: [["scriptURL", "?options"]]
   },
@@ -8498,6 +8508,14 @@ var NativeFunctions = [
   {
     name: "waitForToolsUntil",
     signatures: [["promise"]]
+  },
+  {
+    name: "execute",
+    signatures: [["?inputObject", "?options"]]
+  },
+  {
+    name: "ToolSource",
+    signatures: [["source", "?options"]]
   },
   {
     name: "TaskController",

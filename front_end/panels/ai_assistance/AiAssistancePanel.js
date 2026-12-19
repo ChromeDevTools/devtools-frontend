@@ -1959,6 +1959,10 @@ export class AiAssistancePanel extends UI.Panel.Panel {
                     }
                     case "error" /* AiAssistanceModel.AiAgent.ResponseType.ERROR */: {
                         systemMessage.error = data.error;
+                        // Verification URLs are short-lived session challenges; skip rendering them as stale links in read-only chats.
+                        if (data.validationUrl && !this.#conversation?.isReadOnly) {
+                            systemMessage.validationUrl = data.validationUrl;
+                        }
                         if (AiAssistanceModel.AiUtils.isAiV2Enabled() && !this.#conversation?.isReadOnly &&
                             data.error !== "abort" /* AiAssistanceModel.AiAgent.ErrorType.ABORT */) {
                             void VisualLogging.logFunctionCall('ai-v2-error', data.error);

@@ -969,6 +969,11 @@ export class ApplicationPanelSidebar extends UI.Widget.VBox {
     showStorage() {
         this.storageTreeElement?.select();
     }
+    async showWebMCPTool(tool) {
+        this.requestUpdate();
+        await this.updateComplete;
+        this.webMcpTreeElement?.revealTool(tool);
+    }
     #onTreeElementHover = (element) => {
         if (this.previousHoveredElement === element) {
             return;

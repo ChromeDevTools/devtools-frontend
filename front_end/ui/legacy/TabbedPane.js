@@ -90,6 +90,7 @@ export class TabbedPane extends TabbedPaneBase {
     #headerResizeObserver = new ResizeObserver(() => this.requestUpdate());
     #lastDispatchedHiddenTabIds = '';
     #overflowPriorityTabIds = [];
+    #scrollSelectedTabIntoView = false;
     #zoomManager = ZoomManager.instance();
     allowTabReorder;
     automaticReorder;
@@ -351,6 +352,7 @@ export class TabbedPane extends TabbedPaneBase {
         this.showTab(tab);
         this.resumeInvalidations();
         this.currentTab = tab;
+        this.#scrollSelectedTabIntoView = true;
         this.tabsHistory.splice(this.tabsHistory.indexOf(tab), 1);
         this.tabsHistory.splice(0, 0, tab);
         this.requestUpdate();
@@ -520,6 +522,7 @@ export class TabbedPane extends TabbedPaneBase {
         if (effectiveTab && this.autoSelectFirstItemOnShow) {
             this.selectTab(effectiveTab.id);
         }
+        this.#scrollSelectedTabIntoView = Boolean(this.currentTab);
         this.requestUpdate();
         this.dispatchEventToListeners(Events.PaneVisibilityChanged, { isVisible: true });
     }
@@ -603,7 +606,35 @@ export class TabbedPane extends TabbedPaneBase {
         this.adjustToolbarWidth();
         this.updateWidths();
         this.updateTabsDropDown();
+        this.#scrollSelectedTabIntoViewIfNeeded();
         this.updateTabSlider();
+    }
+    #scrollSelectedTabIntoViewIfNeeded() {
+        if (!this.#scrollSelectedTabIntoView) {
+            return;
+        }
+        this.#scrollSelectedTabIntoView = false;
+        if (!this.verticalTabLayout || !this.currentTab?.shown) {
+            return;
+        }
+        const container = this.headerContentsElement;
+        if (container.scrollHeight <= container.clientHeight) {
+            return;
+        }
+        // Adjust scrollTop directly instead of calling scrollIntoView(), which
+        // would also scroll outer ancestor containers. Include the tabs container's
+        // padding so the focus outline is not clipped at the scroll edge.
+        const tabsStyle = getComputedStyle(this.tabsElement);
+        const paddingTop = parseFloat(tabsStyle.paddingTop) || 0;
+        const paddingBottom = parseFloat(tabsStyle.paddingBottom) || 0;
+        const containerRect = container.getBoundingClientRect();
+        const tabRect = this.currentTab.tabElement.getBoundingClientRect();
+        if (tabRect.top - paddingTop < containerRect.top) {
+            container.scrollTop -= containerRect.top - (tabRect.top - paddingTop);
+        }
+        else if (tabRect.bottom + paddingBottom > containerRect.bottom) {
+            container.scrollTop += (tabRect.bottom + paddingBottom) - containerRect.bottom;
+        }
     }
     adjustToolbarWidth() {
         if (!this.#rightToolbar || !this.measuredDropDownButtonWidth) {

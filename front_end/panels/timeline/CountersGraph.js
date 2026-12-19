@@ -11,6 +11,7 @@ import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { Directives, html, render } from '../../ui/lit/lit.js';
 import * as SettingUIRegistration from '../../ui/settings/settings.js';
+import countersGraphStyles from './countersGraph.css.js';
 const { bindToSetting } = UI.UIUtils;
 const { ref, styleMap } = Directives;
 const UIStrings = {
@@ -248,6 +249,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
         const dividerPositions = calculateDividerPositions(input.windowMin, input.windowMax, input.zeroTime, canvasWidth);
         // clang-format off
         render(html `
+      <style>${countersGraphStyles}</style>
       <div id="timeline-counters-resizer" class="hbox timeline-memory-header">
         <devtools-toolbar class="timeline-memory-toolbar">
           ${input.counters.map(counter => {

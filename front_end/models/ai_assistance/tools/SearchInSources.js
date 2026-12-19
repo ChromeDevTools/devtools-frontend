@@ -62,7 +62,7 @@ export class SearchInSourcesTool {
         if (args.caseSensitive !== undefined && args.caseSensitive !== null) {
             parts.push(`caseSensitive: ${args.caseSensitive}`);
         }
-        const action = `searchInSources({${parts.join(', ')}})`;
+        const action = { kind: 'call', code: `searchInSources({${parts.join(', ')}})` };
         if (!args.query) {
             return {
                 title: lockedString(UIStringsNotTranslate.searchingWorkspaceSources),

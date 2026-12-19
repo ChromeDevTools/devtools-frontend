@@ -12,6 +12,10 @@ export function getOrQueue(screenshot) {
     if (imageCache.has(screenshot)) {
         return imageCache.get(screenshot) ?? null;
     }
+    if (Trace.Types.Events.isVideoScreenshot(screenshot)) {
+        imageCache.set(screenshot, null);
+        return null;
+    }
     const uri = Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshot);
     loadImage(uri)
         .then(imageOrNull => {
@@ -34,6 +38,10 @@ function loadImage(url) {
 export function preload(screenshots) {
     const promises = screenshots.map(screenshot => {
         if (imageCache.has(screenshot)) {
+            return;
+        }
+        if (Trace.Types.Events.isVideoScreenshot(screenshot)) {
+            imageCache.set(screenshot, null);
             return;
         }
         const uri = Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshot);

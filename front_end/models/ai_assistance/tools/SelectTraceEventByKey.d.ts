@@ -1,5 +1,5 @@
 import * as Host from '../../../core/host/host.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type PerformanceTraceCapability, PermissionPrompt, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type PerformanceTraceCapability, PermissionPrompt, type StepAction, type ToolArgs, ToolName } from './Tool.js';
 export interface SelectTraceEventByKeyArgs extends ToolArgs {
     eventKey: string;
 }
@@ -10,7 +10,7 @@ export declare class SelectTraceEventByKeyTool implements DataTool<SelectTraceEv
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof SelectTraceEventByKeyArgs>;
     displayInfoFromArgs(params: SelectTraceEventByKeyArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     handler(params: SelectTraceEventByKeyArgs, capabilities: BaseToolCapability & PerformanceTraceCapability): Promise<DataHandlerResult<string>>;
 }

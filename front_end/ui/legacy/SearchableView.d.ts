@@ -51,8 +51,8 @@ export declare class SearchableView extends VBox implements SearchResultsListene
     private get searchInputElement();
     private get replaceInputElement();
     performUpdate(): void;
-    get searchProvider(): Searchable;
-    set searchProvider(searchable: Searchable);
+    get searchProvider(): Searchable | null;
+    set searchProvider(searchable: Searchable | null);
     get searchTarget(): SearchTarget | null;
     set searchTarget(target: SearchTarget | null);
     set settingName(settingName: string | undefined);

@@ -870,6 +870,12 @@ export class SplitWidgetElement extends WidgetElement {
             return widget;
         }));
     }
+    controlsChildWidget(child) {
+        const splitWidget = this.getWidget();
+        const childWidget = Widget.get(child);
+        return Boolean(splitWidget && childWidget &&
+            (splitWidget.mainWidget() === childWidget || splitWidget.sidebarWidget() === childWidget));
+    }
     connectedCallback() {
         super.connectedCallback();
         this.#syncResizers();

@@ -699,10 +699,87 @@ export class ObjectTree extends ObjectTreeNodeBase {
 export const AUTO_EXPAND_ROW_BUDGET = 30;
 export const AUTO_EXPAND_MAX_DEPTH = 4;
 export const MAX_SEARCH_NODES = 10000;
+/**
+ * Returns true only for plain JS Objects and Arrays whose own data properties
+ * can be inspected via Runtime.getProperties without running proxy traps,
+ * custom formatters, or exotic host-object behavior.
+ */
+export function isPlainObjectOrArray(object) {
+    if (!object || object.type !== 'object' || object.customPreview()) {
+        return false;
+    }
+    if (object.subtype === undefined) {
+        return object.className === 'Object' || object.className === null;
+    }
+    return object.subtype === 'array' && (object.className === 'Array' || object.className === null);
+}
+function singleOwnDataPropertyChild(node, seenObjectIds, maxArrayLength) {
+    const isLocalJson = node.object instanceof SDK.RemoteObject.LocalJSONObject;
+    const ownEnumerable = (node.children?.properties ?? []).filter(child => {
+        const { property } = child;
+        return (property.isOwn || isLocalJson) && property.enumerable && !property.synthetic && !property.private &&
+            !property.symbol;
+    });
+    if (ownEnumerable.length !== 1) {
+        return null;
+    }
+    const only = ownEnumerable[0];
+    const { property } = only;
+    if (property.isAccessorProperty() || property.wasThrown || !only.object) {
+        return null;
+    }
+    if (!isPlainObjectOrArray(only.object) || !only.hasChildren || !only.canExpandRecursively ||
+        only.arrayLength > maxArrayLength) {
+        return null;
+    }
+    if (only.object.objectId && seenObjectIds.has(only.object.objectId)) {
+        return null;
+    }
+    return only;
+}
 export async function autoExpandObjectTree(root, options) {
     const rowBudget = options?.rowBudget ?? AUTO_EXPAND_ROW_BUDGET;
     const maxDepth = options?.maxDepth ?? AUTO_EXPAND_MAX_DEPTH;
     const isCanceled = options?.isCanceled;
+    if (options?.singleOwnDataPropertyOnly) {
+        const maxArrayLength = Math.min(rowBudget, ARRAY_LOAD_THRESHOLD);
+        if (!isPlainObjectOrArray(root.object) || root.arrayLength > maxArrayLength) {
+            return false;
+        }
+        const seenObjectIds = new Set();
+        if (root.object?.objectId) {
+            seenObjectIds.add(root.object.objectId);
+        }
+        await root.populateChildrenIfNeeded();
+        if (!root.expanded || isCanceled?.()) {
+            return false;
+        }
+        let visibleRows = Math.max(Array.from(root.treeNodeChildren()).length, root.arrayLength);
+        let current = root;
+        for (let depth = 1; depth < maxDepth; depth++) {
+            const only = singleOwnDataPropertyChild(current, seenObjectIds, maxArrayLength);
+            if (!only || visibleRows > rowBudget) {
+                break;
+            }
+            await only.populateChildrenIfNeeded();
+            if (!root.expanded || isCanceled?.()) {
+                return false;
+            }
+            const onlyChildren = Array.from(only.treeNodeChildren());
+            const added = Math.max(onlyChildren.length, only.arrayLength);
+            if (visibleRows + added > rowBudget) {
+                break;
+            }
+            only.expanded = true;
+            visibleRows += added;
+            if (only.object?.objectId) {
+                seenObjectIds.add(only.object.objectId);
+            }
+            current = only;
+        }
+        root.dispatchEventToListeners("children-changed" /* ObjectTreeNodeBase.Events.CHILDREN_CHANGED */);
+        return true;
+    }
     await root.populateChildrenIfNeeded();
     if (!root.expanded || isCanceled?.()) {
         return false;
@@ -1194,6 +1271,8 @@ export class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
     #skipProto = false;
     #linkifier;
     #showOverflow = true;
+    #autoExpandSingleChildChain = false;
+    #expandGeneration = 0;
     onTreeResized;
     #view = OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW;
     constructor(element, view = OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW) {
@@ -1224,6 +1303,7 @@ export class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
             return;
         }
         this.#unobserveRoot();
+        this.#expandGeneration++;
         this.#root = val;
         this.#filterChanged = false;
         this.#observeRoot();
@@ -1287,15 +1367,30 @@ export class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
         this.#showOverflow = val;
         this.requestUpdate();
     }
+    get autoExpandSingleChildChain() {
+        return this.#autoExpandSingleChildChain;
+    }
+    set autoExpandSingleChildChain(val) {
+        this.#autoExpandSingleChildChain = val;
+    }
     onExpand = (expanded, recursively = false) => {
         if (!this.#root) {
             return;
         }
+        const generation = ++this.#expandGeneration;
         if (expanded && recursively) {
             void this.#root.expandRecursively();
             return;
         }
-        this.#root.expanded = expanded;
+        const root = this.#root;
+        const shouldAutoUnwrap = expanded && this.#autoExpandSingleChildChain && !root.children && isPlainObjectOrArray(root.object);
+        root.expanded = expanded;
+        if (shouldAutoUnwrap) {
+            void autoExpandObjectTree(root, {
+                singleOwnDataPropertyOnly: true,
+                isCanceled: () => this.#root !== root || this.#expandGeneration !== generation || !root.expanded,
+            });
+        }
     };
     performUpdate() {
         if (!this.#root) {
@@ -1317,6 +1412,7 @@ export class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
         }, undefined, this.contentElement);
     }
     onDetach() {
+        this.#expandGeneration++;
         this.#unobserveRoot();
     }
     wasShown() {
@@ -1326,6 +1422,7 @@ export class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
     }
     willHide() {
         super.willHide();
+        this.#expandGeneration++;
         this.#unobserveRoot();
     }
     onRootItemContextMenu = (contextMenu) => {

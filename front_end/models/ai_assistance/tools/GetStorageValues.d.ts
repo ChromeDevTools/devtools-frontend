@@ -1,6 +1,6 @@
 import * as Host from '../../../core/host/host.js';
 import type { FunctionHandlerOptions } from '../agents/AiAgent.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type ServerLoggingCapability, ToolAnnotation, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type ServerLoggingCapability, type StepAction, ToolAnnotation, type ToolArgs, ToolName } from './Tool.js';
 export declare const MAX_NUM_CHAR_LENGTH = 10000;
 export interface GetStorageValuesArgs extends ToolArgs {
     type: 'localStorage' | 'sessionStorage';
@@ -26,7 +26,7 @@ export declare class GetStorageValuesTool implements DataTool<GetStorageValuesAr
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof GetStorageValuesArgs>;
     displayInfoFromArgs(args: GetStorageValuesArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     handler(args: GetStorageValuesArgs, context: BaseToolCapability & OriginLockCapability & ServerLoggingCapability, options?: FunctionHandlerOptions): Promise<DataHandlerResult<GetStorageValuesResult>>;
 }

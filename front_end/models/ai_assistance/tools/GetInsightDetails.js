@@ -54,7 +54,7 @@ export class GetInsightDetailsTool {
     displayInfoFromArgs(params) {
         return {
             title: lockedString(`Investigating insight ${params.insightName}`),
-            action: `getInsightDetails('${params.insightSetId}', '${params.insightName}')`,
+            action: { kind: 'call', code: `getInsightDetails('${params.insightSetId}', '${params.insightName}')` },
         };
     }
     async #generateDOMTreeWidget(insight, insightSet, target) {

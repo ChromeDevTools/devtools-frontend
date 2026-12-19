@@ -23,7 +23,7 @@ export class GetLighthouseAuditsTool {
     displayInfoFromArgs(params) {
         return {
             title: `Getting Lighthouse audits for ${params.categoryId}`,
-            action: `getLighthouseAudits('${params.categoryId}')`,
+            action: { kind: 'call', code: `getLighthouseAudits('${params.categoryId}')` },
         };
     }
     async handler(params, context) {

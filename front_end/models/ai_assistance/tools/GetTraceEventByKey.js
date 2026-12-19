@@ -28,7 +28,7 @@ export class GetTraceEventByKeyTool {
     displayInfoFromArgs(params) {
         return {
             title: lockedString(UIStringsNotTranslate.lookingAtTraceEvent),
-            action: `getTraceEventByKey('${params.eventKey}')`,
+            action: { kind: 'call', code: `getTraceEventByKey('${params.eventKey}')` },
         };
     }
     async handler(params, capabilities) {

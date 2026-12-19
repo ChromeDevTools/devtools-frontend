@@ -478,6 +478,7 @@ export interface LegacyScreenshot extends Event {
 export declare function isLegacyScreenshot(event: Event): event is LegacyScreenshot;
 export declare function isLegacySyntheticScreenshot(event: Event): event is LegacySyntheticScreenshot;
 export declare function isScreenshot(event: Event): event is Screenshot;
+export declare function isVideoScreenshot(event: Event): event is VideoScreenshot;
 export interface LegacySyntheticScreenshot extends Event, SyntheticBased {
     rawSourceEvent: LegacyScreenshot;
     /** This is the correct presentation timestamp. */
@@ -495,6 +496,17 @@ export interface Screenshot extends Instant {
         source_id: number;
         frame_sequence: number;
         expected_display_time: number;
+    };
+}
+export interface VideoScreenshot extends Instant {
+    cat: 'disabled-by-default-devtools.video_screenshot';
+    name: Name.VIDEO_SCREENSHOT;
+    args: Args & {
+        source_id: number;
+        frame_sequence: number;
+        expected_display_time: Micro;
+        key_frame: boolean;
+        av1_chunk: string;
     };
 }
 export interface Animation extends Event {
@@ -819,8 +831,8 @@ interface LayoutShiftSessionWindowData {
 export interface LayoutShiftParsedData {
     /** screenshot taken before and after this shift. Before *should* always exist, but after might not at the end of a trace. */
     screenshots: {
-        before: LegacySyntheticScreenshot | Screenshot | null;
-        after: LegacySyntheticScreenshot | Screenshot | null;
+        before: LegacySyntheticScreenshot | Screenshot | VideoScreenshot | null;
+        after: LegacySyntheticScreenshot | Screenshot | VideoScreenshot | null;
     };
     timeFromNavigation?: Micro;
     cumulativeWeightedScoreInWindow: number;
@@ -2382,6 +2394,7 @@ export declare enum Name {
     FRAME_STARTED_LOADING = "FrameStartedLoading",
     PIPELINE_REPORTER = "PipelineReporter",
     SCREENSHOT = "Screenshot",
+    VIDEO_SCREENSHOT = "VideoScreenshot",
     RESOURCE_WILL_SEND_REQUEST = "ResourceWillSendRequest",
     RESOURCE_SEND_REQUEST = "ResourceSendRequest",
     RESOURCE_RECEIVE_RESPONSE = "ResourceReceiveResponse",
@@ -2445,6 +2458,7 @@ export declare const OptionalCategories: {
     readonly InvalidationTracking: readonly ['disabled-by-default-devtools.timeline.invalidationTracking'];
     readonly AdvancedPaint: readonly ['disabled-by-default-devtools.timeline.layers', 'disabled-by-default-devtools.timeline.picture', 'disabled-by-default-blink.graphics_context_annotations'];
     readonly Screenshot: readonly ['disabled-by-default-devtools.screenshot'];
+    readonly VideoScreenshot: readonly ['disabled-by-default-devtools.video_screenshot'];
     readonly CssSelectorStats: readonly ['disabled-by-default-blink.debug', 'disabled-by-default-devtools.timeline.invalidationTracking'];
 };
 /**

@@ -324,7 +324,7 @@ const thumbnailAspectRatio = 3 / 2;
 function renderScreenshotThumbnail(screenshotEvent, height) {
     return html `
     <div class="screenshot-thumb" style=${styleMap({ width: `${height * thumbnailAspectRatio}px`, height: `${height}px` })}>
-      ${screenshotEvent ? html `<img src=${Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshotEvent)} alt="">` : nothing}
+      ${screenshotEvent && !Trace.Types.Events.isVideoScreenshot(screenshotEvent) ? html `<img src=${Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshotEvent)} alt="">` : nothing}
     </div>
   `;
 }

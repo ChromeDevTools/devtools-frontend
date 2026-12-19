@@ -97,8 +97,10 @@ export class FilmStripView extends FilmStripViewBase {
         element.addEventListener('dblclick', this.onDoubleClick.bind(this, frame), false);
         element.addEventListener('focusin', this.onMouseEvent.bind(this, "FrameEnter" /* Events.FRAME_ENTER */, time), false);
         element.addEventListener('focusout', this.onMouseEvent.bind(this, "FrameExit" /* Events.FRAME_EXIT */, time), false);
-        const imgData = Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(frame.screenshotEvent);
-        FilmStripView.setImageData(imageElement, imgData);
+        if (!Trace.Types.Events.isVideoScreenshot(frame.screenshotEvent)) {
+            const imgData = Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(frame.screenshotEvent);
+            FilmStripView.setImageData(imageElement, imgData);
+        }
         return element;
     }
     update() {
@@ -260,8 +262,10 @@ export class Dialog {
             return;
         }
         image.setAttribute('data-frame-index', this.index.toString());
-        const imgData = Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(frame.screenshotEvent);
-        FilmStripView.setImageData(image, imgData);
+        if (!Trace.Types.Events.isVideoScreenshot(frame.screenshotEvent)) {
+            const imgData = Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(frame.screenshotEvent);
+            FilmStripView.setImageData(image, imgData);
+        }
         this.resize();
     }
 }

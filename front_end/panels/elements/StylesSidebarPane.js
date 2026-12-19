@@ -358,7 +358,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
             blockTitleElements.delete(block.key);
         }
     })}
-          ${repeat(block.sections, section => section.key, section => renderSection(section))}
+          ${repeat(block.sections, section => section.key, section => html `${renderSection(section)}`)}
         `)}
         ${input.showSpinner ? html `<span class="spinner"></span>` : nothing}
       </div>
@@ -388,6 +388,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
     #completedCascadeGeneration = 0;
     #pendingViewUpdate = false;
     #hasRenderedOnce = false;
+    #removedSectionElements = null;
     #toolbarItems = [];
     #onSectionBlockExpandedChanged = () => this.#requestViewUpdate();
     sectionByElement = new WeakMap();
@@ -507,15 +508,30 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
                 mount: renderElement => {
                     renderElement(section.element);
                     return () => {
-                        for (const child of this.children().slice()) {
-                            if (section.element.isSelfOrAncestor(child.element)) {
-                                child.detach();
-                            }
+                        if (this.#removedSectionElements) {
+                            this.#removedSectionElements.add(section.element);
+                        }
+                        else {
+                            this.#detachWidgetsInSections(new Set([section.element]));
                         }
                     };
                 },
             })),
         }));
+    }
+    // Section child widgets must be Lit-managed (<devtools-widget>) rather than
+    // mounted imperatively via Widget.show(). Lit detaches section.element with
+    // .remove() before this runs, so decrementWidgetCounter() would stop at the
+    // detached section and leave stale counts on ancestors.
+    #detachWidgetsInSections(sectionElements) {
+        for (const child of this.children().slice()) {
+            for (let node = child.element; node; node = node.parentNodeOrShadowHost()) {
+                if (sectionElements.has(node)) {
+                    child.detach();
+                    break;
+                }
+            }
+        }
     }
     #onLiveLocationUpdated() {
         if (!this.filterRegex() || this.#filterUpdateScheduled) {
@@ -766,30 +782,45 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
             for (const block of this.sectionBlocks) {
                 block.onExpandedChanged = this.#onSectionBlockExpandedChanged;
             }
-            this.#view({
-                isEditingStyle: this.isEditingStyle,
-                showNoMatches: this.#showNoMatches,
-                showSpinner: this.#showSpinner,
-                sectionBlocks: this.#buildSectionBlockViewInputs(),
-                toolbarItems: [...this.#toolbarItems],
-                toolbarItemsLocation: 'styles-sidebarpane-toolbar',
-                toolbarPane: this.currentToolbarPane ?? this.animatedToolbarPane,
-                toolbarPaneAnimation: this.#toolbarPaneAnimation,
-                onFilterChanged: text => this.onFilterChanged({ data: text }),
-                onRegexToggled: this.onRegexToggled.bind(this),
-                onToolbarPaneAnimationEnd: this.#onToolbarPaneAnimationEnd.bind(this),
-                onNavigateSection: this.#navigateSectionByKey.bind(this),
-                onSectionsFocusChanged: this.sectionsContainerFocusChanged.bind(this),
-                onCopy: this.clipboardCopy.bind(this),
-                onToggleSectionBlock: blockKey => {
-                    const block = this.sectionBlocks.find(candidate => candidate === blockKey);
-                    if (block) {
-                        block.expand(!block.expanded);
-                        this.#requestViewUpdate();
+            const removedSectionElements = new Set();
+            this.#removedSectionElements = removedSectionElements;
+            try {
+                this.#view({
+                    isEditingStyle: this.isEditingStyle,
+                    showNoMatches: this.#showNoMatches,
+                    showSpinner: this.#showSpinner,
+                    sectionBlocks: this.#buildSectionBlockViewInputs(),
+                    toolbarItems: [...this.#toolbarItems],
+                    toolbarItemsLocation: 'styles-sidebarpane-toolbar',
+                    toolbarPane: this.currentToolbarPane ?? this.animatedToolbarPane,
+                    toolbarPaneAnimation: this.#toolbarPaneAnimation,
+                    onFilterChanged: text => this.onFilterChanged({ data: text }),
+                    onRegexToggled: this.onRegexToggled.bind(this),
+                    onToolbarPaneAnimationEnd: this.#onToolbarPaneAnimationEnd.bind(this),
+                    onNavigateSection: this.#navigateSectionByKey.bind(this),
+                    onSectionsFocusChanged: this.sectionsContainerFocusChanged.bind(this),
+                    onCopy: this.clipboardCopy.bind(this),
+                    onToggleSectionBlock: blockKey => {
+                        const block = this.sectionBlocks.find(candidate => candidate === blockKey);
+                        if (block) {
+                            block.expand(!block.expanded);
+                            this.#requestViewUpdate();
+                        }
+                    },
+                    onRevealLayer: layerName => LayersWidget.LayersWidget.instance().revealLayer(layerName),
+                }, this.#viewOutput, this.contentElement);
+            }
+            finally {
+                this.#removedSectionElements = null;
+                for (const element of removedSectionElements) {
+                    if (this.contentElement.contains(element)) {
+                        removedSectionElements.delete(element);
                     }
-                },
-                onRevealLayer: layerName => LayersWidget.LayersWidget.instance().revealLayer(layerName),
-            }, this.#viewOutput, this.contentElement);
+                }
+                if (removedSectionElements.size > 0) {
+                    this.#detachWidgetsInSections(removedSectionElements);
+                }
+            }
             this.#hasRenderedOnce = true;
         };
         const postRebuild = rebuildCascade ? await this.#innerDoUpdate(signal, () => {

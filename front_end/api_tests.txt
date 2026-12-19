@@ -10,6 +10,7 @@ core/sdk/TargetManager.test.api.js
 entrypoints/heap_snapshot_worker/HeapSnapshot.test.api.js
 foundation/Universe.test.api.js
 models/bindings/CSSWorkspaceBinding.test.api.js
+models/bindings/DebuggerWorkspaceBinding.test.api.js
 models/bindings/ResourceMapping.test.api.js
 models/bindings/ResourceScriptMapping.test.api.js
 models/breakpoints/BreakpointManager.test.api.js

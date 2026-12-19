@@ -348,6 +348,7 @@ __export(TraceEvents_exports, {
   isUserTiming: () => isUserTiming,
   isUserTimingMeasure: () => isUserTimingMeasure,
   isV8Compile: () => isV8Compile,
+  isVideoScreenshot: () => isVideoScreenshot,
   isWebSocketCreate: () => isWebSocketCreate,
   isWebSocketDestroy: () => isWebSocketDestroy,
   isWebSocketEvent: () => isWebSocketEvent,
@@ -431,6 +432,9 @@ function isLegacySyntheticScreenshot(event) {
 }
 function isScreenshot(event) {
   return event.name === "Screenshot" /* SCREENSHOT */ && "source_id" in (event.args ?? {});
+}
+function isVideoScreenshot(event) {
+  return event.name === "VideoScreenshot" /* VIDEO_SCREENSHOT */;
 }
 function isSoftNavigationStart(event) {
   return event.name === "SoftNavigationStart" /* SOFT_NAVIGATION_START */;
@@ -1095,6 +1099,7 @@ var Name = /* @__PURE__ */ ((Name2) => {
   Name2["FRAME_STARTED_LOADING"] = "FrameStartedLoading";
   Name2["PIPELINE_REPORTER"] = "PipelineReporter";
   Name2["SCREENSHOT"] = "Screenshot";
+  Name2["VIDEO_SCREENSHOT"] = "VideoScreenshot";
   Name2["RESOURCE_WILL_SEND_REQUEST"] = "ResourceWillSendRequest";
   Name2["RESOURCE_SEND_REQUEST"] = "ResourceSendRequest";
   Name2["RESOURCE_RECEIVE_RESPONSE"] = "ResourceReceiveResponse";
@@ -1184,6 +1189,7 @@ var OptionalCategories = {
     "disabled-by-default-blink.graphics_context_annotations"
   ],
   Screenshot: ["disabled-by-default-devtools.screenshot"],
+  VideoScreenshot: ["disabled-by-default-devtools.video_screenshot"],
   CssSelectorStats: [
     "disabled-by-default-blink.debug",
     "disabled-by-default-devtools.timeline.invalidationTracking"

@@ -47,7 +47,9 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
+    "../../../../../../front_end/models/bindings/ApiTestHelpers.ts",
     "../../../../../../front_end/models/bindings/CSSWorkspaceBinding.test.api.ts",
+    "../../../../../../front_end/models/bindings/DebuggerWorkspaceBinding.test.api.ts",
     "../../../../../../front_end/models/bindings/ResourceMapping.test.api.ts",
     "../../../../../../front_end/models/bindings/ResourceScriptMapping.test.api.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",

@@ -1,7 +1,7 @@
 import * as Host from '../../../core/host/host.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as Logs from '../../logs/logs.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StepAction, type ToolArgs, ToolName } from './Tool.js';
 export interface ListNetworkRequestsArgs extends ToolArgs {
     resourceTypes?: string[];
     pageIdx?: number | null;
@@ -34,7 +34,7 @@ export declare class ListNetworkRequestsTool implements DataTool<ListNetworkRequ
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof ListNetworkRequestsArgs>;
     displayInfoFromArgs(args?: ListNetworkRequestsArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     /**
      * Handles the request to list network requests.

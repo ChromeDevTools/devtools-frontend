@@ -221,9 +221,7 @@ export class ResourceChunkView extends UI.Widget.VBox {
             binaryView.addCopyToContextMenu(contextMenu, i18nString(UIStrings.copyMessageD));
         }
         else {
-            const dataVal = node.data.data;
-            const textToCopy = typeof dataVal === 'string' ? dataVal : node.dataText();
-            contextMenu.clipboardSection().appendItem(i18nString(UIStrings.copyMessage), Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText.bind(Host.InspectorFrontendHost.InspectorFrontendHostInstance, textToCopy), { jslogContext: 'copy' });
+            contextMenu.clipboardSection().appendItem(i18nString(UIStrings.copyMessage), Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText.bind(Host.InspectorFrontendHost.InspectorFrontendHostInstance, node.dataText()), { jslogContext: 'copy' });
         }
         contextMenu.footerSection().appendItem(i18nString(UIStrings.clearAll), this.#clearChunks.bind(this), { jslogContext: 'clear-all' });
     }

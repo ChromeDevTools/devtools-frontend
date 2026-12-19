@@ -35,7 +35,8 @@ export default `/*
     margin: 0;
   }
 
-  .permission-prompt-description {
+  .permission-prompt-description,
+  .page-tool-call {
     margin: 0;
 
     code {
@@ -48,8 +49,17 @@ export default `/*
     }
   }
 
+  .page-tool-call {
+    overflow-wrap: anywhere;
+  }
+
   .permission-prompt-code {
     --code-block-background-color: var(--sys-color-surface1);
+  }
+
+  .page-tool-arguments {
+    --code-block-background-color: var(--sys-color-surface1);
+    --code-block-max-code-height: var(--sys-size-20);
   }
 
   .permission-prompt-footer {

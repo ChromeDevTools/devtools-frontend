@@ -140,6 +140,15 @@ const UIStrings = {
      * @description Text informing the user that AI assistance is not available in Incognito mode or Guest mode.
      */
     notAvailableInIncognitoMode: 'AI assistance isn’t available in Incognito mode or Guest mode',
+    /**
+     * @description Link text prompting the user to verify their Google account before retrying.
+     */
+    verifyAccount: 'Verify your Google account',
+    /**
+     * @description Error message shown when the user needs to verify their Google account before retrying.
+     * @example {Verify your Google account} PH1
+     */
+    validationRequiredError: 'Account verification is required before trying again. {PH1}',
 };
 const str_ = i18n.i18n.registerUIStrings('panels/explain/components/ConsoleInsight.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
@@ -564,7 +573,15 @@ export const DEFAULT_VIEW = (input, output, target) => {
             break;
         case "error" /* State.ERROR */:
             header = renderHeader({ headerText: i18nString(UIStrings.error), onClose }, output.headerRef);
-            main = renderError(i18nString(UIStrings.errorBody));
+            // clang-format off
+            main = state.validationUrl ? renderError(i18nTemplate(UIStrings.validationRequiredError, {
+                PH1: html `<devtools-link
+          href=${state.validationUrl}
+          class="link"
+          jslogcontext="verify-account"
+        >${i18nString(UIStrings.verifyAccount)}</devtools-link>`,
+            })) : renderError(i18nString(UIStrings.errorBody));
+            // clang-format on
             footer = renderDisclaimerFooter(noLogging, onDisclaimerSettingsLink);
             break;
         case "consent-reminder" /* State.CONSENT_REMINDER */:
@@ -991,6 +1008,7 @@ export class ConsoleInsight extends UI.Widget.Widget {
                 this.#transitionTo({
                     type: "error" /* State.ERROR */,
                     error: err.message,
+                    ...(err instanceof Host.AidaClient.AidaValidationRequiredError ? { validationUrl: err.validationUrl } : {}),
                 });
             }
         }
@@ -1019,7 +1037,8 @@ export class ConsoleInsight extends UI.Widget.Widget {
             }
         }
         catch (err) {
-            if (err.message === 'Server responded: permission denied') {
+            if (err instanceof Host.AidaClient.AidaPermissionDeniedError ||
+                err.message === 'Server responded: permission denied') {
                 Host.userMetrics.actionTaken(Host.UserMetrics.Action.InsightErroredPermissionDenied);
             }
             else if (err.message.startsWith('Cannot send request:')) {

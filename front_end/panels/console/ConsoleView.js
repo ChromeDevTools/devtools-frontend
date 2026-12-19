@@ -1,7 +1,6 @@
 // Copyright 2020 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api */
 /*
  * Copyright (C) 2007, 2008 Apple Inc.  All rights reserved.
  * Copyright (C) 2009 Joseph Pecoraro
@@ -282,9 +281,6 @@ const str_ = i18n.i18n.registerUIStrings('panels/console/ConsoleView.ts', UIStri
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 let consoleViewInstance;
 const MIN_HISTORY_LENGTH_FOR_DISABLING_SELF_XSS_WARNING = 5;
-const DISCLAIMER_TOOLTIP_ID = 'console-ai-code-completion-disclaimer-tooltip';
-const SPINNER_TOOLTIP_ID = 'console-ai-code-completion-spinner-tooltip';
-const CITATIONS_TOOLTIP_ID = 'console-ai-code-completion-citations-tooltip';
 const { widget, widgetRef } = UI.Widget;
 const { bindToAction, bindToSetting } = UI.UIUtils;
 const { ref } = Directives;
@@ -343,19 +339,10 @@ function renderSettingsPane(input) {
   </div>`;
     // clang-format on
 }
-export const SETTINGS_PANE_VIEW = (input, output, target) => {
-    // clang-format off
-    render(html `
-    ${renderSettingsPane(input)}
-    <devtools-widget
-        class="console-view-pinpane"
-        ${widget(ConsolePinPane, { focusOut: input.onPinFocusOut })}
-        ${widgetRef(ConsolePinPane, pinPane => {
-        output.addPin = (expression, userGesture) => pinPane.addPin(expression, userGesture);
-    })}>
-    </devtools-widget>`, target);
-    // clang-format on
-};
+/**
+ * Renders the progress of a long-running search or export. The stop button of
+ * `devtools-progress` invokes `onCancel`.
+ */
 export function renderProgress(progressInput) {
     // clang-format off
     return progressInput ? html `
@@ -442,8 +429,58 @@ function renderToolbar(input) {
   </div>`;
     // clang-format on
 }
-export const TOOLBAR_VIEW = (input, _output, target) => {
-    render(renderToolbar(input), target);
+export const DEFAULT_VIEW = (input, output, target) => {
+    // clang-format off
+    render(html `
+    ${renderToolbar(input)}
+    <devtools-split-view direction="column" sidebar-position="first" name="console.sidebar.width"
+        sidebar-initial-size="100" show=${input.isSidebarOpen ? 'both' : 'main'}
+        @change=${(event) => {
+        if (event.target === event.currentTarget && event instanceof CustomEvent) {
+            input.onSplitChange(event.detail);
+        }
+    }}>
+      <devtools-widget slot="sidebar"
+          @FilterSelected=${input.onSidebarFilterSelected}
+          ${widget(ConsoleSidebar)}
+          ${widgetRef(ConsoleSidebar, sidebar => {
+        output.addSidebarMessage = message => sidebar.onMessageAdded(message);
+        output.shouldSidebarShowMessage = message => sidebar.shouldBeVisible(message);
+        output.clearSidebar = () => sidebar.clear();
+    })}>
+      </devtools-widget>
+      <devtools-widget slot="main" class="vbox flex-auto console-searchable-view"
+          ${widget(UI.SearchableView.SearchableView, {
+        searchProvider: input.searchable,
+        placeholder: i18nString(UIStrings.findStringInLogs),
+        minimalSearchQuerySize: 0,
+    })}
+          ${widgetRef(UI.SearchableView.SearchableView, sv => {
+        output.searchableView = sv;
+    })}>
+        ${renderSettingsPane(input)}
+        <devtools-widget
+            class="console-view-pinpane"
+            ${widget(ConsolePinPane, { focusOut: input.onPinFocusOut })}
+            ${widgetRef(ConsolePinPane, pinPane => {
+        output.addPin = (expression, userGesture) => pinPane.addPin(expression, userGesture);
+    })}>
+        </devtools-widget>
+        ${input.messagesElement}
+      </devtools-widget>
+    </devtools-split-view>
+    ${input.aiCodeCompletionSummary ? html `
+      <div class="ai-code-completion-summary-toolbar-container">
+        ${widget(AiCodeCompletionSummaryToolbar.AiCodeCompletionSummaryToolbar, {
+        citationsTooltipId: 'console-ai-code-completion-citations-tooltip',
+        disclaimerTooltipId: 'console-ai-code-completion-disclaimer-tooltip',
+        spinnerTooltipId: 'console-ai-code-completion-spinner-tooltip',
+        disclaimerTextVariant: 'console',
+        loading: input.aiCodeCompletionSummary.loading,
+        citations: input.aiCodeCompletionSummary.citations,
+    })}
+      </div>` : nothing}`, target, { container: { classes: ['console-view'] } });
+    // clang-format on
 };
 export const VIEWPORT_FOOTER_VIEW = (input, output, target) => {
     // clang-format off
@@ -493,13 +530,15 @@ export const VIEWPORT_FOOTER_VIEW = (input, output, target) => {
     // clang-format on
 };
 export class ConsoleView extends UI.Widget.VBox {
-    #searchableView;
-    sidebar;
-    isSidebarOpen;
+    #view;
+    #viewportFooterView;
+    #viewOutput = {};
+    #footerOutput = {};
+    #onPinFocusOut = () => this.focusPrompt();
+    #hasRenderedOnce = false;
+    #sidebarSplitSetting;
+    isSidebarOpen = false;
     filter;
-    consoleToolbarContainer;
-    splitWidget;
-    contentsElement;
     visibleViewMessages;
     hiddenByFilterCount;
     shouldBeHiddenCache;
@@ -520,7 +559,6 @@ export class ConsoleView extends UI.Widget.VBox {
     #consoleEagerEvalSetting;
     #preserveConsoleLogSetting;
     #userActivationEvalSetting;
-    #settingsPaneContainer = document.createElement('div');
     selfXssWarningDisabledSetting;
     viewport;
     messagesElement;
@@ -565,65 +603,22 @@ export class ConsoleView extends UI.Widget.VBox {
     };
     #allCollapsed = false;
     aiCodeCompletionConfig;
-    aiCodeCompletionSummaryToolbarContainer;
-    aiCodeCompletionSummaryToolbar;
-    #settingsPaneView;
-    #toolbarView;
-    #viewportFooterView;
-    #settingsPaneOutput = {};
-    #footerOutput = {};
-    #onPinFocusOut = () => this.focusPrompt();
-    #hasRenderedOnce = false;
-    constructor(viewportThrottlerTimeout, settingsPaneView = SETTINGS_PANE_VIEW, toolbarView = TOOLBAR_VIEW, viewportFooterView = VIEWPORT_FOOTER_VIEW) {
-        super();
-        this.#settingsPaneView = settingsPaneView;
-        this.#toolbarView = toolbarView;
+    #hasAiCodeCompletionSummaryToolbar = false;
+    #aiCodeCompletionLoading = false;
+    #aiCodeCompletionCitations = new Set();
+    constructor(element, viewportThrottlerTimeout = 50, view = DEFAULT_VIEW, viewportFooterView = VIEWPORT_FOOTER_VIEW) {
+        super(element);
+        this.#view = view;
         this.#viewportFooterView = viewportFooterView;
         this.setMinimumSize(0, 35);
+        // eslint-disable-next-line @devtools/no-imperative-dom-api
         this.registerRequiredCSS(consoleViewStyles, objectValueStyles, CodeHighlighter.codeHighlighterStyles);
-        this.#searchableView = new UI.SearchableView.SearchableView(this, null);
-        this.#searchableView.element.classList.add('console-searchable-view');
-        this.#searchableView.setPlaceholder(i18nString(UIStrings.findStringInLogs));
-        this.#searchableView.setMinimalSearchQuerySize(0);
-        this.sidebar = new ConsoleSidebar();
-        this.sidebar.addEventListener("FilterSelected" /* Events.FILTER_SELECTED */, this.onFilterChanged.bind(this));
-        this.isSidebarOpen = false;
         this.filter = new ConsoleViewFilter(this.onFilterChanged.bind(this));
-        this.consoleToolbarContainer = this.element.createChild('div');
-        this.consoleToolbarContainer.style.display = 'contents';
-        this.splitWidget = new UI.SplitWidget.SplitWidget(true /* isVertical */, false /* secondIsSidebar */, 'console.sidebar.width', 100);
-        this.splitWidget.setMainWidget(this.#searchableView);
-        this.splitWidget.setSidebarWidget(this.sidebar);
-        this.splitWidget.show(this.element);
-        this.splitWidget.hideSidebar();
-        this.splitWidget.enableShowModeSaving();
-        this.isSidebarOpen = this.splitWidget.showMode() === "Both" /* UI.SplitWidget.ShowMode.BOTH */;
+        this.#sidebarSplitSetting = Common.Settings.Settings.instance().createSetting('console.sidebar.width', {});
+        const sidebarSetting = this.#sidebarSplitSetting.get();
+        this.isSidebarOpen =
+            (sidebarSetting.vertical?.showMode ?? sidebarSetting.horizontal?.showMode) === "Both" /* UI.SplitWidget.ShowMode.BOTH */;
         this.filter.setLevelMenuOverridden(this.isSidebarOpen);
-        this.splitWidget.addEventListener("ShowModeChanged" /* UI.SplitWidget.Events.SHOW_MODE_CHANGED */, event => {
-            this.isSidebarOpen = event.data === "Both" /* UI.SplitWidget.ShowMode.BOTH */;
-            if (this.isSidebarOpen) {
-                if (!this.userHasOpenedSidebarAtLeastOnce) {
-                    /**
-                     * We only want to know if the user opens the sidebar once, not how
-                     * many times in a given session they might open and close it, hence
-                     * the userHasOpenedSidebarAtLeastOnce variable to track this.
-                     */
-                    Host.userMetrics.actionTaken(Host.UserMetrics.Action.ConsoleSidebarOpened);
-                    this.userHasOpenedSidebarAtLeastOnce = true;
-                }
-                // If the user has now opened the sidebar, we need to update it, so send
-                // through all the pending messages.
-                this.pendingSidebarMessages.forEach(message => {
-                    this.sidebar.onMessageAdded(message);
-                });
-                this.pendingSidebarMessages = [];
-            }
-            this.filter.setLevelMenuOverridden(this.isSidebarOpen);
-            this.onFilterChanged();
-            this.requestUpdate();
-        });
-        this.contentsElement = this.#searchableView.element;
-        this.element.classList.add('console-view');
         this.visibleViewMessages = [];
         this.hiddenByFilterCount = 0;
         this.shouldBeHiddenCache = new Set();
@@ -661,13 +656,10 @@ export class ConsoleView extends UI.Widget.VBox {
             Common.Settings.Settings.instance().resolve(SDK.SDKSettings.preserveConsoleLogSettingDescriptor);
         this.#userActivationEvalSetting =
             Common.Settings.Settings.instance().resolve(SDK.SDKSettings.consoleUserActivationEvalSettingDescriptor);
-        this.#settingsPaneContainer.style.display = 'contents';
-        this.contentsElement.appendChild(this.#settingsPaneContainer);
         this.showSettingsPaneSetting.addChangeListener(this.#onShowSettingsPaneChanged);
         this.viewport = new ConsoleViewport(this);
         this.viewport.setStickToBottom(true);
         this.viewport.contentElement().classList.add('console-group', 'console-group-messages');
-        this.contentsElement.appendChild(this.viewport.element);
         this.messagesElement = this.viewport.element;
         this.messagesElement.id = 'console-messages';
         this.messagesElement.classList.add('monospace');
@@ -765,31 +757,15 @@ export class ConsoleView extends UI.Widget.VBox {
         };
     }
     performUpdate() {
-        if (this.#disposed) {
+        if (this.#disposed || this.#isDetached) {
             return;
         }
-        this.#settingsPaneView({
-            showSettingsPane: this.showSettingsPaneSetting.get(),
-            networkMessagesSetting: this.filter.networkMessagesSetting,
-            monitoringXHREnabledSetting: this.#monitoringXHREnabledSetting,
-            preserveConsoleLogSetting: this.#preserveConsoleLogSetting,
-            consoleEagerEvalSetting: this.#consoleEagerEvalSetting,
-            filterByExecutionContextSetting: this.filter.filterByExecutionContextSetting,
-            consoleHistoryAutocompleteSetting: this.consoleHistoryAutocompleteSetting,
-            groupSimilarSetting: this.groupSimilarSetting,
-            userActivationEvalSetting: this.#userActivationEvalSetting,
-            showCorsErrorsSetting: this.showCorsErrorsSetting,
-            onPinFocusOut: this.#onPinFocusOut,
-        }, this.#settingsPaneOutput, this.#settingsPaneContainer);
-        if (this.#pendingPins.length > 0 && this.#settingsPaneOutput.addPin) {
-            for (const { expression, userGesture } of this.#pendingPins) {
-                this.#settingsPaneOutput.addPin(expression, userGesture);
-            }
-            this.#pendingPins = [];
-        }
-        this.#toolbarView({
+        this.#view({
             isSidebarOpen: this.isSidebarOpen,
             onToggleSidebar: this.#onToggleSidebar,
+            onSplitChange: this.#onSplitChange,
+            onSidebarFilterSelected: () => this.onFilterChanged(),
+            onPinFocusOut: this.#onPinFocusOut,
             allCollapsed: this.#allCollapsed,
             onToggleCollapseAll: () => this.#toggleCollapseAll(),
             contextSelectorToolbarItem: this.consoleContextSelector.toolbarItem(),
@@ -800,10 +776,40 @@ export class ConsoleView extends UI.Widget.VBox {
             issueCounterTitle: this.#issueCounterTitle,
             hiddenByFilterCount: this.hiddenByFilterCount,
             showSettingsPaneSetting: this.showSettingsPaneSetting,
+            showSettingsPane: this.showSettingsPaneSetting.get(),
+            networkMessagesSetting: this.filter.networkMessagesSetting,
+            monitoringXHREnabledSetting: this.#monitoringXHREnabledSetting,
+            preserveConsoleLogSetting: this.#preserveConsoleLogSetting,
+            consoleEagerEvalSetting: this.#consoleEagerEvalSetting,
+            filterByExecutionContextSetting: this.filter.filterByExecutionContextSetting,
+            consoleHistoryAutocompleteSetting: this.consoleHistoryAutocompleteSetting,
+            groupSimilarSetting: this.groupSimilarSetting,
+            userActivationEvalSetting: this.#userActivationEvalSetting,
+            showCorsErrorsSetting: this.showCorsErrorsSetting,
             filteredMessagesCount: this.visibleViewMessages.length,
-        }, undefined, this.consoleToolbarContainer);
+            searchable: this,
+            messagesElement: this.messagesElement,
+            aiCodeCompletionSummary: this.#hasAiCodeCompletionSummaryToolbar ?
+                { loading: this.#aiCodeCompletionLoading, citations: this.#aiCodeCompletionCitations } :
+                null,
+        }, this.#viewOutput, this.contentElement);
+        if (this.#pendingPins.length > 0 && this.#viewOutput.addPin) {
+            for (const { expression, userGesture } of this.#pendingPins) {
+                this.#viewOutput.addPin(expression, userGesture);
+            }
+            this.#pendingPins = [];
+        }
         this.#renderViewportFooter();
         this.#hasRenderedOnce = true;
+        const hadPendingSidebarMessages = this.pendingSidebarMessages.length > 0;
+        this.#flushPendingSidebarMessages();
+        if (hadPendingSidebarMessages && this.pendingSidebarMessages.length === 0) {
+            queueMicrotask(() => {
+                if (!this.#isDetached) {
+                    this.onFilterChanged();
+                }
+            });
+        }
     }
     #renderViewportFooter() {
         this.#viewportFooterView({
@@ -848,22 +854,59 @@ export class ConsoleView extends UI.Widget.VBox {
         }
     }
     #onToggleSidebar = () => {
-        const isShown = this.splitWidget.toggleSidebar();
-        UI.ARIAUtils.LiveAnnouncer.alert(isShown ? i18nString(UIStrings.consoleSidebarShown) :
+        this.#setSidebarOpen(!this.isSidebarOpen);
+        UI.ARIAUtils.LiveAnnouncer.alert(this.isSidebarOpen ? i18nString(UIStrings.consoleSidebarShown) :
             i18nString(UIStrings.consoleSidebarHidden));
     };
+    #onSplitChange = (showMode) => {
+        if (this.#isDetached) {
+            return;
+        }
+        this.#setSidebarOpen(showMode === "Both" /* UI.SplitWidget.ShowMode.BOTH */);
+    };
+    #setSidebarOpen(isSidebarOpen) {
+        if (this.isSidebarOpen === isSidebarOpen) {
+            return;
+        }
+        this.isSidebarOpen = isSidebarOpen;
+        const state = this.#sidebarSplitSetting.get();
+        const vertical = {
+            size: state.vertical?.size ?? 0,
+            showMode: isSidebarOpen ? "Both" /* UI.SplitWidget.ShowMode.BOTH */ : "OnlyMain" /* UI.SplitWidget.ShowMode.ONLY_MAIN */,
+        };
+        this.#sidebarSplitSetting.set({ ...state, vertical });
+        if (isSidebarOpen) {
+            if (!this.userHasOpenedSidebarAtLeastOnce) {
+                Host.userMetrics.actionTaken(Host.UserMetrics.Action.ConsoleSidebarOpened);
+                this.userHasOpenedSidebarAtLeastOnce = true;
+            }
+            this.#flushPendingSidebarMessages();
+        }
+        this.filter.setLevelMenuOverridden(isSidebarOpen);
+        this.onFilterChanged();
+        this.requestUpdate();
+    }
+    #flushPendingSidebarMessages() {
+        if (!this.isSidebarOpen || this.pendingSidebarMessages.length === 0 || !this.#viewOutput.addSidebarMessage) {
+            return;
+        }
+        for (const message of this.pendingSidebarMessages) {
+            this.#viewOutput.addSidebarMessage(message);
+        }
+        this.pendingSidebarMessages = [];
+    }
     static clearConsoleViewInstanceForTest() {
         consoleViewInstance = null;
     }
     static instance(opts) {
         if (!consoleViewInstance || opts?.forceNew) {
-            consoleViewInstance = new ConsoleView(opts?.viewportThrottlerTimeout ?? 50);
+            consoleViewInstance = new ConsoleView(undefined, opts?.viewportThrottlerTimeout ?? 50);
         }
         return consoleViewInstance;
     }
     addPin(expression, userGesture) {
-        if (this.#settingsPaneOutput.addPin) {
-            this.#settingsPaneOutput.addPin(expression, userGesture);
+        if (this.#viewOutput.addPin) {
+            this.#viewOutput.addPin(expression, userGesture);
         }
         else {
             this.#pendingPins.push({ expression, userGesture });
@@ -871,31 +914,38 @@ export class ConsoleView extends UI.Widget.VBox {
         }
     }
     createAiCodeCompletionSummaryToolbar() {
-        if (this.aiCodeCompletionSummaryToolbar) {
+        if (this.#hasAiCodeCompletionSummaryToolbar) {
             return;
         }
-        this.aiCodeCompletionSummaryToolbar = new AiCodeCompletionSummaryToolbar.AiCodeCompletionSummaryToolbar({
-            citationsTooltipId: CITATIONS_TOOLTIP_ID,
-            disclaimerTooltipId: DISCLAIMER_TOOLTIP_ID,
-            spinnerTooltipId: SPINNER_TOOLTIP_ID,
-            disclaimerTextVariant: 'console',
-        });
-        this.aiCodeCompletionSummaryToolbarContainer =
-            this.element.createChild('div', 'ai-code-completion-summary-toolbar-container');
-        this.aiCodeCompletionSummaryToolbar.show(this.aiCodeCompletionSummaryToolbarContainer, undefined, true);
+        this.#hasAiCodeCompletionSummaryToolbar = true;
+        this.#aiCodeCompletionLoading = false;
+        this.#aiCodeCompletionCitations = new Set();
+        this.requestUpdate();
     }
     #onAiCodeCompletionSuggestionAccepted(citations) {
-        if (!this.aiCodeCompletionSummaryToolbar || citations.length === 0) {
+        if (!this.#hasAiCodeCompletionSummaryToolbar || citations.length === 0) {
             return;
         }
         const citationsUri = citations.map(citation => citation.uri).filter((uri) => Boolean(uri));
-        this.aiCodeCompletionSummaryToolbar.updateCitations(citationsUri);
+        if (citationsUri.length === 0) {
+            return;
+        }
+        this.#aiCodeCompletionCitations = new Set([...this.#aiCodeCompletionCitations, ...citationsUri]);
+        this.requestUpdate();
     }
     #onAiCodeCompletionRequestTriggered() {
-        this.aiCodeCompletionSummaryToolbar?.setLoading(true);
+        if (!this.#hasAiCodeCompletionSummaryToolbar) {
+            return;
+        }
+        this.#aiCodeCompletionLoading = true;
+        this.requestUpdate();
     }
     #onAiCodeCompletionResponseReceived() {
-        this.aiCodeCompletionSummaryToolbar?.setLoading(false);
+        if (!this.#hasAiCodeCompletionSummaryToolbar) {
+            return;
+        }
+        this.#aiCodeCompletionLoading = false;
+        this.requestUpdate();
     }
     clearConsole() {
         SDK.ConsoleModel.ConsoleModel.requestClearMessages(SDK.TargetManager.TargetManager.instance());
@@ -1006,7 +1056,7 @@ export class ConsoleView extends UI.Widget.VBox {
         return mounted;
     }
     searchableView() {
-        return this.#searchableView;
+        return this.#viewOutput.searchableView ?? null;
     }
     clearHistory() {
         this.#pendingPromptHistoryItems = [];
@@ -1104,6 +1154,9 @@ export class ConsoleView extends UI.Widget.VBox {
         this.updateIssuesToolbarItem();
         this.viewport.refresh();
         if (!this.#hasRenderedOnce) {
+            // Flush the initial render synchronously when first shown so callers such as
+            // ActionDelegate ('console.toggle') and legacy web_tests can immediately call
+            // focusPrompt(), searchableView(), and insertIntoPrompt() via #viewOutput/#footerOutput.
             this.performUpdate();
         }
         else {
@@ -1285,8 +1338,8 @@ export class ConsoleView extends UI.Widget.VBox {
             }
         }
         this.filter.onMessageAdded(message);
-        if (this.isSidebarOpen) {
-            this.sidebar.onMessageAdded(viewMessage);
+        if (this.isSidebarOpen && this.#viewOutput.addSidebarMessage) {
+            this.#viewOutput.addSidebarMessage(viewMessage);
         }
         else {
             this.pendingSidebarMessages.push(viewMessage);
@@ -1308,7 +1361,7 @@ export class ConsoleView extends UI.Widget.VBox {
         if (!shouldGoIntoGroup && !insertedInMiddle) {
             this.appendMessageToEnd(viewMessage, !shouldGroupSimilar /* crbug.com/1082963: prevent collapse of same messages when "Group similar" is false */);
             this.updateFilterStatus();
-            this.#searchableView.updateSearchMatchesCount(this.regexMatchRanges.length);
+            this.#viewOutput.searchableView?.updateSearchMatchesCount(this.regexMatchRanges.length);
         }
         else {
             this.needsFullUpdate = true;
@@ -1358,7 +1411,7 @@ export class ConsoleView extends UI.Widget.VBox {
     }
     computeShouldMessageBeVisible(viewMessage) {
         if (this.filter.shouldBeVisible(viewMessage) &&
-            (!this.isSidebarOpen || this.sidebar.shouldBeVisible(viewMessage))) {
+            (!this.isSidebarOpen || (this.#viewOutput.shouldSidebarShowMessage?.(viewMessage) ?? true))) {
             this.shouldBeHiddenCache.delete(viewMessage);
         }
         else {
@@ -1478,7 +1531,7 @@ export class ConsoleView extends UI.Widget.VBox {
         this.consoleMessages = [];
         this.groupableMessages.clear();
         this.groupableMessageTitle.clear();
-        this.sidebar.clear();
+        this.#viewOutput.clearSidebar?.();
         this.pendingSidebarMessages = [];
         this.updateMessageList();
         this.hidePromptSuggestBox();
@@ -1487,7 +1540,10 @@ export class ConsoleView extends UI.Widget.VBox {
         this.filter.clear();
         this.requestResolver.clear();
         this.consoleGroupStarts = [];
-        this.aiCodeCompletionSummaryToolbar?.clearCitations();
+        if (this.#hasAiCodeCompletionSummaryToolbar && this.#aiCodeCompletionCitations.size > 0) {
+            this.#aiCodeCompletionCitations = new Set();
+            this.requestUpdate();
+        }
         if (hadFocus) {
             this.#footerOutput.focusPrompt?.();
         }
@@ -1650,7 +1706,7 @@ export class ConsoleView extends UI.Widget.VBox {
         this.updateFilterStatus();
         this.#updateCollapseAllButton();
         this.viewport.invalidate();
-        this.#searchableView.updateSearchMatchesCount(this.regexMatchRanges.length);
+        this.#viewOutput.searchableView?.updateSearchMatchesCount(this.regexMatchRanges.length);
         if (typeof searchShouldJumpBackwards !== 'undefined') {
             this.highlightMatch(searchShouldJumpBackwards ? -1 : 0);
         }
@@ -1782,7 +1838,7 @@ export class ConsoleView extends UI.Widget.VBox {
     }
     performSearch(searchConfig, shouldJump, jumpBackwards) {
         this.onSearchCanceled();
-        this.#searchableView.updateSearchMatchesCount(0);
+        this.#viewOutput.searchableView?.updateSearchMatchesCount(0);
         this.searchRegex = searchConfig.toSearchRegex(true).regex;
         this.regexMatchRanges = [];
         this.currentMatchRangeIndex = -1;
@@ -1826,13 +1882,13 @@ export class ConsoleView extends UI.Widget.VBox {
         for (; index < this.visibleViewMessages.length && Date.now() - startTime < 100; ++index) {
             this.searchMessage(index);
         }
-        this.#searchableView.updateSearchMatchesCount(this.regexMatchRanges.length);
+        this.#viewOutput.searchableView?.updateSearchMatchesCount(this.regexMatchRanges.length);
         if (typeof this.searchShouldJumpBackwards !== 'undefined' && this.regexMatchRanges.length) {
             this.highlightMatch(this.searchShouldJumpBackwards ? -1 : 0);
             delete this.searchShouldJumpBackwards;
         }
         else if (this.currentMatchRangeIndex >= 0 && this.currentMatchRangeIndex < this.regexMatchRanges.length) {
-            this.#searchableView.updateCurrentMatchIndex(this.currentMatchRangeIndex);
+            this.#viewOutput.searchableView?.updateCurrentMatchIndex(this.currentMatchRangeIndex);
         }
         if (index === this.visibleViewMessages.length) {
             this.cleanupAfterSearch();
@@ -1879,7 +1935,7 @@ export class ConsoleView extends UI.Widget.VBox {
         }
         index = Platform.NumberUtilities.mod(index, this.regexMatchRanges.length);
         this.currentMatchRangeIndex = index;
-        this.#searchableView.updateCurrentMatchIndex(index);
+        this.#viewOutput.searchableView?.updateCurrentMatchIndex(index);
         matchRange = this.regexMatchRanges[index];
         const message = this.visibleViewMessages[matchRange.messageIndex];
         const highlightNode = message.searchHighlightNode(matchRange.matchIndex);
@@ -1946,16 +2002,20 @@ export class ConsoleView extends UI.Widget.VBox {
         this.createAiCodeCompletionSummaryToolbar();
     }
     cleanupAiCodeCompletion() {
-        this.aiCodeCompletionSummaryToolbar?.detach();
-        this.aiCodeCompletionSummaryToolbarContainer?.remove();
-        this.aiCodeCompletionSummaryToolbarContainer = undefined;
-        this.aiCodeCompletionSummaryToolbar = undefined;
+        if (!this.#hasAiCodeCompletionSummaryToolbar) {
+            return;
+        }
+        this.#hasAiCodeCompletionSummaryToolbar = false;
+        this.#aiCodeCompletionLoading = false;
+        this.#aiCodeCompletionCitations = new Set();
+        this.requestUpdate();
     }
 }
 // @ts-expect-error exported for Tests.js
 globalThis.Console = globalThis.Console || {};
 // @ts-expect-error exported for Tests.js
 globalThis.Console.ConsoleView = ConsoleView;
+/* eslint-disable @devtools/no-imperative-dom-api */
 export class ConsoleViewFilter {
     filterChanged;
     messageLevelFiltersSetting;

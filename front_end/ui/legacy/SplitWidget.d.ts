@@ -66,6 +66,7 @@ export declare class SplitWidgetElement extends WidgetElement<SplitWidget> {
     #private;
     static readonly observedAttributes: string[];
     constructor();
+    controlsChildWidget(child: HTMLElement): boolean;
     connectedCallback(): void;
     disconnectedCallback(): void;
     attributeChangedCallback(name: string, _oldValue: string | null, newValue: string | null): void;

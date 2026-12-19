@@ -584,7 +584,7 @@ export class PerformanceAgent extends AiAgent {
             displayInfoFromArgs: params => {
                 return {
                     title: lockedString(`Investigating insight ${params.insightName}`),
-                    action: `getInsightDetails('${params.insightSetId}', '${params.insightName}')`,
+                    action: { kind: 'call', code: `getInsightDetails('${params.insightSetId}', '${params.insightName}')` },
                 };
             },
             handler: async (params) => {
@@ -678,7 +678,10 @@ export class PerformanceAgent extends AiAgent {
                 required: ['eventKey'],
             },
             displayInfoFromArgs: params => {
-                return { title: lockedString('Looking at trace event'), action: `getEventByKey('${params.eventKey}')` };
+                return {
+                    title: lockedString('Looking at trace event'),
+                    action: { kind: 'call', code: `getEventByKey('${params.eventKey}')` },
+                };
             },
             handler: async (params) => {
                 debugLog('Function call: getEventByKey', params);
@@ -721,7 +724,7 @@ export class PerformanceAgent extends AiAgent {
                 const labelName = context.getLabelName(args.label);
                 return {
                     title: lockedString(`${UIStringsNotTranslated.mainThreadActivity}: ${labelName}`),
-                    action: `getMainThreadTrackSummaryByLabel('${args.label}')`,
+                    action: { kind: 'call', code: `getMainThreadTrackSummaryByLabel('${args.label}')` },
                 };
             },
             handler: async (args) => {
@@ -759,7 +762,7 @@ export class PerformanceAgent extends AiAgent {
                 const max = args.max ?? parsedTrace.data.Meta.traceBounds.max;
                 return {
                     title: lockedString(UIStringsNotTranslated.networkActivitySummary),
-                    action: `getNetworkTrackSummary({min: ${min}, max: ${max}})`,
+                    action: { kind: 'call', code: `getNetworkTrackSummary({min: ${min}, max: ${max}})` },
                 };
             },
             handler: async (args) => {
@@ -807,7 +810,10 @@ export class PerformanceAgent extends AiAgent {
                 required: ['eventKey'],
             },
             displayInfoFromArgs: args => {
-                return { title: lockedString('Looking at call tree'), action: `getDetailedCallTree('${args.eventKey}')` };
+                return {
+                    title: lockedString('Looking at call tree'),
+                    action: { kind: 'call', code: `getDetailedCallTree('${args.eventKey}')` },
+                };
             },
             handler: async (args) => {
                 debugLog('Function call: getDetailedCallTree');
@@ -876,7 +882,7 @@ export class PerformanceAgent extends AiAgent {
             displayInfoFromArgs: args => {
                 return {
                     title: lockedString('Looking up function code'),
-                    action: `getFunctionCode('${args.scriptUrl}', ${args.line}, ${args.column})`,
+                    action: { kind: 'call', code: `getFunctionCode('${args.scriptUrl}', ${args.line}, ${args.column})` },
                 };
             },
             handler: async (args) => {
@@ -941,7 +947,10 @@ export class PerformanceAgent extends AiAgent {
                 required: ['url'],
             },
             displayInfoFromArgs: args => {
-                return { title: lockedString('Looking at resource content'), action: `getResourceContent('${args.url}')` };
+                return {
+                    title: lockedString('Looking at resource content'),
+                    action: { kind: 'call', code: `getResourceContent('${args.url}')` },
+                };
             },
             handler: async (args) => {
                 debugLog('Function call: getResourceContent');
@@ -1008,7 +1017,10 @@ export class PerformanceAgent extends AiAgent {
                 required: ['eventKey'],
             },
             displayInfoFromArgs: params => {
-                return { title: lockedString('Selecting event'), action: `selectEventByKey('${params.eventKey}')` };
+                return {
+                    title: lockedString('Selecting event'),
+                    action: { kind: 'call', code: `selectEventByKey('${params.eventKey}')` },
+                };
             },
             handler: async (params) => {
                 debugLog('Function call: selectEventByKey', params);

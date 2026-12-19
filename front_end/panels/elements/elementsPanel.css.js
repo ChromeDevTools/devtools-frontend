@@ -35,58 +35,60 @@ export default `/* Copyright 2026 The Chromium Authors
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#main-content {
-  position: relative;
-  flex: 1 1;
-}
+@scope to (devtools-widget > *) {
+  #main-content {
+    position: relative;
+    flex: 1 1;
+  }
 
-#elements-content {
-  overflow: auto;
-  padding: var(--sys-size-2) 0 0;
-  height: 100%;
-}
+  #elements-content {
+    overflow: auto;
+    padding: var(--sys-size-2) 0 0;
+    height: 100%;
+  }
 
-.style-panes-wrapper {
-  overflow: hidden scroll;
-  background-color: var(--sys-color-cdt-base-container);
-}
+  .style-panes-wrapper {
+    overflow: hidden scroll;
+    background-color: var(--sys-color-cdt-base-container);
+  }
 
-.style-panes-wrapper:not(.computed-styles-pane-wrapper) > div:not(:last-child) {
+  .style-panes-wrapper:not(.computed-styles-pane-wrapper) > div:not(:last-child) {
     border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
+  }
 
-.style-panes-wrapper > div:has(+ .ai-code-completion-summary-toolbar-container) {
-  border-bottom: 0;
-}
+  .style-panes-wrapper > div:has(+ .ai-code-completion-summary-toolbar-container) {
+    border-bottom: 0;
+  }
 
-.style-panes-wrapper .ai-code-completion-summary-toolbar-container {
-  container-type: inline-size;
-  flex-shrink: 0;
-  overflow: hidden;
-  position: fixed;
-  bottom: 0;
-  background-color: var(--sys-color-cdt-base-container);
-  width: 100%;
-}
+  .style-panes-wrapper .ai-code-completion-summary-toolbar-container {
+    container-type: inline-size;
+    flex-shrink: 0;
+    overflow: hidden;
+    position: fixed;
+    bottom: 0;
+    background-color: var(--sys-color-cdt-base-container);
+    width: 100%;
+  }
 
-#elements-content:not(.elements-wrap) > div {
-  display: inline-block;
-  min-width: 100%;
-}
+  #elements-content:not(.elements-wrap) > div {
+    display: inline-block;
+    min-width: 100%;
+  }
 
-#elements-crumbs {
-  background-color: var(--sys-color-cdt-base-container);
-  border-top: var(--sys-size-1) solid var(--sys-color-divider);
-  overflow: hidden;
-  width: 100%;
-}
+  #elements-crumbs {
+    background-color: var(--sys-color-cdt-base-container);
+    border-top: var(--sys-size-1) solid var(--sys-color-divider);
+    overflow: hidden;
+    width: 100%;
+  }
 
-devtools-tree-outline {
-  overflow: auto;
-}
+  devtools-tree-outline {
+    overflow: auto;
+  }
 
-.computed-styles-wrapper {
-  flex-shrink: 0;
+  .computed-styles-wrapper {
+    flex-shrink: 0;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve('./elementsPanel.css')} */`;

@@ -1,5 +1,5 @@
 import * as Host from '../../../core/host/host.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StepAction, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
 /**
  * Arguments for getting accessibility details of an element.
  */
@@ -22,7 +22,7 @@ export declare class GetElementAccessibilityDetailsTool implements DataTool<GetE
     displayInfoFromArgs(params: GetElementAccessibilityDetailsArgs): {
         title: string;
         thought: string;
-        action: string;
+        action: StepAction;
     };
     /**
      * Handles the request to retrieve accessibility details.

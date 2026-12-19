@@ -69,6 +69,8 @@ export declare const DEFAULT_VIEW: View;
 export declare class WebMCPView extends UI.Widget.VBox {
     #private;
     constructor(target?: HTMLElement, view?: View);
+    revealTool(tool: WebMCP.WebMCPModel.Tool): void;
+    wasShown(): void;
     performUpdate(): void;
 }
 export interface PayloadViewInput {

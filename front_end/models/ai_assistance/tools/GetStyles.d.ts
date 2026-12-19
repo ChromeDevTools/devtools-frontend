@@ -1,6 +1,6 @@
 import * as Host from '../../../core/host/host.js';
 import type { FunctionHandlerOptions } from '../agents/AiAgent.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StepAction, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
 export interface GetStylesArgs extends ToolArgs {
     elements: number[];
     styleProperties: string[];
@@ -15,7 +15,7 @@ export declare class GetStylesTool implements DataTool<GetStylesArgs, string, Ba
     displayInfoFromArgs(params: GetStylesArgs): {
         title: string;
         thought: string;
-        action: string;
+        action: StepAction;
     };
     /**
      * Handles the request to retrieve computed and authored CSS styles for specified elements.

@@ -257,62 +257,64 @@ var timelineGrid_css_default = `/*
  * found in the LICENSE file.
  */
 
-.resources-dividers {
-  position: absolute;
-  inset: 0;
-  z-index: -100;
-}
+@scope to (devtools-widget > *) {
+  .resources-dividers {
+    position: absolute;
+    inset: 0;
+    z-index: -100;
+  }
 
-.resources-event-dividers {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 100%;
-  top: 0;
-  z-index: 300;
-  pointer-events: none;
-}
+  .resources-event-dividers {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 100%;
+    top: 0;
+    z-index: 300;
+    pointer-events: none;
+  }
 
-.resources-dividers-label-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  background-clip: padding-box;
-  height: var(--sys-size-9);
-  z-index: 200;
-  pointer-events: none;
-  overflow: hidden;
-}
+  .resources-dividers-label-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background-clip: padding-box;
+    height: var(--sys-size-9);
+    z-index: 200;
+    pointer-events: none;
+    overflow: hidden;
+  }
 
-.resources-divider {
-  position: absolute;
-  width: var(--sys-size-1);
-  top: 0;
-  bottom: 0;
-  background-color: var(--sys-color-divider);
-}
+  .resources-divider {
+    position: absolute;
+    width: var(--sys-size-1);
+    top: 0;
+    bottom: 0;
+    background-color: var(--sys-color-divider);
+  }
 
-.resources-event-divider {
-  position: absolute;
-  width: var(--sys-size-1);
-  top: 0;
-  bottom: 0;
-  z-index: 300;
-}
+  .resources-event-divider {
+    position: absolute;
+    width: var(--sys-size-1);
+    top: 0;
+    bottom: 0;
+    z-index: 300;
+  }
 
-.resources-divider-label {
-  position: absolute;
-  top: var(--sys-size-3);
-  right: var(--sys-size-2);
-  font-size: 80%;
-  white-space: nowrap;
-  pointer-events: none;
-}
+  .resources-divider-label {
+    position: absolute;
+    top: var(--sys-size-3);
+    right: var(--sys-size-2);
+    font-size: 80%;
+    white-space: nowrap;
+    pointer-events: none;
+  }
 
-.timeline-grid-header {
-  height: var(--sys-size-9);
-  pointer-events: none;
+  .timeline-grid-header {
+    height: var(--sys-size-9);
+    pointer-events: none;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./timelineGrid.css")} */`;
@@ -4949,8 +4951,10 @@ var FilmStripView = class _FilmStripView extends FilmStripViewBase {
     element.addEventListener("dblclick", this.onDoubleClick.bind(this, frame), false);
     element.addEventListener("focusin", this.onMouseEvent.bind(this, "FrameEnter" /* FRAME_ENTER */, time), false);
     element.addEventListener("focusout", this.onMouseEvent.bind(this, "FrameExit" /* FRAME_EXIT */, time), false);
-    const imgData = Trace2.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(frame.screenshotEvent);
-    _FilmStripView.setImageData(imageElement, imgData);
+    if (!Trace2.Types.Events.isVideoScreenshot(frame.screenshotEvent)) {
+      const imgData = Trace2.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(frame.screenshotEvent);
+      _FilmStripView.setImageData(imageElement, imgData);
+    }
     return element;
   }
   update() {
@@ -5108,8 +5112,10 @@ var Dialog2 = class _Dialog {
       return;
     }
     image.setAttribute("data-frame-index", this.index.toString());
-    const imgData = Trace2.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(frame.screenshotEvent);
-    FilmStripView.setImageData(image, imgData);
+    if (!Trace2.Types.Events.isVideoScreenshot(frame.screenshotEvent)) {
+      const imgData = Trace2.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(frame.screenshotEvent);
+      FilmStripView.setImageData(image, imgData);
+    }
     this.resize();
   }
 };
@@ -5665,6 +5671,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
+    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -7729,6 +7736,12 @@ var SystemInfo;
     ImageType2["Webp"] = "webp";
     ImageType2["Unknown"] = "unknown";
   })(ImageType = SystemInfo2.ImageType || (SystemInfo2.ImageType = {}));
+  let ScrollbarType;
+  ((ScrollbarType2) => {
+    ScrollbarType2["Overlay"] = "overlay";
+    ScrollbarType2["Classic"] = "classic";
+    ScrollbarType2["Default"] = "default";
+  })(ScrollbarType = SystemInfo2.ScrollbarType || (SystemInfo2.ScrollbarType = {}));
 })(SystemInfo || (SystemInfo = {}));
 var Target;
 ((Target2) => {

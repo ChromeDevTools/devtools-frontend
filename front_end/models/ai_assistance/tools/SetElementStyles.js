@@ -74,7 +74,7 @@ export class SetElementStylesTool {
         return {
             title: 'Applying style changes',
             thought: params.explanation,
-            action: `setElementStyles(${JSON.stringify(params.elements)}, ${JSON.stringify(styles)})`,
+            action: { kind: 'call', code: `setElementStyles(${JSON.stringify(params.elements)}, ${JSON.stringify(styles)})` },
         };
     }
     /**

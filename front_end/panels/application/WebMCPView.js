@@ -742,6 +742,12 @@ export class WebMCPView extends UI.Widget.VBox {
         model.removeEventListener("ToolsRemoved" /* WebMCP.WebMCPModel.Events.TOOLS_REMOVED */, this.#toolsRemoved, this);
         model.removeEventListener("ToolInvoked" /* WebMCP.WebMCPModel.Events.TOOL_INVOKED */, this.#toolInvoked, this);
         model.removeEventListener("ToolResponded" /* WebMCP.WebMCPModel.Events.TOOL_RESPONDED */, this.requestUpdate, this);
+        if (this.#selectedTool && model.toolForId(this.#selectedTool.tool.toolId) === this.#selectedTool.tool) {
+            this.#selectedTool = null;
+        }
+        if (this.isShowing()) {
+            this.requestUpdate();
+        }
     }
     #toolInvoked(event) {
         const call = event.data;
@@ -772,6 +778,17 @@ export class WebMCPView extends UI.Widget.VBox {
         const models = SDK.TargetManager.TargetManager.instance().models(WebMCP.WebMCPModel.WebMCPModel);
         const tools = models.flatMap(model => model.tools.toArray());
         return tools.sort((a, b) => a.name.localeCompare(b.name));
+    }
+    revealTool(tool) {
+        if (!this.#getTools().includes(tool)) {
+            return;
+        }
+        this.#selectedTool = { tool };
+        this.requestUpdate();
+    }
+    wasShown() {
+        super.wasShown();
+        this.requestUpdate();
     }
     performUpdate() {
         const models = SDK.TargetManager.TargetManager.instance().models(WebMCP.WebMCPModel.WebMCPModel);

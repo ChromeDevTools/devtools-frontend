@@ -47,7 +47,7 @@ export class RunLighthouseTool {
         return {
             title: `Running Lighthouse audits: ${params.categoryId} (${mode})`,
             thought: params.explanation,
-            action: `runLighthouse('${params.categoryId}', '${mode}')`,
+            action: { kind: 'call', code: `runLighthouse('${params.categoryId}', '${mode}')` },
         };
     }
     async handler(params, context) {

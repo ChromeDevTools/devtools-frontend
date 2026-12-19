@@ -23,20 +23,16 @@ export interface SettingsPaneInput {
     userActivationEvalSetting: Common.Settings.Setting<boolean>;
     showCorsErrorsSetting: Common.Settings.Setting<boolean>;
 }
-export interface SettingsAndPinPaneInput extends SettingsPaneInput {
-    onPinFocusOut: () => void;
-}
-export interface SettingsAndPinPaneOutput {
-    addPin?: (expression: string, userGesture?: boolean) => void;
-}
-export type SettingsPaneView = (input: SettingsAndPinPaneInput, output: SettingsAndPinPaneOutput, target: HTMLElement) => void;
-export declare const SETTINGS_PANE_VIEW: SettingsPaneView;
 export interface ProgressViewInput {
     title: string;
     worked: number;
     totalWork: number;
     onCancel: () => void;
 }
+/**
+ * Renders the progress of a long-running search or export. The stop button of
+ * `devtools-progress` invokes `onCancel`.
+ */
 export declare function renderProgress(progressInput: ProgressViewInput | null): LitTemplate;
 export interface ToolbarViewInput {
     isSidebarOpen: boolean;
@@ -53,8 +49,27 @@ export interface ToolbarViewInput {
     showSettingsPaneSetting: Common.Settings.Setting<boolean>;
     filteredMessagesCount: number;
 }
-export type ToolbarView = (input: ToolbarViewInput, output: undefined, target: HTMLElement) => void;
-export declare const TOOLBAR_VIEW: ToolbarView;
+export interface AiCodeCompletionSummaryState {
+    loading: boolean;
+    citations: ReadonlySet<string>;
+}
+export interface ViewInput extends ToolbarViewInput, SettingsPaneInput {
+    onSplitChange: (showMode: UI.SplitWidget.ShowMode) => void;
+    onSidebarFilterSelected: () => void;
+    onPinFocusOut: () => void;
+    searchable: UI.SearchableView.Searchable;
+    messagesElement: HTMLElement;
+    aiCodeCompletionSummary: AiCodeCompletionSummaryState | null;
+}
+export interface ViewOutput {
+    addSidebarMessage?: (message: ConsoleViewMessage) => void;
+    shouldSidebarShowMessage?: (message: ConsoleViewMessage) => boolean;
+    clearSidebar?: () => void;
+    addPin?: (expression: string, userGesture?: boolean) => void;
+    searchableView?: UI.SearchableView.SearchableView;
+}
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+export declare const DEFAULT_VIEW: View;
 export interface ViewportFooterInput {
     aiCodeCompletionConfig?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig;
     addCompletionsFromHistory: boolean;
@@ -83,12 +98,8 @@ export type ViewportFooterView = (input: ViewportFooterInput, output: ViewportFo
 export declare const VIEWPORT_FOOTER_VIEW: ViewportFooterView;
 export declare class ConsoleView extends UI.Widget.VBox implements UI.SearchableView.Searchable, ConsoleViewportProvider, SDK.TargetManager.SDKModelObserver<SDK.ConsoleModel.ConsoleModel> {
     #private;
-    private readonly sidebar;
     private isSidebarOpen;
     private filter;
-    private readonly consoleToolbarContainer;
-    private readonly splitWidget;
-    private readonly contentsElement;
     private visibleViewMessages;
     private hiddenByFilterCount;
     private shouldBeHiddenCache;
@@ -129,9 +140,7 @@ export declare class ConsoleView extends UI.Widget.VBox implements UI.Searchable
     private requestResolver;
     private issueResolver;
     aiCodeCompletionConfig?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig;
-    private aiCodeCompletionSummaryToolbarContainer?;
-    private aiCodeCompletionSummaryToolbar?;
-    constructor(viewportThrottlerTimeout: number, settingsPaneView?: SettingsPaneView, toolbarView?: ToolbarView, viewportFooterView?: ViewportFooterView);
+    constructor(element?: HTMLElement, viewportThrottlerTimeout?: number, view?: View, viewportFooterView?: ViewportFooterView);
     performUpdate(): void;
     static clearConsoleViewInstanceForTest(): void;
     static instance(opts?: {
@@ -150,7 +159,7 @@ export declare class ConsoleView extends UI.Widget.VBox implements UI.Searchable
     private onFilterChanged;
     protected setImmediatelyFilterMessagesForTest(): void;
     get prompt(): ConsolePrompt;
-    searchableView(): UI.SearchableView.SearchableView;
+    searchableView(): UI.SearchableView.SearchableView | null;
     clearHistory(): void;
     private consoleHistoryAutocompleteChanged;
     itemCount(): number;

@@ -115,6 +115,7 @@ __export(ObjectPropertiesSection_exports, {
   defaultObjectPresentation: () => defaultObjectPresentation,
   formatObjectAsFunction: () => formatObjectAsFunction,
   getMemoryIcon: () => getMemoryIcon,
+  isPlainObjectOrArray: () => isPlainObjectOrArray,
   objectPropertiesSectionStyles: () => objectPropertiesSection_css_default,
   objectValueStyles: () => objectValue_css_default,
   populateObjectTreeContextMenu: () => populateObjectTreeContextMenu,
@@ -492,6 +493,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
+    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -2556,6 +2558,12 @@ var SystemInfo;
     ImageType2["Webp"] = "webp";
     ImageType2["Unknown"] = "unknown";
   })(ImageType = SystemInfo2.ImageType || (SystemInfo2.ImageType = {}));
+  let ScrollbarType;
+  ((ScrollbarType2) => {
+    ScrollbarType2["Overlay"] = "overlay";
+    ScrollbarType2["Classic"] = "classic";
+    ScrollbarType2["Default"] = "default";
+  })(ScrollbarType = SystemInfo2.ScrollbarType || (SystemInfo2.ScrollbarType = {}));
 })(SystemInfo || (SystemInfo = {}));
 var Target;
 ((Target2) => {
@@ -4078,10 +4086,80 @@ var ObjectTree = class extends ObjectTreeNodeBase {
 var AUTO_EXPAND_ROW_BUDGET = 30;
 var AUTO_EXPAND_MAX_DEPTH = 4;
 var MAX_SEARCH_NODES = 1e4;
+function isPlainObjectOrArray(object) {
+  if (!object || object.type !== "object" || object.customPreview()) {
+    return false;
+  }
+  if (object.subtype === void 0) {
+    return object.className === "Object" || object.className === null;
+  }
+  return object.subtype === "array" && (object.className === "Array" || object.className === null);
+}
+function singleOwnDataPropertyChild(node, seenObjectIds, maxArrayLength) {
+  const isLocalJson = node.object instanceof SDK3.RemoteObject.LocalJSONObject;
+  const ownEnumerable = (node.children?.properties ?? []).filter((child) => {
+    const { property: property2 } = child;
+    return (property2.isOwn || isLocalJson) && property2.enumerable && !property2.synthetic && !property2.private && !property2.symbol;
+  });
+  if (ownEnumerable.length !== 1) {
+    return null;
+  }
+  const only = ownEnumerable[0];
+  const { property } = only;
+  if (property.isAccessorProperty() || property.wasThrown || !only.object) {
+    return null;
+  }
+  if (!isPlainObjectOrArray(only.object) || !only.hasChildren || !only.canExpandRecursively || only.arrayLength > maxArrayLength) {
+    return null;
+  }
+  if (only.object.objectId && seenObjectIds.has(only.object.objectId)) {
+    return null;
+  }
+  return only;
+}
 async function autoExpandObjectTree(root, options) {
   const rowBudget = options?.rowBudget ?? AUTO_EXPAND_ROW_BUDGET;
   const maxDepth = options?.maxDepth ?? AUTO_EXPAND_MAX_DEPTH;
   const isCanceled = options?.isCanceled;
+  if (options?.singleOwnDataPropertyOnly) {
+    const maxArrayLength = Math.min(rowBudget, ARRAY_LOAD_THRESHOLD);
+    if (!isPlainObjectOrArray(root.object) || root.arrayLength > maxArrayLength) {
+      return false;
+    }
+    const seenObjectIds = /* @__PURE__ */ new Set();
+    if (root.object?.objectId) {
+      seenObjectIds.add(root.object.objectId);
+    }
+    await root.populateChildrenIfNeeded();
+    if (!root.expanded || isCanceled?.()) {
+      return false;
+    }
+    let visibleRows2 = Math.max(Array.from(root.treeNodeChildren()).length, root.arrayLength);
+    let current = root;
+    for (let depth = 1; depth < maxDepth; depth++) {
+      const only = singleOwnDataPropertyChild(current, seenObjectIds, maxArrayLength);
+      if (!only || visibleRows2 > rowBudget) {
+        break;
+      }
+      await only.populateChildrenIfNeeded();
+      if (!root.expanded || isCanceled?.()) {
+        return false;
+      }
+      const onlyChildren = Array.from(only.treeNodeChildren());
+      const added = Math.max(onlyChildren.length, only.arrayLength);
+      if (visibleRows2 + added > rowBudget) {
+        break;
+      }
+      only.expanded = true;
+      visibleRows2 += added;
+      if (only.object?.objectId) {
+        seenObjectIds.add(only.object.objectId);
+      }
+      current = only;
+    }
+    root.dispatchEventToListeners("children-changed" /* CHILDREN_CHANGED */);
+    return true;
+  }
   await root.populateChildrenIfNeeded();
   if (!root.expanded || isCanceled?.()) {
     return false;
@@ -4550,6 +4628,8 @@ var ObjectPropertiesSectionWidget = class extends UI2.Widget.Widget {
   #skipProto = false;
   #linkifier;
   #showOverflow = true;
+  #autoExpandSingleChildChain = false;
+  #expandGeneration = 0;
   onTreeResized;
   #view = OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW;
   constructor(element, view = OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW) {
@@ -4577,6 +4657,7 @@ var ObjectPropertiesSectionWidget = class extends UI2.Widget.Widget {
       return;
     }
     this.#unobserveRoot();
+    this.#expandGeneration++;
     this.#root = val;
     this.#filterChanged = false;
     this.#observeRoot();
@@ -4640,15 +4721,30 @@ var ObjectPropertiesSectionWidget = class extends UI2.Widget.Widget {
     this.#showOverflow = val;
     this.requestUpdate();
   }
+  get autoExpandSingleChildChain() {
+    return this.#autoExpandSingleChildChain;
+  }
+  set autoExpandSingleChildChain(val) {
+    this.#autoExpandSingleChildChain = val;
+  }
   onExpand = (expanded, recursively = false) => {
     if (!this.#root) {
       return;
     }
+    const generation = ++this.#expandGeneration;
     if (expanded && recursively) {
       void this.#root.expandRecursively();
       return;
     }
-    this.#root.expanded = expanded;
+    const root = this.#root;
+    const shouldAutoUnwrap = expanded && this.#autoExpandSingleChildChain && !root.children && isPlainObjectOrArray(root.object);
+    root.expanded = expanded;
+    if (shouldAutoUnwrap) {
+      void autoExpandObjectTree(root, {
+        singleOwnDataPropertyOnly: true,
+        isCanceled: () => this.#root !== root || this.#expandGeneration !== generation || !root.expanded
+      });
+    }
   };
   performUpdate() {
     if (!this.#root) {
@@ -4673,6 +4769,7 @@ var ObjectPropertiesSectionWidget = class extends UI2.Widget.Widget {
     );
   }
   onDetach() {
+    this.#expandGeneration++;
     this.#unobserveRoot();
   }
   wasShown() {
@@ -4682,6 +4779,7 @@ var ObjectPropertiesSectionWidget = class extends UI2.Widget.Widget {
   }
   willHide() {
     super.willHide();
+    this.#expandGeneration++;
     this.#unobserveRoot();
   }
   onRootItemContextMenu = (contextMenu) => {

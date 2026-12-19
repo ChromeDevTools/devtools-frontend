@@ -45,7 +45,7 @@ export class GetNetworkRequestDetailsTool {
     displayInfoFromArgs(args) {
         return {
             title: lockedString(UIStringsNotTranslate.gettingNetworkRequestDetails),
-            action: `getNetworkRequestDetails(${args.id})`,
+            action: { kind: 'call', code: `getNetworkRequestDetails(${args.id})` },
         };
     }
     /**

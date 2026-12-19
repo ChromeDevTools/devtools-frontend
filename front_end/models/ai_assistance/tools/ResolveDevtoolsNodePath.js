@@ -44,7 +44,7 @@ export class ResolveDevtoolsNodePathTool {
         return {
             title: selector ? `Resolving element (${selector})` : 'Resolving element path',
             thought: params.explanation,
-            action: `resolveDevtoolsNodePath('${params.path}')`,
+            action: { kind: 'call', code: `resolveDevtoolsNodePath('${params.path}')` },
         };
     }
     /**

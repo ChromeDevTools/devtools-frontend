@@ -22,7 +22,7 @@ export class GetStorageBreakdownTool {
     displayInfoFromArgs() {
         return {
             title: lockedString('Retrieving storage breakdown'),
-            action: 'getStorageBreakdown()',
+            action: { kind: 'call', code: 'getStorageBreakdown()' },
         };
     }
     async handler(_args, context) {

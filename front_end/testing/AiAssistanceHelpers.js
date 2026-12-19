@@ -53,6 +53,9 @@ export function mockAidaClient(data = []) {
             if ('payloadLimitError' in chunk) {
                 throw new Host.AidaClient.AidaPayloadTooLargeError('payload size exceeds the limit');
             }
+            if ('validationRequiredError' in chunk) {
+                throw new Host.AidaClient.AidaValidationRequiredError('Server responded: permission denied', chunk.validationUrl);
+            }
             const metadata = chunk.metadata ?? {};
             if (metadata?.attributionMetadata?.attributionAction === Host.AidaClient.RecitationAction.BLOCK) {
                 throw new Host.AidaClient.AidaBlockError();

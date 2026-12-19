@@ -80,7 +80,10 @@ export class GetSourceContentTool {
     displayInfoFromArgs(args) {
         return {
             title: titleFromArgs(args),
-            action: args.offset ? `getSourceContent(${args.id}, ${args.offset})` : `getSourceContent(${args.id})`,
+            action: {
+                kind: 'call',
+                code: args.offset ? `getSourceContent(${args.id}, ${args.offset})` : `getSourceContent(${args.id})`,
+            },
         };
     }
     async handler(args, context) {

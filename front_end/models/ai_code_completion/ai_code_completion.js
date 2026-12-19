@@ -109,11 +109,13 @@ const console = {
 };`;
 var MIN_CHARACTER_THRESHOLD = 5;
 var EMPTY_RESPONSE_DIFF_THRESHOLD = 3;
+var VALIDATION_REQUIRED_BACKOFF_MS = 15e3;
 var AiCodeCompletion = class _AiCodeCompletion {
   #stopSequences;
   #renderingTimeout;
   #aidaRequestCache;
   #lastEmptyResponseText;
+  #validationRequiredUntilMs = 0;
   #callbacks;
   #sessionId = crypto.randomUUID();
   #aidaClient;
@@ -155,7 +157,15 @@ var AiCodeCompletion = class _AiCodeCompletion {
     if (cachedResponse) {
       return { response: cachedResponse, fromCache: true };
     }
-    const response = await this.#aidaClient.completeCode(request);
+    let response;
+    try {
+      response = await this.#aidaClient.completeCode(request);
+    } catch (err) {
+      if (err instanceof Host.AidaClient.AidaValidationRequiredError) {
+        this.#validationRequiredUntilMs = Date.now() + VALIDATION_REQUIRED_BACKOFF_MS;
+      }
+      throw err;
+    }
     if (!response) {
       return {
         response: null,
@@ -246,6 +256,9 @@ var AiCodeCompletion = class _AiCodeCompletion {
     this.#aidaRequestCache = void 0;
   }
   async completeCode(prefix, suffix, cursorPositionAtRequest, inferenceLanguage, additionalFiles) {
+    if (this.isValidationBackedOff()) {
+      return { response: null, fromCache: false };
+    }
     const combinedText = prefix + suffix;
     if (combinedText.length < MIN_CHARACTER_THRESHOLD) {
       return { response: null, fromCache: false };
@@ -271,6 +284,9 @@ var AiCodeCompletion = class _AiCodeCompletion {
       this.#renderingTimeout = void 0;
     }
     this.#callbacks?.setAiAutoCompletion(null);
+  }
+  isValidationBackedOff() {
+    return Date.now() < this.#validationRequiredUntilMs;
   }
   static isAiCodeCompletionAvailable() {
     return Root.Runtime.hostConfig.devToolsAiCodeCompletion?.enabled ?? false;

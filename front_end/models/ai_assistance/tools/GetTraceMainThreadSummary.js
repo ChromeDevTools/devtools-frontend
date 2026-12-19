@@ -28,7 +28,7 @@ export class GetTraceMainThreadSummaryTool {
     displayInfoFromArgs(params) {
         return {
             title: `${lockedString(UIStringsNotTranslate.mainThreadActivity)}: ${params.label}`,
-            action: `getTraceMainThreadSummary('${params.label}')`,
+            action: { kind: 'call', code: `getTraceMainThreadSummary('${params.label}')` },
         };
     }
     async handler(params, capabilities) {

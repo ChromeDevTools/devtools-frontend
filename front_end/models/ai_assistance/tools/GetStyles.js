@@ -45,7 +45,10 @@ export class GetStylesTool {
         return {
             title: 'Reading computed and source styles',
             thought: params.explanation,
-            action: `getStyles(${JSON.stringify(params.elements)}, ${JSON.stringify(params.styleProperties)})`,
+            action: {
+                kind: 'call',
+                code: `getStyles(${JSON.stringify(params.elements)}, ${JSON.stringify(params.styleProperties)})`,
+            },
         };
     }
     /**

@@ -36,6 +36,7 @@ export declare class AiCodeCompletion {
         fromCache: boolean;
     }>;
     remove(): void;
+    isValidationBackedOff(): boolean;
     static isAiCodeCompletionAvailable(): boolean;
     static isAiCodeCompletionEnabled(locale: string): boolean;
     static isAiCodeCompletionStylesAvailable(): boolean;

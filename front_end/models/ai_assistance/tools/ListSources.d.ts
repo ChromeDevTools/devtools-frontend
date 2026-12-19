@@ -1,7 +1,7 @@
 import * as Host from '../../../core/host/host.js';
 import type * as SDK from '../../../core/sdk/sdk.js';
 import * as Workspace from '../../workspace/workspace.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, type OriginLockState, PermissionPrompt, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, type OriginLockState, PermissionPrompt, type StepAction, type ToolArgs, ToolName } from './Tool.js';
 export interface ListSourcesArgs extends ToolArgs {
     pageIdx?: number | null;
 }
@@ -40,7 +40,7 @@ export declare class ListSourcesTool implements DataTool<ListSourcesArgs, string
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof ListSourcesArgs>;
     displayInfoFromArgs(args?: ListSourcesArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     handler(params: ListSourcesArgs, context: BaseToolCapability & OriginLockCapability): Promise<DataHandlerResult<string>>;
 }

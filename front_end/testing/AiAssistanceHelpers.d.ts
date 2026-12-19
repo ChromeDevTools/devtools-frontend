@@ -19,9 +19,13 @@ export declare const MockAidaQuotaError: {
 export declare const MockAidaPayloadLimitError: {
     readonly payloadLimitError: true;
 };
+export interface MockAidaValidationRequiredError {
+    validationRequiredError: true;
+    validationUrl: Platform.DevToolsPath.UrlString;
+}
 export type MockAidaResponse = (Omit<Host.AidaClient.DoConversationResponse, 'completed' | 'metadata'> & {
     metadata?: Host.AidaClient.ResponseMetadata;
-}) | typeof MockAidaAbortError | typeof MockAidaFetchError | typeof MockAidaQuotaError | typeof MockAidaPayloadLimitError;
+}) | typeof MockAidaAbortError | typeof MockAidaFetchError | typeof MockAidaQuotaError | typeof MockAidaPayloadLimitError | MockAidaValidationRequiredError;
 /**
  * Creates a mock AIDA client that responds using `data`.
  *

@@ -442,6 +442,9 @@ export class TimelineFilmStripOverview extends TimelineEventOverview {
     async #imageByFrame(frame) {
         let imagePromise = this.#frameToImagePromise.get(frame);
         if (!imagePromise) {
+            if (Trace.Types.Events.isVideoScreenshot(frame.screenshotEvent)) {
+                return null;
+            }
             // TODO(paulirish): Adopt Util.ImageCache
             const uri = Trace.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(frame.screenshotEvent);
             imagePromise = UI.UIUtils.loadImage(uri);

@@ -1,6 +1,6 @@
 import * as Host from '../../../core/host/host.js';
 import * as LHModel from '../../lighthouse/lighthouse.js';
-import { type BaseToolCapability, type ContextHandlerResult, type ContextTool, type LighthouseRecordingCapability, type OriginLockCapability, PermissionPrompt, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type ContextHandlerResult, type ContextTool, type LighthouseRecordingCapability, type OriginLockCapability, PermissionPrompt, type StepAction, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
 export interface RunLighthouseArgs extends ToolArgs {
     explanation: string;
     categoryId: 'all' | LHModel.RunTypes.CategoryId;
@@ -17,7 +17,7 @@ export declare class RunLighthouseTool implements ContextTool<RunLighthouseArgs,
     displayInfoFromArgs(params: RunLighthouseArgs): {
         title: string;
         thought: string;
-        action: string;
+        action: StepAction;
     };
     handler(params: RunLighthouseArgs, context: BaseToolCapability & LighthouseRecordingCapability & TargetCapability & OriginLockCapability): Promise<ContextHandlerResult<LHModel.ReporterTypes.ReportJSON>>;
 }

@@ -37,13 +37,26 @@ import * as Timeline from '../../timeline/timeline.js';
 import * as TimelineUtils from '../../timeline/utils/utils.js';
 import { PanelUtils } from '../../utils/utils.js';
 import chatMessageStyles from './chatMessage.css.js';
-import { renderApprovalDescription } from './PermissionPrompt.js';
+import { focusOnFirstRender, renderApprovalDescription, renderPageToolCall } from './PermissionPrompt.js';
 import { getButtonLabel } from './WalkthroughUtils.js';
 import { walkthroughCloseTitle, walkthroughTitle, WalkthroughView } from './WalkthroughView.js';
 const { html, Directives: { ref, ifDefined } } = Lit;
 const lockedString = i18n.i18n.lockedString;
 const { widget } = UI.Widget;
 const SCROLL_ROUNDING_OFFSET = 1;
+const UIStrings = {
+    /**
+     * @description Link text prompting the user to verify their Google account before retrying.
+     */
+    verifyAccount: 'Verify your Google account',
+    /**
+     * @description Error message shown when the user needs to verify their Google account before retrying.
+     * @example {Verify your Google account} PH1
+     */
+    validationRequiredError: 'Account verification is required before trying again. {PH1}',
+};
+const str_ = i18n.i18n.registerUIStrings('panels/ai_assistance/components/ChatMessage.ts', UIStrings);
+const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 /*
 * Strings that don't need to be translated at this time.
 */
@@ -511,17 +524,31 @@ function renderStepAction(step) {
         lockedString(UIStringsNotTranslate.codeToExecute);
     // If there is output, we don't show notice on this code block and instead show
     // it in the data returned code block.
+    let code = Lit.nothing;
+    if (step.action) {
+        switch (step.action.kind) {
+            case 'page-tool':
+                code = renderPageToolCall(step.action);
+                break;
+            case 'call':
+            case 'javascript':
+                // clang-format off
+                code = html `<div class="action-result">
+          <devtools-code-block
+            .code=${step.action.code.trim()}
+            .codeLang=${'js'}
+            .displayNotice=${!Boolean(step.output)}
+            .header=${codeHeadingText}
+            .showCopyButton=${true}
+          ></devtools-code-block>
+        </div>`;
+                // clang-format on
+                break;
+            default:
+                Platform.assertNever(step.action, 'Unknown StepAction kind');
+        }
+    }
     // clang-format off
-    const code = step.action ? html `<div class="action-result">
-      <devtools-code-block
-        .code=${step.action.code.trim()}
-        .codeLang=${'js'}
-        .displayNotice=${!Boolean(step.output)}
-        .header=${codeHeadingText}
-        .showCopyButton=${true}
-      ></devtools-code-block>
-  </div>` :
-        Lit.nothing;
     const output = step.output ? html `<div class="js-code-output">
     <devtools-code-block
       .code=${step.output}
@@ -1606,6 +1633,7 @@ function renderSideEffectConfirmationUi(step) {
         jslogContext: 'decline-execute-code',
     }}
         @click=${() => dialog.onAnswer("reject" /* AiAssistanceModel.Tool.PermissionDecision.REJECT */)}
+        ${ref(focusOnFirstRender)}
       >${lockedString(UIStringsNotTranslate.declineActionRequestApproval)}</devtools-button>
       <devtools-button
         .data=${{
@@ -1638,6 +1666,19 @@ function renderError(message) {
                 break;
             case "payload-too-large" /* AiAssistanceModel.AiAgent.ErrorType.PAYLOAD_TOO_LARGE */:
                 errorMessage = UIStringsNotTranslate.payloadTooLargeError;
+                break;
+            case "validation-required" /* AiAssistanceModel.AiAgent.ErrorType.VALIDATION_REQUIRED */:
+                if (message.validationUrl) {
+                    // clang-format off
+                    const verifyLink = html `<devtools-link
+            href=${message.validationUrl}
+            class="link"
+            jslogcontext="verify-account"
+          >${i18nString(UIStrings.verifyAccount)}</devtools-link>`;
+                    return html `<p class="error" jslog=${VisualLogging.section('error')}>${Lit.i18nTemplate(str_, UIStrings.validationRequiredError, { PH1: verifyLink })}</p>`;
+                    // clang-format on
+                }
+                errorMessage = UIStringsNotTranslate.systemError;
                 break;
             case "abort" /* AiAssistanceModel.AiAgent.ErrorType.ABORT */:
                 return html `<p class="aborted" jslog=${VisualLogging.section('aborted')}>${lockedString(UIStringsNotTranslate.stoppedResponse)}</p>`;

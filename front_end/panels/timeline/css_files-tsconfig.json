@@ -4,6 +4,7 @@
     "outDir": "."
   },
   "files": [
+    "countersGraph.css.js",
     "thirdPartyTreeView.css.js",
     "timelineDetailsView.css.js",
     "timelineEventOverview.css.js",

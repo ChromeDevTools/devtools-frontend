@@ -253,7 +253,7 @@ export class ListNetworkRequestsTool {
         const pageIdx = parseDisplayPageIdx(args?.pageIdx);
         return {
             title: formatDisplayTitle(types, pageIdx),
-            action: formatDisplayAction(types, pageIdx),
+            action: { kind: 'call', code: formatDisplayAction(types, pageIdx) },
         };
     }
     /**

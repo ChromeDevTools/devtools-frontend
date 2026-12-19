@@ -1,5 +1,5 @@
 import * as Host from '../../../core/host/host.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type ServerLoggingCapability, ToolAnnotation, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type ServerLoggingCapability, type StepAction, ToolAnnotation, type ToolArgs, ToolName } from './Tool.js';
 export interface ListStorageKeysArgs extends ToolArgs {
     type: 'localStorage' | 'sessionStorage';
     origins: string[];
@@ -21,7 +21,7 @@ export declare class ListStorageKeysTool implements DataTool<ListStorageKeysArgs
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof ListStorageKeysArgs>;
     displayInfoFromArgs(args: ListStorageKeysArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     handler(args: ListStorageKeysArgs, context: BaseToolCapability & OriginLockCapability & ServerLoggingCapability): Promise<DataHandlerResult<ListStorageKeysResult>>;
 }

@@ -1,6 +1,7 @@
 import '../../../ui/components/markdown_view/markdown_view.js';
 import '../../../ui/kit/kit.js';
 import * as Host from '../../../core/host/host.js';
+import * as Platform from '../../../core/platform/platform.js';
 import * as AiAssistanceModel from '../../../models/ai_assistance/ai_assistance.js';
 import * as MarkdownView from '../../../ui/components/markdown_view/markdown_view.js';
 import * as UI from '../../../ui/legacy/legacy.js';
@@ -111,6 +112,7 @@ export interface ModelChatMessage {
     entity: ChatMessageEntity.MODEL;
     parts: ModelMessagePart[];
     error?: AiAssistanceModel.AiAgent.ErrorType;
+    validationUrl?: Platform.DevToolsPath.UrlString;
     rpcId?: Host.AidaClient.RpcGlobalId;
     id: string;
 }

@@ -291,6 +291,9 @@ var CodeBlock = class extends HTMLElement {
     this.#header = header;
     void this.#render();
   }
+  get header() {
+    return this.#header;
+  }
   set showCopyButton(show) {
     this.#showCopyButton = show;
     void this.#render();

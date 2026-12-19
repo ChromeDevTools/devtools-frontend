@@ -1869,6 +1869,7 @@
                         "ResponseWasBlockedByORB",
                         "NavigationEntryMarkedSkippable",
                         "BackUINavigationWouldSkipAd",
+                        "AdScriptMainFrameNavigation",
                         "AutofillAndManualTextPolicyControlledFeaturesInfo",
                         "AutofillPolicyControlledFeatureInfo",
                         "ManualTextPolicyControlledFeatureInfo",
@@ -1909,6 +1910,11 @@
                             "name": "request",
                             "optional": true,
                             "$ref": "AffectedRequest"
+                        },
+                        {
+                            "name": "sourceCodeLocation",
+                            "optional": true,
+                            "$ref": "SourceCodeLocation"
                         }
                     ]
                 },
@@ -23976,6 +23982,13 @@
                             "description": "An optional content security policy to set for the isolated world.\nIf omitted, any existing CSP for the world will be cleared.\nNote that clearing or updating the CSP does not immediately affect the active\ncontext in the same document because LocalDOMWindow caches the\nContentSecurityPolicy object. The change takes effect on subsequent\nnavigations when a new window context is created.",
                             "optional": true,
                             "type": "string"
+                        },
+                        {
+                            "name": "sandboxWorld",
+                            "description": "If true, creates a sandbox world instead of a regular isolated world.\nThis parameter is a prototype.\nThe global object of a sandbox world is a plain object. It has the\nECMAScript built-ins, `console`, and a `document` property. `document` is\na read-only view of the DOM of the main world. The world has no `window`,\nno other Web API, and no network access.\nEach call creates a new world. The command fails if `grantUniveralAccess`\nis true or if `contentSecurityPolicy` is set.\n`Runtime.executionContextCreated` reports the world with `auxData.type`\nequal to `sandbox`.\nA navigation that creates a new window destroys the world. The client\nmust then create the world again.",
+                            "experimental": true,
+                            "optional": true,
+                            "type": "boolean"
                         }
                     ],
                     "returns": [
@@ -28960,6 +28973,16 @@
                             "type": "number"
                         }
                     ]
+                },
+                {
+                    "id": "ScrollbarType",
+                    "description": "Scrollbar type of `Emulation.setDeviceMetricsOverride`.",
+                    "type": "string",
+                    "enum": [
+                        "overlay",
+                        "classic",
+                        "default"
+                    ]
                 }
             ],
             "commands": [
@@ -29002,6 +29025,19 @@
                         {
                             "name": "featureEnabled",
                             "type": "boolean"
+                        }
+                    ]
+                },
+                {
+                    "name": "getSupportedScrollbarTypes",
+                    "description": "Returns the scrollbar types that `Emulation.setDeviceMetricsOverride`\nsupports on this platform.",
+                    "returns": [
+                        {
+                            "name": "scrollbarTypes",
+                            "type": "array",
+                            "items": {
+                                "$ref": "ScrollbarType"
+                            }
                         }
                     ]
                 },

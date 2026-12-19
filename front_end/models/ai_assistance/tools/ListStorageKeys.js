@@ -51,7 +51,7 @@ export class ListStorageKeysTool {
         }
         return {
             title,
-            action: `listStorageKeys('${args.type}', ${JSON.stringify(args.origins)})`,
+            action: { kind: 'call', code: `listStorageKeys('${args.type}', ${JSON.stringify(args.origins)})` },
         };
     }
     async handler(args, context) {

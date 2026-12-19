@@ -268,7 +268,7 @@ ${skillsManifest}`,
                 const names = args.skills.map(name => SKILL_DISPLAY_NAMES[name] ?? name).join(', ');
                 return {
                     title: `${prefix}: ${names}`,
-                    action: `learnSkills(${args.skills.map(name => `'${name}'`).join(', ')})`,
+                    action: { kind: 'call', code: `learnSkills(${args.skills.map(name => `'${name}'`).join(', ')})` },
                 };
             },
             handler: async (args) => {

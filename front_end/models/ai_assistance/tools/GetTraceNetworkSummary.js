@@ -40,7 +40,7 @@ export class GetTraceNetworkSummaryTool {
         }
         return {
             title: lockedString(UIStringsNotTranslate.networkActivitySummary),
-            action: `getTraceNetworkSummary({${parts.join(', ')}})`,
+            action: { kind: 'call', code: `getTraceNetworkSummary({${parts.join(', ')}})` },
         };
     }
     async handler(params, capabilities) {

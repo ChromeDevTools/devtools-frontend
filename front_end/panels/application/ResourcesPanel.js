@@ -228,4 +228,10 @@ export class StorageBucketRevealer {
         sidebar.showStorageBucket(revealInfo.bucketInfo);
     }
 }
+export class WebMCPToolRevealer {
+    async reveal(tool) {
+        const sidebar = await ResourcesPanel.showAndGetSidebar();
+        await sidebar.showWebMCPTool(tool);
+    }
+}
 //# sourceMappingURL=ResourcesPanel.js.map

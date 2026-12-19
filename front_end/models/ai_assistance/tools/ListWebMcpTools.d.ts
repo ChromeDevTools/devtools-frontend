@@ -1,6 +1,6 @@
 import * as Host from '../../../core/host/host.js';
 import type * as Protocol from '../../../generated/protocol.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type TargetCapability, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StepAction, type TargetCapability, ToolName } from './Tool.js';
 export interface ListedWebMcpTool {
     readonly toolId: Protocol.WebMCP.ToolId;
     readonly name: string;
@@ -18,7 +18,7 @@ export declare class ListWebMcpToolsTool implements DataTool<Record<string, neve
     readonly parameters: Host.AidaClient.FunctionObjectParam<never>;
     displayInfoFromArgs(): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     /**
      * Lists WebMCP tools registered within the primary page's target tree that

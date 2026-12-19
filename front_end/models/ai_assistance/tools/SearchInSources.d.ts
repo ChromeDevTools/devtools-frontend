@@ -1,7 +1,7 @@
 import * as Host from '../../../core/host/host.js';
 import * as SDK from '../../../core/sdk/sdk.js';
 import type { FunctionHandlerOptions } from '../agents/AiAgent.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, type OriginLockState, PermissionPrompt, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, type OriginLockState, PermissionPrompt, type StepAction, type ToolArgs, ToolName } from './Tool.js';
 export interface SearchInSourcesArgs extends ToolArgs {
     query: string;
     id?: number | null;
@@ -19,7 +19,7 @@ export declare class SearchInSourcesTool implements DataTool<SearchInSourcesArgs
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof SearchInSourcesArgs>;
     displayInfoFromArgs(args: SearchInSourcesArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     handler(args: SearchInSourcesArgs, context: BaseToolCapability & OriginLockCapability, options?: FunctionHandlerOptions): Promise<DataHandlerResult<string>>;
 }

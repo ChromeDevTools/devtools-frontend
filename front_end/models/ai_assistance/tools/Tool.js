@@ -1,7 +1,23 @@
 // Copyright 2026 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
+import * as Platform from '../../../core/platform/platform.js';
 import * as SDK from '../../../core/sdk/sdk.js';
+const CONTROL_AND_BIDI_CHARACTERS = /[\p{Cc}\p{Bidi_Control}]/gu;
+const MAX_PAGE_TOOL_NAME_LENGTH = 128;
+/**
+ * Sanitizes a page-controlled tool name for display and Markdown export.
+ *
+ * Strips `\p{Cc}` control characters and `\p{Bidi_Control}` directional
+ * controls first, then caps the result at 128 UTF-16 code units with
+ * `Platform.StringUtilities.truncateToCodeUnitLength` and a trailing `'…'`.
+ */
+export function sanitizePageToolName(name) {
+    const cleaned = name.replace(CONTROL_AND_BIDI_CHARACTERS, '');
+    return cleaned.length <= MAX_PAGE_TOOL_NAME_LENGTH ?
+        cleaned :
+        Platform.StringUtilities.truncateToCodeUnitLength(cleaned, MAX_PAGE_TOOL_NAME_LENGTH - 1) + '…';
+}
 /**
  * Checks whether a target origin matches the established conversation origin lock.
  * Returns `false` if the lock is not established, either origin is opaque, or the

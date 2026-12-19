@@ -41,7 +41,7 @@ export class GetTraceResourceContentTool {
     displayInfoFromArgs(params) {
         return {
             title: lockedString(UIStringsNotTranslate.lookingAtResourceContent),
-            action: `getTraceResourceContent('${params.url}')`,
+            action: { kind: 'call', code: `getTraceResourceContent('${params.url}')` },
         };
     }
     async handler(params, capabilities) {

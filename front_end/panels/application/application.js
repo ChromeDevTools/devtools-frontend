@@ -359,6 +359,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
+    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -2423,6 +2424,12 @@ var SystemInfo;
     ImageType2["Webp"] = "webp";
     ImageType2["Unknown"] = "unknown";
   })(ImageType = SystemInfo2.ImageType || (SystemInfo2.ImageType = {}));
+  let ScrollbarType;
+  ((ScrollbarType2) => {
+    ScrollbarType2["Overlay"] = "overlay";
+    ScrollbarType2["Classic"] = "classic";
+    ScrollbarType2["Default"] = "default";
+  })(ScrollbarType = SystemInfo2.ScrollbarType || (SystemInfo2.ScrollbarType = {}));
 })(SystemInfo || (SystemInfo = {}));
 var Target;
 ((Target6) => {
@@ -13226,7 +13233,8 @@ __export(ResourcesPanel_exports, {
   ResourceRevealer: () => ResourceRevealer,
   ResourcesPanel: () => ResourcesPanel,
   RuleSetViewRevealer: () => RuleSetViewRevealer,
-  StorageBucketRevealer: () => StorageBucketRevealer
+  StorageBucketRevealer: () => StorageBucketRevealer,
+  WebMCPToolRevealer: () => WebMCPToolRevealer
 });
 import "../../ui/legacy/legacy.js";
 import * as Common16 from "../../core/common/common.js";
@@ -16074,6 +16082,12 @@ var StorageBucketRevealer = class {
     sidebar.showStorageBucket(revealInfo.bucketInfo);
   }
 };
+var WebMCPToolRevealer = class {
+  async reveal(tool) {
+    const sidebar = await ResourcesPanel.showAndGetSidebar();
+    await sidebar.showWebMCPTool(tool);
+  }
+};
 
 // gen/front_end/panels/application/storageView.css.js
 var storageView_css_default = `/*
@@ -18256,6 +18270,12 @@ var WebMCPView = class extends UI30.Widget.VBox {
     model.removeEventListener(WebMCP2.WebMCPModel.Events.TOOLS_REMOVED, this.#toolsRemoved, this);
     model.removeEventListener(WebMCP2.WebMCPModel.Events.TOOL_INVOKED, this.#toolInvoked, this);
     model.removeEventListener(WebMCP2.WebMCPModel.Events.TOOL_RESPONDED, this.requestUpdate, this);
+    if (this.#selectedTool && model.toolForId(this.#selectedTool.tool.toolId) === this.#selectedTool.tool) {
+      this.#selectedTool = null;
+    }
+    if (this.isShowing()) {
+      this.requestUpdate();
+    }
   }
   #toolInvoked(event) {
     const call = event.data;
@@ -18286,6 +18306,17 @@ var WebMCPView = class extends UI30.Widget.VBox {
     const models = SDK24.TargetManager.TargetManager.instance().models(WebMCP2.WebMCPModel.WebMCPModel);
     const tools = models.flatMap((model) => model.tools.toArray());
     return tools.sort((a, b) => a.name.localeCompare(b.name));
+  }
+  revealTool(tool) {
+    if (!this.#getTools().includes(tool)) {
+      return;
+    }
+    this.#selectedTool = { tool };
+    this.requestUpdate();
+  }
+  wasShown() {
+    super.wasShown();
+    this.requestUpdate();
   }
   performUpdate() {
     const models = SDK24.TargetManager.TargetManager.instance().models(WebMCP2.WebMCPModel.WebMCPModel);
@@ -18863,6 +18894,13 @@ var WebMCPTreeElement = class extends ApplicationPanelTreeElement {
     this.showView(this.#view);
     UI31.UIUserMetrics.UIUserMetrics.instance().panelShown("web-mcp");
     return false;
+  }
+  revealTool(tool) {
+    if (!this.#view) {
+      this.#view = new WebMCPView();
+    }
+    this.#view.revealTool(tool);
+    this.revealAndSelect(true);
   }
 };
 
@@ -19807,6 +19845,11 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
   // Selects the Storage tree element in the sidebar (which opens the StorageView component for the main Storage tab).
   showStorage() {
     this.storageTreeElement?.select();
+  }
+  async showWebMCPTool(tool) {
+    this.requestUpdate();
+    await this.updateComplete;
+    this.webMcpTreeElement?.revealTool(tool);
   }
   #onTreeElementHover = (element) => {
     if (this.previousHoveredElement === element) {

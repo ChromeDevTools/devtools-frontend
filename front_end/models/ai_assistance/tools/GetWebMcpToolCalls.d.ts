@@ -1,6 +1,6 @@
 import * as Host from '../../../core/host/host.js';
 import * as Protocol from '../../../generated/protocol.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StepAction, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
 export type WebMcpToolCallStatus = Protocol.WebMCP.InvocationStatus | 'InProgress';
 export interface GetWebMcpToolCallsArgs extends ToolArgs {
     toolId?: string;
@@ -26,7 +26,7 @@ export declare class GetWebMcpToolCallsTool implements DataTool<GetWebMcpToolCal
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof GetWebMcpToolCallsArgs>;
     displayInfoFromArgs(args?: GetWebMcpToolCallsArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     /**
      * Lists recorded WebMCP tool calls within the primary page's target tree

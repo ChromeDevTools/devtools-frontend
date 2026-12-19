@@ -128,12 +128,12 @@ export class ListSourcesTool {
         if (typeof args?.pageIdx === 'number' && Number.isInteger(args.pageIdx) && args.pageIdx >= 0) {
             return {
                 title: lockedString(`${UIStringsNotTranslate.listingSources} (page ${args.pageIdx + 1})`),
-                action: `listSources({pageIdx: ${args.pageIdx}})`,
+                action: { kind: 'call', code: `listSources({pageIdx: ${args.pageIdx}})` },
             };
         }
         return {
             title: lockedString(UIStringsNotTranslate.listingSources),
-            action: 'listSources()',
+            action: { kind: 'call', code: 'listSources()' },
         };
     }
     async handler(params, context) {

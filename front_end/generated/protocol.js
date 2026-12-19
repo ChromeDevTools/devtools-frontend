@@ -354,6 +354,7 @@ export var Audits;
         GenericIssueErrorType["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
         GenericIssueErrorType["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
         GenericIssueErrorType["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
+        GenericIssueErrorType["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
         GenericIssueErrorType["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
         GenericIssueErrorType["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
         GenericIssueErrorType["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -2730,6 +2731,15 @@ export var SystemInfo;
         ImageType["Webp"] = "webp";
         ImageType["Unknown"] = "unknown";
     })(ImageType = SystemInfo.ImageType || (SystemInfo.ImageType = {}));
+    /**
+     * Scrollbar type of `Emulation.setDeviceMetricsOverride`.
+     */
+    let ScrollbarType;
+    (function (ScrollbarType) {
+        ScrollbarType["Overlay"] = "overlay";
+        ScrollbarType["Classic"] = "classic";
+        ScrollbarType["Default"] = "default";
+    })(ScrollbarType = SystemInfo.ScrollbarType || (SystemInfo.ScrollbarType = {}));
 })(SystemInfo || (SystemInfo = {}));
 /**
  * Supports additional targets discovery and allows to attach to them.

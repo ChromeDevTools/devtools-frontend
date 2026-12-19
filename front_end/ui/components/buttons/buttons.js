@@ -989,6 +989,10 @@ var textButton_css_default = `/*
   white-space: nowrap;
 }
 
+.text-button:where(.link-style) {
+  color: var(--text-link);
+}
+
 .text-button:disabled {
   opacity: 38%;
 }
@@ -1001,13 +1005,16 @@ var textButton_css_default = `/*
 
 .text-button:not(:disabled):focus-visible {
   outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-  color: var(--sys-color-on-primary);
   background-color: var(--sys-color-cdt-base-container);
 }
 
-.text-button:not(:disabled, .running):focus,
-.text-button:not(:disabled, .running):hover,
-.text-button:not(:disabled, .running):active {
+.text-button:not(:disabled, .link-style):focus-visible {
+  color: var(--sys-color-on-primary);
+}
+
+.text-button:not(:disabled, .running, .link-style):focus,
+.text-button:not(:disabled, .running, .link-style):hover,
+.text-button:not(:disabled, .running, .link-style):active {
   color: var(--sys-color-primary);
 }
 

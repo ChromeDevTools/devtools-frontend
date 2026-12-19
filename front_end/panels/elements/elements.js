@@ -340,6 +340,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
+    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -2404,6 +2405,12 @@ var SystemInfo;
     ImageType2["Webp"] = "webp";
     ImageType2["Unknown"] = "unknown";
   })(ImageType = SystemInfo2.ImageType || (SystemInfo2.ImageType = {}));
+  let ScrollbarType;
+  ((ScrollbarType2) => {
+    ScrollbarType2["Overlay"] = "overlay";
+    ScrollbarType2["Classic"] = "classic";
+    ScrollbarType2["Default"] = "default";
+  })(ScrollbarType = SystemInfo2.ScrollbarType || (SystemInfo2.ScrollbarType = {}));
 })(SystemInfo || (SystemInfo = {}));
 var Target;
 ((Target2) => {
@@ -12118,6 +12125,9 @@ var StylesAiCodeCompletionProvider = class _StylesAiCodeCompletionProvider {
       AiCodeCompletion.debugLog("Ai Code Completion is not initialized");
       return;
     }
+    if (this.#aiCodeCompletion.isValidationBackedOff()) {
+      return;
+    }
     const styleSheetId = cssProperty.ownerStyle.styleSheetId;
     if (!styleSheetId) {
       return;
@@ -12953,7 +12963,7 @@ var DEFAULT_VIEW8 = (input, output, target) => {
       blockTitleElements.delete(block.key);
     }
   })}
-          ${repeat3(block.sections, (section5) => section5.key, (section5) => renderSection(section5))}
+          ${repeat3(block.sections, (section5) => section5.key, (section5) => html15`${renderSection(section5)}`)}
         `)}
         ${input.showSpinner ? html15`<span class="spinner"></span>` : nothing6}
       </div>
@@ -12984,6 +12994,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   #completedCascadeGeneration = 0;
   #pendingViewUpdate = false;
   #hasRenderedOnce = false;
+  #removedSectionElements = null;
   #toolbarItems = [];
   #onSectionBlockExpandedChanged = () => this.#requestViewUpdate();
   sectionByElement = /* @__PURE__ */ new WeakMap();
@@ -13112,16 +13123,30 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
           mount: (renderElement) => {
             renderElement(section5.element);
             return () => {
-              for (const child of this.children().slice()) {
-                if (section5.element.isSelfOrAncestor(child.element)) {
-                  child.detach();
-                }
+              if (this.#removedSectionElements) {
+                this.#removedSectionElements.add(section5.element);
+              } else {
+                this.#detachWidgetsInSections(/* @__PURE__ */ new Set([section5.element]));
               }
             };
           }
         }))
       })
     );
+  }
+  // Section child widgets must be Lit-managed (<devtools-widget>) rather than
+  // mounted imperatively via Widget.show(). Lit detaches section.element with
+  // .remove() before this runs, so decrementWidgetCounter() would stop at the
+  // detached section and leave stale counts on ancestors.
+  #detachWidgetsInSections(sectionElements) {
+    for (const child of this.children().slice()) {
+      for (let node = child.element; node; node = node.parentNodeOrShadowHost()) {
+        if (sectionElements.has(node)) {
+          child.detach();
+          break;
+        }
+      }
+    }
   }
   #onLiveLocationUpdated() {
     if (!this.filterRegex() || this.#filterUpdateScheduled) {
@@ -13371,34 +13396,48 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       for (const block of this.sectionBlocks) {
         block.onExpandedChanged = this.#onSectionBlockExpandedChanged;
       }
-      this.#view(
-        {
-          isEditingStyle: this.isEditingStyle,
-          showNoMatches: this.#showNoMatches,
-          showSpinner: this.#showSpinner,
-          sectionBlocks: this.#buildSectionBlockViewInputs(),
-          toolbarItems: [...this.#toolbarItems],
-          toolbarItemsLocation: "styles-sidebarpane-toolbar",
-          toolbarPane: this.currentToolbarPane ?? this.animatedToolbarPane,
-          toolbarPaneAnimation: this.#toolbarPaneAnimation,
-          onFilterChanged: (text) => this.onFilterChanged({ data: text }),
-          onRegexToggled: this.onRegexToggled.bind(this),
-          onToolbarPaneAnimationEnd: this.#onToolbarPaneAnimationEnd.bind(this),
-          onNavigateSection: this.#navigateSectionByKey.bind(this),
-          onSectionsFocusChanged: this.sectionsContainerFocusChanged.bind(this),
-          onCopy: this.clipboardCopy.bind(this),
-          onToggleSectionBlock: (blockKey) => {
-            const block = this.sectionBlocks.find((candidate) => candidate === blockKey);
-            if (block) {
-              block.expand(!block.expanded);
-              this.#requestViewUpdate();
-            }
+      const removedSectionElements = /* @__PURE__ */ new Set();
+      this.#removedSectionElements = removedSectionElements;
+      try {
+        this.#view(
+          {
+            isEditingStyle: this.isEditingStyle,
+            showNoMatches: this.#showNoMatches,
+            showSpinner: this.#showSpinner,
+            sectionBlocks: this.#buildSectionBlockViewInputs(),
+            toolbarItems: [...this.#toolbarItems],
+            toolbarItemsLocation: "styles-sidebarpane-toolbar",
+            toolbarPane: this.currentToolbarPane ?? this.animatedToolbarPane,
+            toolbarPaneAnimation: this.#toolbarPaneAnimation,
+            onFilterChanged: (text) => this.onFilterChanged({ data: text }),
+            onRegexToggled: this.onRegexToggled.bind(this),
+            onToolbarPaneAnimationEnd: this.#onToolbarPaneAnimationEnd.bind(this),
+            onNavigateSection: this.#navigateSectionByKey.bind(this),
+            onSectionsFocusChanged: this.sectionsContainerFocusChanged.bind(this),
+            onCopy: this.clipboardCopy.bind(this),
+            onToggleSectionBlock: (blockKey) => {
+              const block = this.sectionBlocks.find((candidate) => candidate === blockKey);
+              if (block) {
+                block.expand(!block.expanded);
+                this.#requestViewUpdate();
+              }
+            },
+            onRevealLayer: (layerName) => LayersWidget.instance().revealLayer(layerName)
           },
-          onRevealLayer: (layerName) => LayersWidget.instance().revealLayer(layerName)
-        },
-        this.#viewOutput,
-        this.contentElement
-      );
+          this.#viewOutput,
+          this.contentElement
+        );
+      } finally {
+        this.#removedSectionElements = null;
+        for (const element of removedSectionElements) {
+          if (this.contentElement.contains(element)) {
+            removedSectionElements.delete(element);
+          }
+        }
+        if (removedSectionElements.size > 0) {
+          this.#detachWidgetsInSections(removedSectionElements);
+        }
+      }
       this.#hasRenderedOnce = true;
     };
     const postRebuild = rebuildCascade ? await this.#innerDoUpdate(signal, () => {
@@ -24582,58 +24621,60 @@ var elementsPanel_css_default = `/* Copyright 2026 The Chromium Authors
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#main-content {
-  position: relative;
-  flex: 1 1;
-}
+@scope to (devtools-widget > *) {
+  #main-content {
+    position: relative;
+    flex: 1 1;
+  }
 
-#elements-content {
-  overflow: auto;
-  padding: var(--sys-size-2) 0 0;
-  height: 100%;
-}
+  #elements-content {
+    overflow: auto;
+    padding: var(--sys-size-2) 0 0;
+    height: 100%;
+  }
 
-.style-panes-wrapper {
-  overflow: hidden scroll;
-  background-color: var(--sys-color-cdt-base-container);
-}
+  .style-panes-wrapper {
+    overflow: hidden scroll;
+    background-color: var(--sys-color-cdt-base-container);
+  }
 
-.style-panes-wrapper:not(.computed-styles-pane-wrapper) > div:not(:last-child) {
+  .style-panes-wrapper:not(.computed-styles-pane-wrapper) > div:not(:last-child) {
     border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
+  }
 
-.style-panes-wrapper > div:has(+ .ai-code-completion-summary-toolbar-container) {
-  border-bottom: 0;
-}
+  .style-panes-wrapper > div:has(+ .ai-code-completion-summary-toolbar-container) {
+    border-bottom: 0;
+  }
 
-.style-panes-wrapper .ai-code-completion-summary-toolbar-container {
-  container-type: inline-size;
-  flex-shrink: 0;
-  overflow: hidden;
-  position: fixed;
-  bottom: 0;
-  background-color: var(--sys-color-cdt-base-container);
-  width: 100%;
-}
+  .style-panes-wrapper .ai-code-completion-summary-toolbar-container {
+    container-type: inline-size;
+    flex-shrink: 0;
+    overflow: hidden;
+    position: fixed;
+    bottom: 0;
+    background-color: var(--sys-color-cdt-base-container);
+    width: 100%;
+  }
 
-#elements-content:not(.elements-wrap) > div {
-  display: inline-block;
-  min-width: 100%;
-}
+  #elements-content:not(.elements-wrap) > div {
+    display: inline-block;
+    min-width: 100%;
+  }
 
-#elements-crumbs {
-  background-color: var(--sys-color-cdt-base-container);
-  border-top: var(--sys-size-1) solid var(--sys-color-divider);
-  overflow: hidden;
-  width: 100%;
-}
+  #elements-crumbs {
+    background-color: var(--sys-color-cdt-base-container);
+    border-top: var(--sys-size-1) solid var(--sys-color-divider);
+    overflow: hidden;
+    width: 100%;
+  }
 
-devtools-tree-outline {
-  overflow: auto;
-}
+  devtools-tree-outline {
+    overflow: auto;
+  }
 
-.computed-styles-wrapper {
-  flex-shrink: 0;
+  .computed-styles-wrapper {
+    flex-shrink: 0;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./elementsPanel.css")} */`;

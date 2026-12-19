@@ -1,5 +1,5 @@
 import * as Host from '../../../core/host/host.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type PerformanceTraceCapability, PermissionPrompt, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type PerformanceTraceCapability, PermissionPrompt, type StepAction, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
 /**
  * Arguments for {@link GetTraceResourceContentTool}.
  */
@@ -27,7 +27,7 @@ export declare class GetTraceResourceContentTool implements DataTool<GetTraceRes
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof GetTraceResourceContentArgs>;
     displayInfoFromArgs(params: GetTraceResourceContentArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     handler(params: GetTraceResourceContentArgs, capabilities: BaseToolCapability & TargetCapability & PerformanceTraceCapability): Promise<DataHandlerResult<{
         content: string;

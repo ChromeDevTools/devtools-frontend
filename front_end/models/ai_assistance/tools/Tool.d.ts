@@ -7,12 +7,26 @@ import type { executeJsCode } from '../agents/ExecuteJavascript.js';
 import type { ChangeManager } from '../ChangeManager.js';
 import type { PerformanceTraceContext } from '../contexts/PerformanceTraceContext.js';
 /**
+ * Action payload for a call to a page-defined tool.
+ */
+export interface PageToolAction {
+    kind: 'page-tool';
+    /** Tool name chosen by the inspected page (untrusted). */
+    name: string;
+    /** Serialized security origin of the frame that registered the tool. */
+    origin: string;
+    /** JSON text of the arguments the tool sends, supplied by the model. */
+    argumentsJson: string;
+}
+/**
  * Structured representation of a tool call's displayed action:
  * - `'call'`: Readable form of the tool call (for example
  *   `getInsightDetails('NAVIGATION_0', 'LCPBreakdown')`), never executed and
  *   hidden in NLI permission prompts.
  * - `'javascript'`: Exact JavaScript the tool runs in the page, shown in both
  *   approval prompts.
+ * - `'page-tool'`: Call to a page-defined tool, shown with a sanitized name,
+ *   origin, and JSON arguments in both approval prompts.
  */
 export type StepAction = {
     kind: 'call';
@@ -20,7 +34,15 @@ export type StepAction = {
 } | {
     kind: 'javascript';
     code: string;
-};
+} | PageToolAction;
+/**
+ * Sanitizes a page-controlled tool name for display and Markdown export.
+ *
+ * Strips `\p{Cc}` control characters and `\p{Bidi_Control}` directional
+ * controls first, then caps the result at 128 UTF-16 code units with
+ * `Platform.StringUtilities.truncateToCodeUnitLength` and a trailing `'…'`.
+ */
+export declare function sanitizePageToolName(name: string): string;
 /**
  * Result indicating an error occurred during tool execution.
  */
@@ -32,7 +54,17 @@ export interface ToolErrorResult {
  */
 export interface ToolApprovalResult {
     requiresApproval: true;
+    /**
+     * Text for the approval prompt. The prompt parses backtick code spans in it,
+     * so text that the page fully controls, such as a tool name, must go in a
+     * `'page-tool'` `action`.
+     */
     description: string | null;
+    /**
+     * Overrides any action from `displayInfoFromArgs` for the approval prompt
+     * and walkthrough step.
+     */
+    action?: StepAction;
 }
 /**
  * Result produced by a DataTool (`DataTool`). Contains a structured data payload (`result`)
@@ -321,18 +353,14 @@ export interface BaseTool<ArgsType extends ToolArgs = ToolArgs> {
      *
      * - `title`: the step heading, sent as `TITLE`.
      * - `thought`: optional explanation shown in the step, sent as `THOUGHT`.
-     * - `action`: the action shown in the step and approval prompts, sent as
-     *   `ACTION.action`. A plain string is normalized to `{kind: 'call', code}`
-     *   (a readable form of the call, for example
-     *   `getInsightDetails('NAVIGATION_0', 'LCPBreakdown')`, that is never
-     *   executed). Tools that run JavaScript in the page return
-     *   `{kind: 'javascript', code}`.
+     * - `action`: the structured `StepAction` shown in the step and approval
+     *   prompts, sent as `ACTION.action`. See `StepAction` for available kinds.
      * - `suggestions`: `AiAgent` does not use this field.
      */
     readonly displayInfoFromArgs?: (args: ArgsType) => {
         title?: string;
         thought?: string;
-        action?: string | StepAction;
+        action?: StepAction;
         suggestions?: [string, ...string[]];
     };
     readonly annotations?: ToolAnnotation[];

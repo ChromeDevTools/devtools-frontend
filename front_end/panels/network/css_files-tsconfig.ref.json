@@ -11,6 +11,7 @@
     "binaryResourceView.css.js",
     "eventSourceMessagesView.css.js",
     "networkConfigView.css.js",
+    "networkItemView.css.js",
     "networkLogView.css.js",
     "networkManageCustomHeadersView.css.js",
     "networkPanel.css.js",

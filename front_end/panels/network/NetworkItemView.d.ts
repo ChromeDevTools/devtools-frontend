@@ -22,7 +22,11 @@ export interface ViewInput {
     hasOverriddenHeaders: boolean;
     hasSignedExchangeErrors: boolean;
     hasOverriddenContent: boolean;
+    showSplitToggle: boolean;
+    splitPayloadAndResponse: boolean;
+    splitResponseTab: NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW | NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE;
     onTabSelect: (tabId: NetworkForward.UIRequestLocation.UIRequestTabs) => void;
+    onToggleSplitPayloadAndResponse: () => void;
     onClose: () => void;
 }
 export interface ViewOutput {

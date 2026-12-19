@@ -20,7 +20,7 @@ export class ListPageOriginsTool {
     displayInfoFromArgs() {
         return {
             title: lockedString('Listing page origins'),
-            action: 'listPageOrigins()',
+            action: { kind: 'call', code: 'listPageOrigins()' },
         };
     }
     /**

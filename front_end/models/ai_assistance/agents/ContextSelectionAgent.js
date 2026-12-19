@@ -109,7 +109,7 @@ export class ContextSelectionAgent extends AiAgent {
             displayInfoFromArgs: () => {
                 return {
                     title: lockedString('Listing network requests'),
-                    action: 'listNetworkRequest()',
+                    action: { kind: 'call', code: 'listNetworkRequest()' },
                 };
             },
             handler: async () => {
@@ -186,7 +186,7 @@ export class ContextSelectionAgent extends AiAgent {
             displayInfoFromArgs: args => {
                 return {
                     title: lockedString('Getting network request'),
-                    action: `selectNetworkRequest(${args.id})`,
+                    action: { kind: 'call', code: `selectNetworkRequest(${args.id})` },
                 };
             },
             handler: async ({ id }) => {
@@ -238,7 +238,7 @@ export class ContextSelectionAgent extends AiAgent {
             displayInfoFromArgs: () => {
                 return {
                     title: lockedString('Listing source requests'),
-                    action: 'listSourceFiles()',
+                    action: { kind: 'call', code: 'listSourceFiles()' },
                 };
             },
             handler: async () => {
@@ -295,7 +295,7 @@ export class ContextSelectionAgent extends AiAgent {
             displayInfoFromArgs: args => {
                 return {
                     title: lockedString('Getting source file'),
-                    action: `selectSourceFile(${args.id})`,
+                    action: { kind: 'call', code: `selectSourceFile(${args.id})` },
                 };
             },
             handler: async (params) => {
@@ -336,7 +336,7 @@ export class ContextSelectionAgent extends AiAgent {
             displayInfoFromArgs: () => {
                 return {
                     title: 'Recording a performance trace',
-                    action: 'performanceRecordAndReload()',
+                    action: { kind: 'call', code: 'performanceRecordAndReload()' },
                 };
             },
             handler: async () => {
@@ -375,7 +375,7 @@ export class ContextSelectionAgent extends AiAgent {
                 const mode = parseLighthouseMode(args.mode);
                 return {
                     title: 'Auditing your page with Lighthouse',
-                    action: `runLighthouseAudits(${mode})`,
+                    action: { kind: 'call', code: `runLighthouseAudits(${mode})` },
                 };
             },
             handler: async (params) => {
@@ -453,7 +453,7 @@ export class ContextSelectionAgent extends AiAgent {
                 displayInfoFromArgs: () => {
                     return {
                         title: lockedString('Prepare storage analysis'),
-                        action: 'analyzeStorage()',
+                        action: { kind: 'call', code: 'analyzeStorage()' },
                     };
                 },
                 handler: async () => {

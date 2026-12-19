@@ -1,5 +1,5 @@
 import * as Host from '../../../core/host/host.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type ServerLoggingCapability, ToolAnnotation, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type ServerLoggingCapability, type StepAction, ToolAnnotation, type ToolArgs, ToolName } from './Tool.js';
 export interface ListCookiesArgs extends ToolArgs {
     origins?: string[];
 }
@@ -18,7 +18,7 @@ export declare class ListCookiesTool implements DataTool<ListCookiesArgs, ListCo
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof ListCookiesArgs>;
     displayInfoFromArgs(args: ListCookiesArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     handler(args: ListCookiesArgs, context: BaseToolCapability & OriginLockCapability & ServerLoggingCapability): Promise<DataHandlerResult<ListCookiesResult>>;
 }

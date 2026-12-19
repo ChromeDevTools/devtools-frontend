@@ -62,7 +62,10 @@ export class GetStorageValuesTool {
         }
         return {
             title,
-            action: `getStorageValues('${args.type}', ${JSON.stringify(args.keys)}, ${JSON.stringify(args.origins)})`,
+            action: {
+                kind: 'call',
+                code: `getStorageValues('${args.type}', ${JSON.stringify(args.keys)}, ${JSON.stringify(args.origins)})`,
+            },
         };
     }
     async handler(args, context, options) {

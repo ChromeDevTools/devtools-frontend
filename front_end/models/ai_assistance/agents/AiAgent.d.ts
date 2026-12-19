@@ -100,8 +100,8 @@ export declare const SUGGEST_FOLLOW_UPS_FUNCTION_NAME = "suggestFollowUps";
  * ## Saved history
  *
  * `AiConversation` saves every event except `CONTEXT_CHANGE` and partial
- * `ANSWER`s. `AiConversation#serialize()` removes `confirm`, images and
- * widgets, and redacts the `ACTION` output of tools annotated with
+ * `ANSWER`s. `AiConversation#serialize()` removes `confirm`, `validationUrl`,
+ * images and widgets, and redacts the `ACTION` output of tools annotated with
  * `REDACT_FROM_HISTORY`. Saved data has no version field, so new fields must
  * be optional.
  *
@@ -136,7 +136,8 @@ export declare const enum ErrorType {
     BLOCK = "block",
     CROSS_ORIGIN = "cross-origin",
     QUOTA = "quota",
-    PAYLOAD_TOO_LARGE = "payload-too-large"
+    PAYLOAD_TOO_LARGE = "payload-too-large",
+    VALIDATION_REQUIRED = "validation-required"
 }
 export declare const enum MultimodalInputType {
     SCREENSHOT = "screenshot",
@@ -166,6 +167,7 @@ export interface SuggestionsResponse {
 export interface ErrorResponse {
     type: ResponseType.ERROR;
     error: ErrorType;
+    validationUrl?: Platform.DevToolsPath.UrlString;
 }
 export interface ContextDetail {
     title: string;
@@ -275,8 +277,8 @@ interface SerializedSideEffectResponse extends Omit<SideEffectResponse, 'confirm
 export interface ActionResponse extends ToolCallEvent {
     type: ResponseType.ACTION;
     /**
-     * The structured action shown in the step and approval prompts, normalized
-     * from `displayInfoFromArgs().action`.
+     * The structured action shown in the step and approval prompts, from
+     * `displayInfoFromArgs().action` or overridden by `ToolApprovalResult.action`.
      */
     action?: StepAction;
     /**
@@ -621,18 +623,14 @@ export interface FunctionDeclaration<Args extends Record<string, unknown>, Retur
      *
      * - `title`: the step heading, sent as `TITLE`.
      * - `thought`: optional explanation shown in the step, sent as `THOUGHT`.
-     * - `action`: the action shown in the step and approval prompts, sent as
-     *   `ACTION.action`. A plain string is normalized to `{kind: 'call', code}`
-     *   (a readable form of the call, for example
-     *   `getInsightDetails('NAVIGATION_0', 'LCPBreakdown')`, that is never
-     *   executed). Tools that run JavaScript in the page return
-     *   `{kind: 'javascript', code}`.
+     * - `action`: the structured `StepAction` shown in the step and approval
+     *   prompts, sent as `ACTION.action`. See `StepAction` for available kinds.
      * - `suggestions`: `AiAgent` does not use this field.
      */
     displayInfoFromArgs?: (args: Args) => {
         title?: string;
         thought?: string;
-        action?: string | StepAction;
+        action?: StepAction;
         suggestions?: [string, ...string[]];
     };
     /**

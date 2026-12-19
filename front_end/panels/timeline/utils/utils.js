@@ -278,6 +278,10 @@ function getOrQueue(screenshot) {
   if (imageCache.has(screenshot)) {
     return imageCache.get(screenshot) ?? null;
   }
+  if (Trace3.Types.Events.isVideoScreenshot(screenshot)) {
+    imageCache.set(screenshot, null);
+    return null;
+  }
   const uri = Trace3.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshot);
   loadImage(uri).then((imageOrNull) => {
     imageCache.set(screenshot, imageOrNull);
@@ -297,6 +301,10 @@ function loadImage(url) {
 function preload(screenshots) {
   const promises = screenshots.map((screenshot) => {
     if (imageCache.has(screenshot)) {
+      return;
+    }
+    if (Trace3.Types.Events.isVideoScreenshot(screenshot)) {
+      imageCache.set(screenshot, null);
       return;
     }
     const uri = Trace3.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshot);

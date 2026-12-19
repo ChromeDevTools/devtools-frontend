@@ -1183,6 +1183,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
+    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -3247,6 +3248,12 @@ var SystemInfo;
     ImageType2["Webp"] = "webp";
     ImageType2["Unknown"] = "unknown";
   })(ImageType = SystemInfo2.ImageType || (SystemInfo2.ImageType = {}));
+  let ScrollbarType;
+  ((ScrollbarType2) => {
+    ScrollbarType2["Overlay"] = "overlay";
+    ScrollbarType2["Classic"] = "classic";
+    ScrollbarType2["Default"] = "default";
+  })(ScrollbarType = SystemInfo2.ScrollbarType || (SystemInfo2.ScrollbarType = {}));
 })(SystemInfo || (SystemInfo = {}));
 var Target;
 ((Target2) => {
@@ -6459,24 +6466,94 @@ __export(ScreenshotsHandler_exports, {
   finalize: () => finalize21,
   handleEvent: () => handleEvent21,
   reset: () => reset21,
+  screenshotImageBitmap: () => screenshotImageBitmap,
   screenshotImageDataUri: () => screenshotImageDataUri
 });
+import * as Common from "../../../core/common/common.js";
 import * as Helpers16 from "../helpers/helpers.js";
 import * as Types22 from "../types/types.js";
 var legacyScreenshotEvents = [];
 var modernScreenshotEvents = [];
+var videoScreenshotEvents = [];
 var syntheticScreenshots = [];
+var decodedBitmaps = /* @__PURE__ */ new WeakMap();
 function reset21() {
   legacyScreenshotEvents = [];
   syntheticScreenshots = [];
   modernScreenshotEvents = [];
+  videoScreenshotEvents = [];
 }
 function handleEvent21(event) {
   if (Types22.Events.isLegacyScreenshot(event)) {
     legacyScreenshotEvents.push(event);
+  } else if (Types22.Events.isVideoScreenshot(event)) {
+    videoScreenshotEvents.push(event);
   } else if (Types22.Events.isScreenshot(event)) {
     modernScreenshotEvents.push(event);
   }
+}
+async function decodeAv1Screenshots() {
+  const groupsOfPictures = [];
+  const activeGroupBySource = /* @__PURE__ */ new Map();
+  videoScreenshotEvents = videoScreenshotEvents.filter((event) => {
+    let groupOfPictures = activeGroupBySource.get(event.args.source_id);
+    if (event.args.key_frame) {
+      groupOfPictures = [];
+      groupsOfPictures.push(groupOfPictures);
+      activeGroupBySource.set(event.args.source_id, groupOfPictures);
+    }
+    if (!groupOfPictures) {
+      return false;
+    }
+    groupOfPictures.push(event);
+    return true;
+  });
+  const { VideoDecoder, EncodedVideoChunk, createImageBitmap } = globalThis;
+  if (!VideoDecoder || !EncodedVideoChunk || typeof createImageBitmap !== "function") {
+    return;
+  }
+  await Promise.all(groupsOfPictures.map(async (groupOfPictures) => {
+    const bitmapPromises = [];
+    const decoder = new VideoDecoder({
+      output(frame) {
+        const event = groupOfPictures[frame.timestamp];
+        if (event) {
+          const bitmapPromise = createImageBitmap(frame).catch(() => null).finally(() => frame.close());
+          decodedBitmaps.set(event, bitmapPromise);
+          bitmapPromises.push(bitmapPromise);
+        } else {
+          frame.close();
+        }
+      },
+      error(err) {
+        console.error("Failed to decode trace AV1 screenshot", err);
+      }
+    });
+    try {
+      decoder.configure({ codec: "av01.0.04M.08", hardwareAcceleration: "prefer-software" });
+      for (let i = 0; i < groupOfPictures.length; i++) {
+        if (decoder.state === "closed") {
+          break;
+        }
+        const event = groupOfPictures[i];
+        decoder.decode(new EncodedVideoChunk({
+          type: event.args.key_frame ? "key" : "delta",
+          timestamp: i,
+          data: Common.Base64.decode(event.args.av1_chunk)
+        }));
+      }
+      if (decoder.state !== "closed") {
+        await decoder.flush();
+      }
+    } catch (err) {
+      console.error("Failed to decode trace AV1 screenshot", err);
+    } finally {
+      if (decoder.state !== "closed") {
+        decoder.close();
+      }
+      await Promise.all(bitmapPromises);
+    }
+  }));
 }
 async function finalize21() {
   for (const snapshotEvent of legacyScreenshotEvents) {
@@ -6496,6 +6573,10 @@ async function finalize21() {
     });
     syntheticScreenshots.push(syntheticEvent);
   }
+  await decodeAv1Screenshots();
+}
+async function screenshotImageBitmap(event) {
+  return await (decodedBitmaps.get(event) ?? null);
 }
 function screenshotImageDataUri(event) {
   if (Types22.Events.isLegacySyntheticScreenshot(event)) {
@@ -6506,7 +6587,7 @@ function screenshotImageDataUri(event) {
 function data21() {
   return {
     legacySyntheticScreenshots: syntheticScreenshots.length ? syntheticScreenshots : null,
-    screenshots: modernScreenshotEvents.length ? modernScreenshotEvents : null
+    screenshots: videoScreenshotEvents.length ? videoScreenshotEvents : modernScreenshotEvents.length ? modernScreenshotEvents : null
   };
 }
 function deps12() {
@@ -6946,7 +7027,7 @@ __export(ScriptsHandler_exports, {
   handleEvent: () => handleEvent25,
   reset: () => reset25
 });
-import * as Common from "../../../core/common/common.js";
+import * as Common2 from "../../../core/common/common.js";
 import * as Platform14 from "../../../core/platform/platform.js";
 import * as Types26 from "../types/types.js";
 var scriptById = /* @__PURE__ */ new Map();
@@ -7152,11 +7233,11 @@ async function finalize25(options) {
     }
     let sourceUrl = script.url;
     if (script.sourceUrl) {
-      sourceUrl = Common.ParsedURL.ParsedURL.completeURL(frameUrl, script.sourceUrl) ?? script.sourceUrl;
+      sourceUrl = Common2.ParsedURL.ParsedURL.completeURL(frameUrl, script.sourceUrl) ?? script.sourceUrl;
     }
     let sourceMapUrl;
     if (script.sourceMapUrl) {
-      sourceMapUrl = Common.ParsedURL.ParsedURL.completeURL(sourceUrl, script.sourceMapUrl);
+      sourceMapUrl = Common2.ParsedURL.ParsedURL.completeURL(sourceUrl, script.sourceMapUrl);
       if (!sourceMapUrl) {
         continue;
       }

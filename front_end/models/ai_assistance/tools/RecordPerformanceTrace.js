@@ -24,7 +24,7 @@ export class RecordPerformanceTraceTool {
     displayInfoFromArgs() {
         return {
             title: lockedString(UIStringsNotTranslate.recordingPerformanceTrace),
-            action: 'recordPerformanceTrace()',
+            action: { kind: 'call', code: 'recordPerformanceTrace()' },
         };
     }
     async handler(_params, capabilities) {

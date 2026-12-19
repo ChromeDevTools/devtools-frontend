@@ -1,6 +1,6 @@
 import * as Host from '../../../core/host/host.js';
 import type { FunctionHandlerOptions } from '../agents/AiAgent.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StyleMutationCapability, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StepAction, type StyleMutationCapability, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
 export interface StylePropertyChange {
     name: string;
     value: string;
@@ -33,7 +33,7 @@ export declare class SetElementStylesTool implements DataTool<SetElementStylesAr
     displayInfoFromArgs(params: SetElementStylesArgs): {
         title: string;
         thought: string;
-        action: string;
+        action: StepAction;
     };
     /**
      * Handles applying CSS style declarations to specified elements.

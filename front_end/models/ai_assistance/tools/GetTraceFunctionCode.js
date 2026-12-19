@@ -44,7 +44,7 @@ export class GetTraceFunctionCodeTool {
     displayInfoFromArgs(params) {
         return {
             title: lockedString(UIStringsNotTranslate.lookingUpFunctionCode),
-            action: `getTraceFunctionCode('${params.scriptUrl}', ${params.line}, ${params.column})`,
+            action: { kind: 'call', code: `getTraceFunctionCode('${params.scriptUrl}', ${params.line}, ${params.column})` },
         };
     }
     async handler(params, capabilities) {

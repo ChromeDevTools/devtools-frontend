@@ -2218,6 +2218,88 @@ import * as PerfUI8 from "../../ui/legacy/components/perf_ui/perf_ui.js";
 import * as UI2 from "../../ui/legacy/legacy.js";
 import { Directives, html, render } from "../../ui/lit/lit.js";
 import * as SettingUIRegistration from "../../ui/settings/settings.js";
+
+// gen/front_end/panels/timeline/countersGraph.css.js
+var countersGraph_css_default = `/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  #memory-graphs-canvas-container {
+    overflow: hidden;
+    flex: auto;
+    position: relative;
+
+    .no-events-found {
+      position: absolute;
+      font: var(--sys-typescale-body4-regular);
+      left: var(--sys-size-5);
+      bottom: var(--sys-size-5);
+
+      p {
+        margin: 0;
+      }
+    }
+  }
+
+  #memory-counters-graph {
+    flex: auto;
+  }
+
+  #memory-graphs-canvas-container .memory-counter-marker {
+    position: absolute;
+    border-radius: var(--sys-shape-corner-full);
+    width: var(--sys-size-4);
+    height: var(--sys-size-4);
+    /* Center the var(--sys-size-4) marker on its (left, top) data point. */
+    margin-left: calc(-1 * var(--sys-size-4) / 2);
+    margin-top: calc(-1 * var(--sys-size-4) / 2);
+  }
+
+  :scope#memory-graphs-container .timeline-memory-header {
+    /* Match --toolbar-height in ui/legacy/toolbar.css for child .timeline-memory-toolbar. */
+    flex: 0 0 calc(var(--sys-size-12) - var(--sys-size-2));
+    background-color: var(--sys-color-surface2);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    justify-content: space-between;
+  }
+
+  .timeline-memory-toolbar {
+    flex-shrink: 1;
+  }
+
+  .memory-counter-value {
+    margin: var(--sys-size-5);
+  }
+
+  #counter-values-bar {
+    flex: 0 0 var(--sys-size-9);
+    border-top: solid var(--sys-size-1) var(--sys-color-divider);
+    width: 100%;
+    overflow: hidden;
+    line-height: var(--sys-typescale-body3-5-line-height);
+  }
+
+  .resources-dividers {
+    position: absolute;
+    inset: 0;
+    z-index: -100;
+  }
+
+  .resources-divider {
+    position: absolute;
+    width: var(--sys-size-1);
+    top: 0;
+    bottom: 0;
+    background-color: var(--sys-color-divider);
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./countersGraph.css")} */`;
+
+// ../../front_end/panels/timeline/CountersGraph.ts
 var { bindToSetting } = UI2.UIUtils;
 var { ref, styleMap } = Directives;
 var UIStrings8 = {
@@ -2446,6 +2528,7 @@ var DEFAULT_VIEW = (input, _output, target) => {
     const canvasHeight = cssHeight * dpr;
     const dividerPositions = calculateDividerPositions(input.windowMin, input.windowMax, input.zeroTime, canvasWidth);
     render(html`
+      <style>${countersGraph_css_default}</style>
       <div id="timeline-counters-resizer" class="hbox timeline-memory-header">
         <devtools-toolbar class="timeline-memory-toolbar">
           ${input.counters.map((counter) => {
@@ -3961,6 +4044,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
+    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -6025,6 +6109,12 @@ var SystemInfo;
     ImageType2["Webp"] = "webp";
     ImageType2["Unknown"] = "unknown";
   })(ImageType = SystemInfo2.ImageType || (SystemInfo2.ImageType = {}));
+  let ScrollbarType;
+  ((ScrollbarType2) => {
+    ScrollbarType2["Overlay"] = "overlay";
+    ScrollbarType2["Classic"] = "classic";
+    ScrollbarType2["Default"] = "default";
+  })(ScrollbarType = SystemInfo2.ScrollbarType || (SystemInfo2.ScrollbarType = {}));
 })(SystemInfo || (SystemInfo = {}));
 var Target2;
 ((Target4) => {
@@ -7916,6 +8006,9 @@ var TimelineFilmStripOverview = class _TimelineFilmStripOverview extends Timelin
   async #imageByFrame(frame) {
     let imagePromise = this.#frameToImagePromise.get(frame);
     if (!imagePromise) {
+      if (Trace16.Types.Events.isVideoScreenshot(frame.screenshotEvent)) {
+        return null;
+      }
       const uri = Trace16.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(frame.screenshotEvent);
       imagePromise = UI5.UIUtils.loadImage(uri);
       this.#frameToImagePromise.set(frame, imagePromise);
@@ -8529,7 +8622,7 @@ var thumbnailAspectRatio = 3 / 2;
 function renderScreenshotThumbnail(screenshotEvent, height) {
   return html4`
     <div class="screenshot-thumb" style=${styleMap2({ width: `${height * thumbnailAspectRatio}px`, height: `${height}px` })}>
-      ${screenshotEvent ? html4`<img src=${Trace17.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshotEvent)} alt="">` : nothing3}
+      ${screenshotEvent && !Trace17.Types.Events.isVideoScreenshot(screenshotEvent) ? html4`<img src=${Trace17.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(screenshotEvent)} alt="">` : nothing3}
     </div>
   `;
 }
@@ -9612,61 +9705,6 @@ var timelinePanel_css_default = `/*
   margin: 0;
   padding: 0;
   list-style-type: none;
-}
-
-#memory-graphs-canvas-container {
-  overflow: hidden;
-  flex: auto;
-  position: relative;
-
-  .no-events-found {
-    position: absolute;
-    font: var(--sys-typescale-body4-regular);
-    left: var(--sys-size-5);
-    bottom: var(--sys-size-5);
-
-    p {
-      margin: 0;
-    }
-  }
-}
-
-#memory-counters-graph {
-  flex: auto;
-}
-
-#memory-graphs-canvas-container .memory-counter-marker {
-  position: absolute;
-  border-radius: var(--sys-shape-corner-full);
-  width: var(--sys-size-4);
-  height: var(--sys-size-4);
-  /* Center the var(--sys-size-4) marker on its (left, top) data point. */
-  margin-left: calc(-1 * var(--sys-size-4) / 2);
-  margin-top: calc(-1 * var(--sys-size-4) / 2);
-}
-
-#memory-graphs-container .timeline-memory-header {
-  /* Match --toolbar-height in ui/legacy/toolbar.css for child .timeline-memory-toolbar. */
-  flex: 0 0 calc(var(--sys-size-12) - var(--sys-size-2));
-  background-color: var(--sys-color-surface2);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  justify-content: space-between;
-}
-
-.timeline-memory-toolbar {
-  flex-shrink: 1;
-}
-
-.memory-counter-value {
-  margin: var(--sys-size-5);
-}
-
-#counter-values-bar {
-  flex: 0 0 var(--sys-size-9);
-  border-top: solid var(--sys-size-1) var(--sys-color-divider);
-  width: 100%;
-  overflow: hidden;
-  line-height: var(--sys-typescale-body3-5-line-height);
 }
 
 .timeline-layers-view-properties table {
@@ -14948,7 +14986,7 @@ var TimelineUIUtils = class _TimelineUIUtils {
     contentHelper.addSection(i18nString18(UIStrings18.frame));
     const duration = _TimelineUIUtils.frameDuration(frame);
     contentHelper.appendElementRow(i18nString18(UIStrings18.duration), duration);
-    if (filmStrip && filmStripFrame) {
+    if (filmStrip && filmStripFrame && !Trace24.Types.Events.isVideoScreenshot(filmStripFrame.screenshotEvent)) {
       const uri = Trace24.Handlers.ModelHandlers.Screenshots.screenshotImageDataUri(filmStripFrame.screenshotEvent);
       const screenshot = UI10.UIUtils.loadImage(uri).then((image) => image ? html7`<img src=${uri} alt="">` : nothing5);
       const filmStripPreview = html7`

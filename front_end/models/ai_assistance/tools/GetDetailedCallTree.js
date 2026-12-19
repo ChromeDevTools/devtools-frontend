@@ -29,7 +29,7 @@ export class GetDetailedCallTreeTool {
     displayInfoFromArgs(params) {
         return {
             title: lockedString(UIStringsNotTranslate.lookingAtCallTree),
-            action: `getDetailedCallTree('${params.eventKey}')`,
+            action: { kind: 'call', code: `getDetailedCallTree('${params.eventKey}')` },
         };
     }
     async handler(params, capabilities) {

@@ -1181,9 +1181,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Main"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Attribution Reporting is deprecated and will be removed. See https://goo.gle/ps-status for details."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Authorization will not be covered by the wildcard symbol (*) in CORS Access-Control-Allow-Headers handling."
   },
@@ -3136,6 +3133,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Reveal the selected context item in DevTools"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Account verification is required before trying again. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Verify your Google account"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "AI assistance isn’t available in Incognito mode or Guest mode"
@@ -9035,6 +9038,12 @@
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Turn on {PH1} to use AI assistance for understanding and addressing console warnings and errors"
   },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Account verification is required before trying again. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Verify your Google account"
+  },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Understand console messages with AI"
   },
@@ -11165,6 +11174,9 @@
   "panels/network/NetworkItemView.ts | headers": {
     "message": "Headers"
   },
+  "panels/network/NetworkItemView.ts | hidePayloadAlongsideResponse": {
+    "message": "Hide split payload view"
+  },
   "panels/network/NetworkItemView.ts | initiator": {
     "message": "Initiator"
   },
@@ -11197,6 +11209,9 @@
   },
   "panels/network/NetworkItemView.ts | responsePreview": {
     "message": "Response preview"
+  },
+  "panels/network/NetworkItemView.ts | showPayloadAlongsideResponse": {
+    "message": "Show payload alongside response"
   },
   "panels/network/NetworkItemView.ts | signedexchangeError": {
     "message": "SignedExchange error"
@@ -11881,6 +11896,9 @@
   },
   "panels/network/RequestPayloadView.ts | empty": {
     "message": "(empty)"
+  },
+  "panels/network/RequestPayloadView.ts | find": {
+    "message": "Find"
   },
   "panels/network/RequestPayloadView.ts | formData": {
     "message": "Form data"

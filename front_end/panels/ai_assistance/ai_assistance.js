@@ -9,7 +9,7 @@ import "../../ui/kit/kit.js";
 import * as Common6 from "../../core/common/common.js";
 import * as Host5 from "../../core/host/host.js";
 import * as i18n21 from "../../core/i18n/i18n.js";
-import * as Platform5 from "../../core/platform/platform.js";
+import * as Platform6 from "../../core/platform/platform.js";
 import * as Root4 from "../../core/root/root.js";
 import * as SDK6 from "../../core/sdk/sdk.js";
 import * as TextUtils4 from "../../core/text_utils/text_utils.js";
@@ -431,7 +431,7 @@ import "../../ui/kit/kit.js";
 import * as Common4 from "../../core/common/common.js";
 import * as Host from "../../core/host/host.js";
 import * as i18n7 from "../../core/i18n/i18n.js";
-import * as Platform3 from "../../core/platform/platform.js";
+import * as Platform4 from "../../core/platform/platform.js";
 import * as SDK3 from "../../core/sdk/sdk.js";
 import * as TextUtils from "../../core/text_utils/text_utils.js";
 import * as AiAssistanceModel5 from "../../models/ai_assistance/ai_assistance.js";
@@ -738,6 +738,15 @@ var chatMessage_css_default = `/*
     }
   }
 
+  .page-tool-call {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .page-tool-arguments {
+    --code-block-max-code-height: var(--sys-size-20);
+  }
+
   .context-details {
     devtools-code-block {
       --code-block-max-code-height: var(--sys-size-19);
@@ -848,15 +857,16 @@ var chatMessage_css_default = `/*
     flex-direction: column;
     gap: var(--sys-size-5);
     padding-bottom: var(--sys-size-4);
+  }
 
-    code {
-      font-family: var(--monospace-font-family);
-      font-size: var(--sys-typescale-monospace-size);
-      background-color: var(--sys-color-surface1);
-      border-radius: var(--sys-size-2);
-      padding: var(--sys-size-1) var(--sys-size-3);
-      overflow-wrap: anywhere;
-    }
+  .side-effect-confirmation code,
+  .page-tool-call code {
+    font-family: var(--monospace-font-family);
+    font-size: var(--sys-typescale-monospace-size);
+    background-color: var(--sys-color-surface1);
+    border-radius: var(--sys-size-2);
+    padding: var(--sys-size-1) var(--sys-size-3);
+    overflow-wrap: anywhere;
   }
 
   .side-effect-buttons-container {
@@ -1078,13 +1088,16 @@ var chatMessage_css_default = `/*
 // ../../front_end/panels/ai_assistance/components/PermissionPrompt.ts
 var PermissionPrompt_exports = {};
 __export(PermissionPrompt_exports, {
+  focusOnFirstRender: () => focusOnFirstRender,
   renderApprovalDescription: () => renderApprovalDescription,
+  renderPageToolCall: () => renderPageToolCall,
   renderPermissionPrompt: () => renderPermissionPrompt
 });
 import "../../ui/components/markdown_view/markdown_view.js";
 import "../../ui/kit/kit.js";
 import * as Common3 from "../../core/common/common.js";
 import * as i18n3 from "../../core/i18n/i18n.js";
+import * as Platform3 from "../../core/platform/platform.js";
 import * as AiAssistanceModel3 from "../../models/ai_assistance/ai_assistance.js";
 import * as Marked from "../../third_party/marked/marked.js";
 import * as Buttons from "../../ui/components/buttons/buttons.js";
@@ -1229,7 +1242,15 @@ var UIStringsNotTranslate2 = {
   /**
    * @description Heading text for the code block that shows the code to be executed after the user allows it.
    */
-  codeToExecute: "Code to execute"
+  codeToExecute: "Code to execute",
+  /**
+   * @description Heading text for the code block that shows the JSON arguments for a page-defined tool call.
+   */
+  toolArguments: "Tool arguments",
+  /**
+   * @description Preposition between a page-defined tool name and the origin of the page that registered it.
+   */
+  pageToolOn: " on "
 };
 function openAllowedToolsSettings() {
   void Common3.Revealer.reveal(Common3.Settings.Settings.instance().resolve(
@@ -1253,6 +1274,16 @@ function renderApprovalDescription(description) {
     (token) => token.type === "codespan" && typeof token.text === "string" ? html5`<code>${token.text}</code>` : token.raw
   )}`;
 }
+function renderPageToolCall(call) {
+  const name = AiAssistanceModel3.Tool.sanitizePageToolName(call.name);
+  return html5`<p class="page-tool-call"><code dir="ltr">${name}</code>${lockedString2(UIStringsNotTranslate2.pageToolOn)}${call.origin}</p>
+    <devtools-code-block
+      class="page-tool-arguments"
+      .code=${call.argumentsJson}
+      .codeLang=${"json"}
+      .header=${lockedString2(UIStringsNotTranslate2.toolArguments)}
+    ></devtools-code-block>`;
+}
 function renderPermissionPrompt(step, disclaimerText) {
   if (step.state.type !== "needs_approval") {
     return Lit5.nothing;
@@ -1260,13 +1291,27 @@ function renderPermissionPrompt(step, disclaimerText) {
   const dialog3 = step.state.sideEffectDialog;
   const title = dialog3.permissionTitle ?? lockedString2(UIStringsNotTranslate2.allowThisAction);
   const description = dialog3.description ? html5`<p class="permission-prompt-description">${renderApprovalDescription(dialog3.description)}</p>` : Lit5.nothing;
-  const code = step.action?.kind === "javascript" ? html5`<devtools-code-block
-      class="permission-prompt-code"
-      .code=${step.action.code.trim()}
-      .codeLang=${"js"}
-      .displayNotice=${true}
-      .header=${lockedString2(UIStringsNotTranslate2.codeToExecute)}
-    ></devtools-code-block>` : Lit5.nothing;
+  let action2 = Lit5.nothing;
+  if (step.action) {
+    switch (step.action.kind) {
+      case "javascript":
+        action2 = html5`<devtools-code-block
+          class="permission-prompt-code"
+          .code=${step.action.code.trim()}
+          .codeLang=${"js"}
+          .displayNotice=${true}
+          .header=${lockedString2(UIStringsNotTranslate2.codeToExecute)}
+        ></devtools-code-block>`;
+        break;
+      case "page-tool":
+        action2 = renderPageToolCall(step.action);
+        break;
+      case "call":
+        break;
+      default:
+        Platform3.assertNever(step.action, "Unknown StepAction kind");
+    }
+  }
   const allowAlwaysButton = dialog3.permissionPrompt === AiAssistanceModel3.Tool.PermissionPrompt.ALLOW_ONCE_OR_ALWAYS ? html5`<devtools-button
       .data=${{
     variant: Buttons.Button.Variant.OUTLINED,
@@ -1282,7 +1327,7 @@ function renderPermissionPrompt(step, disclaimerText) {
       <h2 class="permission-prompt-title">${title}</h2>
     </div>
     ${description}
-    ${code}
+    ${action2}
     <div class="permission-prompt-buttons">
       <devtools-button
         .data=${{
@@ -1893,6 +1938,19 @@ var { html: html7, Directives: { ref: ref3, ifDefined } } = Lit7;
 var lockedString4 = i18n7.i18n.lockedString;
 var { widget } = UI3.Widget;
 var SCROLL_ROUNDING_OFFSET = 1;
+var UIStrings3 = {
+  /**
+   * @description Link text prompting the user to verify their Google account before retrying.
+   */
+  verifyAccount: "Verify your Google account",
+  /**
+   * @description Error message shown when the user needs to verify their Google account before retrying.
+   * @example {Verify your Google account} PH1
+   */
+  validationRequiredError: "Account verification is required before trying again. {PH1}"
+};
+var str_3 = i18n7.i18n.registerUIStrings("panels/ai_assistance/components/ChatMessage.ts", UIStrings3);
+var i18nString3 = i18n7.i18n.getLocalizedString.bind(void 0, str_3);
 var UIStringsNotTranslate3 = {
   /**
    * @description The title of the button that allows submitting positive
@@ -2347,15 +2405,28 @@ function renderStepAction(step) {
     return Lit7.nothing;
   }
   const codeHeadingText = step.output && step.state.type !== "canceled" ? lockedString4(UIStringsNotTranslate3.codeExecuted) : lockedString4(UIStringsNotTranslate3.codeToExecute);
-  const code = step.action ? html7`<div class="action-result">
-      <devtools-code-block
-        .code=${step.action.code.trim()}
-        .codeLang=${"js"}
-        .displayNotice=${!Boolean(step.output)}
-        .header=${codeHeadingText}
-        .showCopyButton=${true}
-      ></devtools-code-block>
-  </div>` : Lit7.nothing;
+  let code = Lit7.nothing;
+  if (step.action) {
+    switch (step.action.kind) {
+      case "page-tool":
+        code = renderPageToolCall(step.action);
+        break;
+      case "call":
+      case "javascript":
+        code = html7`<div class="action-result">
+          <devtools-code-block
+            .code=${step.action.code.trim()}
+            .codeLang=${"js"}
+            .displayNotice=${!Boolean(step.output)}
+            .header=${codeHeadingText}
+            .showCopyButton=${true}
+          ></devtools-code-block>
+        </div>`;
+        break;
+      default:
+        Platform4.assertNever(step.action, "Unknown StepAction kind");
+    }
+  }
   const output = step.output ? html7`<div class="js-code-output">
     <devtools-code-block
       .code=${step.output}
@@ -3038,7 +3109,7 @@ function formatNetworkRequestDuration(request) {
     case "unavailable":
       return lockedString4(UIStringsNotTranslate3.networkRequestDurationUnknown);
     default:
-      Platform3.assertNever(state, "Unknown RequestDurationState type");
+      Platform4.assertNever(state, "Unknown RequestDurationState type");
   }
 }
 async function makeNetworkRequestsListWidget(widgetData) {
@@ -3191,7 +3262,7 @@ function getWidgetSignature(widget5) {
     case "STORAGE_BREAKDOWN":
       return `${widget5.name}:${widget5.data.totalUsageBytes}:${widget5.data.usageBreakdown.map((e) => `${e.storageType}_${e.bytes}`).join(",")}`;
     default:
-      Platform3.assertNever(widget5, "Unknown AiAssistanceModel.AiAgent.AiWidget name");
+      Platform4.assertNever(widget5, "Unknown AiAssistanceModel.AiAgent.AiWidget name");
   }
 }
 function getDeduplicatedWidgetsMessage(message) {
@@ -3291,7 +3362,7 @@ async function renderNonEmptyWidgets(widgets, options) {
         response = await makeStorageBreakdownWidget(widgetData);
         break;
       default:
-        Platform3.assertNever(widgetData, "Unknown AiAssistanceModel.AiAgent.AiWidget name");
+        Platform4.assertNever(widgetData, "Unknown AiAssistanceModel.AiAgent.AiWidget name");
     }
     return renderWidgetResponse(response);
   }));
@@ -3321,6 +3392,7 @@ function renderSideEffectConfirmationUi(step) {
     jslogContext: "decline-execute-code"
   }}
         @click=${() => dialog3.onAnswer(AiAssistanceModel5.Tool.PermissionDecision.REJECT)}
+        ${ref3(focusOnFirstRender)}
       >${lockedString4(
     UIStringsNotTranslate3.declineActionRequestApproval
   )}</devtools-button>
@@ -3354,6 +3426,17 @@ function renderError(message) {
         break;
       case AiAssistanceModel5.AiAgent.ErrorType.PAYLOAD_TOO_LARGE:
         errorMessage = UIStringsNotTranslate3.payloadTooLargeError;
+        break;
+      case AiAssistanceModel5.AiAgent.ErrorType.VALIDATION_REQUIRED:
+        if (message.validationUrl) {
+          const verifyLink = html7`<devtools-link
+            href=${message.validationUrl}
+            class="link"
+            jslogcontext="verify-account"
+          >${i18nString3(UIStrings3.verifyAccount)}</devtools-link>`;
+          return html7`<p class="error" jslog=${VisualLogging4.section("error")}>${Lit7.i18nTemplate(str_3, UIStrings3.validationRequiredError, { PH1: verifyLink })}</p>`;
+        }
+        errorMessage = UIStringsNotTranslate3.systemError;
         break;
       case AiAssistanceModel5.AiAgent.ErrorType.ABORT:
         return html7`<p class="aborted" jslog=${VisualLogging4.section("aborted")}>${lockedString4(UIStringsNotTranslate3.stoppedResponse)}</p>`;
@@ -4179,6 +4262,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
+    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -6243,6 +6327,12 @@ var SystemInfo;
     ImageType2["Webp"] = "webp";
     ImageType2["Unknown"] = "unknown";
   })(ImageType = SystemInfo2.ImageType || (SystemInfo2.ImageType = {}));
+  let ScrollbarType;
+  ((ScrollbarType2) => {
+    ScrollbarType2["Overlay"] = "overlay";
+    ScrollbarType2["Classic"] = "classic";
+    ScrollbarType2["Default"] = "default";
+  })(ScrollbarType = SystemInfo2.ScrollbarType || (SystemInfo2.ScrollbarType = {}));
 })(SystemInfo || (SystemInfo = {}));
 var Target;
 ((Target2) => {
@@ -7022,7 +7112,7 @@ async function realCompress(file) {
 // ../../front_end/panels/ai_assistance/components/ChatInput.ts
 var { html: html8, Directives: { createRef, ref: ref4 } } = Lit8;
 var { widget: widget2 } = UI4.Widget;
-var UIStrings3 = {
+var UIStrings4 = {
   /**
    * @description Label added to the text input to describe the context for screen readers. Not shown visibly on screen.
    */
@@ -7106,8 +7196,8 @@ var UIStringsNotTranslate4 = {
    */
   removeContext: "Remove from context"
 };
-var str_3 = i18n9.i18n.registerUIStrings("panels/ai_assistance/components/ChatInput.ts", UIStrings3);
-var i18nString3 = i18n9.i18n.getLocalizedString.bind(void 0, str_3);
+var str_4 = i18n9.i18n.registerUIStrings("panels/ai_assistance/components/ChatInput.ts", UIStrings4);
+var i18nString4 = i18n9.i18n.getLocalizedString.bind(void 0, str_4);
 var lockedString5 = i18n9.i18n.lockedString;
 var SCREENSHOT_QUALITY = 80;
 var JPEG_MIME_TYPE = "image/jpeg";
@@ -7204,7 +7294,7 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
     change: true,
     keydown: "Enter"
   })}
-              aria-description=${i18nString3(UIStrings3.inputTextAriaDescription)}
+              aria-description=${i18nString4(UIStrings4.inputTextAriaDescription)}
               ${ref4(input.textAreaRef)}
             ></textarea>
             <div class="chat-input-actions">
@@ -7242,7 +7332,7 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
       hiddenClassList: input.context.getItem().classNames().filter(
         (className) => className.startsWith(AiAssistanceModel6.Injected.AI_ASSISTANCE_CSS_CLASS_NAME)
       ),
-      ariaDescription: i18nString3(UIStrings3.revealContextDescription)
+      ariaDescription: i18nString4(UIStrings4.revealContextDescription)
     }
   })}
                               ></devtools-widget>` : html8`
@@ -7257,7 +7347,7 @@ var DEFAULT_VIEW3 = (input, _output, target) => {
       void input.onContextClick();
     }
   }}
-                              aria-description=${i18nString3(UIStrings3.revealContextDescription)}
+                              aria-description=${i18nString4(UIStrings4.revealContextDescription)}
                             >${input.context.getTitle()}</span>`}
                         ${input.isContextSelected && input.onContextRemoved ? html8`
                                   <devtools-button
@@ -8018,7 +8108,7 @@ var exportForAgentsDialog_css_default = `/*
 
 // ../../front_end/panels/ai_assistance/components/ExportForAgentsDialog.ts
 var { html: html9, render: render4 } = Lit9;
-var UIStrings4 = {
+var UIStrings5 = {
   /**
    * @description Title for the export for agents dialog.
    */
@@ -8052,8 +8142,8 @@ var UIStrings4 = {
    */
   disclaimer: "This is an experimental AI feature and won\u2019t always get it right. Double check this text before pasting into another tool."
 };
-var str_4 = i18n11.i18n.registerUIStrings("panels/ai_assistance/components/ExportForAgentsDialog.ts", UIStrings4);
-var i18nString4 = i18n11.i18n.getLocalizedString.bind(void 0, str_4);
+var str_5 = i18n11.i18n.registerUIStrings("panels/ai_assistance/components/ExportForAgentsDialog.ts", UIStrings5);
+var i18nString5 = i18n11.i18n.getLocalizedString.bind(void 0, str_5);
 var StateType = /* @__PURE__ */ ((StateType2) => {
   StateType2["PROMPT"] = "prompt";
   StateType2["CONVERSATION"] = "conversation";
@@ -8062,14 +8152,14 @@ var StateType = /* @__PURE__ */ ((StateType2) => {
 var DEFAULT_STATE_TYPE = "prompt" /* PROMPT */;
 var DEFAULT_VIEW4 = (input, _output, target) => {
   const isPrompt = input.state.activeType === "prompt" /* PROMPT */;
-  const buttonText = isPrompt ? i18nString4(UIStrings4.copyToClipboard) : i18nString4(UIStrings4.saveAsMarkdown);
+  const buttonText = isPrompt ? i18nString5(UIStrings5.copyToClipboard) : i18nString5(UIStrings5.saveAsMarkdown);
   const exportText = isPrompt ? input.state.promptText : input.state.conversationText;
   render4(html9`
     <style>${exportForAgentsDialog_css_default}</style>
     <div class="export-for-agents-dialog" jslog=${VisualLogging6.dialog("ai-export-for-agents")}>
       <header>
         <h1 id="export-for-agents-dialog-title" tabindex="-1">
-          ${i18nString4(UIStrings4.exportForAgents)}
+          ${i18nString5(UIStrings5.exportForAgents)}
         </h1>
       </header>
       <div class="state-selection" role="radiogroup" aria-labelledby="export-for-agents-dialog-title">
@@ -8080,10 +8170,10 @@ var DEFAULT_VIEW4 = (input, _output, target) => {
             name="export-state"
             .checked=${isPrompt}
             autofocus
-            aria-label=${i18nString4(UIStrings4.asPrompt)}
+            aria-label=${i18nString5(UIStrings5.asPrompt)}
             @change=${() => input.onStateChange("prompt" /* PROMPT */)}
           >
-          ${i18nString4(UIStrings4.asPrompt)}
+          ${i18nString5(UIStrings5.asPrompt)}
         </label>
         <label>
           <input
@@ -8091,22 +8181,22 @@ var DEFAULT_VIEW4 = (input, _output, target) => {
             value="conversation"
             name="export-state"
             .checked=${!isPrompt}
-            aria-label=${i18nString4(UIStrings4.asMarkdown)}
+            aria-label=${i18nString5(UIStrings5.asMarkdown)}
             @change=${() => input.onStateChange("conversation" /* CONVERSATION */)}
           >
-          ${i18nString4(UIStrings4.asMarkdown)}
+          ${i18nString5(UIStrings5.asMarkdown)}
         </label>
       </div>
       <main>
         ${isPrompt && input.state.isPromptLoading ? html9`
           <span class="prompt-loading">
             <devtools-spinner></devtools-spinner>
-            ${i18nString4(UIStrings4.generatingSummary)}
+            ${i18nString5(UIStrings5.generatingSummary)}
           </span>
           ` : Lit9.nothing}
         ${isPrompt ? html9`<textarea class="prompt" readonly .value=${input.state.isPromptLoading ? "" : exportText}></textarea>` : html9`<textarea class="conversation" readonly .value=${exportText}></textarea>`}
       </main>
-      <div class="disclaimer">${i18nString4(UIStrings4.disclaimer)}</div>
+      <div class="disclaimer">${i18nString5(UIStrings5.disclaimer)}</div>
       <footer>
         <div class="right-buttons">
           <devtools-button
@@ -8167,9 +8257,9 @@ var ExportForAgentsDialog = class _ExportForAgentsDialog extends UI5.Widget.VBox
           event.preventDefault();
           Host2.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(this.#state.promptText);
           const snackbar = Snackbars3.Snackbar.Snackbar.show({
-            message: i18nString4(UIStrings4.copiedToClipboard)
+            message: i18nString5(UIStrings5.copiedToClipboard)
           });
-          snackbar.setAttribute("aria-label", i18nString4(UIStrings4.copiedToClipboard));
+          snackbar.setAttribute("aria-label", i18nString5(UIStrings5.copiedToClipboard));
           this.#dialog.hide();
         };
         break;
@@ -8195,7 +8285,7 @@ var ExportForAgentsDialog = class _ExportForAgentsDialog extends UI5.Widget.VBox
     onConversationSaveAs
   }) {
     const dialog3 = new UI5.Dialog.Dialog();
-    dialog3.setAriaLabel(i18nString4(UIStrings4.exportForAgents));
+    dialog3.setAriaLabel(i18nString5(UIStrings5.exportForAgents));
     dialog3.setOutsideClickCallback((ev) => {
       ev.consume(true);
       dialog3.hide();
@@ -8244,7 +8334,8 @@ var permissionPrompt_css_default = `/*
     margin: 0;
   }
 
-  .permission-prompt-description {
+  .permission-prompt-description,
+  .page-tool-call {
     margin: 0;
 
     code {
@@ -8257,8 +8348,17 @@ var permissionPrompt_css_default = `/*
     }
   }
 
+  .page-tool-call {
+    overflow-wrap: anywhere;
+  }
+
   .permission-prompt-code {
     --code-block-background-color: var(--sys-color-surface1);
+  }
+
+  .page-tool-arguments {
+    --code-block-background-color: var(--sys-color-surface1);
+    --code-block-max-code-height: var(--sys-size-20);
   }
 
   .permission-prompt-footer {
@@ -8570,7 +8670,7 @@ import * as Host4 from "../../core/host/host.js";
 import * as i18n15 from "../../core/i18n/i18n.js";
 import * as Root from "../../core/root/root.js";
 import * as UI7 from "../../ui/legacy/legacy.js";
-import { html as html11, i18nTemplate, render as render6 } from "../../ui/lit/lit.js";
+import { html as html11, i18nTemplate as i18nTemplate2, render as render6 } from "../../ui/lit/lit.js";
 
 // gen/front_end/panels/ai_assistance/components/disabledWidget.css.js
 var disabledWidget_css_default = `/*
@@ -8622,7 +8722,7 @@ var disabledWidget_css_default = `/*
 /*# sourceURL=${import.meta.resolve("././components/disabledWidget.css")} */`;
 
 // ../../front_end/panels/ai_assistance/components/DisabledWidget.ts
-var UIStrings5 = {
+var UIStrings6 = {
   /**
    * @description The error message when the user is not signed in to Chrome.
    */
@@ -8660,22 +8760,22 @@ var UIStrings5 = {
    */
   notAvailableInIncognitoMode: "AI assistance isn\u2019t available in Incognito mode or Guest mode"
 };
-var str_5 = i18n15.i18n.registerUIStrings("panels/ai_assistance/components/DisabledWidget.ts", UIStrings5);
-var i18nString5 = i18n15.i18n.getLocalizedString.bind(void 0, str_5);
+var str_6 = i18n15.i18n.registerUIStrings("panels/ai_assistance/components/DisabledWidget.ts", UIStrings6);
+var i18nString6 = i18n15.i18n.getLocalizedString.bind(void 0, str_6);
 function renderAidaUnavailableContents(aidaAvailability) {
   switch (aidaAvailability) {
     case Host4.AidaClient.AidaAccessPreconditions.NO_ACCOUNT_EMAIL:
     case Host4.AidaClient.AidaAccessPreconditions.SYNC_IS_PAUSED: {
-      return html11`${i18nString5(UIStrings5.notLoggedIn)}`;
+      return html11`${i18nString6(UIStrings6.notLoggedIn)}`;
     }
     case Host4.AidaClient.AidaAccessPreconditions.NO_INTERNET: {
-      return html11`${i18nString5(UIStrings5.offline)}`;
+      return html11`${i18nString6(UIStrings6.offline)}`;
     }
   }
 }
 function renderConsentViewContents(hostConfig) {
   if (hostConfig.isOffTheRecord) {
-    return html11`${i18nString5(UIStrings5.notAvailableInIncognitoMode)}`;
+    return html11`${i18nString6(UIStrings6.notAvailableInIncognitoMode)}`;
   }
   const settingsLink = html11`<devtools-link
       class="link"
@@ -8683,18 +8783,18 @@ function renderConsentViewContents(hostConfig) {
       @click=${() => {
     void UI7.ViewManager.ViewManager.instance().showView("chrome-ai");
   }}
-    >${i18nString5(UIStrings5.settingsLink)}</devtools-link>`;
+    >${i18nString6(UIStrings6.settingsLink)}</devtools-link>`;
   let stringId;
   if (hostConfig.devToolsAiAssistancePerformanceAgent?.enabled) {
-    stringId = UIStrings5.turnOnForStylesRequestsPerformanceAndFiles;
+    stringId = UIStrings6.turnOnForStylesRequestsPerformanceAndFiles;
   } else if (hostConfig.devToolsAiAssistanceFileAgent?.enabled) {
-    stringId = UIStrings5.turnOnForStylesRequestsAndFiles;
+    stringId = UIStrings6.turnOnForStylesRequestsAndFiles;
   } else if (hostConfig.devToolsAiAssistanceNetworkAgent?.enabled) {
-    stringId = UIStrings5.turnOnForStylesAndRequests;
+    stringId = UIStrings6.turnOnForStylesAndRequests;
   } else {
-    stringId = UIStrings5.turnOnForStyles;
+    stringId = UIStrings6.turnOnForStyles;
   }
-  return i18nTemplate(str_5, stringId, { PH1: settingsLink });
+  return i18nTemplate2(str_6, stringId, { PH1: settingsLink });
 }
 var DEFAULT_VIEW6 = (input, _output, target) => {
   render6(
@@ -9133,7 +9233,7 @@ var optInChangeDialog_css_default = `/*
 
 // ../../front_end/panels/ai_assistance/components/OptInChangeDialog.ts
 var { html: html13, render: render8 } = Lit10;
-var UIStrings6 = {
+var UIStrings7 = {
   /**
    * @description Title for the opt-in change dialog.
    */
@@ -9163,10 +9263,10 @@ var UIStrings6 = {
    */
   gotIt: "Got it"
 };
-var str_6 = i18n19.i18n.registerUIStrings("panels/ai_assistance/components/OptInChangeDialog.ts", UIStrings6);
-var i18nString6 = i18n19.i18n.getLocalizedString.bind(void 0, str_6);
+var str_7 = i18n19.i18n.registerUIStrings("panels/ai_assistance/components/OptInChangeDialog.ts", UIStrings7);
+var i18nString7 = i18n19.i18n.getLocalizedString.bind(void 0, str_7);
 var DEFAULT_VIEW8 = (input, _output, target) => {
-  const disclaimer = input.loggingEnabled ? i18nString6(UIStrings6.privacyDisclaimer) : i18nString6(UIStrings6.privacyDisclaimerEnterpriseNoLogging);
+  const disclaimer = input.loggingEnabled ? i18nString7(UIStrings7.privacyDisclaimer) : i18nString7(UIStrings7.privacyDisclaimerEnterpriseNoLogging);
   render8(html13`
     <style>${optInChangeDialog_css_default}</style>
     <div class="opt-in-change-dialog" jslog=${VisualLogging8.dialog("ai-v2-opt-in-change-dialog")}>
@@ -9175,17 +9275,17 @@ var DEFAULT_VIEW8 = (input, _output, target) => {
           <devtools-icon name="smart-assistant" role="presentation"></devtools-icon>
         </div>
         <h1 tabindex="-1">
-          ${i18nString6(UIStrings6.title)}
+          ${i18nString7(UIStrings7.title)}
         </h1>
       </header>
       <main>
         <div class="item">
           <devtools-icon name="lightbulb-spark" role="presentation"></devtools-icon>
-          <div class="text">${i18nString6(UIStrings6.integrationPoint)}</div>
+          <div class="text">${i18nString7(UIStrings7.integrationPoint)}</div>
         </div>
         <div class="item">
           <devtools-icon name="flowsheet" role="presentation"></devtools-icon>
-          <div class="text">${i18nString6(UIStrings6.widgetPoint)}</div>
+          <div class="text">${i18nString7(UIStrings7.widgetPoint)}</div>
         </div>
         <div class="item">
           <devtools-icon name="google" role="presentation"></devtools-icon>
@@ -9198,17 +9298,17 @@ var DEFAULT_VIEW8 = (input, _output, target) => {
             @click=${input.onManageSettings}
             .jslogContext=${"ai-assistance-v2-opt-in.manage-settings"}
             .variant=${Buttons7.Button.Variant.OUTLINED}
-            .accessibleLabel=${i18nString6(UIStrings6.manageSettings)}
+            .accessibleLabel=${i18nString7(UIStrings7.manageSettings)}
           >
-            ${i18nString6(UIStrings6.manageSettings)}
+            ${i18nString7(UIStrings7.manageSettings)}
           </devtools-button>
           <devtools-button
             @click=${input.onGotIt}
             .jslogContext=${"ai-assistance-v2-opt-in.got-it"}
             .variant=${Buttons7.Button.Variant.PRIMARY}
-            .accessibleLabel=${i18nString6(UIStrings6.gotIt)}
+            .accessibleLabel=${i18nString7(UIStrings7.gotIt)}
           >
-            ${i18nString6(UIStrings6.gotIt)}
+            ${i18nString7(UIStrings7.gotIt)}
           </devtools-button>
         </div>
       </footer>
@@ -9240,7 +9340,7 @@ var OptInChangeDialog = class _OptInChangeDialog extends UI9.Widget.VBox {
   }
   static show(options) {
     const dialog3 = new UI9.Dialog.Dialog();
-    dialog3.setAriaLabel(i18nString6(UIStrings6.title));
+    dialog3.setAriaLabel(i18nString7(UIStrings7.title));
     dialog3.setOutsideClickCallback((event) => event.consume(true));
     dialog3.setCloseOnEscape(false);
     dialog3.setSizeBehavior(UI9.GlassPane.SizeBehavior.MEASURE_CONTENT);
@@ -9333,17 +9433,17 @@ var ExportConversation_exports = {};
 __export(ExportConversation_exports, {
   saveToDisk: () => saveToDisk
 });
-import * as Platform4 from "../../core/platform/platform.js";
+import * as Platform5 from "../../core/platform/platform.js";
 import * as TextUtils3 from "../../core/text_utils/text_utils.js";
 import * as Workspace3 from "../../models/workspace/workspace.js";
 async function saveToDisk(conversation) {
   const markdownContent = conversation.getConversationMarkdown();
   const contentData = new TextUtils3.ContentData.ContentData(markdownContent, false, "text/markdown");
-  const titleFormatted = Platform4.StringUtilities.toSnakeCase(conversation.title || "");
+  const titleFormatted = Platform5.StringUtilities.toSnakeCase(conversation.title || "");
   const prefix = "devtools_";
   const suffix = ".md";
   const maxTitleLength = 63 - prefix.length - suffix.length;
-  const truncatedTitle = titleFormatted ? Platform4.StringUtilities.truncateToCodeUnitLength(titleFormatted, maxTitleLength) : "";
+  const truncatedTitle = titleFormatted ? Platform5.StringUtilities.truncateToCodeUnitLength(titleFormatted, maxTitleLength) : "";
   const finalTitle = truncatedTitle || "conversation";
   const filename = `${prefix}${finalTitle}${suffix}`;
   await Workspace3.FileManager.FileManager.instance().save(filename, contentData, true);
@@ -9358,7 +9458,7 @@ var AI_ASSISTANCE_HELP = "https://developer.chrome.com/docs/devtools/ai-assistan
 var WALKTHROUGH_SIDEBAR_BREAKPOINT = 700;
 var WALKTHROUGH_SIDEBAR_INITIAL_WIDTH = 400;
 var PERMISSION_PROMPT_INPUT_PROTECTION_MS = 500;
-var UIStrings7 = {
+var UIStrings8 = {
   /**
    * @description AI assistance UI text for creating a new chat.
    */
@@ -9532,8 +9632,8 @@ var UIStringsNotTranslate7 = {
    */
   inputDisclaimerEnterpriseNoLogging: "Chat messages, data accessible for this site via DevTools panels and Web APIs, and items you select such as network requests, files, and performance traces are sent to Google. The content submitted to and generated by this feature won\u2019t be used to improve Google\u2019s AI models. This is an experimental AI feature and won\u2019t always get it right."
 };
-var str_7 = i18n21.i18n.registerUIStrings("panels/ai_assistance/AiAssistancePanel.ts", UIStrings7);
-var i18nString7 = i18n21.i18n.getLocalizedString.bind(void 0, str_7);
+var str_8 = i18n21.i18n.registerUIStrings("panels/ai_assistance/AiAssistancePanel.ts", UIStrings8);
+var i18nString8 = i18n21.i18n.getLocalizedString.bind(void 0, str_8);
 var lockedString8 = i18n21.i18n.lockedString;
 function selectedElementFilter(maybeNode) {
   if (maybeNode) {
@@ -9596,7 +9696,7 @@ async function getEmptyStateSuggestions(conversation) {
       ];
     }
     default:
-      Platform5.assertNever(conversation.type, "Unknown conversation type");
+      Platform6.assertNever(conversation.type, "Unknown conversation type");
   }
 }
 function createV2MarkdownRenderer(conversation) {
@@ -9656,8 +9756,8 @@ function toolbarView(input) {
     <div class="toolbar-container" role="toolbar" jslog=${VisualLogging9.toolbar()}>
       <devtools-toolbar class="freestyler-left-toolbar" role="presentation">
       ${input.showChatActions ? html15`<devtools-button
-          title=${i18nString7(UIStrings7.newChat)}
-          aria-label=${i18nString7(UIStrings7.newChat)}
+          title=${i18nString8(UIStrings8.newChat)}
+          aria-label=${i18nString8(UIStrings8.newChat)}
           .iconName=${"plus"}
           .jslogContext=${"freestyler.new-chat"}
           .variant=${Buttons8.Button.Variant.TOOLBAR}
@@ -9665,14 +9765,14 @@ function toolbarView(input) {
         <div class="toolbar-divider"></div>
         <devtools-menu-button
           .iconName=${"history"}
-          .accessibleLabel=${i18nString7(UIStrings7.history)}
+          .accessibleLabel=${i18nString8(UIStrings8.history)}
           .jslogContext=${"freestyler.history"}
           .populateMenuCall=${input.populateHistoryMenu}
         ></devtools-menu-button>` : Lit12.nothing}
         ${input.showActiveConversationActions ? html15`
           <devtools-button
-              title=${i18nString7(UIStrings7.deleteChat)}
-              aria-label=${i18nString7(UIStrings7.deleteChat)}
+              title=${i18nString8(UIStrings8.deleteChat)}
+              aria-label=${i18nString8(UIStrings8.deleteChat)}
               .iconName=${"bin"}
               .jslogContext=${"freestyler.delete"}
               .variant=${Buttons8.Button.Variant.TOOLBAR}
@@ -9682,21 +9782,21 @@ function toolbarView(input) {
       <devtools-toolbar class="freestyler-right-toolbar" role="presentation">
         <devtools-link
           class="toolbar-feedback-link"
-          title=${i18nString7(UIStrings7.sendFeedback)}
+          title=${i18nString8(UIStrings8.sendFeedback)}
           href=${AI_ASSISTANCE_SEND_FEEDBACK}
           jslogcontext=${"freestyler.send-feedback"}
-        >${i18nString7(UIStrings7.sendFeedback)}</devtools-link>
+        >${i18nString8(UIStrings8.sendFeedback)}</devtools-link>
         <div class="toolbar-divider"></div>
         <devtools-button
-          title=${i18nString7(UIStrings7.help)}
-          aria-label=${i18nString7(UIStrings7.help)}
+          title=${i18nString8(UIStrings8.help)}
+          aria-label=${i18nString8(UIStrings8.help)}
           .iconName=${"help"}
           .jslogContext=${"freestyler.help"}
           .variant=${Buttons8.Button.Variant.TOOLBAR}
           @click=${input.onHelpClick}></devtools-button>
         <devtools-button
-          title=${i18nString7(UIStrings7.settings)}
-          aria-label=${i18nString7(UIStrings7.settings)}
+          title=${i18nString8(UIStrings8.settings)}
+          aria-label=${i18nString8(UIStrings8.settings)}
           .iconName=${"gear"}
           .jslogContext=${"freestyler.settings"}
           .variant=${Buttons8.Button.Variant.TOOLBAR}
@@ -10497,7 +10597,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     if (markdown) {
       Host5.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(markdown);
       Snackbars4.Snackbar.Snackbar.show({
-        message: i18nString7(UIStrings7.responseCopiedToClipboard)
+        message: i18nString8(UIStrings8.responseCopiedToClipboard)
       });
     }
   }
@@ -10528,7 +10628,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
   }
   #getChatInputPlaceholder() {
     if (!this.#conversation) {
-      return i18nString7(UIStrings7.followTheSteps);
+      return i18nString8(UIStrings8.followTheSteps);
     }
     if (this.#conversation && this.#conversation.isBlockedByOrigin) {
       return lockedString8(UIStringsNotTranslate7.crossOriginError);
@@ -10560,7 +10660,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
   }
   #getDisclaimerText() {
     if (!this.#conversation || this.#conversation.isReadOnly) {
-      return i18nString7(UIStrings7.inputDisclaimerForEmptyState);
+      return i18nString8(UIStrings8.inputDisclaimerForEmptyState);
     }
     const loggingEnabled = Root4.Runtime.hostConfig.aidaAvailability?.enterprisePolicyValue !== Root4.Runtime.GenAiEnterprisePolicyValue.ALLOW_WITHOUT_LOGGING;
     if (loggingEnabled) {
@@ -10656,17 +10756,17 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     this.#isShowingConsentDialog = true;
     try {
       const noLogging = Root4.Runtime.hostConfig.aidaAvailability?.enterprisePolicyValue === Root4.Runtime.GenAiEnterprisePolicyValue.ALLOW_WITHOUT_LOGGING;
-      const headerText = i18nString7(UIStrings7.consentDialogHeader);
+      const headerText = i18nString8(UIStrings8.consentDialogHeader);
       const tosLink = html15`<devtools-link
         href="https://policies.google.com/terms"
         class="link"
         jslogcontext="terms-of-service"
-      >${i18nString7(UIStrings7.termsOfService)}</devtools-link>`;
+      >${i18nString8(UIStrings8.termsOfService)}</devtools-link>`;
       const privacyNoticeLink = html15`<devtools-link
         href="https://policies.google.com/privacy"
         class="link"
         jslogcontext="privacy-notice"
-      >${i18nString7(UIStrings7.privacyNotice)}</devtools-link>`;
+      >${i18nString8(UIStrings8.privacyNotice)}</devtools-link>`;
       const accepted = await Dialogs.FreDialog.FreDialog.show({
         header: {
           iconName: AiAssistanceModel8.AiUtils.getIconName(),
@@ -10674,7 +10774,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
         },
         ariaLabel: headerText,
         jslogContext: "ai-assistance-first-prompt-consent",
-        learnMoreButtonText: i18nString7(UIStrings7.consentDialogManageSettingsButton),
+        learnMoreButtonText: i18nString8(UIStrings8.consentDialogManageSettingsButton),
         closeOnLearnMore: true,
         onLearnMoreClick: () => {
           void UI10.ViewManager.ViewManager.instance().showView("chrome-ai");
@@ -10682,26 +10782,26 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
         reminderItems: [
           {
             iconName: "psychiatry",
-            content: i18nString7(UIStrings7.consentExperimentalFeatures)
+            content: i18nString8(UIStrings8.consentExperimentalFeatures)
           },
           {
             iconName: "google",
-            content: noLogging ? i18nString7(UIStrings7.consentSendsDataNoLogging) : i18nString7(UIStrings7.consentSendsData)
+            content: noLogging ? i18nString8(UIStrings8.consentSendsDataNoLogging) : i18nString8(UIStrings8.consentSendsData)
           },
           {
             iconName: "corporate-fare",
-            content: noLogging ? i18nString7(UIStrings7.consentDataCollectionNoLogging) : i18nString7(UIStrings7.consentDataCollection)
+            content: noLogging ? i18nString8(UIStrings8.consentDataCollectionNoLogging) : i18nString8(UIStrings8.consentDataCollection)
           },
           {
             iconName: "policy",
-            content: Lit12.i18nTemplate(str_7, UIStrings7.consentTermsOfServicePrivacyNotice, {
+            content: Lit12.i18nTemplate(str_8, UIStrings8.consentTermsOfServicePrivacyNotice, {
               PH1: tosLink,
               PH2: privacyNoticeLink
             })
           },
           {
             iconName: "gear",
-            content: i18nString7(UIStrings7.consentDisableAnytime)
+            content: i18nString8(UIStrings8.consentDisableAnytime)
           }
         ]
       });
@@ -10831,13 +10931,13 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     }
     const historyEmpty = contextMenu.defaultSection().items.length === 0;
     if (historyEmpty) {
-      contextMenu.defaultSection().appendItem(i18nString7(UIStrings7.noPastConversations), () => {
+      contextMenu.defaultSection().appendItem(i18nString8(UIStrings8.noPastConversations), () => {
       }, {
         disabled: true
       });
     }
     contextMenu.footerSection().appendItem(
-      i18nString7(UIStrings7.clearChatHistory),
+      i18nString8(UIStrings8.clearChatHistory),
       () => {
         void AiAssistanceModel8.AiHistoryStorage.AiHistoryStorage.instance().deleteAll();
       },
@@ -10860,7 +10960,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
     }
     void AiAssistanceModel8.AiHistoryStorage.AiHistoryStorage.instance().deleteHistoryEntry(this.#conversation.id);
     this.#updateConversationState();
-    UI10.ARIAUtils.LiveAnnouncer.alert(i18nString7(UIStrings7.chatDeleted));
+    UI10.ARIAUtils.LiveAnnouncer.alert(i18nString8(UIStrings8.chatDeleted));
   }
   async #onExportConversationClick() {
     if (!this.#conversation) {
@@ -10878,7 +10978,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
   #handleNewChatRequest() {
     this.#textInputValue = "";
     this.#updateConversationState();
-    UI10.ARIAUtils.LiveAnnouncer.alert(i18nString7(UIStrings7.newChatCreated));
+    UI10.ARIAUtils.LiveAnnouncer.alert(i18nString8(UIStrings8.newChatCreated));
   }
   #cancel() {
     const abortController = this.#runAbortController;
@@ -11071,7 +11171,7 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
       let announcedAnswerLoading = false;
       let announcedAnswerReady = false;
       for await (const data of items) {
-        const toolNameForLogging = "toolName" in data && data.toolName !== void 0 ? Platform5.StringUtilities.toKebabCase(data.toolName) : void 0;
+        const toolNameForLogging = "toolName" in data && data.toolName !== void 0 ? Platform6.StringUtilities.toKebabCase(data.toolName) : void 0;
         switch (data.type) {
           case AiAssistanceModel8.AiAgent.ResponseType.USER_QUERY: {
             this.#messages.push({
@@ -11244,6 +11344,9 @@ var AiAssistancePanel = class _AiAssistancePanel extends UI10.Panel.Panel {
           }
           case AiAssistanceModel8.AiAgent.ResponseType.ERROR: {
             systemMessage.error = data.error;
+            if (data.validationUrl && !this.#conversation?.isReadOnly) {
+              systemMessage.validationUrl = data.validationUrl;
+            }
             if (AiAssistanceModel8.AiUtils.isAiV2Enabled() && !this.#conversation?.isReadOnly && data.error !== AiAssistanceModel8.AiAgent.ErrorType.ABORT) {
               void VisualLogging9.logFunctionCall("ai-v2-error", data.error);
             }

@@ -1,5 +1,5 @@
 import * as Host from '../../../core/host/host.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StepAction, type ToolArgs, ToolName } from './Tool.js';
 /**
  * Formats a `ContentDataOrError.error` string (from `UISourceCode#requestContentData()`
  * or `UISourceCode#loadError()`) and appends recovery guidance when Chromium did not
@@ -27,7 +27,7 @@ export declare class GetSourceContentTool implements DataTool<GetSourceContentAr
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof GetSourceContentArgs>;
     displayInfoFromArgs(args: GetSourceContentArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     handler(args: GetSourceContentArgs, context: BaseToolCapability & OriginLockCapability): Promise<DataHandlerResult<{
         content: string;

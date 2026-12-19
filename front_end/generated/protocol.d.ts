@@ -1191,6 +1191,7 @@ export declare namespace Audits {
         ResponseWasBlockedByORB = "ResponseWasBlockedByORB",
         NavigationEntryMarkedSkippable = "NavigationEntryMarkedSkippable",
         BackUINavigationWouldSkipAd = "BackUINavigationWouldSkipAd",
+        AdScriptMainFrameNavigation = "AdScriptMainFrameNavigation",
         AutofillAndManualTextPolicyControlledFeaturesInfo = "AutofillAndManualTextPolicyControlledFeaturesInfo",
         AutofillPolicyControlledFeatureInfo = "AutofillPolicyControlledFeatureInfo",
         ManualTextPolicyControlledFeatureInfo = "ManualTextPolicyControlledFeatureInfo",
@@ -1213,6 +1214,7 @@ export declare namespace Audits {
         violatingNodeId?: DOM.BackendNodeId;
         violatingNodeAttribute?: string;
         request?: AffectedRequest;
+        sourceCodeLocation?: SourceCodeLocation;
     }
     /**
      * This issue tracks information needed to print a deprecation message.
@@ -14291,6 +14293,21 @@ export declare namespace Page {
          * navigations when a new window context is created.
          */
         contentSecurityPolicy?: string;
+        /**
+         * If true, creates a sandbox world instead of a regular isolated world.
+         * This parameter is a prototype.
+         * The global object of a sandbox world is a plain object. It has the
+         * ECMAScript built-ins, `console`, and a `document` property. `document` is
+         * a read-only view of the DOM of the main world. The world has no `window`,
+         * no other Web API, and no network access.
+         * Each call creates a new world. The command fails if `grantUniveralAccess`
+         * is true or if `contentSecurityPolicy` is set.
+         * `Runtime.executionContextCreated` reports the world with `auxData.type`
+         * equal to `sandbox`.
+         * A navigation that creates a new window destroys the world. The client
+         * must then create the world again.
+         */
+        sandboxWorld?: boolean;
     }
     interface CreateIsolatedWorldResponse extends ProtocolResponseWithError {
         /**
@@ -16856,6 +16873,14 @@ export declare namespace SystemInfo {
          */
         cpuTime: number;
     }
+    /**
+     * Scrollbar type of `Emulation.setDeviceMetricsOverride`.
+     */
+    const enum ScrollbarType {
+        Overlay = "overlay",
+        Classic = "classic",
+        Default = "default"
+    }
     interface GetInfoResponse extends ProtocolResponseWithError {
         /**
          * Information about the GPUs on the system.
@@ -16882,6 +16907,9 @@ export declare namespace SystemInfo {
     }
     interface GetFeatureStateResponse extends ProtocolResponseWithError {
         featureEnabled: boolean;
+    }
+    interface GetSupportedScrollbarTypesResponse extends ProtocolResponseWithError {
+        scrollbarTypes: ScrollbarType[];
     }
     interface GetProcessInfoResponse extends ProtocolResponseWithError {
         /**

@@ -8,11 +8,13 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as NetworkForward from '../../panels/network/forward/forward.js';
+import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { Directives, html, nothing, render } from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as NetworkComponents from './components/components.js';
 import { EventSourceMessagesView } from './EventSourceMessagesView.js';
+import networkItemViewStyles from './networkItemView.css.js';
 import { RequestCookiesView } from './RequestCookiesView.js';
 import { RequestDeviceBoundSessionsView, } from './RequestDeviceBoundSessionsView.js';
 import { RequestHeadersView } from './RequestHeadersView.js';
@@ -157,13 +159,95 @@ const UIStrings = {
      * by DevTools.
      */
     responseIsOverridden: 'This response is overridden by DevTools',
+    /**
+     * @description Tooltip and accessible label for the toolbar toggle button in
+     * the request details tab bar of the Network panel that displays the request
+     * payload alongside the response.
+     */
+    showPayloadAlongsideResponse: 'Show payload alongside response',
+    /**
+     * @description Tooltip and accessible label for the toolbar toggle button in
+     * the request details tab bar of the Network panel that exits the split
+     * payload and response view.
+     */
+    hidePayloadAlongsideResponse: 'Hide split payload view',
 };
 const str_ = i18n.i18n.registerUIStrings('panels/network/NetworkItemView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 export const DEFAULT_VIEW = (input, output, target) => {
     const shouldRenderTab = (tabId) => input.selectedTab === tabId || Boolean(input.visitedTabs?.has(tabId));
+    const splitToggleTitle = input.splitPayloadAndResponse ? i18nString(UIStrings.hidePayloadAlongsideResponse) :
+        i18nString(UIStrings.showPayloadAlongsideResponse);
+    const renderSplitPane = (responseLabel, responseContent) => 
+    // clang-format off
+    html `
+        <devtools-split-view
+          class="network-item-payload-split flex-auto"
+          direction="auto"
+          sidebar-position="first"
+          name="network-item-payload-split"
+          sidebar-initial-size="0.5">
+          <div slot="sidebar" role="region" class="vbox flex-auto network-item-split-pane"
+               aria-label=${i18nString(UIStrings.payload)}>
+            <div class="network-item-split-pane-header">${i18nString(UIStrings.payload)}</div>
+            <div class="vbox flex-auto network-item-split-pane-body">
+              ${widget(RequestPayloadView, { request: input.request })}
+            </div>
+          </div>
+          <div slot="main" role="region" class="vbox flex-auto network-item-split-pane"
+               aria-label=${responseLabel}>
+            <div class="network-item-split-pane-header">${responseLabel}</div>
+            <div class="vbox flex-auto network-item-split-pane-body">
+              ${responseContent}
+            </div>
+          </div>
+        </devtools-split-view>
+      `;
+    // clang-format on
+    const renderResponseWidget = () => 
+    // clang-format off
+    html `
+        <devtools-widget
+          ${widget(RequestResponseView, { request: input.request })}
+          ${widgetRef(RequestResponseView, w => { output.revealResponseBody = w.revealPosition.bind(w); })}>
+        </devtools-widget>
+      `;
+    // clang-format on
+    const renderPayloadTabContent = () => {
+        if (input.splitPayloadAndResponse) {
+            if (input.selectedTab !== "payload" /* NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD */) {
+                return nothing;
+            }
+            if (input.splitResponseTab === "response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */) {
+                return renderSplitPane(i18nString(UIStrings.response), html `${widget(RequestResponseView, { request: input.request })}`);
+            }
+            return renderSplitPane(i18nString(UIStrings.preview), html `${widget(RequestPreviewView, { request: input.request })}`);
+        }
+        return shouldRenderTab("payload" /* NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD */) ?
+            html `${widget(RequestPayloadView, { request: input.request })}` :
+            nothing;
+    };
+    const renderPreviewTabContent = () => {
+        if (input.splitPayloadAndResponse) {
+            return input.selectedTab === "preview" /* NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW */ ?
+                renderSplitPane(i18nString(UIStrings.preview), html `${widget(RequestPreviewView, { request: input.request })}`) :
+                nothing;
+        }
+        return shouldRenderTab("preview" /* NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW */) ?
+            html `${widget(RequestPreviewView, { request: input.request })}` :
+            nothing;
+    };
+    const renderResponseTabContent = () => {
+        if (input.splitPayloadAndResponse) {
+            return input.selectedTab === "response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */ ?
+                renderSplitPane(i18nString(UIStrings.response), renderResponseWidget()) :
+                nothing;
+        }
+        return shouldRenderTab("response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */) ? renderResponseWidget() : nothing;
+    };
     // clang-format off
     render(html `
+    <style>${networkItemViewStyles}</style>
     <devtools-tabbed-pane
       class="network-item-view flex-auto vbox"
       .headerJslog=${`${VisualLogging.toolbar('request-details').track({
@@ -177,6 +261,24 @@ export const DEFAULT_VIEW = (input, output, target) => {
       <devtools-toolbar class="tabbed-pane-left-toolbar" slot="left">
         <dt-close-button style="margin: 0 5px;" @click=${input.onClose}></dt-close-button>
       </devtools-toolbar>
+      ${input.showSplitToggle ? html `
+        <devtools-toolbar class="tabbed-pane-right-toolbar" slot="right">
+          <devtools-button
+            .data=${{
+        variant: "icon_toggle" /* Buttons.Button.Variant.ICON_TOGGLE */,
+        toggleType: "primary-toggle" /* Buttons.Button.ToggleType.PRIMARY */,
+        iconName: 'left-panel-open',
+        toggledIconName: 'left-panel-close',
+        toggled: input.splitPayloadAndResponse,
+        toggleOnClick: false,
+        title: splitToggleTitle,
+        accessibleLabel: splitToggleTitle,
+        jslogContext: 'split-payload-response',
+    }}
+            @click=${input.onToggleSplitPayloadAndResponse}>
+          </devtools-button>
+        </devtools-toolbar>
+      ` : nothing}
       ${input.isDirectSocket ? html `
         <div
           id=${"direct-socket-connection" /* NetworkForward.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CONNECTION */}
@@ -213,8 +315,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
           label=${i18nString(UIStrings.payload)}
           tab-tooltip=${i18nString(UIStrings.payload)}
           ?selected=${Directives.live(input.selectedTab === "payload" /* NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD */)}>
-          ${shouldRenderTab("payload" /* NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD */) ?
-        widget(RequestPayloadView, { request: input.request }) : nothing}
+          ${renderPayloadTabContent()}
         </div>
       ` : nothing}
       ${input.isWebSocket ? html `
@@ -252,12 +353,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
           label=${i18nString(UIStrings.response)}
           tab-tooltip=${i18nString(UIStrings.rawResponseData)}
           ?selected=${Directives.live(input.selectedTab === "response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */)}>
-          ${shouldRenderTab("response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */) ? html `
-            <devtools-widget
-              ${widget(RequestResponseView, { request: input.request })}
-              ${widgetRef(RequestResponseView, w => { output.revealResponseBody = w.revealPosition.bind(w); })}>
-            </devtools-widget>
-          ` : nothing}
+          ${renderResponseTabContent()}
         </div>
       ` : html `
         <div
@@ -266,8 +362,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
           label=${i18nString(UIStrings.preview)}
           tab-tooltip=${i18nString(UIStrings.responsePreview)}
           ?selected=${Directives.live(input.selectedTab === "preview" /* NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW */)}>
-          ${shouldRenderTab("preview" /* NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW */) ?
-        widget(RequestPreviewView, { request: input.request }) : nothing}
+          ${renderPreviewTabContent()}
         </div>
         ${input.hasSignedExchangeErrors ? html `
           <devtools-icon slot=${`icon-${"preview" /* NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW */}`} class="small" name="cross-circle-filled"
@@ -279,12 +374,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
           label=${i18nString(UIStrings.response)}
           tab-tooltip=${i18nString(UIStrings.rawResponseData)}
           ?selected=${Directives.live(input.selectedTab === "response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */)}>
-          ${shouldRenderTab("response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */) ? html `
-            <devtools-widget
-              ${widget(RequestResponseView, { request: input.request })}
-              ${widgetRef(RequestResponseView, w => { output.revealResponseBody = w.revealPosition.bind(w); })}>
-            </devtools-widget>
-          ` : nothing}
+          ${renderResponseTabContent()}
         </div>
         ${input.hasOverriddenContent ? html `
           <div slot=${`suffix-${"response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */}`} class="status-dot"
@@ -359,10 +449,12 @@ export class NetworkItemView extends UI.Widget.VBox {
     #request;
     #calculator;
     #resourceViewTabSetting;
+    #splitPayloadAndResponseSetting;
     #view;
     #viewOutput = {};
     #visitedTabs = new Set();
     #selectedTab = "headers-component" /* NetworkForward.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT */;
+    #lastSplitResponseTab = "preview" /* NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW */;
     #hasPayload = false;
     #lastSelectionRevision;
     constructor(requestOrElement, calculatorOrView, initialTab, view = DEFAULT_VIEW) {
@@ -393,7 +485,13 @@ export class NetworkItemView extends UI.Widget.VBox {
         this.#calculator = calculator;
         const firstTab = request.resourceType() === Common.ResourceType.resourceTypes.DirectSocket ? "direct-socket-connection" /* NetworkForward.UIRequestLocation.UIRequestTabs.DIRECT_SOCKET_CONNECTION */ : "headers-component" /* NetworkForward.UIRequestLocation.UIRequestTabs.HEADERS_COMPONENT */;
         this.#resourceViewTabSetting = Common.Settings.Settings.instance().createSetting('resource-view-tab', firstTab);
+        this.#splitPayloadAndResponseSetting =
+            Common.Settings.Settings.instance().createSetting('network-item-view-split-payload-response', false);
         this.#selectedTab = initialTab || this.#resourceViewTabSetting.get();
+        if (this.#selectedTab === "preview" /* NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW */ ||
+            this.#selectedTab === "response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */) {
+            this.#lastSplitResponseTab = this.#selectedTab;
+        }
         this.#hasPayload = Boolean(request.queryParameters);
         if (this.isShowing() && requestChanged) {
             this.#attachRequestListeners();
@@ -472,6 +570,15 @@ export class NetworkItemView extends UI.Widget.VBox {
         const selectedTab = availableTabs.has(this.#selectedTab) ? this.#selectedTab : firstTab;
         this.#visitedTabs.add(selectedTab);
         const trustTokenResult = this.#request.trustTokenOperationDoneEvent();
+        const canSplitPayload = this.#hasPayload && !isWebSocket && !isDirectSocket;
+        const isSplitCompatibleTab = selectedTab === "payload" /* NetworkForward.UIRequestLocation.UIRequestTabs.PAYLOAD */ ||
+            selectedTab === "preview" /* NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW */ ||
+            selectedTab === "response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */;
+        const showSplitToggle = canSplitPayload && isSplitCompatibleTab;
+        const splitPayloadAndResponse = canSplitPayload && Boolean(this.#splitPayloadAndResponseSetting?.get());
+        const splitResponseTab = isEventStream || selectedTab === "response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */ ? "response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */ :
+            selectedTab === "preview" /* NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW */ ? "preview" /* NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW */ :
+                this.#lastSplitResponseTab;
         this.#view({
             request: this.#request,
             calculator: this.#calculator,
@@ -490,12 +597,26 @@ export class NetworkItemView extends UI.Widget.VBox {
             hasOverriddenHeaders: this.#request.hasOverriddenHeaders(),
             hasSignedExchangeErrors: Boolean(this.#request.signedExchangeInfo()?.errors?.length),
             hasOverriddenContent: this.#request.hasOverriddenContent,
+            showSplitToggle,
+            splitPayloadAndResponse,
+            splitResponseTab,
             onTabSelect: tabId => {
                 if (this.#selectedTab !== tabId) {
                     this.#selectedTab = tabId;
+                    if (tabId === "preview" /* NetworkForward.UIRequestLocation.UIRequestTabs.PREVIEW */ ||
+                        tabId === "response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */) {
+                        this.#lastSplitResponseTab = tabId;
+                    }
                     this.#resourceViewTabSetting?.set(tabId);
                     this.requestUpdate();
                 }
+            },
+            onToggleSplitPayloadAndResponse: () => {
+                if (!this.#splitPayloadAndResponseSetting) {
+                    return;
+                }
+                this.#splitPayloadAndResponseSetting.set(!this.#splitPayloadAndResponseSetting.get());
+                this.requestUpdate();
             },
             onClose: () => {
                 if (UI.ActionRegistry.ActionRegistry.instance().hasAction('network.hide-request-details')) {
@@ -528,6 +649,7 @@ export class NetworkItemView extends UI.Widget.VBox {
     }
     async revealResponseBody(position) {
         this.#selectedTab = "response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */;
+        this.#lastSplitResponseTab = "response" /* NetworkForward.UIRequestLocation.UIRequestTabs.RESPONSE */;
         this.performUpdate();
         await this.#viewOutput.revealResponseBody?.(position);
     }

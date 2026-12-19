@@ -103,8 +103,8 @@ const SUGGEST_FOLLOW_UPS_PREMATURE_RESULT = 'Ignored: call suggestFollowUps only
  * ## Saved history
  *
  * `AiConversation` saves every event except `CONTEXT_CHANGE` and partial
- * `ANSWER`s. `AiConversation#serialize()` removes `confirm`, images and
- * widgets, and redacts the `ACTION` output of tools annotated with
+ * `ANSWER`s. `AiConversation#serialize()` removes `confirm`, `validationUrl`,
+ * images and widgets, and redacts the `ACTION` output of tools annotated with
  * `REDACT_FROM_HISTORY`. Saved data has no version field, so new fields must
  * be optional.
  *
@@ -142,6 +142,7 @@ export var ErrorType;
     ErrorType["CROSS_ORIGIN"] = "cross-origin";
     ErrorType["QUOTA"] = "quota";
     ErrorType["PAYLOAD_TOO_LARGE"] = "payload-too-large";
+    ErrorType["VALIDATION_REQUIRED"] = "validation-required";
 })(ErrorType || (ErrorType = {}));
 export var MultimodalInputType;
 (function (MultimodalInputType) {
@@ -567,11 +568,13 @@ export class AiAgent {
             catch (err) {
                 debugLog('Error calling the AIDA API', err);
                 const error = aidaErrorToErrorType(err);
-                if (isLastStep && error !== "abort" /* ErrorType.ABORT */ && error !== "block" /* ErrorType.BLOCK */) {
+                if (isLastStep && error !== "abort" /* ErrorType.ABORT */ && error !== "block" /* ErrorType.BLOCK */ &&
+                    error !== "validation-required" /* ErrorType.VALIDATION_REQUIRED */) {
                     yield this.#commitAndCreateMaxStepsError(runEntries, request.current_message);
                 }
                 else {
-                    yield this.#createErrorResponse(error);
+                    const validationUrl = err instanceof Host.AidaClient.AidaValidationRequiredError ? err.validationUrl : undefined;
+                    yield this.#createErrorResponse(error, validationUrl);
                 }
                 break;
             }
@@ -825,7 +828,6 @@ export class AiAgent {
                 callId,
                 output: error,
                 canceled: false,
-                toolName: name,
             };
             return { error };
         }
@@ -833,8 +835,7 @@ export class AiAgent {
         let action;
         if (call.displayInfoFromArgs) {
             const { title, thought, action: callAction } = call.displayInfoFromArgs(args);
-            action =
-                typeof callAction === 'string' ? (callAction ? { kind: 'call', code: callAction } : undefined) : callAction;
+            action = callAction;
             if (title) {
                 yield {
                     type: "title" /* ResponseType.TITLE */,
@@ -902,6 +903,7 @@ export class AiAgent {
             throw new CrossOriginError();
         }
         if ('requiresApproval' in result) {
+            action = result.action ?? action;
             if (action) {
                 yield {
                     type: "action" /* ResponseType.ACTION */,
@@ -1035,7 +1037,7 @@ export class AiAgent {
             }
         }
     }
-    #createErrorResponse(error) {
+    #createErrorResponse(error, validationUrl) {
         // MAX_STEPS runs commit their history before yielding this error, so preserve subclass caches for follow-up requests.
         if (error !== "max-steps" /* ErrorType.MAX_STEPS */) {
             this.clearCache();
@@ -1046,6 +1048,7 @@ export class AiAgent {
         return {
             type: "error" /* ResponseType.ERROR */,
             error,
+            ...(validationUrl ? { validationUrl } : {}),
         };
     }
 }
@@ -1167,6 +1170,9 @@ export function aidaErrorToErrorType(err) {
     }
     if (err instanceof Host.AidaClient.AidaPayloadTooLargeError) {
         return "payload-too-large" /* ErrorType.PAYLOAD_TOO_LARGE */;
+    }
+    if (err instanceof Host.AidaClient.AidaValidationRequiredError) {
+        return "validation-required" /* ErrorType.VALIDATION_REQUIRED */;
     }
     return "unknown" /* ErrorType.UNKNOWN */;
 }

@@ -25,7 +25,14 @@ export type View = (input: ViewInput, output: undefined, target: HTMLElement) =>
 export declare const DEFAULT_SUMMARY_TOOLBAR_VIEW: View;
 export declare class AiCodeCompletionSummaryToolbar extends UI.Widget.Widget {
     #private;
-    constructor(props: AiCodeCompletionSummaryToolbarProps, view?: View);
+    constructor(propsOrElement?: AiCodeCompletionSummaryToolbarProps | HTMLElement, view?: View);
+    set disclaimerTooltipId(value: string | undefined);
+    set spinnerTooltipId(value: string | undefined);
+    set citationsTooltipId(value: string);
+    set hasTopBorder(value: boolean);
+    set disclaimerTextVariant(value: TextEditor.AiCodeCompletionDisclaimer.DisclaimerTextVariant | undefined);
+    set loading(loading: boolean);
+    set citations(citations: ReadonlySet<string>);
     setLoading(loading: boolean): void;
     updateCitations(citations: string[]): void;
     clearCitations(): void;

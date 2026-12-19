@@ -1,5 +1,5 @@
 import * as Host from '../../../core/host/host.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StepAction, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
 /**
  * Arguments for resolving a DevTools node path to a backend node ID.
  */
@@ -33,7 +33,7 @@ export declare class ResolveDevtoolsNodePathTool implements DataTool<ResolveDevt
     displayInfoFromArgs(params: ResolveDevtoolsNodePathArgs): {
         title: string;
         thought: string;
-        action: string;
+        action: StepAction;
     };
     /**
      * Handles the resolution request.

@@ -2,6 +2,7 @@ import '../../ui/legacy/legacy.js';
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import type * as WebMCP from '../../models/web_mcp/web_mcp.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { ApplicationPanelSidebar } from './ApplicationPanelSidebar.js';
 import type { StorageMetadataView } from './components/components.js';
@@ -56,4 +57,7 @@ export declare class AttemptViewWithFilterRevealer implements Common.Revealer.Re
 }
 export declare class StorageBucketRevealer implements Common.Revealer.Revealer<StorageMetadataView.StorageBucketRevealInfo> {
     reveal(revealInfo: StorageMetadataView.StorageBucketRevealInfo): Promise<void>;
+}
+export declare class WebMCPToolRevealer implements Common.Revealer.Revealer<WebMCP.WebMCPModel.Tool> {
+    reveal(tool: WebMCP.WebMCPModel.Tool): Promise<void>;
 }

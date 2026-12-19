@@ -28,7 +28,7 @@ export class ListCookiesTool {
     displayInfoFromArgs(args) {
         return {
             title: lockedString('Reading cookies'),
-            action: `listCookies(${JSON.stringify(args?.origins ?? [])})`,
+            action: { kind: 'call', code: `listCookies(${JSON.stringify(args?.origins ?? [])})` },
         };
     }
     async handler(args, context) {

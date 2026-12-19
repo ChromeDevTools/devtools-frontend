@@ -1,5 +1,5 @@
 import * as Host from '../../../core/host/host.js';
-import { type BaseToolCapability, type DataHandlerResult, type DataTool, type LighthouseReportCapability, PermissionPrompt, type ToolArgs, ToolName } from './Tool.js';
+import { type BaseToolCapability, type DataHandlerResult, type DataTool, type LighthouseReportCapability, PermissionPrompt, type StepAction, type ToolArgs, ToolName } from './Tool.js';
 export interface GetLighthouseAuditsArgs extends ToolArgs {
     categoryId: string;
 }
@@ -12,7 +12,7 @@ export declare class GetLighthouseAuditsTool implements DataTool<GetLighthouseAu
     readonly parameters: Host.AidaClient.FunctionObjectParam<keyof GetLighthouseAuditsArgs>;
     displayInfoFromArgs(params: GetLighthouseAuditsArgs): {
         title: string;
-        action: string;
+        action: StepAction;
     };
     handler(params: GetLighthouseAuditsArgs, context: BaseToolCapability & LighthouseReportCapability): Promise<DataHandlerResult<{
         audits: string;

@@ -49,6 +49,8 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
+    "../../../../../scripts/gn_deps_verifier/checks/gn_rules.ts",
+    "../../../../../scripts/gn_deps_verifier/checks/orphan_test_manifest.ts",
     "../../../../../scripts/gn_deps_verifier/cli.ts",
     "../../../../../scripts/gn_deps_verifier/extractors/gn_ast_extractor.ts",
     "../../../../../scripts/gn_deps_verifier/extractors/typescript_analyzer.ts",
@@ -57,6 +59,8 @@
     "../../../../../scripts/gn_deps_verifier/gn_ast/gn_ast_factory.ts",
     "../../../../../scripts/gn_deps_verifier/gn_ast/gn_ast_types.ts",
     "../../../../../scripts/gn_deps_verifier/gn_ast/gn_ast_visitor.ts",
+    "../../../../../scripts/gn_deps_verifier/tests/checks/gn_rules.test.ts",
+    "../../../../../scripts/gn_deps_verifier/tests/checks/orphan_test_manifest.test.ts",
     "../../../../../scripts/gn_deps_verifier/tests/extractors/gn_ast_extractor.test.ts",
     "../../../../../scripts/gn_deps_verifier/tests/extractors/typescript_analyzer.test.ts",
     "../../../../../scripts/gn_deps_verifier/tests/extractors/typescript_import.test.ts",

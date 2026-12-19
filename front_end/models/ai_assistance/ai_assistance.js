@@ -1159,6 +1159,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
+    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -3223,6 +3224,12 @@ var SystemInfo;
     ImageType2["Webp"] = "webp";
     ImageType2["Unknown"] = "unknown";
   })(ImageType = SystemInfo2.ImageType || (SystemInfo2.ImageType = {}));
+  let ScrollbarType;
+  ((ScrollbarType2) => {
+    ScrollbarType2["Overlay"] = "overlay";
+    ScrollbarType2["Classic"] = "classic";
+    ScrollbarType2["Default"] = "default";
+  })(ScrollbarType = SystemInfo2.ScrollbarType || (SystemInfo2.ScrollbarType = {}));
 })(SystemInfo || (SystemInfo = {}));
 var Target;
 ((Target2) => {
@@ -4592,9 +4599,17 @@ __export(Tool_exports, {
   isOriginAllowedByLock: () => isOriginAllowedByLock,
   resolveLiveTargetForOriginLock: () => resolveLiveTargetForOriginLock,
   resolveOriginFromLock: () => resolveOriginFromLock,
-  resolveTargetSecurityOrigin: () => resolveTargetSecurityOrigin
+  resolveTargetSecurityOrigin: () => resolveTargetSecurityOrigin,
+  sanitizePageToolName: () => sanitizePageToolName
 });
+import * as Platform4 from "../../core/platform/platform.js";
 import * as SDK5 from "../../core/sdk/sdk.js";
+var CONTROL_AND_BIDI_CHARACTERS = /[\p{Cc}\p{Bidi_Control}]/gu;
+var MAX_PAGE_TOOL_NAME_LENGTH = 128;
+function sanitizePageToolName(name) {
+  const cleaned = name.replace(CONTROL_AND_BIDI_CHARACTERS, "");
+  return cleaned.length <= MAX_PAGE_TOOL_NAME_LENGTH ? cleaned : Platform4.StringUtilities.truncateToCodeUnitLength(cleaned, MAX_PAGE_TOOL_NAME_LENGTH - 1) + "\u2026";
+}
 function isOriginAllowedByLock(originLock, targetOrigin) {
   if (originLock.status !== "ESTABLISHED_ORIGIN") {
     return false;
@@ -4710,7 +4725,7 @@ __export(ExecuteJavaScript_exports, {
 });
 import * as Host2 from "../../core/host/host.js";
 import * as i18n3 from "../../core/i18n/i18n.js";
-import * as Platform4 from "../../core/platform/platform.js";
+import * as Platform5 from "../../core/platform/platform.js";
 import * as Root2 from "../../core/root/root.js";
 var lockedString2 = i18n3.i18n.lockedString;
 var MAX_LINES = 50;
@@ -4762,7 +4777,7 @@ function describeSizeLimitViolations(code) {
   if (longLines.length > 0) {
     violations.push(`- Lines longer than ${MAX_LINE_LENGTH} characters. Break them into shorter lines, for example by splitting long strings or selectors with concatenation, or by putting arguments on separate lines:`);
     for (const { lineNumber, line } of longLines.slice(0, MAX_LONG_LINES_REPORTED)) {
-      const preview = Platform4.StringUtilities.trimEndWithMaxLength(line.trimStart(), LONG_LINE_PREVIEW_LENGTH);
+      const preview = Platform5.StringUtilities.trimEndWithMaxLength(line.trimStart(), LONG_LINE_PREVIEW_LENGTH);
       violations.push(`  - Line ${lineNumber} is ${line.length} characters: \`${preview}\``);
     }
     const unreportedCount = longLines.length - MAX_LONG_LINES_REPORTED;
@@ -5097,7 +5112,10 @@ var GetCookieValuesTool = class {
   displayInfoFromArgs(args) {
     return {
       title: lockedString3("Reading cookie values and metadata"),
-      action: `getCookieValues(${JSON.stringify(args?.cookieNames ?? [])}, ${JSON.stringify(args?.origins ?? [])})`
+      action: {
+        kind: "call",
+        code: `getCookieValues(${JSON.stringify(args?.cookieNames ?? [])}, ${JSON.stringify(args?.origins ?? [])})`
+      }
     };
   }
   async handler(args, context, options) {
@@ -5541,7 +5559,7 @@ var GetDetailedCallTreeTool = class {
   displayInfoFromArgs(params) {
     return {
       title: lockedString4(UIStringsNotTranslate.lookingAtCallTree),
-      action: `getDetailedCallTree('${params.eventKey}')`
+      action: { kind: "call", code: `getDetailedCallTree('${params.eventKey}')` }
     };
   }
   async handler(params, capabilities) {
@@ -5621,7 +5639,7 @@ var GetElementAccessibilityDetailsTool = class {
     return {
       title: "Reading accessibility details",
       thought: params.explanation,
-      action: `getElementAccessibilityDetails(${params.element})`
+      action: { kind: "call", code: `getElementAccessibilityDetails(${params.element})` }
     };
   }
   /**
@@ -5710,7 +5728,7 @@ __export(PerformanceTraceFormatter_exports, {
   PerformanceTraceFormatter: () => PerformanceTraceFormatter,
   formatEventForAI: () => formatEventForAI
 });
-import * as Platform5 from "../../core/platform/platform.js";
+import * as Platform6 from "../../core/platform/platform.js";
 import * as CrUXManager from "../crux-manager/crux-manager.js";
 import * as Trace4 from "../trace/trace.js";
 
@@ -6292,7 +6310,7 @@ function formatExtensionEntryProperties(entry) {
     return null;
   }
   const formatted = Array.from(props, ([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ");
-  const body = Platform5.StringUtilities.trimEndWithMaxLength(formatted, MAX_EXTENSION_ENTRY_PROPERTIES_LENGTH);
+  const body = Platform6.StringUtilities.trimEndWithMaxLength(formatted, MAX_EXTENSION_ENTRY_PROPERTIES_LENGTH);
   return `{${body}}`;
 }
 function formatTopExtensionEntries(entries) {
@@ -7294,6 +7312,15 @@ function formatEventForAI(event) {
       args: {
         ...event.args,
         snapshot: "<redacted base64 image data>"
+      }
+    });
+  }
+  if (Trace4.Types.Events.isVideoScreenshot(event)) {
+    return JSON.stringify({
+      ...event,
+      args: {
+        ...event.args,
+        av1_chunk: "<redacted base64 video data>"
       }
     });
   }
@@ -8382,7 +8409,7 @@ var GetInsightDetailsTool = class {
   displayInfoFromArgs(params) {
     return {
       title: lockedString5(`Investigating insight ${params.insightName}`),
-      action: `getInsightDetails('${params.insightSetId}', '${params.insightName}')`
+      action: { kind: "call", code: `getInsightDetails('${params.insightSetId}', '${params.insightName}')` }
     };
   }
   async #generateDOMTreeWidget(insight, insightSet, target) {
@@ -8517,7 +8544,7 @@ var GetLighthouseAuditsTool = class {
   displayInfoFromArgs(params) {
     return {
       title: `Getting Lighthouse audits for ${params.categoryId}`,
-      action: `getLighthouseAudits('${params.categoryId}')`
+      action: { kind: "call", code: `getLighthouseAudits('${params.categoryId}')` }
     };
   }
   async handler(params, context) {
@@ -8575,7 +8602,7 @@ var GetNetworkRequestDetailsTool = class {
   displayInfoFromArgs(args) {
     return {
       title: lockedString6(UIStringsNotTranslate2.gettingNetworkRequestDetails),
-      action: `getNetworkRequestDetails(${args.id})`
+      action: { kind: "call", code: `getNetworkRequestDetails(${args.id})` }
     };
   }
   /**
@@ -8722,7 +8749,7 @@ __export(ListSources_exports, {
 });
 import * as Host9 from "../../core/host/host.js";
 import * as i18n15 from "../../core/i18n/i18n.js";
-import * as Platform6 from "../../core/platform/platform.js";
+import * as Platform7 from "../../core/platform/platform.js";
 import * as Workspace3 from "../workspace/workspace.js";
 var UIStringsNotTranslate3 = {
   listingSources: "Listing workspace sources"
@@ -8834,12 +8861,12 @@ var ListSourcesTool = class _ListSourcesTool {
     if (typeof args?.pageIdx === "number" && Number.isInteger(args.pageIdx) && args.pageIdx >= 0) {
       return {
         title: lockedString7(`${UIStringsNotTranslate3.listingSources} (page ${args.pageIdx + 1})`),
-        action: `listSources({pageIdx: ${args.pageIdx}})`
+        action: { kind: "call", code: `listSources({pageIdx: ${args.pageIdx}})` }
       };
     }
     return {
       title: lockedString7(UIStringsNotTranslate3.listingSources),
-      action: "listSources()"
+      action: { kind: "call", code: "listSources()" }
     };
   }
   async handler(params, context) {
@@ -8915,11 +8942,11 @@ function formatSourceName(file, establishedOrigin) {
   const queryIndex = displayName.indexOf("?");
   const pathPart = queryIndex === -1 ? displayName : displayName.slice(0, queryIndex);
   const queryPart = queryIndex === -1 ? "" : displayName.slice(queryIndex);
-  return Platform6.StringUtilities.trimMiddle(pathPart, MAX_SOURCE_PATH_LENGTH) + Platform6.StringUtilities.trimEndWithMaxLength(queryPart, MAX_SOURCE_QUERY_LENGTH);
+  return Platform7.StringUtilities.trimMiddle(pathPart, MAX_SOURCE_PATH_LENGTH) + Platform7.StringUtilities.trimEndWithMaxLength(queryPart, MAX_SOURCE_QUERY_LENGTH);
 }
 function isReadableSource(uiSourceCode) {
   const mimeType = uiSourceCode.mimeType();
-  return mimeType ? Platform6.MimeType.isTextType(mimeType) : uiSourceCode.contentType().isTextType();
+  return mimeType ? Platform7.MimeType.isTextType(mimeType) : uiSourceCode.contentType().isTextType();
 }
 
 // ../../front_end/models/ai_assistance/tools/GetSourceContent.ts
@@ -8969,7 +8996,10 @@ var GetSourceContentTool = class {
   displayInfoFromArgs(args) {
     return {
       title: titleFromArgs(args),
-      action: args.offset ? `getSourceContent(${args.id}, ${args.offset})` : `getSourceContent(${args.id})`
+      action: {
+        kind: "call",
+        code: args.offset ? `getSourceContent(${args.id}, ${args.offset})` : `getSourceContent(${args.id})`
+      }
     };
   }
   async handler(args, context) {
@@ -9031,7 +9061,7 @@ var GetStorageBreakdownTool = class {
   displayInfoFromArgs() {
     return {
       title: lockedString9("Retrieving storage breakdown"),
-      action: "getStorageBreakdown()"
+      action: { kind: "call", code: "getStorageBreakdown()" }
     };
   }
   async handler(_args, context) {
@@ -9103,7 +9133,7 @@ __export(GetStorageValues_exports, {
 });
 import * as Host12 from "../../core/host/host.js";
 import * as i18n21 from "../../core/i18n/i18n.js";
-import * as Platform7 from "../../core/platform/platform.js";
+import * as Platform8 from "../../core/platform/platform.js";
 import * as SDK13 from "../../core/sdk/sdk.js";
 var lockedString10 = i18n21.i18n.lockedString;
 var MAX_NUM_CHAR_LENGTH2 = 1e4;
@@ -9154,11 +9184,14 @@ var GetStorageValuesTool = class {
         title = lockedString10("Reading session storage values");
         break;
       default:
-        Platform7.TypeScriptUtilities.assertNever(args.type, `Unknown storage type: ${args.type}`);
+        Platform8.TypeScriptUtilities.assertNever(args.type, `Unknown storage type: ${args.type}`);
     }
     return {
       title,
-      action: `getStorageValues('${args.type}', ${JSON.stringify(args.keys)}, ${JSON.stringify(args.origins)})`
+      action: {
+        kind: "call",
+        code: `getStorageValues('${args.type}', ${JSON.stringify(args.keys)}, ${JSON.stringify(args.origins)})`
+      }
     };
   }
   async handler(args, context, options) {
@@ -9271,7 +9304,10 @@ var GetStylesTool = class {
     return {
       title: "Reading computed and source styles",
       thought: params.explanation,
-      action: `getStyles(${JSON.stringify(params.elements)}, ${JSON.stringify(params.styleProperties)})`
+      action: {
+        kind: "call",
+        code: `getStyles(${JSON.stringify(params.elements)}, ${JSON.stringify(params.styleProperties)})`
+      }
     };
   }
   /**
@@ -9420,7 +9456,7 @@ var GetTraceEventByKeyTool = class {
   displayInfoFromArgs(params) {
     return {
       title: lockedString11(UIStringsNotTranslate5.lookingAtTraceEvent),
-      action: `getTraceEventByKey('${params.eventKey}')`
+      action: { kind: "call", code: `getTraceEventByKey('${params.eventKey}')` }
     };
   }
   async handler(params, capabilities) {
@@ -9488,7 +9524,7 @@ var GetTraceFunctionCodeTool = class {
   displayInfoFromArgs(params) {
     return {
       title: lockedString12(UIStringsNotTranslate6.lookingUpFunctionCode),
-      action: `getTraceFunctionCode('${params.scriptUrl}', ${params.line}, ${params.column})`
+      action: { kind: "call", code: `getTraceFunctionCode('${params.scriptUrl}', ${params.line}, ${params.column})` }
     };
   }
   async handler(params, capabilities) {
@@ -9564,7 +9600,7 @@ var GetTraceMainThreadSummaryTool = class {
   displayInfoFromArgs(params) {
     return {
       title: `${lockedString13(UIStringsNotTranslate7.mainThreadActivity)}: ${params.label}`,
-      action: `getTraceMainThreadSummary('${params.label}')`
+      action: { kind: "call", code: `getTraceMainThreadSummary('${params.label}')` }
     };
   }
   async handler(params, capabilities) {
@@ -9650,7 +9686,7 @@ var GetTraceNetworkSummaryTool = class {
     }
     return {
       title: lockedString14(UIStringsNotTranslate8.networkActivitySummary),
-      action: `getTraceNetworkSummary({${parts.join(", ")}})`
+      action: { kind: "call", code: `getTraceNetworkSummary({${parts.join(", ")}})` }
     };
   }
   async handler(params, capabilities) {
@@ -9717,7 +9753,7 @@ var GetTraceResourceContentTool = class {
   displayInfoFromArgs(params) {
     return {
       title: lockedString15(UIStringsNotTranslate9.lookingAtResourceContent),
-      action: `getTraceResourceContent('${params.url}')`
+      action: { kind: "call", code: `getTraceResourceContent('${params.url}')` }
     };
   }
   async handler(params, capabilities) {
@@ -9783,7 +9819,7 @@ __export(GetWebMcpToolCalls_exports, {
 });
 import * as Host19 from "../../core/host/host.js";
 import * as i18n33 from "../../core/i18n/i18n.js";
-import * as Platform8 from "../../core/platform/platform.js";
+import * as Platform9 from "../../core/platform/platform.js";
 import * as Bindings2 from "../bindings/bindings.js";
 
 // ../../front_end/models/ai_assistance/tools/WebMcpUtils.ts
@@ -9827,7 +9863,7 @@ var VALID_STATUSES = /* @__PURE__ */ new Set([
   "InProgress"
 ]);
 function truncate(value) {
-  return value !== void 0 ? Platform8.StringUtilities.trimEndWithMaxLength(value, MAX_FIELD_CHAR_LENGTH) : void 0;
+  return value !== void 0 ? Platform9.StringUtilities.trimEndWithMaxLength(value, MAX_FIELD_CHAR_LENGTH) : void 0;
 }
 async function formatSymbolizedError(result) {
   let current;
@@ -9887,7 +9923,7 @@ var GetWebMcpToolCallsTool = class {
   displayInfoFromArgs(args) {
     return {
       title: lockedString16("Getting WebMCP tool calls"),
-      action: `getWebMcpToolCalls(${JSON.stringify(args ?? {})})`
+      action: { kind: "call", code: `getWebMcpToolCalls(${JSON.stringify(args ?? {})})` }
     };
   }
   /**
@@ -9935,7 +9971,7 @@ var GetWebMcpToolCallsTool = class {
         toolId: call.tool.toolId,
         toolName: call.tool.name,
         status: result?.status ?? "InProgress",
-        input: Platform8.StringUtilities.trimEndWithMaxLength(call.input, MAX_FIELD_CHAR_LENGTH),
+        input: Platform9.StringUtilities.trimEndWithMaxLength(call.input, MAX_FIELD_CHAR_LENGTH),
         ...output !== void 0 ? { output } : {},
         ...errorText !== void 0 ? { errorText } : {},
         ...symbolizedError !== void 0 ? { symbolizedError } : {}
@@ -10011,7 +10047,7 @@ var GetWebMcpToolDetailsTool = class {
   displayInfoFromArgs(args) {
     return {
       title: lockedString17("Getting WebMCP tool details"),
-      action: `getWebMcpToolDetails(${JSON.stringify(args?.toolIds ?? [])})`
+      action: { kind: "call", code: `getWebMcpToolDetails(${JSON.stringify(args?.toolIds ?? [])})` }
     };
   }
   /**
@@ -10100,7 +10136,7 @@ var ListCookiesTool = class {
   displayInfoFromArgs(args) {
     return {
       title: lockedString18("Reading cookies"),
-      action: `listCookies(${JSON.stringify(args?.origins ?? [])})`
+      action: { kind: "call", code: `listCookies(${JSON.stringify(args?.origins ?? [])})` }
     };
   }
   async handler(args, context) {
@@ -10134,7 +10170,7 @@ __export(ListNetworkRequests_exports, {
 import * as Common4 from "../../core/common/common.js";
 import * as Host22 from "../../core/host/host.js";
 import * as i18n39 from "../../core/i18n/i18n.js";
-import * as Platform9 from "../../core/platform/platform.js";
+import * as Platform10 from "../../core/platform/platform.js";
 import * as SDK17 from "../../core/sdk/sdk.js";
 import * as Logs4 from "../logs/logs.js";
 var UIStringsNotTranslate10 = {
@@ -10202,7 +10238,7 @@ function formatRequestUrl(rawUrl, baseOrigin) {
     if (commaIndex !== -1 && commaIndex < 60) {
       truncated = cleanUrl.slice(0, commaIndex + 1);
     } else {
-      truncated = Platform9.StringUtilities.truncateToCodeUnitLength(cleanUrl, 60);
+      truncated = Platform10.StringUtilities.truncateToCodeUnitLength(cleanUrl, 60);
     }
     return truncated + "...<truncated>";
   }
@@ -10220,10 +10256,10 @@ function formatRequestUrl(rawUrl, baseOrigin) {
   const pathPart = queryOrFragmentIndex === -1 ? cleanUrl : cleanUrl.slice(0, queryOrFragmentIndex);
   const suffixPart = queryOrFragmentIndex === -1 ? "" : cleanUrl.slice(queryOrFragmentIndex);
   if (pathPart.length > 300) {
-    return Platform9.StringUtilities.truncateToCodeUnitLength(pathPart, 300) + "...<truncated>";
+    return Platform10.StringUtilities.truncateToCodeUnitLength(pathPart, 300) + "...<truncated>";
   }
   if (suffixPart.length > 100) {
-    return pathPart + Platform9.StringUtilities.truncateToCodeUnitLength(suffixPart, 100) + "...<truncated>";
+    return pathPart + Platform10.StringUtilities.truncateToCodeUnitLength(suffixPart, 100) + "...<truncated>";
   }
   return cleanUrl;
 }
@@ -10243,7 +10279,7 @@ function formatRequestDuration(request) {
     case "pending":
       return "pending";
     default:
-      Platform9.assertNever(state, "Unknown RequestDurationState type");
+      Platform10.assertNever(state, "Unknown RequestDurationState type");
   }
 }
 function formatRequestMethod(rawMethod) {
@@ -10285,7 +10321,7 @@ function formatDisplayAction(types, pageIdx) {
   return entries.length > 0 ? `listNetworkRequests({${entries.join(", ")}})` : "listNetworkRequests()";
 }
 function formatUnmatchedTypeCounts(counts) {
-  return Array.from(counts.entries()).sort(([nameA, countA], [nameB, countB]) => countB - countA || Platform9.StringUtilities.compare(nameA, nameB)).map(([name, count]) => `${name} (${count})`).join(", ");
+  return Array.from(counts.entries()).sort(([nameA, countA], [nameB, countB]) => countB - countA || Platform10.StringUtilities.compare(nameA, nameB)).map(([name, count]) => `${name} (${count})`).join(", ");
 }
 var ListNetworkRequestsTool = class {
   name = "listNetworkRequests" /* LIST_NETWORK_REQUESTS */;
@@ -10322,7 +10358,7 @@ var ListNetworkRequestsTool = class {
     const pageIdx = parseDisplayPageIdx(args?.pageIdx);
     return {
       title: formatDisplayTitle(types, pageIdx),
-      action: formatDisplayAction(types, pageIdx)
+      action: { kind: "call", code: formatDisplayAction(types, pageIdx) }
     };
   }
   /**
@@ -10437,7 +10473,7 @@ var ListPageOriginsTool = class {
   displayInfoFromArgs() {
     return {
       title: lockedString20("Listing page origins"),
-      action: "listPageOrigins()"
+      action: { kind: "call", code: "listPageOrigins()" }
     };
   }
   /**
@@ -10485,7 +10521,7 @@ __export(ListStorageKeys_exports, {
 });
 import * as Host24 from "../../core/host/host.js";
 import * as i18n43 from "../../core/i18n/i18n.js";
-import * as Platform10 from "../../core/platform/platform.js";
+import * as Platform11 from "../../core/platform/platform.js";
 import * as SDK19 from "../../core/sdk/sdk.js";
 var lockedString21 = i18n43.i18n.lockedString;
 var ListStorageKeysTool = class {
@@ -10527,11 +10563,11 @@ var ListStorageKeysTool = class {
         title = lockedString21("Reading session storage keys");
         break;
       default:
-        Platform10.TypeScriptUtilities.assertNever(args.type, `Unknown storage type: ${args.type}`);
+        Platform11.TypeScriptUtilities.assertNever(args.type, `Unknown storage type: ${args.type}`);
     }
     return {
       title,
-      action: `listStorageKeys('${args.type}', ${JSON.stringify(args.origins)})`
+      action: { kind: "call", code: `listStorageKeys('${args.type}', ${JSON.stringify(args.origins)})` }
     };
   }
   async handler(args, context) {
@@ -10588,7 +10624,7 @@ var ListWebMcpToolsTool = class {
   displayInfoFromArgs() {
     return {
       title: lockedString22("Listing WebMCP tools"),
-      action: "listWebMcpTools()"
+      action: { kind: "call", code: "listWebMcpTools()" }
     };
   }
   /**
@@ -10657,7 +10693,7 @@ __export(AiAgent_exports, {
   sanitizeSuggestionsList: () => sanitizeSuggestionsList
 });
 import * as Host26 from "../../core/host/host.js";
-import * as Platform11 from "../../core/platform/platform.js";
+import * as Platform12 from "../../core/platform/platform.js";
 import * as Root4 from "../../core/root/root.js";
 import * as SDK20 from "../../core/sdk/sdk.js";
 import * as AiUtils4 from "../ai-utils/ai-utils.js";
@@ -10689,6 +10725,7 @@ var ErrorType = /* @__PURE__ */ ((ErrorType2) => {
   ErrorType2["CROSS_ORIGIN"] = "cross-origin";
   ErrorType2["QUOTA"] = "quota";
   ErrorType2["PAYLOAD_TOO_LARGE"] = "payload-too-large";
+  ErrorType2["VALIDATION_REQUIRED"] = "validation-required";
   return ErrorType2;
 })(ErrorType || {});
 var MultimodalInputType = /* @__PURE__ */ ((MultimodalInputType2) => {
@@ -11071,10 +11108,11 @@ var AiAgent = class {
       } catch (err) {
         debugLog2("Error calling the AIDA API", err);
         const error = aidaErrorToErrorType(err);
-        if (isLastStep && error !== "abort" /* ABORT */ && error !== "block" /* BLOCK */) {
+        if (isLastStep && error !== "abort" /* ABORT */ && error !== "block" /* BLOCK */ && error !== "validation-required" /* VALIDATION_REQUIRED */) {
           yield this.#commitAndCreateMaxStepsError(runEntries, request.current_message);
         } else {
-          yield this.#createErrorResponse(error);
+          const validationUrl = err instanceof Host26.AidaClient.AidaValidationRequiredError ? err.validationUrl : void 0;
+          yield this.#createErrorResponse(error, validationUrl);
         }
         break;
       }
@@ -11309,8 +11347,7 @@ var AiAgent = class {
         type: "action" /* ACTION */,
         callId,
         output: error,
-        canceled: false,
-        toolName: name
+        canceled: false
       };
       return { error };
     }
@@ -11318,7 +11355,7 @@ var AiAgent = class {
     let action;
     if (call.displayInfoFromArgs) {
       const { title, thought, action: callAction } = call.displayInfoFromArgs(args);
-      action = typeof callAction === "string" ? callAction ? { kind: "call", code: callAction } : void 0 : callAction;
+      action = callAction;
       if (title) {
         yield {
           type: "title" /* TITLE */,
@@ -11381,6 +11418,7 @@ var AiAgent = class {
       throw new CrossOriginError();
     }
     if ("requiresApproval" in result) {
+      action = result.action ?? action;
       if (action) {
         yield {
           type: "action" /* ACTION */,
@@ -11501,7 +11539,7 @@ var AiAgent = class {
         responseTimestamp
       });
       try {
-        Platform11.HostRuntime.HOST_RUNTIME.getLocalStorage()?.setItem(
+        Platform12.HostRuntime.HOST_RUNTIME.getLocalStorage()?.setItem(
           "aiAssistanceStructuredLog",
           JSON.stringify(this.#structuredLog)
         );
@@ -11510,7 +11548,7 @@ var AiAgent = class {
       }
     }
   }
-  #createErrorResponse(error) {
+  #createErrorResponse(error, validationUrl) {
     if (error !== "max-steps" /* MAX_STEPS */) {
       this.clearCache();
     }
@@ -11519,7 +11557,8 @@ var AiAgent = class {
     }
     return {
       type: "error" /* ERROR */,
-      error
+      error,
+      ...validationUrl ? { validationUrl } : {}
     };
   }
 };
@@ -11596,6 +11635,9 @@ function aidaErrorToErrorType(err) {
   }
   if (err instanceof Host26.AidaClient.AidaPayloadTooLargeError) {
     return "payload-too-large" /* PAYLOAD_TOO_LARGE */;
+  }
+  if (err instanceof Host26.AidaClient.AidaValidationRequiredError) {
+    return "validation-required" /* VALIDATION_REQUIRED */;
   }
   return "unknown" /* UNKNOWN */;
 }
@@ -12240,7 +12282,7 @@ var RecordPerformanceTraceTool = class {
   displayInfoFromArgs() {
     return {
       title: lockedString23(UIStringsNotTranslate11.recordingPerformanceTrace),
-      action: "recordPerformanceTrace()"
+      action: { kind: "call", code: "recordPerformanceTrace()" }
     };
   }
   async handler(_params, capabilities) {
@@ -12310,7 +12352,7 @@ var ResolveDevtoolsNodePathTool = class {
     return {
       title: selector ? `Resolving element (${selector})` : "Resolving element path",
       thought: params.explanation,
-      action: `resolveDevtoolsNodePath('${params.path}')`
+      action: { kind: "call", code: `resolveDevtoolsNodePath('${params.path}')` }
     };
   }
   /**
@@ -12537,7 +12579,7 @@ var RunLighthouseTool = class {
     return {
       title: `Running Lighthouse audits: ${params.categoryId} (${mode})`,
       thought: params.explanation,
-      action: `runLighthouse('${params.categoryId}', '${mode}')`
+      action: { kind: "call", code: `runLighthouse('${params.categoryId}', '${mode}')` }
     };
   }
   async handler(params, context) {
@@ -12592,7 +12634,7 @@ __export(SearchInSources_exports, {
 });
 import * as Host30 from "../../core/host/host.js";
 import * as i18n51 from "../../core/i18n/i18n.js";
-import * as Platform12 from "../../core/platform/platform.js";
+import * as Platform13 from "../../core/platform/platform.js";
 import * as SDK26 from "../../core/sdk/sdk.js";
 import * as TextUtils5 from "../../core/text_utils/text_utils.js";
 import * as Bindings4 from "../bindings/bindings.js";
@@ -12640,14 +12682,14 @@ var SearchInSourcesTool = class {
     if (args.caseSensitive !== void 0 && args.caseSensitive !== null) {
       parts.push(`caseSensitive: ${args.caseSensitive}`);
     }
-    const action = `searchInSources({${parts.join(", ")}})`;
+    const action = { kind: "call", code: `searchInSources({${parts.join(", ")}})` };
     if (!args.query) {
       return {
         title: lockedString24(UIStringsNotTranslate12.searchingWorkspaceSources),
         action
       };
     }
-    const shortQuery = Platform12.StringUtilities.trimEndWithMaxLength(args.query, TITLE_QUERY_MAX_LENGTH);
+    const shortQuery = Platform13.StringUtilities.trimEndWithMaxLength(args.query, TITLE_QUERY_MAX_LENGTH);
     const fileName = args.id !== void 0 && args.id !== null ? ListSourcesTool.idToUiSourceCode.get(args.id)?.displayName() : void 0;
     const title = fileName ? lockedString24(`Searching ${fileName} for "${shortQuery}"`) : lockedString24(`Searching sources for "${shortQuery}"`);
     return { title, action };
@@ -12947,7 +12989,7 @@ var SelectTraceEventByKeyTool = class {
   displayInfoFromArgs(params) {
     return {
       title: lockedString25(UIStringsNotTranslate13.selectingTraceEvent),
-      action: `selectTraceEventByKey('${params.eventKey}')`
+      action: { kind: "call", code: `selectTraceEventByKey('${params.eventKey}')` }
     };
   }
   async handler(params, capabilities) {
@@ -13038,7 +13080,7 @@ var SetElementStylesTool = class {
     return {
       title: "Applying style changes",
       thought: params.explanation,
-      action: `setElementStyles(${JSON.stringify(params.elements)}, ${JSON.stringify(styles)})`
+      action: { kind: "call", code: `setElementStyles(${JSON.stringify(params.elements)}, ${JSON.stringify(styles)})` }
     };
   }
   /**
@@ -13371,7 +13413,7 @@ var AccessibilityAgent = class extends AiAgent {
       displayInfoFromArgs: (params) => {
         return {
           title: i18n55.i18n.lockedString(`Getting Lighthouse audits for ${params.categoryId}`),
-          action: `getLighthouseAudits('${params.categoryId}')`
+          action: { kind: "call", code: `getLighthouseAudits('${params.categoryId}')` }
         };
       },
       handler: async (params) => {
@@ -13436,7 +13478,7 @@ var AccessibilityAgent = class extends AiAgent {
         return {
           title: i18n55.i18n.lockedString("Running accessibility audits"),
           thought: params.explanation,
-          action: "runAccessibilityAudits()"
+          action: { kind: "call", code: "runAccessibilityAudits()" }
         };
       },
       handler: async (params) => {
@@ -13518,7 +13560,7 @@ var AccessibilityAgent = class extends AiAgent {
         return {
           title: "Reading computed styles",
           thought: params.explanation,
-          action: `getStyles('${params.path}', ${JSON.stringify(params.styleProperties)})`
+          action: { kind: "call", code: `getStyles('${params.path}', ${JSON.stringify(params.styleProperties)})` }
         };
       },
       handler: async (params) => {
@@ -13584,7 +13626,7 @@ var AccessibilityAgent = class extends AiAgent {
         return {
           title: "Reading accessibility details",
           thought: params.explanation,
-          action: `getElementAccessibilityDetails('${params.path}')`
+          action: { kind: "call", code: `getElementAccessibilityDetails('${params.path}')` }
         };
       },
       handler: async (params) => {
@@ -14246,7 +14288,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
       displayInfoFromArgs: () => {
         return {
           title: lockedString28("Listing network requests"),
-          action: "listNetworkRequest()"
+          action: { kind: "call", code: "listNetworkRequest()" }
         };
       },
       handler: async () => {
@@ -14313,7 +14355,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
       displayInfoFromArgs: (args) => {
         return {
           title: lockedString28("Getting network request"),
-          action: `selectNetworkRequest(${args.id})`
+          action: { kind: "call", code: `selectNetworkRequest(${args.id})` }
         };
       },
       handler: async ({ id }) => {
@@ -14365,7 +14407,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
       displayInfoFromArgs: () => {
         return {
           title: lockedString28("Listing source requests"),
-          action: "listSourceFiles()"
+          action: { kind: "call", code: "listSourceFiles()" }
         };
       },
       handler: async () => {
@@ -14422,7 +14464,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
       displayInfoFromArgs: (args) => {
         return {
           title: lockedString28("Getting source file"),
-          action: `selectSourceFile(${args.id})`
+          action: { kind: "call", code: `selectSourceFile(${args.id})` }
         };
       },
       handler: async (params) => {
@@ -14463,7 +14505,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
       displayInfoFromArgs: () => {
         return {
           title: "Recording a performance trace",
-          action: "performanceRecordAndReload()"
+          action: { kind: "call", code: "performanceRecordAndReload()" }
         };
       },
       handler: async () => {
@@ -14502,7 +14544,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
         const mode = parseLighthouseMode(args.mode);
         return {
           title: "Auditing your page with Lighthouse",
-          action: `runLighthouseAudits(${mode})`
+          action: { kind: "call", code: `runLighthouseAudits(${mode})` }
         };
       },
       handler: async (params) => {
@@ -14580,7 +14622,7 @@ var ContextSelectionAgent = class _ContextSelectionAgent extends AiAgent {
         displayInfoFromArgs: () => {
           return {
             title: lockedString28("Prepare storage analysis"),
-            action: "analyzeStorage()"
+            action: { kind: "call", code: "analyzeStorage()" }
           };
         },
         handler: async () => {
@@ -15408,7 +15450,7 @@ ${result}`,
       displayInfoFromArgs: (params) => {
         return {
           title: lockedString29(`Investigating insight ${params.insightName}`),
-          action: `getInsightDetails('${params.insightSetId}', '${params.insightName}')`
+          action: { kind: "call", code: `getInsightDetails('${params.insightSetId}', '${params.insightName}')` }
         };
       },
       handler: async (params) => {
@@ -15497,7 +15539,10 @@ ${result}`,
         required: ["eventKey"]
       },
       displayInfoFromArgs: (params) => {
-        return { title: lockedString29("Looking at trace event"), action: `getEventByKey('${params.eventKey}')` };
+        return {
+          title: lockedString29("Looking at trace event"),
+          action: { kind: "call", code: `getEventByKey('${params.eventKey}')` }
+        };
       },
       handler: async (params) => {
         debugLog5("Function call: getEventByKey", params);
@@ -15539,7 +15584,7 @@ ${result}`,
         const labelName = context.getLabelName(args.label);
         return {
           title: lockedString29(`${UIStringsNotTranslated.mainThreadActivity}: ${labelName}`),
-          action: `getMainThreadTrackSummaryByLabel('${args.label}')`
+          action: { kind: "call", code: `getMainThreadTrackSummaryByLabel('${args.label}')` }
         };
       },
       handler: async (args) => {
@@ -15577,7 +15622,7 @@ ${result}`,
         const max = args.max ?? parsedTrace.data.Meta.traceBounds.max;
         return {
           title: lockedString29(UIStringsNotTranslated.networkActivitySummary),
-          action: `getNetworkTrackSummary({min: ${min}, max: ${max}})`
+          action: { kind: "call", code: `getNetworkTrackSummary({min: ${min}, max: ${max}})` }
         };
       },
       handler: async (args) => {
@@ -15625,7 +15670,10 @@ ${result}`,
         required: ["eventKey"]
       },
       displayInfoFromArgs: (args) => {
-        return { title: lockedString29("Looking at call tree"), action: `getDetailedCallTree('${args.eventKey}')` };
+        return {
+          title: lockedString29("Looking at call tree"),
+          action: { kind: "call", code: `getDetailedCallTree('${args.eventKey}')` }
+        };
       },
       handler: async (args) => {
         debugLog5("Function call: getDetailedCallTree");
@@ -15694,7 +15742,7 @@ ${result}`,
       displayInfoFromArgs: (args) => {
         return {
           title: lockedString29("Looking up function code"),
-          action: `getFunctionCode('${args.scriptUrl}', ${args.line}, ${args.column})`
+          action: { kind: "call", code: `getFunctionCode('${args.scriptUrl}', ${args.line}, ${args.column})` }
         };
       },
       handler: async (args) => {
@@ -15759,7 +15807,10 @@ ${result}`,
         required: ["url"]
       },
       displayInfoFromArgs: (args) => {
-        return { title: lockedString29("Looking at resource content"), action: `getResourceContent('${args.url}')` };
+        return {
+          title: lockedString29("Looking at resource content"),
+          action: { kind: "call", code: `getResourceContent('${args.url}')` }
+        };
       },
       handler: async (args) => {
         debugLog5("Function call: getResourceContent");
@@ -15820,7 +15871,10 @@ ${result}`,
         required: ["eventKey"]
       },
       displayInfoFromArgs: (params) => {
-        return { title: lockedString29("Selecting event"), action: `selectEventByKey('${params.eventKey}')` };
+        return {
+          title: lockedString29("Selecting event"),
+          action: { kind: "call", code: `selectEventByKey('${params.eventKey}')` }
+        };
       },
       handler: async (params) => {
         debugLog5("Function call: selectEventByKey", params);
@@ -15967,7 +16021,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
       displayInfoFromArgs: () => {
         return {
           title: lockedString30("Listing page origins"),
-          action: "listPageOrigins()"
+          action: { kind: "call", code: "listPageOrigins()" }
         };
       },
       handler: async () => {
@@ -16019,7 +16073,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
       displayInfoFromArgs: (args) => {
         return {
           title: lockedString30("Reading storage keys"),
-          action: `listStorageKeys('${args.type}', ${JSON.stringify(args.origins)})`
+          action: { kind: "call", code: `listStorageKeys('${args.type}', ${JSON.stringify(args.origins)})` }
         };
       },
       handler: async (args) => {
@@ -16086,7 +16140,10 @@ var StorageAgent = class _StorageAgent extends AiAgent {
       displayInfoFromArgs: (args) => {
         return {
           title: lockedString30("Reading storage values"),
-          action: `getStorageValues('${args.type}', ${JSON.stringify(args.keys)}, ${JSON.stringify(args.origins)}${args.storageKey ? `, '${args.storageKey}'` : ""})`
+          action: {
+            kind: "call",
+            code: `getStorageValues('${args.type}', ${JSON.stringify(args.keys)}, ${JSON.stringify(args.origins)}${args.storageKey ? `, '${args.storageKey}'` : ""})`
+          }
         };
       },
       handler: async (args, options) => {
@@ -16166,7 +16223,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
       displayInfoFromArgs: (args) => {
         return {
           title: lockedString30("Reading cookies"),
-          action: `listCookies(${JSON.stringify(args.origins)})`
+          action: { kind: "call", code: `listCookies(${JSON.stringify(args.origins)})` }
         };
       },
       handler: async (args) => {
@@ -16215,7 +16272,10 @@ var StorageAgent = class _StorageAgent extends AiAgent {
       displayInfoFromArgs: (args) => {
         return {
           title: lockedString30("Reading cookie values and metadata"),
-          action: `getCookieValues(${JSON.stringify(args.cookieNames)}, ${JSON.stringify(args.origins)})`
+          action: {
+            kind: "call",
+            code: `getCookieValues(${JSON.stringify(args.cookieNames)}, ${JSON.stringify(args.origins)})`
+          }
         };
       },
       handler: async (args, options) => {
@@ -16278,7 +16338,7 @@ var StorageAgent = class _StorageAgent extends AiAgent {
       displayInfoFromArgs: () => {
         return {
           title: lockedString30("Retrieving storage breakdown"),
-          action: "getStorageBreakdown()"
+          action: { kind: "call", code: "getStorageBreakdown()" }
         };
       },
       handler: async () => {
@@ -17016,7 +17076,7 @@ ${skillsManifest}`,
         const names = args.skills.map((name) => SKILL_DISPLAY_NAMES[name] ?? name).join(", ");
         return {
           title: `${prefix}: ${names}`,
-          action: `learnSkills(${args.skills.map((name) => `'${name}'`).join(", ")})`
+          action: { kind: "call", code: `learnSkills(${args.skills.map((name) => `'${name}'`).join(", ")})` }
         };
       },
       handler: async (args) => {
@@ -17276,7 +17336,7 @@ __export(AiConversation_exports, {
   generateContextDetailsMarkdown: () => generateContextDetailsMarkdown
 });
 import * as Host41 from "../../core/host/host.js";
-import * as Platform13 from "../../core/platform/platform.js";
+import * as Platform14 from "../../core/platform/platform.js";
 import * as Root15 from "../../core/root/root.js";
 import * as SDK35 from "../../core/sdk/sdk.js";
 import * as TextUtils8 from "../../core/text_utils/text_utils.js";
@@ -17285,8 +17345,8 @@ var NOT_FOUND_IMAGE_DATA = "";
 var CONTEXT_TITLE = "Analyzing data";
 var MAX_TITLE_LENGTH = 80;
 var ALLOWED_PAGE_NAVIGATIONS = [
-  Platform13.DevToolsPath.urlString`about:blank`,
-  Platform13.DevToolsPath.urlString`chrome://terms`
+  Platform14.DevToolsPath.urlString`about:blank`,
+  Platform14.DevToolsPath.urlString`chrome://terms`
 ];
 function generateContextDetailsMarkdown(details) {
   const detailsMarkdown = [];
@@ -17299,11 +17359,37 @@ ${text}`);
   }
   return detailsMarkdown.join("\n\n");
 }
+function longestBacktickRun(text) {
+  const runs = text.match(/`+/g);
+  return runs ? runs.reduce((max, run) => Math.max(max, run.length), 0) : 0;
+}
+function formatInlineCodeSpan(text) {
+  const delimiter = "`".repeat(longestBacktickRun(text) + 1);
+  const startsOrEndsWithBacktick = text.startsWith("`") || text.endsWith("`");
+  const wrappedInSpaces = text.startsWith(" ") && text.endsWith(" ") && text.trim().length > 0;
+  const needsPadding = startsOrEndsWithBacktick || wrappedInSpaces;
+  return `${delimiter}${needsPadding ? ` ${text} ` : text}${delimiter}`;
+}
 function formatStepActionForMarkdown(action) {
-  return `**Code executed:**
+  switch (action.kind) {
+    case "call":
+    case "javascript":
+      return `**Code executed:**
 \`\`\`
 ${action.code.trim()}
 \`\`\``;
+    case "page-tool": {
+      const formattedName = formatInlineCodeSpan(sanitizePageToolName(action.name));
+      const args = action.argumentsJson.trim();
+      const fence = "`".repeat(Math.max(3, longestBacktickRun(args) + 1));
+      return `**Tool called:** ${formattedName} on ${action.origin}
+${fence}json
+${args}
+${fence}`;
+    }
+    default:
+      Platform14.assertNever(action, "Unknown StepAction kind");
+  }
 }
 var AiConversation = class _AiConversation {
   /** Restores a read-only conversation with server-side logging disabled. */
@@ -17559,6 +17645,9 @@ ${normalizedText}`);
           case "side-effect" /* SIDE_EFFECT */: {
             return { ...item, confirm: void 0 };
           }
+          case "error" /* ERROR */: {
+            return { ...item, validationUrl: void 0 };
+          }
           case "context" /* CONTEXT */: {
             return { ...item, widgets: void 0, autoLearnedSkills: void 0 };
           }
@@ -17637,7 +17726,7 @@ ${normalizedText}`);
       case AiUtils9.AiHistoryStorage.ConversationType.NONE:
         return new ContextSelectionAgent(options);
       default:
-        Platform13.assertNever(type, "Unknown conversation type");
+        Platform14.assertNever(type, "Unknown conversation type");
     }
   }
   async *run(initialQuery, options = {}) {

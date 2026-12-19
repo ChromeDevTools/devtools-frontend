@@ -3026,6 +3026,9 @@ var AiCodeCompletionProvider = class _AiCodeCompletionProvider {
     AIDA_REQUEST_DEBOUNCE_TIMEOUT_MS
   );
   async #requestAidaSuggestion(prefix, suffix, cursorPositionAtRequest, inferenceLanguage, additionalFiles) {
+    if (this.#aiCodeCompletion?.isValidationBackedOff()) {
+      return;
+    }
     this.#aiCodeCompletionCitations = [];
     if (!this.#aiCodeCompletion) {
       AiCodeCompletion.debugLog("Ai Code Completion is not initialized");

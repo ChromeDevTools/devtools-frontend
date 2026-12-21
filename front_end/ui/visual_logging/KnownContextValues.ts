@@ -2314,6 +2314,7 @@ export const knownContextValues: Set<string> = new Set([
   'insights-teaser-tell-me-more',
   'inspect',
   'inspect-dom',
+  'inspect-overlay',
   'inspect-prerendered-page',
   'inspector-main.focus-debuggee',
   'inspector-main.hard-reload',

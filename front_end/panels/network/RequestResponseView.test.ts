@@ -152,5 +152,9 @@ describe('RequestResponseView', () => {
     assert.strictEqual(widget?.contentElement.querySelector('.empty-state-header')?.textContent, 'Nothing to preview');
     assert.strictEqual(widget?.contentElement.querySelector('.empty-state-description > span')?.textContent,
                        'This request has no response data available');
+    const jslog = component.contentElement.getAttribute('jslog') ?? '';
+    assert.include(jslog, 'Pane');
+    assert.include(jslog, 'context: response');
+    assert.include(jslog, 'resize');
   });
 });

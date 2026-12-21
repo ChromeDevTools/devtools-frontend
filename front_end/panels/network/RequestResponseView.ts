@@ -10,6 +10,7 @@ import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as SourceFrame from '../../ui/legacy/components/source_frame/source_frame.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
+import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import {BinaryResourceView} from './BinaryResourceView.js';
 
@@ -74,7 +75,13 @@ export const DEFAULT_VIEW: View = (input: ViewInput, output: ViewOutput, target:
     // clang-format on
   }
 
-  render(widgetTemplate, target);
+  render(widgetTemplate, target, {
+    container: {
+      attributes: {
+        jslog: `${VisualLogging.pane('response').track({resize: true})}`,
+      },
+    },
+  });
 };
 
 export class RequestResponseView extends UI.Widget.VBox {

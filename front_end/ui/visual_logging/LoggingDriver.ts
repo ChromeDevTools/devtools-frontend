@@ -11,7 +11,15 @@ import type {Loggable} from './Loggable.js';
 import {getLoggingConfig} from './LoggingConfig.js';
 import {logChange, logClick, logDrag, logHover, logImpressions, logKeyDown, logResize} from './LoggingEvents.js';
 import {getLoggingState, getOrCreateLoggingState, type LoggingState} from './LoggingState.js';
-import {getNonDomLoggables, hasNonDomLoggables, unregisterAllLoggables, unregisterLoggables} from './NonDomState.js';
+import {
+  getNonDomLoggable,
+  getNonDomLoggables,
+  hasNonDomLoggables,
+  type LoggableRegistration,
+  unregisterAllLoggables,
+  unregisterLoggable,
+  unregisterLoggables,
+} from './NonDomState.js';
 
 // How often process() runs is adaptive:
 //
@@ -244,6 +252,73 @@ export async function stopLogging(): Promise<void> {
   processingThrottler = noOpThrottler;
   pendingResize.clear();
   pendingChange.clear();
+  pendingNonDomImpressions = new WeakMap();
+}
+
+let pendingNonDomImpressions = new WeakMap<Loggable, Promise<void>>();
+
+export function flushPendingNonDomLoggable(loggable: Loggable): Promise<void>|null {
+  if (!logging) {
+    return null;
+  }
+  const existing = pendingNonDomImpressions.get(loggable);
+  if (existing) {
+    return existing;
+  }
+  if (getLoggingState(loggable)) {
+    return null;
+  }
+  const chain: LoggableRegistration[] = [];
+  let current: Loggable|undefined = loggable;
+  while (current && !getLoggingState(current)) {
+    const registration = getNonDomLoggable(current);
+    if (!registration) {
+      return null;
+    }
+    chain.unshift(registration);
+    current = registration.parent;
+  }
+  if (!chain.length) {
+    return null;
+  }
+  if (current && !getLoggingState(current)?.impressionLogged) {
+    return null;
+  }
+  const parentFlush = current ? pendingNonDomImpressions.get(current) : undefined;
+  const loggables: Loggable[] = [];
+  for (const registration of chain) {
+    unregisterLoggable(registration.loggable);
+    const loggingState = getOrCreateLoggingState(registration.loggable, registration.config, registration.parent);
+    if (loggingState.impressionLogged) {
+      continue;
+    }
+    if (registration.size) {
+      loggingState.size = registration.size;
+    }
+    processForDebugging(registration.loggable);
+    loggingState.impressionLogged = true;
+    loggables.push(registration.loggable);
+  }
+  if (!loggables.length) {
+    return null;
+  }
+  const promise = (async () => {
+                    await parentFlush;
+                    await flushPendingInteractions();
+                    flushPendingChangeEvents();
+                    if (!logging) {
+                      return;
+                    }
+                    await logImpressions(loggables);
+                  })().finally(() => {
+    for (const item of loggables) {
+      pendingNonDomImpressions.delete(item);
+    }
+  });
+  for (const item of loggables) {
+    pendingNonDomImpressions.set(item, promise);
+  }
+  return promise;
 }
 
 async function yieldToInteractions(): Promise<void> {

@@ -24,10 +24,30 @@ export {addDocument, enableLogging, startLogging, stopLogging} from './LoggingDr
 export {logImpressions, logSettingAccess, logFunctionCall} from './LoggingEvents.js';
 export const logClick = (loggable: Loggable, event: Event, options?: {doubleClick?: boolean}): void => {
   LoggingDriver.recordInteraction();
+  const pendingImpression = LoggingDriver.flushPendingNonDomLoggable(loggable);
+  if (pendingImpression) {
+    void pendingImpression.then(() => {
+      if (LoggingDriver.isLogging()) {
+        LoggingEvents.logClick(LoggingDriver.clickLogThrottler)(loggable, event, options);
+      }
+    });
+    return;
+  }
   LoggingEvents.logClick(LoggingDriver.clickLogThrottler)(loggable, event, options);
 };
 
-export const logResize = (l: Loggable, s: DOMRect): void => LoggingEvents.logResize(l, s);
+export const logResize = (l: Loggable, s: DOMRect): void => {
+  const pendingImpression = LoggingDriver.flushPendingNonDomLoggable(l);
+  if (pendingImpression) {
+    void pendingImpression.then(() => {
+      if (LoggingDriver.isLogging()) {
+        LoggingEvents.logResize(l, s);
+      }
+    });
+    return;
+  }
+  LoggingEvents.logResize(l, s);
+};
 export const logKeyDown = async(l: Loggable|null, e: Event, context?: string): Promise<void> => {
   LoggingDriver.recordInteraction();
   await LoggingEvents.logKeyDown(LoggingDriver.keyboardLogThrottler)(l, e, context);

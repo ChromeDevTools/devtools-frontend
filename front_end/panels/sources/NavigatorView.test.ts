@@ -4003,5 +4003,24 @@ describe('NavigatorView', () => {
         project.removeProject();
       }
     });
+
+    it('tracks resize on navigator tree items for visual logging', async () => {
+      const mainFrame = await getMainFrame(target);
+      const {project} =
+          addResourceAndUISourceCode(urlString`https://example.com/app.js`, mainFrame, '', 'text/javascript');
+      try {
+        const navigatorView = createNavigatorView();
+        await navigatorView.updateComplete;
+
+        for (const title of ['example.com', 'app.js']) {
+          const treeElement = getTreeElement(navigatorView, title);
+          const jslog = treeElement.listItemElement.getAttribute('jslog') ?? '';
+          assert.include(jslog, 'TreeItem');
+          assert.include(jslog, 'resize');
+        }
+      } finally {
+        project.removeProject();
+      }
+    });
   });
 });

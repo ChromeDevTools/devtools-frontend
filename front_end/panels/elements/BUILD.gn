@@ -250,6 +250,7 @@ devtools_ui_module("unittests") {
     "../../ui/legacy/components/utils:bundle",
     "../../ui/lit:bundle",
     "../../ui/settings:bundle",
+    "../../ui/visual_logging:bundle",
     "../common:bundle",
     "../utils:bundle",
     "components:bundle",

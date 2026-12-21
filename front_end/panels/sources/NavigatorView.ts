@@ -467,6 +467,9 @@ function renderNode(node: NavigatorTreeNode, input: ViewInput): TemplateResult {
     selected: isSelected,
   };
 
+  const jslogContext = node instanceof NavigatorUISourceCodeTreeNode ? node.uiSourceCode().contentType().name() :
+                                                                       contextForNodeType(node.type);
+
   // clang-format off
   return html`
     <li role="treeitem"
@@ -476,7 +479,7 @@ function renderNode(node: NavigatorTreeNode, input: ViewInput): TemplateResult {
         ?open=${isExpanded}
         ?selected=${isSelected}
         aria-label=${nodeAriaLabel(node)}
-        jslog=${VisualLogging.treeItem(node instanceof NavigatorUISourceCodeTreeNode ? node.uiSourceCode().contentType().name() : contextForNodeType(node.type)).track({click: true})}
+        jslog=${VisualLogging.treeItem(jslogContext).track({click: true, resize: true})}
         draggable=${node instanceof NavigatorUISourceCodeTreeNode ? 'true' : 'false'}
         @expand=${on((e: UI.TreeOutline.TreeViewElement.ExpandEvent) => input.onExpand(node, e.detail.expanded))}
         @select=${on((e: UI.TreeOutline.TreeViewElement.SelectEvent) => input.onSelect(node, Boolean(e.detail?.selectedByUser)))}

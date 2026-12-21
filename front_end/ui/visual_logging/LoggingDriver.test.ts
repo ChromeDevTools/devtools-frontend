@@ -1323,4 +1323,50 @@ describe('LoggingDriver', () => {
       assert.isAtLeast(nextBatch - lastBatch, 575);
     });
   });
+
+  it('flushes a pending non-DOM impression before logging subsequent events', async () => {
+    await VisualLoggingTesting.LoggingDriver.startLogging({processingThrottler});
+    recordImpression.resetHistory();
+
+    const loggable = {};
+    const impressionLogged = expectCall(recordImpression);
+    VisualLoggingTesting.NonDomState.registerLoggable(
+        loggable, VisualLoggingTesting.LoggingConfig.parseJsLog('Canvas; context: inspect-overlay'), undefined,
+        new DOMRect(0, 0, 1, 1));
+    const flushPromise = VisualLoggingTesting.LoggingDriver.flushPendingNonDomLoggable(loggable);
+    assert.exists(flushPromise);
+    assert.strictEqual(VisualLoggingTesting.LoggingDriver.flushPendingNonDomLoggable(loggable), flushPromise);
+
+    await flushPromise;
+    await impressionLogged;
+
+    const overlayImpression = recordImpression.firstCall.firstArg.impressions[0];
+    assert.strictEqual(overlayImpression.type, VisualLoggingTesting.LoggingConfig.VisualElements.Canvas);
+    assert.strictEqual(overlayImpression.width, 1);
+    assert.strictEqual(overlayImpression.height, 1);
+    assert.isNull(VisualLoggingTesting.LoggingDriver.flushPendingNonDomLoggable(loggable));
+
+    // Subsequent process() must not emit a duplicate or dangling impression.
+    recordImpression.resetHistory();
+    await VisualLoggingTesting.LoggingDriver.process();
+    sinon.assert.notCalled(recordImpression);
+  });
+
+  it('does not flush a pending non-DOM loggable whose DOM parent impression was not logged', async () => {
+    const hiddenParent = document.createElement('div');
+    hiddenParent.setAttribute('jslog', 'Section; context: hidden-parent');
+    hiddenParent.style.display = 'none';
+    renderElementIntoDOM(hiddenParent);
+
+    await VisualLoggingTesting.LoggingDriver.startLogging({processingThrottler});
+    recordImpression.resetHistory();
+
+    const childLoggable = {};
+    VisualLoggingTesting.NonDomState.registerLoggable(
+        childLoggable, VisualLoggingTesting.LoggingConfig.parseJsLog('Canvas; context: inspect-overlay'), hiddenParent,
+        new DOMRect(0, 0, 1, 1));
+
+    assert.isNull(VisualLoggingTesting.LoggingDriver.flushPendingNonDomLoggable(childLoggable));
+    sinon.assert.notCalled(recordImpression);
+  });
 });

@@ -40,7 +40,7 @@ export const DEFAULT_DRAWER_TABBED_PANE_VIEW: DrawerTabbedPaneView = (input, _ou
           attributes: {
             role: 'complementary',
             'aria-label': input.label,
-            jslog: `${VisualLogging.drawer()}`,
+            jslog: `${VisualLogging.drawer().track({resize: true})}`,
           },
         },
       },

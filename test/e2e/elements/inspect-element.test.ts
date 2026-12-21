@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {describe, it} from '../conductor/mocha-interface.js';
-import {CONSOLE_PROMPT_SELECTOR, CONSOLE_TAB_SELECTOR, typeIntoConsole} from '../helpers/console-helpers.js';
+import {CONSOLE_PROMPT_SELECTOR, CONSOLE_TAB_SELECTOR, CONSOLE_TOOLTIP_SELECTOR} from '../helpers/console-helpers.js';
 import {
   waitForElementsStyleSection,
   waitForPartialContentOfSelectedElementsNode,
@@ -112,9 +112,46 @@ describe('The Elements panel ', () => {
   });
 
   const inspectFromConsole = async (devToolsPage: DevToolsPage, expression: string) => {
+    const command = `inspect(${expression})`;
     await devToolsPage.click(CONSOLE_TAB_SELECTOR);
-    await devToolsPage.waitFor(CONSOLE_PROMPT_SELECTOR);
-    await typeIntoConsole(devToolsPage, `inspect(${expression})`);
+    const line = await devToolsPage.waitForFunction(async () => {
+      const consoleElement = await devToolsPage.$(CONSOLE_PROMPT_SELECTOR);
+      if (!consoleElement) {
+        return undefined;
+      }
+      const prompt = await devToolsPage.$('[aria-label="Console prompt"]', consoleElement);
+      await consoleElement.dispose();
+      if (!prompt) {
+        return undefined;
+      }
+      const isFocused = await prompt.evaluate(el => {
+        if (!(el instanceof HTMLElement) || !el.isConnected) {
+          return false;
+        }
+        el.focus();
+        let active: Element|null = document.activeElement;
+        while (active?.shadowRoot?.activeElement) {
+          active = active.shadowRoot.activeElement;
+        }
+        return active === el;
+      });
+      if (!isFocused) {
+        await prompt.dispose();
+        return undefined;
+      }
+      return prompt;
+    }, undefined, 'Focusing console prompt');
+    try {
+      await devToolsPage.pasteText(command);
+      const autocomplete = await devToolsPage.$(CONSOLE_TOOLTIP_SELECTOR);
+      if (autocomplete && await autocomplete.evaluate(e => e.textContent)) {
+        await devToolsPage.pressKey('Escape');
+      }
+      await devToolsPage.waitForStrictEqual(command, () => line.evaluate(el => el.textContent ?? undefined));
+      await devToolsPage.pressKey('Enter');
+    } finally {
+      await line.dispose();
+    }
   };
 
   it('selects iframe nodes created by either the main or the iframe document when inspected from the console',

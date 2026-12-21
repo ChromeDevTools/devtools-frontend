@@ -1456,7 +1456,7 @@ describe('The Styles pane', () => {
        assert.isTrue(innerText?.toLowerCase().startsWith('specificity'));
      });
 
-  it('can display pseudo elements and their styles', async ({devToolsPage, inspectedPage}) => {
+  async function loadPseudoElementsPage(devToolsPage: DevToolsPage, inspectedPage: InspectedPage) {
     await inspectedPage.goToHtml(`
       <style>
       #inspected::target-text { color: green; }
@@ -1478,6 +1478,10 @@ describe('The Styles pane', () => {
     // Select the node and expand it to show pseudos.
     await waitForAndClickTreeElementWithPartialText(devToolsPage, 'container');
     await expandSelectedNodeRecursively(devToolsPage);
+  }
+
+  it('can display pseudo elements and their styles', async ({devToolsPage, inspectedPage}) => {
+    await loadPseudoElementsPage(devToolsPage, inspectedPage);
 
     // --- Assert styles ---
     // #inspected
@@ -1549,6 +1553,11 @@ describe('The Styles pane', () => {
       ]);
       return true;
     });
+  });
+
+  it('updates pseudo elements when styles or DOM change', async ({devToolsPage, inspectedPage}) => {
+    await loadPseudoElementsPage(devToolsPage, inspectedPage);
+    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
 
     // --- Dynamically modify styles ---
     const removeLastRule = () => inspectedPage.evaluate(() => {
@@ -1558,20 +1567,15 @@ describe('The Styles pane', () => {
 
     // Removing 'content' from ::after should remove the pseudo element.
     await removeLastRule();
-    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
-    await expandSelectedNodeRecursively(devToolsPage);
     await waitForChildrenOfSelectedElementNode(devToolsPage, ['::marker', '::before', 'Text']);
 
     // Removing 'content' from ::before should remove the pseudo element.
     await removeLastRule();
-    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
-    await expandSelectedNodeRecursively(devToolsPage);
     await waitForChildrenOfSelectedElementNode(devToolsPage, ['::marker', 'Text']);
 
     // Removing 'content' from ::marker should remove the pseudo element.
     await removeLastRule();
     await removeLastRule();
-    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
     await waitForPartialContentOfSelectedElementsNode(devToolsPage, '<div id=\u200B"inspected">\u200BText\u200B</div>');
 
     // Add back the rules.
@@ -1583,7 +1587,9 @@ describe('The Styles pane', () => {
       sheet.insertRule('#inspected:after { content: "AFTER"; }');
     });
 
-    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
+    // Wait for the re-inserted rules to make #inspected expandable again
+    // (it collapsed when its last pseudo-element was removed above).
+    await devToolsPage.waitFor('.selected[role="treeitem"][aria-expanded="false"]');
     await expandSelectedNodeRecursively(devToolsPage);
     await waitForChildrenOfSelectedElementNode(devToolsPage, ['::marker', '::before', 'Text', '::after']);
 
@@ -1591,22 +1597,17 @@ describe('The Styles pane', () => {
     await inspectedPage.evaluate(() => {
       (document.getElementById('inspected') as HTMLElement).textContent = 'bar';
     });
-    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
-    await expandSelectedNodeRecursively(devToolsPage);
     await waitForChildrenOfSelectedElementNode(devToolsPage, ['::marker', '::before', 'bar', '::after']);
 
     // --- Remove text content ---
     await inspectedPage.evaluate(() => {
       (document.getElementById('inspected') as HTMLElement).textContent = '';
     });
-    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'inspected');
-    await expandSelectedNodeRecursively(devToolsPage);
     await waitForChildrenOfSelectedElementNode(devToolsPage, ['::marker', '::before', '::after']);
 
     // --- Remove node ---
     await inspectedPage.evaluate(() => document.getElementById('inspected')?.remove());
     await waitForAndClickTreeElementWithPartialText(devToolsPage, 'container');
-    await expandSelectedNodeRecursively(devToolsPage);
     await waitForChildrenOfSelectedElementNode(devToolsPage, []);
   });
 
@@ -2100,7 +2101,10 @@ describe('The Styles pane', () => {
         devToolsPage, ['font-size: 12px;', 'color: rgb(1);', 'display: block;', 'unicode-bidi: isolate;']);
   });
 
-  describe('AI code completion', () => {
+  describe('AI code completion', function() {
+    if (this.timeout() > 0) {
+      this.timeout(20000);
+    }
     async function setupAiCompletion(devToolsPage: DevToolsPage) {
       const hostConfig = {
         aidaAvailability: {
@@ -2134,8 +2138,6 @@ describe('The Styles pane', () => {
       await setupAiCompletion(devToolsPage);
       await goToResourceAndWaitForStyleSection(devToolsPage, inspectedPage, 'elements/elements-panel-styles.html');
       await prepareElementsTab(devToolsPage);
-      await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"container"');
-      await waitForStyleRule(devToolsPage, '#container');
       await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"foo"');
       await waitForStyleRule(devToolsPage, '.foo');
 

@@ -72,6 +72,49 @@ describe('ThemeSupport', () => {
     sinon.assert.called(colorFetchSpy);
   });
 
+  it('applies dark theme immediately on instantiation before colors.css loads', () => {
+    updateHostConfig({userColorSource: 'baseline-default'});
+    const darkSetting = createFakeSetting('theme', 'dark');
+
+    assert.isFalse(document.documentElement.classList.contains('theme-with-dark-background'));
+    assert.isFalse(document.documentElement.classList.contains('baseline-default'));
+
+    themeSupport = ThemeSupport.ThemeSupport.instance({forceNew: true, setting: darkSetting});
+
+    assert.isTrue(document.documentElement.classList.contains('theme-with-dark-background'));
+    assert.isTrue(document.documentElement.classList.contains('baseline-default'));
+    assert.strictEqual(themeSupport.themeName(), 'dark');
+  });
+
+  it('applies dark theme immediately in addDocumentToTheme before colors.css loads', () => {
+    sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'isHostedMode').returns(false);
+    updateHostConfig({userColorSource: 'baseline-default'});
+    const darkSetting = createFakeSetting('theme', 'dark');
+    themeSupport = ThemeSupport.ThemeSupport.instance({forceNew: true, setting: darkSetting});
+
+    const secondaryDoc = document.implementation.createHTMLDocument();
+    themeSupport.addDocumentToTheme(secondaryDoc);
+
+    assert.isTrue(secondaryDoc.documentElement.classList.contains('theme-with-dark-background'));
+    assert.isTrue(secondaryDoc.documentElement.classList.contains('baseline-default'));
+  });
+
+  it('applies latest live ColorThemeChanged source immediately in addDocumentToTheme before colors.css loads', () => {
+    sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'isHostedMode').returns(false);
+    updateHostConfig({userColorSource: 'baseline-default'});
+    const darkSetting = createFakeSetting('theme', 'dark');
+    themeSupport = ThemeSupport.ThemeSupport.instance({forceNew: true, setting: darkSetting});
+
+    dispatchColorThemeChanged('baseline-grayscale');
+
+    const secondaryDoc = document.implementation.createHTMLDocument();
+    themeSupport.addDocumentToTheme(secondaryDoc);
+
+    assert.isTrue(secondaryDoc.documentElement.classList.contains('theme-with-dark-background'));
+    assert.isTrue(secondaryDoc.documentElement.classList.contains('baseline-grayscale'));
+    assert.isFalse(secondaryDoc.documentElement.classList.contains('baseline-default'));
+  });
+
   describe('fetchColors', () => {
     it('fetchColors updates color node url', () => {
       sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'isHostedMode').returns(false);

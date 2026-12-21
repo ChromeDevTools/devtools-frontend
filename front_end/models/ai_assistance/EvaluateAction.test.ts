@@ -640,10 +640,12 @@ Cannot read properties of undefined (reading 'bar')`);
           }
         }
         class FakeCSSStyleDeclaration {}
+        class FakeSVGRect {}
 
         // `EvaluateAction.test.ts` belongs to `devtools_foundation_module` (compiled without DOM lib types and executed in both Karma and Node).
         const originalElementDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'Element');
         const originalCssStyleDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'CSSStyleDeclaration');
+        const originalSvgRectDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'SVGRect');
         Object.defineProperty(globalThis, 'Element', {
           value: FakeElement,
           configurable: true,
@@ -651,6 +653,11 @@ Cannot read properties of undefined (reading 'bar')`);
         });
         Object.defineProperty(globalThis, 'CSSStyleDeclaration', {
           value: FakeCSSStyleDeclaration,
+          configurable: true,
+          writable: true,
+        });
+        Object.defineProperty(globalThis, 'SVGRect', {
+          value: FakeSVGRect,
           configurable: true,
           writable: true,
         });
@@ -729,6 +736,11 @@ Cannot read properties of undefined (reading 'bar')`);
             Object.defineProperty(globalThis, 'CSSStyleDeclaration', originalCssStyleDescriptor);
           } else {
             Reflect.deleteProperty(globalThis, 'CSSStyleDeclaration');
+          }
+          if (originalSvgRectDescriptor) {
+            Object.defineProperty(globalThis, 'SVGRect', originalSvgRectDescriptor);
+          } else {
+            Reflect.deleteProperty(globalThis, 'SVGRect');
           }
         }
       });

@@ -69,10 +69,12 @@ export const CSS_STYLE_DECLARATION_PLACEHOLDER: string =
  * the page, so the function body must remain self-contained (no module-scope
  * imports or helpers) and side-effect-free.
  *
+ * Replaces repeated object references with `"(cycle)"`, replaces
+ * `CSSStyleDeclaration` instances with `CSS_STYLE_DECLARATION_PLACEHOLDER`, and
+ * copies `SVGRect` instances into plain `{x, y, width, height}` objects.
+ *
  * When `options` is provided, collects up to `options.maxElements` DOM
- * `Element` handles in `JSON.stringify` traversal order (replacing repeated
- * object references with `"(cycle)"` and replacing `CSSStyleDeclaration`
- * instances with `CSS_STYLE_DECLARATION_PLACEHOLDER`) and prefixes each
+ * `Element` handles in `JSON.stringify` traversal order and prefixes each
  * collected element tag with `${options.uidPlaceholderPrefix}${index}__`.
  */
 /* istanbul ignore next */
@@ -109,6 +111,10 @@ export function stringifyObjectOnThePage(this: unknown, options?: StringifyObjec
       // Keep inline and identical to `CSS_STYLE_DECLARATION_PLACEHOLDER`:
       // `stringifyObjectOnThePage.toString()` runs in the inspected page without module scope.
       return 'CSSStyleDeclaration (not serialized; read specific properties such as style.display or style.getPropertyValue(...) instead)';
+    }
+
+    if (value instanceof SVGRect) {
+      return {x: value.x, y: value.y, width: value.width, height: value.height};
     }
 
     return value;

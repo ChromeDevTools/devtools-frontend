@@ -144,6 +144,48 @@ describe('DOMHelpers', () => {
       );
     });
 
+    function createSvgRect(x: number, y: number, width: number, height: number): SVGRect {
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'svg').createSVGRect();
+      rect.x = x;
+      rect.y = y;
+      rect.width = width;
+      rect.height = height;
+      return rect;
+    }
+
+    it('serializes top-level SVGRect as a plain object', () => {
+      const rect = createSvgRect(10, 20, 30, 40);
+      assert.deepEqual(
+          AiAssistance.DOMHelpers.stringifyObjectOnThePage.call(rect),
+          {
+            json: '{"x":10,"y":20,"width":30,"height":40}',
+            elements: [],
+          },
+      );
+    });
+
+    it('serializes nested SVGRect alongside collected elements', () => {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      const rect = createSvgRect(5, 15, 25, 35);
+      const result = AiAssistance.DOMHelpers.stringifyObjectOnThePage.call(
+          {bbox: rect, el},
+          {maxElements: 50, uidPlaceholderPrefix: '__uid_'},
+      );
+      assert.strictEqual(result.json, '{"bbox":{"x":5,"y":15,"width":25,"height":35},"el":"__uid_0__<rect></rect>"}');
+      assert.deepEqual(result.elements, [el]);
+    });
+
+    it('marks repeated SVGRect references as cycles', () => {
+      const rect = createSvgRect(1, 2, 3, 4);
+      assert.deepEqual(
+          AiAssistance.DOMHelpers.stringifyObjectOnThePage.call({first: rect, second: rect}),
+          {
+            json: '{"first":{"x":1,"y":2,"width":3,"height":4},"second":"(cycle)"}',
+            elements: [],
+          },
+      );
+    });
+
     it('serializes SVGElement without options as plain JSON with empty elements', () => {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.id = 'icon';

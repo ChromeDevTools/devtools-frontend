@@ -99,12 +99,14 @@ const seconds = Platform.Timing.milliSecondsToSeconds(
 
 ```bash
 ./dt test front_end/core/platform
-autoninja -C out/Default front_end/core/platform:foundation_unittests
+autoninja -C out/Default front_end/core/platform:foundation_unittests front_end/core/platform/browser:unittests
 ./dt lint front_end/core/platform
 ```
 
 `Brand.ts`, `Timing.ts`, and `UserVisibleError.ts` have no unit tests here.
-`HostRuntime.test.ts` only covers how the Node.js runtime terminates workers,
-so run it with `./dt test --node-unit-tests front_end/core/platform`. The
-`foundation_unittests` build still compiles `browser/` and `node/`, because
-`:platform` depends on both. Run it after any `HostRuntime` change.
+`HostRuntime.test.ts` covers how the Node.js runtime terminates workers, so
+run it with `./dt test --node-unit-tests front_end/core/platform`.
+`browser/HostRuntime.test.ts` covers the browser `HostRuntime` in Karma via
+`front_end/core/platform/browser:unittests`. The `foundation_unittests` build
+still compiles `browser/` and `node/`, because `:platform` depends on both.
+Run both builds after any `HostRuntime` change.

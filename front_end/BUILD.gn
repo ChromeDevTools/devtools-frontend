@@ -117,6 +117,7 @@ group("unittests") {
     ":color_tokens",
     ":foundation_unittests",
     "Images:optimize_images",
+    "core/platform/browser:unittests",
     "core/sdk:unittests",
     "entrypoints/inspector_main:unittests",
     "entrypoints/main:unittests",

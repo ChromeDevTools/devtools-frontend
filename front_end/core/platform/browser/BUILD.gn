@@ -24,3 +24,11 @@ devtools_entrypoint("bundle") {
 
   visibility = [ "../*" ]
 }
+
+devtools_ui_module("unittests") {
+  testonly = true
+
+  sources = [ "HostRuntime.test.ts" ]
+
+  ts_deps = [ ":bundle" ]
+}

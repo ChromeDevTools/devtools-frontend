@@ -1207,6 +1207,28 @@ describe('DeviceModeModel', () => {
       sinon.assert.calledOnce(copiedSpy);
     });
 
+    it('dispatches SCREENSHOT_COPY_FAILED when copying the screenshot rejects', async () => {
+      const emulationModel = target.model(SDK.EmulationModel.EmulationModel);
+      assert.exists(emulationModel);
+      deviceModeModel.modelAdded(emulationModel);
+
+      const screenCaptureModel = target.model(SDK.ScreenCaptureModel.ScreenCaptureModel);
+      assert.exists(screenCaptureModel);
+      sinon.stub(screenCaptureModel, 'captureScreenshot').resolves('fake-base64');
+      sinon.stub(Platform.HostRuntime.HOST_RUNTIME, 'saveScreenshot').resolves();
+      const copyScreenshotStub =
+          sinon.stub(Platform.HostRuntime.HOST_RUNTIME, 'copyScreenshot').rejects(new Error('oversized screenshot'));
+      const copiedSpy = sinon.spy();
+      deviceModeModel.addEventListener(EmulationModel.DeviceModeModel.Events.SCREENSHOT_COPIED, copiedSpy);
+      const copyFailed = deviceModeModel.once(EmulationModel.DeviceModeModel.Events.SCREENSHOT_COPY_FAILED);
+
+      await deviceModeModel.captureScreenshot();
+      await copyFailed;
+
+      sinon.assert.calledOnce(copyScreenshotStub);
+      sinon.assert.notCalled(copiedSpy);
+    });
+
     it('triggers a download with the correct filename and revokes the previous blob URL on subsequent save or dispose',
        async () => {
          const url = urlString`https://example.test/path/to/page.html#section`;

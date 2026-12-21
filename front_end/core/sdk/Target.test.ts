@@ -244,8 +244,8 @@ describe('Target', () => {
         sinon.assert.calledOnce(subclassDisposeStub);
         sinon.assert.calledOnce(deferredCleanup);
 
-        // Subsequent dispose() calls delegate to [Symbol.dispose]() without double-disposing the stack.
-        model.dispose();
+        // Subsequent [Symbol.dispose]() calls do not double-dispose the stack.
+        model[Symbol.dispose]();
         sinon.assert.calledTwice(subclassDisposeStub);
         sinon.assert.calledOnce(deferredCleanup);
       } finally {

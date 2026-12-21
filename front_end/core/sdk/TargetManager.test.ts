@@ -328,7 +328,7 @@ describe('TargetManager', () => {
     const target1DisposeSpy = sinon.spy(target1, 'dispose');
     const target2DisposeSpy = sinon.spy(target2, 'dispose');
 
-    targetManager.dispose();
+    targetManager[Symbol.dispose]();
 
     sinon.assert.calledOnce(target1DisposeSpy);
     sinon.assert.calledOnce(target2DisposeSpy);

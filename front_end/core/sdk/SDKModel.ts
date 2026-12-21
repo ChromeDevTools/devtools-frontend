@@ -40,6 +40,10 @@ export class SDKModel<Events = any> extends Common.ObjectWrapper.ObjectWrapper<E
     this.#disposables.defer(onDispose);
   }
 
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
+  }
+
   /**
    * Override this method to perform tasks that are required to suspend the
    * model and that still need other models in an unsuspended state.
@@ -58,14 +62,6 @@ export class SDKModel<Events = any> extends Common.ObjectWrapper.ObjectWrapper<E
    * the model and that require all models already in an unsuspended state.
    */
   async postResumeModel(): Promise<void> {
-  }
-
-  dispose(): void {
-    this[Symbol.dispose]();
-  }
-
-  [Symbol.dispose](): void {
-    this.#disposables.dispose();
   }
 
   static register(modelClass: SDKModelConstructor, registrationInfo: RegistrationInfo): void {

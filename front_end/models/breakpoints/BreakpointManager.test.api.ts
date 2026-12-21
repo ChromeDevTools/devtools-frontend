@@ -729,7 +729,7 @@ describe('BreakpointManager API Test', () => {
       } finally {
         Common.EventTarget.removeEventListeners(pauseResumers);
       }
-      await runCleanup(() => childTargetManager.dispose());
+      await runCleanup(() => childTargetManager[Symbol.dispose]());
       if (!testError && cleanupErrors.length > 0) {
         throw cleanupErrors[0];
       }

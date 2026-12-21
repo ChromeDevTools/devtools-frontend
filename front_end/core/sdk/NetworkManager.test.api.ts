@@ -122,7 +122,7 @@ describe('NetworkManager API Test', () => {
       multitargetNetworkManager.requestConditions.clear();
       multitargetNetworkManager.requestConditions.conditionsEnabled = false;
       await multitargetNetworkManager.requestConditions.conditionsAppliedForTest();
-      childTargetManager.dispose();
+      childTargetManager[Symbol.dispose]();
     }
   });
 });

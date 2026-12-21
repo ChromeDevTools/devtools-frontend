@@ -139,10 +139,6 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes
     this.#scopeTarget = null;
   }
 
-  dispose(): void {
-    this[Symbol.dispose]();
-  }
-
   onInspectedURLChange(target: Target): void {
     if (target !== this.#scopeTarget) {
       return;

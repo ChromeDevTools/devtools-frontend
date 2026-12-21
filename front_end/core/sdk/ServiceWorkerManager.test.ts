@@ -495,7 +495,7 @@ describe('ServiceWorkerManager', () => {
        universe.multitargetNetworkManager.setNetworkConditions(SDK.NetworkManager.NoThrottlingConditions);
        sinon.assert.calledWith(setForceUpdateSpy, {forceUpdateOnPageLoad: true});
 
-       manager.dispose();
+       manager[Symbol.dispose]();
      });
 
   it('enables Debugger without DOM or CSS commands on ServiceWorker attach, suspend, and resume', async () => {

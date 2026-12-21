@@ -218,7 +218,7 @@ describe('IgnoreListManager API Test', () => {
       if (workerDebuggerModel?.isPaused()) {
         workerDebuggerModel.resume();
       }
-      childTargetManager.dispose();
+      childTargetManager[Symbol.dispose]();
     }
   });
 });

@@ -103,7 +103,7 @@ describe('ServiceWorkerCacheModel', () => {
     const untrackCacheSpy = sinon.spy(target.storageAgent(), 'invoke_untrackCacheStorageForStorageKey' as never);
     cacheStorageModel.enable();
 
-    cacheStorageModel.dispose();
+    cacheStorageModel[Symbol.dispose]();
     manager?.storageBucketCreatedOrUpdated({bucketInfo: testStorageBucketInfo});
     manager?.storageBucketDeleted({bucketId: testStorageBucketInfo.id});
 

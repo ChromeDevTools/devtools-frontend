@@ -127,7 +127,7 @@ describe('TargetManager API Test', () => {
       assert.deepEqual(events, ['Worker added', 'Worker removed', 'Worker added']);
     } finally {
       universe.targetManager.unobserveTargets(observer);
-      childTargetManager.dispose();
+      childTargetManager[Symbol.dispose]();
     }
   });
 

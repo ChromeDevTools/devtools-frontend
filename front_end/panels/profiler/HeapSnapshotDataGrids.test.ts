@@ -3,13 +3,15 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {describe, it} from 'mocha';
+import {afterEach, describe, it} from 'mocha';
+import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as HeapSnapshotModel from '../../models/heap_snapshot/heap_snapshot.js';
 import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {registerTestTeardown} from '../../testing/TestTeardown.js';
+import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Profiler from './profiler.js';
 
@@ -221,6 +223,370 @@ describe('HeapSnapshotDiffDataGrid', () => {
           ['A@35', '\u2022', '', '', '0.0\xA0kB', '', ''],
           ['A@40', '', '\u2022', '', '', '0.0\xA0kB', ''],
         ],
+    );
+  });
+});
+
+describe('HeapSnapshotConstructorsDataGrid', () => {
+  setupLocaleHooks();
+
+  const workerProxies: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotWorkerProxy[] = [];
+
+  afterEach(() => {
+    while (workerProxies.length) {
+      workerProxies.pop()?.dispose();
+    }
+  });
+
+  function createSummarySnapshotJson(): string {
+    const nodeTypes = [
+      'hidden',
+      'array',
+      'string',
+      'object',
+      'code',
+      'closure',
+      'regexp',
+      'number',
+      'native',
+      'synthetic',
+      'bigint',
+    ];
+    const edgeTypes = ['context', 'element', 'property', 'internal', 'hidden', 'shortcut', 'weak'];
+    const nodeFieldCount = 7;
+
+    const strings = [''];
+    const stringIds = new Map<string, number>([['', 0]]);
+    const stringIndex = (value: string): number => {
+      const existing = stringIds.get(value);
+      if (existing !== undefined) {
+        return existing;
+      }
+      const index = strings.length;
+      strings.push(value);
+      stringIds.set(value, index);
+      return index;
+    };
+
+    interface SpecEdge {
+      type: number;
+      nameOrIndex: number;
+      toOrdinal: number;
+    }
+    interface SpecNode {
+      type: number;
+      name: number;
+      id: number;
+      selfSize: number;
+      edges: SpecEdge[];
+    }
+    const specNodes: SpecNode[] = [];
+    const addNode = (typeName: string, name: string, id: number, selfSize: number): number => {
+      const ordinal = specNodes.length;
+      specNodes.push({
+        type: nodeTypes.indexOf(typeName),
+        name: stringIndex(name),
+        id,
+        selfSize,
+        edges: [],
+      });
+      return ordinal;
+    };
+    const addEdge = (fromOrdinal: number, typeName: string, nameOrIndex: string|number, toOrdinal: number): void => {
+      specNodes[fromOrdinal].edges.push({
+        type: edgeTypes.indexOf(typeName),
+        nameOrIndex: typeof nameOrIndex === 'string' ? stringIndex(nameOrIndex) : nameOrIndex,
+        toOrdinal,
+      });
+    };
+
+    // Build a connected object graph with distinct distance, shallow, and retained orderings.
+    const root = addNode('synthetic', 'root', 1, 0);
+    const gcRoots = addNode('synthetic', '(GC roots)', 2, 0);
+    const win = addNode('object', 'Window', 3, 2000);
+    const gamma = [4, 5, 6].map(id => addNode('object', 'Gamma', id, 1000));
+    const alpha = [7, 8].map(id => addNode('object', 'Alpha', id, 2500));
+    const beta = [9, 10, 11, 12, 13].map(id => addNode('object', 'Beta', id, 800));
+    const delta = [14, 15, 16, 17].map(id => addNode('object', 'Delta', id, 1500));
+
+    addEdge(root, 'element', 0, gcRoots);
+    addEdge(root, 'shortcut', 'window', win);
+    addEdge(gcRoots, 'element', 0, win);
+
+    gamma.forEach((g, i) => addEdge(win, 'property', `g${i}`, g));
+    // Two Gamma instances reference Alpha and two reference Delta, so Window dominates both.
+    alpha.forEach((a, i) => {
+      addEdge(gamma[0], 'property', `a${i}`, a);
+      addEdge(gamma[1], 'property', `a${i}`, a);
+    });
+    beta.forEach((b, i) => addEdge(alpha[0], 'property', `b${i}`, b));
+    delta.forEach((d, i) => {
+      addEdge(gamma[1], 'property', `d${i}`, d);
+      addEdge(gamma[2], 'property', `d${i}`, d);
+    });
+
+    const nodes: number[] = [];
+    const edges: number[] = [];
+    for (const node of specNodes) {
+      nodes.push(node.type, node.name, node.id, node.selfSize, 0, 0, node.edges.length);
+      for (const edge of node.edges) {
+        edges.push(edge.type, edge.nameOrIndex, edge.toOrdinal * nodeFieldCount);
+      }
+    }
+
+    return JSON.stringify({
+      snapshot: {
+        meta: {
+          node_fields: ['type', 'name', 'id', 'self_size', 'retained_size', 'dominator', 'edge_count'],
+          node_types: [nodeTypes, 'string', 'number', 'number', 'number', 'number', 'number'],
+          edge_fields: ['type', 'name_or_index', 'to_node'],
+          edge_types: [edgeTypes, 'string_or_number', 'node'],
+        },
+        node_count: specNodes.length,
+        edge_count: edges.length / 3,
+        extra_native_bytes: 0,
+      },
+      nodes,
+      edges,
+      locations: [],
+      strings,
+    });
+  }
+
+  async function createMountedSummaryGrid(): Promise<{
+    dataGrid: Profiler.HeapSnapshotDataGrids.HeapSnapshotConstructorsDataGrid,
+    populate: () => Promise<void>,
+    snapshot: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy,
+  }> {
+    const dataDisplayDelegate: Profiler.ProfileHeader.DataDisplayDelegate = {
+      showProfile: () => null,
+      showObject: () => {},
+      linkifyObject: () => Promise.resolve(null),
+    };
+
+    const dataGrid = new Profiler.HeapSnapshotDataGrids.HeapSnapshotConstructorsDataGrid(null, dataDisplayDelegate);
+    dataGrid.setNameFilter(new UI.Toolbar.ToolbarFilter());
+    renderElementIntoDOM(dataGrid.asWidget(), {width: 600, height: 400});
+
+    const {promise, resolve, reject} = Promise.withResolvers<HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy>();
+    const workerProxy = new HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotWorkerProxy(
+        (eventName, data) => {
+          if (eventName === HeapSnapshotModel.HeapSnapshotModel.HeapSnapshotProgressEvent.BrokenSnapshot) {
+            reject(new Error(`Broken synthetic snapshot: ${data}`));
+          }
+        },
+        new Common.Console.Console(),
+    );
+    workerProxies.push(workerProxy);
+
+    const loader = workerProxy.createLoader(1, resolve);
+    await loader.write(createSummarySnapshotJson());
+    await loader.close();
+    const snapshot = await promise;
+
+    const populate = async () => {
+      const sortingComplete =
+          dataGrid.once(Profiler.HeapSnapshotDataGrids.HeapSnapshotSortableDataGridEvents.SortingComplete);
+      await dataGrid.setDataSource(snapshot, -1);
+      await sortingComplete;
+    };
+
+    return {dataGrid, populate, snapshot};
+  }
+
+  type SummaryColumnId = 'object'|'distance'|'shallowSize'|'retainedSize';
+  type SortStep = [
+    columnId: SummaryColumnId,
+    ascending: boolean,
+    expectedRows: Array<string|[string, string]>,
+  ];
+
+  function getRenderedRows(dataGrid: Profiler.HeapSnapshotDataGrids.HeapSnapshotConstructorsDataGrid): Array<{
+    object: string,
+    distance: string,
+    shallowSize: string,
+    retainedSize: string,
+  }> {
+    const rows = Array.from(dataGrid.dataTableBody.querySelectorAll('tr.data-grid-data-grid-node'));
+    return rows.map(row => {
+      const cells = row.querySelectorAll('td');
+      return {
+        object: cells[0]?.textContent?.trim() ?? '',
+        distance: cells[1]?.textContent?.trim() ?? '',
+        shallowSize: cells[2]?.querySelector('span')?.textContent?.trim() ?? '',
+        retainedSize: cells[3]?.querySelector('span')?.textContent?.trim() ?? '',
+      };
+    });
+  }
+
+  function clickColumnHeader(
+      dataGrid: Profiler.HeapSnapshotDataGrids.HeapSnapshotConstructorsDataGrid,
+      columnId: SummaryColumnId,
+      ): void {
+    const header = dataGrid.headerTableHeader(columnId);
+    assert.instanceOf(header, HTMLElement);
+    header.click();
+  }
+
+  function assertSortState(
+      dataGrid: Profiler.HeapSnapshotDataGrids.HeapSnapshotConstructorsDataGrid,
+      columnId: SummaryColumnId,
+      ascending: boolean,
+      expectedRows: Array<string|[string, string]>,
+      ): void {
+    assert.strictEqual(dataGrid.sortColumnId(), columnId);
+    assert.strictEqual(dataGrid.isSortOrderAscending(), ascending);
+    assert.isTrue(
+        dataGrid.headerTableHeader(columnId)?.classList.contains(ascending ? 'sort-ascending' : 'sort-descending'),
+    );
+    assert.deepEqual(
+        getRenderedRows(dataGrid).map(row => columnId === 'object' ? row.object : [row.object, row[columnId]]),
+        expectedRows,
+    );
+  }
+
+  it('sorts Summary columns in ascending and descending order via column header clicks', async () => {
+    const {dataGrid, populate} = await createMountedSummaryGrid();
+    await populate();
+
+    const columnIds: SummaryColumnId[] = ['object', 'distance', 'shallowSize', 'retainedSize'];
+    for (const columnId of columnIds) {
+      assert.exists(dataGrid.headerTableHeader(columnId), `Expected header for ${columnId}`);
+    }
+
+    assertSortState(dataGrid, 'retainedSize', false, [
+      ['Window', '20.0\xA0kB'],
+      ['Alpha×2', '9.0\xA0kB'],
+      ['Delta×4', '6.0\xA0kB'],
+      ['Beta×5', '4.0\xA0kB'],
+      ['Gamma×3', '3.0\xA0kB'],
+    ]);
+
+    const sortCases: SortStep[] = [
+      ['object', true, ['Alpha×2', 'Beta×5', 'Delta×4', 'Gamma×3', 'Window']],
+      ['object', false, ['Window', 'Gamma×3', 'Delta×4', 'Beta×5', 'Alpha×2']],
+      ['distance', true, [['Window', '1'], ['Gamma×3', '2'], ['Alpha×2', '3'], ['Delta×4', '3'], ['Beta×5', '4']]],
+      ['distance', false, [['Beta×5', '4'], ['Alpha×2', '3'], ['Delta×4', '3'], ['Gamma×3', '2'], ['Window', '1']]],
+      [
+        'shallowSize',
+        true,
+        [
+          ['Window', '2.0\xA0kB'],
+          ['Gamma×3', '3.0\xA0kB'],
+          ['Beta×5', '4.0\xA0kB'],
+          ['Alpha×2', '5.0\xA0kB'],
+          ['Delta×4', '6.0\xA0kB'],
+        ],
+      ],
+      [
+        'shallowSize',
+        false,
+        [
+          ['Delta×4', '6.0\xA0kB'],
+          ['Alpha×2', '5.0\xA0kB'],
+          ['Beta×5', '4.0\xA0kB'],
+          ['Gamma×3', '3.0\xA0kB'],
+          ['Window', '2.0\xA0kB'],
+        ],
+      ],
+      [
+        'retainedSize',
+        true,
+        [
+          ['Gamma×3', '3.0\xA0kB'],
+          ['Beta×5', '4.0\xA0kB'],
+          ['Delta×4', '6.0\xA0kB'],
+          ['Alpha×2', '9.0\xA0kB'],
+          ['Window', '20.0\xA0kB'],
+        ],
+      ],
+      [
+        'retainedSize',
+        false,
+        [
+          ['Window', '20.0\xA0kB'],
+          ['Alpha×2', '9.0\xA0kB'],
+          ['Delta×4', '6.0\xA0kB'],
+          ['Beta×5', '4.0\xA0kB'],
+          ['Gamma×3', '3.0\xA0kB'],
+        ],
+      ],
+    ];
+
+    for (const [columnId, ascending, expectedRows] of sortCases) {
+      clickColumnHeader(dataGrid, columnId);
+      assertSortState(dataGrid, columnId, ascending, expectedRows);
+    }
+  });
+
+  it('skips redundant re-sort on unchanged column', async () => {
+    const {dataGrid, populate} = await createMountedSummaryGrid();
+    await populate();
+
+    clickColumnHeader(dataGrid, 'object');
+    assert.deepEqual(
+        getRenderedRows(dataGrid).map(row => row.object),
+        ['Alpha×2', 'Beta×5', 'Delta×4', 'Gamma×3', 'Window'],
+    );
+
+    let sortingCompleteEvents = 0;
+    dataGrid.addEventListener(
+        Profiler.HeapSnapshotDataGrids.HeapSnapshotSortableDataGridEvents.SortingComplete,
+        () => {
+          sortingCompleteEvents++;
+        },
+    );
+
+    // Triggering sortingChanged without changing column/order preserves existing nodes without re-sorting.
+    dataGrid.sortingChanged();
+    assert.strictEqual(sortingCompleteEvents, 0);
+    assert.deepEqual(
+        getRenderedRows(dataGrid).map(row => row.object),
+        ['Alpha×2', 'Beta×5', 'Delta×4', 'Gamma×3', 'Window'],
+    );
+  });
+
+  it('skips reloading when populateChildren receives an equal filter', async () => {
+    const {dataGrid, populate, snapshot} = await createMountedSummaryGrid();
+    const aggregatesSpy = sinon.spy(snapshot, 'aggregatesWithFilter');
+    await populate();
+    sinon.assert.calledOnce(aggregatesSpy);
+
+    const currentFilter = dataGrid.nodeFilter();
+    assert.exists(currentFilter);
+    await dataGrid.populateChildren(currentFilter);
+    sinon.assert.calledOnce(aggregatesSpy);
+    assert.lengthOf(dataGrid.topLevelNodes(), 5);
+  });
+
+  it('disposes prior nodes and preserves sort order on selection range updates', async () => {
+    const {dataGrid, populate, snapshot} = await createMountedSummaryGrid();
+    const aggregatesSpy = sinon.spy(snapshot, 'aggregatesWithFilter');
+    await populate();
+
+    clickColumnHeader(dataGrid, 'object');
+    clickColumnHeader(dataGrid, 'object');
+    assert.deepEqual(
+        getRenderedRows(dataGrid).map(row => row.object),
+        ['Window', 'Gamma×3', 'Delta×4', 'Beta×5', 'Alpha×2'],
+    );
+
+    const disposeSpies = dataGrid.topLevelNodes().map(node => sinon.spy(node, 'dispose'));
+    assert.lengthOf(disposeSpies, 5);
+
+    // Selecting a new node-id range reloads real filtered aggregates, disposes previous nodes, and preserves sort.
+    const sortingComplete =
+        dataGrid.once(Profiler.HeapSnapshotDataGrids.HeapSnapshotSortableDataGridEvents.SortingComplete);
+    dataGrid.setSelectionRange(6, 17);
+    await sortingComplete;
+    sinon.assert.calledTwice(aggregatesSpy);
+    for (const spy of disposeSpies) {
+      sinon.assert.calledOnce(spy);
+    }
+    assert.lengthOf(dataGrid.topLevelNodes(), 3);
+    assert.deepEqual(
+        getRenderedRows(dataGrid).map(row => row.object),
+        ['Delta×4', 'Beta×5', 'Alpha×2'],
     );
   });
 });

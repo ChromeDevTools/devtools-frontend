@@ -11,7 +11,7 @@ import * as Host from '../../core/host/host.js';
 import type * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as AiUtilsModel from '../../models/ai-utils/ai-utils.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -327,5 +327,76 @@ describe('ConsoleInsightTeaser', () => {
       document.documentElement.classList.remove('theme-with-dark-background');
       teaser.detach();
     }
+  });
+
+  describe('screenshots', () => {
+    async function mountTeaserForScreenshot(options: {width: number, height: number}): Promise<{
+      tooltip: HTMLElement,
+      infoTooltip: HTMLElement,
+    }> {
+      sinon.stub(Host.AidaClient.HostConfigTracker.instance(), 'pollAidaAvailability').callsFake(async () => {});
+      sinon.stub(Host.AidaClient.HostConfigTracker.instance(), 'aidaAvailability')
+          .get(() => Host.AidaClient.AidaAccessPreconditions.AVAILABLE);
+      sinon.stub(UI.ActionRegistry.ActionRegistry.instance(), 'hasAction').returns(true);
+
+      const {promise: streamFinished, resolve: resolveStream} = Promise.withResolvers<void>();
+      const message = setupBuiltInAi(async function*() {
+        yield 'This TypeError occurs because loadUserProfile attempts to read the user property from a null ' +
+            'response object. Check that the API returned valid JSON before accessing nested profile fields.';
+        resolveStream();
+      });
+      const builtInAi = new AiUtilsModel.BuiltInAi.BuiltInAi();
+      await builtInAi.initDoneForTesting;
+
+      const anchor = document.createElement('div');
+      anchor.setAttribute('aria-details', 'teaser-test-uuid');
+      renderElementIntoDOM(anchor, {includeCommonStyles: true, width: options.width, height: options.height});
+
+      const teaser =
+          new Console.ConsoleInsightTeaser.ConsoleInsightTeaser('test-uuid', message, undefined, undefined, builtInAi);
+      teaser.element.style.padding = '16px';
+      renderElementIntoDOM(teaser, {allowMultipleChildren: true});
+      Host.AidaClient.HostConfigTracker.instance().dispatchEventToListeners(
+          Host.AidaClient.Events.AIDA_AVAILABILITY_CHANGED, Host.AidaClient.AidaAccessPreconditions.AVAILABLE);
+      teaser.maybeGenerateTeaser();
+      await streamFinished;
+      await raf();
+      await teaser.updateComplete;
+
+      const tooltip = teaser.contentElement.querySelector<HTMLElement>('#teaser-test-uuid');
+      const infoTooltip = teaser.contentElement.querySelector<HTMLElement>('#teaser-info-tooltip-test-uuid');
+      assert.exists(tooltip);
+      assert.exists(infoTooltip);
+      // Cancel pending hover-delay timers inside Tooltip without triggering popover rAF loops.
+      tooltip.dispatchEvent(new MouseEvent('mouseleave'));
+      infoTooltip.dispatchEvent(new MouseEvent('mouseleave'));
+      return {tooltip, infoTooltip};
+    }
+
+    it('renders the teaser explanation tooltip', async () => {
+      // Widen the container slightly for the monospace Ahem test font so the
+      // "Tell me more" button, info icon, and checkbox do not overlap.
+      const {tooltip} = await mountTeaserForScreenshot({width: 480, height: 185});
+      tooltip.removeAttribute('popover');
+      tooltip.style.position = 'static';
+      tooltip.style.visibility = 'visible';
+      tooltip.style.setProperty('--sys-size-31', '420px');
+
+      await assertScreenshot('console/console_insight_teaser.png');
+    });
+
+    it('renders the nested data-usage info tooltip', async () => {
+      const {tooltip, infoTooltip} = await mountTeaserForScreenshot({width: 420, height: 350});
+      tooltip.removeAttribute('popover');
+      tooltip.style.visibility = 'hidden';
+
+      infoTooltip.removeAttribute('popover');
+      infoTooltip.style.position = 'fixed';
+      infoTooltip.style.top = '16px';
+      infoTooltip.style.left = '16px';
+      infoTooltip.style.visibility = 'visible';
+
+      await assertScreenshot('console/console_insight_teaser_info.png');
+    });
   });
 });

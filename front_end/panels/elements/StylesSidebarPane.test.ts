@@ -3192,7 +3192,7 @@ describe('StylesSidebarPane', () => {
     let aiCodeCompletionProvider:
         sinon.SinonStubbedInstance<Elements.StylesAiCodeCompletionProvider.StylesAiCodeCompletionProvider>;
     let section: sinon.SinonStubbedInstance<Elements.StylePropertiesSection.StylePropertiesSection>;
-    let mockTreeItem: Elements.StylePropertyTreeElement.StylePropertyTreeElement;
+    let mockTreeItem: sinon.SinonStubbedInstance<Elements.StylePropertyTreeElement.StylePropertyTreeElement>;
 
     const noop = () => {};
 
@@ -3208,53 +3208,34 @@ describe('StylesSidebarPane', () => {
       });
       sinon.stub(section, 'activeAiSuggestion').get(() => activeAiSuggestion);
       section.commitActiveAiSuggestion.resolves();
-      mockTreeItem = {
-        property: {
-          name: 'color',
-        },
-        node() {
-          return {
-            isSVGNode() {
-              return false;
-            },
-            domModel() {
-              return {
-                cssModel() {
-                  return {
-                    getComputedStyle() {
-                      return new Map<string, string>();
-                    },
-                  };
-                },
-              };
-            },
-          };
-        },
-        matchedStyles() {
-          return {
-            availableCSSVariables(): string[] {
-              return ['--rgb-color', '--wide-gamut-color'];
-            },
-            computeCSSVariable(_: unknown, completion: string): {value: string, declaration: null} |
-                undefined {
-                  return {value: CSS_VARIABLES_FOR_TEST[completion], declaration: null};
-                },
-          };
-        },
-        section() {
-          return section;
-        },
-        showGhostTextInValue(_text: string): void{},
-        stylesContainer() {
-          const pane = sinon.createStubInstance(Elements.StylesSidebarPane.StylesSidebarPane);
-          const cssModel = sinon.createStubInstance(SDK.CSSModel.CSSModel);
-          pane.cssModel.returns(cssModel);
-          aiCodeCompletionProvider =
-              sinon.createStubInstance(Elements.StylesAiCodeCompletionProvider.StylesAiCodeCompletionProvider);
-          pane.aiCodeCompletionProvider = aiCodeCompletionProvider;
-          return pane;
-        },
-      } as unknown as Elements.StylePropertyTreeElement.StylePropertyTreeElement;
+      const pane = sinon.createStubInstance(Elements.StylesSidebarPane.StylesSidebarPane);
+      const cssModel = sinon.createStubInstance(SDK.CSSModel.CSSModel);
+      cssModel.getComputedStyle.resolves(new Map<string, string>());
+      const domModel = sinon.createStubInstance(SDK.DOMModel.DOMModel);
+      domModel.cssModel.returns(cssModel);
+      const node = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+      node.isSVGNode.returns(false);
+      node.domModel.returns(domModel);
+      pane.node.returns(node);
+      pane.cssModel.returns(cssModel);
+      aiCodeCompletionProvider =
+          sinon.createStubInstance(Elements.StylesAiCodeCompletionProvider.StylesAiCodeCompletionProvider);
+      pane.aiCodeCompletionProvider = aiCodeCompletionProvider;
+      const property = sinon.createStubInstance(SDK.CSSProperty.CSSProperty);
+      property.name = 'color';
+      property.value = '';
+      const declaration = new SDK.CSSMatchedStyles.CSSValueSource(property);
+      const matchedStyles = sinon.createStubInstance(SDK.CSSMatchedStyles.CSSMatchedStyles);
+      matchedStyles.availableCSSVariables.returns(['--rgb-color', '--wide-gamut-color']);
+      matchedStyles.computeCSSVariable.callsFake((_style, completion) => {
+        const value = CSS_VARIABLES_FOR_TEST[completion];
+        return value !== undefined ? {value, declaration} : null;
+      });
+      mockTreeItem = sinon.createStubInstance(Elements.StylePropertyTreeElement.StylePropertyTreeElement);
+      mockTreeItem.property = property;
+      mockTreeItem.matchedStyles.returns(matchedStyles);
+      mockTreeItem.section.returns(section);
+      mockTreeItem.stylesContainer.returns(pane);
     });
 
     describe('value autocompletion', () => {

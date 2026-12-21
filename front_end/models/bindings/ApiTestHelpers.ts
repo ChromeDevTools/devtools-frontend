@@ -167,7 +167,7 @@ export class MultiFrameBindingsHarness {
     this.removedProjectUrls.length = 0;
   }
 
-  #waitUntil<T, Events, K extends keyof Events>(
+  waitUntil<T, Events, K extends keyof Events>(
       eventTarget: Common.EventTarget.EventTarget<Events>,
       eventType: K,
       getValue: (eventData?: Events[K]) => T | null,
@@ -176,7 +176,7 @@ export class MultiFrameBindingsHarness {
   }
 
   async waitForSourceMapBindings(expectedCount: number): Promise<void> {
-    const cssSourceMapsPromise = this.#waitUntil(
+    const cssSourceMapsPromise = this.waitUntil(
         this.cssModel.sourceMapManager(),
         SDK.SourceMapManager.Events.SourceMapAttached,
         () => {
@@ -186,7 +186,7 @@ export class MultiFrameBindingsHarness {
           return headers.length === expectedCount ? headers : null;
         },
     );
-    const scriptSourceMapsPromise = this.#waitUntil(
+    const scriptSourceMapsPromise = this.waitUntil(
         this.debuggerModel.sourceMapManager(),
         SDK.SourceMapManager.Events.SourceMapAttached,
         () => {
@@ -326,25 +326,25 @@ export class MultiFrameBindingsHarness {
   }
 
   async detachFrame(handle: AttachedSourceMapFrame): Promise<void> {
-    const frameDetachedPromise = this.#waitUntil(
+    const frameDetachedPromise = this.waitUntil(
         this.resourceTreeModel,
         SDK.ResourceTreeModel.Events.FrameDetached,
         event => (event?.frame === handle.frame ? event.frame : null),
     );
-    const styleSheetRemovedPromise = this.#waitUntil(
+    const styleSheetRemovedPromise = this.waitUntil(
         this.cssModel,
         SDK.CSSModel.Events.StyleSheetRemoved,
         () =>
             (!this.cssModel.headersForSourceURL(this.cssUrl).some(header => header.frameId === handle.frame.id) ? true :
                                                                                                                   null),
     );
-    const scriptProjectRemovedPromise = this.#waitUntil(
+    const scriptProjectRemovedPromise = this.waitUntil(
         this.universe.workspace,
         Workspace.Workspace.Events.ProjectRemoved,
         event => (event?.id() === handle.scriptProject.id() ? event : null),
     );
     const remainingScripts = new Set<SDK.Script.Script>([handle.minScript, handle.clashScript]);
-    const scriptSourceMapsDetachedPromise = this.#waitUntil(
+    const scriptSourceMapsDetachedPromise = this.waitUntil(
         this.debuggerModel.sourceMapManager(),
         SDK.SourceMapManager.Events.SourceMapDetached,
         event => {

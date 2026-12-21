@@ -9,6 +9,7 @@ import sinon from 'sinon';
 import * as Host from '../../../core/host/host.js';
 import * as Root from '../../../core/root/root.js';
 import {
+  assertScreenshot,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
 import {updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
@@ -28,11 +29,15 @@ describe('SyncSection', () => {
     isSyncActive: false,
   };
 
+  // 1x1 blue PNG (raw base64 without data: prefix, matching SyncInformation.accountImage).
+  const MOCK_ACCOUNT_AVATAR_BASE64 =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkWPjfDwAEfQHzbpFsPDAAAAAElFTkSuQmCC';
+
   const MOCK_SYNC_INFO_SIGNED_IN_SYNC_ON: Host.InspectorFrontendHostAPI.SyncInformation = {
     isSyncActive: true,
     arePreferencesSynced: true,
     accountEmail: 'test@google.com',
-    accountImage: 'data:image/png;base64,test',
+    accountImage: MOCK_ACCOUNT_AVATAR_BASE64,
   };
 
   const MOCK_SYNC_INFO_SIGNED_IN_SYNC_OFF: Host.InspectorFrontendHostAPI.SyncInformation = {
@@ -187,6 +192,46 @@ describe('SyncSection', () => {
       sinon.assert.calledOnce(showStub);
       // The second call is triggered by the `onSuccess` callback.
       sinon.assert.calledTwice(getProfileStub);
+    });
+
+    it('renders GDP profile details and matches screenshot', async () => {
+      updateHostConfig({
+        devToolsGdpProfiles: {
+          enabled: true,
+          badgesEnabled: true,
+        },
+        devToolsGdpProfilesAvailability: {
+          enabled: true,
+          enterprisePolicyValue: Root.Runtime.GdpProfilesEnterprisePolicyValue.ENABLED,
+        },
+      });
+      getProfileStub.resolves({profile: MOCK_GDP_PROFILE, isEligible: true});
+
+      const widget = new Components.SyncSection.SyncSection();
+      widget.markAsRoot();
+      renderElementIntoDOM(widget, {includeCommonStyles: true, width: 500, height: 200});
+      widget.syncInfo = MOCK_SYNC_INFO_SIGNED_IN_SYNC_ON;
+      await getProfileStub.firstCall.returnValue;
+      await widget.updateComplete;
+
+      const tooltipContent = widget.contentElement.querySelector<HTMLElement>('.tooltip-content');
+      assert.exists(tooltipContent);
+      assert.strictEqual(window.getComputedStyle(tooltipContent).maxWidth, '288px');
+
+      await assertScreenshot('settings/sync_section_gdp_profile.png');
+    });
+
+    it('renders GDP sign-up prompt and matches screenshot', async () => {
+      getProfileStub.resolves({profile: null, isEligible: true});
+
+      const widget = new Components.SyncSection.SyncSection();
+      widget.markAsRoot();
+      renderElementIntoDOM(widget, {includeCommonStyles: true, width: 500, height: 140});
+      widget.syncInfo = MOCK_SYNC_INFO_SIGNED_IN_SYNC_ON;
+      await getProfileStub.firstCall.returnValue;
+      await widget.updateComplete;
+
+      await assertScreenshot('settings/sync_section_gdp_signup.png');
     });
   });
 });

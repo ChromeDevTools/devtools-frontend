@@ -81,8 +81,9 @@
   .gdp-profile-container .gdp-profile-header .gdp-logo {
     background-image: var(--image-file-gdp-logo-light);
     background-size: contain;
-    width: 203px;
-    height: 18px;
+    background-position: left center;
+    width: var(--sys-size-26);
+    height: var(--sys-size-9);
     background-repeat: no-repeat;
   }
 
@@ -104,7 +105,7 @@
 
   .gdp-profile-container .gdp-profile-details-content .plan-details {
     margin-top: var(--sys-size-3);
-    height: 18px;
+    min-height: var(--sys-size-9);
     display: flex;
     align-items: center;
   }
@@ -117,7 +118,7 @@
   }
 
   .gdp-profile-container .gdp-profile-details-content .tooltip-content {
-    max-width: 278px;
+    max-width: var(--sys-size-30);
     padding: var(--sys-size-2) var(--sys-size-3);
     font: var(--sys-typescale-body5-regular);
   }

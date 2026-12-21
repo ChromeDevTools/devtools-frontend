@@ -792,7 +792,7 @@ function renderSplitPane(input: SplitPaneViewInput): LitTemplate {
           @insightsetzoom=${(event: TimelineInsights.SidebarInsight.InsightSetZoom) =>
               input.onInsightSetZoom(event.bounds)}>
       </devtools-widget>
-      <devtools-widget slot="main" ${widget(UI.Widget.VBox)}>
+      <div slot="main" class="vbox flex-auto" ${widget(UI.Widget.VBox)}>
         <div id="timeline-overview-panel" class="hbox">
           ${input.mountTraceView ? html`
             <devtools-widget data-timeline-minimap
@@ -848,7 +848,7 @@ function renderSplitPane(input: SplitPaneViewInput): LitTemplate {
                     input.onEntryLabelAnnotationClicked(event.detail.entry)}>
             </devtools-widget>
           </devtools-widget>` : nothing}
-      </devtools-widget>
+      </div>
     </devtools-split-view>`;
   // clang-format on
 }

@@ -13,6 +13,23 @@
     overflow: hidden;
   }
 
+  #timeline-overview-grid {
+    background-color: var(--sys-color-cdt-base-container);
+  }
+
+  #timeline-overview-grid .timeline-grid-header {
+    height: var(--sys-size-6);
+  }
+
+  #timeline-overview-grid .resources-dividers-label-bar {
+    pointer-events: auto;
+    height: var(--sys-size-6);
+  }
+
+  #timeline-overview-grid .resources-divider-label {
+    top: var(--sys-size-1);
+  }
+
   .timeline-minimap-dim-highlight-svg {
     width: 100%;
     position: absolute;

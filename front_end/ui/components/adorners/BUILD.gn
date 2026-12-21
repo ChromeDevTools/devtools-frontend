@@ -38,5 +38,6 @@ devtools_ui_module("unittests") {
   ts_deps = [
     ":bundle",
     "../../../core/platform:bundle",
+    "../../../testing",
   ]
 }

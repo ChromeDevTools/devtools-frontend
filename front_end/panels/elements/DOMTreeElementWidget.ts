@@ -1087,7 +1087,7 @@ export const DEFAULT_VIEW = (input: ViewInput, output: ViewOutput, target: HTMLE
           ariaLabel: i18nString(UIStrings.openMediaPanel),
           onClick: input.onMediaAdornerClick,
           content: html`<span class="adorner-with-icon">
-            ${RegisteredAdorners.MEDIA}<devtools-icon name="select-element"></devtools-icon>
+            <span>${RegisteredAdorners.MEDIA}</span><devtools-icon name="select-element"></devtools-icon>
           </span>`,
         }) : nothing}
         ${input.showPopoverAdorner ? renderAdorner({
@@ -1107,7 +1107,7 @@ export const DEFAULT_VIEW = (input: ViewInput, output: ViewOutput, target: HTMLE
           ariaLabel: i18nString(UIStrings.reveal),
           onClick: input.onTopLayerAdornerClick,
           content: html`<span class="adorner-with-icon">
-            ${`top-layer (${input.topLayerIndex})`}<devtools-icon name="select-element"></devtools-icon>
+            <span>${`top-layer (${input.topLayerIndex})`}</span><devtools-icon name="select-element"></devtools-icon>
           </span>`,
         }) : nothing}
         ${input.showStartingStyleAdorner ? renderAdorner({

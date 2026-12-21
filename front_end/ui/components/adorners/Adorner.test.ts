@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
 import type * as Platform from '../../../core/platform/platform.js';
+import {assertScreenshot, raf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 
 import * as Adorners from './adorners.js';
 
@@ -88,5 +89,44 @@ describe('Adorner', () => {
     adorner.setAttribute('active', 'true');
     assert.strictEqual(
         adorner.getAttribute('aria-pressed'), 'true', 'toggle adorner didn\'t have correct active aria-pressed value');
+  });
+
+  it('renders default, active, bare text, and overridden font-size adorners', async () => {
+    const container = document.createElement('div');
+    container.style.display = 'inline-flex';
+    container.style.alignItems = 'center';
+    container.style.gap = 'var(--sys-size-4)';
+    container.style.padding = 'var(--sys-size-5)';
+
+    const defaultAdorner = new Adorners.Adorner.Adorner();
+    defaultAdorner.name = 'grid';
+    const defaultLabel = document.createElement('span');
+    defaultLabel.textContent = 'grid';
+    defaultAdorner.append(defaultLabel);
+
+    const activeAdorner = new Adorners.Adorner.Adorner();
+    activeAdorner.name = 'flex';
+    activeAdorner.setAttribute('toggleable', 'true');
+    activeAdorner.setAttribute('active', 'true');
+    const activeLabel = document.createElement('span');
+    activeLabel.textContent = 'flex';
+    activeAdorner.append(activeLabel);
+
+    const bareTextAdorner = new Adorners.Adorner.Adorner();
+    bareTextAdorner.name = 'Enabled';
+    bareTextAdorner.textContent = 'Enabled';
+
+    const countAdorner = new Adorners.Adorner.Adorner();
+    countAdorner.name = 'count';
+    countAdorner.style.setProperty('--override-adorner-font-size', 'var(--sys-typescale-body5-size)');
+    const countLabel = document.createElement('span');
+    countLabel.textContent = '2';
+    countAdorner.append(countLabel);
+
+    container.append(defaultAdorner, activeAdorner, bareTextAdorner, countAdorner);
+    renderElementIntoDOM(container, {includeCommonStyles: true, width: 300, height: 48});
+    await raf();
+
+    await assertScreenshot('adorners/adorner_states.png');
   });
 });

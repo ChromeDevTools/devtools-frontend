@@ -195,7 +195,7 @@ export class GlobalAiButton extends UI.Widget.Widget {
 }
 
 export class GlobalAiButtonToolbarProvider implements UI.Toolbar.Provider {
-  #toolbarItem: UI.Toolbar.ToolbarItemWithCompactLayout;
+  #toolbarItem: UI.Toolbar.ToolbarItem;
   #widgetElement: UI.Widget.WidgetElement<GlobalAiButton>;
 
   constructor(settings: Common.Settings.Settings = Common.Settings.Settings.instance(),
@@ -204,7 +204,7 @@ export class GlobalAiButtonToolbarProvider implements UI.Toolbar.Provider {
     this.#widgetElement = document.createElement('devtools-widget') as UI.Widget.WidgetElement<GlobalAiButton>;
     new GlobalAiButton(this.#widgetElement, undefined, settings, inspectorView, viewManager);
 
-    this.#toolbarItem = new UI.Toolbar.ToolbarItemWithCompactLayout(this.#widgetElement);
+    this.#toolbarItem = new UI.Toolbar.ToolbarItem(this.#widgetElement);
     this.#toolbarItem.setVisible(false);
   }
 

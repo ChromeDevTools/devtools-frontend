@@ -66,8 +66,6 @@ export class Toolbar extends HTMLElement {
   #shadowRoot = this.attachShadow({mode: 'open'});
   private items: ToolbarItem[] = [];
   enabled = true;
-  private compactLayout = false;
-
   constructor() {
     super();
     this.#shadowRoot.createChild('style').textContent = toolbarStyles;
@@ -156,20 +154,6 @@ export class Toolbar extends HTMLElement {
     this.toggleAttribute('wrappable', wrappable);
   }
 
-  hasCompactLayout(): boolean {
-    return this.compactLayout;
-  }
-
-  setCompactLayout(enable: boolean): void {
-    if (this.compactLayout === enable) {
-      return;
-    }
-    this.compactLayout = enable;
-    for (const item of this.items) {
-      item.setCompactLayout(enable);
-    }
-  }
-
   static createActionButton(action: Action, options?: ToolbarButtonOptions): ToolbarButton;
   static createActionButton(actionId: string, options?: ToolbarButtonOptions): ToolbarButton;
   static createActionButton(actionOrActionId: Action|string, options?: ToolbarButtonOptions): ToolbarButton {
@@ -239,7 +223,6 @@ export class Toolbar extends HTMLElement {
   appendToolbarItem(item: ToolbarItem): void {
     this.items.push(item);
     item.toolbar = this;
-    item.setCompactLayout(this.hasCompactLayout());
     if (!this.enabled) {
       item.applyEnabledState(false);
     }
@@ -261,7 +244,6 @@ export class Toolbar extends HTMLElement {
   prependToolbarItem(item: ToolbarItem): void {
     this.items.unshift(item);
     item.toolbar = this;
-    item.setCompactLayout(this.hasCompactLayout());
     if (!this.enabled) {
       item.applyEnabledState(false);
     }
@@ -453,29 +435,12 @@ export class ToolbarItem<T = any, E extends HTMLElement = HTMLElement> extends C
     }
   }
 
-  setCompactLayout(_enable: boolean): void {
-  }
-
   setMaxWidth(width: number): void {
     this.element.style.maxWidth = width + 'px';
   }
 
   setMinWidth(width: number): void {
     this.element.style.minWidth = width + 'px';
-  }
-}
-
-export const enum ToolbarItemWithCompactLayoutEvents {
-  COMPACT_LAYOUT_UPDATED = 'CompactLayoutUpdated',
-}
-
-interface ToolbarItemWithCompactLayoutEventTypes {
-  [ToolbarItemWithCompactLayoutEvents.COMPACT_LAYOUT_UPDATED]: boolean;
-}
-
-export class ToolbarItemWithCompactLayout extends ToolbarItem<ToolbarItemWithCompactLayoutEventTypes> {
-  override setCompactLayout(enable: boolean): void {
-    this.dispatchEventToListeners(ToolbarItemWithCompactLayoutEvents.COMPACT_LAYOUT_UPDATED, enable);
   }
 }
 

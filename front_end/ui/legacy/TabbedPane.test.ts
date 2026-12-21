@@ -1688,4 +1688,81 @@ describe('TabbedPane tabsToShowIndexes', () => {
       assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'sources', 'network', 'heap-profiler']);
     });
   });
+
+  describe('compact right toolbar', () => {
+    it('sets --tabbed-pane-compact-toolbar when header contents narrow and clears it when wide', async () => {
+      const tabbedPane = new UI.TabbedPane.TabbedPane();
+      tabbedPane.appendTab('tab1', 'Tab 1', new UI.Widget.Widget());
+      const rightToolbar = tabbedPane.rightToolbar();
+      const toolbarItem = document.createElement('div');
+      toolbarItem.style.width = '100px';
+      rightToolbar.appendToolbarItem(new UI.Toolbar.ToolbarItem(toolbarItem));
+      renderElementIntoDOM(tabbedPane, {width: 400});
+      await tabbedPane.updateComplete;
+      await doubleRaf();
+
+      const header = tabbedPane.headerElement();
+      assert.strictEqual(getComputedStyle(header).getPropertyValue('--tabbed-pane-compact-toolbar').trim(), '');
+
+      // Narrow the pane so headerContentsElement shrinks below the compact threshold (< ~36px).
+      tabbedPane.element.style.width = '120px';
+      await doubleRaf();
+      assert.strictEqual(getComputedStyle(header).getPropertyValue('--tabbed-pane-compact-toolbar').trim(), '1');
+
+      // Widen past the hysteresis threshold (> compactThreshold + 200px).
+      tabbedPane.element.style.width = '400px';
+      await doubleRaf();
+      assert.strictEqual(getComputedStyle(header).getPropertyValue('--tabbed-pane-compact-toolbar').trim(), '');
+    });
+
+    it('does not oscillate when entering compact mode shrinks the right toolbar by > 100px', async () => {
+      const tabbedPane = new UI.TabbedPane.TabbedPane();
+      tabbedPane.appendTab('tab1', 'Tab 1', new UI.Widget.Widget());
+      const style = document.createElement('style');
+      style.textContent = `
+        .shrinkable-item { width: 150px; }
+        @container tabbed-pane-right-toolbar style(--tabbed-pane-compact-toolbar: 1) {
+          .shrinkable-item { width: 30px; }
+        }
+      `;
+      tabbedPane.contentElement.appendChild(style);
+      const rightToolbar = tabbedPane.rightToolbar();
+      const toolbarItem = document.createElement('div');
+      toolbarItem.className = 'shrinkable-item';
+      rightToolbar.appendToolbarItem(new UI.Toolbar.ToolbarItem(toolbarItem));
+      renderElementIntoDOM(tabbedPane, {width: 400});
+      await tabbedPane.updateComplete;
+      await doubleRaf();
+
+      const header = tabbedPane.headerElement();
+      assert.strictEqual(getComputedStyle(header).getPropertyValue('--tabbed-pane-compact-toolbar').trim(), '');
+      assert.strictEqual(toolbarItem.getBoundingClientRect().width, 150);
+
+      // Narrow so headerContentsElement drops below compactThreshold (~36px); compact mode frees 120px.
+      tabbedPane.element.style.width = '160px';
+      await doubleRaf();
+      await doubleRaf();
+      assert.strictEqual(getComputedStyle(header).getPropertyValue('--tabbed-pane-compact-toolbar').trim(), '1');
+      assert.strictEqual(toolbarItem.getBoundingClientRect().width, 30);
+    });
+
+    it('sets --tabbed-pane-compact-toolbar when header contents are squeezed to 0px width', async () => {
+      const tabbedPane = new UI.TabbedPane.TabbedPane();
+      tabbedPane.appendTab('tab1', 'Tab 1', new UI.Widget.Widget());
+      const rightToolbar = tabbedPane.rightToolbar();
+      const toolbarItem = document.createElement('div');
+      toolbarItem.style.width = '150px';
+      rightToolbar.appendToolbarItem(new UI.Toolbar.ToolbarItem(toolbarItem));
+      // Open narrower than rightToolbar so headerContentsElement is squeezed to 0px width while visible.
+      renderElementIntoDOM(tabbedPane, {width: 100});
+      await tabbedPane.updateComplete;
+      await doubleRaf();
+
+      const header = tabbedPane.headerElement();
+      const headerContents = header.querySelector('.tabbed-pane-header-contents')!;
+      assert.strictEqual(headerContents.getBoundingClientRect().width, 0);
+      assert.isAbove(headerContents.getBoundingClientRect().height, 0);
+      assert.strictEqual(getComputedStyle(header).getPropertyValue('--tabbed-pane-compact-toolbar').trim(), '1');
+    });
+  });
 });

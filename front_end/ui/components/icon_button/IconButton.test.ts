@@ -278,4 +278,38 @@ describe('IconButton', () => {
       assert.isNull(accessibleName);
     });
   });
+
+  describe('tabbed-pane-right-toolbar style container query', () => {
+    it('hides titles and secondary icons when --tabbed-pane-compact-toolbar is set', () => {
+      const container = document.createElement('div');
+      container.style.containerName = 'tabbed-pane-right-toolbar';
+      const component = new IconButton.IconButton.IconButton();
+      component.data = {
+        clickHandler: () => {},
+        groups: [
+          defaultIcon,
+          {iconName: 'warning-filled', iconColor: 'var(--icon-warning)', text: '12'},
+        ],
+      };
+      container.appendChild(component);
+      renderElementIntoDOM(container);
+
+      assert.isNotNull(component.shadowRoot);
+      const icons = Array.from(component.shadowRoot.querySelectorAll('.status-icon'));
+      const titles = Array.from(component.shadowRoot.querySelectorAll('.icon-button-title'));
+      assert.lengthOf(icons, 2);
+      assert.lengthOf(titles, 2);
+
+      assert.notStrictEqual(getComputedStyle(icons[0]).display, 'none');
+      assert.notStrictEqual(getComputedStyle(icons[1]).display, 'none');
+      assert.notStrictEqual(getComputedStyle(titles[0]).display, 'none');
+      assert.notStrictEqual(getComputedStyle(titles[1]).display, 'none');
+
+      container.style.setProperty('--tabbed-pane-compact-toolbar', '1');
+      assert.notStrictEqual(getComputedStyle(icons[0]).display, 'none');
+      assert.strictEqual(getComputedStyle(icons[1]).display, 'none');
+      assert.strictEqual(getComputedStyle(titles[0]).display, 'none');
+      assert.strictEqual(getComputedStyle(titles[1]).display, 'none');
+    });
+  });
 });

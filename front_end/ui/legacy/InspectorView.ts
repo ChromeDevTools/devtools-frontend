@@ -947,10 +947,6 @@ export class InspectorView extends VBox implements ViewLocationResolver {
     return this.tabbedPane.headerElement();
   }
 
-  toolbarItemResized(): void {
-    this.tabbedPane.headerResized();
-  }
-
   #tabSelected(tabId: string): void {
     UIUserMetrics.instance().panelShown(tabId, false);
   }

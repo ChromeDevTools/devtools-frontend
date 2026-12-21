@@ -40,7 +40,6 @@ const str_ = i18n.i18n.registerUIStrings('panels/console_counters/WarningErrorCo
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
 interface ViewInput {
-  compact?: boolean;
   errors: number;
   warnings: number;
   issues: number;
@@ -51,7 +50,7 @@ type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 
 export const DEFAULT_VIEW: View = (input, _output, target) => {
   const countToText = (c: number): string|undefined => c === 0 ? undefined : `${c}`;
-  const {errors, warnings, issues, compact} = input;
+  const {errors, warnings, issues} = input;
 
   /* Update consoleCounter items. */
   let consoleTitle = '';
@@ -70,7 +69,6 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
     iconData = {
       clickHandler: Common.Console.Console.instance().show.bind(Common.Console.Console.instance()),
       accessibleName: consoleTitle,
-      compact,
       groups: [
         {iconName: 'cross-circle-filled', text: countToText(errors)},
         {iconName: 'warning-filled', text: countToText(warnings)},
@@ -89,7 +87,6 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
     issueCounterData = {
       clickHandler: input.showIssuesHandler,
       issuesManager,
-      compact,
       accessibleName: issuesTitle,
       displayMode: IssueCounter.IssueCounter.DisplayMode.ONLY_MOST_IMPORTANT,
     };
@@ -123,7 +120,6 @@ export class WarningErrorCounterWidget extends UI.Widget.Widget {
   readonly #setVisibility: (visible: boolean) => void;
   readonly #view: View;
   updatingForTest?: boolean;
-  #compact?: boolean;
   static instanceForTest: WarningErrorCounterWidget|null = null;
 
   constructor(element: HTMLElement, setVisibility: (visible: boolean) => void, view: View = DEFAULT_VIEW) {
@@ -144,15 +140,6 @@ export class WarningErrorCounterWidget extends UI.Widget.Widget {
 
     this.#update();
     WarningErrorCounterWidget.instanceForTest = this;
-  }
-
-  onSetCompactLayout(event: Common.EventTarget.EventTargetEvent<boolean>): void {
-    this.setCompactLayout(event.data);
-  }
-
-  setCompactLayout(enable: boolean): void {
-    this.#compact = enable;
-    void this.performUpdate();
   }
 
   private updatedForTest(): void {
@@ -180,11 +167,10 @@ export class WarningErrorCounterWidget extends UI.Widget.Widget {
     const issuesManager = IssuesManager.IssuesManager.IssuesManager.instance();
     const issues = issuesManager.numberOfIssues();
 
-    this.#view({compact: this.#compact, errors, warnings, issues, showIssuesHandler: this.#showIssues.bind(this)},
-               undefined, this.contentElement);
+    this.#view({errors, warnings, issues, showIssuesHandler: this.#showIssues.bind(this)}, undefined,
+               this.contentElement);
 
     this.#setVisibility(Boolean(errors || warnings || issues));
-    UI.InspectorView.InspectorView.instance().toolbarItemResized();
 
     this.updatingForTest = false;
     this.updatedForTest();
@@ -194,17 +180,15 @@ export class WarningErrorCounterWidget extends UI.Widget.Widget {
 
 let warningErrorCounterInstance: WarningErrorCounter;
 export class WarningErrorCounter implements UI.Toolbar.Provider {
-  readonly #toolbarItem: UI.Toolbar.ToolbarItemWithCompactLayout;
+  readonly #toolbarItem: UI.Toolbar.ToolbarItem;
 
   private constructor() {
     const widgetElement =
         document.createElement('devtools-widget') as UI.Widget.WidgetElement<WarningErrorCounterWidget>;
-    const toolbarItem = new UI.Toolbar.ToolbarItemWithCompactLayout(widgetElement);
+    const toolbarItem = new UI.Toolbar.ToolbarItem(widgetElement);
     toolbarItem.setVisible(false);
 
-    const widget = new WarningErrorCounterWidget(widgetElement, toolbarItem.setVisible.bind(toolbarItem));
-    toolbarItem.addEventListener(
-        UI.Toolbar.ToolbarItemWithCompactLayoutEvents.COMPACT_LAYOUT_UPDATED, widget.onSetCompactLayout, widget);
+    new WarningErrorCounterWidget(widgetElement, toolbarItem.setVisible.bind(toolbarItem));
 
     this.#toolbarItem = toolbarItem;
   }

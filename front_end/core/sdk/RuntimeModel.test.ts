@@ -290,9 +290,171 @@ describe('ExecutionContext', () => {
       assert.isUndefined(result.exceptionDetails);
     });
   });
+
+  describe('evaluate', () => {
+    it('forwards throwOnSideEffect false and returns evaluated object result', async () => {
+      const connection = new MockCDPConnection();
+      let capturedRequest: Protocol.Runtime.EvaluateRequest|undefined;
+      connection.setSuccessHandler('Runtime.evaluate', request => {
+        capturedRequest = request;
+        return {
+          result: {
+            type: Protocol.Runtime.RemoteObjectType.Object,
+            className: 'Promise',
+            description: 'Promise',
+          },
+        };
+      });
+      const executionContext = createExecutionContext(universe.createTarget({connection}));
+
+      const result = await executionContext.evaluate(
+          {
+            expression: '(async function(){ await 1; })()',
+            throwOnSideEffect: false,
+          },
+          false,
+          false,
+      );
+
+      assert.deepEqual(capturedRequest, {
+        expression: '(async function(){ await 1; })()',
+        objectGroup: undefined,
+        includeCommandLineAPI: undefined,
+        silent: undefined,
+        returnByValue: undefined,
+        generatePreview: undefined,
+        userGesture: false,
+        awaitPromise: false,
+        throwOnSideEffect: false,
+        timeout: undefined,
+        disableBreaks: undefined,
+        replMode: undefined,
+        allowUnsafeEvalBlockedByCSP: undefined,
+        uniqueContextId: 'uniqueId',
+      });
+      if ('error' in result) {
+        assert.fail(`Unexpected evaluation error: ${result.error}`);
+      }
+      assert.strictEqual(result.object.description, 'Promise');
+      assert.isUndefined(result.exceptionDetails);
+      assert.isFalse(SDK.RuntimeModel.RuntimeModel.isSideEffectFailure(result));
+    });
+
+    it('returns side-effect exceptionDetails when throwOnSideEffect is true', async () => {
+      const connection = new MockCDPConnection();
+      let capturedRequest: Protocol.Runtime.EvaluateRequest|undefined;
+      connection.setSuccessHandler('Runtime.evaluate', request => {
+        capturedRequest = request;
+        return {
+          result: {type: Protocol.Runtime.RemoteObjectType.Undefined},
+          exceptionDetails: {
+            exceptionId: 1,
+            text: 'Uncaught',
+            lineNumber: 0,
+            columnNumber: 0,
+            exception: {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+              className: 'EvalError',
+              description: 'EvalError: Possible side-effect in debug-evaluate\n    at <anonymous>:1:2',
+            },
+          },
+        };
+      });
+      const executionContext = createExecutionContext(universe.createTarget({connection}));
+
+      const result = await executionContext.evaluate(
+          {
+            expression: '(async function(){ await 1; })()',
+            throwOnSideEffect: true,
+          },
+          false,
+          false,
+      );
+
+      assert.deepEqual(capturedRequest, {
+        expression: '(async function(){ await 1; })()',
+        objectGroup: undefined,
+        includeCommandLineAPI: undefined,
+        silent: undefined,
+        returnByValue: undefined,
+        generatePreview: undefined,
+        userGesture: false,
+        awaitPromise: false,
+        throwOnSideEffect: true,
+        timeout: undefined,
+        disableBreaks: undefined,
+        replMode: undefined,
+        allowUnsafeEvalBlockedByCSP: undefined,
+        uniqueContextId: 'uniqueId',
+      });
+      if ('error' in result) {
+        assert.fail(`Unexpected evaluation error: ${result.error}`);
+      }
+      assert.strictEqual(result.object.type, Protocol.Runtime.RemoteObjectType.Undefined);
+      assert.strictEqual(
+          result.exceptionDetails?.exception?.description,
+          'EvalError: Possible side-effect in debug-evaluate\n    at <anonymous>:1:2',
+      );
+      assert.isTrue(SDK.RuntimeModel.RuntimeModel.isSideEffectFailure(result));
+    });
+  });
 });
 
 describe('RuntimeModel', () => {
+  it('identifies side-effect EvalError failures via isSideEffectFailure', () => {
+    const object = new SDK.RemoteObject.LocalJSONObject(undefined);
+    assert.isTrue(SDK.RuntimeModel.RuntimeModel.isSideEffectFailure({
+      object,
+      exceptionDetails: {
+        exceptionId: 1,
+        text: 'Uncaught',
+        lineNumber: 0,
+        columnNumber: 0,
+        exception: {
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          description: 'EvalError: Possible side-effect in debug-evaluate\n    at <anonymous>:1:1',
+        },
+      },
+    }));
+    assert.isFalse(SDK.RuntimeModel.RuntimeModel.isSideEffectFailure({
+      object,
+      exceptionDetails: {
+        exceptionId: 1,
+        text: 'Uncaught',
+        lineNumber: 0,
+        columnNumber: 0,
+        exception: {
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          description: 'EvalError: Invalid expression',
+        },
+      },
+    }));
+    assert.isFalse(SDK.RuntimeModel.RuntimeModel.isSideEffectFailure({
+      object,
+      exceptionDetails: {
+        exceptionId: 1,
+        text: 'Uncaught',
+        lineNumber: 0,
+        columnNumber: 0,
+        exception: {
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          description: 'ReferenceError: x is not defined',
+        },
+      },
+    }));
+    assert.isFalse(SDK.RuntimeModel.RuntimeModel.isSideEffectFailure({
+      object,
+      exceptionDetails: {
+        exceptionId: 1,
+        text: 'Uncaught',
+        lineNumber: 0,
+        columnNumber: 0,
+      },
+    }));
+    assert.isFalse(SDK.RuntimeModel.RuntimeModel.isSideEffectFailure({object}));
+    assert.isFalse(SDK.RuntimeModel.RuntimeModel.isSideEffectFailure({error: 'Failed'}));
+  });
   it('removes customFormatters setting listener when disposed via Symbol.dispose', () => {
     const universe = new TestUniverse();
     const target = universe.createTarget();

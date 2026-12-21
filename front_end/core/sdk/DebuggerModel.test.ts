@@ -629,6 +629,121 @@ describe('DebuggerModel', () => {
     });
   });
 
+  describe('CallFrame.evaluate', () => {
+    function createCallFrame(connection: MockCDPConnection) {
+      const debuggerModel = universe.createTarget({connection}).model(SDK.DebuggerModel.DebuggerModel)!;
+      const script =
+          new SDK.Script.Script(debuggerModel, SCRIPT_ID_ONE, urlString`https://script-host/script.js`, 0, 0, 0, 0, 0,
+                                '', false, undefined, false, 0, null, null, null, null, null, null, null);
+      return new SDK.DebuggerModel.CallFrame(debuggerModel, script, {
+        callFrameId: 'frame-0' as Protocol.Debugger.CallFrameId,
+        functionName: 'testFunction',
+        location: {scriptId: SCRIPT_ID_ONE, lineNumber: 0, columnNumber: 0},
+        url: 'test-url',
+        scopeChain: [],
+        this: {type: 'object'} as Protocol.Runtime.RemoteObject,
+      });
+    }
+
+    it('forwards throwOnSideEffect true with popover options and returns side-effect exceptionDetails', async () => {
+      const connection = new MockCDPConnection();
+      let capturedRequest: Protocol.Debugger.EvaluateOnCallFrameRequest|undefined;
+      connection.setSuccessHandler('Debugger.evaluateOnCallFrame', request => {
+        capturedRequest = request;
+        return {
+          result: {type: Protocol.Runtime.RemoteObjectType.Undefined},
+          exceptionDetails: {
+            exceptionId: 1,
+            text: 'Uncaught',
+            lineNumber: 0,
+            columnNumber: 0,
+            exception: {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+              className: 'EvalError',
+              description: 'EvalError: Possible side-effect in debug-evaluate\n    at testFunction (<anonymous>:1:1)',
+            },
+          },
+        };
+      });
+      const callFrame = createCallFrame(connection);
+
+      const result = await callFrame.evaluate({
+        expression: '(async function(){ await 1; })()',
+        objectGroup: 'popover',
+        includeCommandLineAPI: false,
+        silent: true,
+        returnByValue: false,
+        generatePreview: false,
+        throwOnSideEffect: true,
+      });
+
+      assert.deepEqual(capturedRequest, {
+        callFrameId: 'frame-0' as Protocol.Debugger.CallFrameId,
+        expression: '(async function(){ await 1; })()',
+        objectGroup: 'popover',
+        includeCommandLineAPI: false,
+        silent: true,
+        returnByValue: false,
+        generatePreview: false,
+        throwOnSideEffect: true,
+        timeout: undefined,
+        scopeNumber: undefined,
+      });
+      if ('error' in result) {
+        assert.fail(`Unexpected evaluation error: ${result.error}`);
+      }
+      assert.strictEqual(result.object.type, Protocol.Runtime.RemoteObjectType.Undefined);
+      assert.strictEqual(
+          result.exceptionDetails?.exception?.description,
+          'EvalError: Possible side-effect in debug-evaluate\n    at testFunction (<anonymous>:1:1)',
+      );
+      assert.isTrue(SDK.RuntimeModel.RuntimeModel.isSideEffectFailure(result));
+    });
+
+    it('forwards throwOnSideEffect false with popover options and returns evaluated result', async () => {
+      const connection = new MockCDPConnection();
+      let capturedRequest: Protocol.Debugger.EvaluateOnCallFrameRequest|undefined;
+      connection.setSuccessHandler('Debugger.evaluateOnCallFrame', request => {
+        capturedRequest = request;
+        return {
+          result: {type: Protocol.Runtime.RemoteObjectType.Number, value: 2, description: '2'},
+        };
+      });
+      const callFrame = createCallFrame(connection);
+
+      const result = await callFrame.evaluate({
+        expression: '1 + 1',
+        objectGroup: 'popover',
+        includeCommandLineAPI: false,
+        silent: true,
+        returnByValue: false,
+        generatePreview: false,
+        throwOnSideEffect: false,
+      });
+
+      assert.deepEqual(capturedRequest, {
+        callFrameId: 'frame-0' as Protocol.Debugger.CallFrameId,
+        expression: '1 + 1',
+        objectGroup: 'popover',
+        includeCommandLineAPI: false,
+        silent: true,
+        returnByValue: false,
+        generatePreview: false,
+        throwOnSideEffect: false,
+        timeout: undefined,
+        scopeNumber: undefined,
+      });
+      if ('error' in result) {
+        assert.fail(`Unexpected evaluation error: ${result.error}`);
+      }
+      assert.strictEqual(result.object.value, 2);
+      assert.strictEqual(result.object.description, '2');
+      assert.isUndefined(result.exceptionDetails);
+      assert.isFalse(SDK.RuntimeModel.RuntimeModel.isSideEffectFailure(result));
+    });
+  });
+
   describe('pause', () => {
     it('with empty call frame list will invoke plain step-into', async () => {
       const connection = new MockCDPConnection();

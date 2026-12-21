@@ -19,6 +19,13 @@ import type {
   Database, DatabaseId, Entry, Index, IndexedDBModel, ObjectStore, ObjectStoreMetadata} from './IndexedDBModel.js';
 import indexedDBViewsStyles from './indexedDBViews.css.js';
 import indexedDBViewsGridStyles from './indexedDBViewsGrid.css.js';
+import {
+  isClearableStorageKey,
+  renderClearOptionsButton,
+  showClearOptionsMenu,
+  showOriginSiteDataClearedSnackbar,
+} from './StorageItemsToolbar.js';
+import {AllStorageTypes, StorageView} from './StorageView.js';
 
 type IDBKeyValue = number|string|Date|IDBKeyValue[];
 
@@ -270,6 +277,8 @@ export interface IndexedDBDataViewInput {
   skipCount: number;
   selectedRowNumber: number;
   clearButtonEnabled: boolean;
+  canClearOriginSiteData?: boolean;
+  clearOptionsMenuOpen?: boolean;
   hasMore: boolean;
   keyFilter: string;
   needsRefreshVisible: boolean;
@@ -277,6 +286,9 @@ export interface IndexedDBDataViewInput {
 
   refreshButtonClicked: () => void;
   clearButtonClicked: () => Promise<void>;
+  onClearOriginSiteData?: () => void;
+  onClearOptionsMenuOpen?: () => void;
+  onClearOptionsMenuClosed?: () => void;
   deleteButtonClicked: () => Promise<void>;
   pageBackButtonClicked: () => void;
   pageForwardButtonClicked: () => void;
@@ -367,6 +379,24 @@ const renderToolbar = (input: IndexedDBDataViewInput): LitTemplate => {
         .disabled=${input.isIndex || !input.clearButtonEnabled}
         .variant=${Buttons.Button.Variant.TOOLBAR}>
       </devtools-button>
+      ${input.canClearOriginSiteData ? renderClearOptionsButton({
+        open: Boolean(input.clearOptionsMenuOpen),
+        onClick: (event: Event) => {
+          showClearOptionsMenu(event, {
+            primaryActionTitle: i18nString(UIStrings.clearObjectStore),
+            primaryActionEnabled: !input.isIndex && input.clearButtonEnabled,
+            primaryActionJslogContext: 'clear-all',
+            onPrimaryAction: () => {
+              void input.clearButtonClicked();
+            },
+            onClearOriginSiteData: () => {
+              input.onClearOriginSiteData?.();
+            },
+            onOpen: input.onClearOptionsMenuOpen,
+            onClosed: input.onClearOptionsMenuClosed,
+          });
+        },
+      }) : nothing}
       <devtools-button
         class="toolbar-button"
         .iconName=${'bin'}
@@ -472,6 +502,7 @@ export class IDBDataView extends UI.View.SimpleView {
 
   #needsRefreshVisible = false;
   #clearButtonEnabled = true;
+  #clearOptionsMenuOpen = false;
   #metadata: ObjectStoreMetadata|null = null;
   #keyFilter = '';
 
@@ -677,6 +708,17 @@ export class IDBDataView extends UI.View.SimpleView {
     this.performUpdate();
   }
 
+  #clearOriginSiteData(): void {
+    const storageKey = this.#databaseId.storageBucket.storageKey;
+    if (!isClearableStorageKey(storageKey)) {
+      return;
+    }
+    const origin = SDK.StorageKeyManager.parseStorageKey(storageKey).origin || null;
+    StorageView.clear(this.#model.target(), storageKey, origin, AllStorageTypes, false);
+    this.clear();
+    showOriginSiteDataClearedSnackbar(origin);
+  }
+
   override performUpdate(): void {
     this.#view({
       isIndex: this.#isIndex,
@@ -686,12 +728,29 @@ export class IDBDataView extends UI.View.SimpleView {
       skipCount: this.#skipCount,
       selectedRowNumber: this.#selectedRowNumber,
       clearButtonEnabled: this.#clearButtonEnabled,
+      canClearOriginSiteData: isClearableStorageKey(this.#databaseId.storageBucket.storageKey),
+      clearOptionsMenuOpen: this.#clearOptionsMenuOpen,
       hasMore: this.#hasMore,
       keyFilter: this.#keyFilter,
       needsRefreshVisible: this.#needsRefreshVisible,
       metadata: this.#metadata,
       refreshButtonClicked: this.#refreshButtonClicked.bind(this),
       clearButtonClicked: this.#clearButtonClicked.bind(this),
+      onClearOriginSiteData: this.#clearOriginSiteData.bind(this),
+      onClearOptionsMenuOpen: () => {
+        if (this.#clearOptionsMenuOpen) {
+          return;
+        }
+        this.#clearOptionsMenuOpen = true;
+        this.requestUpdate();
+      },
+      onClearOptionsMenuClosed: () => {
+        if (!this.#clearOptionsMenuOpen) {
+          return;
+        }
+        this.#clearOptionsMenuOpen = false;
+        this.requestUpdate();
+      },
       deleteButtonClicked: this.#deleteButtonClicked.bind(this),
       pageBackButtonClicked: this.#pageBackButtonClicked.bind(this),
       pageForwardButtonClicked: this.#pageForwardButtonClicked.bind(this),

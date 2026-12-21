@@ -20,6 +20,13 @@ import * as Network from '../network/network.js';
 
 import * as ApplicationComponents from './components/components.js';
 import serviceWorkerCacheViewsStyles from './serviceWorkerCacheViews.css.js';
+import {
+  isClearableStorageKey,
+  renderClearOptionsButton,
+  showClearOptionsMenu,
+  showOriginSiteDataClearedSnackbar,
+} from './StorageItemsToolbar.js';
+import {AllStorageTypes, StorageView} from './StorageView.js';
 
 const {widget} = UI.Widget;
 
@@ -98,8 +105,13 @@ export interface ViewInput {
   returnCount: number|null;
   bucketInfo?: Protocol.Storage.StorageBucketInfo|null;
   storageKey?: string;
+  canClearOriginSiteData?: boolean;
+  clearOptionsMenuOpen?: boolean;
   onRefresh: () => void;
   onDeleteSelected: () => void;
+  onClearOriginSiteData?: () => void;
+  onClearOptionsMenuOpen?: () => void;
+  onClearOptionsMenuClosed?: () => void;
   onFilterChanged: (filter: string) => void;
   onSelect: (request: SDK.NetworkRequest.NetworkRequest|null) => void;
   onDelete: (request: SDK.NetworkRequest.NetworkRequest) => void;
@@ -129,6 +141,22 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
         .jslogContext=${'cache-storage.delete-selected'}
         @click=${input.onDeleteSelected}>
       </devtools-button>
+      ${input.canClearOriginSiteData ? renderClearOptionsButton({
+        open: Boolean(input.clearOptionsMenuOpen),
+        onClick: (event: Event) => {
+          showClearOptionsMenu(event, {
+            primaryActionTitle: i18nString(UIStrings.deleteSelected),
+            primaryActionEnabled: Boolean(input.selectedRequest),
+            primaryActionJslogContext: 'cache-storage.delete-selected',
+            onPrimaryAction: input.onDeleteSelected,
+            onClearOriginSiteData: () => {
+              input.onClearOriginSiteData?.();
+            },
+            onOpen: input.onClearOptionsMenuOpen,
+            onClosed: input.onClearOptionsMenuClosed,
+          });
+        },
+      }) : nothing}
       <devtools-toolbar-input
         type="filter"
         placeholder=${i18nString(UIStrings.filterByPath)}
@@ -228,6 +256,7 @@ export class ServiceWorkerCacheView extends UI.View.SimpleView {
   readonly #refreshThrottler = new Common.Throttler.Throttler(300);
   readonly #entryPathFilterThrottler = new Common.Throttler.Throttler(300);
   #refreshEnabled = true;
+  #clearOptionsMenuOpen = false;
   private entryPathFilter = '';
   private returnCount: number|null = null;
   #loadingPromise: Promise<{
@@ -287,6 +316,20 @@ export class ServiceWorkerCacheView extends UI.View.SimpleView {
     void this.updateData(true);
   }
 
+  #clearOriginSiteData(): void {
+    const storageKey = this.cache.storageKey;
+    if (!isClearableStorageKey(storageKey)) {
+      return;
+    }
+    const origin = SDK.StorageKeyManager.parseStorageKey(storageKey).origin || null;
+    StorageView.clear(this.model.target(), storageKey, origin, AllStorageTypes, false);
+    this.#entries = [];
+    this.#selectedRequest = null;
+    this.returnCount = 0;
+    this.requestUpdate();
+    showOriginSiteDataClearedSnackbar(origin);
+  }
+
   override performUpdate(): void {
     const bucketInfo = this.model.target()
                            .model(SDK.StorageBucketsModel.StorageBucketsModel)
@@ -299,11 +342,30 @@ export class ServiceWorkerCacheView extends UI.View.SimpleView {
       returnCount: this.returnCount,
       bucketInfo,
       storageKey: this.cache.storageKey,
+      canClearOriginSiteData: isClearableStorageKey(this.cache.storageKey),
+      clearOptionsMenuOpen: this.#clearOptionsMenuOpen,
       onRefresh: () => {
         void this.updateData(true);
       },
       onDeleteSelected: () => {
         void this.#deleteButtonClicked();
+      },
+      onClearOriginSiteData: () => {
+        this.#clearOriginSiteData();
+      },
+      onClearOptionsMenuOpen: () => {
+        if (this.#clearOptionsMenuOpen) {
+          return;
+        }
+        this.#clearOptionsMenuOpen = true;
+        this.requestUpdate();
+      },
+      onClearOptionsMenuClosed: () => {
+        if (!this.#clearOptionsMenuOpen) {
+          return;
+        }
+        this.#clearOptionsMenuOpen = false;
+        this.requestUpdate();
       },
       onFilterChanged: (filter: string) => {
         void this.#entryPathFilterThrottler.schedule(() => {

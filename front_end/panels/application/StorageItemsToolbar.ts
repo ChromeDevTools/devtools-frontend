@@ -7,7 +7,9 @@ import '../../ui/legacy/legacy.js';
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
+import * as SDK from '../../core/sdk/sdk.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
+import * as Snackbars from '../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
@@ -25,13 +27,26 @@ const UIStrings = {
    */
   clearAll: 'Clear all',
   /**
-   * @description Tooltip text and accessible label for the menu button next to the clear all button in the storage items toolbar of the Application panel.
+   * @description Tooltip text and accessible label for the menu button next to
+   * the clear button in storage views of the Application panel.
    */
-  moreClearOptions: 'More clear options',
+  moreClearOptions: 'Clear options (including all site data for origin)',
   /**
-   * @description Menu item in the storage items toolbar of the Application panel that clears all storage types for the current origin.
+   * @description Menu item in storage views of the Application panel that clears
+   * all storage types for the current origin.
    */
   clearAllSiteDataForOrigin: 'Clear all site data for origin',
+  /**
+   * @description Snackbar message shown after clearing all site data for an
+   * origin from a storage view in the Application panel.
+   * @example {https://example.com} PH1
+   */
+  clearedSiteDataForOrigin: 'Cleared site data for {PH1}',
+  /**
+   * @description Snackbar message shown after clearing all site data from a
+   * storage view in the Application panel when the origin is unavailable.
+   */
+  siteDataCleared: 'Site data cleared',
   /**
    * @description Tooltip text for the delete selected button in the storage items toolbar of the Application panel.
    */
@@ -65,28 +80,90 @@ export interface ViewInput {
   mainToolbarItems: UI.Toolbar.ToolbarItem[];
 }
 
+export interface ClearOptionsMenuConfig {
+  primaryActionTitle: string;
+  primaryActionEnabled: boolean;
+  primaryActionJslogContext: string;
+  onPrimaryAction: () => void;
+  onClearOriginSiteData: () => void;
+  onOpen?: () => void;
+  onClosed?: () => void;
+}
+
+export function isClearableStorageKey(storageKey: string|undefined): boolean {
+  if (!storageKey) {
+    return false;
+  }
+  const parsed = SDK.StorageKeyManager.parseStorageKey(storageKey);
+  if (parsed.components.get(SDK.StorageKeyManager.StorageKeyComponent.NONCE_HIGH)) {
+    return false;
+  }
+  const {origin} = parsed;
+  return Boolean(origin && origin !== 'null' && !origin.startsWith('data:') && !origin.startsWith('file:'));
+}
+
+export function showOriginSiteDataClearedSnackbar(origin: string|null): void {
+  const message =
+      origin ? i18nString(UIStrings.clearedSiteDataForOrigin, {PH1: origin}) : i18nString(UIStrings.siteDataCleared);
+  Snackbars.Snackbar.Snackbar.show({message});
+}
+
+export function showClearOptionsMenu(event: Event, config: ClearOptionsMenuConfig): void {
+  const button = event.currentTarget as HTMLElement;
+  const rect = button.getBoundingClientRect();
+  const contextMenu = new UI.ContextMenu.ContextMenu(event, {
+    useSoftMenu: true,
+    x: rect.left,
+    y: rect.bottom,
+    onSoftMenuClosed: config.onClosed,
+  });
+  contextMenu.defaultSection().appendItem(
+      config.primaryActionTitle,
+      config.onPrimaryAction,
+      {disabled: !config.primaryActionEnabled, jslogContext: config.primaryActionJslogContext},
+  );
+  contextMenu.defaultSection().appendItem(
+      i18nString(UIStrings.clearAllSiteDataForOrigin),
+      config.onClearOriginSiteData,
+      {jslogContext: 'storage-items-view.clear-origin-site-data'},
+  );
+  config.onOpen?.();
+  void contextMenu.show();
+}
+
+export function renderClearOptionsButton(options: {
+  open: boolean,
+  onClick: (event: Event) => void,
+  id?: string,
+}): Lit.TemplateResult {
+  // clang-format off
+  return html`
+    <devtools-button .title=${i18nString(UIStrings.moreClearOptions)}
+                     .accessibleLabel=${i18nString(UIStrings.moreClearOptions)}
+                     .accessibleExpanded=${options.open}
+                     aria-haspopup="menu"
+                     @click=${options.onClick}
+                     id=${options.id ?? 'storage-items-clear-options'}
+                     jslog=${VisualLogging.dropDown('storage-items-view.clear-options').track({
+      click: true,
+    })}
+                     .iconName=${'triangle-down'}
+                     .size=${Buttons.Button.Size.MICRO}
+                     .variant=${Buttons.Button.Variant.TOOLBAR}></devtools-button>`;
+  // clang-format on
+}
+
 export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement): void => {
   const openClearOptionsMenu = (event: Event): void => {
-    const button = event.currentTarget as HTMLElement;
-    const rect = button.getBoundingClientRect();
-    const contextMenu = new UI.ContextMenu.ContextMenu(event, {
-      useSoftMenu: true,
-      x: rect.left,
-      y: rect.bottom,
-      onSoftMenuClosed: input.onClearOptionsMenuClosed,
+    showClearOptionsMenu(event, {
+      primaryActionTitle: input.deleteAllButtonTitle,
+      primaryActionEnabled: input.deleteAllButtonEnabled,
+      primaryActionJslogContext: 'storage-items-view.clear-all',
+      onPrimaryAction: input.onDeleteAll,
+      onClearOriginSiteData: input.onClearOriginSiteData,
+      onOpen: input.onClearOptionsMenuOpen,
+      onClosed: input.onClearOptionsMenuClosed,
     });
-    contextMenu.defaultSection().appendItem(
-        input.deleteAllButtonTitle,
-        input.onDeleteAll,
-        {disabled: !input.deleteAllButtonEnabled, jslogContext: 'storage-items-view.clear-all'},
-    );
-    contextMenu.defaultSection().appendItem(
-        i18nString(UIStrings.clearAllSiteDataForOrigin),
-        input.onClearOriginSiteData,
-        {jslogContext: 'storage-items-view.clear-origin-site-data'},
-    );
-    input.onClearOptionsMenuOpen();
-    void contextMenu.show();
   };
 
   render(
@@ -116,19 +193,10 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
       })}
                          .iconName=${input.deleteAllButtonIconName}
                          .variant=${Buttons.Button.Variant.TOOLBAR}></devtools-button>
-        ${input.canClearOriginSiteData ? html`
-        <devtools-button .title=${i18nString(UIStrings.moreClearOptions)}
-                         .accessibleLabel=${i18nString(UIStrings.moreClearOptions)}
-                         .accessibleExpanded=${input.clearOptionsMenuOpen}
-                         aria-haspopup="menu"
-                         @click=${openClearOptionsMenu}
-                         id="storage-items-clear-options"
-                         jslog=${VisualLogging.dropDown('storage-items-view.clear-options').track({
-        click: true,
-      })}
-                         .iconName=${'triangle-down'}
-                         .size=${Buttons.Button.Size.MICRO}
-                         .variant=${Buttons.Button.Variant.TOOLBAR}></devtools-button>` : nothing}
+        ${input.canClearOriginSiteData ? renderClearOptionsButton({
+          open: input.clearOptionsMenuOpen,
+          onClick: openClearOptionsMenu,
+        }) : nothing}
         <devtools-button title=${i18nString(UIStrings.deleteSelected)}
                          @click=${input.onDeleteSelected}
                          ?disabled=${!input.deleteSelectedButtonDisabled}

@@ -23,8 +23,10 @@ import {
 import {expectCall, expectCalled} from '../../testing/ExpectStubCall.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as ReportView from '../../ui/components/report_view/report_view.js';
+import * as Snackbars from '../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Application from './application.js';
@@ -595,5 +597,114 @@ describe('IDBDataView', () => {
     const valuesAfterRefresh = getValuesOfAllBodyRows(dataGrid.shadowRoot).flat().join(' ');
     assert.include(valuesAfterRefresh, 'value_after_refresh');
     assert.notInclude(valuesAfterRefresh, 'value_before_refresh');
+  });
+
+  it('clears all site data for origin without re-fetching deleted store data', async () => {
+    const target = sinon.createStubInstance(SDK.Target.Target);
+    const model = sinon.createStubInstance(Application.IndexedDBModel.IndexedDBModel);
+    model.target.returns(target);
+    model.loadObjectStoreData.callsFake((_dbId, _storeName, _keyRange, _skipCount, _pageSize, callback) => {
+      callback([], false);
+    });
+    model.getMetadata.resolves({entriesCount: 0, keyGeneratorValue: 0});
+
+    const databaseId = new Application.IndexedDBModel.DatabaseId({storageKey: 'https://example.com/'}, 'My Database');
+    const objectStore = new Application.IndexedDBModel.ObjectStore('My Object Store', 'key', false);
+    const refreshCallback = sinon.spy();
+    const view = createViewFunctionStub(Application.IndexedDBViews.IDBDataView);
+
+    const component =
+        new Application.IndexedDBViews.IDBDataView(model, databaseId, objectStore, null, refreshCallback, view);
+    component.requestUpdate();
+    await view.nextInput;
+
+    assert.isTrue(view.input.canClearOriginSiteData);
+
+    const clearStub = sinon.stub(Application.StorageView.StorageView, 'clear');
+    const snackbarStub = sinon.stub(Snackbars.Snackbar.Snackbar, 'show');
+    view.input.onClearOriginSiteData?.();
+
+    sinon.assert.calledOnceWithExactly(
+        clearStub,
+        target,
+        'https://example.com/',
+        'https://example.com',
+        Application.StorageView.AllStorageTypes,
+        false,
+    );
+    sinon.assert.notCalled(refreshCallback);
+    sinon.assert.calledOnceWithExactly(snackbarStub, {message: 'Cleared site data for https://example.com'});
+  });
+
+  it('updates clearOptionsMenuOpen state on menu open and close callbacks', async () => {
+    const target = sinon.createStubInstance(SDK.Target.Target);
+    const model = sinon.createStubInstance(Application.IndexedDBModel.IndexedDBModel);
+    model.target.returns(target);
+    model.loadObjectStoreData.callsFake((_dbId, _storeName, _keyRange, _skipCount, _pageSize, callback) => {
+      callback([], false);
+    });
+    model.getMetadata.resolves({entriesCount: 0, keyGeneratorValue: 0});
+
+    const databaseId = new Application.IndexedDBModel.DatabaseId({storageKey: 'https://example.com/'}, 'My Database');
+    const objectStore = new Application.IndexedDBModel.ObjectStore('My Object Store', 'key', false);
+    const view = createViewFunctionStub(Application.IndexedDBViews.IDBDataView);
+
+    const component =
+        new Application.IndexedDBViews.IDBDataView(model, databaseId, objectStore, null, sinon.spy(), view);
+    component.requestUpdate();
+    await view.nextInput;
+
+    assert.isFalse(view.input.clearOptionsMenuOpen);
+    view.input.onClearOptionsMenuOpen?.();
+    assert.isTrue((await view.nextInput).clearOptionsMenuOpen);
+    view.input.onClearOptionsMenuClosed?.();
+    assert.isFalse((await view.nextInput).clearOptionsMenuOpen);
+  });
+
+  it('renders the clear options menu in IDB_DATA_VIEW_DEFAULT_VIEW', () => {
+    const container = document.createElement('div');
+    renderElementIntoDOM(container);
+    const onClearOriginSiteData = sinon.spy();
+    const objectStore = new Application.IndexedDBModel.ObjectStore('My Object Store', 'key', false);
+
+    Application.IndexedDBViews.IDB_DATA_VIEW_DEFAULT_VIEW({
+      isIndex: false,
+      index: null,
+      objectStore,
+      entries: [],
+      skipCount: 0,
+      selectedRowNumber: -1,
+      clearButtonEnabled: true,
+      canClearOriginSiteData: true,
+      clearOptionsMenuOpen: false,
+      hasMore: false,
+      keyFilter: '',
+      needsRefreshVisible: false,
+      metadata: null,
+      refreshButtonClicked: () => {},
+      clearButtonClicked: async () => {},
+      onClearOriginSiteData,
+      deleteButtonClicked: async () => {},
+      pageBackButtonClicked: () => {},
+      pageForwardButtonClicked: () => {},
+      onKeyFilterChange: () => {},
+      onRowSelected: () => {},
+      deleteEntry: async () => {},
+    },
+                                                          undefined, container);
+
+    const showStub = sinon.stub(UI.ContextMenu.ContextMenu.prototype, 'show').resolves();
+    const menuButton = container.querySelector<HTMLElement>('#storage-items-clear-options');
+    assert.exists(menuButton);
+    menuButton.click();
+
+    sinon.assert.calledOnce(showStub);
+    const contextMenu = showStub.firstCall.thisValue as UI.ContextMenu.ContextMenu;
+    const items = contextMenu.defaultSection().items;
+    assert.deepEqual(items.map(item => item.buildDescriptor().label),
+                     ['Clear object store', 'Clear all site data for origin']);
+
+    contextMenu.invokeHandler(items[1].id());
+    sinon.assert.calledOnce(onClearOriginSiteData);
   });
 });

@@ -22,6 +22,7 @@ import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
+import * as Snackbars from '../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Application from './application.js';
@@ -393,5 +394,89 @@ describe('ServiceWorkerCacheView', function() {
     } finally {
       view.detach();
     }
+  });
+
+  it('clears all site data for origin and resets entries, selection, and count', async () => {
+    cacheEntries = [createTestEntry()];
+    const viewStub = createViewFunctionStub(Application.ServiceWorkerCacheViews.ServiceWorkerCacheView);
+    new Application.ServiceWorkerCacheViews.ServiceWorkerCacheView(cacheStorageModel, cache, viewStub);
+    while (!viewStub.input || viewStub.input.entries.length === 0) {
+      await viewStub.nextInput;
+    }
+    viewStub.input.onSelect(viewStub.input.entries[0].request);
+
+    assert.isTrue(viewStub.input.canClearOriginSiteData);
+    assert.lengthOf(viewStub.input.entries, 1);
+    assert.isNotNull(viewStub.input.selectedRequest);
+    assert.strictEqual(viewStub.input.returnCount, 1);
+
+    const clearStub = sinon.stub(Application.StorageView.StorageView, 'clear');
+    const snackbarStub = sinon.stub(Snackbars.Snackbar.Snackbar, 'show');
+    viewStub.input.onClearOriginSiteData?.();
+    await viewStub.nextInput;
+
+    assert.deepEqual(viewStub.input.entries, []);
+    assert.isNull(viewStub.input.selectedRequest);
+    assert.strictEqual(viewStub.input.returnCount, 0);
+    sinon.assert.calledOnceWithExactly(
+        clearStub,
+        target,
+        testStorageKey,
+        'https://example.com',
+        Application.StorageView.AllStorageTypes,
+        false,
+    );
+    sinon.assert.calledOnceWithExactly(snackbarStub, {message: 'Cleared site data for https://example.com'});
+  });
+
+  it('updates clearOptionsMenuOpen state on menu open and close callbacks', async () => {
+    const viewStub = createViewFunctionStub(Application.ServiceWorkerCacheViews.ServiceWorkerCacheView);
+    const view = new Application.ServiceWorkerCacheViews.ServiceWorkerCacheView(cacheStorageModel, cache, viewStub);
+    view.requestUpdate();
+    await viewStub.nextInput;
+
+    assert.isFalse(viewStub.input.clearOptionsMenuOpen);
+    viewStub.input.onClearOptionsMenuOpen?.();
+    assert.isTrue((await viewStub.nextInput).clearOptionsMenuOpen);
+    viewStub.input.onClearOptionsMenuClosed?.();
+    assert.isFalse((await viewStub.nextInput).clearOptionsMenuOpen);
+  });
+
+  it('renders the clear options menu in DEFAULT_VIEW', () => {
+    const container = document.createElement('div');
+    renderElementIntoDOM(container);
+    const onClearOriginSiteData = sinon.spy();
+
+    Application.ServiceWorkerCacheViews.DEFAULT_VIEW({
+      entries: [],
+      selectedRequest: null,
+      refreshEnabled: true,
+      entryPathFilter: '',
+      returnCount: 0,
+      storageKey: testStorageKey,
+      canClearOriginSiteData: true,
+      clearOptionsMenuOpen: false,
+      onRefresh: () => {},
+      onDeleteSelected: () => {},
+      onClearOriginSiteData,
+      onFilterChanged: () => {},
+      onSelect: () => {},
+      onDelete: () => {},
+    },
+                                                     undefined, container);
+
+    const showStub = sinon.stub(UI.ContextMenu.ContextMenu.prototype, 'show').resolves();
+    const menuButton = container.querySelector<HTMLElement>('#storage-items-clear-options');
+    assert.exists(menuButton);
+    menuButton.click();
+
+    sinon.assert.calledOnce(showStub);
+    const contextMenu = showStub.firstCall.thisValue as UI.ContextMenu.ContextMenu;
+    const items = contextMenu.defaultSection().items;
+    assert.deepEqual(items.map(item => item.buildDescriptor().label),
+                     ['Delete selected', 'Clear all site data for origin']);
+
+    contextMenu.invokeHandler(items[1].id());
+    sinon.assert.calledOnce(onClearOriginSiteData);
   });
 });

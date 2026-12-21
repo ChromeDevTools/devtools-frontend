@@ -11,6 +11,7 @@ import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
+import * as Snackbars from '../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Application from './application.js';
@@ -121,8 +122,8 @@ describe('StorageItemsToolbar', () => {
       const container = renderDefaultView({canClearOriginSiteData: true, clearOptionsMenuOpen: false});
       const menuButton = container.querySelector<Buttons.Button.Button>('#storage-items-clear-options');
       assert.exists(menuButton);
-      assert.strictEqual(menuButton.accessibleLabel, 'More clear options');
-      assert.strictEqual(menuButton.title, 'More clear options');
+      assert.strictEqual(menuButton.accessibleLabel, 'Clear options (including all site data for origin)');
+      assert.strictEqual(menuButton.title, 'Clear options (including all site data for origin)');
       assert.strictEqual(menuButton.getAttribute('aria-haspopup'), 'menu');
       assert.isFalse(menuButton.accessibleExpanded);
     });
@@ -181,6 +182,30 @@ describe('StorageItemsToolbar', () => {
       await doubleRaf();
 
       await assertScreenshot('application/storage_items_toolbar_clear_options.png');
+    });
+  });
+
+  describe('helpers', () => {
+    it('classifies clearable and non-clearable storage keys', () => {
+      const {isClearableStorageKey} = Application.StorageItemsToolbar;
+      assert.isTrue(isClearableStorageKey('https://example.com/'));
+      assert.isTrue(isClearableStorageKey('https://example.com/^0https://example.org'));
+      assert.isFalse(isClearableStorageKey('https://example.com/^112345^267890'));
+      assert.isFalse(isClearableStorageKey('data:text/html,hello'));
+      assert.isFalse(isClearableStorageKey('file:///tmp/test.html'));
+      assert.isFalse(isClearableStorageKey('null'));
+      assert.isFalse(isClearableStorageKey(''));
+      assert.isFalse(isClearableStorageKey(undefined));
+    });
+
+    it('shows the cleared site data snackbar with origin or generic fallback', () => {
+      const snackbarStub = sinon.stub(Snackbars.Snackbar.Snackbar, 'show');
+      Application.StorageItemsToolbar.showOriginSiteDataClearedSnackbar('https://example.com');
+      Application.StorageItemsToolbar.showOriginSiteDataClearedSnackbar(null);
+
+      sinon.assert.calledTwice(snackbarStub);
+      sinon.assert.calledWithExactly(snackbarStub.firstCall, {message: 'Cleared site data for https://example.com'});
+      sinon.assert.calledWithExactly(snackbarStub.secondCall, {message: 'Site data cleared'});
     });
   });
 });

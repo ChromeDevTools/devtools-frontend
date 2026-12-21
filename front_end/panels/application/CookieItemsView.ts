@@ -43,7 +43,7 @@ import {html, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import cookieItemsViewStyles from './cookieItemsView.css.js';
-import {StorageItemsToolbar} from './StorageItemsToolbar.js';
+import {showOriginSiteDataClearedSnackbar, StorageItemsToolbar} from './StorageItemsToolbar.js';
 import {AllStorageTypes, StorageView} from './StorageView.js';
 
 const UIStrings = {
@@ -84,10 +84,6 @@ const UIStrings = {
    * @example {5} PH1
    */
   numberOfCookiesShownInTableS: 'Number of cookies shown in table: {PH1}',
-  /**
-   * @description Screen reader announcement when all site data for the current origin is cleared from the Cookies view toolbar.
-   */
-  siteDataCleared: 'Site data cleared',
 } as const;
 const str_ = i18n.i18n.registerUIStrings('panels/application/CookieItemsView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
@@ -451,7 +447,7 @@ export class CookieItemsView extends UI.Widget.VBox {
     UI.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
     this.#showPreview(null);
     StorageView.clear(target, storageKey, origin, AllStorageTypes, false);
-    UI.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.siteDataCleared));
+    showOriginSiteDataClearedSnackbar(origin);
   }
 
   deleteSelectedItem(): void {

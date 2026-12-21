@@ -15,6 +15,7 @@ import {registerTestTeardown} from '../../testing/EnvironmentHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
+import * as Snackbars from '../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Application from './application.js';
@@ -134,13 +135,13 @@ describe('CookieItemsView', () => {
     assert.strictEqual((flavor as AiAssistance.StorageItem.CookieItem).origin, 'example.com');
   });
 
-  it('clears all site data for the cookie origin via StorageView.clear and announces completion', () => {
+  it('clears all site data for the cookie origin via StorageView.clear and shows a snackbar', () => {
     const target = universe.targetManager.primaryPageTarget();
     assert.exists(target);
     mockCookieModel.target.returns(target);
     cookieItemsView.setCookiesDomain(mockCookieModel, 'https://example.com');
     const clearStub = sinon.stub(Application.StorageView.StorageView, 'clear');
-    const announceStub = sinon.stub(UI.ARIAUtils.LiveAnnouncer, 'alert');
+    const snackbarStub = sinon.stub(Snackbars.Snackbar.Snackbar, 'show');
 
     cookieItemsView.clearOriginSiteData();
 
@@ -152,7 +153,7 @@ describe('CookieItemsView', () => {
         Application.StorageView.AllStorageTypes,
         false,
     );
-    sinon.assert.calledOnceWithExactly(announceStub, 'Site data cleared');
+    sinon.assert.calledOnceWithExactly(snackbarStub, {message: 'Cleared site data for https://example.com'});
   });
 
   it('prefers the unpartitioned first-party storage key over a partitioned key for the same origin', () => {
@@ -167,6 +168,7 @@ describe('CookieItemsView', () => {
     mockCookieModel.target.returns(target);
     cookieItemsView.setCookiesDomain(mockCookieModel, 'https://example.com');
     const clearStub = sinon.stub(Application.StorageView.StorageView, 'clear');
+    sinon.stub(Snackbars.Snackbar.Snackbar, 'show');
 
     cookieItemsView.clearOriginSiteData();
 
@@ -180,7 +182,7 @@ describe('CookieItemsView', () => {
     );
   });
 
-  it('disables origin clearing and does not clear or announce for opaque URLs', () => {
+  it('disables origin clearing and does not clear or show a snackbar for opaque URLs', () => {
     const target = universe.targetManager.primaryPageTarget();
     assert.exists(target);
     mockCookieModel.target.returns(target);
@@ -191,7 +193,7 @@ describe('CookieItemsView', () => {
     view.performUpdate();
 
     const clearStub = sinon.stub(Application.StorageView.StorageView, 'clear');
-    const announceStub = sinon.stub(UI.ARIAUtils.LiveAnnouncer, 'alert');
+    const snackbarStub = sinon.stub(Snackbars.Snackbar.Snackbar, 'show');
 
     for (const domain of ['about:blank', 'data:text/html,hello', 'file://']) {
       toolbar.setCanClearOriginSiteData.resetHistory();
@@ -200,7 +202,7 @@ describe('CookieItemsView', () => {
 
       view.clearOriginSiteData();
       sinon.assert.notCalled(clearStub);
-      sinon.assert.notCalled(announceStub);
+      sinon.assert.notCalled(snackbarStub);
     }
   });
 });

@@ -11,6 +11,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as AiAssistance from '../../models/ai_assistance/ai_assistance.js';
 import {deinitializeGlobalVars, initializeGlobalVars, setupActionRegistry} from '../../testing/EnvironmentHelpers.js';
+import * as Snackbars from '../../ui/components/snackbars/snackbars.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Application from './application.js';
@@ -104,12 +105,12 @@ describe('DOMStorageItemsView', () => {
     sinon.assert.calledOnce(executeStub);
   });
 
-  it('clears all site data for the storage origin via StorageView.clear and announces once', () => {
+  it('clears all site data for the storage origin via StorageView.clear and shows a snackbar', () => {
     const target = sinon.createStubInstance(SDK.Target.Target);
     sinon.stub(SDK.TargetManager.TargetManager.instance(), 'targets').returns([]);
     sinon.stub(SDK.TargetManager.TargetManager.instance(), 'primaryPageTarget').returns(target);
     const clearStub = sinon.stub(Application.StorageView.StorageView, 'clear');
-    const announceStub = sinon.stub(UI.ARIAUtils.LiveAnnouncer, 'alert');
+    const snackbarStub = sinon.stub(Snackbars.Snackbar.Snackbar, 'show');
 
     domStorageItemsView.clearOriginSiteData();
 
@@ -121,6 +122,6 @@ describe('DOMStorageItemsView', () => {
         Application.StorageView.AllStorageTypes,
         false,
     );
-    sinon.assert.calledOnceWithExactly(announceStub, 'Site data cleared');
+    sinon.assert.calledOnceWithExactly(snackbarStub, {message: 'Cleared site data for https://example.com'});
   });
 });

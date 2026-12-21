@@ -114,6 +114,7 @@ export class TabbedPane extends TabbedPaneBase {
   #trailingSlot!: HTMLSlotElement;
   #compactToolbar = false;
   #appliedCompactToolbar = false;
+  #lastHeaderContentsWidth?: number;
   readonly #headerResizeObserver = new ResizeObserver(entries => {
     const entry = entries[entries.length - 1];
     const width = entry?.borderBoxSize?.[0]?.inlineSize ?? entry?.contentRect.width;
@@ -125,6 +126,10 @@ export class TabbedPane extends TabbedPaneBase {
       } else if (this.#compactToolbar && width > compactThreshold + 200) {
         this.#compactToolbar = false;
       }
+    }
+    if (width !== undefined && width === this.#lastHeaderContentsWidth &&
+        this.#compactToolbar === this.#appliedCompactToolbar) {
+      return;
     }
     this.requestUpdate();
   });
@@ -637,6 +642,7 @@ export class TabbedPane extends TabbedPaneBase {
       this.#appliedCompactToolbar = false;
       this.#headerElement.style.removeProperty('--tabbed-pane-compact-toolbar');
     }
+    this.#lastHeaderContentsWidth = undefined;
     this.#zoomManager.removeEventListener(ZoomManagerEvents.ZOOM_CHANGED, this.zoomChanged, this);
   }
 
@@ -727,9 +733,17 @@ export class TabbedPane extends TabbedPaneBase {
       }
     }
 
-    this.measureDropDownButton();
-    this.updateWidths();
-    this.updateTabsDropDown();
+    // Read container widths before any measurement/DOM writes to avoid forced reflows.
+    const totalWidth = this.totalWidth();
+    const slottedTrailing = this.#trailingSlot.assignedElements()[0];
+    const slottedTrailingWidth = slottedTrailing ? slottedTrailing.getBoundingClientRect().width : undefined;
+
+    const measuredWidths = this.measureDropDownAndTabWidths();
+    this.#lastHeaderContentsWidth = totalWidth;
+
+    this.updateWidths(measuredWidths, totalWidth);
+    const reservedWidth = slottedTrailingWidth ?? (this.measuredDropDownButtonWidth || 0);
+    this.updateTabsDropDown(totalWidth, reservedWidth);
     this.#scrollSelectedTabIntoViewIfNeeded();
     this.updateTabSlider();
   }
@@ -844,20 +858,11 @@ export class TabbedPane extends TabbedPaneBase {
     return numTabsShown;
   }
 
-  private updateTabsDropDown(): void {
-    // Reserve width for the trailing affordance so it never gets clipped
-    // or pushed past the right edge. When a `trailing-button` slot is
-    // populated (e.g. with a plus button), reserve that element's width
-    // and never use the legacy chevron. Otherwise, fall back to the
-    // legacy chevron behavior: reserve its measured width only when at
-    // least one tab is overflowed.
-    const slottedTrailing = this.#trailingSlot.assignedElements()[0];
-    const reservedWidth =
-        slottedTrailing ? slottedTrailing.getBoundingClientRect().width : (this.measuredDropDownButtonWidth || 0);
-    const tabsToShowIndexes = this.tabsToShowIndexes(this.#tabs, this.tabsHistory, this.totalWidth(), reservedWidth);
+  private updateTabsDropDown(totalWidth: number, reservedWidth: number): void {
+    const tabsToShowIndexes = this.tabsToShowIndexes(this.#tabs, this.tabsHistory, totalWidth, reservedWidth);
     if (this.lastSelectedOverflowTab && this.numberOfTabsShown() !== tabsToShowIndexes.length) {
       delete this.lastSelectedOverflowTab;
-      this.updateTabsDropDown();
+      this.updateTabsDropDown(totalWidth, reservedWidth);
       return;
     }
 
@@ -883,15 +888,15 @@ export class TabbedPane extends TabbedPaneBase {
       }
     }
 
-    this.maybeShowDropDown(tabsToShowIndexes.length !== this.#tabs.length);
+    this.maybeShowDropDown(tabsToShowIndexes.length !== this.#tabs.length, totalWidth);
     this.#dispatchOverflowTabsChangedIfNeeded();
   }
 
-  private maybeShowDropDown(hasMoreTabs: boolean): void {
+  private maybeShowDropDown(hasMoreTabs: boolean, totalWidth: number): void {
     // The legacy chevron is suppressed when a trailing-button slot is
     // populated; the slotted element takes its place.
     const shouldShow = this.#trailingSlot.assignedElements().length === 0 && hasMoreTabs &&
-        this.totalWidth() >= (this.measuredDropDownButtonWidth || 0);
+        totalWidth >= (this.measuredDropDownButtonWidth || 0);
     if (shouldShow && !this.dropDownButton.parentElement) {
       this.headerContentsElement.appendChild(this.dropDownButton);
     } else if (!shouldShow && this.dropDownButton.parentElement) {
@@ -993,63 +998,61 @@ export class TabbedPane extends TabbedPaneBase {
     this.requestUpdate();
   }
 
-  private measureDropDownButton(): void {
-    if (this.measuredDropDownButtonWidth) {
-      return;
+  private measureDropDownAndTabWidths(): number[] {
+    const needsDropDownMeasure = !this.measuredDropDownButtonWidth;
+    const tabsToMeasure = this.#tabs.filter(tab => typeof tab.measuredWidth !== 'number');
+
+    if (needsDropDownMeasure || tabsToMeasure.length) {
+      if (needsDropDownMeasure) {
+        this.dropDownButton.classList.add('measuring');
+        this.headerContentsElement.appendChild(this.dropDownButton);
+      }
+
+      const measuringTabElements = new Map<HTMLElement, TabbedPaneTab>();
+      if (tabsToMeasure.length) {
+        this.tabsElement.style.setProperty('width', '2000px');
+        for (const tab of tabsToMeasure) {
+          const measuringTabElement = tab.createTabElement(/* measure */ true);
+          measuringTabElements.set(measuringTabElement, tab);
+          this.tabsElement.appendChild(measuringTabElement);
+        }
+      }
+
+      // Perform all measurements in a single layout pass.
+      if (needsDropDownMeasure) {
+        const width = this.dropDownButton.getBoundingClientRect().width;
+        if (width > 0) {
+          this.measuredDropDownButtonWidth = width;
+        }
+      }
+      for (const [measuringTabElement, tab] of measuringTabElements) {
+        const width = measuringTabElement.getBoundingClientRect().width;
+        tab.measuredWidth = Math.ceil(width) || undefined;  // Don't cache 0
+      }
+
+      if (needsDropDownMeasure) {
+        this.headerContentsElement.removeChild(this.dropDownButton);
+        this.dropDownButton.classList.remove('measuring');
+      }
+      if (measuringTabElements.size) {
+        for (const measuringTabElement of measuringTabElements.keys()) {
+          measuringTabElement.remove();
+        }
+        this.tabsElement.style.removeProperty('width');
+      }
     }
-    this.dropDownButton.classList.add('measuring');
-    this.headerContentsElement.appendChild(this.dropDownButton);
-    const width = this.dropDownButton.getBoundingClientRect().width;
-    if (width > 0) {
-      this.measuredDropDownButtonWidth = width;
-    }
-    this.headerContentsElement.removeChild(this.dropDownButton);
-    this.dropDownButton.classList.remove('measuring');
+
+    return this.#tabs.map(tab => tab.measuredWidth || 0);
   }
 
-  private updateWidths(): void {
-    const measuredWidths = this.measureWidths();
+  private updateWidths(measuredWidths: number[], totalWidth: number): void {
     const maxWidth =
-        this.shrinkableTabs ? this.calculateMaxWidth(measuredWidths.slice(), this.totalWidth()) : Number.MAX_VALUE;
+        this.shrinkableTabs ? this.calculateMaxWidth(measuredWidths.slice(), totalWidth) : Number.MAX_VALUE;
 
     let i = 0;
     for (const tab of this.#tabs) {
       tab.setWidth(this.verticalTabLayout ? -1 : Math.min(maxWidth, measuredWidths[i++]));
     }
-  }
-
-  private measureWidths(): number[] {
-    // Add all elements to measure into this.tabsElement
-    this.tabsElement.style.setProperty('width', '2000px');
-    const measuringTabElements = new Map<HTMLElement, TabbedPaneTab>();
-    for (const tab of this.#tabs) {
-      if (typeof tab.measuredWidth === 'number') {
-        continue;
-      }
-      const measuringTabElement = tab.createTabElement(/* measure */ true);
-      measuringTabElements.set(measuringTabElement, tab);
-      this.tabsElement.appendChild(measuringTabElement);
-    }
-
-    // Perform measurement
-    for (const [measuringTabElement, tab] of measuringTabElements) {
-      const width = measuringTabElement.getBoundingClientRect().width;
-      tab.measuredWidth = Math.ceil(width) || undefined;  // Don't cache 0
-    }
-
-    // Nuke elements from the UI
-    for (const measuringTabElement of measuringTabElements.keys()) {
-      measuringTabElement.remove();
-    }
-
-    // Combine the results.
-    const measuredWidths = [];
-    for (const tab of this.#tabs) {
-      measuredWidths.push(tab.measuredWidth || 0);
-    }
-    this.tabsElement.style.removeProperty('width');
-
-    return measuredWidths;
   }
 
   private calculateMaxWidth(measuredWidths: number[], totalWidth: number): number {

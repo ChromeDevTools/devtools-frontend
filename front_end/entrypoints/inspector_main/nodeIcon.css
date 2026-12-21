@@ -6,10 +6,11 @@
 
 .node-icon {
   width: var(--sys-size-12);
-  height: 26px;
+  /* Match --toolbar-height in ui/legacy/toolbar.css (28px track minus 2px vertical inset). */
+  height: var(--toolbar-height, calc(var(--sys-size-12) - var(--sys-size-2)));
   /* stylelint-disable-next-line custom-property-pattern */
   background-image: var(--image-file-nodejsHex);
-  background-size: 17px 17px;
+  background-size: var(--sys-size-8) var(--sys-size-8);
   background-repeat: no-repeat;
   background-position: center;
   opacity: 80%;

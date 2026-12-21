@@ -42,6 +42,24 @@ export function waitUntil<T, Events, K extends keyof Events>(
 }
 
 /**
+ * Resolves with the Network `UISourceCode` matching `url` once present in `workspace`.
+ */
+export function waitForNetworkUISourceCode(
+    workspace: Workspace.Workspace.WorkspaceImpl,
+    url: Platform.DevToolsPath.UrlString,
+    pendingListeners?: Set<Common.EventTarget.EventDescriptor>,
+    ): Promise<Workspace.UISourceCode.UISourceCode> {
+  return waitUntil(
+      workspace,
+      Workspace.Workspace.Events.UISourceCodeAdded,
+      () => workspace.uiSourceCodesForProjectType(Workspace.Workspace.projectTypes.Network)
+                .find(code => code.url() === url) ??
+          null,
+      pendingListeners,
+  );
+}
+
+/**
  * Filters out DevTools `:sourcemap` service stubs and Puppeteer evaluation helpers
  * when snapshotting tracked workspace `UISourceCode`s.
  */

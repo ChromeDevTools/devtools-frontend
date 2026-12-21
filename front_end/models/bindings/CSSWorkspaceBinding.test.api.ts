@@ -12,30 +12,15 @@ import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Workspace from '../workspace/workspace.js';
 
 // eslint-disable-next-line @devtools/es-modules-import
-import {MultiFrameBindingsHarness} from './ApiTestHelpers.js';
+import {
+  isTrackedUISourceCode,
+  MultiFrameBindingsHarness,
+  waitForNetworkUISourceCode,
+  waitUntil,
+} from './ApiTestHelpers.js';
 import * as Bindings from './bindings.js';
 
 const {urlString} = Platform.DevToolsPath;
-
-function waitUntil<T, Events, K extends keyof Events>(
-    eventTarget: Common.EventTarget.EventTarget<Events>,
-    eventType: K,
-    getValue: (eventData?: Events[K]) => T | null,
-    ): Promise<T> {
-  const current = getValue();
-  if (current !== null) {
-    return Promise.resolve(current);
-  }
-  const {promise, resolve} = Promise.withResolvers<T>();
-  const descriptor = eventTarget.addEventListener(eventType, event => {
-    const value = getValue(event.data);
-    if (value !== null) {
-      eventTarget.removeEventListener(descriptor.eventType, descriptor.listener);
-      resolve(value);
-    }
-  });
-  return promise;
-}
 
 describe('CSSWorkspaceBinding API Test', () => {
   it('maps UI locations in an HTML document to inline style and script raw locations',
@@ -51,25 +36,36 @@ describe('CSSWorkspaceBinding API Test', () => {
        const resourceUrl =
            urlString`${`${inspectedPage.getResourcesPath()}/sources/inline-styles-scripts-locations.html`}`;
 
-       const findNetworkUISourceCode = (): Workspace.UISourceCode.UISourceCode|null =>
-           universe.workspace.uiSourceCodesForProjectType(Workspace.Workspace.projectTypes.Network)
-               .find(code => code.url() === resourceUrl) ??
-           null;
+       const pendingListeners = new Set<Common.EventTarget.EventDescriptor>();
+       let uiSourceCode: Workspace.UISourceCode.UISourceCode;
+       try {
+         const uiSourceCodePromise = waitForNetworkUISourceCode(universe.workspace, resourceUrl, pendingListeners);
+         const styleSheetsPromise = waitUntil(
+             cssModel,
+             SDK.CSSModel.Events.StyleSheetAdded,
+             () => {
+               const headers = cssModel.headersForSourceURL(resourceUrl);
+               return headers.length >= 2 ? headers : null;
+             },
+             pendingListeners,
+         );
+         const scriptsPromise = waitUntil(
+             debuggerModel,
+             SDK.DebuggerModel.Events.ParsedScriptSource,
+             () => {
+               const scripts = debuggerModel.scriptsForSourceURL(resourceUrl);
+               return scripts.length >= 2 ? scripts : null;
+             },
+             pendingListeners,
+         );
 
-       const uiSourceCodePromise =
-           waitUntil(universe.workspace, Workspace.Workspace.Events.UISourceCodeAdded, findNetworkUISourceCode);
-       const styleSheetsPromise = waitUntil(cssModel, SDK.CSSModel.Events.StyleSheetAdded, () => {
-         const headers = cssModel.headersForSourceURL(resourceUrl);
-         return headers.length >= 2 ? headers : null;
-       });
-       const scriptsPromise = waitUntil(debuggerModel, SDK.DebuggerModel.Events.ParsedScriptSource, () => {
-         const scripts = debuggerModel.scriptsForSourceURL(resourceUrl);
-         return scripts.length >= 2 ? scripts : null;
-       });
+         await inspectedPage.goToResource('sources/inline-styles-scripts-locations.html');
 
-       await inspectedPage.goToResource('sources/inline-styles-scripts-locations.html');
-
-       const [uiSourceCode] = await Promise.all([uiSourceCodePromise, styleSheetsPromise, scriptsPromise]);
+         [uiSourceCode] = await Promise.all([uiSourceCodePromise, styleSheetsPromise, scriptsPromise]);
+       } finally {
+         Common.EventTarget.removeEventListeners([...pendingListeners]);
+         pendingListeners.clear();
+       }
        assert.strictEqual(Bindings.NetworkProject.NetworkProject.targetForUISourceCode(uiSourceCode), primaryTarget);
 
        const contentData = await uiSourceCode.requestContentData();
@@ -140,18 +136,10 @@ describe('CSSWorkspaceBinding API Test', () => {
        const resourceUrl =
            urlString`${`${inspectedPage.getResourcesPath()}/sources/network-uisourcecode-provider/style1.css`}`;
 
-       const {promise: uiSourceCodeAddedPromise, resolve: resolveAdded} =
-           Promise.withResolvers<Workspace.UISourceCode.UISourceCode>();
-       const onAdded = (event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void => {
-         if (event.data.url() === resourceUrl &&
-             event.data.project().type() === Workspace.Workspace.projectTypes.Network) {
-           resolveAdded(event.data);
-         }
-       };
-       universe.workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded, onAdded);
-
+       const pendingListeners = new Set<Common.EventTarget.EventDescriptor>();
        let addedUiSourceCode: Workspace.UISourceCode.UISourceCode;
        try {
+         const uiSourceCodeAddedPromise = waitForNetworkUISourceCode(universe.workspace, resourceUrl, pendingListeners);
          await inspectedPage.evaluate(stylesheetUrl => {
            const link = document.createElement('link');
            link.rel = 'stylesheet';
@@ -160,7 +148,8 @@ describe('CSSWorkspaceBinding API Test', () => {
          }, resourceUrl);
          addedUiSourceCode = await uiSourceCodeAddedPromise;
        } finally {
-         universe.workspace.removeEventListener(Workspace.Workspace.Events.UISourceCodeAdded, onAdded);
+         Common.EventTarget.removeEventListeners([...pendingListeners]);
+         pendingListeners.clear();
        }
 
        assert.strictEqual(addedUiSourceCode.url(), resourceUrl);
@@ -185,17 +174,14 @@ describe('CSSWorkspaceBinding API Test', () => {
          '',
        ].join('\n'));
 
-       const {promise: uiSourceCodeRemovedPromise, resolve: resolveRemoved} =
-           Promise.withResolvers<Workspace.UISourceCode.UISourceCode>();
-       const onRemoved = (event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void => {
-         if (event.data.url() === resourceUrl) {
-           resolveRemoved(event.data);
-         }
-       };
-       universe.workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeRemoved, onRemoved);
-
        let removedUiSourceCode: Workspace.UISourceCode.UISourceCode;
        try {
+         const uiSourceCodeRemovedPromise = waitUntil(
+             universe.workspace,
+             Workspace.Workspace.Events.UISourceCodeRemoved,
+             removed => (removed?.url() === resourceUrl ? removed : null),
+             pendingListeners,
+         );
          await inspectedPage.evaluate(() => {
            const link = document.querySelector('link');
            if (!link?.parentElement) {
@@ -206,7 +192,8 @@ describe('CSSWorkspaceBinding API Test', () => {
          });
          removedUiSourceCode = await uiSourceCodeRemovedPromise;
        } finally {
-         universe.workspace.removeEventListener(Workspace.Workspace.Events.UISourceCodeRemoved, onRemoved);
+         Common.EventTarget.removeEventListeners([...pendingListeners]);
+         pendingListeners.clear();
        }
 
        assert.strictEqual(removedUiSourceCode, addedUiSourceCode);
@@ -224,28 +211,15 @@ describe('CSSWorkspaceBinding API Test', () => {
        const scriptUrl = urlString`${`${baseUrl}/sourcemap-script.js`}`;
        const tsUrl = urlString`${`${baseUrl}/resources/sourcemap-typescript.ts`}`;
 
-       const pageUiSourceCodePromise = waitUntil(
-           universe.workspace,
-           Workspace.Workspace.Events.UISourceCodeAdded,
-           added => {
-             if (added) {
-               return added.url() === pageUrl && added.project().type() === Workspace.Workspace.projectTypes.Network ?
-                   added :
-                   null;
-             }
-             return universe.workspace.uiSourceCodesForProjectType(Workspace.Workspace.projectTypes.Network)
-                        .find(code => code.url() === pageUrl) ??
-                 null;
-           },
-       );
-       await inspectedPage.goToResource('sources/shadowdom-bindings/shadowdom-bindings.html');
-       await pageUiSourceCodePromise;
-
-       const isTrackedUISourceCode = (code: Workspace.UISourceCode.UISourceCode): boolean => {
-         const url = code.url();
-         return code.project().type() !== Workspace.Workspace.projectTypes.Service && !url.includes('pptr:') &&
-             !url.includes('__puppeteer_evaluation_script__');
-       };
+       const pendingListeners = new Set<Common.EventTarget.EventDescriptor>();
+       try {
+         const pageUiSourceCodePromise = waitForNetworkUISourceCode(universe.workspace, pageUrl, pendingListeners);
+         await inspectedPage.goToResource('sources/shadowdom-bindings/shadowdom-bindings.html');
+         await pageUiSourceCodePromise;
+       } finally {
+         Common.EventTarget.removeEventListeners([...pendingListeners]);
+         pendingListeners.clear();
+       }
 
        const primaryTarget = universe.targetManager.primaryPageTarget();
        assert.isNotNull(primaryTarget);
@@ -270,77 +244,102 @@ describe('CSSWorkspaceBinding API Test', () => {
          const existingScriptIds =
              new Set(debuggerModel.scriptsForSourceURL(rawScriptSourceUrl).map(script => script.scriptId));
 
-         const headerPromise = waitUntil(cssModel, SDK.CSSModel.Events.StyleSheetAdded, () => {
-           const headers = cssModel.headersForSourceURL(rawStyleSourceUrl);
-           return headers.length === expectedCount ? headers.find(header => !existingHeaderIds.has(header.id)) ?? null :
-                                                     null;
-         });
-         const cssSourceMapPromise = waitUntil(
-             cssSourceMapManager,
-             SDK.SourceMapManager.Events.SourceMapAttached,
-             event =>
-                 event && !existingHeaderIds.has(event.client.id) && event.sourceMap.sourceURLs().includes(scssUrl) ?
-                 event.client :
-                 null,
-         );
-         const scriptPromise = waitUntil(debuggerModel, SDK.DebuggerModel.Events.ParsedScriptSource, () => {
-           const scripts = debuggerModel.scriptsForSourceURL(rawScriptSourceUrl);
-           return scripts.length === expectedCount ?
-               scripts.find(script => !existingScriptIds.has(script.scriptId)) ?? null :
-               null;
-         });
-         const scriptSourceMapPromise = waitUntil(
-             debuggerSourceMapManager,
-             SDK.SourceMapManager.Events.SourceMapAttached,
-             event => event && !existingScriptIds.has(event.client.scriptId) &&
-                     event.sourceMap.sourceURLs().includes(tsUrl) ?
-                 event.client :
-                 null,
-         );
+         try {
+           const headerPromise = waitUntil(
+               cssModel,
+               SDK.CSSModel.Events.StyleSheetAdded,
+               () => {
+                 const headers = cssModel.headersForSourceURL(rawStyleSourceUrl);
+                 return headers.length === expectedCount ?
+                     headers.find(header => !existingHeaderIds.has(header.id)) ?? null :
+                     null;
+               },
+               pendingListeners,
+           );
+           const cssSourceMapPromise = waitUntil(
+               cssSourceMapManager,
+               SDK.SourceMapManager.Events.SourceMapAttached,
+               event =>
+                   event && !existingHeaderIds.has(event.client.id) && event.sourceMap.sourceURLs().includes(scssUrl) ?
+                   event.client :
+                   null,
+               pendingListeners,
+           );
+           const scriptPromise = waitUntil(
+               debuggerModel,
+               SDK.DebuggerModel.Events.ParsedScriptSource,
+               () => {
+                 const scripts = debuggerModel.scriptsForSourceURL(rawScriptSourceUrl);
+                 return scripts.length === expectedCount ?
+                     scripts.find(script => !existingScriptIds.has(script.scriptId)) ?? null :
+                     null;
+               },
+               pendingListeners,
+           );
+           const scriptSourceMapPromise = waitUntil(
+               debuggerSourceMapManager,
+               SDK.SourceMapManager.Events.SourceMapAttached,
+               event => event && !existingScriptIds.has(event.client.scriptId) &&
+                       event.sourceMap.sourceURLs().includes(tsUrl) ?
+                   event.client :
+                   null,
+               pendingListeners,
+           );
 
-         await inspectedPage.evaluate(id => {
-           const template = document.getElementById('template') as HTMLTemplateElement | null;
-           if (!template) {
-             throw new Error('Expected #template element');
-           }
-           const host = document.createElement('div');
-           host.id = id;
-           const shadowRoot = host.attachShadow({mode: 'open'});
-           shadowRoot.appendChild(document.importNode(template.content, true));
-           document.body.appendChild(host);
-         }, hostId);
+           await inspectedPage.evaluate(id => {
+             const template = document.getElementById('template') as HTMLTemplateElement | null;
+             if (!template) {
+               throw new Error('Expected #template element');
+             }
+             const host = document.createElement('div');
+             host.id = id;
+             const shadowRoot = host.attachShadow({mode: 'open'});
+             shadowRoot.appendChild(document.importNode(template.content, true));
+             document.body.appendChild(host);
+           }, hostId);
 
-         const [header, cssClient, script, scriptClient] =
-             await Promise.all([headerPromise, cssSourceMapPromise, scriptPromise, scriptSourceMapPromise]);
-         assert.strictEqual(cssClient, header);
-         assert.strictEqual(scriptClient, script);
-         await universe.cssWorkspaceBinding.pendingLiveLocationChangesPromise();
-         return {header, script};
+           const [header, cssClient, script, scriptClient] =
+               await Promise.all([headerPromise, cssSourceMapPromise, scriptPromise, scriptSourceMapPromise]);
+           assert.strictEqual(cssClient, header);
+           assert.strictEqual(scriptClient, script);
+           await universe.cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+           return {header, script};
+         } finally {
+           Common.EventTarget.removeEventListeners([...pendingListeners]);
+           pendingListeners.clear();
+         }
        };
 
        const detachShadow =
            async(hostId: string, header: SDK.CSSStyleSheetHeader.CSSStyleSheetHeader): Promise<void> => {
-         const styleRemovedPromise = waitUntil(
-             cssModel,
-             SDK.CSSModel.Events.StyleSheetRemoved,
-             removed => (removed === header ? removed : null),
-         );
-         const sourceMapDetachedPromise = waitUntil(
-             cssSourceMapManager,
-             SDK.SourceMapManager.Events.SourceMapDetached,
-             event => (event?.client === header ? event : null),
-         );
+         try {
+           const styleRemovedPromise = waitUntil(
+               cssModel,
+               SDK.CSSModel.Events.StyleSheetRemoved,
+               removed => (removed === header ? removed : null),
+               pendingListeners,
+           );
+           const sourceMapDetachedPromise = waitUntil(
+               cssSourceMapManager,
+               SDK.SourceMapManager.Events.SourceMapDetached,
+               event => (event?.client === header ? event : null),
+               pendingListeners,
+           );
 
-         await inspectedPage.evaluate(id => {
-           const host = document.getElementById(id);
-           if (!host) {
-             throw new Error(`Expected shadow host #${id}`);
-           }
-           host.remove();
-         }, hostId);
+           await inspectedPage.evaluate(id => {
+             const host = document.getElementById(id);
+             if (!host) {
+               throw new Error(`Expected shadow host #${id}`);
+             }
+             host.remove();
+           }, hostId);
 
-         await Promise.all([styleRemovedPromise, sourceMapDetachedPromise]);
-         await universe.cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+           await Promise.all([styleRemovedPromise, sourceMapDetachedPromise]);
+           await universe.cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+         } finally {
+           Common.EventTarget.removeEventListeners([...pendingListeners]);
+           pendingListeners.clear();
+         }
        };
 
        // Step 2: Attach #shadow1 — adds VM script, style, scss, script, and ts UISourceCodes.

@@ -11,6 +11,9 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Workspace from '../workspace/workspace.js';
 
+// eslint-disable-next-line @devtools/es-modules-import
+import {waitForNetworkUISourceCode, waitUntil} from './ApiTestHelpers.js';
+
 describe('ResourceMapping', () => {
   it('maps multiple inline scripts in an HTML resource to exact UI and raw locations',
      async ({inspectedPage, universe}) => {
@@ -24,31 +27,30 @@ describe('ResourceMapping', () => {
        const url = Platform.DevToolsPath.urlString`${
            inspectedPage.getResourcesPath()}/sources/resource-script-mapping/multiple-scripts.html`;
 
-       const scripts: SDK.Script.Script[] = [];
-       const {promise: scriptsPromise, resolve: resolveScripts} = Promise.withResolvers<void>();
-       const onParsedScriptSource = (event: Common.EventTarget.EventTargetEvent<SDK.Script.Script>) => {
-         if (event.data.sourceURL === url) {
-           scripts.push(event.data);
-           if (scripts.length === 3) {
-             resolveScripts();
-           }
-         }
-       };
-
-       const uiSourceCodePromise = universe.debuggerWorkspaceBinding.waitForUISourceCodeAdded(url, primaryTarget);
-       debuggerModel.addEventListener(SDK.DebuggerModel.Events.ParsedScriptSource, onParsedScriptSource);
-
-       let uiSourceCode: Awaited<typeof uiSourceCodePromise>;
+       const pendingListeners = new Set<Common.EventTarget.EventDescriptor>();
+       let scripts: SDK.Script.Script[];
+       let uiSourceCode: Workspace.UISourceCode.UISourceCode;
        try {
+         const scriptsPromise = waitUntil(
+             debuggerModel,
+             SDK.DebuggerModel.Events.ParsedScriptSource,
+             () => {
+               const matching = debuggerModel.scriptsForSourceURL(url);
+               return matching.length === 3 ? matching : null;
+             },
+             pendingListeners,
+         );
+         const uiSourceCodePromise = universe.debuggerWorkspaceBinding.waitForUISourceCodeAdded(url, primaryTarget);
          await inspectedPage.evaluate(iframeUrl => {
            const iframe = document.createElement('iframe');
            iframe.src = iframeUrl;
            document.body.appendChild(iframe);
          }, url);
 
-         [, uiSourceCode] = await Promise.all([scriptsPromise, uiSourceCodePromise]);
+         [scripts, uiSourceCode] = await Promise.all([scriptsPromise, uiSourceCodePromise]);
        } finally {
-         debuggerModel.removeEventListener(SDK.DebuggerModel.Events.ParsedScriptSource, onParsedScriptSource);
+         Common.EventTarget.removeEventListeners([...pendingListeners]);
+         pendingListeners.clear();
        }
 
        const sortedScripts = [...scripts].sort((s1, s2) => s1.lineOffset - s2.lineOffset);
@@ -87,16 +89,10 @@ describe('ResourceMapping', () => {
        const url = Platform.DevToolsPath.urlString`${
            inspectedPage.getResourcesPath()}/sources/network-uisourcecode-provider/syntax-error.html`;
 
-       const {promise: uiSourceCodePromise, resolve} = Promise.withResolvers<Workspace.UISourceCode.UISourceCode>();
-       const onAdded = (event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void => {
-         if (event.data.url() === url && event.data.project().type() === Workspace.Workspace.projectTypes.Network) {
-           resolve(event.data);
-         }
-       };
-       universe.workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded, onAdded);
-
+       const pendingListeners = new Set<Common.EventTarget.EventDescriptor>();
        let uiSourceCode: Workspace.UISourceCode.UISourceCode;
        try {
+         const uiSourceCodePromise = waitForNetworkUISourceCode(universe.workspace, url, pendingListeners);
          await inspectedPage.evaluate(iframeUrl => {
            const iframe = document.createElement('iframe');
            iframe.src = iframeUrl;
@@ -104,7 +100,8 @@ describe('ResourceMapping', () => {
          }, url);
          uiSourceCode = await uiSourceCodePromise;
        } finally {
-         universe.workspace.removeEventListener(Workspace.Workspace.Events.UISourceCodeAdded, onAdded);
+         Common.EventTarget.removeEventListeners([...pendingListeners]);
+         pendingListeners.clear();
        }
 
        assert.strictEqual(uiSourceCode.url(), url);
@@ -139,22 +136,14 @@ describe('ResourceMapping', () => {
        const phpUrl =
            Platform.DevToolsPath.urlString`${inspectedPage.getResourcesPath()}/sources/ui-source-code-highlight.php`;
 
-       const {promise: uiSourceCodePromise, resolve: resolveUISourceCode} =
-           Promise.withResolvers<Workspace.UISourceCode.UISourceCode>();
-       const onUISourceCodeAdded =
-           (event: Common.EventTarget.EventTargetEvent<Workspace.UISourceCode.UISourceCode>): void => {
-             if (event.data.url() === phpUrl &&
-                 event.data.project().type() === Workspace.Workspace.projectTypes.Network) {
-               resolveUISourceCode(event.data);
-             }
-           };
-
-       universe.workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded, onUISourceCodeAdded);
+       const pendingListeners = new Set<Common.EventTarget.EventDescriptor>();
        let uiSourceCode: Workspace.UISourceCode.UISourceCode;
        try {
+         const uiSourceCodePromise = waitForNetworkUISourceCode(universe.workspace, phpUrl, pendingListeners);
          [, uiSourceCode] = await Promise.all([inspectedPage.goTo(phpUrl), uiSourceCodePromise]);
        } finally {
-         universe.workspace.removeEventListener(Workspace.Workspace.Events.UISourceCodeAdded, onUISourceCodeAdded);
+         Common.EventTarget.removeEventListeners([...pendingListeners]);
+         pendingListeners.clear();
        }
 
        assert.strictEqual(uiSourceCode.url(), phpUrl);

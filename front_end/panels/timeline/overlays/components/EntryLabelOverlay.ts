@@ -134,6 +134,22 @@ const LABEL_CONNECTOR_HEIGHT = 7;
 const MAX_LABEL_LENGTH = 100;
 
 /**
+ * The size of the visible part of the entry that the label belongs to. The
+ * `EntryLabelOverlay` draws a box of this size around the entry.
+ */
+export interface EntryHighlight {
+  width: number;
+  height: number;
+  /**
+   * Whether the entry is cut off at the top, bottom or right edge of the
+   * chart. The box does not draw the border on the edges that are cut off.
+   */
+  cutOffTop: boolean;
+  cutOffBottom: boolean;
+  cutOffRight: boolean;
+}
+
+/**
  * Places the cursor at the end of the text in `element`.
  */
 function placeCursorAtEnd(element: HTMLElement): void {
@@ -321,6 +337,75 @@ function renderAiButtonForState(input: AIButtonRenderInput): LitTemplate {
   }
 }
 
+function handleLabelKeyDown(event: KeyboardEvent, isLabelEditable: boolean, onEditComplete: () => void): void {
+  if (!(event.target instanceof HTMLElement)) {
+    return;
+  }
+  const inputField = event.target;
+  const allowedKeysAfterReachingLenLimit = [
+    'Backspace',
+    'Delete',
+    'ArrowLeft',
+    'ArrowRight',
+  ];
+
+  // We do not want to create multi-line labels.
+  // Therefore, if the new key is `Enter` key, treat it
+  // as the end of the label input and blur the input field.
+  if ((event.key === Platform.KeyboardUtilities.ENTER_KEY || event.key === Platform.KeyboardUtilities.ESCAPE_KEY) &&
+      !event.isComposing && isLabelEditable) {
+    inputField.blur();
+    onEditComplete();
+    return;
+  }
+
+  // If the max limit is not reached, allow the key.
+  if (inputField.textContent !== null && inputField.textContent.length <= MAX_LABEL_LENGTH) {
+    return;
+  }
+
+  if (allowedKeysAfterReachingLenLimit.includes(event.key)) {
+    return;
+  }
+
+  if (event.key.length === 1 && (event.ctrlKey || event.metaKey) /* Ctrl/Cmd + A for selecting all */) {
+    return;
+  }
+
+  event.preventDefault();
+}
+
+function handleLabelPaste(event: ClipboardEvent, onLabelPaste: (text: string) => void): void {
+  event.preventDefault();
+
+  const clipboardData = event.clipboardData;
+  if (!clipboardData || !(event.target instanceof HTMLElement)) {
+    return;
+  }
+
+  // Remove newline characters to ensure single-line paste.
+  const pastedText = clipboardData.getData('text').replace(/(\r\n|\n|\r)/gm, '');
+  const newText = (event.target.textContent ?? '') + pastedText;
+  onLabelPaste(newText.slice(0, MAX_LABEL_LENGTH + 1));
+}
+
+function handleLabelFocusOut(event: FocusEvent, onFocusOut: () => void): void {
+  const relatedTarget = event.relatedTarget;
+  if (relatedTarget instanceof Node && event.currentTarget instanceof Node &&
+      event.currentTarget.contains(relatedTarget)) {
+    return;
+  }
+  onFocusOut();
+}
+
+function entryHighlightsEqual(a: EntryHighlight|null, b: EntryHighlight|null): boolean {
+  if (a === null || b === null) {
+    return a === b;
+  }
+  return a.width === b.width && a.height === b.height && a.cutOffTop === b.cutOffTop &&
+      a.cutOffBottom === b.cutOffBottom && a.cutOffRight === b.cutOffRight;
+}
+
 export class EntryLabelRemoveEvent extends Event {
   static readonly eventName = 'entrylabelremoveevent';
 
@@ -365,10 +450,9 @@ export class EntryLabelOverlay extends HTMLElement {
   // The label is set to editable when it is double clicked. If the user clicks away from the label box
   // element, the label is set to not editable until it double clicked.s
   #isLabelEditable = true;
-  #entryLabelVisibleHeight: number|null = null;
+  #entryHighlight: EntryHighlight|null = null;
 
   #labelPartsWrapper: HTMLElement|null = null;
-  #entryHighlightWrapper: HTMLElement|null = null;
   #inputField: HTMLElement|null = null;
   #inputText: string;
   #label: string;
@@ -404,8 +488,6 @@ export class EntryLabelOverlay extends HTMLElement {
     this.#render();
     this.#labelPartsWrapper = this.#shadow.querySelector<HTMLElement>('.label-parts-wrapper');
     this.#inputField = this.#labelPartsWrapper?.querySelector<HTMLElement>('.input-field') ?? null;
-    this.#entryHighlightWrapper =
-        this.#labelPartsWrapper?.querySelector<HTMLElement>('.entry-highlight-wrapper') ?? null;
     // If the label is not empty, it was loaded from the trace file.
     // In that case, do not auto-focus it as if the user were creating it for the first time
     if (label !== '') {
@@ -421,8 +503,12 @@ export class EntryLabelOverlay extends HTMLElement {
     this.#performanceAnnotations = performanceAnnotations;
   }
 
-  entryHighlightWrapper(): HTMLElement|null {
-    return this.#entryHighlightWrapper;
+  /**
+   * Returns the rendered height of the label input, or `null` if it has not
+   * been rendered yet. `Overlays` uses this to position the overlay.
+   */
+  inputFieldHeight(): number|null {
+    return this.#inputField?.offsetHeight || null;
   }
 
   #handleLabelInputKeyUp(): void {
@@ -443,84 +529,29 @@ export class EntryLabelOverlay extends HTMLElement {
     this.#render();
   }
 
-  #handleLabelInputKeyDown(event: KeyboardEvent): boolean {
-    if (!this.#inputField) {
-      return false;
-    }
-
-    const allowedKeysAfterReachingLenLimit = [
-      'Backspace',
-      'Delete',
-      'ArrowLeft',
-      'ArrowRight',
-    ];
-
-    // We do not want to create multi-line labels.
-    // Therefore, if the new key is `Enter` key, treat it
-    // as the end of the label input and blur the input field.
-    if ((event.key === Platform.KeyboardUtilities.ENTER_KEY || event.key === Platform.KeyboardUtilities.ESCAPE_KEY) &&
-        this.#isLabelEditable) {
-      // Note that we do not stop the event propagating here; this is on
-      // purpose because we need it to bubble up into TimelineFlameChartView's
-      // handler. That updates the state and deals with the keydown.
-      // In theory blur() should call the blur event listener, which in turn
-      // calls the setLabelEditabilityAndRemoveEmptyLabel method. However, we
-      // have seen this not work as part of the AI FRE flow where the privacy
-      // consent dialog is shown, which takes focus away from the input and
-      // causes the blur() to be a no-op. It's not entirely clear why this
-      // happens as visually it renders as focused, but as a back-up we call
-      // the setLabelEditabilityAndRemoveEmptyLabel method manually. It won't
-      // do anything if the editable state matches what is passed in, so it's
-      // safe to call this just in case the blur() didn't actually trigger.
-      this.#inputField.blur();
-      this.setLabelEditabilityAndRemoveEmptyLabel(false);
-      return false;
-    }
-
-    // If the max limit is not reached, return true
-    if (this.#inputField.textContent !== null &&
-        this.#inputField.textContent.length <= EntryLabelOverlay.MAX_LABEL_LENGTH) {
-      return true;
-    }
-
-    if (allowedKeysAfterReachingLenLimit.includes(event.key)) {
-      return true;
-    }
-
-    if (event.key.length === 1 && (event.ctrlKey || event.metaKey) /* Ctrl/Cmd + A for selecting all */) {
-      return true;
-    }
-
-    event.preventDefault();
-    return false;
-  }
-
-  #handleLabelInputPaste(event: ClipboardEvent): void {
-    event.preventDefault();
-
-    const clipboardData = event.clipboardData;
-    if (!clipboardData || !this.#inputField) {
-      return;
-    }
-
-    // Remove newline characters to ensure single-line paste.
-    const pastedText = clipboardData.getData('text').replace(/(\r\n|\n|\r)/gm, '');
-    const newText = (this.#inputField.textContent ?? '') + pastedText;
-    const trimmedText = newText.slice(0, MAX_LABEL_LENGTH + 1);
-    this.#inputText = trimmedText;
-    const nextLabel = trimmedText.trim();
+  #handleLabelPaste(text: string): void {
+    this.#inputText = text;
+    const nextLabel = text.trim();
     if (nextLabel !== this.#label) {
       this.#label = nextLabel;
       this.dispatchEvent(new EntryLabelChangeEvent(this.#label));
-      this.#inputField.dispatchEvent(new Event('change', {bubbles: true, composed: true}));
+      this.#inputField?.dispatchEvent(new Event('change', {bubbles: true, composed: true}));
     }
     this.#setAIButtonRenderState();
     this.#render();
-    placeCursorAtEnd(this.#inputField);
+    if (this.#inputField) {
+      placeCursorAtEnd(this.#inputField);
+    }
   }
-
-  set entryLabelVisibleHeight(entryLabelVisibleHeight: number) {
-    this.#entryLabelVisibleHeight = entryLabelVisibleHeight;
+  /**
+   * Sets the size of the visible part of the entry. `Overlays` sets this
+   * every time it positions the overlay.
+   */
+  set entryHighlight(entryHighlight: EntryHighlight|null) {
+    if (entryHighlightsEqual(entryHighlight, this.#entryHighlight)) {
+      return;
+    }
+    this.#entryHighlight = entryHighlight;
     this.#render();
     // If the label is editable, focus cursor on it.
     // This method needs to be called after rendering the wrapper because it is the last label overlay element to render.
@@ -688,21 +719,7 @@ export class EntryLabelOverlay extends HTMLElement {
   #onTooltipLearnMoreClick(): void {
     void UI.ViewManager.ViewManager.instance().showView('chrome-ai');
   }
-  #handleFocusOutEvent(event: FocusEvent): void {
-    /**
-     * Usually when the text box loses focus, we want to stop the edit mode and
-     * just display the annotation. However, if the user tabs from the text box
-     * to focus the GenerateAI button, we need to ensure that we do not exit
-     * edit mode. The only reliable method is to listen to the focusout event
-     * (which bubbles, unlike `blur`) on the parent.
-     */
-    const relatedTarget = event.relatedTarget as Node | null;
-    // If the related target is null, it means the focus has left the browser
-    // window. If it's not null, we check if the new focused element is a
-    // descendant of this component's shadow root. If it is, we don't do anything.
-    if (relatedTarget && this.#shadow.contains(relatedTarget)) {
-      return;
-    }
+  #handleFocusOut(): void {
     this.setLabelEditabilityAndRemoveEmptyLabel(false);
   }
 
@@ -713,31 +730,42 @@ export class EntryLabelOverlay extends HTMLElement {
       // Once the consent flow is closed, we restore focus and maintain the appearance.
       'fake-focus-state': this.#inAIConsentDialogFlow,
     });
+    const visibleHeight = this.#entryHighlight?.height;
     const connectorColor = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-text-primary');
-    const connectorTransform = this.#shouldDrawBelowEntry && this.#entryLabelVisibleHeight ?
-        `translateY(${this.#entryLabelVisibleHeight + LABEL_CONNECTOR_HEIGHT}px) rotate(180deg)` :
+    const connectorTransform = this.#shouldDrawBelowEntry && visibleHeight ?
+        `translateY(${visibleHeight + LABEL_CONNECTOR_HEIGHT}px) rotate(180deg)` :
         undefined;
+    const entryHighlightClasses = Directives.classMap({
+      'entry-highlight-wrapper': true,
+      'cut-off-top': Boolean(this.#entryHighlight?.cutOffTop),
+      'cut-off-bottom': Boolean(this.#entryHighlight?.cutOffBottom),
+      'cut-off-right': Boolean(this.#entryHighlight?.cutOffRight),
+    });
+    const entryHighlightStyles = Directives.styleMap({
+      width: this.#entryHighlight ? `${this.#entryHighlight.width}px` : undefined,
+      height: this.#entryHighlight ? `${this.#entryHighlight.height}px` : undefined,
+    });
     // clang-format off
     render(
         html`
         <style>${entryLabelOverlayStyles}</style>
         <span class="label-parts-wrapper" role="region" aria-label=${i18nString(UIStrings.entryLabel)}
-          @focusout=${this.#handleFocusOutEvent}
+          @focusout=${(e: FocusEvent) => handleLabelFocusOut(e, () => this.#handleFocusOut())}
         >
           <span
             class="label-button-input-wrapper">
             <span
               class=${inputFieldClasses}
               role="textbox"
-              style=${Directives.styleMap({transform: labelTransform(this.#shouldDrawBelowEntry, this.#entryLabelVisibleHeight)})}
+              style=${Directives.styleMap({transform: labelTransform(this.#shouldDrawBelowEntry, visibleHeight)})}
               @focus=${() => {
                 this.setLabelEditabilityAndRemoveEmptyLabel(true);
               }}
               @dblclick=${() => {
                 this.setLabelEditabilityAndRemoveEmptyLabel(true);
               }}
-              @keydown=${this.#handleLabelInputKeyDown}
-              @paste=${this.#handleLabelInputPaste}
+              @keydown=${(e: KeyboardEvent) => handleLabelKeyDown(e, this.#isLabelEditable, () => this.setLabelEditabilityAndRemoveEmptyLabel(false))}
+              @paste=${(e: ClipboardEvent) => handleLabelPaste(e, text => this.#handleLabelPaste(text))}
               @input=${this.#handleLabelInputKeyUp}
               contenteditable=${this.#isLabelEditable ? 'plaintext-only' : false}
               aria-label=${this.#label === '' ? i18nString(UIStrings.inputTextPrompt) : this.#label}
@@ -785,7 +813,7 @@ export class EntryLabelOverlay extends HTMLElement {
               r="3"
               fill=${connectorColor}></circle>
           </svg>
-          <div class="entry-highlight-wrapper"></div>
+          <div class=${entryHighlightClasses} style=${entryHighlightStyles}></div>
         </span>`,
         this.#shadow, {host: this});
     // clang-format on

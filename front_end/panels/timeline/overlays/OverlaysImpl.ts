@@ -832,11 +832,7 @@ export class Overlays extends EventTarget {
         const entryVisible = this.entryIsVisibleOnChart(overlay.entry);
         this.#setOverlayElementVisibility(element, entryVisible && !annotationsAreHidden);
         if (entryVisible) {
-          const entryLabelVisibleHeight = this.#positionEntryLabelOverlay(overlay, element);
-          const component = element.querySelector('devtools-entry-label-overlay');
-          if (component && entryLabelVisibleHeight) {
-            component.entryLabelVisibleHeight = entryLabelVisibleHeight;
-          }
+          this.#positionEntryLabelOverlay(overlay, element);
         }
         break;
       }
@@ -1298,37 +1294,41 @@ export class Overlays extends EventTarget {
    * @param overlay the EntrySelected overlay that we need to position.
    * @param element the DOM element representing the overlay
    */
-  #positionEntryLabelOverlay(overlay: Trace.Types.Overlays.EntryLabel, element: HTMLElement): number|null {
-    // Because the entry outline is a common Overlay pattern, get the wrapper of the entry
-    // that comes with the Trace.Types.Overlays.EntryLabel Overlay and pass it into the `positionEntryBorderOutlineType`
-    // to draw and position it. The other parts of Trace.Types.Overlays.EntryLabel are drawn by the `EntryLabelOverlay` class.
+  #positionEntryLabelOverlay(overlay: Trace.Types.Overlays.EntryLabel, element: HTMLElement): void {
+    // Because the entry outline is a common Overlay pattern, calculate the position of the entry
+    // that comes with the Trace.Types.Overlays.EntryLabel Overlay with `calculateEntryBorderOutlinePosition`
+    // and pass it to `EntryLabelOverlay`, which draws the outline and the other parts of
+    // Trace.Types.Overlays.EntryLabel.
     const component = element.querySelector('devtools-entry-label-overlay');
     if (!component) {
-      return null;
-    }
-    const entryWrapper = component.entryHighlightWrapper();
-    const inputField = component.shadowRoot?.querySelector<HTMLElement>('.input-field');
-
-    if (!entryWrapper) {
-      return null;
+      return;
     }
 
-    const {entryHeight, entryWidth, cutOffHeight = 0, x, y} =
-        this.#positionEntryBorderOutlineType(overlay.entry, entryWrapper) || {};
+    const position = this.#calculateEntryBorderOutlinePosition(overlay.entry);
+    if (!position) {
+      return;
+    }
+    const {entryHeight, entryWidth, cutOffHeight, x, y} = position;
 
-    if (!entryHeight || !entryWidth || x === null || !y) {
-      return null;
+    if (!entryHeight || !entryWidth) {
+      return;
     }
 
     // Use the actual inputfield height to position the overlay, with a default value in case the element has not yet been rendered.
-    const inputFieldHeight = inputField?.offsetHeight ?? 25;
+    const inputFieldHeight = component.inputFieldHeight() ?? 25;
     // Position the start of label overlay at the start of the entry + length of connector + length of the label element
     element.style.top =
         `${y - Components.EntryLabelOverlay.EntryLabelOverlay.LABEL_CONNECTOR_HEIGHT - inputFieldHeight}px`;
     element.style.left = `${x}px`;
     element.style.width = `${entryWidth}px`;
 
-    return entryHeight - cutOffHeight;
+    component.entryHighlight = {
+      width: entryWidth,
+      height: entryHeight - cutOffHeight,
+      cutOffTop: position.cutOffTop,
+      cutOffBottom: position.cutOffBottom,
+      cutOffRight: position.cutOffRight,
+    };
   }
 
   #positionCandyStripedTimeRange(overlay: Trace.Types.Overlays.CandyStripedTimeRange, element: HTMLElement): void {

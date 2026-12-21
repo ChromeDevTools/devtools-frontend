@@ -8,7 +8,13 @@ import sinon from 'sinon';
 
 import * as Host from '../../core/host/host.js';
 import * as i18n from '../../core/i18n/i18n.js';
-import {assertScreenshot, querySelectorErrorOnMissing, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {
+  assertScreenshot,
+  getElementWithinComponent,
+  querySelectorErrorOnMissing,
+  raf,
+  renderElementIntoDOM,
+} from '../../testing/DOMHelpers.js';
 import {createFakeSetting, registerTestTeardown} from '../../testing/EnvironmentHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
@@ -1910,5 +1916,75 @@ describe('spinner', () => {
 
     renderElementIntoDOM(container);
     await assertScreenshot('ui/legacy/loading_spinner.png');
+  });
+});
+
+describe('ConfirmDialog', () => {
+  setupLocaleHooks();
+
+  let container: HTMLDivElement;
+  let previousGlassPaneContainer: Element|undefined;
+
+  beforeEach(() => {
+    previousGlassPaneContainer = UI.GlassPane.GlassPane.container(document);
+    container = document.createElement('div');
+    container.style.position = 'relative';
+    container.style.width = '100%';
+    container.style.height = '100%';
+    renderElementIntoDOM(container, {width: 480, height: 220});
+    UI.GlassPane.GlassPane.setContainer(container);
+  });
+
+  afterEach(() => {
+    while (UI.Dialog.Dialog.hasInstance()) {
+      UI.Dialog.Dialog.getInstance()?.hide();
+    }
+    UI.GlassPane.GlassPane.setContainer(previousGlassPaneContainer ?? document.body);
+  });
+
+  function getDialogWidget(): HTMLElement {
+    const dialog = UI.Dialog.Dialog.getInstance();
+    assert.exists(dialog);
+    return getElementWithinComponent(dialog.contentElement, '.widget', HTMLElement);
+  }
+
+  it('resolves true when confirmed', async () => {
+    const confirmPromise = UI.UIUtils.ConfirmDialog.show('Delete selected items?', 'Confirm deletion', container);
+    const widget = getDialogWidget();
+    const buttons = widget.querySelectorAll('devtools-button');
+    assert.lengthOf(buttons, 2);
+    buttons[0].click();
+    assert.isTrue(await confirmPromise);
+  });
+
+  it('resolves false when canceled', async () => {
+    const cancelPromise = UI.UIUtils.ConfirmDialog.show('Delete selected items?', 'Confirm deletion', container);
+    const widget = getDialogWidget();
+    const buttons = widget.querySelectorAll('devtools-button');
+    assert.lengthOf(buttons, 2);
+    buttons[1].click();
+    assert.isFalse(await cancelPromise);
+  });
+
+  it('caps dialog width at --sys-size-32 and renders screenshot', async () => {
+    const resultPromise = UI.UIUtils.ConfirmDialog.show(
+        'The selected database and contained data will be removed permanently.',
+        'Delete database and all stored offline cache data?',
+        container,
+    );
+    await raf();
+
+    const widget = getDialogWidget();
+    assert.strictEqual(window.getComputedStyle(widget).maxWidth, '384px');
+    assert.isAtMost(Math.round(widget.getBoundingClientRect().width), 384);
+
+    const cancelButton = widget.querySelectorAll('devtools-button')[1];
+    assert.exists(cancelButton);
+    try {
+      await assertScreenshot('ui/legacy/confirm_dialog.png');
+    } finally {
+      cancelButton.click();
+      assert.isFalse(await resultPromise);
+    }
   });
 });

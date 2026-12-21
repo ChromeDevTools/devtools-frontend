@@ -7,7 +7,7 @@ import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
-import {dispatchClickEvent, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, dispatchClickEvent, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 
@@ -218,5 +218,45 @@ describe('ThrottlingSettingsTab', () => {
     } finally {
       globalObject['PressureObserver'] = originalPressureObserver;
     }
+  });
+
+  it('renders the custom profile editor with validation errors', async () => {
+    const universe = new TestUniverse();
+    const settings = universe.settings;
+    const customConditionsSetting = SDK.NetworkManager.customUserNetworkConditionsSetting(settings);
+    customConditionsSetting.set([{
+      key: 'USER_CUSTOM_SETTING_1',
+      title: 'Office Wi-Fi',
+      download: 5000 * (1000 / 8),
+      upload: 2000 * (1000 / 8),
+      latency: 40,
+      packetLoss: 0,
+      packetQueueLength: 0,
+      packetReordering: false,
+    }]);
+
+    const widget = new ThrottlingSettingsTab(settings);
+    renderElementIntoDOM(widget, {includeCommonStyles: true, width: 620, height: 400});
+    await widget.updateComplete;
+
+    const addButton = widget.contentElement.querySelector('.add-conditions-button');
+    assert.isOk(addButton);
+    dispatchClickEvent(addButton);
+    await widget.updateComplete;
+
+    const inputs = widget.contentElement.querySelectorAll<HTMLInputElement>('.editor-content input');
+    assert.isAtLeast(inputs.length, 2);
+    inputs[0].value = '';
+    inputs[0].dispatchEvent(new Event('input'));
+    inputs[1].value = '-5';
+    inputs[1].dispatchEvent(new Event('input'));
+    await widget.updateComplete;
+
+    const wrapper = widget.contentElement.querySelector<HTMLElement>('.settings-card-container-wrapper');
+    assert.isOk(wrapper);
+    wrapper.scrollTop = wrapper.scrollHeight;
+    await raf();
+
+    await assertScreenshot('mobile_throttling/throttling_settings_tab_editor.png');
   });
 });

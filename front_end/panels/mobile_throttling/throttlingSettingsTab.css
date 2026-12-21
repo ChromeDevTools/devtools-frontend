@@ -40,9 +40,7 @@
   gap: var(--sys-size-3);
   padding: var(--sys-size-4);
   flex-shrink: 0;
-  /* 80px (--sys-size-19) minus 6px (--sys-size-4) padding step so all
-   * 7 columns (518px) fit inside the 532px card slot without overflow. */
-  width: calc(var(--sys-size-19) - var(--sys-size-4));
+  width: var(--setting-column-width);
 }
 
 .input {
@@ -148,6 +146,10 @@
 }
 
 .editor-container {
+  /* 80px (--sys-size-19) minus 6px (--sys-size-4) padding step so all
+   * 7 columns (518px) fit inside the 532px card slot without overflow. */
+  --setting-column-width: calc(var(--sys-size-19) - var(--sys-size-4));
+
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -163,10 +165,6 @@
   align-items: stretch;
 }
 
-.editor-content input {
-  margin-right: 10px;
-}
-
 .editor-content input.error-input {
   background-color: var(--sys-color-cdt-base-container);
 }
@@ -177,13 +175,24 @@
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
-  padding: 5px;
-  gap: var(--sys-size-6);
+  padding: var(--sys-size-4);
+  /* Match the horizontal gap between adjacent .setting inputs (right padding
+   * of one column plus left padding of the next) so Cancel and Add/Save align
+   * beneath the first two input fields. */
+  gap: calc(2 * var(--sys-size-4));
+
+  devtools-button {
+    /* Match each .setting input's inner width (column width minus left and
+     * right var(--sys-size-4) padding) while letting longer localized labels
+     * grow without clipping. */
+    --override-button-min-width: calc(var(--setting-column-width) - 2 * var(--sys-size-4));
+    --override-button-padding-inline: var(--sys-size-5);
+  }
 }
 
 .list-widget-input-validation-error {
   color: var(--sys-color-error);
-  margin: 0 5px;
+  margin: 0 var(--sys-size-4);
 }
 
 .editor-container ~ .add-conditions-button {

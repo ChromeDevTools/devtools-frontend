@@ -452,7 +452,7 @@ function createSidebarTreeElement(
     return new ProfileSidebarTreeElement(dataDisplayDelegate, profiler, 'heap-snapshot-sidebar-tree-item',
                                          onStateChange);
   }
-  if (profiler instanceof WritableProfileHeader) {
+  if (profiler instanceof WritableProfileHeader || profiler instanceof DetachedElementsProfileHeader) {
     return new ProfileSidebarTreeElement(dataDisplayDelegate, profiler, 'profile-sidebar-tree-item', onStateChange);
   }
 
@@ -798,15 +798,16 @@ export class ProfilesPanel extends UI.Panel.Panel implements DataDisplayDelegate
     const profileTypeSection = this.typeIdToSidebarSection[profile.profileType().id];
     const sidebarElement = profileTypeSection?.sidebarElementForProfile(profile) ?? null;
     this.#selectSidebarElement(sidebarElement);
-    this.#saveToFileAction.setEnabled(profile.canSaveToFile());
 
     const view = this.viewForProfile(profile);
     if (view === this.visibleView) {
+      this.#saveToFileAction.setEnabled(profile.canSaveToFile());
       return view;
     }
 
     this.closeVisibleView();
     UI.Context.Context.instance().setFlavor(ProfileHeader, profile);
+    this.#saveToFileAction.setEnabled(profile.canSaveToFile());
 
     this.#setVisibleView(view);
 
@@ -1040,7 +1041,7 @@ export class ActionDelegate implements UI.ActionRegistration.ActionDelegate {
       }
       case 'profiler.save-to-file': {
         const profile = context.flavor(ProfileHeader);
-        if (profile !== null) {
+        if (profile?.canSaveToFile()) {
           profile.saveToFile();
           return true;
         }

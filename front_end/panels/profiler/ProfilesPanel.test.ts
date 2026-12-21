@@ -382,6 +382,32 @@ describe('ProfilesPanel', () => {
         heapSnapshotType.reset();
       }
     });
+
+    it('disables and ignores save-to-file for detached elements profiles', () => {
+      const {panel} = createPanel();
+      const saveAction = UI.ActionRegistry.ActionRegistry.instance().getAction('profiler.save-to-file');
+      const actionDelegate = new Profiler.ProfilesPanel.ActionDelegate();
+      const detachedProfile = new Profiler.HeapDetachedElementsView.DetachedElementsProfileHeader(
+          null, ProfilesPanel.registry.detachedElementProfileType, []);
+      const detachedSave = sinon.stub(detachedProfile, 'saveToFile');
+      const heapProfile = createHeapSnapshotProfile('Snapshot 1');
+      const heapSave = sinon.stub(heapProfile, 'saveToFile');
+
+      panel.addProfileHeader(detachedProfile);
+      panel.showProfile(detachedProfile);
+      assert.isFalse(saveAction.enabled());
+      assert.isFalse(actionDelegate.handleAction(UI.Context.Context.instance(), 'profiler.save-to-file'));
+      sinon.assert.notCalled(detachedSave);
+
+      panel.addProfileHeader(heapProfile);
+      panel.showProfile(heapProfile);
+      assert.isTrue(saveAction.enabled());
+      assert.isTrue(actionDelegate.handleAction(UI.Context.Context.instance(), 'profiler.save-to-file'));
+      sinon.assert.calledOnce(heapSave);
+
+      panel.showProfile(detachedProfile);
+      assert.isFalse(saveAction.enabled());
+    });
   });
 
   it('renders the launcher view and selects the launcher item with the default view', async () => {

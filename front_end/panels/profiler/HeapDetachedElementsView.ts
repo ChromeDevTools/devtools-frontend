@@ -16,10 +16,9 @@ import heapProfilerStyles from './heapProfiler.css.js';
 import {
   type DataDisplayDelegate,
   ProfileEvents as ProfileTypeEvents,
-  type ProfileHeader,
+  ProfileHeader,
   ProfileType,
 } from './ProfileHeader.js';
-import {WritableProfileHeader} from './WritableProfileHeader.js';
 
 const {html, render} = Lit;
 const {widget} = UI.Widget;
@@ -257,7 +256,7 @@ export namespace DetachedElementsProfileType {
   }
 }
 
-export class DetachedElementsProfileHeader extends WritableProfileHeader {
+export class DetachedElementsProfileHeader extends ProfileHeader {
   readonly #heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel|null;
   readonly detachedElements: Protocol.DOM.DetachedElementInfo[]|null;
   constructor(
@@ -267,7 +266,6 @@ export class DetachedElementsProfileHeader extends WritableProfileHeader {
       title?: string,
   ) {
     super(
-        heapProfilerModel?.debuggerModel() ?? null,
         type,
         title || i18nString(UIStrings.detachedElementProfile, {PH1: type.nextProfileUid()}),
     );

@@ -6,7 +6,7 @@ import '../../../ui/kit/kit.js';
 
 import * as Common from '../../../core/common/common.js';
 import * as i18n from '../../../core/i18n/i18n.js';
-import type * as Platform from '../../../core/platform/platform.js';
+import * as Platform from '../../../core/platform/platform.js';
 import * as UI from '../../../ui/legacy/legacy.js';
 import {html, nothing, render} from '../../../ui/lit/lit.js';
 import * as SettingsUI from '../../../ui/settings/settings.js';
@@ -119,14 +119,62 @@ function formatBrowserList(browserNames: Map<string, BrowserPlatform[]>): string
           i18nString(UIStrings.browserOnPlatform, {PH1: name, PH2: platforms[0]})));
 }
 
+const BASELINE_LOW_TO_HIGH_MONTHS = 30;
+
+function parseBaselineDate(date: string): Date|null {
+  // web-features prefixes ranged dates with "≤" when the exact support date is uncertain.
+  const parsedDate = new Date(date.replace(/^≤/, ''));
+  return Platform.DateUtilities.isValid(parsedDate) ? parsedDate : null;
+}
+
+function computeBaselineHighDate(lowDate: string): Date|null {
+  const parsedDate = parseBaselineDate(lowDate);
+  if (!parsedDate) {
+    return null;
+  }
+  const totalMonths = parsedDate.getUTCFullYear() * 12 + parsedDate.getUTCMonth() + BASELINE_LOW_TO_HIGH_MONTHS;
+  const highYear = Math.floor(totalMonths / 12);
+  const highMonthIndex = totalMonths % 12;
+  const daysInHighMonth = new Date(Date.UTC(highYear, highMonthIndex + 1, 0)).getUTCDate();
+  const highDay = Math.min(parsedDate.getUTCDate(), daysInHighMonth);
+  return new Date(Date.UTC(highYear, highMonthIndex, highDay));
+}
+
+function resolveBaseline(baseline: Baseline, now: Date = new Date()): Baseline {
+  if (baseline.status === BaselineStatus.LIMITED) {
+    return baseline;
+  }
+  const parsedHighDate = baseline.baseline_high_date ? parseBaselineDate(baseline.baseline_high_date) : null;
+  const highDate =
+      parsedHighDate ?? (baseline.baseline_low_date ? computeBaselineHighDate(baseline.baseline_low_date) : null);
+  if (baseline.status === BaselineStatus.HIGH) {
+    if (parsedHighDate || !highDate) {
+      return baseline;
+    }
+    return {
+      ...baseline,
+      baseline_high_date: highDate.toISOString().slice(0, 10),
+    };
+  }
+  if (highDate && highDate.getTime() <= now.getTime()) {
+    return {
+      ...baseline,
+      status: BaselineStatus.HIGH,
+      baseline_high_date: highDate.toISOString().slice(0, 10),
+    };
+  }
+  return baseline;
+}
+
 const formatBaselineDate = (date?: string): string => {
-  if (!date) {
+  const parsedDate = date ? parseBaselineDate(date) : null;
+  if (!parsedDate) {
     return i18nString(UIStrings.unknownDate);
   }
-  const parsedDate = new Date(date);
   const formatter = new Intl.DateTimeFormat(i18n.DevToolsLocale.DevToolsLocale.instance().locale, {
     month: 'long',
     year: 'numeric',
+    timeZone: 'UTC',
   });
   return formatter.format(parsedDate);
 };
@@ -299,9 +347,12 @@ export class CSSPropertyDocsView extends UI.Widget.Widget {
     if (!this.#cssProperty) {
       return;
     }
+    const cssProperty = this.#cssProperty.baseline ?
+        {...this.#cssProperty, baseline: resolveBaseline(this.#cssProperty.baseline)} :
+        this.#cssProperty;
     this.#view(
         {
-          cssProperty: this.#cssProperty,
+          cssProperty,
           onDontShowChanged: this.#dontShowChanged,
         },
         undefined,

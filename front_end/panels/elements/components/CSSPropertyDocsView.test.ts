@@ -4,9 +4,11 @@
 
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
+import sinon from 'sinon';
 
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import {createViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
 
 import * as ElementsComponents from './components.js';
 
@@ -119,6 +121,24 @@ describe('CSSPropertyDocsView', () => {
         },
         expectedText: 'Newly available across major browsers',
       },
+      {
+        description: 'widely available on the first of the month',
+        cssProperty: {
+          name: 'property7',
+          baseline:
+              {status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.HIGH, baseline_high_date: '2026-02-01'},
+        },
+        expectedText: 'Widely available across major browsers (Baseline since February 2026)',
+      },
+      {
+        description: 'newly available with ranged date',
+        cssProperty: {
+          name: 'property8',
+          baseline:
+              {status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LOW, baseline_low_date: '≤2020-01-15'},
+        },
+        expectedText: 'Newly available across major browsers (Baseline since January 2020)',
+      },
     ];
 
     for (const testCase of testCases) {
@@ -140,5 +160,145 @@ describe('CSSPropertyDocsView', () => {
           actualText || '', testCase.expectedText,
           `${testCase.description}: baseline text did not contain expected text`);
     }
+  });
+
+  async function renderPresenter(cssProperty: ElementsComponents.CSSPropertyDocsView.CSSProperty):
+      Promise<ElementsComponents.CSSPropertyDocsView.ViewInput> {
+    const view = createViewFunctionStub(ElementsComponents.CSSPropertyDocsView.CSSPropertyDocsView);
+    const component = new ElementsComponents.CSSPropertyDocsView.CSSPropertyDocsView(undefined, view);
+    component.cssProperty = cssProperty;
+    return await view.nextInput;
+  }
+
+  it('promotes newly available features to widely available on and after 30 months', async () => {
+    sinon.useFakeTimers({now: new Date('2026-03-01T00:00:00Z'), toFake: ['Date']});
+
+    const onBoundary = await renderPresenter({
+      name: 'property-boundary',
+      baseline: {
+        status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LOW,
+        baseline_low_date: '2023-09-01',
+      },
+    });
+    assert.deepEqual(onBoundary.cssProperty.baseline, {
+      status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.HIGH,
+      baseline_low_date: '2023-09-01',
+      baseline_high_date: '2026-03-01',
+    });
+
+    const pastBoundary = await renderPresenter({
+      name: 'property-past',
+      baseline: {
+        status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LOW,
+        baseline_low_date: '2023-03-13',
+      },
+    });
+    assert.deepEqual(pastBoundary.cssProperty.baseline, {
+      status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.HIGH,
+      baseline_low_date: '2023-03-13',
+      baseline_high_date: '2025-09-13',
+    });
+  });
+
+  it('keeps newly available features as low before 30 months', async () => {
+    sinon.useFakeTimers({now: new Date('2026-03-01T00:00:00Z'), toFake: ['Date']});
+
+    const input = await renderPresenter({
+      name: 'property-recent',
+      baseline: {
+        status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LOW,
+        baseline_low_date: '2023-09-02',
+      },
+    });
+    assert.deepEqual(input.cssProperty.baseline, {
+      status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LOW,
+      baseline_low_date: '2023-09-02',
+    });
+  });
+
+  it('clamps month-end high dates to the last day of the target month', async () => {
+    const clock = sinon.useFakeTimers({now: new Date('2026-02-27T23:59:59Z'), toFake: ['Date']});
+
+    const beforeClampedDate = await renderPresenter({
+      name: 'property-non-leap-before',
+      baseline: {
+        status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LOW,
+        baseline_low_date: '2023-08-29',
+      },
+    });
+    assert.strictEqual(beforeClampedDate.cssProperty.baseline?.status,
+                       ElementsComponents.CSSPropertyDocsView.BaselineStatus.LOW);
+
+    clock.setSystemTime(new Date('2026-02-28T00:00:00Z'));
+
+    const nonLeapFeb = await renderPresenter({
+      name: 'property-non-leap',
+      baseline: {
+        status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LOW,
+        baseline_low_date: '2023-08-29',
+      },
+    });
+    assert.deepEqual(nonLeapFeb.cssProperty.baseline, {
+      status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.HIGH,
+      baseline_low_date: '2023-08-29',
+      baseline_high_date: '2026-02-28',
+    });
+
+    const leapFeb = await renderPresenter({
+      name: 'property-leap',
+      baseline: {
+        status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LOW,
+        baseline_low_date: '2021-08-31',
+      },
+    });
+    assert.deepEqual(leapFeb.cssProperty.baseline, {
+      status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.HIGH,
+      baseline_low_date: '2021-08-31',
+      baseline_high_date: '2024-02-29',
+    });
+  });
+
+  it('handles ranged low dates', async () => {
+    sinon.useFakeTimers({now: new Date('2026-03-01T00:00:00Z'), toFake: ['Date']});
+
+    const rangedLow = await renderPresenter({
+      name: 'property-ranged',
+      baseline: {
+        status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LOW,
+        baseline_low_date: '≤2020-01-15',
+      },
+    });
+    assert.deepEqual(rangedLow.cssProperty.baseline, {
+      status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.HIGH,
+      baseline_low_date: '≤2020-01-15',
+      baseline_high_date: '2022-07-15',
+    });
+  });
+
+  it('computes missing high dates for widely available features', async () => {
+    const highMissingHighDate = await renderPresenter({
+      name: 'property-high-no-high-date',
+      baseline: {
+        status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.HIGH,
+        baseline_low_date: '2015-07-29',
+      },
+    });
+    assert.deepEqual(highMissingHighDate.cssProperty.baseline, {
+      status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.HIGH,
+      baseline_low_date: '2015-07-29',
+      baseline_high_date: '2018-01-29',
+    });
+  });
+
+  it('preserves limited availability status', async () => {
+    const limited = await renderPresenter({
+      name: 'property-limited',
+      baseline: {
+        status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LIMITED,
+      },
+    });
+    assert.deepEqual(limited.cssProperty.baseline, {
+      status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LIMITED,
+    });
   });
 });

@@ -86,4 +86,45 @@ describe('CWVMetrics', () => {
     const computedColor = window.getComputedStyle(unclassifiedElement).color;
     assert.strictEqual(computedColor, expectedColor);
   });
+
+  it('renders field mismatch notice when field metrics are worse than local metrics', async function() {
+    const component = new Components.CWVMetrics.CWVMetrics();
+    renderElementIntoDOM(component, {includeCommonStyles: true});
+
+    const parsedTrace = await TraceLoader.traceEngine(this, 'crux.json.gz');
+    const keys = Array.from(parsedTrace.insights?.keys() || []);
+    const insightSetKey = keys[0];
+    assert.isOk(insightSetKey);
+
+    const metadata = structuredClone(parsedTrace.metadata);
+    const cruxEntry = metadata.cruxFieldData?.[0];
+    assert.isOk(cruxEntry);
+    for (const pageResult of Object.values(cruxEntry)) {
+      if (!pageResult || typeof pageResult !== 'object' || !('record' in pageResult) || !pageResult.record?.metrics) {
+        continue;
+      }
+      if (pageResult.record.metrics.largest_contentful_paint?.percentiles) {
+        pageResult.record.metrics.largest_contentful_paint.percentiles.p75 = 4520;
+      }
+      if (pageResult.record.metrics.interaction_to_next_paint?.percentiles) {
+        pageResult.record.metrics.interaction_to_next_paint.percentiles.p75 = 340;
+      }
+      if (pageResult.record.metrics.cumulative_layout_shift?.percentiles) {
+        pageResult.record.metrics.cumulative_layout_shift.percentiles.p75 = '0.14';
+      }
+    }
+
+    component.data = {
+      insightSetKey: insightSetKey as string,
+      parsedTrace: {...parsedTrace, metadata},
+    };
+    await component.updateComplete;
+
+    assert.isNotNull(component.contentElement.querySelector('.field-mismatch-notice'));
+
+    component.element.style.width = '400px';
+    component.element.style.height = '350px';
+    component.element.style.display = 'block';
+    await assertScreenshot('timeline/cwv-metrics-field-mismatch-notice.png');
+  });
 });

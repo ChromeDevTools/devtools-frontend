@@ -27,9 +27,13 @@ import type {GenerateContentRequest, GenerateContentResponse} from './GcaTypes.j
 import type {AidaClientResult} from './InspectorFrontendHostAPI.js';
 
 const SERVICE_NAME = 'gcaService';
-const OPT_OUT_DATA_COLLECTION_HEADER = {
-  'User-Agent': 'Chrome (aidev_client; datacollection_opt_in=false)',
-};
+// Structured User-Agent tokens defined by go/aidevt-user-agent#format-specification.
+// `aidev_client` opts the header into structured parsing on AICode/GCA backends.
+const USER_AGENT_CLIENT_TOKEN = 'aidev_client';
+// Disables server-side payload logging for the request immediately. When logging
+// is allowed, omit this directive (do not send `true`) so GCA runs its standard
+// eligibility and preference checks.
+const DATA_COLLECTION_OPT_OUT_DIRECTIVE = 'datacollection_opt_in=false';
 
 const ENDPOINTS = {
   CONTENT: '/v1beta:generateContent',
@@ -42,10 +46,12 @@ export class GcaClient {
     return Root.Runtime.hostConfig.devToolsUseGcaApi?.enabled;
   }
 
-  #getHeaders(disableUserContentLogging: boolean): Record<string, string>|undefined {
-    // Only send the User-Agent override when logging is disabled; otherwise omit it so
-    // GCA runs its own server-side eligibility and preference checks.
-    return disableUserContentLogging ? OPT_OUT_DATA_COLLECTION_HEADER : undefined;
+  #getHeaders({allowUserContentLogging}: {allowUserContentLogging: boolean}): Record<string, string> {
+    const version = Root.Runtime.getChromeVersion();
+    const product = version ? `Chrome/${version}` : 'Chrome';
+    const directives = allowUserContentLogging ? [USER_AGENT_CLIENT_TOKEN] :
+                                                 [USER_AGENT_CLIENT_TOKEN, DATA_COLLECTION_OPT_OUT_DIRECTIVE];
+    return {'User-Agent': `${product} (${directives.join('; ')})`};
   }
 
   async conversationRequest(request: DoConversationRequest, streamId: number,
@@ -57,7 +63,7 @@ export class GcaClient {
         path: ENDPOINTS.STREAM_CONTENT,
         method: 'POST',
         body: JSON.stringify(gcaRequest),
-        headers: this.#getHeaders(request.metadata.disable_user_content_logging),
+        headers: this.#getHeaders({allowUserContentLogging: !request.metadata.disable_user_content_logging}),
         streamId,
       },
                                                                                                 options);
@@ -75,7 +81,7 @@ export class GcaClient {
       path: ENDPOINTS.SEND_TELEMETRY,
       method: 'POST',
       body: JSON.stringify(gcaEvent),
-      headers: this.#getHeaders(clientEvent.disable_user_content_logging),
+      headers: this.#getHeaders({allowUserContentLogging: !clientEvent.disable_user_content_logging}),
     });
     return response.then(
         result => {
@@ -90,19 +96,20 @@ export class GcaClient {
 
   async completeCode(request: CompletionRequest): Promise<CompletionResponse> {
     const gcaRequest = aidaCompletionRequestToGcaRequest(request);
-    const result =
-        await this.#requestContent(gcaRequest, this.#getHeaders(request.metadata.disable_user_content_logging));
+    const result = await this.#requestContent(
+        gcaRequest, this.#getHeaders({allowUserContentLogging: !request.metadata.disable_user_content_logging}));
     return gcaResponseToAidaCompletionResponse(result);
   }
 
   async generateCode(request: GenerateCodeRequest, options?: {signal?: AbortSignal}): Promise<GenerateCodeResponse> {
     const gcaRequest = aidaGenerateCodeRequestToGcaRequest(request);
-    const result = await this.#requestContent(gcaRequest,
-                                              this.#getHeaders(request.metadata.disable_user_content_logging), options);
+    const result = await this.#requestContent(
+        gcaRequest, this.#getHeaders({allowUserContentLogging: !request.metadata.disable_user_content_logging}),
+        options);
     return gcaResponseToAidaGenerateCodeResponse(result);
   }
 
-  async #requestContent(request: GenerateContentRequest, headers: Record<string, string>|undefined,
+  async #requestContent(request: GenerateContentRequest, headers: Record<string, string>,
                         options?: {signal?: AbortSignal}): Promise<GenerateContentResponse> {
     try {
       const response = await DispatchHttpRequestClient.makeHttpRequest<GenerateContentResponse>({

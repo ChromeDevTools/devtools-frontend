@@ -2112,6 +2112,31 @@ describe('NetworkLogView', () => {
     assert.strictEqual(UI.Context.Context.instance().flavor(SDK.NetworkRequest.NetworkRequest), request);
   });
 
+  it('shows Clear Console and Network in the request context menu when registered', () => {
+    registerActions([{
+      actionId: 'main.clear-console-and-network',
+      title: () => 'Clear Console and Network' as Platform.UIString.LocalizedString,
+      category: UI.ActionRegistration.ActionCategory.GLOBAL,
+    }]);
+    const action = UI.ActionRegistry.ActionRegistry.instance().getAction('main.clear-console-and-network');
+    const executeStub = sinon.stub(action, 'execute').resolves(true);
+
+    const networkLogView = createNetworkLogView(new UI.FilterBar.FilterBar('network-test'));
+    const request = createNetworkRequest({url: 'https://www.example.com/script.js'});
+
+    const event = new Event('contextmenu');
+    sinon.stub(event, 'target').value(document);
+    const contextMenu = new UI.ContextMenu.ContextMenu(event);
+
+    networkLogView.handleContextMenuForRequest(contextMenu, request);
+
+    const item = findMenuItemWithLabel(contextMenu.editSection(), 'Clear Console and Network');
+    assert.exists(item);
+    assert.strictEqual(item.buildDescriptor().jslogContext, 'main.clear-console-and-network');
+    contextMenu.invokeHandler(item.id());
+    sinon.assert.calledOnce(executeStub);
+  });
+
   it('configures visual logging for preloaded column in header context menu', () => {
     SDK.NetworkManager.MultitargetNetworkManager.instance();
     const networkLogView = createNetworkLogView(new UI.FilterBar.FilterBar('network-test'));

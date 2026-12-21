@@ -611,6 +611,22 @@ describe('ConsoleView', () => {
     assert.notExists(findMenuItemWithLabel(contextMenu.clipboardSection(), 'Copy message'));
   });
 
+  it('includes Clear Console and Network in the context menu when registered', () => {
+    registerNoopActions(['main.clear-console-and-network']);
+    const action = UI.ActionRegistry.ActionRegistry.instance().getAction('main.clear-console-and-network');
+    const executeStub = sinon.stub(action, 'execute').resolves(true);
+
+    const messagesElement = consoleView.element.querySelector('#console-messages');
+    assert.exists(messagesElement);
+    const contextMenu = getContextMenuForElement(messagesElement);
+
+    const item = contextMenu.defaultSection().items.find(candidate => candidate.buildDescriptor().jslogContext ===
+                                                             'main.clear-console-and-network');
+    assert.exists(item);
+    contextMenu.invokeHandler(item.id());
+    sinon.assert.calledOnce(executeStub);
+  });
+
   it('creates console history', () => {
     const target = createTarget();
     const id = 1;

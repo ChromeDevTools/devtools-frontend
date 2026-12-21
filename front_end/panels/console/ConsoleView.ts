@@ -1838,6 +1838,7 @@ export class ConsoleView extends UI.Widget.VBox implements
     }
 
     contextMenu.defaultSection().appendAction('console.clear');
+    contextMenu.defaultSection().appendAction('main.clear-console-and-network', undefined, /* optional=*/ true);
     contextMenu.defaultSection().appendAction('console.clear.history');
     contextMenu.saveSection().appendItem(i18nString(UIStrings.copyConsole), this.copyConsole.bind(this),
                                          {jslogContext: 'copy-console'});

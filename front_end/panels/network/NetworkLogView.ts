@@ -2062,6 +2062,7 @@ export class NetworkLogView extends NetworkLogViewBase implements
           jslogContext: 'override-headers',
         });
 
+    contextMenu.editSection().appendAction('main.clear-console-and-network', undefined, /* optional=*/ true);
     contextMenu.editSection().appendItem(i18nString(UIStrings.clearBrowserCache), this.#clearBrowserCache.bind(this),
                                          {jslogContext: 'clear-browser-cache'});
     contextMenu.editSection().appendItem(i18nString(UIStrings.clearBrowserCookies),

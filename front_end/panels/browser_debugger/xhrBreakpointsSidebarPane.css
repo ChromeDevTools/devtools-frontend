@@ -5,28 +5,26 @@
  */
 
 .breakpoint-list {
-  padding-bottom: 3px;
-}
-
-.breakpoint-list .editing.being-edited {
-  overflow: hidden;
-  white-space: nowrap;
+  padding-bottom: var(--sys-size-2);
 }
 
 .breakpoint-condition {
   display: block;
-  margin: var(--sys-size-3) var(--sys-size-5) var(--sys-size-3) 23px;
+  margin: var(--sys-size-3) var(--sys-size-5) var(--sys-size-3) var(--sys-size-9);
 }
 
 .breakpoint-condition-input {
   display: block;
   margin-left: 0;
   margin-right: 0;
+  /* Offset .text-prompt-editing's negative inline margin (textPrompt.css) so
+     the auto focus ring stays aligned with this border box. */
+  padding-inline: var(--sys-size-2);
   border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
   border-radius: var(--sys-shape-corner-extra-small);
 
   &:focus {
-    outline: 5px auto var(--sys-color-tonal-outline);
+    outline: var(--sys-size-1) auto var(--sys-color-tonal-outline);
     box-shadow: none;
   }
 }
@@ -41,12 +39,16 @@
 }
 
 .breakpoint-entry devtools-checkbox {
+  /* Match .breakpoint-condition's --sys-size-9 left margin so checkbox labels
+     align with the prompt instead of the 19px UA-margined small input. */
+  display: inline-grid;
+  grid-template-columns: var(--sys-size-9) minmax(0, 1fr);
   max-width: 100%;
 }
 
 .breakpoint-hit {
   background-color: var(--sys-color-yellow-container);
-  border-right: 3px solid var(--sys-color-yellow-outline);
+  border-right: var(--sys-size-3) solid var(--sys-color-yellow-outline);
   color: var(--sys-color-on-yellow-container);
 }
 

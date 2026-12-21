@@ -393,18 +393,19 @@ describe('WebMCPModel', () => {
     });
     assert.lengthOf(webMCPModel.toolCalls, 1);
 
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    assert.exists(runtimeModel);
+
     const removedSpy = sinon.spy();
     webMCPModel.addEventListener(WebMCP.WebMCPModel.Events.TOOLS_REMOVED, removedSpy);
 
-    webMCPModel.dispose();
+    target.dispose('test');
 
     sinon.assert.calledOnce(removedSpy);
     assert.deepEqual(removedSpy.firstCall.args[0].data, [addedTool]);
     assert.isEmpty([...webMCPModel.tools]);
     assert.isEmpty(webMCPModel.toolCalls);
 
-    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
-    assert.exists(runtimeModel);
     runtimeModel.dispatchEventToListeners(SDK.RuntimeModel.Events.ExecutionContextDestroyed, {
       isDefault: true,
       frameId,

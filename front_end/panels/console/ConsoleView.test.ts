@@ -1394,17 +1394,18 @@ describe('ConsoleView', () => {
       const propertyElements =
           rootTreeElement.childrenListElement.querySelectorAll('li[data-object-property-name-for-test]');
       assert.lengthOf(propertyElements, 100);
-      const firstChild = rootTreeElement.firstChild();
-      assert.exists(firstChild);
-      assert.strictEqual(firstChild.listItemElement.getAttribute('data-object-property-name-for-test'), '0');
-      assert.include(firstChild.titleElement.textContent, '0: 0');
+      const firstProperty = rootTreeElement.children().find(
+          child => child.listItemElement.hasAttribute('data-object-property-name-for-test'));
+      assert.exists(firstProperty);
+      assert.strictEqual(firstProperty.listItemElement.getAttribute('data-object-property-name-for-test'), '0');
+      assert.include(firstProperty.titleElement.textContent, '0: 0');
 
       const messagesElement = consoleView.element.querySelector<HTMLElement>('#console-messages');
       assert.exists(messagesElement);
       assert.isAbove(messagesElement.clientHeight, 0);
       assert.isAbove(messagesElement.scrollHeight, messagesElement.clientHeight);
 
-      const propertyWidgetElement = firstChild.listItemElement.querySelector('devtools-widget');
+      const propertyWidgetElement = firstProperty.listItemElement.querySelector('devtools-widget');
       assert.exists(propertyWidgetElement);
       const propertyWidget = UI.Widget.Widget.get(propertyWidgetElement);
       assert.instanceOf(propertyWidget, ObjectUI.ObjectPropertiesSection.ObjectPropertyWidget);

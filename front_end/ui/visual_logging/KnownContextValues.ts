@@ -3195,6 +3195,7 @@ export const knownContextValues: Set<string> = new Set([
   'object-column',
   'object-fit',
   'object-position',
+  'object-properties-filter',
   'object-properties-sort-alphabetically',
   'object-view-box',
   'oct',

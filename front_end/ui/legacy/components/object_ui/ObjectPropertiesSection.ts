@@ -29,6 +29,7 @@
  */
 
 import '../../../components/highlighting/highlighting.js';
+import '../../../kit/kit.js';
 
 import * as Common from '../../../../core/common/common.js';
 import * as Host from '../../../../core/host/host.js';
@@ -127,6 +128,14 @@ const UIStrings = {
    * @description Context menu item to copy the property path of an object property to the clipboard.
    */
   copyPropertyPath: 'Copy property path',
+  /**
+   * @description Placeholder and accessible label for the inline filter input shown on expanded objects with many keys.
+   */
+  filterProperties: 'Filter properties',
+  /**
+   * @description Message shown when the inline object property filter matches no properties.
+   */
+  noMatchingProperties: 'No matching properties',
   /**
    * @description Placeholder text shown when a string property is too large to display in a text editor.
    */
@@ -575,6 +584,10 @@ export abstract class ObjectTreeNodeBase extends Common.ObjectWrapper.ObjectWrap
     return this.filter?.includeNullOrUndefinedValues ?? true;
   }
 
+  get hasActiveRegexFilter(): boolean {
+    return Boolean(this.filter?.regex);
+  }
+
   set includeNullOrUndefinedValues(value: boolean) {
     this.setFilter({includeNullOrUndefinedValues: value, regex: this.filter?.regex ?? null});
   }
@@ -632,10 +645,16 @@ export abstract class ObjectTreeNodeBase extends Common.ObjectWrapper.ObjectWrap
   }
 
   setFilter(filter: {includeNullOrUndefinedValues: boolean, regex: RegExp|null}|null): void {
-    this.#walk().forEach(c => {
-      c.filter = filter;
-      c.dispatchEventToListeners(ObjectTreeNodeBase.Events.FILTER_CHANGED);
-    });
+    const applyFilter = (node: ObjectTreeNodeBase): void => {
+      for (const c of node.#walk()) {
+        c.filter = filter;
+        c.dispatchEventToListeners(ObjectTreeNodeBase.Events.FILTER_CHANGED);
+        for (const accessor of c.children?.accessors ?? []) {
+          applyFilter(accessor);
+        }
+      }
+    };
+    applyFilter(this);
   }
 
   abstract get object(): SDK.RemoteObject.RemoteObject|undefined;
@@ -682,6 +701,7 @@ export abstract class ObjectTreeNodeBase extends Common.ObjectWrapper.ObjectWrap
       this.#populatePromise = this.populateChildrenIfNeededImpl()
                                   .then(children => {
                                     this.#children = children;
+                                    this.dispatchEventToListeners(ObjectTreeNodeBase.Events.CHILDREN_CHANGED);
                                     return children;
                                   })
                                   .finally(() => {
@@ -835,6 +855,7 @@ export class ObjectTree extends ObjectTreeNodeBase {
 export const AUTO_EXPAND_ROW_BUDGET = 30;
 export const AUTO_EXPAND_MAX_DEPTH = 4;
 export const MAX_SEARCH_NODES = 10000;
+export const INLINE_FILTER_KEY_THRESHOLD = 15;
 
 /**
  * Returns true only for plain JS Objects and Arrays whose own data properties
@@ -1511,6 +1532,7 @@ export class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
   #linkifier?: Components.Linkifier.Linkifier;
   #showOverflow = true;
   #autoExpandSingleChildChain = false;
+  #enableInlineFilter = false;
   #expandGeneration = 0;
   onTreeResized?: (element: HTMLElement) => void;
   readonly #view: ObjectPropertiesSectionView = OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW;
@@ -1632,6 +1654,18 @@ export class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
     this.#autoExpandSingleChildChain = val;
   }
 
+  get enableInlineFilter(): boolean {
+    return this.#enableInlineFilter;
+  }
+
+  set enableInlineFilter(val: boolean) {
+    if (val === this.#enableInlineFilter) {
+      return;
+    }
+    this.#enableInlineFilter = val;
+    this.requestUpdate();
+  }
+
   onExpand = (expanded: boolean, recursively = false): void => {
     if (!this.#root) {
       return;
@@ -1667,6 +1701,7 @@ export class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
       linkifier: this.#linkifier,
       skipProto: this.#skipProto,
       showOverflow: this.#showOverflow,
+      enableInlineFilter: this.#enableInlineFilter,
       onRootItemContextMenu: this.onRootItemContextMenu,
       onExpand: this.onExpand,
     },
@@ -1783,6 +1818,119 @@ export function populateObjectTreeContextMenu(contextMenu: UI.ContextMenu.Contex
       {checked: objectOrProperty.includeNullOrUndefinedValues, jslogContext: 'show-all'});
 }
 
+interface ObjectPropertiesFilterViewInput {
+  query: string;
+  onQueryChanged: (query: string) => void;
+}
+
+type ObjectPropertiesFilterView = (
+    input: ObjectPropertiesFilterViewInput,
+    output: undefined,
+    target: HTMLElement,
+    ) => void;
+
+const OBJECT_PROPERTIES_FILTER_DEFAULT_VIEW: ObjectPropertiesFilterView = (input, _output, target) => {
+  // clang-format off
+  render(html`<style>@scope to (devtools-widget > *) { ${objectPropertiesSectionStyles} }</style><devtools-toolbar
+      class="object-properties-filter-toolbar"
+      role="presentation"
+      @click=${(event: Event) => event.stopPropagation()}
+      @mousedown=${(event: Event) => event.stopPropagation()}
+      @keydown=${(event: Event) => event.stopPropagation()}><devtools-toolbar-input
+      type="filter"
+      id="object-properties-filter"
+      class="object-properties-filter-input"
+      placeholder=${i18nString(UIStrings.filterProperties)}
+      .value=${input.query}
+      @change=${(event: CustomEvent<string>) => input.onQueryChanged(event.detail)}
+  ></devtools-toolbar-input></devtools-toolbar>`,
+    target);
+  // clang-format on
+};
+
+export class ObjectPropertiesFilterWidget extends UI.Widget.Widget {
+  #objectTree?: ObjectTree;
+  #query = '';
+  readonly #view: ObjectPropertiesFilterView;
+
+  constructor(element?: HTMLElement, view: ObjectPropertiesFilterView = OBJECT_PROPERTIES_FILTER_DEFAULT_VIEW) {
+    super(element);
+    this.#view = view;
+  }
+
+  get objectTree(): ObjectTree|undefined {
+    return this.#objectTree;
+  }
+
+  set objectTree(val: ObjectTree|undefined) {
+    if (val === this.#objectTree) {
+      return;
+    }
+    this.#unobserveTree();
+    this.#objectTree = val;
+    this.#query = '';
+    if (this.isShowing()) {
+      this.#observeTree();
+    }
+    this.requestUpdate();
+  }
+
+  #observeTree(): void {
+    this.#objectTree?.addEventListener(ObjectTreeNodeBase.Events.EXPANDED_CHANGED, this.#onExpandedChanged, this);
+  }
+
+  #unobserveTree(): void {
+    this.#objectTree?.removeEventListener(ObjectTreeNodeBase.Events.EXPANDED_CHANGED, this.#onExpandedChanged, this);
+  }
+
+  #onExpandedChanged = (event: Common.EventTarget.EventTargetEvent<boolean>): void => {
+    if (!event.data && this.#query) {
+      this.#query = '';
+      this.#objectTree?.setFilter({
+        includeNullOrUndefinedValues: this.#objectTree.includeNullOrUndefinedValues,
+        regex: null,
+      });
+      this.requestUpdate();
+    }
+  };
+
+  #onQueryChanged = (query: string): void => {
+    if (this.#query === query) {
+      return;
+    }
+    this.#query = query;
+    const regex = query ? Platform.StringUtilities.createPlainTextSearchRegex(query, 'i') : null;
+    this.#objectTree?.setFilter({
+      includeNullOrUndefinedValues: this.#objectTree.includeNullOrUndefinedValues,
+      regex,
+    });
+    this.requestUpdate();
+  };
+
+  override wasShown(): void {
+    super.wasShown();
+    this.#unobserveTree();
+    this.#observeTree();
+  }
+
+  override willHide(): void {
+    super.willHide();
+    this.#unobserveTree();
+  }
+
+  override onDetach(): void {
+    this.#unobserveTree();
+  }
+
+  override performUpdate(): void {
+    this.#view({
+      query: this.#query,
+      onQueryChanged: this.#onQueryChanged,
+    },
+               undefined, this.contentElement);
+  }
+}
+
 interface ObjectTreeViewInput extends ContextMenuHandlers {
   onShowAllProperties: (node: ObjectTreeNode) => void;
   onExpand: (node: ObjectTreeNodeBase, expanded: boolean, recursively?: boolean) => void;
@@ -1792,6 +1940,7 @@ interface ObjectTreeViewInput extends ContextMenuHandlers {
   emptyPlaceholder?: LitTemplate;
   skipProto: boolean;
   skipGettersAndSetters: boolean;
+  showInlineFilter?: boolean;
 }
 type ObjectTreeView = (input: ObjectTreeViewInput, output: undefined, target: HTMLElement) => void;
 const OBJECT_TREE_DEFAULT_VIEW: ObjectTreeView = (input, output, target) => {
@@ -1816,7 +1965,8 @@ const OBJECT_TREE_DEFAULT_VIEW: ObjectTreeView = (input, output, target) => {
         (property.children?.internalProperties?.length ?? 0) + (property.children?.accessors?.length ?? 0) +
         (property.children?.arrayRanges?.length ?? 0);
 
-    const showAllChildren = childCount <= InitialVisibleChildrenLimit || property.showAllChildren;
+    const showAllChildren =
+        childCount <= InitialVisibleChildrenLimit || property.showAllChildren || property.hasActiveRegexFilter;
     const children = (): Iterable<LitTemplate> => {
       const nodes = createNodes(property, false, false, undefined, p => !isDisplayableProperty(p, property.property));
       return showAllChildren ? nodes : nodes.take(InitialVisibleChildrenLimit);
@@ -1959,8 +2109,29 @@ const OBJECT_TREE_DEFAULT_VIEW: ObjectTreeView = (input, output, target) => {
     }
   }
 
-  const nodes =
-      Array.from(createNodes(objectTree, input.skipProto, input.skipGettersAndSetters, input.emptyPlaceholder));
+  const nodes: LitTemplate[] = [];
+  if (input.showInlineFilter) {
+    nodes.push(html`<li role="treeitem" selectable="false" class="object-properties-filter-item">
+        <slot name="filter"></slot>
+      </li>`);
+  }
+  nodes.push(...createNodes(objectTree, input.skipProto, input.skipGettersAndSetters, input.emptyPlaceholder));
+  if (input.showInlineFilter && objectTree.hasActiveRegexFilter) {
+    const properties = objectTree.children?.properties ?? [];
+    const accessors = input.skipGettersAndSetters ? [] : (objectTree.children?.accessors ?? []);
+    const internalProperties = objectTree.children?.internalProperties ?? [];
+    const hasVisibleMatch = Boolean(objectTree.children?.arrayRanges?.length) ||
+        properties.some(property => (property.property.getter || !property.property.isAccessorProperty()) &&
+                            !property.isFiltered) ||
+        accessors.some(accessor => !accessor.isFiltered) ||
+        internalProperties.some(property => !(property.property.name === '[[Prototype]]' && input.skipProto) &&
+                                    !property.isFiltered);
+    if (!hasVisibleMatch) {
+      nodes.push(html`<li role="treeitem" selectable="false">
+          <div class="gray-info-message">${i18nString(UIStrings.noMatchingProperties)}</div>
+        </li>`);
+    }
+  }
   nodes.forEach(UI.UIUtils.HTMLElementWithLightDOMTemplate.patchLitTemplate);
 
   render(nodes, target, {
@@ -1975,6 +2146,7 @@ export class ObjectTreeWidget extends UI.Widget.Widget {
   #renderAsSubtree = false;
   #skipProto = false;
   #skipGettersAndSetters = false;
+  #showInlineFilter = false;
   #observedNodes = new Set<ObjectTreeNodeBase>();
   #wasConnectedToTemplateOrDocument = false;
   readonly #view: ObjectTreeView;
@@ -2070,7 +2242,22 @@ export class ObjectTreeWidget extends UI.Widget.Widget {
   }
 
   set skipGettersAndSetters(val: boolean) {
+    if (this.#skipGettersAndSetters === val) {
+      return;
+    }
     this.#skipGettersAndSetters = val;
+    this.requestUpdate();
+  }
+
+  get showInlineFilter(): boolean {
+    return this.#showInlineFilter;
+  }
+
+  set showInlineFilter(val: boolean) {
+    if (this.#showInlineFilter === val) {
+      return;
+    }
+    this.#showInlineFilter = val;
     this.requestUpdate();
   }
 
@@ -2208,6 +2395,7 @@ interface ObjectPropertiesSectionViewInput {
   linkifier?: Components.Linkifier.Linkifier;
   skipProto: boolean;
   showOverflow: boolean;
+  enableInlineFilter?: boolean;
   onRootItemContextMenu: (menu: UI.ContextMenu.ContextMenu) => void;
   onExpand: (expanded: boolean, recursively?: boolean) => void;
 }
@@ -2222,42 +2410,50 @@ export const OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW: ObjectPropertiesSectionView
     input.onRootItemContextMenu(contextMenu);
     void contextMenu.show();
   };
+  const showInlineFilter = Boolean(input.enableInlineFilter) && input.objectTree.expanded &&
+      ((input.objectTree.children?.properties?.length ?? 0) > INLINE_FILTER_KEY_THRESHOLD ||
+       input.objectTree.hasActiveRegexFilter);
 
-  render(
-      html`
+  render(html`
     <devtools-tree
         class="object-properties-section"
         ?hide-overflow=${!input.showOverflow}
         show-selection-on-keyboard-focus
         .template=${
-          html`
+             html`
       <style>${objectValueStyles}</style>
       <style>${objectPropertiesSectionStyles}</style>
       ${
-              input.title ?
-                  html`
+                 input.title ?
+                     html`
       <ul role="tree" class="source-code object-properties-section">
         <li role="treeitem" class="object-properties-section-root-element" toggle-on-click ?open=${
-                      input.objectTree.expanded} @expand=${
-                      (e: UI.TreeOutline.TreeViewElement.ExpandEvent) => input.onExpand(
-                          e.detail.expanded, e.detail.recursively)} @contextmenu=${onRootItemContextMenuHandler}>
+                         input.objectTree.expanded} @expand=${
+                         (e: UI.TreeOutline.TreeViewElement.ExpandEvent) => input.onExpand(
+                             e.detail.expanded, e.detail.recursively)} @contextmenu=${onRootItemContextMenuHandler}>
           ${input.title}
           <ul role="group" ${widget(ObjectTreeWidget, {
-                    objectTree: input.objectTree,
-                    linkifier: input.linkifier,
-                    skipProto: input.skipProto,
-                  })} ${widgetRef(ObjectTreeWidget, () => {})}></ul>
+                       objectTree: input.objectTree,
+                       linkifier: input.linkifier,
+                       skipProto: input.skipProto,
+                       showInlineFilter,
+                     })} ${widgetRef(ObjectTreeWidget, () => {})}></ul>
         </li>
       </ul>` :
-                  html`
-      <ul role="tree" class="source-code object-properties-section title-less-mode" open ${
-                      widget(ObjectTreeWidget,
-                             {objectTree: input.objectTree, linkifier: input.linkifier, skipProto: input.skipProto})} ${
-                      /* The empty widgetRef forces the widget to be materialized in the template DOM */
-                      widgetRef(ObjectTreeWidget, () => {})}>
-      </ul>`}`}>
-    </devtools-tree>`,
-      target);
+                     html`
+      <ul role="tree" class="source-code object-properties-section title-less-mode" open ${widget(ObjectTreeWidget, {
+                       objectTree: input.objectTree,
+                       linkifier: input.linkifier,
+                       skipProto: input.skipProto,
+                       showInlineFilter,
+                     })} ${
+                         /* The empty widgetRef forces the widget to be materialized in the template DOM */
+                         widgetRef(ObjectTreeWidget, () => {})}>
+      </ul>`}`}>${
+             showInlineFilter ? html`<div slot="filter" role="search">${
+                                    widget(ObjectPropertiesFilterWidget, {objectTree: input.objectTree})}</div>` :
+                                nothing}</devtools-tree>`,
+         target);
 };
 
 export function renderPropertyName(name: string|null, isPrivate?: boolean, title?: string): TemplateResult {

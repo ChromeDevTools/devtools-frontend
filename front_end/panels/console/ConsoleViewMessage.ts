@@ -1997,6 +1997,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
         linkifier: this.linkifier,
         onTreeResized: this.#onTreeResized,
         autoExpandSingleChildChain: true,
+        enableInlineFilter: true,
       })}
       ${widgetRef(ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget, ensureWidgetCreated)}></devtools-widget></span>`;
     // clang-format on

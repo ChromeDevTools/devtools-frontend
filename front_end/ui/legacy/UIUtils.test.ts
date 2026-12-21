@@ -432,6 +432,31 @@ describe('UIUtils', () => {
       sinon.assert.calledOnceWithExactly(interception, onClick);
     });
 
+    it('preserves slotted light DOM children when setting template', () => {
+      const container = document.createElement('div');
+      renderElementIntoDOM(container);
+
+      const renderHost = (showSlotted: boolean) => {
+        Lit.render(html`<test-element .template=${html`<span>inside</span>`}>${
+                       showSlotted ? html`<div slot="header" class="slotted-header"></div>` : nothing}</test-element>`,
+                   container);
+      };
+
+      renderHost(true);
+      const el = container.querySelector('test-element');
+      assert.exists(el);
+      assert.exists(el.querySelector('.slotted-header'));
+      assert.exists(el.querySelector('template')?.content.querySelector('span'));
+
+      renderHost(false);
+      assert.isNull(el.querySelector('.slotted-header'));
+      assert.exists(el.querySelector('template')?.content.querySelector('span'));
+
+      renderHost(true);
+      assert.exists(el.querySelector('.slotted-header'));
+      assert.exists(el.querySelector('template')?.content.querySelector('span'));
+    });
+
     class TestLightDOMTemplate extends UI.UIUtils.HTMLElementWithLightDOMTemplate {}
     customElements.define('test-light-dom-template', TestLightDOMTemplate);
 

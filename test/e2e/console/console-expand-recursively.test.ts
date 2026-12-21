@@ -85,4 +85,32 @@ describe('The Console Tab', () => {
     });
     assert.strictEqual(expandedText, '<div></div>');
   });
+
+  it('auto-unwraps single-property envelopes on expand', async ({devToolsPage}) => {
+    await devToolsPage.click(CONSOLE_TAB_SELECTOR);
+    await focusConsolePrompt(devToolsPage);
+
+    await typeIntoConsole(devToolsPage, '({data: {user: {id: 7, name: "Ada"}}})');
+    const envelopeRoot = await devToolsPage.waitFor('.console-view-object-properties-section');
+    await devToolsPage.click('.object-properties-section-root-element', {root: envelopeRoot});
+    await devToolsPage.waitFor('li[data-object-property-name-for-test="name"]', envelopeRoot);
+  });
+
+  it('shows an inline property filter on expanded objects with more than 15 keys', async ({devToolsPage}) => {
+    await devToolsPage.click(CONSOLE_TAB_SELECTOR);
+    await focusConsolePrompt(devToolsPage);
+
+    await typeIntoConsole(
+        devToolsPage,
+        'Object.assign(Object.fromEntries(Array.from({length: 18}, (_, i) => [`k${i}`, i])), {targetKey: 42})');
+    const largeRoot = await devToolsPage.waitFor('.console-view-object-properties-section');
+    await devToolsPage.click('.object-properties-section-root-element', {root: largeRoot});
+
+    const filterInput = await devToolsPage.waitFor('.object-properties-filter-input .toolbar-input-prompt', largeRoot);
+    await filterInput.click();
+    await devToolsPage.typeText('targetKey');
+
+    await devToolsPage.waitFor('li[data-object-property-name-for-test="targetKey"]:not(.hidden)', largeRoot);
+    await devToolsPage.waitFor('li[data-object-property-name-for-test="k0"].hidden', largeRoot);
+  });
 });

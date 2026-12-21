@@ -2558,6 +2558,349 @@ describe('ObjectTree auto-expand and search helpers', () => {
       assert.isTrue(user?.expanded);
     });
   });
+
+  describe('inline property filter', () => {
+    function createObjectWithKeys(count: number): Record<string, number|string> {
+      const obj: Record<string, number|string> = {};
+      for (let i = 0; i < count; i++) {
+        obj[`key${i}`] = i;
+      }
+      return obj;
+    }
+
+    async function mountExpandedSection(
+        obj: Record<string, number|string>,
+        options?: {width?: number, height?: number},
+        ): Promise<ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget> {
+      const section = new ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget();
+      section.enableInlineFilter = true;
+      section.root = SDK.RemoteObject.RemoteObject.fromLocalObject(obj);
+      section.title = html`<span>Object</span>`;
+      section.objectTree!.expanded = true;
+      renderElementIntoDOM(section, {includeCommonStyles: true, ...options});
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+      await UI.Widget.Widget.allUpdatesComplete;
+      return section;
+    }
+
+    function queryInTree<T extends Element>(
+        section: ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget,
+        selector: string,
+        ): T|null {
+      return section.element.querySelector<T>(selector);
+    }
+
+    it('does not show inline filter for objects with 15 or fewer keys', async () => {
+      const section = await mountExpandedSection(createObjectWithKeys(15));
+      assert.isNull(queryInTree(section, '.object-properties-filter-input'));
+    });
+
+    it('shows inline filter for expanded objects with more than 15 keys', async () => {
+      const section = await mountExpandedSection(createObjectWithKeys(16));
+      const filterInput = queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input');
+      assert.exists(filterInput);
+      const prompt = filterInput.querySelector<HTMLElement>('.toolbar-input-prompt');
+      assert.exists(prompt);
+      assert.strictEqual(prompt.getAttribute('aria-label'), 'Filter properties');
+    });
+
+    it('renders the filter as a non-selectable first tree element before properties', async () => {
+      const section = await mountExpandedSection(createObjectWithKeys(16));
+      const rootElement = getRootTreeElement(section);
+      const filterItem = rootElement.firstChild();
+      assert.exists(filterItem);
+      assert.isFalse(filterItem.selectable);
+      assert.isTrue(filterItem.listItemElement.classList.contains('object-properties-filter-item'));
+
+      const firstProperty = rootElement.childAt(1);
+      assert.exists(firstProperty);
+      assert.strictEqual(firstProperty.listItemElement.dataset.objectPropertyNameForTest, 'key0');
+      assert.instanceOf(firstProperty.titleElement, Element);
+      const propertyWidgetEl = firstProperty.titleElement.querySelector('devtools-widget');
+      assert.instanceOf(propertyWidgetEl, HTMLElement);
+      assert.instanceOf(UI.Widget.Widget.get(propertyWidgetEl), ObjectUI.ObjectPropertiesSection.ObjectPropertyWidget);
+
+      const filterContainer = section.element.querySelector('[role="search"]');
+      assert.exists(filterContainer);
+      assert.instanceOf(filterItem.titleElement, Element);
+      const filterSlot = filterItem.titleElement.querySelector<HTMLSlotElement>('slot[name="filter"]');
+      assert.exists(filterSlot);
+      assert.deepEqual(filterSlot.assignedElements(), [filterContainer]);
+      assert.lengthOf(filterContainer.querySelectorAll('li'), 0);
+      const textNodes: string[] = [];
+      const walker = document.createTreeWalker(filterContainer, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.parentNode?.nodeName !== 'STYLE') {
+          textNodes.push(node.nodeValue ?? '');
+        }
+      }
+      assert.deepEqual(textNodes, []);
+    });
+
+    it('filters properties live on input while keeping focus in the filter field', async () => {
+      const obj = createObjectWithKeys(16);
+      obj['targetKey'] = 'match-value';
+      const section = await mountExpandedSection(obj);
+
+      const filterInput = queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input');
+      assert.exists(filterInput);
+      const prompt = filterInput.querySelector<HTMLElement>('.toolbar-input-prompt');
+      assert.exists(prompt);
+      filterInput.focus();
+
+      filterInput.value = 'targetKey';
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      assert.strictEqual(UI.DOMUtilities.deepActiveElement(document), prompt);
+      const visibleChildren =
+          getRootTreeElement(section).children().filter(child => !child.hidden && child.listItemElement.textContent);
+      assert.isTrue(visibleChildren.some(child => child.listItemElement.textContent?.includes('targetKey')));
+      assert.isFalse(visibleChildren.some(child => child.listItemElement.textContent?.includes('key0: 0')));
+    });
+
+    it('shows an empty-state message when no properties match the filter', async () => {
+      const section = await mountExpandedSection(createObjectWithKeys(16));
+      const filterInput = queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input');
+      assert.exists(filterInput);
+
+      filterInput.value = 'doesNotExist';
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      assert.isTrue(getRootTreeElement(section).children().some(
+          child => child.listItemElement.textContent?.includes('No matching properties')));
+    });
+
+    it('filters own accessor nodes and shows empty state when no accessors match', async () => {
+      const object = SDK.RemoteObject.RemoteObject.fromLocalObject({});
+      const props = Array.from({length: 16},
+                               (_, i) => new SDK.RemoteObject.RemoteObjectProperty(
+                                   `key${i}`, SDK.RemoteObject.RemoteObject.fromLocalObject(i), true, true, true));
+      const getter = SDK.RemoteObject.RemoteObject.fromLocalObject(() => 1);
+      const accessorProp = new SDK.RemoteObject.RemoteObjectProperty('accessorProp', null, true, false, true);
+      accessorProp.getter = getter;
+      props.push(accessorProp);
+      sinon.stub(object, 'getOwnProperties').resolves({properties: props, internalProperties: []});
+      sinon.stub(object, 'getAllProperties').resolves({properties: props, internalProperties: []});
+
+      const section = new ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget();
+      section.enableInlineFilter = true;
+      section.root = object;
+      section.title = html`<span>Object</span>`;
+      section.objectTree!.expanded = true;
+      renderElementIntoDOM(section, {includeCommonStyles: true});
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const filterInput = queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input');
+      assert.exists(filterInput);
+
+      filterInput.value = 'doesNotExist';
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      const accessorNode = getRootTreeElement(section).children().find(
+          child => child.listItemElement.dataset.objectPropertyNameForTest === 'get accessorProp');
+      assert.exists(accessorNode);
+      assert.isTrue(accessorNode.hidden);
+      assert.isTrue(getRootTreeElement(section).children().some(
+          child => child.listItemElement.textContent?.includes('No matching properties')));
+    });
+
+    it('does not show empty state when [[Entries]] matches the filter', async () => {
+      const object = SDK.RemoteObject.RemoteObject.fromLocalObject({});
+      const props = Array.from({length: 16},
+                               (_, i) => new SDK.RemoteObject.RemoteObjectProperty(
+                                   `key${i}`, SDK.RemoteObject.RemoteObject.fromLocalObject(i), true, true, true));
+      const entriesProp = new SDK.RemoteObject.RemoteObjectProperty(
+          '[[Entries]]', SDK.RemoteObject.RemoteObject.fromLocalObject([]), false, false, false, false, null, true);
+      sinon.stub(object, 'getOwnProperties').resolves({properties: props, internalProperties: [entriesProp]});
+      sinon.stub(object, 'getAllProperties').resolves({properties: props, internalProperties: [entriesProp]});
+
+      const section = new ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget();
+      section.enableInlineFilter = true;
+      section.root = object;
+      section.title = html`<span>Map</span>`;
+      section.objectTree!.expanded = true;
+      renderElementIntoDOM(section, {includeCommonStyles: true});
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const filterInput = queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input');
+      assert.exists(filterInput);
+
+      filterInput.value = 'Entries';
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      const entriesNode = getRootTreeElement(section).children().find(
+          child => child.listItemElement.dataset.objectPropertyNameForTest === '[[Entries]]');
+      assert.exists(entriesNode);
+      assert.isFalse(entriesNode.hidden);
+      assert.isFalse(getRootTreeElement(section).children().some(
+          child => child.listItemElement.textContent?.includes('No matching properties')));
+    });
+
+    it('clears the active filter and restores properties on Escape', async () => {
+      const obj = createObjectWithKeys(16);
+      obj['targetKey'] = 'match-value';
+      const section = await mountExpandedSection(obj);
+      const filterInput = queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input');
+      assert.exists(filterInput);
+      const prompt = filterInput.querySelector<HTMLElement>('.toolbar-input-prompt');
+      assert.exists(prompt);
+
+      filterInput.value = 'targetKey';
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      prompt.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      assert.strictEqual(filterInput.value, '');
+      assert.isTrue(getRootTreeElement(section).children().some(
+          child => !child.hidden && child.listItemElement.textContent?.includes('key0: 0')));
+    });
+
+    it('clears the active filter and restores focus via the clear button', async () => {
+      const obj = createObjectWithKeys(16);
+      obj['targetKey'] = 'match-value';
+      const section = await mountExpandedSection(obj);
+      const filterInput = queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input');
+      assert.exists(filterInput);
+      const prompt = filterInput.querySelector<HTMLElement>('.toolbar-input-prompt');
+      assert.exists(prompt);
+
+      filterInput.value = 'targetKey';
+      await UI.Widget.Widget.allUpdatesComplete;
+      const clearButton = filterInput.querySelector<HTMLElement>('.toolbar-input-clear-button');
+      assert.exists(clearButton);
+      clearButton.click();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      assert.strictEqual(filterInput.value, '');
+      assert.strictEqual(UI.DOMUtilities.deepActiveElement(document), prompt);
+      assert.isTrue(getRootTreeElement(section).children().some(
+          child => !child.hidden && child.listItemElement.textContent?.includes('key0: 0')));
+    });
+
+    it('does not collapse the tree on Enter from the clear button', async () => {
+      const obj = createObjectWithKeys(16);
+      obj['targetKey'] = 'match-value';
+      const section = await mountExpandedSection(obj);
+      const filterInput = queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input');
+      assert.exists(filterInput);
+
+      filterInput.value = 'targetKey';
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const rootElement = getRootTreeElement(section);
+      rootElement.select(true);
+      const clearButton = filterInput.querySelector<HTMLElement>('.toolbar-input-clear-button');
+      assert.exists(clearButton);
+
+      const enterEvent = new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true});
+      clearButton.dispatchEvent(enterEvent);
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      assert.isFalse(enterEvent.defaultPrevented);
+      assert.isTrue(rootElement.expanded);
+    });
+
+    it('clears the active filter when the object is collapsed and re-expanded', async () => {
+      const obj = createObjectWithKeys(16);
+      obj['targetKey'] = 'match-value';
+      const section = await mountExpandedSection(obj);
+      const filterInput = queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input');
+      assert.exists(filterInput);
+
+      filterInput.value = 'targetKey';
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      section.objectTree!.expanded = false;
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      section.objectTree!.expanded = true;
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      assert.isFalse(section.objectTree!.hasActiveRegexFilter);
+      assert.isTrue(getRootTreeElement(section).children().some(
+          child => !child.hidden && child.listItemElement.textContent?.includes('key0: 0')));
+    });
+
+    it('preserves the active filter when the widget is hidden and shown again', async () => {
+      const obj = createObjectWithKeys(16);
+      obj['targetKey'] = 'match-value';
+      const section = await mountExpandedSection(obj);
+      const filterInput = queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input');
+      assert.exists(filterInput);
+
+      filterInput.value = 'targetKey';
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      section.hideWidget();
+      section.showWidget();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      assert.isTrue(section.objectTree!.hasActiveRegexFilter);
+      assert.strictEqual(filterInput.value, 'targetKey');
+      assert.isFalse(getRootTreeElement(section).children().some(
+          child => !child.hidden && child.listItemElement.textContent?.includes('key0: 0')));
+    });
+
+    it('preserves the active filter when ObjectTree children reload', async () => {
+      const obj = createObjectWithKeys(16);
+      obj['targetKey'] = 'match-value';
+      const section = await mountExpandedSection(obj);
+      const filterInput = queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input');
+      assert.exists(filterInput);
+
+      filterInput.value = 'targetKey';
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      section.objectTree!.sortPropertiesAlphabetically = true;
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const updatedFilterInput =
+          queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input');
+      assert.exists(updatedFilterInput);
+      assert.strictEqual(updatedFilterInput, filterInput);
+      assert.strictEqual(updatedFilterInput.value, 'targetKey');
+      assert.isTrue(section.objectTree!.hasActiveRegexFilter);
+      assert.isTrue(getRootTreeElement(section).children().some(
+          child => !child.hidden && child.listItemElement.textContent?.includes('targetKey')));
+      assert.isFalse(getRootTreeElement(section).children().some(
+          child => !child.hidden && child.listItemElement.textContent?.includes('key0: 0')));
+    });
+
+    it('renders inline filter screenshot for a large expanded object', async () => {
+      const obj = createObjectWithKeys(18);
+      obj['targetAlpha'] = 'hello';
+      obj['targetBeta'] = 'world';
+      const section = await mountExpandedSection(obj, {width: 420, height: 220});
+
+      const filterInput = queryInTree<UI.Toolbar.ToolbarInputElement>(section, '.object-properties-filter-input')!;
+      filterInput.value = 'target';
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      await assertScreenshot('object_ui/object-properties-inline-filter.png');
+    });
+  });
 });
 
 describe('defaultObjectPresentation', () => {

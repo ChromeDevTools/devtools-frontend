@@ -69,6 +69,20 @@ li.object-properties-section  {
   flex-shrink: 0;
 }
 
+.tree-outline li.object-properties-filter-item .selection {
+  display: none;
+}
+
+.object-properties-filter-toolbar {
+  padding: 0;
+  margin: var(--sys-size-2) 0;
+}
+
+.object-properties-filter-toolbar .object-properties-filter-input {
+  width: var(--sys-size-28);
+  margin-left: 0;
+}
+
 .tree-outline.hide-selection-when-blurred .selected:focus-visible {
   background: none;
   outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);

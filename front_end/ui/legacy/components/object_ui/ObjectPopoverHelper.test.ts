@@ -98,4 +98,38 @@ describe('ObjectPopoverHelper', () => {
 
     await assertScreenshot('object_ui/object_popover_scrollbars.png');
   });
+
+  it('renders a description popover', async () => {
+    const container = document.createElement('div');
+    container.classList.add('flex-auto');
+    renderElementIntoDOM(container, {includeCommonStyles: true, width: 500, height: 400});
+    UI.GlassPane.GlassPane.setContainer(container);
+
+    const containerBox = container.boxInWindow();
+    const anchorBox = new AnchorBox(containerBox.x + 150, containerBox.y + 300, 60, 16);
+    const popoverBuilt = Promise.withResolvers<void>();
+    let objectPopoverHelper: ObjectUI.ObjectPopoverHelper.ObjectPopoverHelper|null = null;
+    const getPopoverRequest = (): UI.PopoverHelper.PopoverRequest => ({
+      box: anchorBox,
+      show: popover => {
+        objectPopoverHelper = ObjectUI.ObjectPopoverHelper.ObjectPopoverHelper.buildDescriptionPopover(
+            'An internal object which stores the named properties in a JavaScript Object',
+            'https://developer.chrome.com/docs/devtools/memory-problems/heap-snapshots#array', popover);
+        popoverBuilt.resolve();
+        return Promise.resolve(true);
+      },
+      hide: () => objectPopoverHelper?.dispose(),
+    });
+    popoverHelper = new UI.PopoverHelper.PopoverHelper(container, getPopoverRequest);
+    popoverHelper.setTimeout(0);
+
+    dispatchMouseMoveEvent(container);
+    await popoverBuilt.promise;
+    await raf();
+    assert.isTrue(popoverHelper.isPopoverVisible());
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+
+    await assertScreenshot('object_ui/object_popover_description.png');
+  });
 });

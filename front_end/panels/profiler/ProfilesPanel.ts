@@ -35,7 +35,6 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as Geometry from '../../ui/geometry/geometry.js';
-import objectValueStyles from '../../ui/legacy/components/object_ui/objectValue.css.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {Directive, Directives, html, type LitTemplate, noChange, nothing, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
@@ -171,13 +170,12 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
   };
   // clang-format off
   render(html`
-    <style>${objectValueStyles}</style>
     <style>${profilesPanelStyles}</style>
     <devtools-split-view direction="column" name=${`${input.panelName}-panel-split-view-state`}
                          sidebar-initial-size="200">
-      <devtools-widget slot="sidebar" class="panel-sidebar profiles-tree-sidebar"
-                       jslog=${VisualLogging.pane('sidebar').track({resize: true})}
-                       ${widget(UI.Widget.VBox, {minimumSize: SIDEBAR_MINIMUM_SIZE})}>
+      <div slot="sidebar" class="panel-sidebar profiles-tree-sidebar vbox flex-auto"
+           jslog=${VisualLogging.pane('sidebar').track({resize: true})}
+           ${widget(UI.Widget.VBox, {minimumSize: SIDEBAR_MINIMUM_SIZE})}>
         <div class="profiles-toolbar" jslog=${VisualLogging.toolbar('profiles-sidebar')}>
           <devtools-toolbar wrappable>
             <devtools-button .title=${input.recordButton.title}
@@ -247,8 +245,8 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
                              </li>`)}
                          </ul>`}>
         </devtools-tree>
-      </devtools-widget>
-      <devtools-widget slot="main" ${widget(UI.Widget.VBox)}>
+      </div>
+      <div slot="main" class="vbox flex-auto" ${widget(UI.Widget.VBox)}>
         <div class="profiles-toolbar" ?hidden=${input.profileViewToolbarHidden}>
           <devtools-toolbar wrappable jslog=${VisualLogging.toolbar('profile-view')}>
             ${renderToolbarItems(input.profileViewToolbarItems)}
@@ -257,7 +255,7 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
         <div id="profile-views" class="vbox">
           ${widget(UI.Widget.WrapperWidget, {widget: input.visibleView})}
         </div>
-      </devtools-widget>
+      </div>
     </devtools-split-view>`,
     target);
   // clang-format on

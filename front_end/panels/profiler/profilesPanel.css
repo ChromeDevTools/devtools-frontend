@@ -27,114 +27,113 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#profile-views {
-  flex: auto;
-  position: relative;
-}
-
-.data-grid table.data {
-  background: var(--sys-color-cdt-base-container);
-}
-
-.data-grid tr:hover td:not(.bottom-filler-td) {
-  background-color: var(--sys-color-state-hover-on-subtle);
-}
-
-.data-grid td.numeric-column {
-  text-align: right;
-}
-
-.data-grid div.profile-multiple-values {
-  float: right;
-}
-
-.data-grid span.percent-column {
-  color: var(--sys-color-token-subtle);
-  width: 9ex;
-  display: inline-block;
-}
-
-.data-grid tr.selected span,
-.data-grid tr.selected .profile-node-file {
-  color: inherit;
-
-  --text-link: currentcolor;
-}
-
-.profiles-toolbar {
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  flex-shrink: 0;
-}
-
-.profiles-tree-sidebar {
-  flex: auto;
-  overflow: hidden;
-}
-
-.profiles-sidebar-tree-box {
-  overflow-y: auto;
-}
-
-.profile-view {
-  display: flex;
-  overflow: hidden;
-}
-
-.data-grid {
-  border: none;
-  flex: auto;
-}
-
-.data-grid th.self-column,
-.data-grid th.total-column {
-  text-align: center;
-}
-
-.profile-node-file {
-  float: right;
-  color: var(--sys-color-token-subtle);
-
-  --text-link: var(--sys-color-token-subtle);
-}
-
-.profile-warn-marker {
-  vertical-align: calc(-1 * var(--sys-size-1));
-  margin-right: var(--sys-size-2);
-}
-
-.cpu-profile-flame-chart-overview-container {
-  overflow: hidden;
-  position: absolute;
-  top: 0;
-  width: 100%;
-  height: var(--sys-size-19);
-}
-
-#cpu-profile-flame-chart-overview-container {
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  overflow: hidden;
-}
-
-.cpu-profile-flame-chart-overview-canvas {
-  position: absolute;
-  inset: var(--sys-size-9) 0 0;
-}
-
-#cpu-profile-flame-chart-overview-grid .resources-dividers-label-bar {
-  pointer-events: auto;
-}
-
-.cpu-profile-flame-chart-overview-pane {
-  flex: 0 0 var(--sys-size-19) !important; /* stylelint-disable-line declaration-no-important */
-}
-
-@media (forced-colors: active) {
-  .profile-view .data-grid tr:hover td:not(.bottom-filler-td) {
-    background: Highlight;
+@scope to (devtools-widget > *) {
+  #profile-views {
+    flex: auto;
+    position: relative;
+    overflow: hidden;
   }
 
-  .profile-view .data-grid table.data {
-    background: transparent;
+  .data-grid table.data {
+    background: var(--sys-color-cdt-base-container);
+  }
+
+  .data-grid tr:hover td:not(.bottom-filler-td) {
+    background-color: var(--sys-color-state-hover-on-subtle);
+  }
+
+  .data-grid td.numeric-column {
+    text-align: right;
+  }
+
+  .data-grid div.profile-multiple-values {
+    float: right;
+  }
+
+  .data-grid span.percent-column {
+    color: var(--sys-color-token-subtle);
+    width: 9ex;
+    display: inline-block;
+  }
+
+  .data-grid tr.selected span,
+  .data-grid tr.selected .profile-node-file {
+    color: inherit;
+
+    --text-link: currentcolor;
+  }
+
+  .profiles-toolbar {
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    flex-shrink: 0;
+  }
+
+  .profiles-tree-sidebar {
+    flex: auto;
+    overflow: hidden;
+  }
+
+  .profiles-sidebar-tree-box {
+    overflow-y: auto;
+  }
+
+  .data-grid {
+    border: none;
+    flex: auto;
+  }
+
+  .data-grid th.self-column,
+  .data-grid th.total-column {
+    text-align: center;
+  }
+
+  .profile-node-file {
+    float: right;
+    color: var(--sys-color-token-subtle);
+
+    --text-link: var(--sys-color-token-subtle);
+  }
+
+  .profile-warn-marker {
+    vertical-align: calc(-1 * var(--sys-size-1));
+    margin-right: var(--sys-size-2);
+  }
+
+  .cpu-profile-flame-chart-overview-container {
+    overflow: hidden;
+    position: absolute;
+    top: 0;
+    width: 100%;
+    height: var(--sys-size-19);
+  }
+
+  #cpu-profile-flame-chart-overview-container {
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    overflow: hidden;
+  }
+
+  .cpu-profile-flame-chart-overview-canvas {
+    position: absolute;
+    inset: var(--sys-size-9) 0 0;
+  }
+
+  #cpu-profile-flame-chart-overview-grid .resources-dividers-label-bar {
+    pointer-events: auto;
+  }
+
+  :scope.cpu-profile-flame-chart-overview-pane,
+  .cpu-profile-flame-chart-overview-pane {
+    flex: 0 0 var(--sys-size-19) !important; /* stylelint-disable-line declaration-no-important */
+  }
+
+  @media (forced-colors: active) {
+    :scope .data-grid tr:hover td:not(.bottom-filler-td) {
+      background: Highlight;
+    }
+
+    :scope .data-grid table.data {
+      background: transparent;
+    }
   }
 }

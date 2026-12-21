@@ -16,6 +16,7 @@ import * as HeapSnapshotModel from '../../models/heap_snapshot/heap_snapshot.js'
 import * as Workspace from '../../models/workspace/workspace.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
+import objectValueStyles from '../../ui/legacy/components/object_ui/objectValue.css.js';
 import type * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as SettingsUI from '../../ui/legacy/components/settings_ui/settings_ui.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
@@ -47,6 +48,7 @@ import {
   ProfileHeader,
   ProfileType,
 } from './ProfileHeader.js';
+import profilesPanelStyles from './profilesPanel.css.js';
 import type {ProfileTypeRegistry} from './ProfileTypeRegistry.js';
 
 const {Directives: {live}, html, nothing, render} = Lit;
@@ -581,6 +583,8 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
           class="vbox flex-auto retaining-paths-view"
           jslog=${VisualLogging.pane('heap-snapshot.retaining-paths-view').track({resize: true})}
           ${widget(UI.Widget.VBox)}>
+        <style>@scope to (devtools-widget > *) { ${objectValueStyles} }</style>
+        <style>${profilesPanelStyles}</style>
         <style>${heapProfilerStyles}</style>
         <div ${widget(UI.Widget.WrapperWidget, {widget: currentState.retainmentWidget})}></div>
       </devtools-widget>
@@ -612,6 +616,8 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
       ${sidebarContent}
     </devtools-split-view>`;
   render(html`
+    <style>@scope to (devtools-widget > *) { ${objectValueStyles} }</style>
+    <style>${profilesPanelStyles}</style>
     <style>${heapProfilerStyles}</style>
     <div class="vbox flex-auto" @scroll=${{handleEvent: () => input.onScroll(), capture: true}}>
       <div class="vbox flex-auto"

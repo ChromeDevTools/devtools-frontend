@@ -325,17 +325,19 @@ function renderNode(node: ProfileEntry, input: ViewInput): LitTemplate {
                         title=${i18nString(UIStrings.notOptimizedS, {PH1: node.deoptReason})}>
         </devtools-icon>` : nothing}
       ${node.functionName}
-      ${node.profileNode.scriptId !== '0' && node.profileNode.callFrame ? widget(Components.Linkifier.ScriptLocationLink, {
-        target: input.target ?? undefined,
-        scriptId: node.profileNode.callFrame.scriptId,
-        sourceURL: node.profileNode.callFrame.url as Platform.DevToolsPath.UrlString,
-        lineNumber: node.profileNode.callFrame.lineNumber,
-        options: {
-          columnNumber: node.profileNode.callFrame.columnNumber,
-          maxLength: maxLinkLength,
-          className: 'profile-node-file',
-        },
-      }) : nothing}
+      ${node.profileNode.scriptId !== '0' && node.profileNode.callFrame ? html`<devtools-widget
+        class="profile-node-file"
+        ${widget(Components.Linkifier.ScriptLocationLink, {
+          target: input.target ?? undefined,
+          scriptId: node.profileNode.callFrame.scriptId,
+          sourceURL: node.profileNode.callFrame.url as Platform.DevToolsPath.UrlString,
+          lineNumber: node.profileNode.callFrame.lineNumber,
+          options: {
+            columnNumber: node.profileNode.callFrame.columnNumber,
+            maxLength: maxLinkLength,
+            className: 'profile-node-file',
+          },
+        })}></devtools-widget>` : nothing}
     </td>
     ${node.hasChildren() ? html`
       <td><table>

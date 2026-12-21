@@ -295,7 +295,9 @@ function renderAllocationNameCell(input: AllocationNameCellViewInput): LitTempla
   return html`<td class="name-column disclosure"
                   style=${styleMap({'padding-left': input.indent ? `${input.indent}px` : undefined})}
                   jslog=${VisualLogging.tableCell().track({click: true}).context('name')}>${
-    location ? UI.Widget.widget(Components.Linkifier.ScriptLocationLink, location) : nothing}${input.name}</td>`;
+    location ? html`<devtools-widget class="profile-node-file" ${
+        UI.Widget.widget(Components.Linkifier.ScriptLocationLink, location)}></devtools-widget>`
+      : nothing}${input.name}</td>`;
   // clang-format on
 }
 

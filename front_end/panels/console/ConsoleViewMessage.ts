@@ -545,6 +545,11 @@ export class ConsoleNodeParam extends UI.Widget.Widget {
     this.#unresolvable = !node;
     this.requestUpdate();
     await this.updateComplete;
+    // The DOM tree is a child widget, which renders the node in its own update.
+    await UI.Widget.Widget.allUpdatesComplete;
+    if (remoteObject !== this.#remoteObject) {
+      return;
+    }
     // The node arrives asynchronously, after the message was measured.
     if (this.#domTree) {
       this.onDimensionChange(this.#domTree.element);

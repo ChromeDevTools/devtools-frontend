@@ -30,8 +30,8 @@ Zooming, panning, and minimap interactions all update the active time ranges tra
 
 ### TimelineMiniMap and TimelinePanel
 
-- `TimelineMiniMap` (Performance panel only) listens to `TimelineOverviewPane` events. On `OverviewPaneBreadcrumbAdded` (or `RemoveBreadcrumb` from the Breadcrumbs component), it updates both `minimapTraceBounds` and `timelineTraceWindow` on `TraceBounds`. It re-emits `OverviewPaneWindowChanged` to `TimelinePanel` so `TimelinePanel` remains the single place handling global window changes. It also subscribes to `TraceBounds` updates and pushes new bounds back to `TimelineOverviewPane`.
-- `TimelinePanel` initializes `TraceBounds` via `resetWithNewBounds()` when a trace is loaded or recorded, and updates `timelineTraceWindow` in response to `OverviewPaneWindowChanged`.
+- `TimelineMiniMap` (Performance panel only) listens to `TimelineOverviewPane` events. On `OverviewPaneBreadcrumbAdded` (or `RemoveBreadcrumb` from the Breadcrumbs component), it updates both `minimapTraceBounds` and `timelineTraceWindow` on `TraceBounds`. On `OverviewPaneWindowChanged`, it updates `timelineTraceWindow` on `TraceBounds` directly. It also subscribes to `TraceBounds` updates and pushes new bounds back to `TimelineOverviewPane`.
+- `TimelinePanel` initializes `TraceBounds` via `resetWithNewBounds()` when a trace is loaded or recorded.
 - `TimelinePanel` mounts `TimelineMiniMap` and `TimelineFlameChartView` when it first leaves the landing page (a recording or a trace load starts) or on `getFlameChart()`, so that opening the panel stays cheap. Code that can run on the landing page must not assume that these widgets exist.
 - Other views that depend on the active time range subscribe directly to `TraceBounds.BoundsManager`.
 
@@ -45,12 +45,12 @@ Serializing/deserializing events allows annotations, breadcrumbs, and track cust
 
 ## Overlays
 
-Overlays are drawn in **DOM**, not Canvas, on a layer sitting above both canvases (network + main/rest). See `Overlay` and `SingletonOverlay` in `front_end/models/trace/types/Overlays.ts` for the current set of overlay types.
+Overlays are drawn in **DOM**, not Canvas, on a layer sitting above both canvases (network + main/rest). See `Overlay` in `front_end/models/trace/types/Overlays.ts` for the current set of overlay types, and `SingletonOverlay` in `panels/timeline/overlays/OverlaysImpl.ts` for the types that can only appear once.
 
 `Overlays` (owned by `TimelineFlameChartView`) manages them:
 
 - Call `add()` and then `update()` to render a new overlay (`update()` runs automatically on pan/scroll/zoom and dispatches `OverlaysUpdated`).
-- To add a new overlay type, add its interface to `Overlay` (and `SingletonOverlay` if applicable) in `front_end/models/trace/types/Overlays.ts`. TypeScript exhaustiveness checks (`assertNever`) in `panels/timeline/overlays/OverlaysImpl.ts` will guide adding cases to `#createElementForNewOverlay` (default is an empty `<div>`) and `#positionOverlay`.
+- To add a new overlay type, add its interface to `Overlay` in `front_end/models/trace/types/Overlays.ts` (and to `SingletonOverlay` in `OverlaysImpl.ts` if applicable). TypeScript exhaustiveness checks (`assertNever`) in `panels/timeline/overlays/OverlaysImpl.ts` will guide adding cases to `#createElementForNewOverlay` (default is an empty `<div>`) and `#positionOverlay`.
 - Positioning helpers on `OverlaysImpl` include `xPixelForEventStartOnChart`, `xPixelForEventEndOnChart`, `yPixelForEventOnChart`, `pixelHeightForEventOnChart`, and `#xPixelForMicroSeconds`.
 
 ### Charts

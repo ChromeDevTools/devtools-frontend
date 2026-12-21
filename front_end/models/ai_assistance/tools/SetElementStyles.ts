@@ -190,6 +190,11 @@ export class SetElementStylesTool implements DataTool<
         if (!isOriginAllowedByLock(context.getOriginLock(), prepared.resolvedNode.securityOrigin())) {
           return {error: 'Error: Node does not belong to the current origin.'};
         }
+      }
+      for (const prepared of preparedNodes) {
+        if (!isOriginAllowedByLock(context.getOriginLock(), prepared.resolvedNode.securityOrigin())) {
+          return {error: 'Error: Node does not belong to the current origin.'};
+        }
         await this.#applyPreparedStyleChanges(prepared, context.changeManager);
       }
     } catch (error) {

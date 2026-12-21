@@ -545,4 +545,36 @@ describe('SetElementStylesTool', () => {
     sinon.assert.notCalled(resolvedNode.setAttributeValuePromise);
     sinon.assert.notCalled(changeManager.addChange);
   });
+
+  it('aborts all mutations when a later node changes origin during prepare', async () => {
+    const firstNode = createStubNode({backendNodeId: 42, nodeId: 1, localName: 'button'});
+    const secondNode = createStubNode({backendNodeId: 43, nodeId: 2, localName: 'div'});
+    sinon.stub(SDK.DOMModel.DeferredDOMNode.prototype, 'resolvePromise')
+        .onFirstCall()
+        .resolves(firstNode)
+        .onSecondCall()
+        .resolves(secondNode);
+
+    cssModel.getMatchedStyles.callsFake(async () => {
+      secondNode.securityOrigin.returns(SDK.SecurityOrigin.SecurityOrigin.create('https://other.example.com'));
+      return null;
+    });
+
+    const changeManager = sinon.createStubInstance(AiAssistance.ChangeManager.ChangeManager);
+    changeManager.addChange.resolves('');
+
+    const tool = new AiAssistance.SetElementStyles.SetElementStylesTool();
+    const response = await tool.handler({
+      explanation: 'Update both nodes',
+      elements: [42, 43],
+      styleProperties: [{name: 'color', value: 'red'}],
+    },
+                                        createMockContext({changeManager}));
+
+    assertIsError(response);
+    assert.strictEqual(response.error, 'Error: Node does not belong to the current origin.');
+    sinon.assert.notCalled(firstNode.setAttributeValuePromise);
+    sinon.assert.notCalled(secondNode.setAttributeValuePromise);
+    sinon.assert.notCalled(changeManager.addChange);
+  });
 });

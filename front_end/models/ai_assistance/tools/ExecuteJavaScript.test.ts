@@ -121,8 +121,8 @@ describe('ExecuteJavaScriptTool', () => {
 
       const response = await tool.handler(defaultArgs, context);
 
-      assertIsResult(response);
-      assert.strictEqual(response.result, 'Error: Output of 8002 bytes exceeded the maximum allowed (8000 bytes).');
+      assertIsError(response);
+      assert.strictEqual(response.error, 'Error: Output of 8002 bytes exceeded the maximum allowed (8000 bytes).');
     });
   });
 
@@ -348,7 +348,7 @@ describe('ExecuteJavaScriptTool', () => {
       },
                                           context);
 
-      assertIsResult(response);
+      assertIsError(response);
       assert.strictEqual(clock.countTimers(), 0);
     });
 
@@ -387,8 +387,8 @@ describe('ExecuteJavaScriptTool', () => {
       await clock.tickAsync(5000);
 
       const response = await responsePromise;
-      assertIsResult(response);
-      assert.strictEqual(response.result, 'Error: Script execution exceeded the maximum allowed time.');
+      assertIsError(response);
+      assert.strictEqual(response.error, 'Error: Script execution exceeded the maximum allowed time.');
       assert.strictEqual(clock.countTimers(), 0);
       resolveMockPromise('done');
     });
@@ -629,11 +629,11 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
         const tool = new AiAssistance.ExecuteJavaScript.ExecuteJavaScriptTool();
         const response = await tool.handler(defaultArgs, createContext('Error: Failed to fetch'));
 
-        assertIsResult(response);
-        assert.include(response.result, 'Error: Failed to fetch\n');
-        assert.include(response.result, HINT_PHRASE);
-        assert.include(response.result, SKILL_PHRASE);
-        assert.include(response.result, 'listNetworkRequests');
+        assertIsError(response);
+        assert.include(response.error, 'Error: Failed to fetch\n');
+        assert.include(response.error, HINT_PHRASE);
+        assert.include(response.error, SKILL_PHRASE);
+        assert.include(response.error, 'listNetworkRequests');
       });
 
       it('explains that network access is blocked when a synchronous XMLHttpRequest fails', async () => {
@@ -642,9 +642,9 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
             'Error: Failed to execute \'send\' on \'XMLHttpRequest\': Failed to load \'https://example.com/api/reviews\'.';
         const response = await tool.handler(defaultArgs, createContext(xhrError));
 
-        assertIsResult(response);
-        assert.include(response.result, `${xhrError}\n`);
-        assert.include(response.result, HINT_PHRASE);
+        assertIsError(response);
+        assert.include(response.error, `${xhrError}\n`);
+        assert.include(response.error, HINT_PHRASE);
       });
 
       it('does not add the hint when a dynamic import fails', async () => {
@@ -652,8 +652,8 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
         const importError = 'Error: Failed to fetch dynamically imported module: https://example.com/module.js';
         const response = await tool.handler(defaultArgs, createContext(importError));
 
-        assertIsResult(response);
-        assert.strictEqual(response.result, importError);
+        assertIsError(response);
+        assert.strictEqual(response.error, importError);
       });
 
       it('does not add the hint when an XMLHttpRequest fails for a reason unrelated to the network', async () => {
@@ -662,8 +662,8 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
             'Error: Failed to execute \'send\' on \'XMLHttpRequest\': The object\'s state must be OPENED.';
         const response = await tool.handler(defaultArgs, createContext(stateError));
 
-        assertIsResult(response);
-        assert.strictEqual(response.result, stateError);
+        assertIsError(response);
+        assert.strictEqual(response.error, stateError);
       });
 
       it('does not add the hint to returned data that contains a network error message', async () => {
@@ -679,11 +679,11 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
       const tool = new AiAssistance.ExecuteJavaScript.ExecuteJavaScriptTool();
       const response = await tool.handler(defaultArgs, createContext('Error: Failed to fetch'));
 
-      assertIsResult(response);
-      assert.include(response.result, 'Error: Failed to fetch\n');
-      assert.include(response.result, HINT_PHRASE);
-      assert.notInclude(response.result, 'listNetworkRequests');
-      assert.notInclude(response.result, 'learnSkills');
+      assertIsError(response);
+      assert.include(response.error, 'Error: Failed to fetch\n');
+      assert.include(response.error, HINT_PHRASE);
+      assert.notInclude(response.error, 'listNetworkRequests');
+      assert.notInclude(response.error, 'learnSkills');
     });
   });
 
@@ -718,9 +718,9 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
       );
       const response = await tool.handler(defaultArgs, createContext(referenceError));
 
-      assertIsResult(response);
+      assertIsError(response);
       assert.strictEqual(
-          response.result,
+          response.error,
           `Error: executing the line "const data = sap.ui.getCore();" failed with the following error:\nsap is not defined\n${
               ISOLATED_WORLD_HINT}`,
       );
@@ -732,8 +732,8 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
           AiAssistance.EvaluateAction.EvaluateAction.stringifyError({message: 'sap is not defined'}, defaultArgs.code);
       const response = await tool.handler(defaultArgs, createContext(referenceError));
 
-      assertIsResult(response);
-      assert.strictEqual(response.result, `Error: sap is not defined\n${ISOLATED_WORLD_HINT}`);
+      assertIsError(response);
+      assert.strictEqual(response.error, `Error: sap is not defined\n${ISOLATED_WORLD_HINT}`);
     });
 
     it('leaves non-ReferenceError error output unchanged', async () => {
@@ -742,8 +742,8 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
           'Error: executing the line "el.foo()" failed with the following error:\nCannot read properties of null (reading \'foo\')';
       const response = await tool.handler(defaultArgs, createContext(typeError));
 
-      assertIsResult(response);
-      assert.strictEqual(response.result, typeError);
+      assertIsError(response);
+      assert.strictEqual(response.error, typeError);
     });
 
     it('leaves normal returned string data unchanged', async () => {
@@ -772,10 +772,9 @@ const data = ads.map(el => ({tag: el.tagName, id: el.id, class: el.className}));
         context,
     );
 
-    assertIsResult(response);
-    assert.isString(response.result);
-    assert.include(response.result, 'Error: Cannot execute JavaScript because remote object cannot be resolved\n');
-    assert.include(response.result, 'Do not retry executeJavaScript');
+    assertIsError(response);
+    assert.include(response.error, 'Error: Cannot execute JavaScript because remote object cannot be resolved\n');
+    assert.include(response.error, 'Do not retry executeJavaScript');
   });
 
   describe('CSSStyleDeclaration hint', () => {

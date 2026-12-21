@@ -756,7 +756,7 @@ describe('AI Assistance', function() {
         functionResponse: {
           name: 'executeJavaScript',
           response: {
-            result:
+            error:
                 `Error: None of the suggested CSS properties or their values for selector were considered valid by the browser's CSS engine. Please ensure property names are correct and values match the expected format for those properties.`,
           },
         },

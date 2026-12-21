@@ -72,6 +72,29 @@ interface ParsedCss {
    * such as one line of a multi-line value.
    */
   unparsed: boolean;
+  /** Whether every `{` in the text is closed in it and every `}` opened in it. */
+  balanced: boolean;
+  /** Whether the text is only a selector list and the `{` after it, such as `.a,\n.b {`. */
+  selectorListHeader: boolean;
+}
+
+function isSelectorListHeader(text: string): boolean {
+  const lines = text.split('\n').filter(line => line.trim());
+  return lines.length > 0 &&
+      lines.every((line, k) => (k === lines.length - 1 ? /^[^{};]*\{\s*$/ : /^[^{};]*,\s*$/).test(line));
+}
+
+/** Whether every `{` is closed and every `}` opened within the text, ignoring quoted strings. */
+function bracesBalance(text: string): boolean {
+  let depth = 0;
+  for (const ch of text.replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, '')) {
+    if (ch === '{') {
+      depth++;
+    } else if (ch === '}' && --depth < 0) {
+      return false;
+    }
+  }
+  return depth === 0;
 }
 
 /** Parses a diff fragment into selectors and declarations with their nesting. */
@@ -106,7 +129,7 @@ function cssItems(lines: readonly string[]): ParsedCss {
     });
   };
   visit(safeParse(text), 0, 0);
-  return {items, unparsed};
+  return {items, unparsed, balanced: bracesBalance(text), selectorListHeader: isSelectorListHeader(text)};
 }
 
 /**
@@ -124,8 +147,14 @@ export async function classifyCssBlock(
     ): Promise<BlockReason> {
   const addedCss = cssItems(block.added.map(entry => entry.text));
   const removedCss = cssItems(block.removed.map(entry => entry.text));
-  // Text that parses to nothing, such as one line of a multi-line value, may still be visual.
-  if (addedCss.unparsed || removedCss.unparsed) {
+  // Text that parses to nothing, such as one line of a multi-line value, may still be visual. So
+  // may a block with a `{` or `}` whose partner is outside the block: such edits can change which
+  // rule or at-rule applies to unchanged lines (removing an `@media {` wrapper, moving a `}`,
+  // merging two rules), and `safeParse` hides that by closing open blocks and skipping stray `}`.
+  // The one exception is editing the selector list right before a `{` that both sides keep.
+  const sameStructure =
+      (addedCss.balanced && removedCss.balanced) || (addedCss.selectorListHeader && removedCss.selectorListHeader);
+  if (addedCss.unparsed || removedCss.unparsed || !sameStructure) {
     return 'visual';
   }
   const added = addedCss.items;

@@ -42,8 +42,34 @@ describe('visual-coverage', () => {
       assert.strictEqual(await classifyCssBlock(block(['    0 2px 6px blue,', '  padding:4px;'],
                                                       ['    0 2px 6px red,', '  padding: 4px;'])),
                          'visual');
-      assert.strictEqual(await classifyCssBlock(block(['  color:red;', '}'], ['  color: red;', '}'])),
-                         'whitespace-only');
+      assert.strictEqual(await classifyCssBlock(block(['  color:red;'], ['  color: red;'])), 'whitespace-only');
+    });
+
+    it('treats blocks with a brace whose partner is outside the block as visual', async () => {
+      // Removing an `@media` wrapper, moving a `}`, merging two rules.
+      assert.strictEqual(await classifyCssBlock(block(['@media (width < 300px) {'], [])), 'visual');
+      assert.strictEqual(await classifyCssBlock(block(['}'], [])), 'visual');
+      assert.strictEqual(await classifyCssBlock(block([], ['}'])), 'visual');
+      assert.strictEqual(await classifyCssBlock(block(['}', '.b {'], [])), 'visual');
+      assert.strictEqual(await classifyCssBlock(block(['  .b { margin: 0; }', '}'], ['}', '.b { margin: 0; }'])),
+                         'visual');
+      assert.strictEqual(
+          await classifyCssBlock(block(['.a {', '  color: red;', '}', '.b {'], ['.a {', '  color: red;'])), 'visual');
+      assert.strictEqual(await classifyCssBlock(block(['.a {'], [])), 'visual');
+      assert.strictEqual(await classifyCssBlock(block(['.a,', '.b {'], ['.a {', '  color: red;'])), 'visual');
+      // Erring on the side of a notice: even a whitespace fix on a `}` line counts.
+      assert.strictEqual(await classifyCssBlock(block(['  }'], ['}'])), 'visual');
+    });
+
+    it('allows editing the selector list right before a kept `{`', async () => {
+      assert.strictEqual(await classifyCssBlock(block(['.a,', '.b {'], ['.b {'])), 'subtractive');
+      assert.strictEqual(await classifyCssBlock(block(['.a {'], ['.b {'])), 'visual');
+    });
+
+    it('ignores braces inside strings', async () => {
+      assert.strictEqual(await classifyCssBlock(block(['  content:"}";'], ['  content: "}";'])), 'whitespace-only');
+      assert.strictEqual(await classifyCssBlock(block(['.a::after { content: "}"; }'], [])), 'deletion-only');
+      assert.strictEqual(await classifyCssBlock(block(['.a::after { content: "{"; }'], [])), 'deletion-only');
     });
 
     it('treats removing whole rules as non-visual', async () => {

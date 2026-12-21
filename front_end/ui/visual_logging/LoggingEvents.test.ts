@@ -104,7 +104,7 @@ describe('LoggingEvents', () => {
       veid,
       mouseButton: 0,
       doubleClick: false,
-      context: await VisualLogging.LoggingEvents.contextAsNumber('alt'),
+      context: -949856974,  // 'alt'
     });
   });
 
@@ -119,7 +119,7 @@ describe('LoggingEvents', () => {
     assert.deepEqual(recordClick.firstCall.firstArg, {
       veid,
       doubleClick: false,
-      context: await VisualLogging.LoggingEvents.contextAsNumber('shift-ctrl-alt-meta'),
+      context: 1530042133,  // 'shift-ctrl-alt-meta'
     });
   });
 

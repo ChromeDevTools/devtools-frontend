@@ -103,7 +103,8 @@ autoninja -C out/Default front_end/core/platform:foundation_unittests
 ./dt lint front_end/core/platform
 ```
 
-`HostRuntime.ts`, `Brand.ts`, `Timing.ts`, and `UserVisibleError.ts` have no
-unit tests here. The `foundation_unittests` build still compiles `browser/`
-and `node/`, because `:platform` depends on both. Run it after any
-`HostRuntime` change.
+`Brand.ts`, `Timing.ts`, and `UserVisibleError.ts` have no unit tests here.
+`HostRuntime.test.ts` only covers how the Node.js runtime terminates workers,
+so run it with `./dt test --node-unit-tests front_end/core/platform`. The
+`foundation_unittests` build still compiles `browser/` and `node/`, because
+`:platform` depends on both. Run it after any `HostRuntime` change.

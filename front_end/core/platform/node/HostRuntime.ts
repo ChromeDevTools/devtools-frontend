@@ -23,21 +23,29 @@ class NodeWorkerScope implements Api.HostRuntime.WorkerScope {
 class NodeWorker implements Api.HostRuntime.Worker {
   readonly #worker: WorkerThreads.Worker;
   readonly #workerPromise: Promise<WorkerThreads.Worker>;
+  /** Resolves once the thread is done starting: the worker is ready, has failed, or is gone. */
+  readonly #started: Promise<void>;
   #disposed = false;
   #rejectWorkerPromise?: (error: Error) => void;
 
   constructor(url: string) {
     const worker = new WorkerThreads.Worker(new URL(url));
     this.#worker = worker;
+    const {promise: started, resolve: markStarted} = Promise.withResolvers<void>();
+    this.#started = started;
     this.#workerPromise = new Promise<WorkerThreads.Worker>((resolve, reject) => {
       this.#rejectWorkerPromise = reject;
       worker.once('message', (message: unknown) => {
         if (message === 'workerReady') {
           resolve(worker);
+          markStarted();
         }
       });
       worker.on('error', reject);
     });
+    // A worker that fails to start never becomes ready.
+    worker.once('error', () => markStarted());
+    worker.once('exit', () => markStarted());
     // Prevent unhandled promise rejections if the worker is terminated early.
     this.#workerPromise.catch(() => {});
   }
@@ -51,8 +59,15 @@ class NodeWorker implements Api.HostRuntime.Worker {
   }
 
   dispose(): void {
+    if (this.#disposed) {
+      return;
+    }
     this.#disposed = true;
-    void this.#worker.terminate();
+    // Node.js aborts the whole process with "Check failed: !is_null()" if a thread is terminated
+    // while V8 evaluates the modules that depend on a module with top-level await, and our workers
+    // start that way: core/platform/HostRuntime.ts has one. https://crrev.com/c/7653802 fixed this
+    // in V8 14.8, but Node.js 26 is on V8 14.6. So wait until the worker is done starting.
+    void this.#started.then(() => this.#worker.terminate());
   }
 
   terminate(immediately?: boolean): void {

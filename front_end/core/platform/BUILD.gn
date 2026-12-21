@@ -51,6 +51,7 @@ devtools_foundation_module("foundation_unittests") {
     "ArrayUtilities.test.ts",
     "DateUtilities.test.ts",
     "DevToolsPath.test.ts",
+    "HostRuntime.test.ts",
     "KeyboardUtilities.test.ts",
     "MapUtilities.test.ts",
     "MimeType.test.ts",

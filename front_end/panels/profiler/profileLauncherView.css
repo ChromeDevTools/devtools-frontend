@@ -10,12 +10,12 @@
   }
 
   .profile-launcher-view-content {
-    margin: 10px var(--sys-size-8);
+    margin: var(--sys-size-5) var(--sys-size-8);
     flex: auto 1 0;
 
     & h1 {
       font: var(--sys-typescale-headline4);
-      margin: var(--sys-size-4) 0 10px;
+      margin: var(--sys-size-4) 0 var(--sys-size-5);
     }
 
     & label {

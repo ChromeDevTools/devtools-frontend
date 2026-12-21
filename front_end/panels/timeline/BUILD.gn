@@ -200,6 +200,7 @@ devtools_ui_module("unittests") {
     "NetworkTrackAppender.test.ts",
     "RecordingMetadata.test.ts",
     "SaveFileFormatter.test.ts",
+    "StatusDialog.test.ts",
     "TargetForEvent.test.ts",
     "ThirdPartyTreeView.test.ts",
     "ThreadAppender.test.ts",

@@ -204,9 +204,10 @@ export class StatusDialog extends UI.Widget.VBox<ShadowRoot> {
     } else if (!config.focusStopButton) {
       this.#appliedFocusStopButton = false;
     }
+    // A reused dialog must not keep the raw events of an earlier config.
+    this.#rawEvents = config.rawEvents;
+    this.#showDownloadButton = Boolean(config.rawEvents);
     if (config.rawEvents) {
-      this.#rawEvents = config.rawEvents;
-      this.#showDownloadButton = true;
       this.#downloadButtonDisabled = false;
     }
     if (config.timerRunning && !this.#timeUpdateTimer) {

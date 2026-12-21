@@ -3,13 +3,19 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {describe, it} from 'mocha';
+import {afterEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
-import {assertScreenshot, querySelectorErrorOnMissing, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
+import {
+  assertScreenshot,
+  doubleRaf,
+  querySelectorErrorOnMissing,
+  renderElementIntoDOM,
+} from '../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {setupSettingsHooks} from '../../../testing/SettingsHelpers.js';
 import type * as Buttons from '../../../ui/components/buttons/buttons.js';
+import * as UI from '../../../ui/legacy/legacy.js';
 import * as AiAssistance from '../ai_assistance.js';
 
 describe('OptInChangeDialog', () => {
@@ -72,5 +78,42 @@ describe('OptInChangeDialog', () => {
     (manageSettingsButton as HTMLElement).click();
 
     sinon.assert.calledOnce(onManageSettings);
+  });
+
+  describe('in a short container', () => {
+    let previousGlassPaneContainer: Element|undefined;
+
+    afterEach(() => {
+      while (UI.Dialog.Dialog.hasInstance()) {
+        UI.Dialog.Dialog.getInstance()?.hide();
+      }
+      if (previousGlassPaneContainer !== undefined) {
+        UI.GlassPane.GlassPane.setContainer(previousGlassPaneContainer);
+        previousGlassPaneContainer = undefined;
+      }
+    });
+
+    it('renders correctly in a short container', async () => {
+      previousGlassPaneContainer = UI.GlassPane.GlassPane.container(document) ?? document.body;
+      const target = document.createElement('div');
+      target.style.position = 'relative';
+      target.style.width = '600px';
+      target.style.height = '220px';
+      renderElementIntoDOM(target, {includeCommonStyles: true, width: 600, height: 220});
+      UI.GlassPane.GlassPane.setContainer(target);
+
+      const inspectorViewStub = sinon.createStubInstance(UI.InspectorView.InspectorView);
+      Object.assign(inspectorViewStub, {element: target});
+      sinon.stub(UI.InspectorView.InspectorView, 'instance').returns(inspectorViewStub);
+
+      AiAssistance.OptInChangeDialog.OptInChangeDialog.show({
+        onGotIt: () => {},
+        onManageSettings: () => {},
+      });
+
+      await doubleRaf();
+
+      await assertScreenshot('ai_assistance/opt_in_change_dialog_short_viewport.png');
+    });
   });
 });

@@ -764,7 +764,8 @@ describe('LighthousePanel', () => {
   });
 
   it('renders a completed report', async () => {
-    // Keep the report selector label deterministic across timezones.
+    // Keep the report logo and selector label deterministic across dates and timezones.
+    sinon.useFakeTimers({now: new Date('2026-01-01T00:00:00Z'), toFake: ['Date']});
     sinon.stub(Date.prototype, 'toLocaleTimeString').returns('12:00:00 PM');
     const fcpAudit: LighthouseModel.ReporterTypes.AuditResultJSON = {
       id: 'first-contentful-paint',

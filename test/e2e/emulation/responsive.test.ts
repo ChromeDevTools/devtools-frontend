@@ -45,13 +45,13 @@ describe('Custom devices', () => {
     const initialValue = await deviceSelect.evaluate(el => (el as HTMLSelectElement).value);
     assert.strictEqual(initialValue, 'Responsive');
 
-    await devToolsPage.click('.device-mode-toolbar devtools-button[title="Next device"]');
+    await devToolsPage.click('.device-mode-toolbar devtools-button[title^="Next device: "]');
     await devToolsPage.waitForFunction(async () => {
       const value = await deviceSelect.evaluate(el => (el as HTMLSelectElement).value);
       return value !== 'Responsive';
     });
 
-    await devToolsPage.click('.device-mode-toolbar devtools-button[title="Previous device"]');
+    await devToolsPage.click('.device-mode-toolbar devtools-button[title="Previous device: Responsive"]');
     await devToolsPage.waitForFunction(async () => {
       const value = await deviceSelect.evaluate(el => (el as HTMLSelectElement).value);
       return value === 'Responsive';

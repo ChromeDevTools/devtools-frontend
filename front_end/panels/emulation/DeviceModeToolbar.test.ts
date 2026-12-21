@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
@@ -433,6 +434,111 @@ describe('DeviceModeToolbar', () => {
       await toolbar.updateComplete;
 
       assert.isFalse(view.input.hasDevicePresets);
+    });
+
+    function createStepperViewInput(
+        deviceModeOptions: Emulation.DeviceModeToolbar.DeviceModeOptions,
+        hasDevicePresets = true,
+        ): Emulation.DeviceModeToolbar.ViewInput {
+      const settings = Common.Settings.Settings.instance();
+      return {
+        isResponsive: true,
+        isFullHeight: false,
+        hasDevicePresets,
+        widthValue: '400',
+        heightValue: '800',
+        heightPlaceholder: '',
+        modeButtonTitle: '',
+        modeButtonDisabled: false,
+        showSpanButton: false,
+        showPostureItem: false,
+        deviceModeOptions,
+        scaleOptions: [],
+        dprOptions: [],
+        uaOptions: [],
+        postureOptions: [],
+        selectedDeviceOption: deviceModeOptions.responsive,
+        deviceText: 'Responsive',
+        scaleText: '100%',
+        dprText: '2',
+        uaText: 'Mobile',
+        postureText: 'Continuous',
+        onDeviceChange: () => {},
+        onPreviousDevice: () => {},
+        onNextDevice: () => {},
+        onWidthChange: () => {},
+        onHeightChange: () => {},
+        onScaleChange: () => {},
+        onDeviceScaleChange: () => {},
+        onUAChange: () => {},
+        onPostureChange: () => {},
+        onModeMenuClick: () => {},
+        onSpanClick: () => {},
+        onMoreOptionsClick: () => {},
+        autoAdjustScaleSetting: settings.createSetting('test-auto-adjust-scale', false),
+        showDeviceScaleFactorSetting: settings.createSetting('test-show-dpr', false),
+        showUserAgentTypeSetting: settings.createSetting('test-show-ua', false),
+      };
+    }
+
+    it('includes the adjacent preset names in previous and next stepper tooltips', () => {
+      const container = document.createElement('div');
+      Emulation.DeviceModeToolbar.DEFAULT_VIEW(
+          createStepperViewInput({
+            responsive: {device: null, title: 'Responsive', selected: true, jslogContext: 'responsive'},
+            groups: [{
+              label: 'Devices',
+              options: [
+                {device: null, title: 'Pixel 7', selected: false, jslogContext: 'pixel-7'},
+                {device: null, title: 'iPhone 14', selected: false, jslogContext: 'iphone-14'},
+              ],
+            }],
+            edit: {title: 'Edit…', jslogContext: 'edit'},
+          }),
+          undefined, container);
+
+      const previousButton = container.querySelector<HTMLElement>('devtools-button[jslog*="previous-device"]');
+      const nextButton = container.querySelector<HTMLElement>('devtools-button[jslog*="next-device"]');
+      assert.exists(previousButton);
+      assert.exists(nextButton);
+      assert.strictEqual(previousButton.title, 'Previous device: iPhone 14');
+      assert.strictEqual(nextButton.title, 'Next device: Pixel 7');
+
+      Emulation.DeviceModeToolbar.DEFAULT_VIEW(
+          createStepperViewInput({
+            responsive: {device: null, title: 'Responsive', selected: false, jslogContext: 'responsive'},
+            groups: [{
+              label: 'Devices',
+              options: [
+                {device: null, title: 'Pixel 7', selected: true, jslogContext: 'pixel-7'},
+                {device: null, title: 'iPhone 14', selected: false, jslogContext: 'iphone-14'},
+              ],
+            }],
+            edit: {title: 'Edit…', jslogContext: 'edit'},
+          }),
+          undefined, container);
+
+      assert.strictEqual(previousButton.title, 'Previous device: Responsive');
+      assert.strictEqual(nextButton.title, 'Next device: iPhone 14');
+    });
+
+    it('falls back to generic stepper tooltips when no presets are enabled', () => {
+      const container = document.createElement('div');
+      Emulation.DeviceModeToolbar.DEFAULT_VIEW(
+          createStepperViewInput({
+            responsive: {device: null, title: 'Responsive', selected: true, jslogContext: 'responsive'},
+            groups: [],
+            edit: {title: 'Edit…', jslogContext: 'edit'},
+          },
+                                 false),
+          undefined, container);
+
+      const previousButton = container.querySelector<HTMLElement>('devtools-button[jslog*="previous-device"]');
+      const nextButton = container.querySelector<HTMLElement>('devtools-button[jslog*="next-device"]');
+      assert.exists(previousButton);
+      assert.exists(nextButton);
+      assert.strictEqual(previousButton.title, 'Previous device');
+      assert.strictEqual(nextButton.title, 'Next device');
     });
 
     it('renders device preset stepper buttons screenshot', async () => {

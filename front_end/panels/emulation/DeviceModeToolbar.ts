@@ -71,13 +71,29 @@ const UIStrings = {
    */
   dimensions: 'Dimensions: {PH1}',
   /**
-   * @description Tooltip text and accessible label for the button in the device mode toolbar that switches to the previous emulated device preset.
+   * @description Tooltip text and accessible label for the button in the device
+   * mode toolbar that switches to the previous emulated device preset when no
+   * target preset is available.
    */
   previousDevice: 'Previous device',
   /**
-   * @description Tooltip text and accessible label for the button in the device mode toolbar that switches to the next emulated device preset.
+   * @description Tooltip text and accessible label for the button in the device
+   * mode toolbar that switches to a specific previous emulated device preset.
+   * @example {iPhone SE} PH1
+   */
+  previousDeviceS: 'Previous device: {PH1}',
+  /**
+   * @description Tooltip text and accessible label for the button in the device
+   * mode toolbar that switches to the next emulated device preset when no
+   * target preset is available.
    */
   nextDevice: 'Next device',
+  /**
+   * @description Tooltip text and accessible label for the button in the device
+   * mode toolbar that switches to a specific next emulated device preset.
+   * @example {iPhone SE} PH1
+   */
+  nextDeviceS: 'Next device: {PH1}',
   /**
    * @description Title of the device pixel ratio selection item in the device mode toolbar.
    * @example {2.0} PH1
@@ -259,6 +275,15 @@ function getSelectableDeviceOptions(deviceModeOptions: DeviceModeOptions): Devic
   ];
 }
 
+function getAdjacentDeviceOption(selectableOptions: DeviceModeOption[], delta: -1|1): DeviceModeOption|null {
+  if (selectableOptions.length <= 1) {
+    return null;
+  }
+  const currentIndex = selectableOptions.findIndex(option => option.selected);
+  const startIndex = currentIndex === -1 ? 0 : currentIndex;
+  return selectableOptions[(startIndex + delta + selectableOptions.length) % selectableOptions.length];
+}
+
 export interface ViewInput {
   isResponsive: boolean;
   isFullHeight: boolean;
@@ -329,6 +354,15 @@ function createSizeInput(title: string, jslogContext: string, value: string|unde
 }
 
 export const DEFAULT_VIEW: View = (input, _output, target) => {
+  const selectableDeviceOptions = getSelectableDeviceOptions(input.deviceModeOptions);
+  const previousDeviceOption = getAdjacentDeviceOption(selectableDeviceOptions, -1);
+  const nextDeviceOption = getAdjacentDeviceOption(selectableDeviceOptions, 1);
+  const previousDeviceTitle = previousDeviceOption ?
+      i18nString(UIStrings.previousDeviceS, {PH1: previousDeviceOption.title}) :
+      i18nString(UIStrings.previousDevice);
+  const nextDeviceTitle = nextDeviceOption ? i18nString(UIStrings.nextDeviceS, {PH1: nextDeviceOption.title}) :
+                                             i18nString(UIStrings.nextDevice);
+
   // clang-format off
   render(html`
     <devtools-toolbar class="main-toolbar">
@@ -360,7 +394,7 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
                          variant: Buttons.Button.Variant.TOOLBAR,
                          size: Buttons.Button.Size.MICRO,
                          iconName: 'chevron-left',
-                         title: i18nString(UIStrings.previousDevice),
+                         title: previousDeviceTitle,
                          disabled: !input.hasDevicePresets,
                        } as Buttons.Button.ButtonData}
                        jslog=${VisualLogging.action('previous-device').track({click: true})}
@@ -371,7 +405,7 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
                          variant: Buttons.Button.Variant.TOOLBAR,
                          size: Buttons.Button.Size.MICRO,
                          iconName: 'chevron-right',
-                         title: i18nString(UIStrings.nextDevice),
+                         title: nextDeviceTitle,
                          disabled: !input.hasDevicePresets,
                        } as Buttons.Button.ButtonData}
                        jslog=${VisualLogging.action('next-device').track({click: true})}
@@ -931,13 +965,10 @@ export class DeviceModeToolbar extends UI.Widget.Widget {
     if (!this.model) {
       return;
     }
-    const selectableOptions = getSelectableDeviceOptions(this.#getDeviceModeOptions());
-    if (selectableOptions.length <= 1) {
+    const nextOption = getAdjacentDeviceOption(getSelectableDeviceOptions(this.#getDeviceModeOptions()), delta);
+    if (!nextOption) {
       return;
     }
-    const currentIndex = selectableOptions.findIndex(option => option.selected);
-    const startIndex = currentIndex === -1 ? 0 : currentIndex;
-    const nextOption = selectableOptions[(startIndex + delta + selectableOptions.length) % selectableOptions.length];
     if (nextOption.device === null) {
       this.#switchToResponsive();
     } else {

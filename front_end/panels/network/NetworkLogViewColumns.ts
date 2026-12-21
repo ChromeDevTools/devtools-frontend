@@ -188,6 +188,10 @@ export class NetworkLogViewColumns {
   private waterfallRequestsAreStale: boolean;
   private waterfallScrollerWidthIsStale: boolean;
   private readonly popupLinkifier: Components.Linkifier.Linkifier;
+  readonly #largeRowsListener: Common.EventTarget.EventDescriptor;
+  readonly #onThemeChange = (): void => {
+    this.scheduleRefresh();
+  };
   private calculatorsMap: Map<string, NetworkTimeCalculator.NetworkTimeCalculator>;
   private lastWheelTime: number;
   #dataGrid!: DataGrid.SortableDataGrid.SortableDataGrid<NetworkNode>;
@@ -212,7 +216,7 @@ export class NetworkLogViewColumns {
     this.persistentSettings = Common.Settings.Settings.instance().createSetting('network-log-columns', {});
 
     this.networkLogLargeRowsSetting = networkLogLargeRowsSetting;
-    this.networkLogLargeRowsSetting.addChangeListener(this.updateRowsSize, this);
+    this.#largeRowsListener = this.networkLogLargeRowsSetting.addChangeListener(this.updateRowsSize, this);
 
     this.eventDividers = new Map();
     this.eventDividersShown = false;
@@ -235,9 +239,15 @@ export class NetworkLogViewColumns {
     this.setupDataGrid();
     this.setupWaterfall();
 
-    ThemeSupport.ThemeSupport.instance().addEventListener(ThemeSupport.ThemeChangeEvent.eventName, () => {
-      this.scheduleRefresh();
-    });
+    ThemeSupport.ThemeSupport.instance().addEventListener(ThemeSupport.ThemeChangeEvent.eventName, this.#onThemeChange);
+  }
+
+  /** Removes the listeners on settings and on the theme. */
+  dispose(): void {
+    Common.EventTarget.removeEventListeners([this.#largeRowsListener]);
+    ThemeSupport.ThemeSupport.instance().removeEventListener(ThemeSupport.ThemeChangeEvent.eventName,
+                                                             this.#onThemeChange);
+    this.popupLinkifier.dispose();
   }
 
   private static convertToDataGridDescriptor(columnConfig: Descriptor): DataGrid.DataGrid.ColumnDescriptor {

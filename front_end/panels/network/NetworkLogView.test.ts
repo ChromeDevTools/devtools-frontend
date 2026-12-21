@@ -140,6 +140,16 @@ describe('NetworkLogView', () => {
     return {rootNode, filterBar, networkLogView};
   }
 
+  it('does not write the text filter setting after dispose', () => {
+    networkLogView = createNetworkLogView();
+    networkLogView.setTextFilterValue('stale');
+    const textFilterSetting = Common.Settings.Settings.instance().createSetting('network-text-filter', '');
+    textFilterSetting.set('fresh');
+    networkLogView.dispose();
+    Common.Settings.Settings.instance().createSetting('network-hide-data-url', false).set(true);
+    assert.strictEqual(textFilterSetting.get(), 'fresh');
+  });
+
   it('places the request-number column first when it is visible', () => {
     Common.Settings.Settings.instance().createSetting('network-log-columns', {}).set({
       'request-number': {visible: true},

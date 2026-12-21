@@ -777,8 +777,7 @@ export class NetworkPanel extends UI.Panel.Panel implements
 
   // Accessed in web_tests.
   get networkLogView(): NetworkLogView {
-    const el = this.contentElement.querySelector<UI.Widget.WidgetElement<NetworkLogView>>('#network-container');
-    const mounted = el?.getWidget();
+    const mounted = this.#mountedNetworkLogView();
     if (mounted) {
       return mounted;
     }
@@ -1167,6 +1166,23 @@ export class NetworkPanel extends UI.Panel.Panel implements
         this.contentElement,
     );
     this.#hasRenderedOnce = true;
+    this.#disposeFallbackNetworkLogView();
+  }
+
+  #mountedNetworkLogView(): NetworkLogView|null {
+    const el = this.contentElement.querySelector<UI.Widget.WidgetElement<NetworkLogView>>('#network-container');
+    return el?.getWidget() ?? null;
+  }
+
+  /** Stops the fallback network log view once the view has mounted the real one. */
+  #disposeFallbackNetworkLogView(): void {
+    if (!this.#fallbackNetworkLogView || !this.#mountedNetworkLogView()) {
+      return;
+    }
+    this.#fallbackNetworkLogView.removeEventListener(Events.RequestSelected, this.onRequestSelected, this);
+    this.#fallbackNetworkLogView.removeEventListener(Events.RequestActivated, this.#onRequestActivated, this);
+    this.#fallbackNetworkLogView.dispose();
+    this.#fallbackNetworkLogView = undefined;
   }
 
   override wasShown(): void {

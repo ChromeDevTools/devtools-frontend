@@ -1866,7 +1866,7 @@ describe('spinner', () => {
     renderElementIntoDOM(container);
 
     const computedStyle = window.getComputedStyle(spinner, '::before');
-    assert.strictEqual(computedStyle.clipPath, 'inset(0px calc(100% - 15px) calc(100% - 15px) 0px)');
+    assert.strictEqual(computedStyle.clipPath, 'inset(0px calc(50% - 2px) calc(50% - 2px) 0px)');
 
     const smallSpinnerWrapper = container.createChild('div');
     smallSpinnerWrapper.style.setProperty('--clip-size', '9px');

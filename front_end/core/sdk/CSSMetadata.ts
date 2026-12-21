@@ -52,6 +52,7 @@ export class CSSMetadata {
 
   constructor(properties: CSSPropertyDefinition[], aliasesFor: Map<string, string>) {
     this.#aliasesFor = aliasesFor;
+    const supportedProperties: CSSPropertyDefinition[] = [];
     for (let i = 0; i < properties.length; ++i) {
       const property = properties[i];
       const propertyName = property.name;
@@ -64,6 +65,7 @@ export class CSSMetadata {
       if (Boolean(runtimeFlagStatus) && runtimeFlagStatus !== 'stable') {
         continue;
       }
+      supportedProperties.push(property);
       this.#values.push(propertyName);
 
       if (property.inherited) {
@@ -72,12 +74,16 @@ export class CSSMetadata {
       if (property.svg) {
         this.#svgProperties.add(propertyName);
       }
+    }
+    this.#values.sort(CSSMetadata.#sortPrefixesAndCSSWideKeywordsToEnd);
+    this.#valuesSet = new Set(this.#values);
 
-      const longhands = properties[i].longhands;
-      if (longhands) {
+    for (const property of supportedProperties) {
+      const longhands = property.longhands?.filter(longhand => this.#valuesSet.has(longhand));
+      if (longhands && longhands.length > 0) {
+        const propertyName = property.name;
         this.#longhands.set(propertyName, longhands);
-        for (let j = 0; j < longhands.length; ++j) {
-          const longhandName = longhands[j];
+        for (const longhandName of longhands) {
           let shorthands = this.#shorthands.get(longhandName);
           if (!shorthands) {
             shorthands = [];
@@ -87,8 +93,6 @@ export class CSSMetadata {
         }
       }
     }
-    this.#values.sort(CSSMetadata.#sortPrefixesAndCSSWideKeywordsToEnd);
-    this.#valuesSet = new Set(this.#values);
 
     // Reads in auto-generated property names and #values from blink/public/renderer/core/css/css_properties.json5
     // treats _generatedPropertyValues as basis

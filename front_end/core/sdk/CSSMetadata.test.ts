@@ -63,4 +63,26 @@ describe('CSSMetadata', () => {
     assert.isTrue(cssMetadata.isColorAwareProperty('Border-Top-Color'));
     assert.isFalse(cssMetadata.isColorAwareProperty('WiDtH'));
   });
+
+  it('excludes descriptors and disabled properties from `all` longhands', () => {
+    const cssMetadata = SDK.CSSMetadata.cssMetadata();
+    const allLonghands = cssMetadata.getLonghands('all');
+    assert.exists(allLonghands);
+
+    const supportedProperties = new Set(cssMetadata.allProperties());
+    for (const longhand of allLonghands) {
+      assert.isTrue(supportedProperties.has(longhand), `all longhand "${longhand}" should be a supported property`);
+    }
+
+    // Descriptors (not properties) must be excluded.
+    for (const descriptor of ['src', 'unicode-range', 'syntax', 'inherits', 'base-palette', 'port', 'system']) {
+      assert.notInclude(allLonghands, descriptor);
+      assert.isNull(cssMetadata.getShorthands(descriptor));
+    }
+
+    // Regular properties and dual descriptor/properties must remain included.
+    for (const property of ['color', 'margin-top', 'font-family']) {
+      assert.include(allLonghands, property);
+    }
+  });
 });

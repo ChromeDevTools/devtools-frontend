@@ -3,14 +3,21 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
-import {renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
+import * as Protocol from '../../generated/protocol.js';
+import {
+  assertScreenshot,
+  doubleRaf,
+  renderElementIntoDOM,
+  setTestUniverseForWidgets,
+} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Elements from './elements.js';
@@ -32,8 +39,8 @@ describe('ElementStatePaneWidget', () => {
     target = createTarget();
   });
 
-  const assertExpectedPseudoClasses = async (
-      nodeName: string, expectedPseudoClasses: string[], formAssociated = false, attribute?: [string, string]) => {
+  const assertExpectedPseudoClasses = async (nodeName: string, expectedPseudoClasses: string[], formAssociated = false,
+                                             attribute?: [string, string]) => {
     view = new Elements.ElementStatePaneWidget.ElementStatePaneWidget();
 
     const model = target.model(SDK.DOMModel.DOMModel);
@@ -60,8 +67,8 @@ describe('ElementStatePaneWidget', () => {
     for (const pseudoClass of pseudoClasses) {
       const div = view.contentElement.querySelector(`#${pseudoClass}`);
       const shouldShow = expectedPseudoClasses.includes(pseudoClass);
-      assert.strictEqual(
-          Boolean(div), shouldShow, `Checkbox for ${pseudoClass} should be ${shouldShow ? 'shown' : 'hidden'}`);
+      assert.strictEqual(Boolean(div), shouldShow,
+                         `Checkbox for ${pseudoClass} should be ${shouldShow ? 'shown' : 'hidden'}`);
     }
   };
 
@@ -179,45 +186,42 @@ describe('ElementStatePaneWidget', () => {
           'placeholder-shown',
         ],
     );
-    await assertExpectedPseudoClasses(
-        'textarea',
-        [
-          'disabled',
-          'valid',
-          'invalid',
-          'user-valid',
-          'user-invalid',
-          'required',
-          'read-write',
-          'placeholder-shown',
-        ],
-        false, ['readonly', '']);
-    await assertExpectedPseudoClasses(
-        'textarea',
-        [
-          'enabled',
-          'valid',
-          'invalid',
-          'user-valid',
-          'user-invalid',
-          'required',
-          'read-write',
-          'placeholder-shown',
-        ],
-        false, ['disabled', '']);
-    await assertExpectedPseudoClasses(
-        'textarea',
-        [
-          'disabled',
-          'valid',
-          'invalid',
-          'user-valid',
-          'user-invalid',
-          'optional',
-          'read-only',
-          'placeholder-shown',
-        ],
-        false, ['required', '']);
+    await assertExpectedPseudoClasses('textarea',
+                                      [
+                                        'disabled',
+                                        'valid',
+                                        'invalid',
+                                        'user-valid',
+                                        'user-invalid',
+                                        'required',
+                                        'read-write',
+                                        'placeholder-shown',
+                                      ],
+                                      false, ['readonly', '']);
+    await assertExpectedPseudoClasses('textarea',
+                                      [
+                                        'enabled',
+                                        'valid',
+                                        'invalid',
+                                        'user-valid',
+                                        'user-invalid',
+                                        'required',
+                                        'read-write',
+                                        'placeholder-shown',
+                                      ],
+                                      false, ['disabled', '']);
+    await assertExpectedPseudoClasses('textarea',
+                                      [
+                                        'disabled',
+                                        'valid',
+                                        'invalid',
+                                        'user-valid',
+                                        'user-invalid',
+                                        'optional',
+                                        'read-only',
+                                        'placeholder-shown',
+                                      ],
+                                      false, ['required', '']);
   });
 
   it('Shows the specific pseudo-classes for select', async () => {
@@ -415,6 +419,108 @@ describe('ElementStatePaneWidget', () => {
 
       await UI.Widget.Widget.allUpdatesComplete;
       assert.isNotNull(findElementStatePane());
+    });
+  });
+
+  describe('HoverToggleWidget', () => {
+    let widget: Elements.ElementStatePaneWidget.HoverToggleWidget|null = null;
+
+    afterEach(() => {
+      widget?.detach();
+      widget = null;
+      UI.Context.Context.instance().setFlavor(SDK.DOMModel.DOMNode, null);
+    });
+
+    function createSelectedElementNode(options?: {pseudoType?: Protocol.DOM.PseudoType}): SDK.DOMModel.DOMNode {
+      const model = target.model(SDK.DOMModel.DOMModel);
+      assert.exists(model);
+      const node = SDK.DOMModel.DOMNode.create(model, null, false, {
+        nodeId: 1 as Protocol.DOM.NodeId,
+        backendNodeId: 1 as Protocol.DOM.BackendNodeId,
+        nodeType: Node.ELEMENT_NODE,
+        nodeName: 'DIV',
+        localName: 'div',
+        nodeValue: '',
+        pseudoType: options?.pseudoType,
+      });
+      UI.Context.Context.instance().setFlavor(SDK.DOMModel.DOMNode, node);
+      return node;
+    }
+
+    async function mountHoverWidget() {
+      const view = createViewFunctionStub(Elements.ElementStatePaneWidget.HoverToggleWidget);
+      widget = new Elements.ElementStatePaneWidget.HoverToggleWidget(undefined, view);
+      renderElementIntoDOM(widget);
+      const input = await view.nextInput;
+      return {view, input};
+    }
+
+    it('toggles :hover forced pseudo-state on click', async () => {
+      const node = createSelectedElementNode();
+      const cssModel = node.domModel().cssModel();
+      const forceSpy = sinon.spy(cssModel, 'forcePseudoState');
+      const {view, input} = await mountHoverWidget();
+
+      assert.isTrue(input.enabled);
+      assert.isFalse(input.toggled);
+
+      input.onToggle();
+      const toggledInput = await view.nextInput;
+      sinon.assert.calledOnceWithExactly(forceSpy, node, 'hover', true);
+      assert.isTrue(toggledInput.toggled);
+
+      toggledInput.onToggle();
+      const untoggledInput = await view.nextInput;
+      sinon.assert.calledWithExactly(forceSpy.secondCall, node, 'hover', false);
+      assert.isFalse(untoggledInput.toggled);
+    });
+
+    it('stays in sync with external PseudoStateForced events', async () => {
+      const node = createSelectedElementNode();
+      const cssModel = node.domModel().cssModel();
+      const {view, input} = await mountHoverWidget();
+      assert.isFalse(input.toggled);
+
+      cssModel.forcePseudoState(node, 'hover', true);
+      assert.isTrue((await view.nextInput).toggled);
+
+      cssModel.forcePseudoState(node, 'hover', false);
+      assert.isFalse((await view.nextInput).toggled);
+    });
+
+    it('disables the button when no node or a pseudo-element is selected', async () => {
+      UI.Context.Context.instance().setFlavor(SDK.DOMModel.DOMNode, null);
+      const {view, input} = await mountHoverWidget();
+      assert.isFalse(input.enabled);
+
+      createSelectedElementNode({pseudoType: Protocol.DOM.PseudoType.Before});
+      assert.isFalse((await view.nextInput).enabled);
+    });
+
+    it('renders untoggled, toggled, and disabled :hover toolbar buttons next to :hov screenshot', async () => {
+      const container = document.createElement('div');
+      container.style.display = 'flex';
+      container.style.flexDirection = 'column';
+      container.style.gap = '4px';
+      container.style.padding = '8px';
+
+      for (const {enabled, toggled} of [{enabled: true, toggled: false},
+                                        {enabled: true, toggled: true},
+                                        {enabled: false, toggled: false},
+      ]) {
+        const toolbar = document.createElement('devtools-toolbar');
+        toolbar.appendToolbarItem(new UI.Toolbar.ToolbarToggle('Toggle Element State', 'hover'));
+        const hoverHost = document.createElement('devtools-widget');
+        Elements.ElementStatePaneWidget.HOVER_TOGGLE_DEFAULT_VIEW({enabled, toggled, onToggle: () => {}}, undefined,
+                                                                  hoverHost);
+        toolbar.appendToolbarItem(new UI.Toolbar.ToolbarItem(hoverHost));
+        container.appendChild(toolbar);
+      }
+
+      renderElementIntoDOM(container, {includeCommonStyles: true, width: 220, height: 120});
+      await doubleRaf();
+
+      await assertScreenshot('elements/hover_toggle_toolbar_button.png');
     });
   });
 });

@@ -124,6 +124,7 @@ export function veImpressionForElementsPanel(options?: {dockable?: boolean, expe
         ]),
       ])]),
       veImpression('ToggleSubpane', 'element-states'),
+      veImpression('Toggle', 'toggle-hover-state'),
       veImpression('ToggleSubpane', 'elements-classes'),
       veImpression('Action', 'elements.new-style-rule'),
       veImpression('DropDown', 'rendering-emulations'),
@@ -168,11 +169,10 @@ export async function expectVeEvents(devToolsPage: DevToolsPage, expectedEvents:
                                      asyncScope: AsyncScope = new AsyncScope()): Promise<void> {
   collapseConsecutiveImpressions(expectedEvents);
   prependRoot(expectedEvents, root);
-  await asyncScope.exec(
-      () => devToolsPage.evaluate(
-          // @ts-expect-error
-          async expectedEvents => await globalThis.expectVeEvents(expectedEvents), expectedEvents),
-      `Waiting for VE events: ${JSON.stringify(expectedEvents)}`);
+  await asyncScope.exec(() => devToolsPage.evaluate(
+                            // @ts-expect-error
+                            async expectedEvents => await globalThis.expectVeEvents(expectedEvents), expectedEvents),
+                        `Waiting for VE events: ${JSON.stringify(expectedEvents)}`);
 }
 
 function collapseConsecutiveImpressions(events: TestLogEntry[]) {

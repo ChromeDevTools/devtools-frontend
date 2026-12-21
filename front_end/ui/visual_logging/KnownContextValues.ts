@@ -4777,6 +4777,7 @@ export const knownContextValues: Set<string> = new Set([
   'title',
   'toggle-accessibility-tree',
   'toggle-drawer-orientation',
+  'toggle-hover-state',
   'toggle-property-and-continue-editing',
   'toggle-recording',
   'toggle-similar-issues',

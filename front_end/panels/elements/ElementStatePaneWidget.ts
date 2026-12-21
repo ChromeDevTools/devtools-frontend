@@ -29,6 +29,10 @@ const UIStrings = {
    */
   toggleElementState: 'Toggle element state',
   /**
+   * @description Tooltip text and accessible label for the toolbar button in the Styles tab of the Elements panel that directly toggles the forced `:hover` CSS pseudo-class on the selected element.
+   */
+  toggleHoverState: 'Toggle `:hover` state',
+  /**
    * @description The name of a checkbox setting in the force element state section of the Styles tab in the Elements panel. This setting
    * emulates/pretends that the webpage is focused.
    */
@@ -180,12 +184,12 @@ export class ElementStatePaneWidget extends UI.Widget.Widget {
     this.#states.set(SpecificPseudoStates.LINK, {state: SpecificPseudoStates.LINK, type: 'specific'});
     this.#states.set(SpecificPseudoStates.CHECKED, {state: SpecificPseudoStates.CHECKED, type: 'specific'});
     this.#states.set(SpecificPseudoStates.INDETERMINATE, {state: SpecificPseudoStates.INDETERMINATE, type: 'specific'});
-    this.#states.set(
-        SpecificPseudoStates.PLACEHOLDER_SHOWN, {state: SpecificPseudoStates.PLACEHOLDER_SHOWN, type: 'specific'});
+    this.#states.set(SpecificPseudoStates.PLACEHOLDER_SHOWN,
+                     {state: SpecificPseudoStates.PLACEHOLDER_SHOWN, type: 'specific'});
     this.#states.set(SpecificPseudoStates.AUTOFILL, {state: SpecificPseudoStates.AUTOFILL, type: 'specific'});
     this.#states.set(SpecificPseudoStates.OPEN, {state: SpecificPseudoStates.OPEN, type: 'specific'});
-    this.#states.set(
-        SpecificPseudoStates.TARGET_CURRENT, {state: SpecificPseudoStates.TARGET_CURRENT, type: 'specific'});
+    this.#states.set(SpecificPseudoStates.TARGET_CURRENT,
+                     {state: SpecificPseudoStates.TARGET_CURRENT, type: 'specific'});
     this.#states.set(SpecificPseudoStates.BUFFERING, {state: SpecificPseudoStates.BUFFERING, type: 'specific'});
     this.#states.set(SpecificPseudoStates.STALLED, {state: SpecificPseudoStates.STALLED, type: 'specific'});
 
@@ -442,5 +446,119 @@ export class ButtonProvider implements UI.Toolbar.Provider {
   }
   item(): UI.Toolbar.ToolbarToggle {
     return this.#button;
+  }
+}
+
+export interface HoverToggleViewInput {
+  enabled: boolean;
+  toggled: boolean;
+  onToggle: () => void;
+}
+
+export type HoverToggleView = (input: HoverToggleViewInput, output: undefined, target: HTMLElement) => void;
+
+export const HOVER_TOGGLE_DEFAULT_VIEW: HoverToggleView = (input, _output, target) => {
+  // clang-format off
+  render(html`
+    <devtools-button
+      .variant=${input.toggled ? Buttons.Button.Variant.TONAL : Buttons.Button.Variant.OUTLINED}
+      .size=${Buttons.Button.Size.SMALL}
+      .reducedFocusRing=${true}
+      .toggled=${input.toggled}
+      .toggleOnClick=${false}
+      .disabled=${!input.enabled}
+      .title=${i18nString(UIStrings.toggleHoverState)}
+      .accessibleLabel=${i18nString(UIStrings.toggleHoverState)}
+      jslog=${VisualLogging.toggle('toggle-hover-state').track({click: true})}
+      @click=${input.onToggle}>${i18n.i18n.lockedString(':hover')}</devtools-button>
+  `, target, {container: {classes: ['flex-none']}});
+  // clang-format on
+};
+
+export class HoverToggleWidget extends UI.Widget.Widget {
+  readonly #view: HoverToggleView;
+  #cssModel: SDK.CSSModel.CSSModel|null = null;
+
+  constructor(element?: HTMLElement, view: HoverToggleView = HOVER_TOGGLE_DEFAULT_VIEW) {
+    super(element);
+    this.#view = view;
+  }
+
+  override wasShown(): void {
+    super.wasShown();
+    UI.Context.Context.instance().addFlavorChangeListener(SDK.DOMModel.DOMNode, this.requestUpdate, this);
+    this.requestUpdate();
+  }
+
+  override willHide(): void {
+    super.willHide();
+    UI.Context.Context.instance().removeFlavorChangeListener(SDK.DOMModel.DOMNode, this.requestUpdate, this);
+    this.#updateModel(null);
+  }
+
+  #selectedElementNode(): SDK.DOMModel.DOMNode|null {
+    const node = UI.Context.Context.instance().flavor(SDK.DOMModel.DOMNode);
+    return node ? node.enclosingElementOrSelf() : null;
+  }
+
+  #updateModel(cssModel: SDK.CSSModel.CSSModel|null): void {
+    if (this.#cssModel === cssModel) {
+      return;
+    }
+    if (this.#cssModel) {
+      this.#cssModel.removeEventListener(SDK.CSSModel.Events.PseudoStateForced, this.requestUpdate, this);
+    }
+    this.#cssModel = cssModel;
+    if (this.#cssModel) {
+      this.#cssModel.addEventListener(SDK.CSSModel.Events.PseudoStateForced, this.requestUpdate, this);
+    }
+  }
+
+  #onToggle(): void {
+    const node = this.#selectedElementNode();
+    if (!node || node.pseudoType()) {
+      return;
+    }
+    const cssModel = node.domModel().cssModel();
+    const isHoverForced = Boolean(cssModel.pseudoState(node)?.includes('hover'));
+    cssModel.forcePseudoState(node, 'hover', !isHoverForced);
+  }
+
+  override performUpdate(): void {
+    const node = this.#selectedElementNode();
+    this.#updateModel(node ? node.domModel().cssModel() : null);
+    const enabled = Boolean(node && !node.pseudoType());
+    const toggled = Boolean(enabled && node?.domModel().cssModel().pseudoState(node)?.includes('hover'));
+    this.#view({
+      enabled,
+      toggled,
+      onToggle: this.#onToggle.bind(this),
+    },
+               undefined, this.contentElement);
+  }
+}
+
+let hoverToggleButtonProviderInstance: HoverToggleButtonProvider|undefined;
+export class HoverToggleButtonProvider implements UI.Toolbar.Provider {
+  readonly #toolbarItem: UI.Toolbar.ToolbarItem;
+
+  private constructor() {
+    const widgetElement = document.createElement('devtools-widget') as UI.Widget.WidgetElement<HoverToggleWidget>;
+    new HoverToggleWidget(widgetElement);
+    this.#toolbarItem = new UI.Toolbar.ToolbarItem(widgetElement);
+  }
+
+  static instance(opts: {
+    forceNew: boolean|null,
+  } = {forceNew: null}): HoverToggleButtonProvider {
+    const {forceNew} = opts;
+    if (!hoverToggleButtonProviderInstance || forceNew) {
+      hoverToggleButtonProviderInstance = new HoverToggleButtonProvider();
+    }
+    return hoverToggleButtonProviderInstance;
+  }
+
+  item(): UI.Toolbar.ToolbarItem {
+    return this.#toolbarItem;
   }
 }

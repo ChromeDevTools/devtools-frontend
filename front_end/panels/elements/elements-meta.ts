@@ -717,9 +717,18 @@ UI.Toolbar.registerToolbarItem({
 UI.Toolbar.registerToolbarItem({
   async loadItem() {
     const Elements = await loadElementsModule();
-    return Elements.ClassesPaneWidget.ButtonProvider.instance();
+    return Elements.ElementStatePaneWidget.HoverToggleButtonProvider.instance();
   },
   order: 3,
+  location: UI.Toolbar.ToolbarItemLocation.STYLES_SIDEBARPANE_TOOLBAR,
+});
+
+UI.Toolbar.registerToolbarItem({
+  async loadItem() {
+    const Elements = await loadElementsModule();
+    return Elements.ClassesPaneWidget.ButtonProvider.instance();
+  },
+  order: 4,
   location: UI.Toolbar.ToolbarItemLocation.STYLES_SIDEBARPANE_TOOLBAR,
 });
 

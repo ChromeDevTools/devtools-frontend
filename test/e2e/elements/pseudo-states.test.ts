@@ -49,6 +49,30 @@ describe('The Elements tab', function() {
     assert.strictEqual(displayComputedStyle, 'inline');
   });
 
+  it('can toggle :hover state in one click from the Styles toolbar without opening :hov',
+     async ({devToolsPage, inspectedPage}) => {
+       await inspectedPage.goToResource('elements/hover.html');
+
+       await waitForElementsStyleSection(devToolsPage, '<body');
+
+       await waitForSelectedNodeToBeExpanded(devToolsPage);
+       await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"hover"');
+       await waitForContentOfSelectedElementsNode(devToolsPage, '<div id=\u200B"hover">\u200B…\u200B</div>\u200B');
+
+       await devToolsPage.click('[aria-label="Toggle :hover state"]');
+       await devToolsPage.waitForNone('.styles-element-state-pane');
+       await assertGutterDecorationForDomNodeExists(devToolsPage);
+       await waitForDomNodeToBeVisible(inspectedPage, TARGET_SHOWN_ON_HOVER_SELECTOR);
+
+       const forcedDisplay =
+           await getComputedStylesForDomNode(inspectedPage, TARGET_SHOWN_ON_HOVER_SELECTOR, 'display');
+       assert.strictEqual(forcedDisplay, 'inline');
+
+       await devToolsPage.click('[aria-label="Toggle :hover state"]');
+       await devToolsPage.waitForNone('.styles-element-state-pane');
+       await waitForDomNodeToBeHidden(inspectedPage, TARGET_SHOWN_ON_HOVER_SELECTOR);
+     });
+
   it('can force :target state for selected DOM node', async ({devToolsPage, inspectedPage}) => {
     await inspectedPage.goToResource('elements/target.html');
 

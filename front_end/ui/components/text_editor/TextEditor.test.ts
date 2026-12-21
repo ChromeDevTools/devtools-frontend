@@ -151,6 +151,29 @@ describe('TextEditor', () => {
       assert.isNotEmpty(added);
       assert.sameMembers(themeListenersOf(removeSpy), added);
     });
+
+    it('removes listeners and preserves state on dispose without creating an editor view', () => {
+      const themeSupport = ThemeSupport.ThemeSupport.instance();
+      const addThemeSpy = sinon.spy(themeSupport, 'addEventListener');
+      const removeThemeSpy = sinon.spy(themeSupport, 'removeEventListener');
+      const themeListenersOf = (spy: typeof addThemeSpy|typeof removeThemeSpy) =>
+          spy.getCalls()
+              .filter(call => call.args[0] === ThemeSupport.ThemeChangeEvent.eventName)
+              .map(call => call.args[1]);
+      const editor = new TextEditor.TextEditor.TextEditor(makeState('hello'));
+
+      editor.dispose();
+      assert.isEmpty(themeListenersOf(addThemeSpy));
+
+      editor.editor.dispatch({changes: {from: 5, insert: ' world'}});
+      editor.dispose();
+      editor.dispose();
+
+      const added = themeListenersOf(addThemeSpy);
+      assert.isNotEmpty(added);
+      assert.sameMembers(themeListenersOf(removeThemeSpy), added);
+      assert.strictEqual(editor.state.doc.toString(), 'hello world');
+    });
   });
 
   describe('configuration', () => {

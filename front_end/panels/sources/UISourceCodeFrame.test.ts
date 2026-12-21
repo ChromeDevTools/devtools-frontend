@@ -14,6 +14,7 @@ import * as Breakpoints from '../../models/breakpoints/breakpoints.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {expectCall} from '../../testing/ExpectStubCall.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
@@ -146,6 +147,34 @@ describe('UISourceCodeFrame', () => {
     const added = listenersOf(addSpy);
     assert.isNotEmpty(added);
     assert.sameDeepMembers(listenersOf(removeSpy), added);
+  });
+
+  it('does not leak window resize listeners when disposing a detached frame', async () => {
+    setup();
+    const {uiSourceCode} = createFileSystemUISourceCode({
+      url: urlString`file:///path/to/detached.ts`,
+      mimeType: 'text/typescript',
+      content: 'const a = 1;',
+    });
+    const addSpy = sinon.spy(window, 'addEventListener');
+    const removeSpy = sinon.spy(window, 'removeEventListener');
+    const resizeListenersOf = (spy: typeof addSpy|typeof removeSpy) =>
+        spy.getCalls().filter(call => call.args[0] === 'resize').map(call => call.args[1]);
+
+    const frame = new UISourceCodeFrame(uiSourceCode);
+    const setContentStub = sinon.stub(frame, 'setContent');
+    renderElementIntoDOM(frame);
+    await expectCall(setContentStub);
+    frame.detach();
+
+    const addedBeforeDispose = resizeListenersOf(addSpy);
+    assert.isNotEmpty(addedBeforeDispose);
+    assert.sameMembers(resizeListenersOf(removeSpy), addedBeforeDispose);
+
+    frame.dispose();
+
+    assert.strictEqual(resizeListenersOf(addSpy).length, addedBeforeDispose.length);
+    assert.sameMembers(resizeListenersOf(removeSpy), resizeListenersOf(addSpy));
   });
 
   describe('plugin toolbar items', () => {

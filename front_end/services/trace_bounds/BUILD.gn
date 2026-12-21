@@ -30,3 +30,12 @@ ts_library("unittests") {
     "../../models/trace:bundle",
   ]
 }
+
+devtools_property_test_module("property_unittests") {
+  sources = [ "TraceBounds.property.test.ts" ]
+
+  ts_deps = [
+    ":bundle",
+    "../../models/trace:bundle",
+  ]
+}

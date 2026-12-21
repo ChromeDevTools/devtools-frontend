@@ -308,7 +308,10 @@ group("foundation_unittests") {
 
 group("property_unittests") {
   testonly = true
-  deps = [ "core/common:property_unittests" ]
+  deps = [
+    "core/common:property_unittests",
+    "services/trace_bounds:property_unittests",
+  ]
 }
 
 group("api_tests") {

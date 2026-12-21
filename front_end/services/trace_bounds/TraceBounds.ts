@@ -143,7 +143,9 @@ export class BoundsManager extends EventTarget {
   }
 
   /**
-   * Updates the visible part of the trace that the user can see.
+   * Updates the visible part of the trace that the user can see. A window that
+   * is non-finite or narrower than 1 ms after it is constrained to the minimap
+   * bounds is ignored.
    * @param options.ignoreMiniMapBounds by default the visible window will be
    * bound by the minimap bounds. If you set this to `true` then the timeline
    * visible window will not be constrained by the minimap bounds. Be careful
@@ -165,30 +167,24 @@ export class BoundsManager extends EventTarget {
           'TraceBounds.setTimelineVisibleWindow could not set bounds because there is no existing trace window set.');
       return;
     }
-    const existingWindow = this.#currentState.timelineTraceWindow;
-    if (newWindow.range < 1_000) {
+    const {minimapTraceBounds, timelineTraceWindow: existingWindow} = this.#currentState;
+    let {min, max} = newWindow;
+    if (!options.ignoreMiniMapBounds) {
+      // Ensure that the setTimelineVisibleWindow can never go outside the bounds of the minimap bounds.
+      min = Trace.Types.Timing.Micro(Math.max(minimapTraceBounds.min, min));
+      max = Trace.Types.Timing.Micro(Math.min(minimapTraceBounds.max, max));
+    }
+    if (!Number.isFinite(min) || !Number.isFinite(max) || max - min < 1_000) {
       // Minimum timeline visible window range is 1 millisecond.
       return;
     }
 
-    if (newWindow.min === existingWindow.min && newWindow.max === existingWindow.max) {
+    if (min === existingWindow.min && max === existingWindow.max) {
       // New bounds are identical to the old ones so no action required.
       return;
     }
 
-    if (!options.ignoreMiniMapBounds) {
-      // Ensure that the setTimelineVisibleWindow can never go outside the bounds of the minimap bounds.
-      newWindow.min = Trace.Types.Timing.Micro(Math.max(this.#currentState.minimapTraceBounds.min, newWindow.min));
-      newWindow.max = Trace.Types.Timing.Micro(Math.min(this.#currentState.minimapTraceBounds.max, newWindow.max));
-    }
-
-    if (newWindow.min === existingWindow.min && newWindow.max === existingWindow.max) {
-      // If, after we adjust for the minimap bounds, the new window matches the
-      // old one, we can exit as no action is required.
-      return;
-    }
-
-    this.#currentState.timelineTraceWindow = newWindow;
+    this.#currentState.timelineTraceWindow = Trace.Helpers.Timing.traceWindowFromMicroSeconds(min, max);
     this.dispatchEvent(
         new StateChangedEvent(this.state() as State, 'VISIBLE_WINDOW', {shouldAnimate: options.shouldAnimate}));
   }

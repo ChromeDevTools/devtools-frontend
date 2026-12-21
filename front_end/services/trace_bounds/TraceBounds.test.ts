@@ -3,22 +3,26 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {describe, it} from 'mocha';
+import {afterEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Trace from '../../models/trace/trace.js';
 
 import * as TraceBounds from './trace_bounds.js';
 
-const baseTraceWindow: Trace.Types.Timing.TraceWindowMicro = {
-  min: Trace.Types.Timing.Micro(0),
-  max: Trace.Types.Timing.Micro(10_000),
-  range: Trace.Types.Timing.Micro(10_000),
-};
+function milliWindow(min: number, max: number): Trace.Types.Timing.TraceWindowMicro {
+  return Trace.Helpers.Timing.traceWindowFromMilliSeconds(Trace.Types.Timing.Milli(min), Trace.Types.Timing.Milli(max));
+}
+
+const baseTraceWindow = milliWindow(0, 10);
 const baseTraceWindowMilli: Trace.Types.Timing.TraceWindowMilli =
     Trace.Helpers.Timing.traceWindowMilliSeconds(baseTraceWindow);
 
 describe('TraceBounds', () => {
+  afterEach(() => {
+    TraceBounds.TraceBounds.BoundsManager.removeInstance();
+  });
+
   it('is initialized with the entire trace window and sets the state accordingly', async () => {
     const manager =
         TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true}).resetWithNewBounds(baseTraceWindow);
@@ -66,11 +70,7 @@ describe('TraceBounds', () => {
     const onStateChange = sinon.spy();
     manager.addEventListener(TraceBounds.TraceBounds.StateChangedEvent.eventName, onStateChange);
 
-    const newBounds = {
-      min: Trace.Types.Timing.Micro(1_000),
-      max: Trace.Types.Timing.Micro(5_000),
-      range: Trace.Types.Timing.Micro(4_000),
-    };
+    const newBounds = milliWindow(1, 5);
     const newBoundsMilli = Trace.Helpers.Timing.traceWindowMilliSeconds(newBounds);
     manager.resetWithNewBounds(newBounds);
 
@@ -97,13 +97,7 @@ describe('TraceBounds', () => {
     const onStateChange = sinon.spy();
     manager.addEventListener(TraceBounds.TraceBounds.StateChangedEvent.eventName, onStateChange);
 
-    const newVisibleWindow = {
-      min: Trace.Types.Timing.Micro(10_000),
-      max: Trace.Types.Timing.Micro(20_000),
-      range: Trace.Types.Timing.Micro(10_000),
-    };
-
-    manager.setTimelineVisibleWindow(newVisibleWindow);
+    manager.setTimelineVisibleWindow(milliWindow(2, 8));
 
     sinon.assert.callCount(onStateChange, 1);
     const dataFromEvent = onStateChange.firstCall.args[0] as TraceBounds.TraceBounds.StateChangedEvent;
@@ -111,29 +105,76 @@ describe('TraceBounds', () => {
     assert.deepEqual(dataFromEvent.state.micro, {
       entireTraceBounds: baseTraceWindow,
       minimapTraceBounds: baseTraceWindow,
-      timelineTraceWindow: newVisibleWindow,
+      timelineTraceWindow: milliWindow(2, 8),
     });
   });
 
-  it('does not update or dispatch if the range of the new trace window is less than 1ms', async () => {
+  it('constrains the visible window to the minimap bounds', async () => {
+    const manager =
+        TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true}).resetWithNewBounds(baseTraceWindow);
+
+    manager.setTimelineVisibleWindow(milliWindow(5, 20));
+
+    assert.deepEqual(manager.state()?.micro.timelineTraceWindow, milliWindow(5, 10));
+  });
+
+  it('does not constrain the visible window to the minimap bounds when ignoreMiniMapBounds is set', async () => {
+    const manager =
+        TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true}).resetWithNewBounds(baseTraceWindow);
+    manager.setMiniMapBounds(milliWindow(4, 6));
+
+    manager.setTimelineVisibleWindow(milliWindow(1, 9), {ignoreMiniMapBounds: true});
+
+    assert.deepEqual(manager.state()?.micro.timelineTraceWindow, milliWindow(1, 9));
+  });
+
+  it('does not modify the window it is given', async () => {
+    const manager =
+        TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true}).resetWithNewBounds(baseTraceWindow);
+    const newVisibleWindow = milliWindow(5, 20);
+
+    manager.setTimelineVisibleWindow(newVisibleWindow);
+
+    assert.deepEqual(newVisibleWindow, milliWindow(5, 20));
+  });
+
+  it('ignores a visible window that is narrower than 1ms inside the minimap bounds', async () => {
     const manager =
         TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true}).resetWithNewBounds(baseTraceWindow);
     const onStateChange = sinon.spy();
     manager.addEventListener(TraceBounds.TraceBounds.StateChangedEvent.eventName, onStateChange);
 
-    const newVisibleWindow = {
-      min: Trace.Types.Timing.Micro(10_000),
-      max: Trace.Types.Timing.Micro(10_500),
-      range: Trace.Types.Timing.Micro(500),
-    };
-
-    manager.setTimelineVisibleWindow(newVisibleWindow);
+    manager.setTimelineVisibleWindow(milliWindow(9.5, 20));
     sinon.assert.callCount(onStateChange, 0);
     assert.deepEqual(manager.state()?.micro, {
       entireTraceBounds: baseTraceWindow,
       minimapTraceBounds: baseTraceWindow,
       timelineTraceWindow: baseTraceWindow,
     });
+  });
+
+  it('ignores a visible window with NaN bounds', async () => {
+    const manager =
+        TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true}).resetWithNewBounds(baseTraceWindow);
+    const onStateChange = sinon.spy();
+    manager.addEventListener(TraceBounds.TraceBounds.StateChangedEvent.eventName, onStateChange);
+
+    manager.setTimelineVisibleWindow(milliWindow(NaN, 5));
+
+    sinon.assert.callCount(onStateChange, 0);
+    assert.deepEqual(manager.state()?.micro.timelineTraceWindow, baseTraceWindow);
+  });
+
+  it('ignores a visible window with infinite bounds when ignoreMiniMapBounds is set', async () => {
+    const manager =
+        TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true}).resetWithNewBounds(baseTraceWindow);
+    const onStateChange = sinon.spy();
+    manager.addEventListener(TraceBounds.TraceBounds.StateChangedEvent.eventName, onStateChange);
+
+    manager.setTimelineVisibleWindow(milliWindow(0, Infinity), {ignoreMiniMapBounds: true});
+
+    sinon.assert.callCount(onStateChange, 0);
+    assert.deepEqual(manager.state()?.micro.timelineTraceWindow, baseTraceWindow);
   });
 
   it('does not update or dispatch if the range of the new minimap bounds is less than 1ms', async () => {

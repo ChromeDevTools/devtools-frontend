@@ -5,7 +5,7 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import * as IssuesManager from '../../../models/issues_manager/issues_manager.js';
+import type * as IssuesManager from '../../../models/issues_manager/issues_manager.js';
 import {
   assertElements,
   renderElementIntoDOM,
@@ -182,43 +182,6 @@ describe('IssueCounter', () => {
         const iconNames = icons.map(c => 'iconName' in c.iconData ? c.iconData.iconName : undefined);
         assert.deepEqual(iconNames, ['issue-cross-filled', 'issue-exclamation-filled', 'issue-text-filled']);
       }
-    });
-  });
-
-  describe('in compact mode', () => {
-    it('renders correctly', () => {
-      const issuesManager = new MockIssuesManager([]);
-      const {shadowRoot} = renderIssueCounter({
-        issuesManager: issuesManager as unknown as IssuesManager.IssuesManager.IssuesManager,
-        throttlerTimeout: 0,
-        compact: true,
-      });
-
-      const icons = extractIconGroups(shadowRoot);
-      assert.lengthOf(icons, 1);
-      assert.deepEqual(icons.map(c => c.label), [null]);
-      const iconNames = icons.map(c => 'iconName' in c.iconData ? c.iconData.iconName : undefined);
-      assert.deepEqual(iconNames, ['issue-cross-filled']);
-    });
-
-    it('renders correctly with only improvement issues', () => {
-      const issuesManager = new MockIssuesManager([]);
-      issuesManager.setNumberOfIssues(new Map([
-        [IssuesManager.Issue.IssueKind.IMPROVEMENT, 3],
-        [IssuesManager.Issue.IssueKind.BREAKING_CHANGE, 0],
-        [IssuesManager.Issue.IssueKind.PAGE_ERROR, 0],
-      ]));
-      const {shadowRoot} = renderIssueCounter({
-        issuesManager: issuesManager as unknown as IssuesManager.IssuesManager.IssuesManager,
-        throttlerTimeout: 0,
-        compact: true,
-      });
-
-      const icons = extractIconGroups(shadowRoot);
-      assert.lengthOf(icons, 1);
-      assert.deepEqual(icons.map(c => c.label), [null]);
-      const iconNames = icons.map(c => 'iconName' in c.iconData ? c.iconData.iconName : undefined);
-      assert.deepEqual(iconNames, ['issue-text-filled']);
     });
   });
 });

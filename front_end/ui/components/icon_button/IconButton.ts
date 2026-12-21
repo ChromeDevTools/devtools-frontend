@@ -25,14 +25,12 @@ export interface IconButtonData {
   leadingText?: string;
   trailingText?: string;
   accessibleName?: string;
-  compact?: boolean;
 }
 
 export class IconButton extends HTMLElement {
   readonly #shadow = this.attachShadow({mode: 'open', delegatesFocus: true});
   #clickHandler?: () => void;
   #groups: IconWithTextData[] = [];
-  #compact = false;
   #leadingText = '';
   #trailingText = '';
   #accessibleName?: string;
@@ -43,7 +41,6 @@ export class IconButton extends HTMLElement {
     this.#trailingText = data.trailingText ?? '';
     this.#leadingText = data.leadingText ?? '';
     this.#accessibleName = data.accessibleName;
-    this.#compact = Boolean(data.compact);
     this.#render();
   }
 
@@ -54,7 +51,6 @@ export class IconButton extends HTMLElement {
       clickHandler: this.#clickHandler,
       leadingText: this.#leadingText,
       trailingText: this.#trailingText,
-      compact: this.#compact,
     };
   }
 
@@ -69,25 +65,22 @@ export class IconButton extends HTMLElement {
     const buttonClasses = Lit.Directives.classMap({
       'icon-button': true,
       'with-click-handler': Boolean(this.#clickHandler),
-      compact: this.#compact,
     });
-    const filteredGroups = this.#groups.filter(counter => counter.text !== undefined)
-                               .filter((_, index) => this.#compact ? index === 0 : true);
+    const filteredGroups = this.#groups.filter(counter => counter.text !== undefined);
     // Disabled until https://crbug.com/1079231 is fixed.
     // clang-format off
     Lit.render(html`
       <style>${iconButtonStyles}</style>
       <button class=${buttonClasses} @click=${this.#onClickHandler} aria-label=${Lit.Directives.ifDefined(this.#accessibleName)}>
-      ${(!this.#compact && this.#leadingText) ? html`<span class="icon-button-title">${this.#leadingText}</span>` : Lit.nothing}
+      ${this.#leadingText ? html`<span class="icon-button-title">${this.#leadingText}</span>` : Lit.nothing}
       ${filteredGroups.map(counter =>
       html`
       <devtools-icon class="status-icon" name=${counter.iconName} style="color: ${counter.iconColor}; width: ${counter.iconWidth || 'var(--sys-size-7)'}; height: ${counter.iconHeight || 'var(--sys-size-7)'}">
       </devtools-icon>
-      ${this.#compact ? html`<!-- Force line-height for this element --><span>&#8203;</span>` : Lit.nothing}
       <span class="icon-button-title">${counter.text}</span>`,
       )}
       </button>
-      ${(!this.#compact && this.#trailingText) ? html`<span class="icon-button-title">${this.#trailingText}</span>` : Lit.nothing}
+      ${this.#trailingText ? html`<span class="icon-button-title">${this.#trailingText}</span>` : Lit.nothing}
     `, this.#shadow, { host: this});
     // clang-format on
   }

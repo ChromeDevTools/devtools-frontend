@@ -62,7 +62,6 @@ export interface IssueCounterData {
   issuesManager: IssuesManager.IssuesManager.IssuesManager;
   throttlerTimeout?: number;
   accessibleName?: string;
-  compact?: boolean;
 }
 
 // Lazily instantiate the formatter as the constructor takes 50ms+
@@ -106,7 +105,6 @@ export class IssueCounter extends HTMLElement {
   #issuesManager?: IssuesManager.IssuesManager.IssuesManager;
   #accessibleName?: string;
   #throttlerTimeout?: number;
-  #compact = false;
 
   scheduleUpdate(): void {
     if (this.#throttler) {
@@ -123,7 +121,6 @@ export class IssueCounter extends HTMLElement {
     this.#displayMode = data.displayMode ?? DisplayMode.OMIT_EMPTY;
     this.#accessibleName = data.accessibleName;
     this.#throttlerTimeout = data.throttlerTimeout;
-    this.#compact = Boolean(data.compact);
     if (this.#issuesManager !== data.issuesManager) {
       this.#issuesManager?.removeEventListener(
           IssuesManager.IssuesManager.Events.ISSUES_COUNT_UPDATED, this.scheduleUpdate, this);
@@ -147,7 +144,6 @@ export class IssueCounter extends HTMLElement {
       displayMode: this.#displayMode,
       accessibleName: this.#accessibleName,
       throttlerTimeout: this.#throttlerTimeout,
-      compact: this.#compact,
       issuesManager: this.#issuesManager as IssuesManager.IssuesManager.IssuesManager,
     };
   }
@@ -199,7 +195,6 @@ export class IssueCounter extends HTMLElement {
       clickHandler: this.#clickHandler,
       leadingText: this.#leadingText,
       accessibleName,
-      compact: this.#compact,
     };
     render(
         html`

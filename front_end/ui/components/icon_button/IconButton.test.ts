@@ -74,39 +74,6 @@ describe('IconButton', () => {
     assert.deepEqual(iconNames, ['cross-circle', 'warning']);
   });
 
-  describe('compact mode', () => {
-    it('renders correctly with one icon', () => {
-      const {shadowRoot} = renderIconButton({clickHandler: () => {}, groups: [defaultIcon], compact: true});
-
-      const icons = extractIconGroups(shadowRoot);
-      assert.lengthOf(icons, 1);
-      assert.deepEqual(icons.map(c => c.label), [null]);
-      const iconNames = icons.map(c => 'iconName' in c.iconData ? c.iconData.iconName : undefined);
-      assert.deepEqual(iconNames, ['cross-circle']);
-    });
-
-    it('renders correctly with two icons', () => {
-      const {shadowRoot} = renderIconButton({
-        clickHandler: () => {},
-        groups: [
-          defaultIcon,
-          {
-            iconName: 'warning',
-            iconColor: 'var(--icon-warning)',
-            text: '12',
-          },
-        ],
-        compact: true,
-      });
-
-      const icons = extractIconGroups(shadowRoot);
-      assert.lengthOf(icons, 1);
-      assert.deepEqual(icons.map(c => c.label), [null]);
-      const iconNames = icons.map(c => 'iconName' in c.iconData ? c.iconData.iconName : undefined);
-      assert.deepEqual(iconNames, ['cross-circle']);
-    });
-  });
-
   it('renders correctly with two icons where one text is undefined', () => {
     const {shadowRoot} = renderIconButton({
       clickHandler: () => {},
@@ -228,13 +195,6 @@ describe('IconButton', () => {
       assert.deepEqual(texts.map(x => x.textContent), ['LEAD', '1']);
     });
 
-    it('is omitted in compact mode even if provided', async () => {
-      const {shadowRoot} =
-          renderIconButton({clickHandler: () => {}, groups: [defaultIcon], leadingText: 'LEAD', compact: true});
-      const texts = Array.from(shadowRoot.querySelectorAll('.icon-button-title'));
-      assert.deepEqual(texts.map(x => x.textContent), ['1']);
-    });
-
     it('is omitted if not provided', async () => {
       const {shadowRoot} = renderIconButton({clickHandler: () => {}, groups: [defaultIcon]});
       const texts = Array.from(shadowRoot.querySelectorAll('.icon-button-title'));
@@ -247,13 +207,6 @@ describe('IconButton', () => {
       const {shadowRoot} = renderIconButton({clickHandler: () => {}, groups: [defaultIcon], trailingText: 'TRAIL'});
       const texts = Array.from(shadowRoot.querySelectorAll('.icon-button-title'));
       assert.deepEqual(texts.map(x => x.textContent), ['1', 'TRAIL']);
-    });
-
-    it('is omitted in compact mode even if provided', async () => {
-      const {shadowRoot} =
-          renderIconButton({clickHandler: () => {}, groups: [defaultIcon], trailingText: 'TRAIL', compact: true});
-      const texts = Array.from(shadowRoot.querySelectorAll('.icon-button-title'));
-      assert.deepEqual(texts.map(x => x.textContent), ['1']);
     });
 
     it('is omitted if not provided', async () => {

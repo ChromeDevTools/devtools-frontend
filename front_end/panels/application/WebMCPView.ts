@@ -743,7 +743,6 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
                         <icon-button
                           .data=${{
                             groups: [group],
-                            compact: false,
                             clickHandler: () => onIconClick(tool.name, group.status),
                           } as IconButton.IconButton.IconButtonData}
                           jslog=${VisualLogging.action('filter-by-status').track({click: true})}

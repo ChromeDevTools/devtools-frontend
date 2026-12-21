@@ -6,6 +6,7 @@ import {assert} from 'chai';
 
 import {describe, it} from '../conductor/mocha-interface.js';
 import {
+  expandSelectedNodeRecursively,
   filterComputedProperties,
   focusElementsTree,
   getAllPropertiesFromComputedPane,
@@ -14,6 +15,7 @@ import {
   getContentOfComputedPane,
   navigateToSidePane,
   toggleShowAllComputedProperties,
+  waitForAndClickTreeElementWithPartialText,
   waitForComputedPaneChange,
   waitForElementsComputedSection,
   waitForNumberOfComputedProperties,
@@ -23,8 +25,9 @@ import type {DevToolsPage} from '../shared/DevToolsPage.js';
 import type {InspectedPage} from '../shared/InspectedPage.js';
 
 describe('The Computed pane', function() {
-  async function openComputedPane(devToolsPage: DevToolsPage, inspectedPage: InspectedPage) {
-    await inspectedPage.goToResource('elements/simple-styled-page.html');
+  async function openComputedPane(devToolsPage: DevToolsPage, inspectedPage: InspectedPage,
+                                  resource = 'elements/simple-styled-page.html') {
+    await inspectedPage.goToResource(resource);
     await navigateToSidePane(devToolsPage, 'Computed');
     await waitForElementsComputedSection(devToolsPage);
     // Note that navigating to the computed pane moved focus away from the
@@ -117,15 +120,18 @@ describe('The Computed pane', function() {
   });
 
   it('allows tracing to style rules (ported layout test)', async ({devToolsPage, inspectedPage}) => {
-    await openComputedPane(devToolsPage, inspectedPage);
-    await inspectedPage.goToResource('elements/css-styles-variables.html');
+    await openComputedPane(devToolsPage, inspectedPage, 'elements/css-styles-variables.html');
     await waitForNumberOfComputedProperties(devToolsPage, 7);
-    await toggleShowAllComputedProperties(devToolsPage);
+    // Filter to custom properties before enabling "Show all" so we never render
+    // all inherited computed properties. Custom properties are excluded when
+    // "Show all" is off, so wait for the empty state before enabling it.
     await filterComputedProperties(devToolsPage, '--');
+    await waitForNumberOfComputedProperties(devToolsPage, 0);
+    await toggleShowAllComputedProperties(devToolsPage);
     await waitForNumberOfComputedProperties(devToolsPage, 1);
     await focusElementsTree(devToolsPage);
-    await devToolsPage.pressKey('ArrowRight');
-    await devToolsPage.pressKey('ArrowRight');
+    await expandSelectedNodeRecursively(devToolsPage);
+    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"id1"');
     await waitForPartialContentOfSelectedElementsNode(devToolsPage, '"id1"');
     await waitForNumberOfComputedProperties(devToolsPage, 2);
     const computedPane = await getComputedPanel(devToolsPage);
@@ -156,9 +162,7 @@ describe('The Computed pane', function() {
     ];
     await devToolsPage.waitForFunction(
         async () => JSON.stringify(await getComputedStyleProperties(devToolsPage)) === JSON.stringify(expectedPropId1));
-    await focusElementsTree(devToolsPage);
-    await devToolsPage.pressKey('ArrowRight');
-    await devToolsPage.pressKey('ArrowRight');
+    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"id2"');
     await waitForPartialContentOfSelectedElementsNode(devToolsPage, '"id2"');
     const expectedPropId2 = [
       {
@@ -189,8 +193,7 @@ describe('The Computed pane', function() {
     ];
     await devToolsPage.waitForFunction(
         async () => JSON.stringify(await getComputedStyleProperties(devToolsPage)) === JSON.stringify(expectedPropId2));
-    await devToolsPage.pressKey('ArrowRight');
-    await devToolsPage.pressKey('ArrowRight');
+    await waitForAndClickTreeElementWithPartialText(devToolsPage, 'id=\u200B"id3"');
     await waitForPartialContentOfSelectedElementsNode(devToolsPage, '"id3"');
     const expectedPropId3 = [
       {

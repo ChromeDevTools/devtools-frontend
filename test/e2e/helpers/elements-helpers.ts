@@ -398,8 +398,26 @@ export const waitForElementsComputedSection = async(devToolsPage: DevToolsPage):
 
 export const getContentOfComputedPane = async(devToolsPage: DevToolsPage): Promise<string> => {
   const pane = await devToolsPage.waitFor('Computed panel', undefined, undefined, 'aria');
-  const tree = await devToolsPage.waitFor('[role="tree"]', pane, undefined, 'aria');
-  return await tree.evaluate(node => node.textContent);
+  try {
+    return await devToolsPage.waitForFunction(async () => {
+      const tree = await devToolsPage.$('[role="tree"]', pane, 'aria');
+      if (tree) {
+        try {
+          return await tree.evaluate(node => node.textContent);
+        } finally {
+          await tree.dispose();
+        }
+      }
+      const emptyMessage = await devToolsPage.$('.gray-info-message', pane);
+      if (emptyMessage) {
+        await emptyMessage.dispose();
+        return '';
+      }
+      return undefined;
+    }, undefined, 'Waiting for computed pane content', () => true);
+  } finally {
+    await pane.dispose();
+  }
 };
 
 export const waitForComputedPaneChange = async(devToolsPage: DevToolsPage, initialValue: string): Promise<void> => {

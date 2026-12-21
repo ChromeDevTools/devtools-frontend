@@ -1281,4 +1281,155 @@ describe('RequestPayloadView', () => {
     assert.strictEqual(matchesEl?.textContent, '1 of 1');
     await assertScreenshot('network/request-payload-json-search.png');
   });
+
+  function createDefaultViewInput(
+      overrides: Partial<Network.RequestPayloadView.ViewInput> = {},
+      ): Network.RequestPayloadView.ViewInput {
+    return {
+      decodeQueryParameters: true,
+      setDecodeQueryParameters: sinon.spy(),
+      decodeFormParameters: true,
+      setDecodeFormParameters: sinon.spy(),
+      viewQueryParamSource: false,
+      setViewQueryParamSource: sinon.spy(),
+      viewFormParamSource: false,
+      setViewFormParamSource: sinon.spy(),
+      viewJSONPayloadSource: false,
+      setViewJSONPayloadSource: sinon.spy(),
+      queryStringExpanded: true,
+      setQueryStringExpanded: sinon.spy(),
+      formDataExpanded: true,
+      setFormDataExpanded: sinon.spy(),
+      requestPayloadExpanded: true,
+      setRequestPayloadExpanded: sinon.spy(),
+      copyValue: sinon.spy(),
+      formData: '{"data":{"id":42}}',
+      formParameters: undefined,
+      queryString: null,
+      queryParameters: null,
+      objectTree: null,
+      onPayloadContextMenu: sinon.spy(),
+      onPayloadToggle: sinon.spy(),
+      binaryPayloadContentData: null,
+      requestUrl: urlString`https://example.com/api`,
+      ...overrides,
+    };
+  }
+
+  it('provides searchProvider for parsed JSON payloads and clears it in View source mode', async () => {
+    const request = createNetworkRequest({
+      url: 'https://example.com/api',
+      requestHeaders: [{name: 'Content-Type', value: 'application/json'}],
+    });
+    sinon.stub(request, 'requestFormData').resolves('{"data":{"id":42}}');
+
+    const viewStub = createViewFunctionStub(Network.RequestPayloadView.RequestPayloadView);
+    const view = new Network.RequestPayloadView.RequestPayloadView(undefined, viewStub);
+    view.request = request;
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    while (!viewStub.input?.objectTree) {
+      await viewStub.nextInput;
+    }
+
+    assert.strictEqual(viewStub.input.searchProvider, view);
+    assert.strictEqual(viewStub.input.searchTarget, view);
+
+    viewStub.input.setViewJSONPayloadSource(true);
+    await viewStub.nextInput;
+
+    assert.isNull(viewStub.input.searchProvider);
+    assert.isNull(viewStub.input.searchTarget);
+  });
+
+  it('does not provide searchProvider for non-JSON payloads', async () => {
+    const request = createNetworkRequest({
+      url: 'https://example.com/api',
+      requestHeaders: [{name: 'Content-Type', value: 'application/x-www-form-urlencoded'}],
+    });
+    sinon.stub(request, 'requestFormData').resolves('a=1&b=2');
+
+    const viewStub = createViewFunctionStub(Network.RequestPayloadView.RequestPayloadView);
+    const view = new Network.RequestPayloadView.RequestPayloadView(undefined, viewStub);
+    view.request = request;
+    view.wasShown();
+
+    await view.refreshFormDataPromiseForTest;
+    view.requestUpdate();
+    await viewStub.nextInput;
+
+    assert.isNull(viewStub.input.searchProvider);
+    assert.isNull(viewStub.input.searchTarget);
+  });
+
+  it('opens the SearchableView search field when onOpenSearch is called', async () => {
+    const viewStub = createViewFunctionStub(Network.RequestPayloadView.RequestPayloadView);
+    const view = new Network.RequestPayloadView.RequestPayloadView(undefined, viewStub);
+    view.request = createNetworkRequest({url: 'https://example.com/api'});
+    const searchableView = new UI.SearchableView.SearchableView(view, null);
+    const showSearchFieldSpy = sinon.spy(searchableView, 'showSearchField');
+    view.setSearchableView(searchableView);
+
+    view.requestUpdate();
+    await viewStub.nextInput;
+    viewStub.input.onOpenSearch?.();
+
+    sinon.assert.calledOnce(showSearchFieldSpy);
+  });
+
+  it('renders the Find button and path search hint in DEFAULT_VIEW when searchProvider is set', async () => {
+    const container = document.createElement('div');
+    renderElementIntoDOM(container);
+    const onOpenSearch = sinon.spy();
+    const searchProvider: UI.SearchableView.Searchable = {
+      onSearchCanceled: () => {},
+      performSearch: () => {},
+      jumpToNextSearchResult: () => {},
+      jumpToPreviousSearchResult: () => {},
+      supportsCaseSensitiveSearch: () => false,
+      supportsWholeWordSearch: () => false,
+      supportsRegexSearch: () => false,
+    };
+
+    Network.RequestPayloadView.DEFAULT_VIEW(createDefaultViewInput({searchProvider, onOpenSearch}), undefined,
+                                            container);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await doubleRaf();
+
+    const tree = container.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+    assert.exists(tree);
+    const searchableView = UI.SearchableView.SearchableView.fromElement(tree);
+    assert.exists(searchableView);
+    searchableView.showSearchField();
+    const searchInput = searchableView.contentElement.querySelector<HTMLInputElement>('#search-input-field');
+    assert.exists(searchInput);
+    assert.strictEqual(searchInput.placeholder, 'Find key, value, or path (e.g. a.b[0])');
+    assert.strictEqual(searchInput.getAttribute('aria-label'), 'Find in payload');
+
+    const requestPayloadItem = tree.getInternalTreeOutlineForTest().rootElement().children().find(
+        child => child.listItemElement.getAttribute('jslog')?.includes('request-payload'));
+    assert.exists(requestPayloadItem);
+    const findButton = requestPayloadItem.listItemElement.querySelector<HTMLElement>('.payload-find-button');
+    assert.exists(findButton);
+    findButton.click();
+
+    sinon.assert.calledOnce(onOpenSearch);
+  });
+
+  it('omits the Find button in DEFAULT_VIEW when searchProvider is null', async () => {
+    const container = document.createElement('div');
+    renderElementIntoDOM(container);
+
+    Network.RequestPayloadView.DEFAULT_VIEW(createDefaultViewInput({searchProvider: null}), undefined, container);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await doubleRaf();
+
+    const tree = container.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+    assert.exists(tree);
+    const requestPayloadItem = tree.getInternalTreeOutlineForTest().rootElement().children().find(
+        child => child.listItemElement.getAttribute('jslog')?.includes('request-payload'));
+    assert.exists(requestPayloadItem);
+    assert.isNull(requestPayloadItem.listItemElement.querySelector('.payload-find-button'));
+  });
 });

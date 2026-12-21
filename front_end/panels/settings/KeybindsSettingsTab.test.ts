@@ -10,7 +10,7 @@ import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
-import {renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
@@ -23,7 +23,7 @@ describe('KeybindsSettingsTab', () => {
   setupLocaleHooks();
   setupRuntimeHooks();
 
-  function setup(): void {
+  function setupBaseEnvironment(): TestUniverse {
     const universe = new TestUniverse();
     setTestUniverseForWidgets(universe);
     sinon.stub(Common.Settings.Settings, 'instance').returns(universe.settings);
@@ -53,6 +53,12 @@ describe('KeybindsSettingsTab', () => {
         },
       ],
     });
+
+    return universe;
+  }
+
+  function setup(): void {
+    const universe = setupBaseEnvironment();
 
     const actionRegistrations: UI.ActionRegistration.ActionRegistration[] = [
       {
@@ -203,7 +209,11 @@ describe('KeybindsSettingsTab', () => {
     );
   }
 
+  let renderedTab: Settings.KeybindsSettingsTab.KeybindsSettingsTab|null = null;
+
   afterEach(() => {
+    renderedTab?.detach();
+    renderedTab = null;
     while (UI.Dialog.Dialog.hasInstance()) {
       UI.Dialog.Dialog.getInstance()?.hide();
     }
@@ -289,5 +299,92 @@ describe('KeybindsSettingsTab', () => {
 
     const violations = await getAxeViolations(settingsPaneElement);
     assert.isEmpty(violations);
+  });
+
+  function setupCompactTab(): {
+    tab: Settings.KeybindsSettingsTab.KeybindsSettingsTab,
+    actions: UI.ActionRegistration.Action[],
+  } {
+    setupBaseEnvironment();
+
+    const actionRegistrations: UI.ActionRegistration.ActionRegistration[] = [
+      {
+        category: UI.ActionRegistration.ActionCategory.ELEMENTS,
+        actionId: 'elements.toggle-element-search',
+        title: () => i18n.i18n.lockedString('Select an element in the page to inspect it'),
+        bindings: [
+          {
+            platform: UI.ActionRegistration.Platforms.WINDOWS_LINUX,
+            shortcut: 'Ctrl+Shift+C',
+            keybindSets: [UI.ActionRegistration.KeybindSet.DEVTOOLS_DEFAULT],
+          },
+          {
+            platform: UI.ActionRegistration.Platforms.MAC,
+            shortcut: 'Meta+Shift+C',
+            keybindSets: [UI.ActionRegistration.KeybindSet.DEVTOOLS_DEFAULT],
+          },
+        ],
+      },
+      {
+        category: UI.ActionRegistration.ActionCategory.ELEMENTS,
+        actionId: 'elements.undo',
+        title: () => i18n.i18n.lockedString('Undo'),
+        bindings: [
+          {
+            platform: UI.ActionRegistration.Platforms.WINDOWS_LINUX,
+            shortcut: 'Ctrl+Z',
+            keybindSets: [UI.ActionRegistration.KeybindSet.DEVTOOLS_DEFAULT],
+          },
+          {
+            platform: UI.ActionRegistration.Platforms.MAC,
+            shortcut: 'Meta+Z',
+            keybindSets: [UI.ActionRegistration.KeybindSet.DEVTOOLS_DEFAULT],
+          },
+        ],
+      },
+    ];
+    for (const action of actionRegistrations) {
+      UI.ActionRegistration.registerActionExtension(action);
+    }
+    const actionRegistry = UI.ActionRegistry.ActionRegistry.instance({forceNew: true});
+    const shortcutRegistry = UI.ShortcutRegistry.ShortcutRegistry.instance({forceNew: true, actionRegistry});
+
+    const firstAction = actionRegistry.getAction('elements.toggle-element-search');
+    for (const shortcut of shortcutRegistry.shortcutsForAction(firstAction.id())) {
+      shortcutRegistry.removeShortcut(shortcut);
+    }
+    shortcutRegistry.registerUserShortcut(new UI.KeyboardShortcut.KeyboardShortcut(
+        [UI.KeyboardShortcut.KeyboardShortcut.makeDescriptor(
+            'K', UI.KeyboardShortcut.Modifiers.CtrlOrMeta.value | UI.KeyboardShortcut.Modifiers.Alt.value)],
+        firstAction.id(), UI.KeyboardShortcut.Type.USER_SHORTCUT));
+
+    const tab = new Settings.KeybindsSettingsTab.KeybindsSettingsTab();
+    renderedTab = tab;
+    renderElementIntoDOM(tab, {width: 600, height: 400, includeCommonStyles: true});
+    return {tab, actions: [firstAction, actionRegistry.getAction('elements.undo')]};
+  }
+
+  it('renders shortcuts list with modified indicator and footer', async () => {
+    const {tab} = setupCompactTab();
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.isTrue(tab.isShowing());
+    const activeShadowElement = tab.element.shadowRoot?.activeElement;
+    if (activeShadowElement instanceof HTMLElement) {
+      activeShadowElement.blur();
+    }
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+
+    await assertScreenshot('settings/keybinds_settings_tab.png');
+  });
+
+  it('renders shortcut row in editing mode', async () => {
+    const {tab, actions} = setupCompactTab();
+    tab.startEditing(actions[1]);
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.isTrue(tab.isShowing());
+
+    await assertScreenshot('settings/keybinds_settings_tab_editing.png');
   });
 });

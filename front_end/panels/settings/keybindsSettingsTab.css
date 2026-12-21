@@ -27,7 +27,7 @@
   padding: var(--sys-size-4) 0;
   display: grid;
   grid-template-rows: 1fr;
-  grid-template-columns: 1fr 30px 2fr 30px 30px;
+  grid-template-columns: 1fr var(--sys-size-12) 2fr var(--sys-size-12) var(--sys-size-12);
   border-top: var(--sys-size-1) solid var(--app-color-card-divider);
 }
 
@@ -151,20 +151,15 @@ button.text-button {
   flex-shrink: 0;
 }
 
-.docs-link.devtools-link {
-  align-self: flex-start;
-  min-height: 2em;
-  line-height: 2em;
-  margin-bottom: var(--sys-size-3);
-}
-
 .keybinds-footer {
   padding: var(--sys-size-5) var(--sys-size-7);
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
+  gap: var(--sys-size-3);
   min-height: fit-content;
-  margin-top: 10px;
+  margin-top: var(--sys-size-5);
 }
 
 @media (forced-colors: active) {

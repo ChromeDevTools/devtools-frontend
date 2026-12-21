@@ -7,7 +7,12 @@ import {describe, it} from 'mocha';
 import * as sinon from 'sinon';
 
 import * as Trace from '../../../../models/trace/trace.js';
-import {dispatchInputEvent, dispatchKeyDownEvent, renderElementIntoDOM} from '../../../../testing/DOMHelpers.js';
+import {
+  assertScreenshot,
+  dispatchInputEvent,
+  dispatchKeyDownEvent,
+  renderElementIntoDOM,
+} from '../../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 
 import * as Components from './components.js';
@@ -51,6 +56,9 @@ interface PositionedOverlayOptions {
   width: number;
   label: string;
   duration: Trace.Types.Timing.Micro|null;
+  canvasWidth?: number;
+  canvasHeight?: number;
+  includeCommonStyles?: boolean;
 }
 
 const DURATION = Trace.Types.Timing.Micro(1_260_000);
@@ -61,10 +69,12 @@ const DURATION = Trace.Types.Timing.Micro(1_260_000);
  * wrapper sits inside a container that acts as the canvas.
  */
 async function renderPositionedOverlay(options: PositionedOverlayOptions): Promise<PositionedOverlay> {
+  const canvasWidth = options.canvasWidth ?? CANVAS_WIDTH_PX;
+  const canvasHeight = options.canvasHeight ?? 100;
   const canvas = document.createElement('div');
   canvas.style.position = 'relative';
-  canvas.style.width = `${CANVAS_WIDTH_PX}px`;
-  canvas.style.height = '100px';
+  canvas.style.width = `${canvasWidth}px`;
+  canvas.style.height = `${canvasHeight}px`;
 
   const overlayElement = document.createElement('div');
   overlayElement.style.position = 'absolute';
@@ -73,7 +83,7 @@ async function renderPositionedOverlay(options: PositionedOverlayOptions): Promi
   overlayElement.style.left = `${options.left}px`;
   overlayElement.style.width = `${options.width}px`;
   canvas.appendChild(overlayElement);
-  renderElementIntoDOM(canvas);
+  renderElementIntoDOM(canvas, {includeCommonStyles: options.includeCommonStyles});
 
   const component = new TimeRangeOverlay();
   component.label = options.label;
@@ -436,5 +446,41 @@ describe('TimeRangeOverlay', () => {
     const labelCentre = labelRect.left + labelRect.width / 2;
     const canvasCentre = canvasRect.left + canvasRect.width / 2;
     assert.closeTo(labelCentre, canvasCentre, 1);
+  });
+
+  it('renders a saved time range overlay with label and duration', async () => {
+    await renderPositionedOverlay({
+      left: 40,
+      width: 220,
+      label: 'Initial load',
+      duration: DURATION,
+      canvasWidth: 300,
+      canvasHeight: 140,
+      includeCommonStyles: true,
+    });
+    await assertScreenshot('timeline/time_range_overlay.png');
+  });
+
+  it('renders an editable short time range label constrained to max-width', async () => {
+    const {component} = await renderPositionedOverlay({
+      left: 40,
+      width: 220,
+      label: 'LCP',
+      duration: DURATION,
+      canvasWidth: 300,
+      canvasHeight: 140,
+      includeCommonStyles: true,
+    });
+    const {labelBox} = getRenderedElements(component);
+    labelBox.style.caretColor = 'transparent';
+    labelBox.dispatchEvent(new MouseEvent('dblclick'));
+    await component.updateComplete;
+    assert.strictEqual(labelBox.getAttribute('contenteditable'), 'plaintext-only');
+    assert.strictEqual(labelBox.getBoundingClientRect().width, 64);
+
+    await assertScreenshot('timeline/time_range_overlay_editing.png');
+
+    labelBox.blur();
+    await component.updateComplete;
   });
 });

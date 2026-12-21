@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import {assertScreenshot, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
@@ -299,6 +300,58 @@ describe('CSSPropertyDocsView', () => {
     });
     assert.deepEqual(limited.cssProperty.baseline, {
       status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LIMITED,
+    });
+  });
+
+  describe('screenshots', () => {
+    async function renderDocsView(cssProperty: ElementsComponents.CSSPropertyDocsView.CSSProperty): Promise<void> {
+      const widget = new ElementsComponents.CSSPropertyDocsView.CSSPropertyDocsView();
+      widget.element.style.padding = '16px';
+      widget.cssProperty = cssProperty;
+      renderElementIntoDOM(widget, {includeCommonStyles: true, width: 420, height: 240});
+      await widget.updateComplete;
+      await Promise.all([...widget.contentElement.querySelectorAll('img')].map(img => img.decode()));
+    }
+
+    it('renders a CSS property docs view with widely available baseline', async () => {
+      await renderDocsView({
+        name: 'display',
+        description: 'In combination with \'float\' and \'position\', determines the type of box or boxes ' +
+            'that are generated for an element.',
+        baseline: {
+          status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.HIGH,
+          baseline_low_date: '2015-07-29',
+          baseline_high_date: '2018-01-29',
+        },
+        references: [
+          {
+            name: 'MDN Reference',
+            url: 'https://developer.mozilla.org/docs/Web/CSS/display',
+          },
+        ],
+      });
+
+      await assertScreenshot('elements/css_property_docs_view_baseline_high.png');
+    });
+
+    it('renders a CSS property docs view with limited availability baseline', async () => {
+      await renderDocsView({
+        name: 'box-decoration-break',
+        description: 'Specifies whether individual boxes are treated as broken pieces of one continuous box, ' +
+            'or whether each box is individually wrapped with the border and padding.',
+        baseline: {
+          status: ElementsComponents.CSSPropertyDocsView.BaselineStatus.LIMITED,
+        },
+        browsers: ['C130', 'CA130', 'E130', 'FF32', 'FFA32'],
+        references: [
+          {
+            name: 'MDN Reference',
+            url: 'https://developer.mozilla.org/docs/Web/CSS/box-decoration-break',
+          },
+        ],
+      });
+
+      await assertScreenshot('elements/css_property_docs_view_baseline_limited.png');
     });
   });
 });

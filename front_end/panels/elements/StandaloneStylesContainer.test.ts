@@ -76,8 +76,8 @@ describe('StandaloneStylesContainer', () => {
       {name: 'font-size', value: '14px'},
     ]);
 
-    container.element.style.width = 'var(--sys-size-20)';
-    container.element.style.height = 'var(--sys-size-18)';
+    container.element.style.width = 'var(--sys-size-27)';
+    container.element.style.height = 'var(--sys-size-19)';
 
     await assertScreenshot('elements/standalone-styles-container.png');
   });

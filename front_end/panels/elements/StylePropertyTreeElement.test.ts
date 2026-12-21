@@ -4037,6 +4037,87 @@ describe('StylePropertyTreeElement', () => {
     assert.strictEqual(computedStyle.overflowWrap, 'break-word');
   });
 
+  it('keeps each color swatch on the same line as its color code when wrapping', async () => {
+    const stylePropertyTreeElement = getTreeElement('color', 'color-mix(in srgb, #1a73e8, #e91e63)');
+    const section = stylePropertyTreeElement.section();
+    section.propertiesTreeOutline.appendChild(stylePropertyTreeElement);
+    section.element.style.width = '1000px';
+    renderElementIntoDOM(section.element, {includeCommonStyles: true});
+    const valueElement = await updateTitle(stylePropertyTreeElement);
+
+    const li = stylePropertyTreeElement.listItemElement;
+    li.style.boxSizing = 'border-box';
+    const swatches = valueElement.querySelectorAll('devtools-color-swatch');
+    assert.lengthOf(swatches, 2);
+    const firstSwatch = swatches[0];
+    const secondSwatch = swatches[1];
+
+    function assertSecondSwatchWrapsWith(getCodeFirstLine: () => DOMRect | undefined): void {
+      li.style.width = '1000px';
+      // Leave enough room on the first line for the second swatch box alone, but not for its color code.
+      const wideLiRect = li.getBoundingClientRect();
+      const wideSecondSwatchRect = secondSwatch.getBoundingClientRect();
+      assert.isAbove(wideSecondSwatchRect.width, 0);
+      li.style.width = `${Math.ceil(wideSecondSwatchRect.right - wideLiRect.left) + 4}px`;
+
+      const firstSwatchRect = firstSwatch.getBoundingClientRect();
+      const secondSwatchRect = secondSwatch.getBoundingClientRect();
+      const secondCodeFirstLine = getCodeFirstLine();
+      assert.isOk(secondCodeFirstLine);
+      assert.isAbove(secondCodeFirstLine.width, 0);
+      assert.isAbove(secondSwatchRect.top, firstSwatchRect.top + firstSwatchRect.height / 2);
+      const swatchMidY = secondSwatchRect.top + secondSwatchRect.height / 2;
+      const codeMidY = secondCodeFirstLine.top + secondCodeFirstLine.height / 2;
+      assert.isBelow(Math.abs(swatchMidY - codeMidY), secondCodeFirstLine.height / 2);
+    }
+
+    const secondCode = secondSwatch.nextElementSibling;
+    assert.isOk(secondCode);
+    assert.strictEqual(secondCode.textContent, '#e91e63');
+    assertSecondSwatchWrapsWith(() => secondCode.getClientRects()[0]);
+    assert.strictEqual(valueElement.innerText, 'color-mix(in srgb, #1a73e8, #e91e63)');
+
+    // After ValueEditEvent, EditableContent replaces the default slot with a shadow-DOM text node.
+    secondSwatch.dispatchEvent(new Elements.PropertyRenderer.ValueEditEvent('#00897b'));
+    const editableShadow = secondSwatch.parentElement?.shadowRoot;
+    assert.isOk(editableShadow);
+    assert.isNull(editableShadow.querySelector('slot:not([name])'));
+    const editedTextNode = Array.from(editableShadow.childNodes)
+                               .find(node => node.nodeType === Node.TEXT_NODE && node.textContent === '#00897b');
+    assert.isOk(editedTextNode);
+    const editedRange = document.createRange();
+    editedRange.selectNodeContents(editedTextNode);
+    assertSecondSwatchWrapsWith(() => editedRange.getClientRects()[0]);
+    assert.lengthOf(secondCode.getClientRects(), 0);
+    assert.notInclude(valueElement.innerText, '\u2060');
+  });
+
+  it('allows long color function values to wrap without overflowing the row', async () => {
+    const stylePropertyTreeElement = getTreeElement('color', 'color(display-p3 0.123456 0.654321 0.987654 / 0.5)');
+    const section = stylePropertyTreeElement.section();
+    section.propertiesTreeOutline.appendChild(stylePropertyTreeElement);
+    section.element.style.width = '200px';
+    renderElementIntoDOM(section.element, {includeCommonStyles: true});
+    const valueElement = await updateTitle(stylePropertyTreeElement);
+
+    const li = stylePropertyTreeElement.listItemElement;
+    li.style.boxSizing = 'border-box';
+    li.style.width = '200px';
+    const swatch = valueElement.querySelector('devtools-color-swatch');
+    assert.isOk(swatch);
+    const colorText = swatch.nextElementSibling;
+    assert.isOk(colorText);
+
+    const lineRects = colorText.getClientRects();
+    assert.isAbove(lineRects.length, 1);
+    assert.isAtMost(li.scrollWidth, li.clientWidth);
+    const swatchRect = swatch.getBoundingClientRect();
+    const firstLine = lineRects[0];
+    const swatchMidY = swatchRect.top + swatchRect.height / 2;
+    const firstLineMidY = firstLine.top + firstLine.height / 2;
+    assert.isBelow(Math.abs(swatchMidY - firstLineMidY), firstLine.height / 2);
+  });
+
   describe('Property editing, undo/redo, value stepping, and URL rendering', () => {
     async function setupEditableTreeElement(name: string, value: string, newProperty = false) {
       const property = addProperty(name, value);

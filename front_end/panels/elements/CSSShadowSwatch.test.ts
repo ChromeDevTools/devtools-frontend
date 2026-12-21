@@ -6,11 +6,14 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as Lit from '../../ui/lit/lit.js';
 
 import * as Elements from './elements.js';
+import stylePropertiesTreeOutlineStyles from './stylePropertiesTreeOutline.css.js';
+
+const {html} = Lit;
 
 const {renderCSSShadowSwatch} = Elements.CSSShadowSwatch;
 
@@ -74,5 +77,23 @@ describe('CSSShadowSwatch', () => {
 
     assert.lengthOf(target.querySelectorAll('devtools-icon'), 1);
     assert.strictEqual(target.querySelector('devtools-icon'), firstIcon);
+  });
+
+  describe('screenshots', () => {
+    it('renders the shadow swatch icon inline with text', async () => {
+      const target = document.createElement('div');
+      target.style.padding = '8px';
+      target.style.width = '200px';
+      renderElementIntoDOM(target, {includeCommonStyles: true});
+
+      // clang-format off
+      Lit.render(html`
+        <style>${stylePropertiesTreeOutlineStyles}</style>
+        <div>${renderCSSShadowSwatch(createOptions())}<span>0 4px 12px red</span></div>
+      `, target);
+      // clang-format on
+
+      await assertScreenshot('elements/css_shadow_swatch.png');
+    });
   });
 });

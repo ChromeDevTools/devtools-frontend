@@ -316,6 +316,38 @@ describe('ColorSwatch', () => {
     assert.exists(swatch.anchorBox);
   });
 
+  it('keeps the swatch on the same line as following sibling text when wrapping', () => {
+    const line = document.createElement('div');
+    line.style.width = '1000px';
+    line.style.whiteSpace = 'normal';
+    line.style.overflowWrap = 'break-word';
+    const prefix = document.createElement('span');
+    prefix.textContent = 'linear-gradient(90deg, ';
+    const swatch = new ColorSwatch();
+    swatch.renderColor(parseColor('#e91e63'));
+    const label = document.createElement('span');
+    label.textContent = '#e91e63';
+    line.append(prefix, swatch, label);
+    renderElementIntoDOM(line, {includeCommonStyles: true});
+
+    // Leave enough room on the first line for the swatch box alone, but not for "#e91e63".
+    const wideLineRect = line.getBoundingClientRect();
+    const wideSwatchRect = swatch.getBoundingClientRect();
+    assert.isAbove(wideSwatchRect.width, 0);
+    line.style.width = `${Math.ceil(wideSwatchRect.right - wideLineRect.left) + 4}px`;
+
+    const prefixRect = prefix.getBoundingClientRect();
+    const swatchRect = swatch.getBoundingClientRect();
+    const labelFirstLine = label.getClientRects()[0];
+    assert.isOk(labelFirstLine);
+    assert.isAbove(swatchRect.top, prefixRect.top + prefixRect.height / 2);
+    const swatchMidY = swatchRect.top + swatchRect.height / 2;
+    const labelMidY = labelFirstLine.top + labelFirstLine.height / 2;
+    assert.isBelow(Math.abs(swatchMidY - labelMidY), labelFirstLine.height / 2);
+    assert.strictEqual(line.textContent, 'linear-gradient(90deg, #e91e63');
+    assert.notInclude(line.innerText, '\u2060');
+  });
+
   describe('presenter', () => {
     it('passes the color, tooltip and readonly state to the view', () => {
       const view = createViewFunctionStub(ColorSwatch);

@@ -4,8 +4,16 @@
  * found in the LICENSE file.
  */
 
+/* Keep the swatch on the same line as the start of its following color text
+   without preventing wraps inside long values such as rgb() or light-dark().
+   white-space: nowrap binds the atomic inline swatch box to the word joiner,
+   and U+2060 prevents a break before the following sibling text. */
 :host {
   white-space: nowrap;
+}
+
+:host::after {
+  content: "\2060" / "";
 }
 
 .color-swatch {

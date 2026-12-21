@@ -110,17 +110,12 @@ describe('Resource', () => {
 
     // 2. Call requestContentData, which should not resolve yet.
     assert.isFalse(request.hasEventListeners(SDK.NetworkRequest.Events.FINISHED_LOADING));
-    let resolved = false;
-    const promise = resource.requestContentData().then(result => {
-      resolved = true;
-      return result;
-    });
+    const promise = resource.requestContentData();
 
     // requestContentData subscribes to FINISHED_LOADING synchronously and only
     // fetches the body after that event, so it cannot resolve before loadingFinished.
     assert.isTrue(request.hasEventListeners(SDK.NetworkRequest.Events.FINISHED_LOADING));
     sinon.assert.notCalled(getResponseBody);
-    assert.isFalse(resolved);
 
     // 3. Dispatch the loadingFinished event.
     networkManager.dispatcher.loadingFinished({
@@ -131,7 +126,6 @@ describe('Resource', () => {
 
     // 4. Now the promise should resolve.
     const result = await promise;
-    assert.isTrue(resolved);
     sinon.assert.calledOnce(getResponseBody);
     assert.isFalse(TextUtils.ContentData.ContentData.isError(result));
     assert.strictEqual((result as TextUtils.ContentData.ContentData).text, content);

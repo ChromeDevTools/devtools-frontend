@@ -22,7 +22,6 @@ const registeredModels: Map<SDKModelConstructor, RegistrationInfo> = new Map<SDK
 export class SDKModel<Events = any> extends Common.ObjectWrapper.ObjectWrapper<Events> implements Disposable {
   readonly #target: Target;
   readonly #disposables = new DisposableStack();
-  #isDisposed = false;
 
   constructor(target: Target) {
     super();
@@ -58,28 +57,14 @@ export class SDKModel<Events = any> extends Common.ObjectWrapper.ObjectWrapper<E
    * Override this method to perform tasks that are required to after resuming
    * the model and that require all models already in an unsuspended state.
    */
-  async postResumeModel(): Promise<void>{}
-
-      // TODO(crbug.com/542394587): Once all SDKModel subclasses migrate from
-      // overriding `dispose()` to using `registerDisposable()` / `registerDeferred()` / `[Symbol.dispose]()`,
-      // remove `dispose()` (or have it simply delegate to `this[Symbol.dispose]()`).
-      // Until then, `[Symbol.dispose]()` must still invoke `this.dispose()` for
-      // unmigrated subclasses, while `dispose()` disposes `#disposables` directly
-      // so subclasses calling `super.dispose()` do not recurse back into `this.dispose()`.
-      [Symbol.dispose](): void {
-    if (this.#isDisposed) {
-      return;
-    }
-    this.#isDisposed = true;
-    try {
-      this.dispose();
-    } finally {
-      this.#disposables.dispose();
-    }
+  async postResumeModel(): Promise<void> {
   }
 
   dispose(): void {
-    this.#isDisposed = true;
+    this[Symbol.dispose]();
+  }
+
+  [Symbol.dispose](): void {
     this.#disposables.dispose();
   }
 

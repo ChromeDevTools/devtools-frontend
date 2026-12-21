@@ -214,9 +214,9 @@ describe('Target', () => {
       }
     }
 
-    it('disposes SDKModel disposables and invokes legacy dispose() exactly once', () => {
+    it('disposes SDKModel disposables and invokes subclass [Symbol.dispose]()', () => {
       const deferredCleanup = sinon.stub();
-      const legacyDisposeStub = sinon.stub();
+      const subclassDisposeStub = sinon.stub();
 
       class CustomDisposableModel extends SDK.SDKModel.SDKModel {
         constructor(target: SDK.Target.Target) {
@@ -224,9 +224,9 @@ describe('Target', () => {
           this.registerDeferred(deferredCleanup);
         }
 
-        override dispose(): void {
-          // Intentionally omit super.dispose() to verify hybrid backward compatibility.
-          legacyDisposeStub();
+        override[Symbol.dispose](): void {
+          subclassDisposeStub();
+          super[Symbol.dispose]();
         }
       }
       SDK.SDKModel.SDKModel.register(CustomDisposableModel, {
@@ -241,92 +241,15 @@ describe('Target', () => {
 
         target.dispose('test');
 
-        sinon.assert.calledOnce(legacyDisposeStub);
+        sinon.assert.calledOnce(subclassDisposeStub);
         sinon.assert.calledOnce(deferredCleanup);
 
-        // Subsequent [Symbol.dispose]() calls are idempotent.
-        model[Symbol.dispose]();
-        sinon.assert.calledOnce(legacyDisposeStub);
+        // Subsequent dispose() calls delegate to [Symbol.dispose]() without double-disposing the stack.
+        model.dispose();
+        sinon.assert.calledTwice(subclassDisposeStub);
         sinon.assert.calledOnce(deferredCleanup);
       } finally {
         SDK.SDKModel.SDKModel.registeredModels.delete(CustomDisposableModel);
-      }
-    });
-
-    it('disposes SDKModel subclass that calls super.dispose() without recursion', () => {
-      const deferredCleanup = sinon.stub();
-      const subclassDisposeStub = sinon.stub();
-
-      class SuperCallingModel extends SDK.SDKModel.SDKModel {
-        constructor(target: SDK.Target.Target) {
-          super(target);
-          this.registerDeferred(deferredCleanup);
-        }
-
-        override dispose(): void {
-          subclassDisposeStub();
-          super.dispose();
-        }
-      }
-      SDK.SDKModel.SDKModel.register(SuperCallingModel, {
-        capabilities: SDK.Target.Capability.NONE,
-        autostart: false,
-      });
-
-      try {
-        const target = universe.createTarget();
-        const model = target.model(SuperCallingModel);
-        assert.exists(model);
-
-        target.dispose('test');
-
-        sinon.assert.calledOnce(subclassDisposeStub);
-        sinon.assert.calledOnce(deferredCleanup);
-
-        model[Symbol.dispose]();
-        sinon.assert.calledOnce(subclassDisposeStub);
-        sinon.assert.calledOnce(deferredCleanup);
-      } finally {
-        SDK.SDKModel.SDKModel.registeredModels.delete(SuperCallingModel);
-      }
-    });
-
-    it('runs registered cleanup on target.dispose() after direct model.dispose() without super.dispose()', () => {
-      const deferredCleanup = sinon.stub();
-      const legacyDisposeStub = sinon.stub();
-
-      class LegacyNoSuperModel extends SDK.SDKModel.SDKModel {
-        constructor(target: SDK.Target.Target) {
-          super(target);
-          this.registerDeferred(deferredCleanup);
-        }
-
-        override dispose(): void {
-          legacyDisposeStub();
-        }
-      }
-      SDK.SDKModel.SDKModel.register(LegacyNoSuperModel, {
-        capabilities: SDK.Target.Capability.NONE,
-        autostart: false,
-      });
-
-      try {
-        const target = universe.createTarget();
-        const model = target.model(LegacyNoSuperModel);
-        assert.exists(model);
-
-        // Calling dispose() directly on an override that omits super.dispose()
-        // bypasses SDKModel's disposal state and leaves registered cleanups alive
-        // until target disposal runs [Symbol.dispose]().
-        model.dispose();
-        sinon.assert.calledOnce(legacyDisposeStub);
-        sinon.assert.notCalled(deferredCleanup);
-
-        target.dispose('test');
-        sinon.assert.calledTwice(legacyDisposeStub);
-        sinon.assert.calledOnce(deferredCleanup);
-      } finally {
-        SDK.SDKModel.SDKModel.registeredModels.delete(LegacyNoSuperModel);
       }
     });
 

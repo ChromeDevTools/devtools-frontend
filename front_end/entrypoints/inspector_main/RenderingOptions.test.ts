@@ -12,7 +12,7 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as PanelUtils from '../../panels/utils/utils.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createFakeSetting, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -380,6 +380,25 @@ describe('RenderingOptions', () => {
 
       sinon.assert.notCalled(highlightStub);
       widget.detach();
+    });
+
+    it('renders the top checkboxes section', async () => {
+      const widget = new InspectorMain.RenderingOptions.RenderingOptionsView();
+      renderElementIntoDOM(widget, {includeCommonStyles: true, width: 600, height: 400});
+      widget.element.style.overflowY = 'auto';
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      await assertScreenshot('inspector_main/rendering_options_top.png');
+    });
+
+    it('renders section separators and bottom controls', async () => {
+      const widget = new InspectorMain.RenderingOptions.RenderingOptionsView();
+      renderElementIntoDOM(widget, {includeCommonStyles: true, width: 600, height: 400});
+      widget.element.style.overflowY = 'auto';
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      widget.element.scrollTop = widget.element.scrollHeight;
+      await assertScreenshot('inspector_main/rendering_options_bottom.png');
     });
   });
 

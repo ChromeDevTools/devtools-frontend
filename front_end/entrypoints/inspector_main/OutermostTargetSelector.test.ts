@@ -7,12 +7,13 @@ import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, getEventPromise, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
+import * as Dialogs from '../../ui/components/dialogs/dialogs.js';
 import * as Menus from '../../ui/components/menus/menus.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -220,6 +221,39 @@ describe('OutermostTargetSelector', () => {
       sinon.assert.calledOnce(onCloseMenu);
       menu?.dispatchEvent(new Menus.Menu.MenuItemSelectedEvent(1));
       sinon.assert.calledOnceWithExactly(onSelect, 1);
+    });
+
+    it('renders the open target selector menu', async () => {
+      selector.detach();
+      const target = document.createElement('div');
+      target.style.width = '360px';
+      target.style.height = '200px';
+      const baseInput: InspectorMain.OutermostTargetSelector.ViewInput = {
+        items: [
+          {title: 'Main', subtitle: 'example.com/app'},
+          {title: 'prerender.html', subtitle: 'prerender'},
+        ],
+        selectedIndex: 0,
+        open: false,
+        onToggleMenu: () => {},
+        onCloseMenu: () => {},
+        onSelect: () => {},
+      };
+      InspectorMain.OutermostTargetSelector.DEFAULT_VIEW(baseInput, undefined, target);
+      const menu = target.querySelector('devtools-menu');
+      assert.exists(menu);
+      const dialog = menu.shadowRoot?.querySelector('devtools-dialog');
+      assert.exists(dialog);
+      dialog.setBoundingElementForTesting(target);
+      renderElementIntoDOM(target, {includeCommonStyles: true});
+      const animated = getEventPromise(dialog, Dialogs.Dialog.AnimationEndedEvent.eventName);
+      InspectorMain.OutermostTargetSelector.DEFAULT_VIEW({...baseInput, open: true}, undefined, target);
+      try {
+        await animated;
+        await assertScreenshot('inspector_main/outermost_target_selector_open.png');
+      } finally {
+        await dialog.setDialogVisible(false);
+      }
     });
   });
 });

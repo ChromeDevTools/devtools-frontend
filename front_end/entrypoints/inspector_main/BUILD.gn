@@ -99,6 +99,7 @@ ts_library("unittests") {
     "../../generated",
     "../../panels/utils:bundle",
     "../../testing",
+    "../../ui/components/dialogs:bundle",
     "../../ui/components/menus:bundle",
     "../../ui/legacy:bundle",
     "../../ui/settings:bundle",

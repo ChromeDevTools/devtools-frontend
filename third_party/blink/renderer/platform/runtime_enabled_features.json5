@@ -476,6 +476,15 @@
       status: "stable"
     },
     {
+      // Emit collapsed/rendered inline text (including rendered inter-element
+      // spaces and <br> newlines) instead of skipping
+      // IsAllCollapsibleWhitespace() and emitting uncollapsed TransformedText().
+      // Killswitch for https://crbug.com/430110231. Landed in M162, remove
+      // after M163.
+      name: "AIPageContentPreserveRenderedWhitespace",
+      status: "stable",
+    },
+    {
       // Require PrePaint to have run before setting
       // VisualRectFlag::kUseGeometryMapper in AIPageContentAgent.
       // Killswitch for https://crbug.com/593895757. Landed in M161, remove
@@ -2489,14 +2498,6 @@
       status: "test",
     },
     {
-      // https://crbug.com/488305665: Support :user-valid/:user-invalid for radio buttons.
-      // This lands in M147, and the flag can be removed in M149.
-      //
-      // https://drafts.csswg.org/selectors-4/#user-valid-pseudo
-      name: "CSSUserValidAndUserInvalidForRadio",
-      status: "stable",
-    },
-    {
       name: "CSSVideoDynamicRangeMediaQueries",
       status: "experimental",
     },
@@ -4166,6 +4167,27 @@
       status: "stable",
     },
     {
+      // Uses a parser-scoped direct-mapped cache for repeated attribute values
+      // (17..64 chars) and unknown attribute QualifiedNames in AtomicHTMLToken.
+      // https://crbug.com/592597065
+      name: "HTMLParserAttrCache",
+      status: "test",
+    },
+    {
+      // Dispatches built-in HTML tags via a tag-indexed constructor table and
+      // skips custom-element lookups on built-in tags without `is`.
+      // https://crbug.com/592597065
+      name: "HTMLParserBuiltinElementFastPath",
+      status: "test",
+    },
+    {
+      // Skips copying token attributes onto HTMLStackItem for non-formatting
+      // tags and omits v8::TryCatch in CEReactionsScope on parser DOM inserts.
+      // https://crbug.com/592597065
+      name: "HTMLParserFastElementInsert",
+      status: "test",
+    },
+    {
       name: "HTMLParserFramesetOkSpaceOnly",
       status: "stable",
     },
@@ -4966,6 +4988,13 @@
       status: "stable",
     },
     {
+      // Kill switch for https://crbug.com/592283575. Makes MediaQueryList
+      // report a change even if matches was read after the media features
+      // changed but before the change was reported.
+      name: "MediaQueryListChangeAfterMatchesRead",
+      status: "stable",
+    },
+    {
       name: "MediaQueryNavigationControls",
     },
     {
@@ -5014,7 +5043,7 @@
     },
     {
       name: "MenuElements",
-      status: "experimental",
+      status: "stable",
     },
     {
       name: "MessagePortCloseEvent",
@@ -5217,12 +5246,6 @@
       name: "NewHTMLSettingMethods",
       status: "stable",
       depends_on: ["TrustedTypesCreateParserOptions"]
-    },
-    {
-      // Kill switch for the NodeIterator position fix after subtree removal.
-      // https://crbug.com/532607274
-      name: "NodeIteratorRemovalFix",
-      status: "stable",
     },
     {
       // Fix for https://crbug.com/482862753
@@ -5672,6 +5695,13 @@
     },
     {
       name: "PaymentRequestNonFullyActiveDocumentCheckInvalidStateError",
+      status: "stable",
+    },
+    {
+      // Killswitch for rejecting Mojo calls received after
+      // PaymentRequest::Complete() and rejecting canMakePayment() /
+      // hasEnrolledInstrument() in Blink once a PaymentResponse is delivered.
+      name: "PaymentRequestRejectPostCompleteCalls",
       status: "stable",
     },
     {
@@ -6614,6 +6644,13 @@
       base_feature: "none",
     },
     {
+      // Kill switch for removing Dispose() from PaintLayerScrollableArea's
+      // pre-finalizer and CHECKing has_been_disposed_ instead.
+      // https://crbug.com/592693268
+      name: "ScrollableAreaNoPreFinalizerDispose",
+      status: "stable",
+    },
+    {
       // Use parent element for text node to compute relative offset when
       // serializing scroll anchor to ensure consistency with
       // ComputeUniqueSelector()
@@ -7464,10 +7501,6 @@
     },
     {
       name: "SvgAnimationIgnoreAttributeType",
-      status: "stable",
-    },
-    {
-      name: "SvgAvoidResettingFilterQualityForTiledPattern",
       status: "stable",
     },
     {

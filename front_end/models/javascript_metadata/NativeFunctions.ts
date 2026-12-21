@@ -8140,14 +8140,6 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
     signatures: [["text"]]
   },
   {
-    name: "fillTextCluster",
-    signatures: [["textCluster","x","y","?options"]]
-  },
-  {
-    name: "strokeTextCluster",
-    signatures: [["textCluster","x","y","?options"]]
-  },
-  {
     name: "fillGlyphRun",
     signatures: [["glyphRun","x","y"]]
   },
@@ -8794,22 +8786,6 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
   {
     name: "positionToAdvance",
     signatures: [["position"]]
-  },
-  {
-    name: "getIndexFromOffset",
-    signatures: [["x"]]
-  },
-  {
-    name: "getSelectionRects",
-    signatures: [["start","end"]]
-  },
-  {
-    name: "getActualBoundingBox",
-    signatures: [["start","end"]]
-  },
-  {
-    name: "getTextClusters",
-    signatures: [["?options"],["start","end","?options"]]
   },
   {
     name: "Highlight",

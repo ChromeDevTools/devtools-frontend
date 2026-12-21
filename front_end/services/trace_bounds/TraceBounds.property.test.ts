@@ -57,7 +57,7 @@ describe('BoundsManager properties', () => {
 
                 const state = manager.state();
                 assert.exists(state);
-                const {minimapTraceBounds: minimap, timelineTraceWindow: visible} = state.milli;
+                const {entireTraceBounds, minimapTraceBounds: minimap, timelineTraceWindow: visible} = state.milli;
                 const currentState = `state in ms: ${JSON.stringify(state.milli)}`;
                 // Each window has a range that matches its bounds.
                 assert.strictEqual(minimap.range, minimap.max - minimap.min, currentState);
@@ -70,6 +70,9 @@ describe('BoundsManager properties', () => {
                   assert.isAtLeast(visible.min, minimap.min, currentState);
                   assert.isAtMost(visible.max, minimap.max, currentState);
                 }
+                // The minimap bounds are inside the entire trace.
+                assert.isAtLeast(minimap.min, entireTraceBounds.min, currentState);
+                assert.isAtMost(minimap.max, entireTraceBounds.max, currentState);
               }
             },
             ),

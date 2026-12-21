@@ -46,21 +46,25 @@ describe('TraceBounds', () => {
     const onStateChange = sinon.spy();
     manager.addEventListener(TraceBounds.TraceBounds.StateChangedEvent.eventName, onStateChange);
 
-    const newMiniMapBounds = {
-      min: Trace.Types.Timing.Micro(10_000),
-      max: Trace.Types.Timing.Micro(20_000),
-      range: Trace.Types.Timing.Micro(10_000),
-    };
+    manager.setMiniMapBounds(milliWindow(2, 8));
 
-    manager.setMiniMapBounds(newMiniMapBounds);
     sinon.assert.callCount(onStateChange, 1);
     const dataFromEvent = onStateChange.firstCall.args[0] as TraceBounds.TraceBounds.StateChangedEvent;
     assert.strictEqual(dataFromEvent.updateType, 'MINIMAP_BOUNDS');
     assert.deepEqual(dataFromEvent.state.micro, {
       entireTraceBounds: baseTraceWindow,
-      minimapTraceBounds: newMiniMapBounds,
+      minimapTraceBounds: milliWindow(2, 8),
       timelineTraceWindow: baseTraceWindow,
     });
+  });
+
+  it('constrains the minimap bounds to the entire trace', async () => {
+    const manager =
+        TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true}).resetWithNewBounds(baseTraceWindow);
+
+    manager.setMiniMapBounds(milliWindow(5, 20));
+
+    assert.deepEqual(manager.state()?.micro.minimapTraceBounds, milliWindow(5, 10));
   });
 
   it('dispatches an event when the bounds are completely reset', async () => {
@@ -177,24 +181,30 @@ describe('TraceBounds', () => {
     assert.deepEqual(manager.state()?.micro.timelineTraceWindow, baseTraceWindow);
   });
 
-  it('does not update or dispatch if the range of the new minimap bounds is less than 1ms', async () => {
+  it('ignores minimap bounds that are narrower than 1ms inside the entire trace', async () => {
     const manager =
         TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true}).resetWithNewBounds(baseTraceWindow);
     const onStateChange = sinon.spy();
     manager.addEventListener(TraceBounds.TraceBounds.StateChangedEvent.eventName, onStateChange);
 
-    const newMiniMapBounds = {
-      min: Trace.Types.Timing.Micro(10_000),
-      max: Trace.Types.Timing.Micro(10_500),
-      range: Trace.Types.Timing.Micro(500),
-    };
-
-    manager.setMiniMapBounds(newMiniMapBounds);
+    manager.setMiniMapBounds(milliWindow(9.5, 20));
     sinon.assert.callCount(onStateChange, 0);
     assert.deepEqual(manager.state()?.micro, {
       entireTraceBounds: baseTraceWindow,
       minimapTraceBounds: baseTraceWindow,
       timelineTraceWindow: baseTraceWindow,
     });
+  });
+
+  it('ignores minimap bounds with NaN values', async () => {
+    const manager =
+        TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true}).resetWithNewBounds(baseTraceWindow);
+    const onStateChange = sinon.spy();
+    manager.addEventListener(TraceBounds.TraceBounds.StateChangedEvent.eventName, onStateChange);
+
+    manager.setMiniMapBounds(milliWindow(NaN, 5));
+
+    sinon.assert.callCount(onStateChange, 0);
+    assert.deepEqual(manager.state()?.micro.minimapTraceBounds, baseTraceWindow);
   });
 });

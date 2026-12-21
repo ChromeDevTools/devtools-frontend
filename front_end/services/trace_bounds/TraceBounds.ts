@@ -119,6 +119,12 @@ export class BoundsManager extends EventTarget {
     };
   }
 
+  /**
+   * Updates the bounds of the minimap. The bounds are constrained to the entire
+   * trace, and bounds that are non-finite or narrower than 1 ms after that are
+   * ignored. The visible window is not changed, so it can be outside the
+   * minimap bounds.
+   */
   setMiniMapBounds(newBounds: Trace.Types.Timing.TraceWindowMicro): void {
     if (!this.#currentState) {
       // If we don't have the existing state and know the trace bounds, we
@@ -126,18 +132,20 @@ export class BoundsManager extends EventTarget {
       console.error('TraceBounds.setMiniMapBounds could not set bounds because there is no existing trace window set.');
       return;
     }
-    const existingBounds = this.#currentState.minimapTraceBounds;
-    if (newBounds.min === existingBounds.min && newBounds.max === existingBounds.max) {
-      // New bounds are identical to the old ones so no action required.
-      return;
-    }
-
-    if (newBounds.range < 1_000) {
+    const {entireTraceBounds, minimapTraceBounds: existingBounds} = this.#currentState;
+    const min = Trace.Types.Timing.Micro(Math.max(entireTraceBounds.min, newBounds.min));
+    const max = Trace.Types.Timing.Micro(Math.min(entireTraceBounds.max, newBounds.max));
+    if (!Number.isFinite(min) || !Number.isFinite(max) || max - min < 1_000) {
       // Minimum minimap bounds range is 1 millisecond.
       return;
     }
 
-    this.#currentState.minimapTraceBounds = newBounds;
+    if (min === existingBounds.min && max === existingBounds.max) {
+      // New bounds are identical to the old ones so no action required.
+      return;
+    }
+
+    this.#currentState.minimapTraceBounds = Trace.Helpers.Timing.traceWindowFromMicroSeconds(min, max);
     // this.state() cannot be null here.
     this.dispatchEvent(new StateChangedEvent(this.state() as State, 'MINIMAP_BOUNDS'));
   }

@@ -12,8 +12,8 @@
   .editable {
     cursor: text;
     overflow-wrap: anywhere;
-    min-height: 18px;
-    line-height: 18px;
+    min-height: var(--sys-size-9);
+    line-height: var(--sys-typescale-body3-line-height);
     min-width: 0.5em;
     background: transparent;
     border: none;

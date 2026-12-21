@@ -87,6 +87,42 @@ describe('LoggingEvents', () => {
     assert.deepEqual(recordClick.firstCall.firstArg, {veid, doubleClick: true});
   });
 
+  it('logs modifier keys as click context', async () => {
+    const recordClick = sinon.stub(
+        Host.InspectorFrontendHost.InspectorFrontendHostInstance,
+        'recordClick',
+    );
+    const altClick = new MouseEvent('click', {
+      button: 0,
+      altKey: true,
+      // @ts-expect-error
+      sourceCapabilities: new InputDeviceCapabilities(),
+    });
+    VisualLogging.LoggingEvents.logClick(throttler)(element, altClick);
+    await assertThrottled(recordClick);
+    assert.deepEqual(recordClick.firstCall.firstArg, {
+      veid,
+      mouseButton: 0,
+      doubleClick: false,
+      context: await VisualLogging.LoggingEvents.contextAsNumber('alt'),
+    });
+  });
+
+  it('logs combined modifier keys in shift-ctrl-alt-meta order even for synthetic clicks', async () => {
+    const recordClick = sinon.stub(
+        Host.InspectorFrontendHost.InspectorFrontendHostInstance,
+        'recordClick',
+    );
+    const event = new MouseEvent('click', {shiftKey: true, ctrlKey: true, altKey: true, metaKey: true});
+    VisualLogging.LoggingEvents.logClick(throttler)(element, event);
+    await assertThrottled(recordClick);
+    assert.deepEqual(recordClick.firstCall.firstArg, {
+      veid,
+      doubleClick: false,
+      context: await VisualLogging.LoggingEvents.contextAsNumber('shift-ctrl-alt-meta'),
+    });
+  });
+
   it('calls UI binding to log a change', async () => {
     const recordChange = sinon.stub(
         Host.InspectorFrontendHost.InspectorFrontendHostInstance,

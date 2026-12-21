@@ -286,6 +286,7 @@ devtools_api_test_module("api_tests") {
     "NetworkManager.test.api.ts",
     "NetworkRequest.test.api.ts",
     "RemoteObject.test.api.ts",
+    "Resource.test.api.ts",
     "TargetManager.test.api.ts",
   ]
 
@@ -296,6 +297,7 @@ devtools_api_test_module("api_tests") {
     "../../models/bindings:bundle",
     "../../testing",
     "../common:bundle",
+    "../platform:bundle",
     "../text_utils:bundle",
   ]
 }

@@ -8200,10 +8200,6 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
     signatures: [["expires"]]
   },
   {
-    name: "browsingTopics",
-    signatures: [["?options"]]
-  },
-  {
     name: "MediaStreamTrackGenerator",
     signatures: [["kind"],["init"]]
   },
@@ -8428,11 +8424,11 @@ export const NativeFunctions: readonly NativeFunctionValue[] = [
     signatures: [["?ns"]]
   },
   {
-    name: "markConditional",
+    name: "markAnnotation",
     signatures: [["markName"]]
   },
   {
-    name: "measureConditional",
+    name: "measureAnnotation",
     signatures: [["measureName","?startMark","?endMark"]]
   },
   {

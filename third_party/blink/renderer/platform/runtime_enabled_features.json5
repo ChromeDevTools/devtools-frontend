@@ -773,6 +773,10 @@
       status: "stable",
     },
     {
+      name: "AnnotationTracingLoAF",
+      status: "experimental",
+    },
+    {
       name: "AnonymousIframe",
       status: "stable",
     },
@@ -972,12 +976,6 @@
       // boundary when it has no canonical position, which collapses the whole
       // selection. See https://crbug.com/553831659.
       name: "AvoidNonSelectableSelectionBoundary",
-      status: "stable",
-    },
-    {
-      // Disables the synchronous focus blur behavior when a focused form control
-      // is disabled.
-      name: "AvoidSynchronousBlurOnDisabledAttributeChange",
       status: "stable",
     },
     {
@@ -1633,10 +1631,6 @@
       status: "experimental",
     },
     {
-      name: "ConditionalTracingLoAF",
-      status: "experimental",
-    },
-    {
       // Connection-Allowlist embedded enforcement: the `connectionallowlist`
       // iframe attribute, by which an embedder requires a Connection-Allowlist
       // of the document it frames. `base_feature_status` and
@@ -1869,12 +1863,6 @@
     {
       name: "CSSBorderRadiusSideShorthands",
       status: "experimental",
-    },
-    // https://chromestatus.com/feature/5459864205393920
-    {
-      // https://chromestatus.com/feature/5125388091260928
-      name: "CSSBorderShape",
-      status: "stable",
     },
     {
       // Support CSS Values Level 4 calc simplification and serialization
@@ -4178,11 +4166,19 @@
       status: "stable",
     },
     {
+      name: "HTMLParserFramesetOkSpaceOnly",
+      status: "stable",
+    },
+    {
       // Feature flag for optimizing HTML parser yielding when the document is
       // render-blocked only on document parsing (e.g. <link rel="expect">).
       // https://crbug.com/40278624
       name: "HTMLParserOptimizeRenderBlockingParsing",
       status: "experimental",
+    },
+    {
+      name: "HTMLParserSearchIsSpecialElement",
+      status: "stable",
     },
     {
       // Kill switch for marking parser-open elements as parsing children before
@@ -4489,6 +4485,12 @@
       // events - they should not be composed events.
       // This shipped in M149 and can be removed in M151.
       name: "InterestEventsNonComposed",
+      status: "stable",
+    },
+    {
+      // Kill switch for requiring :focus-visible to show interest on focus.
+      // See crbug.com/595923873.
+      name: "InterestForFocusVisibleOnly",
       status: "stable",
     },
     {
@@ -5146,6 +5148,12 @@
       implied_by: ["RouteMatching"],
     },
     {
+      // Kill switch for https://crbug.com/590186059. Ensures that
+      // PerformanceNavigationTiming's responseEnd doesn't precede responseStart.
+      name: "NavigationTimingClampResponseEndToResponseStart",
+      status: "stable",
+    },
+    {
       // Exposes navigation redirect timing (redirectCount, redirectStart and
       // redirectEnd) for cross-origin redirect chains when every redirect opts
       // in to the navigation's destination origin via Timing-Allow-Origin and
@@ -5208,7 +5216,7 @@
       // streamHTML, appendHTML, etc.
       name: "NewHTMLSettingMethods",
       status: "stable",
-      depends_on: ["SetHTMLCanRunScripts", "TrustedTypesCreateParserOptions"]
+      depends_on: ["TrustedTypesCreateParserOptions"]
     },
     {
       // Kill switch for the NodeIterator position fix after subtree removal.
@@ -6147,6 +6155,14 @@
       status: "experimental",
     },
     {
+      // Uses ContentViewportSize() instead of the raw widget size when updating
+      // the viewport size for a remote main frame in
+      // WebViewImpl::ResizeWithBrowserControls(). Kill switch for
+      // https://crbug.com/580955592.
+      name: "RemoteMainFrameContentViewportSize",
+      status: "stable",
+    },
+    {
       name: "RemotePlayback",
       public: true,
       status: "stable",
@@ -7004,10 +7020,6 @@
       // Killswitch for crbug.com/479637572.
       name: "ServiceWorkerStaticRouterTimingRouterSourceFields",
       depends_on: ["ServiceWorkerStaticRouterTimingInfo"],
-      status: "stable",
-    },
-    {
-      name: "SetHTMLCanRunScripts",
       status: "stable",
     },
     {
@@ -7870,11 +7882,6 @@
       name: "TimeZoneChangeEvent",
       status: "experimental",
     },
-    {
-      name: "TopicsAPI",
-      base_feature: "none",
-      public: true,
-    },
     // This feature allows touch dragging and a context menu to occur
     // simultaneously, with the assumption that the menu is non-modal.  Without
     // this feature, a long-press touch gesture can start either a drag or a
@@ -7998,7 +8005,7 @@
       // sanitizer. See https://github.com/w3c/trusted-types/issues/594
       name: "TrustedTypesCreateParserOptions",
       status: "stable",
-      depends_on: ["SanitizerAPI", "SetHTMLCanRunScripts"],
+      depends_on: ["SanitizerAPI"],
     },
     {
       name: "TrustedTypesFromLiteral",
@@ -8230,6 +8237,13 @@
       status: "stable",
     },
     {
+      // Kill switch. Enforces view transition scoping for elements with an
+      // active view transition during capture instead of modifying the computed
+      // value of view-transition-scope.
+      name: "ViewTransitionEnforceScopingDuringCapture",
+      status: "stable",
+    },
+    {
       name: "ViewTransitionLongCallbackTimeoutForTesting",
       status: "test",
     },
@@ -8246,7 +8260,7 @@
     },
     {
       name: "ViewTransitionShadowRoots",
-      status: "experimental",
+      status: "stable",
     },
     {
       // Kill switch. Doesn't generate the ::view-transition pseudo-element
@@ -8407,7 +8421,7 @@
       name: "WebAuthAuthenticatorAttachment",
       status: "test",
     },
-    // Enables non-autofill ambient sign-in UI for conditional credential
+    // Enables non-autofill ambient sign-in UI for annotation credential
     // requests (uiMode: "passive"). See
     // https://github.com/w3c/webauthn/issues/2144.
     // When removing the Origin Trial or enabling by default, update the entry

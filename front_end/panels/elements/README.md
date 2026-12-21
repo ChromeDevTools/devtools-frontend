@@ -42,6 +42,9 @@ onColor?.(color ?? null, match);
 can declare the same property many times. So ids come from the `IdFactory` chain in
 `StylePropertiesSection` and `StylePropertyTreeElement`, through `getTooltipId()`. Expanded longhands
 get a `'longhand'` subfactory and pass the shorthand name, so earlier copies of the shorthand count too.
+During live edits, `CSSStyleDeclaration.#reinitialize()` replaces `allProperties()`, so unedited siblings
+keep stale `CSSProperty` references where `indexOf()` returns `-1`. Use `property.index` when `indexOf()`
+returns `-1`, and key stale properties under `'stale'` in `getTooltipId()` so shifted indices cannot collide.
 
 ```ts
 // ❌ BAD: `onpopulate()` reuses the shorthand's factory for child longhands, and `#updateTitle()`
@@ -54,11 +57,12 @@ const tooltipId = getTooltipId(this.tooltipIdFactory, 'property-doc', this.prope
 ```
 
 ```ts
-// ✅ GOOD: `onpopulate()` passes a per-shorthand subfactory (which the child constructor uses to
-// build `this.tooltipIdFactory`), and `#updateTitle()` includes the shorthand name.
+// ✅ GOOD: `onpopulate()` passes a per-shorthand subfactory (using `this.property.index` when
+// `this.property` is stale after a live edit), and `#updateTitle()` includes the shorthand name.
 // In onpopulate():
-const longhandTooltipIdFactory =
-    this.#styleTooltipIdFactory.subfactory('longhand', this.style.allProperties().indexOf(this.property));
+const indexInStyle = this.style.allProperties().indexOf(this.property);
+const ownIndex = indexInStyle !== -1 ? indexInStyle : this.property.index;
+const longhandTooltipIdFactory = this.#styleTooltipIdFactory.subfactory('longhand', ownIndex);
 const item = new StylePropertyTreeElement({/* ... */ styleTooltipIdFactory: longhandTooltipIdFactory});
 // In #updateTitle():
 const tooltipId = getTooltipId(this.tooltipIdFactory, 'property-doc', this.property, this.getLonghand()?.name);

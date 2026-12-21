@@ -5136,6 +5136,78 @@ describe('StylePropertyTreeElement', () => {
       sinon.assert.calledOnce(undoStub);
     });
 
+    it('attaches property-name tooltips when editing a custom property referenced by duplicate declarations',
+       async () => {
+         Common.Settings.Settings.instance()
+             .resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor)
+             .set(true);
+         const section = await createLiveSection('--x: red; color: blue; color: var(--x); --y: 1px; --y: var(--x);');
+         const x = treeElementAt(section, 0);
+         x.startEditingValue();
+         assert.exists(x.valueElement);
+         x.valueElement.textContent = 'green';
+         await x.kickFreeFlowStyleEditForTest();
+         await LegacyUI.Widget.Widget.allUpdatesComplete;
+
+         const secondColor = treeElementAt(section, 2);
+         const secondColorTooltip = secondColor.listItemElement.querySelector('devtools-tooltip');
+         assert.exists(secondColorTooltip);
+         assert.strictEqual(secondColorTooltip.anchor, secondColor.nameElement);
+
+         const secondY = treeElementAt(section, 4);
+         const secondYTooltip = secondY.listItemElement.querySelector('devtools-tooltip');
+         assert.exists(secondYTooltip);
+         assert.strictEqual(secondYTooltip.anchor, secondY.nameElement);
+
+         const allIds = Array.from(
+             section.propertiesTreeOutline.contentElement.querySelectorAll('devtools-tooltip'),
+             tooltip => tooltip.id,
+         );
+         assert.strictEqual(new Set(allIds).size, allIds.length);
+       });
+
+    it('assigns unique longhand tooltip ids when expanding duplicate shorthands during a live edit', async () => {
+      Common.Settings.Settings.instance()
+          .resolve(SettingsUI.ElementsSettings.showCSSPropertyDocumentationOnHoverSettingDescriptor)
+          .set(true);
+      connection.setHandler('CSS.getLonghandProperties', null);
+      connection.setHandler('CSS.getLonghandProperties', (request: Protocol.CSS.GetLonghandPropertiesRequest) => ({
+                                                           result: {
+                                                             longhandProperties: [
+                                                               {name: 'margin-top', value: request.value},
+                                                               {name: 'margin-right', value: request.value},
+                                                             ],
+                                                           },
+                                                         }));
+      const section = await createLiveSection('--x: 1px; margin: var(--x); margin: var(--x);');
+      const x = treeElementAt(section, 0);
+      x.startEditingValue();
+      assert.exists(x.valueElement);
+      x.valueElement.textContent = '2px';
+      await x.kickFreeFlowStyleEditForTest();
+
+      const shorthands = [treeElementAt(section, 1), treeElementAt(section, 2)];
+      for (const shorthand of shorthands) {
+        await shorthand.onpopulate();
+        shorthand.expand();
+      }
+      await LegacyUI.Widget.Widget.allUpdatesComplete;
+
+      for (const shorthand of shorthands) {
+        const firstLonghand = shorthand.childAt(0);
+        assert.instanceOf(firstLonghand, Elements.StylePropertyTreeElement.StylePropertyTreeElement);
+        const tooltip = firstLonghand.listItemElement.querySelector('devtools-tooltip');
+        assert.exists(tooltip);
+        assert.strictEqual(tooltip.anchor, firstLonghand.nameElement);
+      }
+
+      const allIds = Array.from(
+          section.propertiesTreeOutline.contentElement.querySelectorAll('devtools-tooltip'),
+          tooltip => tooltip.id,
+      );
+      assert.strictEqual(new Set(allIds).size, allIds.length);
+    });
+
     describe('Change tracking', () => {
       beforeEach(() => {
         sinon.stub(changeTracker, 'isTracking').get(() => true);

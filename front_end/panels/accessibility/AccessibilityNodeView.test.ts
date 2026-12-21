@@ -339,6 +339,14 @@ describe('AccessibilityNodeView view', () => {
                     },
                     invalid: true,
                   },
+                  {
+                    type: Protocol.Accessibility.AXValueSourceType.Attribute,
+                    attribute: 'aria-label',
+                    value: {
+                      type: Protocol.Accessibility.AXValueType.ComputedString,
+                      value: 'Click me',
+                    },
+                  },
                 ],
               },
             },
@@ -351,19 +359,25 @@ describe('AccessibilityNodeView view', () => {
     );
     tree.flushPendingUpdatesForTesting();
 
-    [sourceElement] = tree.getInternalTreeOutlineForTest().rootElement().children()[0].children();
+    const sourceChildren = tree.getInternalTreeOutlineForTest().rootElement().children()[0].children();
+    sourceElement = sourceChildren[0];
     assert.isTrue(sourceElement.listItemElement.classList.contains('ax-value-source-invalid'));
     assert.isFalse(sourceElement.listItemElement.classList.contains('ax-value-source-unused'));
     assert.strictEqual(sourceElement.listItemElement.textContent, 'aria-labelledby:\xA0"does-not-exist"\xA0');
     const icon = sourceElement.listItemElement.querySelector('devtools-icon');
     assert.exists(icon);
     assert.strictEqual(icon.getAttribute('name'), 'warning-filled');
-    assert.strictEqual(getComputedStyle(icon).left, '-11px');
+    assert.strictEqual(getComputedStyle(icon).left, '0px');
+    assert.strictEqual(getComputedStyle(icon).marginRight, '4px');
     const nameSpan = sourceElement.listItemElement.querySelector('.ax-name');
     assert.exists(nameSpan);
-    assert.strictEqual(getComputedStyle(nameSpan).marginLeft, '-11px');
+    assert.strictEqual(getComputedStyle(nameSpan).marginLeft, '0px');
+    const siblingNameSpan = sourceChildren[1].listItemElement.querySelector('.ax-name');
+    assert.exists(siblingNameSpan);
+    assert.strictEqual(icon.getBoundingClientRect().left, siblingNameSpan.getBoundingClientRect().left);
     assert.include(getComputedStyle(sourceElement.listItemElement).textDecorationLine, 'line-through');
-    assert.strictEqual(getComputedStyle(sourceElement.listItemElement).display, 'block');
+    assert.strictEqual(getComputedStyle(sourceElement.listItemElement).display, 'flex');
+    assert.strictEqual(getComputedStyle(sourceElement.listItemElement).alignItems, 'center');
   });
 
   it('renders exposed properties screenshot', async () => {

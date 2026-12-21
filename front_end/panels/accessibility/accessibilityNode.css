@@ -39,48 +39,30 @@ span.ax-value-undefined {
   margin-right: var(--sys-size-3);
 }
 
-.tree-outline dt-icon-label,
-.tree-outline li > devtools-icon,
-.tree-outline li > .tree-element-title > devtools-icon {
-  position: relative;
-  left: -11px;
-}
-
 .tree-outline li {
-  display: block;
   overflow-x: hidden;
-  align-items: baseline;
 }
 
 .tree-outline li::before {
   content: "";
-  width: var(--sys-size-7);
-  display: inline-block;
-  margin-bottom: calc(-1 * var(--sys-size-2));
-  margin-right: 3px;
+  flex-shrink: 0;
+  /* Center the 20px mask in treeoutline.css's 16px slot (4px inset per side). */
+  mask-position: center;
 }
 
 .tree-outline li.property {
   color: var(--sys-color-on-surface);
 }
 
-.tree-outline li.invalid {
-  position: relative;
-  left: calc(-1 * var(--sys-size-2));
-}
-
-.tree-outline dt-icon-label + .ax-name,
-.tree-outline li > devtools-icon + .ax-name,
-.tree-outline li > devtools-icon + .ax-readable-name,
-.tree-outline li > .tree-element-title > devtools-icon + .ax-name,
-.tree-outline li > .tree-element-title > devtools-icon + .ax-readable-name {
-  margin-left: -11px;
-}
-
 .tree-outline li span {
   flex-shrink: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tree-outline li > .tree-element-title {
+  flex-shrink: 1;
+  overflow: hidden;
 }
 
 @media (forced-colors: active) {

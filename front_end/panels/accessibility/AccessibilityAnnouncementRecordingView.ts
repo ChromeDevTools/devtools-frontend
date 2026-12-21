@@ -98,7 +98,8 @@ const str_ = i18n.i18n.registerUIStrings('panels/accessibility/AccessibilityAnno
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
 export const BINDING_NAME = '__announcementsRecorderBinding';
-const MIN_MAIN_PANE_HEIGHT = 150;
+// Matches --sys-size-22 (144px) min-height on .announcements-main-pane.
+const MIN_MAIN_PANE_HEIGHT = 144;
 const KEYBOARD_RESIZE_STEP = 10;
 let isDragging = false;
 let resizeStartY = 0;

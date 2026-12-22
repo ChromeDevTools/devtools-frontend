@@ -288,6 +288,40 @@ describe('AccessibilitySidebarView', () => {
     await assertScreenshot('accessibility/accessibility_sidebar_view_toggled.png');
   });
 
+  it('renders the source order checkbox when the selected node has element children', async () => {
+    const domModel = target.model(SDK.DOMModel.DOMModel);
+    assert.exists(domModel);
+    const accessibilityModel = target.model(SDK.AccessibilityModel.AccessibilityModel);
+    assert.exists(accessibilityModel);
+    sinon.stub(accessibilityModel, 'requestPartialAXTree').resolves();
+
+    const childPayload: Protocol.DOM.Node = {
+      nodeId: 3 as Protocol.DOM.NodeId,
+      backendNodeId: 3 as Protocol.DOM.BackendNodeId,
+      nodeType: Node.ELEMENT_NODE,
+      nodeName: 'DIV',
+      localName: 'div',
+      nodeValue: '',
+      childNodeCount: 0,
+    };
+    const parentNode = SDK.DOMModel.DOMNode.create(domModel, null, false, {
+      nodeId: 2 as Protocol.DOM.NodeId,
+      backendNodeId: 2 as Protocol.DOM.BackendNodeId,
+      nodeType: Node.ELEMENT_NODE,
+      nodeName: 'MAIN',
+      localName: 'main',
+      nodeValue: '',
+      childNodeCount: 1,
+      children: [childPayload],
+    });
+
+    view = Accessibility.AccessibilitySidebarView.AccessibilitySidebarView.instance({forceNew: true});
+    view.setNode(parentNode);
+    renderElementIntoDOM(view, {includeCommonStyles: true});
+    await UI.Widget.Widget.allUpdatesComplete;
+    await assertScreenshot('accessibility/accessibility_sidebar_view_source_order.png');
+  });
+
   it('shows announcement recording subpane when enabled in hostConfig', async () => {
     updateHostConfig({devToolsAriaLiveRecording: {enabled: true}});
     view = Accessibility.AccessibilitySidebarView.AccessibilitySidebarView.instance({forceNew: true});

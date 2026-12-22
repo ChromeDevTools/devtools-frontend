@@ -80,12 +80,16 @@
     }
   }
 
+  /* Keep default padding at zero specificity so hosts can override it. */
+  :where(:scope.timeline-tree-view) {
+    padding: 0 0 0 var(--sys-size-6);
+  }
+
   :scope.widget.vbox.timeline-tree-view {
     /* See column width comments in populateColumns(). */
     max-width: min(100%, var(--sys-size-35));
     /* Lower than this, there's not enough room for the entity name. */
     min-width: var(--sys-size-31);
-    padding: 0 0 0 var(--sys-size-6);
 
     &.is-in-ai-widget {
       /* Displayed below the summary in AI Assistance, so no left

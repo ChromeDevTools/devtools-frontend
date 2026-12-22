@@ -241,8 +241,12 @@ describe('ThrottlingManager', () => {
     it('renders disabled controls before initialization', () => {
       const container = renderView({initialized: false, overrideEnabled: false, value: 0, defaultValue: 0});
       assert.isTrue(container.classList.contains('concurrency-section'));
-      assert.isTrue(container.querySelector<UI.UIUtils.CheckboxLabel>('devtools-checkbox')?.disabled);
-      const numInput = container.querySelector<HTMLInputElement>('input[type="number"]');
+      assert.isTrue(container.querySelector('.concurrency-label')?.classList.contains('disabled'));
+      const checkbox = container.querySelector<UI.UIUtils.CheckboxLabel>('.concurrency-details devtools-checkbox');
+      assert.isTrue(checkbox?.disabled);
+      assert.strictEqual(checkbox?.ariaLabel, 'Hardware concurrency');
+      const numInput = container.querySelector<HTMLInputElement>('.concurrency-details input[type="number"]');
+      assert.strictEqual(checkbox?.nextElementSibling, numInput);
       assert.isTrue(numInput?.disabled);
       assert.strictEqual(numInput?.value, '');
       assert.isTrue(container.querySelector('devtools-button')?.classList.contains('concurrency-hidden'));

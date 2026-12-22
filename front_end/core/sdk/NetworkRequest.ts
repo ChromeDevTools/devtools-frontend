@@ -148,10 +148,6 @@ const UIStrings = {
   /**
    * @description Tooltip to explain why the cookie should have been blocked by third-party cookie phaseout but is exempted.
    */
-  exemptionReasonTopLevelStorageAccessAPI: 'This cookie is allowed by the top-level Storage Access API. Learn more: goo.gle/saa-top',
-  /**
-   * @description Tooltip to explain why the cookie should have been blocked by third-party cookie phaseout but is exempted.
-   */
   exemptionReasonScheme: 'This cookie is allowed by the top-level URL scheme',
 } as const;
 // clang-format on
@@ -2116,8 +2112,6 @@ export const cookieExemptionReasonToUiString = function(
       return i18nString(UIStrings.exemptionReasonEnterprisePolicy);
     case Protocol.Network.CookieExemptionReason.StorageAccess:
       return i18nString(UIStrings.exemptionReasonStorageAccessAPI);
-    case Protocol.Network.CookieExemptionReason.TopLevelStorageAccess:
-      return i18nString(UIStrings.exemptionReasonTopLevelStorageAccessAPI);
     case Protocol.Network.CookieExemptionReason.Scheme:
       return i18nString(UIStrings.exemptionReasonScheme);
   }

@@ -406,6 +406,29 @@ describe('HeapSnapshotConstructorsDataGrid', () => {
     });
   }
 
+  function createExpandCollapseSnapshotJson(): string {
+    return buildSnapshotJson(({addNode, addEdge}) => {
+      const root = addNode('synthetic', 'root', 1, 0);
+      const gcRoots = addNode('synthetic', '(GC roots)', 2, 0);
+      const win = addNode('object', 'Window', 3, 20);
+
+      addEdge(root, 'element', 0, gcRoots);
+      addEdge(root, 'shortcut', 'window', win);
+      addEdge(gcRoots, 'element', 0, win);
+
+      // Exceed defaultPopulateCount() (100) so expansion creates 100 instances plus ShowMoreDataGridNode.
+      const instanceCount = 105;
+      let nextId = 4;
+      for (let i = 0; i < instanceCount; i++) {
+        const nodeB = addNode('object', 'B', nextId++, 16);
+        addEdge(win, 'element', i, nodeB);
+        const nodeA = addNode('object', 'A', nextId++, 32);
+        addEdge(nodeB, 'property', 'a', nodeA);
+        addEdge(nodeA, 'property', 'a', nodeA);
+      }
+    });
+  }
+
   async function createMountedSummaryGrid(snapshotJson = createSummarySnapshotJson(), height = 400): Promise<{
     dataGrid: Profiler.HeapSnapshotDataGrids.HeapSnapshotConstructorsDataGrid,
     populate: () => Promise<void>,
@@ -801,6 +824,68 @@ describe('HeapSnapshotConstructorsDataGrid', () => {
         constructorB.allChildren().map(
             child => (child as Profiler.HeapSnapshotGridNodes.HeapSnapshotInstanceNode).updateHasChildren()),
     );
+    await raf();
+  });
+
+  it('preserves revealed children across collapse and re-expand', async () => {
+    const {dataGrid, populate} = await createMountedSummaryGrid(createExpandCollapseSnapshotJson(), 3000);
+    dataGrid.scrollContainer.style.height = '3000px';
+    await populate();
+
+    const constructorA = dataGrid.topLevelNodes().find(
+        (node): node is Profiler.HeapSnapshotGridNodes.HeapSnapshotConstructorNode =>
+            node instanceof Profiler.HeapSnapshotGridNodes.HeapSnapshotConstructorNode && node.name === 'A',
+    );
+    assert.isOk(constructorA, 'Expected "A" constructor row');
+    assert.strictEqual(constructorA.count, 105);
+
+    const assertExpandedState = (): void => {
+      assert.isTrue(constructorA.expanded);
+      assert.lengthOf(constructorA.children, 101);
+      const revealedChildren = constructorA.children.filter(child => child.element().classList.contains('revealed'));
+      assert.lengthOf(revealedChildren, 101);
+
+      const showMoreNode = constructorA.children[100];
+      assert.instanceOf(showMoreNode, Profiler.ShowMoreDataGridNode.ShowMoreDataGridNode);
+      assert.strictEqual(showMoreNode.showAll.textContent, 'Show all 5');
+
+      const revealedDomRows = dataGrid.dataTableBody.querySelectorAll('tr.data-grid-data-grid-node.revealed');
+      assert.lengthOf(revealedDomRows, 104);
+    };
+
+    const assertCollapsedState = (): void => {
+      assert.isFalse(constructorA.expanded);
+      assert.lengthOf(constructorA.children, 0);
+      const revealedDomRows = dataGrid.dataTableBody.querySelectorAll('tr.data-grid-data-grid-node.revealed');
+      assert.lengthOf(revealedDomRows, 3);
+      assert.deepEqual(
+          getRenderedRows(dataGrid).map(row => row.object),
+          ['Window', 'B×105', 'A×105'],
+      );
+    };
+
+    const populateComplete =
+        constructorA.once(Profiler.HeapSnapshotGridNodes.HeapSnapshotGridNode.Events.PopulateComplete);
+    constructorA.expand();
+    await populateComplete;
+    assertExpandedState();
+
+    constructorA.collapse();
+    assertCollapsedState();
+    constructorA.expand();
+    assertExpandedState();
+
+    constructorA.collapse();
+    assertCollapsedState();
+    constructorA.expand();
+    assertExpandedState();
+
+    // Drain pending HeapSnapshotInstanceNode.updateHasChildren() worker RPCs before teardown.
+    const instanceChildren = constructorA.allChildren().filter(
+        (child): child is Profiler.HeapSnapshotGridNodes.HeapSnapshotInstanceNode =>
+            child instanceof Profiler.HeapSnapshotGridNodes.HeapSnapshotInstanceNode,
+    );
+    await Promise.all(instanceChildren.map(child => child.updateHasChildren()));
     await raf();
   });
 });

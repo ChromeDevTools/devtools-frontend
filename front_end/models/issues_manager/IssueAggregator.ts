@@ -25,6 +25,7 @@ import {PermissionElementIssue} from './PermissionElementIssue.js';
 import {QuirksModeIssue} from './QuirksModeIssue.js';
 import {SelectivePermissionsInterventionIssue} from './SelectivePermissionsInterventionIssue.js';
 import {SharedArrayBufferIssue} from './SharedArrayBufferIssue.js';
+import {WebMCPToolRejectionIssue} from './WebMCPToolRejectionIssue.js';
 
 export interface IssuesProvider extends Common.EventTarget.EventTarget<IssuesManagerEventsTypes> {
   issues(): Iterable<Issue>;
@@ -76,6 +77,7 @@ export class AggregatedIssue extends Issue {
   #quirksModeIssues = new Set<QuirksModeIssue>();
   #genericIssues = new Set<GenericIssue>();
   #elementAccessibilityIssues = new Set<ElementAccessibilityIssue>();
+  #webMCPToolRejectionIssues = new Set<WebMCPToolRejectionIssue>();
   #representative?: Issue;
   #aggregatedIssuesCount = 0;
   #key: AggregationKey;
@@ -127,7 +129,6 @@ export class AggregatedIssue extends Issue {
   getBuiltInAIIssues(): Iterable<BuiltInAIIssue> {
     return this.#builtInAIIssues;
   }
-
   getCookieDeprecationMetadataIssues(): Iterable<CookieDeprecationMetadataIssue> {
     return this.#cookieDeprecationMetadataIssues;
   }
@@ -202,6 +203,9 @@ export class AggregatedIssue extends Issue {
     return this.#lazyLoadImageIssues;
   }
 
+  getWebMCPToolRejectionIssues(): Iterable<WebMCPToolRejectionIssue> {
+    return this.#webMCPToolRejectionIssues;
+  }
   /**
    * Produces a primary key for a cookie. Use this instead of `JSON.stringify` in
    * case new fields are added to `AffectedCookie`.
@@ -299,6 +303,9 @@ export class AggregatedIssue extends Issue {
     }
     if (issue instanceof BuiltInAIIssue) {
       this.#builtInAIIssues.add(issue);
+    }
+    if (issue instanceof WebMCPToolRejectionIssue) {
+      this.#webMCPToolRejectionIssues.add(issue);
     }
   }
 

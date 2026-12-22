@@ -50,6 +50,7 @@ devtools_foundation_module("issues_manager") {
     "UnencodedDigestIssue.ts",
     "ViewportFitCoverMissingSafeAreaInsetTopIssue.ts",
     "WebInstallIssue.ts",
+    "WebMCPToolRejectionIssue.ts",
   ]
 
   ts_deps = [
@@ -145,6 +146,7 @@ devtools_foundation_module("foundation_unittests") {
     "UnencodedDigestIssue.test.ts",
     "ViewportFitCoverMissingSafeAreaInsetTopIssue.test.ts",
     "WebInstallIssue.test.ts",
+    "WebMCPToolRejectionIssue.test.ts",
   ]
 
   ts_deps = [

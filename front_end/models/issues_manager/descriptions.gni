@@ -286,4 +286,9 @@ devtools_issue_description_files = [
   "webInstallManifestRedirectNotAllowed.md",
   "webInstallNoManifest.md",
   "webInstallStartUrlInvalid.md",
+  "webMCPToolRejectionQuality.md",
+  "webMCPToolRejectionScanPending.md",
+  "webMCPToolRejectionSecurity.md",
+  "webMCPToolRejectionThrottling.md",
+  "webMCPToolRejectionUnspecified.md",
 ]

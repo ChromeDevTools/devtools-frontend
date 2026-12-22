@@ -39,6 +39,7 @@ import * as StylesheetLoadingIssue from './StylesheetLoadingIssue.js';
 import * as UnencodedDigestIssue from './UnencodedDigestIssue.js';
 import * as ViewportFitCoverMissingSafeAreaInsetTopIssue from './ViewportFitCoverMissingSafeAreaInsetTopIssue.js';
 import * as WebInstallIssue from './WebInstallIssue.js';
+import * as WebMCPToolRejectionIssue from './WebMCPToolRejectionIssue.js';
 
 export {
   BuiltInAIIssue,
@@ -78,4 +79,5 @@ export {
   UnencodedDigestIssue,
   ViewportFitCoverMissingSafeAreaInsetTopIssue,
   WebInstallIssue,
+  WebMCPToolRejectionIssue,
 };

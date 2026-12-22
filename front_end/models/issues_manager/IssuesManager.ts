@@ -41,6 +41,7 @@ import {StylesheetLoadingIssue} from './StylesheetLoadingIssue.js';
 import {UnencodedDigestIssue} from './UnencodedDigestIssue.js';
 import {ViewportFitCoverMissingSafeAreaInsetTopIssue} from './ViewportFitCoverMissingSafeAreaInsetTopIssue.js';
 import {WebInstallIssue} from './WebInstallIssue.js';
+import {WebMCPToolRejectionIssue} from './WebMCPToolRejectionIssue.js';
 
 export {Events} from './IssuesManagerEvents.js';
 
@@ -175,6 +176,10 @@ const issueCodeHandlers =
           [
             Protocol.Audits.InspectorIssueCode.BuiltInAIIssue,
             BuiltInAIIssue.fromInspectorIssue,
+          ],
+          [
+            Protocol.Audits.InspectorIssueCode.WebMCPToolRejectionIssue,
+            WebMCPToolRejectionIssue.fromInspectorIssue,
           ],
         ]);
 

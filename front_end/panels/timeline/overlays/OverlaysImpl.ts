@@ -458,6 +458,11 @@ export interface ViewInput {
   allOverlaysDisplayed?: boolean;
   overlays: readonly OverlayViewItem[];
   legacyElementForItem?: (item: OverlayViewItem) => HTMLElement | null;
+  onEntriesLinkStartCreating: (overlay: Trace.Types.Overlays.EntriesLink) => void;
+  onTimeRangeLabelChange: (overlay: Trace.Types.Overlays.TimeRangeLabel, newLabel: string) => void;
+  onTimeRangeRemove: (overlay: Trace.Types.Overlays.TimeRangeLabel) => void;
+  onTimeRangeMouseEnter: (overlay: Trace.Types.Overlays.TimeRangeLabel) => void;
+  onTimeRangeMouseLeave: () => void;
   onTimingsMarkerClick: (entry: Trace.Types.Events.PageLoadEvent) => void;
   onTimingsMarkerMouseMove: (
       adjustedTimestamp: Trace.Types.Timing.Micro,
@@ -519,6 +524,66 @@ function renderOverlayItem(item: OverlayViewItem, input: ViewInput): TemplateRes
         left: item.position ? `${item.position.x}px` : undefined,
       });
       return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
+    }
+    case 'ENTRIES_LINK': {
+      const classes = Directives.classMap({
+        'overlay-item': true,
+        'overlay-type-ENTRIES_LINK': true,
+      });
+      const styles = Directives.styleMap({display});
+      // clang-format off
+      return html`
+        <div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}>${
+          item.hasValidEntries ? widget(Components.EntriesLinkOverlay.EntriesLinkOverlay, {
+            fromEntryCoordinateAndDimensions: item.fromEntryCoordinateAndDimensions,
+            toEntryCoordinateAndDimensions: item.toEntryCoordinateAndDimensions,
+            linkState: item.linkState,
+            canvasRect: item.canvasRect,
+            hideArrow: item.hideArrow,
+            fromEntryIsSource: item.fromEntryIsSource,
+            toEntryIsSource: item.toEntryIsSource,
+            entriesVisibility: item.entriesVisibility,
+            onStartCreating: () => {
+              input.onEntriesLinkStartCreating(item.overlay);
+              elementsByOverlay.get(item.overlay)?.dispatchEvent(
+                  new Components.EntriesLinkOverlay.EntryLinkStartCreating());
+            },
+          }) : nothing
+        }</div>
+      `;
+      // clang-format on
+    }
+    case 'TIME_RANGE': {
+      const classMapObj: Record<string, boolean> = {
+        'overlay-item': true,
+        'overlay-type-TIME_RANGE': true,
+      };
+      for (const cls of item.overlapClasses) {
+        classMapObj[cls] = true;
+      }
+      const classes = Directives.classMap(classMapObj);
+      const styles = Directives.styleMap({
+        display,
+        left: item.left !== null ? `${item.left}px` : undefined,
+        width: item.width !== null ? `${item.width}px` : undefined,
+      });
+      // clang-format off
+      return html`
+        <div
+          class=${classes}
+          style=${styles}
+          jslog=${jslog}
+          @mouseenter=${() => input.onTimeRangeMouseEnter(item.overlay)}
+          @mouseleave=${input.onTimeRangeMouseLeave}
+          ${Directives.ref(registerElement)}>${widget(Components.TimeRangeOverlay.TimeRangeOverlay, {
+            label: item.label,
+            duration: item.duration,
+            canvasRect: item.canvasRect,
+            onLabelChange: (newLabel: string) => input.onTimeRangeLabelChange(item.overlay, newLabel),
+            onRemove: () => input.onTimeRangeRemove(item.overlay),
+          })}</div>
+      `;
+      // clang-format on
     }
     case 'TIMESPAN_BREAKDOWN': {
       const classes = Directives.classMap({
@@ -661,7 +726,12 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
   output.updateLabelPositioning = () => {
     for (const item of input.overlays) {
       const element = elementsByOverlay.get(item.overlay);
-      if (element && item.type === 'TIMESPAN_BREAKDOWN') {
+      if (!element) {
+        continue;
+      }
+      if (item.type === 'TIME_RANGE') {
+        getOverlayWidget(element, Components.TimeRangeOverlay.TimeRangeOverlay)?.updateLabelPositioning();
+      } else if (item.type === 'TIMESPAN_BREAKDOWN') {
         getOverlayWidget(element, Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay)
             ?.checkSectionLabelPositioning();
       }
@@ -873,6 +943,32 @@ export class Overlays extends EventTarget {
           allOverlaysDisplayed: this.#allOverlaysDisplayed,
           overlays: [...this.#renderedOverlayItems.values()],
           legacyElementForItem: item => this.#overlaysToElements.get(item.overlay) ?? null,
+          onEntriesLinkStartCreating: overlay => {
+            overlay.state = Trace.Types.File.EntriesLinkState.PENDING_TO_EVENT;
+            const item = this.#renderedOverlayItems.get(overlay);
+            if (item && item.type === 'ENTRIES_LINK') {
+              item.linkState = overlay.state;
+              item.jslogContext = jsLogContext(overlay);
+            }
+            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Update'));
+          },
+          onTimeRangeLabelChange: (overlay, newLabel) => {
+            overlay.label = newLabel;
+            const item = this.#renderedOverlayItems.get(overlay);
+            if (item && item.type === 'TIME_RANGE') {
+              item.label = newLabel;
+            }
+            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Update'));
+          },
+          onTimeRangeRemove: overlay => {
+            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Remove'));
+          },
+          onTimeRangeMouseEnter: overlay => {
+            this.dispatchEvent(new TimeRangeMouseOverEvent(overlay));
+          },
+          onTimeRangeMouseLeave: () => {
+            this.dispatchEvent(new TimeRangeMouseOutEvent());
+          },
           onTimingsMarkerClick: entry => {
             this.#clickEvent(entry);
           },
@@ -913,14 +1009,11 @@ export class Overlays extends EventTarget {
     // if it is on the main chart, add the height of the Network chart to get correct Entry
     // coordinates on the Overlays layer.
     const networkHeight = this.#dimensions.charts.network?.heightPixels ?? 0;
-    const linkInProgressElement = this.#overlaysToElements.get(this.#entriesLinkInProgress);
-
-    if (linkInProgressElement) {
-      const component = this.#entriesLinkOverlayWidget(linkInProgressElement);
-      if (component) {
-        const yCoordinate = mouseEvent.offsetY + ((chart === 'main') ? networkHeight : 0);
-        component.toEntryCoordinateAndDimensions = {x: mouseEvent.offsetX, y: yCoordinate};
-      }
+    const item = this.#renderedOverlayItems.get(this.#entriesLinkInProgress);
+    if (item && item.type === 'ENTRIES_LINK') {
+      const yCoordinate = mouseEvent.offsetY + ((chart === 'main') ? networkHeight : 0);
+      item.toEntryCoordinateAndDimensions = {x: mouseEvent.offsetX, y: yCoordinate};
+      this.#render();
     }
   }
 
@@ -1179,10 +1272,8 @@ export class Overlays extends EventTarget {
         if (!this.#overlays.has(overlay)) {
           continue;
         }
-        const isLegacyOverlay =
-            overlay.type === 'ENTRY_LABEL' || overlay.type === 'ENTRIES_LINK' || overlay.type === 'TIME_RANGE';
         let element = this.#overlaysToElements.get(overlay) ?? null;
-        if (isLegacyOverlay && !element) {
+        if (overlay.type === 'ENTRY_LABEL' && !element) {
           element = this.#createElementForNewOverlay(overlay);
           this.#overlaysToElements.set(overlay, element);
         }
@@ -1200,6 +1291,9 @@ export class Overlays extends EventTarget {
           visiblePixelsOfBanner = this.#calculateVisiblePixelsOfBanner();
         }
       }
+      if (timeRangeOverlays.length > 1) {
+        this.#positionOverlappingTimeRangeLabels(timeRangeOverlays);
+      }
     } finally {
       this.#isUpdating = false;
     }
@@ -1214,13 +1308,8 @@ export class Overlays extends EventTarget {
     for (const [overlay, element] of this.#overlaysToElements) {
       const item = this.#renderedOverlayItems.get(overlay);
       if (item) {
-        this.#updateOverlayBeforePositioning(overlay, element);
         this.#positionOverlay(element, item);
-        this.#updateOverlayAfterPositioning(overlay, element);
       }
-    }
-    if (timeRangeOverlays.length > 1) {
-      this.#positionOverlappingTimeRangeLabels(timeRangeOverlays);
     }
     this.dispatchEvent(new OverlaysUpdated());
   }
@@ -1264,21 +1353,26 @@ export class Overlays extends EventTarget {
       overlapsByOverlay.set(current, overlaps);
     }
     for (const [firstOverlay, overlappingOverlays] of overlapsByOverlay) {
-      const element = this.#overlaysToElements.get(firstOverlay);
-      if (!element) {
+      const firstItem = this.#renderedOverlayItems.get(firstOverlay);
+      if (!firstItem || firstItem.type !== 'TIME_RANGE') {
         continue;
       }
 
       // If the first overlay is adjusted, we can start back from 0 again
       // rather than continually increment up.
       let firstIndexForOverlapClass = 1;
-      if (element.getAttribute('class')?.includes('overlap-')) {
+      if (firstItem.overlapClasses.some(cls => cls.startsWith('overlap-'))) {
         firstIndexForOverlapClass = 0;
       }
 
       overlappingOverlays.forEach(overlay => {
-        const element = this.#overlaysToElements.get(overlay);
-        element?.classList.add(`overlap-${firstIndexForOverlapClass++}`);
+        const item = this.#renderedOverlayItems.get(overlay);
+        if (item && item.type === 'TIME_RANGE') {
+          const cls = `overlap-${firstIndexForOverlapClass++}`;
+          if (!item.overlapClasses.includes(cls)) {
+            item.overlapClasses.push(cls);
+          }
+        }
       });
     }
   }
@@ -1481,21 +1575,13 @@ export class Overlays extends EventTarget {
       this.#setOverlayElementVisibility(element, item.isVisible);
     }
     switch (item.type) {
-      case 'TIME_RANGE':
-        this.#positionTimeRangeOverlay(item.overlay, element);
-        break;
       case 'ENTRY_LABEL':
         if (item.isVisible) {
           this.#positionEntryLabelOverlay(item.overlay, element);
         }
         break;
-      case 'ENTRIES_LINK': {
-        const entries = this.#calculateFromAndToForEntriesLink(item.overlay);
-        if (item.isVisible && entries) {
-          this.#positionEntriesLinkOverlay(item.overlay, element, entries);
-        }
-        break;
-      }
+      case 'TIME_RANGE':
+      case 'ENTRIES_LINK':
       case 'TIMESPAN_BREAKDOWN':
       case 'TIMINGS_MARKER':
       case 'BOTTOM_INFO_BAR':
@@ -1801,27 +1887,6 @@ export class Overlays extends EventTarget {
     };
   }
 
-  #positionEntriesLinkOverlay(overlay: Trace.Types.Overlays.EntriesLink, element: HTMLElement,
-                              entriesToConnect: EntriesLinkVisibleEntries): void {
-    const component = this.#entriesLinkOverlayWidget(element);
-    if (!component) {
-      return;
-    }
-    const item = this.#buildOrUpdateEntriesLinkViewItem(overlay, null, this.#annotationsHiddenSetting.get(), null,
-                                                        entriesToConnect);
-    this.#setOverlayElementVisibility(element, Boolean(item.isVisible));
-    if (!item.isVisible || !item.hasValidFromPosition) {
-      return;
-    }
-    component.hideArrow = item.hideArrow;
-    component.fromEntryCoordinateAndDimensions = item.fromEntryCoordinateAndDimensions;
-    if (overlay.entryTo) {
-      component.toEntryCoordinateAndDimensions = item.toEntryCoordinateAndDimensions;
-    }
-    component.fromEntryIsSource = item.fromEntryIsSource;
-    component.toEntryIsSource = item.toEntryIsSource;
-    component.entriesVisibility = item.entriesVisibility;
-  }
   /**
    *  Return Y coordinate for an arrow connecting 2 entries to attach to if the entry is not visible.
    *  For example, if the entry is scrolled up from the visible area , return the y index of the edge of the track:
@@ -1890,13 +1955,6 @@ export class Overlays extends EventTarget {
     return {left: leftEdgePixel, width: rangeWidth};
   }
 
-  #positionTimeRangeOverlay(overlay: Trace.Types.Overlays.TimeRangeLabel, element: HTMLElement): void {
-    const {left, width} = this.#calculateTimeRangePosition(overlay, null);
-    if (left !== null && width !== null) {
-      element.style.left = `${left}px`;
-      element.style.width = `${width}px`;
-    }
-  }
   #calculateEntryLabelPosition(overlay: Trace.Types.Overlays.EntryLabel, inputFieldHeight: number): {
     top: number,
     left: number,
@@ -2261,69 +2319,6 @@ export class Overlays extends EventTarget {
         });
         return overlayElement;
       }
-      case 'ENTRIES_LINK': {
-        const entries = this.#calculateFromAndToForEntriesLink(overlay);
-        if (entries === null) {
-          // For some reason, we don't have two entries we can draw between
-          // (can happen if the user has collapsed an icicle in the flame
-          // chart, or a track), so just draw an empty div.
-          return overlayElement;
-        }
-        const entryEndX = this.xPixelForEventEndOnChart(entries.entryFrom) ?? 0;
-        const entryStartX = this.xPixelForEventStartOnChart(entries.entryFrom) ?? 0;
-        const entryStartY = this.yPixelForEventOnChart(entries.entryFrom) ?? 0;
-        const entryWidth = entryEndX - entryStartX;
-        const entryHeight = this.pixelHeightForEventOnChart(entries.entryFrom) ?? 0;
-
-        // clang-format off
-        render(html`${widget(Components.EntriesLinkOverlay.EntriesLinkOverlay, {
-          fromEntryCoordinateAndDimensions: {
-            x: entryStartX,
-            y: entryStartY,
-            length: entryWidth,
-            height: entryHeight,
-          },
-          toEntryCoordinateAndDimensions: {
-            x: entryEndX,
-            y: entryStartY,
-          },
-          linkState: overlay.state,
-          canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
-          onStartCreating: () => {
-            overlay.state = Trace.Types.File.EntriesLinkState.PENDING_TO_EVENT;
-            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Update'));
-            overlayElement.dispatchEvent(new Components.EntriesLinkOverlay.EntryLinkStartCreating());
-          },
-        })}`, overlayElement);
-        // clang-format on
-        return overlayElement;
-      }
-      case 'TIME_RANGE': {
-        // clang-format off
-        render(html`${widget(Components.TimeRangeOverlay.TimeRangeOverlay, {
-          label: overlay.label,
-          duration: overlay.showDuration ? overlay.bounds.range : null,
-          canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
-          onLabelChange: (newLabel: string) => {
-            overlay.label = newLabel;
-            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Update'));
-          },
-          onRemove: () => {
-            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Remove'));
-          },
-        })}`, overlayElement);
-        // clang-format on
-        // Use enter and leave rather than over and out: the label's elements
-        // are in the light DOM, so over and out would also fire as the pointer
-        // moves between them.
-        overlayElement.addEventListener('mouseenter', () => {
-          this.dispatchEvent(new TimeRangeMouseOverEvent(overlay));
-        });
-        overlayElement.addEventListener('mouseleave', () => {
-          this.dispatchEvent(new TimeRangeMouseOutEvent());
-        });
-        return overlayElement;
-      }
       default: {
         return overlayElement;
       }
@@ -2351,75 +2346,6 @@ export class Overlays extends EventTarget {
     this.#charts.mainChart.hideHighlight();
   }
   /**
-   * Some overlays store data in their components that needs to be updated
-   * before we position an overlay. Else, we might position an overlay based on
-   * stale data. This method is used to update an overlay BEFORE it is then
-   * positioned onto the canvas. It is the right place to ensure an overlay has
-   * the latest data it needs.
-   */
-  #updateOverlayBeforePositioning(overlay: Trace.Types.Overlays.Overlay, element: HTMLElement): void {
-    switch (overlay.type) {
-      case 'ENTRY_SELECTED':
-        break;
-      case 'TIME_RANGE': {
-        const component = this.#timeRangeOverlayWidget(element);
-        if (component) {
-          component.duration = overlay.showDuration ? overlay.bounds.range : null;
-          component.canvasRect = this.#charts.mainChart.canvasBoundingClientRect();
-        }
-        break;
-      }
-      case 'ENTRY_LABEL':
-      case 'ENTRY_OUTLINE':
-        break;
-      case 'ENTRIES_LINK': {
-        const component = this.#entriesLinkOverlayWidget(element);
-        if (component) {
-          component.canvasRect = this.#charts.mainChart.canvasBoundingClientRect();
-          component.linkState = overlay.state;
-        }
-        break;
-      }
-      case 'TIMESPAN_BREAKDOWN':
-        break;
-      case 'TIMESTAMP_MARKER':
-        break;
-      case 'CANDY_STRIPED_TIME_RANGE':
-        break;
-      case 'TIMINGS_MARKER':
-        break;
-      case 'BOTTOM_INFO_BAR':
-        break;
-      case 'COMMENT_PIN':
-        break;
-      default:
-        Platform.TypeScriptUtilities.assertNever(overlay, `Unexpected overlay ${overlay}`);
-    }
-  }
-
-  /**
-   * Returns the `TimeRangeOverlay` widget rendered into a `TIME_RANGE`
-   * overlay's element, or `null` if it has not been created yet. The widget is
-   * created when the element is first connected to the DOM.
-   */
-  #timeRangeOverlayWidget(element: HTMLElement): Components.TimeRangeOverlay.TimeRangeOverlay|null {
-    const widgetElement = element.querySelector('devtools-widget');
-    const widget = widgetElement ? UI.Widget.Widget.get(widgetElement) : undefined;
-    return widget instanceof Components.TimeRangeOverlay.TimeRangeOverlay ? widget : null;
-  }
-
-  /**
-   * Returns the `EntriesLinkOverlay` widget rendered into an `ENTRIES_LINK`
-   * overlay's element, or `null` if it has not been created yet. The widget is
-   * created when the element is first connected to the DOM.
-   */
-  #entriesLinkOverlayWidget(element: HTMLElement): Components.EntriesLinkOverlay.EntriesLinkOverlay|null {
-    const widgetElement = element.querySelector('devtools-widget');
-    const widget = widgetElement ? UI.Widget.Widget.get(widgetElement) : undefined;
-    return widget instanceof Components.EntriesLinkOverlay.EntriesLinkOverlay ? widget : null;
-  }
-
-  /**
    * Returns the `EntryLabelOverlay` widget rendered into an `ENTRY_LABEL`
    * overlay's element, or `null` if it has not been created yet. The widget is
    * created when the element is first connected to the DOM.
@@ -2428,43 +2354,6 @@ export class Overlays extends EventTarget {
     const widgetElement = element.querySelector('devtools-widget');
     const widget = widgetElement ? UI.Widget.Widget.get(widgetElement) : undefined;
     return widget instanceof Components.EntryLabelOverlay.EntryLabelOverlay ? widget : null;
-  }
-
-  /**
-   * Some overlays have custom logic within them to manage visibility of
-   * labels/etc that can be impacted if the positioning or size of the overlay
-   * has changed. This method can be used to run code after an overlay has
-   * been updated + repositioned on the timeline.
-   */
-  #updateOverlayAfterPositioning(overlay: Trace.Types.Overlays.Overlay, element: HTMLElement): void {
-    switch (overlay.type) {
-      case 'ENTRY_SELECTED':
-        break;
-      case 'TIME_RANGE': {
-        this.#timeRangeOverlayWidget(element)?.updateLabelPositioning();
-        break;
-      }
-      case 'ENTRY_LABEL':
-        break;
-      case 'ENTRY_OUTLINE':
-        break;
-      case 'ENTRIES_LINK':
-        break;
-      case 'TIMESPAN_BREAKDOWN':
-        break;
-      case 'TIMESTAMP_MARKER':
-        break;
-      case 'CANDY_STRIPED_TIME_RANGE':
-        break;
-      case 'TIMINGS_MARKER':
-        break;
-      case 'BOTTOM_INFO_BAR':
-        break;
-      case 'COMMENT_PIN':
-        break;
-      default:
-        Platform.TypeScriptUtilities.assertNever(overlay, `Unexpected overlay ${overlay}`);
-    }
   }
 
   /**

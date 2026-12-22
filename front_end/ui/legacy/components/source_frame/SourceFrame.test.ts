@@ -15,6 +15,7 @@ import * as TextUtils from '../../../../core/text_utils/text_utils.js';
 import {
   dispatchInputEvent,
   dispatchPasteEvent,
+  doubleRaf,
   renderElementIntoDOM,
 } from '../../../../testing/DOMHelpers.js';
 import {expectConsoleLogs, updateHostConfig} from '../../../../testing/EnvironmentHelpers.js';
@@ -108,6 +109,169 @@ describe('SourceFrame', () => {
 
     assert.strictEqual(sourceFrame.textEditor.state.selection.main.from, 2);
     assert.strictEqual(sourceFrame.textEditor.state.selection.main.to, 3);
+  });
+
+  describe('search horizontal scrolling', () => {
+    async function createScrollableSourceFrame(content: string): Promise<SourceFrame.SourceFrame.SourceFrameImpl> {
+      const sourceFrame = new SourceFrame.SourceFrame.SourceFrameImpl(
+          async () => new TextUtils.ContentData.ContentData(content, false, 'text/javascript'));
+      sourceFrame.element.style.display = 'block';
+      sourceFrame.element.style.width = '500px';
+      sourceFrame.element.style.height = '150px';
+      sourceFrame.textEditor.style.display = 'block';
+      sourceFrame.textEditor.style.width = '500px';
+      sourceFrame.textEditor.style.height = '150px';
+      const originalSetContent = sourceFrame.setContent.bind(sourceFrame);
+      let resolveContent!: () => void;
+      const contentLoaded = new Promise<void>(resolve => {
+        resolveContent = resolve;
+      });
+      sinon.stub(sourceFrame, 'setContent').callsFake(async text => {
+        await originalSetContent(text);
+        resolveContent();
+      });
+      renderElementIntoDOM(sourceFrame);
+      await contentLoaded;
+      await doubleRaf();
+      return sourceFrame;
+    }
+
+    function getVisibleBounds(sourceFrame: SourceFrame.SourceFrame.SourceFrameImpl): {
+      scrollLeft: number,
+      visibleLeft: number,
+      visibleRight: number,
+      matchLeft: number,
+      matchRight: number,
+    } {
+      const view = sourceFrame.textEditor.editor;
+      const {scrollDOM} = view;
+      const scrollerRect = scrollDOM.getBoundingClientRect();
+      const gutters = scrollDOM.querySelector('.cm-gutters');
+      const guttersRect = gutters ? gutters.getBoundingClientRect() : null;
+      const visibleLeft = guttersRect ? guttersRect.right : scrollerRect.left;
+      const visibleRight = scrollerRect.left + scrollDOM.clientWidth;
+      const {from, to} = view.state.selection.main;
+      const fromCoords = view.coordsAtPos(from, 1);
+      const toCoords = view.coordsAtPos(to, -1);
+      assert.exists(fromCoords);
+      assert.exists(toCoords);
+      return {
+        scrollLeft: scrollDOM.scrollLeft,
+        visibleLeft,
+        visibleRight,
+        matchLeft: Math.min(fromCoords.left, toCoords.left),
+        matchRight: Math.max(fromCoords.right, toCoords.right),
+      };
+    }
+
+    it('scrolls back to the left edge when jumping to a short-line match', async () => {
+      const content = [
+        `const padding = "${'x'.repeat(120)}"; boardToString(padding);`,
+        '  const output = boardToString(board);',
+      ].join('\n');
+      const sourceFrame = await createScrollableSourceFrame(content);
+
+      sourceFrame.performSearch(new UI.SearchableView.SearchConfig('boardToString', /* caseSensitive */ false,
+                                                                   /* wholeWord */ false, /* isRegex */ false),
+                                true);
+      await doubleRaf();
+
+      const first = getVisibleBounds(sourceFrame);
+      assert.isAbove(first.scrollLeft, 0);
+      assert.isAtLeast(first.matchLeft, first.visibleLeft);
+      assert.isAtMost(first.matchRight, first.visibleRight);
+
+      sourceFrame.jumpToNextSearchResult();
+      await doubleRaf();
+
+      const second = getVisibleBounds(sourceFrame);
+      assert.strictEqual(second.scrollLeft, 0);
+      assert.isAtLeast(second.matchLeft, second.visibleLeft);
+      assert.isAtMost(second.matchRight, second.visibleRight);
+
+      sourceFrame.detach();
+    });
+
+    it('scrolls back to the left edge when canceling search on a short-line match', async () => {
+      const content = [
+        `const padding = "${'x'.repeat(120)}";`,
+        '  const output = boardToString(board);',
+      ].join('\n');
+      const sourceFrame = await createScrollableSourceFrame(content);
+
+      sourceFrame.performSearch(new UI.SearchableView.SearchConfig('boardToString', /* caseSensitive */ false,
+                                                                   /* wholeWord */ false, /* isRegex */ false),
+                                true);
+      await doubleRaf();
+
+      sourceFrame.textEditor.editor.scrollDOM.scrollLeft = 500;
+      sourceFrame.onSearchCanceled();
+      await doubleRaf();
+
+      const afterCancel = getVisibleBounds(sourceFrame);
+      assert.strictEqual(afterCancel.scrollLeft, 0);
+      assert.isAtLeast(afterCancel.matchLeft, afterCancel.visibleLeft);
+      assert.isAtMost(afterCancel.matchRight, afterCancel.visibleRight);
+
+      sourceFrame.detach();
+    });
+
+    it('scrolls back to the left edge when jumping to a short-line match outside the initial viewport', async () => {
+      const fillerLines = Array.from({length: 250}, (_, i) => `const line${i} = ${i};`);
+      const content = [
+        `const padding = "${'x'.repeat(120)}"; boardToString(padding);`,
+        ...fillerLines,
+        '  const output = boardToString(board);',
+      ].join('\n');
+      const sourceFrame = await createScrollableSourceFrame(content);
+
+      sourceFrame.performSearch(new UI.SearchableView.SearchConfig('boardToString', /* caseSensitive */ false,
+                                                                   /* wholeWord */ false, /* isRegex */ false),
+                                true);
+      await doubleRaf();
+
+      const first = getVisibleBounds(sourceFrame);
+      assert.isAbove(first.scrollLeft, 0);
+      const secondMatchPos = content.lastIndexOf('boardToString');
+      assert.isNull(sourceFrame.textEditor.editor.coordsAtPos(secondMatchPos, 1));
+
+      sourceFrame.jumpToNextSearchResult();
+      await doubleRaf();
+
+      const second = getVisibleBounds(sourceFrame);
+      assert.strictEqual(second.scrollLeft, 0);
+      assert.isAtLeast(second.matchLeft, second.visibleLeft);
+      assert.isAtMost(second.matchRight, second.visibleRight);
+
+      sourceFrame.detach();
+    });
+
+    it('reveals the full match without clipping when jumping left to another long-line match', async () => {
+      const content = [
+        `const a = "${'x'.repeat(200)}"; boardToString(a);`,
+        `const b = "${'y'.repeat(80)}"; boardToString(b);`,
+      ].join('\n');
+      const sourceFrame = await createScrollableSourceFrame(content);
+
+      sourceFrame.performSearch(new UI.SearchableView.SearchConfig('boardToString', /* caseSensitive */ false,
+                                                                   /* wholeWord */ false, /* isRegex */ false),
+                                true);
+      await doubleRaf();
+
+      const first = getVisibleBounds(sourceFrame);
+      assert.isAbove(first.scrollLeft, 0);
+
+      sourceFrame.jumpToNextSearchResult();
+      await doubleRaf();
+
+      const second = getVisibleBounds(sourceFrame);
+      assert.isAbove(second.scrollLeft, 0);
+      assert.isBelow(second.scrollLeft, first.scrollLeft);
+      assert.isAtLeast(second.matchLeft, second.visibleLeft);
+      assert.isAtMost(second.matchRight, second.visibleRight);
+
+      sourceFrame.detach();
+    });
   });
 
   it('shows self-XSS warning which the user can disable', async () => {

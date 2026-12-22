@@ -249,6 +249,7 @@ export class SourceFrameImpl extends SourceFrameImplBase implements UI.Searchabl
   // The indentation that the content was last pretty printed with.
   #prettyIndent: string|null = null;
   #updatingPrettyIndent = false;
+  #horizontalScrollResetToken = 0;
 
   constructor(lazyContent: () => Promise<TextUtils.ContentData.ContentDataOrError>,
               private readonly options: SourceFrameOptions = {}, element?: HTMLElement, view: View = DEFAULT_VIEW) {
@@ -1001,12 +1002,17 @@ export class SourceFrameImpl extends SourceFrameImplBase implements UI.Searchabl
       return;
     }
     const editor = this.textEditor;
+    const selectionRange = range ? CodeMirror.EditorSelection.range(range.from, range.to) : null;
     editor.dispatch({
-      effects: setActiveSearch.of(null),
-      selection: range ? {anchor: range.from, head: range.to} : undefined,
-      scrollIntoView: true,
+      effects: selectionRange ? [setActiveSearch.of(null), CodeMirror.EditorView.scrollIntoView(selectionRange)] :
+                                setActiveSearch.of(null),
+      selection: selectionRange ?? undefined,
+      scrollIntoView: !selectionRange,
       userEvent: 'select.search.cancel',
     });
+    if (selectionRange) {
+      this.#maybeResetHorizontalScrollForRange(selectionRange);
+    }
   }
 
   jumpToLastSearchResult(): void {
@@ -1051,11 +1057,57 @@ export class SourceFrameImpl extends SourceFrameImplBase implements UI.Searchabl
     }
     const editor = this.textEditor;
     const range = this.searchResults[this.currentSearchResultIndex];
+    const selectionRange = CodeMirror.EditorSelection.range(range.from, range.to);
     editor.dispatch({
-      effects: setActiveSearch.of(new ActiveSearch(this.searchRegex, range)),
-      selection: {anchor: range.from, head: range.to},
-      scrollIntoView: true,
+      effects: [
+        setActiveSearch.of(new ActiveSearch(this.searchRegex, range)),
+        CodeMirror.EditorView.scrollIntoView(selectionRange),
+      ],
+      selection: selectionRange,
       userEvent: 'select.search',
+    });
+    this.#maybeResetHorizontalScrollForRange(selectionRange);
+  }
+
+  #maybeResetHorizontalScrollForRange(range: CodeMirror.SelectionRange, remainingRetries = 3,
+                                      token = ++this.#horizontalScrollResetToken): void {
+    this.textEditor.editor.requestMeasure({
+      key: this,
+      read(view: CodeMirror.EditorView): 'reset' | 'retry' |
+          'noop' {
+            const {scrollDOM} = view;
+            if (scrollDOM.scrollLeft <= 0 || range.to > view.state.doc.length) {
+              return 'noop';
+            }
+            const {from, to} = view.state.selection.main;
+            if (from !== range.from || to !== range.to) {
+              return 'noop';
+            }
+            const fromCoords = view.coordsAtPos(range.from, 1);
+            const toCoords = view.coordsAtPos(range.to, -1);
+            if (!fromCoords || !toCoords) {
+              return 'retry';
+            }
+            const matchRightAtZero = Math.max(fromCoords.right, toCoords.right) + scrollDOM.scrollLeft * view.scaleX;
+            const scrollerRect = scrollDOM.getBoundingClientRect();
+            return matchRightAtZero <= scrollerRect.left + scrollDOM.clientWidth * view.scaleX ? 'reset' : 'noop';
+          },
+      write: (action: 'reset'|'retry'|'noop', view: CodeMirror.EditorView): void => {
+        if (token !== this.#horizontalScrollResetToken) {
+          return;
+        }
+        if (action === 'reset') {
+          view.scrollDOM.scrollLeft = 0;
+        } else if (action === 'retry' && remainingRetries > 0 && view.dom.isConnected) {
+          // Defer re-scheduling until after CodeMirror's current measure() pass finishes
+          // processing scrollIntoView (which only runs once measureRequests is empty).
+          queueMicrotask(() => {
+            if (token === this.#horizontalScrollResetToken && view.dom.isConnected) {
+              this.#maybeResetHorizontalScrollForRange(range, remainingRetries - 1, token);
+            }
+          });
+        }
+      },
     });
   }
 

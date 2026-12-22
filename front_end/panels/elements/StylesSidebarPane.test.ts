@@ -995,6 +995,101 @@ describe('StylesSidebarPane', () => {
 
         stylesSidebarPane.detach();
       });
+
+      async function setupScrollableStylesPane() {
+        (node.frameId as sinon.SinonStub).returns('frame-id' as Protocol.Page.FrameId);
+        (node.nodeType as sinon.SinonStub).returns(Node.ELEMENT_NODE);
+        (node.nodeName as sinon.SinonStub).returns('DIV');
+        (node.localName as sinon.SinonStub).returns('div');
+        (node.getAttribute as sinon.SinonStub).callsFake(name => name === 'id' ? 'content' : undefined);
+        (node.simpleSelector as sinon.SinonStub).callsFake(SDK.DOMModel.DOMNode.prototype.simpleSelector);
+        sinon.stub(Components.Linkifier.Linkifier.prototype, 'linkifyCSSLocation')
+            .returns(document.createElement('div'));
+
+        const computedStyleModel = new ComputedStyle.ComputedStyleModel.ComputedStyleModel();
+        computedStyleModel.node = node;
+        const cssModel = computedStyleModel.cssModel() as SDK.CSSModel.CSSModel;
+        const matchedRules =
+            Array.from({length: 10}, (_, index) => ({
+                                       rule: {
+                                         styleSheetId: '1' as Protocol.DOM.StyleSheetId,
+                                         selectorList: {selectors: [{text: `.rule-${index}`}], text: `.rule-${index}`},
+                                         origin: Protocol.CSS.StyleSheetOrigin.Regular,
+                                         style: {
+                                           cssProperties: [
+                                             {name: 'color', value: 'red'},
+                                             {name: 'margin', value: `${index}px`},
+                                           ],
+                                           shorthandEntries: [],
+                                         },
+                                       },
+                                       matchingSelectors: [0],
+                                     }));
+        const matchedStyles = await getMatchedStyles({
+          connection,
+          cssModel,
+          node,
+          inlinePayload: {
+            styleSheetId: '0' as Protocol.DOM.StyleSheetId,
+            cssProperties: [{name: 'color', value: 'blue'}],
+            shorthandEntries: [],
+          },
+          matchedPayload: matchedRules,
+        });
+        sinon.stub(cssModel, 'getMatchedStyles').resolves(matchedStyles);
+        const styleSheetHeader = sinon.createStubInstance(SDK.CSSStyleSheetHeader.CSSStyleSheetHeader);
+        styleSheetHeader.cssModel.returns(cssModel);
+        styleSheetHeader.lineNumberInSource.callsFake(line => line);
+        styleSheetHeader.columnNumberInSource.callsFake((_line, column) => column);
+        (styleSheetHeader.id as string) = '0';
+        sinon.stub(cssModel, 'requestViaInspectorStylesheet').resolves(styleSheetHeader);
+        styleSheetHeader.requestContentData.resolves(new TextUtils.ContentData.ContentData('', false, 'text/css'));
+
+        const stylesWrapper = new UI.Widget.VBox();
+        stylesWrapper.element.classList.add('style-panes-wrapper');
+        stylesWrapper.element.style.height = '150px';
+        stylesWrapper.element.style.overflow = 'hidden scroll';
+        const stylesSidebarPane = new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel);
+        stylesSidebarPane.show(stylesWrapper.element);
+        renderElementIntoDOM(stylesWrapper);
+        stylesSidebarPane.forceUpdate();
+        await new Promise<void>(resolve => {
+          stylesSidebarPane.addEventListener(Elements.StylesSidebarPane.Events.INITIAL_UPDATE_COMPLETED,
+                                             () => resolve(), {once: true});
+        });
+        return {stylesWrapper, stylesSidebarPane, styleSheetHeader};
+      }
+
+      it('scrolls to top below the sticky toolbar when creating a new rule while scrolled down', async () => {
+        const {stylesWrapper, stylesSidebarPane} = await setupScrollableStylesPane();
+        stylesWrapper.element.scrollTop = 200;
+        assert.isAbove(stylesWrapper.element.scrollTop, 0);
+
+        await stylesSidebarPane.createNewRuleInViaInspectorStyleSheet();
+        await stylesSidebarPane.updateComplete;
+
+        assert.strictEqual(stylesWrapper.element.scrollTop, 0);
+        const toolbarContainer =
+            stylesSidebarPane.contentElement.querySelector<HTMLElement>('.styles-sidebar-pane-toolbar-container');
+        assert.exists(toolbarContainer);
+        const toolbarRect = toolbarContainer.getBoundingClientRect();
+        assert.isAtLeast(stylesSidebarPane.allSections()[0].element.getBoundingClientRect().top,
+                         toolbarRect.bottom - 1);
+        assert.isAtLeast(stylesSidebarPane.allSections()[1].element.getBoundingClientRect().top,
+                         toolbarRect.bottom - 1);
+        stylesWrapper.detach();
+      });
+
+      it('keeps scroll offset when adding a blank section after a later rule', async () => {
+        const {stylesWrapper, stylesSidebarPane, styleSheetHeader} = await setupScrollableStylesPane();
+        stylesWrapper.element.scrollTop = stylesWrapper.element.scrollHeight;
+        stylesSidebarPane.addBlankSection(stylesSidebarPane.allSections()[3], styleSheetHeader,
+                                          TextUtils.TextRange.TextRange.createFromLocation(0, 0));
+        await stylesSidebarPane.updateComplete;
+
+        assert.isAbove(stylesWrapper.element.scrollTop, 0);
+        stylesWrapper.detach();
+      });
     });
 
     describe('rebuildSectionsForMatchedStyleRulesForTest', () => {

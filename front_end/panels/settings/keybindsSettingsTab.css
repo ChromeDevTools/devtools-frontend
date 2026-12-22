@@ -136,6 +136,7 @@ button.text-button {
   & .settings-select {
     display: flex;
     justify-content: space-between;
+    column-gap: var(--sys-size-5);
 
     & label {
       padding: 0;

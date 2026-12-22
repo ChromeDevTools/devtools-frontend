@@ -362,6 +362,11 @@ describe('InspectElementModeController', () => {
                                     .find(imp => imp.type === VisualLogging.VisualElements.Canvas);
       assert.isUndefined(overlayImpression);
     } finally {
+      // End the capture. The controller's keydown listener on `document` outlives
+      // this test, and in capture mode it swallows the next Escape key press.
+      const exited = Promise.all([onModeToggle(inScopeTarget), onModeToggle(inScopeSubTarget)]);
+      modeController.toggleInspectMode();
+      await exited;
       await VisualLogging.stopLogging();
     }
   });

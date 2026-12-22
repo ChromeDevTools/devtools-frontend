@@ -94,10 +94,11 @@ export declare class DOMEventListenerBreakpoint extends CategorizedBreakpoint {
     updateOnModel(model: DOMDebuggerModel): void;
     static readonly listener = "listener:";
 }
-export declare class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel> {
+export declare class DOMDebuggerManager implements SDKModelObserver<DOMDebuggerModel>, Disposable {
     #private;
     constructor(targetManager: TargetManager);
     initialize(): void;
+    [Symbol.dispose](): void;
     static instance(opts?: {
         forceNew: boolean | null;
         targetManager?: TargetManager;

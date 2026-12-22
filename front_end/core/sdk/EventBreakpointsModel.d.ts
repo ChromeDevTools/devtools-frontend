@@ -49,9 +49,10 @@ declare class EventListenerBreakpoint extends CategorizedBreakpoint {
     updateOnModel(model: EventBreakpointsModel): void;
     static readonly instrumentationPrefix = "instrumentation:";
 }
-export declare class EventBreakpointsManager implements SDKModelObserver<EventBreakpointsModel> {
+export declare class EventBreakpointsManager implements SDKModelObserver<EventBreakpointsModel>, Disposable {
     #private;
     constructor(targetManager: TargetManager);
+    [Symbol.dispose](): void;
     static instance(opts?: {
         forceNew: boolean | null;
         targetManager?: TargetManager;

@@ -1970,8 +1970,12 @@ function getTooltipId(tooltipIdFactoryOrPropertyData, key, property, shorthandNa
     }
     // Longhands expanded from a shorthand also count preceding occurrences of the shorthand.
     const propertyNameForCounting = shorthandName ?? property.name;
-    const ownIndex = property.ownerStyle.allProperties().indexOf(property);
-    const propertyCount = property.ownerStyle.allProperties().reduce((value, other, index) => index < ownIndex && (other.name === property.name || other.name === propertyNameForCounting) ? value + 1 :
+    const allProperties = property.ownerStyle.allProperties();
+    const indexInStyle = allProperties.indexOf(property);
+    if (indexInStyle === -1) {
+        return tooltipIdFactoryOrPropertyData.keyed(key, 'stale', property.index);
+    }
+    const propertyCount = allProperties.reduce((value, other, index) => index < indexInStyle && (other.name === property.name || other.name === propertyNameForCounting) ? value + 1 :
         value, 0);
     return tooltipIdFactoryOrPropertyData.keyed(key, propertyCount);
 }
@@ -2427,7 +2431,9 @@ export class StylePropertyTreeElement extends UI.TreeOutline.TreeElement {
         if (this.childCount()) {
             return;
         }
-        const longhandTooltipIdFactory = this.#styleTooltipIdFactory.subfactory('longhand', this.style.allProperties().indexOf(this.property));
+        const indexInStyle = this.style.allProperties().indexOf(this.property);
+        const ownIndex = indexInStyle !== -1 ? indexInStyle : this.property.index;
+        const longhandTooltipIdFactory = this.#styleTooltipIdFactory.subfactory('longhand', ownIndex);
         for (const property of longhandProperties) {
             const name = property.name;
             let inherited = false;

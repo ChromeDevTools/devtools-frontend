@@ -16,10 +16,9 @@ import * as Dialogs from '../../../../ui/components/dialogs/dialogs.js';
 import * as UIHelpers from '../../../../ui/helpers/helpers.js';
 import * as UI from '../../../../ui/legacy/legacy.js';
 import * as ThemeSupport from '../../../../ui/legacy/theme_support/theme_support.js';
-import * as Lit from '../../../../ui/lit/lit.js';
+import { Directives, html, nothing, render } from '../../../../ui/lit/lit.js';
 import * as VisualLogging from '../../../../ui/visual_logging/visual_logging.js';
 import entryLabelOverlayStyles from './entryLabelOverlay.css.js';
-const { html, Directives } = Lit;
 const UIStrings = {
     /**
      * @description Accessible label for the entry label overlay in the Performance panel.
@@ -100,7 +99,7 @@ const UIStringsNotTranslate = {
      */
     learnMoreButton: 'Learn more',
 };
-var AIButtonState;
+export var AIButtonState;
 (function (AIButtonState) {
     AIButtonState["ENABLED"] = "enabled";
     AIButtonState["DISABLED"] = "disabled";
@@ -113,6 +112,147 @@ const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 const lockedString = i18n.i18n.lockedString;
 function isAiAssistanceServerSideLoggingEnabled() {
     return !Root.Runtime.hostConfig.aidaAvailability?.disallowLogging;
+}
+function renderAITooltip(input, opts) {
+    const onLearnMoreClick = (event) => {
+        // Close the tooltip before the settings open.
+        if (event.target instanceof HTMLElement) {
+            event.target.closest('devtools-tooltip')?.hidePopover();
+        }
+        input.onLearnMoreClick();
+    };
+    // clang-format off
+    return html `<devtools-tooltip
+    variant="rich"
+    id=${input.tooltipId}>
+      <div class="info-tooltip-container">
+        ${opts.textContent} ${opts.includeSettingsButton ? html `
+          <button
+            class="link tooltip-link"
+            role="link"
+            jslog=${VisualLogging.link('open-ai-settings').track({
+        click: true,
+    })}
+            @click=${onLearnMoreClick}
+            aria-label=${i18nString(UIStrings.learnMoreAriaLabel)}
+          >${lockedString(UIStringsNotTranslate.learnMore)}</button>
+        ` : nothing}
+      </div>
+    </devtools-tooltip>`;
+    // clang-format on
+}
+function renderGeneratingLabelAiButton() {
+    // clang-format off
+    return html `
+    <span
+      class="ai-label-loading">
+      <devtools-spinner></devtools-spinner>
+      <span class="generate-label-text">${lockedString(UIStringsNotTranslate.generatingLabel)}</span>
+    </span>
+  `;
+    // clang-format on
+}
+function renderAiButton(input) {
+    if (input.aiButtonState === "generation_failed" /* AIButtonState.GENERATION_FAILED */) {
+        // Only show the error message on the first component render render after the failure.
+        // clang-format off
+        return html `
+      <span
+        class="ai-label-error">
+        <devtools-icon
+          class="warning extra-large"
+          name="warning"
+          style="color: var(--ref-palette-error50)">
+        </devtools-icon>
+        <span class="generate-label-text">${lockedString(UIStringsNotTranslate.generationFailed)}</span>
+      </span>
+    `;
+        // clang-format on
+    }
+    const disclaimer = input.noLogging ? lockedString(UIStringsNotTranslate.generateLabelSecurityDisclaimerLoggingOff) :
+        lockedString(UIStringsNotTranslate.generateLabelSecurityDisclaimer);
+    // clang-format off
+    return html `
+    <!-- 'preventDefault' on the AI label button to prevent the label removal on blur  -->
+    <span
+      class="ai-label-button-wrapper only-pen-wrapper"
+      @mousedown=${(e) => e.preventDefault()}>
+      <button
+        class="ai-label-button enabled"
+        @click=${input.onAIButtonClick}
+        jslog=${VisualLogging.link('timeline.annotations.ai-generate-label').track({
+        click: true,
+    })}>
+        <devtools-icon
+          class="pen-icon extra-large"
+          name="pen-spark"
+          style="color: var(--icon-primary);">
+        </devtools-icon>
+        <span class="generate-label-text">${i18nString(UIStrings.generateLabelButton)}</span>
+      </button>
+      <devtools-button
+        aria-details=${input.tooltipId}
+        class="pen-icon"
+        .title=${i18nString(UIStrings.moreInfoAriaLabel)}
+        .accessibleLabel=${i18nString(UIStrings.moreInfoAriaLabel)}
+        .iconName=${'info'}
+        .variant=${"icon" /* Buttons.Button.Variant.ICON */}
+        ></devtools-button>
+      ${renderAITooltip(input, {
+        textContent: disclaimer,
+        includeSettingsButton: true,
+    })}
+    </span>
+  `;
+    // clang-format on
+}
+// The disabled button rendered when the `generate AI label` feature is not available
+// because of the geolocation, age or if they are not logged in into the google account.
+//
+// If the user is offline, display the same button with a different tooltip.
+function renderDisabledAiButton(input) {
+    const disclaimer = input.isOffline ? lockedString(UIStringsNotTranslate.autoAnnotationNotAvailableOfflineDisclaimer) :
+        lockedString(UIStringsNotTranslate.autoAnnotationNotAvailableDisclaimer);
+    // clang-format off
+    return html `
+    <!-- 'preventDefault' on the AI label button to prevent the label removal on blur  -->
+    <span
+      class="ai-label-disabled-button-wrapper only-pen-wrapper"
+      @mousedown=${(e) => e.preventDefault()}>
+      <button
+        class="ai-label-button disabled"
+        ?disabled=${true}
+        @click=${input.onAIButtonClick}>
+        <devtools-icon
+          aria-details=${input.tooltipId}
+          class="pen-icon extra-large"
+          name="pen-spark"
+          style="color: var(--sys-color-state-disabled);">
+        </devtools-icon>
+      </button>
+      ${renderAITooltip(input, {
+        textContent: disclaimer,
+        includeSettingsButton: !input.isOffline,
+    })}
+    </span>
+  `;
+    // clang-format on
+}
+function renderAiButtonForState(input) {
+    switch (input.aiButtonState) {
+        case "hidden" /* AIButtonState.HIDDEN */:
+            return nothing;
+        case "enabled" /* AIButtonState.ENABLED */:
+            return renderAiButton(input);
+        case "generating_label" /* AIButtonState.GENERATING_LABEL */:
+            return renderGeneratingLabelAiButton();
+        case "generation_failed" /* AIButtonState.GENERATION_FAILED */:
+            return renderAiButton(input);
+        case "disabled" /* AIButtonState.DISABLED */:
+            return renderDisabledAiButton(input);
+        default:
+            Platform.TypeScriptUtilities.assertNever(input.aiButtonState, `Unknown AI button state: ${input.aiButtonState}`);
+    }
 }
 export class EntryLabelRemoveEvent extends Event {
     static eventName = 'entrylabelremoveevent';
@@ -161,8 +301,8 @@ export class EntryLabelOverlay extends HTMLElement {
     #connectorLineContainer = null;
     #label;
     #shouldDrawBelowEntry;
-    #richTooltip = Directives.createRef();
     #noLogging;
+    #tooltipId = UI.ARIAUtils.nextId('entry-label-info-tooltip-');
     /**
      * Required to generate a label with AI.
      */
@@ -562,124 +702,8 @@ export class EntryLabelOverlay extends HTMLElement {
             }
         }
     }
-    #renderAITooltip(opts) {
-        // clang-format off
-        return html `<devtools-tooltip
-    variant="rich"
-    id="info-tooltip"
-    ${Directives.ref(this.#richTooltip)}>
-      <div class="info-tooltip-container">
-        ${opts.textContent} ${opts.includeSettingsButton ? html `
-          <button
-            class="link tooltip-link"
-            role="link"
-            jslog=${VisualLogging.link('open-ai-settings').track({
-            click: true,
-        })}
-            @click=${this.#onTooltipLearnMoreClick}
-            aria-label=${i18nString(UIStrings.learnMoreAriaLabel)}
-          >${lockedString(UIStringsNotTranslate.learnMore)}</button>
-        ` : Lit.nothing}
-      </div>
-    </devtools-tooltip>`;
-        // clang-format on
-    }
-    #renderGeneratingLabelAiButton() {
-        // clang-format off
-        return html `
-      <span
-        class="ai-label-loading">
-        <devtools-spinner></devtools-spinner>
-        <span class="generate-label-text">${lockedString(UIStringsNotTranslate.generatingLabel)}</span>
-      </span>
-    `;
-        // clang-format on
-    }
-    #renderAiButton() {
-        if (this.#currAIButtonState === "generation_failed" /* AIButtonState.GENERATION_FAILED */) {
-            // Only show the error message on the first component render render after the failure.
-            // clang-format off
-            return html `
-        <span
-          class="ai-label-error">
-          <devtools-icon
-            class="warning extra-large"
-            name="warning"
-            style="color: var(--ref-palette-error50)">
-          </devtools-icon>
-          <span class="generate-label-text">${lockedString(UIStringsNotTranslate.generationFailed)}</span>
-        </span>
-      `;
-            // clang-format on
-        }
-        // clang-format off
-        return html `
-      <!-- 'preventDefault' on the AI label button to prevent the label removal on blur  -->
-      <span
-        class="ai-label-button-wrapper only-pen-wrapper"
-        @mousedown=${(e) => e.preventDefault()}>
-        <button
-          class="ai-label-button enabled"
-          @click=${this.#handleAiButtonClick}
-          jslog=${VisualLogging.link('timeline.annotations.ai-generate-label').track({
-            click: true,
-        })}>
-          <devtools-icon
-            class="pen-icon extra-large"
-            name="pen-spark"
-            style="color: var(--icon-primary);">
-          </devtools-icon>
-          <span class="generate-label-text">${i18nString(UIStrings.generateLabelButton)}</span>
-        </button>
-        <devtools-button
-          aria-details="info-tooltip"
-          class="pen-icon"
-          .title=${i18nString(UIStrings.moreInfoAriaLabel)}
-          .iconName=${'info'}
-          .variant=${"icon" /* Buttons.Button.Variant.ICON */}
-          ></devtools-button>
-        ${this.#renderAITooltip({
-            textContent: this.#noLogging ? lockedString(UIStringsNotTranslate.generateLabelSecurityDisclaimerLoggingOff) : lockedString(UIStringsNotTranslate.generateLabelSecurityDisclaimer),
-            includeSettingsButton: true,
-        })}
-      </span>
-    `;
-        // clang-format on
-    }
     #onTooltipLearnMoreClick() {
-        this.#richTooltip?.value?.hidePopover();
         void UI.ViewManager.ViewManager.instance().showView('chrome-ai');
-    }
-    // The disabled button rendered when the `generate AI label` feature is not available
-    // because of the geolocation, age or if they are not logged in into the google account.
-    //
-    // If the user is offline, display the same button with a different tooltip.
-    #renderDisabledAiButton() {
-        const noConnection = navigator.onLine === false;
-        // clang-format off
-        return html `
-      <!-- 'preventDefault' on the AI label button to prevent the label removal on blur  -->
-      <span
-        class="ai-label-disabled-button-wrapper only-pen-wrapper"
-        @mousedown=${(e) => e.preventDefault()}>
-        <button
-          class="ai-label-button disabled"
-          ?disabled=${true}
-          @click=${this.#handleAiButtonClick}>
-          <devtools-icon
-            aria-details="info-tooltip"
-            class="pen-icon extra-large"
-            name="pen-spark"
-            style="color: var(--sys-color-state-disabled);">
-          </devtools-icon>
-        </button>
-        ${this.#renderAITooltip({
-            textContent: noConnection ? lockedString(UIStringsNotTranslate.autoAnnotationNotAvailableOfflineDisclaimer) : lockedString(UIStringsNotTranslate.autoAnnotationNotAvailableDisclaimer),
-            includeSettingsButton: !noConnection,
-        })}
-      </span>
-    `;
-        // clang-format on
     }
     #handleFocusOutEvent(event) {
         /**
@@ -699,14 +723,14 @@ export class EntryLabelOverlay extends HTMLElement {
         this.setLabelEditabilityAndRemoveEmptyLabel(false);
     }
     #render() {
-        const inputFieldClasses = Lit.Directives.classMap({
+        const inputFieldClasses = Directives.classMap({
             'input-field': true,
             // When the consent modal pops up, we want the input to look like it has focus so it visually doesn't change.
             // Once the consent flow is closed, we restore focus and maintain the appearance.
             'fake-focus-state': this.#inAIConsentDialogFlow,
         });
         // clang-format off
-        Lit.render(html `
+        render(html `
         <style>${entryLabelOverlayStyles}</style>
         <span class="label-parts-wrapper" role="region" aria-label=${i18nString(UIStrings.entryLabel)}
           @focusout=${this.#handleFocusOutEvent}
@@ -737,21 +761,15 @@ export class EntryLabelOverlay extends HTMLElement {
               <devtools-icon name="cross" class="small" style="color: var(--color-background);"
               ></devtools-icon>
               </button>
-            ` : Lit.nothing}
-            ${(() => {
-            switch (this.#currAIButtonState) {
-                case "hidden" /* AIButtonState.HIDDEN */:
-                    return Lit.nothing;
-                case "enabled" /* AIButtonState.ENABLED */:
-                    return this.#renderAiButton();
-                case "generating_label" /* AIButtonState.GENERATING_LABEL */:
-                    return this.#renderGeneratingLabelAiButton();
-                case "generation_failed" /* AIButtonState.GENERATION_FAILED */:
-                    return this.#renderAiButton();
-                case "disabled" /* AIButtonState.DISABLED */:
-                    return this.#renderDisabledAiButton();
-            }
-        })()}
+            ` : nothing}
+            ${renderAiButtonForState({
+            aiButtonState: this.#currAIButtonState,
+            noLogging: this.#noLogging,
+            isOffline: navigator.onLine === false,
+            tooltipId: this.#tooltipId,
+            onAIButtonClick: () => void this.#handleAiButtonClick(),
+            onLearnMoreClick: this.#onTooltipLearnMoreClick.bind(this),
+        })}
           </span>
           <svg class="connectorContainer">
             <line/>

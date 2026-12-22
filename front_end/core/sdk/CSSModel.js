@@ -101,9 +101,12 @@ export class CSSModel extends SDKModel {
         this.#sourceMapManager = new SourceMapManager(target);
         this.agent = target.cssAgent();
         this.#styleLoader = new ComputedStyleLoader(this);
+        this.registerDeferred(() => {
+            this.dispatchEventToListeners(Events.ModelDisposed, this);
+        });
         this.#resourceTreeModel = target.model(ResourceTreeModel);
         if (this.#resourceTreeModel) {
-            this.#resourceTreeModel.addEventListener(ResourceTreeModelEvents.PrimaryPageChanged, this.#onPrimaryPageChanged, this);
+            this.registerDisposable(this.#resourceTreeModel.addEventListener(ResourceTreeModelEvents.PrimaryPageChanged, this.#onPrimaryPageChanged, this));
         }
         target.registerCSSDispatcher(new CSSDispatcher(this));
         if (!target.suspended()) {
@@ -111,8 +114,11 @@ export class CSSModel extends SDKModel {
         }
         const settings = this.target().targetManager().settings;
         this.#sourceMapManager.setEnabled(settings.resolve(cssSourceMapsEnabledSettingDescriptor).get());
-        settings.resolve(cssSourceMapsEnabledSettingDescriptor)
-            .addChangeListener(event => this.#sourceMapManager.setEnabled(event.data));
+        this.registerDisposable(settings.resolve(cssSourceMapsEnabledSettingDescriptor)
+            .addChangeListener(event => this.#sourceMapManager.setEnabled(event.data)));
+        this.registerDeferred(() => {
+            this.disableCSSPropertyTracker();
+        });
     }
     async colorScheme() {
         if (!this.#colorScheme) {
@@ -889,11 +895,6 @@ export class CSSModel extends SDKModel {
         if (this.#isCSSPropertyTrackingEnabled) {
             void this.#stylePollingThrottler.schedule(this.#pollComputedStyleUpdates.bind(this));
         }
-    }
-    dispose() {
-        this.disableCSSPropertyTracker();
-        super.dispose();
-        this.dispatchEventToListeners(Events.ModelDisposed, this);
     }
     getAgent() {
         return this.agent;

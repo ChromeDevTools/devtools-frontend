@@ -32,242 +32,169 @@ export default `/*
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-.timeline-toolbar-container {
-  display: flex;
-  align-items: flex-start;
-  flex: none;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+@scope to (devtools-widget > *) {
+  .timeline-toolbar-container {
+    display: flex;
+    align-items: flex-start;
+    flex: none;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
 
-  & .timeline-main-toolbar {
-    flex: 1 1 auto;
+    & .timeline-main-toolbar {
+      flex: 1 1 auto;
+    }
   }
-}
 
-.timeline-settings-toggle {
-  --dot-toggle-top: var(--sys-size-8);
-  --dot-toggle-left: var(--sys-size-8);
-}
+  .timeline-settings-toggle {
+    --dot-toggle-top: var(--sys-size-8);
+    --dot-toggle-left: var(--sys-size-8);
+  }
 
-.timeline-settings-pane {
-  display: grid;
-  grid-template-columns: 50% 50%;
-  padding-top: var(--sys-size-3);
-  row-gap: var(--sys-size-3);
-  flex: none;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  .timeline-settings-pane {
+    display: grid;
+    grid-template-columns: 50% 50%;
+    padding-top: var(--sys-size-3);
+    row-gap: var(--sys-size-3);
+    flex: none;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
 
-  & > div {
-    margin-left: var(--sys-size-4);
+    & > div {
+      margin-left: var(--sys-size-4);
+      display: flex;
+      align-items: center;
+      gap: var(--sys-size-4);
+    }
+  }
+
+  #timeline-overview-panel {
+    flex: none;
+    position: relative;
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
+
+  :scope.timeline.panel .status-pane-container {
+    z-index: 1000;
     display: flex;
     align-items: center;
-    gap: var(--sys-size-4);
-  }
-}
-
-#timeline-overview-panel {
-  flex: none;
-  position: relative;
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-#timeline-overview-grid {
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-#timeline-overview-grid .timeline-grid-header {
-  height: var(--sys-size-6);
-}
-
-#timeline-overview-grid .resources-dividers-label-bar {
-  pointer-events: auto;
-  height: var(--sys-size-6);
-}
-
-#timeline-overview-grid .resources-divider-label {
-  top: var(--sys-size-1);
-}
-
-.timeline.panel .status-pane-container {
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  pointer-events: none;
-}
-
-.timeline.panel .status-pane-container.opaque {
-  background-color: var(--sys-color-cdt-base-container);
-  pointer-events: auto;
-}
-
-.timeline.panel .status-pane-container.tinted {
-  /* stylelint-disable-next-line plugin/use_theme_colors */
-  background-color: #0005;
-  background-blend-mode: multiply;
-  pointer-events: auto;
-}
-
-.popover ul {
-  margin: 0;
-  padding: 0;
-  list-style-type: none;
-}
-
-.timeline-layers-view-properties table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.timeline-layers-view-properties td {
-  border: var(--sys-size-1) solid var(--sys-color-divider);
-  line-height: var(--sys-size-10);
-}
-
-button.timeline-filmstrip-preview {
-  background: none;
-  border: none;
-  padding: 0;
-
-  &:focus-visible {
-    outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-  }
-}
-
-.timeline-filmstrip-preview > img {
-  max-width: var(--sys-size-34);
-  max-height: var(--sys-size-30);
-  cursor: pointer;
-  border: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.timeline-stack-view-header {
-  /* Match adjacent .timeline-tree-view devtools-toolbar height (toolbar.css
-   * --toolbar-height plus timelineTreeView.css var(--sys-size-1) border-bottom). */
-  height: calc(var(--sys-size-12) - var(--sys-size-2) + var(--sys-size-1));
-  background-color: var(--sys-color-cdt-base-container);
-  padding: var(--sys-size-4) var(--sys-size-3);
-  color: var(--sys-color-on-surface);
-  white-space: nowrap;
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.timeline-landing-page {
-  position: absolute;
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-.timeline-paint-profiler-log-split > div:last-child {
-  background-color: var(--sys-color-surface1);
-  z-index: 0;
-}
-
-.timeline-layers-view > div:last-child,
-.timeline-layers-view-properties > div:last-child {
-  background-color: var(--sys-color-surface1);
-}
-
-.timeline.panel .status-pane-container > :is(div, devtools-widget) {
-  pointer-events: auto;
-}
-
-.timeline-tree-view .data-grid .name-container div {
-  flex: none;
-}
-
-devtools-toolbar {
-  select {
-    max-width: var(--sys-size-26);
-    text-overflow: ellipsis;
+    pointer-events: none;
   }
 
-  .history-dropdown-button {
-    width: var(--sys-size-23);
-    height: var(--sys-size-9);
-    border-radius: var(--sys-shape-corner-extra-small);
-    text-align: left;
-    display: flex;
-    padding-right: var(--sys-size-5);
+  :scope.timeline.panel .status-pane-container.opaque {
+    background-color: var(--sys-color-cdt-base-container);
+    pointer-events: auto;
+  }
 
-    &:hover {
-      background-color: var(--sys-color-state-hover-on-subtle);
-    }
+  :scope.timeline.panel .status-pane-container.tinted {
+    /* stylelint-disable-next-line plugin/use_theme_colors */
+    background-color: #0005;
+    background-blend-mode: multiply;
+    pointer-events: auto;
+  }
 
-    &:active {
-      background-color: var(--sys-color-state-ripple-neutral-on-subtle);
-    }
+  .timeline-landing-page {
+    position: absolute;
+    background-color: var(--sys-color-cdt-base-container);
+  }
 
-    &:hover:active {
-      background:
-        linear-gradient(var(--sys-color-state-hover-on-subtle), var(--sys-color-state-hover-on-subtle)),
-        linear-gradient(var(--sys-color-state-ripple-neutral-on-subtle), var(--sys-color-state-ripple-neutral-on-subtle));
-    }
+  :scope.timeline.panel .status-pane-container > :is(div, devtools-widget) {
+    pointer-events: auto;
+  }
 
-    &:focus-visible {
-      outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-    }
-
-    &[disabled] {
-      pointer-events: none;
-      color: var(--sys-color-state-disabled);
-      background-color: var(--sys-color-state-disabled-container);
-
-      .content::after {
-        background-color: var(--sys-color-state-disabled);
-      }
-    }
-
-    & > .content {
-      margin-left: var(--sys-size-4);
-      padding-right: var(--sys-size-4);
-      overflow: hidden;
+  devtools-toolbar {
+    select {
+      max-width: var(--sys-size-26);
       text-overflow: ellipsis;
-      flex: 1 1;
-      min-width: var(--sys-size-13);
+    }
 
-      &::after {
-        float: right;
-        user-select: none;
-        mask-image: var(--image-file-triangle-down);
-        width: var(--sys-size-7);
-        height: var(--sys-size-7);
-        content: "";
-        position: absolute;
-        background-color: var(--icon-default);
-        right: var(--sys-size-3);
-        top: var(--sys-size-3);
+    .history-dropdown-button {
+      width: var(--sys-size-23);
+      height: var(--sys-size-9);
+      border-radius: var(--sys-shape-corner-extra-small);
+      text-align: left;
+      display: flex;
+      padding-right: var(--sys-size-5);
+
+      &:hover {
+        background-color: var(--sys-color-state-hover-on-subtle);
+      }
+
+      &:active {
+        background-color: var(--sys-color-state-ripple-neutral-on-subtle);
+      }
+
+      &:hover:active {
+        background:
+          linear-gradient(var(--sys-color-state-hover-on-subtle), var(--sys-color-state-hover-on-subtle)),
+          linear-gradient(var(--sys-color-state-ripple-neutral-on-subtle), var(--sys-color-state-ripple-neutral-on-subtle));
+      }
+
+      &:focus-visible {
+        outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+      }
+
+      &[disabled] {
+        pointer-events: none;
+        color: var(--sys-color-state-disabled);
+        background-color: var(--sys-color-state-disabled-container);
+
+        .content::after {
+          background-color: var(--sys-color-state-disabled);
+        }
+      }
+
+      & > .content {
+        margin-left: var(--sys-size-4);
+        padding-right: var(--sys-size-4);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex: 1 1;
+        min-width: var(--sys-size-13);
+
+        &::after {
+          float: right;
+          user-select: none;
+          mask-image: var(--image-file-triangle-down);
+          width: var(--sys-size-7);
+          height: var(--sys-size-7);
+          content: "";
+          position: absolute;
+          background-color: var(--icon-default);
+          right: var(--sys-size-3);
+          top: var(--sys-size-3);
+        }
       }
     }
-  }
 
-  @media (forced-colors: active) {
-    .history-dropdown-button[disabled] {
-      opacity: 100%;
+    @media (forced-colors: active) {
+      .history-dropdown-button[disabled] {
+        opacity: 100%;
+      }
+
+      .history-dropdown-button > .content::after {
+        background-color: ButtonText;
+      }
+
+      .history-dropdown-button[disabled] > .content::after {
+        background-color: GrayText;
+      }
     }
 
-    .history-dropdown-button > .content::after {
-      background-color: ButtonText;
-    }
-
-    .history-dropdown-button[disabled] > .content::after {
-      background-color: GrayText;
-    }
-  }
-
-  .nav-radio-buttons {
-    display: flex;
-    flex-direction: column;
-    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-    padding-bottom: var(--sys-size-5);
-
-    & label {
+    .nav-radio-buttons {
       display: flex;
-      font: var(--sys-typescale-body3-regular);
-      gap: var(--sys-size-2);
-    }
+      flex-direction: column;
+      border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+      padding-bottom: var(--sys-size-5);
 
-    input[type="radio"] {
-      margin-left: 0;
+      & label {
+        display: flex;
+        font: var(--sys-typescale-body3-regular);
+        gap: var(--sys-size-2);
+      }
+
+      input[type="radio"] {
+        margin-left: 0;
+      }
     }
   }
 }

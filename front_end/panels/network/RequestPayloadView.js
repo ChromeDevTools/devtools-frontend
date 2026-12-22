@@ -99,9 +99,14 @@ const UIStrings = {
      */
     viewDecoded: 'View decoded',
     /**
-     * @description Placeholder text for the search input in the Request Payload view of the Network panel.
+     * @description Placeholder text for the search input in the request payload section of the Network panel.
      */
-    find: 'Find',
+    find: 'Find key, value, or path (e.g. `a.b[0]`)',
+    /**
+     * @description Tooltip and accessible label for the button that opens the
+     * search bar in the request payload section of the Network panel.
+     */
+    findInPayload: 'Find in payload',
 };
 const str_ = i18n.i18n.registerUIStrings('panels/network/RequestPayloadView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
@@ -252,7 +257,18 @@ export const DEFAULT_VIEW = (input, output, target) => {
           @expand=${(e) => input.setRequestPayloadExpanded(e.detail.expanded)}
           ?open=${input.requestPayloadExpanded}
         >
-        <div class="selection fill"></div>${i18nString(UIStrings.requestPayload)}${createViewSourceToggle(input.viewJSONPayloadSource, input.setViewJSONPayloadSource)}
+        <div class="selection fill"></div>${i18nString(UIStrings.requestPayload)}${createViewSourceToggle(input.viewJSONPayloadSource, input.setViewJSONPayloadSource)}${input.searchProvider ? html `<devtools-button
+                class="payload-find-button"
+                .iconName=${'search'}
+                .size=${"SMALL" /* Buttons.Button.Size.SMALL */}
+                .variant=${"icon" /* Buttons.Button.Variant.ICON */}
+                .title=${i18nString(UIStrings.findInPayload)}
+                .accessibleLabel=${i18nString(UIStrings.findInPayload)}
+                jslog=${VisualLogging.action('search').track({ click: true })}
+                @click=${(e) => {
+        e.consume();
+        input.onOpenSearch?.();
+    }}></devtools-button>` : nothing}
         <ul role=group>
           ${ifExpanded(!input.objectTree || input.viewJSONPayloadSource ? createSourceText(input.formData ?? '')
         : createPayload(input.objectTree))}
@@ -275,6 +291,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
         searchProvider: input.searchProvider ?? null,
         searchTarget: input.searchTarget ?? null,
         placeholder: i18nString(UIStrings.find),
+        searchAriaLabel: i18nString(UIStrings.findInPayload),
     })}>
      ${content}
    </div>
@@ -455,6 +472,9 @@ export class RequestPayloadView extends UI.Widget.VBox {
             requestUrl: this.request?.url() ?? Platform.DevToolsPath.EmptyUrlString,
             searchProvider: this.#hasSearchableJsonPayload() ? this : null,
             searchTarget: this.#hasSearchableJsonPayload() ? this : null,
+            onOpenSearch: () => {
+                this.#searchableView?.showSearchField();
+            },
         };
         this.#view(input, undefined, this.element);
     }

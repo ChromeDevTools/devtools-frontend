@@ -56,7 +56,8 @@ export default `/*
   display: none;
 }
 
-.tree-outline li .payload-toggle {
+.tree-outline li .payload-toggle,
+.tree-outline li .payload-find-button {
   display: none;
 }
 
@@ -64,6 +65,13 @@ export default `/*
   display: inline;
   margin-left: var(--sys-size-12);
   font-weight: normal;
+}
+
+.tree-outline li.expanded .payload-find-button {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: var(--sys-size-4);
 }
 
 .tree-outline li.expanded .payload-toggle:focus-visible {

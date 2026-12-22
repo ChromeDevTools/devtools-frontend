@@ -1,6 +1,7 @@
 import '../../ui/legacy/legacy.js';
 import * as Common from '../../core/common/common.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import * as Lit from '../../ui/lit/lit.js';
 import * as ApplicationComponents from './components/components.js';
 export interface ViewInput {
     onRefresh: () => void;
@@ -20,6 +21,23 @@ export interface ViewInput {
     deleteAllButtonTitle: string;
     mainToolbarItems: UI.Toolbar.ToolbarItem[];
 }
+export interface ClearOptionsMenuConfig {
+    primaryActionTitle: string;
+    primaryActionEnabled: boolean;
+    primaryActionJslogContext: string;
+    onPrimaryAction: () => void;
+    onClearOriginSiteData: () => void;
+    onOpen?: () => void;
+    onClosed?: () => void;
+}
+export declare function isClearableStorageKey(storageKey: string | undefined): boolean;
+export declare function showOriginSiteDataClearedSnackbar(origin: string | null): void;
+export declare function showClearOptionsMenu(event: Event, config: ClearOptionsMenuConfig): void;
+export declare function renderClearOptionsButton(options: {
+    open: boolean;
+    onClick: (event: Event) => void;
+    id?: string;
+}): Lit.TemplateResult;
 export declare const DEFAULT_VIEW: (input: ViewInput, _output: undefined, target: HTMLElement) => void;
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 declare const StorageItemsToolbarBase: Common.ObjectWrapper.EventMixin<StorageItemsToolbar.EventTypes, typeof UI.Widget.VBox>;

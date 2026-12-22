@@ -1740,6 +1740,7 @@ export class NetworkLogView extends NetworkLogViewBase {
             disabled: Persistence.NetworkPersistenceManager.NetworkPersistenceManager.isForbiddenNetworkUrl(request.url()),
             jslogContext: 'override-headers',
         });
+        contextMenu.editSection().appendAction('main.clear-console-and-network', undefined, /* optional=*/ true);
         contextMenu.editSection().appendItem(i18nString(UIStrings.clearBrowserCache), this.#clearBrowserCache.bind(this), { jslogContext: 'clear-browser-cache' });
         contextMenu.editSection().appendItem(i18nString(UIStrings.clearBrowserCookies), this.#clearBrowserCookies.bind(this), { jslogContext: 'clear-browser-cookies' });
         if (request) {

@@ -46,13 +46,14 @@ export type ResourceLoader = Pick<PageResourceLoader, 'loadResource'>;
  * `PageResource` object around that holds meta information. This can be as the basis for reporting to the user which
  * resources were loaded, and whether there was a load error.
  */
-export declare class PageResourceLoader extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements ResourceLoader {
+export declare class PageResourceLoader extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements ResourceLoader, Disposable {
     #private;
     constructor(targetManager: TargetManager, settings: Common.Settings.Settings, userAgentProvider: UserAgentProvider, loadOverride: ((arg0: string) => Promise<{
         success: boolean;
         content: string | Uint8Array<ArrayBuffer>;
         errorDescription: Host.ResourceLoader.LoadErrorDescription;
     }>) | null, maxConcurrentLoads?: number);
+    [Symbol.dispose](): void;
     static instance({ forceNew, targetManager, settings, userAgentProvider, loadOverride, maxConcurrentLoads }?: {
         forceNew: boolean;
         loadOverride: (null | ((arg0: string) => Promise<{

@@ -139,24 +139,19 @@ export class WebMCPModel extends SDK.SDKModel.SDKModel {
         super(target);
         this.agent = target.webMCPAgent();
         target.registerWebMCPDispatcher(this);
+        this.registerDeferred(() => {
+            if (this.#tools.size > 0) {
+                const removedTools = [...this.#tools.values()];
+                this.#tools.clear();
+                this.dispatchEventToListeners("ToolsRemoved" /* Events.TOOLS_REMOVED */, removedTools);
+            }
+            this.#calls.clear();
+        });
         const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
         if (runtimeModel) {
-            runtimeModel.addEventListener(SDK.RuntimeModel.Events.ExecutionContextDestroyed, this.#executionContextDestroyed, this);
+            this.registerDisposable(runtimeModel.addEventListener(SDK.RuntimeModel.Events.ExecutionContextDestroyed, this.#executionContextDestroyed, this));
         }
         void this.enable();
-    }
-    dispose() {
-        const runtimeModel = this.target().model(SDK.RuntimeModel.RuntimeModel);
-        if (runtimeModel) {
-            runtimeModel.removeEventListener(SDK.RuntimeModel.Events.ExecutionContextDestroyed, this.#executionContextDestroyed, this);
-        }
-        if (this.#tools.size > 0) {
-            const removedTools = [...this.#tools.values()];
-            this.#tools.clear();
-            this.dispatchEventToListeners("ToolsRemoved" /* Events.TOOLS_REMOVED */, removedTools);
-        }
-        this.#calls.clear();
-        super.dispose();
     }
     get tools() {
         return this.#tools.values();

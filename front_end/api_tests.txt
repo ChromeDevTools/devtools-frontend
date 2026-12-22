@@ -6,6 +6,7 @@ core/sdk/HeapProfilerModel.test.api.js
 core/sdk/NetworkManager.test.api.js
 core/sdk/NetworkRequest.test.api.js
 core/sdk/RemoteObject.test.api.js
+core/sdk/Resource.test.api.js
 core/sdk/TargetManager.test.api.js
 entrypoints/heap_snapshot_worker/HeapSnapshot.test.api.js
 foundation/Universe.test.api.js

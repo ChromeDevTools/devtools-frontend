@@ -50,6 +50,11 @@ export class ChildTargetManager extends SDKModel {
             void this.#targetAgent.invoke_setDiscoverTargets({ discover: true });
             void this.#targetAgent.invoke_setRemoteLocations({ locations: [{ host: 'localhost', port: 9229 }] });
         }
+        this.registerDeferred(() => {
+            for (const sessionId of this.#childTargetsBySessionId.keys()) {
+                this.detachedFromTarget({ sessionId });
+            }
+        });
     }
     static install(attachCallback) {
         ChildTargetManager.#attachCallback = attachCallback;
@@ -63,11 +68,6 @@ export class ChildTargetManager extends SDKModel {
     }
     async resumeModel() {
         await this.#targetAgent.invoke_setAutoAttach({ autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
-    }
-    dispose() {
-        for (const sessionId of this.#childTargetsBySessionId.keys()) {
-            this.detachedFromTarget({ sessionId });
-        }
     }
     targetCreated({ targetInfo }) {
         this.#targetInfos.set(targetInfo.targetId, targetInfo);

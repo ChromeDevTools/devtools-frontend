@@ -11,7 +11,8 @@ import { TargetManager } from './TargetManager.js';
  * without needing to know their target.
  */
 export class FrameManager extends Common.ObjectWrapper.ObjectWrapper {
-    #eventListeners = new WeakMap();
+    #eventListeners = new Map();
+    #disposables = new DisposableStack();
     // Maps frameIds to #frames and a count of how many ResourceTreeModels contain this frame.
     // (OOPIFs are usually first attached to a new target and then detached from their old target,
     // therefore being contained in 2 models for a short period of time.)
@@ -22,7 +23,14 @@ export class FrameManager extends Common.ObjectWrapper.ObjectWrapper {
     #awaitedFrames = new Map();
     constructor(targetManager) {
         super();
-        targetManager.observeModels(ResourceTreeModel, this);
+        this.#disposables.use(targetManager.observeModels(ResourceTreeModel, this));
+    }
+    [Symbol.dispose]() {
+        for (const listeners of this.#eventListeners.values()) {
+            listeners.dispose();
+        }
+        this.#eventListeners.clear();
+        this.#disposables.dispose();
     }
     static instance({ forceNew } = { forceNew: false }) {
         if (!Root.DevToolsContext.globalInstance().has(FrameManager) || forceNew) {
@@ -35,18 +43,17 @@ export class FrameManager extends Common.ObjectWrapper.ObjectWrapper {
         Root.DevToolsContext.globalInstance().delete(FrameManager);
     }
     modelAdded(resourceTreeModel) {
-        const addListener = resourceTreeModel.addEventListener(ResourceTreeModelEvents.FrameAdded, this.#frameAdded, this);
-        const detachListener = resourceTreeModel.addEventListener(ResourceTreeModelEvents.FrameDetached, this.#frameDetached, this);
-        const navigatedListener = resourceTreeModel.addEventListener(ResourceTreeModelEvents.FrameNavigated, this.#frameNavigated, this);
-        const resourceAddedListener = resourceTreeModel.addEventListener(ResourceTreeModelEvents.ResourceAdded, this.#resourceAdded, this);
-        this.#eventListeners.set(resourceTreeModel, [addListener, detachListener, navigatedListener, resourceAddedListener]);
+        const listeners = new DisposableStack();
+        listeners.use(resourceTreeModel.addEventListener(ResourceTreeModelEvents.FrameAdded, this.#frameAdded, this));
+        listeners.use(resourceTreeModel.addEventListener(ResourceTreeModelEvents.FrameDetached, this.#frameDetached, this));
+        listeners.use(resourceTreeModel.addEventListener(ResourceTreeModelEvents.FrameNavigated, this.#frameNavigated, this));
+        listeners.use(resourceTreeModel.addEventListener(ResourceTreeModelEvents.ResourceAdded, this.#resourceAdded, this));
+        this.#eventListeners.set(resourceTreeModel, listeners);
         this.#framesForTarget.set(resourceTreeModel.target().id(), new Set());
     }
     modelRemoved(resourceTreeModel) {
-        const listeners = this.#eventListeners.get(resourceTreeModel);
-        if (listeners) {
-            Common.EventTarget.removeEventListeners(listeners);
-        }
+        this.#eventListeners.get(resourceTreeModel)?.dispose();
+        this.#eventListeners.delete(resourceTreeModel);
         // Iterate over this model's #frames and decrease their count or remove them.
         // (The ResourceTreeModel does not send FrameDetached events when a model
         // is removed.)

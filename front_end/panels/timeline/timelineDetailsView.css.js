@@ -107,6 +107,23 @@ export default `/*
   .timeline-details-view-pie-chart-wrapper {
     margin: var(--sys-size-3) 0;
   }
+
+  button.timeline-filmstrip-preview {
+    background: none;
+    border: none;
+    padding: 0;
+
+    &:focus-visible {
+      outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+    }
+  }
+
+  .timeline-filmstrip-preview > img {
+    max-width: var(--sys-size-34);
+    max-height: var(--sys-size-30);
+    cursor: pointer;
+    border: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 }
 
 /*# sourceURL=${import.meta.resolve('./timelineDetailsView.css')} */`;

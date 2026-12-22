@@ -8,152 +8,171 @@ export default `/*
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
  */
-.timeline-tree-view {
-  display: flex;
-  overflow: hidden;
-}
 
-.timeline-tree-view devtools-toolbar {
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
+@scope to (devtools-widget > *) {
+  :where(:scope.timeline-tree-view) {
+    display: flex;
+    overflow: hidden;
+  }
 
-.timeline-tree-view .data-grid,
-.timeline-tree-view devtools-data-grid {
-  flex: auto;
-}
+  :scope devtools-toolbar {
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 
-:is(.timeline-tree-view, :host) .data-grid .data-container {
-  overflow: scroll;
-}
+  :scope .data-grid,
+  :scope devtools-data-grid {
+    flex: auto;
+  }
 
-:is(.timeline-tree-view, :host) .data-grid.data-grid-fits-viewport .corner {
-  display: table-cell;
-}
+  .timeline-stack-view-header {
+    /* Match adjacent :scope devtools-toolbar height (toolbar.css
+     * --toolbar-height plus the var(--sys-size-1) border-bottom above). */
+    height: calc(var(--sys-size-12) - var(--sys-size-2) + var(--sys-size-1));
+    background-color: var(--sys-color-cdt-base-container);
+    padding: var(--sys-size-4) var(--sys-size-3);
+    color: var(--sys-color-on-surface);
+    white-space: nowrap;
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 
-:is(.timeline-tree-view, :host) .data-grid table.data {
-  width: max-content;
-  background: var(--sys-color-cdt-base-container);
-}
+  :scope .data-grid .data-container {
+    overflow: scroll;
+  }
 
-:is(.timeline-tree-view, :host) .data-grid .odd {
-  background-color: var(--sys-color-surface1);
-}
+  :scope .data-grid.data-grid-fits-viewport .corner {
+    display: table-cell;
+  }
 
-:is(.timeline-tree-view, :host) .data-grid tr:hover td:not(.bottom-filler-td) {
-  background-color: var(--sys-color-state-hover-on-subtle);
-}
+  :scope .data-grid table.data {
+    width: max-content;
+    background: var(--sys-color-cdt-base-container);
+  }
 
-:is(.timeline-tree-view, :host) .data-grid td.numeric-column {
-  text-align: right;
-  position: relative;
-}
+  :scope .data-grid .odd {
+    background-color: var(--sys-color-surface1);
+  }
 
-:is(.timeline-tree-view, :host) .data-grid td.activity-column {
-  padding-left: 0;
+  :scope .data-grid tr:hover td:not(.bottom-filler-td) {
+    background-color: var(--sys-color-state-hover-on-subtle);
+  }
 
-  &::before {
-    mask-position: center;
-    mask-repeat: no-repeat;
-    width: var(--sys-size-9);
-    height: calc(var(--sys-size-9) - 2 * var(--sys-size-1)); /* Row height minus top and bottom cell padding */
-    margin: 0 calc(-1 * var(--sys-size-2)) 0 0;
+  :scope .data-grid td.numeric-column {
+    text-align: right;
+    position: relative;
+  }
+
+  :scope .data-grid td.activity-column {
+    padding-left: 0;
+
+    &::before {
+      mask-position: center;
+      mask-repeat: no-repeat;
+      width: var(--sys-size-9);
+      /* Row height minus top and bottom cell padding. */
+      height: calc(var(--sys-size-9) - 2 * var(--sys-size-1));
+      margin: 0 calc(-1 * var(--sys-size-2)) 0 0;
+      top: 0;
+    }
+  }
+
+  :scope .data-grid div.background-bar-text {
+    position: relative;
+    z-index: 1;
+  }
+
+  :scope .data-grid span.percent-column {
+    color: var(--sys-color-token-subtle);
+    width: var(--sys-size-16);
+    display: inline-block;
+  }
+
+  :scope .data-grid tr.selected span {
+    color: inherit;
+  }
+
+  :scope .data-grid tr.selected {
+    background-color: var(--sys-color-tonal-container);
+  }
+
+  /* The row of the event that is hovered in the flame chart. */
+  :scope .data-grid tr.data-grid-data-grid-node.highlighted {
+    background-color: var(--sys-color-yellow-container);
+  }
+
+  :scope .data-grid .name-container {
+    display: flex;
+    align-items: center;
+  }
+
+  :scope .data-grid .name-container div {
+    flex: none;
+  }
+
+  :scope .data-grid .name-container .activity-icon {
+    width: var(--sys-size-6);
+    height: var(--sys-size-6);
+    border: var(--sys-size-1) solid var(--divider-line);
+  }
+
+  :scope .data-grid .name-container .activity-icon-container {
+    margin-right: var(--sys-size-3);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    width: var(--sys-size-8);
+    height: var(--sys-size-8);
+    overflow: hidden;
+  }
+
+  :scope .data-grid .name-container .activity-link {
+    flex: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-left: var(--sys-size-4);
+  }
+
+  :scope .data-grid .background-bar-container {
+    position: absolute;
+    /* Small gap on the left side so the first row (which has a 100% width bar) has a distinguishable bar. */
+    inset: 0 0 0 var(--sys-size-2);
+  }
+
+  :scope .data-grid .background-bar {
     top: 0;
-  }
-}
-
-:is(.timeline-tree-view, :host) .data-grid div.background-bar-text {
-  position: relative;
-  z-index: 1;
-}
-
-:is(.timeline-tree-view, :host) .data-grid span.percent-column {
-  color: var(--sys-color-token-subtle);
-  width: var(--sys-size-16);
-  display: inline-block;
-}
-
-:is(.timeline-tree-view, :host) .data-grid tr.selected span {
-  color: inherit;
-}
-
-:is(.timeline-tree-view, :host) .data-grid tr.selected {
-  background-color: var(--sys-color-tonal-container);
-}
-
-/* The row of the event that is hovered in the flame chart. */
-:is(.timeline-tree-view, :host) .data-grid tr.data-grid-data-grid-node.highlighted {
-  background-color: var(--sys-color-yellow-container);
-}
-
-:is(.timeline-tree-view, :host) .data-grid .name-container {
-  display: flex;
-  align-items: center;
-}
-
-:is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon {
-  width: var(--sys-size-6);
-  height: var(--sys-size-6);
-  border: var(--sys-size-1) solid var(--divider-line);
-}
-
-:is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon-container {
-  margin-right: var(--sys-size-3);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  width: var(--sys-size-8);
-  height: var(--sys-size-8);
-  overflow: hidden;
-}
-
-:is(.timeline-tree-view, :host) .data-grid .name-container .activity-link {
-  flex: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-left: var(--sys-size-4);
-}
-
-:is(.timeline-tree-view, :host) .data-grid .background-bar-container {
-  position: absolute;
-  /* Small gap on the left side so the first row (which has a 100% width bar, has a distinguishable bar */
-  inset: 0 0 0 var(--sys-size-2);
-}
-
-:is(.timeline-tree-view, :host) .data-grid .background-bar {
-  top: 0;
-  bottom: var(--sys-size-2);
-  background-color: var(--sys-color-surface-yellow);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-yellow-outline);
-  position: absolute;
-  right: 0;
-}
-
-:is(.timeline-tree-view, :host) .data-grid .selected .background-bar {
-  background-color: var(--app-color-selected-progress-bar);
-  border-bottom: var(--sys-size-1) solid var(--app-border-selected-progress-bar);
-}
-
-@media (forced-colors: active) {
-  :is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon {
-    forced-color-adjust: none;
+    bottom: var(--sys-size-2);
+    background-color: var(--sys-color-surface-yellow);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-yellow-outline);
+    position: absolute;
+    right: 0;
   }
 
-  :is(.timeline-tree-view, :host) .data-grid tr.selected span.percent-column,
-  :is(.timeline-tree-view, :host) .data-grid tr.selected div.background-bar-text span,
-  :is(.timeline-tree-view, :host) .data-grid tr.selected .name-container .activity-link .devtools-link .timeline-link {
-    color: HighlightText;
+  :scope .data-grid .selected .background-bar {
+    background-color: var(--app-color-selected-progress-bar);
+    border-bottom: var(--sys-size-1) solid var(--app-border-selected-progress-bar);
   }
 
-  :is(.timeline-tree-view, :host) .data-grid .background-bar,
-  :is(.timeline-tree-view, :host) .data-grid tr:hover td:not(.bottom-filler-td) {
-    background-color: transparent;
-  }
+  @media (forced-colors: active) {
+    :scope .data-grid .name-container .activity-icon {
+      forced-color-adjust: none;
+    }
 
-  :is(.timeline-tree-view, :host) .data-grid tr.selected .background-bar {
-    background-color: transparent;
-    border-bottom-color: HighlightText;
+    :scope .data-grid tr.selected span.percent-column,
+    :scope .data-grid tr.selected div.background-bar-text span,
+    :scope .data-grid tr.selected .name-container .activity-link .devtools-link .timeline-link {
+      color: HighlightText;
+    }
+
+    :scope .data-grid .background-bar,
+    :scope .data-grid tr:hover td:not(.bottom-filler-td) {
+      background-color: transparent;
+    }
+
+    :scope .data-grid tr.selected .background-bar {
+      background-color: transparent;
+      border-bottom-color: HighlightText;
+    }
   }
 }
 

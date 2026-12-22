@@ -1,9 +1,10 @@
 import type * as Platform from '../platform/platform.js';
 import * as ProtocolClient from '../protocol_client/protocol_client.js';
-export declare class MainConnection implements ProtocolClient.ConnectionTransport.ConnectionTransport {
+export declare class MainConnection implements ProtocolClient.ConnectionTransport.ConnectionTransport, Disposable {
     #private;
     onMessage: ((arg0: Object | string) => void) | null;
     constructor();
+    [Symbol.dispose](): void;
     setOnMessage(onMessage: (arg0: Object | string) => void): void;
     setOnDisconnect(onDisconnect: (arg0: string) => void): void;
     sendRawMessage(message: string): void;

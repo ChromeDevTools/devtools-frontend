@@ -467,6 +467,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "allowed",
   "allowed-by-exception",
   "alpha",
+  "alt",
   "alt-!",
   "alt-:",
   "alt->",
@@ -482,6 +483,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "alt-enter",
   "alt-escape",
   "alt-home",
+  "alt-meta",
   "alt-meta-!",
   "alt-meta-:",
   "alt-meta->",
@@ -1301,11 +1303,13 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "cssShadowEditor",
   "cssoverview",
   "ctap2",
+  "ctrl",
   "ctrl-!",
   "ctrl-:",
   "ctrl->",
   "ctrl-?",
   "ctrl-@",
+  "ctrl-alt",
   "ctrl-alt-!",
   "ctrl-alt-:",
   "ctrl-alt->",
@@ -1321,6 +1325,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "ctrl-alt-enter",
   "ctrl-alt-escape",
   "ctrl-alt-home",
+  "ctrl-alt-meta",
   "ctrl-alt-meta-:",
   "ctrl-alt-meta->",
   "ctrl-alt-meta-?",
@@ -1355,6 +1360,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "ctrl-enter",
   "ctrl-escape",
   "ctrl-home",
+  "ctrl-meta",
   "ctrl-meta-arrowdown",
   "ctrl-meta-arrowleft",
   "ctrl-meta-arrowright",
@@ -2966,6 +2972,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "messageerror",
   "messages",
   "messaging",
+  "meta",
   "meta-!",
   "meta-:",
   "meta->",
@@ -3181,6 +3188,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "object-column",
   "object-fit",
   "object-position",
+  "object-properties-filter",
   "object-properties-sort-alphabetically",
   "object-view-box",
   "oct",
@@ -3983,8 +3991,10 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "shared-storage-instance",
   "shared-storage-worklet",
   "shared-storage-worklet-script-first-statement",
+  "shift",
   "shift-!",
   "shift-?",
+  "shift-alt",
   "shift-alt-arrowdown",
   "shift-alt-arrowleft",
   "shift-alt-arrowright",
@@ -3995,6 +4005,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "shift-alt-enter",
   "shift-alt-escape",
   "shift-alt-home",
+  "shift-alt-meta",
   "shift-alt-meta-arrowdown",
   "shift-alt-meta-arrowleft",
   "shift-alt-meta-arrowright",
@@ -4020,6 +4031,8 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "shift-arrowright",
   "shift-arrowup",
   "shift-backspace",
+  "shift-ctrl",
+  "shift-ctrl-alt",
   "shift-ctrl-alt-arrowdown",
   "shift-ctrl-alt-arrowleft",
   "shift-ctrl-alt-arrowright",
@@ -4030,6 +4043,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "shift-ctrl-alt-enter",
   "shift-ctrl-alt-escape",
   "shift-ctrl-alt-home",
+  "shift-ctrl-alt-meta",
   "shift-ctrl-alt-meta-arrowdown",
   "shift-ctrl-alt-meta-arrowleft",
   "shift-ctrl-alt-meta-arrowright",
@@ -4060,6 +4074,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "shift-ctrl-enter",
   "shift-ctrl-escape",
   "shift-ctrl-home",
+  "shift-ctrl-meta",
   "shift-ctrl-meta-arrowdown",
   "shift-ctrl-meta-arrowleft",
   "shift-ctrl-meta-arrowright",
@@ -4085,6 +4100,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "shift-enter",
   "shift-escape",
   "shift-home",
+  "shift-meta",
   "shift-meta-arrowdown",
   "shift-meta-arrowleft",
   "shift-meta-arrowright",
@@ -4754,6 +4770,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "title",
   "toggle-accessibility-tree",
   "toggle-drawer-orientation",
+  "toggle-hover-state",
   "toggle-property-and-continue-editing",
   "toggle-recording",
   "toggle-similar-issues",
@@ -6009,13 +6026,17 @@ var logClick = (throttler) => (loggable, event, options) => {
   if (event instanceof MouseEvent && "sourceCapabilities" in event && event.sourceCapabilities) {
     clickEvent.mouseButton = event.button;
   }
+  const context = event instanceof MouseEvent ? contextFromModifiers(event) : void 0;
   void throttler.schedule(async () => {
+    if (context) {
+      clickEvent.context = await contextAsNumber(context);
+    }
     Host2.InspectorFrontendHost.InspectorFrontendHostInstance.recordClick(clickEvent);
-    processEventForDebugging(
-      "Click",
-      loggingState,
-      { mouseButton: clickEvent.mouseButton, doubleClick: clickEvent.doubleClick }
-    );
+    processEventForDebugging("Click", loggingState, {
+      mouseButton: clickEvent.mouseButton,
+      doubleClick: clickEvent.doubleClick,
+      ...context ? { context } : {}
+    });
   }, Common.Throttler.Scheduling.DELAYED);
 };
 var logHover = (throttler) => async (event) => {
@@ -6074,6 +6095,22 @@ var logKeyDown = (throttler) => async (loggable, event, context) => {
     pendingKeyDownContext = null;
   });
 };
+function contextFromModifiers(event) {
+  const components = [];
+  if (event.shiftKey) {
+    components.push("shift");
+  }
+  if (event.ctrlKey) {
+    components.push("ctrl");
+  }
+  if (event.altKey) {
+    components.push("alt");
+  }
+  if (event.metaKey) {
+    components.push("meta");
+  }
+  return components.length ? components.join("-") : void 0;
+}
 function contextFromKeyCodes(event) {
   if (!(event instanceof KeyboardEvent)) {
     return void 0;

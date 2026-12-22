@@ -163,27 +163,36 @@ export class DebuggerModel extends SDKModel {
         this.#sourceMapManager = new SourceMapManager(target, (compiledURL, sourceMappingURL, payload, script, provenance) => new SourceMap(compiledURL, sourceMappingURL, payload, target.targetManager().getConsole(), script, provenance));
         const settings = this.target().targetManager().settings;
         this.#pauseOnExceptionEnabledSetting = settings.resolve(pauseOnExceptionEnabledSettingDescriptor);
-        this.#pauseOnExceptionEnabledSetting.addChangeListener(this.pauseOnExceptionStateChanged, this);
+        this.registerDisposable(this.#pauseOnExceptionEnabledSetting.addChangeListener(this.pauseOnExceptionStateChanged, this));
         this.#pauseOnCaughtExceptionSetting = settings.resolve(pauseOnCaughtExceptionSettingDescriptor);
-        this.#pauseOnCaughtExceptionSetting.addChangeListener(this.pauseOnExceptionStateChanged, this);
+        this.registerDisposable(this.#pauseOnCaughtExceptionSetting.addChangeListener(this.pauseOnExceptionStateChanged, this));
         this.#pauseOnUncaughtExceptionSetting = settings.resolve(pauseOnUncaughtExceptionSettingDescriptor);
-        this.#pauseOnUncaughtExceptionSetting.addChangeListener(this.pauseOnExceptionStateChanged, this);
+        this.registerDisposable(this.#pauseOnUncaughtExceptionSetting.addChangeListener(this.pauseOnExceptionStateChanged, this));
         this.#disableAsyncStackTracesSetting = settings.resolve(disableAsyncStackTracesSettingDescriptor);
-        this.#disableAsyncStackTracesSetting.addChangeListener(this.asyncStackTracesStateChanged, this);
+        this.registerDisposable(this.#disableAsyncStackTracesSetting.addChangeListener(this.asyncStackTracesStateChanged, this));
         this.#breakpointsActiveSetting = settings.resolve(breakpointsActiveSettingDescriptor);
-        this.#breakpointsActiveSetting.addChangeListener(this.breakpointsActiveChanged, this);
+        this.registerDisposable(this.#breakpointsActiveSetting.addChangeListener(this.breakpointsActiveChanged, this));
         this.#skipAllPausesSetting = settings.resolve(skipAllPausesSettingDescriptor);
-        this.#skipAllPausesSetting.addChangeListener(this.skipAllPausesChanged, this);
+        this.registerDisposable(this.#skipAllPausesSetting.addChangeListener(this.skipAllPausesChanged, this));
         this.#jsSourceMapsEnabledSetting = settings.resolve(jsSourceMapsEnabledSettingDescriptor);
-        this.#jsSourceMapsEnabledSetting.addChangeListener(this.jsSourceMapsStateChanged, this);
+        this.registerDisposable(this.#jsSourceMapsEnabledSetting.addChangeListener(this.jsSourceMapsStateChanged, this));
         this.#sourceMapManager.setEnabled(this.#jsSourceMapsEnabledSetting.get());
         if (!target.suspended()) {
             void this.enableDebugger();
         }
         const resourceTreeModel = target.model(ResourceTreeModel);
         if (resourceTreeModel) {
-            resourceTreeModel.addEventListener(ResourceTreeModelEvents.FrameNavigated, this.onFrameNavigated, this);
+            this.registerDisposable(resourceTreeModel.addEventListener(ResourceTreeModelEvents.FrameNavigated, this.onFrameNavigated, this));
         }
+        this.registerDeferred(() => {
+            DebuggerModel.modelsNeedingDebuggerIdResync.delete(this);
+            if (this.#debuggerId) {
+                debuggerIdToModel.delete(this.#debuggerId);
+            }
+            // Drop all scripts and their source maps, so they don't outlive the target in case something
+            // still holds on to this model (e.g. a console message with "Preserve log" enabled).
+            this.reset();
+        });
     }
     static selectSymbolSource(debugSymbols, devToolsConsole) {
         if (!debugSymbols || debugSymbols.length === 0) {
@@ -780,22 +789,6 @@ export class DebuggerModel extends SDKModel {
         const response = await this.agent.invoke_setBlackboxExecutionContexts({ uniqueIds });
         const error = response.getError();
         return !error;
-    }
-    dispose() {
-        DebuggerModel.modelsNeedingDebuggerIdResync.delete(this);
-        if (this.#debuggerId) {
-            debuggerIdToModel.delete(this.#debuggerId);
-        }
-        this.#pauseOnExceptionEnabledSetting.removeChangeListener(this.pauseOnExceptionStateChanged, this);
-        this.#pauseOnCaughtExceptionSetting.removeChangeListener(this.pauseOnExceptionStateChanged, this);
-        this.#skipAllPausesSetting.removeChangeListener(this.skipAllPausesChanged, this);
-        this.#pauseOnUncaughtExceptionSetting.removeChangeListener(this.pauseOnExceptionStateChanged, this);
-        this.#disableAsyncStackTracesSetting.removeChangeListener(this.asyncStackTracesStateChanged, this);
-        this.#breakpointsActiveSetting.removeChangeListener(this.breakpointsActiveChanged, this);
-        this.#jsSourceMapsEnabledSetting.removeChangeListener(this.jsSourceMapsStateChanged, this);
-        // Drop all scripts and their source maps, so they don't outlive the target in case something
-        // still holds on to this model (e.g. a console message with "Preserve log" enabled).
-        this.reset();
     }
     async suspendModel() {
         await this.disableDebugger();

@@ -14,7 +14,6 @@ var registeredModels = /* @__PURE__ */ new Map();
 var SDKModel = class extends Common.ObjectWrapper.ObjectWrapper {
   #target;
   #disposables = new DisposableStack();
-  #isDisposed = false;
   constructor(target) {
     super();
     this.#target = target;
@@ -27,6 +26,9 @@ var SDKModel = class extends Common.ObjectWrapper.ObjectWrapper {
   }
   registerDeferred(onDispose) {
     this.#disposables.defer(onDispose);
+  }
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
   /**
    * Override this method to perform tasks that are required to suspend the
@@ -43,27 +45,6 @@ var SDKModel = class extends Common.ObjectWrapper.ObjectWrapper {
    * the model and that require all models already in an unsuspended state.
    */
   async postResumeModel() {
-  }
-  // TODO(crbug.com/542394587): Once all SDKModel subclasses migrate from
-  // overriding `dispose()` to using `registerDisposable()` / `registerDeferred()` / `[Symbol.dispose]()`,
-  // remove `dispose()` (or have it simply delegate to `this[Symbol.dispose]()`).
-  // Until then, `[Symbol.dispose]()` must still invoke `this.dispose()` for
-  // unmigrated subclasses, while `dispose()` disposes `#disposables` directly
-  // so subclasses calling `super.dispose()` do not recurse back into `this.dispose()`.
-  [Symbol.dispose]() {
-    if (this.#isDisposed) {
-      return;
-    }
-    this.#isDisposed = true;
-    try {
-      this.dispose();
-    } finally {
-      this.#disposables.dispose();
-    }
-  }
-  dispose() {
-    this.#isDisposed = true;
-    this.#disposables.dispose();
   }
   static register(modelClass, registrationInfo) {
     if (registrationInfo.early && !registrationInfo.autostart) {
@@ -429,6 +410,7 @@ var Audits;
     GenericIssueErrorType2["FormModelContextRequiredParameterMissingName"] = "FormModelContextRequiredParameterMissingName";
     GenericIssueErrorType2["FormModelContextParameterMissingName"] = "FormModelContextParameterMissingName";
     GenericIssueErrorType2["GeolocationPromptWithoutUserGesture"] = "GeolocationPromptWithoutUserGesture";
+    GenericIssueErrorType2["InterestForOnPopoverInvoker"] = "InterestForOnPopoverInvoker";
   })(GenericIssueErrorType = Audits2.GenericIssueErrorType || (Audits2.GenericIssueErrorType = {}));
   let ClientHintIssueReason;
   ((ClientHintIssueReason2) => {
@@ -625,6 +607,11 @@ var Audits;
     WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
     WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let HapticsIssueReason;
+  ((HapticsIssueReason2) => {
+    HapticsIssueReason2["PermissionsPolicyBlocked"] = "PermissionsPolicyBlocked";
+    HapticsIssueReason2["UserActivationRequired"] = "UserActivationRequired";
+  })(HapticsIssueReason = Audits2.HapticsIssueReason || (Audits2.HapticsIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
     WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
@@ -657,6 +644,8 @@ var Audits;
     BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
     BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
     BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+    BuiltInAIIssueReason2["DisabledByUserSetting"] = "DisabledByUserSetting";
+    BuiltInAIIssueReason2["ModelNotAvailable"] = "ModelNotAvailable";
   })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
@@ -693,6 +682,7 @@ var Audits;
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
     InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
+    InspectorIssueCode2["HapticsIssue"] = "HapticsIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -4623,9 +4613,7 @@ var generatedProperties = [
     "keywords": [
       "none"
     ],
-    "name": "border-shape",
-    "runtime_flag": "CSSBorderShape",
-    "runtime_flag_status": "stable"
+    "name": "border-shape"
   },
   {
     "inherited": true,
@@ -24327,7 +24315,8 @@ __export(FrameManager_exports, {
 import * as Common10 from "../common/common.js";
 import * as Root from "../root/root.js";
 var FrameManager = class _FrameManager extends Common10.ObjectWrapper.ObjectWrapper {
-  #eventListeners = /* @__PURE__ */ new WeakMap();
+  #eventListeners = /* @__PURE__ */ new Map();
+  #disposables = new DisposableStack();
   // Maps frameIds to #frames and a count of how many ResourceTreeModels contain this frame.
   // (OOPIFs are usually first attached to a new target and then detached from their old target,
   // therefore being contained in 2 models for a short period of time.)
@@ -24338,7 +24327,14 @@ var FrameManager = class _FrameManager extends Common10.ObjectWrapper.ObjectWrap
   #awaitedFrames = /* @__PURE__ */ new Map();
   constructor(targetManager) {
     super();
-    targetManager.observeModels(ResourceTreeModel, this);
+    this.#disposables.use(targetManager.observeModels(ResourceTreeModel, this));
+  }
+  [Symbol.dispose]() {
+    for (const listeners of this.#eventListeners.values()) {
+      listeners.dispose();
+    }
+    this.#eventListeners.clear();
+    this.#disposables.dispose();
   }
   static instance({ forceNew } = { forceNew: false }) {
     if (!Root.DevToolsContext.globalInstance().has(_FrameManager) || forceNew) {
@@ -24350,21 +24346,19 @@ var FrameManager = class _FrameManager extends Common10.ObjectWrapper.ObjectWrap
     Root.DevToolsContext.globalInstance().delete(_FrameManager);
   }
   modelAdded(resourceTreeModel) {
-    const addListener = resourceTreeModel.addEventListener("FrameAdded" /* FrameAdded */, this.#frameAdded, this);
-    const detachListener = resourceTreeModel.addEventListener("FrameDetached" /* FrameDetached */, this.#frameDetached, this);
-    const navigatedListener = resourceTreeModel.addEventListener("FrameNavigated" /* FrameNavigated */, this.#frameNavigated, this);
-    const resourceAddedListener = resourceTreeModel.addEventListener("ResourceAdded" /* ResourceAdded */, this.#resourceAdded, this);
-    this.#eventListeners.set(
-      resourceTreeModel,
-      [addListener, detachListener, navigatedListener, resourceAddedListener]
+    const listeners = new DisposableStack();
+    listeners.use(resourceTreeModel.addEventListener("FrameAdded" /* FrameAdded */, this.#frameAdded, this));
+    listeners.use(resourceTreeModel.addEventListener("FrameDetached" /* FrameDetached */, this.#frameDetached, this));
+    listeners.use(
+      resourceTreeModel.addEventListener("FrameNavigated" /* FrameNavigated */, this.#frameNavigated, this)
     );
+    listeners.use(resourceTreeModel.addEventListener("ResourceAdded" /* ResourceAdded */, this.#resourceAdded, this));
+    this.#eventListeners.set(resourceTreeModel, listeners);
     this.#framesForTarget.set(resourceTreeModel.target().id(), /* @__PURE__ */ new Set());
   }
   modelRemoved(resourceTreeModel) {
-    const listeners = this.#eventListeners.get(resourceTreeModel);
-    if (listeners) {
-      Common10.EventTarget.removeEventListeners(listeners);
-    }
+    this.#eventListeners.get(resourceTreeModel)?.dispose();
+    this.#eventListeners.delete(resourceTreeModel);
     const frameSet = this.#framesForTarget.get(resourceTreeModel.target().id());
     if (frameSet) {
       for (const frameId of frameSet) {
@@ -24605,9 +24599,6 @@ var TargetManager = class _TargetManager extends Common11.ObjectWrapper.ObjectWr
     this.#modelListeners.clear();
     this.#scopeChangeListeners.clear();
     this.#scopeTarget = null;
-  }
-  dispose() {
-    this[Symbol.dispose]();
   }
   onInspectedURLChange(target) {
     if (target !== this.#scopeTarget) {
@@ -25055,6 +25046,7 @@ var PageResourceLoader = class _PageResourceLoader extends Common12.ObjectWrappe
   #targetManager;
   #settings;
   #userAgentProvider;
+  #disposables = new DisposableStack();
   #currentlyLoading = 0;
   #currentlyLoadingPerTarget = /* @__PURE__ */ new Map();
   #maxConcurrentLoads;
@@ -25067,13 +25059,16 @@ var PageResourceLoader = class _PageResourceLoader extends Common12.ObjectWrappe
     this.#settings = settings;
     this.#userAgentProvider = userAgentProvider;
     this.#maxConcurrentLoads = maxConcurrentLoads;
-    this.#targetManager.addModelListener(
+    this.#disposables.use(this.#targetManager.addModelListener(
       ResourceTreeModel,
       "PrimaryPageChanged" /* PrimaryPageChanged */,
       this.onPrimaryPageChanged,
       this
-    );
+    ));
     this.#loadOverride = loadOverride;
+  }
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
   static instance({ forceNew, targetManager, settings, userAgentProvider, loadOverride, maxConcurrentLoads } = {
     forceNew: false,
@@ -25835,13 +25830,16 @@ var CSSModel = class _CSSModel extends SDKModel {
     this.#sourceMapManager = new SourceMapManager(target);
     this.agent = target.cssAgent();
     this.#styleLoader = new ComputedStyleLoader(this);
+    this.registerDeferred(() => {
+      this.dispatchEventToListeners("ModelDisposed" /* ModelDisposed */, this);
+    });
     this.#resourceTreeModel = target.model(ResourceTreeModel);
     if (this.#resourceTreeModel) {
-      this.#resourceTreeModel.addEventListener(
+      this.registerDisposable(this.#resourceTreeModel.addEventListener(
         "PrimaryPageChanged" /* PrimaryPageChanged */,
         this.#onPrimaryPageChanged,
         this
-      );
+      ));
     }
     target.registerCSSDispatcher(new CSSDispatcher(this));
     if (!target.suspended()) {
@@ -25849,7 +25847,10 @@ var CSSModel = class _CSSModel extends SDKModel {
     }
     const settings = this.target().targetManager().settings;
     this.#sourceMapManager.setEnabled(settings.resolve(cssSourceMapsEnabledSettingDescriptor).get());
-    settings.resolve(cssSourceMapsEnabledSettingDescriptor).addChangeListener((event) => this.#sourceMapManager.setEnabled(event.data));
+    this.registerDisposable(settings.resolve(cssSourceMapsEnabledSettingDescriptor).addChangeListener((event) => this.#sourceMapManager.setEnabled(event.data)));
+    this.registerDeferred(() => {
+      this.disableCSSPropertyTracker();
+    });
   }
   async colorScheme() {
     if (!this.#colorScheme) {
@@ -26613,11 +26614,6 @@ var CSSModel = class _CSSModel extends SDKModel {
       void this.#stylePollingThrottler.schedule(this.#pollComputedStyleUpdates.bind(this));
     }
   }
-  dispose() {
-    this.disableCSSPropertyTracker();
-    super.dispose();
-    this.dispatchEventToListeners("ModelDisposed" /* ModelDisposed */, this);
-  }
   getAgent() {
     return this.agent;
   }
@@ -26822,6 +26818,7 @@ var HighlightType = /* @__PURE__ */ ((HighlightType2) => {
 })(HighlightType || {});
 var OverlayPersistentHighlighter = class {
   #model;
+  #disposables = new DisposableStack();
   #colors = /* @__PURE__ */ new Map();
   #persistentHighlightSetting;
   #gridHighlights = /* @__PURE__ */ new Map();
@@ -26847,10 +26844,13 @@ var OverlayPersistentHighlighter = class {
     this.#extendGridLinesSetting = settings.resolve(extendGridLinesSettingDescriptor);
     this.#showGridAreasSetting = settings.resolve(showGridAreasSettingDescriptor);
     this.#showGridTrackSizesSetting = settings.resolve(showGridTrackSizesSettingDescriptor);
-    this.#showGridLineLabelsSetting.addChangeListener(this.#onSettingChange, this);
-    this.#extendGridLinesSetting.addChangeListener(this.#onSettingChange, this);
-    this.#showGridAreasSetting.addChangeListener(this.#onSettingChange, this);
-    this.#showGridTrackSizesSetting.addChangeListener(this.#onSettingChange, this);
+    this.#disposables.use(this.#showGridLineLabelsSetting.addChangeListener(this.#onSettingChange, this));
+    this.#disposables.use(this.#extendGridLinesSetting.addChangeListener(this.#onSettingChange, this));
+    this.#disposables.use(this.#showGridAreasSetting.addChangeListener(this.#onSettingChange, this));
+    this.#disposables.use(this.#showGridTrackSizesSetting.addChangeListener(this.#onSettingChange, this));
+  }
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
   #onSettingChange() {
     this.resetOverlay();
@@ -27245,22 +27245,22 @@ var OverlayModel = class _OverlayModel extends SDKModel {
     const settings = this.target().targetManager().settings;
     this.#debuggerModel = target.model(DebuggerModel);
     if (this.#debuggerModel) {
-      settings.resolve(disablePausedStateOverlaySettingDescriptor).addChangeListener(this.#updatePausedInDebuggerMessage, this);
-      this.#debuggerModel.addEventListener(
+      this.registerDisposable(settings.resolve(disablePausedStateOverlaySettingDescriptor).addChangeListener(this.#updatePausedInDebuggerMessage, this));
+      this.registerDisposable(this.#debuggerModel.addEventListener(
         "DebuggerPaused" /* DebuggerPaused */,
         this.#updatePausedInDebuggerMessage,
         this
-      );
-      this.#debuggerModel.addEventListener(
+      ));
+      this.registerDisposable(this.#debuggerModel.addEventListener(
         "DebuggerResumed" /* DebuggerResumed */,
         this.#updatePausedInDebuggerMessage,
         this
-      );
-      this.#debuggerModel.addEventListener(
+      ));
+      this.registerDisposable(this.#debuggerModel.addEventListener(
         "GlobalObjectCleared" /* GlobalObjectCleared */,
         this.#updatePausedInDebuggerMessage,
         this
-      );
+      ));
     }
     this.#defaultHighlighter = new DefaultHighlighter(this);
     this.#highlighter = this.#defaultHighlighter;
@@ -27274,7 +27274,7 @@ var OverlayModel = class _OverlayModel extends SDKModel {
       void this.overlayAgent.invoke_enable();
       this.#wireAgentToSettingsPromise = this.#wireAgentToSettings();
     }
-    this.#persistentHighlighter = new OverlayPersistentHighlighter(this, settings, {
+    this.#persistentHighlighter = this.registerDisposable(new OverlayPersistentHighlighter(this, settings, {
       onGridOverlayStateChanged: ({ nodeId, enabled }) => {
         this.#domModel.nodeForId(nodeId)?.dispatchEventToListeners("GridOverlayStateChanged" /* GRID_OVERLAY_STATE_CHANGED */, { enabled });
         this.dispatchEventToListeners("PersistentGridOverlayStateChanged" /* PERSISTENT_GRID_OVERLAY_STATE_CHANGED */, { nodeId, enabled });
@@ -27300,14 +27300,14 @@ var OverlayModel = class _OverlayModel extends SDKModel {
         );
         this.dispatchEventToListeners("PersistentScrollSnapOverlayStateChanged" /* PERSISTENT_SCROLL_SNAP_OVERLAY_STATE_CHANGED */, { nodeId, enabled });
       }
-    });
-    this.#domModel.addEventListener("NodeRemoved" /* NodeRemoved */, () => {
+    }));
+    this.registerDisposable(this.#domModel.addEventListener("NodeRemoved" /* NodeRemoved */, () => {
       if (!this.#persistentHighlighter) {
         return;
       }
       this.#persistentHighlighter.refreshHighlights();
-    });
-    this.#domModel.addEventListener("DocumentUpdated" /* DocumentUpdated */, () => {
+    }));
+    this.registerDisposable(this.#domModel.addEventListener("DocumentUpdated" /* DocumentUpdated */, () => {
       if (!this.#persistentHighlighter) {
         return;
       }
@@ -27315,6 +27315,9 @@ var OverlayModel = class _OverlayModel extends SDKModel {
       if (!target.suspended()) {
         void this.#persistentHighlighter.restoreHighlightsForDocument();
       }
+    }));
+    this.registerDeferred(() => {
+      Common17.EventTarget.removeEventListeners(this.#registeredListeners);
     });
     this.#sourceOrderHighlighter = new SourceOrderHighlighter(this);
     this.#windowControls = new WindowControls(this.#domModel.cssModel());
@@ -30040,27 +30043,44 @@ var DebuggerModel = class _DebuggerModel extends SDKModel {
     );
     const settings = this.target().targetManager().settings;
     this.#pauseOnExceptionEnabledSetting = settings.resolve(pauseOnExceptionEnabledSettingDescriptor);
-    this.#pauseOnExceptionEnabledSetting.addChangeListener(this.pauseOnExceptionStateChanged, this);
+    this.registerDisposable(
+      this.#pauseOnExceptionEnabledSetting.addChangeListener(this.pauseOnExceptionStateChanged, this)
+    );
     this.#pauseOnCaughtExceptionSetting = settings.resolve(pauseOnCaughtExceptionSettingDescriptor);
-    this.#pauseOnCaughtExceptionSetting.addChangeListener(this.pauseOnExceptionStateChanged, this);
+    this.registerDisposable(
+      this.#pauseOnCaughtExceptionSetting.addChangeListener(this.pauseOnExceptionStateChanged, this)
+    );
     this.#pauseOnUncaughtExceptionSetting = settings.resolve(pauseOnUncaughtExceptionSettingDescriptor);
-    this.#pauseOnUncaughtExceptionSetting.addChangeListener(this.pauseOnExceptionStateChanged, this);
+    this.registerDisposable(
+      this.#pauseOnUncaughtExceptionSetting.addChangeListener(this.pauseOnExceptionStateChanged, this)
+    );
     this.#disableAsyncStackTracesSetting = settings.resolve(disableAsyncStackTracesSettingDescriptor);
-    this.#disableAsyncStackTracesSetting.addChangeListener(this.asyncStackTracesStateChanged, this);
+    this.registerDisposable(
+      this.#disableAsyncStackTracesSetting.addChangeListener(this.asyncStackTracesStateChanged, this)
+    );
     this.#breakpointsActiveSetting = settings.resolve(breakpointsActiveSettingDescriptor);
-    this.#breakpointsActiveSetting.addChangeListener(this.breakpointsActiveChanged, this);
+    this.registerDisposable(this.#breakpointsActiveSetting.addChangeListener(this.breakpointsActiveChanged, this));
     this.#skipAllPausesSetting = settings.resolve(skipAllPausesSettingDescriptor);
-    this.#skipAllPausesSetting.addChangeListener(this.skipAllPausesChanged, this);
+    this.registerDisposable(this.#skipAllPausesSetting.addChangeListener(this.skipAllPausesChanged, this));
     this.#jsSourceMapsEnabledSetting = settings.resolve(jsSourceMapsEnabledSettingDescriptor);
-    this.#jsSourceMapsEnabledSetting.addChangeListener(this.jsSourceMapsStateChanged, this);
+    this.registerDisposable(this.#jsSourceMapsEnabledSetting.addChangeListener(this.jsSourceMapsStateChanged, this));
     this.#sourceMapManager.setEnabled(this.#jsSourceMapsEnabledSetting.get());
     if (!target.suspended()) {
       void this.enableDebugger();
     }
     const resourceTreeModel = target.model(ResourceTreeModel);
     if (resourceTreeModel) {
-      resourceTreeModel.addEventListener("FrameNavigated" /* FrameNavigated */, this.onFrameNavigated, this);
+      this.registerDisposable(
+        resourceTreeModel.addEventListener("FrameNavigated" /* FrameNavigated */, this.onFrameNavigated, this)
+      );
     }
+    this.registerDeferred(() => {
+      _DebuggerModel.modelsNeedingDebuggerIdResync.delete(this);
+      if (this.#debuggerId) {
+        debuggerIdToModel.delete(this.#debuggerId);
+      }
+      this.reset();
+    });
   }
   static selectSymbolSource(debugSymbols, devToolsConsole) {
     if (!debugSymbols || debugSymbols.length === 0) {
@@ -30675,20 +30695,6 @@ var DebuggerModel = class _DebuggerModel extends SDKModel {
     const response = await this.agent.invoke_setBlackboxExecutionContexts({ uniqueIds });
     const error = response.getError();
     return !error;
-  }
-  dispose() {
-    _DebuggerModel.modelsNeedingDebuggerIdResync.delete(this);
-    if (this.#debuggerId) {
-      debuggerIdToModel.delete(this.#debuggerId);
-    }
-    this.#pauseOnExceptionEnabledSetting.removeChangeListener(this.pauseOnExceptionStateChanged, this);
-    this.#pauseOnCaughtExceptionSetting.removeChangeListener(this.pauseOnExceptionStateChanged, this);
-    this.#skipAllPausesSetting.removeChangeListener(this.skipAllPausesChanged, this);
-    this.#pauseOnUncaughtExceptionSetting.removeChangeListener(this.pauseOnExceptionStateChanged, this);
-    this.#disableAsyncStackTracesSetting.removeChangeListener(this.asyncStackTracesStateChanged, this);
-    this.#breakpointsActiveSetting.removeChangeListener(this.breakpointsActiveChanged, this);
-    this.#jsSourceMapsEnabledSetting.removeChangeListener(this.jsSourceMapsStateChanged, this);
-    this.reset();
   }
   async suspendModel() {
     await this.disableDebugger();
@@ -31460,36 +31466,39 @@ var ConsoleModel = class _ConsoleModel extends SDKModel {
   #errors = 0;
   #violations = 0;
   #pageLoadSequenceNumber = 0;
-  #targetListeners = /* @__PURE__ */ new WeakMap();
   constructor(target) {
     super(target);
     this.#console = target.targetManager().getConsole();
+    this.registerDeferred(() => {
+      this.#messageByExceptionId.clear();
+    });
     const resourceTreeModel = target.model(ResourceTreeModel);
     if (!resourceTreeModel || resourceTreeModel.cachedResourcesLoaded()) {
       this.#initTarget(target);
       return;
     }
-    const eventListener = resourceTreeModel.addEventListener("CachedResourcesLoaded" /* CachedResourcesLoaded */, () => {
-      Common22.EventTarget.removeEventListeners([eventListener]);
-      this.#initTarget(target);
-    });
+    const eventListener = this.registerDisposable(
+      resourceTreeModel.addEventListener("CachedResourcesLoaded" /* CachedResourcesLoaded */, () => {
+        eventListener[Symbol.dispose]();
+        this.#initTarget(target);
+      })
+    );
   }
   #initTarget(target) {
-    const eventListeners = [];
     const cpuProfilerModel = target.model(CPUProfilerModel);
     if (cpuProfilerModel) {
-      eventListeners.push(cpuProfilerModel.addEventListener(
+      this.registerDisposable(cpuProfilerModel.addEventListener(
         "ConsoleProfileStarted" /* CONSOLE_PROFILE_STARTED */,
         this.#consoleProfileStarted.bind(this, cpuProfilerModel)
       ));
-      eventListeners.push(cpuProfilerModel.addEventListener(
+      this.registerDisposable(cpuProfilerModel.addEventListener(
         "ConsoleProfileFinished" /* CONSOLE_PROFILE_FINISHED */,
         this.#consoleProfileFinished.bind(this, cpuProfilerModel)
       ));
     }
     const resourceTreeModel = target.model(ResourceTreeModel);
     if (resourceTreeModel && target.parentTarget()?.type() !== "frame" /* FRAME */) {
-      eventListeners.push(resourceTreeModel.addEventListener(
+      this.registerDisposable(resourceTreeModel.addEventListener(
         "PrimaryPageChanged" /* PrimaryPageChanged */,
         this.#primaryPageChanged,
         this
@@ -31497,38 +31506,30 @@ var ConsoleModel = class _ConsoleModel extends SDKModel {
     }
     const runtimeModel = target.model(RuntimeModel);
     if (runtimeModel) {
-      eventListeners.push(runtimeModel.addEventListener(
+      this.registerDisposable(runtimeModel.addEventListener(
         "ExceptionThrown" /* ExceptionThrown */,
         this.#exceptionThrown.bind(this, runtimeModel)
       ));
-      eventListeners.push(runtimeModel.addEventListener(
+      this.registerDisposable(runtimeModel.addEventListener(
         "ExceptionRevoked" /* ExceptionRevoked */,
         this.#exceptionRevoked.bind(this, runtimeModel)
       ));
-      eventListeners.push(runtimeModel.addEventListener(
+      this.registerDisposable(runtimeModel.addEventListener(
         "ConsoleAPICalled" /* ConsoleAPICalled */,
         this.#consoleAPICalled.bind(this, runtimeModel)
       ));
       if (target.parentTarget()?.type() !== "frame" /* FRAME */) {
-        eventListeners.push(runtimeModel.debuggerModel().addEventListener(
+        this.registerDisposable(runtimeModel.debuggerModel().addEventListener(
           "GlobalObjectCleared" /* GlobalObjectCleared */,
           this.#clearIfNecessary,
           this
         ));
       }
-      eventListeners.push(runtimeModel.addEventListener(
+      this.registerDisposable(runtimeModel.addEventListener(
         "QueryObjectRequested" /* QueryObjectRequested */,
         this.#queryObjectRequested.bind(this, runtimeModel)
       ));
     }
-    this.#targetListeners.set(target, eventListeners);
-  }
-  targetRemoved(target) {
-    const runtimeModel = target.model(RuntimeModel);
-    if (runtimeModel) {
-      this.#messageByExceptionId.delete(runtimeModel);
-    }
-    Common22.EventTarget.removeEventListeners(this.#targetListeners.get(target) || []);
   }
   async evaluateCommandInConsole(executionContext, originatingMessage, expression, useCommandLineAPI) {
     const result = await executionContext.evaluateWithSelectedFrameFallback(
@@ -33431,16 +33432,23 @@ var DOMModel = class _DOMModel extends SDKModel {
   #frameOwnerNode;
   #loadNodeAttributesTimeout;
   #searchId;
+  #searchGeneration = 0;
   #topLayerThrottler = new Common23.Throttler.Throttler(100);
   #topLayerNodes = [];
-  #resourceTreeModel = null;
   constructor(target) {
     super(target);
     this.agent = target.domAgent();
     target.registerDOMDispatcher(new DOMDispatcher(this));
     this.runtimeModelInternal = target.model(RuntimeModel);
-    this.#resourceTreeModel = target.model(ResourceTreeModel);
-    this.#resourceTreeModel?.addEventListener("DocumentOpened" /* DocumentOpened */, this.#onDocumentOpened, this);
+    const resourceTreeModel = target.model(ResourceTreeModel);
+    if (resourceTreeModel) {
+      this.registerDisposable(
+        resourceTreeModel.addEventListener("DocumentOpened" /* DocumentOpened */, this.#onDocumentOpened, this)
+      );
+    }
+    this.registerDeferred(() => {
+      this.#undoStack().dispose(this);
+    });
     if (!target.suspended()) {
       void this.agent.invoke_enable({});
     }
@@ -33456,7 +33464,8 @@ var DOMModel = class _DOMModel extends SDKModel {
   }
   static cancelSearch(targetManager) {
     for (const domModel of targetManager.models(_DOMModel)) {
-      domModel.#cancelSearch();
+      ++domModel.#searchGeneration;
+      domModel.#discardSearchResults();
     }
   }
   #scheduleMutationEvent(node) {
@@ -33832,11 +33841,20 @@ var DOMModel = class _DOMModel extends SDKModel {
     return response.nodeIds;
   }
   async performSearch(query, includeUserAgentShadowDOM) {
+    const generation = this.#searchGeneration;
     const response = await this.agent.invoke_performSearch({ query, includeUserAgentShadowDOM });
-    if (!response.getError()) {
-      this.#searchId = response.searchId;
+    if (generation !== this.#searchGeneration) {
+      if (!response.getError()) {
+        void this.agent.invoke_discardSearchResults({ searchId: response.searchId });
+      }
+      return 0;
     }
-    return response.getError() ? 0 : response.resultCount;
+    this.#discardSearchResults();
+    if (response.getError()) {
+      return 0;
+    }
+    this.#searchId = response.searchId;
+    return response.resultCount;
   }
   async searchResult(index) {
     if (!this.#searchId) {
@@ -33845,7 +33863,7 @@ var DOMModel = class _DOMModel extends SDKModel {
     const { nodeIds } = await this.agent.invoke_getSearchResults({ searchId: this.#searchId, fromIndex: index, toIndex: index + 1 });
     return nodeIds?.length === 1 ? this.nodeForId(nodeIds[0]) : null;
   }
-  #cancelSearch() {
+  #discardSearchResults() {
     if (!this.#searchId) {
       return;
     }
@@ -33956,10 +33974,6 @@ var DOMModel = class _DOMModel extends SDKModel {
   }
   async resumeModel() {
     await this.agent.invoke_enable({});
-  }
-  dispose() {
-    this.#resourceTreeModel?.removeEventListener("DocumentOpened" /* DocumentOpened */, this.#onDocumentOpened, this);
-    this.#undoStack().dispose(this);
   }
   // TODO(crbug.com/493763857): Remove fallback once all unit tests use TestUniverse.
   #undoStack() {
@@ -34520,8 +34534,14 @@ var ResourceTreeModel = class _ResourceTreeModel extends SDKModel {
     this.#frameManager = target.targetManager().getFrameManager();
     const networkManager = target.model(NetworkManager);
     if (networkManager) {
-      networkManager.addEventListener("RequestFinished" /* RequestFinished */, this.#onRequestFinished, this);
-      networkManager.addEventListener("RequestUpdateDropped" /* RequestUpdateDropped */, this.#onRequestUpdateDropped, this);
+      this.registerDisposable(
+        networkManager.addEventListener("RequestFinished" /* RequestFinished */, this.#onRequestFinished, this)
+      );
+      this.registerDisposable(networkManager.addEventListener(
+        "RequestUpdateDropped" /* RequestUpdateDropped */,
+        this.#onRequestUpdateDropped,
+        this
+      ));
     }
     this.agent = target.pageAgent();
     this.storageAgent = target.storageAgent();
@@ -37540,9 +37560,6 @@ var MultitargetNetworkManager = class _MultitargetNetworkManager extends Common2
     }
     return Root7.DevToolsContext.globalInstance().get(_MultitargetNetworkManager);
   }
-  static dispose() {
-    Root7.DevToolsContext.globalInstance().delete(_MultitargetNetworkManager);
-  }
   static patchUserAgentWithChromeVersion(uaString) {
     const chromeVersion = Root7.Runtime.getChromeVersion();
     if (chromeVersion.length > 0) {
@@ -38114,9 +38131,15 @@ var CookieModel = class extends SDKModel {
   #cookies = /* @__PURE__ */ new Map();
   constructor(target) {
     super(target);
-    target.model(ResourceTreeModel)?.addEventListener("PrimaryPageChanged" /* PrimaryPageChanged */, this.#onPrimaryPageChanged, this);
-    target.model(NetworkManager)?.addEventListener("ResponseReceived" /* ResponseReceived */, this.#onResponseReceived, this);
-    target.model(NetworkManager)?.addEventListener("LoadingFinished" /* LoadingFinished */, this.#onLoadingFinished, this);
+    this.registerDisposable(
+      target.model(ResourceTreeModel)?.addEventListener("PrimaryPageChanged" /* PrimaryPageChanged */, this.#onPrimaryPageChanged, this)
+    );
+    this.registerDisposable(
+      target.model(NetworkManager)?.addEventListener("ResponseReceived" /* ResponseReceived */, this.#onResponseReceived, this)
+    );
+    this.registerDisposable(
+      target.model(NetworkManager)?.addEventListener("LoadingFinished" /* LoadingFinished */, this.#onLoadingFinished, this)
+    );
   }
   addBlockedCookie(cookie, blockedReasons) {
     const key = cookie.key();
@@ -40942,14 +40965,14 @@ var AccessibilityModel = class extends SDKModel {
     void this.resumeModel();
     const domModel = target.model(DOMModel);
     if (domModel) {
-      domModel.addEventListener("NodeRemoved" /* NodeRemoved */, () => {
+      this.registerDisposable(domModel.addEventListener("NodeRemoved" /* NodeRemoved */, () => {
         this.clear();
         this.dispatchEventToListeners("TreeUpdated" /* TREE_UPDATED */, {});
-      });
-      domModel.addEventListener("NodeInserted" /* NodeInserted */, () => {
+      }));
+      this.registerDisposable(domModel.addEventListener("NodeInserted" /* NodeInserted */, () => {
         this.clear();
         this.dispatchEventToListeners("TreeUpdated" /* TREE_UPDATED */, {});
-      });
+      }));
     }
   }
   clear() {
@@ -41297,7 +41320,9 @@ var AnimationModel = class extends SDKModel {
       void this.agent.invoke_enable();
     }
     const resourceTreeModel = target.model(ResourceTreeModel);
-    resourceTreeModel.addEventListener("PrimaryPageChanged" /* PrimaryPageChanged */, this.#reset, this);
+    this.registerDisposable(
+      resourceTreeModel.addEventListener("PrimaryPageChanged" /* PrimaryPageChanged */, this.#reset, this)
+    );
     this.#flushPendingAnimations = Common31.Debouncer.debounce(() => {
       while (this.#pendingAnimations.size) {
         this.#matchExistingGroups(this.#createGroupFromPendingAnimations());
@@ -41899,13 +41924,9 @@ var AutofillModel = class extends SDKModel {
     this.agent = target.autofillAgent();
     const settings = this.target().targetManager().settings;
     this.#showTestAddressesInAutofillMenu = settings.createSetting("show-test-addresses-in-autofill-menu-on-event", false);
-    this.#showTestAddressesInAutofillMenu.addChangeListener(this.#setTestAddresses, this);
+    this.registerDisposable(this.#showTestAddressesInAutofillMenu.addChangeListener(this.#setTestAddresses, this));
     target.registerAutofillDispatcher(this);
     this.enable();
-  }
-  dispose() {
-    this.#showTestAddressesInAutofillMenu.removeChangeListener(this.#setTestAddresses, this);
-    super.dispose();
   }
   #setTestAddresses() {
     void this.agent.invoke_setAddresses(
@@ -42155,6 +42176,11 @@ var ChildTargetManager = class _ChildTargetManager extends SDKModel {
       void this.#targetAgent.invoke_setDiscoverTargets({ discover: true });
       void this.#targetAgent.invoke_setRemoteLocations({ locations: [{ host: "localhost", port: 9229 }] });
     }
+    this.registerDeferred(() => {
+      for (const sessionId of this.#childTargetsBySessionId.keys()) {
+        this.detachedFromTarget({ sessionId });
+      }
+    });
   }
   static install(attachCallback) {
     _ChildTargetManager.#attachCallback = attachCallback;
@@ -42168,11 +42194,6 @@ var ChildTargetManager = class _ChildTargetManager extends SDKModel {
   }
   async resumeModel() {
     await this.#targetAgent.invoke_setAutoAttach({ autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
-  }
-  dispose() {
-    for (const sessionId of this.#childTargetsBySessionId.keys()) {
-      this.detachedFromTarget({ sessionId });
-    }
   }
   targetCreated({ targetInfo }) {
     this.#targetInfos.set(targetInfo.targetId, targetInfo);
@@ -42398,7 +42419,6 @@ __export(Connections_exports, {
   initMainConnection: () => initMainConnection
 });
 import * as i18n33 from "../i18n/i18n.js";
-import * as Common36 from "../common/common.js";
 import * as Host10 from "../host/host.js";
 import * as ProtocolClient3 from "../protocol_client/protocol_client.js";
 import * as Root10 from "../root/root.js";
@@ -43266,20 +43286,21 @@ var MainConnection = class {
   #onDisconnect = null;
   #messageBuffer = "";
   #messageSize = 0;
-  #eventListeners;
+  #disposables = new DisposableStack();
   constructor() {
-    this.#eventListeners = [
-      Host10.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(
-        Host10.InspectorFrontendHostAPI.Events.DispatchMessage,
-        this.#dispatchMessage,
-        this
-      ),
-      Host10.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(
-        Host10.InspectorFrontendHostAPI.Events.DispatchMessageChunk,
-        this.#dispatchMessageChunk,
-        this
-      )
-    ];
+    this.#disposables.use(Host10.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(
+      Host10.InspectorFrontendHostAPI.Events.DispatchMessage,
+      this.#dispatchMessage,
+      this
+    ));
+    this.#disposables.use(Host10.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(
+      Host10.InspectorFrontendHostAPI.Events.DispatchMessageChunk,
+      this.#dispatchMessageChunk,
+      this
+    ));
+  }
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
   setOnMessage(onMessage) {
     this.onMessage = onMessage;
@@ -43312,7 +43333,7 @@ var MainConnection = class {
   }
   async disconnect() {
     const onDisconnect = this.#onDisconnect;
-    Common36.EventTarget.removeEventListeners(this.#eventListeners);
+    this[Symbol.dispose]();
     this.#onDisconnect = null;
     this.onMessage = null;
     if (onDisconnect) {
@@ -43465,7 +43486,7 @@ __export(CPUThrottlingManager_exports, {
   numberToTier: () => numberToTier,
   tierToNumber: () => tierToNumber
 });
-import * as Common37 from "../common/common.js";
+import * as Common36 from "../common/common.js";
 import * as Root11 from "../root/root.js";
 var CalibrationError = /* @__PURE__ */ ((CalibrationError2) => {
   CalibrationError2["DEVICE_TOO_WEAK"] = "DEVICE_TOO_WEAK";
@@ -43500,10 +43521,11 @@ function tierToNumber(tier) {
       return 4;
   }
 }
-var CPUThrottlingManager = class _CPUThrottlingManager extends Common37.ObjectWrapper.ObjectWrapper {
+var CPUThrottlingManager = class _CPUThrottlingManager extends Common36.ObjectWrapper.ObjectWrapper {
   #calibratedCpuThrottlingSetting;
   #cpuPerformanceSetting;
   #targetManager;
+  #disposables = new DisposableStack();
   #cpuThrottlingRate;
   #hardwareConcurrency;
   #hostDefaultCPUPerformanceTier;
@@ -43516,21 +43538,26 @@ var CPUThrottlingManager = class _CPUThrottlingManager extends Common37.ObjectWr
     this.#calibratedCpuThrottlingSetting = settings.createSetting(
       "calibrated-cpu-throttling",
       {},
-      Common37.Settings.SettingStorageType.GLOBAL
+      Common36.Settings.SettingStorageType.GLOBAL
     );
     this.#cpuPerformanceSetting = settings.resolve(cpuPerformanceSettingDescriptor);
   }
   initialize() {
-    this.#targetManager.observeModels(EmulationModel, this);
-    this.#calibratedCpuThrottlingSetting.addChangeListener(this.#onCalibratedCPUThrottlingSettingChanged, this);
-    this.#cpuPerformanceSetting.addChangeListener(this.#onCPUPerformanceSettingChanged, this);
+    this.#disposables.use(this.#targetManager.observeModels(EmulationModel, this));
+    this.#disposables.use(
+      this.#calibratedCpuThrottlingSetting.addChangeListener(this.#onCalibratedCPUThrottlingSettingChanged, this)
+    );
+    this.#disposables.use(this.#cpuPerformanceSetting.addChangeListener(this.#onCPUPerformanceSettingChanged, this));
     this.#onCPUPerformanceSettingChanged();
+  }
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
   static instance(opts = { forceNew: null }) {
     const { forceNew } = opts;
     if (!Root11.DevToolsContext.globalInstance().has(_CPUThrottlingManager) || forceNew) {
       const manager = new _CPUThrottlingManager(
-        opts.settings ?? Common37.Settings.Settings.instance(),
+        opts.settings ?? Common36.Settings.Settings.instance(),
         opts.targetManager ?? TargetManager.instance()
       );
       manager.initialize();
@@ -43796,8 +43823,10 @@ var DOMDebuggerModel = class extends SDKModel {
     this.agent = target.domdebuggerAgent();
     this.#runtimeModel = target.model(RuntimeModel);
     this.#domModel = target.model(DOMModel);
-    this.#domModel.addEventListener("DocumentUpdated" /* DocumentUpdated */, this.#documentUpdated, this);
-    this.#domModel.addEventListener("NodeRemoved" /* NodeRemoved */, this.#nodeRemoved, this);
+    this.registerDisposable(
+      this.#domModel.addEventListener("DocumentUpdated" /* DocumentUpdated */, this.#documentUpdated, this)
+    );
+    this.registerDisposable(this.#domModel.addEventListener("NodeRemoved" /* NodeRemoved */, this.#nodeRemoved, this));
     this.#domBreakpoints = [];
     this.#domBreakpointsSetting = this.target().targetManager().settings.createLocalSetting("dom-breakpoints", []);
     if (this.#domModel.existingDocument()) {
@@ -44191,6 +44220,7 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
   #cspViolationsToBreakOn = [];
   #eventListenerBreakpoints = [];
   #targetManager;
+  #disposables = new DisposableStack();
   constructor(targetManager) {
     this.#targetManager = targetManager;
     this.#xhrBreakpointsSetting = this.#targetManager.settings.createLocalSetting("xhr-breakpoints", []);
@@ -44353,7 +44383,10 @@ var DOMDebuggerManager = class _DOMDebuggerManager {
     );
   }
   initialize() {
-    this.#targetManager.observeModels(DOMDebuggerModel, this);
+    this.#disposables.use(this.#targetManager.observeModels(DOMDebuggerModel, this));
+  }
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
   static instance(opts = { forceNew: null }) {
     const { forceNew, targetManager } = opts;
@@ -44478,8 +44511,8 @@ __export(DOMStorageModel_exports, {
   DOMStorageModel: () => DOMStorageModel,
   Events: () => Events27
 });
-import * as Common38 from "../common/common.js";
-var DOMStorage = class _DOMStorage extends Common38.ObjectWrapper.ObjectWrapper {
+import * as Common37 from "../common/common.js";
+var DOMStorage = class _DOMStorage extends Common37.ObjectWrapper.ObjectWrapper {
   #model;
   #storageKey;
   #isLocalStorage;
@@ -44540,12 +44573,16 @@ var DOMStorageModel = class extends SDKModel {
     }
     this.target().registerDOMStorageDispatcher(new DOMStorageDispatcher(this));
     if (this.#storageKeyManager) {
-      this.#storageKeyManager.addEventListener("StorageKeyAdded" /* STORAGE_KEY_ADDED */, this.#storageKeyAdded, this);
-      this.#storageKeyManager.addEventListener(
+      this.registerDisposable(this.#storageKeyManager.addEventListener(
+        "StorageKeyAdded" /* STORAGE_KEY_ADDED */,
+        this.#storageKeyAdded,
+        this
+      ));
+      this.registerDisposable(this.#storageKeyManager.addEventListener(
         "StorageKeyRemoved" /* STORAGE_KEY_REMOVED */,
         this.#storageKeyRemoved,
         this
-      );
+      ));
       for (const storageKey of this.#storageKeyManager.storageKeys()) {
         this.#addStorageKey(storageKey);
       }
@@ -44738,6 +44775,7 @@ var EventListenerBreakpoint = class extends CategorizedBreakpoint {
 var EventBreakpointsManager = class _EventBreakpointsManager {
   #eventListenerBreakpoints = [];
   #targetManager;
+  #disposables = new DisposableStack();
   constructor(targetManager) {
     this.#targetManager = targetManager;
     this.#createInstrumentationBreakpoints("auction-worklet" /* AUCTION_WORKLET */, [
@@ -44788,7 +44826,10 @@ var EventBreakpointsManager = class _EventBreakpointsManager {
       "audioContextResumed" /* AUDIO_CONTEXT_RESUMED */,
       "audioContextSuspended" /* AUDIO_CONTEXT_SUSPENDED */
     ]);
-    this.#targetManager.observeModels(EventBreakpointsModel, this);
+    this.#disposables.use(this.#targetManager.observeModels(EventBreakpointsModel, this));
+  }
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
   static instance(opts = { forceNew: null }) {
     const { forceNew, targetManager } = opts;
@@ -44845,9 +44886,9 @@ __export(IsolateManager_exports, {
   MemoryTrend: () => MemoryTrend,
   MemoryTrendWindowMs: () => MemoryTrendWindowMs
 });
-import * as Common39 from "../common/common.js";
+import * as Common38 from "../common/common.js";
 import * as Root14 from "../root/root.js";
-var IsolateManager = class _IsolateManager extends Common39.ObjectWrapper.ObjectWrapper {
+var IsolateManager = class _IsolateManager extends Common38.ObjectWrapper.ObjectWrapper {
   #isolates = /* @__PURE__ */ new Map();
   /**
    * Contains null while the isolateId is being retrieved.
@@ -44856,10 +44897,16 @@ var IsolateManager = class _IsolateManager extends Common39.ObjectWrapper.Object
   #observers = /* @__PURE__ */ new Set();
   #pollId = 0;
   #targetManager;
+  #disposables = new DisposableStack();
   constructor(targetManager) {
     super();
     this.#targetManager = targetManager;
-    this.#targetManager.observeModels(RuntimeModel, this);
+    this.#disposables.use(this.#targetManager.observeModels(RuntimeModel, this));
+  }
+  [Symbol.dispose]() {
+    ++this.#pollId;
+    this.#observers.clear();
+    this.#disposables.dispose();
   }
   static instance(opts = { forceNew: false }) {
     const { forceNew, targetManager } = opts;
@@ -45069,6 +45116,9 @@ var IssuesModel = class extends SDKModel {
   #enabled = false;
   constructor(target) {
     super(target);
+    this.registerDeferred(() => {
+      this.#disposed = true;
+    });
     void this.#ensureEnabled();
   }
   async #ensureEnabled() {
@@ -45082,10 +45132,6 @@ var IssuesModel = class extends SDKModel {
   }
   issueAdded(issueAddedEvent) {
     this.dispatchEventToListeners("IssueAdded" /* ISSUE_ADDED */, { issuesModel: this, inspectorIssue: issueAddedEvent.issue });
-  }
-  dispose() {
-    super.dispose();
-    this.#disposed = true;
   }
   getTargetIfNotDisposed() {
     if (!this.#disposed) {
@@ -45470,7 +45516,7 @@ __export(PreloadingModel_exports, {
   PreloadingModel: () => PreloadingModel,
   PreloadingStatus: () => PreloadingStatus
 });
-import * as Common40 from "../common/common.js";
+import * as Common39 from "../common/common.js";
 import { assertNotNullOrUndefined as assertNotNullOrUndefined3 } from "../platform/platform.js";
 var PreloadingModel = class _PreloadingModel extends SDKModel {
   #agent;
@@ -45487,22 +45533,15 @@ var PreloadingModel = class _PreloadingModel extends SDKModel {
     if (targetInfo?.subtype === "prerender") {
       this.#lastPrimaryPageModel = target.targetManager().primaryPageTarget()?.model(_PreloadingModel) || null;
     }
-    target.targetManager().addModelListener(
+    this.registerDeferred(() => {
+      void this.#agent.invoke_disable();
+    });
+    this.registerDisposable(target.targetManager().addModelListener(
       ResourceTreeModel,
       "PrimaryPageChanged" /* PrimaryPageChanged */,
       this.#onPrimaryPageChanged,
       this
-    );
-  }
-  dispose() {
-    super.dispose();
-    this.target().targetManager().removeModelListener(
-      ResourceTreeModel,
-      "PrimaryPageChanged" /* PrimaryPageChanged */,
-      this.#onPrimaryPageChanged,
-      this
-    );
-    void this.#agent.invoke_disable();
+    ));
   }
   reset() {
     this.#documents.clear();
@@ -45909,7 +45948,7 @@ var PreloadPipeline = class _PreloadPipeline {
 };
 var PreloadingAttemptRegistry = class {
   #map = /* @__PURE__ */ new Map();
-  #pipelines = new Common40.MapWithDefault.MapWithDefault();
+  #pipelines = new Common39.MapWithDefault.MapWithDefault();
   #enrich(attempt, source) {
     let ruleSetIds = [];
     let nodeIds = [];
@@ -46265,7 +46304,7 @@ __export(ServiceWorkerCacheModel_exports, {
   Events: () => Events33,
   ServiceWorkerCacheModel: () => ServiceWorkerCacheModel
 });
-import * as Common41 from "../common/common.js";
+import * as Common40 from "../common/common.js";
 import * as i18n35 from "../i18n/i18n.js";
 
 // ../../front_end/core/sdk/StorageBucketsModel.ts
@@ -46315,12 +46354,16 @@ var StorageBucketsModel = class extends SDKModel {
       return;
     }
     if (this.#storageKeyManager) {
-      this.#storageKeyManager.addEventListener("StorageKeyAdded" /* STORAGE_KEY_ADDED */, this.#storageKeyAdded, this);
-      this.#storageKeyManager.addEventListener(
+      this.registerDisposable(this.#storageKeyManager.addEventListener(
+        "StorageKeyAdded" /* STORAGE_KEY_ADDED */,
+        this.#storageKeyAdded,
+        this
+      ));
+      this.registerDisposable(this.#storageKeyManager.addEventListener(
         "StorageKeyRemoved" /* STORAGE_KEY_REMOVED */,
         this.#storageKeyRemoved,
         this
-      );
+      ));
       for (const storageKey of this.#storageKeyManager.storageKeys()) {
         this.#addStorageKey(storageKey);
       }
@@ -46413,7 +46456,7 @@ var ServiceWorkerCacheModel = class extends SDKModel {
   #caches = /* @__PURE__ */ new Map();
   #storageKeysTracked = /* @__PURE__ */ new Set();
   #storageBucketsUpdated = /* @__PURE__ */ new Set();
-  #throttler = new Common41.Throttler.Throttler(2e3);
+  #throttler = new Common40.Throttler.Throttler(2e3);
   #enabled = false;
   // Used by tests to remove the Throttler timeout.
   #scheduleAsSoonAsPossible = false;
@@ -46427,17 +46470,27 @@ var ServiceWorkerCacheModel = class extends SDKModel {
     this.#storageAgent = target.storageAgent();
     this.#storageBucketModel = target.model(StorageBucketsModel);
     this.#console = target.targetManager().getConsole();
+    this.registerDeferred(() => {
+      for (const cache of this.#caches.values()) {
+        this.cacheRemoved(cache);
+      }
+      this.#caches.clear();
+    });
   }
   enable() {
     if (this.#enabled) {
       return;
     }
-    this.#storageBucketModel.addEventListener("BucketAdded" /* BUCKET_ADDED */, this.storageBucketAdded, this);
-    this.#storageBucketModel.addEventListener(
+    this.registerDisposable(this.#storageBucketModel.addEventListener(
+      "BucketAdded" /* BUCKET_ADDED */,
+      this.storageBucketAdded,
+      this
+    ));
+    this.registerDisposable(this.#storageBucketModel.addEventListener(
       "BucketRemoved" /* BUCKET_REMOVED */,
       this.storageBucketRemoved,
       this
-    );
+    ));
     for (const storageBucket of this.#storageBucketModel.getBuckets()) {
       this.addStorageBucket(storageBucket.bucket);
     }
@@ -46491,24 +46544,6 @@ var ServiceWorkerCacheModel = class extends SDKModel {
   }
   caches() {
     return [...this.#caches.values()];
-  }
-  dispose() {
-    for (const cache of this.#caches.values()) {
-      this.cacheRemoved(cache);
-    }
-    this.#caches.clear();
-    if (this.#enabled) {
-      this.#storageBucketModel.removeEventListener(
-        "BucketAdded" /* BUCKET_ADDED */,
-        this.storageBucketAdded,
-        this
-      );
-      this.#storageBucketModel.removeEventListener(
-        "BucketRemoved" /* BUCKET_REMOVED */,
-        this.storageBucketRemoved,
-        this
-      );
-    }
   }
   addStorageBucket(storageBucket) {
     void this.loadCacheNames(storageBucket);
@@ -46606,7 +46641,7 @@ var ServiceWorkerCacheModel = class extends SDKModel {
           this.#storageBucketsUpdated.clear();
           return Promise.all(promises);
         },
-        this.#scheduleAsSoonAsPossible ? Common41.Throttler.Scheduling.AS_SOON_AS_POSSIBLE : Common41.Throttler.Scheduling.DEFAULT
+        this.#scheduleAsSoonAsPossible ? Common40.Throttler.Scheduling.AS_SOON_AS_POSSIBLE : Common40.Throttler.Scheduling.DEFAULT
       );
     }
   }
@@ -46670,7 +46705,7 @@ __export(ServiceWorkerManager_exports, {
   ServiceWorkerVersion: () => ServiceWorkerVersion,
   ServiceWorkerVersionState: () => ServiceWorkerVersionState
 });
-import * as Common42 from "../common/common.js";
+import * as Common41 from "../common/common.js";
 import * as i18n37 from "../i18n/i18n.js";
 var UIStrings17 = {
   /**
@@ -46740,21 +46775,13 @@ var ServiceWorkerManager = class extends SDKModel {
     if (this.#forceUpdateSetting.get()) {
       this.#forceUpdateSettingChanged();
     }
-    this.#forceUpdateSetting.addChangeListener(this.#forceUpdateSettingChanged, this);
-    this.#networkManager.addEventListener(
+    this.registerDisposable(this.#forceUpdateSetting.addChangeListener(this.#forceUpdateSettingChanged, this));
+    this.registerDisposable(this.#networkManager.addEventListener(
       MultitargetNetworkManager.Events.CONDITIONS_CHANGED,
       this.#forceUpdateSettingChanged,
       this
-    );
-    new ServiceWorkerContextNamer(target, this);
-  }
-  dispose() {
-    this.#networkManager.removeEventListener(
-      MultitargetNetworkManager.Events.CONDITIONS_CHANGED,
-      this.#forceUpdateSettingChanged,
-      this
-    );
-    super.dispose();
+    ));
+    this.registerDisposable(new ServiceWorkerContextNamer(target, this));
   }
   async enable() {
     if (this.#enabled) {
@@ -46811,7 +46838,7 @@ var ServiceWorkerManager = class extends SDKModel {
     if (!registration) {
       return;
     }
-    const origin = Common42.ParsedURL.ParsedURL.extractOrigin(registration.scopeURL);
+    const origin = Common41.ParsedURL.ParsedURL.extractOrigin(registration.scopeURL);
     await this.#agent.invoke_deliverPushMessage({ origin, registrationId, data });
   }
   async dispatchSyncEvent(registrationId, tag, lastChance) {
@@ -46819,7 +46846,7 @@ var ServiceWorkerManager = class extends SDKModel {
     if (!registration) {
       return;
     }
-    const origin = Common42.ParsedURL.ParsedURL.extractOrigin(registration.scopeURL);
+    const origin = Common41.ParsedURL.ParsedURL.extractOrigin(registration.scopeURL);
     await this.#agent.invoke_dispatchSyncEvent({ origin, registrationId, tag, lastChance });
   }
   async dispatchPeriodicSyncEvent(registrationId, tag) {
@@ -46827,7 +46854,7 @@ var ServiceWorkerManager = class extends SDKModel {
     if (!registration) {
       return;
     }
-    const origin = Common42.ParsedURL.ParsedURL.extractOrigin(registration.scopeURL);
+    const origin = Common41.ParsedURL.ParsedURL.extractOrigin(registration.scopeURL);
     await this.#agent.invoke_dispatchPeriodicSyncEvent({ origin, registrationId, tag });
   }
   async #unregister(scopeURL) {
@@ -46954,7 +46981,7 @@ var ServiceWorkerVersion = class _ServiceWorkerVersion {
   update(payload) {
     this.id = payload.versionId;
     this.scriptURL = payload.scriptURL;
-    const parsedURL = new Common42.ParsedURL.ParsedURL(payload.scriptURL);
+    const parsedURL = new Common41.ParsedURL.ParsedURL(payload.scriptURL);
     this.securityOrigin = parsedURL.securityOrigin();
     this.currentState = new ServiceWorkerVersionState(payload.runningStatus, payload.status, this.currentState, Date.now());
     this.scriptLastModified = payload.scriptLastModified;
@@ -47159,7 +47186,7 @@ var ServiceWorkerRegistration = class {
     this.#fingerprint = /* @__PURE__ */ Symbol("fingerprint");
     this.id = payload.registrationId;
     this.scopeURL = payload.scopeURL;
-    const parsedURL = new Common42.ParsedURL.ParsedURL(payload.scopeURL);
+    const parsedURL = new Common41.ParsedURL.ParsedURL(payload.scopeURL);
     this.securityOrigin = parsedURL.securityOrigin();
     this.isDeleted = payload.isDeleted;
   }
@@ -47203,17 +47230,25 @@ var ServiceWorkerContextNamer = class {
   #target;
   #serviceWorkerManager;
   #versionByTargetId = /* @__PURE__ */ new Map();
+  #disposables = new DisposableStack();
   constructor(target, serviceWorkerManager) {
     this.#target = target;
     this.#serviceWorkerManager = serviceWorkerManager;
-    serviceWorkerManager.addEventListener("RegistrationUpdated" /* REGISTRATION_UPDATED */, this.#registrationsUpdated, this);
-    serviceWorkerManager.addEventListener("RegistrationDeleted" /* REGISTRATION_DELETED */, this.#registrationsUpdated, this);
-    this.#target.targetManager().addModelListener(
+    this.#disposables.use(
+      serviceWorkerManager.addEventListener("RegistrationUpdated" /* REGISTRATION_UPDATED */, this.#registrationsUpdated, this)
+    );
+    this.#disposables.use(
+      serviceWorkerManager.addEventListener("RegistrationDeleted" /* REGISTRATION_DELETED */, this.#registrationsUpdated, this)
+    );
+    this.#disposables.use(this.#target.targetManager().addModelListener(
       RuntimeModel,
       "ExecutionContextCreated" /* ExecutionContextCreated */,
       this.#executionContextCreated,
       this
-    );
+    ));
+  }
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
   #registrationsUpdated() {
     this.#versionByTargetId.clear();
@@ -47260,7 +47295,7 @@ var ServiceWorkerContextNamer = class {
       context.setLabel("");
       return;
     }
-    const parsedUrl = Common42.ParsedURL.ParsedURL.fromString(context.origin);
+    const parsedUrl = Common41.ParsedURL.ParsedURL.fromString(context.origin);
     const label = parsedUrl ? parsedUrl.lastPathComponentWithFragment() : context.name;
     const localizedStatus = ServiceWorkerVersion.Status[version.status];
     context.setLabel(i18nString17(UIStrings17.sSS, { PH1: label, PH2: version.id, PH3: localizedStatus() }));

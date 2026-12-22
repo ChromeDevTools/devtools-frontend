@@ -4054,6 +4054,7 @@ var Audits;
     GenericIssueErrorType2["FormModelContextRequiredParameterMissingName"] = "FormModelContextRequiredParameterMissingName";
     GenericIssueErrorType2["FormModelContextParameterMissingName"] = "FormModelContextParameterMissingName";
     GenericIssueErrorType2["GeolocationPromptWithoutUserGesture"] = "GeolocationPromptWithoutUserGesture";
+    GenericIssueErrorType2["InterestForOnPopoverInvoker"] = "InterestForOnPopoverInvoker";
   })(GenericIssueErrorType = Audits2.GenericIssueErrorType || (Audits2.GenericIssueErrorType = {}));
   let ClientHintIssueReason;
   ((ClientHintIssueReason2) => {
@@ -4250,6 +4251,11 @@ var Audits;
     WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
     WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let HapticsIssueReason;
+  ((HapticsIssueReason2) => {
+    HapticsIssueReason2["PermissionsPolicyBlocked"] = "PermissionsPolicyBlocked";
+    HapticsIssueReason2["UserActivationRequired"] = "UserActivationRequired";
+  })(HapticsIssueReason = Audits2.HapticsIssueReason || (Audits2.HapticsIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
     WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
@@ -4282,6 +4288,8 @@ var Audits;
     BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
     BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
     BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+    BuiltInAIIssueReason2["DisabledByUserSetting"] = "DisabledByUserSetting";
+    BuiltInAIIssueReason2["ModelNotAvailable"] = "ModelNotAvailable";
   })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
@@ -4318,6 +4326,7 @@ var Audits;
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
     InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
+    InspectorIssueCode2["HapticsIssue"] = "HapticsIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -9625,242 +9634,169 @@ var timelinePanel_css_default = `/*
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-.timeline-toolbar-container {
-  display: flex;
-  align-items: flex-start;
-  flex: none;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+@scope to (devtools-widget > *) {
+  .timeline-toolbar-container {
+    display: flex;
+    align-items: flex-start;
+    flex: none;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
 
-  & .timeline-main-toolbar {
-    flex: 1 1 auto;
+    & .timeline-main-toolbar {
+      flex: 1 1 auto;
+    }
   }
-}
 
-.timeline-settings-toggle {
-  --dot-toggle-top: var(--sys-size-8);
-  --dot-toggle-left: var(--sys-size-8);
-}
+  .timeline-settings-toggle {
+    --dot-toggle-top: var(--sys-size-8);
+    --dot-toggle-left: var(--sys-size-8);
+  }
 
-.timeline-settings-pane {
-  display: grid;
-  grid-template-columns: 50% 50%;
-  padding-top: var(--sys-size-3);
-  row-gap: var(--sys-size-3);
-  flex: none;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  .timeline-settings-pane {
+    display: grid;
+    grid-template-columns: 50% 50%;
+    padding-top: var(--sys-size-3);
+    row-gap: var(--sys-size-3);
+    flex: none;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
 
-  & > div {
-    margin-left: var(--sys-size-4);
+    & > div {
+      margin-left: var(--sys-size-4);
+      display: flex;
+      align-items: center;
+      gap: var(--sys-size-4);
+    }
+  }
+
+  #timeline-overview-panel {
+    flex: none;
+    position: relative;
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
+
+  :scope.timeline.panel .status-pane-container {
+    z-index: 1000;
     display: flex;
     align-items: center;
-    gap: var(--sys-size-4);
-  }
-}
-
-#timeline-overview-panel {
-  flex: none;
-  position: relative;
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-#timeline-overview-grid {
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-#timeline-overview-grid .timeline-grid-header {
-  height: var(--sys-size-6);
-}
-
-#timeline-overview-grid .resources-dividers-label-bar {
-  pointer-events: auto;
-  height: var(--sys-size-6);
-}
-
-#timeline-overview-grid .resources-divider-label {
-  top: var(--sys-size-1);
-}
-
-.timeline.panel .status-pane-container {
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  pointer-events: none;
-}
-
-.timeline.panel .status-pane-container.opaque {
-  background-color: var(--sys-color-cdt-base-container);
-  pointer-events: auto;
-}
-
-.timeline.panel .status-pane-container.tinted {
-  /* stylelint-disable-next-line plugin/use_theme_colors */
-  background-color: #0005;
-  background-blend-mode: multiply;
-  pointer-events: auto;
-}
-
-.popover ul {
-  margin: 0;
-  padding: 0;
-  list-style-type: none;
-}
-
-.timeline-layers-view-properties table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.timeline-layers-view-properties td {
-  border: var(--sys-size-1) solid var(--sys-color-divider);
-  line-height: var(--sys-size-10);
-}
-
-button.timeline-filmstrip-preview {
-  background: none;
-  border: none;
-  padding: 0;
-
-  &:focus-visible {
-    outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-  }
-}
-
-.timeline-filmstrip-preview > img {
-  max-width: var(--sys-size-34);
-  max-height: var(--sys-size-30);
-  cursor: pointer;
-  border: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.timeline-stack-view-header {
-  /* Match adjacent .timeline-tree-view devtools-toolbar height (toolbar.css
-   * --toolbar-height plus timelineTreeView.css var(--sys-size-1) border-bottom). */
-  height: calc(var(--sys-size-12) - var(--sys-size-2) + var(--sys-size-1));
-  background-color: var(--sys-color-cdt-base-container);
-  padding: var(--sys-size-4) var(--sys-size-3);
-  color: var(--sys-color-on-surface);
-  white-space: nowrap;
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.timeline-landing-page {
-  position: absolute;
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-.timeline-paint-profiler-log-split > div:last-child {
-  background-color: var(--sys-color-surface1);
-  z-index: 0;
-}
-
-.timeline-layers-view > div:last-child,
-.timeline-layers-view-properties > div:last-child {
-  background-color: var(--sys-color-surface1);
-}
-
-.timeline.panel .status-pane-container > :is(div, devtools-widget) {
-  pointer-events: auto;
-}
-
-.timeline-tree-view .data-grid .name-container div {
-  flex: none;
-}
-
-devtools-toolbar {
-  select {
-    max-width: var(--sys-size-26);
-    text-overflow: ellipsis;
+    pointer-events: none;
   }
 
-  .history-dropdown-button {
-    width: var(--sys-size-23);
-    height: var(--sys-size-9);
-    border-radius: var(--sys-shape-corner-extra-small);
-    text-align: left;
-    display: flex;
-    padding-right: var(--sys-size-5);
+  :scope.timeline.panel .status-pane-container.opaque {
+    background-color: var(--sys-color-cdt-base-container);
+    pointer-events: auto;
+  }
 
-    &:hover {
-      background-color: var(--sys-color-state-hover-on-subtle);
-    }
+  :scope.timeline.panel .status-pane-container.tinted {
+    /* stylelint-disable-next-line plugin/use_theme_colors */
+    background-color: #0005;
+    background-blend-mode: multiply;
+    pointer-events: auto;
+  }
 
-    &:active {
-      background-color: var(--sys-color-state-ripple-neutral-on-subtle);
-    }
+  .timeline-landing-page {
+    position: absolute;
+    background-color: var(--sys-color-cdt-base-container);
+  }
 
-    &:hover:active {
-      background:
-        linear-gradient(var(--sys-color-state-hover-on-subtle), var(--sys-color-state-hover-on-subtle)),
-        linear-gradient(var(--sys-color-state-ripple-neutral-on-subtle), var(--sys-color-state-ripple-neutral-on-subtle));
-    }
+  :scope.timeline.panel .status-pane-container > :is(div, devtools-widget) {
+    pointer-events: auto;
+  }
 
-    &:focus-visible {
-      outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-    }
-
-    &[disabled] {
-      pointer-events: none;
-      color: var(--sys-color-state-disabled);
-      background-color: var(--sys-color-state-disabled-container);
-
-      .content::after {
-        background-color: var(--sys-color-state-disabled);
-      }
-    }
-
-    & > .content {
-      margin-left: var(--sys-size-4);
-      padding-right: var(--sys-size-4);
-      overflow: hidden;
+  devtools-toolbar {
+    select {
+      max-width: var(--sys-size-26);
       text-overflow: ellipsis;
-      flex: 1 1;
-      min-width: var(--sys-size-13);
+    }
 
-      &::after {
-        float: right;
-        user-select: none;
-        mask-image: var(--image-file-triangle-down);
-        width: var(--sys-size-7);
-        height: var(--sys-size-7);
-        content: "";
-        position: absolute;
-        background-color: var(--icon-default);
-        right: var(--sys-size-3);
-        top: var(--sys-size-3);
+    .history-dropdown-button {
+      width: var(--sys-size-23);
+      height: var(--sys-size-9);
+      border-radius: var(--sys-shape-corner-extra-small);
+      text-align: left;
+      display: flex;
+      padding-right: var(--sys-size-5);
+
+      &:hover {
+        background-color: var(--sys-color-state-hover-on-subtle);
+      }
+
+      &:active {
+        background-color: var(--sys-color-state-ripple-neutral-on-subtle);
+      }
+
+      &:hover:active {
+        background:
+          linear-gradient(var(--sys-color-state-hover-on-subtle), var(--sys-color-state-hover-on-subtle)),
+          linear-gradient(var(--sys-color-state-ripple-neutral-on-subtle), var(--sys-color-state-ripple-neutral-on-subtle));
+      }
+
+      &:focus-visible {
+        outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+      }
+
+      &[disabled] {
+        pointer-events: none;
+        color: var(--sys-color-state-disabled);
+        background-color: var(--sys-color-state-disabled-container);
+
+        .content::after {
+          background-color: var(--sys-color-state-disabled);
+        }
+      }
+
+      & > .content {
+        margin-left: var(--sys-size-4);
+        padding-right: var(--sys-size-4);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex: 1 1;
+        min-width: var(--sys-size-13);
+
+        &::after {
+          float: right;
+          user-select: none;
+          mask-image: var(--image-file-triangle-down);
+          width: var(--sys-size-7);
+          height: var(--sys-size-7);
+          content: "";
+          position: absolute;
+          background-color: var(--icon-default);
+          right: var(--sys-size-3);
+          top: var(--sys-size-3);
+        }
       }
     }
-  }
 
-  @media (forced-colors: active) {
-    .history-dropdown-button[disabled] {
-      opacity: 100%;
+    @media (forced-colors: active) {
+      .history-dropdown-button[disabled] {
+        opacity: 100%;
+      }
+
+      .history-dropdown-button > .content::after {
+        background-color: ButtonText;
+      }
+
+      .history-dropdown-button[disabled] > .content::after {
+        background-color: GrayText;
+      }
     }
 
-    .history-dropdown-button > .content::after {
-      background-color: ButtonText;
-    }
-
-    .history-dropdown-button[disabled] > .content::after {
-      background-color: GrayText;
-    }
-  }
-
-  .nav-radio-buttons {
-    display: flex;
-    flex-direction: column;
-    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-    padding-bottom: var(--sys-size-5);
-
-    & label {
+    .nav-radio-buttons {
       display: flex;
-      font: var(--sys-typescale-body3-regular);
-      gap: var(--sys-size-2);
-    }
+      flex-direction: column;
+      border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+      padding-bottom: var(--sys-size-5);
 
-    input[type="radio"] {
-      margin-left: 0;
+      & label {
+        display: flex;
+        font: var(--sys-typescale-body3-regular);
+        gap: var(--sys-size-2);
+      }
+
+      input[type="radio"] {
+        margin-left: 0;
+      }
     }
   }
 }
@@ -10683,7 +10619,7 @@ function renderSplitPane(input) {
           @insightsethovered=${(event) => input.onInsightSetHovered(event.bounds)}
           @insightsetzoom=${(event) => input.onInsightSetZoom(event.bounds)}>
       </devtools-widget>
-      <devtools-widget slot="main" ${widget2(UI9.Widget.VBox)}>
+      <div slot="main" class="vbox flex-auto" ${widget2(UI9.Widget.VBox)}>
         <div id="timeline-overview-panel" class="hbox">
           ${input.mountTraceView ? html6`
             <devtools-widget data-timeline-minimap
@@ -10739,7 +10675,7 @@ function renderSplitPane(input) {
                 @EntryLabelAnnotationClicked=${(event) => input.onEntryLabelAnnotationClicked(event.detail.entry)}>
             </devtools-widget>
           </devtools-widget>` : nothing4}
-      </devtools-widget>
+      </div>
     </devtools-split-view>`;
 }
 var DEFAULT_SPLIT_PANE_VIEW = (input, _output, target) => {
@@ -15562,6 +15498,23 @@ var timelineDetailsView_css_default = `/*
   .timeline-details-view-pie-chart-wrapper {
     margin: var(--sys-size-3) 0;
   }
+
+  button.timeline-filmstrip-preview {
+    background: none;
+    border: none;
+    padding: 0;
+
+    &:focus-visible {
+      outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+    }
+  }
+
+  .timeline-filmstrip-preview > img {
+    max-width: var(--sys-size-34);
+    max-height: var(--sys-size-30);
+    cursor: pointer;
+    border: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./timelineDetailsView.css")} */`;
@@ -15572,152 +15525,171 @@ var timelineTreeView_css_default = `/*
  * Use of this source code is governed by a BSD-style license that can be
  * found in the LICENSE file.
  */
-.timeline-tree-view {
-  display: flex;
-  overflow: hidden;
-}
 
-.timeline-tree-view devtools-toolbar {
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
+@scope to (devtools-widget > *) {
+  :where(:scope.timeline-tree-view) {
+    display: flex;
+    overflow: hidden;
+  }
 
-.timeline-tree-view .data-grid,
-.timeline-tree-view devtools-data-grid {
-  flex: auto;
-}
+  :scope devtools-toolbar {
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 
-:is(.timeline-tree-view, :host) .data-grid .data-container {
-  overflow: scroll;
-}
+  :scope .data-grid,
+  :scope devtools-data-grid {
+    flex: auto;
+  }
 
-:is(.timeline-tree-view, :host) .data-grid.data-grid-fits-viewport .corner {
-  display: table-cell;
-}
+  .timeline-stack-view-header {
+    /* Match adjacent :scope devtools-toolbar height (toolbar.css
+     * --toolbar-height plus the var(--sys-size-1) border-bottom above). */
+    height: calc(var(--sys-size-12) - var(--sys-size-2) + var(--sys-size-1));
+    background-color: var(--sys-color-cdt-base-container);
+    padding: var(--sys-size-4) var(--sys-size-3);
+    color: var(--sys-color-on-surface);
+    white-space: nowrap;
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
 
-:is(.timeline-tree-view, :host) .data-grid table.data {
-  width: max-content;
-  background: var(--sys-color-cdt-base-container);
-}
+  :scope .data-grid .data-container {
+    overflow: scroll;
+  }
 
-:is(.timeline-tree-view, :host) .data-grid .odd {
-  background-color: var(--sys-color-surface1);
-}
+  :scope .data-grid.data-grid-fits-viewport .corner {
+    display: table-cell;
+  }
 
-:is(.timeline-tree-view, :host) .data-grid tr:hover td:not(.bottom-filler-td) {
-  background-color: var(--sys-color-state-hover-on-subtle);
-}
+  :scope .data-grid table.data {
+    width: max-content;
+    background: var(--sys-color-cdt-base-container);
+  }
 
-:is(.timeline-tree-view, :host) .data-grid td.numeric-column {
-  text-align: right;
-  position: relative;
-}
+  :scope .data-grid .odd {
+    background-color: var(--sys-color-surface1);
+  }
 
-:is(.timeline-tree-view, :host) .data-grid td.activity-column {
-  padding-left: 0;
+  :scope .data-grid tr:hover td:not(.bottom-filler-td) {
+    background-color: var(--sys-color-state-hover-on-subtle);
+  }
 
-  &::before {
-    mask-position: center;
-    mask-repeat: no-repeat;
-    width: var(--sys-size-9);
-    height: calc(var(--sys-size-9) - 2 * var(--sys-size-1)); /* Row height minus top and bottom cell padding */
-    margin: 0 calc(-1 * var(--sys-size-2)) 0 0;
+  :scope .data-grid td.numeric-column {
+    text-align: right;
+    position: relative;
+  }
+
+  :scope .data-grid td.activity-column {
+    padding-left: 0;
+
+    &::before {
+      mask-position: center;
+      mask-repeat: no-repeat;
+      width: var(--sys-size-9);
+      /* Row height minus top and bottom cell padding. */
+      height: calc(var(--sys-size-9) - 2 * var(--sys-size-1));
+      margin: 0 calc(-1 * var(--sys-size-2)) 0 0;
+      top: 0;
+    }
+  }
+
+  :scope .data-grid div.background-bar-text {
+    position: relative;
+    z-index: 1;
+  }
+
+  :scope .data-grid span.percent-column {
+    color: var(--sys-color-token-subtle);
+    width: var(--sys-size-16);
+    display: inline-block;
+  }
+
+  :scope .data-grid tr.selected span {
+    color: inherit;
+  }
+
+  :scope .data-grid tr.selected {
+    background-color: var(--sys-color-tonal-container);
+  }
+
+  /* The row of the event that is hovered in the flame chart. */
+  :scope .data-grid tr.data-grid-data-grid-node.highlighted {
+    background-color: var(--sys-color-yellow-container);
+  }
+
+  :scope .data-grid .name-container {
+    display: flex;
+    align-items: center;
+  }
+
+  :scope .data-grid .name-container div {
+    flex: none;
+  }
+
+  :scope .data-grid .name-container .activity-icon {
+    width: var(--sys-size-6);
+    height: var(--sys-size-6);
+    border: var(--sys-size-1) solid var(--divider-line);
+  }
+
+  :scope .data-grid .name-container .activity-icon-container {
+    margin-right: var(--sys-size-3);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    width: var(--sys-size-8);
+    height: var(--sys-size-8);
+    overflow: hidden;
+  }
+
+  :scope .data-grid .name-container .activity-link {
+    flex: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-left: var(--sys-size-4);
+  }
+
+  :scope .data-grid .background-bar-container {
+    position: absolute;
+    /* Small gap on the left side so the first row (which has a 100% width bar) has a distinguishable bar. */
+    inset: 0 0 0 var(--sys-size-2);
+  }
+
+  :scope .data-grid .background-bar {
     top: 0;
-  }
-}
-
-:is(.timeline-tree-view, :host) .data-grid div.background-bar-text {
-  position: relative;
-  z-index: 1;
-}
-
-:is(.timeline-tree-view, :host) .data-grid span.percent-column {
-  color: var(--sys-color-token-subtle);
-  width: var(--sys-size-16);
-  display: inline-block;
-}
-
-:is(.timeline-tree-view, :host) .data-grid tr.selected span {
-  color: inherit;
-}
-
-:is(.timeline-tree-view, :host) .data-grid tr.selected {
-  background-color: var(--sys-color-tonal-container);
-}
-
-/* The row of the event that is hovered in the flame chart. */
-:is(.timeline-tree-view, :host) .data-grid tr.data-grid-data-grid-node.highlighted {
-  background-color: var(--sys-color-yellow-container);
-}
-
-:is(.timeline-tree-view, :host) .data-grid .name-container {
-  display: flex;
-  align-items: center;
-}
-
-:is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon {
-  width: var(--sys-size-6);
-  height: var(--sys-size-6);
-  border: var(--sys-size-1) solid var(--divider-line);
-}
-
-:is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon-container {
-  margin-right: var(--sys-size-3);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  width: var(--sys-size-8);
-  height: var(--sys-size-8);
-  overflow: hidden;
-}
-
-:is(.timeline-tree-view, :host) .data-grid .name-container .activity-link {
-  flex: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-left: var(--sys-size-4);
-}
-
-:is(.timeline-tree-view, :host) .data-grid .background-bar-container {
-  position: absolute;
-  /* Small gap on the left side so the first row (which has a 100% width bar, has a distinguishable bar */
-  inset: 0 0 0 var(--sys-size-2);
-}
-
-:is(.timeline-tree-view, :host) .data-grid .background-bar {
-  top: 0;
-  bottom: var(--sys-size-2);
-  background-color: var(--sys-color-surface-yellow);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-yellow-outline);
-  position: absolute;
-  right: 0;
-}
-
-:is(.timeline-tree-view, :host) .data-grid .selected .background-bar {
-  background-color: var(--app-color-selected-progress-bar);
-  border-bottom: var(--sys-size-1) solid var(--app-border-selected-progress-bar);
-}
-
-@media (forced-colors: active) {
-  :is(.timeline-tree-view, :host) .data-grid .name-container .activity-icon {
-    forced-color-adjust: none;
+    bottom: var(--sys-size-2);
+    background-color: var(--sys-color-surface-yellow);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-yellow-outline);
+    position: absolute;
+    right: 0;
   }
 
-  :is(.timeline-tree-view, :host) .data-grid tr.selected span.percent-column,
-  :is(.timeline-tree-view, :host) .data-grid tr.selected div.background-bar-text span,
-  :is(.timeline-tree-view, :host) .data-grid tr.selected .name-container .activity-link .devtools-link .timeline-link {
-    color: HighlightText;
+  :scope .data-grid .selected .background-bar {
+    background-color: var(--app-color-selected-progress-bar);
+    border-bottom: var(--sys-size-1) solid var(--app-border-selected-progress-bar);
   }
 
-  :is(.timeline-tree-view, :host) .data-grid .background-bar,
-  :is(.timeline-tree-view, :host) .data-grid tr:hover td:not(.bottom-filler-td) {
-    background-color: transparent;
-  }
+  @media (forced-colors: active) {
+    :scope .data-grid .name-container .activity-icon {
+      forced-color-adjust: none;
+    }
 
-  :is(.timeline-tree-view, :host) .data-grid tr.selected .background-bar {
-    background-color: transparent;
-    border-bottom-color: HighlightText;
+    :scope .data-grid tr.selected span.percent-column,
+    :scope .data-grid tr.selected div.background-bar-text span,
+    :scope .data-grid tr.selected .name-container .activity-link .devtools-link .timeline-link {
+      color: HighlightText;
+    }
+
+    :scope .data-grid .background-bar,
+    :scope .data-grid tr:hover td:not(.bottom-filler-td) {
+      background-color: transparent;
+    }
+
+    :scope .data-grid tr.selected .background-bar {
+      background-color: transparent;
+      border-bottom-color: HighlightText;
+    }
   }
 }
 
@@ -15920,7 +15892,8 @@ function renderToolbarToggle({ title, iconName, toggled, onToggle }) {
       @click=${onToggle}></devtools-button>`;
 }
 var DEFAULT_VIEW7 = (input, _output, target) => {
-  const dataGrid = widget4(DataGrid.DataGrid.DataGridWidget, { dataGrid: input.dataGrid });
+  const dataGrid = html8`<div class="vbox flex-auto"
+      ${widget4(DataGrid.DataGrid.DataGridWidget, { dataGrid: input.dataGrid })}></div>`;
   const sidebarGlyph = input.detailsSidebarVisible ? "right-panel-close" : "right-panel-open";
   const sidebarTitle = input.detailsSidebarVisible ? i18nString19(UIStrings19.hideHeaviestStack) : i18nString19(UIStrings19.showHeaviestStack);
   render8(
@@ -17511,27 +17484,27 @@ var thirdPartyTreeView_css_default = `/*
  * found in the LICENSE file.
  */
 
-:host {
+@scope to (devtools-widget > *) {
   .background-bar-container {
-    /* Dont need the bars in 3p table */
+    /* Don't need the bars in 3p table. */
     display: none;
   }
 
-   .timeline-tree-view devtools-toolbar {
+  :scope.timeline-tree-view devtools-toolbar {
     border: 0;
-   }
+  }
 
-  .timeline-tree-view .data-grid .odd {
+  :scope.timeline-tree-view .data-grid .odd {
     background: none;
   }
 
-  .timeline-tree-view .data-grid {
+  :scope.timeline-tree-view .data-grid {
     border-width: 0 !important; /* stylelint-disable-line declaration-no-important */
 
     th {
       background-color: var(--sys-color-cdt-base-container);
       font-weight: var(--ref-typeface-weight-medium);
-      /* Center to give some gap against sorting triangle */
+      /* Center to give some gap against sorting triangle. */
       text-align: center;
 
       &.site-column {
@@ -17543,7 +17516,7 @@ var thirdPartyTreeView_css_default = `/*
     tr .site-column {
       border-left: none;
       border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-      /* Don't let devtools-button size mess with things */
+      /* Don't let devtools-button size mess with things. */
       contain: strict;
       padding: 0;
       line-height: var(--sys-typescale-body3-line-height);
@@ -17568,7 +17541,7 @@ var thirdPartyTreeView_css_default = `/*
 
     tr.revealed:hover,
     tr.selected {
-     devtools-button {
+      devtools-button {
         visibility: visible;
       }
     }
@@ -17587,15 +17560,16 @@ var thirdPartyTreeView_css_default = `/*
     }
   }
 
-  .widget.vbox.timeline-tree-view {
-    /* See column width comments in populateColumns() */
+  :scope.widget.vbox.timeline-tree-view {
+    /* See column width comments in populateColumns(). */
     max-width: min(100%, var(--sys-size-35));
-    min-width: var(--sys-size-31); /* Lower than this, there's not enough room for the entity name */
+    /* Lower than this, there's not enough room for the entity name. */
+    min-width: var(--sys-size-31);
     padding: 0 0 0 var(--sys-size-6);
 
     &.is-in-ai-widget {
       /* Displayed below the summary in AI Assistance, so no left
-       * padding required */
+       * padding required. */
       padding-left: 0;
       padding-top: var(--sys-size-4);
 
@@ -17606,8 +17580,8 @@ var thirdPartyTreeView_css_default = `/*
     }
   }
 
-  .has-max-rows {
-    /* Header row plus --max-rows body rows, each matching tr { height: var(--sys-size-10) } */
+  :scope.has-max-rows {
+    /* Header row plus --max-rows body rows, each matching tr { height: var(--sys-size-10) }. */
     max-height: calc((var(--max-rows) + 1) * var(--sys-size-10));
 
     .data-grid .data-container {
@@ -17620,8 +17594,8 @@ var thirdPartyTreeView_css_default = `/*
   }
 
   /* While timeline treeview name-container uses flexbox to layout, it's overkill for this table's purposes.
-     By not using it, we can benefit from text-overflow:ellipsis applying correctly to names and entity-badges */
- .timeline-tree-view .data-grid .name-container {
+     By not using it, we can benefit from text-overflow:ellipsis applying correctly to names and entity-badges. */
+  :scope.timeline-tree-view .data-grid .name-container {
     display: block;
     padding-left: var(--sys-size-2);
 
@@ -17644,11 +17618,11 @@ var thirdPartyTreeView_css_default = `/*
       font-size: var(--sys-typescale-body5-size);
       display: inline-block;
     }
- }
-}
+  }
 
-.empty-table {
-  display: none;
+  :scope.timeline-tree-view.empty-table {
+    display: none;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./thirdPartyTreeView.css")} */`;

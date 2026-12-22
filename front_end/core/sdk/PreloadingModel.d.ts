@@ -15,7 +15,6 @@ export interface WithId<I, V> {
 export declare class PreloadingModel extends SDKModel<EventTypes> {
     #private;
     constructor(target: Target);
-    dispose(): void;
     reset(): void;
     getRuleSetById(id: Protocol.Preload.RuleSetId): Protocol.Preload.RuleSet | null;
     getAllRuleSets(): Array<WithId<Protocol.Preload.RuleSetId, Protocol.Preload.RuleSet>>;

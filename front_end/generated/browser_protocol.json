@@ -1878,7 +1878,8 @@
                         "FormModelContextMissingToolDescription",
                         "FormModelContextRequiredParameterMissingName",
                         "FormModelContextParameterMissingName",
-                        "GeolocationPromptWithoutUserGesture"
+                        "GeolocationPromptWithoutUserGesture",
+                        "InterestForOnPopoverInvoker"
                     ]
                 },
                 {
@@ -2424,6 +2425,36 @@
                     ]
                 },
                 {
+                    "id": "HapticsIssueReason",
+                    "description": "Why a Web Haptics request was rejected.",
+                    "type": "string",
+                    "enum": [
+                        "PermissionsPolicyBlocked",
+                        "UserActivationRequired"
+                    ]
+                },
+                {
+                    "id": "HapticsIssueDetails",
+                    "description": "Reports why a web Haptics request was rejected.",
+                    "type": "object",
+                    "properties": [
+                        {
+                            "name": "reason",
+                            "$ref": "HapticsIssueReason"
+                        },
+                        {
+                            "name": "frame",
+                            "$ref": "AffectedFrame"
+                        },
+                        {
+                            "name": "sourceCodeLocation",
+                            "description": "Supplied for renderer-side rejections.",
+                            "optional": true,
+                            "$ref": "SourceCodeLocation"
+                        }
+                    ]
+                },
+                {
                     "id": "SelectivePermissionsInterventionIssueDetails",
                     "description": "The issue warns about blocked calls to privacy sensitive APIs via the\nSelective Permissions Intervention.",
                     "type": "object",
@@ -2547,7 +2578,9 @@
                         "InsufficientDiskSpace",
                         "LanguagePackLimitExceeded",
                         "ServiceLimitExceeded",
-                        "InitializationFailed"
+                        "InitializationFailed",
+                        "DisabledByUserSetting",
+                        "ModelNotAvailable"
                     ]
                 },
                 {
@@ -2622,7 +2655,8 @@
                         "WebInstallIssue",
                         "ViewportFitCoverMissingSafeAreaInsetTopIssue",
                         "WebMCPToolRejectionIssue",
-                        "BuiltInAIIssue"
+                        "BuiltInAIIssue",
+                        "HapticsIssue"
                     ]
                 },
                 {
@@ -2795,6 +2829,11 @@
                             "name": "builtInAIIssueDetails",
                             "optional": true,
                             "$ref": "BuiltInAIIssueDetails"
+                        },
+                        {
+                            "name": "hapticsIssueDetails",
+                            "optional": true,
+                            "$ref": "HapticsIssueDetails"
                         }
                     ]
                 },
@@ -3821,25 +3860,25 @@
                     "properties": [
                         {
                             "name": "left",
-                            "description": "The offset from the left edge of the screen to the window in pixels.",
+                            "description": "The offset from the left edge of the screen to the window in pixels.\nMust be between -10000000 and 10000000.",
                             "optional": true,
                             "type": "integer"
                         },
                         {
                             "name": "top",
-                            "description": "The offset from the top edge of the screen to the window in pixels.",
+                            "description": "The offset from the top edge of the screen to the window in pixels.\nMust be between -10000000 and 10000000.",
                             "optional": true,
                             "type": "integer"
                         },
                         {
                             "name": "width",
-                            "description": "The window width in pixels.",
+                            "description": "The window width in pixels. Must be between 0 and 131072, and\nwidth * height must not exceed 268435456.",
                             "optional": true,
                             "type": "integer"
                         },
                         {
                             "name": "height",
-                            "description": "The window height in pixels.",
+                            "description": "The window height in pixels. Must be between 0 and 131072, and\nwidth * height must not exceed 268435456.",
                             "optional": true,
                             "type": "integer"
                         },
@@ -4343,13 +4382,13 @@
                         },
                         {
                             "name": "width",
-                            "description": "The window contents width in DIP. Assumes current width if omitted.\nMust be specified if 'height' is omitted.",
+                            "description": "The window contents width in DIP. Assumes current width if omitted.\nMust be specified if 'height' is omitted. Must be between 1 and 131072,\nand width * height must not exceed 268435456.",
                             "optional": true,
                             "type": "integer"
                         },
                         {
                             "name": "height",
-                            "description": "The window contents height in DIP. Assumes current height if omitted.\nMust be specified if 'width' is omitted.",
+                            "description": "The window contents height in DIP. Assumes current height if omitted.\nMust be specified if 'width' is omitted. Must be between 1 and 131072,\nand width * height must not exceed 268435456.",
                             "optional": true,
                             "type": "integer"
                         }
@@ -12284,33 +12323,33 @@
                     "parameters": [
                         {
                             "name": "left",
-                            "description": "Offset of the left edge of the screen in pixels.",
+                            "description": "Offset of the left edge of the screen in pixels.\nMust be between -10000000 and 10000000.",
                             "type": "integer"
                         },
                         {
                             "name": "top",
-                            "description": "Offset of the top edge of the screen in pixels.",
+                            "description": "Offset of the top edge of the screen in pixels.\nMust be between -10000000 and 10000000.",
                             "type": "integer"
                         },
                         {
                             "name": "width",
-                            "description": "The width of the screen in pixels.",
+                            "description": "The width of the screen in pixels. Must be between 1 and 16384.",
                             "type": "integer"
                         },
                         {
                             "name": "height",
-                            "description": "The height of the screen in pixels.",
+                            "description": "The height of the screen in pixels. Must be between 1 and 16384.",
                             "type": "integer"
                         },
                         {
                             "name": "workAreaInsets",
-                            "description": "Specifies the screen's work area. Default is entire screen.",
+                            "description": "Specifies the screen's work area. Default is entire screen.\nInset values must be between 0 and 16384 and leave a non-empty work area.",
                             "optional": true,
                             "$ref": "WorkAreaInsets"
                         },
                         {
                             "name": "devicePixelRatio",
-                            "description": "Specifies the screen's device pixel ratio. Default is 1.",
+                            "description": "Specifies the screen's device pixel ratio. Default is 1.\nMust be between 0.5 and 100 (integral on macOS).",
                             "optional": true,
                             "type": "number"
                         },
@@ -12358,37 +12397,37 @@
                         },
                         {
                             "name": "left",
-                            "description": "Offset of the left edge of the screen in pixels.",
+                            "description": "Offset of the left edge of the screen in pixels.\nMust be between -10000000 and 10000000.",
                             "optional": true,
                             "type": "integer"
                         },
                         {
                             "name": "top",
-                            "description": "Offset of the top edge of the screen in pixels.",
+                            "description": "Offset of the top edge of the screen in pixels.\nMust be between -10000000 and 10000000.",
                             "optional": true,
                             "type": "integer"
                         },
                         {
                             "name": "width",
-                            "description": "The width of the screen in pixels.",
+                            "description": "The width of the screen in pixels. Must be between 1 and 16384.",
                             "optional": true,
                             "type": "integer"
                         },
                         {
                             "name": "height",
-                            "description": "The height of the screen in pixels.",
+                            "description": "The height of the screen in pixels. Must be between 1 and 16384.",
                             "optional": true,
                             "type": "integer"
                         },
                         {
                             "name": "workAreaInsets",
-                            "description": "Specifies the screen's work area.",
+                            "description": "Specifies the screen's work area.\nInset values must be between 0 and 16384 and leave a non-empty work area.",
                             "optional": true,
                             "$ref": "WorkAreaInsets"
                         },
                         {
                             "name": "devicePixelRatio",
-                            "description": "Specifies the screen's device pixel ratio.",
+                            "description": "Specifies the screen's device pixel ratio.\nMust be between 0.5 and 100 (integral on macOS).",
                             "optional": true,
                             "type": "number"
                         },
@@ -17121,7 +17160,7 @@
                         },
                         {
                             "name": "expires",
-                            "description": "Cookie expiration date as the number of seconds since the UNIX epoch.\nThe value is set to -1 if the expiry date is not set.\nThe value can be null for values that cannot be represented in\nJSON (\u00b1Inf).",
+                            "description": "Cookie expiration date as the number of seconds since the UNIX epoch.\nThe value is set to -1 if the expiry date is not set.\nThe value is set to 0 for cookies with the earliest representable\nexpiration time (e.g. Max-Age <= 0).",
                             "type": "number"
                         },
                         {
@@ -29381,27 +29420,27 @@
                         },
                         {
                             "name": "left",
-                            "description": "Frame left origin in DIP (requires newWindow to be true or headless shell).",
+                            "description": "Frame left origin in DIP (requires newWindow to be true or headless shell).\nMust be between -10000000 and 10000000.",
                             "experimental": true,
                             "optional": true,
                             "type": "integer"
                         },
                         {
                             "name": "top",
-                            "description": "Frame top origin in DIP (requires newWindow to be true or headless shell).",
+                            "description": "Frame top origin in DIP (requires newWindow to be true or headless shell).\nMust be between -10000000 and 10000000.",
                             "experimental": true,
                             "optional": true,
                             "type": "integer"
                         },
                         {
                             "name": "width",
-                            "description": "Frame width in DIP (requires newWindow to be true or headless shell).",
+                            "description": "Frame width in DIP (requires newWindow to be true or headless shell).\nMust be between 0 and 131072, and width * height must not exceed 268435456.",
                             "optional": true,
                             "type": "integer"
                         },
                         {
                             "name": "height",
-                            "description": "Frame height in DIP (requires newWindow to be true or headless shell).",
+                            "description": "Frame height in DIP (requires newWindow to be true or headless shell).\nMust be between 0 and 131072, and width * height must not exceed 268435456.",
                             "optional": true,
                             "type": "integer"
                         },

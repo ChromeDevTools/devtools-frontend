@@ -17,20 +17,28 @@ class NodeWorkerScope {
 class NodeWorker {
     #worker;
     #workerPromise;
+    /** Resolves once the thread is done starting: the worker is ready, has failed, or is gone. */
+    #started;
     #disposed = false;
     #rejectWorkerPromise;
     constructor(url) {
         const worker = new WorkerThreads.Worker(new URL(url));
         this.#worker = worker;
+        const { promise: started, resolve: markStarted } = Promise.withResolvers();
+        this.#started = started;
         this.#workerPromise = new Promise((resolve, reject) => {
             this.#rejectWorkerPromise = reject;
             worker.once('message', (message) => {
                 if (message === 'workerReady') {
                     resolve(worker);
+                    markStarted();
                 }
             });
             worker.on('error', reject);
         });
+        // A worker that fails to start never becomes ready.
+        worker.once('error', () => markStarted());
+        worker.once('exit', () => markStarted());
         // Prevent unhandled promise rejections if the worker is terminated early.
         this.#workerPromise.catch(() => { });
     }
@@ -42,8 +50,15 @@ class NodeWorker {
         });
     }
     dispose() {
+        if (this.#disposed) {
+            return;
+        }
         this.#disposed = true;
-        void this.#worker.terminate();
+        // Node.js aborts the whole process with "Check failed: !is_null()" if a thread is terminated
+        // while V8 evaluates the modules that depend on a module with top-level await, and our workers
+        // start that way: core/platform/HostRuntime.ts has one. https://crrev.com/c/7653802 fixed this
+        // in V8 14.8, but Node.js 26 is on V8 14.6. So wait until the worker is done starting.
+        void this.#started.then(() => this.#worker.terminate());
     }
     terminate(immediately) {
         if (immediately) {

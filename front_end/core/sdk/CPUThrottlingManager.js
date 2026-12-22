@@ -44,6 +44,7 @@ export class CPUThrottlingManager extends Common.ObjectWrapper.ObjectWrapper {
     #calibratedCpuThrottlingSetting;
     #cpuPerformanceSetting;
     #targetManager;
+    #disposables = new DisposableStack();
     #cpuThrottlingRate;
     #hardwareConcurrency;
     #hostDefaultCPUPerformanceTier;
@@ -57,10 +58,13 @@ export class CPUThrottlingManager extends Common.ObjectWrapper.ObjectWrapper {
         this.#cpuPerformanceSetting = settings.resolve(cpuPerformanceSettingDescriptor);
     }
     initialize() {
-        this.#targetManager.observeModels(EmulationModel, this);
-        this.#calibratedCpuThrottlingSetting.addChangeListener(this.#onCalibratedCPUThrottlingSettingChanged, this);
-        this.#cpuPerformanceSetting.addChangeListener(this.#onCPUPerformanceSettingChanged, this);
+        this.#disposables.use(this.#targetManager.observeModels(EmulationModel, this));
+        this.#disposables.use(this.#calibratedCpuThrottlingSetting.addChangeListener(this.#onCalibratedCPUThrottlingSettingChanged, this));
+        this.#disposables.use(this.#cpuPerformanceSetting.addChangeListener(this.#onCPUPerformanceSettingChanged, this));
         this.#onCPUPerformanceSettingChanged();
+    }
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
     static instance(opts = { forceNew: null }) {
         const { forceNew } = opts;

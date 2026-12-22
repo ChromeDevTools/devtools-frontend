@@ -12,7 +12,6 @@ export declare class ChildTargetManager extends SDKModel<EventTypes> implements 
     childTargets(): Target[];
     suspendModel(): Promise<void>;
     resumeModel(): Promise<void>;
-    dispose(): void;
     targetCreated({ targetInfo }: Protocol.Target.TargetCreatedEvent): void;
     targetInfoChanged({ targetInfo }: Protocol.Target.TargetInfoChangedEvent): void;
     targetDestroyed({ targetId }: Protocol.Target.TargetDestroyedEvent): void;

@@ -1377,6 +1377,7 @@ var Audits;
     GenericIssueErrorType2["FormModelContextRequiredParameterMissingName"] = "FormModelContextRequiredParameterMissingName";
     GenericIssueErrorType2["FormModelContextParameterMissingName"] = "FormModelContextParameterMissingName";
     GenericIssueErrorType2["GeolocationPromptWithoutUserGesture"] = "GeolocationPromptWithoutUserGesture";
+    GenericIssueErrorType2["InterestForOnPopoverInvoker"] = "InterestForOnPopoverInvoker";
   })(GenericIssueErrorType = Audits2.GenericIssueErrorType || (Audits2.GenericIssueErrorType = {}));
   let ClientHintIssueReason;
   ((ClientHintIssueReason2) => {
@@ -1573,6 +1574,11 @@ var Audits;
     WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
     WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let HapticsIssueReason;
+  ((HapticsIssueReason2) => {
+    HapticsIssueReason2["PermissionsPolicyBlocked"] = "PermissionsPolicyBlocked";
+    HapticsIssueReason2["UserActivationRequired"] = "UserActivationRequired";
+  })(HapticsIssueReason = Audits2.HapticsIssueReason || (Audits2.HapticsIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
     WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
@@ -1605,6 +1611,8 @@ var Audits;
     BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
     BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
     BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+    BuiltInAIIssueReason2["DisabledByUserSetting"] = "DisabledByUserSetting";
+    BuiltInAIIssueReason2["ModelNotAvailable"] = "ModelNotAvailable";
   })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
@@ -1641,6 +1649,7 @@ var Audits;
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
     InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
+    InspectorIssueCode2["HapticsIssue"] = "HapticsIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -4080,8 +4089,7 @@ var DEFAULT_VIEW4 = (input, _output, target) => {
               ${repeat(input.messages, (message) => message, (message) => {
     const date = new Date(message.time * 1e3);
     return html4`<tr @contextmenu=${(e) => {
-      e.preventDefault();
-      input.onRowContextMenu(message, e);
+      input.onRowContextMenu(message, e.detail);
     }}>
                                 <td>${message.eventId}</td>
                                 <td>${message.eventName}</td>
@@ -4170,8 +4178,7 @@ var EventSourceMessagesView = class extends UI4.Widget.VBox {
       }
     }
   }
-  #onRowContextMenu(message, event) {
-    const contextMenu = new UI4.ContextMenu.ContextMenu(event);
+  #onRowContextMenu(message, contextMenu) {
     contextMenu.clipboardSection().appendItem(
       i18nString4(UIStrings4.copyMessage),
       Host2.InspectorFrontendHost.InspectorFrontendHostInstance.copyText.bind(
@@ -4180,7 +4187,6 @@ var EventSourceMessagesView = class extends UI4.Widget.VBox {
       ),
       { jslogContext: "copy" }
     );
-    void contextMenu.show();
   }
   performUpdate() {
     if (!this.request) {
@@ -13441,6 +13447,12 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
         jslogContext: "override-headers"
       }
     );
+    contextMenu.editSection().appendAction(
+      "main.clear-console-and-network",
+      void 0,
+      /* optional=*/
+      true
+    );
     contextMenu.editSection().appendItem(
       i18nString12(UIStrings13.clearBrowserCache),
       this.#clearBrowserCache.bind(this),
@@ -16738,6 +16750,20 @@ li.object-properties-section  {
   flex-shrink: 0;
 }
 
+.tree-outline li.object-properties-filter-item .selection {
+  display: none;
+}
+
+.object-properties-filter-toolbar {
+  padding: 0;
+  margin: var(--sys-size-2) 0;
+}
+
+.object-properties-filter-toolbar .object-properties-filter-input {
+  width: var(--sys-size-28);
+  margin-left: 0;
+}
+
 .tree-outline.hide-selection-when-blurred .selected:focus-visible {
   background: none;
   outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
@@ -16935,7 +16961,8 @@ var requestPayloadTree_css_default = `/*
   display: none;
 }
 
-.tree-outline li .payload-toggle {
+.tree-outline li .payload-toggle,
+.tree-outline li .payload-find-button {
   display: none;
 }
 
@@ -16943,6 +16970,13 @@ var requestPayloadTree_css_default = `/*
   display: inline;
   margin-left: var(--sys-size-12);
   font-weight: normal;
+}
+
+.tree-outline li.expanded .payload-find-button {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: var(--sys-size-4);
 }
 
 .tree-outline li.expanded .payload-toggle:focus-visible {
@@ -17087,9 +17121,14 @@ var UIStrings18 = {
    */
   viewDecoded: "View decoded",
   /**
-   * @description Placeholder text for the search input in the Request Payload view of the Network panel.
+   * @description Placeholder text for the search input in the request payload section of the Network panel.
    */
-  find: "Find"
+  find: "Find key, value, or path (e.g. `a.b[0]`)",
+  /**
+   * @description Tooltip and accessible label for the button that opens the
+   * search bar in the request payload section of the Network panel.
+   */
+  findInPayload: "Find in payload"
 };
 var str_18 = i18n35.i18n.registerUIStrings("panels/network/RequestPayloadView.ts", UIStrings18);
 var i18nString17 = i18n35.i18n.getLocalizedString.bind(void 0, str_18);
@@ -17265,7 +17304,18 @@ var DEFAULT_VIEW15 = (input, output, target) => {
           @expand=${(e) => input.setRequestPayloadExpanded(e.detail.expanded)}
           ?open=${input.requestPayloadExpanded}
         >
-        <div class="selection fill"></div>${i18nString17(UIStrings18.requestPayload)}${createViewSourceToggle(input.viewJSONPayloadSource, input.setViewJSONPayloadSource)}
+        <div class="selection fill"></div>${i18nString17(UIStrings18.requestPayload)}${createViewSourceToggle(input.viewJSONPayloadSource, input.setViewJSONPayloadSource)}${input.searchProvider ? html16`<devtools-button
+                class="payload-find-button"
+                .iconName=${"search"}
+                .size=${Buttons9.Button.Size.SMALL}
+                .variant=${Buttons9.Button.Variant.ICON}
+                .title=${i18nString17(UIStrings18.findInPayload)}
+                .accessibleLabel=${i18nString17(UIStrings18.findInPayload)}
+                jslog=${VisualLogging14.action("search").track({ click: true })}
+                @click=${(e) => {
+    e.consume();
+    input.onOpenSearch?.();
+  }}></devtools-button>` : nothing12}
         <ul role=group>
           ${ifExpanded(!input.objectTree || input.viewJSONPayloadSource ? createSourceText(input.formData ?? "") : createPayload(input.objectTree))}
         </ul>
@@ -17293,7 +17343,8 @@ var DEFAULT_VIEW15 = (input, output, target) => {
         ${widget7(UI18.SearchableView.SearchableView, {
     searchProvider: input.searchProvider ?? null,
     searchTarget: input.searchTarget ?? null,
-    placeholder: i18nString17(UIStrings18.find)
+    placeholder: i18nString17(UIStrings18.find),
+    searchAriaLabel: i18nString17(UIStrings18.findInPayload)
   })}>
      ${content}
    </div>
@@ -17473,7 +17524,10 @@ var RequestPayloadView = class _RequestPayloadView extends UI18.Widget.VBox {
       binaryPayloadContentData: this.#binaryPayloadContentData,
       requestUrl: this.request?.url() ?? Platform10.DevToolsPath.EmptyUrlString,
       searchProvider: this.#hasSearchableJsonPayload() ? this : null,
-      searchTarget: this.#hasSearchableJsonPayload() ? this : null
+      searchTarget: this.#hasSearchableJsonPayload() ? this : null,
+      onOpenSearch: () => {
+        this.#searchableView?.showSearchField();
+      }
     };
     this.#view(input, void 0, this.element);
   }

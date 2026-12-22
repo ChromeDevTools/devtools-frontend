@@ -57,7 +57,6 @@ export declare class WebMCPModel extends SDK.SDKModel.SDKModel<EventTypes> imple
     #private;
     readonly agent: ProtocolProxyApi.WebMCPApi;
     constructor(target: SDK.Target.Target);
-    dispose(): void;
     get tools(): IteratorObject<Tool>;
     toolForId(toolId: Protocol.WebMCP.ToolId): Tool | undefined;
     get toolCalls(): Call[];

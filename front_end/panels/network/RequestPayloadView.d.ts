@@ -34,6 +34,7 @@ export interface ViewInput {
     requestUrl: Platform.DevToolsPath.UrlString;
     searchProvider?: UI.SearchableView.Searchable | null;
     searchTarget?: UI.SearchableView.SearchTarget | null;
+    onOpenSearch?: () => void;
 }
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;

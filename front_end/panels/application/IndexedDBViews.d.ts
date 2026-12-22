@@ -30,12 +30,17 @@ export interface IndexedDBDataViewInput {
     skipCount: number;
     selectedRowNumber: number;
     clearButtonEnabled: boolean;
+    canClearOriginSiteData?: boolean;
+    clearOptionsMenuOpen?: boolean;
     hasMore: boolean;
     keyFilter: string;
     needsRefreshVisible: boolean;
     metadata: ObjectStoreMetadata | null;
     refreshButtonClicked: () => void;
     clearButtonClicked: () => Promise<void>;
+    onClearOriginSiteData?: () => void;
+    onClearOptionsMenuOpen?: () => void;
+    onClearOptionsMenuClosed?: () => void;
     deleteButtonClicked: () => Promise<void>;
     pageBackButtonClicked: () => void;
     pageForwardButtonClicked: () => void;

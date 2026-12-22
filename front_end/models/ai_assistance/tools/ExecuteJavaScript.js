@@ -352,28 +352,38 @@ const data = {
             changes: context.changeManager,
         }, context.execJs);
         const result = await executor.executeAction(params.code, options);
-        if ('result' in result && typeof result.result === 'string') {
-            if (BLOCKED_NETWORK_ERROR_PATTERN.test(result.result)) {
-                const hint = isV2Architecture ? `${BLOCKED_NETWORK_HINT} ${NETWORK_TOOLS_HINT}` : BLOCKED_NETWORK_HINT;
-                return { ...result, result: `${result.result}\n${hint}` };
+        if (!('result' in result)) {
+            return result;
+        }
+        const output = result.result;
+        let hint;
+        if (typeof output === 'string') {
+            if (BLOCKED_NETWORK_ERROR_PATTERN.test(output)) {
+                hint = isV2Architecture ? `${BLOCKED_NETWORK_HINT} ${NETWORK_TOOLS_HINT}` : BLOCKED_NETWORK_HINT;
             }
-            if (ISOLATED_WORLD_REFERENCE_ERROR_PATTERN.test(result.result)) {
-                return { ...result, result: `${result.result}\n${ISOLATED_WORLD_HINT}` };
+            else if (ISOLATED_WORLD_REFERENCE_ERROR_PATTERN.test(output)) {
+                hint = ISOLATED_WORLD_HINT;
             }
-            if (result.result === 'undefined' && shouldHintMissingTopLevelData(params.code, Boolean(options?.approved))) {
-                return { ...result, result: `${result.result}\n${MISSING_TOP_LEVEL_DATA_HINT}` };
+            else if (output === 'undefined' && shouldHintMissingTopLevelData(params.code, Boolean(options?.approved))) {
+                hint = MISSING_TOP_LEVEL_DATA_HINT;
             }
-            if (result.result === UNRESOLVED_REMOTE_OBJECT_ERROR) {
-                return { ...result, result: `${result.result}\n${UNRESOLVED_REMOTE_OBJECT_HINT}` };
+            else if (output === UNRESOLVED_REMOTE_OBJECT_ERROR) {
+                hint = UNRESOLVED_REMOTE_OBJECT_HINT;
             }
-            // `result.result` is a raw JSON-encoded string (for example
-            // `'{"styles":"CSSStyleDeclaration (...)"}'`). Matching with `.includes()`
-            // catches both top-level and nested placeholders without parsing JSON,
-            // and relies on `CSS_STYLE_DECLARATION_PLACEHOLDER` having no
-            // JSON-escaped characters.
-            if (isV2Architecture && result.result.includes(CSS_STYLE_DECLARATION_PLACEHOLDER)) {
-                return { ...result, result: `${result.result}\n${CSS_STYLE_DECLARATION_V2_HINT}` };
+            else if (isV2Architecture && output.includes(CSS_STYLE_DECLARATION_PLACEHOLDER)) {
+                // `output` is a raw JSON-encoded string (for example
+                // `'{"styles":"CSSStyleDeclaration (...)"}'`). Matching with `.includes()`
+                // catches both top-level and nested placeholders without parsing JSON,
+                // and relies on `CSS_STYLE_DECLARATION_PLACEHOLDER` having no
+                // JSON-escaped characters.
+                hint = CSS_STYLE_DECLARATION_V2_HINT;
             }
+        }
+        if (typeof output === 'string' && output.startsWith('Error: ')) {
+            return { error: hint ? `${output}\n${hint}` : output };
+        }
+        if (hint) {
+            return { ...result, result: `${output}\n${hint}` };
         }
         return result;
     }

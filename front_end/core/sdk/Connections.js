@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 import * as i18n from '../../core/i18n/i18n.js';
-import * as Common from '../common/common.js';
 import * as Host from '../host/host.js';
 import * as ProtocolClient from '../protocol_client/protocol_client.js';
 import * as Root from '../root/root.js';
@@ -24,12 +23,13 @@ export class MainConnection {
     #onDisconnect = null;
     #messageBuffer = '';
     #messageSize = 0;
-    #eventListeners;
+    #disposables = new DisposableStack();
     constructor() {
-        this.#eventListeners = [
-            Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(Host.InspectorFrontendHostAPI.Events.DispatchMessage, this.#dispatchMessage, this),
-            Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(Host.InspectorFrontendHostAPI.Events.DispatchMessageChunk, this.#dispatchMessageChunk, this),
-        ];
+        this.#disposables.use(Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(Host.InspectorFrontendHostAPI.Events.DispatchMessage, this.#dispatchMessage, this));
+        this.#disposables.use(Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(Host.InspectorFrontendHostAPI.Events.DispatchMessageChunk, this.#dispatchMessageChunk, this));
+    }
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
     setOnMessage(onMessage) {
         this.onMessage = onMessage;
@@ -62,7 +62,7 @@ export class MainConnection {
     }
     async disconnect() {
         const onDisconnect = this.#onDisconnect;
-        Common.EventTarget.removeEventListeners(this.#eventListeners);
+        this[Symbol.dispose]();
         this.#onDisconnect = null;
         this.onMessage = null;
         if (onDisconnect) {

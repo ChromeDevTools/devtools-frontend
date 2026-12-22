@@ -49,6 +49,7 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
+    "../../../../../for_agents/tests/AuthTokenStore.test.ts",
     "../../../../../for_agents/tests/LogpointManager.test.ts",
     "../../../../../for_agents/tests/McpContext.test.ts",
     "../../../../../for_agents/tests/McpPage.test.ts",

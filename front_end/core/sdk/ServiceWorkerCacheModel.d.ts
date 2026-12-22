@@ -19,7 +19,6 @@ export declare class ServiceWorkerCacheModel extends SDKModel<EventTypes> implem
     loadCacheData(cache: Cache, skipCount: number, pageSize: number, pathFilter: string, callback: (arg0: Protocol.CacheStorage.DataEntry[], arg1: number) => void): void;
     loadAllCacheData(cache: Cache, pathFilter: string, callback: (arg0: Protocol.CacheStorage.DataEntry[], arg1: number) => void): void;
     caches(): Cache[];
-    dispose(): void;
     private addStorageBucket;
     private removeStorageBucket;
     private loadCacheNames;

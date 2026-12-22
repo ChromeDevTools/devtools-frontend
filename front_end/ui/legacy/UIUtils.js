@@ -1979,8 +1979,15 @@ export class HTMLElementWithLightDOMTemplate extends HTMLElement {
     }
     set template(template) {
         if (!this.#contentTemplate) {
-            this.removeChildren();
-            this.#contentTemplate = this.createChild('template');
+            for (const child of [...this.children]) {
+                if (!child.hasAttribute('slot')) {
+                    child.remove();
+                }
+            }
+            // Prepend so the template stays before any Lit ChildPart comment markers
+            // that manage slotted light DOM children on this host.
+            this.#contentTemplate = document.createElement('template');
+            this.prepend(this.#contentTemplate);
             this.#mutationObserver.disconnect();
             this.#mutationObserver.observe(this.#contentTemplate.content, { childList: true, attributes: true, subtree: true, characterData: true });
         }

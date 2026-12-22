@@ -18738,8 +18738,13 @@ var HTMLElementWithLightDOMTemplate = class _HTMLElementWithLightDOMTemplate ext
   }
   set template(template) {
     if (!this.#contentTemplate) {
-      this.removeChildren();
-      this.#contentTemplate = this.createChild("template");
+      for (const child of [...this.children]) {
+        if (!child.hasAttribute("slot")) {
+          child.remove();
+        }
+      }
+      this.#contentTemplate = document.createElement("template");
+      this.prepend(this.#contentTemplate);
       this.#mutationObserver.disconnect();
       this.#mutationObserver.observe(
         this.#contentTemplate.content,
@@ -19433,10 +19438,7 @@ var Dialog = class _Dialog extends DialogBase {
   }
   set jslogContext(jslogContext) {
     if (jslogContext) {
-      this.contentElement.setAttribute(
-        "jslog",
-        `${VisualLogging16.dialog(jslogContext).track({ resize: true, keydown: "Escape" })}`
-      );
+      this.contentElement.setAttribute("jslog", `${VisualLogging16.dialog(jslogContext).track({ resize: true })}`);
     } else {
       this.contentElement.removeAttribute("jslog");
     }
@@ -19581,6 +19583,9 @@ var Dialog = class _Dialog extends DialogBase {
       }
       if (this.closeOnEscape) {
         event.consume(true);
+        if (VisualLogging16.needsLogging(this.contentElement)) {
+          void VisualLogging16.logKeyDown(this.contentElement, event, "escape");
+        }
         this.hide();
       }
     }

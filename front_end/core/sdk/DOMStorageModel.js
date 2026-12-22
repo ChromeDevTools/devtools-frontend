@@ -65,8 +65,8 @@ export class DOMStorageModel extends SDKModel {
         }
         this.target().registerDOMStorageDispatcher(new DOMStorageDispatcher(this));
         if (this.#storageKeyManager) {
-            this.#storageKeyManager.addEventListener("StorageKeyAdded" /* StorageKeyManager.Events.STORAGE_KEY_ADDED */, this.#storageKeyAdded, this);
-            this.#storageKeyManager.addEventListener("StorageKeyRemoved" /* StorageKeyManager.Events.STORAGE_KEY_REMOVED */, this.#storageKeyRemoved, this);
+            this.registerDisposable(this.#storageKeyManager.addEventListener("StorageKeyAdded" /* StorageKeyManager.Events.STORAGE_KEY_ADDED */, this.#storageKeyAdded, this));
+            this.registerDisposable(this.#storageKeyManager.addEventListener("StorageKeyRemoved" /* StorageKeyManager.Events.STORAGE_KEY_REMOVED */, this.#storageKeyRemoved, this));
             for (const storageKey of this.#storageKeyManager.storageKeys()) {
                 this.#addStorageKey(storageKey);
             }

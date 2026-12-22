@@ -51,9 +51,17 @@ export const logClick = (throttler) => (loggable, event, options) => {
     if (event instanceof MouseEvent && 'sourceCapabilities' in event && event.sourceCapabilities) {
         clickEvent.mouseButton = event.button;
     }
+    const context = event instanceof MouseEvent ? contextFromModifiers(event) : undefined;
     void throttler.schedule(async () => {
+        if (context) {
+            clickEvent.context = await contextAsNumber(context);
+        }
         Host.InspectorFrontendHost.InspectorFrontendHostInstance.recordClick(clickEvent);
-        processEventForDebugging('Click', loggingState, { mouseButton: clickEvent.mouseButton, doubleClick: clickEvent.doubleClick });
+        processEventForDebugging('Click', loggingState, {
+            mouseButton: clickEvent.mouseButton,
+            doubleClick: clickEvent.doubleClick,
+            ...(context ? { context } : {}),
+        });
     }, "Delayed" /* Common.Throttler.Scheduling.DELAYED */);
 };
 export const logHover = (throttler) => async (event) => {
@@ -112,6 +120,22 @@ export const logKeyDown = (throttler) => async (loggable, event, context) => {
         pendingKeyDownContext = null;
     });
 };
+function contextFromModifiers(event) {
+    const components = [];
+    if (event.shiftKey) {
+        components.push('shift');
+    }
+    if (event.ctrlKey) {
+        components.push('ctrl');
+    }
+    if (event.altKey) {
+        components.push('alt');
+    }
+    if (event.metaKey) {
+        components.push('meta');
+    }
+    return components.length ? components.join('-') : undefined;
+}
 function contextFromKeyCodes(event) {
     if (!(event instanceof KeyboardEvent)) {
         return undefined;

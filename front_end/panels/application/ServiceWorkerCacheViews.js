@@ -16,6 +16,8 @@ import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as Network from '../network/network.js';
 import * as ApplicationComponents from './components/components.js';
 import serviceWorkerCacheViewsStyles from './serviceWorkerCacheViews.css.js';
+import { isClearableStorageKey, renderClearOptionsButton, showClearOptionsMenu, showOriginSiteDataClearedSnackbar, } from './StorageItemsToolbar.js';
+import { AllStorageTypes, StorageView } from './StorageView.js';
 const { widget } = UI.Widget;
 const UIStrings = {
     /**
@@ -101,6 +103,22 @@ export const DEFAULT_VIEW = (input, _output, target) => {
         .jslogContext=${'cache-storage.delete-selected'}
         @click=${input.onDeleteSelected}>
       </devtools-button>
+      ${input.canClearOriginSiteData ? renderClearOptionsButton({
+        open: Boolean(input.clearOptionsMenuOpen),
+        onClick: (event) => {
+            showClearOptionsMenu(event, {
+                primaryActionTitle: i18nString(UIStrings.deleteSelected),
+                primaryActionEnabled: Boolean(input.selectedRequest),
+                primaryActionJslogContext: 'cache-storage.delete-selected',
+                onPrimaryAction: input.onDeleteSelected,
+                onClearOriginSiteData: () => {
+                    input.onClearOriginSiteData?.();
+                },
+                onOpen: input.onClearOptionsMenuOpen,
+                onClosed: input.onClearOptionsMenuClosed,
+            });
+        },
+    }) : nothing}
       <devtools-toolbar-input
         type="filter"
         placeholder=${i18nString(UIStrings.filterByPath)}
@@ -195,6 +213,7 @@ export class ServiceWorkerCacheView extends UI.View.SimpleView {
     #refreshThrottler = new Common.Throttler.Throttler(300);
     #entryPathFilterThrottler = new Common.Throttler.Throttler(300);
     #refreshEnabled = true;
+    #clearOptionsMenuOpen = false;
     entryPathFilter = '';
     returnCount = null;
     #loadingPromise = null;
@@ -237,6 +256,19 @@ export class ServiceWorkerCacheView extends UI.View.SimpleView {
         this.#selectedRequest = null;
         void this.updateData(true);
     }
+    #clearOriginSiteData() {
+        const storageKey = this.cache.storageKey;
+        if (!isClearableStorageKey(storageKey)) {
+            return;
+        }
+        const origin = SDK.StorageKeyManager.parseStorageKey(storageKey).origin || null;
+        StorageView.clear(this.model.target(), storageKey, origin, AllStorageTypes, false);
+        this.#entries = [];
+        this.#selectedRequest = null;
+        this.returnCount = 0;
+        this.requestUpdate();
+        showOriginSiteDataClearedSnackbar(origin);
+    }
     performUpdate() {
         const bucketInfo = this.model.target()
             .model(SDK.StorageBucketsModel.StorageBucketsModel)
@@ -249,11 +281,30 @@ export class ServiceWorkerCacheView extends UI.View.SimpleView {
             returnCount: this.returnCount,
             bucketInfo,
             storageKey: this.cache.storageKey,
+            canClearOriginSiteData: isClearableStorageKey(this.cache.storageKey),
+            clearOptionsMenuOpen: this.#clearOptionsMenuOpen,
             onRefresh: () => {
                 void this.updateData(true);
             },
             onDeleteSelected: () => {
                 void this.#deleteButtonClicked();
+            },
+            onClearOriginSiteData: () => {
+                this.#clearOriginSiteData();
+            },
+            onClearOptionsMenuOpen: () => {
+                if (this.#clearOptionsMenuOpen) {
+                    return;
+                }
+                this.#clearOptionsMenuOpen = true;
+                this.requestUpdate();
+            },
+            onClearOptionsMenuClosed: () => {
+                if (!this.#clearOptionsMenuOpen) {
+                    return;
+                }
+                this.#clearOptionsMenuOpen = false;
+                this.requestUpdate();
             },
             onFilterChanged: (filter) => {
                 void this.#entryPathFilterThrottler.schedule(() => {

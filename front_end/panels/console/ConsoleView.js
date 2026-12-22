@@ -1572,6 +1572,7 @@ export class ConsoleView extends UI.Widget.VBox {
             contextMenu.headerSection().appendItem(menuTitle, this.filter.addMessageURLFilter.bind(this.filter, consoleMessage.url), { jslogContext: 'hide-messages-from' });
         }
         contextMenu.defaultSection().appendAction('console.clear');
+        contextMenu.defaultSection().appendAction('main.clear-console-and-network', undefined, /* optional=*/ true);
         contextMenu.defaultSection().appendAction('console.clear.history');
         contextMenu.saveSection().appendItem(i18nString(UIStrings.copyConsole), this.copyConsole.bind(this), { jslogContext: 'copy-console' });
         contextMenu.saveSection().appendItem(i18nString(UIStrings.saveAs), this.saveConsole.bind(this), { jslogContext: 'save-as' });

@@ -77,23 +77,33 @@ var BoundsManager = class _BoundsManager extends EventTarget {
       }
     };
   }
+  /**
+   * Updates the bounds of the minimap. The bounds are constrained to the entire
+   * trace, and bounds that are non-finite or narrower than 1 ms after that are
+   * ignored. The visible window is not changed, so it can be outside the
+   * minimap bounds.
+   */
   setMiniMapBounds(newBounds) {
     if (!this.#currentState) {
       console.error("TraceBounds.setMiniMapBounds could not set bounds because there is no existing trace window set.");
       return;
     }
-    const existingBounds = this.#currentState.minimapTraceBounds;
-    if (newBounds.min === existingBounds.min && newBounds.max === existingBounds.max) {
+    const { entireTraceBounds, minimapTraceBounds: existingBounds } = this.#currentState;
+    const min = Trace.Types.Timing.Micro(Math.max(entireTraceBounds.min, newBounds.min));
+    const max = Trace.Types.Timing.Micro(Math.min(entireTraceBounds.max, newBounds.max));
+    if (!Number.isFinite(min) || !Number.isFinite(max) || max - min < 1e3) {
       return;
     }
-    if (newBounds.range < 1e3) {
+    if (min === existingBounds.min && max === existingBounds.max) {
       return;
     }
-    this.#currentState.minimapTraceBounds = newBounds;
+    this.#currentState.minimapTraceBounds = Trace.Helpers.Timing.traceWindowFromMicroSeconds(min, max);
     this.dispatchEvent(new StateChangedEvent(this.state(), "MINIMAP_BOUNDS"));
   }
   /**
-   * Updates the visible part of the trace that the user can see.
+   * Updates the visible part of the trace that the user can see. A window that
+   * is non-finite or narrower than 1 ms after it is constrained to the minimap
+   * bounds is ignored.
    * @param options.ignoreMiniMapBounds by default the visible window will be
    * bound by the minimap bounds. If you set this to `true` then the timeline
    * visible window will not be constrained by the minimap bounds. Be careful
@@ -110,21 +120,19 @@ var BoundsManager = class _BoundsManager extends EventTarget {
       );
       return;
     }
-    const existingWindow = this.#currentState.timelineTraceWindow;
-    if (newWindow.range < 1e3) {
-      return;
-    }
-    if (newWindow.min === existingWindow.min && newWindow.max === existingWindow.max) {
-      return;
-    }
+    const { minimapTraceBounds, timelineTraceWindow: existingWindow } = this.#currentState;
+    let { min, max } = newWindow;
     if (!options.ignoreMiniMapBounds) {
-      newWindow.min = Trace.Types.Timing.Micro(Math.max(this.#currentState.minimapTraceBounds.min, newWindow.min));
-      newWindow.max = Trace.Types.Timing.Micro(Math.min(this.#currentState.minimapTraceBounds.max, newWindow.max));
+      min = Trace.Types.Timing.Micro(Math.max(minimapTraceBounds.min, min));
+      max = Trace.Types.Timing.Micro(Math.min(minimapTraceBounds.max, max));
     }
-    if (newWindow.min === existingWindow.min && newWindow.max === existingWindow.max) {
+    if (!Number.isFinite(min) || !Number.isFinite(max) || max - min < 1e3) {
       return;
     }
-    this.#currentState.timelineTraceWindow = newWindow;
+    if (min === existingWindow.min && max === existingWindow.max) {
+      return;
+    }
+    this.#currentState.timelineTraceWindow = Trace.Helpers.Timing.traceWindowFromMicroSeconds(min, max);
     this.dispatchEvent(
       new StateChangedEvent(this.state(), "VISIBLE_WINDOW", { shouldAnimate: options.shouldAnimate })
     );

@@ -364,6 +364,7 @@ export var Audits;
         GenericIssueErrorType["FormModelContextRequiredParameterMissingName"] = "FormModelContextRequiredParameterMissingName";
         GenericIssueErrorType["FormModelContextParameterMissingName"] = "FormModelContextParameterMissingName";
         GenericIssueErrorType["GeolocationPromptWithoutUserGesture"] = "GeolocationPromptWithoutUserGesture";
+        GenericIssueErrorType["InterestForOnPopoverInvoker"] = "InterestForOnPopoverInvoker";
     })(GenericIssueErrorType = Audits.GenericIssueErrorType || (Audits.GenericIssueErrorType = {}));
     let ClientHintIssueReason;
     (function (ClientHintIssueReason) {
@@ -577,6 +578,14 @@ export var Audits;
         WebInstallIssueReason["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
     })(WebInstallIssueReason = Audits.WebInstallIssueReason || (Audits.WebInstallIssueReason = {}));
     /**
+     * Why a Web Haptics request was rejected.
+     */
+    let HapticsIssueReason;
+    (function (HapticsIssueReason) {
+        HapticsIssueReason["PermissionsPolicyBlocked"] = "PermissionsPolicyBlocked";
+        HapticsIssueReason["UserActivationRequired"] = "UserActivationRequired";
+    })(HapticsIssueReason = Audits.HapticsIssueReason || (Audits.HapticsIssueReason = {}));
+    /**
      * Represents the reason a set of WebMCP script tools was rejected.
      */
     let WebMCPToolRejectionReason;
@@ -617,6 +626,8 @@ export var Audits;
         BuiltInAIIssueReason["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
         BuiltInAIIssueReason["ServiceLimitExceeded"] = "ServiceLimitExceeded";
         BuiltInAIIssueReason["InitializationFailed"] = "InitializationFailed";
+        BuiltInAIIssueReason["DisabledByUserSetting"] = "DisabledByUserSetting";
+        BuiltInAIIssueReason["ModelNotAvailable"] = "ModelNotAvailable";
     })(BuiltInAIIssueReason = Audits.BuiltInAIIssueReason || (Audits.BuiltInAIIssueReason = {}));
     /**
      * A unique identifier for the type of issue. Each type may use one of the
@@ -658,6 +669,7 @@ export var Audits;
         InspectorIssueCode["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
         InspectorIssueCode["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
         InspectorIssueCode["BuiltInAIIssue"] = "BuiltInAIIssue";
+        InspectorIssueCode["HapticsIssue"] = "HapticsIssue";
     })(InspectorIssueCode = Audits.InspectorIssueCode || (Audits.InspectorIssueCode = {}));
     let GetEncodedResponseRequestEncoding;
     (function (GetEncodedResponseRequestEncoding) {

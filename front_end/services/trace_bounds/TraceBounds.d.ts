@@ -56,9 +56,17 @@ export declare class BoundsManager extends EventTarget {
     private constructor();
     resetWithNewBounds(initialBounds: Trace.Types.Timing.TraceWindowMicro): this;
     state(): Readonly<State> | null;
+    /**
+     * Updates the bounds of the minimap. The bounds are constrained to the entire
+     * trace, and bounds that are non-finite or narrower than 1 ms after that are
+     * ignored. The visible window is not changed, so it can be outside the
+     * minimap bounds.
+     */
     setMiniMapBounds(newBounds: Trace.Types.Timing.TraceWindowMicro): void;
     /**
-     * Updates the visible part of the trace that the user can see.
+     * Updates the visible part of the trace that the user can see. A window that
+     * is non-finite or narrower than 1 ms after it is constrained to the minimap
+     * bounds is ignored.
      * @param options.ignoreMiniMapBounds by default the visible window will be
      * bound by the minimap bounds. If you set this to `true` then the timeline
      * visible window will not be constrained by the minimap bounds. Be careful

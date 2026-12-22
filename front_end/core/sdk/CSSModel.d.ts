@@ -103,7 +103,6 @@ export declare class CSSModel extends SDKModel<EventTypes> {
     createCSSPropertyTracker(propertiesToTrack: Protocol.CSS.CSSComputedStyleProperty[]): CSSPropertyTracker;
     enableCSSPropertyTracker(cssPropertyTracker: CSSPropertyTracker): void;
     disableCSSPropertyTracker(): void;
-    dispose(): void;
     getAgent(): ProtocolProxyApi.CSSApi;
 }
 export declare enum Events {

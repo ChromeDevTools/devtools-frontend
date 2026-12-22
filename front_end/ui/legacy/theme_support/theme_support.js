@@ -22,6 +22,7 @@ var ThemeSupport = class _ThemeSupport extends EventTarget {
       Host.InspectorFrontendHostAPI.Events.CaretBlinkIntervalChanged,
       this.#onCaretBlinkIntervalChangeListener
     );
+    this.#applyTheme();
     Host.InspectorFrontendHost.InspectorFrontendHostInstance.getHostConfig((config) => {
       if (this.#disposed) {
         return;
@@ -89,6 +90,12 @@ var ThemeSupport = class _ThemeSupport extends EventTarget {
    */
   addDocumentToTheme(document2) {
     this.#documentsToTheme.add(document2);
+    if (!Host.InspectorFrontendHost.InspectorFrontendHostInstance.isHostedMode() && this.#useChromeTheme()) {
+      if (this.#pendingUserColorSource !== void 0) {
+        this.#documentColorSource.set(document2, this.#pendingUserColorSource);
+      }
+      this.#applyThemeToDocument(document2);
+    }
     this.#fetchColorsAndApplyHostTheme(document2, this.#pendingUserColorSource);
   }
   getComputedValue(propertyName, target = null) {
@@ -128,6 +135,9 @@ var ThemeSupport = class _ThemeSupport extends EventTarget {
       this.dispatchEvent(new CaretBlinkIntervalChangeEvent());
     }
   }
+  #useChromeTheme() {
+    return Common.Settings.Settings.hasInstance() ? Common.Settings.Settings.instance().resolve(SettingsUI.MainSettings.chromeThemeColorsSettingDescriptor).get() : true;
+  }
   #applyTheme() {
     for (const document2 of this.#documentsToTheme) {
       this.#applyThemeToDocument(document2);
@@ -139,7 +149,7 @@ var ThemeSupport = class _ThemeSupport extends EventTarget {
     const useSystemPreferred = this.setting.get() === "systemPreferred" || isForcedColorsMode;
     this.#themeName = useSystemPreferred ? systemPreferredTheme : this.setting.get();
     document2.documentElement.classList.toggle("theme-with-dark-background", this.#themeName === "dark");
-    const useChromeTheme = Common.Settings.Settings.instance().resolve(SettingsUI.MainSettings.chromeThemeColorsSettingDescriptor).get();
+    const useChromeTheme = this.#useChromeTheme();
     const isIncognito = Root.Runtime.hostConfig.isOffTheRecord === true;
     if (isIncognito) {
       document2.documentElement.classList.toggle("baseline-default", false);
@@ -167,7 +177,7 @@ var ThemeSupport = class _ThemeSupport extends EventTarget {
     }
   }
   #fetchColorsAndApplyHostTheme(document2, pendingColorSource) {
-    const useChromeTheme = Common.Settings.Settings.instance().resolve(SettingsUI.MainSettings.chromeThemeColorsSettingDescriptor).get();
+    const useChromeTheme = this.#useChromeTheme();
     if (Host.InspectorFrontendHost.InspectorFrontendHostInstance.isHostedMode() || !useChromeTheme) {
       if (pendingColorSource !== void 0) {
         this.#documentColorSource.set(document2, pendingColorSource);

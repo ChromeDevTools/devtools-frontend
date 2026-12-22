@@ -13,6 +13,8 @@ import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as ApplicationComponents from './components/components.js';
 import indexedDBViewsStyles from './indexedDBViews.css.js';
 import indexedDBViewsGridStyles from './indexedDBViewsGrid.css.js';
+import { isClearableStorageKey, renderClearOptionsButton, showClearOptionsMenu, showOriginSiteDataClearedSnackbar, } from './StorageItemsToolbar.js';
+import { AllStorageTypes, StorageView } from './StorageView.js';
 const UIStrings = {
     /**
      * @description Label for database version in the IndexedDB view of the Application panel.
@@ -302,6 +304,24 @@ const renderToolbar = (input) => {
         .disabled=${input.isIndex || !input.clearButtonEnabled}
         .variant=${"toolbar" /* Buttons.Button.Variant.TOOLBAR */}>
       </devtools-button>
+      ${input.canClearOriginSiteData ? renderClearOptionsButton({
+        open: Boolean(input.clearOptionsMenuOpen),
+        onClick: (event) => {
+            showClearOptionsMenu(event, {
+                primaryActionTitle: i18nString(UIStrings.clearObjectStore),
+                primaryActionEnabled: !input.isIndex && input.clearButtonEnabled,
+                primaryActionJslogContext: 'clear-all',
+                onPrimaryAction: () => {
+                    void input.clearButtonClicked();
+                },
+                onClearOriginSiteData: () => {
+                    input.onClearOriginSiteData?.();
+                },
+                onOpen: input.onClearOptionsMenuOpen,
+                onClosed: input.onClearOptionsMenuClosed,
+            });
+        },
+    }) : nothing}
       <devtools-button
         class="toolbar-button"
         .iconName=${'bin'}
@@ -399,6 +419,7 @@ export class IDBDataView extends UI.View.SimpleView {
     #selectedRowNumber = -1;
     #needsRefreshVisible = false;
     #clearButtonEnabled = true;
+    #clearOptionsMenuOpen = false;
     #metadata = null;
     #keyFilter = '';
     #objectStore;
@@ -573,6 +594,16 @@ export class IDBDataView extends UI.View.SimpleView {
         this.#selectedRowNumber = rowNumber;
         this.performUpdate();
     }
+    #clearOriginSiteData() {
+        const storageKey = this.#databaseId.storageBucket.storageKey;
+        if (!isClearableStorageKey(storageKey)) {
+            return;
+        }
+        const origin = SDK.StorageKeyManager.parseStorageKey(storageKey).origin || null;
+        StorageView.clear(this.#model.target(), storageKey, origin, AllStorageTypes, false);
+        this.clear();
+        showOriginSiteDataClearedSnackbar(origin);
+    }
     performUpdate() {
         this.#view({
             isIndex: this.#isIndex,
@@ -582,12 +613,29 @@ export class IDBDataView extends UI.View.SimpleView {
             skipCount: this.#skipCount,
             selectedRowNumber: this.#selectedRowNumber,
             clearButtonEnabled: this.#clearButtonEnabled,
+            canClearOriginSiteData: isClearableStorageKey(this.#databaseId.storageBucket.storageKey),
+            clearOptionsMenuOpen: this.#clearOptionsMenuOpen,
             hasMore: this.#hasMore,
             keyFilter: this.#keyFilter,
             needsRefreshVisible: this.#needsRefreshVisible,
             metadata: this.#metadata,
             refreshButtonClicked: this.#refreshButtonClicked.bind(this),
             clearButtonClicked: this.#clearButtonClicked.bind(this),
+            onClearOriginSiteData: this.#clearOriginSiteData.bind(this),
+            onClearOptionsMenuOpen: () => {
+                if (this.#clearOptionsMenuOpen) {
+                    return;
+                }
+                this.#clearOptionsMenuOpen = true;
+                this.requestUpdate();
+            },
+            onClearOptionsMenuClosed: () => {
+                if (!this.#clearOptionsMenuOpen) {
+                    return;
+                }
+                this.#clearOptionsMenuOpen = false;
+                this.requestUpdate();
+            },
             deleteButtonClicked: this.#deleteButtonClicked.bind(this),
             pageBackButtonClicked: this.#pageBackButtonClicked.bind(this),
             pageForwardButtonClicked: this.#pageForwardButtonClicked.bind(this),

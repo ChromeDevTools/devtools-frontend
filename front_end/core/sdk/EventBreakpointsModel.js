@@ -75,6 +75,7 @@ class EventListenerBreakpoint extends CategorizedBreakpoint {
 export class EventBreakpointsManager {
     #eventListenerBreakpoints = [];
     #targetManager;
+    #disposables = new DisposableStack();
     constructor(targetManager) {
         this.#targetManager = targetManager;
         this.#createInstrumentationBreakpoints("auction-worklet" /* Category.AUCTION_WORKLET */, [
@@ -125,7 +126,10 @@ export class EventBreakpointsManager {
             "audioContextResumed" /* InstrumentationNames.AUDIO_CONTEXT_RESUMED */,
             "audioContextSuspended" /* InstrumentationNames.AUDIO_CONTEXT_SUSPENDED */,
         ]);
-        this.#targetManager.observeModels(EventBreakpointsModel, this);
+        this.#disposables.use(this.#targetManager.observeModels(EventBreakpointsModel, this));
+    }
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
     static instance(opts = { forceNew: null }) {
         const { forceNew, targetManager } = opts;

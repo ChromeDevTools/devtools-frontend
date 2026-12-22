@@ -13,10 +13,11 @@ export interface CalibratedCPUThrottling {
 export import CPUPerformanceTier = Protocol.Emulation.SetCPUPerformanceOverrideRequestPerformanceTier;
 export declare function numberToTier(value: number): CPUPerformanceTier;
 export declare function tierToNumber(tier: CPUPerformanceTier): number;
-export declare class CPUThrottlingManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDKModelObserver<EmulationModel> {
+export declare class CPUThrottlingManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDKModelObserver<EmulationModel>, Disposable {
     #private;
     constructor(settings: Common.Settings.Settings, targetManager: TargetManager);
     initialize(): void;
+    [Symbol.dispose](): void;
     static instance(opts?: {
         forceNew?: boolean | null;
         settings?: Common.Settings.Settings;

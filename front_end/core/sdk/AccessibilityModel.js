@@ -228,14 +228,14 @@ export class AccessibilityModel extends SDKModel {
         void this.resumeModel();
         const domModel = target.model(DOMModel);
         if (domModel) {
-            domModel.addEventListener(DOMModelEvents.NodeRemoved, () => {
+            this.registerDisposable(domModel.addEventListener(DOMModelEvents.NodeRemoved, () => {
                 this.clear();
                 this.dispatchEventToListeners("TreeUpdated" /* Events.TREE_UPDATED */, {});
-            });
-            domModel.addEventListener(DOMModelEvents.NodeInserted, () => {
+            }));
+            this.registerDisposable(domModel.addEventListener(DOMModelEvents.NodeInserted, () => {
                 this.clear();
                 this.dispatchEventToListeners("TreeUpdated" /* Events.TREE_UPDATED */, {});
-            });
+            }));
         }
     }
     clear() {

@@ -500,6 +500,7 @@
   "../../front_end/ui/legacy/components/inline_editor/docs_ts-tsconfig.json",
   "../../front_end/ui/legacy/theme_support/docs_ts-tsconfig.json",
   "../../front_end/core/common/property_unittests-tsconfig.json",
+  "../../front_end/services/trace_bounds/property_unittests-tsconfig.json",
   "../../front_end/core/common/foundation_unittests-tsconfig.json",
   "../../front_end/core/host/foundation_unittests-tsconfig.json",
   "../../front_end/core/i18n/foundation_unittests-tsconfig.json",

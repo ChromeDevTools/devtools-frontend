@@ -2,9 +2,10 @@ import * as Common from '../common/common.js';
 import type { HeapProfilerModel } from './HeapProfilerModel.js';
 import { RuntimeModel } from './RuntimeModel.js';
 import { type SDKModelObserver, TargetManager } from './TargetManager.js';
-export declare class IsolateManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDKModelObserver<RuntimeModel> {
+export declare class IsolateManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDKModelObserver<RuntimeModel>, Disposable {
     #private;
     constructor(targetManager: TargetManager);
+    [Symbol.dispose](): void;
     static instance(opts?: {
         forceNew: boolean;
         targetManager?: TargetManager;

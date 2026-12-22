@@ -132,7 +132,6 @@ export declare class DebuggerModel extends SDKModel<EventTypes> {
     removeBreakpointListener(breakpointId: string, listener: (arg0: Common.EventTarget.EventTargetEvent<Location>) => void, thisObject?: Object): void;
     setBlackboxPatterns(patterns: string[], skipAnonymous: boolean): Promise<boolean>;
     setBlackboxExecutionContexts(uniqueIds: string[]): Promise<boolean>;
-    dispose(): void;
     suspendModel(): Promise<void>;
     resumeModel(): Promise<void>;
     private static readonly modelsNeedingDebuggerIdResync;

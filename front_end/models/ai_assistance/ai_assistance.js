@@ -1169,6 +1169,7 @@ var Audits;
     GenericIssueErrorType2["FormModelContextRequiredParameterMissingName"] = "FormModelContextRequiredParameterMissingName";
     GenericIssueErrorType2["FormModelContextParameterMissingName"] = "FormModelContextParameterMissingName";
     GenericIssueErrorType2["GeolocationPromptWithoutUserGesture"] = "GeolocationPromptWithoutUserGesture";
+    GenericIssueErrorType2["InterestForOnPopoverInvoker"] = "InterestForOnPopoverInvoker";
   })(GenericIssueErrorType = Audits2.GenericIssueErrorType || (Audits2.GenericIssueErrorType = {}));
   let ClientHintIssueReason;
   ((ClientHintIssueReason2) => {
@@ -1365,6 +1366,11 @@ var Audits;
     WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
     WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let HapticsIssueReason;
+  ((HapticsIssueReason2) => {
+    HapticsIssueReason2["PermissionsPolicyBlocked"] = "PermissionsPolicyBlocked";
+    HapticsIssueReason2["UserActivationRequired"] = "UserActivationRequired";
+  })(HapticsIssueReason = Audits2.HapticsIssueReason || (Audits2.HapticsIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
     WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
@@ -1397,6 +1403,8 @@ var Audits;
     BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
     BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
     BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+    BuiltInAIIssueReason2["DisabledByUserSetting"] = "DisabledByUserSetting";
+    BuiltInAIIssueReason2["ModelNotAvailable"] = "ModelNotAvailable";
   })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
@@ -1433,6 +1441,7 @@ var Audits;
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
     InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
+    InspectorIssueCode2["HapticsIssue"] = "HapticsIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -4935,28 +4944,31 @@ const data = {
       context.execJs
     );
     const result = await executor.executeAction(params.code, options);
-    if ("result" in result && typeof result.result === "string") {
-      if (BLOCKED_NETWORK_ERROR_PATTERN.test(result.result)) {
-        const hint = isV2Architecture ? `${BLOCKED_NETWORK_HINT} ${NETWORK_TOOLS_HINT}` : BLOCKED_NETWORK_HINT;
-        return { ...result, result: `${result.result}
+    if (!("result" in result)) {
+      return result;
+    }
+    const output = result.result;
+    let hint;
+    if (typeof output === "string") {
+      if (BLOCKED_NETWORK_ERROR_PATTERN.test(output)) {
+        hint = isV2Architecture ? `${BLOCKED_NETWORK_HINT} ${NETWORK_TOOLS_HINT}` : BLOCKED_NETWORK_HINT;
+      } else if (ISOLATED_WORLD_REFERENCE_ERROR_PATTERN.test(output)) {
+        hint = ISOLATED_WORLD_HINT;
+      } else if (output === "undefined" && shouldHintMissingTopLevelData(params.code, Boolean(options?.approved))) {
+        hint = MISSING_TOP_LEVEL_DATA_HINT;
+      } else if (output === UNRESOLVED_REMOTE_OBJECT_ERROR) {
+        hint = UNRESOLVED_REMOTE_OBJECT_HINT;
+      } else if (isV2Architecture && output.includes(CSS_STYLE_DECLARATION_PLACEHOLDER)) {
+        hint = CSS_STYLE_DECLARATION_V2_HINT;
+      }
+    }
+    if (typeof output === "string" && output.startsWith("Error: ")) {
+      return { error: hint ? `${output}
+${hint}` : output };
+    }
+    if (hint) {
+      return { ...result, result: `${output}
 ${hint}` };
-      }
-      if (ISOLATED_WORLD_REFERENCE_ERROR_PATTERN.test(result.result)) {
-        return { ...result, result: `${result.result}
-${ISOLATED_WORLD_HINT}` };
-      }
-      if (result.result === "undefined" && shouldHintMissingTopLevelData(params.code, Boolean(options?.approved))) {
-        return { ...result, result: `${result.result}
-${MISSING_TOP_LEVEL_DATA_HINT}` };
-      }
-      if (result.result === UNRESOLVED_REMOTE_OBJECT_ERROR) {
-        return { ...result, result: `${result.result}
-${UNRESOLVED_REMOTE_OBJECT_HINT}` };
-      }
-      if (isV2Architecture && result.result.includes(CSS_STYLE_DECLARATION_PLACEHOLDER)) {
-        return { ...result, result: `${result.result}
-${CSS_STYLE_DECLARATION_V2_HINT}` };
-      }
     }
     return result;
   }
@@ -13118,14 +13130,25 @@ var SetElementStylesTool = class {
       }
       resolvedNodes.push(resolved);
     }
-    const nodeResults = [];
+    const preparedNodes = [];
     try {
       for (const resolvedNode of resolvedNodes) {
-        const nodeResult = await this.#applyStyleChangesToNode(resolvedNode, styles, context.changeManager);
-        if ("error" in nodeResult) {
-          return nodeResult;
+        const prepared = await this.#prepareStyleChangesForNode(resolvedNode, styles);
+        if ("error" in prepared) {
+          return prepared;
         }
-        nodeResults.push(nodeResult);
+        preparedNodes.push(prepared);
+      }
+      for (const prepared of preparedNodes) {
+        if (!isOriginAllowedByLock(context.getOriginLock(), prepared.resolvedNode.securityOrigin())) {
+          return { error: "Error: Node does not belong to the current origin." };
+        }
+      }
+      for (const prepared of preparedNodes) {
+        if (!isOriginAllowedByLock(context.getOriginLock(), prepared.resolvedNode.securityOrigin())) {
+          return { error: "Error: Node does not belong to the current origin." };
+        }
+        await this.#applyPreparedStyleChanges(prepared, context.changeManager);
       }
     } catch (error) {
       return {
@@ -13133,14 +13156,14 @@ var SetElementStylesTool = class {
       };
     }
     const ignored = this.#describeIgnored(
-      [...new Set(nodeResults.flatMap((r) => r.invalid))],
-      [...new Set(nodeResults.flatMap((r) => r.disallowed))]
+      [...new Set(preparedNodes.flatMap((p) => p.sanitized.invalid))],
+      [...new Set(preparedNodes.flatMap((p) => p.sanitized.disallowed))]
     );
     if (!ignored) {
       return { result: "Successfully updated styles." };
     }
     return {
-      result: `Successfully updated styles (${[...new Set(nodeResults.flatMap((r) => Object.keys(r.styles)))].join(", ")}). ${ignored}`
+      result: `Successfully updated styles (${[...new Set(preparedNodes.flatMap((p) => Object.keys(p.sanitized.styles)))].join(", ")}). ${ignored}`
     };
   }
   #describeIgnored(invalid, disallowed) {
@@ -13156,10 +13179,10 @@ var SetElementStylesTool = class {
     return sentences.join(" ");
   }
   /**
-   * Applies style changes to a single resolved DOMNode using the same steps as
-   * `setElementStyles` (`injected.ts`) and `ExtensionScope#bindingCalled`.
+   * Resolves the target frame, selector, and sanitized CSS declarations for a
+   * single DOMNode without mutating the page.
    */
-  async #applyStyleChangesToNode(resolvedNode, styles, changeManager) {
+  async #prepareStyleChangesForNode(resolvedNode, styles) {
     const domModel = resolvedNode.domModel();
     const cssModel = domModel.cssModel();
     const frameId = resolvedNode.frameId() ?? domModel.target().model(SDK28.ResourceTreeModel.ResourceTreeModel)?.mainFrame?.id;
@@ -13173,12 +13196,20 @@ var SetElementStylesTool = class {
     }
     const selector = ExtensionScope.getSelectorForElement(resolvedNode, matchedStyles);
     const sanitized = await sanitizeStyleChanges(selector, styles);
-    const sanitizedStyles = sanitized.styles;
-    if (Object.keys(sanitizedStyles).length === 0) {
+    if (Object.keys(sanitized.styles).length === 0) {
       return {
         error: "Error: No styles were applied. " + this.#describeIgnored(sanitized.invalid, sanitized.disallowed)
       };
     }
+    return { resolvedNode, cssModel, frameId, selector, sanitized };
+  }
+  /**
+   * Applies validated style changes to a single DOMNode using the same steps as
+   * `setElementStyles` (`injected.ts`) and `ExtensionScope#bindingCalled`.
+   */
+  async #applyPreparedStyleChanges(prepared, changeManager) {
+    const { resolvedNode, cssModel, frameId, selector, sanitized } = prepared;
+    const sanitizedStyles = sanitized.styles;
     const existingClasses = (resolvedNode.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
     let className = existingClasses.find((cls) => cls.startsWith(`${AI_ASSISTANCE_CSS_CLASS_NAME}-`));
     if (!className) {
@@ -13210,7 +13241,6 @@ var SetElementStylesTool = class {
         }
       }
     }
-    return sanitized;
   }
 };
 

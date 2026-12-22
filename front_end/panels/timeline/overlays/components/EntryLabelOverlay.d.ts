@@ -2,6 +2,13 @@ import '../../../../ui/kit/kit.js';
 import '../../../../ui/components/tooltips/tooltips.js';
 import '../../../../ui/components/spinners/spinners.js';
 import * as AiAssistanceModels from '../../../../models/ai_assistance/ai_assistance.js';
+export declare const enum AIButtonState {
+    ENABLED = "enabled",
+    DISABLED = "disabled",
+    HIDDEN = "hidden",
+    GENERATION_FAILED = "generation_failed",
+    GENERATING_LABEL = "generating_label"
+}
 export declare class EntryLabelRemoveEvent extends Event {
     static readonly eventName = "entrylabelremoveevent";
     constructor();

@@ -33,7 +33,6 @@ export declare class TargetManager extends Common.ObjectWrapper.ObjectWrapper<Ev
     }): TargetManager;
     static removeInstance(): void;
     [Symbol.dispose](): void;
-    dispose(): void;
     onInspectedURLChange(target: Target): void;
     onNameChange(target: Target): void;
     suspendAllTargets(reason?: string): Promise<void>;

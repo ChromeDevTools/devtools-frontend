@@ -9,27 +9,27 @@ export default `/*
  * found in the LICENSE file.
  */
 
-:host {
+@scope to (devtools-widget > *) {
   .background-bar-container {
-    /* Dont need the bars in 3p table */
+    /* Don't need the bars in 3p table. */
     display: none;
   }
 
-   .timeline-tree-view devtools-toolbar {
+  :scope.timeline-tree-view devtools-toolbar {
     border: 0;
-   }
+  }
 
-  .timeline-tree-view .data-grid .odd {
+  :scope.timeline-tree-view .data-grid .odd {
     background: none;
   }
 
-  .timeline-tree-view .data-grid {
+  :scope.timeline-tree-view .data-grid {
     border-width: 0 !important; /* stylelint-disable-line declaration-no-important */
 
     th {
       background-color: var(--sys-color-cdt-base-container);
       font-weight: var(--ref-typeface-weight-medium);
-      /* Center to give some gap against sorting triangle */
+      /* Center to give some gap against sorting triangle. */
       text-align: center;
 
       &.site-column {
@@ -41,7 +41,7 @@ export default `/*
     tr .site-column {
       border-left: none;
       border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-      /* Don't let devtools-button size mess with things */
+      /* Don't let devtools-button size mess with things. */
       contain: strict;
       padding: 0;
       line-height: var(--sys-typescale-body3-line-height);
@@ -66,7 +66,7 @@ export default `/*
 
     tr.revealed:hover,
     tr.selected {
-     devtools-button {
+      devtools-button {
         visibility: visible;
       }
     }
@@ -85,15 +85,16 @@ export default `/*
     }
   }
 
-  .widget.vbox.timeline-tree-view {
-    /* See column width comments in populateColumns() */
+  :scope.widget.vbox.timeline-tree-view {
+    /* See column width comments in populateColumns(). */
     max-width: min(100%, var(--sys-size-35));
-    min-width: var(--sys-size-31); /* Lower than this, there's not enough room for the entity name */
+    /* Lower than this, there's not enough room for the entity name. */
+    min-width: var(--sys-size-31);
     padding: 0 0 0 var(--sys-size-6);
 
     &.is-in-ai-widget {
       /* Displayed below the summary in AI Assistance, so no left
-       * padding required */
+       * padding required. */
       padding-left: 0;
       padding-top: var(--sys-size-4);
 
@@ -104,8 +105,8 @@ export default `/*
     }
   }
 
-  .has-max-rows {
-    /* Header row plus --max-rows body rows, each matching tr { height: var(--sys-size-10) } */
+  :scope.has-max-rows {
+    /* Header row plus --max-rows body rows, each matching tr { height: var(--sys-size-10) }. */
     max-height: calc((var(--max-rows) + 1) * var(--sys-size-10));
 
     .data-grid .data-container {
@@ -118,8 +119,8 @@ export default `/*
   }
 
   /* While timeline treeview name-container uses flexbox to layout, it's overkill for this table's purposes.
-     By not using it, we can benefit from text-overflow:ellipsis applying correctly to names and entity-badges */
- .timeline-tree-view .data-grid .name-container {
+     By not using it, we can benefit from text-overflow:ellipsis applying correctly to names and entity-badges. */
+  :scope.timeline-tree-view .data-grid .name-container {
     display: block;
     padding-left: var(--sys-size-2);
 
@@ -142,11 +143,11 @@ export default `/*
       font-size: var(--sys-typescale-body5-size);
       display: inline-block;
     }
- }
-}
+  }
 
-.empty-table {
-  display: none;
+  :scope.timeline-tree-view.empty-table {
+    display: none;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve('./thirdPartyTreeView.css')} */`;

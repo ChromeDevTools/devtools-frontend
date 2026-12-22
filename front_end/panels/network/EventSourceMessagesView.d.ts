@@ -7,7 +7,7 @@ export interface ViewInput {
     filterSetting: Common.Settings.Setting<string>;
     onClear: () => void;
     onFilterChanged: (event: Event) => void;
-    onRowContextMenu: (message: SDK.NetworkRequest.EventSourceMessage, event: MouseEvent) => void;
+    onRowContextMenu: (message: SDK.NetworkRequest.EventSourceMessage, contextMenu: UI.ContextMenu.ContextMenu) => void;
 }
 export type View = (input: ViewInput, output: unknown, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;

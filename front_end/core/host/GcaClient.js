@@ -6,9 +6,13 @@ import { debugLog, } from './AidaClientTypes.js';
 import { aidaCompletionRequestToGcaRequest, aidaDoConversationRequestToGcaRequest, aidaEventToGcaTelemetryRequest, aidaGenerateCodeRequestToGcaRequest, gcaResponseToAidaCompletionResponse, gcaResponseToAidaGenerateCodeResponse, } from './AidaGcaTranslation.js';
 import * as DispatchHttpRequestClient from './DispatchHttpRequestClient.js';
 const SERVICE_NAME = 'gcaService';
-const OPT_OUT_DATA_COLLECTION_HEADER = {
-    'User-Agent': 'Chrome (aidev_client; datacollection_opt_in=false)',
-};
+// Structured User-Agent tokens defined by go/aidevt-user-agent#format-specification.
+// `aidev_client` opts the header into structured parsing on AICode/GCA backends.
+const USER_AGENT_CLIENT_TOKEN = 'aidev_client';
+// Disables server-side payload logging for the request immediately. When logging
+// is allowed, omit this directive (do not send `true`) so GCA runs its standard
+// eligibility and preference checks.
+const DATA_COLLECTION_OPT_OUT_DIRECTIVE = 'datacollection_opt_in=false';
 const ENDPOINTS = {
     CONTENT: '/v1beta:generateContent',
     SEND_TELEMETRY: '/v1beta:sendTelemetry',
@@ -18,10 +22,12 @@ export class GcaClient {
     enabled() {
         return Root.Runtime.hostConfig.devToolsUseGcaApi?.enabled;
     }
-    #getHeaders(disableUserContentLogging) {
-        // Only send the User-Agent override when logging is disabled; otherwise omit it so
-        // GCA runs its own server-side eligibility and preference checks.
-        return disableUserContentLogging ? OPT_OUT_DATA_COLLECTION_HEADER : undefined;
+    #getHeaders({ allowUserContentLogging }) {
+        const version = Root.Runtime.getChromeVersion();
+        const product = version ? `Chrome/${version}` : 'Chrome';
+        const directives = allowUserContentLogging ? [USER_AGENT_CLIENT_TOKEN] :
+            [USER_AGENT_CLIENT_TOKEN, DATA_COLLECTION_OPT_OUT_DIRECTIVE];
+        return { 'User-Agent': `${product} (${directives.join('; ')})` };
     }
     async conversationRequest(request, streamId, options) {
         try {
@@ -31,7 +37,7 @@ export class GcaClient {
                 path: ENDPOINTS.STREAM_CONTENT,
                 method: 'POST',
                 body: JSON.stringify(gcaRequest),
-                headers: this.#getHeaders(request.metadata.disable_user_content_logging),
+                headers: this.#getHeaders({ allowUserContentLogging: !request.metadata.disable_user_content_logging }),
                 streamId,
             }, options);
             debugLog('GCA conversation request succeeded:', JSON.stringify(request), JSON.stringify(response));
@@ -48,7 +54,7 @@ export class GcaClient {
             path: ENDPOINTS.SEND_TELEMETRY,
             method: 'POST',
             body: JSON.stringify(gcaEvent),
-            headers: this.#getHeaders(clientEvent.disable_user_content_logging),
+            headers: this.#getHeaders({ allowUserContentLogging: !clientEvent.disable_user_content_logging }),
         });
         return response.then(result => {
             debugLog('GCA register event succeeded:', JSON.stringify(gcaEvent), JSON.stringify(result));
@@ -60,12 +66,12 @@ export class GcaClient {
     }
     async completeCode(request) {
         const gcaRequest = aidaCompletionRequestToGcaRequest(request);
-        const result = await this.#requestContent(gcaRequest, this.#getHeaders(request.metadata.disable_user_content_logging));
+        const result = await this.#requestContent(gcaRequest, this.#getHeaders({ allowUserContentLogging: !request.metadata.disable_user_content_logging }));
         return gcaResponseToAidaCompletionResponse(result);
     }
     async generateCode(request, options) {
         const gcaRequest = aidaGenerateCodeRequestToGcaRequest(request);
-        const result = await this.#requestContent(gcaRequest, this.#getHeaders(request.metadata.disable_user_content_logging), options);
+        const result = await this.#requestContent(gcaRequest, this.#getHeaders({ allowUserContentLogging: !request.metadata.disable_user_content_logging }), options);
         return gcaResponseToAidaGenerateCodeResponse(result);
     }
     async #requestContent(request, headers, options) {

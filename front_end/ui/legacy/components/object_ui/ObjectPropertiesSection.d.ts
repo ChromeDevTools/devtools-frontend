@@ -1,4 +1,5 @@
 import '../../../components/highlighting/highlighting.js';
+import '../../../kit/kit.js';
 import * as Common from '../../../../core/common/common.js';
 import * as SDK from '../../../../core/sdk/sdk.js';
 import * as TextUtils from '../../../../core/text_utils/text_utils.js';
@@ -50,6 +51,7 @@ export declare abstract class ObjectTreeNodeBase extends Common.ObjectWrapper.Ob
     get propertiesMode(): ObjectPropertiesMode;
     get search(): UI.TreeOutline.TreeSearch<ObjectTreeNodeBase> | undefined;
     get includeNullOrUndefinedValues(): boolean;
+    get hasActiveRegexFilter(): boolean;
     set includeNullOrUndefinedValues(value: boolean);
     get canExpandRecursively(): boolean;
     get sortPropertiesAlphabetically(): boolean;
@@ -99,6 +101,7 @@ export declare class ObjectTree extends ObjectTreeNodeBase {
 export declare const AUTO_EXPAND_ROW_BUDGET = 30;
 export declare const AUTO_EXPAND_MAX_DEPTH = 4;
 export declare const MAX_SEARCH_NODES = 10000;
+export declare const INLINE_FILTER_KEY_THRESHOLD = 15;
 /**
  * Returns true only for plain JS Objects and Arrays whose own data properties
  * can be inspected via Runtime.getProperties without running proxy traps,
@@ -173,6 +176,8 @@ export declare class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
     set showOverflow(val: boolean);
     get autoExpandSingleChildChain(): boolean;
     set autoExpandSingleChildChain(val: boolean);
+    get enableInlineFilter(): boolean;
+    set enableInlineFilter(val: boolean);
     onExpand: (expanded: boolean, recursively?: boolean) => void;
     performUpdate(): void;
     onDetach(): void;
@@ -191,6 +196,21 @@ export interface ContextMenuHandlers {
     onShowAllToggled: (node: ObjectTreeNodeBase) => void;
 }
 export declare function populateObjectTreeContextMenu(contextMenu: UI.ContextMenu.ContextMenu, objectOrProperty: ObjectTree | ObjectTreeNode, handlers: ContextMenuHandlers): void;
+interface ObjectPropertiesFilterViewInput {
+    query: string;
+    onQueryChanged: (query: string) => void;
+}
+type ObjectPropertiesFilterView = (input: ObjectPropertiesFilterViewInput, output: undefined, target: HTMLElement) => void;
+export declare class ObjectPropertiesFilterWidget extends UI.Widget.Widget {
+    #private;
+    constructor(element?: HTMLElement, view?: ObjectPropertiesFilterView);
+    get objectTree(): ObjectTree | undefined;
+    set objectTree(val: ObjectTree | undefined);
+    wasShown(): void;
+    willHide(): void;
+    onDetach(): void;
+    performUpdate(): void;
+}
 interface ObjectTreeViewInput extends ContextMenuHandlers {
     onShowAllProperties: (node: ObjectTreeNode) => void;
     onExpand: (node: ObjectTreeNodeBase, expanded: boolean, recursively?: boolean) => void;
@@ -200,6 +220,7 @@ interface ObjectTreeViewInput extends ContextMenuHandlers {
     emptyPlaceholder?: LitTemplate;
     skipProto: boolean;
     skipGettersAndSetters: boolean;
+    showInlineFilter?: boolean;
 }
 type ObjectTreeView = (input: ObjectTreeViewInput, output: undefined, target: HTMLElement) => void;
 export declare class ObjectTreeWidget extends UI.Widget.Widget {
@@ -215,6 +236,8 @@ export declare class ObjectTreeWidget extends UI.Widget.Widget {
     set skipProto(val: boolean);
     get skipGettersAndSetters(): boolean;
     set skipGettersAndSetters(val: boolean);
+    get showInlineFilter(): boolean;
+    set showInlineFilter(val: boolean);
     get objectTree(): ObjectTree | undefined;
     set objectTree(val: ObjectTree);
     get linkifier(): Components.Linkifier.Linkifier | undefined;
@@ -235,6 +258,7 @@ interface ObjectPropertiesSectionViewInput {
     linkifier?: Components.Linkifier.Linkifier;
     skipProto: boolean;
     showOverflow: boolean;
+    enableInlineFilter?: boolean;
     onRootItemContextMenu: (menu: UI.ContextMenu.ContextMenu) => void;
     onExpand: (expanded: boolean, recursively?: boolean) => void;
 }

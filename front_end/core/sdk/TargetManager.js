@@ -111,9 +111,6 @@ export class TargetManager extends Common.ObjectWrapper.ObjectWrapper {
         this.#scopeChangeListeners.clear();
         this.#scopeTarget = null;
     }
-    dispose() {
-        this[Symbol.dispose]();
-    }
     onInspectedURLChange(target) {
         if (target !== this.#scopeTarget) {
             return;

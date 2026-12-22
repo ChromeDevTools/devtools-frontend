@@ -1414,16 +1414,21 @@ export class DOMModel extends SDKModel {
     #frameOwnerNode;
     #loadNodeAttributesTimeout;
     #searchId;
+    #searchGeneration = 0;
     #topLayerThrottler = new Common.Throttler.Throttler(100);
     #topLayerNodes = [];
-    #resourceTreeModel = null;
     constructor(target) {
         super(target);
         this.agent = target.domAgent();
         target.registerDOMDispatcher(new DOMDispatcher(this));
         this.runtimeModelInternal = target.model(RuntimeModel);
-        this.#resourceTreeModel = target.model(ResourceTreeModel);
-        this.#resourceTreeModel?.addEventListener(ResourceTreeModelEvents.DocumentOpened, this.#onDocumentOpened, this);
+        const resourceTreeModel = target.model(ResourceTreeModel);
+        if (resourceTreeModel) {
+            this.registerDisposable(resourceTreeModel.addEventListener(ResourceTreeModelEvents.DocumentOpened, this.#onDocumentOpened, this));
+        }
+        this.registerDeferred(() => {
+            this.#undoStack().dispose(this);
+        });
         if (!target.suspended()) {
             void this.agent.invoke_enable({});
         }
@@ -1439,7 +1444,8 @@ export class DOMModel extends SDKModel {
     }
     static cancelSearch(targetManager) {
         for (const domModel of targetManager.models(DOMModel)) {
-            domModel.#cancelSearch();
+            ++domModel.#searchGeneration;
+            domModel.#discardSearchResults();
         }
     }
     #scheduleMutationEvent(node) {
@@ -1830,11 +1836,21 @@ export class DOMModel extends SDKModel {
         return response.nodeIds;
     }
     async performSearch(query, includeUserAgentShadowDOM) {
+        const generation = this.#searchGeneration;
         const response = await this.agent.invoke_performSearch({ query, includeUserAgentShadowDOM });
-        if (!response.getError()) {
-            this.#searchId = response.searchId;
+        if (generation !== this.#searchGeneration) {
+            // A canceled search may finish after a new search has started.
+            if (!response.getError()) {
+                void this.agent.invoke_discardSearchResults({ searchId: response.searchId });
+            }
+            return 0;
         }
-        return response.getError() ? 0 : response.resultCount;
+        this.#discardSearchResults();
+        if (response.getError()) {
+            return 0;
+        }
+        this.#searchId = response.searchId;
+        return response.resultCount;
     }
     async searchResult(index) {
         if (!this.#searchId) {
@@ -1843,7 +1859,7 @@ export class DOMModel extends SDKModel {
         const { nodeIds } = await this.agent.invoke_getSearchResults({ searchId: this.#searchId, fromIndex: index, toIndex: index + 1 });
         return nodeIds?.length === 1 ? this.nodeForId(nodeIds[0]) : null;
     }
-    #cancelSearch() {
+    #discardSearchResults() {
         if (!this.#searchId) {
             return;
         }
@@ -1953,10 +1969,6 @@ export class DOMModel extends SDKModel {
     }
     async resumeModel() {
         await this.agent.invoke_enable({});
-    }
-    dispose() {
-        this.#resourceTreeModel?.removeEventListener(ResourceTreeModelEvents.DocumentOpened, this.#onDocumentOpened, this);
-        this.#undoStack().dispose(this);
     }
     // TODO(crbug.com/493763857): Remove fallback once all unit tests use TestUniverse.
     #undoStack() {

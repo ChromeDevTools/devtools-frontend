@@ -434,13 +434,13 @@ var aiCodeCompletionTeaser_css_default = `/*
     .ai-code-completion-teaser {
         padding-left: var(--sys-size-3);
         line-height: var(--sys-size-7);
-        pointer-events: all;
         align-items: center;
         font-style: italic;
 
         .ai-code-completion-teaser-dismiss {
             text-decoration: underline;
             cursor: pointer;
+            pointer-events: all;
 
             &:focus-visible {
                 border-radius: var(--sys-shape-corner-extra-small);

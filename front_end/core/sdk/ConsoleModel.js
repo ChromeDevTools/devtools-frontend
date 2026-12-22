@@ -55,49 +55,42 @@ export class ConsoleModel extends SDKModel {
     #errors = 0;
     #violations = 0;
     #pageLoadSequenceNumber = 0;
-    #targetListeners = new WeakMap();
     constructor(target) {
         super(target);
         this.#console = target.targetManager().getConsole();
+        this.registerDeferred(() => {
+            this.#messageByExceptionId.clear();
+        });
         const resourceTreeModel = target.model(ResourceTreeModel);
         if (!resourceTreeModel || resourceTreeModel.cachedResourcesLoaded()) {
             this.#initTarget(target);
             return;
         }
-        const eventListener = resourceTreeModel.addEventListener(ResourceTreeModelEvents.CachedResourcesLoaded, () => {
-            Common.EventTarget.removeEventListeners([eventListener]);
+        const eventListener = this.registerDisposable(resourceTreeModel.addEventListener(ResourceTreeModelEvents.CachedResourcesLoaded, () => {
+            eventListener[Symbol.dispose]();
             this.#initTarget(target);
-        });
+        }));
     }
     #initTarget(target) {
-        const eventListeners = [];
         const cpuProfilerModel = target.model(CPUProfilerModel);
         if (cpuProfilerModel) {
-            eventListeners.push(cpuProfilerModel.addEventListener("ConsoleProfileStarted" /* CPUProfilerModelEvents.CONSOLE_PROFILE_STARTED */, this.#consoleProfileStarted.bind(this, cpuProfilerModel)));
-            eventListeners.push(cpuProfilerModel.addEventListener("ConsoleProfileFinished" /* CPUProfilerModelEvents.CONSOLE_PROFILE_FINISHED */, this.#consoleProfileFinished.bind(this, cpuProfilerModel)));
+            this.registerDisposable(cpuProfilerModel.addEventListener("ConsoleProfileStarted" /* CPUProfilerModelEvents.CONSOLE_PROFILE_STARTED */, this.#consoleProfileStarted.bind(this, cpuProfilerModel)));
+            this.registerDisposable(cpuProfilerModel.addEventListener("ConsoleProfileFinished" /* CPUProfilerModelEvents.CONSOLE_PROFILE_FINISHED */, this.#consoleProfileFinished.bind(this, cpuProfilerModel)));
         }
         const resourceTreeModel = target.model(ResourceTreeModel);
         if (resourceTreeModel && target.parentTarget()?.type() !== Type.FRAME) {
-            eventListeners.push(resourceTreeModel.addEventListener(ResourceTreeModelEvents.PrimaryPageChanged, this.#primaryPageChanged, this));
+            this.registerDisposable(resourceTreeModel.addEventListener(ResourceTreeModelEvents.PrimaryPageChanged, this.#primaryPageChanged, this));
         }
         const runtimeModel = target.model(RuntimeModel);
         if (runtimeModel) {
-            eventListeners.push(runtimeModel.addEventListener(RuntimeModelEvents.ExceptionThrown, this.#exceptionThrown.bind(this, runtimeModel)));
-            eventListeners.push(runtimeModel.addEventListener(RuntimeModelEvents.ExceptionRevoked, this.#exceptionRevoked.bind(this, runtimeModel)));
-            eventListeners.push(runtimeModel.addEventListener(RuntimeModelEvents.ConsoleAPICalled, this.#consoleAPICalled.bind(this, runtimeModel)));
+            this.registerDisposable(runtimeModel.addEventListener(RuntimeModelEvents.ExceptionThrown, this.#exceptionThrown.bind(this, runtimeModel)));
+            this.registerDisposable(runtimeModel.addEventListener(RuntimeModelEvents.ExceptionRevoked, this.#exceptionRevoked.bind(this, runtimeModel)));
+            this.registerDisposable(runtimeModel.addEventListener(RuntimeModelEvents.ConsoleAPICalled, this.#consoleAPICalled.bind(this, runtimeModel)));
             if (target.parentTarget()?.type() !== Type.FRAME) {
-                eventListeners.push(runtimeModel.debuggerModel().addEventListener(DebuggerModelEvents.GlobalObjectCleared, this.#clearIfNecessary, this));
+                this.registerDisposable(runtimeModel.debuggerModel().addEventListener(DebuggerModelEvents.GlobalObjectCleared, this.#clearIfNecessary, this));
             }
-            eventListeners.push(runtimeModel.addEventListener(RuntimeModelEvents.QueryObjectRequested, this.#queryObjectRequested.bind(this, runtimeModel)));
+            this.registerDisposable(runtimeModel.addEventListener(RuntimeModelEvents.QueryObjectRequested, this.#queryObjectRequested.bind(this, runtimeModel)));
         }
-        this.#targetListeners.set(target, eventListeners);
-    }
-    targetRemoved(target) {
-        const runtimeModel = target.model(RuntimeModel);
-        if (runtimeModel) {
-            this.#messageByExceptionId.delete(runtimeModel);
-        }
-        Common.EventTarget.removeEventListeners(this.#targetListeners.get(target) || []);
     }
     async evaluateCommandInConsole(executionContext, originatingMessage, expression, useCommandLineAPI) {
         const result = await executionContext.evaluateWithSelectedFrameFallback({

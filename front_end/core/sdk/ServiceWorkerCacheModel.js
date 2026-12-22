@@ -37,13 +37,19 @@ export class ServiceWorkerCacheModel extends SDKModel {
         this.#storageAgent = target.storageAgent();
         this.#storageBucketModel = target.model(StorageBucketsModel);
         this.#console = target.targetManager().getConsole();
+        this.registerDeferred(() => {
+            for (const cache of this.#caches.values()) {
+                this.cacheRemoved(cache);
+            }
+            this.#caches.clear();
+        });
     }
     enable() {
         if (this.#enabled) {
             return;
         }
-        this.#storageBucketModel.addEventListener("BucketAdded" /* StorageBucketsModelEvents.BUCKET_ADDED */, this.storageBucketAdded, this);
-        this.#storageBucketModel.addEventListener("BucketRemoved" /* StorageBucketsModelEvents.BUCKET_REMOVED */, this.storageBucketRemoved, this);
+        this.registerDisposable(this.#storageBucketModel.addEventListener("BucketAdded" /* StorageBucketsModelEvents.BUCKET_ADDED */, this.storageBucketAdded, this));
+        this.registerDisposable(this.#storageBucketModel.addEventListener("BucketRemoved" /* StorageBucketsModelEvents.BUCKET_REMOVED */, this.storageBucketRemoved, this));
         for (const storageBucket of this.#storageBucketModel.getBuckets()) {
             this.addStorageBucket(storageBucket.bucket);
         }
@@ -94,16 +100,6 @@ export class ServiceWorkerCacheModel extends SDKModel {
     }
     caches() {
         return [...this.#caches.values()];
-    }
-    dispose() {
-        for (const cache of this.#caches.values()) {
-            this.cacheRemoved(cache);
-        }
-        this.#caches.clear();
-        if (this.#enabled) {
-            this.#storageBucketModel.removeEventListener("BucketAdded" /* StorageBucketsModelEvents.BUCKET_ADDED */, this.storageBucketAdded, this);
-            this.#storageBucketModel.removeEventListener("BucketRemoved" /* StorageBucketsModelEvents.BUCKET_REMOVED */, this.storageBucketRemoved, this);
-        }
     }
     addStorageBucket(storageBucket) {
         void this.loadCacheNames(storageBucket);

@@ -715,6 +715,7 @@ __export(CSSPropertyDocsView_exports, {
 import "../../../ui/kit/kit.js";
 import * as Common from "../../../core/common/common.js";
 import * as i18n5 from "../../../core/i18n/i18n.js";
+import * as Platform2 from "../../../core/platform/platform.js";
 import * as UI5 from "../../../ui/legacy/legacy.js";
 import { html as html5, nothing as nothing3, render as render5 } from "../../../ui/lit/lit.js";
 import * as SettingsUI from "../../../ui/settings/settings.js";
@@ -852,14 +853,56 @@ function formatBrowserList(browserNames) {
     ([name, platforms]) => platforms.length !== 1 || platforms[0] === "desktop" /* DESKTOP */ ? name : i18nString3(UIStrings3.browserOnPlatform, { PH1: name, PH2: platforms[0] })
   ));
 }
+var BASELINE_LOW_TO_HIGH_MONTHS = 30;
+function parseBaselineDate(date) {
+  const parsedDate = new Date(date.replace(/^≤/, ""));
+  return Platform2.DateUtilities.isValid(parsedDate) ? parsedDate : null;
+}
+function computeBaselineHighDate(lowDate) {
+  const parsedDate = parseBaselineDate(lowDate);
+  if (!parsedDate) {
+    return null;
+  }
+  const totalMonths = parsedDate.getUTCFullYear() * 12 + parsedDate.getUTCMonth() + BASELINE_LOW_TO_HIGH_MONTHS;
+  const highYear = Math.floor(totalMonths / 12);
+  const highMonthIndex = totalMonths % 12;
+  const daysInHighMonth = new Date(Date.UTC(highYear, highMonthIndex + 1, 0)).getUTCDate();
+  const highDay = Math.min(parsedDate.getUTCDate(), daysInHighMonth);
+  return new Date(Date.UTC(highYear, highMonthIndex, highDay));
+}
+function resolveBaseline(baseline, now = /* @__PURE__ */ new Date()) {
+  if (baseline.status === "false" /* LIMITED */) {
+    return baseline;
+  }
+  const parsedHighDate = baseline.baseline_high_date ? parseBaselineDate(baseline.baseline_high_date) : null;
+  const highDate = parsedHighDate ?? (baseline.baseline_low_date ? computeBaselineHighDate(baseline.baseline_low_date) : null);
+  if (baseline.status === "high" /* HIGH */) {
+    if (parsedHighDate || !highDate) {
+      return baseline;
+    }
+    return {
+      ...baseline,
+      baseline_high_date: highDate.toISOString().slice(0, 10)
+    };
+  }
+  if (highDate && highDate.getTime() <= now.getTime()) {
+    return {
+      ...baseline,
+      status: "high" /* HIGH */,
+      baseline_high_date: highDate.toISOString().slice(0, 10)
+    };
+  }
+  return baseline;
+}
 var formatBaselineDate = (date) => {
-  if (!date) {
+  const parsedDate = date ? parseBaselineDate(date) : null;
+  if (!parsedDate) {
     return i18nString3(UIStrings3.unknownDate);
   }
-  const parsedDate = new Date(date);
   const formatter = new Intl.DateTimeFormat(i18n5.DevToolsLocale.DevToolsLocale.instance().locale, {
     month: "long",
-    year: "numeric"
+    year: "numeric",
+    timeZone: "UTC"
   });
   return formatter.format(parsedDate);
 };
@@ -968,9 +1011,10 @@ var CSSPropertyDocsView = class extends UI5.Widget.Widget {
     if (!this.#cssProperty) {
       return;
     }
+    const cssProperty = this.#cssProperty.baseline ? { ...this.#cssProperty, baseline: resolveBaseline(this.#cssProperty.baseline) } : this.#cssProperty;
     this.#view(
       {
-        cssProperty: this.#cssProperty,
+        cssProperty,
         onDontShowChanged: this.#dontShowChanged
       },
       void 0,
@@ -1688,7 +1732,7 @@ var LinkSwatch_exports = {};
 __export(LinkSwatch_exports, {
   renderLinkSwatch: () => renderLinkSwatch
 });
-import * as Platform2 from "../../../core/platform/platform.js";
+import * as Platform3 from "../../../core/platform/platform.js";
 import * as Lit2 from "../../../ui/lit/lit.js";
 import * as VisualLogging4 from "../../../ui/visual_logging/visual_logging.js";
 
@@ -1745,7 +1789,7 @@ function renderLinkSwatch(input) {
     if (event instanceof MouseEvent && event.button !== 0) {
       return;
     }
-    if (event instanceof KeyboardEvent && event.key !== Platform2.KeyboardUtilities.ENTER_KEY && event.key !== " ") {
+    if (event instanceof KeyboardEvent && event.key !== Platform3.KeyboardUtilities.ENTER_KEY && event.key !== " ") {
       return;
     }
     input.onLinkActivate(linkText);

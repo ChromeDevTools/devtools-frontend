@@ -188,7 +188,7 @@ export class AnimationModel extends SDKModel {
             void this.agent.invoke_enable();
         }
         const resourceTreeModel = target.model(ResourceTreeModel);
-        resourceTreeModel.addEventListener(ResourceTreeModelEvents.PrimaryPageChanged, this.#reset, this);
+        this.registerDisposable(resourceTreeModel.addEventListener(ResourceTreeModelEvents.PrimaryPageChanged, this.#reset, this));
         this.#flushPendingAnimations = Common.Debouncer.debounce(() => {
             while (this.#pendingAnimations.size) {
                 this.#matchExistingGroups(this.#createGroupFromPendingAnimations());

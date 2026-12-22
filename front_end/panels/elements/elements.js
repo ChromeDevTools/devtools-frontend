@@ -350,6 +350,7 @@ var Audits;
     GenericIssueErrorType2["FormModelContextRequiredParameterMissingName"] = "FormModelContextRequiredParameterMissingName";
     GenericIssueErrorType2["FormModelContextParameterMissingName"] = "FormModelContextParameterMissingName";
     GenericIssueErrorType2["GeolocationPromptWithoutUserGesture"] = "GeolocationPromptWithoutUserGesture";
+    GenericIssueErrorType2["InterestForOnPopoverInvoker"] = "InterestForOnPopoverInvoker";
   })(GenericIssueErrorType = Audits2.GenericIssueErrorType || (Audits2.GenericIssueErrorType = {}));
   let ClientHintIssueReason;
   ((ClientHintIssueReason2) => {
@@ -546,6 +547,11 @@ var Audits;
     WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
     WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let HapticsIssueReason;
+  ((HapticsIssueReason2) => {
+    HapticsIssueReason2["PermissionsPolicyBlocked"] = "PermissionsPolicyBlocked";
+    HapticsIssueReason2["UserActivationRequired"] = "UserActivationRequired";
+  })(HapticsIssueReason = Audits2.HapticsIssueReason || (Audits2.HapticsIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
     WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
@@ -578,6 +584,8 @@ var Audits;
     BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
     BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
     BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+    BuiltInAIIssueReason2["DisabledByUserSetting"] = "DisabledByUserSetting";
+    BuiltInAIIssueReason2["ModelNotAvailable"] = "ModelNotAvailable";
   })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
@@ -614,6 +622,7 @@ var Audits;
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
     InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
+    InspectorIssueCode2["HapticsIssue"] = "HapticsIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -7782,9 +7791,13 @@ function getTooltipId(tooltipIdFactoryOrPropertyData, key2, property, shorthandN
     return void 0;
   }
   const propertyNameForCounting = shorthandName ?? property.name;
-  const ownIndex = property.ownerStyle.allProperties().indexOf(property);
-  const propertyCount = property.ownerStyle.allProperties().reduce(
-    (value5, other, index) => index < ownIndex && (other.name === property.name || other.name === propertyNameForCounting) ? value5 + 1 : value5,
+  const allProperties = property.ownerStyle.allProperties();
+  const indexInStyle = allProperties.indexOf(property);
+  if (indexInStyle === -1) {
+    return tooltipIdFactoryOrPropertyData.keyed(key2, "stale", property.index);
+  }
+  const propertyCount = allProperties.reduce(
+    (value5, other, index) => index < indexInStyle && (other.name === property.name || other.name === propertyNameForCounting) ? value5 + 1 : value5,
     0
   );
   return tooltipIdFactoryOrPropertyData.keyed(key2, propertyCount);
@@ -8282,7 +8295,9 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI10.Tree
     if (this.childCount()) {
       return;
     }
-    const longhandTooltipIdFactory = this.#styleTooltipIdFactory.subfactory("longhand", this.style.allProperties().indexOf(this.property));
+    const indexInStyle = this.style.allProperties().indexOf(this.property);
+    const ownIndex = indexInStyle !== -1 ? indexInStyle : this.property.index;
+    const longhandTooltipIdFactory = this.#styleTooltipIdFactory.subfactory("longhand", ownIndex);
     for (const property of longhandProperties) {
       const name = property.name;
       let inherited = false;
@@ -14662,7 +14677,7 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
   cssCompletions;
   selectedNodeComputedStyles;
   parentNodeComputedStyles;
-  treeElement;
+  #propertyData;
   isEditingName;
   cssVariables;
   aiCodeCompletionProvider;
@@ -14670,30 +14685,30 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
   #debouncedTriggerAiCodeCompletion = Common6.Debouncer.debounce(() => {
     void this.triggerAiCodeCompletion();
   }, TextEditor2.AiCodeCompletionProvider.AIDA_REQUEST_DEBOUNCE_TIMEOUT_MS);
-  constructor(treeElement, isEditingName, completions = []) {
+  constructor(propertyData, isEditingName, completions = []) {
     super();
     this.initialize(this.buildPropertyCompletions.bind(this), UI13.UIUtils.StyleValueDelimiters);
     const cssMetadata = SDK6.CSSMetadata.cssMetadata();
-    this.isColorAware = SDK6.CSSMetadata.cssMetadata().isColorAwareProperty(treeElement.property.name);
+    this.isColorAware = SDK6.CSSMetadata.cssMetadata().isColorAwareProperty(propertyData.property.name);
     this.cssCompletions = [];
-    const node = treeElement.node();
+    const node = propertyData.stylesContainer().node();
     if (isEditingName) {
       this.cssCompletions = cssMetadata.allProperties();
       if (node && !node.isSVGNode()) {
         this.cssCompletions = this.cssCompletions.filter((property) => !cssMetadata.isSVGProperty(property));
       }
     } else {
-      this.cssCompletions = [...completions, ...cssMetadata.getPropertyValues(treeElement.property.name)];
-      if (node && cssMetadata.isFontFamilyProperty(treeElement.property.name)) {
+      this.cssCompletions = [...completions, ...cssMetadata.getPropertyValues(propertyData.property.name)];
+      if (node && cssMetadata.isFontFamilyProperty(propertyData.property.name)) {
         const fontFamilies = node.domModel().cssModel().fontFaces().map((font) => quoteFamilyName(font.getFontFamily()));
         this.cssCompletions.unshift(...fontFamilies);
       }
     }
     this.selectedNodeComputedStyles = null;
     this.parentNodeComputedStyles = null;
-    this.treeElement = treeElement;
+    this.#propertyData = propertyData;
     this.isEditingName = isEditingName;
-    this.cssVariables = treeElement.matchedStyles().availableCSSVariables(treeElement.property.ownerStyle);
+    this.cssVariables = propertyData.matchedStyles().availableCSSVariables(propertyData.property.ownerStyle);
     if (this.cssVariables.length < 1e3) {
       this.cssVariables.sort(Platform6.StringUtilities.naturalOrderComparator);
     } else {
@@ -14701,24 +14716,20 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
     }
     if (!isEditingName) {
       this.disableDefaultSuggestionForEmptyInput();
-      if (treeElement?.valueElement) {
-        const cssValueText = treeElement.valueElement.textContent;
+      const cssValueText = propertyData.property.value;
+      if (cssValueText) {
         const cmdOrCtrl = Host4.Platform.isMac() ? "Cmd" : "Ctrl";
         const optionOrAlt = Host4.Platform.isMac() ? "Option" : "Alt";
-        if (cssValueText !== null) {
-          if (cssValueText.match(/#[\da-f]{3,6}$/i)) {
-            this.setTitle(
-              i18nString8(UIStrings8.incrementdecrementWithMousewheelOne, { PH1: cmdOrCtrl, PH2: optionOrAlt })
-            );
-          } else if (cssValueText.match(/\d+/)) {
-            this.setTitle(
-              i18nString8(UIStrings8.incrementdecrementWithMousewheelHundred, { PH1: cmdOrCtrl, PH2: optionOrAlt })
-            );
-          }
+        if (cssValueText.match(/#[\da-f]{3,6}$/i)) {
+          this.setTitle(i18nString8(UIStrings8.incrementdecrementWithMousewheelOne, { PH1: cmdOrCtrl, PH2: optionOrAlt }));
+        } else if (cssValueText.match(/\d+/)) {
+          this.setTitle(
+            i18nString8(UIStrings8.incrementdecrementWithMousewheelHundred, { PH1: cmdOrCtrl, PH2: optionOrAlt })
+          );
         }
       }
     }
-    const stylesContainer = this.treeElement.stylesContainer();
+    const stylesContainer = this.#propertyData.stylesContainer();
     if (stylesContainer instanceof StylesSidebarPane) {
       this.aiCodeCompletionProvider = stylesContainer.aiCodeCompletionProvider;
       if (this.aiCodeCompletionProvider) {
@@ -14734,7 +14745,7 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
       case "ArrowDown":
       case "PageUp":
       case "PageDown":
-        if (this.aiCodeCompletionProvider && this.treeElement.section().activeAiSuggestion) {
+        if (this.aiCodeCompletionProvider && this.#propertyData.section().activeAiSuggestion) {
           this.setAiAutoCompletion(null);
         }
         if (!this.isSuggestBoxVisible() && this.handleNameOrValueUpDown(keyboardEvent)) {
@@ -14800,7 +14811,7 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
     super.detach();
   }
   #handleEscape(keyboardEvent) {
-    if (!this.aiCodeCompletionProvider || !this.treeElement.section().activeAiSuggestion) {
+    if (!this.aiCodeCompletionProvider || !this.#propertyData.section().activeAiSuggestion) {
       return false;
     }
     keyboardEvent.preventDefault();
@@ -14814,22 +14825,17 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
   }
   handleNameOrValueUpDown(event) {
     function finishHandler(_originalValue, _replacementString) {
-      if (this.treeElement.nameElement && this.treeElement.valueElement) {
-        void this.treeElement.applyStyleText(
-          this.treeElement.nameElement.textContent + ": " + this.treeElement.valueElement.textContent,
-          false
-        );
-      }
+      void this.#propertyData.applyStyleText(`${this.#propertyData.property.name}: ${this.text()}`, false);
     }
     function customNumberHandler(prefix, number, suffix) {
-      if (number !== 0 && !suffix.length && SDK6.CSSMetadata.cssMetadata().isLengthProperty(this.treeElement.property.name) && !this.treeElement.property.value.toLowerCase().startsWith("calc(")) {
+      if (number !== 0 && !suffix.length && SDK6.CSSMetadata.cssMetadata().isLengthProperty(this.#propertyData.property.name) && !this.#propertyData.property.value.toLowerCase().startsWith("calc(")) {
         suffix = "px";
       }
       return prefix + number + suffix;
     }
-    if (!this.isEditingName && this.treeElement.valueElement && UI13.UIUtils.handleElementValueModifications(
+    if (!this.isEditingName && UI13.UIUtils.handleElementValueModifications(
       event,
-      this.treeElement.valueElement,
+      this.element(),
       finishHandler.bind(this),
       this.isValueSuggestion.bind(this),
       customNumberHandler.bind(this)
@@ -14888,7 +14894,7 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
         });
       }
     }
-    const node = this.treeElement.node();
+    const node = this.#propertyData.stylesContainer().node();
     if (this.isEditingName && node) {
       const nameValuePresets = SDK6.CSSMetadata.cssMetadata().nameValuePresets(node.isSVGNode());
       nameValuePresets.forEach((preset) => filterCompletions.call(
@@ -14927,7 +14933,7 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
         result.text += ")";
         continue;
       }
-      const valuePreset = SDK6.CSSMetadata.cssMetadata().getValuePreset(this.treeElement.name, result.text);
+      const valuePreset = SDK6.CSSMetadata.cssMetadata().getValuePreset(this.#propertyData.property.name, result.text);
       if (!this.isEditingName && valuePreset) {
         result.title = result.text;
         result.text = valuePreset.text;
@@ -14947,7 +14953,7 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
     for (const result of results) {
       await ensureComputedStyles();
       const iconInfo = ElementsComponents4.CSSPropertyIconResolver.findIcon(
-        this.isEditingName ? result.text : `${this.treeElement.property.name}: ${result.text}`,
+        this.isEditingName ? result.text : `${this.#propertyData.property.name}: ${result.text}`,
         this.selectedNodeComputedStyles,
         this.parentNodeComputedStyles
       );
@@ -14976,7 +14982,7 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
         isCSSVariableColor: false
       };
       if (variable) {
-        const computedValue = this.treeElement.matchedStyles().computeCSSVariable(this.treeElement.property.ownerStyle, completion);
+        const computedValue = this.#propertyData.matchedStyles().computeCSSVariable(this.#propertyData.property.ownerStyle, completion);
         if (computedValue) {
           const color = Common6.Color.parse(computedValue.value);
           if (color) {
@@ -15001,7 +15007,7 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
     }
   }
   #updateAiCodeSuggestion() {
-    const activeAiSuggestion = this.treeElement.section().activeAiSuggestion;
+    const activeAiSuggestion = this.#propertyData.section().activeAiSuggestion;
     if (!activeAiSuggestion) {
       return;
     }
@@ -15037,7 +15043,7 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
     if (range.endOffset < userInput.length) {
       return;
     }
-    const cssModel = this.treeElement.stylesContainer().cssModel();
+    const cssModel = this.#propertyData.stylesContainer().cssModel();
     if (!cssModel) {
       return;
     }
@@ -15045,13 +15051,13 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
       userInput,
       range.endOffset,
       this.isEditingName,
-      this.treeElement.property,
+      this.#propertyData.property,
       cssModel
     );
   }
   setAiAutoCompletion(args) {
     if (!args) {
-      this.treeElement.section().activeAiSuggestion = void 0;
+      this.#propertyData.section().activeAiSuggestion = void 0;
       this.activeAiSuggestionInfo = void 0;
       this.applySuggestion(null);
       return;
@@ -15061,17 +15067,17 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
     }
     const properties = this.#getAiSuggestedProperties(args.text);
     if (properties.length === 0) {
-      this.treeElement.section().activeAiSuggestion = void 0;
+      this.#propertyData.section().activeAiSuggestion = void 0;
       this.activeAiSuggestionInfo = void 0;
       return;
     }
     const styleText = properties.map((p) => `${p.name}: ${p.value};`).join(" ");
-    this.treeElement.section().activeAiSuggestion = {
+    this.#propertyData.section().activeAiSuggestion = {
       text: styleText,
       properties,
       cursorPosition: args.from,
       clearCachedRequest: args.clearCachedRequest,
-      cssProperty: this.treeElement.property
+      cssProperty: this.#propertyData.property
     };
     this.activeAiSuggestionInfo = { citations: args.citations, rpcGlobalId: args.rpcGlobalId, sampleId: args.sampleId };
     const latency = performance.now() - args.startTime;
@@ -15134,7 +15140,7 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
     if (this.isSuggestBoxVisible() || this.currentSuggestion()) {
       this.acceptAutoComplete();
       const textAfterAccept = this.text();
-      if (!this.treeElement.section().activeAiSuggestion?.properties.length) {
+      if (!this.#propertyData.section().activeAiSuggestion?.properties.length) {
         this.setAiAutoCompletion(null);
         return false;
       }
@@ -15149,15 +15155,15 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
       }
       return true;
     }
-    if (!this.treeElement.section().activeAiSuggestion) {
+    if (!this.#propertyData.section().activeAiSuggestion) {
       return false;
     }
     void this.commitAiSuggestion();
     return true;
   }
   async commitAiSuggestion() {
-    const suggestionText = this.treeElement.section().activeAiSuggestion?.text;
-    await this.treeElement.section().commitActiveAiSuggestion();
+    const suggestionText = this.#propertyData.section().activeAiSuggestion?.text;
+    await this.#propertyData.section().commitActiveAiSuggestion();
     if (this.activeAiSuggestionInfo) {
       this.aiCodeCompletionProvider?.onSuggestionAccepted(
         this.activeAiSuggestionInfo.citations,
@@ -15171,7 +15177,7 @@ var CSSPropertyPrompt = class extends UI13.TextPrompt.TextPrompt {
     this.setAiAutoCompletion(null);
   }
   #getAiSuggestionForCurrentPrompt() {
-    const suggestionForCurrentElement = this.treeElement.section().activeAiSuggestion?.properties[0];
+    const suggestionForCurrentElement = this.#propertyData.section().activeAiSuggestion?.properties[0];
     if (!suggestionForCurrentElement) {
       return;
     }
@@ -18309,7 +18315,10 @@ var ElementStatePaneWidget_exports = {};
 __export(ElementStatePaneWidget_exports, {
   ButtonProvider: () => ButtonProvider3,
   DEFAULT_VIEW: () => DEFAULT_VIEW11,
-  ElementStatePaneWidget: () => ElementStatePaneWidget
+  ElementStatePaneWidget: () => ElementStatePaneWidget,
+  HOVER_TOGGLE_DEFAULT_VIEW: () => HOVER_TOGGLE_DEFAULT_VIEW,
+  HoverToggleButtonProvider: () => HoverToggleButtonProvider,
+  HoverToggleWidget: () => HoverToggleWidget
 });
 import * as Common10 from "../../core/common/common.js";
 import * as i18n26 from "../../core/i18n/i18n.js";
@@ -18390,6 +18399,10 @@ var UIStrings13 = {
    * opens a tool that toggles the various states of the selected element on/off.
    */
   toggleElementState: "Toggle element state",
+  /**
+   * @description Tooltip text and accessible label for the toolbar button in the Styles tab of the Elements panel that directly toggles the forced `:hover` CSS pseudo-class on the selected element.
+   */
+  toggleHoverState: "Toggle `:hover` state",
   /**
    * @description The name of a checkbox setting in the force element state section of the Styles tab in the Elements panel. This setting
    * emulates/pretends that the webpage is focused.
@@ -18723,6 +18736,98 @@ var ButtonProvider3 = class _ButtonProvider {
   }
   item() {
     return this.#button;
+  }
+};
+var HOVER_TOGGLE_DEFAULT_VIEW = (input, _output, target) => {
+  render13(html19`
+    <devtools-button
+      .variant=${input.toggled ? Buttons2.Button.Variant.TONAL : Buttons2.Button.Variant.OUTLINED}
+      .size=${Buttons2.Button.Size.SMALL}
+      .reducedFocusRing=${true}
+      .toggled=${input.toggled}
+      .toggleOnClick=${false}
+      .disabled=${!input.enabled}
+      .title=${i18nString13(UIStrings13.toggleHoverState)}
+      .accessibleLabel=${i18nString13(UIStrings13.toggleHoverState)}
+      jslog=${VisualLogging12.toggle("toggle-hover-state").track({ click: true })}
+      @click=${input.onToggle}>${i18n26.i18n.lockedString(":hover")}</devtools-button>
+  `, target, { container: { classes: ["flex-none"] } });
+};
+var HoverToggleWidget = class extends UI18.Widget.Widget {
+  #view;
+  #cssModel = null;
+  constructor(element, view = HOVER_TOGGLE_DEFAULT_VIEW) {
+    super(element);
+    this.#view = view;
+  }
+  wasShown() {
+    super.wasShown();
+    UI18.Context.Context.instance().addFlavorChangeListener(SDK12.DOMModel.DOMNode, this.requestUpdate, this);
+    this.requestUpdate();
+  }
+  willHide() {
+    super.willHide();
+    UI18.Context.Context.instance().removeFlavorChangeListener(SDK12.DOMModel.DOMNode, this.requestUpdate, this);
+    this.#updateModel(null);
+  }
+  #selectedElementNode() {
+    const node = UI18.Context.Context.instance().flavor(SDK12.DOMModel.DOMNode);
+    return node ? node.enclosingElementOrSelf() : null;
+  }
+  #updateModel(cssModel) {
+    if (this.#cssModel === cssModel) {
+      return;
+    }
+    if (this.#cssModel) {
+      this.#cssModel.removeEventListener(SDK12.CSSModel.Events.PseudoStateForced, this.requestUpdate, this);
+    }
+    this.#cssModel = cssModel;
+    if (this.#cssModel) {
+      this.#cssModel.addEventListener(SDK12.CSSModel.Events.PseudoStateForced, this.requestUpdate, this);
+    }
+  }
+  #onToggle() {
+    const node = this.#selectedElementNode();
+    if (!node || node.pseudoType()) {
+      return;
+    }
+    const cssModel = node.domModel().cssModel();
+    const isHoverForced = Boolean(cssModel.pseudoState(node)?.includes("hover"));
+    cssModel.forcePseudoState(node, "hover", !isHoverForced);
+  }
+  performUpdate() {
+    const node = this.#selectedElementNode();
+    this.#updateModel(node ? node.domModel().cssModel() : null);
+    const enabled = Boolean(node && !node.pseudoType());
+    const toggled = Boolean(enabled && node?.domModel().cssModel().pseudoState(node)?.includes("hover"));
+    this.#view(
+      {
+        enabled,
+        toggled,
+        onToggle: this.#onToggle.bind(this)
+      },
+      void 0,
+      this.contentElement
+    );
+  }
+};
+var hoverToggleButtonProviderInstance;
+var HoverToggleButtonProvider = class _HoverToggleButtonProvider {
+  #toolbarItem;
+  constructor() {
+    const widgetElement = document.createElement("devtools-widget");
+    new HoverToggleWidget(widgetElement);
+    this.#toolbarItem = new UI18.Toolbar.ToolbarItem(widgetElement);
+  }
+  static instance(opts = { forceNew: null }) {
+    const { forceNew } = opts;
+    if (!hoverToggleButtonProviderInstance || forceNew) {
+      hoverToggleButtonProviderInstance = new _HoverToggleButtonProvider();
+    }
+    return hoverToggleButtonProviderInstance;
+  }
+  item() {
+    return this.#toolbarItem;
   }
 };
 

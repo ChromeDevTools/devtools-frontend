@@ -8138,14 +8138,6 @@ var NativeFunctions = [
     signatures: [["text"]]
   },
   {
-    name: "fillTextCluster",
-    signatures: [["textCluster", "x", "y", "?options"]]
-  },
-  {
-    name: "strokeTextCluster",
-    signatures: [["textCluster", "x", "y", "?options"]]
-  },
-  {
     name: "fillGlyphRun",
     signatures: [["glyphRun", "x", "y"]]
   },
@@ -8196,10 +8188,6 @@ var NativeFunctions = [
   {
     name: "setExpires",
     signatures: [["expires"]]
-  },
-  {
-    name: "browsingTopics",
-    signatures: [["?options"]]
   },
   {
     name: "MediaStreamTrackGenerator",
@@ -8426,11 +8414,11 @@ var NativeFunctions = [
     signatures: [["?ns"]]
   },
   {
-    name: "markConditional",
+    name: "markAnnotation",
     signatures: [["markName"]]
   },
   {
-    name: "measureConditional",
+    name: "measureAnnotation",
     signatures: [["measureName", "?startMark", "?endMark"]]
   },
   {
@@ -8796,22 +8784,6 @@ var NativeFunctions = [
   {
     name: "positionToAdvance",
     signatures: [["position"]]
-  },
-  {
-    name: "getIndexFromOffset",
-    signatures: [["x"]]
-  },
-  {
-    name: "getSelectionRects",
-    signatures: [["start", "end"]]
-  },
-  {
-    name: "getActualBoundingBox",
-    signatures: [["start", "end"]]
-  },
-  {
-    name: "getTextClusters",
-    signatures: [["?options"], ["start", "end", "?options"]]
   },
   {
     name: "Highlight",

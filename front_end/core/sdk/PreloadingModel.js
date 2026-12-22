@@ -27,12 +27,10 @@ export class PreloadingModel extends SDKModel {
         if (targetInfo?.subtype === 'prerender') {
             this.#lastPrimaryPageModel = target.targetManager().primaryPageTarget()?.model(PreloadingModel) || null;
         }
-        target.targetManager().addModelListener(ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged, this.#onPrimaryPageChanged, this);
-    }
-    dispose() {
-        super.dispose();
-        this.target().targetManager().removeModelListener(ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged, this.#onPrimaryPageChanged, this);
-        void this.#agent.invoke_disable();
+        this.registerDeferred(() => {
+            void this.#agent.invoke_disable();
+        });
+        this.registerDisposable(target.targetManager().addModelListener(ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged, this.#onPrimaryPageChanged, this));
     }
     reset() {
         this.#documents.clear();

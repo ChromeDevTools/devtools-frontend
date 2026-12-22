@@ -27,6 +27,7 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 import '../../../components/highlighting/highlighting.js';
+import '../../../kit/kit.js';
 import * as Common from '../../../../core/common/common.js';
 import * as Host from '../../../../core/host/host.js';
 import * as i18n from '../../../../core/i18n/i18n.js';
@@ -107,6 +108,14 @@ const UIStrings = {
      * @description Context menu item to copy the property path of an object property to the clipboard.
      */
     copyPropertyPath: 'Copy property path',
+    /**
+     * @description Placeholder and accessible label for the inline filter input shown on expanded objects with many keys.
+     */
+    filterProperties: 'Filter properties',
+    /**
+     * @description Message shown when the inline object property filter matches no properties.
+     */
+    noMatchingProperties: 'No matching properties',
     /**
      * @description Placeholder text shown when a string property is too large to display in a text editor.
      */
@@ -484,6 +493,9 @@ export class ObjectTreeNodeBase extends Common.ObjectWrapper.ObjectWrapper {
     get includeNullOrUndefinedValues() {
         return this.filter?.includeNullOrUndefinedValues ?? true;
     }
+    get hasActiveRegexFilter() {
+        return Boolean(this.filter?.regex);
+    }
     set includeNullOrUndefinedValues(value) {
         this.setFilter({ includeNullOrUndefinedValues: value, regex: this.filter?.regex ?? null });
     }
@@ -535,10 +547,16 @@ export class ObjectTreeNodeBase extends Common.ObjectWrapper.ObjectWrapper {
         }
     }
     setFilter(filter) {
-        this.#walk().forEach(c => {
-            c.filter = filter;
-            c.dispatchEventToListeners("filter-changed" /* ObjectTreeNodeBase.Events.FILTER_CHANGED */);
-        });
+        const applyFilter = (node) => {
+            for (const c of node.#walk()) {
+                c.filter = filter;
+                c.dispatchEventToListeners("filter-changed" /* ObjectTreeNodeBase.Events.FILTER_CHANGED */);
+                for (const accessor of c.children?.accessors ?? []) {
+                    applyFilter(accessor);
+                }
+            }
+        };
+        applyFilter(this);
     }
     removeChildren() {
         this.#children = undefined;
@@ -577,6 +595,7 @@ export class ObjectTreeNodeBase extends Common.ObjectWrapper.ObjectWrapper {
             this.#populatePromise = this.populateChildrenIfNeededImpl()
                 .then(children => {
                 this.#children = children;
+                this.dispatchEventToListeners("children-changed" /* ObjectTreeNodeBase.Events.CHILDREN_CHANGED */);
                 return children;
             })
                 .finally(() => {
@@ -699,6 +718,7 @@ export class ObjectTree extends ObjectTreeNodeBase {
 export const AUTO_EXPAND_ROW_BUDGET = 30;
 export const AUTO_EXPAND_MAX_DEPTH = 4;
 export const MAX_SEARCH_NODES = 10000;
+export const INLINE_FILTER_KEY_THRESHOLD = 15;
 /**
  * Returns true only for plain JS Objects and Arrays whose own data properties
  * can be inspected via Runtime.getProperties without running proxy traps,
@@ -1272,6 +1292,7 @@ export class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
     #linkifier;
     #showOverflow = true;
     #autoExpandSingleChildChain = false;
+    #enableInlineFilter = false;
     #expandGeneration = 0;
     onTreeResized;
     #view = OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW;
@@ -1373,6 +1394,16 @@ export class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
     set autoExpandSingleChildChain(val) {
         this.#autoExpandSingleChildChain = val;
     }
+    get enableInlineFilter() {
+        return this.#enableInlineFilter;
+    }
+    set enableInlineFilter(val) {
+        if (val === this.#enableInlineFilter) {
+            return;
+        }
+        this.#enableInlineFilter = val;
+        this.requestUpdate();
+    }
     onExpand = (expanded, recursively = false) => {
         if (!this.#root) {
             return;
@@ -1407,6 +1438,7 @@ export class ObjectPropertiesSectionWidget extends UI.Widget.Widget {
             linkifier: this.#linkifier,
             skipProto: this.#skipProto,
             showOverflow: this.#showOverflow,
+            enableInlineFilter: this.#enableInlineFilter,
             onRootItemContextMenu: this.onRootItemContextMenu,
             onExpand: this.onExpand,
         }, undefined, this.contentElement);
@@ -1488,6 +1520,93 @@ export function populateObjectTreeContextMenu(contextMenu, objectOrProperty, han
     }
     contextMenu.viewSection().appendCheckboxItem(i18nString(UIStrings.showAll), () => handlers.onShowAllToggled(root), { checked: objectOrProperty.includeNullOrUndefinedValues, jslogContext: 'show-all' });
 }
+const OBJECT_PROPERTIES_FILTER_DEFAULT_VIEW = (input, _output, target) => {
+    // clang-format off
+    render(html `<style>@scope to (devtools-widget > *) { ${objectPropertiesSectionStyles} }</style><devtools-toolbar
+      class="object-properties-filter-toolbar"
+      role="presentation"
+      @click=${(event) => event.stopPropagation()}
+      @mousedown=${(event) => event.stopPropagation()}
+      @keydown=${(event) => event.stopPropagation()}><devtools-toolbar-input
+      type="filter"
+      id="object-properties-filter"
+      class="object-properties-filter-input"
+      placeholder=${i18nString(UIStrings.filterProperties)}
+      .value=${input.query}
+      @change=${(event) => input.onQueryChanged(event.detail)}
+  ></devtools-toolbar-input></devtools-toolbar>`, target);
+    // clang-format on
+};
+export class ObjectPropertiesFilterWidget extends UI.Widget.Widget {
+    #objectTree;
+    #query = '';
+    #view;
+    constructor(element, view = OBJECT_PROPERTIES_FILTER_DEFAULT_VIEW) {
+        super(element);
+        this.#view = view;
+    }
+    get objectTree() {
+        return this.#objectTree;
+    }
+    set objectTree(val) {
+        if (val === this.#objectTree) {
+            return;
+        }
+        this.#unobserveTree();
+        this.#objectTree = val;
+        this.#query = '';
+        if (this.isShowing()) {
+            this.#observeTree();
+        }
+        this.requestUpdate();
+    }
+    #observeTree() {
+        this.#objectTree?.addEventListener("expanded-changed" /* ObjectTreeNodeBase.Events.EXPANDED_CHANGED */, this.#onExpandedChanged, this);
+    }
+    #unobserveTree() {
+        this.#objectTree?.removeEventListener("expanded-changed" /* ObjectTreeNodeBase.Events.EXPANDED_CHANGED */, this.#onExpandedChanged, this);
+    }
+    #onExpandedChanged = (event) => {
+        if (!event.data && this.#query) {
+            this.#query = '';
+            this.#objectTree?.setFilter({
+                includeNullOrUndefinedValues: this.#objectTree.includeNullOrUndefinedValues,
+                regex: null,
+            });
+            this.requestUpdate();
+        }
+    };
+    #onQueryChanged = (query) => {
+        if (this.#query === query) {
+            return;
+        }
+        this.#query = query;
+        const regex = query ? Platform.StringUtilities.createPlainTextSearchRegex(query, 'i') : null;
+        this.#objectTree?.setFilter({
+            includeNullOrUndefinedValues: this.#objectTree.includeNullOrUndefinedValues,
+            regex,
+        });
+        this.requestUpdate();
+    };
+    wasShown() {
+        super.wasShown();
+        this.#unobserveTree();
+        this.#observeTree();
+    }
+    willHide() {
+        super.willHide();
+        this.#unobserveTree();
+    }
+    onDetach() {
+        this.#unobserveTree();
+    }
+    performUpdate() {
+        this.#view({
+            query: this.#query,
+            onQueryChanged: this.#onQueryChanged,
+        }, undefined, this.contentElement);
+    }
+}
 const OBJECT_TREE_DEFAULT_VIEW = (input, output, target) => {
     const objectTree = input.objectTree;
     if (!objectTree) {
@@ -1507,7 +1626,7 @@ const OBJECT_TREE_DEFAULT_VIEW = (input, output, target) => {
         const childCount = (property.children?.properties?.length ?? 0) +
             (property.children?.internalProperties?.length ?? 0) + (property.children?.accessors?.length ?? 0) +
             (property.children?.arrayRanges?.length ?? 0);
-        const showAllChildren = childCount <= InitialVisibleChildrenLimit || property.showAllChildren;
+        const showAllChildren = childCount <= InitialVisibleChildrenLimit || property.showAllChildren || property.hasActiveRegexFilter;
         const children = () => {
             const nodes = createNodes(property, false, false, undefined, p => !isDisplayableProperty(p, property.property));
             return showAllChildren ? nodes : nodes.take(InitialVisibleChildrenLimit);
@@ -1626,7 +1745,29 @@ const OBJECT_TREE_DEFAULT_VIEW = (input, output, target) => {
         </li>`;
         }
     }
-    const nodes = Array.from(createNodes(objectTree, input.skipProto, input.skipGettersAndSetters, input.emptyPlaceholder));
+    const nodes = [];
+    if (input.showInlineFilter) {
+        nodes.push(html `<li role="treeitem" selectable="false" class="object-properties-filter-item">
+        <slot name="filter"></slot>
+      </li>`);
+    }
+    nodes.push(...createNodes(objectTree, input.skipProto, input.skipGettersAndSetters, input.emptyPlaceholder));
+    if (input.showInlineFilter && objectTree.hasActiveRegexFilter) {
+        const properties = objectTree.children?.properties ?? [];
+        const accessors = input.skipGettersAndSetters ? [] : (objectTree.children?.accessors ?? []);
+        const internalProperties = objectTree.children?.internalProperties ?? [];
+        const hasVisibleMatch = Boolean(objectTree.children?.arrayRanges?.length) ||
+            properties.some(property => (property.property.getter || !property.property.isAccessorProperty()) &&
+                !property.isFiltered) ||
+            accessors.some(accessor => !accessor.isFiltered) ||
+            internalProperties.some(property => !(property.property.name === '[[Prototype]]' && input.skipProto) &&
+                !property.isFiltered);
+        if (!hasVisibleMatch) {
+            nodes.push(html `<li role="treeitem" selectable="false">
+          <div class="gray-info-message">${i18nString(UIStrings.noMatchingProperties)}</div>
+        </li>`);
+        }
+    }
     nodes.forEach(UI.UIUtils.HTMLElementWithLightDOMTemplate.patchLitTemplate);
     render(nodes, target, {
         container: { classes: input.renderAsSubtree ? ['source-code', 'object-properties-section'] : [] },
@@ -1639,6 +1780,7 @@ export class ObjectTreeWidget extends UI.Widget.Widget {
     #renderAsSubtree = false;
     #skipProto = false;
     #skipGettersAndSetters = false;
+    #showInlineFilter = false;
     #observedNodes = new Set();
     #wasConnectedToTemplateOrDocument = false;
     #view;
@@ -1724,7 +1866,20 @@ export class ObjectTreeWidget extends UI.Widget.Widget {
         return this.#skipGettersAndSetters;
     }
     set skipGettersAndSetters(val) {
+        if (this.#skipGettersAndSetters === val) {
+            return;
+        }
         this.#skipGettersAndSetters = val;
+        this.requestUpdate();
+    }
+    get showInlineFilter() {
+        return this.#showInlineFilter;
+    }
+    set showInlineFilter(val) {
+        if (this.#showInlineFilter === val) {
+            return;
+        }
+        this.#showInlineFilter = val;
         this.requestUpdate();
     }
     get objectTree() {
@@ -1842,6 +1997,9 @@ export const OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW = (input, _output, target) =
         input.onRootItemContextMenu(contextMenu);
         void contextMenu.show();
     };
+    const showInlineFilter = Boolean(input.enableInlineFilter) && input.objectTree.expanded &&
+        ((input.objectTree.children?.properties?.length ?? 0) > INLINE_FILTER_KEY_THRESHOLD ||
+            input.objectTree.hasActiveRegexFilter);
     render(html `
     <devtools-tree
         class="object-properties-section"
@@ -1859,15 +2017,21 @@ export const OBJECT_PROPERTIES_SECTION_DEFAULT_VIEW = (input, _output, target) =
             objectTree: input.objectTree,
             linkifier: input.linkifier,
             skipProto: input.skipProto,
+            showInlineFilter,
         })} ${widgetRef(ObjectTreeWidget, () => { })}></ul>
         </li>
       </ul>` :
         html `
-      <ul role="tree" class="source-code object-properties-section title-less-mode" open ${widget(ObjectTreeWidget, { objectTree: input.objectTree, linkifier: input.linkifier, skipProto: input.skipProto })} ${
+      <ul role="tree" class="source-code object-properties-section title-less-mode" open ${widget(ObjectTreeWidget, {
+            objectTree: input.objectTree,
+            linkifier: input.linkifier,
+            skipProto: input.skipProto,
+            showInlineFilter,
+        })} ${
         /* The empty widgetRef forces the widget to be materialized in the template DOM */
         widgetRef(ObjectTreeWidget, () => { })}>
-      </ul>`}`}>
-    </devtools-tree>`, target);
+      </ul>`}`}>${showInlineFilter ? html `<div slot="filter" role="search">${widget(ObjectPropertiesFilterWidget, { objectTree: input.objectTree })}</div>` :
+        nothing}</devtools-tree>`, target);
 };
 export function renderPropertyName(name, isPrivate, title) {
     if (name === null) {

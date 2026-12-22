@@ -108,14 +108,28 @@ export class SetElementStylesTool {
             }
             resolvedNodes.push(resolved);
         }
-        const nodeResults = [];
+        const preparedNodes = [];
         try {
+            // Validate frame availability and sanitize CSS declarations for all target
+            // nodes before mutating any node so multi-element errors do not leave
+            // partial live style modifications behind.
             for (const resolvedNode of resolvedNodes) {
-                const nodeResult = await this.#applyStyleChangesToNode(resolvedNode, styles, context.changeManager);
-                if ('error' in nodeResult) {
-                    return nodeResult;
+                const prepared = await this.#prepareStyleChangesForNode(resolvedNode, styles);
+                if ('error' in prepared) {
+                    return prepared;
                 }
-                nodeResults.push(nodeResult);
+                preparedNodes.push(prepared);
+            }
+            for (const prepared of preparedNodes) {
+                if (!isOriginAllowedByLock(context.getOriginLock(), prepared.resolvedNode.securityOrigin())) {
+                    return { error: 'Error: Node does not belong to the current origin.' };
+                }
+            }
+            for (const prepared of preparedNodes) {
+                if (!isOriginAllowedByLock(context.getOriginLock(), prepared.resolvedNode.securityOrigin())) {
+                    return { error: 'Error: Node does not belong to the current origin.' };
+                }
+                await this.#applyPreparedStyleChanges(prepared, context.changeManager);
             }
         }
         catch (error) {
@@ -123,12 +137,12 @@ export class SetElementStylesTool {
                 error: error instanceof Error ? `Error: ${error.message}` : 'Error: Failed to apply element styles.',
             };
         }
-        const ignored = this.#describeIgnored([...new Set(nodeResults.flatMap(r => r.invalid))], [...new Set(nodeResults.flatMap(r => r.disallowed))]);
+        const ignored = this.#describeIgnored([...new Set(preparedNodes.flatMap(p => p.sanitized.invalid))], [...new Set(preparedNodes.flatMap(p => p.sanitized.disallowed))]);
         if (!ignored) {
             return { result: 'Successfully updated styles.' };
         }
         return {
-            result: `Successfully updated styles (${[...new Set(nodeResults.flatMap(r => Object.keys(r.styles)))].join(', ')}). ${ignored}`,
+            result: `Successfully updated styles (${[...new Set(preparedNodes.flatMap(p => Object.keys(p.sanitized.styles)))].join(', ')}). ${ignored}`,
         };
     }
     #describeIgnored(invalid, disallowed) {
@@ -142,10 +156,10 @@ export class SetElementStylesTool {
         return sentences.join(' ');
     }
     /**
-     * Applies style changes to a single resolved DOMNode using the same steps as
-     * `setElementStyles` (`injected.ts`) and `ExtensionScope#bindingCalled`.
+     * Resolves the target frame, selector, and sanitized CSS declarations for a
+     * single DOMNode without mutating the page.
      */
-    async #applyStyleChangesToNode(resolvedNode, styles, changeManager) {
+    async #prepareStyleChangesForNode(resolvedNode, styles) {
         const domModel = resolvedNode.domModel();
         const cssModel = domModel.cssModel();
         const frameId = resolvedNode.frameId() ?? domModel.target().model(SDK.ResourceTreeModel.ResourceTreeModel)?.mainFrame?.id;
@@ -166,12 +180,20 @@ export class SetElementStylesTool {
         }
         const selector = ExtensionScope.getSelectorForElement(resolvedNode, matchedStyles);
         const sanitized = await sanitizeStyleChanges(selector, styles);
-        const sanitizedStyles = sanitized.styles;
-        if (Object.keys(sanitizedStyles).length === 0) {
+        if (Object.keys(sanitized.styles).length === 0) {
             return {
                 error: 'Error: No styles were applied. ' + this.#describeIgnored(sanitized.invalid, sanitized.disallowed),
             };
         }
+        return { resolvedNode, cssModel, frameId, selector, sanitized };
+    }
+    /**
+     * Applies validated style changes to a single DOMNode using the same steps as
+     * `setElementStyles` (`injected.ts`) and `ExtensionScope#bindingCalled`.
+     */
+    async #applyPreparedStyleChanges(prepared, changeManager) {
+        const { resolvedNode, cssModel, frameId, selector, sanitized } = prepared;
+        const sanitizedStyles = sanitized.styles;
         // Reuse an existing AI style class if present to prevent appending
         // duplicates on successive tool calls against the same element.
         const existingClasses = (resolvedNode.getAttribute('class') ?? '').split(/\s+/).filter(Boolean);
@@ -212,7 +234,6 @@ export class SetElementStylesTool {
                 }
             }
         }
-        return sanitized;
     }
 }
 //# sourceMappingURL=SetElementStyles.js.map

@@ -16,6 +16,7 @@
     "../../../../../../front_end/core/platform/ArrayUtilities.test.ts",
     "../../../../../../front_end/core/platform/DateUtilities.test.ts",
     "../../../../../../front_end/core/platform/DevToolsPath.test.ts",
+    "../../../../../../front_end/core/platform/HostRuntime.test.ts",
     "../../../../../../front_end/core/platform/KeyboardUtilities.test.ts",
     "../../../../../../front_end/core/platform/MapUtilities.test.ts",
     "../../../../../../front_end/core/platform/MimeType.test.ts",

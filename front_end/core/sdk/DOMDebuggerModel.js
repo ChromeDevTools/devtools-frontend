@@ -21,8 +21,8 @@ export class DOMDebuggerModel extends SDKModel {
         this.agent = target.domdebuggerAgent();
         this.#runtimeModel = target.model(RuntimeModel);
         this.#domModel = target.model(DOMModel);
-        this.#domModel.addEventListener(DOMModelEvents.DocumentUpdated, this.#documentUpdated, this);
-        this.#domModel.addEventListener(DOMModelEvents.NodeRemoved, this.#nodeRemoved, this);
+        this.registerDisposable(this.#domModel.addEventListener(DOMModelEvents.DocumentUpdated, this.#documentUpdated, this));
+        this.registerDisposable(this.#domModel.addEventListener(DOMModelEvents.NodeRemoved, this.#nodeRemoved, this));
         this.#domBreakpoints = [];
         this.#domBreakpointsSetting = this.target().targetManager().settings.createLocalSetting('dom-breakpoints', []);
         if (this.#domModel.existingDocument()) {
@@ -408,6 +408,7 @@ export class DOMDebuggerManager {
     #cspViolationsToBreakOn = [];
     #eventListenerBreakpoints = [];
     #targetManager;
+    #disposables = new DisposableStack();
     constructor(targetManager) {
         this.#targetManager = targetManager;
         this.#xhrBreakpointsSetting = this.#targetManager.settings.createLocalSetting('xhr-breakpoints', []);
@@ -506,7 +507,10 @@ export class DOMDebuggerManager {
         this.#createEventListenerBreakpoints("xhr" /* Category.XHR */, ['readystatechange', 'load', 'loadstart', 'loadend', 'abort', 'error', 'progress', 'timeout'], ['xmlhttprequest', 'xmlhttprequestupload']);
     }
     initialize() {
-        this.#targetManager.observeModels(DOMDebuggerModel, this);
+        this.#disposables.use(this.#targetManager.observeModels(DOMDebuggerModel, this));
+    }
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
     static instance(opts = { forceNew: null }) {
         const { forceNew, targetManager } = opts;

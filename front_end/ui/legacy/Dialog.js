@@ -53,7 +53,7 @@ export class Dialog extends DialogBase {
     }
     set jslogContext(jslogContext) {
         if (jslogContext) {
-            this.contentElement.setAttribute('jslog', `${VisualLogging.dialog(jslogContext).track({ resize: true, keydown: 'Escape' })}`);
+            this.contentElement.setAttribute('jslog', `${VisualLogging.dialog(jslogContext).track({ resize: true })}`);
         }
         else {
             this.contentElement.removeAttribute('jslog');
@@ -200,6 +200,12 @@ export class Dialog extends DialogBase {
             }
             if (this.closeOnEscape) {
                 event.consume(true);
+                // Capture on document consumes Escape before it reaches LoggingDriver,
+                // and focus may be outside the dialog, so log Escape here rather than
+                // using track({keydown: 'Escape'}) on contentElement.
+                if (VisualLogging.needsLogging(this.contentElement)) {
+                    void VisualLogging.logKeyDown(this.contentElement, event, 'escape');
+                }
                 this.hide();
             }
         }

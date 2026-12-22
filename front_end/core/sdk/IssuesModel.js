@@ -13,6 +13,9 @@ export class IssuesModel extends SDKModel {
     #enabled = false;
     constructor(target) {
         super(target);
+        this.registerDeferred(() => {
+            this.#disposed = true;
+        });
         void this.#ensureEnabled();
     }
     async #ensureEnabled() {
@@ -26,10 +29,6 @@ export class IssuesModel extends SDKModel {
     }
     issueAdded(issueAddedEvent) {
         this.dispatchEventToListeners("IssueAdded" /* Events.ISSUE_ADDED */, { issuesModel: this, inspectorIssue: issueAddedEvent.issue });
-    }
-    dispose() {
-        super.dispose();
-        this.#disposed = true;
     }
     getTargetIfNotDisposed() {
         if (!this.#disposed) {

@@ -31,7 +31,7 @@ import * as Host4 from "../../core/host/host.js";
 import * as i18n63 from "../../core/i18n/i18n.js";
 import * as Platform12 from "../../core/platform/platform.js";
 import * as Root2 from "../../core/root/root.js";
-import * as SDK25 from "../../core/sdk/sdk.js";
+import * as SDK26 from "../../core/sdk/sdk.js";
 
 // gen/front_end/generated/protocol.ts
 var Accessibility;
@@ -369,6 +369,7 @@ var Audits;
     GenericIssueErrorType2["FormModelContextRequiredParameterMissingName"] = "FormModelContextRequiredParameterMissingName";
     GenericIssueErrorType2["FormModelContextParameterMissingName"] = "FormModelContextParameterMissingName";
     GenericIssueErrorType2["GeolocationPromptWithoutUserGesture"] = "GeolocationPromptWithoutUserGesture";
+    GenericIssueErrorType2["InterestForOnPopoverInvoker"] = "InterestForOnPopoverInvoker";
   })(GenericIssueErrorType = Audits2.GenericIssueErrorType || (Audits2.GenericIssueErrorType = {}));
   let ClientHintIssueReason;
   ((ClientHintIssueReason2) => {
@@ -565,6 +566,11 @@ var Audits;
     WebInstallIssueReason2["ManifestInvalidContentType"] = "ManifestInvalidContentType";
     WebInstallIssueReason2["ManifestRedirectNotAllowed"] = "ManifestRedirectNotAllowed";
   })(WebInstallIssueReason = Audits2.WebInstallIssueReason || (Audits2.WebInstallIssueReason = {}));
+  let HapticsIssueReason;
+  ((HapticsIssueReason2) => {
+    HapticsIssueReason2["PermissionsPolicyBlocked"] = "PermissionsPolicyBlocked";
+    HapticsIssueReason2["UserActivationRequired"] = "UserActivationRequired";
+  })(HapticsIssueReason = Audits2.HapticsIssueReason || (Audits2.HapticsIssueReason = {}));
   let WebMCPToolRejectionReason;
   ((WebMCPToolRejectionReason2) => {
     WebMCPToolRejectionReason2["Unspecified"] = "Unspecified";
@@ -597,6 +603,8 @@ var Audits;
     BuiltInAIIssueReason2["LanguagePackLimitExceeded"] = "LanguagePackLimitExceeded";
     BuiltInAIIssueReason2["ServiceLimitExceeded"] = "ServiceLimitExceeded";
     BuiltInAIIssueReason2["InitializationFailed"] = "InitializationFailed";
+    BuiltInAIIssueReason2["DisabledByUserSetting"] = "DisabledByUserSetting";
+    BuiltInAIIssueReason2["ModelNotAvailable"] = "ModelNotAvailable";
   })(BuiltInAIIssueReason = Audits2.BuiltInAIIssueReason || (Audits2.BuiltInAIIssueReason = {}));
   let InspectorIssueCode;
   ((InspectorIssueCode2) => {
@@ -633,6 +641,7 @@ var Audits;
     InspectorIssueCode2["ViewportFitCoverMissingSafeAreaInsetTopIssue"] = "ViewportFitCoverMissingSafeAreaInsetTopIssue";
     InspectorIssueCode2["WebMCPToolRejectionIssue"] = "WebMCPToolRejectionIssue";
     InspectorIssueCode2["BuiltInAIIssue"] = "BuiltInAIIssue";
+    InspectorIssueCode2["HapticsIssue"] = "HapticsIssue";
   })(InspectorIssueCode = Audits2.InspectorIssueCode || (Audits2.InspectorIssueCode = {}));
   let GetEncodedResponseRequestEncoding;
   ((GetEncodedResponseRequestEncoding2) => {
@@ -7785,14 +7794,14 @@ __export(IndexedDBViews_exports, {
 });
 import "../../ui/components/report_view/report_view.js";
 import "../../ui/legacy/legacy.js";
-import * as i18n15 from "../../core/i18n/i18n.js";
-import * as SDK9 from "../../core/sdk/sdk.js";
-import * as Buttons4 from "../../ui/components/buttons/buttons.js";
+import * as i18n29 from "../../core/i18n/i18n.js";
+import * as SDK14 from "../../core/sdk/sdk.js";
+import * as Buttons6 from "../../ui/components/buttons/buttons.js";
 import * as ObjectUI from "../../ui/legacy/components/object_ui/object_ui.js";
-import * as UI9 from "../../ui/legacy/legacy.js";
-import { Directives as Directives3, html as html6, nothing as nothing4, render as render6 } from "../../ui/lit/lit.js";
-import * as VisualLogging4 from "../../ui/visual_logging/visual_logging.js";
-import * as ApplicationComponents5 from "./components/components.js";
+import * as UI17 from "../../ui/legacy/legacy.js";
+import { Directives as Directives5, html as html11, nothing as nothing9, render as render12 } from "../../ui/lit/lit.js";
+import * as VisualLogging12 from "../../ui/visual_logging/visual_logging.js";
+import * as ApplicationComponents7 from "./components/components.js";
 
 // gen/front_end/panels/application/indexedDBViews.css.js
 var indexedDBViews_css_default = `/*
@@ -7889,5430 +7898,27 @@ var indexedDBViewsGrid_css_default = `/*
 
 /*# sourceURL=${import.meta.resolve("./indexedDBViewsGrid.css")} */`;
 
-// ../../front_end/panels/application/IndexedDBViews.ts
-var UIStrings8 = {
-  /**
-   * @description Label for database version in the IndexedDB view of the Application panel.
-   */
-  version: "Version",
-  /**
-   * @description Label for the number of object stores in the IndexedDB view of the Application panel.
-   */
-  objectStores: "Object stores",
-  /**
-   * @description Button text to delete a database in the IndexedDB view of the Application panel.
-   */
-  deleteDatabase: "Delete database",
-  /**
-   * @description Button text to refresh a database in the IndexedDB view of the Application panel.
-   */
-  refreshDatabase: "Refresh database",
-  /**
-   * @description Title of the confirmation dialog when deleting an IndexedDB database in the Application panel.
-   * @example {my-database} PH1
-   */
-  confirmDeleteDatabase: 'Delete "{PH1}" database?',
-  /**
-   * @description Message in the confirmation dialog when deleting an IndexedDB database in the Application panel.
-   */
-  databaseWillBeRemoved: "The selected database and contained data will be removed",
-  /**
-   * @description Title of the confirmation dialog when clearing an object store in the IndexedDB view of the Application panel.
-   * @example {table1} PH1
-   */
-  confirmClearObjectStore: 'Clear "{PH1}" object store?',
-  /**
-   * @description Message in the confirmation dialog when clearing an object store in the IndexedDB view of the Application panel.
-   */
-  objectStoreWillBeCleared: "The data contained in the selected object store will be removed",
-  /**
-   * @description Title of the IndexedDB tab in the Application panel.
-   */
-  idb: "IDB",
-  /**
-   * @description Tooltip text for the refresh button in the IndexedDB view of the Application panel.
-   */
-  refresh: "Refresh",
-  /**
-   * @description Tooltip text for the delete selected button in the IndexedDB view of the Application panel.
-   */
-  deleteSelected: "Delete selected",
-  /**
-   * @description Tooltip text for the clear object store button in the IndexedDB view of the Application panel.
-   */
-  clearObjectStore: "Clear object store",
-  /**
-   * @description Status text in the IndexedDB view of the Application panel indicating data may be stale.
-   */
-  dataMayBeStale: "Data may be stale",
-  /**
-   * @description Tooltip text in the IndexedDB view of the Application panel explaining that entries may have been modified.
-   */
-  someEntriesMayHaveBeenModified: "Some entries may have been modified",
-  /**
-   * @description Column header in the IndexedDB datagrid for the entry key.
-   */
-  keyString: "Key",
-  /**
-   * @description Column header in the IndexedDB datagrid for the entry primary key.
-   */
-  primaryKey: "Primary key",
-  /**
-   * @description Column header in the IndexedDB datagrid for the entry value.
-   */
-  valueString: "Value",
-  /**
-   * @description Accessible name for the IndexedDB datagrid in the Application panel.
-   */
-  indexedDb: "IndexedDB",
-  /**
-   * @description Label prefix for key path in the IndexedDB view of the Application panel.
-   */
-  keyPath: "Key path: ",
-  /**
-   * @description Tooltip text for the previous page button in the IndexedDB view of the Application panel.
-   */
-  showPreviousPage: "Show previous page",
-  /**
-   * @description Tooltip text for the next page button in the IndexedDB view of the Application panel.
-   */
-  showNextPage: "Show next page",
-  /**
-   * @description Placeholder text in the key filter input of the IndexedDB view in the Application panel.
-   */
-  filterByKey: "Filter by key (show keys greater or equal to)",
-  /**
-   * @description Context menu item to expand an object recursively in IndexedDB tables.
-   */
-  expandRecursively: "Expand recursively",
-  /**
-   * @description Context menu item to collapse an object in IndexedDB tables.
-   */
-  collapse: "Collapse",
-  /**
-   * @description Status text in the IndexedDB view of the Application panel showing the total number of entries.
-   * @example {2} PH1
-   */
-  totalEntriesS: "Total entries: {PH1}",
-  /**
-   * @description Status text in the IndexedDB view of the Application panel showing the key generator value.
-   * @example {2} PH1
-   */
-  keyGeneratorValueS: "Key generator value: {PH1}"
-};
-var str_8 = i18n15.i18n.registerUIStrings("panels/application/IndexedDBViews.ts", UIStrings8);
-var i18nString8 = i18n15.i18n.getLocalizedString.bind(void 0, str_8);
-var { repeat } = Directives3;
-var { widget: widget4 } = UI9.Widget;
-var IDB_DATABASE_VIEW_DEFAULT_VIEW = (input, _output, target) => {
-  render6(html6`
-    <style>${ApplicationComponents5.StorageMetadataView.storageMetadataViewStyle}</style>
-    <devtools-report .data=${{ reportTitle: input.database?.databaseId.name ?? "" }}>
-      ${input.database ? html6`
-        ${ApplicationComponents5.StorageMetadataView.renderStorageMetadataReportContent(
-    input.storageKey,
-    input.storageBucket,
-    /* showOnlyBucket= */
-    true
-  )}
-        <devtools-report-key>${i18nString8(UIStrings8.version)}</devtools-report-key>
-        <devtools-report-value>${input.database.version.toString()}</devtools-report-value>
-        <devtools-report-key>${i18nString8(UIStrings8.objectStores)}</devtools-report-key>
-        <devtools-report-value>${input.database.objectStores.size.toString()}</devtools-report-value>
-        <devtools-report-divider></devtools-report-divider>
-        <devtools-report-section>
-          <devtools-button
-              aria-label=${i18nString8(UIStrings8.deleteDatabase)}
-              .variant=${Buttons4.Button.Variant.OUTLINED}
-              @click=${input.onDeleteDatabase}
-              jslog=${VisualLogging4.action("delete-database").track({
-    click: true
-  })}>
-            ${i18nString8(UIStrings8.deleteDatabase)}
-          </devtools-button>&nbsp;
-          <devtools-button
-              aria-label=${i18nString8(UIStrings8.refreshDatabase)}
-              .variant=${Buttons4.Button.Variant.OUTLINED}
-              @click=${input.onRefreshDatabase}
-              jslog=${VisualLogging4.action("refresh-database").track({
-    click: true
-  })}>
-            ${i18nString8(UIStrings8.refreshDatabase)}
-          </devtools-button>
-        </devtools-report-section>
-      ` : nothing4}
-    </devtools-report>
-  `, target, { container: { attributes: { jslog: `${VisualLogging4.pane("indexeddb-data")}` } } });
-};
-var IDBDatabaseView = class extends UI9.Widget.VBox {
-  #model;
-  #database = null;
-  #storageKey = null;
-  #storageBucket = null;
-  #view;
-  constructor(model, database, element, view = IDB_DATABASE_VIEW_DEFAULT_VIEW) {
-    super(element, { useShadowDom: true });
-    this.#view = view;
-    this.#model = model;
-    if (database) {
-      this.update(database);
-    }
-  }
-  wasShown() {
-    super.wasShown();
-    this.requestUpdate();
-  }
-  get shadowRoot() {
-    return this.element.shadowRoot;
-  }
-  performUpdate() {
-    this.#view(
-      {
-        database: this.#database,
-        storageKey: this.#storageKey,
-        storageBucket: this.#storageBucket,
-        onDeleteDatabase: () => {
-          void this.#deleteDatabase();
-        },
-        onRefreshDatabase: () => {
-          this.#refreshDatabaseButtonClicked();
-        }
-      },
-      void 0,
-      this.contentElement
-    );
-  }
-  #refreshDatabaseButtonClicked() {
-    if (!this.#database) {
-      return;
-    }
-    this.#model.refreshDatabase(this.#database.databaseId);
-  }
-  update(database) {
-    this.#database = database;
-    const bucketInfo = this.#model.target().model(SDK9.StorageBucketsModel.StorageBucketsModel)?.getBucketByName(database.databaseId.storageBucket.storageKey, database.databaseId.storageBucket.name) ?? null;
-    this.#storageBucket = bucketInfo;
-    const storageKey = bucketInfo ? bucketInfo.bucket.storageKey : database.databaseId.storageBucket.storageKey;
-    this.#storageKey = SDK9.StorageKeyManager.parseStorageKey(storageKey);
-    this.requestUpdate();
-  }
-  async #deleteDatabase() {
-    if (!this.#database) {
-      return;
-    }
-    const ok = await UI9.UIUtils.ConfirmDialog.show(
-      i18nString8(UIStrings8.databaseWillBeRemoved),
-      i18nString8(UIStrings8.confirmDeleteDatabase, { PH1: this.#database.databaseId.name }),
-      this,
-      { jslogContext: "delete-database-confirmation" }
-    );
-    if (ok) {
-      void this.#model.deleteDatabase(this.#database.databaseId);
-    }
-  }
-};
-var renderKeyPathString = (keyPathString) => {
-  return html6`"<span class="source-code indexed-db-key-path">${keyPathString}</span>"`;
-};
-var renderKeyColumnHeader = (prefix, keyPath) => {
-  if (keyPath === void 0 || keyPath === null || keyPath === "") {
-    return html6`${prefix}`;
-  }
-  return html6`
-    ${prefix} (${i18nString8(UIStrings8.keyPath)}${Array.isArray(keyPath) ? html6`[${keyPath.map((path, i) => html6`${i > 0 ? ", " : ""}${renderKeyPathString(path)}`)}]` : renderKeyPathString(keyPath)})`;
-};
-var populateContextMenu = (e) => {
-  const row = e.currentTarget;
-  const widgetElement = row.querySelector(".value-column devtools-widget");
-  const widget13 = widgetElement ? UI9.Widget.Widget.get(widgetElement) : null;
-  if (widget13?.objectTree) {
-    const contextMenu = e.detail;
-    contextMenu.revealSection().appendItem(i18nString8(UIStrings8.expandRecursively), () => {
-      void widget13.expandRecursively();
-    }, { jslogContext: "expand-recursively" });
-    contextMenu.revealSection().appendItem(i18nString8(UIStrings8.collapse), () => {
-      widget13.expanded = false;
-    }, { jslogContext: "collapse" });
-  }
-};
-var renderDataGrid = (input) => {
-  const keyPath = input.isIndex && input.index ? input.index.keyPath : input.objectStore.keyPath;
-  return html6`<devtools-data-grid row-height="auto" striped deletable style="flex: auto;" name=${i18nString8(UIStrings8.indexedDb)} .template=${html6`
-    <style>${indexedDBViewsGrid_css_default}</style>
-    <table>
-      <tr>
-        <th id="number" fixed width="50px">#</th>
-        <th id="key" weight="2">${renderKeyColumnHeader(i18nString8(UIStrings8.keyString), keyPath)}</th>
-        ${input.isIndex ? html6`<th id="primary-key" weight="2">${renderKeyColumnHeader(i18nString8(UIStrings8.primaryKey), input.objectStore.keyPath)}</th>` : nothing4}
-        <th id="value" weight="8">${i18nString8(UIStrings8.valueString)}</th>
-      </tr>
-      ${repeat(input.entries, (entry) => entry, (entry, index) => {
-    return html6`
-          <tr ?selected=${index + input.skipCount === input.selectedRowNumber}
-              class="data-grid-data-row"
-              @select=${() => input.onRowSelected(index + input.skipCount)}
-              @delete=${() => input.deleteEntry(entry)}
-              @contextmenu=${populateContextMenu}>
-            <td>${index + input.skipCount}</td>
-            <td>${widget4(ObjectPropertiesSectionWidget, { value: entry.key })}</td>
-            ${input.isIndex ? html6`<td>${widget4(ObjectPropertiesSectionWidget, { value: entry.primaryKey })}</td>` : nothing4}
-            <td class="value-column">${widget4(ObjectPropertiesSectionWidget, { value: entry.value })}</td>
-          </tr>`;
-  })}
-    </table>`}>
-  </devtools-data-grid>`;
-};
-var renderToolbar = (input) => {
-  return html6`
-    <devtools-toolbar class="data-view-toolbar" jslog=${VisualLogging4.toolbar()}>
-      <devtools-button
-        class="toolbar-button"
-        .iconName=${"refresh"}
-        .title=${i18nString8(UIStrings8.refresh)}
-        jslog=${VisualLogging4.action("refresh").track({ click: true })}
-        @click=${input.refreshButtonClicked}
-        .variant=${Buttons4.Button.Variant.TOOLBAR}
-      ></devtools-button>
-      <devtools-button
-        class="toolbar-button"
-        .iconName=${"clear"}
-        .title=${i18nString8(UIStrings8.clearObjectStore)}
-        jslog=${VisualLogging4.action("clear-all").track({ click: true })}
-        @click=${input.clearButtonClicked}
-        .disabled=${input.isIndex || !input.clearButtonEnabled}
-        .variant=${Buttons4.Button.Variant.TOOLBAR}>
-      </devtools-button>
-      <devtools-button
-        class="toolbar-button"
-        .iconName=${"bin"}
-        .title=${i18nString8(UIStrings8.deleteSelected)}
-        jslog=${VisualLogging4.action("delete-selected").track({ click: true })}
-        @click=${input.deleteButtonClicked}
-        .disabled=${input.selectedRowNumber < 0 || input.entries.length === 0}
-        .variant=${Buttons4.Button.Variant.TOOLBAR}>
-      </devtools-button>
-
-      <div class="toolbar-divider"></div>
-
-      <devtools-button
-        class="toolbar-button"
-        .iconName=${"triangle-left"}
-        .title=${i18nString8(UIStrings8.showPreviousPage)}
-        .disabled=${input.skipCount <= 0}
-        @click=${input.pageBackButtonClicked}
-        .variant=${Buttons4.Button.Variant.TOOLBAR}>
-      </devtools-button>
-      <devtools-button
-        class="toolbar-button"
-        .iconName=${"triangle-right"}
-        .title=${i18nString8(UIStrings8.showNextPage)}
-        .disabled=${!input.hasMore}
-        @click=${input.pageForwardButtonClicked}
-        .variant=${Buttons4.Button.Variant.TOOLBAR}>
-      </devtools-button>
-
-      <devtools-toolbar-input
-        type="filter"
-        placeholder=${i18nString8(UIStrings8.filterByKey)}
-        class="key-filter-input"
-        .value=${input.keyFilter}
-        @change=${(e) => {
-    input.onKeyFilterChange(e.detail);
-  }}>
-      </devtools-toolbar-input>
-
-      ${input.needsRefreshVisible ? html6`
-        <div class="toolbar-divider"></div>
-        <div class="toolbar-item stale-data-warning" title=${i18nString8(
-    UIStrings8.someEntriesMayHaveBeenModified
-  )}>
-          <devtools-icon name="warning" class="warning-icon"></devtools-icon>
-          <span>${i18nString8(UIStrings8.dataMayBeStale)}</span>
-        </div>
-      ` : nothing4}
-    </devtools-toolbar>`;
-};
-var renderSummaryBar = (input) => {
-  const metadata = input.metadata;
-  if (!metadata) {
-    return nothing4;
-  }
-  return html6`
-    <div class="object-store-summary-bar">
-      <span>${i18nString8(UIStrings8.totalEntriesS, { PH1: String(metadata.entriesCount) })}</span>
-      ${input.objectStore.autoIncrement ? html6`
-        <span class="separator">\u2758</span>
-        <span>${i18nString8(UIStrings8.keyGeneratorValueS, { PH1: String(metadata.keyGeneratorValue) })}</span>` : nothing4}
-    </div>`;
-};
-var IDB_DATA_VIEW_DEFAULT_VIEW = (input, _output, target) => {
-  render6(html6`
-    <style>${indexedDBViews_css_default}</style>
-    ${renderToolbar(input)}
-    <div class="data-grid-container">
-      ${renderDataGrid(input)}
-    </div>
-    ${renderSummaryBar(input)}
-  `, target, {
-    container: {
-      classes: ["indexed-db-data-view", "storage-view"],
-      attributes: { jslog: `${VisualLogging4.pane("indexed-db-data-view")}` }
-    }
-  });
-};
-var IDBDataView = class extends UI9.View.SimpleView {
-  #model;
-  #databaseId;
-  #isIndex;
-  #refreshObjectStoreCallback;
-  #clearingObjectStore;
-  #pageSize;
-  #skipCount;
-  // Used in Web Tests
-  entries;
-  #hasMore = false;
-  #selectedRowNumber = -1;
-  #needsRefreshVisible = false;
-  #clearButtonEnabled = true;
-  #metadata = null;
-  #keyFilter = "";
-  #objectStore;
-  #index;
-  #lastPageSize;
-  #lastSkipCount;
-  #lastKey;
-  #view;
-  constructor(model, databaseId, objectStore, index, refreshObjectStoreCallback, view = IDB_DATA_VIEW_DEFAULT_VIEW) {
-    super({
-      title: i18nString8(UIStrings8.idb),
-      viewId: "idb"
-    });
-    this.#view = view;
-    this.#model = model;
-    this.#databaseId = databaseId;
-    this.#isIndex = Boolean(index);
-    this.#refreshObjectStoreCallback = refreshObjectStoreCallback;
-    this.#clearingObjectStore = false;
-    this.#pageSize = 50;
-    this.#skipCount = 0;
-    this.entries = [];
-    this.update(objectStore, index);
-  }
-  #pageBackButtonClicked() {
-    this.#skipCount = Math.max(0, this.#skipCount - this.#pageSize);
-    this.#updateData(false);
-  }
-  #pageForwardButtonClicked() {
-    this.#skipCount = this.#skipCount + this.#pageSize;
-    this.#updateData(false);
-  }
-  refreshData() {
-    this.#updateData(true);
-  }
-  update(objectStore = null, index = null) {
-    if (!objectStore) {
-      return;
-    }
-    this.#objectStore = objectStore;
-    this.#index = index;
-    this.#selectedRowNumber = -1;
-    this.#skipCount = 0;
-    this.#updateData(true);
-    this.performUpdate();
-  }
-  #parseKey(keyString) {
-    let result;
-    try {
-      result = JSON.parse(keyString);
-    } catch {
-      result = keyString;
-    }
-    return result;
-  }
-  #updateData(force) {
-    const key = this.#parseKey(this.#keyFilter);
-    const pageSize = this.#pageSize;
-    let skipCount = this.#skipCount;
-    const selected = this.#selectedRowNumber !== -1 ? this.#selectedRowNumber : 0;
-    this.#selectedRowNumber = Math.max(selected, this.#skipCount);
-    if (!force && this.#lastKey === key && this.#lastPageSize === pageSize && this.#lastSkipCount === skipCount) {
-      return;
-    }
-    if (this.#lastKey !== key || this.#lastPageSize !== pageSize) {
-      skipCount = 0;
-      this.#skipCount = 0;
-    }
-    this.#lastKey = key;
-    this.#lastPageSize = pageSize;
-    this.#lastSkipCount = skipCount;
-    function callback(entries, hasMore) {
-      this.entries = entries;
-      this.#hasMore = hasMore;
-      this.#needsRefreshVisible = false;
-      if (this.entries.length === 0) {
-        this.#selectedRowNumber = -1;
-      } else {
-        this.#selectedRowNumber = Math.min(this.#selectedRowNumber, this.#skipCount + this.entries.length - 1);
-        if (this.#selectedRowNumber < this.#skipCount) {
-          this.#selectedRowNumber = -1;
-        }
-      }
-      this.performUpdate();
-      this.updatedDataForTests();
-    }
-    const idbKeyRange = key ? window.IDBKeyRange.lowerBound(key) : null;
-    if (this.#isIndex && this.#index) {
-      this.#model.loadIndexData(
-        this.#databaseId,
-        this.#objectStore.name,
-        this.#index.name,
-        idbKeyRange,
-        skipCount,
-        pageSize,
-        callback.bind(this)
-      );
-    } else {
-      this.#model.loadObjectStoreData(
-        this.#databaseId,
-        this.#objectStore.name,
-        idbKeyRange,
-        skipCount,
-        pageSize,
-        callback.bind(this)
-      );
-    }
-    void this.#model.getMetadata(this.#databaseId, this.#objectStore).then((metadata) => {
-      this.#metadata = metadata;
-      this.performUpdate();
-    });
-  }
-  updatedDataForTests() {
-  }
-  #refreshButtonClicked() {
-    this.#updateData(true);
-  }
-  async #clearButtonClicked() {
-    const ok = await UI9.UIUtils.ConfirmDialog.show(
-      i18nString8(UIStrings8.objectStoreWillBeCleared),
-      i18nString8(UIStrings8.confirmClearObjectStore, { PH1: this.#objectStore.name }),
-      this,
-      { jslogContext: "clear-object-store-confirmation" }
-    );
-    if (ok) {
-      this.#clearButtonEnabled = false;
-      this.performUpdate();
-      this.#clearingObjectStore = true;
-      await this.#model.clearObjectStore(this.#databaseId, this.#objectStore.name);
-      this.#clearingObjectStore = false;
-      this.#clearButtonEnabled = true;
-      this.performUpdate();
-      this.#updateData(true);
-    }
-  }
-  markNeedsRefresh() {
-    if (this.#clearingObjectStore) {
-      return;
-    }
-    this.#needsRefreshVisible = true;
-    this.performUpdate();
-  }
-  async #resolveArrayKey(key) {
-    const { properties } = await key.getOwnProperties(
-      false
-      /* generatePreview */
-    );
-    if (!properties) {
-      return [];
-    }
-    const result = [];
-    const propertyPromises = properties.filter((property) => !isNaN(Number(property.name))).map(async (property) => {
-      const value = property.value;
-      if (!value) {
-        return;
-      }
-      let propertyValue;
-      if (value.subtype === "array") {
-        propertyValue = await this.#resolveArrayKey(value);
-      } else {
-        propertyValue = value.value;
-      }
-      result[Number(property.name)] = propertyValue;
-    });
-    await Promise.all(propertyPromises);
-    return result;
-  }
-  async #deleteButtonClicked() {
-    if (this.#selectedRowNumber < 0) {
-      return;
-    }
-    const entry = this.entries[this.#selectedRowNumber - this.#skipCount];
-    if (entry) {
-      await this.#deleteEntry(entry);
-    }
-  }
-  async #deleteEntry(entry) {
-    const key = this.#isIndex ? entry.primaryKey : entry.key;
-    const keyValue = key.subtype === "array" ? await this.#resolveArrayKey(key) : key.value;
-    await this.#model.deleteEntries(this.#databaseId, this.#objectStore.name, window.IDBKeyRange.only(keyValue));
-    this.#refreshObjectStoreCallback();
-  }
-  clear() {
-    this.entries = [];
-    this.#selectedRowNumber = -1;
-    this.performUpdate();
-  }
-  #onRowSelected(rowNumber) {
-    this.#selectedRowNumber = rowNumber;
-    this.performUpdate();
-  }
-  performUpdate() {
-    this.#view(
-      {
-        isIndex: this.#isIndex,
-        index: this.#index,
-        objectStore: this.#objectStore,
-        entries: this.entries,
-        skipCount: this.#skipCount,
-        selectedRowNumber: this.#selectedRowNumber,
-        clearButtonEnabled: this.#clearButtonEnabled,
-        hasMore: this.#hasMore,
-        keyFilter: this.#keyFilter,
-        needsRefreshVisible: this.#needsRefreshVisible,
-        metadata: this.#metadata,
-        refreshButtonClicked: this.#refreshButtonClicked.bind(this),
-        clearButtonClicked: this.#clearButtonClicked.bind(this),
-        deleteButtonClicked: this.#deleteButtonClicked.bind(this),
-        pageBackButtonClicked: this.#pageBackButtonClicked.bind(this),
-        pageForwardButtonClicked: this.#pageForwardButtonClicked.bind(this),
-        onKeyFilterChange: (value) => {
-          this.#keyFilter = value;
-          this.#updateData(false);
-        },
-        onRowSelected: this.#onRowSelected.bind(this),
-        deleteEntry: this.#deleteEntry.bind(this)
-      },
-      void 0,
-      this.element
-    );
-  }
-};
-var OBJECT_PROPERTIES_SECTION_WIDGET_DEFAULT_VIEW = (input, output, target) => {
-  if (!input.objectTree) {
-    render6(nothing4, target);
-    return;
-  }
-  render6(
-    ObjectUI.ObjectPropertiesSection.defaultObjectPresentation(
-      input.objectTree,
-      void 0,
-      true,
-      true
-      /* readOnly */
-    ),
-    target
-  );
-};
-var ObjectPropertiesSectionWidget = class extends UI9.Widget.Widget {
-  #objectTree = null;
-  #view;
-  constructor(element, view = OBJECT_PROPERTIES_SECTION_WIDGET_DEFAULT_VIEW) {
-    super(element);
-    this.#view = view;
-  }
-  set value(value) {
-    if (value) {
-      this.#objectTree = new ObjectUI.ObjectPropertiesSection.ObjectTree(value, {
-        readOnly: true,
-        propertiesMode: ObjectUI.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED
-      });
-    } else {
-      this.#objectTree = null;
-    }
-    this.requestUpdate();
-  }
-  get objectTree() {
-    return this.#objectTree;
-  }
-  get expanded() {
-    return this.#objectTree?.expanded ?? false;
-  }
-  set expanded(expanded) {
-    if (this.#objectTree) {
-      this.#objectTree.expanded = expanded;
-      this.requestUpdate();
-    }
-  }
-  async expandRecursively() {
-    if (this.#objectTree) {
-      await this.#objectTree.expandRecursively(ObjectUI.ObjectPropertiesSection.EXPANDABLE_MAX_DEPTH);
-      this.requestUpdate();
-    }
-  }
-  performUpdate() {
-    this.#view({ objectTree: this.#objectTree }, void 0, this.contentElement);
-  }
-};
-
-// ../../front_end/panels/application/OpenedWindowDetailsView.ts
-var OpenedWindowDetailsView_exports = {};
-__export(OpenedWindowDetailsView_exports, {
-  DEFAULT_OPENED_WINDOW_VIEW: () => DEFAULT_OPENED_WINDOW_VIEW,
-  DEFAULT_WORKER_VIEW: () => DEFAULT_WORKER_VIEW,
-  OpenedWindowDetailsView: () => OpenedWindowDetailsView,
-  WorkerDetailsView: () => WorkerDetailsView
-});
-import "../../ui/components/report_view/report_view.js";
-import "../../ui/kit/kit.js";
-import * as Common7 from "../../core/common/common.js";
-import * as i18n17 from "../../core/i18n/i18n.js";
-import * as SDK10 from "../../core/sdk/sdk.js";
-import * as UI10 from "../../ui/legacy/legacy.js";
-import { html as html7, nothing as nothing5, render as render7 } from "../../ui/lit/lit.js";
-
-// gen/front_end/panels/application/openedWindowDetailsView.css.js
-var openedWindowDetailsView_css_default = `/*
- * Copyright 2020 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-:host {
-  overflow: auto;
-}
-
-.inline-name {
-  color: var(--sys-color-state-disabled);
-  padding-left: 2ex;
-  user-select: none;
-  white-space: pre-line;
-}
-
-.inline-name::after {
-  content: ":\\A0";
-}
-
-.inline-comment {
-  color: var(--sys-color-token-subtle);
-  padding-left: 1ex;
-  white-space: pre-line;
-}
-
-.inline-comment::before {
-  content: "(";
-}
-
-.inline-comment::after {
-  content: ")";
-}
-
-.icon-link.devtools-link {
-  background-color: var(--sys-color-primary);
-  vertical-align: sub;
-}
-
-.frame-details-report-container {
-  min-width: 550px;
-}
-
-.text-ellipsis {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/*# sourceURL=${import.meta.resolve("./openedWindowDetailsView.css")} */`;
-
-// ../../front_end/panels/application/OpenedWindowDetailsView.ts
-var UIStrings9 = {
-  /**
-   * @description Text indicating that the opened window has access to its opener.
-   */
-  yes: "Yes",
-  /**
-   * @description Text indicating that the opened window does not have access to its opener.
-   */
-  no: "No",
-  /**
-   * @description Tooltip for the button to reveal the opener frame DOM node in the Elements panel.
-   */
-  clickToOpenInElementsPanel: "Click to open in Elements panel",
-  /**
-   * @description Section header for document details in the opened window details view and worker details view.
-   */
-  document: "Document",
-  /**
-   * @description Field label for the URL in the opened window details view and worker details view.
-   */
-  url: "URL",
-  /**
-   * @description Section header for security information in the opened window details view.
-   */
-  security: "Security",
-  /**
-   * @description Field label for the link to the opener frame in the opened window details view.
-   */
-  openerFrame: "Opener frame",
-  /**
-   * @description Field label indicating whether the opened window has access to its opener in the opened window details view.
-   */
-  accessToOpener: "Access to opener",
-  /**
-   * @description Tooltip explaining whether the opened window has access to its opener in the opened window details view.
-   */
-  showsWhetherTheOpenedWindowIs: "Shows whether the opened window is able to access its opener and vice versa",
-  /**
-   * @description Fallback title for an opened window without a title in the opened window details view.
-   */
-  windowWithoutTitle: "Window without title",
-  /**
-   * @description Suffix for the title of an opened window that has been closed in the opened window details view.
-   */
-  closed: "closed",
-  /**
-   * @description Fallback title for a worker in the worker details view.
-   */
-  worker: "worker",
-  /**
-   * @description Field label for the worker type in the worker details view.
-   */
-  type: "Type",
-  /**
-   * @description Section header for security and isolation in the worker details view.
-   */
-  securityIsolation: "Security & isolation",
-  /**
-   * @description Field label for the Cross-Origin Embedder Policy in the worker details view.
-   */
-  crossoriginEmbedderPolicy: "Cross-Origin Embedder Policy",
-  /**
-   * @description Value for dedicated Web Worker type in the worker details view.
-   */
-  webWorker: "Web Worker",
-  /**
-   * @description Value for an unknown worker type in the worker details view.
-   */
-  unknown: "Unknown",
-  /**
-   * @description Prefix for the reporting endpoint in the security & isolation section of the worker details view.
-   */
-  reportingTo: "reporting to"
-};
-var str_9 = i18n17.i18n.registerUIStrings("panels/application/OpenedWindowDetailsView.ts", UIStrings9);
-var i18nString9 = i18n17.i18n.getLocalizedString.bind(void 0, str_9);
-var booleanToYesNo = (b) => b ? i18nString9(UIStrings9.yes) : i18nString9(UIStrings9.no);
-function linkifyIcon(iconType, title, eventHandler, label) {
-  return html7`
-    <button class="devtools-link link-style text-button" title=${title}
-        @click=${(event) => {
-    event.consume(true);
-    void eventHandler();
-  }}>${label ?? nothing5}<devtools-icon class="icon-link devtools-link" name=${iconType}></devtools-icon>
-    </button>`;
-}
-async function maybeCreateLinkToElementsPanel(opener) {
-  let openerFrame = null;
-  if (opener instanceof SDK10.ResourceTreeModel.ResourceTreeFrame) {
-    openerFrame = opener;
-  } else if (opener) {
-    openerFrame = SDK10.FrameManager.FrameManager.instance().getFrame(opener);
-  }
-  if (!openerFrame) {
-    return null;
-  }
-  const linkTargetDOMNode = await openerFrame.getOwnerDOMNodeOrDocument();
-  if (!linkTargetDOMNode) {
-    return null;
-  }
-  const label = html7`<span>${`<${linkTargetDOMNode.nodeName().toLocaleLowerCase()}>`}</span>`;
-  const linkElement = linkifyIcon(
-    "code-circle",
-    i18nString9(UIStrings9.clickToOpenInElementsPanel),
-    () => Common7.Revealer.reveal(linkTargetDOMNode),
-    label
-  );
-  return html7`
-    <span
-        @mouseenter=${() => {
-    if (openerFrame) {
-      void openerFrame.highlight();
-    }
-  }}
-        @mouseleave=${() => {
-    SDK10.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK10.TargetManager.TargetManager.instance());
-  }}>${linkElement}</span>`;
-}
-var DEFAULT_OPENED_WINDOW_VIEW = (input, _output, target) => {
-  render7(html7`
-    <style>${openedWindowDetailsView_css_default}</style>
-    <devtools-report class="frame-details-report-container" .data=${{ reportTitle: input.title }}>
-      <devtools-report-section-header>${i18nString9(UIStrings9.document)}</devtools-report-section-header>
-      <devtools-report-key>${i18nString9(UIStrings9.url)}</devtools-report-key>
-      <devtools-report-value>
-        <div class="text-ellipsis" title=${input.url}>${input.url}</div>
-      </devtools-report-value>
-      <devtools-report-divider></devtools-report-divider>
-      <devtools-report-section-header>${i18nString9(UIStrings9.security)}</devtools-report-section-header>
-      ${input.openerElement ? html7`
-        <devtools-report-key>${i18nString9(UIStrings9.openerFrame)}</devtools-report-key>
-        <devtools-report-value>${input.openerElement}</devtools-report-value>
-      ` : nothing5}
-      <devtools-report-key>${i18nString9(UIStrings9.accessToOpener)}</devtools-report-key>
-      <devtools-report-value title=${i18nString9(UIStrings9.showsWhetherTheOpenedWindowIs)}>
-        ${booleanToYesNo(input.canAccessOpener)}
-      </devtools-report-value>
-      <devtools-report-divider></devtools-report-divider>
-    </devtools-report>
-  `, target);
-};
-var OpenedWindowDetailsView = class extends UI10.Widget.VBox {
-  #targetInfo;
-  #isWindowClosed;
-  #view;
-  constructor(targetInfo, isWindowClosed, view = DEFAULT_OPENED_WINDOW_VIEW) {
-    super(void 0, { useShadowDom: true });
-    this.#targetInfo = targetInfo;
-    this.#isWindowClosed = isWindowClosed;
-    this.#view = view;
-  }
-  wasShown() {
-    super.wasShown();
-    this.requestUpdate();
-  }
-  async performUpdate(signal) {
-    const openerElement = await this.#maybeDisplayOpenerFrame();
-    if (signal?.aborted) {
-      return;
-    }
-    this.#view(
-      {
-        title: this.buildTitle(),
-        url: this.#targetInfo.url,
-        openerElement,
-        canAccessOpener: this.#targetInfo.canAccessOpener
-      },
-      void 0,
-      this.contentElement
-    );
-  }
-  async #maybeDisplayOpenerFrame() {
-    return await maybeCreateLinkToElementsPanel(this.#targetInfo.openerFrameId);
-  }
-  buildTitle() {
-    let title = this.#targetInfo.title || i18nString9(UIStrings9.windowWithoutTitle);
-    if (this.#isWindowClosed) {
-      title += ` (${i18nString9(UIStrings9.closed)})`;
-    }
-    return title;
-  }
-  setIsWindowClosed(isWindowClosed) {
-    this.#isWindowClosed = isWindowClosed;
-    this.requestUpdate();
-  }
-  setTargetInfo(targetInfo) {
-    this.#targetInfo = targetInfo;
-    this.requestUpdate();
-  }
-};
-function renderCrossOriginPolicy(info) {
-  if (!info) {
-    return nothing5;
-  }
-  const isEnabled = (value2) => value2 !== Network.CrossOriginEmbedderPolicyValue.None;
-  const enabled = isEnabled(info.value);
-  const value = enabled ? info.value : info.reportOnlyValue;
-  const endpoint = enabled ? info.reportingEndpoint : info.reportOnlyReportingEndpoint;
-  return html7`${value}${!enabled && isEnabled(info.reportOnlyValue) ? html7`<span class="inline-comment">report-only</span>` : nothing5}${endpoint ? html7`<span class="inline-name">${i18nString9(UIStrings9.reportingTo)}</span><span>${endpoint}</span>` : nothing5}`;
-}
-var DEFAULT_WORKER_VIEW = (input, _output, target) => {
-  render7(html7`
-    <style>${openedWindowDetailsView_css_default}</style>
-    <devtools-report class="frame-details-report-container" .data=${{ reportTitle: input.title }}>
-      <devtools-report-section-header>${i18nString9(UIStrings9.document)}</devtools-report-section-header>
-      <devtools-report-key>${i18nString9(UIStrings9.url)}</devtools-report-key>
-      <devtools-report-value>
-        <div class="text-ellipsis" title=${input.url}>${input.url}</div>
-      </devtools-report-value>
-      <devtools-report-key>${i18nString9(UIStrings9.type)}</devtools-report-key>
-      <devtools-report-value>${input.workerType}</devtools-report-value>
-      <devtools-report-divider></devtools-report-divider>
-      <devtools-report-section-header>${i18nString9(UIStrings9.securityIsolation)}</devtools-report-section-header>
-      <devtools-report-key>${i18nString9(UIStrings9.crossoriginEmbedderPolicy)}</devtools-report-key>
-      <devtools-report-value>
-        ${renderCrossOriginPolicy(input.coepPolicy)}
-      </devtools-report-value>
-      <devtools-report-divider></devtools-report-divider>
-    </devtools-report>
-  `, target);
-};
-var WorkerDetailsView = class extends UI10.Widget.VBox {
-  #targetInfo;
-  #view;
-  constructor(targetInfo, view = DEFAULT_WORKER_VIEW) {
-    super(void 0, { useShadowDom: true });
-    this.#targetInfo = targetInfo;
-    this.#view = view;
-  }
-  wasShown() {
-    super.wasShown();
-    this.requestUpdate();
-  }
-  workerTypeToString(type) {
-    if (type === "worker") {
-      return i18nString9(UIStrings9.webWorker);
-    }
-    if (type === "service_worker") {
-      return i18n17.i18n.lockedString("Service Worker");
-    }
-    return i18nString9(UIStrings9.unknown);
-  }
-  async #updateCoopCoepStatus() {
-    const target = SDK10.TargetManager.TargetManager.instance().targetById(this.#targetInfo.targetId);
-    if (!target) {
-      return null;
-    }
-    const model = target.model(SDK10.NetworkManager.NetworkManager);
-    const info = model && await model.getSecurityIsolationStatus(null);
-    if (!info) {
-      return null;
-    }
-    return info.coep;
-  }
-  async performUpdate(signal) {
-    const coepPolicy = await this.#updateCoopCoepStatus();
-    if (signal?.aborted) {
-      return;
-    }
-    this.#view(
-      {
-        title: this.#targetInfo.title || this.#targetInfo.url || i18nString9(UIStrings9.worker),
-        url: this.#targetInfo.url,
-        workerType: this.workerTypeToString(this.#targetInfo.type),
-        coepPolicy
-      },
-      void 0,
-      this.contentElement
-    );
-  }
-};
-
-// ../../front_end/panels/application/PreloadingTreeElement.ts
-var PreloadingTreeElement_exports = {};
-__export(PreloadingTreeElement_exports, {
-  PreloadingRuleSetTreeElement: () => PreloadingRuleSetTreeElement,
-  PreloadingSummaryTreeElement: () => PreloadingSummaryTreeElement
-});
-import * as i18n21 from "../../core/i18n/i18n.js";
-import { createIcon as createIcon4 } from "../../ui/kit/kit.js";
-import * as PreloadingHelper2 from "./preloading/helper/helper.js";
-
-// ../../front_end/panels/application/preloading/PreloadingView.ts
-var PreloadingView_exports = {};
-__export(PreloadingView_exports, {
-  PreloadingAttemptView: () => PreloadingAttemptView,
-  PreloadingRuleSetView: () => PreloadingRuleSetView,
-  PreloadingSummaryView: () => PreloadingSummaryView,
-  applyFilterText: () => applyFilterText
-});
-import "../../ui/kit/kit.js";
-import "../../ui/legacy/legacy.js";
-import * as Common8 from "../../core/common/common.js";
-import * as i18n19 from "../../core/i18n/i18n.js";
-import * as Platform4 from "../../core/platform/platform.js";
-import { assertNotNullOrUndefined as assertNotNullOrUndefined2 } from "../../core/platform/platform.js";
-import * as SDK11 from "../../core/sdk/sdk.js";
-import * as TextUtils from "../../core/text_utils/text_utils.js";
-import * as Buttons5 from "../../ui/components/buttons/buttons.js";
-
-// gen/front_end/ui/legacy/emptyWidget.css.js
-var emptyWidget_css_default = `/*
- * Copyright 2015 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-:host {
-  display: flex;
-  flex-direction: column;
-  flex: auto;
-}
-
-.empty-view-scroller,
-:host(.empty-view-scroller) {
-  overflow: auto;
-}
-
-::slotted(devtools-button) {
-  margin-top: var(--sys-size-7);
-}
-
-/*# sourceURL=${import.meta.resolve("./emptyWidget.css")} */`;
-
-// ../../front_end/panels/application/preloading/PreloadingView.ts
-import * as UI11 from "../../ui/legacy/legacy.js";
-import { Directives as Directives4, html as html8, render as render8 } from "../../ui/lit/lit.js";
-import * as SettingsUI from "../../ui/settings/settings.js";
-import * as VisualLogging5 from "../../ui/visual_logging/visual_logging.js";
-import * as PreloadingComponents from "./preloading/components/components.js";
-import * as PreloadingHelper from "./preloading/helper/helper.js";
-
-// gen/front_end/panels/application/preloading/preloadingView.css.js
-var preloadingView_css_default = `/*
- * Copyright 2022 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-:host > .widget > .empty-state {
-  display: none;
-}
-
-.empty {
-  &.widget > .empty-state {
-    display: flex;
-  }
-
-  devtools-split-view, .pretty-print-button, devtools-toolbar {
-    display: none;
-  }
-}
-
-.preloading-toolbar {
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-
-  button.toolbar-has-dropdown {
-    margin: var(--sys-size-2) 0;
-  }
-
-  devtools-toolbar-input {
-    max-width: var(--sys-size-29);
-    flex-grow: 1;
-    flex-shrink: 1;
-  }
-}
-
-devtools-split-view {
-  [slot="main"],
-  [slot="sidebar"],
-  [slot="main"] > .vbox {
-    height: 100%;
-  }
-}
-
-.pretty-print-button {
-  border-top: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-/*# sourceURL=${import.meta.resolve("./preloading/preloadingView.css")} */`;
-
-// gen/front_end/panels/application/preloading/preloadingViewDropDown.css.js
-var preloadingViewDropDown_css_default = `/*
- * Copyright 2024 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-.widget {
-  padding: var(--sys-size-2) var(--sys-size-1) var(--sys-size-2) var(--sys-size-2);
-}
-
-.title {
-  padding-left: var(--sys-size-5);
-}
-
-.subtitle {
-  padding-left: var(--sys-size-5);
-}
-
-/*# sourceURL=${import.meta.resolve("./preloading/preloadingViewDropDown.css")} */`;
-
-// ../../front_end/panels/application/preloading/PreloadingView.ts
-var { live } = Directives4;
-var { widget: widget5, widgetRef } = UI11.Widget;
-var UIStrings10 = {
-  /**
-   * @description Tooltip for the filter by rule set dropdown in the speculative loads view.
-   */
-  filterFilterByRuleSet: "Filter by rule set",
-  /**
-   * @description Dropdown text for filtering preloading attempts by rule set when no filter is applied.
-   */
-  filterAllPreloads: "All speculative loads",
-  /**
-   * @description Dropdown subtitle for filtering preloading attempts by rule set when there are no rule sets on the page.
-   */
-  noRuleSets: "no rule sets",
-  /**
-   * @description Status text in the rule sets table indicating the rule set is valid.
-   */
-  validityValid: "Valid",
-  /**
-   * @description Status text in the rule sets table indicating the rule set is invalid.
-   */
-  validityInvalid: "Invalid",
-  /**
-   * @description Status text in the rule sets table indicating some rules in the rule set are invalid and ignored.
-   */
-  validitySomeRulesInvalid: "Some rules invalid",
-  /**
-   * @description Status text in the speculative loads table and details report indicating the preloading attempt is not yet triggered.
-   */
-  statusNotTriggered: "Not triggered",
-  /**
-   * @description Status text in the speculative loads table and details report indicating the preloading attempt is eligible but pending.
-   */
-  statusPending: "Pending",
-  /**
-   * @description Status text in the speculative loads table and details report indicating preloading is running.
-   */
-  statusRunning: "Running",
-  /**
-   * @description Status text in the speculative loads table and details report indicating preloading finished and is ready for the next navigation.
-   */
-  statusReady: "Ready",
-  /**
-   * @description Status text in the speculative loads table and details report indicating preloading was ready, then used.
-   */
-  statusSuccess: "Success",
-  /**
-   * @description Status text in the speculative loads table and details report indicating preloading failed.
-   */
-  statusFailure: "Failure",
-  /**
-   * @description Tooltip text for the button to pretty print the rule set source.
-   */
-  prettyPrint: "Pretty print",
-  /**
-   * @description Empty state header in the speculation rules view when no rules are detected.
-   */
-  noRulesDetected: "No rules detected",
-  /**
-   * @description Empty state description in the speculation rules view when no rules are detected.
-   */
-  rulesDescription: "On this page you will see the speculation rules used to prefetch and prerender page navigations",
-  /**
-   * @description Empty state header in the speculative loads view when no speculation is detected.
-   */
-  noPrefetchAttempts: "No speculation detected",
-  /**
-   * @description Empty state description in the speculative loads view when no speculation is detected.
-   */
-  prefetchDescription: "On this page you will see details on speculative loads",
-  /**
-   * @description Link text to learn more about speculation rules.
-   */
-  learnMore: "Learn more",
-  /**
-   * @description Tooltip text for the button to clear speculative loads.
-   */
-  clearSpeculativeLoads: "Clear speculative loads"
-};
-var str_10 = i18n19.i18n.registerUIStrings("panels/application/preloading/PreloadingView.ts", UIStrings10);
-var i18nString10 = i18n19.i18n.getLocalizedString.bind(void 0, str_10);
-var SPECULATION_EXPLANATION_URL = "https://developer.chrome.com/docs/devtools/application/debugging-speculation-rules";
-var AllRuleSetRootId = /* @__PURE__ */ Symbol("AllRuleSetRootId");
-var PreloadingUIUtils = class {
-  static status(status) {
-    switch (status) {
-      case SDK11.PreloadingModel.PreloadingStatus.NOT_TRIGGERED:
-        return i18nString10(UIStrings10.statusNotTriggered);
-      case SDK11.PreloadingModel.PreloadingStatus.PENDING:
-        return i18nString10(UIStrings10.statusPending);
-      case SDK11.PreloadingModel.PreloadingStatus.RUNNING:
-        return i18nString10(UIStrings10.statusRunning);
-      case SDK11.PreloadingModel.PreloadingStatus.READY:
-        return i18nString10(UIStrings10.statusReady);
-      case SDK11.PreloadingModel.PreloadingStatus.SUCCESS:
-        return i18nString10(UIStrings10.statusSuccess);
-      case SDK11.PreloadingModel.PreloadingStatus.FAILURE:
-        return i18nString10(UIStrings10.statusFailure);
-      // NotSupported is used to handle unreachable case. For example,
-      // there is no code path for
-      // PreloadingTriggeringOutcome::kTriggeredButPending in prefetch,
-      // which is mapped to NotSupported. So, we regard it as an
-      // internal error.
-      case SDK11.PreloadingModel.PreloadingStatus.NOT_SUPPORTED:
-        return i18n19.i18n.lockedString("Internal error");
-    }
-  }
-  static preloadsStatusSummary(countsByStatus) {
-    const LIST = [
-      SDK11.PreloadingModel.PreloadingStatus.NOT_TRIGGERED,
-      SDK11.PreloadingModel.PreloadingStatus.PENDING,
-      SDK11.PreloadingModel.PreloadingStatus.RUNNING,
-      SDK11.PreloadingModel.PreloadingStatus.READY,
-      SDK11.PreloadingModel.PreloadingStatus.SUCCESS,
-      SDK11.PreloadingModel.PreloadingStatus.FAILURE
-    ];
-    return LIST.filter((status) => (countsByStatus?.get(status) || 0) > 0).map((status) => (countsByStatus?.get(status) || 0) + " " + this.status(status)).join(", ").toLocaleLowerCase();
-  }
-  // Summary of error of rule set shown in grid.
-  static validity({ errorType }) {
-    switch (errorType) {
-      case void 0:
-        return i18nString10(UIStrings10.validityValid);
-      case Preload.RuleSetErrorType.SourceIsNotJsonObject:
-      case Preload.RuleSetErrorType.InvalidRulesetLevelTag:
-        return i18nString10(UIStrings10.validityInvalid);
-      case Preload.RuleSetErrorType.InvalidRulesSkipped:
-        return i18nString10(UIStrings10.validitySomeRulesInvalid);
-    }
-  }
-  // Where a rule set came from, shown in grid.
-  static location(ruleSet) {
-    if (ruleSet.backendNodeId !== void 0) {
-      return i18n19.i18n.lockedString("<script>");
-    }
-    if (ruleSet.url !== void 0) {
-      return ruleSet.url;
-    }
-    throw new Error("unreachable");
-  }
-  static processLocalId(id) {
-    const index = id.indexOf(".");
-    return index === -1 ? id : id.slice(index + 1);
-  }
-};
-function pageURL() {
-  return SDK11.TargetManager.TargetManager.instance().scopeTarget()?.inspectedURL() ?? Platform4.DevToolsPath.EmptyUrlString;
-}
-function toPreloadingWarnings(event) {
-  return {
-    disabledByPreference: event.disabledByPreference,
-    disabledByDataSaver: event.disabledByDataSaver,
-    disabledByBatterySaver: event.disabledByBatterySaver,
-    disabledByHoldbackPrefetchSpeculationRules: event.disabledByHoldbackPrefetchSpeculationRules,
-    disabledByHoldbackPrerenderSpeculationRules: event.disabledByHoldbackPrerenderSpeculationRules
-  };
-}
-var RULE_SET_DEFAULT_VIEW = (input, _output, target) => {
-  render8(
-    html8`
-        <style>${emptyWidget_css_default}</style>
-        <style>${preloadingView_css_default}</style>
-        ${widget5(PreloadingComponents.PreloadingDisabledInfobar.PreloadingDisabledInfobar, input.warnings)}
-        <div class="empty-state">
-          <span class="empty-state-header">${i18nString10(UIStrings10.noRulesDetected)}</span>
-          <div class="empty-state-description">
-            <span>${i18nString10(UIStrings10.rulesDescription)}</span>
-            <devtools-link
-              class="devtools-link"
-              href=${SPECULATION_EXPLANATION_URL}
-              jslogcontext="learn-more"
-            >${i18nString10(UIStrings10.learnMore)}</devtools-link>
-          </div>
-        </div>
-        <devtools-split-view sidebar-position="second" show=${input.ruleSet === null ? "main" : "both"}>
-          <div slot="main">
-            ${widget5(PreloadingComponents.RuleSetGrid.RuleSetGrid, {
-      data: { rows: input.rows, pageURL: input.pageURL },
-      onSelect: input.onRuleSetSelected
-    })}
-          </div>
-          <div slot="sidebar" jslog=${VisualLogging5.section("rule-set-details")}>
-            ${widget5(PreloadingComponents.RuleSetDetailsView.RuleSetDetailsView, {
-      ruleSet: input.ruleSet,
-      shouldPrettyPrint: input.shouldPrettyPrint
-    })}
-          </div>
-        </devtools-split-view>
-        <div class="pretty-print-button">
-          <devtools-button
-            .iconName=${"brackets"}
-            .toggledIconName=${"brackets"}
-            .toggled=${input.shouldPrettyPrint}
-            .toggleType=${Buttons5.Button.ToggleType.PRIMARY}
-            .title=${i18nString10(UIStrings10.prettyPrint)}
-            .variant=${Buttons5.Button.Variant.ICON_TOGGLE}
-            .size=${Buttons5.Button.Size.REGULAR}
-            .jslogContext=${"preloading-status-panel-pretty-print"}
-            @click=${input.onPrettyPrintToggle}>
-          </devtools-button>
-        </div>
-      `,
-    target,
-    { container: { classes: input.rows.length === 0 ? ["empty"] : [] } }
-  );
-};
-var PreloadingRuleSetView = class extends UI11.Widget.VBox {
-  #model;
-  #focusedRuleSetId = null;
-  #view;
-  #warnings;
-  #shouldPrettyPrint = Common8.Settings.Settings.instance().resolve(SettingsUI.SourcesSettings.autoPrettyPrintMinifiedSettingDescriptor).get();
-  #onRuleSetSelected = (id) => {
-    this.#focusedRuleSetId = id;
-    this.requestUpdate();
-  };
-  #onPrettyPrintToggle = () => {
-    this.#shouldPrettyPrint = !this.#shouldPrettyPrint;
-    this.requestUpdate();
-  };
-  #onWarningsUpdated = (event) => {
-    this.#warnings = toPreloadingWarnings(event.data);
-    this.requestUpdate();
-  };
-  constructor(model, view = RULE_SET_DEFAULT_VIEW) {
-    super({ useShadowDom: true });
-    this.#view = view;
-    this.#model = model;
-    SDK11.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
-  }
-  wasShown() {
-    super.wasShown();
-    SDK11.TargetManager.TargetManager.instance().addModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.MODEL_UPDATED,
-      this.requestUpdate,
-      this,
-      { scoped: true }
-    );
-    SDK11.TargetManager.TargetManager.instance().addModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.WARNINGS_UPDATED,
-      this.#onWarningsUpdated,
-      this,
-      { scoped: true }
-    );
-    this.requestUpdate();
-  }
-  willHide() {
-    super.willHide();
-    SDK11.TargetManager.TargetManager.instance().removeModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.MODEL_UPDATED,
-      this.requestUpdate,
-      this
-    );
-    SDK11.TargetManager.TargetManager.instance().removeModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.WARNINGS_UPDATED,
-      this.#onWarningsUpdated,
-      this
-    );
-  }
-  onScopeChange() {
-    const model = SDK11.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK11.PreloadingModel.PreloadingModel);
-    assertNotNullOrUndefined2(model);
-    this.#model = model;
-    this.requestUpdate();
-  }
-  revealRuleSet(revealInfo) {
-    this.#focusedRuleSetId = revealInfo.ruleSetId;
-    this.requestUpdate();
-  }
-  #getRuleSet() {
-    const id = this.#focusedRuleSetId;
-    return id === null ? null : this.#model.getRuleSetById(id);
-  }
-  performUpdate() {
-    const countsByRuleSetId = this.#model.getPreloadCountsByRuleSetId();
-    const rows = this.#model.getAllRuleSets().map(({ id, value }) => {
-      const countsByStatus = countsByRuleSetId.get(id) || /* @__PURE__ */ new Map();
-      return {
-        ruleSet: value,
-        preloadsStatusSummary: PreloadingUIUtils.preloadsStatusSummary(countsByStatus)
-      };
-    });
-    const input = {
-      warnings: this.#warnings,
-      rows,
-      pageURL: pageURL(),
-      ruleSet: this.#getRuleSet(),
-      shouldPrettyPrint: this.#shouldPrettyPrint,
-      onRuleSetSelected: this.#onRuleSetSelected,
-      onPrettyPrintToggle: this.#onPrettyPrintToggle
-    };
-    this.#view(
-      input,
-      /* output= */
-      void 0,
-      this.contentElement
-    );
-  }
-};
-function applyFilterText(filterText, rows) {
-  const trimmedFilter = filterText.trim();
-  if (trimmedFilter === "") {
-    return rows;
-  }
-  const FILTER_KEYS2 = ["url", "action", "status"];
-  const parser = new TextUtils.TextUtils.FilterParser([...FILTER_KEYS2]);
-  const query = parser.parse(filterText.toLowerCase());
-  const lastTerm = query.at(-1);
-  if (!lastTerm) {
-    return rows;
-  }
-  const isKeyWithNoValue = (lastTerm.key === void 0 || lastTerm.key === null) && FILTER_KEYS2.some((key) => lastTerm.text === `${key}:`);
-  if (isKeyWithNoValue) {
-    query.pop();
-  }
-  if (query.length === 0) {
-    return rows;
-  }
-  return rows.filter((row) => {
-    const attempt = row.pipeline.getOriginallyTriggered();
-    const url = attempt.key.url.toLowerCase();
-    const action8 = PreloadingComponents.PreloadingString.capitalizedAction(
-      attempt.action
-    ).toLowerCase();
-    const status = PreloadingUIUtils.status(attempt.status).toLowerCase();
-    return query.every((term) => {
-      if (term.text === void 0 || term.text === null || term.text === "") {
-        return true;
-      }
-      const searchText = term.text.toLowerCase();
-      const key = term.key;
-      switch (key) {
-        case "url":
-          return url.includes(searchText);
-        case "action":
-          return action8.includes(searchText);
-        case "status": {
-          const statusValues = searchText.split(",");
-          return statusValues.some((v) => status.includes(v));
-        }
-        case void 0:
-          return url.includes(searchText) || action8.includes(searchText) || status.includes(searchText);
-        default:
-          return false;
-      }
-    });
-  });
-}
-var ATTEMPT_DEFAULT_VIEW = (input, output, target) => {
-  render8(
-    html8`
-        <style>${emptyWidget_css_default}</style>
-        <style>${preloadingView_css_default}</style>
-        ${widget5(PreloadingComponents.PreloadingDisabledInfobar.PreloadingDisabledInfobar, input.warnings)}
-        <devtools-toolbar class="preloading-toolbar" jslog=${VisualLogging5.toolbar()}>
-          ${input.ruleSetSelectorToolbarItem.element}
-          <devtools-toolbar-input
-            type="filter"
-            .value=${live(input.filterText)}
-            @change=${(e) => input.onFilterChanged(e.detail)}>
-          </devtools-toolbar-input>
-          <div class="toolbar-divider"></div>
-          <devtools-button
-            title=${i18nString10(UIStrings10.clearSpeculativeLoads)}
-            aria-label=${i18nString10(UIStrings10.clearSpeculativeLoads)}
-            .iconName=${"clear"}
-            .variant=${Buttons5.Button.Variant.TOOLBAR}
-            .jslogContext=${"clear-speculative-loads"}
-            @click=${input.onClear}>
-          </devtools-button>
-        </devtools-toolbar>
-        <div class="empty-state">
-          <span class="empty-state-header">${i18nString10(UIStrings10.noPrefetchAttempts)}</span>
-          <div class="empty-state-description">
-            <span>${i18nString10(UIStrings10.prefetchDescription)}</span>
-            <devtools-link
-              class="devtools-link"
-              href=${SPECULATION_EXPLANATION_URL}
-              jslogcontext="learn-more"
-            >${i18nString10(UIStrings10.learnMore)}</devtools-link>
-          </div>
-        </div>
-        <devtools-split-view sidebar-position="second" ${widgetRef(
-      UI11.SplitWidget.SplitWidget,
-      (w) => {
-        output.doSplitWidgetLayout = () => w.doLayout();
-      }
-    )}>
-          <div slot="main" class="overflow-auto">
-            ${widget5(PreloadingComponents.PreloadingGrid.PreloadingGrid, {
-      rows: input.rows,
-      pageURL: input.pageURL,
-      onSelect: input.onAttemptSelected
-    })}
-          </div>
-          <div slot="sidebar" class="overflow-auto">
-            ${widget5(PreloadingComponents.PreloadingDetailsReportView.PreloadingDetailsReportView, {
-      data: input.details
-    })}
-          </div>
-        </devtools-split-view>
-      `,
-    target,
-    {
-      container: {
-        classes: input.isEmpty ? ["empty"] : [],
-        attributes: { jslog: `${VisualLogging5.pane("preloading-speculations")}` }
-      }
-    }
-  );
-};
-var PreloadingAttemptView = class extends UI11.Widget.VBox {
-  #model;
-  // Note that we use id of (representative) preloading attempt while we show pipelines in grid.
-  // This is because `NOT_TRIGGERED` preloading attempts don't have pipeline id and we can use it.
-  #focusedPreloadingAttemptId = null;
-  #view;
-  #viewOutput = {};
-  #ruleSetSelector;
-  #warnings;
-  #filterText = "";
-  #onFilterChanged = (filterText) => {
-    this.#filterText = filterText;
-    this.requestUpdate();
-  };
-  #onClear = () => {
-    const model = SDK11.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK11.PreloadingModel.PreloadingModel);
-    if (!model) {
-      return;
-    }
-    model.reset();
-    this.#filterText = "";
-    this.#ruleSetSelector.select(null);
-    this.requestUpdate();
-  };
-  #onAttemptSelected = ({ rowId }) => {
-    this.#focusedPreloadingAttemptId = rowId;
-    this.requestUpdate();
-  };
-  #onWarningsUpdated = (event) => {
-    this.#warnings = toPreloadingWarnings(event.data);
-    this.requestUpdate();
-  };
-  constructor(model, view = ATTEMPT_DEFAULT_VIEW) {
-    super({
-      useShadowDom: true
-    });
-    this.#view = view;
-    this.#model = model;
-    SDK11.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
-    this.#ruleSetSelector = new PreloadingRuleSetSelector(() => this.requestUpdate());
-  }
-  wasShown() {
-    super.wasShown();
-    SDK11.TargetManager.TargetManager.instance().addModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.MODEL_UPDATED,
-      this.requestUpdate,
-      this,
-      { scoped: true }
-    );
-    SDK11.TargetManager.TargetManager.instance().addModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.WARNINGS_UPDATED,
-      this.#onWarningsUpdated,
-      this,
-      { scoped: true }
-    );
-    this.requestUpdate();
-  }
-  willHide() {
-    super.willHide();
-    SDK11.TargetManager.TargetManager.instance().removeModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.MODEL_UPDATED,
-      this.requestUpdate,
-      this
-    );
-    SDK11.TargetManager.TargetManager.instance().removeModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.WARNINGS_UPDATED,
-      this.#onWarningsUpdated,
-      this
-    );
-  }
-  onScopeChange() {
-    const model = SDK11.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK11.PreloadingModel.PreloadingModel);
-    assertNotNullOrUndefined2(model);
-    this.#model = model;
-    this.requestUpdate();
-  }
-  setFilter(filter) {
-    let id = filter.ruleSetId;
-    if (id !== null && this.#model.getRuleSetById(id) === void 0) {
-      id = null;
-    }
-    this.#ruleSetSelector.select(id);
-    this.#filterText = "";
-    this.requestUpdate();
-  }
-  #getPreloadingDetailsData() {
-    const id = this.#focusedPreloadingAttemptId;
-    const preloadingAttempt = id === null ? null : this.#model.getPreloadingAttemptById(id);
-    if (preloadingAttempt === null) {
-      return null;
-    }
-    const pipeline = this.#model.getPipeline(preloadingAttempt);
-    const ruleSets = preloadingAttempt.ruleSetIds.map((id2) => this.#model.getRuleSetById(id2)).filter((x) => x !== null);
-    return {
-      pipeline,
-      ruleSets,
-      pageURL: pageURL()
-    };
-  }
-  performUpdate() {
-    const filteringRuleSetId = this.#ruleSetSelector.getSelected();
-    const rows = this.#model.getRepresentativePreloadingAttempts(filteringRuleSetId).map(({ id, value }) => {
-      const attempt = value;
-      const pipeline = this.#model.getPipeline(attempt);
-      const ruleSets = attempt.ruleSetIds.flatMap((id2) => {
-        const ruleSet = this.#model.getRuleSetById(id2);
-        return ruleSet === null ? [] : [ruleSet];
-      });
-      const statusCode = PreloadingHelper.PreloadingForward.preloadStatusCode(attempt);
-      return {
-        id,
-        pipeline,
-        ruleSets,
-        statusCode
-      };
-    });
-    const isEmpty = rows.length === 0;
-    const input = {
-      warnings: this.#warnings,
-      rows: applyFilterText(this.#filterText, rows),
-      isEmpty,
-      pageURL: pageURL(),
-      details: this.#getPreloadingDetailsData(),
-      ruleSetSelectorToolbarItem: this.#ruleSetSelector.item(),
-      filterText: this.#filterText,
-      onFilterChanged: this.#onFilterChanged,
-      onClear: this.#onClear,
-      onAttemptSelected: this.#onAttemptSelected
-    };
-    this.#view(input, this.#viewOutput, this.contentElement);
-    if (!isEmpty) {
-      this.#viewOutput.doSplitWidgetLayout?.();
-    }
-  }
-  getRuleSetSelectorToolbarItemForTest() {
-    return this.#ruleSetSelector.item();
-  }
-  selectRuleSetOnFilterForTest(id) {
-    this.#ruleSetSelector.select(id);
-  }
-};
-var SUMMARY_DEFAULT_VIEW = (input, _output, target) => {
-  render8(
-    html8`
-        ${widget5(PreloadingComponents.PreloadingDisabledInfobar.PreloadingDisabledInfobar, input.warnings)}
-        ${widget5(PreloadingComponents.UsedPreloadingView.UsedPreloadingView, { data: input.usedPreloading })}
-      `,
-    target,
-    { container: { attributes: { jslog: `${VisualLogging5.pane("speculative-loads")}` } } }
-  );
-};
-var PreloadingSummaryView = class extends UI11.Widget.VBox {
-  #model;
-  #view;
-  #warnings;
-  #onWarningsUpdated = (event) => {
-    this.#warnings = toPreloadingWarnings(event.data);
-    this.requestUpdate();
-  };
-  constructor(model, view = SUMMARY_DEFAULT_VIEW) {
-    super({
-      useShadowDom: true
-    });
-    this.#view = view;
-    this.#model = model;
-    SDK11.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
-  }
-  wasShown() {
-    super.wasShown();
-    SDK11.TargetManager.TargetManager.instance().addModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.MODEL_UPDATED,
-      this.requestUpdate,
-      this,
-      { scoped: true }
-    );
-    SDK11.TargetManager.TargetManager.instance().addModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.WARNINGS_UPDATED,
-      this.#onWarningsUpdated,
-      this,
-      { scoped: true }
-    );
-    this.requestUpdate();
-  }
-  willHide() {
-    super.willHide();
-    SDK11.TargetManager.TargetManager.instance().removeModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.MODEL_UPDATED,
-      this.requestUpdate,
-      this
-    );
-    SDK11.TargetManager.TargetManager.instance().removeModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.WARNINGS_UPDATED,
-      this.#onWarningsUpdated,
-      this
-    );
-  }
-  onScopeChange() {
-    const model = SDK11.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK11.PreloadingModel.PreloadingModel);
-    assertNotNullOrUndefined2(model);
-    this.#model = model;
-    this.requestUpdate();
-  }
-  performUpdate() {
-    const input = {
-      warnings: this.#warnings,
-      usedPreloading: {
-        pageURL: pageURL(),
-        previousAttempts: this.#model.getRepresentativePreloadingAttemptsOfPreviousPage().map(({ value }) => value),
-        currentAttempts: this.#model.getRepresentativePreloadingAttempts(null).map(({ value }) => value)
-      }
-    };
-    this.#view(
-      input,
-      /* output= */
-      void 0,
-      this.contentElement
-    );
-  }
-};
-var PreloadingRuleSetSelector = class {
-  #model;
-  #onSelectionChanged = () => {
-  };
-  #toolbarItem;
-  #listModel;
-  #dropDown;
-  constructor(onSelectionChanged) {
-    const model = SDK11.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK11.PreloadingModel.PreloadingModel);
-    assertNotNullOrUndefined2(model);
-    this.#model = model;
-    SDK11.TargetManager.TargetManager.instance().addScopeChangeListener(this.#onScopeChange.bind(this));
-    SDK11.TargetManager.TargetManager.instance().addModelListener(
-      SDK11.PreloadingModel.PreloadingModel,
-      SDK11.PreloadingModel.Events.MODEL_UPDATED,
-      this.#onModelUpdated,
-      this,
-      { scoped: true }
-    );
-    this.#listModel = new UI11.ListModel.ListModel();
-    this.#dropDown = new UI11.SoftDropDown.SoftDropDown(this.#listModel, this);
-    this.#dropDown.setRowHeight(36);
-    this.#dropDown.setPlaceholderText(i18nString10(UIStrings10.filterAllPreloads));
-    this.#toolbarItem = new UI11.Toolbar.ToolbarItem(this.#dropDown.element);
-    this.#toolbarItem.setTitle(i18nString10(UIStrings10.filterFilterByRuleSet));
-    this.#toolbarItem.element.classList.add("toolbar-has-dropdown");
-    this.#toolbarItem.element.setAttribute(
-      "jslog",
-      `${VisualLogging5.action("filter-by-rule-set").track({ click: true })}`
-    );
-    this.#onModelUpdated();
-    this.#onSelectionChanged = onSelectionChanged;
-  }
-  #onScopeChange() {
-    const model = SDK11.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK11.PreloadingModel.PreloadingModel);
-    assertNotNullOrUndefined2(model);
-    this.#model = model;
-    this.#onModelUpdated();
-  }
-  #onModelUpdated() {
-    const ids = this.#model.getAllRuleSets().map(({ id }) => id);
-    const items = [AllRuleSetRootId, ...ids];
-    const selected = this.#dropDown.getSelectedItem();
-    const newSelected = selected === null || !items.includes(selected) ? AllRuleSetRootId : selected;
-    this.#listModel.replaceAll(items);
-    this.#dropDown.selectItem(newSelected);
-    this.#updateWidth(items);
-  }
-  // Updates the width for the DropDown element.
-  #updateWidth(items) {
-    const DEFAULT_WIDTH = 315;
-    const urlLengths = items.map((x) => this.titleFor(x).length);
-    const maxLength = Math.max(...urlLengths);
-    const width = Math.min(maxLength * 6 + 16, DEFAULT_WIDTH);
-    this.#dropDown.setWidth(width);
-  }
-  // AllRuleSetRootId is used within the selector to indicate the root item. When interacting with PreloadingModel,
-  // it should be translated to null.
-  #translateItemIdToRuleSetId(id) {
-    if (id === AllRuleSetRootId) {
-      return null;
-    }
-    return id;
-  }
-  getSelected() {
-    const selectItem = this.#dropDown.getSelectedItem();
-    if (selectItem === null) {
-      return null;
-    }
-    return this.#translateItemIdToRuleSetId(selectItem);
-  }
-  select(id) {
-    this.#dropDown.selectItem(id);
-  }
-  // Method for UI.Toolbar.Provider
-  item() {
-    return this.#toolbarItem;
-  }
-  // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
-  titleFor(id) {
-    const convertedId = this.#translateItemIdToRuleSetId(id);
-    if (convertedId === null) {
-      return i18nString10(UIStrings10.filterAllPreloads);
-    }
-    const ruleSet = this.#model.getRuleSetById(convertedId);
-    if (ruleSet === null) {
-      return i18n19.i18n.lockedString("Internal error");
-    }
-    return PreloadingComponents.PreloadingString.ruleSetTagOrLocationShort(
-      ruleSet,
-      pageURL()
-    );
-  }
-  subtitleFor(id) {
-    const convertedId = this.#translateItemIdToRuleSetId(id);
-    const countsByStatus = this.#model.getPreloadCountsByRuleSetId().get(convertedId) || /* @__PURE__ */ new Map();
-    return PreloadingUIUtils.preloadsStatusSummary(countsByStatus) || `(${i18nString10(UIStrings10.noRuleSets)})`;
-  }
-  // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
-  createElementForItem(id) {
-    const selectorElement = new PreloadingRuleSetSelectorElement(this.titleFor(id), this.subtitleFor(id));
-    return selectorElement.contentElement;
-  }
-  // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
-  isItemSelectable(_id) {
-    return true;
-  }
-  // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
-  itemSelected(_id) {
-    this.#onSelectionChanged();
-  }
-  // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
-  highlightedItemChanged(_from, _to, _fromElement, _toElement) {
-  }
-};
-var RULE_SET_SELECTOR_ELEMENT_DEFAULT_VIEW = (input, _output, target) => {
-  render8(
-    html8`
-        <style>${preloadingViewDropDown_css_default}</style>
-        <div class="title">${Platform4.StringUtilities.trimEndWithMaxLength(input.title, 100)}</div>
-        <div class="subtitle">${input.subtitle}</div>
-      `,
-    target
-  );
-};
-var PreloadingRuleSetSelectorElement = class extends UI11.Widget.Widget {
-  #title;
-  #subtitle;
-  #view;
-  constructor(title, subtitle, view = RULE_SET_SELECTOR_ELEMENT_DEFAULT_VIEW) {
-    super({ useShadowDom: true });
-    this.markAsExternallyManaged();
-    this.#title = title;
-    this.#subtitle = subtitle;
-    this.#view = view;
-    this.requestUpdate();
-  }
-  performUpdate() {
-    this.#view(
-      { title: this.#title, subtitle: this.#subtitle },
-      /* output= */
-      void 0,
-      this.contentElement
-    );
-  }
-};
-
-// ../../front_end/panels/application/PreloadingTreeElement.ts
-var UIStrings11 = {
-  /**
-   * @description Label for the speculative loads tree item in the sidebar of the Application panel.
-   */
-  speculativeLoads: "Speculative loads",
-  /**
-   * @description Label for the rules child tree item under speculative loads in the sidebar of the Application panel.
-   */
-  rules: "Rules",
-  /**
-   * @description Label for the speculations child tree item under speculative loads in the sidebar of the Application panel.
-   */
-  speculations: "Speculations"
-};
-var str_11 = i18n21.i18n.registerUIStrings("panels/application/PreloadingTreeElement.ts", UIStrings11);
-var i18nString11 = i18n21.i18n.getLocalizedString.bind(void 0, str_11);
-var PreloadingTreeElementBase = class extends ApplicationPanelTreeElement {
-  #model;
-  #viewConstructor;
-  view;
-  #path;
-  #selected;
-  constructor(panel, viewConstructor, path, title) {
-    super(panel, title, false, "speculative-loads");
-    this.#viewConstructor = viewConstructor;
-    this.#path = path;
-    const icon = createIcon4("speculative-loads");
-    this.setLeadingIcons([icon]);
-    this.#selected = false;
-  }
-  get itemURL() {
-    return this.#path;
-  }
-  initialize(model) {
-    this.#model = model;
-    if (this.#selected && !this.view) {
-      this.onselect(false);
-    }
-  }
-  onselect(selectedByUser) {
-    super.onselect(selectedByUser);
-    this.#selected = true;
-    if (!this.#model) {
-      return false;
-    }
-    if (!this.view) {
-      this.view = new this.#viewConstructor(this.#model);
-    }
-    this.showView(this.view);
-    return false;
-  }
-};
-var PreloadingSummaryTreeElement = class extends ExpandableApplicationPanelTreeElement {
-  #model;
-  #view;
-  #selected;
-  #ruleSet = null;
-  #attempt = null;
-  constructor(panel) {
-    super(panel, i18nString11(UIStrings11.speculativeLoads), "", "", "preloading");
-    const icon = createIcon4("speculative-loads");
-    this.setLeadingIcons([icon]);
-    this.#selected = false;
-  }
-  // Note that
-  //
-  // - TreeElement.ensureSelection assumes TreeElement.treeOutline initialized.
-  // - TreeElement.treeOutline is propagated in TreeElement.appendChild.
-  //
-  // So, `this.constructChildren` should be called just after `parent.appendChild(this)`
-  // to enrich children with TreeElement.selectionElementInternal correctly.
-  constructChildren(panel) {
-    this.#ruleSet = new PreloadingRuleSetTreeElement(panel);
-    this.#attempt = new PreloadingAttemptTreeElement(panel);
-    this.appendChild(this.#ruleSet);
-    this.appendChild(this.#attempt);
-  }
-  initialize(model) {
-    if (this.#ruleSet === null || this.#attempt === null) {
-      throw new Error("unreachable");
-    }
-    this.#model = model;
-    this.#ruleSet.initialize(model);
-    this.#attempt.initialize(model);
-    if (this.#attempt.selected) {
-      const filter = new PreloadingHelper2.PreloadingForward.AttemptViewWithFilter(null);
-      this.expandAndRevealAttempts(filter);
-    } else if (this.#ruleSet.selected) {
-      const filter = new PreloadingHelper2.PreloadingForward.RuleSetView(null);
-      this.expandAndRevealRuleSet(filter);
-    } else if (this.#selected && !this.#view) {
-      this.onselect(false);
-    }
-  }
-  onselect(selectedByUser) {
-    super.onselect(selectedByUser);
-    this.#selected = true;
-    if (!this.#model) {
-      return false;
-    }
-    if (!this.#view) {
-      this.#view = new PreloadingSummaryView(this.#model);
-    }
-    this.showView(this.#view);
-    return false;
-  }
-  expandAndRevealRuleSet(revealInfo) {
-    if (this.#ruleSet === null) {
-      throw new Error("unreachable");
-    }
-    this.expand();
-    this.#ruleSet.revealRuleSet(revealInfo);
-  }
-  expandAndRevealAttempts(filter) {
-    if (this.#attempt === null) {
-      throw new Error("unreachable");
-    }
-    this.expand();
-    this.#attempt.revealAttempts(filter);
-  }
-};
-var PreloadingRuleSetTreeElement = class extends PreloadingTreeElementBase {
-  constructor(panel) {
-    super(
-      panel,
-      PreloadingRuleSetView,
-      "preloading://rule-set",
-      i18nString11(UIStrings11.rules)
-    );
-  }
-  revealRuleSet(revealInfo) {
-    this.select();
-    if (this.view === void 0) {
-      return;
-    }
-    this.view?.revealRuleSet(revealInfo);
-  }
-};
-var PreloadingAttemptTreeElement = class extends PreloadingTreeElementBase {
-  constructor(panel) {
-    super(
-      panel,
-      PreloadingAttemptView,
-      "preloading://attempt",
-      i18nString11(UIStrings11.speculations)
-    );
-  }
-  revealAttempts(filter) {
-    this.select();
-    this.view?.setFilter(filter);
-  }
-};
-
-// ../../front_end/panels/application/PrivateVerificationTokensView.ts
-var PrivateVerificationTokensView_exports = {};
-__export(PrivateVerificationTokensView_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW5,
-  PrivateVerificationTokensView: () => PrivateVerificationTokensView
-});
-import "../../ui/kit/kit.js";
-import "../../ui/legacy/components/data_grid/data_grid.js";
-import * as Common9 from "../../core/common/common.js";
-import * as i18n23 from "../../core/i18n/i18n.js";
-import * as Platform5 from "../../core/platform/platform.js";
-import * as SDK12 from "../../core/sdk/sdk.js";
-import * as TextUtils3 from "../../core/text_utils/text_utils.js";
-import * as Buttons6 from "../../ui/components/buttons/buttons.js";
-import * as UI12 from "../../ui/legacy/legacy.js";
-import { Directives as Directives5, html as html9, render as render9 } from "../../ui/lit/lit.js";
-import * as VisualLogging6 from "../../ui/visual_logging/visual_logging.js";
-
-// gen/front_end/panels/application/privateVerificationTokensView.css.js
-var privateVerificationTokensView_css_default = `/*
- * Copyright 2026 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-:host {
-  height: 100%;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.pvt-view {
-  display: flex;
-  flex-direction: column;
-  flex: auto;
-  overflow: hidden;
-}
-
-.pvt-toolbar {
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  background-color: var(--sys-color-cdt-base-container);
-  flex: none;
-}
-
-.pvt-toolbar devtools-toolbar-input {
-  flex-grow: 0.4;
-}
-
-.table-container {
-  display: flex;
-  flex-direction: column;
-  flex: auto;
-  overflow: auto;
-}
-
-devtools-data-grid {
-  width: 100%;
-  border: none;
-}
-
-/*# sourceURL=${import.meta.resolve("./privateVerificationTokensView.css")} */`;
-
-// ../../front_end/panels/application/PrivateVerificationTokensView.ts
-var { repeat: repeat2 } = Directives5;
-var FILTER_KEYS = [
-  "issuer",
-  "is-issuer",
-  "is-redeemer",
-  "id",
-  "key-id",
-  "expiration",
-  "creation-time",
-  "version",
-  "token"
-];
-var filterParser = new TextUtils3.TextUtils.FilterParser(FILTER_KEYS);
-var UIStrings12 = {
-  /**
-   * @description Text for the issuer of an item.
-   */
-  issuer: "Issuer",
-  /**
-   * @description Column header indicating whether the current origin is the issuer of the token.
-   */
-  isIssuer: "Is issuer",
-  /**
-   * @description Column header indicating whether the current origin is authorized to redeem the token.
-   */
-  isRedeemer: "Is redeemer",
-  /**
-   * @description Empty state message when no private verification tokens match the current origin.
-   */
-  noPrivateVerificationTokens: "No private verification tokens for this origin",
-  /**
-   * @description Text to clear everything.
-   */
-  clearAll: "Clear all",
-  /**
-   * @description Tooltip text that appears when hovering over the delete button in the toolbar.
-   */
-  deleteSelected: "Delete selected",
-  /**
-   * @description Column header for Token ID.
-   */
-  tokenId: "Token ID",
-  /**
-   * @description Column header for Public Key ID.
-   */
-  keyId: "Key ID",
-  /**
-   * @description Column header for token expiration date.
-   */
-  expiration: "Expiration",
-  /**
-   * @description Column header for token creation time.
-   */
-  creationTime: "Created",
-  /**
-   * @description Column header for token protocol version.
-   */
-  version: "Version",
-  /**
-   * @description Column header for base64 encoded token payload.
-   */
-  tokenPayload: "Token (Base64)"
-};
-var str_12 = i18n23.i18n.registerUIStrings("panels/application/PrivateVerificationTokensView.ts", UIStrings12);
-var i18nString12 = i18n23.i18n.getLocalizedString.bind(void 0, str_12);
-function renderView(input) {
-  const hasTokens = input.tokens.length > 0;
-  return html9`
-    <div class="pvt-view" jslog=${VisualLogging6.pane("private-verification-tokens")}>
-      <devtools-toolbar class="pvt-toolbar" jslog=${VisualLogging6.toolbar()}>
-        <devtools-toolbar-input type="filter"
-                                list="filter-suggestions"
-                                @change=${(e) => input.onFilterChanged(e.detail)}>
-          <datalist id="filter-suggestions">
-            ${FILTER_KEYS.map((key) => html9`
-              <option value=${key + ":"}></option>
-              <option value=${"-" + key + ":"}></option>
-            `)}
-          </datalist>
-        </devtools-toolbar-input>
-        <div role="separator" class="toolbar-divider"></div>
-        <devtools-button class="clear-all-button"
-                         .disabled=${!hasTokens}
-                         .iconName=${"clear"}
-                         .jslogContext=${"clear-all"}
-                         .title=${i18nString12(UIStrings12.clearAll)}
-                         .variant=${Buttons6.Button.Variant.TOOLBAR}
-                         @click=${input.onDeleteAll}></devtools-button>
-        <devtools-button class="delete-selected-button"
-                         .disabled=${!input.selectedTokenId}
-                         .iconName=${"bin"}
-                         .jslogContext=${"delete-selected"}
-                         .title=${i18nString12(UIStrings12.deleteSelected)}
-                         .variant=${Buttons6.Button.Variant.TOOLBAR}
-                         @click=${() => input.selectedTokenId && input.onDeleteToken(input.selectedTokenId)}>
-        </devtools-button>
-      </devtools-toolbar>
-      <div class="table-container">
-        ${hasTokens ? html9`
-          <devtools-data-grid striped inline deletable
-                              .filters=${input.filters}
-                              @deselect=${input.onDeselect}>
-            <table>
-              <tr>
-                <th id="issuer" weight="6" sortable>${i18nString12(UIStrings12.issuer)}</th>
-                <th id="is-issuer" type="boolean" align="center" weight="3" sortable>${i18nString12(UIStrings12.isIssuer)}</th>
-                <th id="is-redeemer" type="boolean" align="center" weight="3" sortable>${i18nString12(UIStrings12.isRedeemer)}</th>
-                <th id="id" weight="3" sortable>${i18nString12(UIStrings12.tokenId)}</th>
-                <th id="key-id" weight="2" sortable>${i18nString12(UIStrings12.keyId)}</th>
-                <th id="expiration" weight="5" sortable>${i18nString12(UIStrings12.expiration)}</th>
-                <th id="creation-time" weight="5" sortable>${i18nString12(UIStrings12.creationTime)}</th>
-                <th id="version" weight="2" sortable>${i18nString12(UIStrings12.version)}</th>
-                <th id="token" weight="2">${i18nString12(UIStrings12.tokenPayload)}</th>
-              </tr>
-              ${repeat2(input.tokens, (token) => token.id, (token) => html9`
-                <tr ?selected=${input.selectedTokenId === token.id}
-                    @select=${() => input.onSelect(token.id)}
-                    @delete=${() => input.onDeleteToken(token.id)}>
-                  <td>${token.issuerOrigin}</td>
-                  <td>${token.isIssuer}</td>
-                  <td>${token.isRedeemer}</td>
-                  <td>${token.id}</td>
-                  <td>${token.keyId}</td>
-                  <td>${token.expiration}</td>
-                  <td>${token.creationTime}</td>
-                  <td>${token.version}</td>
-                  <td class="monospace" title=${token.token}>${token.token}</td>
-                </tr>
-              `)}
-            </table>
-          </devtools-data-grid>
-        ` : html9`
-          ${UI12.Widget.widget(UI12.EmptyWidget.EmptyWidget, { header: i18nString12(UIStrings12.noPrivateVerificationTokens) })}
-        `}
-      </div>
-    </div>
-  `;
-}
-var DEFAULT_VIEW5 = (input, _output, target) => {
-  render9(html9`
-    <style>${privateVerificationTokensView_css_default}</style>
-    <style>${UI12.inspectorCommonStyles}</style>
-    ${renderView(input)}
-  `, target);
-};
-var PrivateVerificationTokensView = class extends UI12.Widget.VBox {
-  #model = null;
-  #tokens = [];
-  #fetchGeneration = 0;
-  #selectedTokenId = null;
-  #filters = [];
-  #view;
-  constructor(element, view = DEFAULT_VIEW5) {
-    super(element, { useShadowDom: true });
-    this.#view = view;
-  }
-  wasShown() {
-    super.wasShown();
-    const targetManager = SDK12.TargetManager.TargetManager.instance();
-    targetManager.observeModels(
-      SDK12.PrivateVerificationTokensModel.PrivateVerificationTokensModel,
-      this,
-      { scoped: true }
-    );
-    targetManager.addEventListener(SDK12.TargetManager.Events.INSPECTED_URL_CHANGED, this.#onTokensChanged, this);
-    targetManager.addModelListener(
-      SDK12.SecurityOriginManager.SecurityOriginManager,
-      SDK12.SecurityOriginManager.Events.MainSecurityOriginChanged,
-      this.#onTokensChanged,
-      this,
-      { scoped: true }
-    );
-    if (!this.#model) {
-      this.#onTokensChanged();
-    }
-  }
-  willHide() {
-    super.willHide();
-    const targetManager = SDK12.TargetManager.TargetManager.instance();
-    targetManager.unobserveModels(SDK12.PrivateVerificationTokensModel.PrivateVerificationTokensModel, this);
-    targetManager.removeEventListener(SDK12.TargetManager.Events.INSPECTED_URL_CHANGED, this.#onTokensChanged, this);
-    targetManager.removeModelListener(
-      SDK12.SecurityOriginManager.SecurityOriginManager,
-      SDK12.SecurityOriginManager.Events.MainSecurityOriginChanged,
-      this.#onTokensChanged,
-      this
-    );
-    if (this.#model) {
-      this.modelRemoved(this.#model);
-    }
-  }
-  modelAdded(model) {
-    if (model.target() !== SDK12.TargetManager.TargetManager.instance().primaryPageTarget() || model === this.#model) {
-      return;
-    }
-    if (this.#model) {
-      this.modelRemoved(this.#model);
-    }
-    this.#model = model;
-    model.setTracking(true);
-    model.addEventListener(SDK12.PrivateVerificationTokensModel.Events.TOKENS_UPDATED, this.#onTokensChanged, this);
-    this.#onTokensChanged();
-  }
-  modelRemoved(model) {
-    if (model !== this.#model) {
-      return;
-    }
-    model.setTracking(false);
-    model.removeEventListener(SDK12.PrivateVerificationTokensModel.Events.TOKENS_UPDATED, this.#onTokensChanged, this);
-    this.#model = null;
-    this.#onTokensChanged();
-  }
-  #onTokensChanged() {
-    void this.#refreshTokens();
-  }
-  /**
-   * Fetches tokens from the backend and caches them, so that local view state
-   * changes (filtering, selection) re-render without additional CDP round-trips.
-   * Responses from superseded fetches are discarded.
-   */
-  async #refreshTokens() {
-    const generation = ++this.#fetchGeneration;
-    const tokens = await this.#fetchTokens();
-    if (generation !== this.#fetchGeneration) {
-      return;
-    }
-    this.#tokens = tokens;
-    if (this.#selectedTokenId && !tokens.some((token) => token.id === this.#selectedTokenId)) {
-      this.#selectedTokenId = null;
-    }
-    this.requestUpdate();
-  }
-  async #fetchTokens() {
-    const model = this.#model;
-    if (!model) {
-      return [];
-    }
-    const currentOrigin = getInspectedOrigin(model.target());
-    if (!currentOrigin) {
-      return [];
-    }
-    const [rawTokens, configs] = await Promise.all([model.getTokens(), model.getIssuerConfigs()]);
-    return toTokenRows(rawTokens, configs, currentOrigin);
-  }
-  performUpdate() {
-    this.#view(
-      {
-        tokens: this.#tokens,
-        filters: this.#filters,
-        selectedTokenId: this.#selectedTokenId,
-        onFilterChanged: (filterText) => {
-          this.#filters = filterParser.parse(filterText);
-          this.#selectedTokenId = null;
-          this.requestUpdate();
-        },
-        onSelect: (tokenId) => {
-          this.#selectedTokenId = tokenId;
-          this.requestUpdate();
-        },
-        onDeselect: () => {
-          if (this.#selectedTokenId === null) {
-            return;
-          }
-          this.#selectedTokenId = null;
-          this.requestUpdate();
-        },
-        onDeleteAll: () => void this.#clearAllTokensHandler(),
-        onDeleteToken: (tokenId) => void this.#deleteTokenHandler(tokenId)
-      },
-      void 0,
-      this.contentElement
-    );
-  }
-  async #clearAllTokensHandler() {
-    const model = this.#model;
-    if (!model) {
-      return;
-    }
-    const issuers = new Set(this.#tokens.map((token) => token.issuerOrigin));
-    await Promise.all([...issuers].map((issuerOrigin) => model.clearTokens(issuerOrigin)));
-    await this.#refreshTokens();
-  }
-  async #deleteTokenHandler(tokenId) {
-    await this.#model?.deleteToken(tokenId);
-    await this.#refreshTokens();
-  }
-};
-function toTokenRows(rawTokens, configs, currentOrigin) {
-  const redeemersByIssuer = new Map(configs.map((config) => [extractOrigin(config.issuerOrigin), config.redeemerOrigins.map(extractOrigin)]));
-  return rawTokens.map((token) => {
-    const issuerOrigin = extractOrigin(token.issuerOrigin);
-    return {
-      id: token.id,
-      issuerOrigin,
-      isIssuer: issuerOrigin === currentOrigin,
-      isRedeemer: Boolean(redeemersByIssuer.get(issuerOrigin)?.includes(currentOrigin)),
-      keyId: token.keyId,
-      expiration: formatEpochTime(token.expiration),
-      creationTime: formatEpochTime(token.creationTime),
-      version: token.version,
-      token: token.token
-    };
-  }).filter((token) => token.isIssuer || token.isRedeemer).sort((a, b) => a.issuerOrigin.localeCompare(b.issuerOrigin) || Platform5.StringUtilities.naturalOrderComparator(a.id, b.id));
-}
-function getInspectedOrigin(target) {
-  const securityOriginManager = target.model(SDK12.SecurityOriginManager.SecurityOriginManager);
-  return extractOrigin(securityOriginManager?.mainSecurityOrigin() || target.inspectedURL());
-}
-function extractOrigin(url) {
-  return Common9.ParsedURL.ParsedURL.extractOrigin(url);
-}
-function formatEpochTime(seconds) {
-  if (!Number.isFinite(seconds) || seconds <= 0) {
-    return "\u2014";
-  }
-  const date = new Date(seconds * 1e3);
-  return Number.isNaN(date.getTime()) ? "\u2014" : date.toISOString();
-}
-
-// ../../front_end/panels/application/ReportingApiTreeElement.ts
-var ReportingApiTreeElement_exports = {};
-__export(ReportingApiTreeElement_exports, {
-  CrashReportContextTreeElement: () => CrashReportContextTreeElement,
-  ReportingApiTreeElement: () => ReportingApiTreeElement,
-  i18nString: () => i18nString15
-});
-import * as i18n29 from "../../core/i18n/i18n.js";
-import { createIcon as createIcon5 } from "../../ui/kit/kit.js";
-import * as UI15 from "../../ui/legacy/legacy.js";
-
-// ../../front_end/panels/application/CrashReportContextView.ts
-var CrashReportContextView_exports = {};
-__export(CrashReportContextView_exports, {
-  CrashReportContextView: () => CrashReportContextView,
-  DEFAULT_VIEW: () => DEFAULT_VIEW6
-});
-import "../../ui/legacy/legacy.js";
-import * as i18n25 from "../../core/i18n/i18n.js";
-import * as Platform6 from "../../core/platform/platform.js";
-import * as SDK13 from "../../core/sdk/sdk.js";
-import * as Buttons7 from "../../ui/components/buttons/buttons.js";
-import * as UI13 from "../../ui/legacy/legacy.js";
-import { html as html10, render as render10 } from "../../ui/lit/lit.js";
-import * as VisualLogging7 from "../../ui/visual_logging/visual_logging.js";
-import * as ApplicationComponents6 from "./components/components.js";
-
-// gen/front_end/panels/application/crashReportContextView.css.js
-var crashReportContextView_css_default = `/*
- * Copyright 2026 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-@scope to (devtools-widget > *) {
-  .crash-report-context-view {
-    padding-top: 5px;
-    overflow: auto;
-  }
-
-  .frame-section {
-    margin-top: var(--sys-size-8);
-  }
-
-  .frame-section:first-child {
-    margin-top: 0;
-  }
-
-  .frame-header {
-    display: flex;
-    align-items: center;
-    padding: var(--sys-size-4) var(--sys-size-6);
-    gap: var(--sys-size-6);
-    background-color: var(--sys-color-surface2);
-    border-bottom: 1px solid var(--sys-color-divider);
-  }
-
-  .frame-url {
-    font-weight: var(--ref-typeface-weight-bold);
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--default-font-family);
-  }
-}
-
-/*# sourceURL=${import.meta.resolve("./crashReportContextView.css")} */`;
-
-// ../../front_end/panels/application/CrashReportContextView.ts
-var UIStrings13 = {
-  /**
-   * @description Header text in an empty state view when no context entries are detected in the crash report context view of the Application panel.
-   */
-  noContext: "No context entries detected across frames",
-  /**
-   * @description Fallback label when a frame has no URL in the crash report context view of the Application panel.
-   */
-  unknownFrame: "Unknown frame",
-  /**
-   * @description Placeholder text for the filter input in the crash report context view of the Application panel.
-   */
-  filterByText: "Filter by key or value",
-  /**
-   * @description Tooltip text for the refresh button in the toolbar of the crash report context view in the Application panel.
-   */
-  refresh: "Refresh"
-};
-var str_13 = i18n25.i18n.registerUIStrings("panels/application/CrashReportContextView.ts", UIStrings13);
-var i18nString13 = i18n25.i18n.getLocalizedString.bind(void 0, str_13);
-var DEFAULT_VIEW6 = (input, _output, target) => {
-  const { widget: widget13 } = UI13.Widget;
-  render10(
-    html10`
-    <style>${crashReportContextView_css_default}</style>
-    <div class="vbox flex-auto" jslog=${VisualLogging7.pane("crash-report-context")}>
-      <devtools-toolbar class="crash-report-context-toolbar" role="toolbar" jslog=${VisualLogging7.toolbar()}>
-        <devtools-button title=${i18nString13(UIStrings13.refresh)}
-                         @click=${input.onRefresh}
-                         .iconName=${"refresh"}
-                         .variant=${Buttons7.Button.Variant.TOOLBAR}
-                         jslog=${VisualLogging7.action("refresh").track({
-      click: true
-    })}>
-        </devtools-button>
-        <devtools-toolbar-input type="filter" placeholder=${i18nString13(UIStrings13.filterByText)}
-            @change=${(e) => input.onFilterChanged(e)} class="flex-auto">
-        </devtools-toolbar-input>
-      </devtools-toolbar>
-      ${input.frames.length > 0 ? html10`
-        <div class="crash-report-context-view flex-auto">
-          ${input.frames.map((frame) => html10`
-            <div class="frame-section">
-              <div class="frame-header">
-                <span class="frame-url" title="URL: ${frame.url}\nFrame ID: ${frame.frameId}">${frame.displayName}</span>
-              </div>
-              <div class="grid-container">
-                <devtools-widget
-                  ${widget13(ApplicationComponents6.CrashReportContextGrid.CrashReportContextGrid, {
-      data: {
-        entries: frame.entries.map((e) => ({ key: e.key, value: e.value })),
-        selectedKey: input.selectedKey || void 0,
-        filters: input.filters
-      }
-    })}
-                  @select=${(e) => input.onRowSelected(e.detail)}>
-                </devtools-widget>
-              </div>
-            </div>
-          `)}
-        </div>
-      ` : html10`
-        ${widget13(UI13.EmptyWidget.EmptyWidget, {
-      header: i18nString13(UIStrings13.noContext)
-    })}
-      `}
-    </div>
-  `,
-    target
-  );
-};
-var CrashReportContextView = class extends UI13.Widget.VBox {
-  #selectedKey = null;
-  #view;
-  #filters = [];
-  constructor(view = DEFAULT_VIEW6) {
-    super();
-    this.#view = view;
-    this.requestUpdate();
-  }
-  async performUpdate() {
-    const models = SDK13.TargetManager.TargetManager.instance().models(SDK13.CrashReportContextModel.CrashReportContextModel);
-    const allEntries = (await Promise.all(models.map((model) => model.getEntries()))).flat().filter((entry) => entry !== null);
-    const frameData = this.#processFrameData(allEntries);
-    this.#view(
-      {
-        frames: frameData,
-        selectedKey: this.#selectedKey,
-        filters: this.#filters,
-        onRowSelected: (key) => {
-          this.#selectedKey = key;
-          this.requestUpdate();
-        },
-        onRefresh: () => {
-          this.requestUpdate();
-        },
-        onFilterChanged: (e) => {
-          const text = e.detail;
-          const textFilterRegExp = text ? Platform6.StringUtilities.createPlainTextSearchRegex(text, "i") : null;
-          if (textFilterRegExp) {
-            this.#filters = [
-              { key: "key,value", regex: textFilterRegExp, negative: false }
-            ];
-          } else {
-            this.#filters = [];
-          }
-          this.requestUpdate();
-        }
-      },
-      void 0,
-      this.contentElement
-    );
-  }
-  #processFrameData(allEntries) {
-    if (allEntries.length === 0) {
-      return [];
-    }
-    const entriesByFrame = Map.groupBy(allEntries, (entry) => entry.frameId);
-    return [...entriesByFrame.entries()].map(([frameId, frameEntries]) => {
-      const frame = SDK13.FrameManager.FrameManager.instance().getFrame(frameId);
-      const url = frame?.url || i18nString13(UIStrings13.unknownFrame);
-      const displayName = frame?.displayName() || url;
-      return {
-        url,
-        frameId,
-        displayName,
-        isMain: frame?.isMainFrame() ?? false,
-        entries: frameEntries
-      };
-    }).sort((a, b) => {
-      if (a.isMain && !b.isMain) {
-        return -1;
-      }
-      if (!a.isMain && b.isMain) {
-        return 1;
-      }
-      return 0;
-    }).map((data) => ({
-      url: data.url,
-      frameId: data.frameId,
-      displayName: data.displayName,
-      entries: data.entries
-    }));
-  }
-};
-
-// ../../front_end/panels/application/ReportingApiView.ts
-var ReportingApiView_exports = {};
-__export(ReportingApiView_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW7,
-  ReportingApiView: () => ReportingApiView,
-  i18nString: () => i18nString14
-});
-import * as i18n27 from "../../core/i18n/i18n.js";
-import * as SDK14 from "../../core/sdk/sdk.js";
-import * as SourceFrame from "../../ui/legacy/components/source_frame/source_frame.js";
-import * as UI14 from "../../ui/legacy/legacy.js";
-import { html as html11, render as render11 } from "../../ui/lit/lit.js";
-import * as VisualLogging8 from "../../ui/visual_logging/visual_logging.js";
-import * as ApplicationComponents7 from "./components/components.js";
-var { widget: widget6 } = UI14.Widget;
-var UIStrings14 = {
-  /**
-   * @description Header text in an empty state view when no report or endpoint has been detected in the reporting API view of the Application panel.
-   */
-  noReportOrEndpoint: "No report or endpoint",
-  /**
-   * @description Explanatory text in an empty state view describing the reporting API view of the Application panel.
-   */
-  reportingApiDescription: "Inspect `Reporting API` reports and endpoints",
-  /**
-   * @description Header text in an empty state view when no report is selected in the reporting API view of the Application panel.
-   */
-  noReportSelected: "No report selected",
-  /**
-   * @description Explanatory text instructing the user how to display a report body in the reporting API view of the Application panel.
-   */
-  clickToDisplayBody: "Click any report to display its body"
-};
-var str_14 = i18n27.i18n.registerUIStrings("panels/application/ReportingApiView.ts", UIStrings14);
-var i18nString14 = i18n27.i18n.getLocalizedString.bind(void 0, str_14);
-var REPORTING_API_EXPLANATION_URL = "https://developer.chrome.com/docs/capabilities/web-apis/reporting-api";
-var DEFAULT_VIEW7 = (input, output, target) => {
-  if (input.hasReports || input.hasEndpoints) {
-    render11(html11`
-      <devtools-split-view sidebar-position="second" sidebar-initial-size="150" jslog=${VisualLogging8.pane("reporting-api")}>
-        ${input.hasReports ? html11`
-          <devtools-split-view slot="main" sidebar-position="second" sidebar-initial-size="150">
-            <div slot="main">
-              ${widget6(ApplicationComponents7.ReportsGrid.ReportsGrid, {
-      reports: input.reports,
-      onReportSelected: input.onReportSelected
-    })}
-            </div>
-            <div slot="sidebar" class="vbox" jslog=${VisualLogging8.pane("preview").track({ resize: true })}>
-              ${input.focusedReport ? widget6(SourceFrame.JSONView.SearchableJsonView, { jsonObject: input.focusedReport.body }) : widget6(UI14.EmptyWidget.EmptyWidget, {
-      header: i18nString14(UIStrings14.noReportSelected),
-      text: i18nString14(UIStrings14.clickToDisplayBody)
-    })}
-            </div>
-          </devtools-split-view>
-        ` : html11`
-          <div slot="main">
-            ${widget6(ApplicationComponents7.ReportsGrid.ReportsGrid, {
-      reports: input.reports,
-      onReportSelected: input.onReportSelected
-    })}
-          </div>
-        `}
-        <div slot="sidebar">
-          ${widget6(ApplicationComponents7.EndpointsGrid.EndpointsGrid, {
-      endpoints: input.endpoints
-    })}
-        </div>
-      </devtools-split-view>
-    `, target);
-  } else {
-    render11(html11`
-      <devtools-widget ${widget6(UI14.EmptyWidget.EmptyWidget, {
-      header: i18nString14(UIStrings14.noReportOrEndpoint),
-      text: i18nString14(UIStrings14.reportingApiDescription),
-      link: REPORTING_API_EXPLANATION_URL
-    })} jslog=${VisualLogging8.pane("reporting-api-empty")}></devtools-widget>
-    `, target);
-  }
-};
-var ReportingApiView = class extends UI14.Widget.VBox {
-  #endpoints;
-  #view;
-  #networkManager;
-  #reports = [];
-  #focusedReport;
-  constructor(view = DEFAULT_VIEW7) {
-    super();
-    this.#view = view;
-    this.#endpoints = /* @__PURE__ */ new Map();
-    SDK14.TargetManager.TargetManager.instance().observeModels(SDK14.NetworkManager.NetworkManager, this);
-    this.requestUpdate();
-  }
-  modelAdded(networkManager) {
-    if (networkManager.target() !== SDK14.TargetManager.TargetManager.instance().primaryPageTarget()) {
-      return;
-    }
-    this.#networkManager = networkManager;
-    this.#networkManager.addEventListener(
-      SDK14.NetworkManager.Events.ReportingApiEndpointsChangedForOrigin,
-      this.#onEndpointsChangedForOrigin,
-      this
-    );
-    this.#networkManager.addEventListener(SDK14.NetworkManager.Events.ReportingApiReportAdded, this.#onReportAdded, this);
-    this.#networkManager.addEventListener(
-      SDK14.NetworkManager.Events.ReportingApiReportUpdated,
-      this.#onReportUpdated,
-      this
-    );
-    void this.#networkManager.enableReportingApi();
-    this.requestUpdate();
-  }
-  modelRemoved(networkManager) {
-    if (!this.#networkManager || this.#networkManager !== networkManager) {
-      return;
-    }
-    this.#networkManager.removeEventListener(
-      SDK14.NetworkManager.Events.ReportingApiEndpointsChangedForOrigin,
-      this.#onEndpointsChangedForOrigin,
-      this
-    );
-    this.#networkManager.removeEventListener(
-      SDK14.NetworkManager.Events.ReportingApiReportAdded,
-      this.#onReportAdded,
-      this
-    );
-    this.#networkManager.removeEventListener(
-      SDK14.NetworkManager.Events.ReportingApiReportUpdated,
-      this.#onReportUpdated,
-      this
-    );
-    this.#networkManager = void 0;
-  }
-  performUpdate() {
-    const viewInput = {
-      hasReports: this.#reports.length > 0,
-      hasEndpoints: this.#endpoints.size > 0,
-      endpoints: this.#endpoints,
-      reports: this.#reports,
-      focusedReport: this.#focusedReport,
-      onReportSelected: this.#onReportSelected.bind(this)
-    };
-    this.#view(viewInput, void 0, this.element);
-  }
-  #onEndpointsChangedForOrigin({ data }) {
-    this.#endpoints.set(data.origin, data.endpoints);
-    this.requestUpdate();
-  }
-  #onReportAdded({ data: report }) {
-    this.#reports.push(report);
-    this.requestUpdate();
-  }
-  #onReportUpdated({ data: report }) {
-    const index = this.#reports.findIndex((oldReport) => oldReport.id === report.id);
-    this.#reports[index] = report;
-    this.requestUpdate();
-  }
-  #onReportSelected(id) {
-    const report = this.#reports.find((report2) => report2.id === id);
-    if (report) {
-      this.#focusedReport = report;
-      this.requestUpdate();
-    }
-  }
-};
-
-// ../../front_end/panels/application/ReportingApiTreeElement.ts
-var UIStrings15 = {
-  /**
-   * @description Label for an item in the sidebar of the Application panel.
-   */
-  reportingApi: "Reporting API",
-  /**
-   * @description Label for the crash report context item in the sidebar of the Application panel.
-   */
-  crashReportContext: "Crash report context"
-};
-var str_15 = i18n29.i18n.registerUIStrings("panels/application/ReportingApiTreeElement.ts", UIStrings15);
-var i18nString15 = i18n29.i18n.getLocalizedString.bind(void 0, str_15);
-var ReportingApiTreeElement = class extends ApplicationPanelTreeElement {
-  #view;
-  constructor(storagePanel) {
-    super(storagePanel, i18nString15(UIStrings15.reportingApi), true, "reporting-api");
-    const icon = createIcon5("document");
-    this.setLeadingIcons([icon]);
-    this.appendChild(new CrashReportContextTreeElement(this.resourcesPanel));
-  }
-  get itemURL() {
-    return "reportingApi://";
-  }
-  onselect(selectedByUser) {
-    super.onselect(selectedByUser);
-    if (!this.#view) {
-      this.#view = new ReportingApiView();
-    }
-    this.showView(this.#view);
-    UI15.UIUserMetrics.UIUserMetrics.instance().panelShown("reporting-api");
-    return false;
-  }
-};
-var CrashReportContextTreeElement = class extends ApplicationPanelTreeElement {
-  #view;
-  constructor(storagePanel) {
-    super(storagePanel, i18nString15(UIStrings15.crashReportContext), false, "crash-report-context");
-    const icon = createIcon5("table");
-    this.setLeadingIcons([icon]);
-  }
-  get itemURL() {
-    return "reportingApi://crash-report-context";
-  }
-  onselect(selectedByUser) {
-    super.onselect(selectedByUser);
-    if (!this.#view) {
-      this.#view = new CrashReportContextView();
-    }
-    this.#view.requestUpdate();
-    this.showView(this.#view);
-    UI15.UIUserMetrics.UIUserMetrics.instance().panelShown("crash-report-context");
-    return false;
-  }
-};
-
-// gen/front_end/panels/application/resourcesSidebar.css.js
-var resourcesSidebar_css_default = `/*
- * Copyright 2016 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-.tree-outline {
-  li.storage-group-list-item,
-  li.storage-group-list-item:not(:has(devtools-checkbox)) {
-    padding: 0 var(--sys-size-8) 0 var(--sys-size-3);
-
-    &::before {
-      display: none;
-    }
-
-    &:hover .selection,
-    &:active .selection::before {
-      background-color: transparent;
-    }
-
-    & + ol {
-      padding-left: 0;
-    }
-  }
-
-  li.storage-group-list-item:not(:first-child) {
-    margin-top: var(--sys-size-6);
-  }
-}
-
-.icons-container devtools-icon.red-icon {
-  color: var(--icon-error);
-}
-
-devtools-icon.navigator-file-tree-item {
-  color: var(--icon-file-default);
-}
-
-devtools-icon.navigator-folder-tree-item {
-  color: var(--icon-folder-primary);
-}
-
-devtools-icon.navigator-script-tree-item {
-  color: var(--icon-file-script);
-}
-
-devtools-icon.navigator-stylesheet-tree-item {
-  color: var(--icon-file-styles);
-}
-
-devtools-icon.navigator-image-tree-item,
-devtools-icon.navigator-font-tree-item {
-  color: var(--icon-file-image);
-}
-
-.window-closed .tree-element-title {
-  text-decoration: line-through;
-}
-
-.device-bound-session-terminated {
-  text-decoration: line-through;
-}
-
-.no-device-bound-session {
-  font-style: italic;
-}
-
-.ai-button-container {
-  display: none;
-  position: absolute;
-  z-index: 999;
-  right: var(--sys-size-3);
-}
-
-.tree-outline li:is(:hover, .hovered) .ai-button-container {
-  display: inline-flex;
-}
-
-.tree-outline li.ads-tree-element .trailing-icons {
-  margin-left: auto;
-  margin-right: var(--sys-size-2);
-}
-
-/*# sourceURL=${import.meta.resolve("./resourcesSidebar.css")} */`;
-
-// ../../front_end/panels/application/ServiceWorkerCacheTreeElement.ts
-var ServiceWorkerCacheTreeElement_exports = {};
-__export(ServiceWorkerCacheTreeElement_exports, {
-  SWCacheTreeElement: () => SWCacheTreeElement,
-  ServiceWorkerCacheTreeElement: () => ServiceWorkerCacheTreeElement
-});
-import * as i18n33 from "../../core/i18n/i18n.js";
-import * as SDK16 from "../../core/sdk/sdk.js";
-import { createIcon as createIcon6 } from "../../ui/kit/kit.js";
-import * as UI17 from "../../ui/legacy/legacy.js";
-
-// ../../front_end/panels/application/ServiceWorkerCacheViews.ts
-var ServiceWorkerCacheViews_exports = {};
-__export(ServiceWorkerCacheViews_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW8,
-  REQUEST_VIEW_DEFAULT_VIEW: () => REQUEST_VIEW_DEFAULT_VIEW,
-  RequestView: () => RequestView,
-  ServiceWorkerCacheView: () => ServiceWorkerCacheView
-});
-import "../../ui/legacy/legacy.js";
-import "../../ui/legacy/components/data_grid/data_grid.js";
-import * as Common10 from "../../core/common/common.js";
-import * as i18n31 from "../../core/i18n/i18n.js";
-import * as Platform7 from "../../core/platform/platform.js";
-import * as SDK15 from "../../core/sdk/sdk.js";
-import * as TextUtils5 from "../../core/text_utils/text_utils.js";
-import * as Buttons8 from "../../ui/components/buttons/buttons.js";
-import * as Geometry from "../../ui/geometry/geometry.js";
-import * as UI16 from "../../ui/legacy/legacy.js";
-import { html as html12, nothing as nothing6, render as render12 } from "../../ui/lit/lit.js";
-import * as VisualLogging9 from "../../ui/visual_logging/visual_logging.js";
-import * as Network2 from "../network/network.js";
-import * as ApplicationComponents8 from "./components/components.js";
-
-// gen/front_end/panels/application/serviceWorkerCacheViews.css.js
-var serviceWorkerCacheViews_css_default = `/*
- * Copyright 2014 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-@scope to (devtools-widget > *) {
-  :scope.service-worker-cache-data-view .data-view-toolbar {
-    position: relative;
-    background-color: var(--sys-color-cdt-base-container);
-    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-    padding-right: 10px;
-  }
-
-  .cache-preview-panel-resizer {
-    background-color: var(--sys-color-surface1);
-    height: var(--sys-size-3);
-    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-  }
-
-  .cache-storage-summary-bar {
-    flex: 0 0 27px;
-    line-height: 27px;
-    padding-left: 5px;
-    background-color: var(--sys-color-cdt-base-container);
-    border-top: var(--sys-size-1) solid var(--sys-color-divider);
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
-  }
-}
-
-/*# sourceURL=${import.meta.resolve("./serviceWorkerCacheViews.css")} */`;
-
-// ../../front_end/panels/application/ServiceWorkerCacheViews.ts
-var { widget: widget7 } = UI16.Widget;
-var UIStrings16 = {
-  /**
-   * @description Title of the cache storage view in the Application panel.
-   */
-  cache: "Cache",
-  /**
-   * @description Tooltip text for the refresh button in the cache storage view of the Application panel.
-   */
-  refresh: "Refresh",
-  /**
-   * @description Tooltip text for the delete selected button in the cache storage view of the Application panel.
-   */
-  deleteSelected: "Delete selected",
-  /**
-   * @description Placeholder text for the filter input in the cache storage view of the Application panel.
-   */
-  filterByPath: "Filter by path",
-  /**
-   * @description Empty state header in the cache storage view of the Application panel when no cache entry is selected.
-   */
-  noCacheEntrySelected: "No cache entry selected",
-  /**
-   * @description Empty state text in the cache storage view of the Application panel when no cache entry is selected.
-   */
-  selectACacheEntryAboveToPreview: "Select a cache entry above to preview",
-  /**
-   * @description Column header in the cache storage datagrid for the entry name.
-   */
-  name: "Name",
-  /**
-   * @description Column header in the cache storage datagrid for the time the entry was cached.
-   */
-  timeCached: "Time cached",
-  /**
-   * @description Tooltip text for the Vary header column in the cache storage datagrid of the Application panel.
-   */
-  varyHeaderWarning: "\u26A0\uFE0F Set ignoreVary to true when matching this entry",
-  /**
-   * @description Accessible name for the cache storage datagrid in the Application panel.
-   */
-  serviceWorkerCache: "`Service Worker` cache",
-  /**
-   * @description Status text in the cache storage view of the Application panel showing the number of matching entries.
-   * @example {2} PH1
-   */
-  matchingEntriesS: "Matching entries: {PH1}",
-  /**
-   * @description Status text in the cache storage view of the Application panel showing the total number of entries.
-   * @example {2} PH1
-   */
-  totalEntriesS: "Total entries: {PH1}",
-  /**
-   * @description Tab title for request headers in the cache storage entry preview of the Application panel.
-   */
-  headers: "Headers",
-  /**
-   * @description Tab title for response preview in the cache storage entry preview of the Application panel.
-   */
-  preview: "Preview"
-};
-var str_16 = i18n31.i18n.registerUIStrings("panels/application/ServiceWorkerCacheViews.ts", UIStrings16);
-var i18nString16 = i18n31.i18n.getLocalizedString.bind(void 0, str_16);
-var DEFAULT_VIEW8 = (input, _output, target) => {
-  render12(html12`
-    <style>${serviceWorkerCacheViews_css_default}</style>
-    <devtools-toolbar class="data-view-toolbar" jslog=${VisualLogging9.toolbar()}>
-      <devtools-button
-        title=${i18nString16(UIStrings16.refresh)}
-        aria-label=${i18nString16(UIStrings16.refresh)}
-        .iconName=${"refresh"}
-        .disabled=${!input.refreshEnabled}
-        .variant=${Buttons8.Button.Variant.TOOLBAR}
-        .jslogContext=${"cache-storage.refresh"}
-        @click=${input.onRefresh}>
-      </devtools-button>
-      <devtools-button
-        title=${i18nString16(UIStrings16.deleteSelected)}
-        aria-label=${i18nString16(UIStrings16.deleteSelected)}
-        .iconName=${"cross"}
-        .variant=${Buttons8.Button.Variant.TOOLBAR}
-        .jslogContext=${"cache-storage.delete-selected"}
-        @click=${input.onDeleteSelected}>
-      </devtools-button>
-      <devtools-toolbar-input
-        type="filter"
-        placeholder=${i18nString16(UIStrings16.filterByPath)}
-        style="flex-grow:1"
-        @change=${(e) => input.onFilterChanged(e.detail)}>
-      </devtools-toolbar-input>
-    </devtools-toolbar>
-    <devtools-widget
-      class="storage-metadata-view"
-      ${widget7(ApplicationComponents8.StorageMetadataView.StorageMetadataView, {
-    showOnlyBucket: true,
-    storageBucket: input.bucketInfo,
-    storageKey: input.storageKey
-  })}>
-    </devtools-widget>
-    <devtools-split-view direction="row" sidebar-position="first">
-      <devtools-widget slot="sidebar" ${widget7(UI16.Widget.VBox, { minimumSize: new Geometry.Size(0, 100) })}>
-        <devtools-data-grid
-          striped
-          deletable
-          class="flex-auto"
-          name=${i18nString16(UIStrings16.serviceWorkerCache)}
-          @refresh=${input.onRefresh}
-          @deselect=${() => input.onSelect(null)}>
-          <table>
-            <tr>
-              <th id="number" width="3px">${"#"}</th>
-              <th id="name" weight="4" sortable>${i18nString16(UIStrings16.name)}</th>
-              <th id="response-type" weight="1" align="right" sortable>${i18n31.i18n.lockedString("Response-Type")}</th>
-              <th id="content-type" weight="1" sortable>${i18n31.i18n.lockedString("Content-Type")}</th>
-              <th id="content-length" weight="1" align="right" type="numeric" sortable>${i18n31.i18n.lockedString("Content-Length")}</th>
-              <th id="response-time" width="12em" weight="1" align="right" type="numeric" sortable>${i18nString16(UIStrings16.timeCached)}</th>
-              <th id="vary-header" weight="1" sortable>${i18n31.i18n.lockedString("Vary Header")}</th>
-            </tr>
-            ${input.entries.map((item4, index) => {
-    const requestUrl = item4.request.url();
-    const parsed = new Common10.ParsedURL.ParsedURL(requestUrl);
-    const name = parsed.isValid ? Platform7.StringUtilities.trimURL(requestUrl, parsed.domain()) : requestUrl;
-    const responseType = item4.entry.responseType === "opaqueResponse" ? "opaque" : item4.entry.responseType === "opaqueRedirect" ? "opaqueredirect" : item4.entry.responseType;
-    const varyHeader = item4.request.responseHeaders.find((header) => header.name.toLowerCase() === "vary")?.value || "";
-    return html12`
-                <tr
-                  ?selected=${input.selectedRequest === item4.request}
-                  @select=${() => input.onSelect(item4.request)}
-                  @delete=${() => input.onDelete(item4.request)}>
-                  <td>${index}</td>
-                  <td class="name-column" title=${requestUrl}>${name}</td>
-                  <td class="response-type-column" title=${requestUrl}>${responseType}</td>
-                  <td class="content-type-column" title=${requestUrl}>${item4.request.mimeType}</td>
-                  <td class="content-length-column" title=${requestUrl} data-value=${item4.request.resourceSize}>${(item4.request.resourceSize | 0).toLocaleString("en-US")}</td>
-                  <td class="response-time-column" title=${requestUrl} data-value=${item4.request.endTime}>${new Date(item4.request.endTime * 1e3).toLocaleString()}</td>
-                  <td class="vary-header-column" title=${varyHeader ? i18nString16(UIStrings16.varyHeaderWarning) : requestUrl}>${varyHeader}</td>
-                </tr>
-              `;
-  })}
-          </table>
-        </devtools-data-grid>
-      </devtools-widget>
-      <div slot="main" class="vbox flex-auto" ${widget7(UI16.Widget.VBox)}>
-        <div class="cache-preview-panel-resizer"></div>
-        ${input.selectedRequest ? widget7(RequestView, { request: input.selectedRequest }) : widget7(UI16.EmptyWidget.EmptyWidget, {
-    header: i18nString16(UIStrings16.noCacheEntrySelected),
-    text: i18nString16(UIStrings16.selectACacheEntryAboveToPreview)
-  })}
-      </div>
-    </devtools-split-view>
-    ${input.returnCount !== null ? html12`
-      <div class="cache-storage-summary-bar">
-        <span>${input.entryPathFilter ? i18nString16(UIStrings16.matchingEntriesS, { PH1: String(input.returnCount) }) : i18nString16(UIStrings16.totalEntriesS, { PH1: String(input.returnCount) })}</span>
-      </div>
-    ` : nothing6}
-  `, target, {
-    container: {
-      classes: ["service-worker-cache-data-view", "storage-view"],
-      attributes: { jslog: `${VisualLogging9.pane("cache-storage-data")}` }
-    }
-  });
-};
-var ServiceWorkerCacheView = class extends UI16.View.SimpleView {
-  #view;
-  model;
-  entriesForTest = null;
-  #entries = [];
-  #selectedRequest = null;
-  cache;
-  #refreshThrottler = new Common10.Throttler.Throttler(300);
-  #entryPathFilterThrottler = new Common10.Throttler.Throttler(300);
-  #refreshEnabled = true;
-  entryPathFilter = "";
-  returnCount = null;
-  #loadingPromise = null;
-  constructor(model, cache, view = DEFAULT_VIEW8) {
-    super({
-      title: i18nString16(UIStrings16.cache),
-      viewId: "cache"
-    });
-    this.#view = view;
-    this.model = model;
-    this.cache = cache;
-    this.update(cache);
-  }
-  wasShown() {
-    super.wasShown();
-    this.model.addEventListener(
-      SDK15.ServiceWorkerCacheModel.Events.CACHE_STORAGE_CONTENT_UPDATED,
-      this.#cacheContentUpdated,
-      this
-    );
-    void this.updateData(true);
-  }
-  willHide() {
-    super.willHide();
-    this.model.removeEventListener(
-      SDK15.ServiceWorkerCacheModel.Events.CACHE_STORAGE_CONTENT_UPDATED,
-      this.#cacheContentUpdated,
-      this
-    );
-  }
-  async #deleteButtonClicked(request = this.#selectedRequest) {
-    if (!request) {
-      return;
-    }
-    await this.model.deleteCacheEntry(this.cache, request.url());
-    this.#entries = this.#entries.filter((item4) => item4.request !== request);
-    if (this.#selectedRequest === request) {
-      this.#selectedRequest = null;
-    }
-    this.performUpdate();
-  }
-  update(cache = null) {
-    if (!cache) {
-      return;
-    }
-    this.cache = cache;
-    this.#entries = [];
-    this.#selectedRequest = null;
-    void this.updateData(true);
-  }
-  performUpdate() {
-    const bucketInfo = this.model.target().model(SDK15.StorageBucketsModel.StorageBucketsModel)?.getBucketByName(this.cache.storageBucket.storageKey, this.cache.storageBucket.name);
-    this.#view(
-      {
-        entries: this.#entries,
-        selectedRequest: this.#selectedRequest,
-        refreshEnabled: this.#refreshEnabled,
-        entryPathFilter: this.entryPathFilter,
-        returnCount: this.returnCount,
-        bucketInfo,
-        storageKey: this.cache.storageKey,
-        onRefresh: () => {
-          void this.updateData(true);
-        },
-        onDeleteSelected: () => {
-          void this.#deleteButtonClicked();
-        },
-        onFilterChanged: (filter) => {
-          void this.#entryPathFilterThrottler.schedule(() => {
-            this.entryPathFilter = filter;
-            return this.updateData(true);
-          });
-        },
-        onSelect: (request) => {
-          this.#selectedRequest = request;
-          this.performUpdate();
-        },
-        onDelete: (request) => {
-          void this.#deleteButtonClicked(request);
-        }
-      },
-      void 0,
-      this.contentElement
-    );
-  }
-  updateDataCallback(entries, returnCount) {
-    const selectedUrl = this.#selectedRequest?.url();
-    this.#refreshEnabled = true;
-    this.entriesForTest = entries;
-    this.returnCount = returnCount;
-    const oldEntries = /* @__PURE__ */ new Map();
-    for (const item4 of this.#entries) {
-      oldEntries.set(item4.entry.requestURL, item4);
-    }
-    let selectedRequest = null;
-    this.#entries = entries.map((entry) => {
-      const existing = oldEntries.get(entry.requestURL);
-      const item4 = existing && existing.entry.responseTime === entry.responseTime ? existing : { entry, request: this.createRequest(entry) };
-      if (entry.requestURL === selectedUrl) {
-        selectedRequest = item4.request;
-      }
-      return item4;
-    });
-    this.#selectedRequest = selectedRequest;
-    this.performUpdate();
-    this.updatedForTest();
-  }
-  async updateData(force) {
-    if (!force && this.#loadingPromise) {
-      return await this.#loadingPromise;
-    }
-    this.#refreshEnabled = false;
-    this.performUpdate();
-    if (this.#loadingPromise) {
-      return await this.#loadingPromise;
-    }
-    this.#loadingPromise = new Promise((resolve) => {
-      this.model.loadAllCacheData(
-        this.cache,
-        this.entryPathFilter,
-        (entries2, returnCount2) => {
-          resolve({ entries: entries2, returnCount: returnCount2 });
-        }
-      );
-    });
-    const { entries, returnCount } = await this.#loadingPromise;
-    this.updateDataCallback(entries, returnCount);
-    this.#loadingPromise = null;
-    return;
-  }
-  #cacheContentUpdated(event) {
-    const { cacheName, storageBucket } = event.data;
-    if (!this.cache.inBucket(storageBucket) || this.cache.cacheName !== cacheName) {
-      return;
-    }
-    void this.#refreshThrottler.schedule(
-      () => Promise.resolve(this.updateData(true)),
-      Common10.Throttler.Scheduling.AS_SOON_AS_POSSIBLE
-    );
-  }
-  createRequest(entry) {
-    const request = SDK15.NetworkRequest.NetworkRequest.createWithoutBackendRequest(
-      "cache-storage-" + entry.requestURL,
-      entry.requestURL,
-      Platform7.DevToolsPath.EmptyUrlString,
-      null
-    );
-    request.requestMethod = entry.requestMethod;
-    request.setRequestHeaders(entry.requestHeaders);
-    request.statusCode = entry.responseStatus;
-    request.statusText = entry.responseStatusText;
-    request.protocol = new Common10.ParsedURL.ParsedURL(entry.requestURL).scheme;
-    request.responseHeaders = entry.responseHeaders;
-    request.setRequestHeadersText("");
-    request.endTime = entry.responseTime;
-    let header = entry.responseHeaders.find((header2) => header2.name.toLowerCase() === "content-type");
-    let mimeType = Platform7.MimeType.MimeType.PLAIN;
-    if (header) {
-      const result = Platform7.MimeType.parseContentType(header.value);
-      if (result.mimeType) {
-        mimeType = result.mimeType;
-      }
-    }
-    request.mimeType = mimeType;
-    header = entry.responseHeaders.find((header2) => header2.name.toLowerCase() === "content-length");
-    request.resourceSize = header && Number(header.value) || 0;
-    let resourceType = Common10.ResourceType.ResourceType.fromMimeType(mimeType);
-    if (!resourceType) {
-      resourceType = Common10.ResourceType.ResourceType.fromURL(entry.requestURL) || Common10.ResourceType.resourceTypes.Other;
-    }
-    request.setResourceType(resourceType);
-    request.setContentDataProvider(this.requestContent.bind(this, request));
-    return request;
-  }
-  async requestContent(request) {
-    const response = await this.cache.requestCachedResponse(request.url(), request.requestHeaders());
-    if (!response) {
-      return { error: "No cached response found" };
-    }
-    return new TextUtils5.ContentData.ContentData(
-      response.body,
-      /* isBase64=*/
-      true,
-      request.mimeType,
-      request.charset() ?? void 0
-    );
-  }
-  updatedForTest() {
-  }
-};
-var REQUEST_VIEW_DEFAULT_VIEW = (input, _output, target) => {
-  render12(html12`
-    <devtools-tabbed-pane
-      jslog=${VisualLogging9.section("network-item-preview")}
-      @select=${(event) => input.onTabSelected(event.detail.tabId, Boolean(event.detail.isUserGesture))}>
-      <devtools-widget
-        id="headers"
-        label=${i18nString16(UIStrings16.headers)}
-        ?selected=${input.selectedTabId !== "preview"}
-        ${widget7(Network2.RequestHeadersView.RequestHeadersView, { request: input.request })}>
-      </devtools-widget>
-      <devtools-widget
-        id="preview"
-        label=${i18nString16(UIStrings16.preview)}
-        ?selected=${input.selectedTabId === "preview"}
-        ${widget7(Network2.RequestPreviewView.RequestPreviewView, { request: input.request })}>
-      </devtools-widget>
-    </devtools-tabbed-pane>
-  `, target);
-};
-var RequestView = class extends UI16.Widget.VBox {
-  #view;
-  #request;
-  #resourceViewTabSetting;
-  constructor(requestOrElement, view = REQUEST_VIEW_DEFAULT_VIEW) {
-    super(requestOrElement instanceof HTMLElement ? requestOrElement : void 0);
-    this.#view = view;
-    this.#resourceViewTabSetting = Common10.Settings.Settings.instance().createSetting("cache-storage-view-tab", "preview");
-    if (requestOrElement && !(requestOrElement instanceof HTMLElement)) {
-      this.request = requestOrElement;
-    }
-  }
-  set request(request) {
-    if (this.#request === request) {
-      return;
-    }
-    this.#request = request;
-    this.requestUpdate();
-  }
-  wasShown() {
-    super.wasShown();
-    this.requestUpdate();
-  }
-  performUpdate() {
-    if (!this.#request) {
-      return;
-    }
-    this.#view(
-      {
-        request: this.#request,
-        selectedTabId: this.#resourceViewTabSetting.get(),
-        onTabSelected: (tabId, isUserGesture) => {
-          if (isUserGesture) {
-            this.#resourceViewTabSetting.set(tabId);
-          }
-        }
-      },
-      void 0,
-      this.contentElement
-    );
-  }
-};
-
-// ../../front_end/panels/application/ServiceWorkerCacheTreeElement.ts
-var UIStrings17 = {
-  /**
-   * @description Label for the cache storage tree element in the Application panel sidebar.
-   */
-  cacheStorage: "Cache storage",
-  /**
-   * @description Empty state title in the Application panel when no cache storage is detected.
-   */
-  noCacheStorage: "No cache storage detected",
-  /**
-   * @description Empty state description in the Application panel describing the cache storage view.
-   */
-  cacheStorageDescription: "On this page you can view and delete cache data",
-  /**
-   * @description Context menu item in the Application panel sidebar to refresh caches.
-   */
-  refreshCaches: "Refresh caches",
-  /**
-   * @description Context menu item in the Application panel sidebar to delete a cache.
-   */
-  delete: "Delete"
-};
-var str_17 = i18n33.i18n.registerUIStrings("panels/application/ServiceWorkerCacheTreeElement.ts", UIStrings17);
-var i18nString17 = i18n33.i18n.getLocalizedString.bind(void 0, str_17);
-var ServiceWorkerCacheTreeElement = class extends ExpandableApplicationPanelTreeElement {
-  swCacheModels;
-  swCacheTreeElements;
-  swCacheModelObserver;
-  storageBucket;
-  constructor(resourcesPanel, storageBucket) {
-    super(
-      resourcesPanel,
-      i18nString17(UIStrings17.cacheStorage),
-      i18nString17(UIStrings17.noCacheStorage),
-      i18nString17(UIStrings17.cacheStorageDescription),
-      "cache-storage"
-    );
-    const icon = createIcon6("database");
-    this.setLink("https://developer.chrome.com/docs/devtools/storage/cache/");
-    this.setLeadingIcons([icon]);
-    this.swCacheModels = /* @__PURE__ */ new Set();
-    this.swCacheTreeElements = /* @__PURE__ */ new Set();
-    this.storageBucket = storageBucket;
-    this.initialize();
-  }
-  initialize() {
-    this.removeChildren();
-    this.swCacheModels.clear();
-    this.swCacheTreeElements.clear();
-    if (this.swCacheModelObserver) {
-      SDK16.TargetManager.TargetManager.instance().unobserveModels(
-        SDK16.ServiceWorkerCacheModel.ServiceWorkerCacheModel,
-        this.swCacheModelObserver
-      );
-    }
-    this.swCacheModelObserver = {
-      modelAdded: (model) => this.serviceWorkerCacheModelAdded(model),
-      modelRemoved: (model) => this.serviceWorkerCacheModelRemoved(model)
-    };
-    SDK16.TargetManager.TargetManager.instance().observeModels(
-      SDK16.ServiceWorkerCacheModel.ServiceWorkerCacheModel,
-      this.swCacheModelObserver,
-      { scoped: true }
-    );
-  }
-  onattach() {
-    super.onattach();
-    this.listItemElement.addEventListener("contextmenu", this.handleContextMenuEvent.bind(this), true);
-  }
-  handleContextMenuEvent(event) {
-    const contextMenu = new UI17.ContextMenu.ContextMenu(event);
-    contextMenu.defaultSection().appendItem(
-      i18nString17(UIStrings17.refreshCaches),
-      this.refreshCaches.bind(this),
-      { jslogContext: "refresh-caches" }
-    );
-    void contextMenu.show();
-  }
-  refreshCaches() {
-    for (const swCacheModel of this.swCacheModels) {
-      swCacheModel.refreshCacheNames();
-    }
-  }
-  serviceWorkerCacheModelAdded(model) {
-    model.enable();
-    this.swCacheModels.add(model);
-    for (const cache of model.caches()) {
-      this.addCache(model, cache);
-    }
-    model.addEventListener(SDK16.ServiceWorkerCacheModel.Events.CACHE_ADDED, this.cacheAdded, this);
-    model.addEventListener(SDK16.ServiceWorkerCacheModel.Events.CACHE_REMOVED, this.cacheRemoved, this);
-  }
-  serviceWorkerCacheModelRemoved(model) {
-    for (const cache of model.caches()) {
-      this.removeCache(model, cache);
-    }
-    model.removeEventListener(SDK16.ServiceWorkerCacheModel.Events.CACHE_ADDED, this.cacheAdded, this);
-    model.removeEventListener(SDK16.ServiceWorkerCacheModel.Events.CACHE_REMOVED, this.cacheRemoved, this);
-    this.swCacheModels.delete(model);
-  }
-  cacheAdded(event) {
-    const { model, cache } = event.data;
-    this.addCache(model, cache);
-  }
-  cacheInTree(cache) {
-    if (this.storageBucket) {
-      return cache.inBucket(this.storageBucket);
-    }
-    return true;
-  }
-  addCache(model, cache) {
-    if (this.cacheInTree(cache)) {
-      const swCacheTreeElement = new SWCacheTreeElement(this.resourcesPanel, model, cache, this.storageBucket === void 0);
-      this.swCacheTreeElements.add(swCacheTreeElement);
-      this.appendChild(swCacheTreeElement);
-    }
-  }
-  cacheRemoved(event) {
-    const { model, cache } = event.data;
-    if (this.cacheInTree(cache)) {
-      this.removeCache(model, cache);
-    }
-  }
-  removeCache(model, cache) {
-    const swCacheTreeElement = this.cacheTreeElement(model, cache);
-    if (!swCacheTreeElement) {
-      return;
-    }
-    this.removeChild(swCacheTreeElement);
-    this.swCacheTreeElements.delete(swCacheTreeElement);
-    this.setExpandable(this.childCount() > 0);
-  }
-  cacheTreeElement(model, cache) {
-    for (const cacheTreeElement of this.swCacheTreeElements) {
-      if (cacheTreeElement.hasModelAndCache(model, cache)) {
-        return cacheTreeElement;
-      }
-    }
-    return null;
-  }
-};
-var SWCacheTreeElement = class extends ApplicationPanelTreeElement {
-  model;
-  cache;
-  view;
-  constructor(resourcesPanel, model, cache, appendStorageKey) {
-    let cacheName;
-    if (appendStorageKey) {
-      cacheName = cache.cacheName + " - " + cache.storageKey;
-    } else {
-      cacheName = cache.cacheName;
-    }
-    super(resourcesPanel, cacheName, false, "cache-storage-instance");
-    this.model = model;
-    this.cache = cache;
-    this.view = null;
-    const icon = createIcon6("table");
-    this.setLeadingIcons([icon]);
-  }
-  get itemURL() {
-    return "cache://" + this.cache.cacheId;
-  }
-  onattach() {
-    super.onattach();
-    this.listItemElement.addEventListener("contextmenu", this.handleContextMenuEvent.bind(this), true);
-  }
-  handleContextMenuEvent(event) {
-    const contextMenu = new UI17.ContextMenu.ContextMenu(event);
-    contextMenu.defaultSection().appendItem(
-      i18nString17(UIStrings17.delete),
-      this.clearCache.bind(this),
-      { jslogContext: "delete" }
-    );
-    void contextMenu.show();
-  }
-  clearCache() {
-    void this.model.deleteCache(this.cache);
-  }
-  update(cache) {
-    this.cache = cache;
-    if (this.view) {
-      this.view.update(cache);
-    }
-  }
-  onselect(selectedByUser) {
-    super.onselect(selectedByUser);
-    if (!this.view) {
-      this.view = new ServiceWorkerCacheView(this.model, this.cache);
-    }
-    this.showView(this.view);
-    UI17.UIUserMetrics.UIUserMetrics.instance().panelShown("service-worker-cache");
-    return false;
-  }
-  hasModelAndCache(model, cache) {
-    return this.cache.equals(cache) && this.model === model;
-  }
-};
-
-// ../../front_end/panels/application/ServiceWorkersView.ts
-var ServiceWorkersView_exports = {};
-__export(ServiceWorkersView_exports, {
-  DEFAULT_SECTION_VIEW: () => DEFAULT_SECTION_VIEW,
-  DEFAULT_VIEW: () => DEFAULT_VIEW10,
-  Section: () => Section,
-  ServiceWorkersView: () => ServiceWorkersView,
-  setThrottleDisabledForDebugging: () => setThrottleDisabledForDebugging
-});
-import "../../ui/components/report_view/report_view.js";
-import "../../ui/kit/kit.js";
-import * as Common11 from "../../core/common/common.js";
-import * as Host2 from "../../core/host/host.js";
-import * as i18n37 from "../../core/i18n/i18n.js";
-import * as SDK18 from "../../core/sdk/sdk.js";
-import * as NetworkForward2 from "../network/forward/forward.js";
-import * as Buttons9 from "../../ui/components/buttons/buttons.js";
-import * as Components3 from "../../ui/legacy/components/utils/utils.js";
-import * as UI19 from "../../ui/legacy/legacy.js";
-import { Directives as Directives6, html as html14, nothing as nothing8, render as render14 } from "../../ui/lit/lit.js";
-import * as VisualLogging11 from "../../ui/visual_logging/visual_logging.js";
-import * as MobileThrottling from "../mobile_throttling/mobile_throttling.js";
-import * as ApplicationComponents9 from "./components/components.js";
-
-// gen/front_end/panels/application/serviceWorkersView.css.js
-var serviceWorkersView_css_default = `/*
- * Copyright 2015 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-@scope to (devtools-widget > *) {
-  .service-worker-version {
-    display: flex;
-    /* The status string can be long, allow this line of the report to wrap. */
-    align-items: baseline;
-    flex-wrap: wrap;
-
-    devtools-button {
-      margin-left: var(--sys-size-3);
-    }
-  }
-
-  .service-worker-version-stack {
-    position: relative;
-  }
-
-  .service-worker-version-stack-bar {
-    position: absolute;
-    top: var(--sys-size-6);
-    bottom: var(--sys-size-9);
-    left: var(--sys-size-3);
-    content: "";
-    border-left: var(--sys-size-1) solid var(--sys-color-divider);
-    z-index: 0;
-  }
-
-  .service-worker-version:not(:last-child) {
-    margin-bottom: var(--sys-size-4);
-  }
-
-  .service-worker-version-string {
-    /* This label contains important information that needs to be legible at all
-       times. Don't shrink it. */
-    flex-shrink: 0;
-  }
-
-  .service-worker-active-circle,
-  .service-worker-redundant-circle,
-  .service-worker-waiting-circle,
-  .service-worker-installing-circle {
-    position: relative;
-    display: inline-block;
-    /* Center the --sys-size-1 stack bar (left: var(--sys-size-3)) under the circle. */
-    width: calc(2 * var(--sys-size-3) + var(--sys-size-1));
-    height: calc(2 * var(--sys-size-3) + var(--sys-size-1));
-    z-index: 10;
-    margin-right: var(--sys-size-4);
-    border-radius: var(--sys-shape-corner-full);
-    border: var(--sys-size-1) solid var(--sys-color-token-subtle);
-    align-self: baseline;
-    /* The circle should not shrink, to avoid risking becoming invisible. */
-    flex-shrink: 0;
-  }
-
-  .service-worker-active-circle {
-    background-color: var(--sys-color-green-bright);
-  }
-
-  .service-worker-waiting-circle {
-    background-color: var(--sys-color-yellow-bright);
-  }
-
-  .service-worker-installing-circle {
-    background-color: var(--sys-color-cdt-base-container);
-  }
-
-  .service-worker-redundant-circle {
-    background-color: var(--sys-color-neutral-bright);
-  }
-
-  .service-worker-subtitle {
-    padding-left: var(--sys-size-7);
-    line-height: var(--sys-typescale-body4-line-height);
-    color: var(--sys-color-state-disabled);
-  }
-
-  .link {
-    margin-left: var(--sys-size-4);
-  }
-
-  .service-worker-editor-with-button {
-    align-items: baseline;
-    display: flex;
-  }
-
-  .service-worker-notification-editor {
-    border: var(--sys-size-1) solid var(--sys-color-divider);
-    display: flex;
-    flex: auto;
-    margin-right: var(--sys-size-3);
-    max-width: var(--sys-size-32);
-    min-width: var(--sys-size-19);
-  }
-
-  .report-field-value-filename,
-  .service-worker-client-string {
-    max-width: var(--sys-size-32);
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .report-field-value-filename {
-    display: contents;
-  }
-
-  .report-field-value-subtitle {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .service-worker-client {
-    display: flex;
-  }
-
-  .service-worker-client-focus-link {
-    flex: none;
-    margin-left: var(--sys-size-2);
-    align-self: center;
-  }
-
-  .service-worker-notification-editor.source-code {
-    /** Simulate CodeMirror that is shown above */
-    padding: var(--sys-size-3);
-  }
-
-  :scope.service-worker-list {
-    background-color: var(--sys-color-cdt-base-container);
-    overflow: auto;
-  }
-
-  .service-workers-this-origin {
-    flex-shrink: 0;
-    flex-grow: 0;
-  }
-
-  .devtools-link {
-    line-height: var(--sys-typescale-body4-line-height);
-    align-self: center;
-    padding: var(--sys-size-1);
-  }
-
-  button.link {
-    padding: var(--sys-size-1);
-  }
-
-  button.link:focus-visible {
-    background-color: inherit;
-  }
-
-  devtools-icon.error-icon {
-    color: var(--sys-color-error-bright);
-    height: var(--sys-size-7);
-    margin-right: var(--sys-size-2);
-    vertical-align: bottom;
-    width: var(--sys-size-7);
-  }
-
-  .service-worker-toolbar {
-    margin-left: var(--sys-size-4);
-  }
-
-  .report-field {
-    display: flex;
-    padding: var(--sys-size-3) 0;
-  }
-
-  .report-field-name {
-    font: var(--sys-typescale-body5-medium);
-    color: var(--sys-color-on-surface-subtle);
-    flex: 0 0 var(--sys-size-21);
-    text-align: left;
-    white-space: pre-wrap;
-  }
-
-  .report-field-value {
-    font: var(--sys-typescale-body4-regular);
-    flex: auto;
-    padding: 0 var(--sys-size-6);
-    white-space: normal;
-    user-select: text;
-  }
-
-  .service-worker-section {
-    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-    grid-column: 1 / 3;
-    /* 12px section bottom spacing (--sys-size-6) minus 1px bottom border (--sys-size-1). */
-    padding: 0 var(--sys-size-9) calc(var(--sys-size-6) - var(--sys-size-1)) var(--sys-size-9);
-  }
-
-  .service-worker-section-container {
-    display: contents;
-  }
-
-  devtools-widget {
-    display: block;
-  }
-}
-
-/*# sourceURL=${import.meta.resolve("./serviceWorkersView.css")} */`;
-
-// ../../front_end/panels/application/ServiceWorkerUpdateCycleView.ts
-var ServiceWorkerUpdateCycleView_exports = {};
-__export(ServiceWorkerUpdateCycleView_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW9,
-  ServiceWorkerUpdateCycleView: () => ServiceWorkerUpdateCycleView,
-  ServiceWorkerUpdateNames: () => ServiceWorkerUpdateNames
-});
-import * as i18n35 from "../../core/i18n/i18n.js";
-import * as SDK17 from "../../core/sdk/sdk.js";
-import * as UI18 from "../../ui/legacy/legacy.js";
-import { html as html13, nothing as nothing7, render as render13 } from "../../ui/lit/lit.js";
-import * as VisualLogging10 from "../../ui/visual_logging/visual_logging.js";
-
-// gen/front_end/panels/application/serviceWorkerUpdateCycleView.css.js
-var serviceWorkerUpdateCycleView_css_default = `/*
- * Copyright 2020 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-@scope to (devtools-widget > *) {
-  .service-worker-update-timing-table {
-    border: var(--sys-size-1) solid var(--sys-color-divider);
-    border-spacing: 0;
-    padding-left: var(--sys-size-6);
-    padding-right: var(--sys-size-6);
-    line-height: initial;
-    table-layout: auto;
-    overflow: hidden;
-  }
-
-  .service-worker-update-timing-row {
-    position: relative;
-    height: var(--sys-size-9);
-    overflow: hidden;
-    min-width: var(--sys-size-19);
-  }
-
-  .service-worker-update-timing-bar {
-    position: absolute;
-    min-width: var(--sys-size-1);
-    top: 0;
-    bottom: 0;
-  }
-
-  .service-worker-update-timing-bar-clickable::before {
-    user-select: none;
-    mask-image: var(--image-file-triangle-right);
-    float: left;
-    width: var(--sys-size-7);
-    height: var(--sys-size-7);
-    margin-right: var(--sys-size-2);
-    content: "";
-    position: relative;
-    background-color: var(--icon-default);
-    transition: transform 200ms;
-  }
-
-  .service-worker-update-timing-bar-clickable {
-    position: relative;
-    left: calc(-1 * var(--sys-size-6));
-  }
-
-  .service-worker-update-timing-bar-clickable:focus-visible {
-    background-color: var(--sys-color-state-focus-highlight);
-    outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
-    outline-offset: calc(-1 * var(--sys-size-2));
-  }
-
-  .service-worker-update-timing-bar-clickable[aria-expanded="true"]::before {
-    transform: rotate(90deg);
-  }
-
-  .service-worker-update-timing-bar-details-collapsed {
-    display: none;
-  }
-
-  .service-worker-update-timing-bar-details-expanded {
-    display: table-row;
-  }
-
-  .service-worker-update-timing-bar-details:focus-visible {
-    background-color: var(--sys-color-state-focus-highlight);
-  }
-
-  .service-worker-update-timing-bar.activate {
-    margin-block: auto;
-    height: var(--sys-size-5);
-    background-color: var(--sys-color-yellow-bright);
-  }
-
-  .service-worker-update-timing-bar.wait {
-    margin-block: auto;
-    height: var(--sys-size-5);
-    background-color: var(--sys-color-purple-bright);
-  }
-
-  .service-worker-update-timing-bar.install {
-    margin-block: auto;
-    height: var(--sys-size-5);
-    background-color: var(--sys-color-cyan-bright);
-  }
-
-  .service-worker-update-timing-table > tbody > tr > td {
-    padding: var(--sys-size-3) 0;
-    padding-right: var(--sys-size-5);
-  }
-
-  table.service-worker-update-timing-table > tbody > tr.service-worker-update-timing-table-header > td {
-    border-top: var(--sys-size-3) solid transparent;
-    color: var(--sys-color-token-subtle);
-  }
-
-  table.service-worker-update-timing-table > tbody > tr.service-worker-update-timing-bar-details > td:first-child {
-    padding-left: var(--sys-size-6);
-  }
-
-  table.service-worker-update-timing-table > tbody > tr.service-worker-update-timeline > td:first-child {
-    padding-left: var(--sys-size-6);
-  }
-}
-
-/*# sourceURL=${import.meta.resolve("./serviceWorkerUpdateCycleView.css")} */`;
-
-// ../../front_end/panels/application/ServiceWorkerUpdateCycleView.ts
-var UIStrings18 = {
-  /**
-   * @description Table column header for the version column in the Service Worker update cycle table of the Application panel.
-   */
-  version: "Version",
-  /**
-   * @description Table column header for the update activity column in the Service Worker update cycle table of the Application panel. Update is a noun.
-   */
-  updateActivity: "Update activity",
-  /**
-   * @description Table column header for the timeline column in the Service Worker update cycle table of the Application panel.
-   */
-  timeline: "Timeline",
-  /**
-   * @description Details row text displaying the start time of a phase in the Service Worker update cycle table of the Application panel.
-   * @example {2026-09-14T15:30:00.000Z} PH1
-   */
-  startTimeS: "Start time: {PH1}",
-  /**
-   * @description Details row text displaying the end time of a phase in the Service Worker update cycle table of the Application panel.
-   * @example {2026-09-14T15:30:00.000Z} PH1
-   */
-  endTimeS: "End time: {PH1}"
-};
-var str_18 = i18n35.i18n.registerUIStrings("panels/application/ServiceWorkerUpdateCycleView.ts", UIStrings18);
-var i18nString18 = i18n35.i18n.getLocalizedString.bind(void 0, str_18);
-var DEFAULT_VIEW9 = (input, _output, target) => {
-  let tableRows = nothing7;
-  if (input.timeRanges.length > 0) {
-    const startTimes = input.timeRanges.map((r) => r.start);
-    const endTimes = input.timeRanges.map((r) => r.end);
-    const startTime = startTimes.reduce((a, b) => Math.min(a, b));
-    const endTime = endTimes.reduce((a, b) => Math.max(a, b));
-    const scale = 100 / (endTime - startTime);
-    tableRows = html13`${input.timeRanges.map((range) => {
-      const phaseName = range.phase;
-      const left = scale * (range.start - startTime);
-      const right = scale * (endTime - range.end);
-      const key = `${range.id}-${range.phase}`;
-      const expanded = input.expandedRows.has(key);
-      return html13`
-        <tr class="service-worker-update-timeline" jslog=${VisualLogging10.treeItem("update-timeline").track({
-        click: true,
-        resize: true,
-        keydown: "ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Enter|Space"
-      })}>
-          <td class="service-worker-update-timing-bar-clickable" tabindex="0" role="button"
-              aria-expanded=${expanded ? "true" : "false"}
-              aria-label=${`#${range.id} ${phaseName}`}
-              @focus=${input.onFocus}
-              @keydown=${(e) => input.onKeydown(e, key)}
-              @click=${(e) => input.onClick(e, key)}
-              jslog=${VisualLogging10.expand("timing-info").track({ click: true })}>
-            #${range.id}
-          </td>
-          <td>${phaseName}</td>
-          <td>
-            <div class="service-worker-update-timing-row">
-              <span class="service-worker-update-timing-bar ${phaseName.toLowerCase()}"
-                    style="left: ${left}%; right: ${right}%;">\u200B</span>
-            </div>
-          </td>
-        </tr>
-        <tr class="service-worker-update-timing-bar-details ${expanded ? "service-worker-update-timing-bar-details-expanded" : "service-worker-update-timing-bar-details-collapsed"}" tabindex="0">
-          <td colspan="3"><span>${i18nString18(UIStrings18.startTimeS, { PH1: new Date(range.start).toISOString() })}</span></td>
-        </tr>
-        <tr class="service-worker-update-timing-bar-details ${expanded ? "service-worker-update-timing-bar-details-expanded" : "service-worker-update-timing-bar-details-collapsed"}" tabindex="0">
-          <td colspan="3"><span>${i18nString18(UIStrings18.endTimeS, { PH1: new Date(range.end).toISOString() })}</span></td>
-        </tr>
-      `;
-    })}`;
-  }
-  render13(html13`
-    <style>${serviceWorkerUpdateCycleView_css_default}</style>
-    <table class="service-worker-update-timing-table" jslog=${VisualLogging10.tree("update-timing-table")}>
-      <tr class="service-worker-update-timing-table-header">
-        <td>${i18nString18(UIStrings18.version)}</td>
-        <td>${i18nString18(UIStrings18.updateActivity)}</td>
-        <td>${i18nString18(UIStrings18.timeline)}</td>
-      </tr>
-      ${tableRows}
-    </table>
-  `, target);
-};
-var ServiceWorkerUpdateCycleView = class extends UI18.Widget.Widget {
-  #registration;
-  #rows;
-  #selectedRowIndex;
-  #expandedRows = /* @__PURE__ */ new Set();
-  #view;
-  constructor(element, view = DEFAULT_VIEW9) {
-    super(element);
-    this.#view = view;
-    this.#rows = [];
-    this.#selectedRowIndex = -1;
-  }
-  set registration(registration) {
-    this.#registration = registration;
-    this.requestUpdate();
-  }
-  get registration() {
-    return this.#registration;
-  }
-  set registrationFingerprint(_fingerprint) {
-    this.requestUpdate();
-  }
-  calculateServiceWorkerUpdateRanges() {
-    function addRange(ranges, range) {
-      if (range.start < Number.MAX_VALUE && range.start <= range.end) {
-        ranges.push(range);
-      }
-    }
-    function addNormalizedRanges(ranges, id, startInstallTime, endInstallTime, startActivateTime, endActivateTime, status) {
-      addRange(ranges, { id, phase: "Install" /* INSTALL */, start: startInstallTime, end: endInstallTime });
-      if (status === ServiceWorker.ServiceWorkerVersionStatus.Activating || status === ServiceWorker.ServiceWorkerVersionStatus.Activated || status === ServiceWorker.ServiceWorkerVersionStatus.Redundant) {
-        addRange(ranges, {
-          id,
-          phase: "Wait" /* WAIT */,
-          start: endInstallTime,
-          end: startActivateTime
-        });
-        addRange(
-          ranges,
-          { id, phase: "Activate" /* ACTIVATE */, start: startActivateTime, end: endActivateTime }
-        );
-      }
-    }
-    function rangesForVersion(version) {
-      let state = version.currentState;
-      let endActivateTime = 0;
-      let beginActivateTime = 0;
-      let endInstallTime = 0;
-      let beginInstallTime = 0;
-      const currentStatus = state.status;
-      if (currentStatus === ServiceWorker.ServiceWorkerVersionStatus.New) {
-        return [];
-      }
-      while (state) {
-        if (state.status === ServiceWorker.ServiceWorkerVersionStatus.Activated) {
-          endActivateTime = state.lastUpdatedTimestamp;
-        } else if (state.status === ServiceWorker.ServiceWorkerVersionStatus.Activating) {
-          if (endActivateTime === 0) {
-            endActivateTime = state.lastUpdatedTimestamp;
-          }
-          beginActivateTime = state.lastUpdatedTimestamp;
-        } else if (state.status === ServiceWorker.ServiceWorkerVersionStatus.Installed) {
-          endInstallTime = state.lastUpdatedTimestamp;
-        } else if (state.status === ServiceWorker.ServiceWorkerVersionStatus.Installing) {
-          if (endInstallTime === 0) {
-            endInstallTime = state.lastUpdatedTimestamp;
-          }
-          beginInstallTime = state.lastUpdatedTimestamp;
-        }
-        state = state.previousState;
-      }
-      const ranges = [];
-      addNormalizedRanges(
-        ranges,
-        version.id,
-        beginInstallTime,
-        endInstallTime,
-        beginActivateTime,
-        endActivateTime,
-        currentStatus
-      );
-      return ranges;
-    }
-    if (!this.#registration) {
-      return [];
-    }
-    const versions = this.#registration.versionsByMode();
-    const modes = [
-      SDK17.ServiceWorkerManager.ServiceWorkerVersion.Modes.ACTIVE,
-      SDK17.ServiceWorkerManager.ServiceWorkerVersion.Modes.WAITING,
-      SDK17.ServiceWorkerManager.ServiceWorkerVersion.Modes.INSTALLING,
-      SDK17.ServiceWorkerManager.ServiceWorkerVersion.Modes.REDUNDANT
-    ];
-    for (const mode of modes) {
-      const version = versions.get(mode);
-      if (version) {
-        const ranges = rangesForVersion(version);
-        return ranges;
-      }
-    }
-    return [];
-  }
-  performUpdate() {
-    const timeRanges = this.calculateServiceWorkerUpdateRanges();
-    const input = {
-      timeRanges,
-      expandedRows: this.#expandedRows,
-      onFocus: this.#onFocus.bind(this),
-      onKeydown: this.#onKeydown.bind(this),
-      onClick: this.#onClick.bind(this)
-    };
-    this.#view(input, this, this.contentElement);
-    this.#rows = Array.from(this.contentElement.querySelectorAll(".service-worker-update-timeline"));
-    if (this.#selectedRowIndex >= this.#rows.length) {
-      this.#selectedRowIndex = -1;
-    }
-  }
-  #toggle(key, expanded) {
-    if (expanded) {
-      this.#expandedRows.delete(key);
-    } else {
-      this.#expandedRows.add(key);
-    }
-    this.requestUpdate();
-  }
-  #onFocus(event) {
-    const target = event.target;
-    if (!target) {
-      return;
-    }
-    const tr = target.parentElement;
-    if (!tr) {
-      return;
-    }
-    this.#selectedRowIndex = this.#rows.indexOf(tr);
-  }
-  #onKeydown(event, key) {
-    if (!event.target) {
-      return;
-    }
-    const keyboardEvent = event;
-    const expanded = this.#expandedRows.has(key);
-    if (keyboardEvent.key === "Enter" || keyboardEvent.key === " ") {
-      this.#toggle(key, expanded);
-      event.preventDefault();
-      return;
-    }
-    if (!expanded && keyboardEvent.key === "ArrowRight" || expanded && keyboardEvent.key === "ArrowLeft") {
-      this.#toggle(key, expanded);
-      event.preventDefault();
-      return;
-    }
-    if (keyboardEvent.key === "ArrowDown") {
-      if (this.#selectedRowIndex >= 0) {
-        this.#selectNextRow();
-      } else {
-        this.#selectFirstRow();
-      }
-      event.preventDefault();
-    }
-    if (keyboardEvent.key === "ArrowUp") {
-      if (this.#selectedRowIndex >= 0) {
-        this.#selectPreviousRow();
-      } else {
-        this.#selectLastRow();
-      }
-      event.preventDefault();
-    }
-  }
-  #focusRow(row) {
-    row.cells[0].focus();
-  }
-  #blurRow(row) {
-    row.cells[0].blur();
-  }
-  #selectFirstRow() {
-    if (this.#rows.length === 0) {
-      return;
-    }
-    this.#selectedRowIndex = 0;
-    this.#focusRow(this.#rows[0]);
-  }
-  #selectLastRow() {
-    if (this.#rows.length === 0) {
-      return;
-    }
-    this.#selectedRowIndex = this.#rows.length - 1;
-    this.#focusRow(this.#rows[this.#selectedRowIndex]);
-  }
-  #selectNextRow() {
-    if (this.#rows.length === 0) {
-      return;
-    }
-    const previousRowIndex = this.#selectedRowIndex;
-    this.#selectedRowIndex++;
-    if (this.#selectedRowIndex >= this.#rows.length) {
-      this.#selectedRowIndex = 0;
-    }
-    this.#blurRow(this.#rows[previousRowIndex]);
-    this.#focusRow(this.#rows[this.#selectedRowIndex]);
-  }
-  #selectPreviousRow() {
-    if (this.#rows.length === 0) {
-      return;
-    }
-    const previousRowIndex = this.#selectedRowIndex;
-    this.#selectedRowIndex--;
-    if (this.#selectedRowIndex < 0) {
-      this.#selectedRowIndex = this.#rows.length - 1;
-    }
-    this.#blurRow(this.#rows[previousRowIndex]);
-    this.#focusRow(this.#rows[this.#selectedRowIndex]);
-  }
-  #onClick(event, key) {
-    const expanded = this.#expandedRows.has(key);
-    this.#toggle(key, expanded);
-    event.preventDefault();
-  }
-};
-var ServiceWorkerUpdateNames = /* @__PURE__ */ ((ServiceWorkerUpdateNames2) => {
-  ServiceWorkerUpdateNames2["INSTALL"] = "Install";
-  ServiceWorkerUpdateNames2["WAIT"] = "Wait";
-  ServiceWorkerUpdateNames2["ACTIVATE"] = "Activate";
-  return ServiceWorkerUpdateNames2;
-})(ServiceWorkerUpdateNames || {});
-
-// ../../front_end/panels/application/ServiceWorkersView.ts
-var UIStrings19 = {
-  /**
-   * @description Section header for Service Worker registrations from other origins in the Service Workers view of the Application panel.
-   */
-  serviceWorkersFromOtherOrigins: "Service Workers from other origins",
-  /**
-   * @description Label text for the update on reload checkbox in the Service Workers view of the Application panel.
-   */
-  updateOnReload: "Update on reload",
-  /**
-   * @description Tooltip text for the update on reload setting in the Service Workers view of the Application panel.
-   */
-  onPageReloadForceTheService: "On page reload, force the `Service Worker` to update, and activate it",
-  /**
-   * @description Label text for the bypass for network checkbox in the Service Workers view of the Application panel.
-   */
-  bypassForNetwork: "Bypass for network",
-  /**
-   * @description Tooltip text for the bypass for network setting in the Service Workers view of the Application panel.
-   */
-  bypassTheServiceWorkerAndLoad: "Bypass the `Service Worker` and load resources from the network",
-  /**
-   * @description Aria label for a Service Worker registration section in the Service Workers view of the Application panel.
-   * @example {https://example.com} PH1
-   */
-  serviceWorkerForS: "`Service Worker` for {PH1}",
-  /**
-   * @description Default text for the test push message input in the Service Workers view of the Application panel.
-   */
-  testPushMessageFromDevtools: "Test push message from DevTools",
-  /**
-   * @description Button label and tooltip to view Service Worker network requests in the Network panel.
-   */
-  networkRequests: "Network requests",
-  /**
-   * @description Button label and tooltip to update a Service Worker registration in the Service Workers view of the Application panel.
-   */
-  update: "Update",
-  /**
-   * @description Tooltip text for the unregister button in the Service Workers view of the Application panel.
-   */
-  unregisterServiceWorker: "Unregister Service Worker",
-  /**
-   * @description Button label to unregister a Service Worker in the Service Workers view of the Application panel.
-   */
-  unregister: "Unregister",
-  /**
-   * @description Field label for the Service Worker script source in the Service Workers view of the Application panel.
-   */
-  source: "Source",
-  /**
-   * @description Field label for the Service Worker status in the Service Workers view of the Application panel.
-   */
-  status: "Status",
-  /**
-   * @description Field label for the controlled clients of a Service Worker in the Service Workers view of the Application panel.
-   */
-  clients: "Clients",
-  /**
-   * @description Field label and button text for sending a test push message in the Service Workers view of the Application panel.
-   */
-  pushString: "Push",
-  /**
-   * @description Placeholder text and aria label for the push data input field in the Service Workers view of the Application panel.
-   */
-  pushData: "Push data",
-  /**
-   * @description Field label and button text for dispatching a sync event in the Service Workers view of the Application panel.
-   */
-  syncString: "Sync",
-  /**
-   * @description Placeholder text and aria label for the sync tag input field in the Service Workers view of the Application panel.
-   */
-  syncTag: "Sync tag",
-  /**
-   * @description Field label and button text for dispatching a periodic sync event in the Service Workers view of the Application panel.
-   */
-  periodicSync: "Periodic sync",
-  /**
-   * @description Placeholder text and aria label for the periodic sync tag input field in the Service Workers view of the Application panel.
-   */
-  periodicSyncTag: "Periodic sync tag",
-  /**
-   * @description Aria label for the link to show registration errors in the Console panel.
-   * @example {3} PH1
-   */
-  sRegistrationErrors: "{PH1} registration errors",
-  /**
-   * @description Date and time when a Service Worker version update was received in the Service Workers view of the Application panel.
-   * @example {7/3/2019, 3:38:37 PM} PH1
-   */
-  receivedS: "Received {PH1}",
-  /**
-   * @description Field label for Service Worker router rules in the Service Workers view of the Application panel.
-   */
-  routers: "Routers",
-  /**
-   * @description Title for a deleted Service Worker registration in the Service Workers view of the Application panel.
-   * @example {https://example.com} PH1
-   */
-  sDeleted: "{PH1} - deleted",
-  /**
-   * @description Status text for an activated Service Worker version in the Service Workers view of the Application panel.
-   * @example {1} PH1
-   * @example {running} PH2
-   */
-  sActivatedAndIsS: "#{PH1} activated and is {PH2}",
-  /**
-   * @description Button label to stop a running Service Worker in the Service Workers view of the Application panel.
-   */
-  stopString: "Stop",
-  /**
-   * @description Button label to start a stopped Service Worker in the Service Workers view of the Application panel.
-   */
-  startString: "Start",
-  /**
-   * @description Status text indicating that a Service Worker version is redundant in the Service Workers view of the Application panel.
-   * @example {2} PH1
-   */
-  sIsRedundant: "#{PH1} is redundant",
-  /**
-   * @description Status text indicating that a Service Worker version is waiting to activate in the Service Workers view of the Application panel.
-   * @example {2} PH1
-   */
-  sWaitingToActivate: "#{PH1} waiting to activate",
-  /**
-   * @description Status text indicating that a Service Worker version is trying to install in the Service Workers view of the Application panel.
-   * @example {2} PH1
-   */
-  sTryingToInstall: "#{PH1} trying to install",
-  /**
-   * @description Field label for the update cycle timeline in the Service Workers view of the Application panel. Update is a noun.
-   */
-  updateCycle: "Update cycle",
-  /**
-   * @description Text displaying the worker client URL in the Service Workers view of the Application panel.
-   * @example {https://example.com} PH1
-   */
-  workerS: "Worker: {PH1}",
-  /**
-   * @description Tooltip text for the button to focus a client page in the Service Workers view of the Application panel.
-   */
-  focus: "Focus",
-  /**
-   * @description Link text to view all Service Worker registrations on chrome://serviceworker-internals in the Application panel.
-   */
-  seeAllRegistrations: "See all registrations"
-};
-var str_19 = i18n37.i18n.registerUIStrings("panels/application/ServiceWorkersView.ts", UIStrings19);
-var i18nString19 = i18n37.i18n.getLocalizedString.bind(void 0, str_19);
-var { until } = Directives6;
-var { widget: widget8 } = UI19.Widget;
-var { bindToSetting } = UI19.UIUtils;
-function renderToolbar2() {
-  const updateOnReloadSetting = Common11.Settings.Settings.instance().createSetting("service-worker-update-on-reload", false);
-  const bypassServiceWorkerSetting = Common11.Settings.Settings.instance().createSetting("bypass-service-worker", false);
-  return html14`<devtools-toolbar class="service-worker-toolbar">
-    ${MobileThrottling.ThrottlingManager.throttlingManager().createOfflineToolbarCheckbox().element}
-    <devtools-checkbox title=${i18nString19(UIStrings19.onPageReloadForceTheService)}
-                       ${bindToSetting(updateOnReloadSetting)}>
-      ${i18nString19(UIStrings19.updateOnReload)}
-    </devtools-checkbox>
-    <devtools-checkbox title=${i18nString19(UIStrings19.bypassTheServiceWorkerAndLoad)}
-                       ${bindToSetting(bypassServiceWorkerSetting)}>
-      ${i18nString19(UIStrings19.bypassForNetwork)}
-     </devtools-checkbox>
-  </devtools-toolbar>`;
-}
-function renderOthersOriginView() {
-  return html14`<div class="service-workers-other-origin"
-                   jslog=${VisualLogging11.section("other-origin")}>
-    <devtools-report>
-      <devtools-report-section-header>
-         ${i18nString19(UIStrings19.serviceWorkersFromOtherOrigins)}
-      </devtools-report-section-header>
-      <div class="service-worker-section">
-         <devtools-link href="chrome://serviceworker-internals"
-                        jslogcontext="view-all"
-                        .allowPrivileged=${true}>
-           ${i18nString19(UIStrings19.seeAllRegistrations)}
-         </devtools-link>
-      </div>
-    </devtools-report>
-  </div>`;
-}
-function getTimeStamp(registration) {
-  const versions = registration.versionsByMode();
-  let timestamp = 0;
-  const active = versions.get(SDK18.ServiceWorkerManager.ServiceWorkerVersion.Modes.ACTIVE);
-  const installing = versions.get(SDK18.ServiceWorkerManager.ServiceWorkerVersion.Modes.INSTALLING);
-  const waiting = versions.get(SDK18.ServiceWorkerManager.ServiceWorkerVersion.Modes.WAITING);
-  const redundant = versions.get(SDK18.ServiceWorkerManager.ServiceWorkerVersion.Modes.REDUNDANT);
-  if (active) {
-    timestamp = active.scriptResponseTime;
-  } else if (waiting) {
-    timestamp = waiting.scriptResponseTime;
-  } else if (installing) {
-    timestamp = installing.scriptResponseTime;
-  } else if (redundant) {
-    timestamp = redundant.scriptResponseTime;
-  }
-  return timestamp || 0;
-}
-function renderOriginReport(input) {
-  if (!input.canManageServiceWorkers) {
-    return nothing8;
-  }
-  const sortedSections = [...input.sections];
-  sortedSections.sort((a, b) => {
-    const aTimestamp = getTimeStamp(a.registration);
-    const bTimestamp = getTimeStamp(b.registration);
-    return bTimestamp - aTimestamp;
-  });
-  return html14`<div class="service-workers-this-origin" jslog=${VisualLogging11.section("this-origin")}>
-    <devtools-report .data=${{ reportTitle: i18n37.i18n.lockedString("Service workers") }}>
-      <div class="service-worker-toolbar" slot="toolbar">${renderToolbar2()}</div>
-      ${sortedSections.map((section9) => html14`<devtools-widget class="service-worker-section-container" ${widget8(Section, { section: section9 })}></devtools-widget>`)}
-    </devtools-report>
-  </div>`;
-}
-var DEFAULT_VIEW10 = (input, _output, target) => {
-  render14(
-    html14`
-    <style>${serviceWorkersView_css_default}</style>
-    <!-- This Origin Report -->
-    ${renderOriginReport(input)}
-    ${renderOthersOriginView()}`,
-    target,
-    {
-      container: {
-        classes: [
-          "service-worker-list",
-          input.sections.length > 0 ? "service-worker-has-current" : "service-worker-list-empty"
-        ],
-        attributes: { jslog: `${VisualLogging11.pane("service-workers")}` }
-      }
-    }
-  );
-};
-var throttleDisabledForDebugging = false;
-var setThrottleDisabledForDebugging = (enable) => {
-  throttleDisabledForDebugging = enable;
-};
-var ServiceWorkersView = class extends UI19.Widget.VBox {
-  #sections;
-  #manager;
-  #securityOriginManager;
-  #eventListeners;
-  #output = void 0;
-  #view;
-  constructor(view = DEFAULT_VIEW10) {
-    super({
-      useShadowDom: true
-    });
-    this.#view = view;
-    this.#sections = /* @__PURE__ */ new Map();
-    this.#manager = null;
-    this.#securityOriginManager = null;
-    this.#eventListeners = /* @__PURE__ */ new Map();
-    SDK18.TargetManager.TargetManager.instance().observeModels(SDK18.ServiceWorkerManager.ServiceWorkerManager, this);
-  }
-  wasShown() {
-    super.wasShown();
-    this.requestUpdate();
-  }
-  async performUpdate() {
-    if (this.#manager) {
-      for (const registration of this.#manager.registrations().values()) {
-        const isCurrent = this.#isOriginCurrent(registration.securityOrigin);
-        if (isCurrent && !this.#sections.has(registration)) {
-          this.#sections.set(registration, { manager: this.#manager, registration });
-        } else if (!isCurrent && this.#sections.has(registration)) {
-          this.#sections.delete(registration);
-        }
-      }
-    }
-    const input = {
-      canManageServiceWorkers: this.#manager !== null,
-      sections: Array.from(this.#sections.values()).map((data) => ({ ...data }))
-    };
-    this.#view(input, this.#output, this.contentElement);
-  }
-  modelAdded(serviceWorkerManager) {
-    if (serviceWorkerManager.target() !== SDK18.TargetManager.TargetManager.instance().primaryPageTarget()) {
-      return;
-    }
-    this.#manager = serviceWorkerManager;
-    this.#securityOriginManager = serviceWorkerManager.target().model(SDK18.SecurityOriginManager.SecurityOriginManager);
-    for (const registration of this.#manager.registrations().values()) {
-      this.#updateRegistration(registration);
-    }
-    this.#eventListeners.set(serviceWorkerManager, [
-      this.#manager.addEventListener(
-        SDK18.ServiceWorkerManager.Events.REGISTRATION_UPDATED,
-        this.#registrationUpdated,
-        this
-      ),
-      this.#manager.addEventListener(
-        SDK18.ServiceWorkerManager.Events.REGISTRATION_DELETED,
-        this.#registrationDeleted,
-        this
-      ),
-      this.#securityOriginManager.addEventListener(
-        SDK18.SecurityOriginManager.Events.SecurityOriginAdded,
-        this.requestUpdate,
-        this
-      ),
-      this.#securityOriginManager.addEventListener(
-        SDK18.SecurityOriginManager.Events.SecurityOriginRemoved,
-        this.requestUpdate,
-        this
-      )
-    ]);
-  }
-  modelRemoved(serviceWorkerManager) {
-    if (!this.#manager || this.#manager !== serviceWorkerManager) {
-      return;
-    }
-    Common11.EventTarget.removeEventListeners(this.#eventListeners.get(serviceWorkerManager) || []);
-    this.#eventListeners.delete(serviceWorkerManager);
-    this.#manager = null;
-    this.#securityOriginManager = null;
-  }
-  #registrationUpdated(event) {
-    this.#updateRegistration(event.data);
-    this.#gcRegistrations();
-  }
-  #gcRegistrations() {
-    if (!this.#manager || !this.#securityOriginManager) {
-      return;
-    }
-    let hasNonDeletedRegistrations = false;
-    const securityOrigins = new Set(this.#securityOriginManager.securityOrigins());
-    for (const registration of this.#manager.registrations().values()) {
-      if (!securityOrigins.has(registration.securityOrigin) && !this.#isRegistrationVisible(registration)) {
-        continue;
-      }
-      if (!registration.canBeRemoved()) {
-        hasNonDeletedRegistrations = true;
-        break;
-      }
-    }
-    if (!hasNonDeletedRegistrations) {
-      return;
-    }
-    for (const registration of this.#manager.registrations().values()) {
-      const visible = securityOrigins.has(registration.securityOrigin) || this.#isRegistrationVisible(registration);
-      if (!visible && registration.canBeRemoved()) {
-        this.#removeRegistrationFromList(registration);
-      }
-    }
-  }
-  #isOriginCurrent(origin) {
-    if (this.#securityOriginManager && (this.#securityOriginManager.securityOrigins().includes(origin) || this.#securityOriginManager.unreachableMainSecurityOrigin() === origin)) {
-      return true;
-    }
-    return false;
-  }
-  #updateRegistration(registration, skipUpdate) {
-    if (!this.#manager) {
-      return;
-    }
-    let sectionData = this.#sections.get(registration);
-    if (!sectionData) {
-      if (!this.#isOriginCurrent(registration.securityOrigin)) {
-        return;
-      }
-      sectionData = { manager: this.#manager, registration };
-      this.#sections.set(registration, sectionData);
-    }
-    if (skipUpdate) {
-      return;
-    }
-    this.requestUpdate();
-  }
-  #registrationDeleted(event) {
-    this.#removeRegistrationFromList(event.data);
-  }
-  #removeRegistrationFromList(registration, skipVisibilityUpdate = false) {
-    this.#sections.delete(registration);
-    if (!skipVisibilityUpdate) {
-      this.requestUpdate();
-    }
-  }
-  #isRegistrationVisible(registration) {
-    if (!registration.scopeURL) {
-      return true;
-    }
-    return false;
-  }
-};
-function renderHeaderButtons(input) {
-  return html14`
-    <devtools-button .data=${{
-    variant: Buttons9.Button.Variant.TEXT,
-    title: i18nString19(UIStrings19.networkRequests),
-    jslogContext: "show-network-requests"
-  }}
-        .disabled=${input.isDeleted}
-        @click=${input.onNetworkRequests}>
-      ${i18nString19(UIStrings19.networkRequests)}
-    </devtools-button>
-    <devtools-button .data=${{
-    variant: Buttons9.Button.Variant.TEXT,
-    title: i18nString19(UIStrings19.update),
-    jslogContext: "update"
-  }}
-        .disabled=${input.isDeleted}
-        @click=${input.onUpdate}>
-      ${i18nString19(UIStrings19.update)}
-    </devtools-button>
-    <devtools-button .data=${{
-    variant: Buttons9.Button.Variant.TEXT,
-    title: i18nString19(UIStrings19.unregisterServiceWorker),
-    jslogContext: "unregister"
-  }}
-        .disabled=${input.isDeleted}
-        @click=${input.onUnregister}>
-      ${i18nString19(UIStrings19.unregister)}
-    </devtools-button>`;
-}
-function renderSyncNotificationField(label, initialValue, placeholder, callback, jslogContext) {
-  return html14`
-    <div class="report-field">
-    <div class="report-field-name">${label}</div>
-      <div class="report-field-value">
-      <form class="service-worker-editor-with-button" @submit=${(e) => {
-    const { editor } = e.target;
-    callback(editor.value || "");
-    e.consume(true);
-  }}>
-        <input name="editor" class="source-code service-worker-notification-editor harmony-input" type="text"
-          .value=${initialValue}
-          placeholder=${placeholder}
-          aria-label=${label}
-          .spellcheck=${false}
-          jslog=${VisualLogging11.textField().track({ change: true }).context(jslogContext)}
-        >
-        <devtools-button .data=${{
-    type: "submit",
-    variant: Buttons9.Button.Variant.OUTLINED,
-    jslogContext
-  }}>
-          ${label}
-        </devtools-button>
-      </form>
-      </div>
-    </div>`;
-}
-function renderVersion(icon, label, content = nothing8) {
-  return html14`
-    <div class="service-worker-version">
-      <div class=${icon}></div>
-      <span class="service-worker-version-string" role="alert" aria-live="polite">
-        ${label}
-      </span>
-      ${content}
-    </div>`;
-}
-function renderClientsField(input, version) {
-  if (!version?.controlledClients?.length) {
-    return html14`<div class="report-field">
-      <div class="report-field-name">${i18nString19(UIStrings19.clients)}</div>
-      <div class="report-field-value"></div>
-    </div>`;
-  }
-  return html14`<div class="report-field">
-      <div class="report-field-name">${i18nString19(UIStrings19.clients)}</div>
-      <div class="report-field-value">
-      ${version.controlledClients.map((client) => html14`
-        <div class="service-worker-client">
-          ${until(input.renderClientInfo(client))}
-       </div>`)}
-    </div>
-  </div>`;
-}
-function renderSourceField(input, version) {
-  if (!version) {
-    return html14`<div class="report-field">
-      <div class="report-field-name">${i18nString19(UIStrings19.source)}</div>
-      <div class="report-field-value"></div>
-    </div>`;
-  }
-  const fileName = Common11.ParsedURL.ParsedURL.extractName(version.scriptURL);
-  return html14`<div class="report-field">
-    <div class="report-field-name">${i18nString19(UIStrings19.source)}</div>
-    <div class="report-field-value">
-      <div class="report-field-value-filename">
-        ${Components3.Linkifier.Linkifier.renderLinkifiedUrl(version.scriptURL, {
-    text: fileName,
-    tabStop: true,
-    jslogContext: "source-location"
-  })}
-        ${input.errorsLength ? html14`
-          <button
-              class="devtools-link link"
-              tabindex="0"
-              aria-label=${i18nString19(UIStrings19.sRegistrationErrors, { PH1: input.errorsLength })}
-              @click=${() => Common11.Console.Console.instance().show()}>
-            <devtools-icon name="cross-circle-filled" class="error-icon">
-            </devtools-icon>
-            ${input.errorsLength}
-          </button>` : nothing8}
-      </div>
-      ${version.scriptResponseTime !== void 0 ? html14`
-        <div class="report-field-value-subtitle">
-          ${i18nString19(UIStrings19.receivedS, { PH1: new Date(version.scriptResponseTime * 1e3).toLocaleString() })}
-        </div>
-      ` : nothing8}
-    </div>
-  </div>`;
-}
-function renderStatusField(input, active, waiting, installing, redundant) {
-  return html14`<div class="report-field">
-    <div class="report-field-name">${i18nString19(UIStrings19.status)}</div>
-    <div class="report-field-value">
-      <div class="service-worker-version-stack">
-        <div class="service-worker-version-stack-bar"></div>
-        ${active ? renderVersion(
-    "service-worker-active-circle",
-    i18nString19(UIStrings19.sActivatedAndIsS, {
-      PH1: active.id,
-      PH2: SDK18.ServiceWorkerManager.ServiceWorkerVersion.RunningStatus[active.currentState.runningStatus]()
-    }),
-    active.isRunning() || active.isStarting() ? html14`
-              <devtools-button .data=${{ jslogContext: "stop", variant: Buttons9.Button.Variant.OUTLINED }}
-                              @click=${() => input.onStop(active.id)}>
-                  ${i18nString19(UIStrings19.stopString)}
-              </devtools-button>` : active.isStartable() ? html14`
-              <devtools-button .data=${{ jslogContext: "start", variant: Buttons9.Button.Variant.OUTLINED }}
-                              @click=${input.onStart}>
-                  ${i18nString19(UIStrings19.startString)}
-              </devtools-button>` : nothing8
-  ) : redundant ? renderVersion(
-    "service-worker-redundant-circle",
-    i18nString19(UIStrings19.sIsRedundant, { PH1: redundant.id })
-  ) : nothing8}
-        ${waiting ? renderVersion(
-    "service-worker-waiting-circle",
-    i18nString19(UIStrings19.sWaitingToActivate, { PH1: waiting.id }),
-    html14`
-              <devtools-button .data=${{
-      jslogContext: "skip-waiting",
-      title: i18n37.i18n.lockedString("skipWaiting"),
-      variant: Buttons9.Button.Variant.OUTLINED
-    }}
-                  @click=${input.onSkipWaiting}>
-                ${i18n37.i18n.lockedString("skipWaiting")}
-              </devtools-button>
-              ${waiting.scriptResponseTime !== void 0 ? html14`
-                <div class="service-worker-subtitle">
-                  ${i18nString19(UIStrings19.receivedS, { PH1: new Date(waiting.scriptResponseTime * 1e3).toLocaleString() })}
-                </div>
-              ` : nothing8}
-          `
-  ) : nothing8}
-        ${installing ? renderVersion(
-    "service-worker-installing-circle",
-    i18nString19(UIStrings19.sTryingToInstall, { PH1: installing.id }),
-    installing.scriptResponseTime !== void 0 ? html14`
-            <div class="service-worker-subtitle">
-              ${i18nString19(UIStrings19.receivedS, { PH1: new Date(installing.scriptResponseTime * 1e3).toLocaleString() })}
-            </div>` : nothing8
-  ) : nothing8}
-      </div>
-    </div>
-  </div>`;
-}
-function renderUpdateCycleField(input) {
-  return html14`
-    <div class="report-field">
-      <div class="report-field-name">${i18nString19(UIStrings19.updateCycle)}</div>
-      <div class="report-field-value">
-        ${widget8(ServiceWorkerUpdateCycleView, {
-    registration: input.registration,
-    registrationFingerprint: input.registration.fingerprint()
-  })}
-      </div>
-    </div>`;
-}
-function renderRouterField(input) {
-  const active = input.activeVersion;
-  const title = i18nString19(UIStrings19.routers);
-  if (active?.routerRules && active.routerRules.length > 0) {
-    return html14`
-      <div class="report-field">
-        <div class="report-field-name">${title}</div>
-        <div class="report-field-value">
-          ${widget8(ApplicationComponents9.ServiceWorkerRouterView.ServiceWorkerRouterView, { rules: active.routerRules })}
-        </div>
-      </div>`;
-  }
-  return nothing8;
-}
-var DEFAULT_SECTION_VIEW = (input, _output, target) => {
-  render14(html14`
-      <style>${serviceWorkersView_css_default}</style>
-      <devtools-report-section-header role="heading" aria-level="2"
-              aria-label=${i18nString19(UIStrings19.serviceWorkerForS, { PH1: input.title })}>
-        <span style="flex: 1 1 auto">${input.title}</span>
-        ${renderHeaderButtons(input)}
-      </devtools-report-section-header>
-      <div class="service-worker-section" jslog=${VisualLogging11.section("service-worker")}>
-         ${renderSourceField(input, input.activeVersion ?? input.redundantVersion)}
-         ${renderStatusField(input, input.activeVersion, input.waitingVersion, input.installingVersion, input.redundantVersion)}
-         ${renderClientsField(input, input.activeVersion ?? input.redundantVersion)}
-         ${renderSyncNotificationField(
-    i18nString19(UIStrings19.pushString),
-    input.pushData,
-    i18nString19(UIStrings19.pushData),
-    input.onPush,
-    "push-message"
-  )}
-         ${renderSyncNotificationField(
-    i18nString19(UIStrings19.syncString),
-    input.syncTag,
-    i18nString19(UIStrings19.syncTag),
-    input.onSync,
-    "sync-tag"
-  )}
-         ${renderSyncNotificationField(
-    i18nString19(UIStrings19.periodicSync),
-    input.periodicSyncTag,
-    i18nString19(UIStrings19.periodicSyncTag),
-    input.onPeriodicSync,
-    "periodic-sync-tag"
-  )}
-         ${renderUpdateCycleField(input)}
-         ${renderRouterField(input)}
-      </div>
-  `, target);
-};
-var Section = class extends UI19.Widget.VBox {
-  #manager;
-  registration;
-  #sectionInternal;
-  #fingerprint;
-  #pushNotificationDataSetting;
-  #syncTagNameSetting;
-  #periodicSyncTagNameSetting;
-  #clientInfoCache;
-  #throttler;
-  #view;
-  constructor(element, view = DEFAULT_SECTION_VIEW) {
-    super(element);
-    this.#fingerprint = null;
-    this.#clientInfoCache = /* @__PURE__ */ new Map();
-    this.#throttler = new Common11.Throttler.Throttler(500);
-    this.#view = view;
-  }
-  set section(data) {
-    const registrationChanged = !this.registration || this.registration !== data.registration;
-    this.#sectionInternal = data;
-    this.#manager = data.manager;
-    this.registration = data.registration;
-    if (!this.#pushNotificationDataSetting) {
-      this.#pushNotificationDataSetting = Common11.Settings.Settings.instance().createLocalSetting(
-        "push-data",
-        i18nString19(UIStrings19.testPushMessageFromDevtools)
-      );
-      this.#syncTagNameSetting = Common11.Settings.Settings.instance().createLocalSetting("sync-tag-name", "test-tag-from-devtools");
-      this.#periodicSyncTagNameSetting = Common11.Settings.Settings.instance().createLocalSetting("periodic-sync-tag-name", "test-tag-from-devtools");
-    }
-    if (registrationChanged) {
-      this.#clientInfoCache.clear();
-    }
-  }
-  get section() {
-    return this.#sectionInternal;
-  }
-  getTitle() {
-    const scopeURL = this.registration.scopeURL;
-    return this.registration.isDeleted ? i18nString19(UIStrings19.sDeleted, { PH1: scopeURL }) : scopeURL;
-  }
-  requestUpdate() {
-    if (throttleDisabledForDebugging) {
-      super.requestUpdate();
-      return;
-    }
-    void this.#throttler.schedule(() => {
-      super.requestUpdate();
-      return Promise.resolve();
-    });
-  }
-  performUpdate() {
-    const fingerprint = this.registration.fingerprint();
-    if (fingerprint === this.#fingerprint) {
-      return Promise.resolve();
-    }
-    this.#fingerprint = fingerprint;
-    const versions = this.registration.versionsByMode();
-    const active = versions.get(SDK18.ServiceWorkerManager.ServiceWorkerVersion.Modes.ACTIVE);
-    const waiting = versions.get(SDK18.ServiceWorkerManager.ServiceWorkerVersion.Modes.WAITING);
-    const installing = versions.get(SDK18.ServiceWorkerManager.ServiceWorkerVersion.Modes.INSTALLING);
-    const redundant = versions.get(SDK18.ServiceWorkerManager.ServiceWorkerVersion.Modes.REDUNDANT);
-    const title = this.getTitle();
-    const input = {
-      title,
-      isDeleted: this.registration.isDeleted,
-      errorsLength: this.registration.errors?.length ?? 0,
-      pushData: this.#pushNotificationDataSetting.get(),
-      syncTag: this.#syncTagNameSetting.get(),
-      periodicSyncTag: this.#periodicSyncTagNameSetting.get(),
-      registration: this.registration,
-      activeVersion: active,
-      waitingVersion: waiting,
-      installingVersion: installing,
-      redundantVersion: redundant,
-      renderClientInfo: this.#renderClientInfo.bind(this),
-      onNetworkRequests: this.#networkRequestsClicked.bind(this),
-      onUpdate: this.#updateButtonClicked.bind(this),
-      onUnregister: this.#unregisterButtonClicked.bind(this),
-      onPush: this.#push.bind(this),
-      onSync: this.#sync.bind(this),
-      onPeriodicSync: this.#periodicSync.bind(this),
-      onStop: this.#stopButtonClicked.bind(this),
-      onStart: this.#startButtonClicked.bind(this),
-      onSkipWaiting: this.#skipButtonClicked.bind(this)
-    };
-    this.#view(input, void 0, this.contentElement);
-    return Promise.resolve();
-  }
-  #unregisterButtonClicked() {
-    this.#manager.deleteRegistration(this.registration.id);
-  }
-  #updateButtonClicked() {
-    void this.#manager.updateRegistration(this.registration.id);
-  }
-  #networkRequestsClicked() {
-    void Common11.Revealer.reveal(NetworkForward2.UIFilter.UIRequestFilter.filters([
-      {
-        filterType: NetworkForward2.UIFilter.FilterType.Is,
-        filterValue: NetworkForward2.UIFilter.IsFilterType.SERVICE_WORKER_INTERCEPTED
-      }
-    ]));
-    Host2.userMetrics.actionTaken(Host2.UserMetrics.Action.ServiceWorkerNetworkRequestClicked);
-  }
-  #push(data) {
-    this.#pushNotificationDataSetting.set(data);
-    void this.#manager.deliverPushMessage(this.registration.id, data);
-  }
-  #sync(tag) {
-    this.#syncTagNameSetting.set(tag);
-    void this.#manager.dispatchSyncEvent(this.registration.id, tag, true);
-  }
-  #periodicSync(tag) {
-    this.#periodicSyncTagNameSetting.set(tag);
-    void this.#manager.dispatchPeriodicSyncEvent(this.registration.id, tag);
-  }
-  async #renderClientInfo(clientId) {
-    let targetInfo = this.#clientInfoCache.get(clientId);
-    if (!targetInfo) {
-      const response = await this.#manager.target().targetAgent().invoke_getTargetInfo({ targetId: clientId });
-      if (!response.targetInfo) {
-        return nothing8;
-      }
-      targetInfo = response.targetInfo;
-      this.#clientInfoCache.set(clientId, targetInfo);
-    }
-    if (targetInfo.type !== "page" && targetInfo.type !== "iframe") {
-      return html14`<span class="service-worker-client-string">
-        ${i18nString19(UIStrings19.workerS, { PH1: targetInfo.url })}
-      </span>`;
-    }
-    return html14`
-      <span class="service-worker-client-string">${targetInfo.url}</span>
-      <devtools-button
-        .data=${{
-      iconName: "select-element",
-      variant: Buttons9.Button.Variant.ICON,
-      size: Buttons9.Button.Size.SMALL,
-      title: i18nString19(UIStrings19.focus),
-      jslogContext: "client-focus"
-    }}
-        class="service-worker-client-focus-link"
-        @click=${this.#activateTarget.bind(this, targetInfo.targetId)}
-      ></devtools-button>`;
-  }
-  #activateTarget(targetId) {
-    void this.#manager.target().targetAgent().invoke_activateTarget({ targetId });
-  }
-  #startButtonClicked() {
-    void this.#manager.startWorker(this.registration.scopeURL);
-  }
-  #skipButtonClicked() {
-    void this.#manager.skipWaiting(this.registration.scopeURL);
-  }
-  #stopButtonClicked(versionId) {
-    void this.#manager.stopWorker(versionId);
-  }
-};
-
-// ../../front_end/panels/application/StorageBucketsTreeElement.ts
-var StorageBucketsTreeElement_exports = {};
-__export(StorageBucketsTreeElement_exports, {
-  StorageBucketsTreeElement: () => StorageBucketsTreeElement,
-  StorageBucketsTreeParentElement: () => StorageBucketsTreeParentElement,
-  i18nString: () => i18nString20
-});
-import * as i18n39 from "../../core/i18n/i18n.js";
-import * as SDK19 from "../../core/sdk/sdk.js";
-import { createIcon as createIcon7 } from "../../ui/kit/kit.js";
-import { StorageMetadataView as StorageMetadataView3 } from "./components/components.js";
-var UIStrings20 = {
-  /**
-   * @description Label for the storage buckets tree element in the Application panel sidebar.
-   */
-  storageBuckets: "Storage buckets",
-  /**
-   * @description Empty state title in the Application panel when no storage buckets are detected.
-   */
-  noStorageBuckets: "No storage buckets detected",
-  /**
-   * @description Empty state description in the Application panel describing the storage buckets view.
-   */
-  storageBucketsDescription: "On this page you can view and delete storage buckets, and their associated `Storage APIs`"
-};
-var str_20 = i18n39.i18n.registerUIStrings("panels/application/StorageBucketsTreeElement.ts", UIStrings20);
-var i18nString20 = i18n39.i18n.getLocalizedString.bind(void 0, str_20);
-var StorageBucketsTreeParentElement = class extends ExpandableApplicationPanelTreeElement {
-  #bucketTreeElements = /* @__PURE__ */ new Set();
-  constructor(storagePanel) {
-    super(
-      storagePanel,
-      i18nString20(UIStrings20.storageBuckets),
-      i18nString20(UIStrings20.noStorageBuckets),
-      i18nString20(UIStrings20.storageBucketsDescription),
-      "storage-buckets"
-    );
-    const icon = createIcon7("bucket");
-    this.setLeadingIcons([icon]);
-    this.setLink("https://github.com/WICG/storage-buckets/blob/gh-pages/explainer.md");
-  }
-  initialize() {
-    SDK19.TargetManager.TargetManager.instance().addModelListener(
-      SDK19.StorageBucketsModel.StorageBucketsModel,
-      SDK19.StorageBucketsModel.Events.BUCKET_ADDED,
-      this.#bucketAdded,
-      this
-    );
-    SDK19.TargetManager.TargetManager.instance().addModelListener(
-      SDK19.StorageBucketsModel.StorageBucketsModel,
-      SDK19.StorageBucketsModel.Events.BUCKET_REMOVED,
-      this.#bucketRemoved,
-      this
-    );
-    SDK19.TargetManager.TargetManager.instance().addModelListener(
-      SDK19.StorageBucketsModel.StorageBucketsModel,
-      SDK19.StorageBucketsModel.Events.BUCKET_CHANGED,
-      this.#bucketChanged,
-      this
-    );
-    for (const bucketsModel of SDK19.TargetManager.TargetManager.instance().models(
-      SDK19.StorageBucketsModel.StorageBucketsModel
-    )) {
-      const buckets = bucketsModel.getBuckets();
-      for (const bucket of buckets) {
-        this.#addBucketTreeElement(bucketsModel, bucket);
-      }
-    }
-  }
-  removeBucketsForModel(model) {
-    for (const bucketTreeElement of this.#bucketTreeElements) {
-      if (bucketTreeElement.model === model) {
-        this.#removeBucketTreeElement(bucketTreeElement);
-      }
-    }
-  }
-  #bucketAdded({ data: { model, bucketInfo } }) {
-    this.#addBucketTreeElement(model, bucketInfo);
-  }
-  #bucketRemoved({ data: { model, bucketInfo } }) {
-    const idbDatabaseTreeElement = this.getBucketTreeElement(model, bucketInfo);
-    if (!idbDatabaseTreeElement) {
-      return;
-    }
-    this.#removeBucketTreeElement(idbDatabaseTreeElement);
-  }
-  #bucketChanged({ data: { model, bucketInfo } }) {
-    const idbDatabaseTreeElement = this.getBucketTreeElement(model, bucketInfo);
-    if (!idbDatabaseTreeElement) {
-      return;
-    }
-    idbDatabaseTreeElement.bucketInfo = bucketInfo;
-  }
-  #addBucketTreeElement(model, bucketInfo) {
-    if (bucketInfo.bucket.name === void 0) {
-      return;
-    }
-    const singleBucketTreeElement = new StorageBucketsTreeElement(this.resourcesPanel, model, bucketInfo);
-    this.#bucketTreeElements.add(singleBucketTreeElement);
-    this.appendChild(singleBucketTreeElement);
-    singleBucketTreeElement.initialize();
-  }
-  #removeBucketTreeElement(bucketTreeElement) {
-    this.removeChild(bucketTreeElement);
-    this.#bucketTreeElements.delete(bucketTreeElement);
-    this.setExpandable(this.#bucketTreeElements.size > 0);
-  }
-  get itemURL() {
-    return "storage-buckets-group://";
-  }
-  getBucketTreeElement(model, {
-    bucket: { storageKey, name }
-  }) {
-    for (const bucketTreeElement of this.#bucketTreeElements) {
-      if (bucketTreeElement.model === model && bucketTreeElement.bucketInfo.bucket.storageKey === storageKey && bucketTreeElement.bucketInfo.bucket.name === name) {
-        return bucketTreeElement;
-      }
-    }
-    return null;
-  }
-};
-var StorageBucketsTreeElement = class extends ExpandableApplicationPanelTreeElement {
-  #storageBucketInfo;
-  #bucketModel;
-  #view;
-  constructor(resourcesPanel, model, bucketInfo) {
-    const { bucket } = bucketInfo;
-    const { origin } = SDK19.StorageKeyManager.parseStorageKey(bucketInfo.bucket.storageKey);
-    super(resourcesPanel, `${bucket.name} - ${origin}`, "", "", "storage-bucket");
-    this.#bucketModel = model;
-    this.#storageBucketInfo = bucketInfo;
-    const icon = createIcon7("database");
-    this.setLeadingIcons([icon]);
-  }
-  initialize() {
-    const { bucket } = this.bucketInfo;
-    const indexedDBTreeElement = new IndexedDBTreeElement(this.resourcesPanel, bucket);
-    this.appendChild(indexedDBTreeElement);
-    const serviceWorkerCacheTreeElement = new ServiceWorkerCacheTreeElement(this.resourcesPanel, bucket);
-    this.appendChild(serviceWorkerCacheTreeElement);
-    serviceWorkerCacheTreeElement.initialize();
-  }
-  get itemURL() {
-    const { bucket } = this.bucketInfo;
-    return `storage-buckets-group://${bucket.name}/${bucket.storageKey}`;
-  }
-  get model() {
-    return this.#bucketModel;
-  }
-  get bucketInfo() {
-    return this.#storageBucketInfo;
-  }
-  set bucketInfo(bucketInfo) {
-    this.#storageBucketInfo = bucketInfo;
-    if (this.#view) {
-      this.#view.storageBucket = this.#storageBucketInfo;
-    }
-  }
-  onselect(selectedByUser) {
-    super.onselect(selectedByUser);
-    if (!this.#view) {
-      this.#view = new StorageMetadataView3.StorageMetadataView();
-      this.#view.enableStorageBucketControls(this.model);
-      this.#view.storageBucket = this.#storageBucketInfo;
-    }
-    this.showView(this.#view);
-    return false;
-  }
-};
-
-// ../../front_end/panels/application/StorageView.ts
-var StorageView_exports = {};
-__export(StorageView_exports, {
-  ActionDelegate: () => ActionDelegate2,
-  AllStorageTypes: () => AllStorageTypes,
-  DEFAULT_VIEW: () => DEFAULT_VIEW14,
-  StorageRevealable: () => StorageRevealable,
-  StorageRevealer: () => StorageRevealer,
-  StorageView: () => StorageView,
-  storagePieColors: () => storagePieColors
-});
-import "../../ui/components/report_view/report_view.js";
-import "../../ui/kit/kit.js";
-import "../../ui/legacy/components/perf_ui/perf_ui.js";
-import * as Common17 from "../../core/common/common.js";
-import * as i18n53 from "../../core/i18n/i18n.js";
-import * as Platform10 from "../../core/platform/platform.js";
-import * as SDK23 from "../../core/sdk/sdk.js";
-import * as Buttons11 from "../../ui/components/buttons/buttons.js";
-import * as uiI18n from "../../ui/i18n/i18n.js";
-import * as UI27 from "../../ui/legacy/legacy.js";
-import { Directives as Directives8, html as html19, nothing as nothing13, render as render20 } from "../../ui/lit/lit.js";
-import * as VisualLogging19 from "../../ui/visual_logging/visual_logging.js";
-
-// ../../front_end/panels/application/ResourcesPanel.ts
-var ResourcesPanel_exports = {};
-__export(ResourcesPanel_exports, {
-  AttemptViewWithFilterRevealer: () => AttemptViewWithFilterRevealer,
-  FrameDetailsRevealer: () => FrameDetailsRevealer,
-  ResourceRevealer: () => ResourceRevealer,
-  ResourcesPanel: () => ResourcesPanel,
-  RuleSetViewRevealer: () => RuleSetViewRevealer,
-  StorageBucketRevealer: () => StorageBucketRevealer,
-  WebMCPToolRevealer: () => WebMCPToolRevealer
-});
-import "../../ui/legacy/legacy.js";
-import * as Common16 from "../../core/common/common.js";
-import * as Platform9 from "../../core/platform/platform.js";
-import * as SDK22 from "../../core/sdk/sdk.js";
-import * as SourceFrame3 from "../../ui/legacy/components/source_frame/source_frame.js";
-import * as UI26 from "../../ui/legacy/legacy.js";
-import { nothing as nothing12, render as render19 } from "../../ui/lit/lit.js";
-import * as VisualLogging18 from "../../ui/visual_logging/visual_logging.js";
-
-// ../../front_end/panels/application/CookieItemsView.ts
-var CookieItemsView_exports = {};
-__export(CookieItemsView_exports, {
-  CookieItemsView: () => CookieItemsView,
-  DEFAULT_COOKIE_PREVIEW_WIDGET_VIEW: () => DEFAULT_COOKIE_PREVIEW_WIDGET_VIEW,
-  DEFAULT_VIEW: () => DEFAULT_VIEW12
-});
-import * as Common13 from "../../core/common/common.js";
-import * as i18n43 from "../../core/i18n/i18n.js";
-import * as SDK20 from "../../core/sdk/sdk.js";
-import * as AiAssistanceModel from "../../models/ai_assistance/ai_assistance.js";
-import * as IssuesManager from "../../models/issues_manager/issues_manager.js";
-import * as Geometry2 from "../../ui/geometry/geometry.js";
-import * as CookieTable from "../../ui/legacy/components/cookie_table/cookie_table.js";
-import * as UI21 from "../../ui/legacy/legacy.js";
-import { html as html16, render as render16 } from "../../ui/lit/lit.js";
-import * as VisualLogging13 from "../../ui/visual_logging/visual_logging.js";
-
-// gen/front_end/panels/application/cookieItemsView.css.js
-var cookieItemsView_css_default = `/*
- * Copyright 2019 The Chromium Authors
- * Use of this source code is governed by a BSD-style license that can be
- * found in the LICENSE file.
- */
-
-@scope to (devtools-widget > *) {
-  .cookie-preview-widget {
-    padding: var(--sys-size-2) var(--sys-size-4);
-  }
-
-  .cookie-preview-widget-header {
-    font-weight: bold;
-    user-select: none;
-    white-space: nowrap;
-    margin-bottom: var(--sys-size-3);
-    display: flex;
-    align-items: center;
-  }
-
-  .cookie-preview-widget-header-label {
-    flex-shrink: 0;
-  }
-
-  .cookie-preview-widget-cookie-value {
-    user-select: text;
-    word-break: break-all;
-    flex: 1;
-    overflow: auto;
-  }
-}
-
-/*# sourceURL=${import.meta.resolve("./cookieItemsView.css")} */`;
-
 // ../../front_end/panels/application/StorageItemsToolbar.ts
 var StorageItemsToolbar_exports = {};
 __export(StorageItemsToolbar_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW11,
-  StorageItemsToolbar: () => StorageItemsToolbar
+  DEFAULT_VIEW: () => DEFAULT_VIEW5,
+  StorageItemsToolbar: () => StorageItemsToolbar,
+  isClearableStorageKey: () => isClearableStorageKey,
+  renderClearOptionsButton: () => renderClearOptionsButton,
+  showClearOptionsMenu: () => showClearOptionsMenu,
+  showOriginSiteDataClearedSnackbar: () => showOriginSiteDataClearedSnackbar
 });
 import "../../ui/legacy/legacy.js";
-import * as Common12 from "../../core/common/common.js";
-import * as i18n41 from "../../core/i18n/i18n.js";
-import * as Platform8 from "../../core/platform/platform.js";
-import * as Buttons10 from "../../ui/components/buttons/buttons.js";
-import * as UI20 from "../../ui/legacy/legacy.js";
+import * as Common7 from "../../core/common/common.js";
+import * as i18n15 from "../../core/i18n/i18n.js";
+import * as Platform4 from "../../core/platform/platform.js";
+import * as SDK9 from "../../core/sdk/sdk.js";
+import * as Buttons4 from "../../ui/components/buttons/buttons.js";
+import * as Snackbars from "../../ui/components/snackbars/snackbars.js";
+import * as UI9 from "../../ui/legacy/legacy.js";
 import * as Lit2 from "../../ui/lit/lit.js";
-import * as VisualLogging12 from "../../ui/visual_logging/visual_logging.js";
-import * as ApplicationComponents10 from "./components/components.js";
+import * as VisualLogging4 from "../../ui/visual_logging/visual_logging.js";
+import * as ApplicationComponents5 from "./components/components.js";
 
 // gen/front_end/panels/application/storageItemsToolbar.css.js
 var storageItemsToolbar_css_default = `/*
@@ -13331,7 +7937,7 @@ var storageItemsToolbar_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./storageItemsToolbar.css")} */`;
 
 // ../../front_end/panels/application/StorageItemsToolbar.ts
-var UIStrings21 = {
+var UIStrings8 = {
   /**
    * @description Tooltip text for the refresh button in the storage items toolbar of the Application panel.
    */
@@ -13341,13 +7947,26 @@ var UIStrings21 = {
    */
   clearAll: "Clear all",
   /**
-   * @description Tooltip text and accessible label for the menu button next to the clear all button in the storage items toolbar of the Application panel.
+   * @description Tooltip text and accessible label for the menu button next to
+   * the clear button in storage views of the Application panel.
    */
-  moreClearOptions: "More clear options",
+  moreClearOptions: "Clear options (including all site data for origin)",
   /**
-   * @description Menu item in the storage items toolbar of the Application panel that clears all storage types for the current origin.
+   * @description Menu item in storage views of the Application panel that clears
+   * all storage types for the current origin.
    */
   clearAllSiteDataForOrigin: "Clear all site data for origin",
+  /**
+   * @description Snackbar message shown after clearing all site data for an
+   * origin from a storage view in the Application panel.
+   * @example {https://example.com} PH1
+   */
+  clearedSiteDataForOrigin: "Cleared site data for {PH1}",
+  /**
+   * @description Snackbar message shown after clearing all site data from a
+   * storage view in the Application panel when the origin is unavailable.
+   */
+  siteDataCleared: "Site data cleared",
   /**
    * @description Tooltip text for the delete selected button in the storage items toolbar of the Application panel.
    */
@@ -13357,89 +7976,121 @@ var UIStrings21 = {
    */
   refreshedStatus: "Table refreshed"
 };
-var str_21 = i18n41.i18n.registerUIStrings("panels/application/StorageItemsToolbar.ts", UIStrings21);
-var i18nString21 = i18n41.i18n.getLocalizedString.bind(void 0, str_21);
-var { html: html15, nothing: nothing9, render: render15 } = Lit2;
-var DEFAULT_VIEW11 = (input, _output, target) => {
+var str_8 = i18n15.i18n.registerUIStrings("panels/application/StorageItemsToolbar.ts", UIStrings8);
+var i18nString8 = i18n15.i18n.getLocalizedString.bind(void 0, str_8);
+var { html: html6, nothing: nothing4, render: render6 } = Lit2;
+function isClearableStorageKey(storageKey) {
+  if (!storageKey) {
+    return false;
+  }
+  const parsed = SDK9.StorageKeyManager.parseStorageKey(storageKey);
+  if (parsed.components.get(SDK9.StorageKeyManager.StorageKeyComponent.NONCE_HIGH)) {
+    return false;
+  }
+  const { origin } = parsed;
+  return Boolean(origin && origin !== "null" && !origin.startsWith("data:") && !origin.startsWith("file:"));
+}
+function showOriginSiteDataClearedSnackbar(origin) {
+  const message = origin ? i18nString8(UIStrings8.clearedSiteDataForOrigin, { PH1: origin }) : i18nString8(UIStrings8.siteDataCleared);
+  Snackbars.Snackbar.Snackbar.show({ message });
+}
+function showClearOptionsMenu(event, config) {
+  const button = event.currentTarget;
+  const rect = button.getBoundingClientRect();
+  const contextMenu = new UI9.ContextMenu.ContextMenu(event, {
+    useSoftMenu: true,
+    x: rect.left,
+    y: rect.bottom,
+    onSoftMenuClosed: config.onClosed
+  });
+  contextMenu.defaultSection().appendItem(
+    config.primaryActionTitle,
+    config.onPrimaryAction,
+    { disabled: !config.primaryActionEnabled, jslogContext: config.primaryActionJslogContext }
+  );
+  contextMenu.defaultSection().appendItem(
+    i18nString8(UIStrings8.clearAllSiteDataForOrigin),
+    config.onClearOriginSiteData,
+    { jslogContext: "storage-items-view.clear-origin-site-data" }
+  );
+  config.onOpen?.();
+  void contextMenu.show();
+}
+function renderClearOptionsButton(options) {
+  return html6`
+    <devtools-button .title=${i18nString8(UIStrings8.moreClearOptions)}
+                     .accessibleLabel=${i18nString8(UIStrings8.moreClearOptions)}
+                     .accessibleExpanded=${options.open}
+                     aria-haspopup="menu"
+                     @click=${options.onClick}
+                     id=${options.id ?? "storage-items-clear-options"}
+                     jslog=${VisualLogging4.dropDown("storage-items-view.clear-options").track({
+    click: true
+  })}
+                     .iconName=${"triangle-down"}
+                     .size=${Buttons4.Button.Size.MICRO}
+                     .variant=${Buttons4.Button.Variant.TOOLBAR}></devtools-button>`;
+}
+var DEFAULT_VIEW5 = (input, _output, target) => {
   const openClearOptionsMenu = (event) => {
-    const button = event.currentTarget;
-    const rect = button.getBoundingClientRect();
-    const contextMenu = new UI20.ContextMenu.ContextMenu(event, {
-      useSoftMenu: true,
-      x: rect.left,
-      y: rect.bottom,
-      onSoftMenuClosed: input.onClearOptionsMenuClosed
+    showClearOptionsMenu(event, {
+      primaryActionTitle: input.deleteAllButtonTitle,
+      primaryActionEnabled: input.deleteAllButtonEnabled,
+      primaryActionJslogContext: "storage-items-view.clear-all",
+      onPrimaryAction: input.onDeleteAll,
+      onClearOriginSiteData: input.onClearOriginSiteData,
+      onOpen: input.onClearOptionsMenuOpen,
+      onClosed: input.onClearOptionsMenuClosed
     });
-    contextMenu.defaultSection().appendItem(
-      input.deleteAllButtonTitle,
-      input.onDeleteAll,
-      { disabled: !input.deleteAllButtonEnabled, jslogContext: "storage-items-view.clear-all" }
-    );
-    contextMenu.defaultSection().appendItem(
-      i18nString21(UIStrings21.clearAllSiteDataForOrigin),
-      input.onClearOriginSiteData,
-      { jslogContext: "storage-items-view.clear-origin-site-data" }
-    );
-    input.onClearOptionsMenuOpen();
-    void contextMenu.show();
   };
-  render15(
+  render6(
     // clang-format off
-    html15`
+    html6`
       <style>${storageItemsToolbar_css_default}</style>
       <devtools-toolbar class="top-resources-toolbar"
-                        jslog=${VisualLogging12.toolbar()}>
-        <devtools-button title=${i18nString21(UIStrings21.refresh)}
-                         jslog=${VisualLogging12.action("storage-items-view.refresh").track({
+                        jslog=${VisualLogging4.toolbar()}>
+        <devtools-button title=${i18nString8(UIStrings8.refresh)}
+                         jslog=${VisualLogging4.action("storage-items-view.refresh").track({
       click: true
     })}
                          @click=${input.onRefresh}
                          .iconName=${"refresh"}
-                         .variant=${Buttons10.Button.Variant.TOOLBAR}></devtools-button>
+                         .variant=${Buttons4.Button.Variant.TOOLBAR}></devtools-button>
         <devtools-toolbar-input type="filter"
                                 ?disabled=${!input.filterItemEnabled}
                                 @change=${input.onFilterChanged}
                                 style="flex-grow:0.4"></devtools-toolbar-input>
-        ${new UI20.Toolbar.ToolbarSeparator().element}
+        ${new UI9.Toolbar.ToolbarSeparator().element}
         <devtools-button title=${input.deleteAllButtonTitle}
                          @click=${input.onDeleteAll}
                          id=storage-items-delete-all
                          ?disabled=${!input.deleteAllButtonEnabled}
-                         jslog=${VisualLogging12.action("storage-items-view.clear-all").track({
+                         jslog=${VisualLogging4.action("storage-items-view.clear-all").track({
       click: true
     })}
                          .iconName=${input.deleteAllButtonIconName}
-                         .variant=${Buttons10.Button.Variant.TOOLBAR}></devtools-button>
-        ${input.canClearOriginSiteData ? html15`
-        <devtools-button .title=${i18nString21(UIStrings21.moreClearOptions)}
-                         .accessibleLabel=${i18nString21(UIStrings21.moreClearOptions)}
-                         .accessibleExpanded=${input.clearOptionsMenuOpen}
-                         aria-haspopup="menu"
-                         @click=${openClearOptionsMenu}
-                         id="storage-items-clear-options"
-                         jslog=${VisualLogging12.dropDown("storage-items-view.clear-options").track({
-      click: true
-    })}
-                         .iconName=${"triangle-down"}
-                         .size=${Buttons10.Button.Size.MICRO}
-                         .variant=${Buttons10.Button.Variant.TOOLBAR}></devtools-button>` : nothing9}
-        <devtools-button title=${i18nString21(UIStrings21.deleteSelected)}
+                         .variant=${Buttons4.Button.Variant.TOOLBAR}></devtools-button>
+        ${input.canClearOriginSiteData ? renderClearOptionsButton({
+      open: input.clearOptionsMenuOpen,
+      onClick: openClearOptionsMenu
+    }) : nothing4}
+        <devtools-button title=${i18nString8(UIStrings8.deleteSelected)}
                          @click=${input.onDeleteSelected}
                          ?disabled=${!input.deleteSelectedButtonDisabled}
-                         jslog=${VisualLogging12.action("storage-items-view.delete-selected").track({
+                         jslog=${VisualLogging4.action("storage-items-view.delete-selected").track({
       click: true
     })}
                          .iconName=${"cross"}
-                         .variant=${Buttons10.Button.Variant.TOOLBAR}></devtools-button>
+                         .variant=${Buttons4.Button.Variant.TOOLBAR}></devtools-button>
         ${input.mainToolbarItems.map((item4) => item4.element)}
       </devtools-toolbar>
-      ${UI20.Widget.widget(UI20.Widget.WrapperWidget, { widget: input.metadataView })}`,
+      ${UI9.Widget.widget(UI9.Widget.WrapperWidget, { widget: input.metadataView })}`,
     // clang-format on
     target
   );
 };
-var StorageItemsToolbarBase = Common12.ObjectWrapper.eventMixin(
-  UI20.Widget.VBox
+var StorageItemsToolbarBase = Common7.ObjectWrapper.eventMixin(
+  UI9.Widget.VBox
 );
 var StorageItemsToolbar = class _StorageItemsToolbar extends StorageItemsToolbarBase {
   filterRegex;
@@ -13451,9 +8102,9 @@ var StorageItemsToolbar = class _StorageItemsToolbar extends StorageItemsToolbar
   #deleteSelectedButtonDisabled = true;
   #filterItemEnabled = true;
   #deleteAllButtonIconName = "clear";
-  #deleteAllButtonTitle = i18nString21(UIStrings21.clearAll);
+  #deleteAllButtonTitle = i18nString8(UIStrings8.clearAll);
   #mainToolbarItems = [];
-  constructor(element, view = DEFAULT_VIEW11) {
+  constructor(element, view = DEFAULT_VIEW5) {
     super(element);
     this.#view = view;
     this.filterRegex = null;
@@ -13463,7 +8114,7 @@ var StorageItemsToolbar = class _StorageItemsToolbar extends StorageItemsToolbar
   }
   get metadataView() {
     if (!this.#metadataView) {
-      this.#metadataView = new ApplicationComponents10.StorageMetadataView.StorageMetadataView();
+      this.#metadataView = new ApplicationComponents5.StorageMetadataView.StorageMetadataView();
     }
     return this.#metadataView;
   }
@@ -13481,7 +8132,7 @@ var StorageItemsToolbar = class _StorageItemsToolbar extends StorageItemsToolbar
       onFilterChanged: this.filterChanged.bind(this),
       onRefresh: () => {
         this.dispatchEventToListeners(_StorageItemsToolbar.Events.REFRESH);
-        UI20.ARIAUtils.LiveAnnouncer.alert(i18nString21(UIStrings21.refreshedStatus));
+        UI9.ARIAUtils.LiveAnnouncer.alert(i18nString8(UIStrings8.refreshedStatus));
       },
       onDeleteAll: () => {
         this.dispatchEventToListeners(_StorageItemsToolbar.Events.DELETE_ALL);
@@ -13523,7 +8174,7 @@ var StorageItemsToolbar = class _StorageItemsToolbar extends StorageItemsToolbar
     this.metadataView.storageKey = storageKey;
   }
   filterChanged({ detail: text }) {
-    this.filterRegex = text ? new RegExp(Platform8.StringUtilities.escapeForRegExp(text), "i") : null;
+    this.filterRegex = text ? new RegExp(Platform4.StringUtilities.escapeForRegExp(text), "i") : null;
     this.dispatchEventToListeners(_StorageItemsToolbar.Events.REFRESH);
   }
   hasFilter() {
@@ -13563,8 +8214,105 @@ var StorageItemsToolbar = class _StorageItemsToolbar extends StorageItemsToolbar
   })(Events5 = StorageItemsToolbar2.Events || (StorageItemsToolbar2.Events = {}));
 })(StorageItemsToolbar || (StorageItemsToolbar = {}));
 
+// ../../front_end/panels/application/StorageView.ts
+var StorageView_exports = {};
+__export(StorageView_exports, {
+  ActionDelegate: () => ActionDelegate2,
+  AllStorageTypes: () => AllStorageTypes,
+  DEFAULT_VIEW: () => DEFAULT_VIEW8,
+  StorageRevealable: () => StorageRevealable,
+  StorageRevealer: () => StorageRevealer,
+  StorageView: () => StorageView,
+  storagePieColors: () => storagePieColors
+});
+import "../../ui/components/report_view/report_view.js";
+import "../../ui/kit/kit.js";
+import "../../ui/legacy/components/perf_ui/perf_ui.js";
+import * as Common12 from "../../core/common/common.js";
+import * as i18n27 from "../../core/i18n/i18n.js";
+import * as Platform6 from "../../core/platform/platform.js";
+import * as SDK13 from "../../core/sdk/sdk.js";
+import * as Buttons5 from "../../ui/components/buttons/buttons.js";
+import * as uiI18n from "../../ui/i18n/i18n.js";
+import * as UI16 from "../../ui/legacy/legacy.js";
+import { Directives as Directives4, html as html10, nothing as nothing8, render as render11 } from "../../ui/lit/lit.js";
+import * as VisualLogging11 from "../../ui/visual_logging/visual_logging.js";
+
+// ../../front_end/panels/application/ResourcesPanel.ts
+var ResourcesPanel_exports = {};
+__export(ResourcesPanel_exports, {
+  AttemptViewWithFilterRevealer: () => AttemptViewWithFilterRevealer,
+  FrameDetailsRevealer: () => FrameDetailsRevealer,
+  ResourceRevealer: () => ResourceRevealer,
+  ResourcesPanel: () => ResourcesPanel,
+  RuleSetViewRevealer: () => RuleSetViewRevealer,
+  StorageBucketRevealer: () => StorageBucketRevealer,
+  WebMCPToolRevealer: () => WebMCPToolRevealer
+});
+import "../../ui/legacy/legacy.js";
+import * as Common11 from "../../core/common/common.js";
+import * as Platform5 from "../../core/platform/platform.js";
+import * as SDK12 from "../../core/sdk/sdk.js";
+import * as SourceFrame2 from "../../ui/legacy/components/source_frame/source_frame.js";
+import * as UI15 from "../../ui/legacy/legacy.js";
+import { nothing as nothing7, render as render10 } from "../../ui/lit/lit.js";
+import * as VisualLogging10 from "../../ui/visual_logging/visual_logging.js";
+
 // ../../front_end/panels/application/CookieItemsView.ts
-var UIStrings22 = {
+var CookieItemsView_exports = {};
+__export(CookieItemsView_exports, {
+  CookieItemsView: () => CookieItemsView,
+  DEFAULT_COOKIE_PREVIEW_WIDGET_VIEW: () => DEFAULT_COOKIE_PREVIEW_WIDGET_VIEW,
+  DEFAULT_VIEW: () => DEFAULT_VIEW6
+});
+import * as Common8 from "../../core/common/common.js";
+import * as i18n17 from "../../core/i18n/i18n.js";
+import * as SDK10 from "../../core/sdk/sdk.js";
+import * as AiAssistanceModel from "../../models/ai_assistance/ai_assistance.js";
+import * as IssuesManager from "../../models/issues_manager/issues_manager.js";
+import * as Geometry from "../../ui/geometry/geometry.js";
+import * as CookieTable from "../../ui/legacy/components/cookie_table/cookie_table.js";
+import * as UI10 from "../../ui/legacy/legacy.js";
+import { html as html7, render as render7 } from "../../ui/lit/lit.js";
+import * as VisualLogging5 from "../../ui/visual_logging/visual_logging.js";
+
+// gen/front_end/panels/application/cookieItemsView.css.js
+var cookieItemsView_css_default = `/*
+ * Copyright 2019 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  .cookie-preview-widget {
+    padding: var(--sys-size-2) var(--sys-size-4);
+  }
+
+  .cookie-preview-widget-header {
+    font-weight: bold;
+    user-select: none;
+    white-space: nowrap;
+    margin-bottom: var(--sys-size-3);
+    display: flex;
+    align-items: center;
+  }
+
+  .cookie-preview-widget-header-label {
+    flex-shrink: 0;
+  }
+
+  .cookie-preview-widget-cookie-value {
+    user-select: text;
+    word-break: break-all;
+    flex: 1;
+    overflow: auto;
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./cookieItemsView.css")} */`;
+
+// ../../front_end/panels/application/CookieItemsView.ts
+var UIStrings9 = {
   /**
    * @description Checkbox label to show URL-decoded cookie values in the cookie preview of the Application panel.
    */
@@ -13601,16 +8349,12 @@ var UIStrings22 = {
    * @description Screen reader announcement for the number of cookies shown in the table of the Application panel.
    * @example {5} PH1
    */
-  numberOfCookiesShownInTableS: "Number of cookies shown in table: {PH1}",
-  /**
-   * @description Screen reader announcement when all site data for the current origin is cleared from the Cookies view toolbar.
-   */
-  siteDataCleared: "Site data cleared"
+  numberOfCookiesShownInTableS: "Number of cookies shown in table: {PH1}"
 };
-var str_22 = i18n43.i18n.registerUIStrings("panels/application/CookieItemsView.ts", UIStrings22);
-var i18nString22 = i18n43.i18n.getLocalizedString.bind(void 0, str_22);
-var { Size: Size2 } = Geometry2;
-var { widget: widget9 } = UI21.Widget;
+var str_9 = i18n17.i18n.registerUIStrings("panels/application/CookieItemsView.ts", UIStrings9);
+var i18nString9 = i18n17.i18n.getLocalizedString.bind(void 0, str_9);
+var { Size } = Geometry;
+var { widget: widget4 } = UI10.Widget;
 var DEFAULT_COOKIE_PREVIEW_WIDGET_VIEW = (input, output, target) => {
   const cookieValue = input.cookie ? input.showDecoded ? decodeURIComponent(input.cookie.value()) : input.cookie.value() : "";
   function handleDblClickOnCookieValue(event) {
@@ -13624,17 +8368,17 @@ var DEFAULT_COOKIE_PREVIEW_WIDGET_VIEW = (input, output, target) => {
     selection.removeAllRanges();
     selection.addRange(range);
   }
-  render16(
-    html16`<style>${cookieItemsView_css_default}</style>
+  render7(
+    html7`<style>${cookieItemsView_css_default}</style>
     <div class="cookie-preview-widget">
       <div class="cookie-preview-widget-header">
-        <span class="cookie-preview-widget-header-label">${i18nString22(UIStrings22.cookieValue)}</span>
+        <span class="cookie-preview-widget-header-label">${i18nString9(UIStrings9.cookieValue)}</span>
         <devtools-checkbox
           .checked=${input.showDecoded}
           @change=${(e) => input.onShowDecodedChanged(e.target.checked)}
-          title=${i18nString22(UIStrings22.showUrlDecoded)}
-          jslog=${VisualLogging13.toggle("show-url-decoded").track({ click: true })}>
-          ${i18nString22(UIStrings22.showUrlDecoded)}
+          title=${i18nString9(UIStrings9.showUrlDecoded)}
+          jslog=${VisualLogging5.toggle("show-url-decoded").track({ click: true })}>
+          ${i18nString9(UIStrings9.showUrlDecoded)}
         </devtools-checkbox>
       </div>
       <div class="cookie-preview-widget-cookie-value"
@@ -13645,10 +8389,10 @@ var DEFAULT_COOKIE_PREVIEW_WIDGET_VIEW = (input, output, target) => {
   `,
     // clang-format on
     target,
-    { container: { attributes: { jslog: `${VisualLogging13.pane("cookie-preview")}` } } }
+    { container: { attributes: { jslog: `${VisualLogging5.pane("cookie-preview")}` } } }
   );
 };
-var CookiePreviewWidget = class extends UI21.Widget.VBox {
+var CookiePreviewWidget = class extends UI10.Widget.VBox {
   #view;
   #cookie;
   #showDecodedSetting;
@@ -13657,7 +8401,7 @@ var CookiePreviewWidget = class extends UI21.Widget.VBox {
     this.#view = view;
     this.setMinimumSize(230, 45);
     this.#cookie = null;
-    this.#showDecodedSetting = Common13.Settings.Settings.instance().createSetting("cookie-view-show-decoded", false);
+    this.#showDecodedSetting = Common8.Settings.Settings.instance().createSetting("cookie-view-show-decoded", false);
     this.requestUpdate();
   }
   set cookie(cookie) {
@@ -13676,23 +8420,23 @@ var CookiePreviewWidget = class extends UI21.Widget.VBox {
     this.#view(input, void 0, this.contentElement);
   }
 };
-var DEFAULT_VIEW12 = (input, output, target) => {
-  render16(
-    html16`<style>${cookieItemsView_css_default}</style>
-    <devtools-widget class="storage-view" ${widget9(UI21.Widget.VBox, { minimumSize: new Size2(0, 50) })}>
-      <devtools-widget ${widget9(StorageItemsToolbar, { filterRegex: null })}
+var DEFAULT_VIEW6 = (input, output, target) => {
+  render7(
+    html7`<style>${cookieItemsView_css_default}</style>
+    <devtools-widget class="storage-view" ${widget4(UI10.Widget.VBox, { minimumSize: new Size(0, 50) })}>
+      <devtools-widget ${widget4(StorageItemsToolbar, { filterRegex: null })}
         class=flex-none
         @Refresh=${input.onRefreshItems}
         @DeleteAll=${input.onDeleteAllItems}
         @ClearOriginSiteData=${input.onClearOriginSiteData}
         @DeleteSelected=${input.onDeleteSelectedItems}
-        ${UI21.Widget.widgetRef(StorageItemsToolbar, (toolbar9) => {
+        ${UI10.Widget.widgetRef(StorageItemsToolbar, (toolbar9) => {
       output.toolbar = toolbar9;
     })}
       ></devtools-widget>
       <devtools-split-view sidebar-position="second" name="cookie-items-split-view-state">
-        <devtools-widget slot="main" ${widget9(UI21.Widget.VBox, { minimumSize: new Size2(0, 50) })}>
-          <devtools-widget slot="main" ${widget9(CookieTable.CookiesTable.CookiesTable, {
+        <devtools-widget slot="main" ${widget4(UI10.Widget.VBox, { minimumSize: new Size(0, 50) })}>
+          <devtools-widget slot="main" ${widget4(CookieTable.CookiesTable.CookiesTable, {
       cookieDomain: input.cookieDomain,
       cookiesData: input.cookiesData,
       saveCallback: input.onSaveCookie,
@@ -13707,12 +8451,12 @@ var DEFAULT_VIEW12 = (input, output, target) => {
     })}
           ></devtools-widget>
         </devtools-widget>
-        <devtools-widget slot="sidebar" ${widget9(UI21.Widget.VBox, { minimumSize: new Size2(0, 50) })}
-          jslog=${VisualLogging13.pane("preview").track({ resize: true })}>
-          ${input.selectedCookie ? html16`<devtools-widget ${widget9(CookiePreviewWidget, { cookie: input.selectedCookie })}>
-                 </devtools-widget>` : html16`<devtools-widget ${widget9(UI21.EmptyWidget.EmptyWidget, {
-      header: i18nString22(UIStrings22.noCookieSelected),
-      text: i18nString22(UIStrings22.selectACookieToPreviewItsValue)
+        <devtools-widget slot="sidebar" ${widget4(UI10.Widget.VBox, { minimumSize: new Size(0, 50) })}
+          jslog=${VisualLogging5.pane("preview").track({ resize: true })}>
+          ${input.selectedCookie ? html7`<devtools-widget ${widget4(CookiePreviewWidget, { cookie: input.selectedCookie })}>
+                 </devtools-widget>` : html7`<devtools-widget ${widget4(UI10.EmptyWidget.EmptyWidget, {
+      header: i18nString9(UIStrings9.noCookieSelected),
+      text: i18nString9(UIStrings9.selectACookieToPreviewItsValue)
     })}></devtools-widget>`}
         </devtools-widget>
       </devtools-split-view>
@@ -13720,10 +8464,10 @@ var DEFAULT_VIEW12 = (input, output, target) => {
   `,
     // clang-format on
     target,
-    { container: { attributes: { jslog: `${VisualLogging13.pane("cookies-data")}` } } }
+    { container: { attributes: { jslog: `${VisualLogging5.pane("cookies-data")}` } } }
   );
 };
-var CookieItemsView = class extends UI21.Widget.VBox {
+var CookieItemsView = class extends UI10.Widget.VBox {
   #view;
   #model;
   #cookieDomain;
@@ -13732,14 +8476,14 @@ var CookieItemsView = class extends UI21.Widget.VBox {
   #shownCookies;
   #selectedCookie;
   #toolbar;
-  constructor(model, cookieDomain, view = DEFAULT_VIEW12) {
+  constructor(model, cookieDomain, view = DEFAULT_VIEW6) {
     super();
     this.#view = view;
     this.#model = model;
     this.#cookieDomain = cookieDomain;
-    this.#onlyIssuesFilterUI = new UI21.Toolbar.ToolbarCheckbox(
-      i18nString22(UIStrings22.onlyShowCookiesWithAnIssue),
-      i18nString22(UIStrings22.onlyShowCookiesWhichHaveAn),
+    this.#onlyIssuesFilterUI = new UI10.Toolbar.ToolbarCheckbox(
+      i18nString9(UIStrings9.onlyShowCookiesWithAnIssue),
+      i18nString9(UIStrings9.onlyShowCookiesWhichHaveAn),
       () => {
         this.#updateWithCookies(this.#allCookies);
       },
@@ -13752,12 +8496,12 @@ var CookieItemsView = class extends UI21.Widget.VBox {
     this.requestUpdate();
   }
   setCookiesDomain(model, domain) {
-    this.#model.removeEventListener(SDK20.CookieModel.Events.COOKIE_LIST_UPDATED, this.#onCookieListUpdate, this);
+    this.#model.removeEventListener(SDK10.CookieModel.Events.COOKIE_LIST_UPDATED, this.#onCookieListUpdate, this);
     this.#model = model;
     this.#cookieDomain = domain;
     this.#toolbar?.setCanClearOriginSiteData(Boolean(this.#clearableOrigin(domain)));
     this.refreshItems();
-    this.#model.addEventListener(SDK20.CookieModel.Events.COOKIE_LIST_UPDATED, this.#onCookieListUpdate, this);
+    this.#model.addEventListener(SDK10.CookieModel.Events.COOKIE_LIST_UPDATED, this.#onCookieListUpdate, this);
   }
   performUpdate() {
     const that = this;
@@ -13776,7 +8520,7 @@ var CookieItemsView = class extends UI21.Widget.VBox {
       cookies: this.#shownCookies,
       cookieToBlockedReasons: this.#model.getCookieToBlockedReasonsMap()
     };
-    const parsedURL = Common13.ParsedURL.ParsedURL.fromString(this.#cookieDomain);
+    const parsedURL = Common8.ParsedURL.ParsedURL.fromString(this.#cookieDomain);
     const host = parsedURL ? parsedURL.host : "";
     const input = {
       cookieDomain: host,
@@ -13793,7 +8537,7 @@ var CookieItemsView = class extends UI21.Widget.VBox {
       aiButtonIsEnabled: this.#isAiButtonEnabled(),
       onPopulateAiContextMenu: this.#onPopulateAiContextMenu.bind(this),
       onAiButtonClick: this.#onAiButtonClick.bind(this),
-      aiButtonTitle: this.#isAiButtonEnabled() ? UI21.ActionRegistry.ActionRegistry.instance().getAction("ai-assistance.storage-floating-button").title() : void 0
+      aiButtonTitle: this.#isAiButtonEnabled() ? UI10.ActionRegistry.ActionRegistry.instance().getAction("ai-assistance.storage-floating-button").title() : void 0
     };
     this.#view(input, output, this.contentElement);
   }
@@ -13810,17 +8554,17 @@ var CookieItemsView = class extends UI21.Widget.VBox {
   }
   #updateAiAssistanceContext(cookie) {
     if (cookie && cookie.httpOnly()) {
-      UI21.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
+      UI10.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
       return;
     }
-    const target = SDK20.TargetManager.TargetManager.instance().primaryPageTarget();
-    const mainPageOrigin = target?.inspectedURL() ? Common13.ParsedURL.ParsedURL.extractOrigin(target.inspectedURL()) : "";
+    const target = SDK10.TargetManager.TargetManager.instance().primaryPageTarget();
+    const mainPageOrigin = target?.inspectedURL() ? Common8.ParsedURL.ParsedURL.extractOrigin(target.inspectedURL()) : "";
     if (!mainPageOrigin) {
-      UI21.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
+      UI10.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
       return;
     }
     const storageItem = new AiAssistanceModel.StorageItem.CookieItem(mainPageOrigin, this.#cookieDomain, cookie?.name());
-    UI21.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, storageItem);
+    UI10.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, storageItem);
   }
   #handleCookieSelected(selectedCookie) {
     if (!this.#toolbar) {
@@ -13846,14 +8590,14 @@ var CookieItemsView = class extends UI21.Widget.VBox {
     this.#allCookies = allCookies;
     this.#shownCookies = this.filter(allCookies, (cookie) => `${cookie.name()} ${cookie.value()} ${cookie.domain()}`);
     if (this.#toolbar.hasFilter()) {
-      this.#toolbar.setDeleteAllTitle(i18nString22(UIStrings22.clearFilteredCookies));
+      this.#toolbar.setDeleteAllTitle(i18nString9(UIStrings9.clearFilteredCookies));
       this.#toolbar.setDeleteAllGlyph("filter-clear");
     } else {
-      this.#toolbar.setDeleteAllTitle(i18nString22(UIStrings22.clearAllCookies));
+      this.#toolbar.setDeleteAllTitle(i18nString9(UIStrings9.clearAllCookies));
       this.#toolbar.setDeleteAllGlyph("clear-list");
     }
-    UI21.ARIAUtils.LiveAnnouncer.alert(
-      i18nString22(UIStrings22.numberOfCookiesShownInTableS, { PH1: this.#shownCookies.length })
+    UI10.ARIAUtils.LiveAnnouncer.alert(
+      i18nString9(UIStrings9.numberOfCookiesShownInTableS, { PH1: this.#shownCookies.length })
     );
     this.#toolbar.setCanFilter(true);
     this.#toolbar.setCanDeleteAll(this.#shownCookies.length > 0);
@@ -13865,7 +8609,7 @@ var CookieItemsView = class extends UI21.Widget.VBox {
       if (!this.#onlyIssuesFilterUI.checked()) {
         return true;
       }
-      if (object instanceof SDK20.Cookie.Cookie) {
+      if (object instanceof SDK10.Cookie.Cookie) {
         return IssuesManager.RelatedIssue.hasIssues(object, IssuesManager.IssuesManager.IssuesManager.instance());
       }
       return false;
@@ -13876,12 +8620,12 @@ var CookieItemsView = class extends UI21.Widget.VBox {
    * This will only delete the currently visible cookies.
    */
   deleteAllItems() {
-    UI21.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
+    UI10.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
     this.#showPreview(null);
     void this.#model.deleteCookies(this.#shownCookies);
   }
   #clearableOrigin(domain) {
-    const parsedURL = Common13.ParsedURL.ParsedURL.fromString(domain);
+    const parsedURL = Common8.ParsedURL.ParsedURL.fromString(domain);
     if (!parsedURL || !parsedURL.host) {
       return null;
     }
@@ -13897,14 +8641,14 @@ var CookieItemsView = class extends UI21.Widget.VBox {
       return;
     }
     const target = this.#model.target();
-    const storageKeyManager = target.model(SDK20.StorageKeyManager.StorageKeyManager);
+    const storageKeyManager = target.model(SDK10.StorageKeyManager.StorageKeyManager);
     const storageKeys = storageKeyManager?.storageKeys() ?? [];
     const firstPartyKey = `${origin}/`;
-    const storageKey = storageKeys.find((key) => key === firstPartyKey) ?? storageKeys.find((key) => SDK20.StorageKeyManager.parseStorageKey(key).origin === origin) ?? firstPartyKey;
-    UI21.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
+    const storageKey = storageKeys.find((key) => key === firstPartyKey) ?? storageKeys.find((key) => SDK10.StorageKeyManager.parseStorageKey(key).origin === origin) ?? firstPartyKey;
+    UI10.Context.Context.instance().setFlavor(AiAssistanceModel.StorageItem.StorageItem, null);
     this.#showPreview(null);
     StorageView.clear(target, storageKey, origin, AllStorageTypes, false);
-    UI21.ARIAUtils.LiveAnnouncer.alert(i18nString22(UIStrings22.siteDataCleared));
+    showOriginSiteDataClearedSnackbar(origin);
   }
   deleteSelectedItem() {
     const cookie = this.#selectedCookie;
@@ -13920,20 +8664,20 @@ var CookieItemsView = class extends UI21.Widget.VBox {
     void this.#model.getCookiesForDomain(this.#cookieDomain, true).then(this.#updateWithCookies.bind(this));
   }
   #isAiButtonEnabled() {
-    return UI21.ActionRegistry.ActionRegistry.instance().hasAction("ai-assistance.storage-floating-button");
+    return UI10.ActionRegistry.ActionRegistry.instance().hasAction("ai-assistance.storage-floating-button");
   }
   #onPopulateAiContextMenu(cookie, contextMenu) {
     const openAiAssistanceId = "ai-assistance.application-panel-context";
-    if (this.#isAiButtonEnabled() && UI21.ActionRegistry.ActionRegistry.instance().hasAction(openAiAssistanceId)) {
+    if (this.#isAiButtonEnabled() && UI10.ActionRegistry.ActionRegistry.instance().hasAction(openAiAssistanceId)) {
       this.#updateAiAssistanceContext(cookie);
-      if (UI21.Context.Context.instance().flavor(AiAssistanceModel.StorageItem.StorageItem)) {
+      if (UI10.Context.Context.instance().flavor(AiAssistanceModel.StorageItem.StorageItem)) {
         contextMenu.footerSection().appendAction(openAiAssistanceId);
       }
     }
   }
   #onAiButtonClick(cookie, _event) {
     this.#updateAiAssistanceContext(cookie);
-    const actionRegistry = UI21.ActionRegistry.ActionRegistry.instance();
+    const actionRegistry = UI10.ActionRegistry.ActionRegistry.instance();
     const storageFloatingButtonId = "ai-assistance.storage-floating-button";
     if (actionRegistry.hasAction(storageFloatingButtonId)) {
       void actionRegistry.getAction(storageFloatingButtonId).execute();
@@ -13944,16 +8688,16 @@ var CookieItemsView = class extends UI21.Widget.VBox {
 // ../../front_end/panels/application/DeviceBoundSessionsView.ts
 var DeviceBoundSessionsView_exports = {};
 __export(DeviceBoundSessionsView_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW13,
+  DEFAULT_VIEW: () => DEFAULT_VIEW7,
   DeviceBoundSessionsView: () => DeviceBoundSessionsView
 });
 import "../../ui/components/report_view/report_view.js";
 import "../../ui/legacy/components/data_grid/data_grid.js";
-import * as i18n45 from "../../core/i18n/i18n.js";
-import * as SourceFrame2 from "../../ui/legacy/components/source_frame/source_frame.js";
-import * as UI22 from "../../ui/legacy/legacy.js";
-import { Directives as Directives7, html as html17, nothing as nothing10, render as render17 } from "../../ui/lit/lit.js";
-import * as VisualLogging14 from "../../ui/visual_logging/visual_logging.js";
+import * as i18n19 from "../../core/i18n/i18n.js";
+import * as SourceFrame from "../../ui/legacy/components/source_frame/source_frame.js";
+import * as UI11 from "../../ui/legacy/legacy.js";
+import { Directives as Directives3, html as html8, nothing as nothing5, render as render8 } from "../../ui/lit/lit.js";
+import * as VisualLogging6 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/application/deviceBoundSessionsView.css.js
 var deviceBoundSessionsView_css_default = `/*
@@ -13991,8 +8735,8 @@ var deviceBoundSessionsView_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./deviceBoundSessionsView.css")} */`;
 
 // ../../front_end/panels/application/DeviceBoundSessionsView.ts
-var { widget: widget10 } = UI22.Widget;
-var UIStrings23 = {
+var { widget: widget5 } = UI11.Widget;
+var UIStrings10 = {
   /**
    *@description Label for the site in the device bound sessions view of the Application panel.
    */
@@ -14518,68 +9262,68 @@ var UIStrings23 = {
    */
   refreshFatalError: "Fatal error during refresh"
 };
-var str_23 = i18n45.i18n.registerUIStrings("panels/application/DeviceBoundSessionsView.ts", UIStrings23);
-var i18nString23 = i18n45.i18n.getLocalizedString.bind(void 0, str_23);
-var DEFAULT_VIEW13 = (input, _output, target) => {
+var str_10 = i18n19.i18n.registerUIStrings("panels/application/DeviceBoundSessionsView.ts", UIStrings10);
+var i18nString10 = i18n19.i18n.getLocalizedString.bind(void 0, str_10);
+var DEFAULT_VIEW7 = (input, _output, target) => {
   const { sessionAndEvents, preserveLogSetting, defaultTitle, defaultDescription, selectedEvent, onEventRowSelected } = input;
-  const toolbarHtml = preserveLogSetting ? html17`
+  const toolbarHtml = preserveLogSetting ? html8`
         <devtools-toolbar class="device-bound-sessions-toolbar">
-        <devtools-checkbox title=${i18nString23(UIStrings23.doNotClearLogOnPageReload)} ${UI22.UIUtils.bindToSetting(preserveLogSetting)}>${i18nString23(UIStrings23.preserveLog)}</devtools-checkbox>
+        <devtools-checkbox title=${i18nString10(UIStrings10.doNotClearLogOnPageReload)} ${UI11.UIUtils.bindToSetting(preserveLogSetting)}>${i18nString10(UIStrings10.preserveLog)}</devtools-checkbox>
         </devtools-toolbar>
-  ` : nothing10;
+  ` : nothing5;
   if (!sessionAndEvents) {
     if (!defaultTitle || !defaultDescription) {
-      render17(nothing10, target);
+      render8(nothing5, target);
       return;
     }
-    render17(
-      html17`
+    render8(
+      html8`
       <style>${deviceBoundSessionsView_css_default}</style>
       ${toolbarHtml}
-      <devtools-widget ${widget10(UI22.EmptyWidget.EmptyWidget, { header: defaultTitle, text: defaultDescription })} jslog=${VisualLogging14.pane("device-bound-sessions-empty")}></devtools-widget>
+      <devtools-widget ${widget5(UI11.EmptyWidget.EmptyWidget, { header: defaultTitle, text: defaultDescription })} jslog=${VisualLogging6.pane("device-bound-sessions-empty")}></devtools-widget>
     `,
       target,
-      { container: { attributes: { jslog: `${VisualLogging14.pane("device-bound-sessions")}` } } }
+      { container: { attributes: { jslog: `${VisualLogging6.pane("device-bound-sessions")}` } } }
     );
     return;
   }
   let sessionDetailsHtml;
   if (sessionAndEvents.session) {
     const { key, inclusionRules, cookieCravings } = sessionAndEvents.session;
-    sessionDetailsHtml = html17`
+    sessionDetailsHtml = html8`
         <devtools-report>
-          <devtools-report-section-header role="heading" aria-level="2">${i18nString23(UIStrings23.sessionConfig)}</devtools-report-section-header>
-          <devtools-report-key>${i18nString23(UIStrings23.keySite)}</devtools-report-key>
+          <devtools-report-section-header role="heading" aria-level="2">${i18nString10(UIStrings10.sessionConfig)}</devtools-report-section-header>
+          <devtools-report-key>${i18nString10(UIStrings10.keySite)}</devtools-report-key>
           <devtools-report-value>${key.site}</devtools-report-value>
-          <devtools-report-key>${i18nString23(UIStrings23.keyId)}</devtools-report-key>
+          <devtools-report-key>${i18nString10(UIStrings10.keyId)}</devtools-report-key>
           <devtools-report-value>${key.id}</devtools-report-value>
-          <devtools-report-key>${i18nString23(UIStrings23.refreshUrl)}</devtools-report-key>
+          <devtools-report-key>${i18nString10(UIStrings10.refreshUrl)}</devtools-report-key>
           <devtools-report-value>${sessionAndEvents.session.refreshUrl}</devtools-report-value>
-          <devtools-report-key>${i18nString23(UIStrings23.expiryDate)}</devtools-report-key>
+          <devtools-report-key>${i18nString10(UIStrings10.expiryDate)}</devtools-report-key>
           <devtools-report-value>${new Date(sessionAndEvents.session.expiryDate * 1e3).toLocaleString()}</devtools-report-value>
-          <devtools-report-key>${i18nString23(UIStrings23.cachedChallenge)}</devtools-report-key>
+          <devtools-report-key>${i18nString10(UIStrings10.cachedChallenge)}</devtools-report-key>
           <devtools-report-value>${sessionAndEvents.session.cachedChallenge || ""}</devtools-report-value>
-          <devtools-report-key>${i18nString23(UIStrings23.allowedRefreshInitiators)}</devtools-report-key>
+          <devtools-report-key>${i18nString10(UIStrings10.allowedRefreshInitiators)}</devtools-report-key>
           <devtools-report-value>${sessionAndEvents.session.allowedRefreshInitiators.join(", ")}</devtools-report-value>
-          <devtools-report-section-header role="heading" aria-level="2">${i18nString23(UIStrings23.scope)}</devtools-report-section-header>
-          <devtools-report-key>${i18nString23(UIStrings23.origin)}</devtools-report-key>
+          <devtools-report-section-header role="heading" aria-level="2">${i18nString10(UIStrings10.scope)}</devtools-report-section-header>
+          <devtools-report-key>${i18nString10(UIStrings10.origin)}</devtools-report-key>
           <devtools-report-value>${inclusionRules.origin}</devtools-report-value>
-          <devtools-report-key>${i18nString23(UIStrings23.includeSite)}</devtools-report-key>
+          <devtools-report-key>${i18nString10(UIStrings10.includeSite)}</devtools-report-key>
           <devtools-report-value>${boolToString(inclusionRules.includeSite)}</devtools-report-value>
         </devtools-report>
-        ${inclusionRules.urlRules.length > 0 ? html17`
+        ${inclusionRules.urlRules.length > 0 ? html8`
           <div class="device-bound-session-grid-wrapper">
-            <devtools-data-grid class="device-bound-session-url-rules-grid" striped inline name=${i18nString23(UIStrings23.scope)}>
+            <devtools-data-grid class="device-bound-session-url-rules-grid" striped inline name=${i18nString10(UIStrings10.scope)}>
               <table>
                 <thead>
                   <tr>
-                    <th id="should-include" sortable>${i18nString23(UIStrings23.ruleType)}</th>
-                    <th id="host-pattern" sortable>${i18nString23(UIStrings23.ruleHostPattern)}</th>
-                    <th id="path-prefix" sortable>${i18nString23(UIStrings23.rulePathPrefix)}</th>
+                    <th id="should-include" sortable>${i18nString10(UIStrings10.ruleType)}</th>
+                    <th id="host-pattern" sortable>${i18nString10(UIStrings10.ruleHostPattern)}</th>
+                    <th id="path-prefix" sortable>${i18nString10(UIStrings10.rulePathPrefix)}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${inclusionRules.urlRules.map((rule) => html17`
+                  ${inclusionRules.urlRules.map((rule) => html8`
                     <tr>
                       <td>${ruleTypeToString(rule.ruleType)}</td>
                       <td>${rule.hostPattern}</td>
@@ -14590,24 +9334,24 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
               </table>
             </devtools-data-grid>
           </div>
-        ` : nothing10}
-        <devtools-report-section-header role="heading" aria-level="2">${i18nString23(UIStrings23.cookieCravings)}</devtools-report-section-header>
-        ${cookieCravings.length > 0 ? html17`
+        ` : nothing5}
+        <devtools-report-section-header role="heading" aria-level="2">${i18nString10(UIStrings10.cookieCravings)}</devtools-report-section-header>
+        ${cookieCravings.length > 0 ? html8`
           <div class="device-bound-session-grid-wrapper">
-            <devtools-data-grid class="device-bound-session-cookie-cravings-grid" striped inline name=${i18nString23(UIStrings23.cookieCravings)}>
+            <devtools-data-grid class="device-bound-session-cookie-cravings-grid" striped inline name=${i18nString10(UIStrings10.cookieCravings)}>
               <table>
                 <thead>
                   <tr>
-                    <th id="name" sortable>${i18nString23(UIStrings23.name)}</th>
-                    <th id="domain" sortable>${i18n45.i18n.lockedString("Domain")}</th>
-                    <th id="path" sortable>${i18n45.i18n.lockedString("Path")}</th>
-                    <th id="secure" type="boolean" align="center" sortable>${i18n45.i18n.lockedString("Secure")}</th>
-                    <th id="http-only" type="boolean" align="center" sortable>${i18n45.i18n.lockedString("HttpOnly")}</th>
-                    <th id="same-site" sortable>${i18n45.i18n.lockedString("SameSite")}</th>
+                    <th id="name" sortable>${i18nString10(UIStrings10.name)}</th>
+                    <th id="domain" sortable>${i18n19.i18n.lockedString("Domain")}</th>
+                    <th id="path" sortable>${i18n19.i18n.lockedString("Path")}</th>
+                    <th id="secure" type="boolean" align="center" sortable>${i18n19.i18n.lockedString("Secure")}</th>
+                    <th id="http-only" type="boolean" align="center" sortable>${i18n19.i18n.lockedString("HttpOnly")}</th>
+                    <th id="same-site" sortable>${i18n19.i18n.lockedString("SameSite")}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${cookieCravings.map((craving) => html17`
+                  ${cookieCravings.map((craving) => html8`
                     <tr>
                       <td>${craving.name}</td>
                       <td>${craving.domain}</td>
@@ -14621,14 +9365,14 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
               </table>
             </devtools-data-grid>
           </div>
-        ` : nothing10}`;
+        ` : nothing5}`;
   }
   const events = [...sessionAndEvents.eventsById.values()];
-  const eventsHtml = html17`
-      <devtools-report-section-header role="heading" aria-level="2">${i18nString23(UIStrings23.events)}</devtools-report-section-header>
-          ${events.length > 0 && onEventRowSelected ? html17`
+  const eventsHtml = html8`
+      <devtools-report-section-header role="heading" aria-level="2">${i18nString10(UIStrings10.events)}</devtools-report-section-header>
+          ${events.length > 0 && onEventRowSelected ? html8`
             <div class="device-bound-session-grid-wrapper">
-                <devtools-data-grid class="device-bound-session-events-grid" striped inline name=${i18nString23(UIStrings23.events)} ${Directives7.ref((el) => {
+                <devtools-data-grid class="device-bound-session-events-grid" striped inline name=${i18nString10(UIStrings10.events)} ${Directives3.ref((el) => {
     if (!el || !(el instanceof HTMLElement)) {
       return;
     }
@@ -14640,12 +9384,12 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
                 <table>
                   <thead>
                     <tr>
-                      <th id="type" sortable>${i18nString23(UIStrings23.type)}</th>
-                      <th id="timestamp" sortable>${i18nString23(UIStrings23.timestamp)}</th>
-                      <th id="details" sortable>${i18nString23(UIStrings23.result)}</th>
+                      <th id="type" sortable>${i18nString10(UIStrings10.type)}</th>
+                      <th id="timestamp" sortable>${i18nString10(UIStrings10.timestamp)}</th>
+                      <th id="details" sortable>${i18nString10(UIStrings10.result)}</th>
                     </tr>
                   </thead>
-                  <tbody>${events.map(({ event, timestamp }) => html17`
+                  <tbody>${events.map(({ event, timestamp }) => html8`
                       <tr @select=${() => onEventRowSelected(event)}>
                         <td>${getEventTypeString(event)}</td>
                         <td>${timestamp.toLocaleString()}</td>
@@ -14656,99 +9400,99 @@ var DEFAULT_VIEW13 = (input, _output, target) => {
                 </table>
               </devtools-data-grid>
             </div>
-          ` : html17`<div class="device-bound-session-no-events-wrapper">${i18nString23(UIStrings23.noEvents)}</div>`}`;
+          ` : html8`<div class="device-bound-session-no-events-wrapper">${i18nString10(UIStrings10.noEvents)}</div>`}`;
   const failedRequestDetailsGetter = (failedRequest) => {
     if (!failedRequest) {
-      return nothing10;
+      return nothing5;
     }
-    return html17`${failedRequest.requestUrl && html17`
-          <devtools-report-key>${i18nString23(UIStrings23.failedRequestUrl)}</devtools-report-key>
+    return html8`${failedRequest.requestUrl && html8`
+          <devtools-report-key>${i18nString10(UIStrings10.failedRequestUrl)}</devtools-report-key>
           <devtools-report-value>${failedRequest.requestUrl}</devtools-report-value>`}
-        ${failedRequest.netError && html17`
-          <devtools-report-key>${i18nString23(UIStrings23.failedRequestNetError)}</devtools-report-key>
+        ${failedRequest.netError && html8`
+          <devtools-report-key>${i18nString10(UIStrings10.failedRequestNetError)}</devtools-report-key>
           <devtools-report-value>${failedRequest.netError}</devtools-report-value>`}
-        ${failedRequest.responseError !== void 0 ? html17`
-          <devtools-report-key>${i18nString23(UIStrings23.failedRequestResponseCode)}</devtools-report-key>
-          <devtools-report-value>${failedRequest.responseError}</devtools-report-value>` : nothing10}
-        ${failedRequest.responseErrorBody && html17`
-          <devtools-report-key>${i18nString23(UIStrings23.failedRequestResponseBody)}</devtools-report-key>
+        ${failedRequest.responseError !== void 0 ? html8`
+          <devtools-report-key>${i18nString10(UIStrings10.failedRequestResponseCode)}</devtools-report-key>
+          <devtools-report-value>${failedRequest.responseError}</devtools-report-value>` : nothing5}
+        ${failedRequest.responseErrorBody && html8`
+          <devtools-report-key>${i18nString10(UIStrings10.failedRequestResponseBody)}</devtools-report-key>
           <devtools-report-value>
-            ${widget10(SourceFrame2.JSONView.SearchableJsonView, {
+            ${widget5(SourceFrame.JSONView.SearchableJsonView, {
       jsonObject: tryParseJson(failedRequest.responseErrorBody)
     })}
           </devtools-report-value>`}`;
   };
-  const creationEventDetails = selectedEvent?.creationEventDetails && html17`
-          <devtools-report-key>${i18nString23(UIStrings23.fetchResult)}</devtools-report-key>
+  const creationEventDetails = selectedEvent?.creationEventDetails && html8`
+          <devtools-report-key>${i18nString10(UIStrings10.fetchResult)}</devtools-report-key>
           <devtools-report-value>${fetchResultToString(selectedEvent.creationEventDetails.fetchResult)}</devtools-report-value>
-            ${selectedEvent.creationEventDetails.newSession && html17`
-              <devtools-report-key>${i18nString23(UIStrings23.updatedSessionConfig)}</devtools-report-key>
-              <devtools-report-value>${i18nString23(UIStrings23.yes)}</devtools-report-value>
+            ${selectedEvent.creationEventDetails.newSession && html8`
+              <devtools-report-key>${i18nString10(UIStrings10.updatedSessionConfig)}</devtools-report-key>
+              <devtools-report-value>${i18nString10(UIStrings10.yes)}</devtools-report-value>
             `}
           ${failedRequestDetailsGetter(selectedEvent.creationEventDetails.failedRequest)}
       `;
-  const refreshEventDetails = selectedEvent?.refreshEventDetails && html17`
-          <devtools-report-key>${i18nString23(UIStrings23.refreshResult)}</devtools-report-key>
+  const refreshEventDetails = selectedEvent?.refreshEventDetails && html8`
+          <devtools-report-key>${i18nString10(UIStrings10.refreshResult)}</devtools-report-key>
           <devtools-report-value>${refreshResultToString(selectedEvent.refreshEventDetails.refreshResult)}</devtools-report-value>
-          <devtools-report-key>${i18nString23(UIStrings23.causedAnyRequestDeferrals)}</devtools-report-key>
+          <devtools-report-key>${i18nString10(UIStrings10.causedAnyRequestDeferrals)}</devtools-report-key>
           <devtools-report-value>${boolToString(!selectedEvent.refreshEventDetails.wasFullyProactiveRefresh)}</devtools-report-value>
-            ${selectedEvent.refreshEventDetails.fetchResult && html17`
-              <devtools-report-key>${i18nString23(UIStrings23.fetchResult)}</devtools-report-key>
+            ${selectedEvent.refreshEventDetails.fetchResult && html8`
+              <devtools-report-key>${i18nString10(UIStrings10.fetchResult)}</devtools-report-key>
               <devtools-report-value>${fetchResultToString(selectedEvent.refreshEventDetails.fetchResult)}</devtools-report-value>
             `}
-            ${selectedEvent.refreshEventDetails.newSession && html17`
-              <devtools-report-key>${i18nString23(UIStrings23.updatedSessionConfig)}</devtools-report-key>
-              <devtools-report-value>${i18nString23(UIStrings23.yes)}</devtools-report-value>
+            ${selectedEvent.refreshEventDetails.newSession && html8`
+              <devtools-report-key>${i18nString10(UIStrings10.updatedSessionConfig)}</devtools-report-key>
+              <devtools-report-value>${i18nString10(UIStrings10.yes)}</devtools-report-value>
             `}
           ${failedRequestDetailsGetter(selectedEvent.refreshEventDetails.failedRequest)}
       `;
-  const challengeEventDetails = selectedEvent?.challengeEventDetails && html17`
-          <devtools-report-key>${i18nString23(UIStrings23.challengeResult)}</devtools-report-key>
+  const challengeEventDetails = selectedEvent?.challengeEventDetails && html8`
+          <devtools-report-key>${i18nString10(UIStrings10.challengeResult)}</devtools-report-key>
           <devtools-report-value>${challengeResultToString(selectedEvent.challengeEventDetails.challengeResult)}</devtools-report-value>
-          <devtools-report-key>${i18nString23(UIStrings23.challenge)}</devtools-report-key>
+          <devtools-report-key>${i18nString10(UIStrings10.challenge)}</devtools-report-key>
           <devtools-report-value>${selectedEvent.challengeEventDetails.challenge}</devtools-report-value>
           `;
-  const terminationEventDetails = selectedEvent?.terminationEventDetails && html17`
-          <devtools-report-key>${i18nString23(UIStrings23.deletionReason)}</devtools-report-key>
+  const terminationEventDetails = selectedEvent?.terminationEventDetails && html8`
+          <devtools-report-key>${i18nString10(UIStrings10.deletionReason)}</devtools-report-key>
           <devtools-report-value>${deletionReasonToString(selectedEvent.terminationEventDetails.deletionReason)}</devtools-report-value>
           `;
-  const eventDetailsContentHtml = selectedEvent ? html17`
+  const eventDetailsContentHtml = selectedEvent ? html8`
         <devtools-report>
-          <devtools-report-key>${i18nString23(UIStrings23.keySite)}</devtools-report-key>
+          <devtools-report-key>${i18nString10(UIStrings10.keySite)}</devtools-report-key>
           <devtools-report-value>${selectedEvent.site}</devtools-report-value>
-          <devtools-report-key>${i18nString23(UIStrings23.sessionId)}</devtools-report-key>
+          <devtools-report-key>${i18nString10(UIStrings10.sessionId)}</devtools-report-key>
           <devtools-report-value>${selectedEvent.sessionId}</devtools-report-value>
-          <devtools-report-key>${i18nString23(UIStrings23.type)}</devtools-report-key>
+          <devtools-report-key>${i18nString10(UIStrings10.type)}</devtools-report-key>
           <devtools-report-value>${getEventTypeString(selectedEvent)}</devtools-report-value>
-          <devtools-report-key>${i18nString23(UIStrings23.eventResult)}</devtools-report-key>
+          <devtools-report-key>${i18nString10(UIStrings10.eventResult)}</devtools-report-key>
           <devtools-report-value>${succeededToString(selectedEvent.succeeded)}</devtools-report-value>
           ${creationEventDetails}
           ${refreshEventDetails}
           ${challengeEventDetails}
           ${terminationEventDetails}
         </devtools-report>
-    ` : html17`<div class="device-bound-session-no-event-details">${i18nString23(UIStrings23.selectEventToViewDetails)}</div>`;
-  const eventDetailsHtml = html17`
-      <devtools-report-section-header role="heading" aria-level="2">${i18nString23(UIStrings23.eventDetails)}</devtools-report-section-header>
+    ` : html8`<div class="device-bound-session-no-event-details">${i18nString10(UIStrings10.selectEventToViewDetails)}</div>`;
+  const eventDetailsHtml = html8`
+      <devtools-report-section-header role="heading" aria-level="2">${i18nString10(UIStrings10.eventDetails)}</devtools-report-section-header>
       ${eventDetailsContentHtml}
   `;
-  render17(
-    html17`
+  render8(
+    html8`
         <style>${deviceBoundSessionsView_css_default}</style>
         ${toolbarHtml}
         <devtools-split-view sidebar-position="second">
-          <div slot="main" class="device-bound-session-view-wrapper" role="region" aria-label=${i18nString23(UIStrings23.sessionDetails)}>
-            ${sessionDetailsHtml || nothing10}
+          <div slot="main" class="device-bound-session-view-wrapper" role="region" aria-label=${i18nString10(UIStrings10.sessionDetails)}>
+            ${sessionDetailsHtml || nothing5}
             ${eventsHtml}
           </div>
-          <div slot="sidebar" class="device-bound-session-sidebar" role="region" aria-label=${i18nString23(UIStrings23.eventDetails)}>
+          <div slot="sidebar" class="device-bound-session-sidebar" role="region" aria-label=${i18nString10(UIStrings10.eventDetails)}>
             ${eventDetailsHtml}
           </div>
         </devtools-split-view>`,
     target
   );
 };
-var DeviceBoundSessionsView = class extends UI22.Widget.VBox {
+var DeviceBoundSessionsView = class extends UI11.Widget.VBox {
   #site;
   #sessionId;
   #model;
@@ -14756,7 +9500,7 @@ var DeviceBoundSessionsView = class extends UI22.Widget.VBox {
   #defaultTitle;
   #defaultDescription;
   #selectedEvent;
-  constructor(view = DEFAULT_VIEW13) {
+  constructor(view = DEFAULT_VIEW7) {
     super();
     this.#view = view;
   }
@@ -14818,170 +9562,170 @@ var DeviceBoundSessionsView = class extends UI22.Widget.VBox {
 function ruleTypeToString(ruleType) {
   switch (ruleType) {
     case Network.DeviceBoundSessionUrlRuleRuleType.Exclude:
-      return i18nString23(UIStrings23.ruleTypeExclude);
+      return i18nString10(UIStrings10.ruleTypeExclude);
     case Network.DeviceBoundSessionUrlRuleRuleType.Include:
-      return i18nString23(UIStrings23.ruleTypeInclude);
+      return i18nString10(UIStrings10.ruleTypeInclude);
     default:
       return ruleType;
   }
 }
 function getEventTypeString(event) {
   if (event.creationEventDetails) {
-    return i18nString23(UIStrings23.creation);
+    return i18nString10(UIStrings10.creation);
   }
   if (event.refreshEventDetails) {
-    return i18nString23(UIStrings23.refresh);
+    return i18nString10(UIStrings10.refresh);
   }
   if (event.challengeEventDetails) {
-    return i18nString23(UIStrings23.challenge);
+    return i18nString10(UIStrings10.challenge);
   }
   if (event.terminationEventDetails) {
-    return i18nString23(UIStrings23.termination);
+    return i18nString10(UIStrings10.termination);
   }
-  return i18nString23(UIStrings23.unknown);
+  return i18nString10(UIStrings10.unknown);
 }
 function fetchResultToString(fetchResult) {
   switch (fetchResult) {
     case Network.DeviceBoundSessionFetchResult.Success:
-      return i18nString23(UIStrings23.success);
+      return i18nString10(UIStrings10.success);
     case Network.DeviceBoundSessionFetchResult.SigningKeyGenerationError:
-      return i18nString23(UIStrings23.signingKeyGenerationError);
+      return i18nString10(UIStrings10.signingKeyGenerationError);
     case Network.DeviceBoundSessionFetchResult.AttestationKeyGenerationError:
-      return i18nString23(UIStrings23.attestationKeyGenerationError);
+      return i18nString10(UIStrings10.attestationKeyGenerationError);
     case Network.DeviceBoundSessionFetchResult.SigningError:
-      return i18nString23(UIStrings23.signingError);
+      return i18nString10(UIStrings10.signingError);
     case Network.DeviceBoundSessionFetchResult.TransientSigningError:
-      return i18nString23(UIStrings23.transientSigningError);
+      return i18nString10(UIStrings10.transientSigningError);
     case Network.DeviceBoundSessionFetchResult.ServerRequestedTermination:
-      return i18nString23(UIStrings23.serverRequestedTermination);
+      return i18nString10(UIStrings10.serverRequestedTermination);
     case Network.DeviceBoundSessionFetchResult.InvalidSessionId:
-      return i18nString23(UIStrings23.invalidSessionId);
+      return i18nString10(UIStrings10.invalidSessionId);
     case Network.DeviceBoundSessionFetchResult.InvalidChallenge:
-      return i18nString23(UIStrings23.invalidChallenge);
+      return i18nString10(UIStrings10.invalidChallenge);
     case Network.DeviceBoundSessionFetchResult.TooManyChallenges:
-      return i18nString23(UIStrings23.tooManyChallenges);
+      return i18nString10(UIStrings10.tooManyChallenges);
     case Network.DeviceBoundSessionFetchResult.InvalidFetcherUrl:
-      return i18nString23(UIStrings23.invalidFetcherUrl);
+      return i18nString10(UIStrings10.invalidFetcherUrl);
     case Network.DeviceBoundSessionFetchResult.InvalidRefreshUrl:
-      return i18nString23(UIStrings23.invalidRefreshUrl);
+      return i18nString10(UIStrings10.invalidRefreshUrl);
     case Network.DeviceBoundSessionFetchResult.TransientHttpError:
-      return i18nString23(UIStrings23.transientHttpError);
+      return i18nString10(UIStrings10.transientHttpError);
     case Network.DeviceBoundSessionFetchResult.ScopeOriginSameSiteMismatch:
-      return i18nString23(UIStrings23.scopeOriginSameSiteMismatch);
+      return i18nString10(UIStrings10.scopeOriginSameSiteMismatch);
     case Network.DeviceBoundSessionFetchResult.RefreshUrlSameSiteMismatch:
-      return i18nString23(UIStrings23.refreshUrlSameSiteMismatch);
+      return i18nString10(UIStrings10.refreshUrlSameSiteMismatch);
     case Network.DeviceBoundSessionFetchResult.MismatchedSessionId:
-      return i18nString23(UIStrings23.mismatchedSessionId);
+      return i18nString10(UIStrings10.mismatchedSessionId);
     case Network.DeviceBoundSessionFetchResult.MissingScope:
-      return i18nString23(UIStrings23.missingScope);
+      return i18nString10(UIStrings10.missingScope);
     case Network.DeviceBoundSessionFetchResult.NoCredentials:
-      return i18nString23(UIStrings23.noCredentials);
+      return i18nString10(UIStrings10.noCredentials);
     case Network.DeviceBoundSessionFetchResult.SubdomainRegistrationWellKnownUnavailable:
-      return i18nString23(UIStrings23.subdomainRegistrationWellKnownUnavailable);
+      return i18nString10(UIStrings10.subdomainRegistrationWellKnownUnavailable);
     case Network.DeviceBoundSessionFetchResult.SubdomainRegistrationUnauthorized:
-      return i18nString23(UIStrings23.subdomainRegistrationUnauthorized);
+      return i18nString10(UIStrings10.subdomainRegistrationUnauthorized);
     case Network.DeviceBoundSessionFetchResult.SubdomainRegistrationWellKnownMalformed:
-      return i18nString23(UIStrings23.subdomainRegistrationWellKnownMalformed);
+      return i18nString10(UIStrings10.subdomainRegistrationWellKnownMalformed);
     case Network.DeviceBoundSessionFetchResult.SessionProviderWellKnownUnavailable:
-      return i18nString23(UIStrings23.sessionProviderWellKnownUnavailable);
+      return i18nString10(UIStrings10.sessionProviderWellKnownUnavailable);
     case Network.DeviceBoundSessionFetchResult.RelyingPartyWellKnownUnavailable:
-      return i18nString23(UIStrings23.relyingPartyWellKnownUnavailable);
+      return i18nString10(UIStrings10.relyingPartyWellKnownUnavailable);
     case Network.DeviceBoundSessionFetchResult.FederatedKeyThumbprintMismatch:
-      return i18nString23(UIStrings23.federatedKeyThumbprintMismatch);
+      return i18nString10(UIStrings10.federatedKeyThumbprintMismatch);
     case Network.DeviceBoundSessionFetchResult.InvalidFederatedSessionUrl:
-      return i18nString23(UIStrings23.invalidFederatedSessionUrl);
+      return i18nString10(UIStrings10.invalidFederatedSessionUrl);
     case Network.DeviceBoundSessionFetchResult.InvalidFederatedKey:
-      return i18nString23(UIStrings23.invalidFederatedKey);
+      return i18nString10(UIStrings10.invalidFederatedKey);
     case Network.DeviceBoundSessionFetchResult.TooManyRelyingOriginLabels:
-      return i18nString23(UIStrings23.tooManyRelyingOriginLabels);
+      return i18nString10(UIStrings10.tooManyRelyingOriginLabels);
     case Network.DeviceBoundSessionFetchResult.BoundCookieSetForbidden:
-      return i18nString23(UIStrings23.boundCookieSetForbidden);
+      return i18nString10(UIStrings10.boundCookieSetForbidden);
     case Network.DeviceBoundSessionFetchResult.NetError:
-      return i18nString23(UIStrings23.netError);
+      return i18nString10(UIStrings10.netError);
     case Network.DeviceBoundSessionFetchResult.ProxyError:
-      return i18nString23(UIStrings23.proxyError);
+      return i18nString10(UIStrings10.proxyError);
     case Network.DeviceBoundSessionFetchResult.EmptySessionConfig:
-      return i18nString23(UIStrings23.emptySessionConfig);
+      return i18nString10(UIStrings10.emptySessionConfig);
     case Network.DeviceBoundSessionFetchResult.InvalidCredentialsConfig:
-      return i18nString23(UIStrings23.invalidCredentialsConfig);
+      return i18nString10(UIStrings10.invalidCredentialsConfig);
     case Network.DeviceBoundSessionFetchResult.InvalidCredentialsType:
-      return i18nString23(UIStrings23.invalidCredentialsType);
+      return i18nString10(UIStrings10.invalidCredentialsType);
     case Network.DeviceBoundSessionFetchResult.InvalidCredentialsEmptyName:
-      return i18nString23(UIStrings23.invalidCredentialsEmptyName);
+      return i18nString10(UIStrings10.invalidCredentialsEmptyName);
     case Network.DeviceBoundSessionFetchResult.InvalidCredentialsCookie:
-      return i18nString23(UIStrings23.invalidCredentialsCookie);
+      return i18nString10(UIStrings10.invalidCredentialsCookie);
     case Network.DeviceBoundSessionFetchResult.PersistentHttpError:
-      return i18nString23(UIStrings23.persistentHttpError);
+      return i18nString10(UIStrings10.persistentHttpError);
     case Network.DeviceBoundSessionFetchResult.RegistrationAttemptedChallenge:
-      return i18nString23(UIStrings23.registrationAttemptedChallenge);
+      return i18nString10(UIStrings10.registrationAttemptedChallenge);
     case Network.DeviceBoundSessionFetchResult.InvalidScopeOrigin:
-      return i18nString23(UIStrings23.invalidScopeOrigin);
+      return i18nString10(UIStrings10.invalidScopeOrigin);
     case Network.DeviceBoundSessionFetchResult.ScopeOriginContainsPath:
-      return i18nString23(UIStrings23.scopeOriginContainsPath);
+      return i18nString10(UIStrings10.scopeOriginContainsPath);
     case Network.DeviceBoundSessionFetchResult.RefreshInitiatorNotString:
-      return i18nString23(UIStrings23.refreshInitiatorNotString);
+      return i18nString10(UIStrings10.refreshInitiatorNotString);
     case Network.DeviceBoundSessionFetchResult.RefreshInitiatorInvalidHostPattern:
-      return i18nString23(UIStrings23.refreshInitiatorInvalidHostPattern);
+      return i18nString10(UIStrings10.refreshInitiatorInvalidHostPattern);
     case Network.DeviceBoundSessionFetchResult.InvalidScopeSpecification:
-      return i18nString23(UIStrings23.invalidScopeSpecification);
+      return i18nString10(UIStrings10.invalidScopeSpecification);
     case Network.DeviceBoundSessionFetchResult.MissingScopeSpecificationType:
-      return i18nString23(UIStrings23.missingScopeSpecificationType);
+      return i18nString10(UIStrings10.missingScopeSpecificationType);
     case Network.DeviceBoundSessionFetchResult.EmptyScopeSpecificationDomain:
-      return i18nString23(UIStrings23.emptyScopeSpecificationDomain);
+      return i18nString10(UIStrings10.emptyScopeSpecificationDomain);
     case Network.DeviceBoundSessionFetchResult.EmptyScopeSpecificationPath:
-      return i18nString23(UIStrings23.emptyScopeSpecificationPath);
+      return i18nString10(UIStrings10.emptyScopeSpecificationPath);
     case Network.DeviceBoundSessionFetchResult.InvalidScopeSpecificationType:
-      return i18nString23(UIStrings23.invalidScopeSpecificationType);
+      return i18nString10(UIStrings10.invalidScopeSpecificationType);
     case Network.DeviceBoundSessionFetchResult.InvalidScopeIncludeSite:
-      return i18nString23(UIStrings23.invalidScopeIncludeSite);
+      return i18nString10(UIStrings10.invalidScopeIncludeSite);
     case Network.DeviceBoundSessionFetchResult.MissingScopeIncludeSite:
-      return i18nString23(UIStrings23.missingScopeIncludeSite);
+      return i18nString10(UIStrings10.missingScopeIncludeSite);
     case Network.DeviceBoundSessionFetchResult.FederatedNotAuthorizedByProvider:
-      return i18nString23(UIStrings23.federatedNotAuthorizedByProvider);
+      return i18nString10(UIStrings10.federatedNotAuthorizedByProvider);
     case Network.DeviceBoundSessionFetchResult.FederatedNotAuthorizedByRelyingParty:
-      return i18nString23(UIStrings23.federatedNotAuthorizedByRelyingParty);
+      return i18nString10(UIStrings10.federatedNotAuthorizedByRelyingParty);
     case Network.DeviceBoundSessionFetchResult.SessionProviderWellKnownMalformed:
-      return i18nString23(UIStrings23.sessionProviderWellKnownMalformed);
+      return i18nString10(UIStrings10.sessionProviderWellKnownMalformed);
     case Network.DeviceBoundSessionFetchResult.SessionProviderWellKnownHasProviderOrigin:
-      return i18nString23(UIStrings23.sessionProviderWellKnownHasProviderOrigin);
+      return i18nString10(UIStrings10.sessionProviderWellKnownHasProviderOrigin);
     case Network.DeviceBoundSessionFetchResult.RelyingPartyWellKnownMalformed:
-      return i18nString23(UIStrings23.relyingPartyWellKnownMalformed);
+      return i18nString10(UIStrings10.relyingPartyWellKnownMalformed);
     case Network.DeviceBoundSessionFetchResult.RelyingPartyWellKnownHasRelyingOrigins:
-      return i18nString23(UIStrings23.relyingPartyWellKnownHasRelyingOrigins);
+      return i18nString10(UIStrings10.relyingPartyWellKnownHasRelyingOrigins);
     case Network.DeviceBoundSessionFetchResult.InvalidFederatedSessionProviderSessionMissing:
-      return i18nString23(UIStrings23.invalidFederatedSessionProviderSessionMissing);
+      return i18nString10(UIStrings10.invalidFederatedSessionProviderSessionMissing);
     case Network.DeviceBoundSessionFetchResult.InvalidFederatedSessionWrongProviderOrigin:
-      return i18nString23(UIStrings23.invalidFederatedSessionWrongProviderOrigin);
+      return i18nString10(UIStrings10.invalidFederatedSessionWrongProviderOrigin);
     case Network.DeviceBoundSessionFetchResult.InvalidCredentialsCookieCreationTime:
-      return i18nString23(UIStrings23.invalidCredentialsCookieCreationTime);
+      return i18nString10(UIStrings10.invalidCredentialsCookieCreationTime);
     case Network.DeviceBoundSessionFetchResult.InvalidCredentialsCookieName:
-      return i18nString23(UIStrings23.invalidCredentialsCookieName);
+      return i18nString10(UIStrings10.invalidCredentialsCookieName);
     case Network.DeviceBoundSessionFetchResult.InvalidCredentialsCookieParsing:
-      return i18nString23(UIStrings23.invalidCredentialsCookieParsing);
+      return i18nString10(UIStrings10.invalidCredentialsCookieParsing);
     case Network.DeviceBoundSessionFetchResult.InvalidCredentialsCookieUnpermittedAttribute:
-      return i18nString23(UIStrings23.invalidCredentialsCookieUnpermittedAttribute);
+      return i18nString10(UIStrings10.invalidCredentialsCookieUnpermittedAttribute);
     case Network.DeviceBoundSessionFetchResult.InvalidCredentialsCookieInvalidDomain:
-      return i18nString23(UIStrings23.invalidCredentialsCookieInvalidDomain);
+      return i18nString10(UIStrings10.invalidCredentialsCookieInvalidDomain);
     case Network.DeviceBoundSessionFetchResult.InvalidCredentialsCookiePrefix:
-      return i18nString23(UIStrings23.invalidCredentialsCookiePrefix);
+      return i18nString10(UIStrings10.invalidCredentialsCookiePrefix);
     case Network.DeviceBoundSessionFetchResult.InvalidScopeRulePath:
-      return i18nString23(UIStrings23.invalidScopeRulePath);
+      return i18nString10(UIStrings10.invalidScopeRulePath);
     case Network.DeviceBoundSessionFetchResult.InvalidScopeRuleHostPattern:
-      return i18nString23(UIStrings23.invalidScopeRuleHostPattern);
+      return i18nString10(UIStrings10.invalidScopeRuleHostPattern);
     case Network.DeviceBoundSessionFetchResult.ScopeRuleOriginScopedHostPatternMismatch:
-      return i18nString23(UIStrings23.scopeRuleOriginScopedHostPatternMismatch);
+      return i18nString10(UIStrings10.scopeRuleOriginScopedHostPatternMismatch);
     case Network.DeviceBoundSessionFetchResult.ScopeRuleSiteScopedHostPatternMismatch:
-      return i18nString23(UIStrings23.scopeRuleSiteScopedHostPatternMismatch);
+      return i18nString10(UIStrings10.scopeRuleSiteScopedHostPatternMismatch);
     case Network.DeviceBoundSessionFetchResult.SigningQuotaExceeded:
-      return i18nString23(UIStrings23.signingQuotaExceeded);
+      return i18nString10(UIStrings10.signingQuotaExceeded);
     case Network.DeviceBoundSessionFetchResult.InvalidConfigJson:
-      return i18nString23(UIStrings23.invalidConfigJson);
+      return i18nString10(UIStrings10.invalidConfigJson);
     case Network.DeviceBoundSessionFetchResult.InvalidFederatedSessionProviderFailedToRestoreKey:
-      return i18nString23(UIStrings23.invalidFederatedSessionProviderFailedToRestoreKey);
+      return i18nString10(UIStrings10.invalidFederatedSessionProviderFailedToRestoreKey);
     case Network.DeviceBoundSessionFetchResult.FailedToUnwrapKey:
-      return i18nString23(UIStrings23.failedToUnwrapKey);
+      return i18nString10(UIStrings10.failedToUnwrapKey);
     case Network.DeviceBoundSessionFetchResult.SessionDeletedDuringRefresh:
-      return i18nString23(UIStrings23.sessionDeletedDuringRefresh);
+      return i18nString10(UIStrings10.sessionDeletedDuringRefresh);
     default:
       return fetchResult;
   }
@@ -14989,17 +9733,17 @@ function fetchResultToString(fetchResult) {
 function refreshResultToString(refreshResult) {
   switch (refreshResult) {
     case Network.RefreshEventDetailsRefreshResult.Refreshed:
-      return i18nString23(UIStrings23.refreshed);
+      return i18nString10(UIStrings10.refreshed);
     case Network.RefreshEventDetailsRefreshResult.InitializedService:
-      return i18nString23(UIStrings23.initializedService);
+      return i18nString10(UIStrings10.initializedService);
     case Network.RefreshEventDetailsRefreshResult.Unreachable:
-      return i18nString23(UIStrings23.unreachable);
+      return i18nString10(UIStrings10.unreachable);
     case Network.RefreshEventDetailsRefreshResult.ServerError:
-      return i18nString23(UIStrings23.serverError);
+      return i18nString10(UIStrings10.serverError);
     case Network.RefreshEventDetailsRefreshResult.FatalError:
-      return i18nString23(UIStrings23.fatalError);
+      return i18nString10(UIStrings10.fatalError);
     case Network.RefreshEventDetailsRefreshResult.SigningQuotaExceeded:
-      return i18nString23(UIStrings23.signingQuotaExceeded);
+      return i18nString10(UIStrings10.signingQuotaExceeded);
     default:
       return refreshResult;
   }
@@ -15007,13 +9751,13 @@ function refreshResultToString(refreshResult) {
 function challengeResultToString(challengeResult) {
   switch (challengeResult) {
     case Network.ChallengeEventDetailsChallengeResult.Success:
-      return i18nString23(UIStrings23.success);
+      return i18nString10(UIStrings10.success);
     case Network.ChallengeEventDetailsChallengeResult.NoSessionId:
-      return i18nString23(UIStrings23.noSessionId);
+      return i18nString10(UIStrings10.noSessionId);
     case Network.ChallengeEventDetailsChallengeResult.NoSessionMatch:
-      return i18nString23(UIStrings23.noSessionMatch);
+      return i18nString10(UIStrings10.noSessionMatch);
     case Network.ChallengeEventDetailsChallengeResult.CantSetBoundCookie:
-      return i18nString23(UIStrings23.cantSetBoundCookie);
+      return i18nString10(UIStrings10.cantSetBoundCookie);
     default:
       return challengeResult;
   }
@@ -15021,30 +9765,30 @@ function challengeResultToString(challengeResult) {
 function deletionReasonToString(deletionReason) {
   switch (deletionReason) {
     case Network.TerminationEventDetailsDeletionReason.Expired:
-      return i18nString23(UIStrings23.expired);
+      return i18nString10(UIStrings10.expired);
     case Network.TerminationEventDetailsDeletionReason.FailedToRestoreKey:
-      return i18nString23(UIStrings23.failedToRestoreKey);
+      return i18nString10(UIStrings10.failedToRestoreKey);
     case Network.TerminationEventDetailsDeletionReason.FailedToUnwrapKey:
-      return i18nString23(UIStrings23.failedToUnwrapKey);
+      return i18nString10(UIStrings10.failedToUnwrapKey);
     case Network.TerminationEventDetailsDeletionReason.StoragePartitionCleared:
-      return i18nString23(UIStrings23.storagePartitionCleared);
+      return i18nString10(UIStrings10.storagePartitionCleared);
     case Network.TerminationEventDetailsDeletionReason.ClearBrowsingData:
-      return i18nString23(UIStrings23.clearBrowsingData);
+      return i18nString10(UIStrings10.clearBrowsingData);
     case Network.TerminationEventDetailsDeletionReason.ServerRequested:
-      return i18nString23(UIStrings23.serverRequestedTermination);
+      return i18nString10(UIStrings10.serverRequestedTermination);
     case Network.TerminationEventDetailsDeletionReason.InvalidSessionParams:
-      return i18nString23(UIStrings23.invalidSessionParams);
+      return i18nString10(UIStrings10.invalidSessionParams);
     case Network.TerminationEventDetailsDeletionReason.RefreshFatalError:
-      return i18nString23(UIStrings23.refreshFatalError);
+      return i18nString10(UIStrings10.refreshFatalError);
     default:
       return deletionReason;
   }
 }
 function boolToString(bool) {
-  return bool ? i18nString23(UIStrings23.yes) : i18nString23(UIStrings23.no);
+  return bool ? i18nString10(UIStrings10.yes) : i18nString10(UIStrings10.no);
 }
 function succeededToString(succeeded) {
-  return succeeded ? i18nString23(UIStrings23.success) : i18nString23(UIStrings23.error);
+  return succeeded ? i18nString10(UIStrings10.success) : i18nString10(UIStrings10.error);
 }
 function tryParseJson(body) {
   let parsedBody;
@@ -15064,13 +9808,13 @@ var DOMStorageItemsView_exports = {};
 __export(DOMStorageItemsView_exports, {
   DOMStorageItemsView: () => DOMStorageItemsView
 });
-import * as Common14 from "../../core/common/common.js";
-import * as i18n49 from "../../core/i18n/i18n.js";
-import * as SDK21 from "../../core/sdk/sdk.js";
-import * as TextUtils6 from "../../core/text_utils/text_utils.js";
+import * as Common9 from "../../core/common/common.js";
+import * as i18n23 from "../../core/i18n/i18n.js";
+import * as SDK11 from "../../core/sdk/sdk.js";
+import * as TextUtils from "../../core/text_utils/text_utils.js";
 import * as AiAssistanceModel2 from "../../models/ai_assistance/ai_assistance.js";
-import * as UI24 from "../../ui/legacy/legacy.js";
-import * as VisualLogging16 from "../../ui/visual_logging/visual_logging.js";
+import * as UI13 from "../../ui/legacy/legacy.js";
+import * as VisualLogging8 from "../../ui/visual_logging/visual_logging.js";
 import * as PanelsCommon from "../common/common.js";
 
 // ../../front_end/panels/application/KeyValueStorageItemsView.ts
@@ -15079,9 +9823,9 @@ __export(KeyValueStorageItemsView_exports, {
   KeyValueStorageItemsView: () => KeyValueStorageItemsView
 });
 import "../../ui/components/buttons/buttons.js";
-import * as i18n47 from "../../core/i18n/i18n.js";
+import * as i18n21 from "../../core/i18n/i18n.js";
 import * as AIAssistance from "../../models/ai_assistance/ai_assistance.js";
-import * as Geometry3 from "../../ui/geometry/geometry.js";
+import * as Geometry2 from "../../ui/geometry/geometry.js";
 
 // gen/front_end/ui/legacy/components/data_grid/dataGridAiButton.css.js
 var dataGridAiButton_css_default = `/*
@@ -15108,17 +9852,17 @@ var dataGridAiButton_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./dataGridAiButton.css")} */`;
 
 // ../../front_end/panels/application/KeyValueStorageItemsView.ts
-import * as UI23 from "../../ui/legacy/legacy.js";
-import { Directives as LitDirectives, html as html18, nothing as nothing11, render as render18 } from "../../ui/lit/lit.js";
-import * as VisualLogging15 from "../../ui/visual_logging/visual_logging.js";
-import * as ApplicationComponents11 from "./components/components.js";
+import * as UI12 from "../../ui/legacy/legacy.js";
+import { Directives as LitDirectives, html as html9, nothing as nothing6, render as render9 } from "../../ui/lit/lit.js";
+import * as VisualLogging7 from "../../ui/visual_logging/visual_logging.js";
+import * as ApplicationComponents6 from "./components/components.js";
 var STORAGE_FLOATING_BUTTON_ACTION_ID = "ai-assistance.storage-floating-button";
-var { ARIAUtils: ARIAUtils7 } = UI23;
-var { EmptyWidget: EmptyWidget10 } = UI23.EmptyWidget;
-var { VBox, widget: widget11 } = UI23.Widget;
-var { Size: Size3 } = Geometry3;
-var { repeat: repeat3, ifDefined } = LitDirectives;
-var UIStrings24 = {
+var { ARIAUtils: ARIAUtils7 } = UI12;
+var { EmptyWidget: EmptyWidget6 } = UI12.EmptyWidget;
+var { VBox, widget: widget6 } = UI12.Widget;
+var { Size: Size2 } = Geometry2;
+var { repeat, ifDefined } = LitDirectives;
+var UIStrings11 = {
   /**
    * @description Empty state header in the storage items view of the Application panel when no value is selected.
    */
@@ -15141,10 +9885,10 @@ var UIStrings24 = {
    */
   value: "Value"
 };
-var str_24 = i18n47.i18n.registerUIStrings("panels/application/KeyValueStorageItemsView.ts", UIStrings24);
-var i18nString24 = i18n47.i18n.getLocalizedString.bind(void 0, str_24);
+var str_11 = i18n21.i18n.registerUIStrings("panels/application/KeyValueStorageItemsView.ts", UIStrings11);
+var i18nString11 = i18n21.i18n.getLocalizedString.bind(void 0, str_11);
 var MAX_VALUE_LENGTH = 4096;
-var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
+var KeyValueStorageItemsView = class extends UI12.Widget.VBox {
   #preview;
   #previewValue;
   #items = [];
@@ -15157,26 +9901,26 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
   #jslog;
   #classes;
   constructor(title, id, editable, view, metadataView, jslog, classes) {
-    metadataView ??= new ApplicationComponents11.StorageMetadataView.StorageMetadataView();
+    metadataView ??= new ApplicationComponents6.StorageMetadataView.StorageMetadataView();
     if (!view) {
       view = (input, output, target) => {
-        render18(
-          html18`
+        render9(
+          html9`
             <devtools-widget
-              ${widget11(StorageItemsToolbar, { metadataView })}
+              ${widget6(StorageItemsToolbar, { metadataView })}
               class=flex-none
               @Refresh=${input.onRefresh}
               @DeleteAll=${input.onDeleteAll}
               @ClearOriginSiteData=${input.onClearOriginSiteData}
               @DeleteSelected=${input.onDeleteSelected}
-              ${UI23.Widget.widgetRef(StorageItemsToolbar, (view2) => {
+              ${UI12.Widget.widgetRef(StorageItemsToolbar, (view2) => {
             output.toolbar = view2;
           })}
             ></devtools-widget>
             <devtools-split-view sidebar-position="second" name="${id}-split-view-state">
                <devtools-widget
                   slot="main"
-                  ${widget11(VBox, { minimumSize: new Size3(0, 50) })}>
+                  ${widget6(VBox, { minimumSize: new Size2(0, 50) })}>
                 <devtools-data-grid
                   .name=${`${id}-datagrid-with-preview`}
                   striped
@@ -15188,25 +9932,25 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
                   @deselect=${() => input.onSelect(null)}
                 >
                   <table>
-                    ${input.showAiButton ? html18`
+                    ${input.showAiButton ? html9`
                       <style>@scope to (devtools-widget > *) { ${dataGridAiButton_css_default} }</style>
-                    ` : nothing11}
+                    ` : nothing6}
                     <tr>
                       <th id="key" sortable ?editable=${input.editable}>
-                        ${i18nString24(UIStrings24.key)}
+                        ${i18nString11(UIStrings11.key)}
                       </th>
                       <th id="value" ?editable=${input.editable}>
-                        ${i18nString24(UIStrings24.value)}
+                        ${i18nString11(UIStrings11.value)}
                       </th>
                     </tr>
-                    ${repeat3(input.items, (item4) => item4.key, (item4) => html18`
+                    ${repeat(input.items, (item4) => item4.key, (item4) => html9`
                       <tr data-key=${item4.key} data-value=${item4.value}
                           @select=${() => input.onSelect(item4)}
                           @edit=${(e) => input.onEdit(item4.key, item4.value, e.detail.columnId, e.detail.valueBeforeEditing, e.detail.newText)}
                           @delete=${() => input.onDelete(item4.key)}
                           @contextmenu=${(e) => input.onContextMenu?.(item4, e.detail)}
-                          selected=${input.selectedKey === item4.key || nothing11}>
-                        <td>${input.showAiButton ? html18`
+                          selected=${input.selectedKey === item4.key || nothing6}>
+                        <td>${input.showAiButton ? html9`
                             <span class="ai-button-container">
                               <devtools-floating-button
                                 icon-name=${AIAssistance.AiUtils.getIconName()}
@@ -15214,7 +9958,7 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
                                 @click=${(e) => input.onAiButtonClick?.(item4, e)}
                               ></devtools-floating-button>
                             </span>
-                          ` : nothing11}${item4.key}</td>
+                          ` : nothing6}${item4.key}</td>
                         <td>${item4.value.substr(0, MAX_VALUE_LENGTH)}</td>
                       </tr>`)}
                       <tr placeholder></tr>
@@ -15223,8 +9967,8 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
               </devtools-widget>
               <devtools-widget
                   slot="sidebar"
-                  ${widget11(VBox, { minimumSize: new Size3(0, 50) })}
-                  jslog=${VisualLogging15.pane("preview").track({ resize: true })}>
+                  ${widget6(VBox, { minimumSize: new Size2(0, 50) })}
+                  jslog=${VisualLogging7.pane("preview").track({ resize: true })}>
                ${input.preview?.element}
               </devtools-widget>
             </devtools-split-view>`,
@@ -15241,7 +9985,7 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
     this.#classes = classes;
     this.#view = view;
     this.performUpdate();
-    this.#preview = new EmptyWidget10(i18nString24(UIStrings24.noPreviewSelected), i18nString24(UIStrings24.selectAValueToPreview));
+    this.#preview = new EmptyWidget6(i18nString11(UIStrings11.noPreviewSelected), i18nString11(UIStrings11.selectAValueToPreview));
     this.#previewValue = null;
     this.showPreview(null, null);
   }
@@ -15264,7 +10008,7 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
       jslog: this.#jslog,
       classes: this.#classes,
       showAiButton: this.isAiButtonEnabled(),
-      aiButtonTitle: this.isAiButtonEnabled() && UI23.ActionRegistry.ActionRegistry.instance().hasAction(STORAGE_FLOATING_BUTTON_ACTION_ID) ? UI23.ActionRegistry.ActionRegistry.instance().getAction(STORAGE_FLOATING_BUTTON_ACTION_ID).title() : void 0,
+      aiButtonTitle: this.isAiButtonEnabled() && UI12.ActionRegistry.ActionRegistry.instance().hasAction(STORAGE_FLOATING_BUTTON_ACTION_ID) ? UI12.ActionRegistry.ActionRegistry.instance().getAction(STORAGE_FLOATING_BUTTON_ACTION_ID).title() : void 0,
       onSelect: (item4) => {
         this.#toolbar?.setCanDeleteSelected(Boolean(item4));
         void this.#previewEntry(item4);
@@ -15370,7 +10114,7 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
     }
     this.performUpdate();
     this.#toolbar?.setCanDeleteSelected(Boolean(this.#selectedKey));
-    ARIAUtils7.LiveAnnouncer.alert(i18nString24(UIStrings24.numberEntries, { PH1: this.#items.length }));
+    ARIAUtils7.LiveAnnouncer.alert(i18nString11(UIStrings11.numberEntries, { PH1: this.#items.length }));
   }
   deleteSelectedItem() {
     if (!this.#selectedKey) {
@@ -15421,7 +10165,7 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
       this.#preview.detach();
     }
     if (!preview) {
-      preview = new EmptyWidget10(i18nString24(UIStrings24.noPreviewSelected), i18nString24(UIStrings24.selectAValueToPreview));
+      preview = new EmptyWidget6(i18nString11(UIStrings11.noPreviewSelected), i18nString11(UIStrings11.selectAValueToPreview));
     }
     this.#previewValue = value;
     this.#preview = preview;
@@ -15461,7 +10205,7 @@ var KeyValueStorageItemsView = class extends UI23.Widget.VBox {
 };
 
 // ../../front_end/panels/application/DOMStorageItemsView.ts
-var UIStrings25 = {
+var UIStrings12 = {
   /**
    * @description Accessible name for the DOM storage items datagrid in the Application panel.
    */
@@ -15473,20 +10217,16 @@ var UIStrings25 = {
   /**
    * @description Screen reader announcement when a DOM storage key-value item is deleted.
    */
-  domStorageItemDeleted: "The storage item was deleted",
-  /**
-   * @description Screen reader announcement when all site data for the current origin is cleared from the DOM storage view toolbar.
-   */
-  siteDataCleared: "Site data cleared"
+  domStorageItemDeleted: "The storage item was deleted"
 };
-var str_25 = i18n49.i18n.registerUIStrings("panels/application/DOMStorageItemsView.ts", UIStrings25);
-var i18nString25 = i18n49.i18n.getLocalizedString.bind(void 0, str_25);
+var str_12 = i18n23.i18n.registerUIStrings("panels/application/DOMStorageItemsView.ts", UIStrings12);
+var i18nString12 = i18n23.i18n.getLocalizedString.bind(void 0, str_12);
 var DOMStorageItemsView = class extends KeyValueStorageItemsView {
   #domStorage;
   #eventListeners;
   constructor(domStorage) {
     super(
-      i18nString25(UIStrings25.domStorageItems),
+      i18nString12(UIStrings12.domStorageItems),
       "dom-storage",
       true,
       /* view=*/
@@ -15508,9 +10248,9 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
   createPreview(key, value) {
     const protocol = this.#domStorage.isLocalStorage ? "localstorage" : "sessionstorage";
     const url = `${protocol}://${key}`;
-    const provider = TextUtils6.StaticContentProvider.StaticContentProvider.fromString(
+    const provider = TextUtils.StaticContentProvider.StaticContentProvider.fromString(
       url,
-      Common14.ResourceType.resourceTypes.XHR,
+      Common9.ResourceType.resourceTypes.XHR,
       value
     );
     return PanelsCommon.PreviewFactory.PreviewFactory.createPreview(
@@ -15519,32 +10259,32 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     );
   }
   setStorage(domStorage) {
-    Common14.EventTarget.removeEventListeners(this.#eventListeners);
+    Common9.EventTarget.removeEventListeners(this.#eventListeners);
     this.#domStorage = domStorage;
     const storageKind = domStorage.isLocalStorage ? "local-storage-data" : "session-storage-data";
-    this.jslog = `${VisualLogging16.pane().context(storageKind)}`;
+    this.jslog = `${VisualLogging8.pane().context(storageKind)}`;
     if (domStorage.storageKey) {
       this.toolbar?.setStorageKey(domStorage.storageKey);
     }
-    this.toolbar?.setCanClearOriginSiteData(Boolean(domStorage.storageKey));
+    this.toolbar?.setCanClearOriginSiteData(isClearableStorageKey(domStorage.storageKey));
     this.#eventListeners = [
       this.#domStorage.addEventListener(
-        SDK21.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEMS_CLEARED,
+        SDK11.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEMS_CLEARED,
         this.#domStorageItemsCleared,
         this
       ),
       this.#domStorage.addEventListener(
-        SDK21.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEM_REMOVED,
+        SDK11.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEM_REMOVED,
         this.#domStorageItemRemoved,
         this
       ),
       this.#domStorage.addEventListener(
-        SDK21.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEM_ADDED,
+        SDK11.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEM_ADDED,
         this.#domStorageItemAdded,
         this
       ),
       this.#domStorage.addEventListener(
-        SDK21.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEM_UPDATED,
+        SDK11.DOMStorageModel.DOMStorage.Events.DOM_STORAGE_ITEM_UPDATED,
         this.#domStorageItemUpdated,
         this
       )
@@ -15559,7 +10299,7 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
   }
   itemsCleared() {
     super.itemsCleared();
-    UI24.ARIAUtils.LiveAnnouncer.alert(i18nString25(UIStrings25.domStorageItemsCleared));
+    UI13.ARIAUtils.LiveAnnouncer.alert(i18nString12(UIStrings12.domStorageItemsCleared));
   }
   #domStorageItemRemoved(event) {
     if (this.isHidden()) {
@@ -15569,7 +10309,7 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
   }
   itemRemoved(key) {
     super.itemRemoved(key);
-    UI24.ARIAUtils.LiveAnnouncer.alert(i18nString25(UIStrings25.domStorageItemDeleted));
+    UI13.ARIAUtils.LiveAnnouncer.alert(i18nString12(UIStrings12.domStorageItemDeleted));
   }
   #domStorageItemAdded(event) {
     if (this.isHidden()) {
@@ -15600,13 +10340,13 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
     if (!storageKey) {
       return;
     }
-    const parsedKey = SDK21.StorageKeyManager.parseStorageKey(storageKey);
+    const parsedKey = SDK11.StorageKeyManager.parseStorageKey(storageKey);
     const origin = parsedKey.origin;
     const storageType = this.#domStorage.isLocalStorage ? "localStorage" : "sessionStorage";
-    const target = SDK21.TargetManager.TargetManager.instance().primaryPageTarget();
-    const mainPageOrigin = target?.inspectedURL() ? Common14.ParsedURL.ParsedURL.extractOrigin(target.inspectedURL()) : "";
+    const target = SDK11.TargetManager.TargetManager.instance().primaryPageTarget();
+    const mainPageOrigin = target?.inspectedURL() ? Common9.ParsedURL.ParsedURL.extractOrigin(target.inspectedURL()) : "";
     if (!mainPageOrigin) {
-      UI24.Context.Context.instance().setFlavor(AiAssistanceModel2.StorageItem.StorageItem, null);
+      UI13.Context.Context.instance().setFlavor(AiAssistanceModel2.StorageItem.StorageItem, null);
       return;
     }
     const storageItem = new AiAssistanceModel2.StorageItem.DOMStorageItem(
@@ -15616,7 +10356,7 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
       storageType,
       item4 ? item4.key : void 0
     );
-    UI24.Context.Context.instance().setFlavor(AiAssistanceModel2.StorageItem.StorageItem, storageItem);
+    UI13.Context.Context.instance().setFlavor(AiAssistanceModel2.StorageItem.StorageItem, storageItem);
   }
   deleteAllItems() {
     this.#domStorage.clear();
@@ -15624,29 +10364,29 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
   }
   clearOriginSiteData() {
     const storageKey = this.#domStorage.storageKey;
-    if (!storageKey) {
+    if (!storageKey || !isClearableStorageKey(storageKey)) {
       return;
     }
-    const target = SDK21.TargetManager.TargetManager.instance().targets().find(
-      (candidate) => candidate.model(SDK21.DOMStorageModel.DOMStorageModel)?.storageForId(this.#domStorage.id) === this.#domStorage
-    ) ?? SDK21.TargetManager.TargetManager.instance().primaryPageTarget();
+    const target = SDK11.TargetManager.TargetManager.instance().targets().find(
+      (candidate) => candidate.model(SDK11.DOMStorageModel.DOMStorageModel)?.storageForId(this.#domStorage.id) === this.#domStorage
+    ) ?? SDK11.TargetManager.TargetManager.instance().primaryPageTarget();
     if (!target) {
       return;
     }
-    const origin = SDK21.StorageKeyManager.parseStorageKey(storageKey).origin || null;
+    const origin = SDK11.StorageKeyManager.parseStorageKey(storageKey).origin || null;
     StorageView.clear(target, storageKey, origin, AllStorageTypes, false);
     super.itemsCleared();
-    UI24.ARIAUtils.LiveAnnouncer.alert(i18nString25(UIStrings25.siteDataCleared));
+    showOriginSiteDataClearedSnackbar(origin);
   }
   selectedItemChanged(item4) {
     this.#setAiStorageContext(item4);
   }
   isAiButtonEnabled() {
-    return UI24.ActionRegistry.ActionRegistry.instance().hasAction("ai-assistance.storage-floating-button");
+    return UI13.ActionRegistry.ActionRegistry.instance().hasAction("ai-assistance.storage-floating-button");
   }
   populateContextMenu(item4, contextMenu) {
     const openAiAssistanceId = "ai-assistance.application-panel-context";
-    const actionRegistry = UI24.ActionRegistry.ActionRegistry.instance();
+    const actionRegistry = UI13.ActionRegistry.ActionRegistry.instance();
     if (actionRegistry.hasAction(openAiAssistanceId)) {
       this.#setAiStorageContext(item4);
       contextMenu.footerSection().appendAction(openAiAssistanceId);
@@ -15655,7 +10395,7 @@ var DOMStorageItemsView = class extends KeyValueStorageItemsView {
   onAiButtonClick(item4, _event) {
     this.#setAiStorageContext(item4);
     const aiFloatingActionId = "ai-assistance.storage-floating-button";
-    const actionRegistry = UI24.ActionRegistry.ActionRegistry.instance();
+    const actionRegistry = UI13.ActionRegistry.ActionRegistry.instance();
     if (actionRegistry.hasAction(aiFloatingActionId)) {
       void actionRegistry.getAction(aiFloatingActionId).execute();
     }
@@ -15674,14 +10414,14 @@ __export(ExtensionStorageItemsView_exports, {
   ExtensionStorageItemsDispatcher: () => ExtensionStorageItemsDispatcher,
   ExtensionStorageItemsView: () => ExtensionStorageItemsView
 });
-import * as Common15 from "../../core/common/common.js";
-import * as i18n51 from "../../core/i18n/i18n.js";
-import * as TextUtils7 from "../../core/text_utils/text_utils.js";
+import * as Common10 from "../../core/common/common.js";
+import * as i18n25 from "../../core/i18n/i18n.js";
+import * as TextUtils2 from "../../core/text_utils/text_utils.js";
 import * as JSON5 from "../../third_party/json5/json5.js";
-import * as UI25 from "../../ui/legacy/legacy.js";
-import * as VisualLogging17 from "../../ui/visual_logging/visual_logging.js";
+import * as UI14 from "../../ui/legacy/legacy.js";
+import * as VisualLogging9 from "../../ui/visual_logging/visual_logging.js";
 import * as PanelsCommon2 from "../common/common.js";
-var UIStrings26 = {
+var UIStrings13 = {
   /**
    * @description Accessible name for the extension storage items datagrid in the Application panel.
    */
@@ -15691,8 +10431,8 @@ var UIStrings26 = {
    */
   extensionStorageItemsCleared: "Extension storage items cleared"
 };
-var str_26 = i18n51.i18n.registerUIStrings("panels/application/ExtensionStorageItemsView.ts", UIStrings26);
-var i18nString26 = i18n51.i18n.getLocalizedString.bind(void 0, str_26);
+var str_13 = i18n25.i18n.registerUIStrings("panels/application/ExtensionStorageItemsView.ts", UIStrings13);
+var i18nString13 = i18n25.i18n.getLocalizedString.bind(void 0, str_13);
 var ExtensionStorageItemsDispatcher;
 ((ExtensionStorageItemsDispatcher2) => {
   let Events5;
@@ -15706,15 +10446,15 @@ var ExtensionStorageItemsView = class extends KeyValueStorageItemsView {
   extensionStorageItemsDispatcher;
   constructor(extensionStorage, view) {
     super(
-      i18nString26(UIStrings26.extensionStorageItems),
+      i18nString13(UIStrings13.extensionStorageItems),
       "extension-storage",
       true,
       view,
       void 0,
-      `${VisualLogging17.pane().context("extension-storage-data")}`,
+      `${VisualLogging9.pane().context("extension-storage-data")}`,
       ["storage-view", "table"]
     );
-    this.extensionStorageItemsDispatcher = new Common15.ObjectWrapper.ObjectWrapper();
+    this.extensionStorageItemsDispatcher = new Common10.ObjectWrapper.ObjectWrapper();
     this.setStorage(extensionStorage);
   }
   get #isEditable() {
@@ -15744,9 +10484,9 @@ var ExtensionStorageItemsView = class extends KeyValueStorageItemsView {
   }
   createPreview(key, value) {
     const url = "extension-storage://" + this.#extensionStorage.extensionId + "/" + this.#extensionStorage.storageArea + "/preview/" + key;
-    const provider = TextUtils7.StaticContentProvider.StaticContentProvider.fromString(
+    const provider = TextUtils2.StaticContentProvider.StaticContentProvider.fromString(
       url,
-      Common15.ResourceType.resourceTypes.XHR,
+      Common10.ResourceType.resourceTypes.XHR,
       value
     );
     return PanelsCommon2.PreviewFactory.PreviewFactory.createPreview(
@@ -15764,7 +10504,7 @@ var ExtensionStorageItemsView = class extends KeyValueStorageItemsView {
       return;
     }
     this.itemsCleared();
-    UI25.ARIAUtils.LiveAnnouncer.alert(i18nString26(UIStrings26.extensionStorageItemsCleared));
+    UI14.ARIAUtils.LiveAnnouncer.alert(i18nString13(UIStrings13.extensionStorageItemsCleared));
   }
   deleteSelectedItem() {
     if (!this.#isEditable) {
@@ -15876,7 +10616,7 @@ var resourcesPanel_css_default = `/*
 
 // ../../front_end/panels/application/ResourcesPanel.ts
 var resourcesPanelInstance;
-var ResourcesPanel = class _ResourcesPanel extends UI26.Panel.PanelWithSidebar {
+var ResourcesPanel = class _ResourcesPanel extends UI15.Panel.PanelWithSidebar {
   resourcesLastSelectedItemSetting;
   visibleView;
   pendingViewPromise;
@@ -15893,11 +10633,11 @@ var ResourcesPanel = class _ResourcesPanel extends UI26.Panel.PanelWithSidebar {
     super("resources");
     this.mode = mode;
     this.registerRequiredCSS(resourcesPanel_css_default);
-    this.resourcesLastSelectedItemSetting = Common16.Settings.Settings.instance().createSetting("resources-last-selected-element-path", []);
+    this.resourcesLastSelectedItemSetting = Common11.Settings.Settings.instance().createSetting("resources-last-selected-element-path", []);
     this.visibleView = null;
     this.pendingViewPromise = null;
     this.categoryView = null;
-    const mainContainer = new UI26.Widget.VBox();
+    const mainContainer = new UI15.Widget.VBox();
     mainContainer.setMinimumSize(100, 0);
     this.storageViews = mainContainer.element.createChild("div", "vbox flex-auto");
     this.storageViewToolbar = mainContainer.element.createChild("devtools-toolbar", "resources-toolbar");
@@ -15918,15 +10658,15 @@ var ResourcesPanel = class _ResourcesPanel extends UI26.Panel.PanelWithSidebar {
   }
   static shouldCloseOnReset(view) {
     const viewClassesToClose = [
-      SourceFrame3.ResourceSourceFrame.ResourceSourceFrame,
-      SourceFrame3.ImageView.ImageView,
-      SourceFrame3.FontView.FontView,
+      SourceFrame2.ResourceSourceFrame.ResourceSourceFrame,
+      SourceFrame2.ImageView.ImageView,
+      SourceFrame2.FontView.FontView,
       StorageItemsToolbar
     ];
     return viewClassesToClose.some((type) => view instanceof type);
   }
   static async showAndGetSidebar() {
-    await UI26.ViewManager.ViewManager.instance().showView("resources");
+    await UI15.ViewManager.ViewManager.instance().showView("resources");
     return _ResourcesPanel.instance().sidebar;
   }
   focus() {
@@ -15957,12 +10697,12 @@ var ResourcesPanel = class _ResourcesPanel extends UI26.Panel.PanelWithSidebar {
     this.visibleView = view;
     this.storageViewToolbar.removeToolbarItems();
     this.storageViewToolbar.classList.toggle("hidden", true);
-    if (view instanceof UI26.View.SimpleView) {
+    if (view instanceof UI15.View.SimpleView) {
       void view.toolbarItems().then((items) => {
-        if (items === nothing12) {
+        if (items === nothing7) {
           this.storageViewToolbar.classList.toggle("hidden", true);
         } else {
-          render19(items, this.storageViewToolbar);
+          render10(items, this.storageViewToolbar);
           this.storageViewToolbar.classList.toggle("hidden", false);
         }
       });
@@ -15979,7 +10719,7 @@ var ResourcesPanel = class _ResourcesPanel extends UI26.Panel.PanelWithSidebar {
   }
   showCategoryView(categoryName, categoryHeadline, categoryDescription, categoryLink) {
     if (!this.categoryView) {
-      this.categoryView = new UI26.EmptyWidget.EmptyWidget(categoryHeadline, categoryDescription);
+      this.categoryView = new UI15.EmptyWidget.EmptyWidget(categoryHeadline, categoryDescription);
       this.categoryView.element.classList.add("storage-view");
     } else {
       this.categoryView.header = categoryHeadline;
@@ -15987,7 +10727,7 @@ var ResourcesPanel = class _ResourcesPanel extends UI26.Panel.PanelWithSidebar {
     }
     this.categoryView.element.setAttribute(
       "jslog",
-      `${VisualLogging18.pane().context(Platform9.StringUtilities.toKebabCase(categoryName))}`
+      `${VisualLogging10.pane().context(Platform5.StringUtilities.toKebabCase(categoryName))}`
     );
     this.categoryView.link = categoryLink;
     this.showView(this.categoryView);
@@ -16015,7 +10755,7 @@ var ResourcesPanel = class _ResourcesPanel extends UI26.Panel.PanelWithSidebar {
     this.showView(this.extensionStorageView);
   }
   showCookies(cookieFrameTarget, cookieDomain) {
-    const model = cookieFrameTarget.model(SDK22.CookieModel.CookieModel);
+    const model = cookieFrameTarget.model(SDK12.CookieModel.CookieModel);
     if (!model) {
       return;
     }
@@ -16027,7 +10767,7 @@ var ResourcesPanel = class _ResourcesPanel extends UI26.Panel.PanelWithSidebar {
     this.showView(this.cookieView);
   }
   clearCookies(target, cookieDomain) {
-    const model = target.model(SDK22.CookieModel.CookieModel);
+    const model = target.model(SDK12.CookieModel.CookieModel);
     if (!model) {
       return;
     }
@@ -16184,9 +10924,9 @@ devtools-report-section:has(.quota-override-error:empty) {
 /*# sourceURL=${import.meta.resolve("./storageView.css")} */`;
 
 // ../../front_end/panels/application/StorageView.ts
-var { classMap: classMap3, ifDefined: ifDefined2, live: live2, ref: ref2 } = Directives8;
-var { bindToSetting: bindToSetting2 } = UI27.UIUtils;
-var UIStrings27 = {
+var { classMap: classMap3, ifDefined: ifDefined2, live, ref: ref2 } = Directives4;
+var { bindToSetting } = UI16.UIUtils;
+var UIStrings14 = {
   /**
    * @description Text in the storage view that expresses the amount of used and available storage quota.
    * @example {1.5 MB} PH1
@@ -16327,39 +11067,39 @@ var storagePieColors = /* @__PURE__ */ new Map([
   [Storage.StorageType.Service_workers, "rgb(255, 167, 36)"]
   // orange
 ]);
-var str_27 = i18n53.i18n.registerUIStrings("panels/application/StorageView.ts", UIStrings27);
-var i18nString27 = i18n53.i18n.getLocalizedString.bind(void 0, str_27);
-var DEFAULT_VIEW14 = (input, output, target) => {
+var str_14 = i18n27.i18n.registerUIStrings("panels/application/StorageView.ts", UIStrings14);
+var i18nString14 = i18n27.i18n.getLocalizedString.bind(void 0, str_14);
+var DEFAULT_VIEW8 = (input, output, target) => {
   function renderSettingCheckbox(title, settingName, className) {
     const setting = input.settings.get(settingName);
     if (!setting) {
       throw new Error(`Missing setting for storage type: ${settingName}`);
     }
-    return html19`<devtools-checkbox class=${className} title=${title} ${bindToSetting2(setting)}>${title}</devtools-checkbox>`;
+    return html10`<devtools-checkbox class=${className} title=${title} ${bindToSetting(setting)}>${title}</devtools-checkbox>`;
   }
   function renderClearSiteData() {
-    return html19`
-      <div class="report-section" jslog=${VisualLogging19.section("clear-storage")}>
+    return html10`
+      <div class="report-section" jslog=${VisualLogging11.section("clear-storage")}>
         <devtools-report-section-header role="heading" aria-level="2">
-          ${i18nString27(UIStrings27.clearSiteData)}
+          ${i18nString14(UIStrings14.clearSiteData)}
         </devtools-report-section-header>
         <devtools-report-section>
-          <div class="clear-site-data-checkboxes-row" role="group" aria-label=${i18nString27(UIStrings27.clearSiteData)}>
+          <div class="clear-site-data-checkboxes-row" role="group" aria-label=${i18nString14(UIStrings14.clearSiteData)}>
             <div class="clear-site-data-checkbox-column">
-              ${renderSettingCheckbox(i18nString27(UIStrings27.cacheStorage), Storage.StorageType.Cache_storage, "cache-storage-checkbox")}
-              ${renderSettingCheckbox(i18nString27(UIStrings27.fileSystem), Storage.StorageType.File_systems, "file-systems-checkbox")}
-              ${renderSettingCheckbox(i18nString27(UIStrings27.indexDB), Storage.StorageType.Indexeddb, "indexeddb-checkbox")}
-              ${renderSettingCheckbox(i18nString27(UIStrings27.localAndSessionStorage), Storage.StorageType.Local_storage, "local-and-session-storage-checkbox")}
+              ${renderSettingCheckbox(i18nString14(UIStrings14.cacheStorage), Storage.StorageType.Cache_storage, "cache-storage-checkbox")}
+              ${renderSettingCheckbox(i18nString14(UIStrings14.fileSystem), Storage.StorageType.File_systems, "file-systems-checkbox")}
+              ${renderSettingCheckbox(i18nString14(UIStrings14.indexDB), Storage.StorageType.Indexeddb, "indexeddb-checkbox")}
+              ${renderSettingCheckbox(i18nString14(UIStrings14.localAndSessionStorage), Storage.StorageType.Local_storage, "local-and-session-storage-checkbox")}
             </div>
             <div class="clear-site-data-checkbox-column">
-              ${renderSettingCheckbox(i18nString27(UIStrings27.unregisterServiceWorker), Storage.StorageType.Service_workers, "unregister-service-worker-checkbox")}
-              ${renderSettingCheckbox(i18nString27(UIStrings27.cookies), Storage.StorageType.Cookies, "cookies-checkbox cookies-row")}
+              ${renderSettingCheckbox(i18nString14(UIStrings14.unregisterServiceWorker), Storage.StorageType.Service_workers, "unregister-service-worker-checkbox")}
+              ${renderSettingCheckbox(i18nString14(UIStrings14.cookies), Storage.StorageType.Cookies, "cookies-checkbox cookies-row")}
               <div class="include-third-party-cookies-row">
                 <devtools-checkbox class="third-party-cookies-checkbox"
-                    title=${i18nString27(UIStrings27.thirdPartyCookies)}
+                    title=${i18nString14(UIStrings14.thirdPartyCookies)}
                     ?disabled=${input.includeThirdPartyCookiesDisabled}
-                    ${bindToSetting2(input.includeThirdPartyCookiesSetting)}>
-                  ${i18nString27(UIStrings27.thirdPartyCookies)}
+                    ${bindToSetting(input.includeThirdPartyCookiesSetting)}>
+                  ${i18nString14(UIStrings14.thirdPartyCookies)}
                 </devtools-checkbox>
               </div>
             </div>
@@ -16367,14 +11107,14 @@ var DEFAULT_VIEW14 = (input, output, target) => {
         </devtools-report-section>
         <devtools-report-section class="clear-selected-button-row">
           <devtools-button id="storage-view-clear-button"
-              .variant=${Buttons11.Button.Variant.OUTLINED}
+              .variant=${Buttons5.Button.Variant.OUTLINED}
               .disabled=${input.clearing}
               .jslogContext=${"storage.clear-site-data"}
               @click=${input.onClear}
               ${ref2((e) => {
       output.focusClearButton = e instanceof HTMLElement ? () => e.focus() : void 0;
     })}
-              >${input.clearing ? i18nString27(UIStrings27.clearing) : i18nString27(UIStrings27.clearSelected)}</devtools-button>
+              >${input.clearing ? i18nString14(UIStrings14.clearing) : i18nString14(UIStrings14.clearSelected)}</devtools-button>
         </devtools-report-section>
       </div>`;
   }
@@ -16382,30 +11122,30 @@ var DEFAULT_VIEW14 = (input, output, target) => {
     if (input.quotaUsage === null || input.quotaQuota === null) {
       return void 0;
     }
-    return i18nString27(
-      UIStrings27.storageQuotaUsedWithBytes,
+    return i18nString14(
+      UIStrings14.storageQuotaUsedWithBytes,
       { PH1: input.quotaUsage.toLocaleString(), PH2: input.quotaQuota.toLocaleString() }
     );
   }
   function renderQuotaRow() {
     if (input.quotaUsage === null || input.quotaQuota === null) {
-      return nothing13;
+      return nothing8;
     }
-    const quotaAsString = i18n53.ByteUtilities.bytesToString(input.quotaQuota);
-    const usageAsString = i18n53.ByteUtilities.bytesToString(input.quotaUsage);
-    const formattedQuotaAsString = i18nString27(UIStrings27.storageWithCustomMarker, { PH1: quotaAsString });
-    const quota = input.quotaOverrideActive ? html19`<b>${formattedQuotaAsString}</b>` : quotaAsString;
-    return html19`
-      ${uiI18n.getFormatLocalizedStringTemplate(str_27, UIStrings27.storageQuotaUsed, { PH1: usageAsString, PH2: quota })}
-      ${!input.quotaOverrideActive && input.quotaQuota < 125829120 ? html19`
+    const quotaAsString = i18n27.ByteUtilities.bytesToString(input.quotaQuota);
+    const usageAsString = i18n27.ByteUtilities.bytesToString(input.quotaUsage);
+    const formattedQuotaAsString = i18nString14(UIStrings14.storageWithCustomMarker, { PH1: quotaAsString });
+    const quota = input.quotaOverrideActive ? html10`<b>${formattedQuotaAsString}</b>` : quotaAsString;
+    return html10`
+      ${uiI18n.getFormatLocalizedStringTemplate(str_14, UIStrings14.storageQuotaUsed, { PH1: usageAsString, PH2: quota })}
+      ${!input.quotaOverrideActive && input.quotaQuota < 125829120 ? html10`
         <devtools-icon name="info" class="small" style="color: var(--icon-info)"
-            title=${i18nString27(UIStrings27.storageQuotaIsLimitedIn)}></devtools-icon>` : nothing13}`;
+            title=${i18nString14(UIStrings14.storageQuotaIsLimitedIn)}></devtools-icon>` : nothing8}`;
   }
   function renderUsage() {
     const pieChartData = {
-      chartName: i18nString27(UIStrings27.storageUsage),
+      chartName: i18nString14(UIStrings14.storageUsage),
       size: 110,
-      formatter: i18n53.ByteUtilities.bytesToString,
+      formatter: i18n27.ByteUtilities.bytesToString,
       showLegend: true,
       total: input.quotaUsage ?? 0,
       slices: input.pieChartSlices
@@ -16423,55 +11163,55 @@ var DEFAULT_VIEW14 = (input, output, target) => {
       input.onApplyQuotaOverride(event.target.value);
       event.consume(true);
     };
-    return html19`
-      <div class="report-section" jslog=${VisualLogging19.section("usage")}>
+    return html10`
+      <div class="report-section" jslog=${VisualLogging11.section("usage")}>
         <devtools-report-section-header role="heading" aria-level="2">
-          ${i18nString27(UIStrings27.usage)}
+          ${i18nString14(UIStrings14.usage)}
         </devtools-report-section-header>
-        <devtools-report-section class="quota-usage-row" jslog=${VisualLogging19.item("storage-usage")}
+        <devtools-report-section class="quota-usage-row" jslog=${VisualLogging11.item("storage-usage")}
             title=${ifDefined2(quotaTooltip())}>${renderQuotaRow()}</devtools-report-section>
         <devtools-report-section>
           <devtools-link href="https://developer.chrome.com/docs/devtools/progressive-web-apps#opaque-responses"
-              jslogcontext="learn-more">${i18nString27(UIStrings27.learnMore)}</devtools-link>
+              jslogcontext="learn-more">${i18nString14(UIStrings14.learnMore)}</devtools-link>
         </devtools-report-section>
-        <devtools-report-section class="usage-breakdown-row" jslog=${VisualLogging19.item("usage-breakdown")}>
+        <devtools-report-section class="usage-breakdown-row" jslog=${VisualLogging11.item("usage-breakdown")}>
           <devtools-perf-piechart .data=${pieChartData}></devtools-perf-piechart>
         </devtools-report-section>
         <devtools-report-section class="quota-override-row">
-          <devtools-checkbox .checked=${live2(input.quotaOverrideEnabled)}
-              title=${i18nString27(UIStrings27.simulateCustomStorage)}
+          <devtools-checkbox .checked=${live(input.quotaOverrideEnabled)}
+              title=${i18nString14(UIStrings14.simulateCustomStorage)}
               @change=${input.onToggleQuotaOverride}
-              jslog=${VisualLogging19.toggle("simulate-custom-quota").track({ change: true })}>
-            ${i18nString27(UIStrings27.simulateCustomStorage)}
+              jslog=${VisualLogging11.toggle("simulate-custom-quota").track({ change: true })}>
+            ${i18nString14(UIStrings14.simulateCustomStorage)}
           </devtools-checkbox>
         </devtools-report-section>
         <devtools-report-section class=${classMap3({ hidden: !input.quotaOverrideEnabled })}>
           <input class="quota-override-notification-editor"
-              aria-label=${i18nString27(UIStrings27.simulateCustomStorage)}
-              placeholder=${i18nString27(UIStrings27.pleaseEnterANumber)}
-              .value=${live2(input.quotaOverrideValue)}
+              aria-label=${i18nString14(UIStrings14.simulateCustomStorage)}
+              placeholder=${i18nString14(UIStrings14.pleaseEnterANumber)}
+              .value=${live(input.quotaOverrideValue)}
               @input=${onEditorInput}
               @keyup=${onEditorKeyUp}
               @focusout=${onEditorFocusOut}
               ${ref2((e) => {
       output.focusQuotaOverrideEditor = e instanceof HTMLElement ? () => e.focus() : void 0;
     })}
-              jslog=${VisualLogging19.textField("quota-override").track({ change: true })}>
-          <label>${i18nString27(UIStrings27.mb)}</label>
+              jslog=${VisualLogging11.textField("quota-override").track({ change: true })}>
+          <label>${i18nString14(UIStrings14.mb)}</label>
         </devtools-report-section>
         <devtools-report-section><div class="quota-override-error">${input.quotaOverrideError}</div></devtools-report-section>
       </div>`;
   }
-  render20(html19`
+  render11(html10`
     <style>${storageView_css_default}</style>
-    <devtools-report class="clear-storage-header" .data=${{ reportTitle: i18nString27(UIStrings27.storageTitle) }}>
-      ${input.subtitle ? html19`<div class="report-subtitle" slot="toolbar">${input.subtitle}</div>` : nothing13}
+    <devtools-report class="clear-storage-header" .data=${{ reportTitle: i18nString14(UIStrings14.storageTitle) }}>
+      ${input.subtitle ? html10`<div class="report-subtitle" slot="toolbar">${input.subtitle}</div>` : nothing8}
       ${renderClearSiteData()}
       <devtools-report-divider></devtools-report-divider>
       ${renderUsage()}
-    </devtools-report>`, target, { container: { attributes: { jslog: `${VisualLogging19.pane("clear-storage")}` } } });
+    </devtools-report>`, target, { container: { attributes: { jslog: `${VisualLogging11.pane("clear-storage")}` } } });
 };
-var StorageView = class _StorageView extends UI27.Widget.VBox {
+var StorageView = class _StorageView extends UI16.Widget.VBox {
   #view;
   #viewOutput = {};
   #pieColors;
@@ -16491,14 +11231,14 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
   #quotaOverrideError = "";
   #clearing = false;
   #clearTimerId;
-  #throttler = new Common17.Throttler.Throttler(1e3);
+  #throttler = new Common12.Throttler.Throttler(1e3);
   #boundOnCookiesSettingChanged = (event) => {
     this.#onCookiesSettingChanged(event.data);
   };
   #boundOnIncludeThirdPartyCookiesSettingChanged = (event) => {
     this.#onIncludeThirdPartyCookiesSettingChanged(event.data);
   };
-  constructor(element, view = DEFAULT_VIEW14) {
+  constructor(element, view = DEFAULT_VIEW8) {
     super(element, { useShadowDom: true });
     this.#view = view;
     this.#pieColors = storagePieColors;
@@ -16506,16 +11246,16 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
     for (const type of AllStorageTypes) {
       this.#settings.set(
         type,
-        Common17.Settings.Settings.instance().createSetting(
-          "clear-storage-" + Platform10.StringUtilities.toKebabCase(type),
+        Common12.Settings.Settings.instance().createSetting(
+          "clear-storage-" + Platform6.StringUtilities.toKebabCase(type),
           true
         )
       );
     }
-    this.#includeThirdPartyCookiesSetting = Common17.Settings.Settings.instance().createSetting("clear-storage-include-third-party-cookies", false);
+    this.#includeThirdPartyCookiesSetting = Common12.Settings.Settings.instance().createSetting("clear-storage-include-third-party-cookies", false);
     const cookiesSetting = this.#settings.get(Storage.StorageType.Cookies);
     this.#onCookiesSettingChanged(Boolean(cookiesSetting?.get()));
-    SDK23.TargetManager.TargetManager.instance().observeTargets(this);
+    SDK13.TargetManager.TargetManager.instance().observeTargets(this);
   }
   #onCookiesSettingChanged(cookiesEnabled) {
     if (!cookiesEnabled && this.#includeThirdPartyCookiesSetting.get()) {
@@ -16533,24 +11273,24 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
     this.requestUpdate();
   }
   targetAdded(target) {
-    if (target !== SDK23.TargetManager.TargetManager.instance().primaryPageTarget()) {
+    if (target !== SDK13.TargetManager.TargetManager.instance().primaryPageTarget()) {
       return;
     }
     this.#target = target;
-    const securityOriginManager = target.model(SDK23.SecurityOriginManager.SecurityOriginManager);
+    const securityOriginManager = target.model(SDK13.SecurityOriginManager.SecurityOriginManager);
     this.#updateOrigin(
       securityOriginManager.mainSecurityOrigin(),
       securityOriginManager.unreachableMainSecurityOrigin()
     );
     securityOriginManager.addEventListener(
-      SDK23.SecurityOriginManager.Events.MainSecurityOriginChanged,
+      SDK13.SecurityOriginManager.Events.MainSecurityOriginChanged,
       this.#originChanged,
       this
     );
-    const storageKeyManager = target.model(SDK23.StorageKeyManager.StorageKeyManager);
+    const storageKeyManager = target.model(SDK13.StorageKeyManager.StorageKeyManager);
     this.#updateStorageKey(storageKeyManager.mainStorageKey());
     storageKeyManager.addEventListener(
-      SDK23.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED,
+      SDK13.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED,
       this.#storageKeyChanged,
       this
     );
@@ -16559,15 +11299,15 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
     if (this.#target !== target) {
       return;
     }
-    const securityOriginManager = target.model(SDK23.SecurityOriginManager.SecurityOriginManager);
+    const securityOriginManager = target.model(SDK13.SecurityOriginManager.SecurityOriginManager);
     securityOriginManager.removeEventListener(
-      SDK23.SecurityOriginManager.Events.MainSecurityOriginChanged,
+      SDK13.SecurityOriginManager.Events.MainSecurityOriginChanged,
       this.#originChanged,
       this
     );
-    const storageKeyManager = target.model(SDK23.StorageKeyManager.StorageKeyManager);
+    const storageKeyManager = target.model(SDK13.StorageKeyManager.StorageKeyManager);
     storageKeyManager.removeEventListener(
-      SDK23.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED,
+      SDK13.StorageKeyManager.Events.MAIN_STORAGE_KEY_CHANGED,
       this.#storageKeyChanged,
       this
     );
@@ -16601,7 +11341,7 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
     const oldOrigin = this.#securityOrigin;
     if (unreachableMainOrigin) {
       this.#securityOrigin = unreachableMainOrigin;
-      this.#subtitle = i18nString27(UIStrings27.sFailedToLoad, { PH1: unreachableMainOrigin });
+      this.#subtitle = i18nString14(UIStrings14.sFailedToLoad, { PH1: unreachableMainOrigin });
     } else {
       this.#securityOrigin = mainOrigin;
       this.#subtitle = mainOrigin;
@@ -16630,7 +11370,7 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
   async #applyQuotaOverrideFromInputField(editorString) {
     this.#quotaOverrideFieldValue = editorString;
     if (!this.#target || !this.#securityOrigin) {
-      this.#quotaOverrideError = i18nString27(UIStrings27.internalError);
+      this.#quotaOverrideError = i18nString14(UIStrings14.internalError);
       this.requestUpdate();
       return;
     }
@@ -16643,18 +11383,18 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
     }
     const quota = parseFloat(editorString);
     if (!Number.isFinite(quota)) {
-      this.#quotaOverrideError = i18nString27(UIStrings27.pleaseEnterANumber);
+      this.#quotaOverrideError = i18nString14(UIStrings14.pleaseEnterANumber);
       this.requestUpdate();
       return;
     }
     if (quota < 0) {
-      this.#quotaOverrideError = i18nString27(UIStrings27.numberMustBeNonNegative);
+      this.#quotaOverrideError = i18nString14(UIStrings14.numberMustBeNonNegative);
       this.requestUpdate();
       return;
     }
     const cutoff = 9e12;
     if (quota >= cutoff) {
-      this.#quotaOverrideError = i18nString27(UIStrings27.numberMustBeSmaller, { PH1: cutoff.toLocaleString() });
+      this.#quotaOverrideError = i18nString14(UIStrings14.numberMustBeSmaller, { PH1: cutoff.toLocaleString() });
       this.requestUpdate();
       return;
     }
@@ -16720,7 +11460,7 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
         this.#viewOutput.focusClearButton?.();
       }
     }, 500);
-    UI27.ARIAUtils.LiveAnnouncer.alert(i18nString27(UIStrings27.SiteDataCleared));
+    UI16.ARIAUtils.LiveAnnouncer.alert(i18nString14(UIStrings14.SiteDataCleared));
   }
   static clear(target, storageKey, originForCookies, selectedStorageTypes, includeThirdPartyCookies) {
     console.assert(Boolean(storageKey));
@@ -16733,13 +11473,13 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
     const set = new Set(selectedStorageTypes);
     const hasAll = set.has(Storage.StorageType.All);
     if (set.has(Storage.StorageType.Local_storage) || hasAll) {
-      const storageModel = target.model(SDK23.DOMStorageModel.DOMStorageModel);
+      const storageModel = target.model(SDK13.DOMStorageModel.DOMStorageModel);
       if (storageModel) {
         storageModel.clearForStorageKey(storageKey);
       }
     }
     if (set.has(Storage.StorageType.Indexeddb) || hasAll) {
-      for (const target2 of SDK23.TargetManager.TargetManager.instance().targets()) {
+      for (const target2 of SDK13.TargetManager.TargetManager.instance().targets()) {
         const indexedDBModel = target2.model(IndexedDBModel);
         if (indexedDBModel) {
           indexedDBModel.clearForStorageKey(storageKey);
@@ -16750,14 +11490,14 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
       void target.storageAgent().invoke_clearDataForOrigin(
         { origin: originForCookies, storageTypes: Storage.StorageType.Cookies }
       );
-      const cookieModel = target.model(SDK23.CookieModel.CookieModel);
+      const cookieModel = target.model(SDK13.CookieModel.CookieModel);
       if (cookieModel) {
         void cookieModel.clear(void 0, includeThirdPartyCookies ? void 0 : originForCookies);
       }
     }
     if (set.has(Storage.StorageType.Cache_storage) || hasAll) {
-      const target2 = SDK23.TargetManager.TargetManager.instance().primaryPageTarget();
-      const model = target2?.model(SDK23.ServiceWorkerCacheModel.ServiceWorkerCacheModel);
+      const target2 = SDK13.TargetManager.TargetManager.instance().primaryPageTarget();
+      const model = target2?.model(SDK13.ServiceWorkerCacheModel.ServiceWorkerCacheModel);
       if (model) {
         model.clearForStorageKey(storageKey);
       }
@@ -16859,15 +11599,15 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
   static getStorageTypeName(type) {
     switch (type) {
       case Storage.StorageType.File_systems:
-        return i18nString27(UIStrings27.fileSystem);
+        return i18nString14(UIStrings14.fileSystem);
       case Storage.StorageType.Indexeddb:
-        return i18nString27(UIStrings27.indexDB);
+        return i18nString14(UIStrings14.indexDB);
       case Storage.StorageType.Cache_storage:
-        return i18nString27(UIStrings27.cacheStorage);
+        return i18nString14(UIStrings14.cacheStorage);
       case Storage.StorageType.Service_workers:
-        return i18nString27(UIStrings27.serviceWorkers);
+        return i18nString14(UIStrings14.serviceWorkers);
       default:
-        return i18nString27(UIStrings27.other);
+        return i18nString14(UIStrings14.other);
     }
   }
   /**
@@ -16878,17 +11618,17 @@ var StorageView = class _StorageView extends UI27.Widget.VBox {
   static getStorageTypeNameForWidget(type) {
     switch (type) {
       case "session_storage":
-        return i18nString27(UIStrings27.sessionStorage);
+        return i18nString14(UIStrings14.sessionStorage);
       case "local_storage":
-        return i18nString27(UIStrings27.localStorage);
+        return i18nString14(UIStrings14.localStorage);
       case "cookies":
-        return i18nString27(UIStrings27.cookies);
+        return i18nString14(UIStrings14.cookies);
       case "indexeddb":
-        return i18nString27(UIStrings27.indexDB);
+        return i18nString14(UIStrings14.indexDB);
       case "cache_storage":
-        return i18nString27(UIStrings27.cacheStorage);
+        return i18nString14(UIStrings14.cacheStorage);
       case "service_workers":
-        return i18nString27(UIStrings27.serviceWorkers);
+        return i18nString14(UIStrings14.serviceWorkers);
       default:
         return _StorageView.getStorageTypeName(type);
     }
@@ -16913,11 +11653,11 @@ var ActionDelegate2 = class {
     return false;
   }
   #handleClear(includeThirdPartyCookies) {
-    const target = SDK23.TargetManager.TargetManager.instance().primaryPageTarget();
+    const target = SDK13.TargetManager.TargetManager.instance().primaryPageTarget();
     if (!target) {
       return false;
     }
-    const resourceTreeModel = target.model(SDK23.ResourceTreeModel.ResourceTreeModel);
+    const resourceTreeModel = target.model(SDK13.ResourceTreeModel.ResourceTreeModel);
     if (!resourceTreeModel) {
       return false;
     }
@@ -16939,6 +11679,5413 @@ var StorageRevealer = class {
   async reveal(_revealable) {
     const sidebar = await ResourcesPanel.showAndGetSidebar();
     sidebar.showStorage();
+  }
+};
+
+// ../../front_end/panels/application/IndexedDBViews.ts
+var UIStrings15 = {
+  /**
+   * @description Label for database version in the IndexedDB view of the Application panel.
+   */
+  version: "Version",
+  /**
+   * @description Label for the number of object stores in the IndexedDB view of the Application panel.
+   */
+  objectStores: "Object stores",
+  /**
+   * @description Button text to delete a database in the IndexedDB view of the Application panel.
+   */
+  deleteDatabase: "Delete database",
+  /**
+   * @description Button text to refresh a database in the IndexedDB view of the Application panel.
+   */
+  refreshDatabase: "Refresh database",
+  /**
+   * @description Title of the confirmation dialog when deleting an IndexedDB database in the Application panel.
+   * @example {my-database} PH1
+   */
+  confirmDeleteDatabase: 'Delete "{PH1}" database?',
+  /**
+   * @description Message in the confirmation dialog when deleting an IndexedDB database in the Application panel.
+   */
+  databaseWillBeRemoved: "The selected database and contained data will be removed",
+  /**
+   * @description Title of the confirmation dialog when clearing an object store in the IndexedDB view of the Application panel.
+   * @example {table1} PH1
+   */
+  confirmClearObjectStore: 'Clear "{PH1}" object store?',
+  /**
+   * @description Message in the confirmation dialog when clearing an object store in the IndexedDB view of the Application panel.
+   */
+  objectStoreWillBeCleared: "The data contained in the selected object store will be removed",
+  /**
+   * @description Title of the IndexedDB tab in the Application panel.
+   */
+  idb: "IDB",
+  /**
+   * @description Tooltip text for the refresh button in the IndexedDB view of the Application panel.
+   */
+  refresh: "Refresh",
+  /**
+   * @description Tooltip text for the delete selected button in the IndexedDB view of the Application panel.
+   */
+  deleteSelected: "Delete selected",
+  /**
+   * @description Tooltip text for the clear object store button in the IndexedDB view of the Application panel.
+   */
+  clearObjectStore: "Clear object store",
+  /**
+   * @description Status text in the IndexedDB view of the Application panel indicating data may be stale.
+   */
+  dataMayBeStale: "Data may be stale",
+  /**
+   * @description Tooltip text in the IndexedDB view of the Application panel explaining that entries may have been modified.
+   */
+  someEntriesMayHaveBeenModified: "Some entries may have been modified",
+  /**
+   * @description Column header in the IndexedDB datagrid for the entry key.
+   */
+  keyString: "Key",
+  /**
+   * @description Column header in the IndexedDB datagrid for the entry primary key.
+   */
+  primaryKey: "Primary key",
+  /**
+   * @description Column header in the IndexedDB datagrid for the entry value.
+   */
+  valueString: "Value",
+  /**
+   * @description Accessible name for the IndexedDB datagrid in the Application panel.
+   */
+  indexedDb: "IndexedDB",
+  /**
+   * @description Label prefix for key path in the IndexedDB view of the Application panel.
+   */
+  keyPath: "Key path: ",
+  /**
+   * @description Tooltip text for the previous page button in the IndexedDB view of the Application panel.
+   */
+  showPreviousPage: "Show previous page",
+  /**
+   * @description Tooltip text for the next page button in the IndexedDB view of the Application panel.
+   */
+  showNextPage: "Show next page",
+  /**
+   * @description Placeholder text in the key filter input of the IndexedDB view in the Application panel.
+   */
+  filterByKey: "Filter by key (show keys greater or equal to)",
+  /**
+   * @description Context menu item to expand an object recursively in IndexedDB tables.
+   */
+  expandRecursively: "Expand recursively",
+  /**
+   * @description Context menu item to collapse an object in IndexedDB tables.
+   */
+  collapse: "Collapse",
+  /**
+   * @description Status text in the IndexedDB view of the Application panel showing the total number of entries.
+   * @example {2} PH1
+   */
+  totalEntriesS: "Total entries: {PH1}",
+  /**
+   * @description Status text in the IndexedDB view of the Application panel showing the key generator value.
+   * @example {2} PH1
+   */
+  keyGeneratorValueS: "Key generator value: {PH1}"
+};
+var str_15 = i18n29.i18n.registerUIStrings("panels/application/IndexedDBViews.ts", UIStrings15);
+var i18nString15 = i18n29.i18n.getLocalizedString.bind(void 0, str_15);
+var { repeat: repeat2 } = Directives5;
+var { widget: widget7 } = UI17.Widget;
+var IDB_DATABASE_VIEW_DEFAULT_VIEW = (input, _output, target) => {
+  render12(html11`
+    <style>${ApplicationComponents7.StorageMetadataView.storageMetadataViewStyle}</style>
+    <devtools-report .data=${{ reportTitle: input.database?.databaseId.name ?? "" }}>
+      ${input.database ? html11`
+        ${ApplicationComponents7.StorageMetadataView.renderStorageMetadataReportContent(
+    input.storageKey,
+    input.storageBucket,
+    /* showOnlyBucket= */
+    true
+  )}
+        <devtools-report-key>${i18nString15(UIStrings15.version)}</devtools-report-key>
+        <devtools-report-value>${input.database.version.toString()}</devtools-report-value>
+        <devtools-report-key>${i18nString15(UIStrings15.objectStores)}</devtools-report-key>
+        <devtools-report-value>${input.database.objectStores.size.toString()}</devtools-report-value>
+        <devtools-report-divider></devtools-report-divider>
+        <devtools-report-section>
+          <devtools-button
+              aria-label=${i18nString15(UIStrings15.deleteDatabase)}
+              .variant=${Buttons6.Button.Variant.OUTLINED}
+              @click=${input.onDeleteDatabase}
+              jslog=${VisualLogging12.action("delete-database").track({
+    click: true
+  })}>
+            ${i18nString15(UIStrings15.deleteDatabase)}
+          </devtools-button>&nbsp;
+          <devtools-button
+              aria-label=${i18nString15(UIStrings15.refreshDatabase)}
+              .variant=${Buttons6.Button.Variant.OUTLINED}
+              @click=${input.onRefreshDatabase}
+              jslog=${VisualLogging12.action("refresh-database").track({
+    click: true
+  })}>
+            ${i18nString15(UIStrings15.refreshDatabase)}
+          </devtools-button>
+        </devtools-report-section>
+      ` : nothing9}
+    </devtools-report>
+  `, target, { container: { attributes: { jslog: `${VisualLogging12.pane("indexeddb-data")}` } } });
+};
+var IDBDatabaseView = class extends UI17.Widget.VBox {
+  #model;
+  #database = null;
+  #storageKey = null;
+  #storageBucket = null;
+  #view;
+  constructor(model, database, element, view = IDB_DATABASE_VIEW_DEFAULT_VIEW) {
+    super(element, { useShadowDom: true });
+    this.#view = view;
+    this.#model = model;
+    if (database) {
+      this.update(database);
+    }
+  }
+  wasShown() {
+    super.wasShown();
+    this.requestUpdate();
+  }
+  get shadowRoot() {
+    return this.element.shadowRoot;
+  }
+  performUpdate() {
+    this.#view(
+      {
+        database: this.#database,
+        storageKey: this.#storageKey,
+        storageBucket: this.#storageBucket,
+        onDeleteDatabase: () => {
+          void this.#deleteDatabase();
+        },
+        onRefreshDatabase: () => {
+          this.#refreshDatabaseButtonClicked();
+        }
+      },
+      void 0,
+      this.contentElement
+    );
+  }
+  #refreshDatabaseButtonClicked() {
+    if (!this.#database) {
+      return;
+    }
+    this.#model.refreshDatabase(this.#database.databaseId);
+  }
+  update(database) {
+    this.#database = database;
+    const bucketInfo = this.#model.target().model(SDK14.StorageBucketsModel.StorageBucketsModel)?.getBucketByName(database.databaseId.storageBucket.storageKey, database.databaseId.storageBucket.name) ?? null;
+    this.#storageBucket = bucketInfo;
+    const storageKey = bucketInfo ? bucketInfo.bucket.storageKey : database.databaseId.storageBucket.storageKey;
+    this.#storageKey = SDK14.StorageKeyManager.parseStorageKey(storageKey);
+    this.requestUpdate();
+  }
+  async #deleteDatabase() {
+    if (!this.#database) {
+      return;
+    }
+    const ok = await UI17.UIUtils.ConfirmDialog.show(
+      i18nString15(UIStrings15.databaseWillBeRemoved),
+      i18nString15(UIStrings15.confirmDeleteDatabase, { PH1: this.#database.databaseId.name }),
+      this,
+      { jslogContext: "delete-database-confirmation" }
+    );
+    if (ok) {
+      void this.#model.deleteDatabase(this.#database.databaseId);
+    }
+  }
+};
+var renderKeyPathString = (keyPathString) => {
+  return html11`"<span class="source-code indexed-db-key-path">${keyPathString}</span>"`;
+};
+var renderKeyColumnHeader = (prefix, keyPath) => {
+  if (keyPath === void 0 || keyPath === null || keyPath === "") {
+    return html11`${prefix}`;
+  }
+  return html11`
+    ${prefix} (${i18nString15(UIStrings15.keyPath)}${Array.isArray(keyPath) ? html11`[${keyPath.map((path, i) => html11`${i > 0 ? ", " : ""}${renderKeyPathString(path)}`)}]` : renderKeyPathString(keyPath)})`;
+};
+var populateContextMenu = (e) => {
+  const row = e.currentTarget;
+  const widgetElement = row.querySelector(".value-column devtools-widget");
+  const widget13 = widgetElement ? UI17.Widget.Widget.get(widgetElement) : null;
+  if (widget13?.objectTree) {
+    const contextMenu = e.detail;
+    contextMenu.revealSection().appendItem(i18nString15(UIStrings15.expandRecursively), () => {
+      void widget13.expandRecursively();
+    }, { jslogContext: "expand-recursively" });
+    contextMenu.revealSection().appendItem(i18nString15(UIStrings15.collapse), () => {
+      widget13.expanded = false;
+    }, { jslogContext: "collapse" });
+  }
+};
+var renderDataGrid = (input) => {
+  const keyPath = input.isIndex && input.index ? input.index.keyPath : input.objectStore.keyPath;
+  return html11`<devtools-data-grid row-height="auto" striped deletable style="flex: auto;" name=${i18nString15(UIStrings15.indexedDb)} .template=${html11`
+    <style>${indexedDBViewsGrid_css_default}</style>
+    <table>
+      <tr>
+        <th id="number" fixed width="50px">#</th>
+        <th id="key" weight="2">${renderKeyColumnHeader(i18nString15(UIStrings15.keyString), keyPath)}</th>
+        ${input.isIndex ? html11`<th id="primary-key" weight="2">${renderKeyColumnHeader(i18nString15(UIStrings15.primaryKey), input.objectStore.keyPath)}</th>` : nothing9}
+        <th id="value" weight="8">${i18nString15(UIStrings15.valueString)}</th>
+      </tr>
+      ${repeat2(input.entries, (entry) => entry, (entry, index) => {
+    return html11`
+          <tr ?selected=${index + input.skipCount === input.selectedRowNumber}
+              class="data-grid-data-row"
+              @select=${() => input.onRowSelected(index + input.skipCount)}
+              @delete=${() => input.deleteEntry(entry)}
+              @contextmenu=${populateContextMenu}>
+            <td>${index + input.skipCount}</td>
+            <td>${widget7(ObjectPropertiesSectionWidget, { value: entry.key })}</td>
+            ${input.isIndex ? html11`<td>${widget7(ObjectPropertiesSectionWidget, { value: entry.primaryKey })}</td>` : nothing9}
+            <td class="value-column">${widget7(ObjectPropertiesSectionWidget, { value: entry.value })}</td>
+          </tr>`;
+  })}
+    </table>`}>
+  </devtools-data-grid>`;
+};
+var renderToolbar = (input) => {
+  return html11`
+    <devtools-toolbar class="data-view-toolbar" jslog=${VisualLogging12.toolbar()}>
+      <devtools-button
+        class="toolbar-button"
+        .iconName=${"refresh"}
+        .title=${i18nString15(UIStrings15.refresh)}
+        jslog=${VisualLogging12.action("refresh").track({ click: true })}
+        @click=${input.refreshButtonClicked}
+        .variant=${Buttons6.Button.Variant.TOOLBAR}
+      ></devtools-button>
+      <devtools-button
+        class="toolbar-button"
+        .iconName=${"clear"}
+        .title=${i18nString15(UIStrings15.clearObjectStore)}
+        jslog=${VisualLogging12.action("clear-all").track({ click: true })}
+        @click=${input.clearButtonClicked}
+        .disabled=${input.isIndex || !input.clearButtonEnabled}
+        .variant=${Buttons6.Button.Variant.TOOLBAR}>
+      </devtools-button>
+      ${input.canClearOriginSiteData ? renderClearOptionsButton({
+    open: Boolean(input.clearOptionsMenuOpen),
+    onClick: (event) => {
+      showClearOptionsMenu(event, {
+        primaryActionTitle: i18nString15(UIStrings15.clearObjectStore),
+        primaryActionEnabled: !input.isIndex && input.clearButtonEnabled,
+        primaryActionJslogContext: "clear-all",
+        onPrimaryAction: () => {
+          void input.clearButtonClicked();
+        },
+        onClearOriginSiteData: () => {
+          input.onClearOriginSiteData?.();
+        },
+        onOpen: input.onClearOptionsMenuOpen,
+        onClosed: input.onClearOptionsMenuClosed
+      });
+    }
+  }) : nothing9}
+      <devtools-button
+        class="toolbar-button"
+        .iconName=${"bin"}
+        .title=${i18nString15(UIStrings15.deleteSelected)}
+        jslog=${VisualLogging12.action("delete-selected").track({ click: true })}
+        @click=${input.deleteButtonClicked}
+        .disabled=${input.selectedRowNumber < 0 || input.entries.length === 0}
+        .variant=${Buttons6.Button.Variant.TOOLBAR}>
+      </devtools-button>
+
+      <div class="toolbar-divider"></div>
+
+      <devtools-button
+        class="toolbar-button"
+        .iconName=${"triangle-left"}
+        .title=${i18nString15(UIStrings15.showPreviousPage)}
+        .disabled=${input.skipCount <= 0}
+        @click=${input.pageBackButtonClicked}
+        .variant=${Buttons6.Button.Variant.TOOLBAR}>
+      </devtools-button>
+      <devtools-button
+        class="toolbar-button"
+        .iconName=${"triangle-right"}
+        .title=${i18nString15(UIStrings15.showNextPage)}
+        .disabled=${!input.hasMore}
+        @click=${input.pageForwardButtonClicked}
+        .variant=${Buttons6.Button.Variant.TOOLBAR}>
+      </devtools-button>
+
+      <devtools-toolbar-input
+        type="filter"
+        placeholder=${i18nString15(UIStrings15.filterByKey)}
+        class="key-filter-input"
+        .value=${input.keyFilter}
+        @change=${(e) => {
+    input.onKeyFilterChange(e.detail);
+  }}>
+      </devtools-toolbar-input>
+
+      ${input.needsRefreshVisible ? html11`
+        <div class="toolbar-divider"></div>
+        <div class="toolbar-item stale-data-warning" title=${i18nString15(
+    UIStrings15.someEntriesMayHaveBeenModified
+  )}>
+          <devtools-icon name="warning" class="warning-icon"></devtools-icon>
+          <span>${i18nString15(UIStrings15.dataMayBeStale)}</span>
+        </div>
+      ` : nothing9}
+    </devtools-toolbar>`;
+};
+var renderSummaryBar = (input) => {
+  const metadata = input.metadata;
+  if (!metadata) {
+    return nothing9;
+  }
+  return html11`
+    <div class="object-store-summary-bar">
+      <span>${i18nString15(UIStrings15.totalEntriesS, { PH1: String(metadata.entriesCount) })}</span>
+      ${input.objectStore.autoIncrement ? html11`
+        <span class="separator">\u2758</span>
+        <span>${i18nString15(UIStrings15.keyGeneratorValueS, { PH1: String(metadata.keyGeneratorValue) })}</span>` : nothing9}
+    </div>`;
+};
+var IDB_DATA_VIEW_DEFAULT_VIEW = (input, _output, target) => {
+  render12(html11`
+    <style>${indexedDBViews_css_default}</style>
+    ${renderToolbar(input)}
+    <div class="data-grid-container">
+      ${renderDataGrid(input)}
+    </div>
+    ${renderSummaryBar(input)}
+  `, target, {
+    container: {
+      classes: ["indexed-db-data-view", "storage-view"],
+      attributes: { jslog: `${VisualLogging12.pane("indexed-db-data-view")}` }
+    }
+  });
+};
+var IDBDataView = class extends UI17.View.SimpleView {
+  #model;
+  #databaseId;
+  #isIndex;
+  #refreshObjectStoreCallback;
+  #clearingObjectStore;
+  #pageSize;
+  #skipCount;
+  // Used in Web Tests
+  entries;
+  #hasMore = false;
+  #selectedRowNumber = -1;
+  #needsRefreshVisible = false;
+  #clearButtonEnabled = true;
+  #clearOptionsMenuOpen = false;
+  #metadata = null;
+  #keyFilter = "";
+  #objectStore;
+  #index;
+  #lastPageSize;
+  #lastSkipCount;
+  #lastKey;
+  #view;
+  constructor(model, databaseId, objectStore, index, refreshObjectStoreCallback, view = IDB_DATA_VIEW_DEFAULT_VIEW) {
+    super({
+      title: i18nString15(UIStrings15.idb),
+      viewId: "idb"
+    });
+    this.#view = view;
+    this.#model = model;
+    this.#databaseId = databaseId;
+    this.#isIndex = Boolean(index);
+    this.#refreshObjectStoreCallback = refreshObjectStoreCallback;
+    this.#clearingObjectStore = false;
+    this.#pageSize = 50;
+    this.#skipCount = 0;
+    this.entries = [];
+    this.update(objectStore, index);
+  }
+  #pageBackButtonClicked() {
+    this.#skipCount = Math.max(0, this.#skipCount - this.#pageSize);
+    this.#updateData(false);
+  }
+  #pageForwardButtonClicked() {
+    this.#skipCount = this.#skipCount + this.#pageSize;
+    this.#updateData(false);
+  }
+  refreshData() {
+    this.#updateData(true);
+  }
+  update(objectStore = null, index = null) {
+    if (!objectStore) {
+      return;
+    }
+    this.#objectStore = objectStore;
+    this.#index = index;
+    this.#selectedRowNumber = -1;
+    this.#skipCount = 0;
+    this.#updateData(true);
+    this.performUpdate();
+  }
+  #parseKey(keyString) {
+    let result;
+    try {
+      result = JSON.parse(keyString);
+    } catch {
+      result = keyString;
+    }
+    return result;
+  }
+  #updateData(force) {
+    const key = this.#parseKey(this.#keyFilter);
+    const pageSize = this.#pageSize;
+    let skipCount = this.#skipCount;
+    const selected = this.#selectedRowNumber !== -1 ? this.#selectedRowNumber : 0;
+    this.#selectedRowNumber = Math.max(selected, this.#skipCount);
+    if (!force && this.#lastKey === key && this.#lastPageSize === pageSize && this.#lastSkipCount === skipCount) {
+      return;
+    }
+    if (this.#lastKey !== key || this.#lastPageSize !== pageSize) {
+      skipCount = 0;
+      this.#skipCount = 0;
+    }
+    this.#lastKey = key;
+    this.#lastPageSize = pageSize;
+    this.#lastSkipCount = skipCount;
+    function callback(entries, hasMore) {
+      this.entries = entries;
+      this.#hasMore = hasMore;
+      this.#needsRefreshVisible = false;
+      if (this.entries.length === 0) {
+        this.#selectedRowNumber = -1;
+      } else {
+        this.#selectedRowNumber = Math.min(this.#selectedRowNumber, this.#skipCount + this.entries.length - 1);
+        if (this.#selectedRowNumber < this.#skipCount) {
+          this.#selectedRowNumber = -1;
+        }
+      }
+      this.performUpdate();
+      this.updatedDataForTests();
+    }
+    const idbKeyRange = key ? window.IDBKeyRange.lowerBound(key) : null;
+    if (this.#isIndex && this.#index) {
+      this.#model.loadIndexData(
+        this.#databaseId,
+        this.#objectStore.name,
+        this.#index.name,
+        idbKeyRange,
+        skipCount,
+        pageSize,
+        callback.bind(this)
+      );
+    } else {
+      this.#model.loadObjectStoreData(
+        this.#databaseId,
+        this.#objectStore.name,
+        idbKeyRange,
+        skipCount,
+        pageSize,
+        callback.bind(this)
+      );
+    }
+    void this.#model.getMetadata(this.#databaseId, this.#objectStore).then((metadata) => {
+      this.#metadata = metadata;
+      this.performUpdate();
+    });
+  }
+  updatedDataForTests() {
+  }
+  #refreshButtonClicked() {
+    this.#updateData(true);
+  }
+  async #clearButtonClicked() {
+    const ok = await UI17.UIUtils.ConfirmDialog.show(
+      i18nString15(UIStrings15.objectStoreWillBeCleared),
+      i18nString15(UIStrings15.confirmClearObjectStore, { PH1: this.#objectStore.name }),
+      this,
+      { jslogContext: "clear-object-store-confirmation" }
+    );
+    if (ok) {
+      this.#clearButtonEnabled = false;
+      this.performUpdate();
+      this.#clearingObjectStore = true;
+      await this.#model.clearObjectStore(this.#databaseId, this.#objectStore.name);
+      this.#clearingObjectStore = false;
+      this.#clearButtonEnabled = true;
+      this.performUpdate();
+      this.#updateData(true);
+    }
+  }
+  markNeedsRefresh() {
+    if (this.#clearingObjectStore) {
+      return;
+    }
+    this.#needsRefreshVisible = true;
+    this.performUpdate();
+  }
+  async #resolveArrayKey(key) {
+    const { properties } = await key.getOwnProperties(
+      false
+      /* generatePreview */
+    );
+    if (!properties) {
+      return [];
+    }
+    const result = [];
+    const propertyPromises = properties.filter((property) => !isNaN(Number(property.name))).map(async (property) => {
+      const value = property.value;
+      if (!value) {
+        return;
+      }
+      let propertyValue;
+      if (value.subtype === "array") {
+        propertyValue = await this.#resolveArrayKey(value);
+      } else {
+        propertyValue = value.value;
+      }
+      result[Number(property.name)] = propertyValue;
+    });
+    await Promise.all(propertyPromises);
+    return result;
+  }
+  async #deleteButtonClicked() {
+    if (this.#selectedRowNumber < 0) {
+      return;
+    }
+    const entry = this.entries[this.#selectedRowNumber - this.#skipCount];
+    if (entry) {
+      await this.#deleteEntry(entry);
+    }
+  }
+  async #deleteEntry(entry) {
+    const key = this.#isIndex ? entry.primaryKey : entry.key;
+    const keyValue = key.subtype === "array" ? await this.#resolveArrayKey(key) : key.value;
+    await this.#model.deleteEntries(this.#databaseId, this.#objectStore.name, window.IDBKeyRange.only(keyValue));
+    this.#refreshObjectStoreCallback();
+  }
+  clear() {
+    this.entries = [];
+    this.#selectedRowNumber = -1;
+    this.performUpdate();
+  }
+  #onRowSelected(rowNumber) {
+    this.#selectedRowNumber = rowNumber;
+    this.performUpdate();
+  }
+  #clearOriginSiteData() {
+    const storageKey = this.#databaseId.storageBucket.storageKey;
+    if (!isClearableStorageKey(storageKey)) {
+      return;
+    }
+    const origin = SDK14.StorageKeyManager.parseStorageKey(storageKey).origin || null;
+    StorageView.clear(this.#model.target(), storageKey, origin, AllStorageTypes, false);
+    this.clear();
+    showOriginSiteDataClearedSnackbar(origin);
+  }
+  performUpdate() {
+    this.#view(
+      {
+        isIndex: this.#isIndex,
+        index: this.#index,
+        objectStore: this.#objectStore,
+        entries: this.entries,
+        skipCount: this.#skipCount,
+        selectedRowNumber: this.#selectedRowNumber,
+        clearButtonEnabled: this.#clearButtonEnabled,
+        canClearOriginSiteData: isClearableStorageKey(this.#databaseId.storageBucket.storageKey),
+        clearOptionsMenuOpen: this.#clearOptionsMenuOpen,
+        hasMore: this.#hasMore,
+        keyFilter: this.#keyFilter,
+        needsRefreshVisible: this.#needsRefreshVisible,
+        metadata: this.#metadata,
+        refreshButtonClicked: this.#refreshButtonClicked.bind(this),
+        clearButtonClicked: this.#clearButtonClicked.bind(this),
+        onClearOriginSiteData: this.#clearOriginSiteData.bind(this),
+        onClearOptionsMenuOpen: () => {
+          if (this.#clearOptionsMenuOpen) {
+            return;
+          }
+          this.#clearOptionsMenuOpen = true;
+          this.requestUpdate();
+        },
+        onClearOptionsMenuClosed: () => {
+          if (!this.#clearOptionsMenuOpen) {
+            return;
+          }
+          this.#clearOptionsMenuOpen = false;
+          this.requestUpdate();
+        },
+        deleteButtonClicked: this.#deleteButtonClicked.bind(this),
+        pageBackButtonClicked: this.#pageBackButtonClicked.bind(this),
+        pageForwardButtonClicked: this.#pageForwardButtonClicked.bind(this),
+        onKeyFilterChange: (value) => {
+          this.#keyFilter = value;
+          this.#updateData(false);
+        },
+        onRowSelected: this.#onRowSelected.bind(this),
+        deleteEntry: this.#deleteEntry.bind(this)
+      },
+      void 0,
+      this.element
+    );
+  }
+};
+var OBJECT_PROPERTIES_SECTION_WIDGET_DEFAULT_VIEW = (input, output, target) => {
+  if (!input.objectTree) {
+    render12(nothing9, target);
+    return;
+  }
+  render12(
+    ObjectUI.ObjectPropertiesSection.defaultObjectPresentation(
+      input.objectTree,
+      void 0,
+      true,
+      true
+      /* readOnly */
+    ),
+    target
+  );
+};
+var ObjectPropertiesSectionWidget = class extends UI17.Widget.Widget {
+  #objectTree = null;
+  #view;
+  constructor(element, view = OBJECT_PROPERTIES_SECTION_WIDGET_DEFAULT_VIEW) {
+    super(element);
+    this.#view = view;
+  }
+  set value(value) {
+    if (value) {
+      this.#objectTree = new ObjectUI.ObjectPropertiesSection.ObjectTree(value, {
+        readOnly: true,
+        propertiesMode: ObjectUI.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED
+      });
+    } else {
+      this.#objectTree = null;
+    }
+    this.requestUpdate();
+  }
+  get objectTree() {
+    return this.#objectTree;
+  }
+  get expanded() {
+    return this.#objectTree?.expanded ?? false;
+  }
+  set expanded(expanded) {
+    if (this.#objectTree) {
+      this.#objectTree.expanded = expanded;
+      this.requestUpdate();
+    }
+  }
+  async expandRecursively() {
+    if (this.#objectTree) {
+      await this.#objectTree.expandRecursively(ObjectUI.ObjectPropertiesSection.EXPANDABLE_MAX_DEPTH);
+      this.requestUpdate();
+    }
+  }
+  performUpdate() {
+    this.#view({ objectTree: this.#objectTree }, void 0, this.contentElement);
+  }
+};
+
+// ../../front_end/panels/application/OpenedWindowDetailsView.ts
+var OpenedWindowDetailsView_exports = {};
+__export(OpenedWindowDetailsView_exports, {
+  DEFAULT_OPENED_WINDOW_VIEW: () => DEFAULT_OPENED_WINDOW_VIEW,
+  DEFAULT_WORKER_VIEW: () => DEFAULT_WORKER_VIEW,
+  OpenedWindowDetailsView: () => OpenedWindowDetailsView,
+  WorkerDetailsView: () => WorkerDetailsView
+});
+import "../../ui/components/report_view/report_view.js";
+import "../../ui/kit/kit.js";
+import * as Common13 from "../../core/common/common.js";
+import * as i18n31 from "../../core/i18n/i18n.js";
+import * as SDK15 from "../../core/sdk/sdk.js";
+import * as UI18 from "../../ui/legacy/legacy.js";
+import { html as html12, nothing as nothing10, render as render13 } from "../../ui/lit/lit.js";
+
+// gen/front_end/panels/application/openedWindowDetailsView.css.js
+var openedWindowDetailsView_css_default = `/*
+ * Copyright 2020 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+:host {
+  overflow: auto;
+}
+
+.inline-name {
+  color: var(--sys-color-state-disabled);
+  padding-left: 2ex;
+  user-select: none;
+  white-space: pre-line;
+}
+
+.inline-name::after {
+  content: ":\\A0";
+}
+
+.inline-comment {
+  color: var(--sys-color-token-subtle);
+  padding-left: 1ex;
+  white-space: pre-line;
+}
+
+.inline-comment::before {
+  content: "(";
+}
+
+.inline-comment::after {
+  content: ")";
+}
+
+.icon-link.devtools-link {
+  background-color: var(--sys-color-primary);
+  vertical-align: sub;
+}
+
+.frame-details-report-container {
+  min-width: 550px;
+}
+
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*# sourceURL=${import.meta.resolve("./openedWindowDetailsView.css")} */`;
+
+// ../../front_end/panels/application/OpenedWindowDetailsView.ts
+var UIStrings16 = {
+  /**
+   * @description Text indicating that the opened window has access to its opener.
+   */
+  yes: "Yes",
+  /**
+   * @description Text indicating that the opened window does not have access to its opener.
+   */
+  no: "No",
+  /**
+   * @description Tooltip for the button to reveal the opener frame DOM node in the Elements panel.
+   */
+  clickToOpenInElementsPanel: "Click to open in Elements panel",
+  /**
+   * @description Section header for document details in the opened window details view and worker details view.
+   */
+  document: "Document",
+  /**
+   * @description Field label for the URL in the opened window details view and worker details view.
+   */
+  url: "URL",
+  /**
+   * @description Section header for security information in the opened window details view.
+   */
+  security: "Security",
+  /**
+   * @description Field label for the link to the opener frame in the opened window details view.
+   */
+  openerFrame: "Opener frame",
+  /**
+   * @description Field label indicating whether the opened window has access to its opener in the opened window details view.
+   */
+  accessToOpener: "Access to opener",
+  /**
+   * @description Tooltip explaining whether the opened window has access to its opener in the opened window details view.
+   */
+  showsWhetherTheOpenedWindowIs: "Shows whether the opened window is able to access its opener and vice versa",
+  /**
+   * @description Fallback title for an opened window without a title in the opened window details view.
+   */
+  windowWithoutTitle: "Window without title",
+  /**
+   * @description Suffix for the title of an opened window that has been closed in the opened window details view.
+   */
+  closed: "closed",
+  /**
+   * @description Fallback title for a worker in the worker details view.
+   */
+  worker: "worker",
+  /**
+   * @description Field label for the worker type in the worker details view.
+   */
+  type: "Type",
+  /**
+   * @description Section header for security and isolation in the worker details view.
+   */
+  securityIsolation: "Security & isolation",
+  /**
+   * @description Field label for the Cross-Origin Embedder Policy in the worker details view.
+   */
+  crossoriginEmbedderPolicy: "Cross-Origin Embedder Policy",
+  /**
+   * @description Value for dedicated Web Worker type in the worker details view.
+   */
+  webWorker: "Web Worker",
+  /**
+   * @description Value for an unknown worker type in the worker details view.
+   */
+  unknown: "Unknown",
+  /**
+   * @description Prefix for the reporting endpoint in the security & isolation section of the worker details view.
+   */
+  reportingTo: "reporting to"
+};
+var str_16 = i18n31.i18n.registerUIStrings("panels/application/OpenedWindowDetailsView.ts", UIStrings16);
+var i18nString16 = i18n31.i18n.getLocalizedString.bind(void 0, str_16);
+var booleanToYesNo = (b) => b ? i18nString16(UIStrings16.yes) : i18nString16(UIStrings16.no);
+function linkifyIcon(iconType, title, eventHandler, label) {
+  return html12`
+    <button class="devtools-link link-style text-button" title=${title}
+        @click=${(event) => {
+    event.consume(true);
+    void eventHandler();
+  }}>${label ?? nothing10}<devtools-icon class="icon-link devtools-link" name=${iconType}></devtools-icon>
+    </button>`;
+}
+async function maybeCreateLinkToElementsPanel(opener) {
+  let openerFrame = null;
+  if (opener instanceof SDK15.ResourceTreeModel.ResourceTreeFrame) {
+    openerFrame = opener;
+  } else if (opener) {
+    openerFrame = SDK15.FrameManager.FrameManager.instance().getFrame(opener);
+  }
+  if (!openerFrame) {
+    return null;
+  }
+  const linkTargetDOMNode = await openerFrame.getOwnerDOMNodeOrDocument();
+  if (!linkTargetDOMNode) {
+    return null;
+  }
+  const label = html12`<span>${`<${linkTargetDOMNode.nodeName().toLocaleLowerCase()}>`}</span>`;
+  const linkElement = linkifyIcon(
+    "code-circle",
+    i18nString16(UIStrings16.clickToOpenInElementsPanel),
+    () => Common13.Revealer.reveal(linkTargetDOMNode),
+    label
+  );
+  return html12`
+    <span
+        @mouseenter=${() => {
+    if (openerFrame) {
+      void openerFrame.highlight();
+    }
+  }}
+        @mouseleave=${() => {
+    SDK15.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK15.TargetManager.TargetManager.instance());
+  }}>${linkElement}</span>`;
+}
+var DEFAULT_OPENED_WINDOW_VIEW = (input, _output, target) => {
+  render13(html12`
+    <style>${openedWindowDetailsView_css_default}</style>
+    <devtools-report class="frame-details-report-container" .data=${{ reportTitle: input.title }}>
+      <devtools-report-section-header>${i18nString16(UIStrings16.document)}</devtools-report-section-header>
+      <devtools-report-key>${i18nString16(UIStrings16.url)}</devtools-report-key>
+      <devtools-report-value>
+        <div class="text-ellipsis" title=${input.url}>${input.url}</div>
+      </devtools-report-value>
+      <devtools-report-divider></devtools-report-divider>
+      <devtools-report-section-header>${i18nString16(UIStrings16.security)}</devtools-report-section-header>
+      ${input.openerElement ? html12`
+        <devtools-report-key>${i18nString16(UIStrings16.openerFrame)}</devtools-report-key>
+        <devtools-report-value>${input.openerElement}</devtools-report-value>
+      ` : nothing10}
+      <devtools-report-key>${i18nString16(UIStrings16.accessToOpener)}</devtools-report-key>
+      <devtools-report-value title=${i18nString16(UIStrings16.showsWhetherTheOpenedWindowIs)}>
+        ${booleanToYesNo(input.canAccessOpener)}
+      </devtools-report-value>
+      <devtools-report-divider></devtools-report-divider>
+    </devtools-report>
+  `, target);
+};
+var OpenedWindowDetailsView = class extends UI18.Widget.VBox {
+  #targetInfo;
+  #isWindowClosed;
+  #view;
+  constructor(targetInfo, isWindowClosed, view = DEFAULT_OPENED_WINDOW_VIEW) {
+    super(void 0, { useShadowDom: true });
+    this.#targetInfo = targetInfo;
+    this.#isWindowClosed = isWindowClosed;
+    this.#view = view;
+  }
+  wasShown() {
+    super.wasShown();
+    this.requestUpdate();
+  }
+  async performUpdate(signal) {
+    const openerElement = await this.#maybeDisplayOpenerFrame();
+    if (signal?.aborted) {
+      return;
+    }
+    this.#view(
+      {
+        title: this.buildTitle(),
+        url: this.#targetInfo.url,
+        openerElement,
+        canAccessOpener: this.#targetInfo.canAccessOpener
+      },
+      void 0,
+      this.contentElement
+    );
+  }
+  async #maybeDisplayOpenerFrame() {
+    return await maybeCreateLinkToElementsPanel(this.#targetInfo.openerFrameId);
+  }
+  buildTitle() {
+    let title = this.#targetInfo.title || i18nString16(UIStrings16.windowWithoutTitle);
+    if (this.#isWindowClosed) {
+      title += ` (${i18nString16(UIStrings16.closed)})`;
+    }
+    return title;
+  }
+  setIsWindowClosed(isWindowClosed) {
+    this.#isWindowClosed = isWindowClosed;
+    this.requestUpdate();
+  }
+  setTargetInfo(targetInfo) {
+    this.#targetInfo = targetInfo;
+    this.requestUpdate();
+  }
+};
+function renderCrossOriginPolicy(info) {
+  if (!info) {
+    return nothing10;
+  }
+  const isEnabled = (value2) => value2 !== Network.CrossOriginEmbedderPolicyValue.None;
+  const enabled = isEnabled(info.value);
+  const value = enabled ? info.value : info.reportOnlyValue;
+  const endpoint = enabled ? info.reportingEndpoint : info.reportOnlyReportingEndpoint;
+  return html12`${value}${!enabled && isEnabled(info.reportOnlyValue) ? html12`<span class="inline-comment">report-only</span>` : nothing10}${endpoint ? html12`<span class="inline-name">${i18nString16(UIStrings16.reportingTo)}</span><span>${endpoint}</span>` : nothing10}`;
+}
+var DEFAULT_WORKER_VIEW = (input, _output, target) => {
+  render13(html12`
+    <style>${openedWindowDetailsView_css_default}</style>
+    <devtools-report class="frame-details-report-container" .data=${{ reportTitle: input.title }}>
+      <devtools-report-section-header>${i18nString16(UIStrings16.document)}</devtools-report-section-header>
+      <devtools-report-key>${i18nString16(UIStrings16.url)}</devtools-report-key>
+      <devtools-report-value>
+        <div class="text-ellipsis" title=${input.url}>${input.url}</div>
+      </devtools-report-value>
+      <devtools-report-key>${i18nString16(UIStrings16.type)}</devtools-report-key>
+      <devtools-report-value>${input.workerType}</devtools-report-value>
+      <devtools-report-divider></devtools-report-divider>
+      <devtools-report-section-header>${i18nString16(UIStrings16.securityIsolation)}</devtools-report-section-header>
+      <devtools-report-key>${i18nString16(UIStrings16.crossoriginEmbedderPolicy)}</devtools-report-key>
+      <devtools-report-value>
+        ${renderCrossOriginPolicy(input.coepPolicy)}
+      </devtools-report-value>
+      <devtools-report-divider></devtools-report-divider>
+    </devtools-report>
+  `, target);
+};
+var WorkerDetailsView = class extends UI18.Widget.VBox {
+  #targetInfo;
+  #view;
+  constructor(targetInfo, view = DEFAULT_WORKER_VIEW) {
+    super(void 0, { useShadowDom: true });
+    this.#targetInfo = targetInfo;
+    this.#view = view;
+  }
+  wasShown() {
+    super.wasShown();
+    this.requestUpdate();
+  }
+  workerTypeToString(type) {
+    if (type === "worker") {
+      return i18nString16(UIStrings16.webWorker);
+    }
+    if (type === "service_worker") {
+      return i18n31.i18n.lockedString("Service Worker");
+    }
+    return i18nString16(UIStrings16.unknown);
+  }
+  async #updateCoopCoepStatus() {
+    const target = SDK15.TargetManager.TargetManager.instance().targetById(this.#targetInfo.targetId);
+    if (!target) {
+      return null;
+    }
+    const model = target.model(SDK15.NetworkManager.NetworkManager);
+    const info = model && await model.getSecurityIsolationStatus(null);
+    if (!info) {
+      return null;
+    }
+    return info.coep;
+  }
+  async performUpdate(signal) {
+    const coepPolicy = await this.#updateCoopCoepStatus();
+    if (signal?.aborted) {
+      return;
+    }
+    this.#view(
+      {
+        title: this.#targetInfo.title || this.#targetInfo.url || i18nString16(UIStrings16.worker),
+        url: this.#targetInfo.url,
+        workerType: this.workerTypeToString(this.#targetInfo.type),
+        coepPolicy
+      },
+      void 0,
+      this.contentElement
+    );
+  }
+};
+
+// ../../front_end/panels/application/PreloadingTreeElement.ts
+var PreloadingTreeElement_exports = {};
+__export(PreloadingTreeElement_exports, {
+  PreloadingRuleSetTreeElement: () => PreloadingRuleSetTreeElement,
+  PreloadingSummaryTreeElement: () => PreloadingSummaryTreeElement
+});
+import * as i18n35 from "../../core/i18n/i18n.js";
+import { createIcon as createIcon4 } from "../../ui/kit/kit.js";
+import * as PreloadingHelper2 from "./preloading/helper/helper.js";
+
+// ../../front_end/panels/application/preloading/PreloadingView.ts
+var PreloadingView_exports = {};
+__export(PreloadingView_exports, {
+  PreloadingAttemptView: () => PreloadingAttemptView,
+  PreloadingRuleSetView: () => PreloadingRuleSetView,
+  PreloadingSummaryView: () => PreloadingSummaryView,
+  applyFilterText: () => applyFilterText
+});
+import "../../ui/kit/kit.js";
+import "../../ui/legacy/legacy.js";
+import * as Common14 from "../../core/common/common.js";
+import * as i18n33 from "../../core/i18n/i18n.js";
+import * as Platform7 from "../../core/platform/platform.js";
+import { assertNotNullOrUndefined as assertNotNullOrUndefined2 } from "../../core/platform/platform.js";
+import * as SDK16 from "../../core/sdk/sdk.js";
+import * as TextUtils3 from "../../core/text_utils/text_utils.js";
+import * as Buttons7 from "../../ui/components/buttons/buttons.js";
+
+// gen/front_end/ui/legacy/emptyWidget.css.js
+var emptyWidget_css_default = `/*
+ * Copyright 2015 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: auto;
+}
+
+.empty-view-scroller,
+:host(.empty-view-scroller) {
+  overflow: auto;
+}
+
+::slotted(devtools-button) {
+  margin-top: var(--sys-size-7);
+}
+
+/*# sourceURL=${import.meta.resolve("./emptyWidget.css")} */`;
+
+// ../../front_end/panels/application/preloading/PreloadingView.ts
+import * as UI19 from "../../ui/legacy/legacy.js";
+import { Directives as Directives6, html as html13, render as render14 } from "../../ui/lit/lit.js";
+import * as SettingsUI from "../../ui/settings/settings.js";
+import * as VisualLogging13 from "../../ui/visual_logging/visual_logging.js";
+import * as PreloadingComponents from "./preloading/components/components.js";
+import * as PreloadingHelper from "./preloading/helper/helper.js";
+
+// gen/front_end/panels/application/preloading/preloadingView.css.js
+var preloadingView_css_default = `/*
+ * Copyright 2022 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+:host > .widget > .empty-state {
+  display: none;
+}
+
+.empty {
+  &.widget > .empty-state {
+    display: flex;
+  }
+
+  devtools-split-view, .pretty-print-button, devtools-toolbar {
+    display: none;
+  }
+}
+
+.preloading-toolbar {
+  background-color: var(--sys-color-cdt-base-container);
+  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+
+  button.toolbar-has-dropdown {
+    margin: var(--sys-size-2) 0;
+  }
+
+  devtools-toolbar-input {
+    max-width: var(--sys-size-29);
+    flex-grow: 1;
+    flex-shrink: 1;
+  }
+}
+
+devtools-split-view {
+  [slot="main"],
+  [slot="sidebar"],
+  [slot="main"] > .vbox {
+    height: 100%;
+  }
+}
+
+.pretty-print-button {
+  border-top: var(--sys-size-1) solid var(--sys-color-divider);
+}
+
+/*# sourceURL=${import.meta.resolve("./preloading/preloadingView.css")} */`;
+
+// gen/front_end/panels/application/preloading/preloadingViewDropDown.css.js
+var preloadingViewDropDown_css_default = `/*
+ * Copyright 2024 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+.widget {
+  padding: var(--sys-size-2) var(--sys-size-1) var(--sys-size-2) var(--sys-size-2);
+}
+
+.title {
+  padding-left: var(--sys-size-5);
+}
+
+.subtitle {
+  padding-left: var(--sys-size-5);
+}
+
+/*# sourceURL=${import.meta.resolve("./preloading/preloadingViewDropDown.css")} */`;
+
+// ../../front_end/panels/application/preloading/PreloadingView.ts
+var { live: live2 } = Directives6;
+var { widget: widget8, widgetRef } = UI19.Widget;
+var UIStrings17 = {
+  /**
+   * @description Tooltip for the filter by rule set dropdown in the speculative loads view.
+   */
+  filterFilterByRuleSet: "Filter by rule set",
+  /**
+   * @description Dropdown text for filtering preloading attempts by rule set when no filter is applied.
+   */
+  filterAllPreloads: "All speculative loads",
+  /**
+   * @description Dropdown subtitle for filtering preloading attempts by rule set when there are no rule sets on the page.
+   */
+  noRuleSets: "no rule sets",
+  /**
+   * @description Status text in the rule sets table indicating the rule set is valid.
+   */
+  validityValid: "Valid",
+  /**
+   * @description Status text in the rule sets table indicating the rule set is invalid.
+   */
+  validityInvalid: "Invalid",
+  /**
+   * @description Status text in the rule sets table indicating some rules in the rule set are invalid and ignored.
+   */
+  validitySomeRulesInvalid: "Some rules invalid",
+  /**
+   * @description Status text in the speculative loads table and details report indicating the preloading attempt is not yet triggered.
+   */
+  statusNotTriggered: "Not triggered",
+  /**
+   * @description Status text in the speculative loads table and details report indicating the preloading attempt is eligible but pending.
+   */
+  statusPending: "Pending",
+  /**
+   * @description Status text in the speculative loads table and details report indicating preloading is running.
+   */
+  statusRunning: "Running",
+  /**
+   * @description Status text in the speculative loads table and details report indicating preloading finished and is ready for the next navigation.
+   */
+  statusReady: "Ready",
+  /**
+   * @description Status text in the speculative loads table and details report indicating preloading was ready, then used.
+   */
+  statusSuccess: "Success",
+  /**
+   * @description Status text in the speculative loads table and details report indicating preloading failed.
+   */
+  statusFailure: "Failure",
+  /**
+   * @description Tooltip text for the button to pretty print the rule set source.
+   */
+  prettyPrint: "Pretty print",
+  /**
+   * @description Empty state header in the speculation rules view when no rules are detected.
+   */
+  noRulesDetected: "No rules detected",
+  /**
+   * @description Empty state description in the speculation rules view when no rules are detected.
+   */
+  rulesDescription: "On this page you will see the speculation rules used to prefetch and prerender page navigations",
+  /**
+   * @description Empty state header in the speculative loads view when no speculation is detected.
+   */
+  noPrefetchAttempts: "No speculation detected",
+  /**
+   * @description Empty state description in the speculative loads view when no speculation is detected.
+   */
+  prefetchDescription: "On this page you will see details on speculative loads",
+  /**
+   * @description Link text to learn more about speculation rules.
+   */
+  learnMore: "Learn more",
+  /**
+   * @description Tooltip text for the button to clear speculative loads.
+   */
+  clearSpeculativeLoads: "Clear speculative loads"
+};
+var str_17 = i18n33.i18n.registerUIStrings("panels/application/preloading/PreloadingView.ts", UIStrings17);
+var i18nString17 = i18n33.i18n.getLocalizedString.bind(void 0, str_17);
+var SPECULATION_EXPLANATION_URL = "https://developer.chrome.com/docs/devtools/application/debugging-speculation-rules";
+var AllRuleSetRootId = /* @__PURE__ */ Symbol("AllRuleSetRootId");
+var PreloadingUIUtils = class {
+  static status(status) {
+    switch (status) {
+      case SDK16.PreloadingModel.PreloadingStatus.NOT_TRIGGERED:
+        return i18nString17(UIStrings17.statusNotTriggered);
+      case SDK16.PreloadingModel.PreloadingStatus.PENDING:
+        return i18nString17(UIStrings17.statusPending);
+      case SDK16.PreloadingModel.PreloadingStatus.RUNNING:
+        return i18nString17(UIStrings17.statusRunning);
+      case SDK16.PreloadingModel.PreloadingStatus.READY:
+        return i18nString17(UIStrings17.statusReady);
+      case SDK16.PreloadingModel.PreloadingStatus.SUCCESS:
+        return i18nString17(UIStrings17.statusSuccess);
+      case SDK16.PreloadingModel.PreloadingStatus.FAILURE:
+        return i18nString17(UIStrings17.statusFailure);
+      // NotSupported is used to handle unreachable case. For example,
+      // there is no code path for
+      // PreloadingTriggeringOutcome::kTriggeredButPending in prefetch,
+      // which is mapped to NotSupported. So, we regard it as an
+      // internal error.
+      case SDK16.PreloadingModel.PreloadingStatus.NOT_SUPPORTED:
+        return i18n33.i18n.lockedString("Internal error");
+    }
+  }
+  static preloadsStatusSummary(countsByStatus) {
+    const LIST = [
+      SDK16.PreloadingModel.PreloadingStatus.NOT_TRIGGERED,
+      SDK16.PreloadingModel.PreloadingStatus.PENDING,
+      SDK16.PreloadingModel.PreloadingStatus.RUNNING,
+      SDK16.PreloadingModel.PreloadingStatus.READY,
+      SDK16.PreloadingModel.PreloadingStatus.SUCCESS,
+      SDK16.PreloadingModel.PreloadingStatus.FAILURE
+    ];
+    return LIST.filter((status) => (countsByStatus?.get(status) || 0) > 0).map((status) => (countsByStatus?.get(status) || 0) + " " + this.status(status)).join(", ").toLocaleLowerCase();
+  }
+  // Summary of error of rule set shown in grid.
+  static validity({ errorType }) {
+    switch (errorType) {
+      case void 0:
+        return i18nString17(UIStrings17.validityValid);
+      case Preload.RuleSetErrorType.SourceIsNotJsonObject:
+      case Preload.RuleSetErrorType.InvalidRulesetLevelTag:
+        return i18nString17(UIStrings17.validityInvalid);
+      case Preload.RuleSetErrorType.InvalidRulesSkipped:
+        return i18nString17(UIStrings17.validitySomeRulesInvalid);
+    }
+  }
+  // Where a rule set came from, shown in grid.
+  static location(ruleSet) {
+    if (ruleSet.backendNodeId !== void 0) {
+      return i18n33.i18n.lockedString("<script>");
+    }
+    if (ruleSet.url !== void 0) {
+      return ruleSet.url;
+    }
+    throw new Error("unreachable");
+  }
+  static processLocalId(id) {
+    const index = id.indexOf(".");
+    return index === -1 ? id : id.slice(index + 1);
+  }
+};
+function pageURL() {
+  return SDK16.TargetManager.TargetManager.instance().scopeTarget()?.inspectedURL() ?? Platform7.DevToolsPath.EmptyUrlString;
+}
+function toPreloadingWarnings(event) {
+  return {
+    disabledByPreference: event.disabledByPreference,
+    disabledByDataSaver: event.disabledByDataSaver,
+    disabledByBatterySaver: event.disabledByBatterySaver,
+    disabledByHoldbackPrefetchSpeculationRules: event.disabledByHoldbackPrefetchSpeculationRules,
+    disabledByHoldbackPrerenderSpeculationRules: event.disabledByHoldbackPrerenderSpeculationRules
+  };
+}
+var RULE_SET_DEFAULT_VIEW = (input, _output, target) => {
+  render14(
+    html13`
+        <style>${emptyWidget_css_default}</style>
+        <style>${preloadingView_css_default}</style>
+        ${widget8(PreloadingComponents.PreloadingDisabledInfobar.PreloadingDisabledInfobar, input.warnings)}
+        <div class="empty-state">
+          <span class="empty-state-header">${i18nString17(UIStrings17.noRulesDetected)}</span>
+          <div class="empty-state-description">
+            <span>${i18nString17(UIStrings17.rulesDescription)}</span>
+            <devtools-link
+              class="devtools-link"
+              href=${SPECULATION_EXPLANATION_URL}
+              jslogcontext="learn-more"
+            >${i18nString17(UIStrings17.learnMore)}</devtools-link>
+          </div>
+        </div>
+        <devtools-split-view sidebar-position="second" show=${input.ruleSet === null ? "main" : "both"}>
+          <div slot="main">
+            ${widget8(PreloadingComponents.RuleSetGrid.RuleSetGrid, {
+      data: { rows: input.rows, pageURL: input.pageURL },
+      onSelect: input.onRuleSetSelected
+    })}
+          </div>
+          <div slot="sidebar" jslog=${VisualLogging13.section("rule-set-details")}>
+            ${widget8(PreloadingComponents.RuleSetDetailsView.RuleSetDetailsView, {
+      ruleSet: input.ruleSet,
+      shouldPrettyPrint: input.shouldPrettyPrint
+    })}
+          </div>
+        </devtools-split-view>
+        <div class="pretty-print-button">
+          <devtools-button
+            .iconName=${"brackets"}
+            .toggledIconName=${"brackets"}
+            .toggled=${input.shouldPrettyPrint}
+            .toggleType=${Buttons7.Button.ToggleType.PRIMARY}
+            .title=${i18nString17(UIStrings17.prettyPrint)}
+            .variant=${Buttons7.Button.Variant.ICON_TOGGLE}
+            .size=${Buttons7.Button.Size.REGULAR}
+            .jslogContext=${"preloading-status-panel-pretty-print"}
+            @click=${input.onPrettyPrintToggle}>
+          </devtools-button>
+        </div>
+      `,
+    target,
+    { container: { classes: input.rows.length === 0 ? ["empty"] : [] } }
+  );
+};
+var PreloadingRuleSetView = class extends UI19.Widget.VBox {
+  #model;
+  #focusedRuleSetId = null;
+  #view;
+  #warnings;
+  #shouldPrettyPrint = Common14.Settings.Settings.instance().resolve(SettingsUI.SourcesSettings.autoPrettyPrintMinifiedSettingDescriptor).get();
+  #onRuleSetSelected = (id) => {
+    this.#focusedRuleSetId = id;
+    this.requestUpdate();
+  };
+  #onPrettyPrintToggle = () => {
+    this.#shouldPrettyPrint = !this.#shouldPrettyPrint;
+    this.requestUpdate();
+  };
+  #onWarningsUpdated = (event) => {
+    this.#warnings = toPreloadingWarnings(event.data);
+    this.requestUpdate();
+  };
+  constructor(model, view = RULE_SET_DEFAULT_VIEW) {
+    super({ useShadowDom: true });
+    this.#view = view;
+    this.#model = model;
+    SDK16.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
+  }
+  wasShown() {
+    super.wasShown();
+    SDK16.TargetManager.TargetManager.instance().addModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.MODEL_UPDATED,
+      this.requestUpdate,
+      this,
+      { scoped: true }
+    );
+    SDK16.TargetManager.TargetManager.instance().addModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.WARNINGS_UPDATED,
+      this.#onWarningsUpdated,
+      this,
+      { scoped: true }
+    );
+    this.requestUpdate();
+  }
+  willHide() {
+    super.willHide();
+    SDK16.TargetManager.TargetManager.instance().removeModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.MODEL_UPDATED,
+      this.requestUpdate,
+      this
+    );
+    SDK16.TargetManager.TargetManager.instance().removeModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.WARNINGS_UPDATED,
+      this.#onWarningsUpdated,
+      this
+    );
+  }
+  onScopeChange() {
+    const model = SDK16.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK16.PreloadingModel.PreloadingModel);
+    assertNotNullOrUndefined2(model);
+    this.#model = model;
+    this.requestUpdate();
+  }
+  revealRuleSet(revealInfo) {
+    this.#focusedRuleSetId = revealInfo.ruleSetId;
+    this.requestUpdate();
+  }
+  #getRuleSet() {
+    const id = this.#focusedRuleSetId;
+    return id === null ? null : this.#model.getRuleSetById(id);
+  }
+  performUpdate() {
+    const countsByRuleSetId = this.#model.getPreloadCountsByRuleSetId();
+    const rows = this.#model.getAllRuleSets().map(({ id, value }) => {
+      const countsByStatus = countsByRuleSetId.get(id) || /* @__PURE__ */ new Map();
+      return {
+        ruleSet: value,
+        preloadsStatusSummary: PreloadingUIUtils.preloadsStatusSummary(countsByStatus)
+      };
+    });
+    const input = {
+      warnings: this.#warnings,
+      rows,
+      pageURL: pageURL(),
+      ruleSet: this.#getRuleSet(),
+      shouldPrettyPrint: this.#shouldPrettyPrint,
+      onRuleSetSelected: this.#onRuleSetSelected,
+      onPrettyPrintToggle: this.#onPrettyPrintToggle
+    };
+    this.#view(
+      input,
+      /* output= */
+      void 0,
+      this.contentElement
+    );
+  }
+};
+function applyFilterText(filterText, rows) {
+  const trimmedFilter = filterText.trim();
+  if (trimmedFilter === "") {
+    return rows;
+  }
+  const FILTER_KEYS2 = ["url", "action", "status"];
+  const parser = new TextUtils3.TextUtils.FilterParser([...FILTER_KEYS2]);
+  const query = parser.parse(filterText.toLowerCase());
+  const lastTerm = query.at(-1);
+  if (!lastTerm) {
+    return rows;
+  }
+  const isKeyWithNoValue = (lastTerm.key === void 0 || lastTerm.key === null) && FILTER_KEYS2.some((key) => lastTerm.text === `${key}:`);
+  if (isKeyWithNoValue) {
+    query.pop();
+  }
+  if (query.length === 0) {
+    return rows;
+  }
+  return rows.filter((row) => {
+    const attempt = row.pipeline.getOriginallyTriggered();
+    const url = attempt.key.url.toLowerCase();
+    const action8 = PreloadingComponents.PreloadingString.capitalizedAction(
+      attempt.action
+    ).toLowerCase();
+    const status = PreloadingUIUtils.status(attempt.status).toLowerCase();
+    return query.every((term) => {
+      if (term.text === void 0 || term.text === null || term.text === "") {
+        return true;
+      }
+      const searchText = term.text.toLowerCase();
+      const key = term.key;
+      switch (key) {
+        case "url":
+          return url.includes(searchText);
+        case "action":
+          return action8.includes(searchText);
+        case "status": {
+          const statusValues = searchText.split(",");
+          return statusValues.some((v) => status.includes(v));
+        }
+        case void 0:
+          return url.includes(searchText) || action8.includes(searchText) || status.includes(searchText);
+        default:
+          return false;
+      }
+    });
+  });
+}
+var ATTEMPT_DEFAULT_VIEW = (input, output, target) => {
+  render14(
+    html13`
+        <style>${emptyWidget_css_default}</style>
+        <style>${preloadingView_css_default}</style>
+        ${widget8(PreloadingComponents.PreloadingDisabledInfobar.PreloadingDisabledInfobar, input.warnings)}
+        <devtools-toolbar class="preloading-toolbar" jslog=${VisualLogging13.toolbar()}>
+          ${input.ruleSetSelectorToolbarItem.element}
+          <devtools-toolbar-input
+            type="filter"
+            .value=${live2(input.filterText)}
+            @change=${(e) => input.onFilterChanged(e.detail)}>
+          </devtools-toolbar-input>
+          <div class="toolbar-divider"></div>
+          <devtools-button
+            title=${i18nString17(UIStrings17.clearSpeculativeLoads)}
+            aria-label=${i18nString17(UIStrings17.clearSpeculativeLoads)}
+            .iconName=${"clear"}
+            .variant=${Buttons7.Button.Variant.TOOLBAR}
+            .jslogContext=${"clear-speculative-loads"}
+            @click=${input.onClear}>
+          </devtools-button>
+        </devtools-toolbar>
+        <div class="empty-state">
+          <span class="empty-state-header">${i18nString17(UIStrings17.noPrefetchAttempts)}</span>
+          <div class="empty-state-description">
+            <span>${i18nString17(UIStrings17.prefetchDescription)}</span>
+            <devtools-link
+              class="devtools-link"
+              href=${SPECULATION_EXPLANATION_URL}
+              jslogcontext="learn-more"
+            >${i18nString17(UIStrings17.learnMore)}</devtools-link>
+          </div>
+        </div>
+        <devtools-split-view sidebar-position="second" ${widgetRef(
+      UI19.SplitWidget.SplitWidget,
+      (w) => {
+        output.doSplitWidgetLayout = () => w.doLayout();
+      }
+    )}>
+          <div slot="main" class="overflow-auto">
+            ${widget8(PreloadingComponents.PreloadingGrid.PreloadingGrid, {
+      rows: input.rows,
+      pageURL: input.pageURL,
+      onSelect: input.onAttemptSelected
+    })}
+          </div>
+          <div slot="sidebar" class="overflow-auto">
+            ${widget8(PreloadingComponents.PreloadingDetailsReportView.PreloadingDetailsReportView, {
+      data: input.details
+    })}
+          </div>
+        </devtools-split-view>
+      `,
+    target,
+    {
+      container: {
+        classes: input.isEmpty ? ["empty"] : [],
+        attributes: { jslog: `${VisualLogging13.pane("preloading-speculations")}` }
+      }
+    }
+  );
+};
+var PreloadingAttemptView = class extends UI19.Widget.VBox {
+  #model;
+  // Note that we use id of (representative) preloading attempt while we show pipelines in grid.
+  // This is because `NOT_TRIGGERED` preloading attempts don't have pipeline id and we can use it.
+  #focusedPreloadingAttemptId = null;
+  #view;
+  #viewOutput = {};
+  #ruleSetSelector;
+  #warnings;
+  #filterText = "";
+  #onFilterChanged = (filterText) => {
+    this.#filterText = filterText;
+    this.requestUpdate();
+  };
+  #onClear = () => {
+    const model = SDK16.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK16.PreloadingModel.PreloadingModel);
+    if (!model) {
+      return;
+    }
+    model.reset();
+    this.#filterText = "";
+    this.#ruleSetSelector.select(null);
+    this.requestUpdate();
+  };
+  #onAttemptSelected = ({ rowId }) => {
+    this.#focusedPreloadingAttemptId = rowId;
+    this.requestUpdate();
+  };
+  #onWarningsUpdated = (event) => {
+    this.#warnings = toPreloadingWarnings(event.data);
+    this.requestUpdate();
+  };
+  constructor(model, view = ATTEMPT_DEFAULT_VIEW) {
+    super({
+      useShadowDom: true
+    });
+    this.#view = view;
+    this.#model = model;
+    SDK16.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
+    this.#ruleSetSelector = new PreloadingRuleSetSelector(() => this.requestUpdate());
+  }
+  wasShown() {
+    super.wasShown();
+    SDK16.TargetManager.TargetManager.instance().addModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.MODEL_UPDATED,
+      this.requestUpdate,
+      this,
+      { scoped: true }
+    );
+    SDK16.TargetManager.TargetManager.instance().addModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.WARNINGS_UPDATED,
+      this.#onWarningsUpdated,
+      this,
+      { scoped: true }
+    );
+    this.requestUpdate();
+  }
+  willHide() {
+    super.willHide();
+    SDK16.TargetManager.TargetManager.instance().removeModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.MODEL_UPDATED,
+      this.requestUpdate,
+      this
+    );
+    SDK16.TargetManager.TargetManager.instance().removeModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.WARNINGS_UPDATED,
+      this.#onWarningsUpdated,
+      this
+    );
+  }
+  onScopeChange() {
+    const model = SDK16.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK16.PreloadingModel.PreloadingModel);
+    assertNotNullOrUndefined2(model);
+    this.#model = model;
+    this.requestUpdate();
+  }
+  setFilter(filter) {
+    let id = filter.ruleSetId;
+    if (id !== null && this.#model.getRuleSetById(id) === void 0) {
+      id = null;
+    }
+    this.#ruleSetSelector.select(id);
+    this.#filterText = "";
+    this.requestUpdate();
+  }
+  #getPreloadingDetailsData() {
+    const id = this.#focusedPreloadingAttemptId;
+    const preloadingAttempt = id === null ? null : this.#model.getPreloadingAttemptById(id);
+    if (preloadingAttempt === null) {
+      return null;
+    }
+    const pipeline = this.#model.getPipeline(preloadingAttempt);
+    const ruleSets = preloadingAttempt.ruleSetIds.map((id2) => this.#model.getRuleSetById(id2)).filter((x) => x !== null);
+    return {
+      pipeline,
+      ruleSets,
+      pageURL: pageURL()
+    };
+  }
+  performUpdate() {
+    const filteringRuleSetId = this.#ruleSetSelector.getSelected();
+    const rows = this.#model.getRepresentativePreloadingAttempts(filteringRuleSetId).map(({ id, value }) => {
+      const attempt = value;
+      const pipeline = this.#model.getPipeline(attempt);
+      const ruleSets = attempt.ruleSetIds.flatMap((id2) => {
+        const ruleSet = this.#model.getRuleSetById(id2);
+        return ruleSet === null ? [] : [ruleSet];
+      });
+      const statusCode = PreloadingHelper.PreloadingForward.preloadStatusCode(attempt);
+      return {
+        id,
+        pipeline,
+        ruleSets,
+        statusCode
+      };
+    });
+    const isEmpty = rows.length === 0;
+    const input = {
+      warnings: this.#warnings,
+      rows: applyFilterText(this.#filterText, rows),
+      isEmpty,
+      pageURL: pageURL(),
+      details: this.#getPreloadingDetailsData(),
+      ruleSetSelectorToolbarItem: this.#ruleSetSelector.item(),
+      filterText: this.#filterText,
+      onFilterChanged: this.#onFilterChanged,
+      onClear: this.#onClear,
+      onAttemptSelected: this.#onAttemptSelected
+    };
+    this.#view(input, this.#viewOutput, this.contentElement);
+    if (!isEmpty) {
+      this.#viewOutput.doSplitWidgetLayout?.();
+    }
+  }
+  getRuleSetSelectorToolbarItemForTest() {
+    return this.#ruleSetSelector.item();
+  }
+  selectRuleSetOnFilterForTest(id) {
+    this.#ruleSetSelector.select(id);
+  }
+};
+var SUMMARY_DEFAULT_VIEW = (input, _output, target) => {
+  render14(
+    html13`
+        ${widget8(PreloadingComponents.PreloadingDisabledInfobar.PreloadingDisabledInfobar, input.warnings)}
+        ${widget8(PreloadingComponents.UsedPreloadingView.UsedPreloadingView, { data: input.usedPreloading })}
+      `,
+    target,
+    { container: { attributes: { jslog: `${VisualLogging13.pane("speculative-loads")}` } } }
+  );
+};
+var PreloadingSummaryView = class extends UI19.Widget.VBox {
+  #model;
+  #view;
+  #warnings;
+  #onWarningsUpdated = (event) => {
+    this.#warnings = toPreloadingWarnings(event.data);
+    this.requestUpdate();
+  };
+  constructor(model, view = SUMMARY_DEFAULT_VIEW) {
+    super({
+      useShadowDom: true
+    });
+    this.#view = view;
+    this.#model = model;
+    SDK16.TargetManager.TargetManager.instance().addScopeChangeListener(this.onScopeChange.bind(this));
+  }
+  wasShown() {
+    super.wasShown();
+    SDK16.TargetManager.TargetManager.instance().addModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.MODEL_UPDATED,
+      this.requestUpdate,
+      this,
+      { scoped: true }
+    );
+    SDK16.TargetManager.TargetManager.instance().addModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.WARNINGS_UPDATED,
+      this.#onWarningsUpdated,
+      this,
+      { scoped: true }
+    );
+    this.requestUpdate();
+  }
+  willHide() {
+    super.willHide();
+    SDK16.TargetManager.TargetManager.instance().removeModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.MODEL_UPDATED,
+      this.requestUpdate,
+      this
+    );
+    SDK16.TargetManager.TargetManager.instance().removeModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.WARNINGS_UPDATED,
+      this.#onWarningsUpdated,
+      this
+    );
+  }
+  onScopeChange() {
+    const model = SDK16.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK16.PreloadingModel.PreloadingModel);
+    assertNotNullOrUndefined2(model);
+    this.#model = model;
+    this.requestUpdate();
+  }
+  performUpdate() {
+    const input = {
+      warnings: this.#warnings,
+      usedPreloading: {
+        pageURL: pageURL(),
+        previousAttempts: this.#model.getRepresentativePreloadingAttemptsOfPreviousPage().map(({ value }) => value),
+        currentAttempts: this.#model.getRepresentativePreloadingAttempts(null).map(({ value }) => value)
+      }
+    };
+    this.#view(
+      input,
+      /* output= */
+      void 0,
+      this.contentElement
+    );
+  }
+};
+var PreloadingRuleSetSelector = class {
+  #model;
+  #onSelectionChanged = () => {
+  };
+  #toolbarItem;
+  #listModel;
+  #dropDown;
+  constructor(onSelectionChanged) {
+    const model = SDK16.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK16.PreloadingModel.PreloadingModel);
+    assertNotNullOrUndefined2(model);
+    this.#model = model;
+    SDK16.TargetManager.TargetManager.instance().addScopeChangeListener(this.#onScopeChange.bind(this));
+    SDK16.TargetManager.TargetManager.instance().addModelListener(
+      SDK16.PreloadingModel.PreloadingModel,
+      SDK16.PreloadingModel.Events.MODEL_UPDATED,
+      this.#onModelUpdated,
+      this,
+      { scoped: true }
+    );
+    this.#listModel = new UI19.ListModel.ListModel();
+    this.#dropDown = new UI19.SoftDropDown.SoftDropDown(this.#listModel, this);
+    this.#dropDown.setRowHeight(36);
+    this.#dropDown.setPlaceholderText(i18nString17(UIStrings17.filterAllPreloads));
+    this.#toolbarItem = new UI19.Toolbar.ToolbarItem(this.#dropDown.element);
+    this.#toolbarItem.setTitle(i18nString17(UIStrings17.filterFilterByRuleSet));
+    this.#toolbarItem.element.classList.add("toolbar-has-dropdown");
+    this.#toolbarItem.element.setAttribute(
+      "jslog",
+      `${VisualLogging13.action("filter-by-rule-set").track({ click: true })}`
+    );
+    this.#onModelUpdated();
+    this.#onSelectionChanged = onSelectionChanged;
+  }
+  #onScopeChange() {
+    const model = SDK16.TargetManager.TargetManager.instance().scopeTarget()?.model(SDK16.PreloadingModel.PreloadingModel);
+    assertNotNullOrUndefined2(model);
+    this.#model = model;
+    this.#onModelUpdated();
+  }
+  #onModelUpdated() {
+    const ids = this.#model.getAllRuleSets().map(({ id }) => id);
+    const items = [AllRuleSetRootId, ...ids];
+    const selected = this.#dropDown.getSelectedItem();
+    const newSelected = selected === null || !items.includes(selected) ? AllRuleSetRootId : selected;
+    this.#listModel.replaceAll(items);
+    this.#dropDown.selectItem(newSelected);
+    this.#updateWidth(items);
+  }
+  // Updates the width for the DropDown element.
+  #updateWidth(items) {
+    const DEFAULT_WIDTH = 315;
+    const urlLengths = items.map((x) => this.titleFor(x).length);
+    const maxLength = Math.max(...urlLengths);
+    const width = Math.min(maxLength * 6 + 16, DEFAULT_WIDTH);
+    this.#dropDown.setWidth(width);
+  }
+  // AllRuleSetRootId is used within the selector to indicate the root item. When interacting with PreloadingModel,
+  // it should be translated to null.
+  #translateItemIdToRuleSetId(id) {
+    if (id === AllRuleSetRootId) {
+      return null;
+    }
+    return id;
+  }
+  getSelected() {
+    const selectItem = this.#dropDown.getSelectedItem();
+    if (selectItem === null) {
+      return null;
+    }
+    return this.#translateItemIdToRuleSetId(selectItem);
+  }
+  select(id) {
+    this.#dropDown.selectItem(id);
+  }
+  // Method for UI.Toolbar.Provider
+  item() {
+    return this.#toolbarItem;
+  }
+  // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
+  titleFor(id) {
+    const convertedId = this.#translateItemIdToRuleSetId(id);
+    if (convertedId === null) {
+      return i18nString17(UIStrings17.filterAllPreloads);
+    }
+    const ruleSet = this.#model.getRuleSetById(convertedId);
+    if (ruleSet === null) {
+      return i18n33.i18n.lockedString("Internal error");
+    }
+    return PreloadingComponents.PreloadingString.ruleSetTagOrLocationShort(
+      ruleSet,
+      pageURL()
+    );
+  }
+  subtitleFor(id) {
+    const convertedId = this.#translateItemIdToRuleSetId(id);
+    const countsByStatus = this.#model.getPreloadCountsByRuleSetId().get(convertedId) || /* @__PURE__ */ new Map();
+    return PreloadingUIUtils.preloadsStatusSummary(countsByStatus) || `(${i18nString17(UIStrings17.noRuleSets)})`;
+  }
+  // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
+  createElementForItem(id) {
+    const selectorElement = new PreloadingRuleSetSelectorElement(this.titleFor(id), this.subtitleFor(id));
+    return selectorElement.contentElement;
+  }
+  // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
+  isItemSelectable(_id) {
+    return true;
+  }
+  // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
+  itemSelected(_id) {
+    this.#onSelectionChanged();
+  }
+  // Method for UI.SoftDropDown.Delegate<Protocol.Preload.RuleSetId|typeof AllRuleSetRootId>
+  highlightedItemChanged(_from, _to, _fromElement, _toElement) {
+  }
+};
+var RULE_SET_SELECTOR_ELEMENT_DEFAULT_VIEW = (input, _output, target) => {
+  render14(
+    html13`
+        <style>${preloadingViewDropDown_css_default}</style>
+        <div class="title">${Platform7.StringUtilities.trimEndWithMaxLength(input.title, 100)}</div>
+        <div class="subtitle">${input.subtitle}</div>
+      `,
+    target
+  );
+};
+var PreloadingRuleSetSelectorElement = class extends UI19.Widget.Widget {
+  #title;
+  #subtitle;
+  #view;
+  constructor(title, subtitle, view = RULE_SET_SELECTOR_ELEMENT_DEFAULT_VIEW) {
+    super({ useShadowDom: true });
+    this.markAsExternallyManaged();
+    this.#title = title;
+    this.#subtitle = subtitle;
+    this.#view = view;
+    this.requestUpdate();
+  }
+  performUpdate() {
+    this.#view(
+      { title: this.#title, subtitle: this.#subtitle },
+      /* output= */
+      void 0,
+      this.contentElement
+    );
+  }
+};
+
+// ../../front_end/panels/application/PreloadingTreeElement.ts
+var UIStrings18 = {
+  /**
+   * @description Label for the speculative loads tree item in the sidebar of the Application panel.
+   */
+  speculativeLoads: "Speculative loads",
+  /**
+   * @description Label for the rules child tree item under speculative loads in the sidebar of the Application panel.
+   */
+  rules: "Rules",
+  /**
+   * @description Label for the speculations child tree item under speculative loads in the sidebar of the Application panel.
+   */
+  speculations: "Speculations"
+};
+var str_18 = i18n35.i18n.registerUIStrings("panels/application/PreloadingTreeElement.ts", UIStrings18);
+var i18nString18 = i18n35.i18n.getLocalizedString.bind(void 0, str_18);
+var PreloadingTreeElementBase = class extends ApplicationPanelTreeElement {
+  #model;
+  #viewConstructor;
+  view;
+  #path;
+  #selected;
+  constructor(panel, viewConstructor, path, title) {
+    super(panel, title, false, "speculative-loads");
+    this.#viewConstructor = viewConstructor;
+    this.#path = path;
+    const icon = createIcon4("speculative-loads");
+    this.setLeadingIcons([icon]);
+    this.#selected = false;
+  }
+  get itemURL() {
+    return this.#path;
+  }
+  initialize(model) {
+    this.#model = model;
+    if (this.#selected && !this.view) {
+      this.onselect(false);
+    }
+  }
+  onselect(selectedByUser) {
+    super.onselect(selectedByUser);
+    this.#selected = true;
+    if (!this.#model) {
+      return false;
+    }
+    if (!this.view) {
+      this.view = new this.#viewConstructor(this.#model);
+    }
+    this.showView(this.view);
+    return false;
+  }
+};
+var PreloadingSummaryTreeElement = class extends ExpandableApplicationPanelTreeElement {
+  #model;
+  #view;
+  #selected;
+  #ruleSet = null;
+  #attempt = null;
+  constructor(panel) {
+    super(panel, i18nString18(UIStrings18.speculativeLoads), "", "", "preloading");
+    const icon = createIcon4("speculative-loads");
+    this.setLeadingIcons([icon]);
+    this.#selected = false;
+  }
+  // Note that
+  //
+  // - TreeElement.ensureSelection assumes TreeElement.treeOutline initialized.
+  // - TreeElement.treeOutline is propagated in TreeElement.appendChild.
+  //
+  // So, `this.constructChildren` should be called just after `parent.appendChild(this)`
+  // to enrich children with TreeElement.selectionElementInternal correctly.
+  constructChildren(panel) {
+    this.#ruleSet = new PreloadingRuleSetTreeElement(panel);
+    this.#attempt = new PreloadingAttemptTreeElement(panel);
+    this.appendChild(this.#ruleSet);
+    this.appendChild(this.#attempt);
+  }
+  initialize(model) {
+    if (this.#ruleSet === null || this.#attempt === null) {
+      throw new Error("unreachable");
+    }
+    this.#model = model;
+    this.#ruleSet.initialize(model);
+    this.#attempt.initialize(model);
+    if (this.#attempt.selected) {
+      const filter = new PreloadingHelper2.PreloadingForward.AttemptViewWithFilter(null);
+      this.expandAndRevealAttempts(filter);
+    } else if (this.#ruleSet.selected) {
+      const filter = new PreloadingHelper2.PreloadingForward.RuleSetView(null);
+      this.expandAndRevealRuleSet(filter);
+    } else if (this.#selected && !this.#view) {
+      this.onselect(false);
+    }
+  }
+  onselect(selectedByUser) {
+    super.onselect(selectedByUser);
+    this.#selected = true;
+    if (!this.#model) {
+      return false;
+    }
+    if (!this.#view) {
+      this.#view = new PreloadingSummaryView(this.#model);
+    }
+    this.showView(this.#view);
+    return false;
+  }
+  expandAndRevealRuleSet(revealInfo) {
+    if (this.#ruleSet === null) {
+      throw new Error("unreachable");
+    }
+    this.expand();
+    this.#ruleSet.revealRuleSet(revealInfo);
+  }
+  expandAndRevealAttempts(filter) {
+    if (this.#attempt === null) {
+      throw new Error("unreachable");
+    }
+    this.expand();
+    this.#attempt.revealAttempts(filter);
+  }
+};
+var PreloadingRuleSetTreeElement = class extends PreloadingTreeElementBase {
+  constructor(panel) {
+    super(
+      panel,
+      PreloadingRuleSetView,
+      "preloading://rule-set",
+      i18nString18(UIStrings18.rules)
+    );
+  }
+  revealRuleSet(revealInfo) {
+    this.select();
+    if (this.view === void 0) {
+      return;
+    }
+    this.view?.revealRuleSet(revealInfo);
+  }
+};
+var PreloadingAttemptTreeElement = class extends PreloadingTreeElementBase {
+  constructor(panel) {
+    super(
+      panel,
+      PreloadingAttemptView,
+      "preloading://attempt",
+      i18nString18(UIStrings18.speculations)
+    );
+  }
+  revealAttempts(filter) {
+    this.select();
+    this.view?.setFilter(filter);
+  }
+};
+
+// ../../front_end/panels/application/PrivateVerificationTokensView.ts
+var PrivateVerificationTokensView_exports = {};
+__export(PrivateVerificationTokensView_exports, {
+  DEFAULT_VIEW: () => DEFAULT_VIEW9,
+  PrivateVerificationTokensView: () => PrivateVerificationTokensView
+});
+import "../../ui/kit/kit.js";
+import "../../ui/legacy/components/data_grid/data_grid.js";
+import * as Common15 from "../../core/common/common.js";
+import * as i18n37 from "../../core/i18n/i18n.js";
+import * as Platform8 from "../../core/platform/platform.js";
+import * as SDK17 from "../../core/sdk/sdk.js";
+import * as TextUtils5 from "../../core/text_utils/text_utils.js";
+import * as Buttons8 from "../../ui/components/buttons/buttons.js";
+import * as UI20 from "../../ui/legacy/legacy.js";
+import { Directives as Directives7, html as html14, render as render15 } from "../../ui/lit/lit.js";
+import * as VisualLogging14 from "../../ui/visual_logging/visual_logging.js";
+
+// gen/front_end/panels/application/privateVerificationTokensView.css.js
+var privateVerificationTokensView_css_default = `/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+:host {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pvt-view {
+  display: flex;
+  flex-direction: column;
+  flex: auto;
+  overflow: hidden;
+}
+
+.pvt-toolbar {
+  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  background-color: var(--sys-color-cdt-base-container);
+  flex: none;
+}
+
+.pvt-toolbar devtools-toolbar-input {
+  flex-grow: 0.4;
+}
+
+.table-container {
+  display: flex;
+  flex-direction: column;
+  flex: auto;
+  overflow: auto;
+}
+
+devtools-data-grid {
+  width: 100%;
+  border: none;
+}
+
+/*# sourceURL=${import.meta.resolve("./privateVerificationTokensView.css")} */`;
+
+// ../../front_end/panels/application/PrivateVerificationTokensView.ts
+var { repeat: repeat3 } = Directives7;
+var FILTER_KEYS = [
+  "issuer",
+  "is-issuer",
+  "is-redeemer",
+  "id",
+  "key-id",
+  "expiration",
+  "creation-time",
+  "version",
+  "token"
+];
+var filterParser = new TextUtils5.TextUtils.FilterParser(FILTER_KEYS);
+var UIStrings19 = {
+  /**
+   * @description Text for the issuer of an item.
+   */
+  issuer: "Issuer",
+  /**
+   * @description Column header indicating whether the current origin is the issuer of the token.
+   */
+  isIssuer: "Is issuer",
+  /**
+   * @description Column header indicating whether the current origin is authorized to redeem the token.
+   */
+  isRedeemer: "Is redeemer",
+  /**
+   * @description Empty state message when no private verification tokens match the current origin.
+   */
+  noPrivateVerificationTokens: "No private verification tokens for this origin",
+  /**
+   * @description Text to clear everything.
+   */
+  clearAll: "Clear all",
+  /**
+   * @description Tooltip text that appears when hovering over the delete button in the toolbar.
+   */
+  deleteSelected: "Delete selected",
+  /**
+   * @description Column header for Token ID.
+   */
+  tokenId: "Token ID",
+  /**
+   * @description Column header for Public Key ID.
+   */
+  keyId: "Key ID",
+  /**
+   * @description Column header for token expiration date.
+   */
+  expiration: "Expiration",
+  /**
+   * @description Column header for token creation time.
+   */
+  creationTime: "Created",
+  /**
+   * @description Column header for token protocol version.
+   */
+  version: "Version",
+  /**
+   * @description Column header for base64 encoded token payload.
+   */
+  tokenPayload: "Token (Base64)"
+};
+var str_19 = i18n37.i18n.registerUIStrings("panels/application/PrivateVerificationTokensView.ts", UIStrings19);
+var i18nString19 = i18n37.i18n.getLocalizedString.bind(void 0, str_19);
+function renderView(input) {
+  const hasTokens = input.tokens.length > 0;
+  return html14`
+    <div class="pvt-view" jslog=${VisualLogging14.pane("private-verification-tokens")}>
+      <devtools-toolbar class="pvt-toolbar" jslog=${VisualLogging14.toolbar()}>
+        <devtools-toolbar-input type="filter"
+                                list="filter-suggestions"
+                                @change=${(e) => input.onFilterChanged(e.detail)}>
+          <datalist id="filter-suggestions">
+            ${FILTER_KEYS.map((key) => html14`
+              <option value=${key + ":"}></option>
+              <option value=${"-" + key + ":"}></option>
+            `)}
+          </datalist>
+        </devtools-toolbar-input>
+        <div role="separator" class="toolbar-divider"></div>
+        <devtools-button class="clear-all-button"
+                         .disabled=${!hasTokens}
+                         .iconName=${"clear"}
+                         .jslogContext=${"clear-all"}
+                         .title=${i18nString19(UIStrings19.clearAll)}
+                         .variant=${Buttons8.Button.Variant.TOOLBAR}
+                         @click=${input.onDeleteAll}></devtools-button>
+        <devtools-button class="delete-selected-button"
+                         .disabled=${!input.selectedTokenId}
+                         .iconName=${"bin"}
+                         .jslogContext=${"delete-selected"}
+                         .title=${i18nString19(UIStrings19.deleteSelected)}
+                         .variant=${Buttons8.Button.Variant.TOOLBAR}
+                         @click=${() => input.selectedTokenId && input.onDeleteToken(input.selectedTokenId)}>
+        </devtools-button>
+      </devtools-toolbar>
+      <div class="table-container">
+        ${hasTokens ? html14`
+          <devtools-data-grid striped inline deletable
+                              .filters=${input.filters}
+                              @deselect=${input.onDeselect}>
+            <table>
+              <tr>
+                <th id="issuer" weight="6" sortable>${i18nString19(UIStrings19.issuer)}</th>
+                <th id="is-issuer" type="boolean" align="center" weight="3" sortable>${i18nString19(UIStrings19.isIssuer)}</th>
+                <th id="is-redeemer" type="boolean" align="center" weight="3" sortable>${i18nString19(UIStrings19.isRedeemer)}</th>
+                <th id="id" weight="3" sortable>${i18nString19(UIStrings19.tokenId)}</th>
+                <th id="key-id" weight="2" sortable>${i18nString19(UIStrings19.keyId)}</th>
+                <th id="expiration" weight="5" sortable>${i18nString19(UIStrings19.expiration)}</th>
+                <th id="creation-time" weight="5" sortable>${i18nString19(UIStrings19.creationTime)}</th>
+                <th id="version" weight="2" sortable>${i18nString19(UIStrings19.version)}</th>
+                <th id="token" weight="2">${i18nString19(UIStrings19.tokenPayload)}</th>
+              </tr>
+              ${repeat3(input.tokens, (token) => token.id, (token) => html14`
+                <tr ?selected=${input.selectedTokenId === token.id}
+                    @select=${() => input.onSelect(token.id)}
+                    @delete=${() => input.onDeleteToken(token.id)}>
+                  <td>${token.issuerOrigin}</td>
+                  <td>${token.isIssuer}</td>
+                  <td>${token.isRedeemer}</td>
+                  <td>${token.id}</td>
+                  <td>${token.keyId}</td>
+                  <td>${token.expiration}</td>
+                  <td>${token.creationTime}</td>
+                  <td>${token.version}</td>
+                  <td class="monospace" title=${token.token}>${token.token}</td>
+                </tr>
+              `)}
+            </table>
+          </devtools-data-grid>
+        ` : html14`
+          ${UI20.Widget.widget(UI20.EmptyWidget.EmptyWidget, { header: i18nString19(UIStrings19.noPrivateVerificationTokens) })}
+        `}
+      </div>
+    </div>
+  `;
+}
+var DEFAULT_VIEW9 = (input, _output, target) => {
+  render15(html14`
+    <style>${privateVerificationTokensView_css_default}</style>
+    <style>${UI20.inspectorCommonStyles}</style>
+    ${renderView(input)}
+  `, target);
+};
+var PrivateVerificationTokensView = class extends UI20.Widget.VBox {
+  #model = null;
+  #tokens = [];
+  #fetchGeneration = 0;
+  #selectedTokenId = null;
+  #filters = [];
+  #view;
+  constructor(element, view = DEFAULT_VIEW9) {
+    super(element, { useShadowDom: true });
+    this.#view = view;
+  }
+  wasShown() {
+    super.wasShown();
+    const targetManager = SDK17.TargetManager.TargetManager.instance();
+    targetManager.observeModels(
+      SDK17.PrivateVerificationTokensModel.PrivateVerificationTokensModel,
+      this,
+      { scoped: true }
+    );
+    targetManager.addEventListener(SDK17.TargetManager.Events.INSPECTED_URL_CHANGED, this.#onTokensChanged, this);
+    targetManager.addModelListener(
+      SDK17.SecurityOriginManager.SecurityOriginManager,
+      SDK17.SecurityOriginManager.Events.MainSecurityOriginChanged,
+      this.#onTokensChanged,
+      this,
+      { scoped: true }
+    );
+    if (!this.#model) {
+      this.#onTokensChanged();
+    }
+  }
+  willHide() {
+    super.willHide();
+    const targetManager = SDK17.TargetManager.TargetManager.instance();
+    targetManager.unobserveModels(SDK17.PrivateVerificationTokensModel.PrivateVerificationTokensModel, this);
+    targetManager.removeEventListener(SDK17.TargetManager.Events.INSPECTED_URL_CHANGED, this.#onTokensChanged, this);
+    targetManager.removeModelListener(
+      SDK17.SecurityOriginManager.SecurityOriginManager,
+      SDK17.SecurityOriginManager.Events.MainSecurityOriginChanged,
+      this.#onTokensChanged,
+      this
+    );
+    if (this.#model) {
+      this.modelRemoved(this.#model);
+    }
+  }
+  modelAdded(model) {
+    if (model.target() !== SDK17.TargetManager.TargetManager.instance().primaryPageTarget() || model === this.#model) {
+      return;
+    }
+    if (this.#model) {
+      this.modelRemoved(this.#model);
+    }
+    this.#model = model;
+    model.setTracking(true);
+    model.addEventListener(SDK17.PrivateVerificationTokensModel.Events.TOKENS_UPDATED, this.#onTokensChanged, this);
+    this.#onTokensChanged();
+  }
+  modelRemoved(model) {
+    if (model !== this.#model) {
+      return;
+    }
+    model.setTracking(false);
+    model.removeEventListener(SDK17.PrivateVerificationTokensModel.Events.TOKENS_UPDATED, this.#onTokensChanged, this);
+    this.#model = null;
+    this.#onTokensChanged();
+  }
+  #onTokensChanged() {
+    void this.#refreshTokens();
+  }
+  /**
+   * Fetches tokens from the backend and caches them, so that local view state
+   * changes (filtering, selection) re-render without additional CDP round-trips.
+   * Responses from superseded fetches are discarded.
+   */
+  async #refreshTokens() {
+    const generation = ++this.#fetchGeneration;
+    const tokens = await this.#fetchTokens();
+    if (generation !== this.#fetchGeneration) {
+      return;
+    }
+    this.#tokens = tokens;
+    if (this.#selectedTokenId && !tokens.some((token) => token.id === this.#selectedTokenId)) {
+      this.#selectedTokenId = null;
+    }
+    this.requestUpdate();
+  }
+  async #fetchTokens() {
+    const model = this.#model;
+    if (!model) {
+      return [];
+    }
+    const currentOrigin = getInspectedOrigin(model.target());
+    if (!currentOrigin) {
+      return [];
+    }
+    const [rawTokens, configs] = await Promise.all([model.getTokens(), model.getIssuerConfigs()]);
+    return toTokenRows(rawTokens, configs, currentOrigin);
+  }
+  performUpdate() {
+    this.#view(
+      {
+        tokens: this.#tokens,
+        filters: this.#filters,
+        selectedTokenId: this.#selectedTokenId,
+        onFilterChanged: (filterText) => {
+          this.#filters = filterParser.parse(filterText);
+          this.#selectedTokenId = null;
+          this.requestUpdate();
+        },
+        onSelect: (tokenId) => {
+          this.#selectedTokenId = tokenId;
+          this.requestUpdate();
+        },
+        onDeselect: () => {
+          if (this.#selectedTokenId === null) {
+            return;
+          }
+          this.#selectedTokenId = null;
+          this.requestUpdate();
+        },
+        onDeleteAll: () => void this.#clearAllTokensHandler(),
+        onDeleteToken: (tokenId) => void this.#deleteTokenHandler(tokenId)
+      },
+      void 0,
+      this.contentElement
+    );
+  }
+  async #clearAllTokensHandler() {
+    const model = this.#model;
+    if (!model) {
+      return;
+    }
+    const issuers = new Set(this.#tokens.map((token) => token.issuerOrigin));
+    await Promise.all([...issuers].map((issuerOrigin) => model.clearTokens(issuerOrigin)));
+    await this.#refreshTokens();
+  }
+  async #deleteTokenHandler(tokenId) {
+    await this.#model?.deleteToken(tokenId);
+    await this.#refreshTokens();
+  }
+};
+function toTokenRows(rawTokens, configs, currentOrigin) {
+  const redeemersByIssuer = new Map(configs.map((config) => [extractOrigin(config.issuerOrigin), config.redeemerOrigins.map(extractOrigin)]));
+  return rawTokens.map((token) => {
+    const issuerOrigin = extractOrigin(token.issuerOrigin);
+    return {
+      id: token.id,
+      issuerOrigin,
+      isIssuer: issuerOrigin === currentOrigin,
+      isRedeemer: Boolean(redeemersByIssuer.get(issuerOrigin)?.includes(currentOrigin)),
+      keyId: token.keyId,
+      expiration: formatEpochTime(token.expiration),
+      creationTime: formatEpochTime(token.creationTime),
+      version: token.version,
+      token: token.token
+    };
+  }).filter((token) => token.isIssuer || token.isRedeemer).sort((a, b) => a.issuerOrigin.localeCompare(b.issuerOrigin) || Platform8.StringUtilities.naturalOrderComparator(a.id, b.id));
+}
+function getInspectedOrigin(target) {
+  const securityOriginManager = target.model(SDK17.SecurityOriginManager.SecurityOriginManager);
+  return extractOrigin(securityOriginManager?.mainSecurityOrigin() || target.inspectedURL());
+}
+function extractOrigin(url) {
+  return Common15.ParsedURL.ParsedURL.extractOrigin(url);
+}
+function formatEpochTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    return "\u2014";
+  }
+  const date = new Date(seconds * 1e3);
+  return Number.isNaN(date.getTime()) ? "\u2014" : date.toISOString();
+}
+
+// ../../front_end/panels/application/ReportingApiTreeElement.ts
+var ReportingApiTreeElement_exports = {};
+__export(ReportingApiTreeElement_exports, {
+  CrashReportContextTreeElement: () => CrashReportContextTreeElement,
+  ReportingApiTreeElement: () => ReportingApiTreeElement,
+  i18nString: () => i18nString22
+});
+import * as i18n43 from "../../core/i18n/i18n.js";
+import { createIcon as createIcon5 } from "../../ui/kit/kit.js";
+import * as UI23 from "../../ui/legacy/legacy.js";
+
+// ../../front_end/panels/application/CrashReportContextView.ts
+var CrashReportContextView_exports = {};
+__export(CrashReportContextView_exports, {
+  CrashReportContextView: () => CrashReportContextView,
+  DEFAULT_VIEW: () => DEFAULT_VIEW10
+});
+import "../../ui/legacy/legacy.js";
+import * as i18n39 from "../../core/i18n/i18n.js";
+import * as Platform9 from "../../core/platform/platform.js";
+import * as SDK18 from "../../core/sdk/sdk.js";
+import * as Buttons9 from "../../ui/components/buttons/buttons.js";
+import * as UI21 from "../../ui/legacy/legacy.js";
+import { html as html15, render as render16 } from "../../ui/lit/lit.js";
+import * as VisualLogging15 from "../../ui/visual_logging/visual_logging.js";
+import * as ApplicationComponents8 from "./components/components.js";
+
+// gen/front_end/panels/application/crashReportContextView.css.js
+var crashReportContextView_css_default = `/*
+ * Copyright 2026 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  .crash-report-context-view {
+    padding-top: 5px;
+    overflow: auto;
+  }
+
+  .frame-section {
+    margin-top: var(--sys-size-8);
+  }
+
+  .frame-section:first-child {
+    margin-top: 0;
+  }
+
+  .frame-header {
+    display: flex;
+    align-items: center;
+    padding: var(--sys-size-4) var(--sys-size-6);
+    gap: var(--sys-size-6);
+    background-color: var(--sys-color-surface2);
+    border-bottom: 1px solid var(--sys-color-divider);
+  }
+
+  .frame-url {
+    font-weight: var(--ref-typeface-weight-bold);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--default-font-family);
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./crashReportContextView.css")} */`;
+
+// ../../front_end/panels/application/CrashReportContextView.ts
+var UIStrings20 = {
+  /**
+   * @description Header text in an empty state view when no context entries are detected in the crash report context view of the Application panel.
+   */
+  noContext: "No context entries detected across frames",
+  /**
+   * @description Fallback label when a frame has no URL in the crash report context view of the Application panel.
+   */
+  unknownFrame: "Unknown frame",
+  /**
+   * @description Placeholder text for the filter input in the crash report context view of the Application panel.
+   */
+  filterByText: "Filter by key or value",
+  /**
+   * @description Tooltip text for the refresh button in the toolbar of the crash report context view in the Application panel.
+   */
+  refresh: "Refresh"
+};
+var str_20 = i18n39.i18n.registerUIStrings("panels/application/CrashReportContextView.ts", UIStrings20);
+var i18nString20 = i18n39.i18n.getLocalizedString.bind(void 0, str_20);
+var DEFAULT_VIEW10 = (input, _output, target) => {
+  const { widget: widget13 } = UI21.Widget;
+  render16(
+    html15`
+    <style>${crashReportContextView_css_default}</style>
+    <div class="vbox flex-auto" jslog=${VisualLogging15.pane("crash-report-context")}>
+      <devtools-toolbar class="crash-report-context-toolbar" role="toolbar" jslog=${VisualLogging15.toolbar()}>
+        <devtools-button title=${i18nString20(UIStrings20.refresh)}
+                         @click=${input.onRefresh}
+                         .iconName=${"refresh"}
+                         .variant=${Buttons9.Button.Variant.TOOLBAR}
+                         jslog=${VisualLogging15.action("refresh").track({
+      click: true
+    })}>
+        </devtools-button>
+        <devtools-toolbar-input type="filter" placeholder=${i18nString20(UIStrings20.filterByText)}
+            @change=${(e) => input.onFilterChanged(e)} class="flex-auto">
+        </devtools-toolbar-input>
+      </devtools-toolbar>
+      ${input.frames.length > 0 ? html15`
+        <div class="crash-report-context-view flex-auto">
+          ${input.frames.map((frame) => html15`
+            <div class="frame-section">
+              <div class="frame-header">
+                <span class="frame-url" title="URL: ${frame.url}\nFrame ID: ${frame.frameId}">${frame.displayName}</span>
+              </div>
+              <div class="grid-container">
+                <devtools-widget
+                  ${widget13(ApplicationComponents8.CrashReportContextGrid.CrashReportContextGrid, {
+      data: {
+        entries: frame.entries.map((e) => ({ key: e.key, value: e.value })),
+        selectedKey: input.selectedKey || void 0,
+        filters: input.filters
+      }
+    })}
+                  @select=${(e) => input.onRowSelected(e.detail)}>
+                </devtools-widget>
+              </div>
+            </div>
+          `)}
+        </div>
+      ` : html15`
+        ${widget13(UI21.EmptyWidget.EmptyWidget, {
+      header: i18nString20(UIStrings20.noContext)
+    })}
+      `}
+    </div>
+  `,
+    target
+  );
+};
+var CrashReportContextView = class extends UI21.Widget.VBox {
+  #selectedKey = null;
+  #view;
+  #filters = [];
+  constructor(view = DEFAULT_VIEW10) {
+    super();
+    this.#view = view;
+    this.requestUpdate();
+  }
+  async performUpdate() {
+    const models = SDK18.TargetManager.TargetManager.instance().models(SDK18.CrashReportContextModel.CrashReportContextModel);
+    const allEntries = (await Promise.all(models.map((model) => model.getEntries()))).flat().filter((entry) => entry !== null);
+    const frameData = this.#processFrameData(allEntries);
+    this.#view(
+      {
+        frames: frameData,
+        selectedKey: this.#selectedKey,
+        filters: this.#filters,
+        onRowSelected: (key) => {
+          this.#selectedKey = key;
+          this.requestUpdate();
+        },
+        onRefresh: () => {
+          this.requestUpdate();
+        },
+        onFilterChanged: (e) => {
+          const text = e.detail;
+          const textFilterRegExp = text ? Platform9.StringUtilities.createPlainTextSearchRegex(text, "i") : null;
+          if (textFilterRegExp) {
+            this.#filters = [
+              { key: "key,value", regex: textFilterRegExp, negative: false }
+            ];
+          } else {
+            this.#filters = [];
+          }
+          this.requestUpdate();
+        }
+      },
+      void 0,
+      this.contentElement
+    );
+  }
+  #processFrameData(allEntries) {
+    if (allEntries.length === 0) {
+      return [];
+    }
+    const entriesByFrame = Map.groupBy(allEntries, (entry) => entry.frameId);
+    return [...entriesByFrame.entries()].map(([frameId, frameEntries]) => {
+      const frame = SDK18.FrameManager.FrameManager.instance().getFrame(frameId);
+      const url = frame?.url || i18nString20(UIStrings20.unknownFrame);
+      const displayName = frame?.displayName() || url;
+      return {
+        url,
+        frameId,
+        displayName,
+        isMain: frame?.isMainFrame() ?? false,
+        entries: frameEntries
+      };
+    }).sort((a, b) => {
+      if (a.isMain && !b.isMain) {
+        return -1;
+      }
+      if (!a.isMain && b.isMain) {
+        return 1;
+      }
+      return 0;
+    }).map((data) => ({
+      url: data.url,
+      frameId: data.frameId,
+      displayName: data.displayName,
+      entries: data.entries
+    }));
+  }
+};
+
+// ../../front_end/panels/application/ReportingApiView.ts
+var ReportingApiView_exports = {};
+__export(ReportingApiView_exports, {
+  DEFAULT_VIEW: () => DEFAULT_VIEW11,
+  ReportingApiView: () => ReportingApiView,
+  i18nString: () => i18nString21
+});
+import * as i18n41 from "../../core/i18n/i18n.js";
+import * as SDK19 from "../../core/sdk/sdk.js";
+import * as SourceFrame3 from "../../ui/legacy/components/source_frame/source_frame.js";
+import * as UI22 from "../../ui/legacy/legacy.js";
+import { html as html16, render as render17 } from "../../ui/lit/lit.js";
+import * as VisualLogging16 from "../../ui/visual_logging/visual_logging.js";
+import * as ApplicationComponents9 from "./components/components.js";
+var { widget: widget9 } = UI22.Widget;
+var UIStrings21 = {
+  /**
+   * @description Header text in an empty state view when no report or endpoint has been detected in the reporting API view of the Application panel.
+   */
+  noReportOrEndpoint: "No report or endpoint",
+  /**
+   * @description Explanatory text in an empty state view describing the reporting API view of the Application panel.
+   */
+  reportingApiDescription: "Inspect `Reporting API` reports and endpoints",
+  /**
+   * @description Header text in an empty state view when no report is selected in the reporting API view of the Application panel.
+   */
+  noReportSelected: "No report selected",
+  /**
+   * @description Explanatory text instructing the user how to display a report body in the reporting API view of the Application panel.
+   */
+  clickToDisplayBody: "Click any report to display its body"
+};
+var str_21 = i18n41.i18n.registerUIStrings("panels/application/ReportingApiView.ts", UIStrings21);
+var i18nString21 = i18n41.i18n.getLocalizedString.bind(void 0, str_21);
+var REPORTING_API_EXPLANATION_URL = "https://developer.chrome.com/docs/capabilities/web-apis/reporting-api";
+var DEFAULT_VIEW11 = (input, output, target) => {
+  if (input.hasReports || input.hasEndpoints) {
+    render17(html16`
+      <devtools-split-view sidebar-position="second" sidebar-initial-size="150" jslog=${VisualLogging16.pane("reporting-api")}>
+        ${input.hasReports ? html16`
+          <devtools-split-view slot="main" sidebar-position="second" sidebar-initial-size="150">
+            <div slot="main">
+              ${widget9(ApplicationComponents9.ReportsGrid.ReportsGrid, {
+      reports: input.reports,
+      onReportSelected: input.onReportSelected
+    })}
+            </div>
+            <div slot="sidebar" class="vbox" jslog=${VisualLogging16.pane("preview").track({ resize: true })}>
+              ${input.focusedReport ? widget9(SourceFrame3.JSONView.SearchableJsonView, { jsonObject: input.focusedReport.body }) : widget9(UI22.EmptyWidget.EmptyWidget, {
+      header: i18nString21(UIStrings21.noReportSelected),
+      text: i18nString21(UIStrings21.clickToDisplayBody)
+    })}
+            </div>
+          </devtools-split-view>
+        ` : html16`
+          <div slot="main">
+            ${widget9(ApplicationComponents9.ReportsGrid.ReportsGrid, {
+      reports: input.reports,
+      onReportSelected: input.onReportSelected
+    })}
+          </div>
+        `}
+        <div slot="sidebar">
+          ${widget9(ApplicationComponents9.EndpointsGrid.EndpointsGrid, {
+      endpoints: input.endpoints
+    })}
+        </div>
+      </devtools-split-view>
+    `, target);
+  } else {
+    render17(html16`
+      <devtools-widget ${widget9(UI22.EmptyWidget.EmptyWidget, {
+      header: i18nString21(UIStrings21.noReportOrEndpoint),
+      text: i18nString21(UIStrings21.reportingApiDescription),
+      link: REPORTING_API_EXPLANATION_URL
+    })} jslog=${VisualLogging16.pane("reporting-api-empty")}></devtools-widget>
+    `, target);
+  }
+};
+var ReportingApiView = class extends UI22.Widget.VBox {
+  #endpoints;
+  #view;
+  #networkManager;
+  #reports = [];
+  #focusedReport;
+  constructor(view = DEFAULT_VIEW11) {
+    super();
+    this.#view = view;
+    this.#endpoints = /* @__PURE__ */ new Map();
+    SDK19.TargetManager.TargetManager.instance().observeModels(SDK19.NetworkManager.NetworkManager, this);
+    this.requestUpdate();
+  }
+  modelAdded(networkManager) {
+    if (networkManager.target() !== SDK19.TargetManager.TargetManager.instance().primaryPageTarget()) {
+      return;
+    }
+    this.#networkManager = networkManager;
+    this.#networkManager.addEventListener(
+      SDK19.NetworkManager.Events.ReportingApiEndpointsChangedForOrigin,
+      this.#onEndpointsChangedForOrigin,
+      this
+    );
+    this.#networkManager.addEventListener(SDK19.NetworkManager.Events.ReportingApiReportAdded, this.#onReportAdded, this);
+    this.#networkManager.addEventListener(
+      SDK19.NetworkManager.Events.ReportingApiReportUpdated,
+      this.#onReportUpdated,
+      this
+    );
+    void this.#networkManager.enableReportingApi();
+    this.requestUpdate();
+  }
+  modelRemoved(networkManager) {
+    if (!this.#networkManager || this.#networkManager !== networkManager) {
+      return;
+    }
+    this.#networkManager.removeEventListener(
+      SDK19.NetworkManager.Events.ReportingApiEndpointsChangedForOrigin,
+      this.#onEndpointsChangedForOrigin,
+      this
+    );
+    this.#networkManager.removeEventListener(
+      SDK19.NetworkManager.Events.ReportingApiReportAdded,
+      this.#onReportAdded,
+      this
+    );
+    this.#networkManager.removeEventListener(
+      SDK19.NetworkManager.Events.ReportingApiReportUpdated,
+      this.#onReportUpdated,
+      this
+    );
+    this.#networkManager = void 0;
+  }
+  performUpdate() {
+    const viewInput = {
+      hasReports: this.#reports.length > 0,
+      hasEndpoints: this.#endpoints.size > 0,
+      endpoints: this.#endpoints,
+      reports: this.#reports,
+      focusedReport: this.#focusedReport,
+      onReportSelected: this.#onReportSelected.bind(this)
+    };
+    this.#view(viewInput, void 0, this.element);
+  }
+  #onEndpointsChangedForOrigin({ data }) {
+    this.#endpoints.set(data.origin, data.endpoints);
+    this.requestUpdate();
+  }
+  #onReportAdded({ data: report }) {
+    this.#reports.push(report);
+    this.requestUpdate();
+  }
+  #onReportUpdated({ data: report }) {
+    const index = this.#reports.findIndex((oldReport) => oldReport.id === report.id);
+    this.#reports[index] = report;
+    this.requestUpdate();
+  }
+  #onReportSelected(id) {
+    const report = this.#reports.find((report2) => report2.id === id);
+    if (report) {
+      this.#focusedReport = report;
+      this.requestUpdate();
+    }
+  }
+};
+
+// ../../front_end/panels/application/ReportingApiTreeElement.ts
+var UIStrings22 = {
+  /**
+   * @description Label for an item in the sidebar of the Application panel.
+   */
+  reportingApi: "Reporting API",
+  /**
+   * @description Label for the crash report context item in the sidebar of the Application panel.
+   */
+  crashReportContext: "Crash report context"
+};
+var str_22 = i18n43.i18n.registerUIStrings("panels/application/ReportingApiTreeElement.ts", UIStrings22);
+var i18nString22 = i18n43.i18n.getLocalizedString.bind(void 0, str_22);
+var ReportingApiTreeElement = class extends ApplicationPanelTreeElement {
+  #view;
+  constructor(storagePanel) {
+    super(storagePanel, i18nString22(UIStrings22.reportingApi), true, "reporting-api");
+    const icon = createIcon5("document");
+    this.setLeadingIcons([icon]);
+    this.appendChild(new CrashReportContextTreeElement(this.resourcesPanel));
+  }
+  get itemURL() {
+    return "reportingApi://";
+  }
+  onselect(selectedByUser) {
+    super.onselect(selectedByUser);
+    if (!this.#view) {
+      this.#view = new ReportingApiView();
+    }
+    this.showView(this.#view);
+    UI23.UIUserMetrics.UIUserMetrics.instance().panelShown("reporting-api");
+    return false;
+  }
+};
+var CrashReportContextTreeElement = class extends ApplicationPanelTreeElement {
+  #view;
+  constructor(storagePanel) {
+    super(storagePanel, i18nString22(UIStrings22.crashReportContext), false, "crash-report-context");
+    const icon = createIcon5("table");
+    this.setLeadingIcons([icon]);
+  }
+  get itemURL() {
+    return "reportingApi://crash-report-context";
+  }
+  onselect(selectedByUser) {
+    super.onselect(selectedByUser);
+    if (!this.#view) {
+      this.#view = new CrashReportContextView();
+    }
+    this.#view.requestUpdate();
+    this.showView(this.#view);
+    UI23.UIUserMetrics.UIUserMetrics.instance().panelShown("crash-report-context");
+    return false;
+  }
+};
+
+// gen/front_end/panels/application/resourcesSidebar.css.js
+var resourcesSidebar_css_default = `/*
+ * Copyright 2016 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+.tree-outline {
+  li.storage-group-list-item,
+  li.storage-group-list-item:not(:has(devtools-checkbox)) {
+    padding: 0 var(--sys-size-8) 0 var(--sys-size-3);
+
+    &::before {
+      display: none;
+    }
+
+    &:hover .selection,
+    &:active .selection::before {
+      background-color: transparent;
+    }
+
+    & + ol {
+      padding-left: 0;
+    }
+  }
+
+  li.storage-group-list-item:not(:first-child) {
+    margin-top: var(--sys-size-6);
+  }
+}
+
+.icons-container devtools-icon.red-icon {
+  color: var(--icon-error);
+}
+
+devtools-icon.navigator-file-tree-item {
+  color: var(--icon-file-default);
+}
+
+devtools-icon.navigator-folder-tree-item {
+  color: var(--icon-folder-primary);
+}
+
+devtools-icon.navigator-script-tree-item {
+  color: var(--icon-file-script);
+}
+
+devtools-icon.navigator-stylesheet-tree-item {
+  color: var(--icon-file-styles);
+}
+
+devtools-icon.navigator-image-tree-item,
+devtools-icon.navigator-font-tree-item {
+  color: var(--icon-file-image);
+}
+
+.window-closed .tree-element-title {
+  text-decoration: line-through;
+}
+
+.device-bound-session-terminated {
+  text-decoration: line-through;
+}
+
+.no-device-bound-session {
+  font-style: italic;
+}
+
+.ai-button-container {
+  display: none;
+  position: absolute;
+  z-index: 999;
+  right: var(--sys-size-3);
+}
+
+.tree-outline li:is(:hover, .hovered) .ai-button-container {
+  display: inline-flex;
+}
+
+.tree-outline li.ads-tree-element .trailing-icons {
+  margin-left: auto;
+  margin-right: var(--sys-size-2);
+}
+
+/*# sourceURL=${import.meta.resolve("./resourcesSidebar.css")} */`;
+
+// ../../front_end/panels/application/ServiceWorkerCacheTreeElement.ts
+var ServiceWorkerCacheTreeElement_exports = {};
+__export(ServiceWorkerCacheTreeElement_exports, {
+  SWCacheTreeElement: () => SWCacheTreeElement,
+  ServiceWorkerCacheTreeElement: () => ServiceWorkerCacheTreeElement
+});
+import * as i18n47 from "../../core/i18n/i18n.js";
+import * as SDK21 from "../../core/sdk/sdk.js";
+import { createIcon as createIcon6 } from "../../ui/kit/kit.js";
+import * as UI25 from "../../ui/legacy/legacy.js";
+
+// ../../front_end/panels/application/ServiceWorkerCacheViews.ts
+var ServiceWorkerCacheViews_exports = {};
+__export(ServiceWorkerCacheViews_exports, {
+  DEFAULT_VIEW: () => DEFAULT_VIEW12,
+  REQUEST_VIEW_DEFAULT_VIEW: () => REQUEST_VIEW_DEFAULT_VIEW,
+  RequestView: () => RequestView,
+  ServiceWorkerCacheView: () => ServiceWorkerCacheView
+});
+import "../../ui/legacy/legacy.js";
+import "../../ui/legacy/components/data_grid/data_grid.js";
+import * as Common16 from "../../core/common/common.js";
+import * as i18n45 from "../../core/i18n/i18n.js";
+import * as Platform10 from "../../core/platform/platform.js";
+import * as SDK20 from "../../core/sdk/sdk.js";
+import * as TextUtils7 from "../../core/text_utils/text_utils.js";
+import * as Buttons10 from "../../ui/components/buttons/buttons.js";
+import * as Geometry3 from "../../ui/geometry/geometry.js";
+import * as UI24 from "../../ui/legacy/legacy.js";
+import { html as html17, nothing as nothing11, render as render18 } from "../../ui/lit/lit.js";
+import * as VisualLogging17 from "../../ui/visual_logging/visual_logging.js";
+import * as Network2 from "../network/network.js";
+import * as ApplicationComponents10 from "./components/components.js";
+
+// gen/front_end/panels/application/serviceWorkerCacheViews.css.js
+var serviceWorkerCacheViews_css_default = `/*
+ * Copyright 2014 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  :scope.service-worker-cache-data-view .data-view-toolbar {
+    position: relative;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    padding-right: 10px;
+  }
+
+  .cache-preview-panel-resizer {
+    background-color: var(--sys-color-surface1);
+    height: var(--sys-size-3);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
+
+  .cache-storage-summary-bar {
+    flex: 0 0 27px;
+    line-height: 27px;
+    padding-left: 5px;
+    background-color: var(--sys-color-cdt-base-container);
+    border-top: var(--sys-size-1) solid var(--sys-color-divider);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./serviceWorkerCacheViews.css")} */`;
+
+// ../../front_end/panels/application/ServiceWorkerCacheViews.ts
+var { widget: widget10 } = UI24.Widget;
+var UIStrings23 = {
+  /**
+   * @description Title of the cache storage view in the Application panel.
+   */
+  cache: "Cache",
+  /**
+   * @description Tooltip text for the refresh button in the cache storage view of the Application panel.
+   */
+  refresh: "Refresh",
+  /**
+   * @description Tooltip text for the delete selected button in the cache storage view of the Application panel.
+   */
+  deleteSelected: "Delete selected",
+  /**
+   * @description Placeholder text for the filter input in the cache storage view of the Application panel.
+   */
+  filterByPath: "Filter by path",
+  /**
+   * @description Empty state header in the cache storage view of the Application panel when no cache entry is selected.
+   */
+  noCacheEntrySelected: "No cache entry selected",
+  /**
+   * @description Empty state text in the cache storage view of the Application panel when no cache entry is selected.
+   */
+  selectACacheEntryAboveToPreview: "Select a cache entry above to preview",
+  /**
+   * @description Column header in the cache storage datagrid for the entry name.
+   */
+  name: "Name",
+  /**
+   * @description Column header in the cache storage datagrid for the time the entry was cached.
+   */
+  timeCached: "Time cached",
+  /**
+   * @description Tooltip text for the Vary header column in the cache storage datagrid of the Application panel.
+   */
+  varyHeaderWarning: "\u26A0\uFE0F Set ignoreVary to true when matching this entry",
+  /**
+   * @description Accessible name for the cache storage datagrid in the Application panel.
+   */
+  serviceWorkerCache: "`Service Worker` cache",
+  /**
+   * @description Status text in the cache storage view of the Application panel showing the number of matching entries.
+   * @example {2} PH1
+   */
+  matchingEntriesS: "Matching entries: {PH1}",
+  /**
+   * @description Status text in the cache storage view of the Application panel showing the total number of entries.
+   * @example {2} PH1
+   */
+  totalEntriesS: "Total entries: {PH1}",
+  /**
+   * @description Tab title for request headers in the cache storage entry preview of the Application panel.
+   */
+  headers: "Headers",
+  /**
+   * @description Tab title for response preview in the cache storage entry preview of the Application panel.
+   */
+  preview: "Preview"
+};
+var str_23 = i18n45.i18n.registerUIStrings("panels/application/ServiceWorkerCacheViews.ts", UIStrings23);
+var i18nString23 = i18n45.i18n.getLocalizedString.bind(void 0, str_23);
+var DEFAULT_VIEW12 = (input, _output, target) => {
+  render18(html17`
+    <style>${serviceWorkerCacheViews_css_default}</style>
+    <devtools-toolbar class="data-view-toolbar" jslog=${VisualLogging17.toolbar()}>
+      <devtools-button
+        title=${i18nString23(UIStrings23.refresh)}
+        aria-label=${i18nString23(UIStrings23.refresh)}
+        .iconName=${"refresh"}
+        .disabled=${!input.refreshEnabled}
+        .variant=${Buttons10.Button.Variant.TOOLBAR}
+        .jslogContext=${"cache-storage.refresh"}
+        @click=${input.onRefresh}>
+      </devtools-button>
+      <devtools-button
+        title=${i18nString23(UIStrings23.deleteSelected)}
+        aria-label=${i18nString23(UIStrings23.deleteSelected)}
+        .iconName=${"cross"}
+        .variant=${Buttons10.Button.Variant.TOOLBAR}
+        .jslogContext=${"cache-storage.delete-selected"}
+        @click=${input.onDeleteSelected}>
+      </devtools-button>
+      ${input.canClearOriginSiteData ? renderClearOptionsButton({
+    open: Boolean(input.clearOptionsMenuOpen),
+    onClick: (event) => {
+      showClearOptionsMenu(event, {
+        primaryActionTitle: i18nString23(UIStrings23.deleteSelected),
+        primaryActionEnabled: Boolean(input.selectedRequest),
+        primaryActionJslogContext: "cache-storage.delete-selected",
+        onPrimaryAction: input.onDeleteSelected,
+        onClearOriginSiteData: () => {
+          input.onClearOriginSiteData?.();
+        },
+        onOpen: input.onClearOptionsMenuOpen,
+        onClosed: input.onClearOptionsMenuClosed
+      });
+    }
+  }) : nothing11}
+      <devtools-toolbar-input
+        type="filter"
+        placeholder=${i18nString23(UIStrings23.filterByPath)}
+        style="flex-grow:1"
+        @change=${(e) => input.onFilterChanged(e.detail)}>
+      </devtools-toolbar-input>
+    </devtools-toolbar>
+    <devtools-widget
+      class="storage-metadata-view"
+      ${widget10(ApplicationComponents10.StorageMetadataView.StorageMetadataView, {
+    showOnlyBucket: true,
+    storageBucket: input.bucketInfo,
+    storageKey: input.storageKey
+  })}>
+    </devtools-widget>
+    <devtools-split-view direction="row" sidebar-position="first">
+      <devtools-widget slot="sidebar" ${widget10(UI24.Widget.VBox, { minimumSize: new Geometry3.Size(0, 100) })}>
+        <devtools-data-grid
+          striped
+          deletable
+          class="flex-auto"
+          name=${i18nString23(UIStrings23.serviceWorkerCache)}
+          @refresh=${input.onRefresh}
+          @deselect=${() => input.onSelect(null)}>
+          <table>
+            <tr>
+              <th id="number" width="3px">${"#"}</th>
+              <th id="name" weight="4" sortable>${i18nString23(UIStrings23.name)}</th>
+              <th id="response-type" weight="1" align="right" sortable>${i18n45.i18n.lockedString("Response-Type")}</th>
+              <th id="content-type" weight="1" sortable>${i18n45.i18n.lockedString("Content-Type")}</th>
+              <th id="content-length" weight="1" align="right" type="numeric" sortable>${i18n45.i18n.lockedString("Content-Length")}</th>
+              <th id="response-time" width="12em" weight="1" align="right" type="numeric" sortable>${i18nString23(UIStrings23.timeCached)}</th>
+              <th id="vary-header" weight="1" sortable>${i18n45.i18n.lockedString("Vary Header")}</th>
+            </tr>
+            ${input.entries.map((item4, index) => {
+    const requestUrl = item4.request.url();
+    const parsed = new Common16.ParsedURL.ParsedURL(requestUrl);
+    const name = parsed.isValid ? Platform10.StringUtilities.trimURL(requestUrl, parsed.domain()) : requestUrl;
+    const responseType = item4.entry.responseType === "opaqueResponse" ? "opaque" : item4.entry.responseType === "opaqueRedirect" ? "opaqueredirect" : item4.entry.responseType;
+    const varyHeader = item4.request.responseHeaders.find((header) => header.name.toLowerCase() === "vary")?.value || "";
+    return html17`
+                <tr
+                  ?selected=${input.selectedRequest === item4.request}
+                  @select=${() => input.onSelect(item4.request)}
+                  @delete=${() => input.onDelete(item4.request)}>
+                  <td>${index}</td>
+                  <td class="name-column" title=${requestUrl}>${name}</td>
+                  <td class="response-type-column" title=${requestUrl}>${responseType}</td>
+                  <td class="content-type-column" title=${requestUrl}>${item4.request.mimeType}</td>
+                  <td class="content-length-column" title=${requestUrl} data-value=${item4.request.resourceSize}>${(item4.request.resourceSize | 0).toLocaleString("en-US")}</td>
+                  <td class="response-time-column" title=${requestUrl} data-value=${item4.request.endTime}>${new Date(item4.request.endTime * 1e3).toLocaleString()}</td>
+                  <td class="vary-header-column" title=${varyHeader ? i18nString23(UIStrings23.varyHeaderWarning) : requestUrl}>${varyHeader}</td>
+                </tr>
+              `;
+  })}
+          </table>
+        </devtools-data-grid>
+      </devtools-widget>
+      <div slot="main" class="vbox flex-auto" ${widget10(UI24.Widget.VBox)}>
+        <div class="cache-preview-panel-resizer"></div>
+        ${input.selectedRequest ? widget10(RequestView, { request: input.selectedRequest }) : widget10(UI24.EmptyWidget.EmptyWidget, {
+    header: i18nString23(UIStrings23.noCacheEntrySelected),
+    text: i18nString23(UIStrings23.selectACacheEntryAboveToPreview)
+  })}
+      </div>
+    </devtools-split-view>
+    ${input.returnCount !== null ? html17`
+      <div class="cache-storage-summary-bar">
+        <span>${input.entryPathFilter ? i18nString23(UIStrings23.matchingEntriesS, { PH1: String(input.returnCount) }) : i18nString23(UIStrings23.totalEntriesS, { PH1: String(input.returnCount) })}</span>
+      </div>
+    ` : nothing11}
+  `, target, {
+    container: {
+      classes: ["service-worker-cache-data-view", "storage-view"],
+      attributes: { jslog: `${VisualLogging17.pane("cache-storage-data")}` }
+    }
+  });
+};
+var ServiceWorkerCacheView = class extends UI24.View.SimpleView {
+  #view;
+  model;
+  entriesForTest = null;
+  #entries = [];
+  #selectedRequest = null;
+  cache;
+  #refreshThrottler = new Common16.Throttler.Throttler(300);
+  #entryPathFilterThrottler = new Common16.Throttler.Throttler(300);
+  #refreshEnabled = true;
+  #clearOptionsMenuOpen = false;
+  entryPathFilter = "";
+  returnCount = null;
+  #loadingPromise = null;
+  constructor(model, cache, view = DEFAULT_VIEW12) {
+    super({
+      title: i18nString23(UIStrings23.cache),
+      viewId: "cache"
+    });
+    this.#view = view;
+    this.model = model;
+    this.cache = cache;
+    this.update(cache);
+  }
+  wasShown() {
+    super.wasShown();
+    this.model.addEventListener(
+      SDK20.ServiceWorkerCacheModel.Events.CACHE_STORAGE_CONTENT_UPDATED,
+      this.#cacheContentUpdated,
+      this
+    );
+    void this.updateData(true);
+  }
+  willHide() {
+    super.willHide();
+    this.model.removeEventListener(
+      SDK20.ServiceWorkerCacheModel.Events.CACHE_STORAGE_CONTENT_UPDATED,
+      this.#cacheContentUpdated,
+      this
+    );
+  }
+  async #deleteButtonClicked(request = this.#selectedRequest) {
+    if (!request) {
+      return;
+    }
+    await this.model.deleteCacheEntry(this.cache, request.url());
+    this.#entries = this.#entries.filter((item4) => item4.request !== request);
+    if (this.#selectedRequest === request) {
+      this.#selectedRequest = null;
+    }
+    this.performUpdate();
+  }
+  update(cache = null) {
+    if (!cache) {
+      return;
+    }
+    this.cache = cache;
+    this.#entries = [];
+    this.#selectedRequest = null;
+    void this.updateData(true);
+  }
+  #clearOriginSiteData() {
+    const storageKey = this.cache.storageKey;
+    if (!isClearableStorageKey(storageKey)) {
+      return;
+    }
+    const origin = SDK20.StorageKeyManager.parseStorageKey(storageKey).origin || null;
+    StorageView.clear(this.model.target(), storageKey, origin, AllStorageTypes, false);
+    this.#entries = [];
+    this.#selectedRequest = null;
+    this.returnCount = 0;
+    this.requestUpdate();
+    showOriginSiteDataClearedSnackbar(origin);
+  }
+  performUpdate() {
+    const bucketInfo = this.model.target().model(SDK20.StorageBucketsModel.StorageBucketsModel)?.getBucketByName(this.cache.storageBucket.storageKey, this.cache.storageBucket.name);
+    this.#view(
+      {
+        entries: this.#entries,
+        selectedRequest: this.#selectedRequest,
+        refreshEnabled: this.#refreshEnabled,
+        entryPathFilter: this.entryPathFilter,
+        returnCount: this.returnCount,
+        bucketInfo,
+        storageKey: this.cache.storageKey,
+        canClearOriginSiteData: isClearableStorageKey(this.cache.storageKey),
+        clearOptionsMenuOpen: this.#clearOptionsMenuOpen,
+        onRefresh: () => {
+          void this.updateData(true);
+        },
+        onDeleteSelected: () => {
+          void this.#deleteButtonClicked();
+        },
+        onClearOriginSiteData: () => {
+          this.#clearOriginSiteData();
+        },
+        onClearOptionsMenuOpen: () => {
+          if (this.#clearOptionsMenuOpen) {
+            return;
+          }
+          this.#clearOptionsMenuOpen = true;
+          this.requestUpdate();
+        },
+        onClearOptionsMenuClosed: () => {
+          if (!this.#clearOptionsMenuOpen) {
+            return;
+          }
+          this.#clearOptionsMenuOpen = false;
+          this.requestUpdate();
+        },
+        onFilterChanged: (filter) => {
+          void this.#entryPathFilterThrottler.schedule(() => {
+            this.entryPathFilter = filter;
+            return this.updateData(true);
+          });
+        },
+        onSelect: (request) => {
+          this.#selectedRequest = request;
+          this.performUpdate();
+        },
+        onDelete: (request) => {
+          void this.#deleteButtonClicked(request);
+        }
+      },
+      void 0,
+      this.contentElement
+    );
+  }
+  updateDataCallback(entries, returnCount) {
+    const selectedUrl = this.#selectedRequest?.url();
+    this.#refreshEnabled = true;
+    this.entriesForTest = entries;
+    this.returnCount = returnCount;
+    const oldEntries = /* @__PURE__ */ new Map();
+    for (const item4 of this.#entries) {
+      oldEntries.set(item4.entry.requestURL, item4);
+    }
+    let selectedRequest = null;
+    this.#entries = entries.map((entry) => {
+      const existing = oldEntries.get(entry.requestURL);
+      const item4 = existing && existing.entry.responseTime === entry.responseTime ? existing : { entry, request: this.createRequest(entry) };
+      if (entry.requestURL === selectedUrl) {
+        selectedRequest = item4.request;
+      }
+      return item4;
+    });
+    this.#selectedRequest = selectedRequest;
+    this.performUpdate();
+    this.updatedForTest();
+  }
+  async updateData(force) {
+    if (!force && this.#loadingPromise) {
+      return await this.#loadingPromise;
+    }
+    this.#refreshEnabled = false;
+    this.performUpdate();
+    if (this.#loadingPromise) {
+      return await this.#loadingPromise;
+    }
+    this.#loadingPromise = new Promise((resolve) => {
+      this.model.loadAllCacheData(
+        this.cache,
+        this.entryPathFilter,
+        (entries2, returnCount2) => {
+          resolve({ entries: entries2, returnCount: returnCount2 });
+        }
+      );
+    });
+    const { entries, returnCount } = await this.#loadingPromise;
+    this.updateDataCallback(entries, returnCount);
+    this.#loadingPromise = null;
+    return;
+  }
+  #cacheContentUpdated(event) {
+    const { cacheName, storageBucket } = event.data;
+    if (!this.cache.inBucket(storageBucket) || this.cache.cacheName !== cacheName) {
+      return;
+    }
+    void this.#refreshThrottler.schedule(
+      () => Promise.resolve(this.updateData(true)),
+      Common16.Throttler.Scheduling.AS_SOON_AS_POSSIBLE
+    );
+  }
+  createRequest(entry) {
+    const request = SDK20.NetworkRequest.NetworkRequest.createWithoutBackendRequest(
+      "cache-storage-" + entry.requestURL,
+      entry.requestURL,
+      Platform10.DevToolsPath.EmptyUrlString,
+      null
+    );
+    request.requestMethod = entry.requestMethod;
+    request.setRequestHeaders(entry.requestHeaders);
+    request.statusCode = entry.responseStatus;
+    request.statusText = entry.responseStatusText;
+    request.protocol = new Common16.ParsedURL.ParsedURL(entry.requestURL).scheme;
+    request.responseHeaders = entry.responseHeaders;
+    request.setRequestHeadersText("");
+    request.endTime = entry.responseTime;
+    let header = entry.responseHeaders.find((header2) => header2.name.toLowerCase() === "content-type");
+    let mimeType = Platform10.MimeType.MimeType.PLAIN;
+    if (header) {
+      const result = Platform10.MimeType.parseContentType(header.value);
+      if (result.mimeType) {
+        mimeType = result.mimeType;
+      }
+    }
+    request.mimeType = mimeType;
+    header = entry.responseHeaders.find((header2) => header2.name.toLowerCase() === "content-length");
+    request.resourceSize = header && Number(header.value) || 0;
+    let resourceType = Common16.ResourceType.ResourceType.fromMimeType(mimeType);
+    if (!resourceType) {
+      resourceType = Common16.ResourceType.ResourceType.fromURL(entry.requestURL) || Common16.ResourceType.resourceTypes.Other;
+    }
+    request.setResourceType(resourceType);
+    request.setContentDataProvider(this.requestContent.bind(this, request));
+    return request;
+  }
+  async requestContent(request) {
+    const response = await this.cache.requestCachedResponse(request.url(), request.requestHeaders());
+    if (!response) {
+      return { error: "No cached response found" };
+    }
+    return new TextUtils7.ContentData.ContentData(
+      response.body,
+      /* isBase64=*/
+      true,
+      request.mimeType,
+      request.charset() ?? void 0
+    );
+  }
+  updatedForTest() {
+  }
+};
+var REQUEST_VIEW_DEFAULT_VIEW = (input, _output, target) => {
+  render18(html17`
+    <devtools-tabbed-pane
+      jslog=${VisualLogging17.section("network-item-preview")}
+      @select=${(event) => input.onTabSelected(event.detail.tabId, Boolean(event.detail.isUserGesture))}>
+      <devtools-widget
+        id="headers"
+        label=${i18nString23(UIStrings23.headers)}
+        ?selected=${input.selectedTabId !== "preview"}
+        ${widget10(Network2.RequestHeadersView.RequestHeadersView, { request: input.request })}>
+      </devtools-widget>
+      <devtools-widget
+        id="preview"
+        label=${i18nString23(UIStrings23.preview)}
+        ?selected=${input.selectedTabId === "preview"}
+        ${widget10(Network2.RequestPreviewView.RequestPreviewView, { request: input.request })}>
+      </devtools-widget>
+    </devtools-tabbed-pane>
+  `, target);
+};
+var RequestView = class extends UI24.Widget.VBox {
+  #view;
+  #request;
+  #resourceViewTabSetting;
+  constructor(requestOrElement, view = REQUEST_VIEW_DEFAULT_VIEW) {
+    super(requestOrElement instanceof HTMLElement ? requestOrElement : void 0);
+    this.#view = view;
+    this.#resourceViewTabSetting = Common16.Settings.Settings.instance().createSetting("cache-storage-view-tab", "preview");
+    if (requestOrElement && !(requestOrElement instanceof HTMLElement)) {
+      this.request = requestOrElement;
+    }
+  }
+  set request(request) {
+    if (this.#request === request) {
+      return;
+    }
+    this.#request = request;
+    this.requestUpdate();
+  }
+  wasShown() {
+    super.wasShown();
+    this.requestUpdate();
+  }
+  performUpdate() {
+    if (!this.#request) {
+      return;
+    }
+    this.#view(
+      {
+        request: this.#request,
+        selectedTabId: this.#resourceViewTabSetting.get(),
+        onTabSelected: (tabId, isUserGesture) => {
+          if (isUserGesture) {
+            this.#resourceViewTabSetting.set(tabId);
+          }
+        }
+      },
+      void 0,
+      this.contentElement
+    );
+  }
+};
+
+// ../../front_end/panels/application/ServiceWorkerCacheTreeElement.ts
+var UIStrings24 = {
+  /**
+   * @description Label for the cache storage tree element in the Application panel sidebar.
+   */
+  cacheStorage: "Cache storage",
+  /**
+   * @description Empty state title in the Application panel when no cache storage is detected.
+   */
+  noCacheStorage: "No cache storage detected",
+  /**
+   * @description Empty state description in the Application panel describing the cache storage view.
+   */
+  cacheStorageDescription: "On this page you can view and delete cache data",
+  /**
+   * @description Context menu item in the Application panel sidebar to refresh caches.
+   */
+  refreshCaches: "Refresh caches",
+  /**
+   * @description Context menu item in the Application panel sidebar to delete a cache.
+   */
+  delete: "Delete"
+};
+var str_24 = i18n47.i18n.registerUIStrings("panels/application/ServiceWorkerCacheTreeElement.ts", UIStrings24);
+var i18nString24 = i18n47.i18n.getLocalizedString.bind(void 0, str_24);
+var ServiceWorkerCacheTreeElement = class extends ExpandableApplicationPanelTreeElement {
+  swCacheModels;
+  swCacheTreeElements;
+  swCacheModelObserver;
+  storageBucket;
+  constructor(resourcesPanel, storageBucket) {
+    super(
+      resourcesPanel,
+      i18nString24(UIStrings24.cacheStorage),
+      i18nString24(UIStrings24.noCacheStorage),
+      i18nString24(UIStrings24.cacheStorageDescription),
+      "cache-storage"
+    );
+    const icon = createIcon6("database");
+    this.setLink("https://developer.chrome.com/docs/devtools/storage/cache/");
+    this.setLeadingIcons([icon]);
+    this.swCacheModels = /* @__PURE__ */ new Set();
+    this.swCacheTreeElements = /* @__PURE__ */ new Set();
+    this.storageBucket = storageBucket;
+    this.initialize();
+  }
+  initialize() {
+    this.removeChildren();
+    this.swCacheModels.clear();
+    this.swCacheTreeElements.clear();
+    if (this.swCacheModelObserver) {
+      SDK21.TargetManager.TargetManager.instance().unobserveModels(
+        SDK21.ServiceWorkerCacheModel.ServiceWorkerCacheModel,
+        this.swCacheModelObserver
+      );
+    }
+    this.swCacheModelObserver = {
+      modelAdded: (model) => this.serviceWorkerCacheModelAdded(model),
+      modelRemoved: (model) => this.serviceWorkerCacheModelRemoved(model)
+    };
+    SDK21.TargetManager.TargetManager.instance().observeModels(
+      SDK21.ServiceWorkerCacheModel.ServiceWorkerCacheModel,
+      this.swCacheModelObserver,
+      { scoped: true }
+    );
+  }
+  onattach() {
+    super.onattach();
+    this.listItemElement.addEventListener("contextmenu", this.handleContextMenuEvent.bind(this), true);
+  }
+  handleContextMenuEvent(event) {
+    const contextMenu = new UI25.ContextMenu.ContextMenu(event);
+    contextMenu.defaultSection().appendItem(
+      i18nString24(UIStrings24.refreshCaches),
+      this.refreshCaches.bind(this),
+      { jslogContext: "refresh-caches" }
+    );
+    void contextMenu.show();
+  }
+  refreshCaches() {
+    for (const swCacheModel of this.swCacheModels) {
+      swCacheModel.refreshCacheNames();
+    }
+  }
+  serviceWorkerCacheModelAdded(model) {
+    model.enable();
+    this.swCacheModels.add(model);
+    for (const cache of model.caches()) {
+      this.addCache(model, cache);
+    }
+    model.addEventListener(SDK21.ServiceWorkerCacheModel.Events.CACHE_ADDED, this.cacheAdded, this);
+    model.addEventListener(SDK21.ServiceWorkerCacheModel.Events.CACHE_REMOVED, this.cacheRemoved, this);
+  }
+  serviceWorkerCacheModelRemoved(model) {
+    for (const cache of model.caches()) {
+      this.removeCache(model, cache);
+    }
+    model.removeEventListener(SDK21.ServiceWorkerCacheModel.Events.CACHE_ADDED, this.cacheAdded, this);
+    model.removeEventListener(SDK21.ServiceWorkerCacheModel.Events.CACHE_REMOVED, this.cacheRemoved, this);
+    this.swCacheModels.delete(model);
+  }
+  cacheAdded(event) {
+    const { model, cache } = event.data;
+    this.addCache(model, cache);
+  }
+  cacheInTree(cache) {
+    if (this.storageBucket) {
+      return cache.inBucket(this.storageBucket);
+    }
+    return true;
+  }
+  addCache(model, cache) {
+    if (this.cacheInTree(cache)) {
+      const swCacheTreeElement = new SWCacheTreeElement(this.resourcesPanel, model, cache, this.storageBucket === void 0);
+      this.swCacheTreeElements.add(swCacheTreeElement);
+      this.appendChild(swCacheTreeElement);
+    }
+  }
+  cacheRemoved(event) {
+    const { model, cache } = event.data;
+    if (this.cacheInTree(cache)) {
+      this.removeCache(model, cache);
+    }
+  }
+  removeCache(model, cache) {
+    const swCacheTreeElement = this.cacheTreeElement(model, cache);
+    if (!swCacheTreeElement) {
+      return;
+    }
+    this.removeChild(swCacheTreeElement);
+    this.swCacheTreeElements.delete(swCacheTreeElement);
+    this.setExpandable(this.childCount() > 0);
+  }
+  cacheTreeElement(model, cache) {
+    for (const cacheTreeElement of this.swCacheTreeElements) {
+      if (cacheTreeElement.hasModelAndCache(model, cache)) {
+        return cacheTreeElement;
+      }
+    }
+    return null;
+  }
+};
+var SWCacheTreeElement = class extends ApplicationPanelTreeElement {
+  model;
+  cache;
+  view;
+  constructor(resourcesPanel, model, cache, appendStorageKey) {
+    let cacheName;
+    if (appendStorageKey) {
+      cacheName = cache.cacheName + " - " + cache.storageKey;
+    } else {
+      cacheName = cache.cacheName;
+    }
+    super(resourcesPanel, cacheName, false, "cache-storage-instance");
+    this.model = model;
+    this.cache = cache;
+    this.view = null;
+    const icon = createIcon6("table");
+    this.setLeadingIcons([icon]);
+  }
+  get itemURL() {
+    return "cache://" + this.cache.cacheId;
+  }
+  onattach() {
+    super.onattach();
+    this.listItemElement.addEventListener("contextmenu", this.handleContextMenuEvent.bind(this), true);
+  }
+  handleContextMenuEvent(event) {
+    const contextMenu = new UI25.ContextMenu.ContextMenu(event);
+    contextMenu.defaultSection().appendItem(
+      i18nString24(UIStrings24.delete),
+      this.clearCache.bind(this),
+      { jslogContext: "delete" }
+    );
+    void contextMenu.show();
+  }
+  clearCache() {
+    void this.model.deleteCache(this.cache);
+  }
+  update(cache) {
+    this.cache = cache;
+    if (this.view) {
+      this.view.update(cache);
+    }
+  }
+  onselect(selectedByUser) {
+    super.onselect(selectedByUser);
+    if (!this.view) {
+      this.view = new ServiceWorkerCacheView(this.model, this.cache);
+    }
+    this.showView(this.view);
+    UI25.UIUserMetrics.UIUserMetrics.instance().panelShown("service-worker-cache");
+    return false;
+  }
+  hasModelAndCache(model, cache) {
+    return this.cache.equals(cache) && this.model === model;
+  }
+};
+
+// ../../front_end/panels/application/ServiceWorkersView.ts
+var ServiceWorkersView_exports = {};
+__export(ServiceWorkersView_exports, {
+  DEFAULT_SECTION_VIEW: () => DEFAULT_SECTION_VIEW,
+  DEFAULT_VIEW: () => DEFAULT_VIEW14,
+  Section: () => Section,
+  ServiceWorkersView: () => ServiceWorkersView,
+  setThrottleDisabledForDebugging: () => setThrottleDisabledForDebugging
+});
+import "../../ui/components/report_view/report_view.js";
+import "../../ui/kit/kit.js";
+import * as Common17 from "../../core/common/common.js";
+import * as Host2 from "../../core/host/host.js";
+import * as i18n51 from "../../core/i18n/i18n.js";
+import * as SDK23 from "../../core/sdk/sdk.js";
+import * as NetworkForward2 from "../network/forward/forward.js";
+import * as Buttons11 from "../../ui/components/buttons/buttons.js";
+import * as Components3 from "../../ui/legacy/components/utils/utils.js";
+import * as UI27 from "../../ui/legacy/legacy.js";
+import { Directives as Directives8, html as html19, nothing as nothing13, render as render20 } from "../../ui/lit/lit.js";
+import * as VisualLogging19 from "../../ui/visual_logging/visual_logging.js";
+import * as MobileThrottling from "../mobile_throttling/mobile_throttling.js";
+import * as ApplicationComponents11 from "./components/components.js";
+
+// gen/front_end/panels/application/serviceWorkersView.css.js
+var serviceWorkersView_css_default = `/*
+ * Copyright 2015 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  .service-worker-version {
+    display: flex;
+    /* The status string can be long, allow this line of the report to wrap. */
+    align-items: baseline;
+    flex-wrap: wrap;
+
+    devtools-button {
+      margin-left: var(--sys-size-3);
+    }
+  }
+
+  .service-worker-version-stack {
+    position: relative;
+  }
+
+  .service-worker-version-stack-bar {
+    position: absolute;
+    top: var(--sys-size-6);
+    bottom: var(--sys-size-9);
+    left: var(--sys-size-3);
+    content: "";
+    border-left: var(--sys-size-1) solid var(--sys-color-divider);
+    z-index: 0;
+  }
+
+  .service-worker-version:not(:last-child) {
+    margin-bottom: var(--sys-size-4);
+  }
+
+  .service-worker-version-string {
+    /* This label contains important information that needs to be legible at all
+       times. Don't shrink it. */
+    flex-shrink: 0;
+  }
+
+  .service-worker-active-circle,
+  .service-worker-redundant-circle,
+  .service-worker-waiting-circle,
+  .service-worker-installing-circle {
+    position: relative;
+    display: inline-block;
+    /* Center the --sys-size-1 stack bar (left: var(--sys-size-3)) under the circle. */
+    width: calc(2 * var(--sys-size-3) + var(--sys-size-1));
+    height: calc(2 * var(--sys-size-3) + var(--sys-size-1));
+    z-index: 10;
+    margin-right: var(--sys-size-4);
+    border-radius: var(--sys-shape-corner-full);
+    border: var(--sys-size-1) solid var(--sys-color-token-subtle);
+    align-self: baseline;
+    /* The circle should not shrink, to avoid risking becoming invisible. */
+    flex-shrink: 0;
+  }
+
+  .service-worker-active-circle {
+    background-color: var(--sys-color-green-bright);
+  }
+
+  .service-worker-waiting-circle {
+    background-color: var(--sys-color-yellow-bright);
+  }
+
+  .service-worker-installing-circle {
+    background-color: var(--sys-color-cdt-base-container);
+  }
+
+  .service-worker-redundant-circle {
+    background-color: var(--sys-color-neutral-bright);
+  }
+
+  .service-worker-subtitle {
+    padding-left: var(--sys-size-7);
+    line-height: var(--sys-typescale-body4-line-height);
+    color: var(--sys-color-state-disabled);
+  }
+
+  .link {
+    margin-left: var(--sys-size-4);
+  }
+
+  .service-worker-editor-with-button {
+    align-items: baseline;
+    display: flex;
+  }
+
+  .service-worker-notification-editor {
+    border: var(--sys-size-1) solid var(--sys-color-divider);
+    display: flex;
+    flex: auto;
+    margin-right: var(--sys-size-3);
+    max-width: var(--sys-size-32);
+    min-width: var(--sys-size-19);
+  }
+
+  .report-field-value-filename,
+  .service-worker-client-string {
+    max-width: var(--sys-size-32);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .report-field-value-filename {
+    display: contents;
+  }
+
+  .report-field-value-subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .service-worker-client {
+    display: flex;
+  }
+
+  .service-worker-client-focus-link {
+    flex: none;
+    margin-left: var(--sys-size-2);
+    align-self: center;
+  }
+
+  .service-worker-notification-editor.source-code {
+    /** Simulate CodeMirror that is shown above */
+    padding: var(--sys-size-3);
+  }
+
+  :scope.service-worker-list {
+    background-color: var(--sys-color-cdt-base-container);
+    overflow: auto;
+  }
+
+  .service-workers-this-origin {
+    flex-shrink: 0;
+    flex-grow: 0;
+  }
+
+  .devtools-link {
+    line-height: var(--sys-typescale-body4-line-height);
+    align-self: center;
+    padding: var(--sys-size-1);
+  }
+
+  button.link {
+    padding: var(--sys-size-1);
+  }
+
+  button.link:focus-visible {
+    background-color: inherit;
+  }
+
+  devtools-icon.error-icon {
+    color: var(--sys-color-error-bright);
+    height: var(--sys-size-7);
+    margin-right: var(--sys-size-2);
+    vertical-align: bottom;
+    width: var(--sys-size-7);
+  }
+
+  .service-worker-toolbar {
+    margin-left: var(--sys-size-4);
+  }
+
+  .report-field {
+    display: flex;
+    padding: var(--sys-size-3) 0;
+  }
+
+  .report-field-name {
+    font: var(--sys-typescale-body5-medium);
+    color: var(--sys-color-on-surface-subtle);
+    flex: 0 0 var(--sys-size-21);
+    text-align: left;
+    white-space: pre-wrap;
+  }
+
+  .report-field-value {
+    font: var(--sys-typescale-body4-regular);
+    flex: auto;
+    padding: 0 var(--sys-size-6);
+    white-space: normal;
+    user-select: text;
+  }
+
+  .service-worker-section {
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+    grid-column: 1 / 3;
+    /* 12px section bottom spacing (--sys-size-6) minus 1px bottom border (--sys-size-1). */
+    padding: 0 var(--sys-size-9) calc(var(--sys-size-6) - var(--sys-size-1)) var(--sys-size-9);
+  }
+
+  .service-worker-section-container {
+    display: contents;
+  }
+
+  devtools-widget {
+    display: block;
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./serviceWorkersView.css")} */`;
+
+// ../../front_end/panels/application/ServiceWorkerUpdateCycleView.ts
+var ServiceWorkerUpdateCycleView_exports = {};
+__export(ServiceWorkerUpdateCycleView_exports, {
+  DEFAULT_VIEW: () => DEFAULT_VIEW13,
+  ServiceWorkerUpdateCycleView: () => ServiceWorkerUpdateCycleView,
+  ServiceWorkerUpdateNames: () => ServiceWorkerUpdateNames
+});
+import * as i18n49 from "../../core/i18n/i18n.js";
+import * as SDK22 from "../../core/sdk/sdk.js";
+import * as UI26 from "../../ui/legacy/legacy.js";
+import { html as html18, nothing as nothing12, render as render19 } from "../../ui/lit/lit.js";
+import * as VisualLogging18 from "../../ui/visual_logging/visual_logging.js";
+
+// gen/front_end/panels/application/serviceWorkerUpdateCycleView.css.js
+var serviceWorkerUpdateCycleView_css_default = `/*
+ * Copyright 2020 The Chromium Authors
+ * Use of this source code is governed by a BSD-style license that can be
+ * found in the LICENSE file.
+ */
+
+@scope to (devtools-widget > *) {
+  .service-worker-update-timing-table {
+    border: var(--sys-size-1) solid var(--sys-color-divider);
+    border-spacing: 0;
+    padding-left: var(--sys-size-6);
+    padding-right: var(--sys-size-6);
+    line-height: initial;
+    table-layout: auto;
+    overflow: hidden;
+  }
+
+  .service-worker-update-timing-row {
+    position: relative;
+    height: var(--sys-size-9);
+    overflow: hidden;
+    min-width: var(--sys-size-19);
+  }
+
+  .service-worker-update-timing-bar {
+    position: absolute;
+    min-width: var(--sys-size-1);
+    top: 0;
+    bottom: 0;
+  }
+
+  .service-worker-update-timing-bar-clickable::before {
+    user-select: none;
+    mask-image: var(--image-file-triangle-right);
+    float: left;
+    width: var(--sys-size-7);
+    height: var(--sys-size-7);
+    margin-right: var(--sys-size-2);
+    content: "";
+    position: relative;
+    background-color: var(--icon-default);
+    transition: transform 200ms;
+  }
+
+  .service-worker-update-timing-bar-clickable {
+    position: relative;
+    left: calc(-1 * var(--sys-size-6));
+  }
+
+  .service-worker-update-timing-bar-clickable:focus-visible {
+    background-color: var(--sys-color-state-focus-highlight);
+    outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+    outline-offset: calc(-1 * var(--sys-size-2));
+  }
+
+  .service-worker-update-timing-bar-clickable[aria-expanded="true"]::before {
+    transform: rotate(90deg);
+  }
+
+  .service-worker-update-timing-bar-details-collapsed {
+    display: none;
+  }
+
+  .service-worker-update-timing-bar-details-expanded {
+    display: table-row;
+  }
+
+  .service-worker-update-timing-bar-details:focus-visible {
+    background-color: var(--sys-color-state-focus-highlight);
+  }
+
+  .service-worker-update-timing-bar.activate {
+    margin-block: auto;
+    height: var(--sys-size-5);
+    background-color: var(--sys-color-yellow-bright);
+  }
+
+  .service-worker-update-timing-bar.wait {
+    margin-block: auto;
+    height: var(--sys-size-5);
+    background-color: var(--sys-color-purple-bright);
+  }
+
+  .service-worker-update-timing-bar.install {
+    margin-block: auto;
+    height: var(--sys-size-5);
+    background-color: var(--sys-color-cyan-bright);
+  }
+
+  .service-worker-update-timing-table > tbody > tr > td {
+    padding: var(--sys-size-3) 0;
+    padding-right: var(--sys-size-5);
+  }
+
+  table.service-worker-update-timing-table > tbody > tr.service-worker-update-timing-table-header > td {
+    border-top: var(--sys-size-3) solid transparent;
+    color: var(--sys-color-token-subtle);
+  }
+
+  table.service-worker-update-timing-table > tbody > tr.service-worker-update-timing-bar-details > td:first-child {
+    padding-left: var(--sys-size-6);
+  }
+
+  table.service-worker-update-timing-table > tbody > tr.service-worker-update-timeline > td:first-child {
+    padding-left: var(--sys-size-6);
+  }
+}
+
+/*# sourceURL=${import.meta.resolve("./serviceWorkerUpdateCycleView.css")} */`;
+
+// ../../front_end/panels/application/ServiceWorkerUpdateCycleView.ts
+var UIStrings25 = {
+  /**
+   * @description Table column header for the version column in the Service Worker update cycle table of the Application panel.
+   */
+  version: "Version",
+  /**
+   * @description Table column header for the update activity column in the Service Worker update cycle table of the Application panel. Update is a noun.
+   */
+  updateActivity: "Update activity",
+  /**
+   * @description Table column header for the timeline column in the Service Worker update cycle table of the Application panel.
+   */
+  timeline: "Timeline",
+  /**
+   * @description Details row text displaying the start time of a phase in the Service Worker update cycle table of the Application panel.
+   * @example {2026-09-14T15:30:00.000Z} PH1
+   */
+  startTimeS: "Start time: {PH1}",
+  /**
+   * @description Details row text displaying the end time of a phase in the Service Worker update cycle table of the Application panel.
+   * @example {2026-09-14T15:30:00.000Z} PH1
+   */
+  endTimeS: "End time: {PH1}"
+};
+var str_25 = i18n49.i18n.registerUIStrings("panels/application/ServiceWorkerUpdateCycleView.ts", UIStrings25);
+var i18nString25 = i18n49.i18n.getLocalizedString.bind(void 0, str_25);
+var DEFAULT_VIEW13 = (input, _output, target) => {
+  let tableRows = nothing12;
+  if (input.timeRanges.length > 0) {
+    const startTimes = input.timeRanges.map((r) => r.start);
+    const endTimes = input.timeRanges.map((r) => r.end);
+    const startTime = startTimes.reduce((a, b) => Math.min(a, b));
+    const endTime = endTimes.reduce((a, b) => Math.max(a, b));
+    const scale = 100 / (endTime - startTime);
+    tableRows = html18`${input.timeRanges.map((range) => {
+      const phaseName = range.phase;
+      const left = scale * (range.start - startTime);
+      const right = scale * (endTime - range.end);
+      const key = `${range.id}-${range.phase}`;
+      const expanded = input.expandedRows.has(key);
+      return html18`
+        <tr class="service-worker-update-timeline" jslog=${VisualLogging18.treeItem("update-timeline").track({
+        click: true,
+        resize: true,
+        keydown: "ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Enter|Space"
+      })}>
+          <td class="service-worker-update-timing-bar-clickable" tabindex="0" role="button"
+              aria-expanded=${expanded ? "true" : "false"}
+              aria-label=${`#${range.id} ${phaseName}`}
+              @focus=${input.onFocus}
+              @keydown=${(e) => input.onKeydown(e, key)}
+              @click=${(e) => input.onClick(e, key)}
+              jslog=${VisualLogging18.expand("timing-info").track({ click: true })}>
+            #${range.id}
+          </td>
+          <td>${phaseName}</td>
+          <td>
+            <div class="service-worker-update-timing-row">
+              <span class="service-worker-update-timing-bar ${phaseName.toLowerCase()}"
+                    style="left: ${left}%; right: ${right}%;">\u200B</span>
+            </div>
+          </td>
+        </tr>
+        <tr class="service-worker-update-timing-bar-details ${expanded ? "service-worker-update-timing-bar-details-expanded" : "service-worker-update-timing-bar-details-collapsed"}" tabindex="0">
+          <td colspan="3"><span>${i18nString25(UIStrings25.startTimeS, { PH1: new Date(range.start).toISOString() })}</span></td>
+        </tr>
+        <tr class="service-worker-update-timing-bar-details ${expanded ? "service-worker-update-timing-bar-details-expanded" : "service-worker-update-timing-bar-details-collapsed"}" tabindex="0">
+          <td colspan="3"><span>${i18nString25(UIStrings25.endTimeS, { PH1: new Date(range.end).toISOString() })}</span></td>
+        </tr>
+      `;
+    })}`;
+  }
+  render19(html18`
+    <style>${serviceWorkerUpdateCycleView_css_default}</style>
+    <table class="service-worker-update-timing-table" jslog=${VisualLogging18.tree("update-timing-table")}>
+      <tr class="service-worker-update-timing-table-header">
+        <td>${i18nString25(UIStrings25.version)}</td>
+        <td>${i18nString25(UIStrings25.updateActivity)}</td>
+        <td>${i18nString25(UIStrings25.timeline)}</td>
+      </tr>
+      ${tableRows}
+    </table>
+  `, target);
+};
+var ServiceWorkerUpdateCycleView = class extends UI26.Widget.Widget {
+  #registration;
+  #rows;
+  #selectedRowIndex;
+  #expandedRows = /* @__PURE__ */ new Set();
+  #view;
+  constructor(element, view = DEFAULT_VIEW13) {
+    super(element);
+    this.#view = view;
+    this.#rows = [];
+    this.#selectedRowIndex = -1;
+  }
+  set registration(registration) {
+    this.#registration = registration;
+    this.requestUpdate();
+  }
+  get registration() {
+    return this.#registration;
+  }
+  set registrationFingerprint(_fingerprint) {
+    this.requestUpdate();
+  }
+  calculateServiceWorkerUpdateRanges() {
+    function addRange(ranges, range) {
+      if (range.start < Number.MAX_VALUE && range.start <= range.end) {
+        ranges.push(range);
+      }
+    }
+    function addNormalizedRanges(ranges, id, startInstallTime, endInstallTime, startActivateTime, endActivateTime, status) {
+      addRange(ranges, { id, phase: "Install" /* INSTALL */, start: startInstallTime, end: endInstallTime });
+      if (status === ServiceWorker.ServiceWorkerVersionStatus.Activating || status === ServiceWorker.ServiceWorkerVersionStatus.Activated || status === ServiceWorker.ServiceWorkerVersionStatus.Redundant) {
+        addRange(ranges, {
+          id,
+          phase: "Wait" /* WAIT */,
+          start: endInstallTime,
+          end: startActivateTime
+        });
+        addRange(
+          ranges,
+          { id, phase: "Activate" /* ACTIVATE */, start: startActivateTime, end: endActivateTime }
+        );
+      }
+    }
+    function rangesForVersion(version) {
+      let state = version.currentState;
+      let endActivateTime = 0;
+      let beginActivateTime = 0;
+      let endInstallTime = 0;
+      let beginInstallTime = 0;
+      const currentStatus = state.status;
+      if (currentStatus === ServiceWorker.ServiceWorkerVersionStatus.New) {
+        return [];
+      }
+      while (state) {
+        if (state.status === ServiceWorker.ServiceWorkerVersionStatus.Activated) {
+          endActivateTime = state.lastUpdatedTimestamp;
+        } else if (state.status === ServiceWorker.ServiceWorkerVersionStatus.Activating) {
+          if (endActivateTime === 0) {
+            endActivateTime = state.lastUpdatedTimestamp;
+          }
+          beginActivateTime = state.lastUpdatedTimestamp;
+        } else if (state.status === ServiceWorker.ServiceWorkerVersionStatus.Installed) {
+          endInstallTime = state.lastUpdatedTimestamp;
+        } else if (state.status === ServiceWorker.ServiceWorkerVersionStatus.Installing) {
+          if (endInstallTime === 0) {
+            endInstallTime = state.lastUpdatedTimestamp;
+          }
+          beginInstallTime = state.lastUpdatedTimestamp;
+        }
+        state = state.previousState;
+      }
+      const ranges = [];
+      addNormalizedRanges(
+        ranges,
+        version.id,
+        beginInstallTime,
+        endInstallTime,
+        beginActivateTime,
+        endActivateTime,
+        currentStatus
+      );
+      return ranges;
+    }
+    if (!this.#registration) {
+      return [];
+    }
+    const versions = this.#registration.versionsByMode();
+    const modes = [
+      SDK22.ServiceWorkerManager.ServiceWorkerVersion.Modes.ACTIVE,
+      SDK22.ServiceWorkerManager.ServiceWorkerVersion.Modes.WAITING,
+      SDK22.ServiceWorkerManager.ServiceWorkerVersion.Modes.INSTALLING,
+      SDK22.ServiceWorkerManager.ServiceWorkerVersion.Modes.REDUNDANT
+    ];
+    for (const mode of modes) {
+      const version = versions.get(mode);
+      if (version) {
+        const ranges = rangesForVersion(version);
+        return ranges;
+      }
+    }
+    return [];
+  }
+  performUpdate() {
+    const timeRanges = this.calculateServiceWorkerUpdateRanges();
+    const input = {
+      timeRanges,
+      expandedRows: this.#expandedRows,
+      onFocus: this.#onFocus.bind(this),
+      onKeydown: this.#onKeydown.bind(this),
+      onClick: this.#onClick.bind(this)
+    };
+    this.#view(input, this, this.contentElement);
+    this.#rows = Array.from(this.contentElement.querySelectorAll(".service-worker-update-timeline"));
+    if (this.#selectedRowIndex >= this.#rows.length) {
+      this.#selectedRowIndex = -1;
+    }
+  }
+  #toggle(key, expanded) {
+    if (expanded) {
+      this.#expandedRows.delete(key);
+    } else {
+      this.#expandedRows.add(key);
+    }
+    this.requestUpdate();
+  }
+  #onFocus(event) {
+    const target = event.target;
+    if (!target) {
+      return;
+    }
+    const tr = target.parentElement;
+    if (!tr) {
+      return;
+    }
+    this.#selectedRowIndex = this.#rows.indexOf(tr);
+  }
+  #onKeydown(event, key) {
+    if (!event.target) {
+      return;
+    }
+    const keyboardEvent = event;
+    const expanded = this.#expandedRows.has(key);
+    if (keyboardEvent.key === "Enter" || keyboardEvent.key === " ") {
+      this.#toggle(key, expanded);
+      event.preventDefault();
+      return;
+    }
+    if (!expanded && keyboardEvent.key === "ArrowRight" || expanded && keyboardEvent.key === "ArrowLeft") {
+      this.#toggle(key, expanded);
+      event.preventDefault();
+      return;
+    }
+    if (keyboardEvent.key === "ArrowDown") {
+      if (this.#selectedRowIndex >= 0) {
+        this.#selectNextRow();
+      } else {
+        this.#selectFirstRow();
+      }
+      event.preventDefault();
+    }
+    if (keyboardEvent.key === "ArrowUp") {
+      if (this.#selectedRowIndex >= 0) {
+        this.#selectPreviousRow();
+      } else {
+        this.#selectLastRow();
+      }
+      event.preventDefault();
+    }
+  }
+  #focusRow(row) {
+    row.cells[0].focus();
+  }
+  #blurRow(row) {
+    row.cells[0].blur();
+  }
+  #selectFirstRow() {
+    if (this.#rows.length === 0) {
+      return;
+    }
+    this.#selectedRowIndex = 0;
+    this.#focusRow(this.#rows[0]);
+  }
+  #selectLastRow() {
+    if (this.#rows.length === 0) {
+      return;
+    }
+    this.#selectedRowIndex = this.#rows.length - 1;
+    this.#focusRow(this.#rows[this.#selectedRowIndex]);
+  }
+  #selectNextRow() {
+    if (this.#rows.length === 0) {
+      return;
+    }
+    const previousRowIndex = this.#selectedRowIndex;
+    this.#selectedRowIndex++;
+    if (this.#selectedRowIndex >= this.#rows.length) {
+      this.#selectedRowIndex = 0;
+    }
+    this.#blurRow(this.#rows[previousRowIndex]);
+    this.#focusRow(this.#rows[this.#selectedRowIndex]);
+  }
+  #selectPreviousRow() {
+    if (this.#rows.length === 0) {
+      return;
+    }
+    const previousRowIndex = this.#selectedRowIndex;
+    this.#selectedRowIndex--;
+    if (this.#selectedRowIndex < 0) {
+      this.#selectedRowIndex = this.#rows.length - 1;
+    }
+    this.#blurRow(this.#rows[previousRowIndex]);
+    this.#focusRow(this.#rows[this.#selectedRowIndex]);
+  }
+  #onClick(event, key) {
+    const expanded = this.#expandedRows.has(key);
+    this.#toggle(key, expanded);
+    event.preventDefault();
+  }
+};
+var ServiceWorkerUpdateNames = /* @__PURE__ */ ((ServiceWorkerUpdateNames2) => {
+  ServiceWorkerUpdateNames2["INSTALL"] = "Install";
+  ServiceWorkerUpdateNames2["WAIT"] = "Wait";
+  ServiceWorkerUpdateNames2["ACTIVATE"] = "Activate";
+  return ServiceWorkerUpdateNames2;
+})(ServiceWorkerUpdateNames || {});
+
+// ../../front_end/panels/application/ServiceWorkersView.ts
+var UIStrings26 = {
+  /**
+   * @description Section header for Service Worker registrations from other origins in the Service Workers view of the Application panel.
+   */
+  serviceWorkersFromOtherOrigins: "Service Workers from other origins",
+  /**
+   * @description Label text for the update on reload checkbox in the Service Workers view of the Application panel.
+   */
+  updateOnReload: "Update on reload",
+  /**
+   * @description Tooltip text for the update on reload setting in the Service Workers view of the Application panel.
+   */
+  onPageReloadForceTheService: "On page reload, force the `Service Worker` to update, and activate it",
+  /**
+   * @description Label text for the bypass for network checkbox in the Service Workers view of the Application panel.
+   */
+  bypassForNetwork: "Bypass for network",
+  /**
+   * @description Tooltip text for the bypass for network setting in the Service Workers view of the Application panel.
+   */
+  bypassTheServiceWorkerAndLoad: "Bypass the `Service Worker` and load resources from the network",
+  /**
+   * @description Aria label for a Service Worker registration section in the Service Workers view of the Application panel.
+   * @example {https://example.com} PH1
+   */
+  serviceWorkerForS: "`Service Worker` for {PH1}",
+  /**
+   * @description Default text for the test push message input in the Service Workers view of the Application panel.
+   */
+  testPushMessageFromDevtools: "Test push message from DevTools",
+  /**
+   * @description Button label and tooltip to view Service Worker network requests in the Network panel.
+   */
+  networkRequests: "Network requests",
+  /**
+   * @description Button label and tooltip to update a Service Worker registration in the Service Workers view of the Application panel.
+   */
+  update: "Update",
+  /**
+   * @description Tooltip text for the unregister button in the Service Workers view of the Application panel.
+   */
+  unregisterServiceWorker: "Unregister Service Worker",
+  /**
+   * @description Button label to unregister a Service Worker in the Service Workers view of the Application panel.
+   */
+  unregister: "Unregister",
+  /**
+   * @description Field label for the Service Worker script source in the Service Workers view of the Application panel.
+   */
+  source: "Source",
+  /**
+   * @description Field label for the Service Worker status in the Service Workers view of the Application panel.
+   */
+  status: "Status",
+  /**
+   * @description Field label for the controlled clients of a Service Worker in the Service Workers view of the Application panel.
+   */
+  clients: "Clients",
+  /**
+   * @description Field label and button text for sending a test push message in the Service Workers view of the Application panel.
+   */
+  pushString: "Push",
+  /**
+   * @description Placeholder text and aria label for the push data input field in the Service Workers view of the Application panel.
+   */
+  pushData: "Push data",
+  /**
+   * @description Field label and button text for dispatching a sync event in the Service Workers view of the Application panel.
+   */
+  syncString: "Sync",
+  /**
+   * @description Placeholder text and aria label for the sync tag input field in the Service Workers view of the Application panel.
+   */
+  syncTag: "Sync tag",
+  /**
+   * @description Field label and button text for dispatching a periodic sync event in the Service Workers view of the Application panel.
+   */
+  periodicSync: "Periodic sync",
+  /**
+   * @description Placeholder text and aria label for the periodic sync tag input field in the Service Workers view of the Application panel.
+   */
+  periodicSyncTag: "Periodic sync tag",
+  /**
+   * @description Aria label for the link to show registration errors in the Console panel.
+   * @example {3} PH1
+   */
+  sRegistrationErrors: "{PH1} registration errors",
+  /**
+   * @description Date and time when a Service Worker version update was received in the Service Workers view of the Application panel.
+   * @example {7/3/2019, 3:38:37 PM} PH1
+   */
+  receivedS: "Received {PH1}",
+  /**
+   * @description Field label for Service Worker router rules in the Service Workers view of the Application panel.
+   */
+  routers: "Routers",
+  /**
+   * @description Title for a deleted Service Worker registration in the Service Workers view of the Application panel.
+   * @example {https://example.com} PH1
+   */
+  sDeleted: "{PH1} - deleted",
+  /**
+   * @description Status text for an activated Service Worker version in the Service Workers view of the Application panel.
+   * @example {1} PH1
+   * @example {running} PH2
+   */
+  sActivatedAndIsS: "#{PH1} activated and is {PH2}",
+  /**
+   * @description Button label to stop a running Service Worker in the Service Workers view of the Application panel.
+   */
+  stopString: "Stop",
+  /**
+   * @description Button label to start a stopped Service Worker in the Service Workers view of the Application panel.
+   */
+  startString: "Start",
+  /**
+   * @description Status text indicating that a Service Worker version is redundant in the Service Workers view of the Application panel.
+   * @example {2} PH1
+   */
+  sIsRedundant: "#{PH1} is redundant",
+  /**
+   * @description Status text indicating that a Service Worker version is waiting to activate in the Service Workers view of the Application panel.
+   * @example {2} PH1
+   */
+  sWaitingToActivate: "#{PH1} waiting to activate",
+  /**
+   * @description Status text indicating that a Service Worker version is trying to install in the Service Workers view of the Application panel.
+   * @example {2} PH1
+   */
+  sTryingToInstall: "#{PH1} trying to install",
+  /**
+   * @description Field label for the update cycle timeline in the Service Workers view of the Application panel. Update is a noun.
+   */
+  updateCycle: "Update cycle",
+  /**
+   * @description Text displaying the worker client URL in the Service Workers view of the Application panel.
+   * @example {https://example.com} PH1
+   */
+  workerS: "Worker: {PH1}",
+  /**
+   * @description Tooltip text for the button to focus a client page in the Service Workers view of the Application panel.
+   */
+  focus: "Focus",
+  /**
+   * @description Link text to view all Service Worker registrations on chrome://serviceworker-internals in the Application panel.
+   */
+  seeAllRegistrations: "See all registrations"
+};
+var str_26 = i18n51.i18n.registerUIStrings("panels/application/ServiceWorkersView.ts", UIStrings26);
+var i18nString26 = i18n51.i18n.getLocalizedString.bind(void 0, str_26);
+var { until } = Directives8;
+var { widget: widget11 } = UI27.Widget;
+var { bindToSetting: bindToSetting2 } = UI27.UIUtils;
+function renderToolbar2() {
+  const updateOnReloadSetting = Common17.Settings.Settings.instance().createSetting("service-worker-update-on-reload", false);
+  const bypassServiceWorkerSetting = Common17.Settings.Settings.instance().createSetting("bypass-service-worker", false);
+  return html19`<devtools-toolbar class="service-worker-toolbar">
+    ${MobileThrottling.ThrottlingManager.throttlingManager().createOfflineToolbarCheckbox().element}
+    <devtools-checkbox title=${i18nString26(UIStrings26.onPageReloadForceTheService)}
+                       ${bindToSetting2(updateOnReloadSetting)}>
+      ${i18nString26(UIStrings26.updateOnReload)}
+    </devtools-checkbox>
+    <devtools-checkbox title=${i18nString26(UIStrings26.bypassTheServiceWorkerAndLoad)}
+                       ${bindToSetting2(bypassServiceWorkerSetting)}>
+      ${i18nString26(UIStrings26.bypassForNetwork)}
+     </devtools-checkbox>
+  </devtools-toolbar>`;
+}
+function renderOthersOriginView() {
+  return html19`<div class="service-workers-other-origin"
+                   jslog=${VisualLogging19.section("other-origin")}>
+    <devtools-report>
+      <devtools-report-section-header>
+         ${i18nString26(UIStrings26.serviceWorkersFromOtherOrigins)}
+      </devtools-report-section-header>
+      <div class="service-worker-section">
+         <devtools-link href="chrome://serviceworker-internals"
+                        jslogcontext="view-all"
+                        .allowPrivileged=${true}>
+           ${i18nString26(UIStrings26.seeAllRegistrations)}
+         </devtools-link>
+      </div>
+    </devtools-report>
+  </div>`;
+}
+function getTimeStamp(registration) {
+  const versions = registration.versionsByMode();
+  let timestamp = 0;
+  const active = versions.get(SDK23.ServiceWorkerManager.ServiceWorkerVersion.Modes.ACTIVE);
+  const installing = versions.get(SDK23.ServiceWorkerManager.ServiceWorkerVersion.Modes.INSTALLING);
+  const waiting = versions.get(SDK23.ServiceWorkerManager.ServiceWorkerVersion.Modes.WAITING);
+  const redundant = versions.get(SDK23.ServiceWorkerManager.ServiceWorkerVersion.Modes.REDUNDANT);
+  if (active) {
+    timestamp = active.scriptResponseTime;
+  } else if (waiting) {
+    timestamp = waiting.scriptResponseTime;
+  } else if (installing) {
+    timestamp = installing.scriptResponseTime;
+  } else if (redundant) {
+    timestamp = redundant.scriptResponseTime;
+  }
+  return timestamp || 0;
+}
+function renderOriginReport(input) {
+  if (!input.canManageServiceWorkers) {
+    return nothing13;
+  }
+  const sortedSections = [...input.sections];
+  sortedSections.sort((a, b) => {
+    const aTimestamp = getTimeStamp(a.registration);
+    const bTimestamp = getTimeStamp(b.registration);
+    return bTimestamp - aTimestamp;
+  });
+  return html19`<div class="service-workers-this-origin" jslog=${VisualLogging19.section("this-origin")}>
+    <devtools-report .data=${{ reportTitle: i18n51.i18n.lockedString("Service workers") }}>
+      <div class="service-worker-toolbar" slot="toolbar">${renderToolbar2()}</div>
+      ${sortedSections.map((section9) => html19`<devtools-widget class="service-worker-section-container" ${widget11(Section, { section: section9 })}></devtools-widget>`)}
+    </devtools-report>
+  </div>`;
+}
+var DEFAULT_VIEW14 = (input, _output, target) => {
+  render20(
+    html19`
+    <style>${serviceWorkersView_css_default}</style>
+    <!-- This Origin Report -->
+    ${renderOriginReport(input)}
+    ${renderOthersOriginView()}`,
+    target,
+    {
+      container: {
+        classes: [
+          "service-worker-list",
+          input.sections.length > 0 ? "service-worker-has-current" : "service-worker-list-empty"
+        ],
+        attributes: { jslog: `${VisualLogging19.pane("service-workers")}` }
+      }
+    }
+  );
+};
+var throttleDisabledForDebugging = false;
+var setThrottleDisabledForDebugging = (enable) => {
+  throttleDisabledForDebugging = enable;
+};
+var ServiceWorkersView = class extends UI27.Widget.VBox {
+  #sections;
+  #manager;
+  #securityOriginManager;
+  #eventListeners;
+  #output = void 0;
+  #view;
+  constructor(view = DEFAULT_VIEW14) {
+    super({
+      useShadowDom: true
+    });
+    this.#view = view;
+    this.#sections = /* @__PURE__ */ new Map();
+    this.#manager = null;
+    this.#securityOriginManager = null;
+    this.#eventListeners = /* @__PURE__ */ new Map();
+    SDK23.TargetManager.TargetManager.instance().observeModels(SDK23.ServiceWorkerManager.ServiceWorkerManager, this);
+  }
+  wasShown() {
+    super.wasShown();
+    this.requestUpdate();
+  }
+  async performUpdate() {
+    if (this.#manager) {
+      for (const registration of this.#manager.registrations().values()) {
+        const isCurrent = this.#isOriginCurrent(registration.securityOrigin);
+        if (isCurrent && !this.#sections.has(registration)) {
+          this.#sections.set(registration, { manager: this.#manager, registration });
+        } else if (!isCurrent && this.#sections.has(registration)) {
+          this.#sections.delete(registration);
+        }
+      }
+    }
+    const input = {
+      canManageServiceWorkers: this.#manager !== null,
+      sections: Array.from(this.#sections.values()).map((data) => ({ ...data }))
+    };
+    this.#view(input, this.#output, this.contentElement);
+  }
+  modelAdded(serviceWorkerManager) {
+    if (serviceWorkerManager.target() !== SDK23.TargetManager.TargetManager.instance().primaryPageTarget()) {
+      return;
+    }
+    this.#manager = serviceWorkerManager;
+    this.#securityOriginManager = serviceWorkerManager.target().model(SDK23.SecurityOriginManager.SecurityOriginManager);
+    for (const registration of this.#manager.registrations().values()) {
+      this.#updateRegistration(registration);
+    }
+    this.#eventListeners.set(serviceWorkerManager, [
+      this.#manager.addEventListener(
+        SDK23.ServiceWorkerManager.Events.REGISTRATION_UPDATED,
+        this.#registrationUpdated,
+        this
+      ),
+      this.#manager.addEventListener(
+        SDK23.ServiceWorkerManager.Events.REGISTRATION_DELETED,
+        this.#registrationDeleted,
+        this
+      ),
+      this.#securityOriginManager.addEventListener(
+        SDK23.SecurityOriginManager.Events.SecurityOriginAdded,
+        this.requestUpdate,
+        this
+      ),
+      this.#securityOriginManager.addEventListener(
+        SDK23.SecurityOriginManager.Events.SecurityOriginRemoved,
+        this.requestUpdate,
+        this
+      )
+    ]);
+  }
+  modelRemoved(serviceWorkerManager) {
+    if (!this.#manager || this.#manager !== serviceWorkerManager) {
+      return;
+    }
+    Common17.EventTarget.removeEventListeners(this.#eventListeners.get(serviceWorkerManager) || []);
+    this.#eventListeners.delete(serviceWorkerManager);
+    this.#manager = null;
+    this.#securityOriginManager = null;
+  }
+  #registrationUpdated(event) {
+    this.#updateRegistration(event.data);
+    this.#gcRegistrations();
+  }
+  #gcRegistrations() {
+    if (!this.#manager || !this.#securityOriginManager) {
+      return;
+    }
+    let hasNonDeletedRegistrations = false;
+    const securityOrigins = new Set(this.#securityOriginManager.securityOrigins());
+    for (const registration of this.#manager.registrations().values()) {
+      if (!securityOrigins.has(registration.securityOrigin) && !this.#isRegistrationVisible(registration)) {
+        continue;
+      }
+      if (!registration.canBeRemoved()) {
+        hasNonDeletedRegistrations = true;
+        break;
+      }
+    }
+    if (!hasNonDeletedRegistrations) {
+      return;
+    }
+    for (const registration of this.#manager.registrations().values()) {
+      const visible = securityOrigins.has(registration.securityOrigin) || this.#isRegistrationVisible(registration);
+      if (!visible && registration.canBeRemoved()) {
+        this.#removeRegistrationFromList(registration);
+      }
+    }
+  }
+  #isOriginCurrent(origin) {
+    if (this.#securityOriginManager && (this.#securityOriginManager.securityOrigins().includes(origin) || this.#securityOriginManager.unreachableMainSecurityOrigin() === origin)) {
+      return true;
+    }
+    return false;
+  }
+  #updateRegistration(registration, skipUpdate) {
+    if (!this.#manager) {
+      return;
+    }
+    let sectionData = this.#sections.get(registration);
+    if (!sectionData) {
+      if (!this.#isOriginCurrent(registration.securityOrigin)) {
+        return;
+      }
+      sectionData = { manager: this.#manager, registration };
+      this.#sections.set(registration, sectionData);
+    }
+    if (skipUpdate) {
+      return;
+    }
+    this.requestUpdate();
+  }
+  #registrationDeleted(event) {
+    this.#removeRegistrationFromList(event.data);
+  }
+  #removeRegistrationFromList(registration, skipVisibilityUpdate = false) {
+    this.#sections.delete(registration);
+    if (!skipVisibilityUpdate) {
+      this.requestUpdate();
+    }
+  }
+  #isRegistrationVisible(registration) {
+    if (!registration.scopeURL) {
+      return true;
+    }
+    return false;
+  }
+};
+function renderHeaderButtons(input) {
+  return html19`
+    <devtools-button .data=${{
+    variant: Buttons11.Button.Variant.TEXT,
+    title: i18nString26(UIStrings26.networkRequests),
+    jslogContext: "show-network-requests"
+  }}
+        .disabled=${input.isDeleted}
+        @click=${input.onNetworkRequests}>
+      ${i18nString26(UIStrings26.networkRequests)}
+    </devtools-button>
+    <devtools-button .data=${{
+    variant: Buttons11.Button.Variant.TEXT,
+    title: i18nString26(UIStrings26.update),
+    jslogContext: "update"
+  }}
+        .disabled=${input.isDeleted}
+        @click=${input.onUpdate}>
+      ${i18nString26(UIStrings26.update)}
+    </devtools-button>
+    <devtools-button .data=${{
+    variant: Buttons11.Button.Variant.TEXT,
+    title: i18nString26(UIStrings26.unregisterServiceWorker),
+    jslogContext: "unregister"
+  }}
+        .disabled=${input.isDeleted}
+        @click=${input.onUnregister}>
+      ${i18nString26(UIStrings26.unregister)}
+    </devtools-button>`;
+}
+function renderSyncNotificationField(label, initialValue, placeholder, callback, jslogContext) {
+  return html19`
+    <div class="report-field">
+    <div class="report-field-name">${label}</div>
+      <div class="report-field-value">
+      <form class="service-worker-editor-with-button" @submit=${(e) => {
+    const { editor } = e.target;
+    callback(editor.value || "");
+    e.consume(true);
+  }}>
+        <input name="editor" class="source-code service-worker-notification-editor harmony-input" type="text"
+          .value=${initialValue}
+          placeholder=${placeholder}
+          aria-label=${label}
+          .spellcheck=${false}
+          jslog=${VisualLogging19.textField().track({ change: true }).context(jslogContext)}
+        >
+        <devtools-button .data=${{
+    type: "submit",
+    variant: Buttons11.Button.Variant.OUTLINED,
+    jslogContext
+  }}>
+          ${label}
+        </devtools-button>
+      </form>
+      </div>
+    </div>`;
+}
+function renderVersion(icon, label, content = nothing13) {
+  return html19`
+    <div class="service-worker-version">
+      <div class=${icon}></div>
+      <span class="service-worker-version-string" role="alert" aria-live="polite">
+        ${label}
+      </span>
+      ${content}
+    </div>`;
+}
+function renderClientsField(input, version) {
+  if (!version?.controlledClients?.length) {
+    return html19`<div class="report-field">
+      <div class="report-field-name">${i18nString26(UIStrings26.clients)}</div>
+      <div class="report-field-value"></div>
+    </div>`;
+  }
+  return html19`<div class="report-field">
+      <div class="report-field-name">${i18nString26(UIStrings26.clients)}</div>
+      <div class="report-field-value">
+      ${version.controlledClients.map((client) => html19`
+        <div class="service-worker-client">
+          ${until(input.renderClientInfo(client))}
+       </div>`)}
+    </div>
+  </div>`;
+}
+function renderSourceField(input, version) {
+  if (!version) {
+    return html19`<div class="report-field">
+      <div class="report-field-name">${i18nString26(UIStrings26.source)}</div>
+      <div class="report-field-value"></div>
+    </div>`;
+  }
+  const fileName = Common17.ParsedURL.ParsedURL.extractName(version.scriptURL);
+  return html19`<div class="report-field">
+    <div class="report-field-name">${i18nString26(UIStrings26.source)}</div>
+    <div class="report-field-value">
+      <div class="report-field-value-filename">
+        ${Components3.Linkifier.Linkifier.renderLinkifiedUrl(version.scriptURL, {
+    text: fileName,
+    tabStop: true,
+    jslogContext: "source-location"
+  })}
+        ${input.errorsLength ? html19`
+          <button
+              class="devtools-link link"
+              tabindex="0"
+              aria-label=${i18nString26(UIStrings26.sRegistrationErrors, { PH1: input.errorsLength })}
+              @click=${() => Common17.Console.Console.instance().show()}>
+            <devtools-icon name="cross-circle-filled" class="error-icon">
+            </devtools-icon>
+            ${input.errorsLength}
+          </button>` : nothing13}
+      </div>
+      ${version.scriptResponseTime !== void 0 ? html19`
+        <div class="report-field-value-subtitle">
+          ${i18nString26(UIStrings26.receivedS, { PH1: new Date(version.scriptResponseTime * 1e3).toLocaleString() })}
+        </div>
+      ` : nothing13}
+    </div>
+  </div>`;
+}
+function renderStatusField(input, active, waiting, installing, redundant) {
+  return html19`<div class="report-field">
+    <div class="report-field-name">${i18nString26(UIStrings26.status)}</div>
+    <div class="report-field-value">
+      <div class="service-worker-version-stack">
+        <div class="service-worker-version-stack-bar"></div>
+        ${active ? renderVersion(
+    "service-worker-active-circle",
+    i18nString26(UIStrings26.sActivatedAndIsS, {
+      PH1: active.id,
+      PH2: SDK23.ServiceWorkerManager.ServiceWorkerVersion.RunningStatus[active.currentState.runningStatus]()
+    }),
+    active.isRunning() || active.isStarting() ? html19`
+              <devtools-button .data=${{ jslogContext: "stop", variant: Buttons11.Button.Variant.OUTLINED }}
+                              @click=${() => input.onStop(active.id)}>
+                  ${i18nString26(UIStrings26.stopString)}
+              </devtools-button>` : active.isStartable() ? html19`
+              <devtools-button .data=${{ jslogContext: "start", variant: Buttons11.Button.Variant.OUTLINED }}
+                              @click=${input.onStart}>
+                  ${i18nString26(UIStrings26.startString)}
+              </devtools-button>` : nothing13
+  ) : redundant ? renderVersion(
+    "service-worker-redundant-circle",
+    i18nString26(UIStrings26.sIsRedundant, { PH1: redundant.id })
+  ) : nothing13}
+        ${waiting ? renderVersion(
+    "service-worker-waiting-circle",
+    i18nString26(UIStrings26.sWaitingToActivate, { PH1: waiting.id }),
+    html19`
+              <devtools-button .data=${{
+      jslogContext: "skip-waiting",
+      title: i18n51.i18n.lockedString("skipWaiting"),
+      variant: Buttons11.Button.Variant.OUTLINED
+    }}
+                  @click=${input.onSkipWaiting}>
+                ${i18n51.i18n.lockedString("skipWaiting")}
+              </devtools-button>
+              ${waiting.scriptResponseTime !== void 0 ? html19`
+                <div class="service-worker-subtitle">
+                  ${i18nString26(UIStrings26.receivedS, { PH1: new Date(waiting.scriptResponseTime * 1e3).toLocaleString() })}
+                </div>
+              ` : nothing13}
+          `
+  ) : nothing13}
+        ${installing ? renderVersion(
+    "service-worker-installing-circle",
+    i18nString26(UIStrings26.sTryingToInstall, { PH1: installing.id }),
+    installing.scriptResponseTime !== void 0 ? html19`
+            <div class="service-worker-subtitle">
+              ${i18nString26(UIStrings26.receivedS, { PH1: new Date(installing.scriptResponseTime * 1e3).toLocaleString() })}
+            </div>` : nothing13
+  ) : nothing13}
+      </div>
+    </div>
+  </div>`;
+}
+function renderUpdateCycleField(input) {
+  return html19`
+    <div class="report-field">
+      <div class="report-field-name">${i18nString26(UIStrings26.updateCycle)}</div>
+      <div class="report-field-value">
+        ${widget11(ServiceWorkerUpdateCycleView, {
+    registration: input.registration,
+    registrationFingerprint: input.registration.fingerprint()
+  })}
+      </div>
+    </div>`;
+}
+function renderRouterField(input) {
+  const active = input.activeVersion;
+  const title = i18nString26(UIStrings26.routers);
+  if (active?.routerRules && active.routerRules.length > 0) {
+    return html19`
+      <div class="report-field">
+        <div class="report-field-name">${title}</div>
+        <div class="report-field-value">
+          ${widget11(ApplicationComponents11.ServiceWorkerRouterView.ServiceWorkerRouterView, { rules: active.routerRules })}
+        </div>
+      </div>`;
+  }
+  return nothing13;
+}
+var DEFAULT_SECTION_VIEW = (input, _output, target) => {
+  render20(html19`
+      <style>${serviceWorkersView_css_default}</style>
+      <devtools-report-section-header role="heading" aria-level="2"
+              aria-label=${i18nString26(UIStrings26.serviceWorkerForS, { PH1: input.title })}>
+        <span style="flex: 1 1 auto">${input.title}</span>
+        ${renderHeaderButtons(input)}
+      </devtools-report-section-header>
+      <div class="service-worker-section" jslog=${VisualLogging19.section("service-worker")}>
+         ${renderSourceField(input, input.activeVersion ?? input.redundantVersion)}
+         ${renderStatusField(input, input.activeVersion, input.waitingVersion, input.installingVersion, input.redundantVersion)}
+         ${renderClientsField(input, input.activeVersion ?? input.redundantVersion)}
+         ${renderSyncNotificationField(
+    i18nString26(UIStrings26.pushString),
+    input.pushData,
+    i18nString26(UIStrings26.pushData),
+    input.onPush,
+    "push-message"
+  )}
+         ${renderSyncNotificationField(
+    i18nString26(UIStrings26.syncString),
+    input.syncTag,
+    i18nString26(UIStrings26.syncTag),
+    input.onSync,
+    "sync-tag"
+  )}
+         ${renderSyncNotificationField(
+    i18nString26(UIStrings26.periodicSync),
+    input.periodicSyncTag,
+    i18nString26(UIStrings26.periodicSyncTag),
+    input.onPeriodicSync,
+    "periodic-sync-tag"
+  )}
+         ${renderUpdateCycleField(input)}
+         ${renderRouterField(input)}
+      </div>
+  `, target);
+};
+var Section = class extends UI27.Widget.VBox {
+  #manager;
+  registration;
+  #sectionInternal;
+  #fingerprint;
+  #pushNotificationDataSetting;
+  #syncTagNameSetting;
+  #periodicSyncTagNameSetting;
+  #clientInfoCache;
+  #throttler;
+  #view;
+  constructor(element, view = DEFAULT_SECTION_VIEW) {
+    super(element);
+    this.#fingerprint = null;
+    this.#clientInfoCache = /* @__PURE__ */ new Map();
+    this.#throttler = new Common17.Throttler.Throttler(500);
+    this.#view = view;
+  }
+  set section(data) {
+    const registrationChanged = !this.registration || this.registration !== data.registration;
+    this.#sectionInternal = data;
+    this.#manager = data.manager;
+    this.registration = data.registration;
+    if (!this.#pushNotificationDataSetting) {
+      this.#pushNotificationDataSetting = Common17.Settings.Settings.instance().createLocalSetting(
+        "push-data",
+        i18nString26(UIStrings26.testPushMessageFromDevtools)
+      );
+      this.#syncTagNameSetting = Common17.Settings.Settings.instance().createLocalSetting("sync-tag-name", "test-tag-from-devtools");
+      this.#periodicSyncTagNameSetting = Common17.Settings.Settings.instance().createLocalSetting("periodic-sync-tag-name", "test-tag-from-devtools");
+    }
+    if (registrationChanged) {
+      this.#clientInfoCache.clear();
+    }
+  }
+  get section() {
+    return this.#sectionInternal;
+  }
+  getTitle() {
+    const scopeURL = this.registration.scopeURL;
+    return this.registration.isDeleted ? i18nString26(UIStrings26.sDeleted, { PH1: scopeURL }) : scopeURL;
+  }
+  requestUpdate() {
+    if (throttleDisabledForDebugging) {
+      super.requestUpdate();
+      return;
+    }
+    void this.#throttler.schedule(() => {
+      super.requestUpdate();
+      return Promise.resolve();
+    });
+  }
+  performUpdate() {
+    const fingerprint = this.registration.fingerprint();
+    if (fingerprint === this.#fingerprint) {
+      return Promise.resolve();
+    }
+    this.#fingerprint = fingerprint;
+    const versions = this.registration.versionsByMode();
+    const active = versions.get(SDK23.ServiceWorkerManager.ServiceWorkerVersion.Modes.ACTIVE);
+    const waiting = versions.get(SDK23.ServiceWorkerManager.ServiceWorkerVersion.Modes.WAITING);
+    const installing = versions.get(SDK23.ServiceWorkerManager.ServiceWorkerVersion.Modes.INSTALLING);
+    const redundant = versions.get(SDK23.ServiceWorkerManager.ServiceWorkerVersion.Modes.REDUNDANT);
+    const title = this.getTitle();
+    const input = {
+      title,
+      isDeleted: this.registration.isDeleted,
+      errorsLength: this.registration.errors?.length ?? 0,
+      pushData: this.#pushNotificationDataSetting.get(),
+      syncTag: this.#syncTagNameSetting.get(),
+      periodicSyncTag: this.#periodicSyncTagNameSetting.get(),
+      registration: this.registration,
+      activeVersion: active,
+      waitingVersion: waiting,
+      installingVersion: installing,
+      redundantVersion: redundant,
+      renderClientInfo: this.#renderClientInfo.bind(this),
+      onNetworkRequests: this.#networkRequestsClicked.bind(this),
+      onUpdate: this.#updateButtonClicked.bind(this),
+      onUnregister: this.#unregisterButtonClicked.bind(this),
+      onPush: this.#push.bind(this),
+      onSync: this.#sync.bind(this),
+      onPeriodicSync: this.#periodicSync.bind(this),
+      onStop: this.#stopButtonClicked.bind(this),
+      onStart: this.#startButtonClicked.bind(this),
+      onSkipWaiting: this.#skipButtonClicked.bind(this)
+    };
+    this.#view(input, void 0, this.contentElement);
+    return Promise.resolve();
+  }
+  #unregisterButtonClicked() {
+    this.#manager.deleteRegistration(this.registration.id);
+  }
+  #updateButtonClicked() {
+    void this.#manager.updateRegistration(this.registration.id);
+  }
+  #networkRequestsClicked() {
+    void Common17.Revealer.reveal(NetworkForward2.UIFilter.UIRequestFilter.filters([
+      {
+        filterType: NetworkForward2.UIFilter.FilterType.Is,
+        filterValue: NetworkForward2.UIFilter.IsFilterType.SERVICE_WORKER_INTERCEPTED
+      }
+    ]));
+    Host2.userMetrics.actionTaken(Host2.UserMetrics.Action.ServiceWorkerNetworkRequestClicked);
+  }
+  #push(data) {
+    this.#pushNotificationDataSetting.set(data);
+    void this.#manager.deliverPushMessage(this.registration.id, data);
+  }
+  #sync(tag) {
+    this.#syncTagNameSetting.set(tag);
+    void this.#manager.dispatchSyncEvent(this.registration.id, tag, true);
+  }
+  #periodicSync(tag) {
+    this.#periodicSyncTagNameSetting.set(tag);
+    void this.#manager.dispatchPeriodicSyncEvent(this.registration.id, tag);
+  }
+  async #renderClientInfo(clientId) {
+    let targetInfo = this.#clientInfoCache.get(clientId);
+    if (!targetInfo) {
+      const response = await this.#manager.target().targetAgent().invoke_getTargetInfo({ targetId: clientId });
+      if (!response.targetInfo) {
+        return nothing13;
+      }
+      targetInfo = response.targetInfo;
+      this.#clientInfoCache.set(clientId, targetInfo);
+    }
+    if (targetInfo.type !== "page" && targetInfo.type !== "iframe") {
+      return html19`<span class="service-worker-client-string">
+        ${i18nString26(UIStrings26.workerS, { PH1: targetInfo.url })}
+      </span>`;
+    }
+    return html19`
+      <span class="service-worker-client-string">${targetInfo.url}</span>
+      <devtools-button
+        .data=${{
+      iconName: "select-element",
+      variant: Buttons11.Button.Variant.ICON,
+      size: Buttons11.Button.Size.SMALL,
+      title: i18nString26(UIStrings26.focus),
+      jslogContext: "client-focus"
+    }}
+        class="service-worker-client-focus-link"
+        @click=${this.#activateTarget.bind(this, targetInfo.targetId)}
+      ></devtools-button>`;
+  }
+  #activateTarget(targetId) {
+    void this.#manager.target().targetAgent().invoke_activateTarget({ targetId });
+  }
+  #startButtonClicked() {
+    void this.#manager.startWorker(this.registration.scopeURL);
+  }
+  #skipButtonClicked() {
+    void this.#manager.skipWaiting(this.registration.scopeURL);
+  }
+  #stopButtonClicked(versionId) {
+    void this.#manager.stopWorker(versionId);
+  }
+};
+
+// ../../front_end/panels/application/StorageBucketsTreeElement.ts
+var StorageBucketsTreeElement_exports = {};
+__export(StorageBucketsTreeElement_exports, {
+  StorageBucketsTreeElement: () => StorageBucketsTreeElement,
+  StorageBucketsTreeParentElement: () => StorageBucketsTreeParentElement,
+  i18nString: () => i18nString27
+});
+import * as i18n53 from "../../core/i18n/i18n.js";
+import * as SDK24 from "../../core/sdk/sdk.js";
+import { createIcon as createIcon7 } from "../../ui/kit/kit.js";
+import { StorageMetadataView as StorageMetadataView5 } from "./components/components.js";
+var UIStrings27 = {
+  /**
+   * @description Label for the storage buckets tree element in the Application panel sidebar.
+   */
+  storageBuckets: "Storage buckets",
+  /**
+   * @description Empty state title in the Application panel when no storage buckets are detected.
+   */
+  noStorageBuckets: "No storage buckets detected",
+  /**
+   * @description Empty state description in the Application panel describing the storage buckets view.
+   */
+  storageBucketsDescription: "On this page you can view and delete storage buckets, and their associated `Storage APIs`"
+};
+var str_27 = i18n53.i18n.registerUIStrings("panels/application/StorageBucketsTreeElement.ts", UIStrings27);
+var i18nString27 = i18n53.i18n.getLocalizedString.bind(void 0, str_27);
+var StorageBucketsTreeParentElement = class extends ExpandableApplicationPanelTreeElement {
+  #bucketTreeElements = /* @__PURE__ */ new Set();
+  constructor(storagePanel) {
+    super(
+      storagePanel,
+      i18nString27(UIStrings27.storageBuckets),
+      i18nString27(UIStrings27.noStorageBuckets),
+      i18nString27(UIStrings27.storageBucketsDescription),
+      "storage-buckets"
+    );
+    const icon = createIcon7("bucket");
+    this.setLeadingIcons([icon]);
+    this.setLink("https://github.com/WICG/storage-buckets/blob/gh-pages/explainer.md");
+  }
+  initialize() {
+    SDK24.TargetManager.TargetManager.instance().addModelListener(
+      SDK24.StorageBucketsModel.StorageBucketsModel,
+      SDK24.StorageBucketsModel.Events.BUCKET_ADDED,
+      this.#bucketAdded,
+      this
+    );
+    SDK24.TargetManager.TargetManager.instance().addModelListener(
+      SDK24.StorageBucketsModel.StorageBucketsModel,
+      SDK24.StorageBucketsModel.Events.BUCKET_REMOVED,
+      this.#bucketRemoved,
+      this
+    );
+    SDK24.TargetManager.TargetManager.instance().addModelListener(
+      SDK24.StorageBucketsModel.StorageBucketsModel,
+      SDK24.StorageBucketsModel.Events.BUCKET_CHANGED,
+      this.#bucketChanged,
+      this
+    );
+    for (const bucketsModel of SDK24.TargetManager.TargetManager.instance().models(
+      SDK24.StorageBucketsModel.StorageBucketsModel
+    )) {
+      const buckets = bucketsModel.getBuckets();
+      for (const bucket of buckets) {
+        this.#addBucketTreeElement(bucketsModel, bucket);
+      }
+    }
+  }
+  removeBucketsForModel(model) {
+    for (const bucketTreeElement of this.#bucketTreeElements) {
+      if (bucketTreeElement.model === model) {
+        this.#removeBucketTreeElement(bucketTreeElement);
+      }
+    }
+  }
+  #bucketAdded({ data: { model, bucketInfo } }) {
+    this.#addBucketTreeElement(model, bucketInfo);
+  }
+  #bucketRemoved({ data: { model, bucketInfo } }) {
+    const idbDatabaseTreeElement = this.getBucketTreeElement(model, bucketInfo);
+    if (!idbDatabaseTreeElement) {
+      return;
+    }
+    this.#removeBucketTreeElement(idbDatabaseTreeElement);
+  }
+  #bucketChanged({ data: { model, bucketInfo } }) {
+    const idbDatabaseTreeElement = this.getBucketTreeElement(model, bucketInfo);
+    if (!idbDatabaseTreeElement) {
+      return;
+    }
+    idbDatabaseTreeElement.bucketInfo = bucketInfo;
+  }
+  #addBucketTreeElement(model, bucketInfo) {
+    if (bucketInfo.bucket.name === void 0) {
+      return;
+    }
+    const singleBucketTreeElement = new StorageBucketsTreeElement(this.resourcesPanel, model, bucketInfo);
+    this.#bucketTreeElements.add(singleBucketTreeElement);
+    this.appendChild(singleBucketTreeElement);
+    singleBucketTreeElement.initialize();
+  }
+  #removeBucketTreeElement(bucketTreeElement) {
+    this.removeChild(bucketTreeElement);
+    this.#bucketTreeElements.delete(bucketTreeElement);
+    this.setExpandable(this.#bucketTreeElements.size > 0);
+  }
+  get itemURL() {
+    return "storage-buckets-group://";
+  }
+  getBucketTreeElement(model, {
+    bucket: { storageKey, name }
+  }) {
+    for (const bucketTreeElement of this.#bucketTreeElements) {
+      if (bucketTreeElement.model === model && bucketTreeElement.bucketInfo.bucket.storageKey === storageKey && bucketTreeElement.bucketInfo.bucket.name === name) {
+        return bucketTreeElement;
+      }
+    }
+    return null;
+  }
+};
+var StorageBucketsTreeElement = class extends ExpandableApplicationPanelTreeElement {
+  #storageBucketInfo;
+  #bucketModel;
+  #view;
+  constructor(resourcesPanel, model, bucketInfo) {
+    const { bucket } = bucketInfo;
+    const { origin } = SDK24.StorageKeyManager.parseStorageKey(bucketInfo.bucket.storageKey);
+    super(resourcesPanel, `${bucket.name} - ${origin}`, "", "", "storage-bucket");
+    this.#bucketModel = model;
+    this.#storageBucketInfo = bucketInfo;
+    const icon = createIcon7("database");
+    this.setLeadingIcons([icon]);
+  }
+  initialize() {
+    const { bucket } = this.bucketInfo;
+    const indexedDBTreeElement = new IndexedDBTreeElement(this.resourcesPanel, bucket);
+    this.appendChild(indexedDBTreeElement);
+    const serviceWorkerCacheTreeElement = new ServiceWorkerCacheTreeElement(this.resourcesPanel, bucket);
+    this.appendChild(serviceWorkerCacheTreeElement);
+    serviceWorkerCacheTreeElement.initialize();
+  }
+  get itemURL() {
+    const { bucket } = this.bucketInfo;
+    return `storage-buckets-group://${bucket.name}/${bucket.storageKey}`;
+  }
+  get model() {
+    return this.#bucketModel;
+  }
+  get bucketInfo() {
+    return this.#storageBucketInfo;
+  }
+  set bucketInfo(bucketInfo) {
+    this.#storageBucketInfo = bucketInfo;
+    if (this.#view) {
+      this.#view.storageBucket = this.#storageBucketInfo;
+    }
+  }
+  onselect(selectedByUser) {
+    super.onselect(selectedByUser);
+    if (!this.#view) {
+      this.#view = new StorageMetadataView5.StorageMetadataView();
+      this.#view.enableStorageBucketControls(this.model);
+      this.#view.storageBucket = this.#storageBucketInfo;
+    }
+    this.showView(this.#view);
+    return false;
   }
 };
 
@@ -17164,7 +17311,7 @@ import * as Common18 from "../../core/common/common.js";
 import * as Host3 from "../../core/host/host.js";
 import * as i18n59 from "../../core/i18n/i18n.js";
 import * as Platform11 from "../../core/platform/platform.js";
-import * as SDK24 from "../../core/sdk/sdk.js";
+import * as SDK25 from "../../core/sdk/sdk.js";
 import * as WebMCP2 from "../../models/web_mcp/web_mcp.js";
 import * as Buttons12 from "../../ui/components/buttons/buttons.js";
 import * as ObjectUI2 from "../../ui/legacy/components/object_ui/object_ui.js";
@@ -18253,7 +18400,7 @@ var WebMCPView = class extends UI30.Widget.VBox {
   constructor(target, view = DEFAULT_VIEW16) {
     super(target);
     this.#view = view;
-    SDK24.TargetManager.TargetManager.instance().observeModels(WebMCP2.WebMCPModel.WebMCPModel, {
+    SDK25.TargetManager.TargetManager.instance().observeModels(WebMCP2.WebMCPModel.WebMCPModel, {
       modelAdded: (model) => this.#webMCPModelAdded(model),
       modelRemoved: (model) => this.#webMCPModelRemoved(model)
     });
@@ -18292,7 +18439,7 @@ var WebMCPView = class extends UI30.Widget.VBox {
     this.requestUpdate();
   }
   #handleClearLogClick = () => {
-    const models = SDK24.TargetManager.TargetManager.instance().models(WebMCP2.WebMCPModel.WebMCPModel);
+    const models = SDK25.TargetManager.TargetManager.instance().models(WebMCP2.WebMCPModel.WebMCPModel);
     for (const model of models) {
       model.clearCalls();
     }
@@ -18303,7 +18450,7 @@ var WebMCPView = class extends UI30.Widget.VBox {
     this.requestUpdate();
   };
   #getTools() {
-    const models = SDK24.TargetManager.TargetManager.instance().models(WebMCP2.WebMCPModel.WebMCPModel);
+    const models = SDK25.TargetManager.TargetManager.instance().models(WebMCP2.WebMCPModel.WebMCPModel);
     const tools = models.flatMap((model) => model.tools.toArray());
     return tools.sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -18319,7 +18466,7 @@ var WebMCPView = class extends UI30.Widget.VBox {
     this.requestUpdate();
   }
   performUpdate() {
-    const models = SDK24.TargetManager.TargetManager.instance().models(WebMCP2.WebMCPModel.WebMCPModel);
+    const models = SDK25.TargetManager.TargetManager.instance().models(WebMCP2.WebMCPModel.WebMCPModel);
     const toolCalls = models.flatMap((model) => model.toolCalls);
     const filteredCalls = filterToolCalls(toolCalls, this.#filterState);
     const tools = this.#getTools();
@@ -18360,7 +18507,7 @@ var WebMCPView = class extends UI30.Widget.VBox {
           this.#selectedTool.parameters = event.data.parameters || {};
           this.#lastDevToolsInvocationId = await this.#selectedTool.tool.invoke(this.#selectedTool.parameters) ?? null;
           if (this.#lastDevToolsInvocationId) {
-            const models2 = SDK24.TargetManager.TargetManager.instance().models(WebMCP2.WebMCPModel.WebMCPModel);
+            const models2 = SDK25.TargetManager.TargetManager.instance().models(WebMCP2.WebMCPModel.WebMCPModel);
             const call = models2.flatMap((model) => model.toolCalls).find((c) => c.invocationId === this.#lastDevToolsInvocationId);
             if (call) {
               this.#selectedCall = call;
@@ -18393,7 +18540,7 @@ var schemaObjectTreeCache = /* @__PURE__ */ new WeakMap();
 function getSchemaObjectTree(schema) {
   let objectTree = schemaObjectTreeCache.get(schema);
   if (!objectTree) {
-    objectTree = new ObjectUI2.ObjectPropertiesSection.ObjectTree(new SDK24.RemoteObject.LocalJSONObject(schema), {
+    objectTree = new ObjectUI2.ObjectPropertiesSection.ObjectTree(new SDK25.RemoteObject.LocalJSONObject(schema), {
       readOnly: true,
       propertiesMode: ObjectUI2.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED
     });
@@ -18409,7 +18556,7 @@ var PAYLOAD_DEFAULT_VIEW = (input, output, target) => {
   }
   const isParsable = input.valueObject !== void 0;
   const createPayload = (parsedInput) => {
-    const object = new SDK24.RemoteObject.LocalJSONObject(parsedInput);
+    const object = new SDK25.RemoteObject.LocalJSONObject(parsedInput);
     const objectTree = new ObjectUI2.ObjectPropertiesSection.ObjectTree(object, {
       readOnly: true,
       propertiesMode: ObjectUI2.ObjectPropertiesSection.ObjectPropertiesMode.OWN_AND_INTERNAL_AND_INHERITED
@@ -18556,7 +18703,7 @@ var TOOL_DETAILS_VIEW = (input, output, target) => {
       <div class="label">${i18nString30(UIStrings30.frame)}</div>
       <div class="value">${Components4.Linkifier.Linkifier.linkifyRevealable(tool.frame, tool.frame.displayName())}</div>
       ` : nothing14}
-      ${origin instanceof SDK24.DOMModel.DOMNode ? html21`
+      ${origin instanceof SDK25.DOMModel.DOMNode ? html21`
       <div class="label">${i18nString30(UIStrings30.origin)}</div>
       <div class="value tool-origin-container">
         <span
@@ -18645,7 +18792,7 @@ var ToolDetailsWidget = class extends UI30.Widget.Widget {
     node.highlight();
   };
   #clearHighlight = () => {
-    SDK24.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK24.TargetManager.TargetManager.instance());
+    SDK25.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK25.TargetManager.TargetManager.instance());
   };
   #revealNode = (node) => {
     void Common18.Revealer.reveal(node);
@@ -19399,10 +19546,10 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     this.extensionStorageTreeElements = /* @__PURE__ */ new Map();
     this.extensionStorageModels = [];
     this.domains = {};
-    SDK25.TargetManager.TargetManager.instance().observeTargets(this, { scoped: true });
-    SDK25.TargetManager.TargetManager.instance().addModelListener(
-      SDK25.ResourceTreeModel.ResourceTreeModel,
-      SDK25.ResourceTreeModel.Events.FrameNavigated,
+    SDK26.TargetManager.TargetManager.instance().observeTargets(this, { scoped: true });
+    SDK26.TargetManager.TargetManager.instance().addModelListener(
+      SDK26.ResourceTreeModel.ResourceTreeModel,
+      SDK26.ResourceTreeModel.Events.FrameNavigated,
       this.frameNavigated,
       this,
       { scoped: true }
@@ -19423,15 +19570,15 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
         manifestTreeElement.selectWithoutTriggeringOnSelect();
       }
     });
-    SDK25.TargetManager.TargetManager.instance().observeModels(
-      SDK25.DOMStorageModel.DOMStorageModel,
+    SDK26.TargetManager.TargetManager.instance().observeModels(
+      SDK26.DOMStorageModel.DOMStorageModel,
       {
         modelAdded: (model) => this.domStorageModelAdded(model),
         modelRemoved: (model) => this.domStorageModelRemoved(model)
       },
       { scoped: true }
     );
-    SDK25.TargetManager.TargetManager.instance().observeModels(
+    SDK26.TargetManager.TargetManager.instance().observeModels(
       ExtensionStorageModel,
       {
         modelAdded: (model) => this.extensionStorageModelAdded(model),
@@ -19439,7 +19586,7 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
       },
       { scoped: true }
     );
-    SDK25.TargetManager.TargetManager.instance().observeModels(
+    SDK26.TargetManager.TargetManager.instance().observeModels(
       IndexedDBModel,
       {
         modelAdded: (model) => this.indexedDBModelAdded(model),
@@ -19447,8 +19594,8 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
       },
       { scoped: true }
     );
-    SDK25.TargetManager.TargetManager.instance().observeModels(
-      SDK25.StorageBucketsModel.StorageBucketsModel,
+    SDK26.TargetManager.TargetManager.instance().observeModels(
+      SDK26.StorageBucketsModel.StorageBucketsModel,
       {
         modelAdded: (model) => this.storageBucketsModelAdded(model),
         modelRemoved: (model) => this.storageBucketsModelRemoved(model)
@@ -19502,16 +19649,16 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
       return;
     }
     this.target = target;
-    const resourceTreeModel = target.model(SDK25.ResourceTreeModel.ResourceTreeModel);
+    const resourceTreeModel = target.model(SDK26.ResourceTreeModel.ResourceTreeModel);
     if (!resourceTreeModel) {
       return;
     }
     if (resourceTreeModel.cachedResourcesLoaded()) {
       this.initialize();
     }
-    resourceTreeModel.addEventListener(SDK25.ResourceTreeModel.Events.CachedResourcesLoaded, this.initialize, this);
+    resourceTreeModel.addEventListener(SDK26.ResourceTreeModel.Events.CachedResourcesLoaded, this.initialize, this);
     resourceTreeModel.addEventListener(
-      SDK25.ResourceTreeModel.Events.WillLoadCachedResources,
+      SDK26.ResourceTreeModel.Events.WillLoadCachedResources,
       this.resetWithFrames,
       this
     );
@@ -19521,11 +19668,11 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
       return;
     }
     delete this.target;
-    const resourceTreeModel = target.model(SDK25.ResourceTreeModel.ResourceTreeModel);
+    const resourceTreeModel = target.model(SDK26.ResourceTreeModel.ResourceTreeModel);
     if (resourceTreeModel) {
-      resourceTreeModel.removeEventListener(SDK25.ResourceTreeModel.Events.CachedResourcesLoaded, this.initialize, this);
+      resourceTreeModel.removeEventListener(SDK26.ResourceTreeModel.Events.CachedResourcesLoaded, this.initialize, this);
       resourceTreeModel.removeEventListener(
-        SDK25.ResourceTreeModel.Events.WillLoadCachedResources,
+        SDK26.ResourceTreeModel.Events.WillLoadCachedResources,
         this.resetWithFrames,
         this
       );
@@ -19533,7 +19680,7 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     this.resetWithFrames();
   }
   initialize() {
-    for (const frame of SDK25.ResourceTreeModel.ResourceTreeModel.frames(this.target?.targetManager() ?? SDK25.TargetManager.TargetManager.instance())) {
+    for (const frame of SDK26.ResourceTreeModel.ResourceTreeModel.frames(this.target?.targetManager() ?? SDK26.TargetManager.TargetManager.instance())) {
       this.addCookieDocument(frame);
     }
     const backgroundServiceModel = this.target?.model(BackgroundServiceModel) || null;
@@ -19544,11 +19691,11 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     this.periodicBackgroundSyncTreeElement.initialize(backgroundServiceModel);
     this.pushMessagingTreeElement.initialize(backgroundServiceModel);
     this.storageBucketsTreeElement?.initialize();
-    const preloadingModel = this.target?.model(SDK25.PreloadingModel.PreloadingModel);
+    const preloadingModel = this.target?.model(SDK26.PreloadingModel.PreloadingModel);
     if (preloadingModel) {
       this.preloadingSummaryTreeElement?.initialize(preloadingModel);
     }
-    const resourceTreeModel = this.target?.model(SDK25.ResourceTreeModel.ResourceTreeModel);
+    const resourceTreeModel = this.target?.model(SDK26.ResourceTreeModel.ResourceTreeModel);
     if (resourceTreeModel) {
       void this.subAppsTreeElement.update(resourceTreeModel);
     }
@@ -19556,13 +19703,13 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
   domStorageModelAdded(model) {
     model.enable();
     model.storages().forEach(this.addDOMStorage.bind(this));
-    model.addEventListener(SDK25.DOMStorageModel.Events.DOM_STORAGE_ADDED, this.domStorageAdded, this);
-    model.addEventListener(SDK25.DOMStorageModel.Events.DOM_STORAGE_REMOVED, this.domStorageRemoved, this);
+    model.addEventListener(SDK26.DOMStorageModel.Events.DOM_STORAGE_ADDED, this.domStorageAdded, this);
+    model.addEventListener(SDK26.DOMStorageModel.Events.DOM_STORAGE_REMOVED, this.domStorageRemoved, this);
   }
   domStorageModelRemoved(model) {
     model.storages().forEach(this.removeDOMStorage.bind(this));
-    model.removeEventListener(SDK25.DOMStorageModel.Events.DOM_STORAGE_ADDED, this.domStorageAdded, this);
-    model.removeEventListener(SDK25.DOMStorageModel.Events.DOM_STORAGE_REMOVED, this.domStorageRemoved, this);
+    model.removeEventListener(SDK26.DOMStorageModel.Events.DOM_STORAGE_ADDED, this.domStorageAdded, this);
+    model.removeEventListener(SDK26.DOMStorageModel.Events.DOM_STORAGE_REMOVED, this.domStorageRemoved, this);
   }
   extensionStorageModelAdded(model) {
     this.extensionStorageModels.push(model);
@@ -19835,8 +19982,8 @@ var ApplicationPanelSidebar = class extends UI32.Widget.VBox {
     }
   }
   showStorageBucket(bucketInfo) {
-    const bucketsModel = SDK25.TargetManager.TargetManager.instance().primaryPageTarget()?.model(
-      SDK25.StorageBucketsModel.StorageBucketsModel
+    const bucketsModel = SDK26.TargetManager.TargetManager.instance().primaryPageTarget()?.model(
+      SDK26.StorageBucketsModel.StorageBucketsModel
     );
     if (bucketsModel) {
       this.storageBucketsTreeElement?.getBucketTreeElement(bucketsModel, bucketInfo)?.revealAndSelect(true);
@@ -20141,28 +20288,28 @@ var IndexedDBTreeElement = class extends ExpandableApplicationPanelTreeElement {
     this.initialize();
   }
   initialize() {
-    SDK25.TargetManager.TargetManager.instance().addModelListener(
+    SDK26.TargetManager.TargetManager.instance().addModelListener(
       IndexedDBModel,
       "DatabaseAdded" /* DatabaseAdded */,
       this.indexedDBAdded,
       this,
       { scoped: true }
     );
-    SDK25.TargetManager.TargetManager.instance().addModelListener(
+    SDK26.TargetManager.TargetManager.instance().addModelListener(
       IndexedDBModel,
       "DatabaseRemoved" /* DatabaseRemoved */,
       this.indexedDBRemoved,
       this,
       { scoped: true }
     );
-    SDK25.TargetManager.TargetManager.instance().addModelListener(
+    SDK26.TargetManager.TargetManager.instance().addModelListener(
       IndexedDBModel,
       "DatabaseLoaded" /* DatabaseLoaded */,
       this.indexedDBLoaded,
       this,
       { scoped: true }
     );
-    SDK25.TargetManager.TargetManager.instance().addModelListener(
+    SDK26.TargetManager.TargetManager.instance().addModelListener(
       IndexedDBModel,
       "IndexedDBContentUpdated" /* IndexedDBContentUpdated */,
       this.indexedDBContentUpdated,
@@ -20170,7 +20317,7 @@ var IndexedDBTreeElement = class extends ExpandableApplicationPanelTreeElement {
       { scoped: true }
     );
     this.idbDatabaseTreeElements.clear();
-    for (const indexedDBModel of SDK25.TargetManager.TargetManager.instance().models(IndexedDBModel, { scoped: true })) {
+    for (const indexedDBModel of SDK26.TargetManager.TargetManager.instance().models(IndexedDBModel, { scoped: true })) {
       const databases = indexedDBModel.databases();
       for (let j = 0; j < databases.length; ++j) {
         this.addIndexedDB(indexedDBModel, databases[j]);
@@ -20203,7 +20350,7 @@ var IndexedDBTreeElement = class extends ExpandableApplicationPanelTreeElement {
     void contextMenu.show();
   }
   refreshIndexedDB() {
-    for (const indexedDBModel of SDK25.TargetManager.TargetManager.instance().models(IndexedDBModel, { scoped: true })) {
+    for (const indexedDBModel of SDK26.TargetManager.TargetManager.instance().models(IndexedDBModel, { scoped: true })) {
       void indexedDBModel.refreshDatabaseNames();
     }
   }
@@ -20571,7 +20718,7 @@ var DOMStorageTreeElement = class extends ApplicationPanelTreeElement {
   constructor(storagePanel, domStorage) {
     super(
       storagePanel,
-      domStorage.storageKey ? SDK25.StorageKeyManager.parseStorageKey(domStorage.storageKey).origin : i18nString31(UIStrings31.localFiles),
+      domStorage.storageKey ? SDK26.StorageKeyManager.parseStorageKey(domStorage.storageKey).origin : i18nString31(UIStrings31.localFiles),
       false,
       domStorage.isLocalStorage ? "local-storage-for-domain" : "session-storage-for-domain"
     );
@@ -20595,12 +20742,12 @@ var DOMStorageTreeElement = class extends ApplicationPanelTreeElement {
    * associated with this tree element for AI assistance.
    */
   #getStorageItem() {
-    const target = SDK25.TargetManager.TargetManager.instance().primaryPageTarget();
+    const target = SDK26.TargetManager.TargetManager.instance().primaryPageTarget();
     const mainPageOrigin = target?.inspectedURL() ? Common19.ParsedURL.ParsedURL.extractOrigin(target.inspectedURL()) : "";
     if (!mainPageOrigin || !this.domStorage.storageKey) {
       return null;
     }
-    const origin = SDK25.StorageKeyManager.parseStorageKey(this.domStorage.storageKey).origin;
+    const origin = SDK26.StorageKeyManager.parseStorageKey(this.domStorage.storageKey).origin;
     const storageType = this.domStorage.isLocalStorage ? "localStorage" : "sessionStorage";
     return new AiAssistance2.StorageItem.DOMStorageItem(mainPageOrigin, origin, this.domStorage.storageKey, storageType);
   }
@@ -20703,7 +20850,7 @@ var CookieTreeElement = class extends ApplicationPanelTreeElement {
    * for AI assistance.
    */
   #getStorageItem() {
-    const primaryTarget = SDK25.TargetManager.TargetManager.instance().primaryPageTarget();
+    const primaryTarget = SDK26.TargetManager.TargetManager.instance().primaryPageTarget();
     const mainPageOrigin = primaryTarget?.inspectedURL() ? Common19.ParsedURL.ParsedURL.extractOrigin(primaryTarget.inspectedURL()) : "";
     if (!mainPageOrigin || !this.#cookieDomain) {
       return null;
@@ -20765,50 +20912,50 @@ var ResourcesSection = class {
     }
     this.treeElementForFrameId = /* @__PURE__ */ new Map();
     this.treeElementForTargetId = /* @__PURE__ */ new Map();
-    const frameManager = SDK25.FrameManager.FrameManager.instance();
+    const frameManager = SDK26.FrameManager.FrameManager.instance();
     frameManager.addEventListener(
-      SDK25.FrameManager.Events.FRAME_ADDED_TO_TARGET,
+      SDK26.FrameManager.Events.FRAME_ADDED_TO_TARGET,
       (event) => this.frameAdded(event.data.frame),
       this
     );
     frameManager.addEventListener(
-      SDK25.FrameManager.Events.FRAME_REMOVED,
+      SDK26.FrameManager.Events.FRAME_REMOVED,
       (event) => this.frameDetached(event.data.frameId),
       this
     );
     frameManager.addEventListener(
-      SDK25.FrameManager.Events.FRAME_NAVIGATED,
+      SDK26.FrameManager.Events.FRAME_NAVIGATED,
       (event) => this.frameNavigated(event.data.frame),
       this
     );
     frameManager.addEventListener(
-      SDK25.FrameManager.Events.RESOURCE_ADDED,
+      SDK26.FrameManager.Events.RESOURCE_ADDED,
       (event) => this.resourceAdded(event.data.resource),
       this
     );
     if (this.panel.mode !== "node") {
-      SDK25.TargetManager.TargetManager.instance().addModelListener(
-        SDK25.ChildTargetManager.ChildTargetManager,
-        SDK25.ChildTargetManager.Events.TARGET_CREATED,
+      SDK26.TargetManager.TargetManager.instance().addModelListener(
+        SDK26.ChildTargetManager.ChildTargetManager,
+        SDK26.ChildTargetManager.Events.TARGET_CREATED,
         this.windowOpened,
         this,
         { scoped: true }
       );
-      SDK25.TargetManager.TargetManager.instance().addModelListener(
-        SDK25.ChildTargetManager.ChildTargetManager,
-        SDK25.ChildTargetManager.Events.TARGET_INFO_CHANGED,
+      SDK26.TargetManager.TargetManager.instance().addModelListener(
+        SDK26.ChildTargetManager.ChildTargetManager,
+        SDK26.ChildTargetManager.Events.TARGET_INFO_CHANGED,
         this.windowChanged,
         this,
         { scoped: true }
       );
-      SDK25.TargetManager.TargetManager.instance().addModelListener(
-        SDK25.ChildTargetManager.ChildTargetManager,
-        SDK25.ChildTargetManager.Events.TARGET_DESTROYED,
+      SDK26.TargetManager.TargetManager.instance().addModelListener(
+        SDK26.ChildTargetManager.ChildTargetManager,
+        SDK26.ChildTargetManager.Events.TARGET_DESTROYED,
         this.windowDestroyed,
         this,
         { scoped: true }
       );
-      SDK25.TargetManager.TargetManager.instance().observeTargets(this, { scoped: true });
+      SDK26.TargetManager.TargetManager.instance().observeTargets(this, { scoped: true });
     }
   }
   // Accessed in legacy_test_runner.
@@ -20819,12 +20966,12 @@ var ResourcesSection = class {
     return [...this.#topLevelFrameTreeElements];
   }
   initialize() {
-    const frameManager = SDK25.FrameManager.FrameManager.instance();
+    const frameManager = SDK26.FrameManager.FrameManager.instance();
     for (const frame of frameManager.getAllFrames()) {
       if (!this.treeElementForFrameId.get(frame.id)) {
         this.addFrameAndParents(frame);
       }
-      const childTargetManager = frame.resourceTreeModel().target().model(SDK25.ChildTargetManager.ChildTargetManager);
+      const childTargetManager = frame.resourceTreeModel().target().model(SDK26.ChildTargetManager.ChildTargetManager);
       if (childTargetManager) {
         for (const targetInfo of childTargetManager.targetInfos()) {
           this.windowOpened({ data: targetInfo });
@@ -20833,10 +20980,10 @@ var ResourcesSection = class {
     }
   }
   targetAdded(target) {
-    if (target.type() === SDK25.Target.Type.Worker || target.type() === SDK25.Target.Type.ServiceWorker) {
+    if (target.type() === SDK26.Target.Type.Worker || target.type() === SDK26.Target.Type.ServiceWorker) {
       void this.workerAdded(target);
     }
-    if (target.type() === SDK25.Target.Type.FRAME && target === target.outermostTarget()) {
+    if (target.type() === SDK26.Target.Type.FRAME && target === target.outermostTarget()) {
       this.initialize();
     }
   }
@@ -20893,7 +21040,7 @@ var ResourcesSection = class {
     frameTreeElement?.select();
   }
   frameAdded(frame) {
-    if (!SDK25.TargetManager.TargetManager.instance().isInScope(frame.resourceTreeModel())) {
+    if (!SDK26.TargetManager.TargetManager.instance().isInScope(frame.resourceTreeModel())) {
       return;
     }
     const parentFrame = frame.parentFrame();
@@ -20945,7 +21092,7 @@ var ResourcesSection = class {
     }
   }
   frameNavigated(frame) {
-    if (!SDK25.TargetManager.TargetManager.instance().isInScope(frame.resourceTreeModel())) {
+    if (!SDK26.TargetManager.TargetManager.instance().isInScope(frame.resourceTreeModel())) {
       return;
     }
     const frameTreeElement = this.treeElementForFrameId.get(frame.id);
@@ -20958,7 +21105,7 @@ var ResourcesSection = class {
     if (!frame) {
       return;
     }
-    if (!SDK25.TargetManager.TargetManager.instance().isInScope(frame.resourceTreeModel())) {
+    if (!SDK26.TargetManager.TargetManager.instance().isInScope(frame.resourceTreeModel())) {
       return;
     }
     const frameTreeElement = this.treeElementForFrameId.get(frame.id);
@@ -21054,9 +21201,9 @@ var FrameTreeElement = class _FrameTreeElement extends ApplicationPanelTreeEleme
       this.view = null;
     }
     if (frame.isOutermostFrame()) {
-      const targets = SDK25.TargetManager.TargetManager.instance().targets();
+      const targets = SDK26.TargetManager.TargetManager.instance().targets();
       for (const target of targets) {
-        if (target.type() === SDK25.Target.Type.ServiceWorker && SDK25.TargetManager.TargetManager.instance().isInScope(target)) {
+        if (target.type() === SDK26.Target.Type.ServiceWorker && SDK26.TargetManager.TargetManager.instance().isInScope(target)) {
           const targetId = target.id();
           assertNotMainTarget(targetId);
           const agent = frame.resourceTreeModel().target().targetAgent();
@@ -21081,7 +21228,7 @@ var FrameTreeElement = class _FrameTreeElement extends ApplicationPanelTreeEleme
     UI32.UIUserMetrics.UIUserMetrics.instance().panelShown("frame-details");
     this.showView(this.view);
     this.listItemElement.classList.remove("hovered");
-    SDK25.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK25.TargetManager.TargetManager.instance());
+    SDK26.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK26.TargetManager.TargetManager.instance());
     return false;
   }
   set hovered(hovered) {
@@ -21090,7 +21237,7 @@ var FrameTreeElement = class _FrameTreeElement extends ApplicationPanelTreeEleme
       void this.frame.highlight();
     } else {
       this.listItemElement.classList.remove("hovered");
-      SDK25.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK25.TargetManager.TargetManager.instance());
+      SDK26.OverlayModel.OverlayModel.hideDOMNodeHighlight(SDK26.TargetManager.TargetManager.instance());
     }
   }
   appendResource(resource) {

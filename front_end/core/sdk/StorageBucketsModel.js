@@ -44,8 +44,8 @@ export class StorageBucketsModel extends SDKModel {
             return;
         }
         if (this.#storageKeyManager) {
-            this.#storageKeyManager.addEventListener("StorageKeyAdded" /* StorageKeyManagerEvents.STORAGE_KEY_ADDED */, this.#storageKeyAdded, this);
-            this.#storageKeyManager.addEventListener("StorageKeyRemoved" /* StorageKeyManagerEvents.STORAGE_KEY_REMOVED */, this.#storageKeyRemoved, this);
+            this.registerDisposable(this.#storageKeyManager.addEventListener("StorageKeyAdded" /* StorageKeyManagerEvents.STORAGE_KEY_ADDED */, this.#storageKeyAdded, this));
+            this.registerDisposable(this.#storageKeyManager.addEventListener("StorageKeyRemoved" /* StorageKeyManagerEvents.STORAGE_KEY_REMOVED */, this.#storageKeyRemoved, this));
             for (const storageKey of this.#storageKeyManager.storageKeys()) {
                 this.#addStorageKey(storageKey);
             }

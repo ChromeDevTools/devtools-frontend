@@ -32,9 +32,10 @@ export interface PersistentHighlighterCallbacks {
         enabled: boolean;
     }) => void;
 }
-export declare class OverlayPersistentHighlighter {
+export declare class OverlayPersistentHighlighter implements Disposable {
     #private;
     constructor(model: OverlayModel, settings: Common.Settings.Settings, callbacks: PersistentHighlighterCallbacks);
+    [Symbol.dispose](): void;
     highlightGridInOverlay(nodeId: Protocol.DOM.NodeId): void;
     isGridHighlighted(nodeId: Protocol.DOM.NodeId): boolean;
     colorOfGrid(nodeId: Protocol.DOM.NodeId): Common.Color.Color;

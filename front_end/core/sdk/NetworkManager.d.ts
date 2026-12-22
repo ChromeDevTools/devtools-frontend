@@ -276,7 +276,6 @@ export declare class MultitargetNetworkManager extends Common.ObjectWrapper.Obje
         forceNew: boolean | null;
         targetManager?: TargetManager;
     }): MultitargetNetworkManager;
-    static dispose(): void;
     static patchUserAgentWithChromeVersion(uaString: string): string;
     static patchUserAgentMetadataWithChromeVersion(userAgentMetadata: Protocol.Emulation.UserAgentMetadata): void;
     modelAdded(networkManager: NetworkManager): void;

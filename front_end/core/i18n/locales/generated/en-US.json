@@ -1361,9 +1361,6 @@
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() without user activation is deprecated and will be removed."
   },
-  "generated/Deprecation.ts | Topics": {
-    "message": "The Topics API is deprecated and will be removed in a future release."
-  },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Unload event listeners are deprecated and will be removed."
   },
@@ -4601,9 +4598,6 @@
   "panels/application/CookieItemsView.ts | showUrlDecoded": {
     "message": "Show URL-decoded"
   },
-  "panels/application/CookieItemsView.ts | siteDataCleared": {
-    "message": "Site data cleared"
-  },
   "panels/application/CrashReportContextView.ts | filterByText": {
     "message": "Filter by key or value"
   },
@@ -5035,9 +5029,6 @@
   },
   "panels/application/DOMStorageItemsView.ts | domStorageItemsCleared": {
     "message": "DOM storage items cleared"
-  },
-  "panels/application/DOMStorageItemsView.ts | siteDataCleared": {
-    "message": "Site data cleared"
   },
   "panels/application/ExtensionStorageItemsView.ts | extensionStorageItems": {
     "message": "Extension storage items"
@@ -6212,17 +6203,23 @@
   "panels/application/StorageItemsToolbar.ts | clearAllSiteDataForOrigin": {
     "message": "Clear all site data for origin"
   },
+  "panels/application/StorageItemsToolbar.ts | clearedSiteDataForOrigin": {
+    "message": "Cleared site data for {PH1}"
+  },
   "panels/application/StorageItemsToolbar.ts | deleteSelected": {
     "message": "Delete selected"
   },
   "panels/application/StorageItemsToolbar.ts | moreClearOptions": {
-    "message": "More clear options"
+    "message": "Clear options (including all site data for origin)"
   },
   "panels/application/StorageItemsToolbar.ts | refresh": {
     "message": "Refresh"
   },
   "panels/application/StorageItemsToolbar.ts | refreshedStatus": {
     "message": "Table refreshed"
+  },
+  "panels/application/StorageItemsToolbar.ts | siteDataCleared": {
+    "message": "Site data cleared"
   },
   "panels/application/StorageView.ts | cacheStorage": {
     "message": "Cache storage"
@@ -8507,6 +8504,9 @@
   "panels/elements/ElementStatePaneWidget.ts | toggleElementState": {
     "message": "Toggle element state"
   },
+  "panels/elements/ElementStatePaneWidget.ts | toggleHoverState": {
+    "message": "Toggle :hover state"
+  },
   "panels/elements/EventListenersWidget.ts | all": {
     "message": "All"
   },
@@ -8828,11 +8828,17 @@
   "panels/emulation/DeviceModeToolbar.ts | nextDevice": {
     "message": "Next device"
   },
+  "panels/emulation/DeviceModeToolbar.ts | nextDeviceS": {
+    "message": "Next device: {PH1}"
+  },
   "panels/emulation/DeviceModeToolbar.ts | portrait": {
     "message": "Portrait"
   },
   "panels/emulation/DeviceModeToolbar.ts | previousDevice": {
     "message": "Previous device"
+  },
+  "panels/emulation/DeviceModeToolbar.ts | previousDeviceS": {
+    "message": "Previous device: {PH1}"
   },
   "panels/emulation/DeviceModeToolbar.ts | removeDevicePixelRatio": {
     "message": "Remove device pixel ratio"
@@ -11898,7 +11904,10 @@
     "message": "(empty)"
   },
   "panels/network/RequestPayloadView.ts | find": {
-    "message": "Find"
+    "message": "Find key, value, or path (e.g. a.b[0])"
+  },
+  "panels/network/RequestPayloadView.ts | findInPayload": {
+    "message": "Find in payload"
   },
   "panels/network/RequestPayloadView.ts | formData": {
     "message": "Form data"
@@ -18437,11 +18446,17 @@
   "ui/legacy/components/object_ui/ObjectPropertiesSection.ts | expandRecursively": {
     "message": "Expand recursively"
   },
+  "ui/legacy/components/object_ui/ObjectPropertiesSection.ts | filterProperties": {
+    "message": "Filter properties"
+  },
   "ui/legacy/components/object_ui/ObjectPropertiesSection.ts | invokePropertyGetter": {
     "message": "Invoke property getter"
   },
   "ui/legacy/components/object_ui/ObjectPropertiesSection.ts | longTextWasTruncatedS": {
     "message": "Long text was truncated ({PH1})"
+  },
+  "ui/legacy/components/object_ui/ObjectPropertiesSection.ts | noMatchingProperties": {
+    "message": "No matching properties"
   },
   "ui/legacy/components/object_ui/ObjectPropertiesSection.ts | noProperties": {
     "message": "No properties"

@@ -82,8 +82,7 @@ export const DEFAULT_VIEW = (input, _output, target) => {
               ${repeat(input.messages, message => message, message => {
         const date = new Date(message.time * 1000);
         return html `<tr @contextmenu=${(e) => {
-            e.preventDefault();
-            input.onRowContextMenu(message, e);
+            input.onRowContextMenu(message, e.detail);
         }}>
                                 <td>${message.eventId}</td>
                                 <td>${message.eventName}</td>
@@ -173,10 +172,8 @@ export class EventSourceMessagesView extends UI.Widget.VBox {
             }
         }
     }
-    #onRowContextMenu(message, event) {
-        const contextMenu = new UI.ContextMenu.ContextMenu(event);
+    #onRowContextMenu(message, contextMenu) {
         contextMenu.clipboardSection().appendItem(i18nString(UIStrings.copyMessage), Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText.bind(Host.InspectorFrontendHost.InspectorFrontendHostInstance, message.data), { jslogContext: 'copy' });
-        void contextMenu.show();
     }
     performUpdate() {
         if (!this.request) {

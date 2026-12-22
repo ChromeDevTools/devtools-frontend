@@ -14,10 +14,16 @@ export class IsolateManager extends Common.ObjectWrapper.ObjectWrapper {
     #observers = new Set();
     #pollId = 0;
     #targetManager;
+    #disposables = new DisposableStack();
     constructor(targetManager) {
         super();
         this.#targetManager = targetManager;
-        this.#targetManager.observeModels(RuntimeModel, this);
+        this.#disposables.use(this.#targetManager.observeModels(RuntimeModel, this));
+    }
+    [Symbol.dispose]() {
+        ++this.#pollId;
+        this.#observers.clear();
+        this.#disposables.dispose();
     }
     static instance(opts = { forceNew: false }) {
         const { forceNew, targetManager } = opts;

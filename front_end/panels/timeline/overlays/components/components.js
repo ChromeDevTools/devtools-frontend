@@ -397,6 +397,7 @@ var EntriesLinkOverlay = class _EntriesLinkOverlay extends UI.Widget.Widget {
 // ../../front_end/panels/timeline/overlays/components/EntryLabelOverlay.ts
 var EntryLabelOverlay_exports = {};
 __export(EntryLabelOverlay_exports, {
+  AIButtonState: () => AIButtonState,
   EntryLabelChangeEvent: () => EntryLabelChangeEvent,
   EntryLabelOverlay: () => EntryLabelOverlay,
   EntryLabelRemoveEvent: () => EntryLabelRemoveEvent,
@@ -416,7 +417,7 @@ import * as Dialogs from "../../../../ui/components/dialogs/dialogs.js";
 import * as UIHelpers from "../../../../ui/helpers/helpers.js";
 import * as UI2 from "../../../../ui/legacy/legacy.js";
 import * as ThemeSupport3 from "../../../../ui/legacy/theme_support/theme_support.js";
-import * as Lit from "../../../../ui/lit/lit.js";
+import { Directives as Directives2, html as html2, nothing, render as render2 } from "../../../../ui/lit/lit.js";
 import * as VisualLogging2 from "../../../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/timeline/overlays/components/entryLabelOverlay.css.js
@@ -603,7 +604,6 @@ var entryLabelOverlay_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./entryLabelOverlay.css")} */`;
 
 // ../../front_end/panels/timeline/overlays/components/EntryLabelOverlay.ts
-var { html: html2, Directives: Directives3 } = Lit;
 var UIStrings2 = {
   /**
    * @description Accessible label for the entry label overlay in the Performance panel.
@@ -681,11 +681,142 @@ var UIStringsNotTranslate = {
    */
   learnMoreButton: "Learn more"
 };
+var AIButtonState = /* @__PURE__ */ ((AIButtonState2) => {
+  AIButtonState2["ENABLED"] = "enabled";
+  AIButtonState2["DISABLED"] = "disabled";
+  AIButtonState2["HIDDEN"] = "hidden";
+  AIButtonState2["GENERATION_FAILED"] = "generation_failed";
+  AIButtonState2["GENERATING_LABEL"] = "generating_label";
+  return AIButtonState2;
+})(AIButtonState || {});
 var str_2 = i18n3.i18n.registerUIStrings("panels/timeline/overlays/components/EntryLabelOverlay.ts", UIStrings2);
 var i18nString2 = i18n3.i18n.getLocalizedString.bind(void 0, str_2);
 var lockedString = i18n3.i18n.lockedString;
 function isAiAssistanceServerSideLoggingEnabled() {
   return !Root.Runtime.hostConfig.aidaAvailability?.disallowLogging;
+}
+function renderAITooltip(input, opts) {
+  const onLearnMoreClick = (event) => {
+    if (event.target instanceof HTMLElement) {
+      event.target.closest("devtools-tooltip")?.hidePopover();
+    }
+    input.onLearnMoreClick();
+  };
+  return html2`<devtools-tooltip
+    variant="rich"
+    id=${input.tooltipId}>
+      <div class="info-tooltip-container">
+        ${opts.textContent} ${opts.includeSettingsButton ? html2`
+          <button
+            class="link tooltip-link"
+            role="link"
+            jslog=${VisualLogging2.link("open-ai-settings").track({
+    click: true
+  })}
+            @click=${onLearnMoreClick}
+            aria-label=${i18nString2(UIStrings2.learnMoreAriaLabel)}
+          >${lockedString(UIStringsNotTranslate.learnMore)}</button>
+        ` : nothing}
+      </div>
+    </devtools-tooltip>`;
+}
+function renderGeneratingLabelAiButton() {
+  return html2`
+    <span
+      class="ai-label-loading">
+      <devtools-spinner></devtools-spinner>
+      <span class="generate-label-text">${lockedString(UIStringsNotTranslate.generatingLabel)}</span>
+    </span>
+  `;
+}
+function renderAiButton(input) {
+  if (input.aiButtonState === "generation_failed" /* GENERATION_FAILED */) {
+    return html2`
+      <span
+        class="ai-label-error">
+        <devtools-icon
+          class="warning extra-large"
+          name="warning"
+          style="color: var(--ref-palette-error50)">
+        </devtools-icon>
+        <span class="generate-label-text">${lockedString(UIStringsNotTranslate.generationFailed)}</span>
+      </span>
+    `;
+  }
+  const disclaimer = input.noLogging ? lockedString(UIStringsNotTranslate.generateLabelSecurityDisclaimerLoggingOff) : lockedString(UIStringsNotTranslate.generateLabelSecurityDisclaimer);
+  return html2`
+    <!-- 'preventDefault' on the AI label button to prevent the label removal on blur  -->
+    <span
+      class="ai-label-button-wrapper only-pen-wrapper"
+      @mousedown=${(e) => e.preventDefault()}>
+      <button
+        class="ai-label-button enabled"
+        @click=${input.onAIButtonClick}
+        jslog=${VisualLogging2.link("timeline.annotations.ai-generate-label").track({
+    click: true
+  })}>
+        <devtools-icon
+          class="pen-icon extra-large"
+          name="pen-spark"
+          style="color: var(--icon-primary);">
+        </devtools-icon>
+        <span class="generate-label-text">${i18nString2(UIStrings2.generateLabelButton)}</span>
+      </button>
+      <devtools-button
+        aria-details=${input.tooltipId}
+        class="pen-icon"
+        .title=${i18nString2(UIStrings2.moreInfoAriaLabel)}
+        .accessibleLabel=${i18nString2(UIStrings2.moreInfoAriaLabel)}
+        .iconName=${"info"}
+        .variant=${Buttons.Button.Variant.ICON}
+        ></devtools-button>
+      ${renderAITooltip(input, {
+    textContent: disclaimer,
+    includeSettingsButton: true
+  })}
+    </span>
+  `;
+}
+function renderDisabledAiButton(input) {
+  const disclaimer = input.isOffline ? lockedString(UIStringsNotTranslate.autoAnnotationNotAvailableOfflineDisclaimer) : lockedString(UIStringsNotTranslate.autoAnnotationNotAvailableDisclaimer);
+  return html2`
+    <!-- 'preventDefault' on the AI label button to prevent the label removal on blur  -->
+    <span
+      class="ai-label-disabled-button-wrapper only-pen-wrapper"
+      @mousedown=${(e) => e.preventDefault()}>
+      <button
+        class="ai-label-button disabled"
+        ?disabled=${true}
+        @click=${input.onAIButtonClick}>
+        <devtools-icon
+          aria-details=${input.tooltipId}
+          class="pen-icon extra-large"
+          name="pen-spark"
+          style="color: var(--sys-color-state-disabled);">
+        </devtools-icon>
+      </button>
+      ${renderAITooltip(input, {
+    textContent: disclaimer,
+    includeSettingsButton: !input.isOffline
+  })}
+    </span>
+  `;
+}
+function renderAiButtonForState(input) {
+  switch (input.aiButtonState) {
+    case "hidden" /* HIDDEN */:
+      return nothing;
+    case "enabled" /* ENABLED */:
+      return renderAiButton(input);
+    case "generating_label" /* GENERATING_LABEL */:
+      return renderGeneratingLabelAiButton();
+    case "generation_failed" /* GENERATION_FAILED */:
+      return renderAiButton(input);
+    case "disabled" /* DISABLED */:
+      return renderDisabledAiButton(input);
+    default:
+      Platform.TypeScriptUtilities.assertNever(input.aiButtonState, `Unknown AI button state: ${input.aiButtonState}`);
+  }
 }
 var EntryLabelRemoveEvent = class _EntryLabelRemoveEvent extends Event {
   static eventName = "entrylabelremoveevent";
@@ -734,8 +865,8 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
   #connectorLineContainer = null;
   #label;
   #shouldDrawBelowEntry;
-  #richTooltip = Directives3.createRef();
   #noLogging;
+  #tooltipId = UI2.ARIAUtils.nextId("entry-label-info-tooltip-");
   /**
    * Required to generate a label with AI.
    */
@@ -1051,113 +1182,8 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
       }
     }
   }
-  #renderAITooltip(opts) {
-    return html2`<devtools-tooltip
-    variant="rich"
-    id="info-tooltip"
-    ${Directives3.ref(this.#richTooltip)}>
-      <div class="info-tooltip-container">
-        ${opts.textContent} ${opts.includeSettingsButton ? html2`
-          <button
-            class="link tooltip-link"
-            role="link"
-            jslog=${VisualLogging2.link("open-ai-settings").track({
-      click: true
-    })}
-            @click=${this.#onTooltipLearnMoreClick}
-            aria-label=${i18nString2(UIStrings2.learnMoreAriaLabel)}
-          >${lockedString(UIStringsNotTranslate.learnMore)}</button>
-        ` : Lit.nothing}
-      </div>
-    </devtools-tooltip>`;
-  }
-  #renderGeneratingLabelAiButton() {
-    return html2`
-      <span
-        class="ai-label-loading">
-        <devtools-spinner></devtools-spinner>
-        <span class="generate-label-text">${lockedString(UIStringsNotTranslate.generatingLabel)}</span>
-      </span>
-    `;
-  }
-  #renderAiButton() {
-    if (this.#currAIButtonState === "generation_failed" /* GENERATION_FAILED */) {
-      return html2`
-        <span
-          class="ai-label-error">
-          <devtools-icon
-            class="warning extra-large"
-            name="warning"
-            style="color: var(--ref-palette-error50)">
-          </devtools-icon>
-          <span class="generate-label-text">${lockedString(UIStringsNotTranslate.generationFailed)}</span>
-        </span>
-      `;
-    }
-    return html2`
-      <!-- 'preventDefault' on the AI label button to prevent the label removal on blur  -->
-      <span
-        class="ai-label-button-wrapper only-pen-wrapper"
-        @mousedown=${(e) => e.preventDefault()}>
-        <button
-          class="ai-label-button enabled"
-          @click=${this.#handleAiButtonClick}
-          jslog=${VisualLogging2.link("timeline.annotations.ai-generate-label").track({
-      click: true
-    })}>
-          <devtools-icon
-            class="pen-icon extra-large"
-            name="pen-spark"
-            style="color: var(--icon-primary);">
-          </devtools-icon>
-          <span class="generate-label-text">${i18nString2(UIStrings2.generateLabelButton)}</span>
-        </button>
-        <devtools-button
-          aria-details="info-tooltip"
-          class="pen-icon"
-          .title=${i18nString2(UIStrings2.moreInfoAriaLabel)}
-          .iconName=${"info"}
-          .variant=${Buttons.Button.Variant.ICON}
-          ></devtools-button>
-        ${this.#renderAITooltip({
-      textContent: this.#noLogging ? lockedString(UIStringsNotTranslate.generateLabelSecurityDisclaimerLoggingOff) : lockedString(UIStringsNotTranslate.generateLabelSecurityDisclaimer),
-      includeSettingsButton: true
-    })}
-      </span>
-    `;
-  }
   #onTooltipLearnMoreClick() {
-    this.#richTooltip?.value?.hidePopover();
     void UI2.ViewManager.ViewManager.instance().showView("chrome-ai");
-  }
-  // The disabled button rendered when the `generate AI label` feature is not available
-  // because of the geolocation, age or if they are not logged in into the google account.
-  //
-  // If the user is offline, display the same button with a different tooltip.
-  #renderDisabledAiButton() {
-    const noConnection = navigator.onLine === false;
-    return html2`
-      <!-- 'preventDefault' on the AI label button to prevent the label removal on blur  -->
-      <span
-        class="ai-label-disabled-button-wrapper only-pen-wrapper"
-        @mousedown=${(e) => e.preventDefault()}>
-        <button
-          class="ai-label-button disabled"
-          ?disabled=${true}
-          @click=${this.#handleAiButtonClick}>
-          <devtools-icon
-            aria-details="info-tooltip"
-            class="pen-icon extra-large"
-            name="pen-spark"
-            style="color: var(--sys-color-state-disabled);">
-          </devtools-icon>
-        </button>
-        ${this.#renderAITooltip({
-      textContent: noConnection ? lockedString(UIStringsNotTranslate.autoAnnotationNotAvailableOfflineDisclaimer) : lockedString(UIStringsNotTranslate.autoAnnotationNotAvailableDisclaimer),
-      includeSettingsButton: !noConnection
-    })}
-      </span>
-    `;
   }
   #handleFocusOutEvent(event) {
     const relatedTarget = event.relatedTarget;
@@ -1167,13 +1193,13 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
     this.setLabelEditabilityAndRemoveEmptyLabel(false);
   }
   #render() {
-    const inputFieldClasses = Lit.Directives.classMap({
+    const inputFieldClasses = Directives2.classMap({
       "input-field": true,
       // When the consent modal pops up, we want the input to look like it has focus so it visually doesn't change.
       // Once the consent flow is closed, we restore focus and maintain the appearance.
       "fake-focus-state": this.#inAIConsentDialogFlow
     });
-    Lit.render(
+    render2(
       html2`
         <style>${entryLabelOverlay_css_default}</style>
         <span class="label-parts-wrapper" role="region" aria-label=${i18nString2(UIStrings2.entryLabel)}
@@ -1205,21 +1231,15 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
               <devtools-icon name="cross" class="small" style="color: var(--color-background);"
               ></devtools-icon>
               </button>
-            ` : Lit.nothing}
-            ${(() => {
-        switch (this.#currAIButtonState) {
-          case "hidden" /* HIDDEN */:
-            return Lit.nothing;
-          case "enabled" /* ENABLED */:
-            return this.#renderAiButton();
-          case "generating_label" /* GENERATING_LABEL */:
-            return this.#renderGeneratingLabelAiButton();
-          case "generation_failed" /* GENERATION_FAILED */:
-            return this.#renderAiButton();
-          case "disabled" /* DISABLED */:
-            return this.#renderDisabledAiButton();
-        }
-      })()}
+            ` : nothing}
+            ${renderAiButtonForState({
+        aiButtonState: this.#currAIButtonState,
+        noLogging: this.#noLogging,
+        isOffline: navigator.onLine === false,
+        tooltipId: this.#tooltipId,
+        onAIButtonClick: () => void this.#handleAiButtonClick(),
+        onLearnMoreClick: this.#onTooltipLearnMoreClick.bind(this)
+      })}
           </span>
           <svg class="connectorContainer">
             <line/>
@@ -1243,7 +1263,7 @@ __export(TimeRangeOverlay_exports, {
 import * as i18n5 from "../../../../core/i18n/i18n.js";
 import * as Platform2 from "../../../../core/platform/platform.js";
 import * as UI3 from "../../../../ui/legacy/legacy.js";
-import { Directives as Directives4, html as html3, render as render3 } from "../../../../ui/lit/lit.js";
+import { Directives as Directives3, html as html3, render as render3 } from "../../../../ui/lit/lit.js";
 import * as VisualLogging3 from "../../../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/timeline/overlays/components/timeRangeOverlay.css.js
@@ -1411,7 +1431,7 @@ var DEFAULT_VIEW2 = (input, output, target) => {
           class="range-container"
           role="region"
           aria-label=${i18nString3(UIStrings3.timeRange)}
-          ${Directives4.ref((el) => {
+          ${Directives3.ref((el) => {
       rangeContainer = el instanceof HTMLElement ? el : void 0;
     })}
         >
@@ -1424,9 +1444,9 @@ var DEFAULT_VIEW2 = (input, output, target) => {
            @input=${(event) => input.onLabelInput(event.target instanceof HTMLElement ? event.target.textContent ?? "" : "")}
            contenteditable=${input.isLabelEditable ? "plaintext-only" : false}
            aria-label=${input.label}
-           .textContent=${Directives4.live(input.label)}
+           .textContent=${Directives3.live(input.label)}
            jslog=${VisualLogging3.textField("timeline.annotations.time-range-label-input").track({ keydown: true, click: true })}
-           ${Directives4.ref((el) => {
+           ${Directives3.ref((el) => {
       if (el instanceof HTMLElement) {
         output.focusLabel = () => el.focus();
       }
@@ -1434,7 +1454,7 @@ var DEFAULT_VIEW2 = (input, output, target) => {
           ></span>
           <span
             class="duration"
-            ${Directives4.ref((el) => {
+            ${Directives3.ref((el) => {
       durationBox = el instanceof HTMLElement ? el : void 0;
     })}
           >${input.durationText}</span>
@@ -1595,7 +1615,7 @@ __export(TimespanBreakdownOverlay_exports, {
 });
 import * as i18n7 from "../../../../core/i18n/i18n.js";
 import * as UI4 from "../../../../ui/legacy/legacy.js";
-import { Directives as Directives5, html as html4, nothing as nothing2, render as render4 } from "../../../../ui/lit/lit.js";
+import { Directives as Directives4, html as html4, nothing as nothing2, render as render4 } from "../../../../ui/lit/lit.js";
 
 // gen/front_end/panels/timeline/overlays/components/timespanBreakdownOverlay.css.js
 var timespanBreakdownOverlay_css_default = `/*
@@ -1742,7 +1762,7 @@ var timespanBreakdownOverlay_css_default = `/*
 
 // ../../front_end/panels/timeline/overlays/components/TimespanBreakdownOverlay.ts
 var renderSection = (section, position) => {
-  const style = Directives5.styleMap(
+  const style = Directives4.styleMap(
     { left: position ? `${position.left}px` : void 0, width: position ? `${position.width}px` : void 0 }
   );
   const durationText = section.showDuration ? i18n7.TimeUtilities.formatMicroSecondsAsMillisFixed(section.bounds.range) : "";
@@ -1757,7 +1777,7 @@ var renderSection = (section, position) => {
       </div>`;
 };
 var DEFAULT_VIEW3 = (input, _output, target) => {
-  const style = Directives5.styleMap({
+  const style = Directives4.styleMap({
     left: input.left !== null ? `${input.left}px` : void 0,
     width: input.width !== null ? `${input.width}px` : void 0,
     top: input.top !== null ? `${input.top}px` : void 0,

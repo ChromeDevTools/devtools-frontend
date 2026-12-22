@@ -327,7 +327,6 @@ export declare class DOMModel extends SDKModel<EventTypes> {
     pushObjectAsNodeToFrontend(object: RemoteObject): Promise<DOMNode | null>;
     suspendModel(): Promise<void>;
     resumeModel(): Promise<void>;
-    dispose(): void;
     parentModel(): DOMModel | null;
     getAgent(): ProtocolProxyApi.DOMApi;
     registerNode(node: DOMNode): void;

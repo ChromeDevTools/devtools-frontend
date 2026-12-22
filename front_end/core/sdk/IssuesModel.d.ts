@@ -12,7 +12,6 @@ export declare class IssuesModel extends SDKModel<EventTypes> implements Protoco
     #private;
     constructor(target: Target);
     issueAdded(issueAddedEvent: Protocol.Audits.IssueAddedEvent): void;
-    dispose(): void;
     getTargetIfNotDisposed(): Target | null;
 }
 export declare const enum Events {

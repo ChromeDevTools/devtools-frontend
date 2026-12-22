@@ -56,12 +56,12 @@ export class OverlayModel extends SDKModel {
         const settings = this.target().targetManager().settings;
         this.#debuggerModel = target.model(DebuggerModel);
         if (this.#debuggerModel) {
-            settings.resolve(disablePausedStateOverlaySettingDescriptor)
-                .addChangeListener(this.#updatePausedInDebuggerMessage, this);
-            this.#debuggerModel.addEventListener(DebuggerModelEvents.DebuggerPaused, this.#updatePausedInDebuggerMessage, this);
-            this.#debuggerModel.addEventListener(DebuggerModelEvents.DebuggerResumed, this.#updatePausedInDebuggerMessage, this);
+            this.registerDisposable(settings.resolve(disablePausedStateOverlaySettingDescriptor)
+                .addChangeListener(this.#updatePausedInDebuggerMessage, this));
+            this.registerDisposable(this.#debuggerModel.addEventListener(DebuggerModelEvents.DebuggerPaused, this.#updatePausedInDebuggerMessage, this));
+            this.registerDisposable(this.#debuggerModel.addEventListener(DebuggerModelEvents.DebuggerResumed, this.#updatePausedInDebuggerMessage, this));
             // TODO(dgozman): we should get DebuggerResumed on navigations instead of listening to GlobalObjectCleared.
-            this.#debuggerModel.addEventListener(DebuggerModelEvents.GlobalObjectCleared, this.#updatePausedInDebuggerMessage, this);
+            this.registerDisposable(this.#debuggerModel.addEventListener(DebuggerModelEvents.GlobalObjectCleared, this.#updatePausedInDebuggerMessage, this));
         }
         this.#defaultHighlighter = new DefaultHighlighter(this);
         this.#highlighter = this.#defaultHighlighter;
@@ -75,7 +75,7 @@ export class OverlayModel extends SDKModel {
             void this.overlayAgent.invoke_enable();
             this.#wireAgentToSettingsPromise = this.#wireAgentToSettings();
         }
-        this.#persistentHighlighter = new OverlayPersistentHighlighter(this, settings, {
+        this.#persistentHighlighter = this.registerDisposable(new OverlayPersistentHighlighter(this, settings, {
             onGridOverlayStateChanged: ({ nodeId, enabled }) => {
                 this.#domModel.nodeForId(nodeId)?.dispatchEventToListeners(DOMNodeEvents.GRID_OVERLAY_STATE_CHANGED, { enabled });
                 this.dispatchEventToListeners("PersistentGridOverlayStateChanged" /* Events.PERSISTENT_GRID_OVERLAY_STATE_CHANGED */, { nodeId, enabled });
@@ -92,14 +92,14 @@ export class OverlayModel extends SDKModel {
                 this.#domModel.nodeForId(nodeId)?.dispatchEventToListeners(DOMNodeEvents.SCROLL_SNAP_OVERLAY_STATE_CHANGED, { enabled });
                 this.dispatchEventToListeners("PersistentScrollSnapOverlayStateChanged" /* Events.PERSISTENT_SCROLL_SNAP_OVERLAY_STATE_CHANGED */, { nodeId, enabled });
             },
-        });
-        this.#domModel.addEventListener(DOMModelEvents.NodeRemoved, () => {
+        }));
+        this.registerDisposable(this.#domModel.addEventListener(DOMModelEvents.NodeRemoved, () => {
             if (!this.#persistentHighlighter) {
                 return;
             }
             this.#persistentHighlighter.refreshHighlights();
-        });
-        this.#domModel.addEventListener(DOMModelEvents.DocumentUpdated, () => {
+        }));
+        this.registerDisposable(this.#domModel.addEventListener(DOMModelEvents.DocumentUpdated, () => {
             if (!this.#persistentHighlighter) {
                 return;
             }
@@ -108,6 +108,9 @@ export class OverlayModel extends SDKModel {
             if (!target.suspended()) {
                 void this.#persistentHighlighter.restoreHighlightsForDocument();
             }
+        }));
+        this.registerDeferred(() => {
+            Common.EventTarget.removeEventListeners(this.#registeredListeners);
         });
         this.#sourceOrderHighlighter = new SourceOrderHighlighter(this);
         this.#windowControls = new WindowControls(this.#domModel.cssModel());

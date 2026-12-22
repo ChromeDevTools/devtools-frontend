@@ -224,7 +224,10 @@ function renderToolbarToggle({ title, iconName, toggled, onToggle }) {
     // clang-format on
 }
 export const DEFAULT_VIEW = (input, _output, target) => {
-    const dataGrid = widget(DataGrid.DataGrid.DataGridWidget, { dataGrid: input.dataGrid });
+    // clang-format off
+    const dataGrid = html `<div class="vbox flex-auto"
+      ${widget(DataGrid.DataGrid.DataGridWidget, { dataGrid: input.dataGrid })}></div>`;
+    // clang-format on
     const sidebarGlyph = input.detailsSidebarVisible ? 'right-panel-close' : 'right-panel-open';
     const sidebarTitle = input.detailsSidebarVisible ? i18nString(UIStrings.hideHeaviestStack) : i18nString(UIStrings.showHeaviestStack);
     // clang-format off

@@ -49,6 +49,7 @@ export class PageResourceLoader extends Common.ObjectWrapper.ObjectWrapper {
     #targetManager;
     #settings;
     #userAgentProvider;
+    #disposables = new DisposableStack();
     #currentlyLoading = 0;
     #currentlyLoadingPerTarget = new Map();
     #maxConcurrentLoads;
@@ -61,8 +62,11 @@ export class PageResourceLoader extends Common.ObjectWrapper.ObjectWrapper {
         this.#settings = settings;
         this.#userAgentProvider = userAgentProvider;
         this.#maxConcurrentLoads = maxConcurrentLoads;
-        this.#targetManager.addModelListener(ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged, this.onPrimaryPageChanged, this);
+        this.#disposables.use(this.#targetManager.addModelListener(ResourceTreeModel, ResourceTreeModelEvents.PrimaryPageChanged, this.onPrimaryPageChanged, this));
         this.#loadOverride = loadOverride;
+    }
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
     static instance({ forceNew, targetManager, settings, userAgentProvider, loadOverride, maxConcurrentLoads } = {
         forceNew: false,

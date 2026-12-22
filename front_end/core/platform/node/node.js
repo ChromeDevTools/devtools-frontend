@@ -25,20 +25,27 @@ var NodeWorkerScope = class {
 var NodeWorker = class {
   #worker;
   #workerPromise;
+  /** Resolves once the thread is done starting: the worker is ready, has failed, or is gone. */
+  #started;
   #disposed = false;
   #rejectWorkerPromise;
   constructor(url) {
     const worker = new WorkerThreads.Worker(new URL(url));
     this.#worker = worker;
+    const { promise: started, resolve: markStarted } = Promise.withResolvers();
+    this.#started = started;
     this.#workerPromise = new Promise((resolve, reject) => {
       this.#rejectWorkerPromise = reject;
       worker.once("message", (message) => {
         if (message === "workerReady") {
           resolve(worker);
+          markStarted();
         }
       });
       worker.on("error", reject);
     });
+    worker.once("error", () => markStarted());
+    worker.once("exit", () => markStarted());
     this.#workerPromise.catch(() => {
     });
   }
@@ -50,8 +57,11 @@ var NodeWorker = class {
     });
   }
   dispose() {
+    if (this.#disposed) {
+      return;
+    }
     this.#disposed = true;
-    void this.#worker.terminate();
+    void this.#started.then(() => this.#worker.terminate());
   }
   terminate(immediately) {
     if (immediately) {

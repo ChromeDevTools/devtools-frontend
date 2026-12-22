@@ -11,7 +11,6 @@ export { FrontendMessageType } from './ConsoleModelTypes.js';
 export declare class ConsoleModel extends SDKModel<EventTypes> {
     #private;
     constructor(target: Target);
-    targetRemoved(target: Target): void;
     evaluateCommandInConsole(executionContext: ExecutionContext, originatingMessage: ConsoleMessage, expression: string, useCommandLineAPI: boolean): Promise<void>;
     addCommandMessage(executionContext: ExecutionContext, text: string): ConsoleMessage;
     addMessage(msg: ConsoleMessage): void;

@@ -1984,9 +1984,6 @@ export class MultitargetNetworkManager extends Common.ObjectWrapper.ObjectWrappe
         }
         return Root.DevToolsContext.globalInstance().get(MultitargetNetworkManager);
     }
-    static dispose() {
-        Root.DevToolsContext.globalInstance().delete(MultitargetNetworkManager);
-    }
     static patchUserAgentWithChromeVersion(uaString) {
         // Patches Chrome/ChrOS version from user #agent ("1.2.3.4" when user #agent is: "Chrome/1.2.3.4").
         // Otherwise, ignore it. This assumes additional appVersions appear after the Chrome version.

@@ -1,3 +1,4 @@
+AuthTokenStore.test.js
 LogpointManager.test.js
 McpContext.test.js
 McpPage.test.js

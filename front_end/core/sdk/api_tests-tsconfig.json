@@ -55,6 +55,7 @@
     "../../../../../../front_end/core/sdk/NetworkManager.test.api.ts",
     "../../../../../../front_end/core/sdk/NetworkRequest.test.api.ts",
     "../../../../../../front_end/core/sdk/RemoteObject.test.api.ts",
+    "../../../../../../front_end/core/sdk/Resource.test.api.ts",
     "../../../../../../front_end/core/sdk/TargetManager.test.api.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
@@ -79,6 +80,9 @@
     },
     {
       "path": "../common/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../platform/bundle-tsconfig.ref.json"
     },
     {
       "path": "../text_utils/bundle-tsconfig.ref.json"

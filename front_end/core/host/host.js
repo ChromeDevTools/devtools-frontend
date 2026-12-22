@@ -3477,9 +3477,8 @@ __export(GcaClient_exports, {
 });
 import * as Root2 from "../root/root.js";
 var SERVICE_NAME = "gcaService";
-var OPT_OUT_DATA_COLLECTION_HEADER = {
-  "User-Agent": "Chrome (aidev_client; datacollection_opt_in=false)"
-};
+var USER_AGENT_CLIENT_TOKEN = "aidev_client";
+var DATA_COLLECTION_OPT_OUT_DIRECTIVE = "datacollection_opt_in=false";
 var ENDPOINTS = {
   CONTENT: "/v1beta:generateContent",
   SEND_TELEMETRY: "/v1beta:sendTelemetry",
@@ -3489,8 +3488,11 @@ var GcaClient = class {
   enabled() {
     return Root2.Runtime.hostConfig.devToolsUseGcaApi?.enabled;
   }
-  #getHeaders(disableUserContentLogging) {
-    return disableUserContentLogging ? OPT_OUT_DATA_COLLECTION_HEADER : void 0;
+  #getHeaders({ allowUserContentLogging }) {
+    const version = Root2.Runtime.getChromeVersion();
+    const product = version ? `Chrome/${version}` : "Chrome";
+    const directives = allowUserContentLogging ? [USER_AGENT_CLIENT_TOKEN] : [USER_AGENT_CLIENT_TOKEN, DATA_COLLECTION_OPT_OUT_DIRECTIVE];
+    return { "User-Agent": `${product} (${directives.join("; ")})` };
   }
   async conversationRequest(request, streamId, options) {
     try {
@@ -3501,7 +3503,7 @@ var GcaClient = class {
           path: ENDPOINTS.STREAM_CONTENT,
           method: "POST",
           body: JSON.stringify(gcaRequest),
-          headers: this.#getHeaders(request.metadata.disable_user_content_logging),
+          headers: this.#getHeaders({ allowUserContentLogging: !request.metadata.disable_user_content_logging }),
           streamId
         },
         options
@@ -3519,7 +3521,7 @@ var GcaClient = class {
       path: ENDPOINTS.SEND_TELEMETRY,
       method: "POST",
       body: JSON.stringify(gcaEvent),
-      headers: this.#getHeaders(clientEvent.disable_user_content_logging)
+      headers: this.#getHeaders({ allowUserContentLogging: !clientEvent.disable_user_content_logging })
     });
     return response.then(
       (result) => {
@@ -3534,14 +3536,17 @@ var GcaClient = class {
   }
   async completeCode(request) {
     const gcaRequest = aidaCompletionRequestToGcaRequest(request);
-    const result = await this.#requestContent(gcaRequest, this.#getHeaders(request.metadata.disable_user_content_logging));
+    const result = await this.#requestContent(
+      gcaRequest,
+      this.#getHeaders({ allowUserContentLogging: !request.metadata.disable_user_content_logging })
+    );
     return gcaResponseToAidaCompletionResponse(result);
   }
   async generateCode(request, options) {
     const gcaRequest = aidaGenerateCodeRequestToGcaRequest(request);
     const result = await this.#requestContent(
       gcaRequest,
-      this.#getHeaders(request.metadata.disable_user_content_logging),
+      this.#getHeaders({ allowUserContentLogging: !request.metadata.disable_user_content_logging }),
       options
     );
     return gcaResponseToAidaGenerateCodeResponse(result);

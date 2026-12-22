@@ -9,9 +9,10 @@ import { type SDKModelObserver, TargetManager } from './TargetManager.js';
  * ResourceTreeModel-instances (one per target), so that #frames can be found by id
  * without needing to know their target.
  */
-export declare class FrameManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDKModelObserver<ResourceTreeModel> {
+export declare class FrameManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDKModelObserver<ResourceTreeModel>, Disposable {
     #private;
     constructor(targetManager: TargetManager);
+    [Symbol.dispose](): void;
     static instance({ forceNew }?: {
         forceNew: boolean;
     }): FrameManager;

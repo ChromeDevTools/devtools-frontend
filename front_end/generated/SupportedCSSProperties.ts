@@ -1792,9 +1792,7 @@ export const generatedProperties: CSSProperty[] = [
   "keywords": [
    "none"
   ],
-  "name": "border-shape",
-  "runtime_flag": "CSSBorderShape",
-  "runtime_flag_status": "stable"
+  "name": "border-shape"
  },
  {
   "inherited": true,

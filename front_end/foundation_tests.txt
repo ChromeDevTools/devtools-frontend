@@ -42,6 +42,7 @@ core/i18n/time-utilities.test.js
 core/platform/ArrayUtilities.test.js
 core/platform/DateUtilities.test.js
 core/platform/DevToolsPath.test.js
+core/platform/HostRuntime.test.js
 core/platform/KeyboardUtilities.test.js
 core/platform/MapUtilities.test.js
 core/platform/MimeType.test.js
@@ -395,3 +396,4 @@ models/workspace_diff/WorkspaceDiff.test.js
 testing/MochaHelpers.test.js
 testing/TestIdGeneration.test.js
 core/common/ColorConverter.property.test.js
+services/trace_bounds/TraceBounds.property.test.js

@@ -31,8 +31,8 @@ export class ResourceTreeModel extends SDKModel {
         this.#frameManager = target.targetManager().getFrameManager();
         const networkManager = target.model(NetworkManager);
         if (networkManager) {
-            networkManager.addEventListener(NetworkManagerEvents.RequestFinished, this.#onRequestFinished, this);
-            networkManager.addEventListener(NetworkManagerEvents.RequestUpdateDropped, this.#onRequestUpdateDropped, this);
+            this.registerDisposable(networkManager.addEventListener(NetworkManagerEvents.RequestFinished, this.#onRequestFinished, this));
+            this.registerDisposable(networkManager.addEventListener(NetworkManagerEvents.RequestUpdateDropped, this.#onRequestUpdateDropped, this));
         }
         this.agent = target.pageAgent();
         this.storageAgent = target.storageAgent();

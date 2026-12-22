@@ -70,6 +70,7 @@ export class ThemeSupport extends EventTarget {
         setting.addChangeListener(this.#onThemeChangeListener);
         Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(Host.InspectorFrontendHostAPI.Events.ColorThemeChanged, this.#onHostThemeChangeListener);
         Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.addEventListener(Host.InspectorFrontendHostAPI.Events.CaretBlinkIntervalChanged, this.#onCaretBlinkIntervalChangeListener);
+        this.#applyTheme();
         // `Root.Runtime.hostConfig` is fetched during startup before this listener
         // is registered, so a Chrome theme change in between would be missed.
         // Re-query the host's current color source now that the listener is in
@@ -117,6 +118,12 @@ export class ThemeSupport extends EventTarget {
      */
     addDocumentToTheme(document) {
         this.#documentsToTheme.add(document);
+        if (!Host.InspectorFrontendHost.InspectorFrontendHostInstance.isHostedMode() && this.#useChromeTheme()) {
+            if (this.#pendingUserColorSource !== undefined) {
+                this.#documentColorSource.set(document, this.#pendingUserColorSource);
+            }
+            this.#applyThemeToDocument(document);
+        }
         this.#fetchColorsAndApplyHostTheme(document, this.#pendingUserColorSource);
     }
     getComputedValue(propertyName, target = null) {
@@ -166,6 +173,11 @@ export class ThemeSupport extends EventTarget {
             this.dispatchEvent(new CaretBlinkIntervalChangeEvent());
         }
     }
+    #useChromeTheme() {
+        return Common.Settings.Settings.hasInstance() ?
+            Common.Settings.Settings.instance().resolve(SettingsUI.MainSettings.chromeThemeColorsSettingDescriptor).get() :
+            true;
+    }
     #applyTheme() {
         for (const document of this.#documentsToTheme) {
             this.#applyThemeToDocument(document);
@@ -177,7 +189,7 @@ export class ThemeSupport extends EventTarget {
         const useSystemPreferred = this.setting.get() === 'systemPreferred' || isForcedColorsMode;
         this.#themeName = useSystemPreferred ? systemPreferredTheme : this.setting.get();
         document.documentElement.classList.toggle('theme-with-dark-background', this.#themeName === 'dark');
-        const useChromeTheme = Common.Settings.Settings.instance().resolve(SettingsUI.MainSettings.chromeThemeColorsSettingDescriptor).get();
+        const useChromeTheme = this.#useChromeTheme();
         const isIncognito = Root.Runtime.hostConfig.isOffTheRecord === true;
         // Baseline is the name of Chrome's default color theme and there are two of these: default and grayscale.
         // The collective name for the rest of the color themes is dynamic.
@@ -213,7 +225,7 @@ export class ThemeSupport extends EventTarget {
         }
     }
     #fetchColorsAndApplyHostTheme(document, pendingColorSource) {
-        const useChromeTheme = Common.Settings.Settings.instance().resolve(SettingsUI.MainSettings.chromeThemeColorsSettingDescriptor).get();
+        const useChromeTheme = this.#useChromeTheme();
         if (Host.InspectorFrontendHost.InspectorFrontendHostInstance.isHostedMode() || !useChromeTheme) {
             if (pendingColorSource !== undefined) {
                 this.#documentColorSource.set(document, pendingColorSource);

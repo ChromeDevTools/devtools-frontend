@@ -9,7 +9,6 @@ const registeredModels = new Map();
 export class SDKModel extends Common.ObjectWrapper.ObjectWrapper {
     #target;
     #disposables = new DisposableStack();
-    #isDisposed = false;
     constructor(target) {
         super();
         this.#target = target;
@@ -22,6 +21,9 @@ export class SDKModel extends Common.ObjectWrapper.ObjectWrapper {
     }
     registerDeferred(onDispose) {
         this.#disposables.defer(onDispose);
+    }
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
     /**
      * Override this method to perform tasks that are required to suspend the
@@ -37,28 +39,7 @@ export class SDKModel extends Common.ObjectWrapper.ObjectWrapper {
      * Override this method to perform tasks that are required to after resuming
      * the model and that require all models already in an unsuspended state.
      */
-    async postResumeModel() { }
-    // TODO(crbug.com/542394587): Once all SDKModel subclasses migrate from
-    // overriding `dispose()` to using `registerDisposable()` / `registerDeferred()` / `[Symbol.dispose]()`,
-    // remove `dispose()` (or have it simply delegate to `this[Symbol.dispose]()`).
-    // Until then, `[Symbol.dispose]()` must still invoke `this.dispose()` for
-    // unmigrated subclasses, while `dispose()` disposes `#disposables` directly
-    // so subclasses calling `super.dispose()` do not recurse back into `this.dispose()`.
-    [Symbol.dispose]() {
-        if (this.#isDisposed) {
-            return;
-        }
-        this.#isDisposed = true;
-        try {
-            this.dispose();
-        }
-        finally {
-            this.#disposables.dispose();
-        }
-    }
-    dispose() {
-        this.#isDisposed = true;
-        this.#disposables.dispose();
+    async postResumeModel() {
     }
     static register(modelClass, registrationInfo) {
         if (registrationInfo.early && !registrationInfo.autostart) {

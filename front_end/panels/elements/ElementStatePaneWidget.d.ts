@@ -27,4 +27,26 @@ export declare class ButtonProvider implements UI.Toolbar.Provider {
     showPane(): void;
     item(): UI.Toolbar.ToolbarToggle;
 }
+export interface HoverToggleViewInput {
+    enabled: boolean;
+    toggled: boolean;
+    onToggle: () => void;
+}
+export type HoverToggleView = (input: HoverToggleViewInput, output: undefined, target: HTMLElement) => void;
+export declare const HOVER_TOGGLE_DEFAULT_VIEW: HoverToggleView;
+export declare class HoverToggleWidget extends UI.Widget.Widget {
+    #private;
+    constructor(element?: HTMLElement, view?: HoverToggleView);
+    wasShown(): void;
+    willHide(): void;
+    performUpdate(): void;
+}
+export declare class HoverToggleButtonProvider implements UI.Toolbar.Provider {
+    #private;
+    private constructor();
+    static instance(opts?: {
+        forceNew: boolean | null;
+    }): HoverToggleButtonProvider;
+    item(): UI.Toolbar.ToolbarItem;
+}
 export {};

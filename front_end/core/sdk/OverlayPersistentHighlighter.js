@@ -15,6 +15,7 @@ export var HighlightType;
 })(HighlightType || (HighlightType = {}));
 export class OverlayPersistentHighlighter {
     #model;
+    #disposables = new DisposableStack();
     #colors = new Map();
     #persistentHighlightSetting;
     #gridHighlights = new Map();
@@ -41,10 +42,13 @@ export class OverlayPersistentHighlighter {
         this.#extendGridLinesSetting = settings.resolve(extendGridLinesSettingDescriptor);
         this.#showGridAreasSetting = settings.resolve(showGridAreasSettingDescriptor);
         this.#showGridTrackSizesSetting = settings.resolve(showGridTrackSizesSettingDescriptor);
-        this.#showGridLineLabelsSetting.addChangeListener(this.#onSettingChange, this);
-        this.#extendGridLinesSetting.addChangeListener(this.#onSettingChange, this);
-        this.#showGridAreasSetting.addChangeListener(this.#onSettingChange, this);
-        this.#showGridTrackSizesSetting.addChangeListener(this.#onSettingChange, this);
+        this.#disposables.use(this.#showGridLineLabelsSetting.addChangeListener(this.#onSettingChange, this));
+        this.#disposables.use(this.#extendGridLinesSetting.addChangeListener(this.#onSettingChange, this));
+        this.#disposables.use(this.#showGridAreasSetting.addChangeListener(this.#onSettingChange, this));
+        this.#disposables.use(this.#showGridTrackSizesSetting.addChangeListener(this.#onSettingChange, this));
+    }
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
     #onSettingChange() {
         this.resetOverlay();

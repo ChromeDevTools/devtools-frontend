@@ -15,8 +15,13 @@ export interface ViewInput {
     returnCount: number | null;
     bucketInfo?: Protocol.Storage.StorageBucketInfo | null;
     storageKey?: string;
+    canClearOriginSiteData?: boolean;
+    clearOptionsMenuOpen?: boolean;
     onRefresh: () => void;
     onDeleteSelected: () => void;
+    onClearOriginSiteData?: () => void;
+    onClearOptionsMenuOpen?: () => void;
+    onClearOptionsMenuClosed?: () => void;
     onFilterChanged: (filter: string) => void;
     onSelect: (request: SDK.NetworkRequest.NetworkRequest | null) => void;
     onDelete: (request: SDK.NetworkRequest.NetworkRequest) => void;

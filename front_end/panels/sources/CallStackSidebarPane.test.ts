@@ -14,6 +14,7 @@ import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as StackTrace from '../../models/stack_trace/stack_trace.js';
 import * as Workspace from '../../models/workspace/workspace.js';
+import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {findMenuItemWithLabel} from '../../testing/ContextMenuHelpers.js';
 import {assertScreenshot, dispatchClickEvent, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {
@@ -49,6 +50,7 @@ function getPausedDetails() {
 describe('CallStackSidebarPane', () => {
   setupLocaleHooks();
   const env = setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
   const createdPanes: Sources.CallStackSidebarPane.CallStackSidebarPane[] = [];
 
   function createCallStackSidebarPane(view?: Sources.CallStackSidebarPane.View):
@@ -1160,8 +1162,6 @@ describe('CallStackSidebarPane', () => {
   });
 
   describe('ViewInput integration', () => {
-    setupRuntimeHooks();
-
     it('passes expected view input when not paused and when paused', async () => {
       const view = createViewFunctionStub(Sources.CallStackSidebarPane.CallStackSidebarPane);
       const pane = createCallStackSidebarPane(view);
@@ -1312,6 +1312,96 @@ describe('CallStackSidebarPane', () => {
       assert.exists(view.input.warnings);
       assert.include(view.input.warnings, 'No debug information');
       pane.detach();
+    });
+  });
+
+  describe('accessibility', () => {
+    it('has no accessibility violations when paused with sync and async call frames', async () => {
+      const target = createTarget();
+      const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+      assert.exists(debuggerModel);
+
+      const testUrl = Platform.DevToolsPath.urlString`http://example.com/test.js`;
+      const wrapperUrl = Platform.DevToolsPath.urlString`http://example.com/wrapper.js`;
+      const testScriptId = '8' as Protocol.Runtime.ScriptId;
+      const wrapperScriptId = '14' as Protocol.Runtime.ScriptId;
+      const vmScriptId1 = '6' as Protocol.Runtime.ScriptId;
+      const vmScriptId2 = '9' as Protocol.Runtime.ScriptId;
+
+      debuggerModel.parsedScriptSource(testScriptId, testUrl, 0, 0, 27, 4, 0, '', undefined, undefined, false, false, 0,
+                                       null, null, null, null, null, null, null);
+      debuggerModel.parsedScriptSource(wrapperScriptId, wrapperUrl, 0, 0, 0, 80, 0, '', undefined, undefined, false,
+                                       false, 0, null, null, null, null, null, null, null);
+      debuggerModel.parsedScriptSource(vmScriptId1, Platform.DevToolsPath.EmptyUrlString, 0, 0, 4, 0, 0, '', undefined,
+                                       undefined, false, false, 0, null, null, null, null, null, null, null);
+      debuggerModel.parsedScriptSource(vmScriptId2, Platform.DevToolsPath.EmptyUrlString, 0, 0, 0, 22, 0, '', undefined,
+                                       undefined, false, false, 0, null, null, null, null, null, null, null);
+
+      const details = new SDK.DebuggerModel.DebuggerPausedDetails(
+          debuggerModel,
+          [
+            debuggerCallFrame(`${testUrl}:${testScriptId}::24:34`),
+            debuggerCallFrame(`${testUrl}:${testScriptId}:callWithAsyncStack:17:10`),
+            debuggerCallFrame(`${wrapperUrl}:${wrapperScriptId}:call1:0:20`),
+          ],
+          Protocol.Debugger.PausedEventReason.Other,
+          {},
+          [],
+          {
+            description: 'setTimeout',
+            callFrames: [
+              protocolCallFrame(`:${vmScriptId1}:scheduleTestFunction:2:4`),
+              protocolCallFrame(`:${vmScriptId2}::0:0`),
+            ],
+          },
+      );
+
+      UI.Context.Context.instance().setFlavor(Sources.SourcesPanel.SourcesPanel,
+                                              sinon.createStubInstance(Sources.SourcesPanel.SourcesPanel));
+      UI.Context.Context.instance().setFlavor(Sources.SourcesPanel.QuickSourceView, null);
+
+      const callStackSidebarPane = createCallStackSidebarPane();
+      renderElementIntoDOM(callStackSidebarPane, {includeCommonStyles: true, width: 800, height: 600});
+
+      await callStackSidebarPane.flavorChanged(details);
+      await callStackSidebarPane.updateComplete;
+
+      assert.isTrue(callStackSidebarPane.isShowing());
+      const rect = callStackSidebarPane.element.getBoundingClientRect();
+      assert.isAbove(rect.width, 0);
+      assert.isAbove(rect.height, 0);
+
+      const notPausedMessage = callStackSidebarPane.contentElement.querySelector('.gray-info-message');
+      assert.exists(notPausedMessage);
+      assert.isTrue(notPausedMessage.hasAttribute('hidden'));
+
+      const listbox = callStackSidebarPane.contentElement.querySelector<HTMLElement>('[role="listbox"]');
+      assert.exists(listbox);
+      assert.strictEqual(listbox.getAttribute('aria-label'), 'Call Stack');
+      assert.isFalse(listbox.hasAttribute('hidden'));
+
+      const options = [...listbox.querySelectorAll<HTMLElement>('[role="option"]')];
+      assert.lengthOf(options, 6);
+      assert.deepEqual(
+          options.map(option => ({
+                        title: option.querySelector('.call-frame-title-text')?.textContent,
+                        location: option.querySelector('.call-frame-location')?.textContent ?? null,
+                        selected: option.getAttribute('aria-selected'),
+                        setSize: option.getAttribute('aria-setsize'),
+                        posInSet: option.getAttribute('aria-posinset'),
+                      })),
+          [
+            {title: '(anonymous)', location: 'test.js:25', selected: 'true', setSize: '6', posInSet: '1'},
+            {title: 'callWithAsyncStack', location: 'test.js:18', selected: 'false', setSize: '6', posInSet: '2'},
+            {title: 'call1', location: 'wrapper.js:1', selected: 'false', setSize: '6', posInSet: '3'},
+            {title: 'setTimeout', location: null, selected: 'false', setSize: '6', posInSet: '4'},
+            {title: 'scheduleTestFunction', location: 'VM6:3', selected: 'false', setSize: '6', posInSet: '5'},
+            {title: '(anonymous)', location: 'VM9:1', selected: 'false', setSize: '6', posInSet: '6'},
+          ],
+      );
+
+      assert.instanceOf(callStackSidebarPane.contentElement, ShadowRoot);
+      assert.isEmpty(await getAxeViolations(callStackSidebarPane.contentElement));
     });
   });
 });

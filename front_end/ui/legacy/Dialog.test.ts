@@ -8,11 +8,11 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {getVeHash} from '../../testing/VisualLoggingHelpers.js';
-import {html} from '../../ui/lit/lit.js';
+import {html, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../visual_logging/visual_logging.js';
 
 import * as UI from './legacy.js';
@@ -263,6 +263,48 @@ describe('Dialog', () => {
       assert.isFalse(dialog.isShowing());
       assert.isNull(keyboardLogThrottler.process);
       sinon.assert.notCalled(recordKeyDown);
+    });
+  });
+
+  describe('close button screenshot', () => {
+    let container: HTMLDivElement;
+    let previousGlassPaneContainer: Element|undefined;
+
+    beforeEach(() => {
+      previousGlassPaneContainer = UI.GlassPane.GlassPane.container(document);
+      container = document.createElement('div');
+      container.style.width = '100%';
+      container.style.height = '100%';
+      renderElementIntoDOM(container, {includeCommonStyles: true, width: 400, height: 240});
+      UI.GlassPane.GlassPane.setContainer(container);
+    });
+
+    afterEach(() => {
+      while (UI.Dialog.Dialog.hasInstance()) {
+        UI.Dialog.Dialog.getInstance()?.hide();
+      }
+      UI.GlassPane.GlassPane.setContainer(previousGlassPaneContainer ?? document.body);
+    });
+
+    it('renders dialog with close button', async () => {
+      const dialog = new UI.Dialog.Dialog();
+      dialog.setSizeBehavior(UI.GlassPane.SizeBehavior.MEASURE_CONTENT);
+      dialog.setDimmed(true);
+      const content = new UI.Widget.Widget();
+      render(html`<div style="padding: var(--sys-size-8);">Dialog content</div>`, content.contentElement);
+      content.show(dialog.contentElement);
+      dialog.addCloseButton();
+      dialog.show(container);
+
+      await doubleRaf();
+
+      const closeButton = dialog.contentElement.querySelector('.dialog-close-button');
+      assert.instanceOf(closeButton, HTMLElement);
+      const styles = getComputedStyle(closeButton);
+      assert.strictEqual(styles.top, '10px');
+      assert.strictEqual(styles.right, '10px');
+
+      await assertScreenshot('ui/legacy/dialog_with_close_button.png');
     });
   });
 });

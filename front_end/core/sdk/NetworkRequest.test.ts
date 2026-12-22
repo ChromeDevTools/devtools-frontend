@@ -259,6 +259,50 @@ describe('NetworkRequest', () => {
     assert.isTrue(preloadRequest.isPreloadRequest());
   });
 
+  describe('queryString', () => {
+    it('returns null when the URL has no query string', () => {
+      const request = SDK.NetworkRequest.NetworkRequest.create(
+          'requestId' as Protocol.Network.RequestId, urlString`http://webkit.org`, Platform.DevToolsPath.EmptyUrlString,
+          null, null, null, undefined, new Common.Console.Console());
+      assert.isNull(request.queryString());
+    });
+
+    it('extracts the query string after the question mark', () => {
+      const request = SDK.NetworkRequest.NetworkRequest.create(
+          'requestId' as Protocol.Network.RequestId, urlString`http://webkit.org?foo`,
+          Platform.DevToolsPath.EmptyUrlString, null, null, null, undefined, new Common.Console.Console());
+      assert.strictEqual(request.queryString(), 'foo');
+    });
+
+    it('returns null when the URL has only a fragment identifier', () => {
+      const request = SDK.NetworkRequest.NetworkRequest.create(
+          'requestId' as Protocol.Network.RequestId, urlString`http://webkit.org#bar`,
+          Platform.DevToolsPath.EmptyUrlString, null, null, null, undefined, new Common.Console.Console());
+      assert.isNull(request.queryString());
+    });
+
+    it('strips the fragment identifier from the query string', () => {
+      const request = SDK.NetworkRequest.NetworkRequest.create(
+          'requestId' as Protocol.Network.RequestId, urlString`http://webkit.org?foo#bar`,
+          Platform.DevToolsPath.EmptyUrlString, null, null, null, undefined, new Common.Console.Console());
+      assert.strictEqual(request.queryString(), 'foo');
+    });
+
+    it('preserves additional question marks inside the query string', () => {
+      const request = SDK.NetworkRequest.NetworkRequest.create(
+          'requestId' as Protocol.Network.RequestId, urlString`http://webkit.org?foo=bar?baz`,
+          Platform.DevToolsPath.EmptyUrlString, null, null, null, undefined, new Common.Console.Console());
+      assert.strictEqual(request.queryString(), 'foo=bar?baz');
+    });
+
+    it('preserves additional question marks before stripping the fragment identifier', () => {
+      const request = SDK.NetworkRequest.NetworkRequest.create(
+          'requestId' as Protocol.Network.RequestId, urlString`http://webkit.org?foo?bar#baz`,
+          Platform.DevToolsPath.EmptyUrlString, null, null, null, undefined, new Common.Console.Console());
+      assert.strictEqual(request.queryString(), 'foo?bar');
+    });
+  });
+
   describe('queryParameters', () => {
     it('parses key-value query parameters separated by ampersands', () => {
       const request = SDK.NetworkRequest.NetworkRequest.create(

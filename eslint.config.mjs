@@ -1237,7 +1237,6 @@ export default defineConfig([
             'front_end/ui/legacy/components/color_picker/Spectrum.ts',
             'front_end/ui/legacy/components/cookie_table/CookiesTable.ts',
             'front_end/ui/legacy/components/data_grid/DataGrid.ts',
-            'front_end/ui/legacy/components/data_grid/ShowMoreDataGridNode.ts',
             'front_end/ui/legacy/components/data_grid/ViewportDataGrid.ts',
             'front_end/ui/legacy/components/inline_editor/BezierEditor.ts',
             'front_end/ui/legacy/components/inline_editor/CSSShadowEditor.ts',

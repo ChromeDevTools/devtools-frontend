@@ -66,6 +66,27 @@
     visibility: hidden;
   }
 
+  :scope .data-grid tbody tr:has(td.show-more) {
+    height: var(--sys-size-13);
+  }
+
+  :scope .data-grid td.show-more {
+    white-space: normal;
+    gap: var(--sys-size-3);
+
+    devtools-button {
+      margin-right: var(--sys-size-6);
+      position: relative;
+      /* 2px (--sys-size-2) focus outline + 2px (--sys-size-2) outline-offset
+       * minus 1px (--sys-size-1) cell padding. */
+      margin-block: calc(2 * var(--sys-size-2) - var(--sys-size-1));
+    }
+  }
+
+  :scope .data-grid td.show-more::before {
+    display: none;
+  }
+
   :scope .data-grid span.percent-column {
     width: var(--sys-size-14) !important; /* stylelint-disable-line declaration-no-important */
   }

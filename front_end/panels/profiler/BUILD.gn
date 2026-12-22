@@ -37,6 +37,7 @@ devtools_ui_module("profiler") {
     "ProfileSidebarTreeElement.ts",
     "ProfileTypeRegistry.ts",
     "ProfilesPanel.ts",
+    "ShowMoreDataGridNode.ts",
     "TopDownProfileDataGrid.ts",
     "WritableProfileHeader.ts",
   ]
@@ -118,12 +119,14 @@ devtools_ui_module("unittests") {
     "ProfileLauncherView.test.ts",
     "ProfileSidebarTreeElement.test.ts",
     "ProfilesPanel.test.ts",
+    "ShowMoreDataGridNode.test.ts",
   ]
 
   ts_deps = [
     ":bundle",
     "../../core/common:bundle",
     "../../core/host:bundle",
+    "../../core/i18n:bundle",
     "../../core/platform:bundle",
     "../../core/sdk:bundle",
     "../../generated",
@@ -134,6 +137,7 @@ devtools_ui_module("unittests") {
     "../../testing",
     "../../ui/components/buttons:bundle",
     "../../ui/legacy:bundle",
+    "../../ui/legacy/components/data_grid:bundle",
     "../../ui/legacy/components/perf_ui:bundle",
     "../../ui/legacy/components/utils:bundle",
     "../../ui/legacy/theme_support:bundle",

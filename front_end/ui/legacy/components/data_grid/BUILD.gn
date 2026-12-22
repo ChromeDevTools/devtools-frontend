@@ -19,7 +19,6 @@ devtools_ui_module("data_grid") {
     "DataGrid.ts",
     "DataGridElement.ts",
     "DataGridExporter.ts",
-    "ShowMoreDataGridNode.ts",
     "SortableDataGrid.ts",
     "ViewportDataGrid.ts",
   ]
@@ -31,7 +30,6 @@ devtools_ui_module("data_grid") {
     "../../../../core/platform:bundle",
     "../../../../core/text_utils:bundle",
     "../../../../ui/legacy:bundle",
-    "../../../components/buttons:bundle",
     "../../../lit:bundle",
     "../../../visual_logging:bundle",
   ]

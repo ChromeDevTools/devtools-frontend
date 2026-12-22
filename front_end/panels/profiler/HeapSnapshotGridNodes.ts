@@ -24,6 +24,7 @@ import {
   HeapSnapshotSortableDataGridEvents,
 } from './HeapSnapshotDataGrids.js';
 import type {DataDisplayDelegate} from './ProfileHeader.js';
+import {ShowMoreDataGridNode} from './ShowMoreDataGridNode.js';
 
 const UIStrings = {
   /**
@@ -373,8 +374,8 @@ export class HeapSnapshotGridNode extends HeapSnapshotGridNodeBase {
   getHash(): number {
     throw new Error('Not implemented.');
   }
-  createChildNode(_item: HeapSnapshotModel.HeapSnapshotModel.Node|HeapSnapshotModel.HeapSnapshotModel.Edge):
-      HeapSnapshotGridNode {
+  createChildNode(_item: HeapSnapshotModel.HeapSnapshotModel.Node|
+                  HeapSnapshotModel.HeapSnapshotModel.Edge): HeapSnapshotGridNode {
     throw new Error('Not implemented.');
   }
 
@@ -418,14 +419,13 @@ export class HeapSnapshotGridNode extends HeapSnapshotGridNodeBase {
     throw new Error('Not implemented.');
   }
 
-  tryQueryObjectContent(_heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel, _objectGroupName: string):
-      Promise<SDK.RemoteObject.RemoteObject|null> {
+  tryQueryObjectContent(_heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel,
+                        _objectGroupName: string): Promise<SDK.RemoteObject.RemoteObject|null> {
     throw new Error('Not implemented.');
   }
 
-  populateContextMenu(
-      _contextMenu: UI.ContextMenu.ContextMenu, _dataDisplayDelegate: DataDisplayDelegate,
-      _heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel|null): void {
+  populateContextMenu(_contextMenu: UI.ContextMenu.ContextMenu, _dataDisplayDelegate: DataDisplayDelegate,
+                      _heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel|null): void {
   }
 
   toPercentString(num: number): string {
@@ -520,8 +520,8 @@ export class HeapSnapshotGridNode extends HeapSnapshotGridNodeBase {
     return this.provider().sortAndRewind(this.comparator());
   }
 
-  childHashForEntity(entity: HeapSnapshotModel.HeapSnapshotModel.Node|HeapSnapshotModel.HeapSnapshotModel.Edge):
-      number {
+  childHashForEntity(entity: HeapSnapshotModel.HeapSnapshotModel.Node|
+                     HeapSnapshotModel.HeapSnapshotModel.Edge): number {
     if ('edgeIndex' in entity) {
       return entity.edgeIndex;
     }
@@ -561,16 +561,15 @@ export class HeapSnapshotGridNode extends HeapSnapshotGridNodeBase {
         this.dataGridInternal.insertChild(this, this.createChildNode(item), insertionIndex);
       }
 
-      function insertShowMoreButton(
-          this: HeapSnapshotGridNode, from: number, to: number, insertionIndex: number): void {
-        const button = (new DataGrid.ShowMoreDataGridNode.ShowMoreDataGridNode(
-            this.populateChildren.bind(this), from, to, this.dataGridInternal.defaultPopulateCount()));
+      function insertShowMoreButton(this: HeapSnapshotGridNode, from: number, to: number,
+                                    insertionIndex: number): void {
+        const button = (new ShowMoreDataGridNode(this.populateChildren.bind(this), from, to,
+                                                 this.dataGridInternal.defaultPopulateCount()));
         this.dataGridInternal.insertChild(this, (button as unknown as HeapSnapshotGridNode), insertionIndex);
       }
 
-      function childrenRetrieved(
-          this: HeapSnapshotGridNode, itemsRange: HeapSnapshotModel.HeapSnapshotModel.ItemsRange,
-          toPosition: number): void {
+      function childrenRetrieved(this: HeapSnapshotGridNode, itemsRange: HeapSnapshotModel.HeapSnapshotModel.ItemsRange,
+                                 toPosition: number): void {
         let itemIndex = 0;
         let itemPosition: number = itemsRange.startPosition;
         const items = itemsRange.items;
@@ -611,11 +610,10 @@ export class HeapSnapshotGridNode extends HeapSnapshotGridNodeBase {
 
           if (!found || itemsRange.startPosition < range.from) {
             // Update previous button.
-            const button =
-                this.allChildren()[insertionIndex - 1] as unknown as DataGrid.ShowMoreDataGridNode.ShowMoreDataGridNode;
+            const button = this.allChildren()[insertionIndex - 1] as unknown as ShowMoreDataGridNode;
             button.setEndPosition(itemsRange.startPosition);
-            insertShowMoreButton.call(
-                this, itemsRange.startPosition, found ? range.from : itemsRange.totalLength, insertionIndex);
+            insertShowMoreButton.call(this, itemsRange.startPosition, found ? range.from : itemsRange.totalLength,
+                                      insertionIndex);
             range = {from: itemsRange.startPosition, to: itemsRange.startPosition};
             if (!found) {
               rangeIndex = this.retrievedChildrenRanges.length;
@@ -658,7 +656,7 @@ export class HeapSnapshotGridNode extends HeapSnapshotGridNodeBase {
               if (newEndOfRange === itemsRange.totalLength) {
                 this.removeChildByIndex(insertionIndex);
               } else {
-                (this.allChildren()[insertionIndex] as unknown as DataGrid.ShowMoreDataGridNode.ShowMoreDataGridNode)
+                (this.allChildren()[insertionIndex] as unknown as ShowMoreDataGridNode)
                     .setStartPosition(itemsRange.endPosition);
               }
             }
@@ -857,18 +855,17 @@ export abstract class HeapSnapshotGenericObjectNode extends HeapSnapshotGridNode
     return link;
   }
 
-  override async queryObjectContent(
-      heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel,
-      objectGroupName: string): Promise<SDK.RemoteObject.RemoteObject|{description: string, link: string}> {
+  override async queryObjectContent(heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel,
+                                    objectGroupName: string):
+      Promise<SDK.RemoteObject.RemoteObject|{description: string, link: string}> {
     const remoteObject = await this.tryQueryObjectContent(heapProfilerModel, objectGroupName);
     return remoteObject || this.tryGetTooltipDescription() ||
         heapProfilerModel.runtimeModel().createRemoteObjectFromPrimitiveValue(
             i18nString(UIStrings.previewIsNotAvailable));
   }
 
-  override async tryQueryObjectContent(
-      heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel,
-      objectGroupName: string): Promise<SDK.RemoteObject.RemoteObject|null> {
+  override async tryQueryObjectContent(heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel,
+                                       objectGroupName: string): Promise<SDK.RemoteObject.RemoteObject|null> {
     if (this.type === 'string') {
       return heapProfilerModel.runtimeModel().createRemoteObjectFromPrimitiveValue(this.nameInternal);
     }
@@ -925,9 +922,8 @@ export abstract class HeapSnapshotGenericObjectNode extends HeapSnapshotGridNode
     return fullName.substr(0, startPos + 2) + url + fullName.substr(endPos);
   }
 
-  override populateContextMenu(
-      contextMenu: UI.ContextMenu.ContextMenu, dataDisplayDelegate: DataDisplayDelegate,
-      heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel|null): void {
+  override populateContextMenu(contextMenu: UI.ContextMenu.ContextMenu, dataDisplayDelegate: DataDisplayDelegate,
+                               heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel|null): void {
     if (this.shallowSize !== 0) {
       contextMenu.revealSection().appendItem(i18nString(UIStrings.revealInSummaryView), () => {
         dataDisplayDelegate.showObject(String(this.snapshotNodeId), i18nString(UIStrings.summary));
@@ -970,9 +966,8 @@ export class HeapSnapshotObjectNode extends HeapSnapshotGenericObjectNode {
   parentObjectNode: HeapSnapshotObjectNode|null;
   readonly cycledWithAncestorGridNode: HeapSnapshotObjectNode|null;
 
-  constructor(
-      dataGrid: HeapSnapshotSortableDataGrid, snapshot: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy,
-      edge: HeapSnapshotModel.HeapSnapshotModel.Edge, parentObjectNode: HeapSnapshotObjectNode|null) {
+  constructor(dataGrid: HeapSnapshotSortableDataGrid, snapshot: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy,
+              edge: HeapSnapshotModel.HeapSnapshotModel.Edge, parentObjectNode: HeapSnapshotObjectNode|null) {
     super(dataGrid, edge.node);
     this.referenceName = edge.name;
     this.referenceType = edge.type;
@@ -1023,10 +1018,10 @@ export class HeapSnapshotObjectNode extends HeapSnapshotGenericObjectNode {
     return null;
   }
 
-  override createChildNode(item: HeapSnapshotModel.HeapSnapshotModel.Node|HeapSnapshotModel.HeapSnapshotModel.Edge):
-      HeapSnapshotObjectNode {
-    return new HeapSnapshotObjectNode(
-        this.dataGridInternal, this.snapshot, (item as HeapSnapshotModel.HeapSnapshotModel.Edge), this);
+  override createChildNode(item: HeapSnapshotModel.HeapSnapshotModel.Node|
+                           HeapSnapshotModel.HeapSnapshotModel.Edge): HeapSnapshotObjectNode {
+    return new HeapSnapshotObjectNode(this.dataGridInternal, this.snapshot,
+                                      (item as HeapSnapshotModel.HeapSnapshotModel.Edge), this);
   }
 
   override getHash(): number {
@@ -1038,15 +1033,15 @@ export class HeapSnapshotObjectNode extends HeapSnapshotGenericObjectNode {
     const sortColumnId = this.dataGridInternal.sortColumnId();
     switch (sortColumnId) {
       case 'object':
-        return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig(
-            '!edgeName', sortAscending, 'retainedSize', false);
+        return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('!edgeName', sortAscending, 'retainedSize',
+                                                                        false);
       case 'count':
         return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('!edgeName', true, 'retainedSize', false);
       case 'shallowSize':
         return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('selfSize', sortAscending, '!edgeName', true);
       case 'retainedSize':
-        return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig(
-            'retainedSize', sortAscending, '!edgeName', true);
+        return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('retainedSize', sortAscending, '!edgeName',
+                                                                        true);
       case 'distance':
         return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('distance', sortAscending, 'name', true);
       default:
@@ -1084,9 +1079,9 @@ export class HeapSnapshotObjectNode extends HeapSnapshotGenericObjectNode {
 
 export class HeapSnapshotRetainingObjectNode extends HeapSnapshotObjectNode {
   #ignored: boolean;
-  constructor(
-      dataGrid: HeapSnapshotSortableDataGrid, snapshot: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy,
-      edge: HeapSnapshotModel.HeapSnapshotModel.Edge, parentRetainingObjectNode: HeapSnapshotRetainingObjectNode|null) {
+  constructor(dataGrid: HeapSnapshotSortableDataGrid, snapshot: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy,
+              edge: HeapSnapshotModel.HeapSnapshotModel.Edge,
+              parentRetainingObjectNode: HeapSnapshotRetainingObjectNode|null) {
     super(dataGrid, snapshot, edge, parentRetainingObjectNode);
     this.#ignored = edge.node.ignored;
     if (this.#ignored) {
@@ -1101,10 +1096,10 @@ export class HeapSnapshotRetainingObjectNode extends HeapSnapshotObjectNode {
     return this.snapshot.createRetainingEdgesProvider(this.snapshotNodeIndex);
   }
 
-  override createChildNode(item: HeapSnapshotModel.HeapSnapshotModel.Node|HeapSnapshotModel.HeapSnapshotModel.Edge):
-      HeapSnapshotRetainingObjectNode {
-    return new HeapSnapshotRetainingObjectNode(
-        this.dataGridInternal, this.snapshot, (item as HeapSnapshotModel.HeapSnapshotModel.Edge), this);
+  override createChildNode(item: HeapSnapshotModel.HeapSnapshotModel.Node|
+                           HeapSnapshotModel.HeapSnapshotModel.Edge): HeapSnapshotRetainingObjectNode {
+    return new HeapSnapshotRetainingObjectNode(this.dataGridInternal, this.snapshot,
+                                               (item as HeapSnapshotModel.HeapSnapshotModel.Edge), this);
   }
 
   override edgeNodeSeparator(): string {
@@ -1116,9 +1111,8 @@ export class HeapSnapshotRetainingObjectNode extends HeapSnapshotObjectNode {
     this.expandRetainersChain(20);
   }
 
-  override populateContextMenu(
-      contextMenu: UI.ContextMenu.ContextMenu, dataDisplayDelegate: DataDisplayDelegate,
-      heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel|null): void {
+  override populateContextMenu(contextMenu: UI.ContextMenu.ContextMenu, dataDisplayDelegate: DataDisplayDelegate,
+                               heapProfilerModel: SDK.HeapProfilerModel.HeapProfilerModel|null): void {
     super.populateContextMenu(contextMenu, dataDisplayDelegate, heapProfilerModel);
 
     const snapshotNodeIndex = this.snapshotNodeIndex;
@@ -1180,9 +1174,8 @@ export class HeapSnapshotRetainingObjectNode extends HeapSnapshotObjectNode {
 export class HeapSnapshotInstanceNode extends HeapSnapshotGenericObjectNode {
   readonly baseSnapshotOrSnapshot: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy;
   readonly isDeletedNode: boolean;
-  constructor(
-      dataGrid: HeapSnapshotSortableDataGrid, snapshot: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy,
-      node: HeapSnapshotModel.HeapSnapshotModel.Node, isDeletedNode: boolean) {
+  constructor(dataGrid: HeapSnapshotSortableDataGrid, snapshot: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy,
+              node: HeapSnapshotModel.HeapSnapshotModel.Node, isDeletedNode: boolean) {
     super(dataGrid, node);
     this.baseSnapshotOrSnapshot = snapshot;
     this.isDeletedNode = isDeletedNode;
@@ -1224,10 +1217,10 @@ export class HeapSnapshotInstanceNode extends HeapSnapshotGenericObjectNode {
     return this.baseSnapshotOrSnapshot.createEdgesProvider(this.snapshotNodeIndex);
   }
 
-  override createChildNode(item: HeapSnapshotModel.HeapSnapshotModel.Node|HeapSnapshotModel.HeapSnapshotModel.Edge):
-      HeapSnapshotObjectNode {
-    return new HeapSnapshotObjectNode(
-        this.dataGridInternal, this.baseSnapshotOrSnapshot, (item as HeapSnapshotModel.HeapSnapshotModel.Edge), null);
+  override createChildNode(item: HeapSnapshotModel.HeapSnapshotModel.Node|
+                           HeapSnapshotModel.HeapSnapshotModel.Edge): HeapSnapshotObjectNode {
+    return new HeapSnapshotObjectNode(this.dataGridInternal, this.baseSnapshotOrSnapshot,
+                                      (item as HeapSnapshotModel.HeapSnapshotModel.Edge), null);
   }
 
   override getHash(): number {
@@ -1242,11 +1235,11 @@ export class HeapSnapshotInstanceNode extends HeapSnapshotGenericObjectNode {
     const sortColumnId = this.dataGridInternal.sortColumnId();
     switch (sortColumnId) {
       case 'object':
-        return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig(
-            '!edgeName', sortAscending, 'retainedSize', false);
+        return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('!edgeName', sortAscending, 'retainedSize',
+                                                                        false);
       case 'distance':
-        return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig(
-            'distance', sortAscending, 'retainedSize', false);
+        return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('distance', sortAscending, 'retainedSize',
+                                                                        false);
       case 'count':
         return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('!edgeName', true, 'retainedSize', false);
       case 'addedSize':
@@ -1256,8 +1249,8 @@ export class HeapSnapshotInstanceNode extends HeapSnapshotGenericObjectNode {
       case 'shallowSize':
         return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('selfSize', sortAscending, '!edgeName', true);
       case 'retainedSize':
-        return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig(
-            'retainedSize', sortAscending, '!edgeName', true);
+        return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('retainedSize', sortAscending, '!edgeName',
+                                                                        true);
       default:
         return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('!edgeName', true, 'retainedSize', false);
     }
@@ -1275,10 +1268,9 @@ export class HeapSnapshotConstructorNode extends HeapSnapshotGridNode {
 
   #numberFormatter = new Intl.NumberFormat(i18n.DevToolsLocale.DevToolsLocale.instance().locale);
 
-  constructor(
-      dataGrid: HeapSnapshotConstructorsDataGrid, classKey: string,
-      aggregate: HeapSnapshotModel.HeapSnapshotModel.AggregatedInfo,
-      nodeFilter: HeapSnapshotModel.HeapSnapshotModel.NodeFilter) {
+  constructor(dataGrid: HeapSnapshotConstructorsDataGrid, classKey: string,
+              aggregate: HeapSnapshotModel.HeapSnapshotModel.AggregatedInfo,
+              nodeFilter: HeapSnapshotModel.HeapSnapshotModel.NodeFilter) {
     super(dataGrid, aggregate.count > 0);
     this.nameInternal = aggregate.name;
     this.nodeFilter = nodeFilter;
@@ -1348,8 +1340,8 @@ export class HeapSnapshotConstructorNode extends HeapSnapshotGridNode {
     };
   }
 
-  override createChildNode(item: HeapSnapshotModel.HeapSnapshotModel.Node|HeapSnapshotModel.HeapSnapshotModel.Edge):
-      HeapSnapshotInstanceNode {
+  override createChildNode(item: HeapSnapshotModel.HeapSnapshotModel.Node|
+                           HeapSnapshotModel.HeapSnapshotModel.Edge): HeapSnapshotInstanceNode {
     return new HeapSnapshotInstanceNode(
         this.dataGridInternal,
         (this.dataGridInternal.snapshot as HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy),
@@ -1363,8 +1355,8 @@ export class HeapSnapshotConstructorNode extends HeapSnapshotGridNode {
       case 'object':
         return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('name', sortAscending, 'id', true);
       case 'distance':
-        return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig(
-            'distance', sortAscending, 'retainedSize', false);
+        return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('distance', sortAscending, 'retainedSize',
+                                                                        false);
       case 'shallowSize':
         return new HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig('selfSize', sortAscending, 'id', true);
       case 'retainedSize':
@@ -1380,10 +1372,9 @@ export class HeapSnapshotDiffNodesProvider implements HeapSnapshotModel.Children
   deletedNodesProvider: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProviderProxy;
   addedCount: number;
   removedCount: number;
-  constructor(
-      addedNodesProvider: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProviderProxy,
-      deletedNodesProvider: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProviderProxy, addedCount: number,
-      removedCount: number) {
+  constructor(addedNodesProvider: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProviderProxy,
+              deletedNodesProvider: HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProviderProxy, addedCount: number,
+              removedCount: number) {
     this.addedNodesProvider = addedNodesProvider;
     this.deletedNodesProvider = deletedNodesProvider;
     this.addedCount = addedCount;
@@ -1403,8 +1394,8 @@ export class HeapSnapshotDiffNodesProvider implements HeapSnapshotModel.Children
     return Promise.resolve(false);
   }
 
-  async serializeItemsRange(beginPosition: number, endPosition: number):
-      Promise<HeapSnapshotModel.HeapSnapshotModel.ItemsRange> {
+  async serializeItemsRange(beginPosition: number,
+                            endPosition: number): Promise<HeapSnapshotModel.HeapSnapshotModel.ItemsRange> {
     let itemsRange;
     let addedItems;
     if (beginPosition < this.addedCount) {
@@ -1423,8 +1414,8 @@ export class HeapSnapshotDiffNodesProvider implements HeapSnapshotModel.Children
       itemsRange = await this.deletedNodesProvider.serializeItemsRange(0, endPosition - itemsRange.endPosition);
     } else {
       addedItems = new HeapSnapshotModel.HeapSnapshotModel.ItemsRange(0, 0, 0, []);
-      itemsRange = await this.deletedNodesProvider.serializeItemsRange(
-          beginPosition - this.addedCount, endPosition - this.addedCount);
+      itemsRange = await this.deletedNodesProvider.serializeItemsRange(beginPosition - this.addedCount,
+                                                                       endPosition - this.addedCount);
     }
 
     if (!addedItems.items.length) {
@@ -1497,8 +1488,8 @@ export class HeapSnapshotDiffNode extends HeapSnapshotGridNode {
     if (!addedNodesProvider || !deletedNodesProvider) {
       throw new Error('Failed to create node providers');
     }
-    return new HeapSnapshotDiffNodesProvider(
-        addedNodesProvider, deletedNodesProvider, this.addedCount, this.removedCount);
+    return new HeapSnapshotDiffNodesProvider(addedNodesProvider, deletedNodesProvider, this.addedCount,
+                                             this.removedCount);
   }
 
   override cellViewInput(columnId: string): CellViewInput {
@@ -1513,21 +1504,21 @@ export class HeapSnapshotDiffNode extends HeapSnapshotGridNode {
     };
   }
 
-  override createChildNode(item: HeapSnapshotModel.HeapSnapshotModel.Node|HeapSnapshotModel.HeapSnapshotModel.Edge):
-      HeapSnapshotInstanceNode {
+  override createChildNode(item: HeapSnapshotModel.HeapSnapshotModel.Node|
+                           HeapSnapshotModel.HeapSnapshotModel.Edge): HeapSnapshotInstanceNode {
     const dataGrid = (this.dataGridInternal as HeapSnapshotDiffDataGrid);
     if (item.isAddedNotRemoved) {
       if (dataGrid.snapshot === null) {
         throw new Error('Data sources have not been set correctly');
       }
-      return new HeapSnapshotInstanceNode(
-          this.dataGridInternal, dataGrid.snapshot, (item as HeapSnapshotModel.HeapSnapshotModel.Node), false);
+      return new HeapSnapshotInstanceNode(this.dataGridInternal, dataGrid.snapshot,
+                                          (item as HeapSnapshotModel.HeapSnapshotModel.Node), false);
     }
     if (dataGrid.baseSnapshot === undefined) {
       throw new Error('Data sources have not been set correctly');
     }
-    return new HeapSnapshotInstanceNode(
-        this.dataGridInternal, dataGrid.baseSnapshot, (item as HeapSnapshotModel.HeapSnapshotModel.Node), true);
+    return new HeapSnapshotInstanceNode(this.dataGridInternal, dataGrid.baseSnapshot,
+                                        (item as HeapSnapshotModel.HeapSnapshotModel.Node), true);
   }
 
   override comparator(): HeapSnapshotModel.HeapSnapshotModel.ComparatorConfig {

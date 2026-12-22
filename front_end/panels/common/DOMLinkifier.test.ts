@@ -8,7 +8,7 @@ import sinon from 'sinon';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import {raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {render} from '../../ui/lit/lit.js';
@@ -74,5 +74,34 @@ describe('DOMLinkifier', () => {
 
     const el = container.firstElementChild as HTMLElement;
     assert.strictEqual(el.deepInnerText(), 'sample content');
+  });
+
+  describe('DOMNodeLink screenshots', () => {
+    function createLongDOMNode(): sinon.SinonStubbedInstance<SDK.DOMModel.DOMNode> {
+      const node = sinon.createStubInstance(SDK.DOMModel.DOMNode, {
+        nodeType: Node.ELEMENT_NODE,
+        nodeNameInCorrectCase: 'div',
+      });
+      node.getAttribute.withArgs('id').returns('application-workspace-layout-shell-container');
+      node.getAttribute.withArgs('class').returns(
+          'surface-elevated theme-default spacing-comfortable responsive-grid-wrapper primary-navigation-region');
+      return node;
+    }
+
+    it('truncates a long DOM node label at max-width in a wide container', async () => {
+      const widget = new PanelsCommon.DOMLinkifier.DOMNodeLink(undefined, createLongDOMNode());
+      renderElementIntoDOM(widget, {includeCommonStyles: true, width: 640, height: 60});
+      await raf();
+
+      await assertScreenshot('panels/common/dom-linkifier-long-label.png');
+    });
+
+    it('clamps a long DOM node label to a narrow container', async () => {
+      const widget = new PanelsCommon.DOMLinkifier.DOMNodeLink(undefined, createLongDOMNode());
+      renderElementIntoDOM(widget, {includeCommonStyles: true, width: 240, height: 60});
+      await raf();
+
+      await assertScreenshot('panels/common/dom-linkifier-narrow-container.png');
+    });
   });
 });

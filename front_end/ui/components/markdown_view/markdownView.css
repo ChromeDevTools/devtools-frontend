@@ -128,7 +128,7 @@ h1.insight, h2.insight, h3.insight, h4.insight, h5.insight, h6.insight {
 
 .message th,
 .message td {
-  border: 1px solid var(--sys-color-divider);
+  border: var(--sys-size-1) solid var(--sys-color-divider);
   padding: var(--sys-size-4) var(--sys-size-5);
 }
 

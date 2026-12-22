@@ -11,7 +11,12 @@ import * as i18n from '../../../core/i18n/i18n.js';
 import * as Deprecation from '../../../generated/Deprecation.js';
 import ISSUE_DESCRIPTIONS from '../../../models/issues_manager/description_list.json' with {type : 'json'};
 import * as IssuesManager from '../../../models/issues_manager/issues_manager.js';
-import {dispatchClickEvent, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
+import {
+  assertScreenshot,
+  dispatchClickEvent,
+  getElementWithinComponent,
+  renderElementIntoDOM,
+} from '../../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {setupSettingsHooks} from '../../../testing/SettingsHelpers.js';
 import * as Marked from '../../../third_party/marked/marked.js';
@@ -479,6 +484,22 @@ console.log('test')
       assert.strictEqual(cells[0].style.textAlign, 'left');
       assert.strictEqual(cells[1].textContent?.trim(), 'Cell 2');
       assert.strictEqual(cells[1].style.textAlign, 'center');
+    });
+
+    it('renders a markdown table matching screenshot', async () => {
+      const component = new MarkdownView.MarkdownView.MarkdownView();
+      renderElementIntoDOM(component, {includeCommonStyles: true, width: 400, height: 150});
+      const markdownTable = `
+| Header 1 | Header 2 | Header 3 |
+| :--- | :---: | ---: |
+| Cell 1 | Cell 2 | Cell 3 |
+| Cell 4 | Cell 5 | Cell 6 |
+`;
+      component.data = {tokens: Marked.Marked.lexer(markdownTable)};
+      const table = getElementWithinComponent(component, 'table', HTMLTableElement);
+      assert.lengthOf(table.querySelectorAll('th'), 3);
+      assert.lengthOf(table.querySelectorAll('td'), 6);
+      await assertScreenshot('markdown_view/table.png');
     });
   });
 

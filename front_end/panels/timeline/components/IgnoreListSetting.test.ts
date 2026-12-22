@@ -9,15 +9,20 @@ import * as Common from '../../../core/common/common.js';
 import * as Platform from '../../../core/platform/platform.js';
 import * as Workspace from '../../../models/workspace/workspace.js';
 import {
+  assertScreenshot,
   dispatchBlurEvent,
   dispatchFocusEvent,
   dispatchInputEvent,
   dispatchKeyDownEvent,
+  doubleRaf,
+  getElementWithinComponent,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
 import {deinitializeGlobalVars, initializeGlobalVars} from '../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
+import * as Dialogs from '../../../ui/components/dialogs/dialogs.js';
+import * as UI from '../../../ui/legacy/legacy.js';
 
 import * as TimelineComponents from './components.js';
 
@@ -249,6 +254,39 @@ describe('Ignore List Setting', () => {
       // When add an invalid rule, the temp regex will be removed.
       assert.strictEqual('', newRegexInput.value);
     });
+  });
+
+  it('renders expanded ignore list dialog', async () => {
+    ignoreRegex('/node_modules/|^node:');
+    ignoreRegex('/vendor/.*\\.js$');
+    ignoreRegex('/analytics\\.js$');
+    disableIgnoreRegex('/analytics\\.js$');
+
+    const container = renderElementIntoDOM(new UI.Widget.VBox(), {
+      includeCommonStyles: true,
+      width: 400,
+      height: 320,
+    });
+    container.element.style.alignItems = 'flex-end';
+    container.element.style.paddingRight = '32px';
+
+    const component = new TimelineComponents.IgnoreListSetting.IgnoreListSetting();
+    component.show(container.contentElement);
+    await component.updateComplete;
+
+    const buttonDialog =
+        getElementWithinComponent(component.element, 'devtools-button-dialog', Dialogs.ButtonDialog.ButtonDialog);
+    buttonDialog.setBoundingElementForTesting(container.element);
+
+    const animated = new Promise<void>(resolve => {
+      buttonDialog.addEventListener(Dialogs.Dialog.AnimationEndedEvent.eventName, () => resolve(), {once: true});
+    });
+    buttonDialog.click();
+    await animated;
+    await component.updateComplete;
+    await doubleRaf();
+
+    await assertScreenshot('timeline/ignore_list_setting.png');
   });
 });
 

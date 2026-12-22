@@ -1131,6 +1131,7 @@ grd_files_unbundled_sources = [
   "front_end/models/ai-utils/AiSetting.js",
   "front_end/models/ai-utils/AiUtils.js",
   "front_end/models/ai-utils/BuiltInAi.js",
+  "front_end/models/ai-utils/HeaderFormatting.js",
   "front_end/models/ai-utils/debug.js",
   "front_end/models/ai_assistance/AiAgent2.js",
   "front_end/models/ai_assistance/AiConversation.js",

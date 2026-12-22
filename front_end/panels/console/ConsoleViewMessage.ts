@@ -43,7 +43,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Protocol from '../../generated/protocol.js';
-import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
+import * as AiUtilsModel from '../../models/ai-utils/ai-utils.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import type * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import * as Logs from '../../models/logs/logs.js';
@@ -2488,7 +2488,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     if (!Common.Settings.Settings.instance()
              .resolve(Settings.ConsoleSettings.consoleInsightTeasersEnabledSettingDescriptor)
              .get() ||
-        !AiAssistanceModel.BuiltInAi.BuiltInAi.instance().isEventuallyAvailable()) {
+        !AiUtilsModel.BuiltInAi.BuiltInAi.instance().isEventuallyAvailable()) {
       return false;
     }
     const devtoolsLocale = i18n.DevToolsLocale.DevToolsLocale.instance();

@@ -7,6 +7,7 @@ import * as AiSetting from './AiSetting.js';
 import * as AiUtils from './AiUtils.js';
 import * as BuiltInAi from './BuiltInAi.js';
 import * as Debug from './debug.js';
+import * as HeaderFormatting from './HeaderFormatting.js';
 
 export {
   AiHistoryStorage,
@@ -14,4 +15,5 @@ export {
   AiUtils,
   BuiltInAi,
   Debug,
+  HeaderFormatting,
 };

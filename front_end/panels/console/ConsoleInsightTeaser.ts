@@ -9,7 +9,7 @@ import * as Host from '../../core/host/host.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Root from '../../core/root/root.js';
 import * as Protocol from '../../generated/protocol.js';
-import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
+import * as AiUtilsModel from '../../models/ai-utils/ai-utils.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as Dialogs from '../../ui/components/dialogs/dialogs.js';
 import * as Tooltips from '../../ui/components/tooltips/tooltips.js';
@@ -415,7 +415,7 @@ export interface ConsoleInsightTeaserContext {
 export class ConsoleInsightTeaser extends UI.Widget.Widget {
   #view: View;
   #uuid = '';
-  #builtInAi: AiAssistanceModel.BuiltInAi.BuiltInAi;
+  #builtInAi: AiUtilsModel.BuiltInAi.BuiltInAi;
   #promptBuilder?: PromptBuilder;
   #teaserContext?: ConsoleInsightTeaserContext;
   #headerText = '';
@@ -437,12 +437,12 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
   #callShowTooltip = false;
   #startTime = 0;
 
-  constructor(element?: HTMLElement, view?: View, builtInAi?: AiAssistanceModel.BuiltInAi.BuiltInAi);
+  constructor(element?: HTMLElement, view?: View, builtInAi?: AiUtilsModel.BuiltInAi.BuiltInAi);
   constructor(uuid: string, consoleViewMessage: ConsoleViewMessage, element?: HTMLElement, view?: View,
-              builtInAi?: AiAssistanceModel.BuiltInAi.BuiltInAi);
+              builtInAi?: AiUtilsModel.BuiltInAi.BuiltInAi);
   constructor(uuidOrElement?: string|HTMLElement, consoleViewMessageOrView?: ConsoleViewMessage|View,
-              elementOrBuiltInAi?: HTMLElement|AiAssistanceModel.BuiltInAi.BuiltInAi, view?: View,
-              builtInAi: AiAssistanceModel.BuiltInAi.BuiltInAi = AiAssistanceModel.BuiltInAi.BuiltInAi.instance()) {
+              elementOrBuiltInAi?: HTMLElement|AiUtilsModel.BuiltInAi.BuiltInAi, view?: View,
+              builtInAi: AiUtilsModel.BuiltInAi.BuiltInAi = AiUtilsModel.BuiltInAi.BuiltInAi.instance()) {
     const isLegacyCall = typeof uuidOrElement === 'string';
     super(isLegacyCall ? elementOrBuiltInAi as HTMLElement | undefined : uuidOrElement);
     this.#view = (isLegacyCall ? view : consoleViewMessageOrView as View | undefined) ?? DEFAULT_VIEW;
@@ -450,8 +450,8 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
     this.#boundOnDownloadProgressChange = this.#onDownloadProgressChange.bind(this);
     this.#boundOnSessionCreation = this.#onSessionCreation.bind(this);
     this.#builtInAi = isLegacyCall ? builtInAi :
-                                     (elementOrBuiltInAi as AiAssistanceModel.BuiltInAi.BuiltInAi | undefined) ??
-            AiAssistanceModel.BuiltInAi.BuiltInAi.instance();
+                                     (elementOrBuiltInAi as AiUtilsModel.BuiltInAi.BuiltInAi | undefined) ??
+            AiUtilsModel.BuiltInAi.BuiltInAi.instance();
     this.#state = this.#builtInAi.hasSession() ? State.READY : State.NO_MODEL;
     this.#callShowTooltip = true;
     if (isLegacyCall) {
@@ -513,9 +513,9 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
     this.setInactive(isInactive);
   }
 
-  #getConsoleInsightsEnabledSetting(): AiAssistanceModel.AiSetting.AiSetting<boolean> {
-    return new AiAssistanceModel.AiSetting.AiSetting(
-        AiAssistanceModel.AiUtils.consoleInsightsEnabledSettingDescriptor,
+  #getConsoleInsightsEnabledSetting(): AiUtilsModel.AiSetting.AiSetting<boolean> {
+    return new AiUtilsModel.AiSetting.AiSetting(
+        AiUtilsModel.AiUtils.consoleInsightsEnabledSettingDescriptor,
         Host.AidaClient.HostConfigTracker.instance(),
         Common.Settings.Settings.instance(),
     );
@@ -582,7 +582,7 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
   async #showFreDialog(): Promise<void> {
     const noLogging = Root.Runtime.hostConfig.aidaAvailability?.enterprisePolicyValue ===
         Root.Runtime.GenAiEnterprisePolicyValue.ALLOW_WITHOUT_LOGGING;
-    const iconName = AiAssistanceModel.AiUtils.getIconName();
+    const iconName = AiUtilsModel.AiUtils.getIconName();
     const result = await Dialogs.FreDialog.FreDialog.show({
       header: {iconName, text: lockedString(UIStringsNotTranslate.freDisclaimerHeader)},
       reminderItems: [
@@ -641,10 +641,10 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
         } else {
           if (this.#eventListeners.length === 0) {
             this.#eventListeners = [
-              this.#builtInAi.addEventListener(
-                  AiAssistanceModel.BuiltInAi.Events.DOWNLOAD_PROGRESS_CHANGED, this.#boundOnDownloadProgressChange),
-              this.#builtInAi.addEventListener(
-                  AiAssistanceModel.BuiltInAi.Events.DOWNLOADED_AND_SESSION_CREATED, this.#boundOnSessionCreation),
+              this.#builtInAi.addEventListener(AiUtilsModel.BuiltInAi.Events.DOWNLOAD_PROGRESS_CHANGED,
+                                               this.#boundOnDownloadProgressChange),
+              this.#builtInAi.addEventListener(AiUtilsModel.BuiltInAi.Events.DOWNLOADED_AND_SESSION_CREATED,
+                                               this.#boundOnSessionCreation),
             ];
           }
           if (this.#builtInAi.isDownloading()) {

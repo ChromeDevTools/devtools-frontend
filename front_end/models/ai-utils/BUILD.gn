@@ -12,6 +12,7 @@ devtools_foundation_module("ai-utils") {
     "AiHistoryStorage.ts",
     "AiSetting.ts",
     "AiUtils.ts",
+    "HeaderFormatting.ts",
     "debug.ts",
   ]
 
@@ -87,6 +88,7 @@ devtools_foundation_module("foundation_unittests") {
     "AiHistoryStorage.test.ts",
     "AiSetting.test.ts",
     "AiUtils.test.ts",
+    "HeaderFormatting.test.ts",
   ]
 
   ts_deps = [

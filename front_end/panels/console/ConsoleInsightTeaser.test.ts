@@ -10,7 +10,7 @@ import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import type * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
+import * as AiUtilsModel from '../../models/ai-utils/ai-utils.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
@@ -35,7 +35,7 @@ describe('ConsoleInsightTeaser', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
   setupRuntimeHooks();
-  let originalLanguageModel: AiAssistanceModel.BuiltInAi.LanguageModel|undefined;
+  let originalLanguageModel: AiUtilsModel.BuiltInAi.LanguageModel|undefined;
 
   beforeEach(() => {
     // @ts-expect-error
@@ -117,7 +117,7 @@ describe('ConsoleInsightTeaser', () => {
       yield ' explanation';
     });
 
-    const builtInAi = new AiAssistanceModel.BuiltInAi.BuiltInAi();
+    const builtInAi = new AiUtilsModel.BuiltInAi.BuiltInAi();
     assert.isDefined(builtInAi);
     await builtInAi.initDoneForTesting;
 
@@ -149,7 +149,7 @@ describe('ConsoleInsightTeaser', () => {
         });
       },
     };
-    const builtInAi = new AiAssistanceModel.BuiltInAi.BuiltInAi();
+    const builtInAi = new AiUtilsModel.BuiltInAi.BuiltInAi();
     const view = createViewFunctionStub(Console.ConsoleInsightTeaser.ConsoleInsightTeaser);
     const teaser = new Console.ConsoleInsightTeaser.ConsoleInsightTeaser('test-uuid', consoleViewMessage, undefined,
                                                                          view, builtInAi);
@@ -161,7 +161,7 @@ describe('ConsoleInsightTeaser', () => {
     input = await view.nextInput;
     assert.strictEqual(input.state, 'downloading');
 
-    builtInAi.dispatchEventToListeners(AiAssistanceModel.BuiltInAi.Events.DOWNLOAD_PROGRESS_CHANGED, 0.35);
+    builtInAi.dispatchEventToListeners(AiUtilsModel.BuiltInAi.Events.DOWNLOAD_PROGRESS_CHANGED, 0.35);
     input = await view.nextInput;
     assert.strictEqual(input.state, 'downloading');
     assert.strictEqual(input.downloadProgress, 0.35);
@@ -298,7 +298,7 @@ describe('ConsoleInsightTeaser', () => {
     const consoleViewMessage = setupBuiltInAi(async function*() {
       yield 'response';
     });
-    const builtInAi = new AiAssistanceModel.BuiltInAi.BuiltInAi();
+    const builtInAi = new AiUtilsModel.BuiltInAi.BuiltInAi();
     await builtInAi.initDoneForTesting;
 
     const anchor = document.createElement('div');

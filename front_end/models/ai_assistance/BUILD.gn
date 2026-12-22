@@ -152,7 +152,6 @@ devtools_foundation_entrypoint("bundle") {
     "../../panels/ai_assistance/*",
     "../../panels/application/*",
     "../../panels/common/*",
-    "../../panels/console/*",
     "../../panels/elements/*",
     "../../panels/explain/*",
     "../../panels/network/*",

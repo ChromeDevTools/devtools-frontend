@@ -3,8 +3,9 @@
 ## Overview
 
 This module owns shared, lightweight AI utilities loaded on startup: setting descriptors,
-a dynamic availability wrapper, history storage, shared debug logging, and the on-device
-`BuiltInAi` wrapper. Full AI agents, skills, tools, and formatters belong in
+a dynamic availability wrapper, history storage, shared debug logging, header sanitization
+and formatting (`HeaderFormatting`), and the on-device `BuiltInAi` wrapper. Full AI agents,
+skills, tools, and domain formatters belong in
 [models/ai_assistance](../ai_assistance/README.md). AIDA and GCA transport belongs in
 [core/host](../../core/host/README.md). UI views and localized copy belong in `panels/`,
 such as [panels/explain](../../panels/explain/README.md).

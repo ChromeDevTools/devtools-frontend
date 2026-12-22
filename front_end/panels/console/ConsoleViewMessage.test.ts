@@ -11,7 +11,7 @@ import * as Host from '../../core/host/host.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
+import * as AiUtilsModel from '../../models/ai-utils/ai-utils.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import * as Logs from '../../models/logs/logs.js';
 import * as Workspace from '../../models/workspace/workspace.js';
@@ -961,7 +961,7 @@ describe('ConsoleViewMessage', () => {
           Console.ConsoleInsightTeaser.ConsoleInsightTeaser.prototype,
           'maybeGenerateTeaser',
       );
-      const builtInAi = AiAssistanceModel.BuiltInAi.BuiltInAi.instance();
+      const builtInAi = AiUtilsModel.BuiltInAi.BuiltInAi.instance();
       sinon.stub(builtInAi, 'isEventuallyAvailable').returns(true);
       messageElement.dispatchEvent(new MouseEvent('mouseenter'));
       sinon.assert.calledOnce(showTeaserStub);
@@ -988,7 +988,7 @@ describe('ConsoleViewMessage', () => {
       parentWidget.contentElement.appendChild(messageElement);
       message.wasShown();
 
-      const builtInAi = AiAssistanceModel.BuiltInAi.BuiltInAi.instance();
+      const builtInAi = AiUtilsModel.BuiltInAi.BuiltInAi.instance();
       sinon.stub(builtInAi, 'isEventuallyAvailable').returns(true);
       sinon.stub(Console.ConsoleInsightTeaser.ConsoleInsightTeaser.prototype, 'maybeGenerateTeaser');
       sinon.stub(Console.ConsoleInsightTeaser.ConsoleInsightTeaser.prototype, 'abortTeaserGeneration').returns({

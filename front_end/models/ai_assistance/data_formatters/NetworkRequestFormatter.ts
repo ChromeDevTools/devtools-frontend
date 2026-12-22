@@ -5,12 +5,12 @@
 import * as SDK from '../../../core/sdk/sdk.js';
 import * as TextUtils from '../../../core/text_utils/text_utils.js';
 import * as Protocol from '../../../generated/protocol.js';
+import * as AiUtils from '../../ai-utils/ai-utils.js';
 import * as Logs from '../../logs/logs.js';
 import * as NetworkTimeCalculator from '../../network_time_calculator/network_time_calculator.js';
 
 import {seconds} from './UnitFormatters.js';
 
-const MAX_HEADERS_SIZE = 1000;
 const MAX_BODY_SIZE = 10000;
 // Matches ASCII control characters 0-31 and 127 so raw request methods cannot inject line breaks.
 const ASCII_CONTROL_CHARS_REGEX = /[\x00-\x1f\x7f]+/g;
@@ -22,12 +22,7 @@ const ASCII_CONTROL_CHARS_REGEX = /[\x00-\x1f\x7f]+/g;
  * @returns Sanitized list of headers with unapproved values redacted.
  */
 export function sanitizeHeaders(headers: Array<{name: string, value: string}>): Array<{name: string, value: string}> {
-  return headers.map(header => {
-    if (NetworkRequestFormatter.allowHeader(header.name)) {
-      return header;
-    }
-    return {name: header.name, value: '<redacted>'};
-  });
+  return AiUtils.HeaderFormatting.sanitizeHeaders(headers);
 }
 
 /**
@@ -86,16 +81,11 @@ export class NetworkRequestFormatter {
   }
 
   static allowHeader(headerName: string): boolean {
-    return allowedHeaders.has(headerName.toLowerCase().trim());
+    return AiUtils.HeaderFormatting.allowHeader(headerName);
   }
   static formatHeaders(title: string, headers: Array<{name: string, value: string}>, addListPrefixToEachLine?: boolean):
       string {
-    return formatLines(
-        title, sanitizeHeaders(headers).map(header => {
-          const prefix = addListPrefixToEachLine ? '- ' : '';
-          return prefix + header.name + ': ' + header.value + '\n';
-        }),
-        MAX_HEADERS_SIZE);
+    return AiUtils.HeaderFormatting.formatHeaders(title, headers, addListPrefixToEachLine);
   }
 
   static async formatBody(title: string, request: SDK.NetworkRequest.NetworkRequest, maxBodySize: number):
@@ -399,119 +389,4 @@ function formatRequestInitiated(
   }
 
   return initiatorChain;
-}
-
-// Header names that could be included in the prompt, lowercase.
-const allowedHeaders = new Set([
-  ':authority',
-  ':method',
-  ':path',
-  ':scheme',
-  'a-im',
-  'accept-ch',
-  'accept-charset',
-  'accept-datetime',
-  'accept-encoding',
-  'accept-language',
-  'accept-patch',
-  'accept-ranges',
-  'accept',
-  'access-control-allow-credentials',
-  'access-control-allow-headers',
-  'access-control-allow-methods',
-  'access-control-allow-origin',
-  'access-control-expose-headers',
-  'access-control-max-age',
-  'access-control-request-headers',
-  'access-control-request-method',
-  'age',
-  'allow',
-  'alt-svc',
-  'cache-control',
-  'connection',
-  'content-disposition',
-  'content-encoding',
-  'content-language',
-  'content-location',
-  'content-range',
-  'content-security-policy',
-  'content-type',
-  'correlation-id',
-  'date',
-  'delta-base',
-  'dnt',
-  'expect-ct',
-  'expect',
-  'expires',
-  'forwarded',
-  'front-end-https',
-  'host',
-  'http2-settings',
-  'if-modified-since',
-  'if-range',
-  'if-unmodified-source',
-  'im',
-  'last-modified',
-  'link',
-  'location',
-  'max-forwards',
-  'nel',
-  'origin',
-  'permissions-policy',
-  'pragma',
-  'preference-applied',
-  'proxy-connection',
-  'public-key-pins',
-  'range',
-  'referer',
-  'refresh',
-  'report-to',
-  'retry-after',
-  'save-data',
-  'sec-gpc',
-  'server',
-  'status',
-  'strict-transport-security',
-  'te',
-  'timing-allow-origin',
-  'tk',
-  'trailer',
-  'transfer-encoding',
-  'upgrade-insecure-requests',
-  'upgrade',
-  'user-agent',
-  'vary',
-  'via',
-  'warning',
-  'www-authenticate',
-  'x-att-deviceid',
-  'x-content-duration',
-  'x-content-security-policy',
-  'x-content-type-options',
-  'x-correlation-id',
-  'x-forwarded-for',
-  'x-forwarded-host',
-  'x-forwarded-proto',
-  'x-frame-options',
-  'x-http-method-override',
-  'x-powered-by',
-  'x-redirected-by',
-  'x-request-id',
-  'x-requested-with',
-  'x-ua-compatible',
-  'x-wap-profile',
-  'x-webkit-csp',
-  'x-xss-protection',
-]);
-
-function formatLines(title: string, lines: string[], maxLength: number): string {
-  let result = '';
-  for (const line of lines) {
-    if (result.length + line.length > maxLength) {
-      break;
-    }
-    result += line;
-  }
-  result = result.trim();
-  return result && title ? title + '\n' + result : result;
 }

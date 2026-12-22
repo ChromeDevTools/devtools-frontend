@@ -208,6 +208,7 @@ devtools_ui_module("unittests") {
     "TimelineCommentController.test.ts",
     "TimelineController.test.ts",
     "TimelineDetailsView.test.ts",
+    "TimelineDetailsViewA11y.test.ts",
     "TimelineFilters.test.ts",
     "TimelineFlameChartDataProvider.test.ts",
     "TimelineFlameChartNetworkDataProvider.test.ts",

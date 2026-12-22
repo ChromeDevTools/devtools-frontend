@@ -309,6 +309,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
+
+    devtools-icon[name="lightbulb-spark"] {
+      /* Optically center the asymmetric lightbulb-spark icon inside the square badge. */
+      position: relative;
+      left: var(--sys-size-2);
+      bottom: var(--sys-size-1);
+    }
   }
 
   .close-button {

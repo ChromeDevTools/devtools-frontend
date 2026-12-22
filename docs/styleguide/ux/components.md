@@ -305,7 +305,7 @@ The default icon size is at 20x20 pixels. There are predefined classes for other
   * `.extra-small`: 12x12 pixels
   * `.small`: 14x14 pixels
   * `.medium`: 16x16 pixels
-  * `.large`: 18x18 pixels
+  * `.large`: 20x20 pixels
   * `.extra-large`: 20x20 pixels
 
 ##### Dos and Don'ts

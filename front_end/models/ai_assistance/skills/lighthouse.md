@@ -15,12 +15,12 @@ allowed-tools:
 1. **Lighthouse Audits (`runLighthouse` & `getLighthouseAudits`)**:
    - `# Lighthouse Report Summary` lists category scores and titles of failing, errored, or informative audits without full descriptions or element details.
    - **Inspecting an active report**: Call `getLighthouseAudits` once for each relevant category that lists audits in `# Lighthouse Report Summary` - in parallel in the same turn when multiple categories apply. Skip categories marked `"No failing audits."`, and respond directly from the summary when every relevant category shows `"No failing audits."`.
-   - If no active report exists or a fresh audit is requested, call `runLighthouse`:
+   - If no active report exists or a fresh audit is requested, call `runLighthouse` (audits only the active tab's current URL and cannot navigate to other routes; for multi-page requests, audit the current URL and ask the user to navigate to additional pages):
      - If the user asks for a general report or multiple categories, use `categoryId: 'all'`.
      - For a single category, pass that category ID (e.g. `'accessibility'`).
      - Only pass `categoryId: 'agentic-browsing'` when the user explicitly asks for an agentic browsing audit, such as how ready the page is for AI agents to navigate and use it, or WebMCP checks. `'all'` does not include it, so never pick it for general audits, and never substitute another category (such as `'seo'`) when the user asks for it. Use `"navigation"` mode for `'agentic-browsing'` unless the user explicitly asks for another mode, because its WebMCP audits only run in `"navigation"` mode.
      - Execution mode:
-       - Use `"navigation"` mode for full page-load audits (default for full site reviews).
+       - Use `"navigation"` mode for full page-load audits of the current URL (default for full-page reviews).
        - Use `"snapshot"` mode (and recommend Snapshot mode rather than "Analyze page load" if instructing the user) to re-evaluate live in-page DOM/CSS modifications, because `"navigation"` mode reloads the page and wipes out temporary live changes.
        - Use `"timespan"` mode for user interaction flows.
        - Always honor explicit mode requests from the user.

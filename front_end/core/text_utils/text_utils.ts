@@ -4,7 +4,6 @@
 
 import * as ContentData from './ContentData.js';
 import * as ContentProvider from './ContentProvider.js';
-import * as Markdown from './Markdown.js';
 import * as StaticContentProvider from './StaticContentProvider.js';
 import * as StreamingContentData from './StreamingContentData.js';
 import * as Text from './Text.js';
@@ -16,7 +15,6 @@ import * as WasmDisassembly from './WasmDisassembly.js';
 export {
   ContentData,
   ContentProvider,
-  Markdown,
   StaticContentProvider,
   StreamingContentData,
   Text,

@@ -257,6 +257,7 @@ group("foundation_unittests") {
     "core/root:foundation_unittests",
     "core/sdk:foundation_unittests",
     "core/text_utils:foundation_unittests",
+    "core/text_utils/markdown:foundation_unittests",
     "entrypoints/formatter_worker:unittests",
     "entrypoints/heap_snapshot_worker:unittests",
     "foundation:unittests",

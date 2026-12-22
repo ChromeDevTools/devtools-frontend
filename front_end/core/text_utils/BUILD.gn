@@ -11,7 +11,6 @@ devtools_foundation_module("text_utils") {
   sources = [
     "ContentData.ts",
     "ContentProvider.ts",
-    "Markdown.ts",
     "StaticContentProvider.ts",
     "StreamingContentData.ts",
     "Text.ts",
@@ -24,7 +23,6 @@ devtools_foundation_module("text_utils") {
   ts_deps = [
     "../../core/common:bundle",
     "../../core/platform:bundle",
-    "../../third_party/marked:bundle",
   ]
 }
 
@@ -58,7 +56,6 @@ devtools_foundation_module("foundation_unittests") {
 
   sources = [
     "ContentData.test.ts",
-    "Markdown.test.ts",
     "StaticContentProvider.test.ts",
     "StreamingContentData.test.ts",
     "Text.test.ts",

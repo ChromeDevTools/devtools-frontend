@@ -1,0 +1,35 @@
+# Copyright 2026 The Chromium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("../../../../scripts/build/ninja/devtools_entrypoint.gni")
+import("../../../../scripts/build/ninja/devtools_module.gni")
+
+devtools_foundation_module("markdown") {
+  sources = [ "MarkdownUtils.ts" ]
+
+  ts_deps = [ "../../../third_party/marked:bundle" ]
+}
+
+devtools_foundation_entrypoint("bundle") {
+  entrypoint = "markdown.ts"
+
+  ts_deps = [ ":markdown" ]
+
+  visibility = [
+    ":*",
+    "../../../../for_agents/*",
+    "../../../models/ai_assistance/*",
+    "../../../models/issues_manager/*",
+    "../../../panels/ai_assistance/*",
+    "../../../ui/components/markdown_view/*",
+  ]
+}
+
+devtools_foundation_module("foundation_unittests") {
+  testonly = true
+
+  sources = [ "MarkdownUtils.test.ts" ]
+
+  ts_deps = [ ":bundle" ]
+}

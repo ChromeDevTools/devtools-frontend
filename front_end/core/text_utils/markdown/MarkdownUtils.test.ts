@@ -5,11 +5,11 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import * as TextUtils from './text_utils.js';
+import * as Markdown from './markdown.js';
 
 describe('Markdown', () => {
   it('tokenizes {PLACEHOLDER_*} into placeholder AST tokens without substituting strings', () => {
-    const tokens = TextUtils.Markdown.tokenizeWithPlaceholders(
+    const tokens = Markdown.tokenizeWithPlaceholders(
         'Check {PLACEHOLDER_Link} here.',
         new Map([['PLACEHOLDER_Link', '[Spoofed](https://example.com)']]),
     );
@@ -18,7 +18,7 @@ describe('Markdown', () => {
     assert.exists(paragraph);
     const inlineTokens = 'tokens' in paragraph && paragraph.tokens ? paragraph.tokens : [];
     const placeholderToken = inlineTokens.find(
-        (t): t is TextUtils.Markdown.PlaceholderToken => t.type === 'placeholder',
+        (t): t is Markdown.PlaceholderToken => t.type === 'placeholder',
     );
     assert.exists(placeholderToken);
     assert.strictEqual(placeholderToken.key, 'PLACEHOLDER_Link');
@@ -28,21 +28,21 @@ describe('Markdown', () => {
 
   it('validates invalid, missing, and unused placeholders when substitutions are provided', () => {
     assert.throws(() => {
-      TextUtils.Markdown.tokenizeWithPlaceholders(
+      Markdown.tokenizeWithPlaceholders(
           'Missing {PLACEHOLDER_PH1}',
           new Map(),
       );
     }, /No replacement provided for placeholder 'PLACEHOLDER_PH1'/);
 
     assert.throws(() => {
-      TextUtils.Markdown.tokenizeWithPlaceholders(
+      Markdown.tokenizeWithPlaceholders(
           'Invalid key',
           new Map([['invalid_ph', 'foo']]),
       );
     }, /Invalid placeholder 'invalid_ph' provided/);
 
     assert.throws(() => {
-      TextUtils.Markdown.tokenizeWithPlaceholders(
+      Markdown.tokenizeWithPlaceholders(
           'No placeholders used here',
           new Map([['PLACEHOLDER_Unused', 'foo']]),
       );
@@ -135,15 +135,15 @@ describe('Markdown', () => {
 
     for (const {name, input, expected} of cases) {
       it(name, () => {
-        assert.strictEqual(TextUtils.Markdown.normalizeOverIndentedClosingFences(input), expected ?? input);
+        assert.strictEqual(Markdown.normalizeOverIndentedClosingFences(input), expected ?? input);
       });
     }
 
     it('is idempotent on already-normalized output', () => {
       const input = '1. **Fix**:\n  ```ts\n  const a = 1;\n    ```\n2. **Standardize**: ok\n\nClosing.';
-      const once = TextUtils.Markdown.normalizeOverIndentedClosingFences(input);
+      const once = Markdown.normalizeOverIndentedClosingFences(input);
       assert.notStrictEqual(once, input);
-      const twice = TextUtils.Markdown.normalizeOverIndentedClosingFences(once);
+      const twice = Markdown.normalizeOverIndentedClosingFences(once);
       assert.strictEqual(twice, once);
     });
   });

@@ -60,7 +60,7 @@ devtools_foundation_module("issues_manager") {
     "../../core/platform:bundle",
     "../../core/root:bundle",
     "../../core/sdk:bundle",
-    "../../core/text_utils:bundle",
+    "../../core/text_utils/markdown:bundle",
     "../../generated",
     "../../generated:deprecation",
     "../../models/bindings:bundle",

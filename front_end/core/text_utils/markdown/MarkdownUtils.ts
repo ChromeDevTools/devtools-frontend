@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import * as Marked from '../../third_party/marked/marked.js';
+import * as Marked from '../../../third_party/marked/marked.js';
 
 export interface PlaceholderToken extends Marked.Marked.Tokens.Generic {
   type: 'placeholder';

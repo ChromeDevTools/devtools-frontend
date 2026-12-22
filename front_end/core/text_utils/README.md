@@ -12,11 +12,14 @@ rather than here.
 
 ## Public Interface & Entrypoints
 
-Import this module through its public barrel `text_utils.ts`. It is broadly
-visible across most of DevTools and tests, except `ui/components`, where only a
-few targets have visibility. New code should use `requestContentData()` and
-`ContentData` instead of the `@deprecated` `DeferredContent` bridges
-(`asDeferedContent()` and static `asDeferredContent()`).
+Import this module through its public barrel `text_utils.ts`. Markdown
+placeholder lexing is split into a separate `markdown/markdown.ts` (`markdown:bundle`)
+entrypoint so workers and other `text_utils` consumers do not pull in `marked`.
+`text_utils.ts` is broadly visible across most of DevTools and tests, except
+`ui/components`, where only a few targets have visibility. New code should use
+`requestContentData()` and `ContentData` instead of the `@deprecated`
+`DeferredContent` bridges (`asDeferedContent()` and static
+`asDeferredContent()`).
 
 ## Local Invariants & Anti-Patterns
 
@@ -108,7 +111,7 @@ const markdownAst = Marked.Marked.lexer(markdown.replaceAll('{PLACEHOLDER_url}',
 
 ```ts
 // ✅ GOOD: MarkdownIssueDescription.
-const markdownAst = TextUtils.Markdown.tokenizeWithPlaceholders(markdown, description.substitutions);
+const markdownAst = TextUtilsMarkdown.tokenizeWithPlaceholders(markdown, description.substitutions);
 ```
 
 ## Verification

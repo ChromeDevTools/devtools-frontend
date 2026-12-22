@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import * as Platform from '../../../core/platform/platform.js';
-import * as TextUtils from '../../../core/text_utils/text_utils.js';
+import * as TextUtilsMarkdown from '../../../core/text_utils/markdown/markdown.js';
 import type * as Marked from '../../../third_party/marked/marked.js';
 import * as Lit from '../../lit/lit.js';
 
@@ -12,9 +12,9 @@ import {MarkdownLitRenderer} from './MarkdownView.js';
 
 const {html} = Lit;
 
-export type PlaceholderToken = TextUtils.Markdown.PlaceholderToken;
+export type PlaceholderToken = TextUtilsMarkdown.PlaceholderToken;
 export const tokenizeWithPlaceholders: (markdown: string|Marked.Marked.Token[], substitutions?: Map<string, string>) =>
-    Marked.Marked.Token[] = TextUtils.Markdown.tokenizeWithPlaceholders;
+    Marked.Marked.Token[] = TextUtilsMarkdown.tokenizeWithPlaceholders;
 
 export class MarkdownPlaceholderLitRenderer extends MarkdownLitRenderer {
   readonly #substitutions?: Map<string, string>;
@@ -30,7 +30,7 @@ export class MarkdownPlaceholderLitRenderer extends MarkdownLitRenderer {
   }
 
   override unescape(text: string): string {
-    return super.unescape(text).replace(TextUtils.Markdown.VALID_PLACEHOLDER_MATCH_PATTERN,
+    return super.unescape(text).replace(TextUtilsMarkdown.VALID_PLACEHOLDER_MATCH_PATTERN,
                                         (raw, key) => this.#resolvePlaceholder(key, raw));
   }
 

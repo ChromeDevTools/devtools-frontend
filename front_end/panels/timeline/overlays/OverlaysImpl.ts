@@ -428,6 +428,32 @@ export interface CandyStripedTimeRangeOverlayViewItem extends
   cutOffBottom: boolean;
 }
 
+export interface TimingsMarkerEntryViewItem {
+  entry: Trace.Types.Events.PageLoadEvent;
+  title: string;
+  color: string;
+  popoverName: string;
+  fieldResult: Trace.Types.Overlays.TimingsMarkerFieldResult|undefined;
+}
+
+export interface TimingsMarkerOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.TimingsMarker> {
+  type: 'TIMINGS_MARKER';
+  left: number|null;
+  markerColor: string;
+  adjustedTimestamp: Trace.Types.Timing.Micro;
+  markers: TimingsMarkerEntryViewItem[];
+}
+
+export interface BottomInfoBarOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.BottomInfoBar> {
+  type: 'BOTTOM_INFO_BAR';
+  right: string|null;
+}
+
+export type OverlayViewItem = EntrySelectedOverlayViewItem|EntryOutlineOverlayViewItem|CommentPinOverlayViewItem|
+    TimeRangeOverlayViewItem|EntryLabelOverlayViewItem|EntriesLinkOverlayViewItem|TimespanBreakdownOverlayViewItem|
+    TimestampMarkerOverlayViewItem|CandyStripedTimeRangeOverlayViewItem|TimingsMarkerOverlayViewItem|
+    BottomInfoBarOverlayViewItem;
+
 export class EventReferenceClick extends Event {
   static readonly eventName = 'eventreferenceclick';
 
@@ -466,6 +492,10 @@ export class Overlays extends EventTarget {
    * based on the new position of the timeline.
    */
   #overlaysToElements = new Map<Trace.Types.Overlays.Overlay, HTMLElement|null>();
+  #renderedOverlayItems = new Map<Trace.Types.Overlays.Overlay, OverlayViewItem>();
+  #callTreesByOverlay = new WeakMap<Trace.Types.Overlays.EntryLabel, AIAssistance.AICallTree.AICallTree|null>();
+  #entryLabelHighlightStyles = new Map<Trace.Types.Overlays.EntryLabel, {opacity: string, zIndex: string}>();
+  #labelBroughtForward: Trace.Types.Overlays.EntryLabel|null = null;
 
   #singletonOverlays = new Map<SingletonOverlay['type'], Trace.Types.Overlays.Overlay>();
 
@@ -671,6 +701,12 @@ export class Overlays extends EventTarget {
   }
 
   bringLabelForward(overlay: Trace.Types.Overlays.EntryLabel): void {
+    this.#labelBroughtForward = overlay;
+    for (const item of this.#renderedOverlayItems.values()) {
+      if (item.type === 'ENTRY_LABEL') {
+        item.bringForward = item.overlay === overlay;
+      }
+    }
     // Before bringing the element forward, remove the 'bring-forward' class from all the other elements
     for (const element of this.#overlaysToElements.values()) {
       element?.classList.remove('bring-forward');
@@ -776,6 +812,14 @@ export class Overlays extends EventTarget {
       htmlElement.remove();
     }
     this.#overlaysToElements.delete(overlay);
+    this.#renderedOverlayItems.delete(overlay);
+    this.#entryLabelHighlightStyles.delete(overlay as Trace.Types.Overlays.EntryLabel);
+    if (this.#labelBroughtForward === overlay) {
+      this.#labelBroughtForward = null;
+    }
+    if (this.#entriesLinkInProgress === overlay) {
+      this.#entriesLinkInProgress = null;
+    }
     if (overlayIsSingleton(overlay)) {
       this.#singletonOverlays.delete(overlay.type);
     }
@@ -818,6 +862,10 @@ export class Overlays extends EventTarget {
     }
     this.#pendingUpdate = false;
     this.#overlaysToElements.clear();
+    this.#renderedOverlayItems.clear();
+    this.#entryLabelHighlightStyles.clear();
+    this.#labelBroughtForward = null;
+    this.#entriesLinkInProgress = null;
     this.#singletonOverlays.clear();
 
     // Clear out dimensions from the old Flame Charts.
@@ -855,8 +903,13 @@ export class Overlays extends EventTarget {
       // overlay's component so it has the latest data.
       this.#updateOverlayBeforePositioning(overlay, element);
 
-      // Now we position the overlay on the timeline.
-      this.#positionOverlay(overlay, element);
+      const item = this.#buildOrUpdateOverlayViewItem(overlay, element);
+      if (!this.#overlaysToElements.has(overlay)) {
+        this.#renderedOverlayItems.delete(overlay);
+        continue;
+      }
+      this.#renderedOverlayItems.set(overlay, item);
+      this.#positionOverlay(element, item);
 
       // And now we give every overlay a chance to react to its new position,
       // if it needs to
@@ -931,133 +984,252 @@ export class Overlays extends EventTarget {
     }
   }
 
-  #positionOverlay(overlay: Trace.Types.Overlays.Overlay, element: HTMLElement): void {
+  #buildOrUpdateOverlayViewItem(overlay: Trace.Types.Overlays.Overlay, element?: HTMLElement|null): OverlayViewItem {
     const annotationsAreHidden = this.#annotationsHiddenSetting.get();
+    const existing = this.#renderedOverlayItems.get(overlay);
+    const context = jsLogContext(overlay);
+
     switch (overlay.type) {
       case 'ENTRY_SELECTED': {
         const isVisible = this.entryIsVisibleOnChart(overlay.entry);
-        this.#setOverlayElementVisibility(element, isVisible);
-        if (isVisible) {
-          this.#positionEntryBorderOutlineType(overlay.entry, element);
-        }
-        break;
+        const prev = existing?.type === 'ENTRY_SELECTED' ? existing : null;
+        const position =
+            isVisible ? this.#calculateEntryBorderOutlinePosition(overlay.entry) : (prev?.position ?? null);
+        return {
+          type: 'ENTRY_SELECTED',
+          overlay,
+          jslogContext: context,
+          isVisible,
+          position,
+          chartName: chartForEntry(overlay.entry),
+        };
       }
       case 'ENTRY_OUTLINE': {
-        if (this.entryIsVisibleOnChart(overlay.entry)) {
-          this.#setOverlayElementVisibility(element, true);
-          this.#positionEntryBorderOutlineType(overlay.entry, element);
-        } else {
-          this.#setOverlayElementVisibility(element, false);
-        }
-        break;
+        const isVisible = this.entryIsVisibleOnChart(overlay.entry);
+        const prev = existing?.type === 'ENTRY_OUTLINE' ? existing : null;
+        const position =
+            isVisible ? this.#calculateEntryBorderOutlinePosition(overlay.entry) : (prev?.position ?? null);
+        return {
+          type: 'ENTRY_OUTLINE',
+          overlay,
+          jslogContext: context,
+          isVisible,
+          outlineReason: overlay.outlineReason,
+          position,
+          chartName: chartForEntry(overlay.entry),
+        };
       }
 
       case 'TIME_RANGE': {
+        const prev = existing?.type === 'TIME_RANGE' ? existing : null;
         // The time range annotation can also be used to measure a selection in the timeline and is not saved if no label is added.
         // Therefore, we only care about the annotation hidden setting if the time range has a label.
-        if (overlay.label.length) {
-          this.#setOverlayElementVisibility(element, !annotationsAreHidden);
+        const isVisible = overlay.label.length > 0 ? !annotationsAreHidden : true;
+        const {left, width} = this.#calculateTimeRangePosition(overlay, prev);
+        return {
+          type: 'TIME_RANGE',
+          overlay,
+          jslogContext: context,
+          isVisible,
+          label: overlay.label,
+          duration: overlay.showDuration ? overlay.bounds.range : null,
+          canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
+          left,
+          width,
+          overlapClasses: [],
+        };
+      }
+      case 'ENTRY_LABEL': {
+        const prev = existing?.type === 'ENTRY_LABEL' ? existing : null;
+        const entryVisible = this.entryIsVisibleOnChart(overlay.entry);
+        const isVisible = entryVisible && !annotationsAreHidden;
+        let callTree = this.#callTreesByOverlay.get(overlay);
+        if (callTree === undefined) {
+          const parsedTrace = this.#queries.parsedTrace();
+          callTree = parsedTrace ? AIAssistance.AICallTree.AICallTree.fromEvent(overlay.entry, parsedTrace) : null;
+          this.#callTreesByOverlay.set(overlay, callTree);
         }
-        this.#positionTimeRangeOverlay(overlay, element);
+        let top = prev?.top ?? null;
+        let left = prev?.left ?? null;
+        let width = prev?.width ?? null;
+        let entryHighlight = prev?.entryHighlight ?? null;
+        if (entryVisible) {
+          const component = element ? this.#entryLabelOverlayWidget(element) : null;
+          const positioned = this.#calculateEntryLabelPosition(overlay, component?.inputFieldHeight() ?? 25);
+          if (positioned) {
+            top = positioned.top;
+            left = positioned.left;
+            width = positioned.width;
+            entryHighlight = positioned.entryHighlight;
+          }
+        }
+        const highlightStyle = this.#entryLabelHighlightStyles.get(overlay);
+        return {
+          type: 'ENTRY_LABEL',
+          overlay,
+          jslogContext: context,
+          isVisible,
+          label: overlay.label,
+          shouldDrawBelowEntry: Trace.Types.Events.isLegacyTimelineFrame(overlay.entry),
+          callTree,
+          entryHighlight,
+          top,
+          left,
+          width,
+          opacity: highlightStyle?.opacity ?? null,
+          zIndex: highlightStyle?.zIndex ?? null,
+          bringForward: this.#labelBroughtForward === overlay,
+        };
+      }
+      case 'ENTRIES_LINK': {
+        return this.#buildOrUpdateEntriesLinkViewItem(overlay, existing?.type === 'ENTRIES_LINK' ? existing : null,
+                                                      annotationsAreHidden, context);
+      }
+      case 'TIMESPAN_BREAKDOWN': {
+        return this.#buildOrUpdateTimespanBreakdownViewItem(
+            overlay, existing?.type === 'TIMESPAN_BREAKDOWN' ? existing : null, context);
+      }
+
+      case 'TIMESTAMP_MARKER': {
+        const prev = existing?.type === 'TIMESTAMP_MARKER' ? existing : null;
+        const {visibleWindow} = this.#dimensions.trace;
+        const isVisible =
+            Boolean(visibleWindow && Trace.Helpers.Timing.timestampIsInBounds(visibleWindow, overlay.timestamp));
+        const left = isVisible ? this.#calculateTimingOverlayLeft(overlay) : (prev?.left ?? null);
+        return {
+          type: 'TIMESTAMP_MARKER',
+          overlay,
+          jslogContext: context,
+          isVisible,
+          left,
+        };
+      }
+
+      case 'CANDY_STRIPED_TIME_RANGE': {
+        return this.#buildOrUpdateCandyStripedTimeRangeViewItem(
+            overlay, existing?.type === 'CANDY_STRIPED_TIME_RANGE' ? existing : null, context);
+      }
+      case 'TIMINGS_MARKER': {
+        const prev = existing?.type === 'TIMINGS_MARKER' ? existing : null;
+        const {visibleWindow} = this.#dimensions.trace;
+        const isVisible = Boolean(visibleWindow && this.#entryIsHorizontallyVisibleOnChart(overlay.entries[0]));
+        const left = isVisible ? this.#calculateTimingOverlayLeft(overlay) : (prev?.left ?? null);
+        const {color} = Trace.Styles.markerDetailsForEvent(overlay.entries[0]);
+        const markers: TimingsMarkerEntryViewItem[] = overlay.entries.map(entry => {
+          const details = Trace.Styles.markerDetailsForEvent(entry);
+          let popoverName = details.title;
+          if (Trace.Types.Events.isSoftNavigationStart(entry)) {
+            popoverName = 'Soft Nav';
+          } else if (Trace.Types.Events.isSoftFirstContentfulPaint(entry)) {
+            popoverName = 'Soft FCP';
+          } else if (Trace.Types.Events.isSoftLargestContentfulPaintCandidate(entry)) {
+            popoverName = 'Soft LCP';
+          }
+          return {
+            entry,
+            title: details.title,
+            color: details.color,
+            popoverName,
+            fieldResult: overlay.entryToFieldResult.get(entry),
+          };
+        });
+        return {
+          type: 'TIMINGS_MARKER',
+          overlay,
+          jslogContext: context,
+          isVisible,
+          left,
+          markerColor: color,
+          adjustedTimestamp: overlay.adjustedTimestamp,
+          markers,
+        };
+      }
+      case 'BOTTOM_INFO_BAR': {
+        const prev = existing?.type === 'BOTTOM_INFO_BAR' ? existing : null;
+        const visiblePixels = this.#calculateVisiblePixelsOfBanner();
+        const isVisible = visiblePixels !== null && visiblePixels > 0;
+        const right =
+            isVisible ? (this.#charts.mainChart.verticalScrollBarVisible() ? '11px' : '0') : (prev?.right ?? null);
+        return {
+          type: 'BOTTOM_INFO_BAR',
+          overlay,
+          jslogContext: context,
+          isVisible,
+          right,
+        };
+      }
+      case 'COMMENT_PIN': {
+        const isVisible = this.entryIsVisibleOnChart(overlay.entry);
+        const prev = existing?.type === 'COMMENT_PIN' ? existing : null;
+        const position =
+            isVisible ? this.#calculateEntryBorderOutlinePosition(overlay.entry) : (prev?.position ?? null);
+        return {
+          type: 'COMMENT_PIN',
+          overlay,
+          jslogContext: context,
+          isVisible,
+          position,
+          chartName: chartForEntry(overlay.entry),
+        };
+      }
+      default:
+        Platform.TypeScriptUtilities.assertNever(overlay, `Unknown overlay: ${JSON.stringify(overlay)}`);
+    }
+  }
+
+  #positionOverlay(element: HTMLElement, item: OverlayViewItem): void {
+    if (item.isVisible !== null) {
+      this.#setOverlayElementVisibility(element, item.isVisible);
+    }
+    switch (item.type) {
+      case 'ENTRY_SELECTED':
+      case 'ENTRY_OUTLINE':
+      case 'COMMENT_PIN': {
+        if (item.isVisible) {
+          this.#positionEntryBorderOutlineType(item.overlay.entry, element);
+        }
+        break;
+      }
+      case 'TIME_RANGE': {
+        this.#positionTimeRangeOverlay(item.overlay, element);
         break;
       }
       case 'ENTRY_LABEL': {
-        const entryVisible = this.entryIsVisibleOnChart(overlay.entry);
-        this.#setOverlayElementVisibility(element, entryVisible && !annotationsAreHidden);
-        if (entryVisible) {
-          this.#positionEntryLabelOverlay(overlay, element);
+        if (item.isVisible) {
+          this.#positionEntryLabelOverlay(item.overlay, element);
         }
         break;
       }
       case 'ENTRIES_LINK': {
-        // The exact entries that are linked to could be collapsed in a flame
-        // chart, so we figure out the best visible entry pairs to draw
-        // between.
-        const entriesToConnect = this.#calculateFromAndToForEntriesLink(overlay);
-        const isVisible = entriesToConnect !== null && !annotationsAreHidden;
-        this.#setOverlayElementVisibility(element, isVisible);
-
-        if (isVisible) {
-          this.#positionEntriesLinkOverlay(overlay, element, entriesToConnect);
+        const entries = this.#calculateFromAndToForEntriesLink(item.overlay);
+        if (item.isVisible && entries) {
+          this.#positionEntriesLinkOverlay(item.overlay, element, entries);
         }
         break;
       }
       case 'TIMESPAN_BREAKDOWN': {
-        this.#positionTimespanBreakdownOverlay(overlay, element);
-        // TODO: Have the timespan squeeze instead.
-        if (overlay.entry) {
-          const {visibleWindow} = this.#dimensions.trace;
-          const isVisible = Boolean(
-              visibleWindow && this.#entryIsVerticallyVisibleOnChart(overlay.entry) &&
-                  Trace.Helpers.Timing.boundsIncludeTimeRange({
-                    bounds: visibleWindow,
-                    timeRange: overlay.sections[0].bounds,
-                  }),
-          );
-          this.#setOverlayElementVisibility(element, isVisible);
-        }
+        this.#positionTimespanBreakdownOverlay(item.overlay, element);
         break;
       }
-
-      case 'TIMESTAMP_MARKER': {
-        const {visibleWindow} = this.#dimensions.trace;
-        // Only update the position if the timestamp of this marker is within
-        // the visible bounds.
-        const isVisible =
-            Boolean(visibleWindow && Trace.Helpers.Timing.timestampIsInBounds(visibleWindow, overlay.timestamp));
-        this.#setOverlayElementVisibility(element, isVisible);
-        if (isVisible) {
-          this.#positionTimingOverlay(overlay, element);
-        }
-        break;
-      }
-
-      case 'CANDY_STRIPED_TIME_RANGE': {
-        const {visibleWindow} = this.#dimensions.trace;
-        // If the bounds of this overlay are not within the visible bounds, we
-        // can skip updating its position and just hide it.
-
-        const isVisible = Boolean(
-            visibleWindow && this.#entryIsVerticallyVisibleOnChart(overlay.entry) &&
-            Trace.Helpers.Timing.boundsIncludeTimeRange({
-              bounds: visibleWindow,
-              timeRange: overlay.bounds,
-            }));
-        this.#setOverlayElementVisibility(element, isVisible);
-        if (isVisible) {
-          this.#positionCandyStripedTimeRange(overlay, element);
-        }
-        break;
-      }
-
+      case 'TIMESTAMP_MARKER':
       case 'TIMINGS_MARKER': {
-        const {visibleWindow} = this.#dimensions.trace;
-        // All the entries have the same ts, so can use the first.
-        const isVisible = Boolean(visibleWindow && this.#entryIsHorizontallyVisibleOnChart(overlay.entries[0]));
-        this.#setOverlayElementVisibility(element, isVisible);
-        if (isVisible) {
-          this.#positionTimingOverlay(overlay, element);
+        if (item.isVisible) {
+          this.#positionTimingOverlay(item.overlay, element);
         }
         break;
       }
-
+      case 'CANDY_STRIPED_TIME_RANGE': {
+        if (item.isVisible) {
+          this.#positionCandyStripedTimeRange(item.overlay, element);
+        }
+        break;
+      }
       case 'BOTTOM_INFO_BAR': {
-        this.#positionInfoBarBanner(overlay, element);
+        this.#positionInfoBarBanner(item.overlay, element);
         break;
       }
-
-      case 'COMMENT_PIN': {
-        const isVisible = this.entryIsVisibleOnChart(overlay.entry);
-        this.#setOverlayElementVisibility(element, isVisible);
-        if (isVisible) {
-          this.#positionEntryBorderOutlineType(overlay.entry, element);
-        }
-        break;
-      }
-
-      default: {
-        Platform.TypeScriptUtilities.assertNever(overlay, `Unknown overlay: ${JSON.stringify(overlay)}`);
-      }
+      default:
+        Platform.TypeScriptUtilities.assertNever(item, `Unknown item: ${JSON.stringify(item)}`);
     }
   }
 
@@ -1838,25 +2010,33 @@ export class Overlays extends EventTarget {
   // Dimms all label annotations except the one that is hovered over in the timeline or sidebar.
   // The highlighter annotation is brought forward.
   highlightOverlay(overlay: Trace.Types.Overlays.EntryLabel): void {
-    const allLabelOverlays = this.overlaysOfType('ENTRY_LABEL');
+    const allLabelOverlays = this.overlaysOfType<Trace.Types.Overlays.EntryLabel>('ENTRY_LABEL');
     for (const otherOverlay of allLabelOverlays) {
       const element = this.elementForOverlay(otherOverlay);
       const component = element ? this.#entryLabelOverlayWidget(element) : null;
       if (element && !component?.isLabelEditable) {
-        if (otherOverlay === overlay) {
-          element.style.opacity = '1';
-          element.style.zIndex = '3';
-        } else {
-          element.style.opacity = '0.5';
-          element.style.zIndex = '2';
+        const style = otherOverlay === overlay ? {opacity: '1', zIndex: '3'} : {opacity: '0.5', zIndex: '2'};
+        this.#entryLabelHighlightStyles.set(otherOverlay, style);
+        const item = this.#renderedOverlayItems.get(otherOverlay);
+        if (item && item.type === 'ENTRY_LABEL') {
+          item.opacity = style.opacity;
+          item.zIndex = style.zIndex;
         }
+        element.style.opacity = style.opacity;
+        element.style.zIndex = style.zIndex;
       }
     }
   }
 
   undimAllEntryLabels(): void {
-    const allLabelOverlays = this.overlaysOfType('ENTRY_LABEL');
+    this.#entryLabelHighlightStyles.clear();
+    const allLabelOverlays = this.overlaysOfType<Trace.Types.Overlays.EntryLabel>('ENTRY_LABEL');
     for (const otherOverlay of allLabelOverlays) {
+      const item = this.#renderedOverlayItems.get(otherOverlay);
+      if (item && item.type === 'ENTRY_LABEL') {
+        item.opacity = null;
+        item.zIndex = null;
+      }
       const element = this.elementForOverlay(otherOverlay);
       if (element) {
         element.style.opacity = '1';

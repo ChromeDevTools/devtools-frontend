@@ -245,7 +245,7 @@ describe('ConsoleViewMessage', () => {
       assert.isFalse(section.objectTree.readOnly);
     });
 
-    function createDOMNodeMessage() {
+    function createDOMNodeMessage(level: Protocol.Log.LogEntryLevel = Protocol.Log.LogEntryLevel.Info) {
       const target = createTarget();
       const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
       const domModel = target.model(SDK.DOMModel.DOMModel);
@@ -284,7 +284,7 @@ describe('ConsoleViewMessage', () => {
       const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
           runtimeModel,
           Common.Console.FrontendMessageSource.ConsoleAPI,
-          Protocol.Log.LogEntryLevel.Info,
+          level,
           '',
           {parameters: [remoteObject]},
       );
@@ -431,10 +431,42 @@ describe('ConsoleViewMessage', () => {
       await UI.Widget.Widget.allUpdatesComplete;
 
       assert.notExists(messageElement.querySelector('.elements-tree-outline'));
-      const section = messageElement.querySelector('.console-view-object-properties-section');
+      const section = messageElement.querySelector<HTMLElement>('.console-view-object-properties-section');
       assert.exists(section);
       // The object is rendered in place of the DOM tree, inside the node parameter.
-      assert.isTrue(section.closest('.console-node-param')?.classList.contains('object-value-node'));
+      const nodeParam = section.closest<HTMLElement>('.console-node-param');
+      assert.isTrue(nodeParam?.classList.contains('object-value-node'));
+      // ConsoleNodeParam must not inject duplicate per-node <style> elements into Light DOM.
+      assert.isNull(nodeParam?.querySelector('style'));
+      // Verify scoped consoleViewStyles from the parent reach the fallback object section inside ConsoleNodeParam.
+      renderElementIntoDOM(messageElement, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
+      assert.strictEqual(getComputedStyle(section).display, 'inline-block');
+    });
+
+    it('uses error text color on ConsoleNodeParam fallback section inside console.error', async () => {
+      const {message, pushObjectAsNodeToFrontend} = createDOMNodeMessage(Protocol.Log.LogEntryLevel.Error);
+      pushObjectAsNodeToFrontend.resolves(null);
+      const messageElement = message.toMessageElement();
+      await pushObjectAsNodeToFrontend.firstCall.returnValue;
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'console-message-wrapper console-error-level';
+      wrapper.style.setProperty('--override-error-text-color', 'rgb(180, 10, 20)');
+      wrapper.style.setProperty('--sys-color-token-variable', 'rgb(10, 90, 200)');
+      const objectValueStyleEl = document.createElement('style');
+      objectValueStyleEl.textContent =
+          '@scope to (devtools-widget > *) { .object-value-node { color: var(--sys-color-token-variable); } }';
+      wrapper.append(objectValueStyleEl, messageElement);
+      renderElementIntoDOM(wrapper, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
+
+      const nodeParam = messageElement.querySelector<HTMLElement>('.console-node-param');
+      const section = messageElement.querySelector<HTMLElement>('.console-view-object-properties-section');
+      assert.exists(nodeParam);
+      assert.exists(section);
+      assert.isNull(nodeParam.querySelector('style'));
+      assert.strictEqual(getComputedStyle(nodeParam).color, 'rgb(10, 90, 200)');
+      assert.strictEqual(getComputedStyle(section).color, 'rgb(180, 10, 20)');
     });
 
     it('holds stack trace preview listeners only while the message is visible', () => {
@@ -4520,14 +4552,85 @@ describe('ConsoleViewMessage', () => {
          const hostWidgetEl =
              contentElement.querySelector<UI.Widget.WidgetElement<UI.Widget.Widget>>('devtools-widget');
          assert.exists(hostWidgetEl);
-         const dataGridWidgetEl =
-             hostWidgetEl.shadowRoot?.querySelector<UI.Widget.WidgetElement<DataGrid.DataGrid.DataGridWidget>>(
-                 'devtools-widget');
-         const dataGridWidget = dataGridWidgetEl?.getWidget();
+         const dataGridWidgetEl = hostWidgetEl.shadowRoot?.querySelector<HTMLElement>('.widget');
+         assert.exists(dataGridWidgetEl);
+         const dataGridWidget = UI.Widget.Widget.get(dataGridWidgetEl) as DataGrid.DataGrid.DataGridWidget;
          assert.exists(dataGridWidget);
          assert.isFalse(dataGridWidget.defaultFocused);
          assert.isNull(dataGridWidget.getDefaultFocusedElement());
+
+         // Verify scoped consoleViewStyles and objectValueStyles reach DataGrid cells.
+         renderElementIntoDOM(contentElement, {includeCommonStyles: true});
+         const nowrapSpan = hostWidgetEl.shadowRoot?.querySelector<HTMLElement>('.console-message-nowrap-below');
+         assert.exists(nowrapSpan);
+         const stringSpan = nowrapSpan.querySelector<HTMLElement>('.object-value-string');
+         assert.exists(stringSpan);
+         assert.strictEqual(getComputedStyle(stringSpan).unicodeBidi, 'isolate');
+         assert.strictEqual(getComputedStyle(stringSpan).whiteSpace, 'nowrap');
        });
+
+    it('keeps getter accessor multiline string results nowrap inside table cells', async () => {
+      const target = createTarget();
+      const model = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(model);
+      const tableRemoteObj = model.createRemoteObject({
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        subtype: Protocol.Runtime.RemoteObjectSubtype.Array,
+        objectId: 'table-accessor-id' as Protocol.Runtime.RemoteObjectId,
+        description: 'Array(1)',
+        preview: {
+          type: Protocol.Runtime.ObjectPreviewType.Object,
+          subtype: Protocol.Runtime.ObjectPreviewSubtype.Array,
+          description: 'Array(1)',
+          overflow: false,
+          properties: [{
+            name: '0',
+            type: Protocol.Runtime.PropertyPreviewType.Object,
+            value: 'Object',
+            valuePreview: {
+              type: Protocol.Runtime.ObjectPreviewType.Object,
+              overflow: false,
+              properties: [{name: 'bio', type: Protocol.Runtime.PropertyPreviewType.Accessor}],
+            },
+          }],
+        },
+      });
+      sinon.stub(tableRemoteObj, 'callFunction').resolves({
+        object: SDK.RemoteObject.RemoteObject.fromLocalObject('line1\nline2'),
+        wasThrown: false,
+      });
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          model,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          'table',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Table,
+            parameters: [tableRemoteObj],
+          },
+      );
+      const tableView = new Console.ConsoleViewMessage.ConsoleTableMessageView(
+          rawMessage,
+          sinon.createStubInstance(Components.Linkifier.Linkifier),
+          sinon.createStubInstance(Logs.RequestResolver.RequestResolver),
+          sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver),
+          () => {},
+      );
+
+      const contentElement = tableView.contentElement();
+      renderElementIntoDOM(contentElement, {includeCommonStyles: true});
+      const hostWidgetEl = contentElement.querySelector<HTMLElement>('devtools-widget');
+      assert.exists(hostWidgetEl?.shadowRoot);
+      const invokeButton = hostWidgetEl.shadowRoot.querySelector<HTMLElement>('.object-value-calculate-value-button');
+      assert.exists(invokeButton);
+      invokeButton.click();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      const stringSpan = hostWidgetEl.shadowRoot.querySelector<HTMLElement>('.object-value-string');
+      assert.exists(stringSpan);
+      assert.strictEqual(getComputedStyle(stringSpan).whiteSpace, 'nowrap');
+    });
 
     it('sorts sparse numeric columns as strings rather than treating missing cells as zero', () => {
       const tableView = createTableMessageView([

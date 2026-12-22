@@ -350,4 +350,36 @@ describe('view', () => {
     await doubleRaf();
     await assertScreenshot('console/console_prompt_incomplete.png');
   });
+
+  it('applies scoped objectValueStyles to eager preview values', async () => {
+    const promptContainer = document.createElement('div');
+    const target = document.createElement('devtools-widget');
+    target.classList.add('widget');
+    promptContainer.appendChild(target);
+    renderElementIntoDOM(promptContainer, {includeCommonStyles: true, width: 400, height: 120});
+
+    const preview = document.createDocumentFragment();
+    const span = document.createElement('span');
+    span.className = 'object-value-number';
+    span.textContent = '42';
+    preview.appendChild(span);
+
+    const editorState = CodeMirror.EditorState.create({
+      doc: '40 + 2',
+      extensions: [TextEditor.Config.baseConfiguration('40 + 2')],
+    });
+    Console.ConsolePrompt.DEFAULT_VIEW(
+        {editorState, eagerEvalEnabled: true, preview, isIncomplete: false, onBelowEditorClick: () => {}},
+        {},
+        target,
+    );
+    await doubleRaf();
+
+    const previewContainer = target.querySelector<HTMLElement>('.console-eager-inner-preview');
+    const valueSpan = target.querySelector<HTMLElement>('.object-value-number');
+    assert.exists(previewContainer);
+    assert.exists(valueSpan);
+    // Verify objectValue.css applies --sys-color-token-number rather than inheriting preview text color.
+    assert.notStrictEqual(getComputedStyle(valueSpan).color, getComputedStyle(previewContainer).color);
+  });
 });

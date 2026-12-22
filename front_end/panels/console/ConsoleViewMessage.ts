@@ -1216,9 +1216,10 @@ const TABLE_HOST_VIEW = (input: TableHostViewInput, _output: undefined, shadowTa
   render(html`
     <style>${consoleViewStyles}</style>
     <style>${objectValueStyles}</style>
-    <devtools-widget
+    <div
+      class="vbox flex-auto"
       ${widget(DataGrid.DataGrid.DataGridWidget, {dataGrid: input.dataGrid, defaultFocused: false})}
-      ${widgetRef(DataGrid.DataGrid.DataGridWidget, ensureWidgetCreated)}></devtools-widget>`,
+      ${widgetRef(DataGrid.DataGrid.DataGridWidget, ensureWidgetCreated)}></div>`,
     shadowTarget);
   // clang-format on
 };
@@ -1982,7 +1983,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
       filterChanged,
       includeNullOrUndefinedValues,
     }): TemplateResult => {
-      return html`<style>@scope to (devtools-widget > *) { ${consoleViewStyles} }</style>${
+      return html`<style>${consoleViewStyles}</style>${
           renderTitleSpan('', false, filterChanged, includeNullOrUndefinedValues)}<span
           class="object-state-note info-note" title=${noteTitle}></span>`;
     };
@@ -2089,7 +2090,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
 
   private formatParameterAsNode(remoteObject: SDK.RemoteObject.RemoteObject, extraClasses = ''): LitTemplate {
     // clang-format off
-    return html`<devtools-widget class=${`console-node-param ${extraClasses}`}
+    return html`<span class=${`console-node-param ${extraClasses}`}
       ${widget(ConsoleNodeParam, {
         remoteObject,
         visible: this.isVisibleInternal,
@@ -2097,7 +2098,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
         onDimensionChange: this.#onNodeParamResized,
         onNodeResolved: this.#onNodeParamResolved,
       })}
-      ${widgetRef(ConsoleNodeParam, ensureWidgetCreated)}></devtools-widget>`;
+      ${widgetRef(ConsoleNodeParam, ensureWidgetCreated)}></span>`;
     // clang-format on
   }
 
@@ -2146,7 +2147,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   private formatAsAccessorProperty(object: SDK.RemoteObject.RemoteObject|null, propertyPath: string[],
                                    onUpdate?: () => void): LitTemplate {
     // clang-format off
-    return html`<devtools-widget
+    return html`<span
       ${widget(ConsoleAccessorParam, {
         object,
         propertyPath,
@@ -2157,7 +2158,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
         if (onUpdate) {
           widget.performUpdate();
         }
-      })}></devtools-widget>`;
+      })}></span>`;
     // clang-format on
   }
 

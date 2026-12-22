@@ -953,4 +953,24 @@ Caused by: Error: Root cause inside eval in third-party
       ]);
     });
   });
+
+  it('lays out error cause stack wrappers as a flex column inside a devtools-widget boundary', async () => {
+    const cause = stubSymbolizedError('Error: cause error', [
+      {name: 'bar', url: 'http://example.com/b.js', line: 1, column: 1},
+    ]);
+    const error = stubSymbolizedError('Error: main error',
+                                      [{name: 'foo', url: 'http://example.com/a.js', line: 0, column: 0}], cause);
+
+    const host = document.createElement('devtools-widget');
+    const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget(host);
+    widget.ignoreListManager = universe.ignoreListManager;
+    widget.error = error;
+    renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
+    await widget.updateComplete;
+    const causeWrapper = widget.contentElement.querySelector<HTMLElement>('.console-message-stack-trace-wrapper');
+    assert.exists(causeWrapper);
+    assert.strictEqual(getComputedStyle(causeWrapper).display, 'flex');
+    assert.strictEqual(getComputedStyle(causeWrapper).flexDirection, 'column');
+    assert.notInclude(causeWrapper.innerText, '\n\n');
+  });
 });

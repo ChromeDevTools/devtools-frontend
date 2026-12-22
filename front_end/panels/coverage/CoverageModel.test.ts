@@ -9,7 +9,7 @@ import sinon from 'sinon';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as TextUtils from '../../core/text_utils/text_utils.js';
-import type * as Protocol from '../../generated/protocol.js';
+import * as Protocol from '../../generated/protocol.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
@@ -387,6 +387,164 @@ describe('CoverageModel', () => {
            assert.isNull(coverageModel.getCoverageForUrl(EVAL_SCRIPT_URL));
            assert.isEmpty(coverageModel.entries());
          });
+
+      it('buffers JS and CSS coverage during suspension and drains backlogs on resume', async () => {
+        const clock = sinon.useFakeTimers();
+        try {
+          const connection = new MockCDPConnection();
+          const STYLESHEET_ID = '2' as Protocol.DOM.StyleSheetId;
+          const HIGHLIGHT_CSS_URL =
+              urlString`http://127.0.0.1:8000/devtools/coverage/resources/highlight-in-source.css`;
+          let takeCssCalls = 0;
+          let takeJsCalls = 0;
+          let resolveSecondCssDelta!: (value: {coverage: Protocol.CSS.RuleUsage[], timestamp: number}) => void;
+          let notifySecondCssDeltaStarted!: () => void;
+          const secondCssDeltaStarted = new Promise<void>(resolve => {
+            notifySecondCssDeltaStarted = resolve;
+          });
+
+          connection.setSuccessHandler('Debugger.enable', () => ({
+                                                            debuggerId: '1' as Protocol.Runtime.UniqueDebuggerId,
+                                                          }));
+          connection.setSuccessHandler('CSS.startRuleUsageTracking', () => ({}));
+          connection.setSuccessHandler('CSS.stopRuleUsageTracking', () => ({ruleUsage: []}));
+          connection.setSuccessHandler('CSS.takeCoverageDelta', () => {
+            takeCssCalls++;
+            if (takeCssCalls === 2) {
+              notifySecondCssDeltaStarted();
+              return new Promise<{coverage: Protocol.CSS.RuleUsage[], timestamp: number}>(resolve => {
+                resolveSecondCssDelta = resolve;
+              });
+            }
+            return {coverage: [], timestamp: takeCssCalls};
+          });
+          connection.setSuccessHandler('Profiler.startPreciseCoverage', () => ({timestamp: 1}));
+          connection.setSuccessHandler('Profiler.stopPreciseCoverage', () => ({}));
+          connection.setSuccessHandler('Profiler.takePreciseCoverage', () => ({
+                                                                         result: [],
+                                                                         timestamp: ++takeJsCalls,
+                                                                       }));
+
+          const target = universe.createTarget({connection});
+          coverageModel = target.model(Coverage.CoverageModel.CoverageModel);
+          assert.exists(coverageModel);
+
+          const updatedEvents: Coverage.CoverageModel.CoverageInfo[][] = [];
+          coverageModel.addEventListener(Coverage.CoverageModel.Events.CoverageUpdated, event => {
+            updatedEvents.push(event.data);
+          });
+
+          const header: Protocol.CSS.CSSStyleSheetHeader = {
+            styleSheetId: STYLESHEET_ID,
+            frameId: 'frame' as Protocol.Page.FrameId,
+            sourceURL: HIGHLIGHT_CSS_URL,
+            origin: Protocol.CSS.StyleSheetOrigin.Regular,
+            title: '',
+            disabled: false,
+            isInline: false,
+            isMutable: false,
+            isConstructed: false,
+            loadingFailed: false,
+            startLine: 0,
+            startColumn: 0,
+            length: 209,
+            endLine: 23,
+            endColumn: 1,
+          };
+          connection.dispatchEvent('CSS.styleSheetAdded', {header}, target.sessionId);
+
+          assert.isTrue(await coverageModel.start(true));
+          await coverageModel.startPolling();
+
+          connection.dispatchEvent('Debugger.scriptParsed', {
+            scriptId: SCRIPT_ID,
+            url: COVERAGE_SCRIPT_URL,
+            startLine: 0,
+            startColumn: 0,
+            endLine: 27,
+            endColumn: 0,
+            executionContextId: EXECUTION_CONTEXT_ID,
+            hash: '',
+            buildId: '',
+            sourceMapURL: undefined,
+            hasSourceURL: false,
+            isModule: false,
+            length: 568,
+          },
+                                   target.sessionId);
+
+          // Trigger the second poll and suspend while CSS.takeCoverageDelta is still in flight.
+          const tickPromise = clock.tickAsync(200);
+          await secondCssDeltaStarted;
+          const preSuspendPromise = coverageModel.preSuspendModel();
+          resolveSecondCssDelta({
+            coverage: [{styleSheetId: STYLESHEET_ID, startOffset: 0, endOffset: 67, used: true}],
+            timestamp: 2,
+          });
+          await Promise.all([preSuspendPromise, tickPromise]);
+          await coverageModel.suspendModel();
+
+          // Idempotent while suspending/suspended, and starting while suspended is rejected.
+          await coverageModel.preSuspendModel();
+          let startError: Error|null = null;
+          try {
+            await coverageModel.start(true);
+          } catch (error) {
+            startError = error as Error;
+          }
+          assert.instanceOf(startError, Error);
+          assert.match(startError.message, /Cannot start CoverageModel while it is not active/);
+
+          // Incoming JS delta updates while suspended are buffered, not processed immediately.
+          connection.dispatchEvent('Profiler.preciseCoverageDeltaUpdate', {
+            timestamp: 3,
+            occasion: 'suspension',
+            result: [{
+              scriptId: SCRIPT_ID,
+              url: COVERAGE_SCRIPT_URL,
+              functions: [
+                {functionName: '', ranges: [{startOffset: 0, endOffset: 568, count: 1}], isBlockCoverage: true},
+                {functionName: 'unused', ranges: [{startOffset: 360, endOffset: 568, count: 0}], isBlockCoverage: true},
+              ],
+            }],
+          },
+                                   target.sessionId);
+          await Promise.resolve();
+
+          assert.strictEqual(coverageModel.getCoverageForUrl(HIGHLIGHT_CSS_URL)?.usedSize(), 0);
+          assert.isNull(coverageModel.getCoverageForUrl(COVERAGE_SCRIPT_URL));
+          assert.isEmpty(updatedEvents);
+
+          // Resuming restarts polling and drains both CSS and JS backlogs.
+          await coverageModel.resumeModel();
+          await coverageModel.postResumeModel();
+
+          assert.isNotEmpty(updatedEvents);
+          const cssInfo = coverageModel.getCoverageForUrl(HIGHLIGHT_CSS_URL);
+          assert.exists(cssInfo);
+          assert.strictEqual(cssInfo.usedSize(), 67);
+          assert.strictEqual(cssInfo.unusedSize(), 142);
+          assert.strictEqual(cssInfo.size(), 209);
+
+          const jsInfo = coverageModel.getCoverageForUrl(COVERAGE_SCRIPT_URL);
+          assert.exists(jsInfo);
+          assert.strictEqual(jsInfo.usedSize(), 360);
+          assert.strictEqual(jsInfo.unusedSize(), 208);
+          assert.strictEqual(jsInfo.size(), 568);
+
+          await coverageModel.stop();
+
+          // Suspending/resuming when stopped must not fail or restart polling.
+          const takeCssCountAfterStop = takeCssCalls;
+          await coverageModel.preSuspendModel();
+          await coverageModel.suspendModel();
+          await coverageModel.resumeModel();
+          await coverageModel.postResumeModel();
+          assert.strictEqual(takeCssCalls, takeCssCountAfterStop);
+        } finally {
+          clock.restore();
+        }
+      });
     });
   });
 });

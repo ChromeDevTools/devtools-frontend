@@ -138,10 +138,10 @@ export class DropTargetElement extends HTMLElement {
     super();
     const shadowRoot = createShadowRootWithCoreStyles(this, {cssFile: dropTargetStyles});
     shadowRoot.createChild('slot');
-    this.#dropTarget = new DropTarget(this, this.#transferTypes, this.#message,
-                                      dataTransfer => this.dispatchEvent(new CustomEvent<DataTransfer>(
-                                          'droptargetdrop', {detail: dataTransfer, bubbles: true, composed: true})),
-                                      shadowRoot);
+    this.#dropTarget = new DropTarget(
+        this, this.#transferTypes, this.#message,
+        dataTransfer => this.dispatchEvent(new CustomEvent<DataTransfer>('droptargetdrop', {detail: dataTransfer})),
+        shadowRoot);
   }
 
   get transferTypes(): readonly DropTargetType[] {

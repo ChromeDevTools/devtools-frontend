@@ -106,6 +106,8 @@ export interface ViewInput {
   onImageLoad: (event: Event) => void;
   onImageError: (event: Event) => void;
   onContextMenu: (event: Event) => void;
+  canDrop: boolean;
+  onDrop: (dataTransfer: DataTransfer) => void;
 }
 
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
@@ -114,42 +116,48 @@ export type View = (input: ViewInput, output: undefined, target: HTMLElement) =>
 export const DEFAULT_VIEW: View = (input, _output, target) => {
   render(html`
     <style>${imageViewStyles}</style>
-    <div class="image">
-      ${input.imageSrc ? html`
-        <img
-          class="resource-image-view"
-          src=${input.imageSrc}
-          alt=${i18nString(UIStrings.imageFromS, {PH1: input.url})}
-          @load=${input.onImageLoad}
-          @error=${input.onImageError}
-          @contextmenu=${{handleEvent: input.onContextMenu, capture: true}}
-        >` : html`
-        <img
-          class="resource-image-view"
-          alt=${i18nString(UIStrings.imageFromS, {PH1: input.url})}
-          hidden
-        >`}
-      <devtools-link
-        class="resource-image-unavailable ${
-          // Do not offer an external link for privileged URLs (e.g. from an imported HAR).
-          input.isUnavailable && !Common.ParsedURL.isPrivilegedScheme(input.url) ? '' : 'hidden'}"
-        href=${input.url}
-      >
-        <devtools-icon name="open-externally"></devtools-icon>
-        ${i18nString(UIStrings.thisImageIsTooBig)}
-      </devtools-link>
-    </div>
-    ${input.showToolbar ? html`
-      <devtools-toolbar>
-        <div class="toolbar-text">${input.size}</div>
-        <div class="toolbar-divider"></div>
-        <div class="toolbar-text">${input.dimensions}</div>
-        <div class="toolbar-divider"></div>
-        <div class="toolbar-text">${input.aspectRatio}</div>
-        <div class="toolbar-divider"></div>
-        <div class="toolbar-text">${input.mimeType}</div>
-      </devtools-toolbar>
-    ` : nothing}
+    <devtools-drop-target
+        .transferTypes=${[UI.DropTarget.Type.ImageFile, UI.DropTarget.Type.URI]}
+        message=${i18nString(UIStrings.dropImageFileHere)}
+        ?disabled=${!input.canDrop}
+        @droptargetdrop=${(e: CustomEvent<DataTransfer>) => input.onDrop(e.detail)}>
+      <div class="image">
+        ${input.imageSrc ? html`
+          <img
+            class="resource-image-view"
+            src=${input.imageSrc}
+            alt=${i18nString(UIStrings.imageFromS, {PH1: input.url})}
+            @load=${input.onImageLoad}
+            @error=${input.onImageError}
+            @contextmenu=${{handleEvent: input.onContextMenu, capture: true}}
+          >` : html`
+          <img
+            class="resource-image-view"
+            alt=${i18nString(UIStrings.imageFromS, {PH1: input.url})}
+            hidden
+          >`}
+        <devtools-link
+          class="resource-image-unavailable ${
+            // Do not offer an external link for privileged URLs (e.g. from an imported HAR).
+            input.isUnavailable && !Common.ParsedURL.isPrivilegedScheme(input.url) ? '' : 'hidden'}"
+          href=${input.url}
+        >
+          <devtools-icon name="open-externally"></devtools-icon>
+          ${i18nString(UIStrings.thisImageIsTooBig)}
+        </devtools-link>
+      </div>
+      ${input.showToolbar ? html`
+        <devtools-toolbar>
+          <div class="toolbar-text">${input.size}</div>
+          <div class="toolbar-divider"></div>
+          <div class="toolbar-text">${input.dimensions}</div>
+          <div class="toolbar-divider"></div>
+          <div class="toolbar-text">${input.aspectRatio}</div>
+          <div class="toolbar-divider"></div>
+          <div class="toolbar-text">${input.mimeType}</div>
+        </devtools-toolbar>
+      ` : nothing}
+    </devtools-drop-target>
   `, target, {
     container: {
       classes: ['image-view'],
@@ -203,10 +211,6 @@ export class ImageView extends ImageViewBase {
     this.#parsedURL = new Common.ParsedURL.ParsedURL(this.#url);
     this.#contentProvider = contentProvider;
     this.#uiSourceCode = contentProvider instanceof Workspace.UISourceCode.UISourceCode ? contentProvider : null;
-    if (this.#uiSourceCode) {
-      new UI.DropTarget.DropTarget(this.element, [UI.DropTarget.Type.ImageFile, UI.DropTarget.Type.URI],
-                                   i18nString(UIStrings.dropImageFileHere), this.#handleDrop.bind(this));
-    }
     this.#mimeType = mimeType;
     this.performUpdate();
   }
@@ -237,6 +241,8 @@ export class ImageView extends ImageViewBase {
           onImageLoad: this.#onImageLoad,
           onImageError: this.#onImageError,
           onContextMenu: this.#contextMenu.bind(this),
+          canDrop: Boolean(this.#uiSourceCode),
+          onDrop: this.#handleDrop.bind(this),
         },
         undefined,
         this.contentElement,

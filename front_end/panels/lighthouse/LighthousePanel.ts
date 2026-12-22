@@ -106,6 +106,7 @@ export interface ViewInput {
   onShowSettingsPaneChanged: (show: boolean) => void;
   onBeforePrint: () => void;
   onAfterPrint: () => void;
+  onDrop: (dataTransfer: DataTransfer) => void;
 }
 
 export interface ViewOutput {
@@ -129,63 +130,68 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
   // clang-format off
   render(html`
     <style>${lighthousePanelStyles}</style>
-    <div class="lighthouse-toolbar-container" role="toolbar" jslog=${VisualLogging.toolbar()}>
-      <devtools-toolbar role="presentation">
-        <devtools-button .title=${i18nString(UIStrings.performAnAudit)}
-            .accessibleLabel=${i18nString(UIStrings.performAnAudit)} .iconName=${'plus'}
-            .variant=${Buttons.Button.Variant.TOOLBAR} .disabled=${showStartView}
-            .jslogContext=${'add'} @click=${input.onNewReport}></devtools-button>
-        <div class="toolbar-divider"></div>
-        ${renderReportSelector(input.reports)}
-        <devtools-button .title=${i18nString(UIStrings.clearAll)}
-            .accessibleLabel=${i18nString(UIStrings.clearAll)} .iconName=${'clear'}
-            .variant=${Buttons.Button.Variant.TOOLBAR} .disabled=${input.reports.items.length === 0}
-            .jslogContext=${'clear-all'} @click=${input.onClearAll}></devtools-button>
-      </devtools-toolbar>
-      <devtools-toolbar role="presentation" ?hidden=${!showStartView}>
-        <div class="toolbar-divider"></div>
-        <devtools-button .title=${i18nString(UIStrings.lighthouseSettings)}
-            .accessibleLabel=${i18nString(UIStrings.lighthouseSettings)} .iconName=${'gear'}
-            .toggledIconName=${'gear-filled'} .toggleType=${Buttons.Button.ToggleType.PRIMARY}
-            .toggleOnClick=${false} .toggled=${input.showSettingsPane} .variant=${Buttons.Button.Variant.ICON_TOGGLE}
-            jslog=${VisualLogging.toggle('lighthouse-show-settings-toolbar').track({click: true})}
-            @click=${() => input.onShowSettingsPaneChanged(!input.showSettingsPane)}></devtools-button>
-      </devtools-toolbar>
-    </div>
-    <div class="hbox lighthouse-settings-pane" ?hidden=${!showStartView || !input.showSettingsPane}>
-      ${renderSettingsToolbar(input.settingsCheckboxes, input.settingsDropdowns)}
-    </div>
-    <div class="lighthouse-results-container vbox" @keydown=${onResultsKeyDown}>
-      ${!showStartView && input.report ? html`<devtools-widget
-        ${widget(LighthouseReportRenderer, {
-          report: input.report,
-          artifacts: input.artifacts,
-          beforePrint: input.onBeforePrint,
-          afterPrint: input.onAfterPrint,
-        })}
-        ${widgetRef(LighthouseReportRenderer, renderer => {
-          output.focusReportUrl = () => {
-            void renderer.updateComplete.then(() => {
-              if (renderer.isShowing() && renderer.element.isConnected) {
-                renderer.focusReportUrl();
-              }
-            });
-          };
-        })}
-      ></devtools-widget>` : nothing}
-    </div>
-    ${showStartView ? html`<div class="vbox flex-auto">
-      <devtools-widget
-        autofocus
-        ${widget(StartView, {
-          mode: input.mode,
-          startButtonEnabled: input.startButtonEnabled,
-          unauditableExplanation: input.unauditableExplanation,
-          warningText: input.warningText,
-          onStart: input.onStart,
-        })}
-      ></devtools-widget>
-    </div>` : nothing}
+    <devtools-drop-target
+        .transferTypes=${[UI.DropTarget.Type.File]}
+        message=${i18nString(UIStrings.dropLighthouseJsonHere)}
+        @droptargetdrop=${(e: CustomEvent<DataTransfer>) => input.onDrop(e.detail)}>
+      <div class="lighthouse-toolbar-container" role="toolbar" jslog=${VisualLogging.toolbar()}>
+        <devtools-toolbar role="presentation">
+          <devtools-button .title=${i18nString(UIStrings.performAnAudit)}
+              .accessibleLabel=${i18nString(UIStrings.performAnAudit)} .iconName=${'plus'}
+              .variant=${Buttons.Button.Variant.TOOLBAR} .disabled=${showStartView}
+              .jslogContext=${'add'} @click=${input.onNewReport}></devtools-button>
+          <div class="toolbar-divider"></div>
+          ${renderReportSelector(input.reports)}
+          <devtools-button .title=${i18nString(UIStrings.clearAll)}
+              .accessibleLabel=${i18nString(UIStrings.clearAll)} .iconName=${'clear'}
+              .variant=${Buttons.Button.Variant.TOOLBAR} .disabled=${input.reports.items.length === 0}
+              .jslogContext=${'clear-all'} @click=${input.onClearAll}></devtools-button>
+        </devtools-toolbar>
+        <devtools-toolbar role="presentation" ?hidden=${!showStartView}>
+          <div class="toolbar-divider"></div>
+          <devtools-button .title=${i18nString(UIStrings.lighthouseSettings)}
+              .accessibleLabel=${i18nString(UIStrings.lighthouseSettings)} .iconName=${'gear'}
+              .toggledIconName=${'gear-filled'} .toggleType=${Buttons.Button.ToggleType.PRIMARY}
+              .toggleOnClick=${false} .toggled=${input.showSettingsPane} .variant=${Buttons.Button.Variant.ICON_TOGGLE}
+              jslog=${VisualLogging.toggle('lighthouse-show-settings-toolbar').track({click: true})}
+              @click=${() => input.onShowSettingsPaneChanged(!input.showSettingsPane)}></devtools-button>
+        </devtools-toolbar>
+      </div>
+      <div class="hbox lighthouse-settings-pane" ?hidden=${!showStartView || !input.showSettingsPane}>
+        ${renderSettingsToolbar(input.settingsCheckboxes, input.settingsDropdowns)}
+      </div>
+      <div class="lighthouse-results-container vbox" @keydown=${onResultsKeyDown}>
+        ${!showStartView && input.report ? html`<devtools-widget
+          ${widget(LighthouseReportRenderer, {
+            report: input.report,
+            artifacts: input.artifacts,
+            beforePrint: input.onBeforePrint,
+            afterPrint: input.onAfterPrint,
+          })}
+          ${widgetRef(LighthouseReportRenderer, renderer => {
+            output.focusReportUrl = () => {
+              void renderer.updateComplete.then(() => {
+                if (renderer.isShowing() && renderer.element.isConnected) {
+                  renderer.focusReportUrl();
+                }
+              });
+            };
+          })}
+        ></devtools-widget>` : nothing}
+      </div>
+      ${showStartView ? html`<div class="vbox flex-auto">
+        <devtools-widget
+          autofocus
+          ${widget(StartView, {
+            mode: input.mode,
+            startButtonEnabled: input.startButtonEnabled,
+            unauditableExplanation: input.unauditableExplanation,
+            warningText: input.warningText,
+            onStart: input.onStart,
+          })}
+        ></devtools-widget>
+      </div>` : nothing}
+    </devtools-drop-target>
   `, target, {container: {classes: input.inProgress ? ['in-progress'] : []}});
   // clang-format on
 };
@@ -218,9 +224,6 @@ export class LighthousePanel extends UI.Panel.Panel {
     this.reportSelector = new ReportSelector(() => this.renderStartView());
     this.#showSettingsPaneSetting = Common.Settings.Settings.instance().createSetting(
         'lighthouse-show-settings-toolbar', false, Common.Settings.SettingStorageType.SYNCED);
-
-    new UI.DropTarget.DropTarget(this.contentElement, [UI.DropTarget.Type.File],
-                                 i18nString(UIStrings.dropLighthouseJsonHere), this.handleDrop.bind(this));
 
     this.controller.addEventListener(Events.AuditProgressChanged, this.refreshStatusUI.bind(this));
     this.#targetManager.addModelListener(SDK.ResourceTreeModel.ResourceTreeModel,
@@ -341,6 +344,7 @@ export class LighthousePanel extends UI.Panel.Panel {
       onShowSettingsPaneChanged: this.#onShowSettingsPaneChanged,
       onBeforePrint: this.#onBeforePrint,
       onAfterPrint: this.#onAfterPrint,
+      onDrop: this.#onDrop,
     };
     const output: ViewOutput = {};
     this.#view(input, output, this.contentElement);
@@ -373,6 +377,10 @@ export class LighthousePanel extends UI.Panel.Panel {
 
   #onShowSettingsPaneChanged = (show: boolean): void => {
     this.#showSettingsPaneSetting.set(show);
+  };
+
+  #onDrop = (dataTransfer: DataTransfer): void => {
+    this.handleDrop(dataTransfer);
   };
 
   async handleTimespanStart(): Promise<void> {

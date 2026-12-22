@@ -203,6 +203,7 @@ export interface ViewInput {
   onDebuggerSplitChange: (event: CustomEvent<string>) => void;
   onTerminateExecution: () => void;
   onLongResume: () => void;
+  onDrop: (dataTransfer: DataTransfer) => void;
 }
 
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
@@ -211,67 +212,72 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
   // clang-format off
   render(html`
     <style>${sourcesPanelStyles}</style>
-    <devtools-split-view
-        class="widget split-widget ${input.isVertical ? '' : 'sources-split-view-vertical'}"
-        direction=${input.isVertical ? 'column' : 'row'}
-        sidebar-position="second"
-        name="sources-panel-split-view-state"
-        sidebar-initial-size="225"
-        show=${!input.isTraceApp && input.isDebuggerSidebarOpen ? 'both' : 'main'}
-        @change=${input.onDebuggerSplitChange}>
+    <devtools-drop-target
+        .transferTypes=${[UI.DropTarget.Type.Folder]}
+        message=${i18nString(UIStrings.dropWorkspaceFolderHere)}
+        @droptargetdrop=${(e: CustomEvent<DataTransfer>) => input.onDrop(e.detail)}>
       <devtools-split-view
-          slot="main"
-          direction="column"
-          sidebar-position="first"
-          name="sources-panel-navigator-split-view-state"
+          class="widget split-widget ${input.isVertical ? '' : 'sources-split-view-vertical'}"
+          direction=${input.isVertical ? 'column' : 'row'}
+          sidebar-position="second"
+          name="sources-panel-split-view-state"
           sidebar-initial-size="225"
-          show=${input.isNavigatorSidebarOpen ? 'both' : 'main'}
-          @change=${input.onNavigatorSplitChange}>
-        <devtools-widget
-            slot="sidebar"
-            class="navigator-tabbed-pane-container"
-            ${widget(UI.Widget.WrapperWidget, {
-              widget: input.isNavigatorSidebarOpen ? input.navigatorTabbedPane : null,
-            })}>
-        </devtools-widget>
-        <devtools-widget
-            slot="main"
-            ${widget(UI.Widget.WrapperWidget, {widget: input.sourcesView})}>
-        </devtools-widget>
-      </devtools-split-view>
-      ${!input.isTraceApp && input.sidebarPaneStackWidget ? (input.isVertical ? html`
-        <div
-            slot="sidebar"
-            class="vbox flex-auto"
-            ${widget(UI.Widget.VBox, {
-              minimumSize: new Geometry.Size(minToolbarWidth, 25),
-            })}>
-          ${renderDebugPaneContent(input)}
-        </div>
-      ` : html`
+          show=${!input.isTraceApp && input.isDebuggerSidebarOpen ? 'both' : 'main'}
+          @change=${input.onDebuggerSplitChange}>
         <devtools-split-view
-            slot="sidebar"
+            slot="main"
             direction="column"
-            sidebar-position="second"
-            name="sources-panel-debugger-sidebar-split-view-state"
-            sidebar-initial-size="0.5">
-          <div
+            sidebar-position="first"
+            name="sources-panel-navigator-split-view-state"
+            sidebar-initial-size="225"
+            show=${input.isNavigatorSidebarOpen ? 'both' : 'main'}
+            @change=${input.onNavigatorSplitChange}>
+          <devtools-widget
+              slot="sidebar"
+              class="navigator-tabbed-pane-container"
+              ${widget(UI.Widget.WrapperWidget, {
+                widget: input.isNavigatorSidebarOpen ? input.navigatorTabbedPane : null,
+              })}>
+          </devtools-widget>
+          <devtools-widget
               slot="main"
+              ${widget(UI.Widget.WrapperWidget, {widget: input.sourcesView})}>
+          </devtools-widget>
+        </devtools-split-view>
+        ${!input.isTraceApp && input.sidebarPaneStackWidget ? (input.isVertical ? html`
+          <div
+              slot="sidebar"
               class="vbox flex-auto"
               ${widget(UI.Widget.VBox, {
                 minimumSize: new Geometry.Size(minToolbarWidth, 25),
               })}>
             ${renderDebugPaneContent(input)}
           </div>
-          ${input.debuggerSidebarTabbedPane ? html`
-            <devtools-widget
-                slot="sidebar"
-                ${widget(UI.Widget.WrapperWidget, {widget: input.debuggerSidebarTabbedPane})}>
-            </devtools-widget>
-          ` : nothing}
-        </devtools-split-view>
-      `) : nothing}
-    </devtools-split-view>
+        ` : html`
+          <devtools-split-view
+              slot="sidebar"
+              direction="column"
+              sidebar-position="second"
+              name="sources-panel-debugger-sidebar-split-view-state"
+              sidebar-initial-size="0.5">
+            <div
+                slot="main"
+                class="vbox flex-auto"
+                ${widget(UI.Widget.VBox, {
+                  minimumSize: new Geometry.Size(minToolbarWidth, 25),
+                })}>
+              ${renderDebugPaneContent(input)}
+            </div>
+            ${input.debuggerSidebarTabbedPane ? html`
+              <devtools-widget
+                  slot="sidebar"
+                  ${widget(UI.Widget.WrapperWidget, {widget: input.debuggerSidebarTabbedPane})}>
+              </devtools-widget>
+            ` : nothing}
+          </devtools-split-view>
+        `) : nothing}
+      </devtools-split-view>
+    </devtools-drop-target>
   `, target);
   // clang-format on
 };
@@ -355,9 +361,6 @@ export class SourcesPanel extends UI.Panel.Panel implements
   constructor(view: View = DEFAULT_VIEW) {
     super('sources');
     this.#view = view;
-
-    new UI.DropTarget.DropTarget(this.element, [UI.DropTarget.Type.Folder],
-                                 i18nString(UIStrings.dropWorkspaceFolderHere), this.#handleDrop.bind(this));
 
     this.workspace = Workspace.Workspace.WorkspaceImpl.instance();
     this.#togglePauseAction = UI.ActionRegistry.ActionRegistry.instance().getAction('debugger.toggle-pause');
@@ -482,6 +485,7 @@ export class SourcesPanel extends UI.Panel.Panel implements
           },
           onTerminateExecution: this.#terminateExecution.bind(this),
           onLongResume: this.#longResume.bind(this),
+          onDrop: this.#handleDrop.bind(this),
         },
         undefined,
         this.contentElement,

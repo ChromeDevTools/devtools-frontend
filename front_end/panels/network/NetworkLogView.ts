@@ -556,6 +556,7 @@ export interface ViewInput {
   // TODO(crbug.com/414631097): Remove once NetworkLogViewColumns is migrated to UI eng vision.
   dataGridWidget: DataGrid.DataGrid.DataGridWidget<NetworkNode>;
   waterfallColumn: NetworkWaterfallColumn;
+  onDrop: (dataTransfer: DataTransfer) => void;
 }
 
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
@@ -645,57 +646,62 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
   render(html`
     <style>${networkLogViewStyles}</style>
     <style>@scope to (devtools-widget > *) { ${dataGridAiButtonStyles} }</style>
-    <devtools-split-view
-      direction="column"
-      sidebar-position="second"
-      name="network-panel-split-view-waterfall"
-      sidebar-initial-size="200"
-      show=${input.isWaterfallVisible ? 'both' : 'main'}
-      aria-hidden=${input.showRecordingHint}>
-      <div
-        slot="main"
-        ${UI.Widget.widget(UI.Widget.WrapperWidget, {widget: input.dataGridWidget})}>
-      </div>
-      <div
-        slot="sidebar"
-        ${UI.Widget.widget(UI.Widget.WrapperWidget, {
-          widget: input.isWaterfallVisible ? input.waterfallColumn : null,
-        })}>
-      </div>
-    </devtools-split-view>
-    ${input.showRecordingHint ? html`
-      <devtools-widget
-        class="network-status-pane"
-        ${UI.Widget.widget(UI.EmptyWidget.EmptyWidget, {
-          header,
-          text: description,
-          link: 'https://developer.chrome.com/docs/devtools/network/' as Platform.DevToolsPath.UrlString,
-        })}>
-        ${input.onRecordingAction ? html`
-          <devtools-button
-            .variant=${Buttons.Button.Variant.TONAL}
-            .jslogContext=${actionName}
-            @click=${input.onRecordingAction}>
-            ${buttonText}
-          </devtools-button>
-        ` : nothing}
-      </devtools-widget>
-    ` : nothing}
-    <devtools-toolbar
-      class="network-summary-bar"
-      role="status"
-      aria-hidden=${input.showRecordingHint}>
-      ${summaryItems.map((item, index) => html`
-        ${index > 0 ? html`<div class="toolbar-divider toolbar-item"></div>` : nothing}
+    <devtools-drop-target
+      .transferTypes=${[UI.DropTarget.Type.File]}
+      message=${i18nString(UIStrings.dropHarFilesHere)}
+      @droptargetdrop=${(e: CustomEvent<DataTransfer>) => input.onDrop(e.detail)}>
+      <devtools-split-view
+        direction="column"
+        sidebar-position="second"
+        name="network-panel-split-view-waterfall"
+        sidebar-initial-size="200"
+        show=${input.isWaterfallVisible ? 'both' : 'main'}
+        aria-hidden=${input.showRecordingHint}>
         <div
-          class="toolbar-text toolbar-item"
-          title=${item.title}
-          aria-label=${item.title}
-          style=${Directives.styleMap({color: item.color ? `var(${item.color})` : undefined})}>
-          ${item.text}
+          slot="main"
+          ${UI.Widget.widget(UI.Widget.WrapperWidget, {widget: input.dataGridWidget})}>
         </div>
-      `)}
-    </devtools-toolbar>
+        <div
+          slot="sidebar"
+          ${UI.Widget.widget(UI.Widget.WrapperWidget, {
+            widget: input.isWaterfallVisible ? input.waterfallColumn : null,
+          })}>
+        </div>
+      </devtools-split-view>
+      ${input.showRecordingHint ? html`
+        <devtools-widget
+          class="network-status-pane"
+          ${UI.Widget.widget(UI.EmptyWidget.EmptyWidget, {
+            header,
+            text: description,
+            link: 'https://developer.chrome.com/docs/devtools/network/' as Platform.DevToolsPath.UrlString,
+          })}>
+          ${input.onRecordingAction ? html`
+            <devtools-button
+              .variant=${Buttons.Button.Variant.TONAL}
+              .jslogContext=${actionName}
+              @click=${input.onRecordingAction}>
+              ${buttonText}
+            </devtools-button>
+          ` : nothing}
+        </devtools-widget>
+      ` : nothing}
+      <devtools-toolbar
+        class="network-summary-bar"
+        role="status"
+        aria-hidden=${input.showRecordingHint}>
+        ${summaryItems.map((item, index) => html`
+          ${index > 0 ? html`<div class="toolbar-divider toolbar-item"></div>` : nothing}
+          <div
+            class="toolbar-text toolbar-item"
+            title=${item.title}
+            aria-label=${item.title}
+            style=${Directives.styleMap({color: item.color ? `var(${item.color})` : undefined})}>
+            ${item.text}
+          </div>
+        `)}
+      </devtools-toolbar>
+    </devtools-drop-target>
   `, target, {
     container: {
       attributes: {
@@ -893,9 +899,6 @@ export class NetworkLogView extends NetworkLogViewBase implements
       this.filterBar = filterBarOrElement;
     }
 
-    new UI.DropTarget.DropTarget(this.element, [UI.DropTarget.Type.File], i18nString(UIStrings.dropHarFilesHere),
-                                 this.#handleDrop.bind(this));
-
     this.#eventDescriptors.push(Common.Settings.Settings.instance()
                                     .resolve(Settings.NetworkSettings.colorCodeResourceTypesSettingDescriptor)
                                     .addChangeListener(this.#invalidateAllItems.bind(this, false), this));
@@ -951,6 +954,7 @@ export class NetworkLogView extends NetworkLogViewBase implements
           isWaterfallVisible: this.#columns.isWaterfallVisible(),
           dataGridWidget: this.dataGrid.asWidget(),
           waterfallColumn: this.#columns.waterfall(),
+          onDrop: this.#handleDrop.bind(this),
         },
         undefined,
         this.contentElement,

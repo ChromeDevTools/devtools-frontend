@@ -863,6 +863,7 @@ export interface ViewInput extends MainToolbarViewInput, RightToolbarViewInput, 
   isFlameChartEntryAt: (offsetX: number, offsetY: number) => boolean;
   onPopulateContextMenu: (contextMenu: UI.ContextMenu.ContextMenu) => void;
   onTogglePopover: (detail: {event: Trace.Types.Events.Event, show: boolean}) => void;
+  onDrop: (dataTransfer: DataTransfer) => void;
 }
 
 export interface ViewOutput extends SettingsPaneViewOutput {}
@@ -873,12 +874,18 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
   // clang-format off
   render(html`
     <style>${timelinePanelStyles}</style>
-    <div class="timeline-toolbar-container" role="toolbar" jslog=${VisualLogging.toolbar()}>
-      ${renderMainToolbar(input)}
-      ${renderRightToolbar(input)}
-    </div>
-    ${renderSettingsPane(input, output)}
-    ${renderSplitPane(input)}`, target, {
+    <devtools-drop-target
+        .transferTypes=${[UI.DropTarget.Type.File, UI.DropTarget.Type.URI]}
+        message=${i18nString(UIStrings.dropTimelineFileOrUrlHere)}
+        ?disabled=${!input.isIdle}
+        @droptargetdrop=${(e: CustomEvent<DataTransfer>) => input.onDrop(e.detail)}>
+      <div class="timeline-toolbar-container" role="toolbar" jslog=${VisualLogging.toolbar()}>
+        ${renderMainToolbar(input)}
+        ${renderRightToolbar(input)}
+      </div>
+      ${renderSettingsPane(input, output)}
+      ${renderSplitPane(input)}
+    </devtools-drop-target>`, target, {
     container: {
       listeners: {
         contextmenu: (event: Event) => {
@@ -905,7 +912,6 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
   // clang-format on
 };
 export class TimelinePanel extends TimelinePanelBase implements Client, TimelineModeViewDelegate {
-  private readonly dropTarget: UI.DropTarget.DropTarget;
   private state: State;
   private recordingPageReload: boolean;
   private readonly toggleRecordAction: UI.ActionRegistration.Action;
@@ -1086,10 +1092,6 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     this.#isolateManager = isolateManager;
     this.#commentManager = commentManager;
     this.#traceEngineModel = traceModel || this.#instantiateNewModel();
-
-    this.dropTarget = new UI.DropTarget.DropTarget(
-        this.element, [UI.DropTarget.Type.File, UI.DropTarget.Type.URI],
-        i18nString(UIStrings.dropTimelineFileOrUrlHere), this.handleDrop.bind(this));
 
     this.state = State.IDLE;
     this.recordingPageReload = false;
@@ -1288,6 +1290,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
             contextMenu.appendItemsAtLocation('timelineMenu');
           },
           onTogglePopover: detail => this.#tryGetFlameChart()?.togglePopover(detail),
+          onDrop: this.handleDrop.bind(this),
           onClearClick: () => this.onClearButton(),
           onLoadClick: () => {
             Host.userMetrics.actionTaken(Host.UserMetrics.Action.PerfPanelTraceImported);
@@ -2580,7 +2583,6 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
     }
 
     this.#historyManager.setEnabled(this.state === State.IDLE);
-    this.dropTarget.setEnabled(this.state === State.IDLE);
     this.toggleRecordAction.setToggled(this.state === State.RECORDING);
     this.toggleRecordAction.setEnabled(this.state === State.RECORDING || this.state === State.IDLE);
     if (this.canRecord()) {

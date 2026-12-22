@@ -640,6 +640,7 @@ describe('SourcesPanel.DEFAULT_VIEW', () => {
           onDebuggerSplitChange: () => {},
           onTerminateExecution: () => {},
           onLongResume: () => {},
+          onDrop: () => {},
         },
         undefined,
         panel.contentElement,

@@ -1750,6 +1750,7 @@ describe('TimelinePanel', function() {
         isFlameChartEntryAt: () => false,
         onPopulateContextMenu: noop,
         onTogglePopover: noop,
+        onDrop: noop,
         onClearClick: noop,
         onLoadClick: noop,
         onSaveToFile: async () => {},

@@ -1207,6 +1207,7 @@ describe('LighthousePanel', () => {
         onShowSettingsPaneChanged: sinon.stub(),
         onBeforePrint: sinon.stub(),
         onAfterPrint: sinon.stub(),
+        onDrop: sinon.stub(),
         ...overrides,
       };
     }

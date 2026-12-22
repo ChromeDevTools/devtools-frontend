@@ -92,6 +92,7 @@ describe('DropTargetElement', () => {
     const dispatched = onDrop.firstCall.args[0];
     assert.instanceOf(dispatched, CustomEvent);
     assert.strictEqual(dispatched.detail, dropEvent.dataTransfer);
+    assert.isFalse(dispatched.bubbles);
   });
 
   it('ignores dragover when disabled', () => {

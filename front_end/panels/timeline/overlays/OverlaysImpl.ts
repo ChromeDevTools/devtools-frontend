@@ -1,8 +1,6 @@
 // Copyright 2024 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api */
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 
 import * as Common from '../../../core/common/common.js';
 import * as i18n from '../../../core/i18n/i18n.js';
@@ -457,7 +455,12 @@ export type OverlayViewItem = EntrySelectedOverlayViewItem|EntryOutlineOverlayVi
 export interface ViewInput {
   allOverlaysDisplayed?: boolean;
   overlays: readonly OverlayViewItem[];
-  legacyElementForItem?: (item: OverlayViewItem) => HTMLElement | null;
+  onConsentDialogVisibilityChange: (isVisible: boolean) => void;
+  onEntryLabelRemove: (overlay: Trace.Types.Overlays.EntryLabel) => void;
+  onEntryLabelChange: (overlay: Trace.Types.Overlays.EntryLabel, newLabel: string) => void;
+  onEntryLabelMouseOver: (overlay: Trace.Types.Overlays.EntryLabel) => void;
+  onEntryLabelMouseOut: () => void;
+  onEntryLabelClick: (overlay: Trace.Types.Overlays.EntryLabel) => void;
   onEntriesLinkStartCreating: (overlay: Trace.Types.Overlays.EntriesLink) => void;
   onTimeRangeLabelChange: (overlay: Trace.Types.Overlays.TimeRangeLabel, newLabel: string) => void;
   onTimeRangeRemove: (overlay: Trace.Types.Overlays.TimeRangeLabel) => void;
@@ -476,6 +479,9 @@ export interface ViewInput {
 
 export interface ViewOutput {
   elementForOverlay?: (overlay: Trace.Types.Overlays.Overlay) => HTMLElement | null;
+  enterLabelEditMode?: (overlay: Trace.Types.Overlays.EntryLabel) => void;
+  isEntryLabelEditable?: (overlay: Trace.Types.Overlays.EntryLabel) => boolean;
+  entryLabelInputFieldHeight?: (overlay: Trace.Types.Overlays.EntryLabel) => number | null;
   updateLabelPositioning?: () => void;
   showInfobar?: (infobar: Trace.Types.Overlays.BottomInfoBar['infobar'], visiblePixelsOfBanner: number|null) => void;
 }
@@ -483,6 +489,44 @@ export interface ViewOutput {
 export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
 
 const elementsByOverlay = new WeakMap<Trace.Types.Overlays.Overlay, HTMLElement>();
+const entryLabelRemoveHandlers = new WeakMap<(overlay: Trace.Types.Overlays.EntryLabel) => void,
+                                             WeakMap<Trace.Types.Overlays.EntryLabel, () => void>>();
+const entryLabelChangeHandlers = new WeakMap<(overlay: Trace.Types.Overlays.EntryLabel, newLabel: string) => void,
+                                             WeakMap<Trace.Types.Overlays.EntryLabel, (newLabel: string) => void>>();
+
+function getEntryLabelRemoveHandler(
+    handler: (overlay: Trace.Types.Overlays.EntryLabel) => void,
+    overlay: Trace.Types.Overlays.EntryLabel,
+    ): () => void {
+  let byOverlay = entryLabelRemoveHandlers.get(handler);
+  if (!byOverlay) {
+    byOverlay = new WeakMap();
+    entryLabelRemoveHandlers.set(handler, byOverlay);
+  }
+  let bound = byOverlay.get(overlay);
+  if (!bound) {
+    bound = () => handler(overlay);
+    byOverlay.set(overlay, bound);
+  }
+  return bound;
+}
+
+function getEntryLabelChangeHandler(
+    handler: (overlay: Trace.Types.Overlays.EntryLabel, newLabel: string) => void,
+    overlay: Trace.Types.Overlays.EntryLabel,
+    ): (newLabel: string) => void {
+  let byOverlay = entryLabelChangeHandlers.get(handler);
+  if (!byOverlay) {
+    byOverlay = new WeakMap();
+    entryLabelChangeHandlers.set(handler, byOverlay);
+  }
+  let bound = byOverlay.get(overlay);
+  if (!bound) {
+    bound = (newLabel: string) => handler(overlay, newLabel);
+    byOverlay.set(overlay, bound);
+  }
+  return bound;
+}
 
 function getOverlayWidget<T extends UI.Widget.Widget>(
     element: HTMLElement,
@@ -524,6 +568,45 @@ function renderOverlayItem(item: OverlayViewItem, input: ViewInput): TemplateRes
         left: item.position ? `${item.position.x}px` : undefined,
       });
       return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
+    }
+    case 'ENTRY_LABEL': {
+      const classes = Directives.classMap({
+        'overlay-item': true,
+        'overlay-type-ENTRY_LABEL': true,
+        'bring-forward': item.bringForward,
+      });
+      const styles = Directives.styleMap({
+        display,
+        top: item.top !== null ? `${item.top}px` : undefined,
+        left: item.left !== null ? `${item.left}px` : undefined,
+        width: item.width !== null ? `${item.width}px` : undefined,
+        opacity: item.opacity ?? undefined,
+        zIndex: item.zIndex ?? undefined,
+      });
+      // clang-format off
+      return html`
+        <div
+          class=${classes}
+          style=${styles}
+          jslog=${jslog}
+          @mouseover=${() => input.onEntryLabelMouseOver(item.overlay)}
+          @mouseout=${input.onEntryLabelMouseOut}
+          @click=${(event: Event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            input.onEntryLabelClick(item.overlay);
+          }}
+          ${Directives.ref(registerElement)}>${widget(Components.EntryLabelOverlay.EntryLabelOverlay, {
+            label: item.label,
+            shouldDrawBelowEntry: item.shouldDrawBelowEntry,
+            callTree: item.callTree,
+            entryHighlight: item.entryHighlight,
+            onConsentDialogVisibilityChange: input.onConsentDialogVisibilityChange,
+            onRemove: getEntryLabelRemoveHandler(input.onEntryLabelRemove, item.overlay),
+            onLabelChange: getEntryLabelChangeHandler(input.onEntryLabelChange, item.overlay),
+          })}</div>
+      `;
+      // clang-format on
     }
     case 'ENTRIES_LINK': {
       const classes = Directives.classMap({
@@ -711,18 +794,28 @@ function renderOverlayItem(item: OverlayViewItem, input: ViewInput): TemplateRes
       });
       return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
     }
-    default: {
-      const legacyEl = input.legacyElementForItem?.(item) ?? null;
-      if (legacyEl) {
-        elementsByOverlay.set(item.overlay, legacyEl);
-      }
-      return html`${legacyEl ?? nothing}`;
-    }
+    default:
+      Platform.TypeScriptUtilities.assertNever(item, `Unknown overlay item: ${JSON.stringify(item)}`);
   }
 }
 
 export const DEFAULT_VIEW: View = (input, output, target) => {
   output.elementForOverlay = overlay => elementsByOverlay.get(overlay) ?? null;
+  output.enterLabelEditMode = overlay => {
+    const element = elementsByOverlay.get(overlay);
+    const component = element ? getOverlayWidget(element, Components.EntryLabelOverlay.EntryLabelOverlay) : null;
+    component?.setLabelEditabilityAndRemoveEmptyLabel(true);
+  };
+  output.isEntryLabelEditable = overlay => {
+    const element = elementsByOverlay.get(overlay);
+    const component = element ? getOverlayWidget(element, Components.EntryLabelOverlay.EntryLabelOverlay) : null;
+    return Boolean(component?.isLabelEditable);
+  };
+  output.entryLabelInputFieldHeight = overlay => {
+    const element = elementsByOverlay.get(overlay);
+    const component = element ? getOverlayWidget(element, Components.EntryLabelOverlay.EntryLabelOverlay) : null;
+    return component?.inputFieldHeight() ?? null;
+  };
   output.updateLabelPositioning = () => {
     for (const item of input.overlays) {
       const element = elementsByOverlay.get(item.overlay);
@@ -815,7 +908,6 @@ export class Overlays extends EventTarget {
    * based on the new position of the timeline.
    */
   #overlays = new Set<Trace.Types.Overlays.Overlay>();
-  #overlaysToElements = new Map<Trace.Types.Overlays.Overlay, HTMLElement>();
   #renderedOverlayItems = new Map<Trace.Types.Overlays.Overlay, OverlayViewItem>();
   #callTreesByOverlay = new WeakMap<Trace.Types.Overlays.EntryLabel, AIAssistance.AICallTree.AICallTree|null>();
   #entryLabelHighlightStyles = new Map<Trace.Types.Overlays.EntryLabel, {opacity: string, zIndex: string}>();
@@ -933,6 +1025,19 @@ export class Overlays extends EventTarget {
   //
   // Do not change individual overlays visibility with 'setOverlayElementVisibility' since we do not
   // want to overwrite the overlays visibility state that was set before entering the reordering state.
+  readonly #onConsentDialogVisibilityChange = (isVisible: boolean): void => {
+    this.dispatchEvent(new ConsentDialogVisibilityChange(isVisible));
+  };
+
+  readonly #onEntryLabelRemove = (overlay: Trace.Types.Overlays.EntryLabel): void => {
+    this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Remove'));
+  };
+
+  readonly #onEntryLabelChange = (overlay: Trace.Types.Overlays.EntryLabel, newLabel: string): void => {
+    overlay.label = newLabel;
+    this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Update'));
+  };
+
   #render(): void {
     if (!this.#overlaysContainer) {
       return;
@@ -942,7 +1047,18 @@ export class Overlays extends EventTarget {
         {
           allOverlaysDisplayed: this.#allOverlaysDisplayed,
           overlays: [...this.#renderedOverlayItems.values()],
-          legacyElementForItem: item => this.#overlaysToElements.get(item.overlay) ?? null,
+          onConsentDialogVisibilityChange: this.#onConsentDialogVisibilityChange,
+          onEntryLabelRemove: this.#onEntryLabelRemove,
+          onEntryLabelChange: this.#onEntryLabelChange,
+          onEntryLabelMouseOver: overlay => {
+            this.highlightOverlay(overlay);
+          },
+          onEntryLabelMouseOut: () => {
+            this.undimAllEntryLabels();
+          },
+          onEntryLabelClick: overlay => {
+            this.dispatchEvent(new EntryLabelMouseClick(overlay));
+          },
           onEntriesLinkStartCreating: overlay => {
             overlay.state = Trace.Types.File.EntriesLinkState.PENDING_TO_EVENT;
             const item = this.#renderedOverlayItems.get(overlay);
@@ -1070,11 +1186,7 @@ export class Overlays extends EventTarget {
     // Entry edit state can be triggered from outside the label component by clicking on the
     // Entry that already has a label. Instead of creating a new label, set the existing entry
     // label into an editable state.
-    const element = this.#overlaysToElements.get(overlay);
-    const component = element ? this.#entryLabelOverlayWidget(element) : null;
-    if (component) {
-      component.setLabelEditabilityAndRemoveEmptyLabel(true);
-    }
+    this.#viewOutput.enterLabelEditMode?.(overlay);
   }
 
   bringLabelForward(overlay: Trace.Types.Overlays.EntryLabel): void {
@@ -1084,13 +1196,9 @@ export class Overlays extends EventTarget {
         item.bringForward = item.overlay === overlay;
       }
     }
-    // Before bringing the element forward, remove the 'bring-forward' class from all the other elements
-    for (const element of this.#overlaysToElements.values()) {
-      element?.classList.remove('bring-forward');
+    if (this.#hasRendered) {
+      this.#render();
     }
-
-    const element = this.#overlaysToElements.get(overlay);
-    element?.classList.add('bring-forward');
   }
 
   /**
@@ -1115,7 +1223,7 @@ export class Overlays extends EventTarget {
     if (!this.#overlays.has(overlay)) {
       return null;
     }
-    return this.#viewOutput.elementForOverlay?.(overlay) ?? this.#overlaysToElements.get(overlay) ?? null;
+    return this.#viewOutput.elementForOverlay?.(overlay) ?? null;
   }
 
   /**
@@ -1181,12 +1289,12 @@ export class Overlays extends EventTarget {
    * DOM associated with it.
    */
   remove(overlay: Trace.Types.Overlays.Overlay): void {
+    // The view shows infobar widgets imperatively, so they have to be detached here.
     if (overlay.type === 'BOTTOM_INFO_BAR' && overlay.infobar instanceof UI.Infobar.Infobar) {
       overlay.infobar.detach();
     }
     const wasRendered = this.#renderedOverlayItems.delete(overlay);
     this.#overlays.delete(overlay);
-    this.#overlaysToElements.delete(overlay);
     this.#entryLabelHighlightStyles.delete(overlay as Trace.Types.Overlays.EntryLabel);
     if (this.#labelBroughtForward === overlay) {
       this.#labelBroughtForward = null;
@@ -1231,7 +1339,6 @@ export class Overlays extends EventTarget {
     }
     this.#pendingUpdate = false;
     this.#overlays.clear();
-    this.#overlaysToElements.clear();
     this.#renderedOverlayItems.clear();
     this.#entryLabelHighlightStyles.clear();
     this.#labelBroughtForward = null;
@@ -1272,12 +1379,7 @@ export class Overlays extends EventTarget {
         if (!this.#overlays.has(overlay)) {
           continue;
         }
-        let element = this.#overlaysToElements.get(overlay) ?? null;
-        if (overlay.type === 'ENTRY_LABEL' && !element) {
-          element = this.#createElementForNewOverlay(overlay);
-          this.#overlaysToElements.set(overlay, element);
-        }
-        const item = this.#buildOrUpdateOverlayViewItem(overlay, element);
+        const item = this.#buildOrUpdateOverlayViewItem(overlay);
         if (!this.#overlays.has(overlay)) {
           this.#renderedOverlayItems.delete(overlay);
           continue;
@@ -1305,12 +1407,6 @@ export class Overlays extends EventTarget {
     }
     this.#viewOutput.updateLabelPositioning?.();
 
-    for (const [overlay, element] of this.#overlaysToElements) {
-      const item = this.#renderedOverlayItems.get(overlay);
-      if (item) {
-        this.#positionOverlay(element, item);
-      }
-    }
     this.dispatchEvent(new OverlaysUpdated());
   }
 
@@ -1376,8 +1472,7 @@ export class Overlays extends EventTarget {
       });
     }
   }
-
-  #buildOrUpdateOverlayViewItem(overlay: Trace.Types.Overlays.Overlay, element?: HTMLElement|null): OverlayViewItem {
+  #buildOrUpdateOverlayViewItem(overlay: Trace.Types.Overlays.Overlay): OverlayViewItem {
     const annotationsAreHidden = this.#annotationsHiddenSetting.get();
     const existing = this.#renderedOverlayItems.get(overlay);
     const context = jsLogContext(overlay);
@@ -1447,8 +1542,7 @@ export class Overlays extends EventTarget {
         let width = prev?.width ?? null;
         let entryHighlight = prev?.entryHighlight ?? null;
         if (entryVisible) {
-          const component = element ? this.#entryLabelOverlayWidget(element) : null;
-          const positioned = this.#calculateEntryLabelPosition(overlay, component?.inputFieldHeight() ?? 25);
+          const positioned = this.#calculateEntryLabelPosition(overlay);
           if (positioned) {
             top = positioned.top;
             left = positioned.left;
@@ -1567,32 +1661,6 @@ export class Overlays extends EventTarget {
       }
       default:
         Platform.TypeScriptUtilities.assertNever(overlay, `Unknown overlay: ${JSON.stringify(overlay)}`);
-    }
-  }
-
-  #positionOverlay(element: HTMLElement, item: OverlayViewItem): void {
-    if (item.isVisible !== null) {
-      this.#setOverlayElementVisibility(element, item.isVisible);
-    }
-    switch (item.type) {
-      case 'ENTRY_LABEL':
-        if (item.isVisible) {
-          this.#positionEntryLabelOverlay(item.overlay, element);
-        }
-        break;
-      case 'TIME_RANGE':
-      case 'ENTRIES_LINK':
-      case 'TIMESPAN_BREAKDOWN':
-      case 'TIMINGS_MARKER':
-      case 'BOTTOM_INFO_BAR':
-      case 'ENTRY_SELECTED':
-      case 'ENTRY_OUTLINE':
-      case 'COMMENT_PIN':
-      case 'TIMESTAMP_MARKER':
-      case 'CANDY_STRIPED_TIME_RANGE':
-        break;
-      default:
-        Platform.TypeScriptUtilities.assertNever(item, `Unknown item: ${JSON.stringify(item)}`);
     }
   }
 
@@ -1955,7 +2023,7 @@ export class Overlays extends EventTarget {
     return {left: leftEdgePixel, width: rangeWidth};
   }
 
-  #calculateEntryLabelPosition(overlay: Trace.Types.Overlays.EntryLabel, inputFieldHeight: number): {
+  #calculateEntryLabelPosition(overlay: Trace.Types.Overlays.EntryLabel): {
     top: number,
     left: number,
     width: number,
@@ -1971,6 +2039,7 @@ export class Overlays extends EventTarget {
       return null;
     }
 
+    const inputFieldHeight = this.#viewOutput.entryLabelInputFieldHeight?.(overlay) ?? 25;
     const top = y - Components.EntryLabelOverlay.EntryLabelOverlay.LABEL_CONNECTOR_HEIGHT - inputFieldHeight;
     return {
       top,
@@ -1984,21 +2053,6 @@ export class Overlays extends EventTarget {
         cutOffRight: position.cutOffRight,
       },
     };
-  }
-
-  #positionEntryLabelOverlay(overlay: Trace.Types.Overlays.EntryLabel, element: HTMLElement): void {
-    const component = this.#entryLabelOverlayWidget(element);
-    if (!component) {
-      return;
-    }
-    const positioned = this.#calculateEntryLabelPosition(overlay, component.inputFieldHeight() ?? 25);
-    if (!positioned) {
-      return;
-    }
-    element.style.top = `${positioned.top}px`;
-    element.style.left = `${positioned.left}px`;
-    element.style.width = `${positioned.width}px`;
-    component.entryHighlight = positioned.entryHighlight;
   }
 
   #buildOrUpdateCandyStripedTimeRangeViewItem(
@@ -2240,9 +2294,7 @@ export class Overlays extends EventTarget {
   highlightOverlay(overlay: Trace.Types.Overlays.EntryLabel): void {
     const allLabelOverlays = this.overlaysOfType<Trace.Types.Overlays.EntryLabel>('ENTRY_LABEL');
     for (const otherOverlay of allLabelOverlays) {
-      const element = this.elementForOverlay(otherOverlay);
-      const component = element ? this.#entryLabelOverlayWidget(element) : null;
-      if (element && !component?.isLabelEditable) {
+      if (!this.#viewOutput.isEntryLabelEditable?.(otherOverlay)) {
         const style = otherOverlay === overlay ? {opacity: '1', zIndex: '3'} : {opacity: '0.5', zIndex: '2'};
         this.#entryLabelHighlightStyles.set(otherOverlay, style);
         const item = this.#renderedOverlayItems.get(otherOverlay);
@@ -2250,9 +2302,10 @@ export class Overlays extends EventTarget {
           item.opacity = style.opacity;
           item.zIndex = style.zIndex;
         }
-        element.style.opacity = style.opacity;
-        element.style.zIndex = style.zIndex;
       }
+    }
+    if (this.#hasRendered) {
+      this.#render();
     }
   }
 
@@ -2265,63 +2318,9 @@ export class Overlays extends EventTarget {
         item.opacity = null;
         item.zIndex = null;
       }
-      const element = this.elementForOverlay(otherOverlay);
-      if (element) {
-        element.style.opacity = '1';
-        element.style.zIndex = '2';
-      }
     }
-  }
-
-  #createElementForNewOverlay(overlay: Trace.Types.Overlays.Overlay): HTMLElement {
-    const overlayElement = document.createElement('div');
-    overlayElement.classList.add('overlay-item', `overlay-type-${overlay.type}`);
-
-    const jslogContext = jsLogContext(overlay);
-    if (jslogContext) {
-      overlayElement.setAttribute('jslog', `${VisualLogging.item(jslogContext)}`);
-    }
-
-    switch (overlay.type) {
-      case 'ENTRY_LABEL': {
-        const shouldDrawLabelBelowEntry = Trace.Types.Events.isLegacyTimelineFrame(overlay.entry);
-        // Generate the AI Call Tree for the AI Auto-Annotation feature.
-        const parsedTrace = this.#queries.parsedTrace();
-        const callTree = parsedTrace ? AIAssistance.AICallTree.AICallTree.fromEvent(overlay.entry, parsedTrace) : null;
-
-        // clang-format off
-        render(html`${widget(Components.EntryLabelOverlay.EntryLabelOverlay, {
-          label: overlay.label,
-          shouldDrawBelowEntry: shouldDrawLabelBelowEntry,
-          callTree,
-          onConsentDialogVisibilityChange: (isVisible: boolean) => {
-            this.dispatchEvent(new ConsentDialogVisibilityChange(isVisible));
-          },
-          onRemove: () => {
-            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Remove'));
-          },
-          onLabelChange: (newLabel: string) => {
-            overlay.label = newLabel;
-            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Update'));
-          },
-        })}`, overlayElement);
-        // clang-format on
-        overlayElement.addEventListener('mouseover', () => {
-          this.highlightOverlay(overlay);
-        });
-        overlayElement.addEventListener('mouseout', () => {
-          this.undimAllEntryLabels();
-        });
-        overlayElement.addEventListener('click', event => {
-          event.preventDefault();
-          event.stopPropagation();
-          this.dispatchEvent(new EntryLabelMouseClick(overlay));
-        });
-        return overlayElement;
-      }
-      default: {
-        return overlayElement;
-      }
+    if (this.#hasRendered) {
+      this.#render();
     }
   }
 
@@ -2345,17 +2344,6 @@ export class Overlays extends EventTarget {
     this.#charts.mainChart.updateMouseOffset(this.#lastMouseOffsetX, this.#lastMouseOffsetY);
     this.#charts.mainChart.hideHighlight();
   }
-  /**
-   * Returns the `EntryLabelOverlay` widget rendered into an `ENTRY_LABEL`
-   * overlay's element, or `null` if it has not been created yet. The widget is
-   * created when the element is first connected to the DOM.
-   */
-  #entryLabelOverlayWidget(element: HTMLElement): Components.EntryLabelOverlay.EntryLabelOverlay|null {
-    const widgetElement = element.querySelector('devtools-widget');
-    const widget = widgetElement ? UI.Widget.Widget.get(widgetElement) : undefined;
-    return widget instanceof Components.EntryLabelOverlay.EntryLabelOverlay ? widget : null;
-  }
-
   /**
    * @returns true if the entry is visible on chart, which means that both
    * horizontally and vertically it is at least partially in view.
@@ -2611,15 +2599,6 @@ export class Overlays extends EventTarget {
     }
 
     return this.#dimensions.charts.network.heightPixels + NETWORK_RESIZE_ELEM_HEIGHT_PX;
-  }
-
-  /**
-   * Hides or shows an element. We used to use visibility rather than display,
-   * but a child of an element with visibility: hidden may still be visible if
-   * its own `display` property is set.
-   */
-  #setOverlayElementVisibility(element: HTMLElement, isVisible: boolean): void {
-    element.style.display = isVisible ? 'block' : 'none';
   }
 }
 

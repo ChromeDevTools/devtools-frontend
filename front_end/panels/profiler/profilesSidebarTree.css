@@ -168,8 +168,9 @@ li.wait .spinner::before {
 
 li.wait.small .spinner::before {
   --dimension: var(--sys-size-7);
-  --clip-size: 9px;
   --override-spinner-size: var(--sys-size-2);
+  /* Half the spinner diameter plus one border thickness for the clipped arc. */
+  --clip-size: calc(var(--dimension) / 2 + var(--override-spinner-size));
 
   margin: var(--sys-size-1);
 }

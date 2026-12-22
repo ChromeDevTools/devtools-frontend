@@ -658,6 +658,38 @@ describe('ProfilesPanel', () => {
        }
      });
 
+  it('computes the small waiting spinner clip-path from size tokens', async () => {
+    const panel = new ProfilesPanel('heap-profiler', RECORD_ACTION_ID);
+    const first = createHeapSnapshotProfile('Snapshot');
+    const second = createHeapSnapshotProfile('Snapshot');
+    panel.addProfileHeader(first);
+    panel.addProfileHeader(second);
+    second.updateStatus('Loading\u2026', true);
+    panel.showProfile(second);
+    renderElementIntoDOM(panel, {includeCommonStyles: true});
+    try {
+      await panel.updateComplete;
+      const tree = panel.element.querySelector('devtools-tree');
+      assert.instanceOf(tree, UI.TreeOutline.TreeViewElement);
+      tree.flushPendingUpdatesForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const selectedItem = tree.getInternalTreeOutlineForTest().selectedTreeElement?.listItemElement;
+      assert.exists(selectedItem);
+      assert.isTrue(selectedItem.classList.contains('small'));
+      assert.isTrue(selectedItem.classList.contains('wait'));
+      const spinner = selectedItem.querySelector('.spinner');
+      assert.exists(spinner);
+
+      const beforeStyle = window.getComputedStyle(spinner, '::before');
+      assert.strictEqual(beforeStyle.width, '14px');
+      assert.strictEqual(beforeStyle.borderTopWidth, '2px');
+      assert.strictEqual(beforeStyle.clipPath, 'inset(0px calc(100% - 9px) calc(100% - 9px) 0px)');
+    } finally {
+      panel.detach();
+    }
+  });
+
   describe('view', () => {
     const {DEFAULT_VIEW} = Profiler.ProfilesPanel;
 

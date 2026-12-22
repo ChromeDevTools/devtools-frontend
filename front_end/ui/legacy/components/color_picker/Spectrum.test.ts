@@ -209,6 +209,17 @@ describe('ColorPicker aka Spectrum', () => {
       assert.isTrue(spectrum.contentElement.classList.contains('palette-panel-showing'));
       await assertScreenshot('color_picker/spectrum_palette_panel.png');
     });
+
+    it('renders sRGB overlay for display-p3 color', async () => {
+      const spectrum = new ColorPicker.Spectrum.Spectrum();
+      spectrum.color = Common.Color.parse('color(display-p3 0.9 0.2 0.2)') as Common.Color.Color;
+      renderElementIntoDOM(spectrum, {includeCommonStyles: true});
+      await doubleRaf();
+      await finishAnimations(spectrum.element);
+      const srgbOverlay = spectrum.contentElement.querySelector('devtools-spectrum-srgb-overlay');
+      assert.exists(srgbOverlay);
+      await assertScreenshot('color_picker/spectrum_srgb_overlay.png');
+    });
   });
 });
 

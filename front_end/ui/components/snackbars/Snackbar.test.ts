@@ -7,6 +7,7 @@ import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import {
+  assertScreenshot,
   dispatchClickEvent,
   renderElementIntoDOM,
 } from '../../../testing/DOMHelpers.js';
@@ -141,6 +142,43 @@ describe('Snackbar', () => {
       assert.isFalse(inspectorViewRootElementStub.contains(snackbar1));
       assert.isTrue(inspectorViewRootElementStub.contains(snackbar2));
       assert.lengthOf(Snackbars.Snackbar.Snackbar.snackbarQueue, 1);
+    });
+  });
+
+  describe('screenshots', () => {
+    function renderSnackbarForScreenshot(properties: Snackbars.Snackbar.SnackbarProperties): void {
+      const snackbar = new Snackbars.Snackbar.Snackbar(properties);
+      renderElementIntoDOM(snackbar, {
+        allowMultipleChildren: true,
+        includeCommonStyles: true,
+        width: 352,
+        height: 120,
+      });
+      assert.exists(snackbar.parentElement);
+      // Contain the fixed-positioned snackbar inside the screenshot container.
+      snackbar.parentElement.style.contain = 'layout';
+    }
+
+    it('renders a closable snackbar with an action button', async () => {
+      renderSnackbarForScreenshot({
+        message: 'Code suggestions disabled',
+        closable: true,
+        actionProperties: {
+          label: 'Manage',
+          onClick: () => {},
+        },
+      });
+
+      await assertScreenshot('snackbars/closable_with_action.png');
+    });
+
+    it('renders a single-line closable snackbar', async () => {
+      renderSnackbarForScreenshot({
+        message: 'Changes saved',
+        closable: true,
+      });
+
+      await assertScreenshot('snackbars/closable_single_line.png');
     });
   });
 });

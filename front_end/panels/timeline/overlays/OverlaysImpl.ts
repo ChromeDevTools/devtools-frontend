@@ -458,15 +458,35 @@ export interface ViewInput {
   allOverlaysDisplayed?: boolean;
   overlays: readonly OverlayViewItem[];
   legacyElementForItem?: (item: OverlayViewItem) => HTMLElement | null;
+  onTimingsMarkerClick: (entry: Trace.Types.Events.PageLoadEvent) => void;
+  onTimingsMarkerMouseMove: (
+      adjustedTimestamp: Trace.Types.Timing.Micro,
+      name: string,
+      fieldResult: Trace.Types.Overlays.TimingsMarkerFieldResult|undefined,
+      mouseOffsetX: number,
+      mouseOffsetY: number,
+      ) => void;
+  onTimingsMarkerMouseOut: () => void;
 }
 
 export interface ViewOutput {
   elementForOverlay?: (overlay: Trace.Types.Overlays.Overlay) => HTMLElement | null;
+  updateLabelPositioning?: () => void;
+  showInfobar?: (infobar: Trace.Types.Overlays.BottomInfoBar['infobar'], visiblePixelsOfBanner: number|null) => void;
 }
 
 export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
 
 const elementsByOverlay = new WeakMap<Trace.Types.Overlays.Overlay, HTMLElement>();
+
+function getOverlayWidget<T extends UI.Widget.Widget>(
+    element: HTMLElement,
+    widgetClass: Platform.Constructor.Constructor<T>,
+    ): T|null {
+  const widgetElement = element.querySelector('devtools-widget');
+  const widgetInstance = widgetElement ? UI.Widget.Widget.get(widgetElement) : undefined;
+  return widgetInstance instanceof widgetClass ? widgetInstance : null;
+}
 
 function renderOverlayItem(item: OverlayViewItem, input: ViewInput): TemplateResult {
   const registerElement = (el?: Element): void => {
@@ -500,6 +520,53 @@ function renderOverlayItem(item: OverlayViewItem, input: ViewInput): TemplateRes
       });
       return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
     }
+    case 'TIMESPAN_BREAKDOWN': {
+      const classes = Directives.classMap({
+        'overlay-item': true,
+        'overlay-type-TIMESPAN_BREAKDOWN': true,
+        'positioned-by-event': item.positionedByEvent,
+      });
+      const styles = Directives.styleMap({display});
+      const widgetParams: {
+        isBelowEntry: boolean,
+        canvasRect: DOMRect|null,
+        sections: Trace.Types.Overlays.TimespanBreakdownEntryBreakdown[],
+        left?: number,
+        width?: number,
+        widths?: Components.TimespanBreakdownOverlay.SectionPosition[],
+        maxHeight?: number,
+        top?: number,
+      } = {
+        isBelowEntry: item.isBelowEntry,
+        canvasRect: item.canvasRect,
+        sections: item.sections,
+      };
+      if (item.left !== null) {
+        widgetParams.left = item.left;
+      }
+      if (item.width !== null) {
+        widgetParams.width = item.width;
+      }
+      if (item.widths !== null) {
+        widgetParams.widths = item.widths;
+      }
+      if (item.maxHeight !== null) {
+        widgetParams.maxHeight = item.maxHeight;
+      }
+      if (item.top !== null) {
+        widgetParams.top = item.top;
+      }
+      // clang-format off
+      return html`
+        <div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}>${
+          widget<
+              typeof Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay,
+              'isBelowEntry'|'canvasRect'|'sections'>(
+              Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay, widgetParams)
+        }</div>
+      `;
+      // clang-format on
+    }
     case 'TIMESTAMP_MARKER': {
       const classes = Directives.classMap({
         'overlay-item': true,
@@ -527,6 +594,58 @@ function renderOverlayItem(item: OverlayViewItem, input: ViewInput): TemplateRes
       });
       return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
     }
+    case 'TIMINGS_MARKER': {
+      const classes = Directives.classMap({
+        'overlay-item': true,
+        'overlay-type-TIMINGS_MARKER': true,
+      });
+      const styles = Directives.styleMap({
+        display,
+        left: item.left !== null ? `${item.left}px` : undefined,
+        '--marker-color': item.markerColor,
+      });
+      // clang-format off
+      return html`
+        <div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}>
+          <div class="markers">${Directives.repeat(item.markers, marker => marker.entry, marker => html`
+            <div
+              class="marker-title"
+              role="button"
+              tabindex="0"
+              style=${Directives.styleMap({backgroundColor: marker.color})}
+              @click=${() => input.onTimingsMarkerClick(marker.entry)}
+              @keydown=${(e: KeyboardEvent) => {
+                if ((e.key === 'Enter' || e.key === ' ') && !e.isComposing) {
+                  e.preventDefault();
+                  input.onTimingsMarkerClick(marker.entry);
+                }
+              }}
+              @mousemove=${(e: MouseEvent) => {
+                const markerEl = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+                const markersEl = markerEl?.parentElement;
+                const mouseOffsetX = e.offsetX + (markersEl?.offsetLeft || 0) + (markerEl?.offsetLeft || 0);
+                const mouseOffsetY = e.offsetY + (markersEl?.offsetTop || 0);
+                input.onTimingsMarkerMouseMove(
+                    item.adjustedTimestamp, marker.popoverName, marker.fieldResult, mouseOffsetX, mouseOffsetY);
+              }}
+              @mouseout=${input.onTimingsMarkerMouseOut}
+            >${marker.title}</div>
+          `)}</div>
+        </div>
+      `;
+      // clang-format on
+    }
+    case 'BOTTOM_INFO_BAR': {
+      const classes = Directives.classMap({
+        'overlay-item': true,
+        'overlay-type-BOTTOM_INFO_BAR': true,
+      });
+      const styles = Directives.styleMap({
+        display,
+        right: item.right ?? undefined,
+      });
+      return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
+    }
     default: {
       const legacyEl = input.legacyElementForItem?.(item) ?? null;
       if (legacyEl) {
@@ -539,6 +658,40 @@ function renderOverlayItem(item: OverlayViewItem, input: ViewInput): TemplateRes
 
 export const DEFAULT_VIEW: View = (input, output, target) => {
   output.elementForOverlay = overlay => elementsByOverlay.get(overlay) ?? null;
+  output.updateLabelPositioning = () => {
+    for (const item of input.overlays) {
+      const element = elementsByOverlay.get(item.overlay);
+      if (element && item.type === 'TIMESPAN_BREAKDOWN') {
+        getOverlayWidget(element, Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay)
+            ?.checkSectionLabelPositioning();
+      }
+    }
+  };
+  output.showInfobar = (infobar, visiblePixelsOfBanner) => {
+    const bottomInfoBarItem = input.overlays.find(item => item.type === 'BOTTOM_INFO_BAR');
+    if (!bottomInfoBarItem) {
+      return;
+    }
+    const element = elementsByOverlay.get(bottomInfoBarItem.overlay);
+    if (!element || !(infobar instanceof UI.Infobar.Infobar)) {
+      return;
+    }
+    if (!element.contains(infobar.element)) {
+      // This overlay is a singleton; this means it could be updated with a
+      // different info bar. So we need to clear out the existing contents
+      // before showing the infobar, just in case.
+      for (const child of Array.from(element.children)) {
+        UI.Widget.Widget.get(child)?.detach();
+      }
+      element.innerHTML = '';
+      infobar.show(element, undefined, true);
+    }
+    if (visiblePixelsOfBanner !== null && visiblePixelsOfBanner > 0) {
+      const actualBannerHeight = infobar.element.clientHeight;
+      const adjustedVisiblePixels = visiblePixelsOfBanner - DEFAULT_BANNER_HEIGHT_PX + actualBannerHeight;
+      element.style.height = `${Math.min(adjustedVisiblePixels, actualBannerHeight)}px`;
+    }
+  };
 
   render(
       html`${Directives.repeat(input.overlays, item => item.overlay, item => renderOverlayItem(item, input))}`,
@@ -720,6 +873,15 @@ export class Overlays extends EventTarget {
           allOverlaysDisplayed: this.#allOverlaysDisplayed,
           overlays: [...this.#renderedOverlayItems.values()],
           legacyElementForItem: item => this.#overlaysToElements.get(item.overlay) ?? null,
+          onTimingsMarkerClick: entry => {
+            this.#clickEvent(entry);
+          },
+          onTimingsMarkerMouseMove: (adjustedTimestamp, name, fieldResult, mouseOffsetX, mouseOffsetY) => {
+            this.#mouseMoveOverlay(adjustedTimestamp, name, fieldResult, mouseOffsetX, mouseOffsetY);
+          },
+          onTimingsMarkerMouseOut: () => {
+            this.#mouseOutOverlay();
+          },
         },
         this.#viewOutput,
         this.#overlaysContainer,
@@ -926,14 +1088,8 @@ export class Overlays extends EventTarget {
    * DOM associated with it.
    */
   remove(overlay: Trace.Types.Overlays.Overlay): void {
-    const htmlElement = this.#overlaysToElements.get(overlay);
-    if (overlay.type === 'BOTTOM_INFO_BAR') {
-      if (htmlElement) {
-        this.#detachBottomInfoBar(htmlElement);
-      }
-      if (overlay.infobar instanceof UI.Infobar.Infobar) {
-        overlay.infobar.detach();
-      }
+    if (overlay.type === 'BOTTOM_INFO_BAR' && overlay.infobar instanceof UI.Infobar.Infobar) {
+      overlay.infobar.detach();
     }
     const wasRendered = this.#renderedOverlayItems.delete(overlay);
     this.#overlays.delete(overlay);
@@ -975,14 +1131,9 @@ export class Overlays extends EventTarget {
    * scratch and remove all overlays relating to the previous trace.
    */
   reset(): void {
-    for (const [overlay, htmlElement] of this.#overlaysToElements) {
-      if (overlay.type === 'BOTTOM_INFO_BAR') {
-        if (htmlElement) {
-          this.#detachBottomInfoBar(htmlElement);
-        }
-        if (overlay.infobar instanceof UI.Infobar.Infobar) {
-          overlay.infobar.detach();
-        }
+    for (const overlay of this.#overlays) {
+      if (overlay.type === 'BOTTOM_INFO_BAR' && overlay.infobar instanceof UI.Infobar.Infobar) {
+        overlay.infobar.detach();
       }
     }
     this.#pendingUpdate = false;
@@ -1020,15 +1171,16 @@ export class Overlays extends EventTarget {
   #updateOverlays(): void {
     this.#isUpdating = true;
     const timeRangeOverlays: Trace.Types.Overlays.TimeRangeLabel[] = [];
+    let bottomInfoBarOverlay: Trace.Types.Overlays.BottomInfoBar|null = null;
+    let visiblePixelsOfBanner: number|null = null;
 
     try {
       for (const overlay of [...this.#overlays]) {
         if (!this.#overlays.has(overlay)) {
           continue;
         }
-        const isLegacyOverlay = overlay.type === 'ENTRY_LABEL' || overlay.type === 'ENTRIES_LINK' ||
-            overlay.type === 'TIME_RANGE' || overlay.type === 'TIMESPAN_BREAKDOWN' ||
-            overlay.type === 'TIMINGS_MARKER' || overlay.type === 'BOTTOM_INFO_BAR';
+        const isLegacyOverlay =
+            overlay.type === 'ENTRY_LABEL' || overlay.type === 'ENTRIES_LINK' || overlay.type === 'TIME_RANGE';
         let element = this.#overlaysToElements.get(overlay) ?? null;
         if (isLegacyOverlay && !element) {
           element = this.#createElementForNewOverlay(overlay);
@@ -1043,6 +1195,9 @@ export class Overlays extends EventTarget {
 
         if (overlay.type === 'TIME_RANGE') {
           timeRangeOverlays.push(overlay);
+        } else if (overlay.type === 'BOTTOM_INFO_BAR') {
+          bottomInfoBarOverlay = overlay;
+          visiblePixelsOfBanner = this.#calculateVisiblePixelsOfBanner();
         }
       }
     } finally {
@@ -1050,6 +1205,11 @@ export class Overlays extends EventTarget {
     }
 
     this.#render();
+
+    if (bottomInfoBarOverlay) {
+      this.#viewOutput.showInfobar?.(bottomInfoBarOverlay.infobar, visiblePixelsOfBanner);
+    }
+    this.#viewOutput.updateLabelPositioning?.();
 
     for (const [overlay, element] of this.#overlaysToElements) {
       const item = this.#renderedOverlayItems.get(overlay);
@@ -1337,16 +1497,8 @@ export class Overlays extends EventTarget {
         break;
       }
       case 'TIMESPAN_BREAKDOWN':
-        this.#positionTimespanBreakdownOverlay(item.overlay, element);
-        break;
       case 'TIMINGS_MARKER':
-        if (item.isVisible) {
-          this.#positionTimingOverlay(item.overlay, element);
-        }
-        break;
       case 'BOTTOM_INFO_BAR':
-        this.#positionInfoBarBanner(item.overlay, element);
-        break;
       case 'ENTRY_SELECTED':
       case 'ENTRY_OUTLINE':
       case 'COMMENT_PIN':
@@ -1355,12 +1507,6 @@ export class Overlays extends EventTarget {
         break;
       default:
         Platform.TypeScriptUtilities.assertNever(item, `Unknown item: ${JSON.stringify(item)}`);
-    }
-  }
-
-  #detachBottomInfoBar(element: HTMLElement): void {
-    for (const child of Array.from(element.children)) {
-      UI.Widget.Widget.get(child)?.detach();
     }
   }
 
@@ -1414,34 +1560,6 @@ export class Overlays extends EventTarget {
     }
   }
 
-  #positionInfoBarBanner(
-      overlay: Trace.Types.Overlays.BottomInfoBar,
-      element: HTMLElement,
-      ): void {
-    const visiblePixelsOfBanner = this.#calculateVisiblePixelsOfBanner();
-    if (visiblePixelsOfBanner === null || visiblePixelsOfBanner <= 0) {
-      this.#setOverlayElementVisibility(element, false);
-      return;
-    }
-
-    this.#setOverlayElementVisibility(element, true);
-
-    if (!(overlay.infobar.element instanceof HTMLElement)) {
-      return;
-    }
-    const actualBannerHeight = overlay.infobar.element.clientHeight;
-    const adjustedVisiblePixels = visiblePixelsOfBanner - DEFAULT_BANNER_HEIGHT_PX + actualBannerHeight;
-    element.style.height = `${Math.min(adjustedVisiblePixels, actualBannerHeight)}px`;
-    element.style.right = this.#charts.mainChart.verticalScrollBarVisible() ? '11px' : '0';
-  }
-
-  #positionTimingOverlay(
-      overlay: Trace.Types.Overlays.TimestampMarker|Trace.Types.Overlays.TimingsMarker, element: HTMLElement): void {
-    const left = this.#calculateTimingOverlayLeft(overlay);
-    if (left !== null) {
-      element.style.left = `${left}px`;
-    }
-  }
   #buildOrUpdateTimespanBreakdownViewItem(
       overlay: Trace.Types.Overlays.TimespanBreakdown,
       prev: TimespanBreakdownOverlayViewItem|null,
@@ -1541,36 +1659,6 @@ export class Overlays extends EventTarget {
       maxHeight,
       top,
     };
-  }
-
-  #positionTimespanBreakdownOverlay(overlay: Trace.Types.Overlays.TimespanBreakdown, element: HTMLElement): void {
-    if (overlay.sections.length === 0) {
-      return;
-    }
-    const item = this.#buildOrUpdateTimespanBreakdownViewItem(overlay, null, null);
-    element.classList.toggle('positioned-by-event', item.positionedByEvent);
-    const component = element.querySelector('devtools-widget');
-    const widgetInstance = component ?
-        UI.Widget.Widget.get(component) as Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay | undefined :
-        undefined;
-    if (!widgetInstance) {
-      return;
-    }
-    if (item.left !== null) {
-      widgetInstance.left = item.left;
-    }
-    if (item.width !== null) {
-      widgetInstance.width = item.width;
-    }
-    if (item.widths !== null) {
-      widgetInstance.widths = item.widths;
-    }
-    if (item.maxHeight !== null) {
-      widgetInstance.maxHeight = item.maxHeight;
-    }
-    if (item.top !== null) {
-      widgetInstance.top = item.top;
-    }
   }
 
   /**
@@ -2236,24 +2324,6 @@ export class Overlays extends EventTarget {
         });
         return overlayElement;
       }
-      case 'TIMESPAN_BREAKDOWN': {
-        // clang-format off
-        render(html`${widget(Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay, {
-          isBelowEntry: overlay.renderLocation === 'BELOW_EVENT',
-          canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
-          sections: overlay.sections,
-        })}`, overlayElement);
-        // clang-format on
-
-        return overlayElement;
-      }
-      case 'TIMINGS_MARKER': {
-        const {color} = Trace.Styles.markerDetailsForEvent(overlay.entries[0]);
-        const markersComponent = this.#createTimingsMarkerElement(overlay);
-        overlayElement.appendChild(markersComponent);
-        overlayElement.style.setProperty('--marker-color', color);
-        return overlayElement;
-      }
       default: {
         return overlayElement;
       }
@@ -2264,21 +2334,12 @@ export class Overlays extends EventTarget {
     this.dispatchEvent(new EventReferenceClick(event));
   }
 
-  #mouseMoveOverlay(
-      e: MouseEvent, event: Trace.Types.Events.PageLoadEvent, name: string, overlay: Trace.Types.Overlays.TimingsMarker,
-      markers: HTMLElement, marker: HTMLElement): void {
-    if (Trace.Types.Events.isSoftNavigationStart(event)) {
-      name = 'Soft Nav';
-    } else if (Trace.Types.Events.isSoftFirstContentfulPaint(event)) {
-      name = 'Soft FCP';
-    } else if (Trace.Types.Events.isSoftLargestContentfulPaintCandidate(event)) {
-      name = 'Soft LCP';
-    }
-
-    const fieldResult = overlay.entryToFieldResult.get(event);
-    const popoverContents = renderOverlayPopover(overlay.adjustedTimestamp, name, fieldResult);
-    this.#lastMouseOffsetX = e.offsetX + (markers.offsetLeft || 0) + (marker.offsetLeft || 0);
-    this.#lastMouseOffsetY = e.offsetY + markers.offsetTop || 0;
+  #mouseMoveOverlay(adjustedTimestamp: Trace.Types.Timing.Micro, name: string,
+                    fieldResult: Trace.Types.Overlays.TimingsMarkerFieldResult|undefined, mouseOffsetX: number,
+                    mouseOffsetY: number): void {
+    const popoverContents = renderOverlayPopover(adjustedTimestamp, name, fieldResult);
+    this.#lastMouseOffsetX = mouseOffsetX;
+    this.#lastMouseOffsetY = mouseOffsetY;
     this.#charts.mainChart.updateMouseOffset(this.#lastMouseOffsetX, this.#lastMouseOffsetY);
     this.#charts.mainChart.updatePopoverContents(popoverContents);
   }
@@ -2289,26 +2350,6 @@ export class Overlays extends EventTarget {
     this.#charts.mainChart.updateMouseOffset(this.#lastMouseOffsetX, this.#lastMouseOffsetY);
     this.#charts.mainChart.hideHighlight();
   }
-
-  #createTimingsMarkerElement(overlay: Trace.Types.Overlays.TimingsMarker): HTMLElement {
-    const markers = document.createElement('div');
-    markers.classList.add('markers');
-    for (const entry of overlay.entries) {
-      const {color, title} = Trace.Styles.markerDetailsForEvent(entry);
-      const marker = document.createElement('div');
-      marker.classList.add('marker-title');
-      marker.textContent = title;
-      marker.style.backgroundColor = color;
-      markers.appendChild(marker);
-
-      marker.addEventListener('click', () => this.#clickEvent(entry));
-      // Popover.
-      marker.addEventListener('mousemove', e => this.#mouseMoveOverlay(e, entry, title, overlay, markers, marker));
-      marker.addEventListener('mouseout', () => this.#mouseOutOverlay());
-    }
-    return markers;
-  }
-
   /**
    * Some overlays store data in their components that needs to be updated
    * before we position an overlay. Else, we might position an overlay based on
@@ -2339,42 +2380,16 @@ export class Overlays extends EventTarget {
         }
         break;
       }
-      case 'TIMESPAN_BREAKDOWN': {
-        const component = element.querySelector('devtools-widget');
-        if (!component) {
-          return;
-        }
-
-        const widget = UI.Widget.Widget.get(component) as Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay;
-
-        if (widget) {
-          widget.sections = overlay.sections;
-          widget.canvasRect = this.#charts.mainChart.canvasBoundingClientRect();
-        }
+      case 'TIMESPAN_BREAKDOWN':
         break;
-      }
       case 'TIMESTAMP_MARKER':
         break;
       case 'CANDY_STRIPED_TIME_RANGE':
         break;
       case 'TIMINGS_MARKER':
         break;
-      case 'BOTTOM_INFO_BAR': {
-        if (!(overlay.infobar instanceof UI.Infobar.Infobar)) {
-          return;
-        }
-        if (element.contains(overlay.infobar.element)) {
-          return;
-        }
-
-        // This overlay is a singleton; this means it could be updated with a
-        // different info bar. So we need to clear out the existing contents
-        // before showing the infobar, just in case.
-        this.#detachBottomInfoBar(element);
-        element.innerHTML = '';
-        overlay.infobar.show(element, undefined, true);
+      case 'BOTTOM_INFO_BAR':
         break;
-      }
       case 'COMMENT_PIN':
         break;
       default:
@@ -2435,17 +2450,8 @@ export class Overlays extends EventTarget {
         break;
       case 'ENTRIES_LINK':
         break;
-      case 'TIMESPAN_BREAKDOWN': {
-        const component = element.querySelector('devtools-widget');
-
-        if (!component) {
-          return;
-        }
-
-        const widget = UI.Widget.Widget.get(component) as Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay;
-        widget?.checkSectionLabelPositioning();
+      case 'TIMESPAN_BREAKDOWN':
         break;
-      }
       case 'TIMESTAMP_MARKER':
         break;
       case 'CANDY_STRIPED_TIME_RANGE':

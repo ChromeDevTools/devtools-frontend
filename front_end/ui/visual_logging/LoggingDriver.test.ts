@@ -1248,6 +1248,22 @@ describe('LoggingDriver', () => {
     sinon.assert.calledOnce(addListenerSpy.withArgs('toggle'));
   });
 
+  it('invalidates cached DOM state when document.body mutates during initial addDocument process', async () => {
+    await addLoggableElements();
+    const startPromise = VisualLoggingTesting.LoggingDriver.startLogging({processingThrottler: throttler});
+    // Mutate document.body while addDocument()'s initial await process() is suspended.
+    const addedDuringStart = document.createElement('div');
+    addedDuringStart.setAttribute('jslog', 'TreeItem; context:105');
+    addedDuringStart.style.width = '10px';
+    addedDuringStart.style.height = '10px';
+    document.getElementById('parent')!.appendChild(addedDuringStart);
+    await startPromise;
+
+    recordImpression.resetHistory();
+    await VisualLoggingTesting.LoggingDriver.process(/* forceDomScan= */ false);
+    sinon.assert.calledOnce(recordImpression);
+    assert.include(recordImpression.firstCall.firstArg.impressions.map((i: {context?: number}) => i.context), 105);
+  });
   describe('adaptive processing interval', () => {
     const FRAME = 16;
     let clock: sinon.SinonFakeTimers;
@@ -1477,5 +1493,36 @@ describe('LoggingDriver', () => {
 
     assert.isNull(VisualLoggingTesting.LoggingDriver.flushPendingNonDomLoggable(childLoggable));
     sinon.assert.notCalled(recordImpression);
+  });
+
+  describe('DOM state caching', () => {
+    it('reuses cached loggables on non-mutating passes', async () => {
+      await addLoggableElements();
+      await VisualLoggingTesting.LoggingDriver.startLogging({processingThrottler: throttler});
+      const element = document.getElementById('element') as HTMLElement;
+      const hasAttributeSpy = sinon.spy(element, 'hasAttribute');
+
+      await VisualLoggingTesting.LoggingDriver.process(/* forceDomScan= */ false);
+      sinon.assert.notCalled(hasAttributeSpy);
+    });
+
+    it('rescans when a synchronous mutation is pending before process(false)', async () => {
+      await addLoggableElements();
+      await VisualLoggingTesting.LoggingDriver.startLogging({processingThrottler: throttler});
+      recordImpression.resetHistory();
+      const element = document.getElementById('element') as HTMLElement;
+      const hasAttributeSpy = sinon.spy(element, 'hasAttribute');
+
+      const parent = document.getElementById('parent') as HTMLElement;
+      const added = document.createElement('div');
+      added.setAttribute('jslog', 'Action; context: added-action');
+      added.style.width = '100px';
+      added.style.height = '100px';
+      parent.appendChild(added);
+
+      await VisualLoggingTesting.LoggingDriver.process(/* forceDomScan= */ false);
+      sinon.assert.calledWith(hasAttributeSpy, 'jslog');
+      sinon.assert.calledOnce(recordImpression);
+    });
   });
 });

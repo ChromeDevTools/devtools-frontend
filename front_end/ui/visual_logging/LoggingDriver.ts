@@ -6,7 +6,7 @@ import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 
 import {processForDebugging, processStartLoggingForDebugging} from './Debugging.js';
-import {getDomState, visibleOverlap} from './DomState.js';
+import {type ElementWithParent, getDomState, visibleOverlap} from './DomState.js';
 import type {Loggable} from './Loggable.js';
 import {getLoggingConfig} from './LoggingConfig.js';
 import {logChange, logClick, logDrag, logHover, logImpressions, logKeyDown, logResize} from './LoggingEvents.js';
@@ -155,7 +155,14 @@ let dragLogThrottler = noOpThrottler;
 export let clickLogThrottler: Common.Throttler.Throttler = noOpThrottler;
 export let resizeLogThrottler: Common.Throttler.Throttler = noOpThrottler;
 
-const mutationObserver = new MutationObserver(scheduleProcessing);
+let cachedLoggables: ElementWithParent[]|null = null;
+
+function onMutation(): void {
+  cachedLoggables = null;
+  scheduleProcessing();
+}
+
+const mutationObserver = new MutationObserver(onMutation);
 const resizeObserver = new ResizeObserver(onResizeOrIntersection);
 const intersectionObserver = new IntersectionObserver(onResizeOrIntersection);
 const documents: Document[] = [];
@@ -221,6 +228,8 @@ export async function startLogging(options?: {
 
 export async function addDocument(document: Document): Promise<void> {
   documents.push(document);
+  cachedLoggables = null;
+  observeMutations([document.body]);
   if (['interactive', 'complete'].includes(document.readyState)) {
     await process();
   }
@@ -232,7 +241,6 @@ export async function addDocument(document: Document): Promise<void> {
   };
   document.defaultView?.addEventListener('resize', resizeListener);
   resizeListeners.set(document, resizeListener);
-  observeMutations([document.body]);
 }
 
 export async function stopLogging(): Promise<void> {
@@ -252,6 +260,7 @@ export async function stopLogging(): Promise<void> {
   observeAbortController.abort();
   observeAbortController = new AbortController();
   observedRoots = new WeakSet();
+  cachedLoggables = null;
   resizeObserver.disconnect();
   intersectionObserver.disconnect();
   documents.length = 0;
@@ -409,7 +418,7 @@ export function scheduleProcessing(): void {
                                             resolve();
                                             return;
                                           }
-                                          process().then(resolve, reject);
+                                          process(/* forceDomScan= */ false).then(resolve, reject);
                                         }, 0);
                                       });
                                     }));
@@ -425,14 +434,18 @@ const viewportRectFor = (element: Element): DOMRect => {
   return viewportRect;
 };
 
-export async function process(): Promise<void> {
+export async function process(forceDomScan = true): Promise<void> {
   if (document.hidden) {
     return;
   }
   const startTime = performance.now();
-  const {loggables, shadowRoots} = getDomState(documents);
+  if (forceDomScan || !cachedLoggables || mutationObserver.takeRecords().length > 0) {
+    const {loggables, shadowRoots} = getDomState(documents);
+    cachedLoggables = loggables;
+    observeMutations(shadowRoots);
+  }
+  const loggables = cachedLoggables;
   const visibleLoggables: Loggable[] = [];
-  observeMutations(shadowRoots);
   const nonDomRoots: Array<Loggable|undefined> = [undefined];
 
   for (const {element, parent} of loggables) {

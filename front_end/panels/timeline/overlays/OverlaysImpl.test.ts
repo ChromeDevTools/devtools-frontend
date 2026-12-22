@@ -1747,4 +1747,344 @@ describe('Overlays', () => {
     assert.exists(moved);
     assert.strictEqual(moved.style.left, '250px');
   });
+
+  describe('Presenter with custom view', () => {
+    function setupPresenterWithSpyView(parsedTrace: Trace.TraceModel.ParsedTrace): {
+      overlays: Overlays.Overlays.Overlays,
+      charts: Overlays.Overlays.TimelineCharts,
+      view: sinon.SinonSpy<Parameters<Overlays.Overlays.View>, ReturnType<Overlays.Overlays.View>>,
+    } {
+      const charts = createCharts(parsedTrace);
+      const flameChartsContainer = document.createElement('div');
+      const mainFlameChartsContainer = flameChartsContainer.createChild('div');
+      const networkFlameChartsContainer = flameChartsContainer.createChild('div');
+      const container = flameChartsContainer.createChild('div');
+
+      const view = sinon.spy<Overlays.Overlays.View>(() => {});
+      const overlays = new Overlays.Overlays.Overlays({
+        container,
+        flameChartsContainers: {
+          main: mainFlameChartsContainer,
+          network: networkFlameChartsContainer,
+        },
+        charts,
+        entryQueries: {
+          ...FAKE_OVERLAY_ENTRY_QUERIES,
+          parsedTrace() {
+            return parsedTrace;
+          },
+        },
+      },
+                                                      view);
+
+      overlays.updateChartDimensions('main', {
+        widthPixels: 1000,
+        heightPixels: 500,
+        scrollOffsetPixels: 0,
+        allGroupsCollapsed: false,
+      });
+      overlays.updateChartDimensions('network', {
+        widthPixels: 1000,
+        heightPixels: 200,
+        scrollOffsetPixels: 0,
+        allGroupsCollapsed: false,
+      });
+      overlays.updateVisibleWindow(parsedTrace.data.Meta.traceBounds);
+      return {overlays, charts, view};
+    }
+
+    it('passes computed overlay view items to the view on update', async function() {
+      const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
+      const {overlays, charts, view} = setupPresenterWithSpyView(parsedTrace);
+
+      const event = charts.mainProvider.eventByIndex?.(50);
+      assert.isOk(event);
+
+      overlays.add({type: 'ENTRY_SELECTED', entry: event});
+      overlays.add({type: 'ENTRY_OUTLINE', entry: event, outlineReason: 'ERROR'});
+      overlays.add({type: 'COMMENT_PIN', entry: event, commentThreadId: 'thread-1'});
+      overlays.add({type: 'TIMESTAMP_MARKER', timestamp: parsedTrace.data.Meta.traceBounds.min});
+      overlays.add({
+        type: 'CANDY_STRIPED_TIME_RANGE',
+        entry: event,
+        bounds: parsedTrace.data.Meta.traceBounds,
+      });
+      overlays.add({
+        type: 'TIME_RANGE',
+        label: 'range label',
+        showDuration: true,
+        bounds: parsedTrace.data.Meta.traceBounds,
+      });
+      overlays.add({
+        type: 'ENTRY_LABEL',
+        entry: event,
+        label: 'entry label',
+      });
+
+      await overlays.update();
+
+      sinon.assert.called(view);
+      const input = view.lastCall.args[0];
+      assert.lengthOf(input.overlays, 7);
+
+      const selectedItem = input.overlays.find(item => item.type === 'ENTRY_SELECTED');
+      assert.isOk(selectedItem);
+      assert.isTrue(selectedItem.isVisible);
+      assert.isNotNull(selectedItem.position);
+
+      const outlineItem = input.overlays.find(item => item.type === 'ENTRY_OUTLINE');
+      assert.isOk(outlineItem);
+      assert.strictEqual(outlineItem.outlineReason, 'ERROR');
+      assert.strictEqual(outlineItem.jslogContext, 'timeline.overlays.entry-outline-error');
+
+      const commentPinItem = input.overlays.find(item => item.type === 'COMMENT_PIN');
+      assert.isOk(commentPinItem);
+      assert.deepEqual(commentPinItem.position, outlineItem.position);
+
+      const markerItem = input.overlays.find(item => item.type === 'TIMESTAMP_MARKER');
+      assert.isOk(markerItem);
+      assert.strictEqual(markerItem.left, 0);
+
+      const candyStripeItem = input.overlays.find(item => item.type === 'CANDY_STRIPED_TIME_RANGE');
+      assert.isOk(candyStripeItem);
+      assert.isTrue(candyStripeItem.isVisible);
+      assert.strictEqual(candyStripeItem.left, 0);
+      assert.strictEqual(candyStripeItem.width, 1000);
+
+      const timeRangeItem = input.overlays.find(item => item.type === 'TIME_RANGE');
+      assert.isOk(timeRangeItem);
+      assert.strictEqual(timeRangeItem.label, 'range label');
+      assert.strictEqual(timeRangeItem.left, 0);
+      assert.strictEqual(timeRangeItem.width, 1000);
+
+      const entryLabelItem = input.overlays.find(item => item.type === 'ENTRY_LABEL');
+      assert.isOk(entryLabelItem);
+      assert.strictEqual(entryLabelItem.label, 'entry label');
+      assert.isNotNull(entryLabelItem.entryHighlight);
+    });
+
+    it('updates view input when bringing label forward', async function() {
+      const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
+      const {overlays, charts, view} = setupPresenterWithSpyView(parsedTrace);
+      const event1 = charts.mainProvider.eventByIndex?.(50);
+      const event2 = charts.mainProvider.eventByIndex?.(51);
+      assert.isOk(event1);
+      assert.isOk(event2);
+
+      const label1 = overlays.add({type: 'ENTRY_LABEL', entry: event1, label: 'label 1'});
+      overlays.add({type: 'ENTRY_LABEL', entry: event2, label: 'label 2'});
+      await overlays.update();
+
+      overlays.bringLabelForward(label1);
+      const items = view.lastCall.args[0].overlays.filter((item): item is Overlays.Overlays.EntryLabelOverlayViewItem =>
+                                                              item.type === 'ENTRY_LABEL');
+      assert.isTrue(items[0].bringForward);
+      assert.isFalse(items[1].bringForward);
+    });
+
+    it('updates view input when highlighting and undimming labels', async function() {
+      const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
+      const {overlays, charts, view} = setupPresenterWithSpyView(parsedTrace);
+      const event1 = charts.mainProvider.eventByIndex?.(50);
+      const event2 = charts.mainProvider.eventByIndex?.(51);
+      assert.isOk(event1);
+      assert.isOk(event2);
+
+      const label1 = overlays.add({type: 'ENTRY_LABEL', entry: event1, label: 'label 1'});
+      overlays.add({type: 'ENTRY_LABEL', entry: event2, label: 'label 2'});
+      await overlays.update();
+
+      overlays.highlightOverlay(label1);
+      let items = view.lastCall.args[0].overlays.filter((item): item is Overlays.Overlays.EntryLabelOverlayViewItem =>
+                                                            item.type === 'ENTRY_LABEL');
+      assert.strictEqual(items[0].zIndex, '3');
+      assert.strictEqual(items[0].opacity, '1');
+      assert.strictEqual(items[1].zIndex, '2');
+      assert.strictEqual(items[1].opacity, '0.5');
+
+      overlays.undimAllEntryLabels();
+      items = view.lastCall.args[0].overlays.filter((item): item is Overlays.Overlays.EntryLabelOverlayViewItem =>
+                                                        item.type === 'ENTRY_LABEL');
+      assert.isNull(items[0].zIndex);
+      assert.isNull(items[0].opacity);
+      assert.isNull(items[1].zIndex);
+      assert.isNull(items[1].opacity);
+    });
+
+    it('updates view input when toggling overlay visibility', async function() {
+      const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
+      const {overlays, view} = setupPresenterWithSpyView(parsedTrace);
+      await overlays.update();
+
+      overlays.toggleAllOverlaysDisplayed(false);
+      assert.isFalse(view.lastCall.args[0].allOverlaysDisplayed);
+    });
+
+    it('updates view input when removing an overlay', async function() {
+      const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
+      const {overlays, charts, view} = setupPresenterWithSpyView(parsedTrace);
+      const event1 = charts.mainProvider.eventByIndex?.(50);
+      const event2 = charts.mainProvider.eventByIndex?.(51);
+      assert.isOk(event1);
+      assert.isOk(event2);
+
+      const label1 = overlays.add({type: 'ENTRY_LABEL', entry: event1, label: 'label 1'});
+      overlays.add({type: 'ENTRY_LABEL', entry: event2, label: 'label 2'});
+      await overlays.update();
+
+      overlays.remove(label1);
+      assert.lengthOf(view.lastCall.args[0].overlays, 1);
+    });
+
+    it('updates view input when resetting', async function() {
+      const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
+      const {overlays, charts, view} = setupPresenterWithSpyView(parsedTrace);
+      const event1 = charts.mainProvider.eventByIndex?.(50);
+      assert.isOk(event1);
+
+      overlays.add({type: 'ENTRY_LABEL', entry: event1, label: 'label 1'});
+      await overlays.update();
+
+      overlays.reset();
+      assert.lengthOf(view.lastCall.args[0].overlays, 0);
+    });
+  });
+
+  describe('view', () => {
+    function createBaseViewInput(overrides: Partial<Overlays.Overlays.ViewInput> = {}): Overlays.Overlays.ViewInput {
+      return {
+        overlays: [],
+        onConsentDialogVisibilityChange: () => {},
+        onEntryLabelRemove: () => {},
+        onEntryLabelChange: () => {},
+        onEntryLabelMouseOver: () => {},
+        onEntryLabelMouseOut: () => {},
+        onEntryLabelClick: () => {},
+        onEntriesLinkStartCreating: () => {},
+        onTimeRangeLabelChange: () => {},
+        onTimeRangeRemove: () => {},
+        onTimeRangeMouseEnter: () => {},
+        onTimeRangeMouseLeave: () => {},
+        onTimingsMarkerClick: () => {},
+        onTimingsMarkerMouseMove: () => {},
+        onTimingsMarkerMouseOut: () => {},
+        ...overrides,
+      };
+    }
+
+    it('renders ENTRY_SELECTED, ENTRY_OUTLINE, and COMMENT_PIN items with position and cut-off classes', () => {
+      const fakeEvent = makeInstantEvent('test-event', 50);
+      const selectedOverlay: Trace.Types.Overlays.EntrySelected = {type: 'ENTRY_SELECTED', entry: fakeEvent};
+      const outlineOverlay: Trace.Types.Overlays.EntryOutline = {
+        type: 'ENTRY_OUTLINE',
+        entry: fakeEvent,
+        outlineReason: 'ERROR',
+      };
+      const commentPinOverlay: Trace.Types.Overlays.CommentPin = {
+        type: 'COMMENT_PIN',
+        entry: fakeEvent,
+        commentThreadId: 'thread-1',
+      };
+      const position: Overlays.Overlays.EntryBorderOutlinePosition = {
+        entryHeight: 17,
+        entryWidth: 120,
+        height: 12,
+        cutOffHeight: 5,
+        cutOffTop: true,
+        cutOffBottom: false,
+        cutOffRight: true,
+        x: 40,
+        y: 80,
+      };
+
+      const target = document.createElement('div');
+      const output: Overlays.Overlays.ViewOutput = {};
+      Overlays.Overlays.DEFAULT_VIEW(createBaseViewInput({
+                                       overlays: [
+                                         {
+                                           type: 'ENTRY_SELECTED',
+                                           overlay: selectedOverlay,
+                                           jslogContext: null,
+                                           isVisible: true,
+                                           position,
+                                           chartName: 'main',
+                                         },
+                                         {
+                                           type: 'ENTRY_OUTLINE',
+                                           overlay: outlineOverlay,
+                                           jslogContext: 'timeline.overlays.entry-outline-error',
+                                           isVisible: true,
+                                           outlineReason: 'ERROR',
+                                           position,
+                                           chartName: 'main',
+                                         },
+                                         {
+                                           type: 'COMMENT_PIN',
+                                           overlay: commentPinOverlay,
+                                           jslogContext: 'timeline.overlays.comment-pin',
+                                           isVisible: false,
+                                           position,
+                                           chartName: 'network',
+                                         },
+                                       ],
+                                     }),
+                                     output, target);
+
+      const selectedEl = output.elementForOverlay?.(selectedOverlay);
+      assert.isOk(selectedEl);
+      assert.isTrue(selectedEl.classList.contains('overlay-type-ENTRY_SELECTED'));
+      assert.isTrue(selectedEl.classList.contains('cut-off-top'));
+      assert.isTrue(selectedEl.classList.contains('cut-off-right'));
+      assert.strictEqual(selectedEl.style.left, '40px');
+      assert.strictEqual(selectedEl.style.top, '80px');
+      assert.strictEqual(selectedEl.style.width, '120px');
+      assert.strictEqual(selectedEl.style.height, '12px');
+
+      const outlineEl = output.elementForOverlay?.(outlineOverlay);
+      assert.isOk(outlineEl);
+      assert.isTrue(outlineEl.classList.contains('outline-reason-ERROR'));
+
+      const commentPinEl = output.elementForOverlay?.(commentPinOverlay);
+      assert.isOk(commentPinEl);
+      assert.strictEqual(commentPinEl.style.display, 'none');
+    });
+
+    it('updates container display style when allOverlaysDisplayed is set', () => {
+      const target = document.createElement('div');
+      const output: Overlays.Overlays.ViewOutput = {};
+      Overlays.Overlays.DEFAULT_VIEW(createBaseViewInput({allOverlaysDisplayed: false}), output, target);
+      assert.strictEqual(target.style.display, 'none');
+
+      Overlays.Overlays.DEFAULT_VIEW(createBaseViewInput({allOverlaysDisplayed: true}), output, target);
+      assert.strictEqual(target.style.display, 'block');
+    });
+
+    it('renders BOTTOM_INFO_BAR item and attaches infobar via showInfobar', () => {
+      const infobar = new UI.Infobar.Infobar(UI.Infobar.Type.WARNING, 'Test infobar', []);
+      const infoBarOverlay: Trace.Types.Overlays.BottomInfoBar = {
+        type: 'BOTTOM_INFO_BAR',
+        infobar,
+      };
+
+      const target = document.createElement('div');
+      const output: Overlays.Overlays.ViewOutput = {};
+      Overlays.Overlays.DEFAULT_VIEW(createBaseViewInput({
+                                       overlays: [{
+                                         type: 'BOTTOM_INFO_BAR',
+                                         overlay: infoBarOverlay,
+                                         jslogContext: null,
+                                         isVisible: true,
+                                         right: '12px',
+                                       }],
+                                     }),
+                                     output, target);
+
+      const infoBarEl = output.elementForOverlay?.(infoBarOverlay);
+      assert.isOk(infoBarEl);
+      assert.strictEqual(infoBarEl.style.right, '12px');
+
+      output.showInfobar?.(infobar, 30);
+      assert.isTrue(infoBarEl.contains(infobar.element));
+    });
+  });
 });

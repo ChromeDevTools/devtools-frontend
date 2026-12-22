@@ -1672,6 +1672,60 @@ describe('ChatMessage', () => {
       await assertScreenshot('ai_assistance/user_action_row_user_message.png');
     });
 
+    it('renders model message suggestions inline in a wide container', async () => {
+      const target = document.createElement('div');
+      renderElementIntoDOM(target, {includeCommonStyles: true, width: 640, height: 160});
+      renderView(
+          {
+            showRateButtons: true,
+            onExportClick: () => {},
+            suggestions: ['Apply max-width', 'Inspect flex layout'],
+            message: {
+              entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
+              parts: [
+                {
+                  type: 'answer',
+                  text: 'Set max-width: 100% so the card fits.',
+                  suggestions: ['Apply max-width', 'Inspect flex layout'],
+                },
+              ],
+              rpcId: 99,
+              id: '1',
+            },
+          },
+          target,
+      );
+      await doubleRaf();
+      await assertScreenshot('ai_assistance/user_action_row_suggestions_inline.png');
+    });
+
+    it('wraps model message suggestions onto a new row in a narrow container', async () => {
+      const target = document.createElement('div');
+      renderElementIntoDOM(target, {includeCommonStyles: true, width: 420, height: 180});
+      renderView(
+          {
+            showRateButtons: true,
+            onExportClick: () => {},
+            suggestions: ['Apply max-width', 'Inspect flex layout'],
+            message: {
+              entity: AiAssistance.ChatMessage.ChatMessageEntity.MODEL,
+              parts: [
+                {
+                  type: 'answer',
+                  text: 'Set max-width: 100% so the card fits.',
+                  suggestions: ['Apply max-width', 'Inspect flex layout'],
+                },
+              ],
+              rpcId: 99,
+              id: '1',
+            },
+          },
+          target,
+      );
+      await doubleRaf();
+      await assertScreenshot('ai_assistance/user_action_row_suggestions_wrapped.png');
+    });
+
     it('should apply is-first-message class when isFirstMessage is true', () => {
       const userTarget = document.createElement('div');
       AiAssistance.ChatMessage.DEFAULT_VIEW(

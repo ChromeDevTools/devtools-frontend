@@ -1232,6 +1232,40 @@ describe('LoggingDriver', () => {
     assert.isTrue(options.signal.aborted);
   });
 
+  it('removes document and window listeners on stopLogging', async () => {
+    await addLoggableElements();
+    const documentAddSpy = sinon.spy(document, 'addEventListener');
+    const windowAddSpy = sinon.spy(window, 'addEventListener');
+    await VisualLoggingTesting.LoggingDriver.startLogging({processingThrottler: throttler});
+
+    const signals: AbortSignal[] = [];
+    for (const [type, expectedCapture] of [['visibilitychange', undefined],
+                                           ['scroll', undefined],
+                                           ['pointerup', true],
+                                           ['dragend', true],
+    ] as const) {
+      const call = documentAddSpy.getCalls().find(c => c.args[0] === type);
+      assert.exists(call, `expected document.addEventListener(${type})`);
+      const options = call.args[2] as AddEventListenerOptions;
+      assert.strictEqual(options.capture, expectedCapture, `unexpected capture option for ${type}`);
+      assert.exists(options?.signal, `expected AbortSignal for ${type}`);
+      assert.isFalse(options.signal.aborted);
+      signals.push(options.signal);
+    }
+
+    const resizeCall = windowAddSpy.getCalls().find(c => c.args[0] === 'resize');
+    assert.exists(resizeCall, 'expected window.addEventListener(resize)');
+    const resizeOptions = resizeCall.args[2] as AddEventListenerOptions;
+    assert.exists(resizeOptions?.signal, 'expected AbortSignal for resize');
+    assert.isFalse(resizeOptions.signal.aborted);
+    signals.push(resizeOptions.signal);
+
+    await VisualLoggingTesting.LoggingDriver.stopLogging();
+    for (const signal of signals) {
+      assert.isTrue(signal.aborted);
+    }
+  });
+
   it('observes each shadow root only once across multiple process calls', async () => {
     await addLoggableElements();
     const host = document.createElement('div');

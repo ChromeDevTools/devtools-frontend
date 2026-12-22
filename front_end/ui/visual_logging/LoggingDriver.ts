@@ -170,7 +170,7 @@ const pendingResize = new Map<Element, DOMRect>();
 const pendingChange = new Set<Element>();
 
 let observedRoots = new WeakSet<HTMLElement|ShadowRoot>();
-let observeAbortController = new AbortController();
+let loggingAbortController = new AbortController();
 let cancelPendingProcess: (() => void)|undefined;
 
 function observeMutations(roots: Array<HTMLElement|ShadowRoot>): void {
@@ -180,7 +180,7 @@ function observeMutations(roots: Array<HTMLElement|ShadowRoot>): void {
     }
     observedRoots.add(root);
     mutationObserver.observe(root, {attributes: true, childList: true, subtree: true});
-    root.addEventListener('toggle', scheduleProcessing, {capture: true, signal: observeAbortController.signal});
+    root.addEventListener('toggle', scheduleProcessing, {capture: true, signal: loggingAbortController.signal});
   }
 }
 
@@ -227,45 +227,36 @@ export async function startLogging(options?: {
 }
 
 export async function addDocument(document: Document): Promise<void> {
+  const {signal} = loggingAbortController;
   documents.push(document);
   cachedLoggables = null;
   observeMutations([document.body]);
+  document.addEventListener('visibilitychange', scheduleProcessing, {signal});
+  document.addEventListener('scroll', scheduleProcessing, {signal});
+  document.addEventListener('pointerup', maybeCancelDrag, {capture: true, signal});
+  document.addEventListener('dragend', maybeCancelDrag, {capture: true, signal});
+  document.defaultView?.addEventListener('resize', () => {
+    viewportRects.delete(document);
+    scheduleProcessing();
+  }, {signal});
   if (['interactive', 'complete'].includes(document.readyState)) {
     await process();
   }
-  document.addEventListener('visibilitychange', scheduleProcessing);
-  document.addEventListener('scroll', scheduleProcessing);
-  const resizeListener = (): void => {
-    viewportRects.delete(document);
-    scheduleProcessing();
-  };
-  document.defaultView?.addEventListener('resize', resizeListener);
-  resizeListeners.set(document, resizeListener);
 }
 
 export async function stopLogging(): Promise<void> {
   await keyboardLogThrottler.schedule(async () => {}, Common.Throttler.Scheduling.AS_SOON_AS_POSSIBLE);
   logging = false;
   unregisterAllLoggables();
-  for (const document of documents) {
-    document.removeEventListener('visibilitychange', scheduleProcessing);
-    document.removeEventListener('scroll', scheduleProcessing);
-    const resizeListener = resizeListeners.get(document);
-    if (resizeListener) {
-      document.defaultView?.removeEventListener('resize', resizeListener);
-      resizeListeners.delete(document);
-    }
-  }
   mutationObserver.disconnect();
-  observeAbortController.abort();
-  observeAbortController = new AbortController();
+  loggingAbortController.abort();
+  loggingAbortController = new AbortController();
   observedRoots = new WeakSet();
   cachedLoggables = null;
   resizeObserver.disconnect();
   intersectionObserver.disconnect();
   documents.length = 0;
   viewportRects = new WeakMap();
-  resizeListeners = new WeakMap();
   cancelPendingProcess?.();
   if (processingThrottler instanceof AdaptiveScheduler) {
     processingThrottler.cancel();
@@ -425,7 +416,6 @@ export function scheduleProcessing(): void {
 }
 
 let viewportRects = new WeakMap<Document, DOMRect>();
-let resizeListeners = new WeakMap<Document, () => void>();
 const viewportRectFor = (element: Element): DOMRect => {
   const ownerDocument = element.ownerDocument;
   const viewportRect = viewportRects.get(ownerDocument) ||
@@ -493,8 +483,6 @@ export async function process(forceDomScan = true): Promise<void> {
       const trackDrag = loggingState.config.track?.drag;
       if (trackDrag) {
         element.addEventListener('pointerdown', onDragStart, {capture: true});
-        document.addEventListener('pointerup', maybeCancelDrag, {capture: true});
-        document.addEventListener('dragend', maybeCancelDrag, {capture: true});
       }
       if (loggingState.config.track?.change) {
         element.addEventListener('input', (event: Event) => {

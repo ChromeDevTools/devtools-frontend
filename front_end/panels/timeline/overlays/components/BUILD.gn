@@ -71,8 +71,11 @@ devtools_ui_module("unittests") {
 
   ts_deps = [
     ":bundle",
+    "../../../../core/common:bundle",
+    "../../../../models/ai_assistance:bundle",
     "../../../../models/trace:bundle",
     "../../../../testing",
+    "../../../../ui/components/dialogs:bundle",
     "../../../../ui/lit:bundle",
   ]
 }

@@ -6,6 +6,8 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Common from '../../../../core/common/common.js';
+import * as AiAssistanceModels from '../../../../models/ai_assistance/ai_assistance.js';
 import {
   dispatchClickEvent,
   dispatchFocusOutEvent,
@@ -14,7 +16,11 @@ import {
   dispatchPasteEvent,
   renderElementIntoDOM,
 } from '../../../../testing/DOMHelpers.js';
+import {updateHostConfig} from '../../../../testing/EnvironmentHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
+import {setupSettingsHooks} from '../../../../testing/SettingsHelpers.js';
+import {createViewFunctionStub, type ViewFunctionStub} from '../../../../testing/ViewFunctionHelpers.js';
+import * as Dialogs from '../../../../ui/components/dialogs/dialogs.js';
 
 import * as Components from './components.js';
 
@@ -22,10 +28,315 @@ const {EntryLabelOverlay, DEFAULT_VIEW} = Components.EntryLabelOverlay;
 type ViewInput = Components.EntryLabelOverlay.ViewInput;
 type ViewOutput = Components.EntryLabelOverlay.ViewOutput;
 
+function enableAiLabels(): void {
+  updateHostConfig({
+    devToolsAiGeneratedTimelineLabels: {
+      enabled: true,
+    },
+    aidaAvailability: {
+      enabled: true,
+    },
+  });
+}
+
+function createCallTree(): AiAssistanceModels.AICallTree.AICallTree {
+  return sinon.createStubInstance(AiAssistanceModels.AICallTree.AICallTree);
+}
+
 describe('EntryLabelOverlay', () => {
-  setupLocaleHooks();
+  describe('presenter', () => {
+    setupLocaleHooks();
+    setupSettingsHooks();
+    function createViewOutput(): ViewOutput {
+      return {
+        placeCursorAtInputEnd: sinon.spy(),
+        logInputChange: sinon.spy(),
+        inputFieldHeight: sinon.stub<[], number|null>().returns(25),
+      };
+    }
+
+    async function createOverlay(label = ''): Promise<{
+      view: ViewFunctionStub<typeof EntryLabelOverlay>,
+      output: ViewOutput,
+      overlay: Components.EntryLabelOverlay.EntryLabelOverlay,
+    }> {
+      const output = createViewOutput();
+      const view = createViewFunctionStub(EntryLabelOverlay, output);
+      const overlay = new EntryLabelOverlay(undefined, view);
+      overlay.label = label;
+      renderElementIntoDOM(overlay, {allowMultipleChildren: true});
+      await overlay.updateComplete;
+      return {view, output, overlay};
+    }
+
+    it('makes an empty label editable', async () => {
+      const {view} = await createOverlay();
+      assert.strictEqual(view.input.inputText, '');
+      assert.strictEqual(view.input.label, '');
+      assert.isTrue(view.input.isLabelEditable);
+    });
+
+    it('makes a label that is loaded from the trace non-editable', async () => {
+      const {view, overlay} = await createOverlay('loaded label');
+      assert.strictEqual(view.input.inputText, 'loaded label');
+      assert.strictEqual(view.input.label, 'loaded label');
+      assert.isFalse(view.input.isLabelEditable);
+      assert.isFalse(overlay.isLabelEditable);
+    });
+
+    it('gives each overlay a different tooltip id', async () => {
+      const {view: view1} = await createOverlay();
+      const {view: view2} = await createOverlay();
+      assert.notStrictEqual(view1.input.tooltipId, view2.input.tooltipId);
+    });
+
+    it('passes shouldDrawBelowEntry to the view', async () => {
+      const {view, overlay} = await createOverlay();
+      overlay.shouldDrawBelowEntry = true;
+      const input = await view.nextInput;
+      assert.isTrue(input.shouldDrawBelowEntry);
+    });
+
+    it('trims the label, calls onLabelChange and logs the change on input', async () => {
+      const {view, output, overlay} = await createOverlay();
+      const onLabelChange = sinon.spy();
+      overlay.onLabelChange = onLabelChange;
+
+      view.input.onLabelInput('new label ');
+      const input = await view.nextInput;
+
+      sinon.assert.calledOnceWithExactly(onLabelChange, 'new label');
+      sinon.assert.calledOnce(output.logInputChange as sinon.SinonSpy);
+      assert.strictEqual(input.inputText, 'new label ');
+      assert.strictEqual(input.label, 'new label');
+    });
+
+    it('does not call onLabelChange when only whitespace changes', async () => {
+      const {view, output, overlay} = await createOverlay('label');
+      const onLabelChange = sinon.spy();
+      overlay.onLabelChange = onLabelChange;
+
+      view.input.onLabelInput('label ');
+      await view.nextInput;
+
+      sinon.assert.notCalled(onLabelChange);
+      sinon.assert.notCalled(output.logInputChange as sinon.SinonSpy);
+    });
+
+    it('updates the label and places the cursor at the end on paste', async () => {
+      const {view, output, overlay} = await createOverlay();
+      const onLabelChange = sinon.spy();
+      overlay.onLabelChange = onLabelChange;
+
+      view.input.onLabelPaste('pasted label');
+      const input = await view.nextInput;
+
+      sinon.assert.calledOnceWithExactly(onLabelChange, 'pasted label');
+      assert.strictEqual(input.inputText, 'pasted label');
+      sinon.assert.calledOnce(output.placeCursorAtInputEnd as sinon.SinonSpy);
+    });
+
+    it('makes the label editable, focuses it and places the cursor at the end when the user starts editing',
+       async () => {
+         const {view, output, overlay} = await createOverlay('label');
+         const focus = sinon.spy(overlay, 'focus');
+
+         view.input.onStartEditing();
+         const input = await view.nextInput;
+
+         assert.isTrue(input.isLabelEditable);
+         sinon.assert.calledOnce(output.placeCursorAtInputEnd as sinon.SinonSpy);
+         sinon.assert.calledOnce(focus);
+         sinon.assert.callOrder(output.placeCursorAtInputEnd as sinon.SinonSpy, focus);
+       });
+
+    it('makes a non-empty label non-editable when editing is complete', async () => {
+      const {view, overlay} = await createOverlay('label');
+      const onRemove = sinon.spy();
+      overlay.onRemove = onRemove;
+      view.input.onStartEditing();
+      await view.nextInput;
+
+      view.input.onEditComplete();
+      const input = await view.nextInput;
+
+      assert.isFalse(input.isLabelEditable);
+      sinon.assert.notCalled(onRemove);
+    });
+
+    it('calls onRemove once when an empty label loses focus', async () => {
+      const {view, overlay} = await createOverlay();
+      const onRemove = sinon.spy();
+      overlay.onRemove = onRemove;
+
+      view.input.onFocusOut();
+      view.input.onFocusOut();
+      await view.nextInput;
+
+      sinon.assert.calledOnce(onRemove);
+    });
+
+    it('calls onRemove when the delete button is clicked', async () => {
+      const {view, overlay} = await createOverlay('label');
+      const onRemove = sinon.spy();
+      overlay.onRemove = onRemove;
+
+      view.input.onDelete();
+
+      sinon.assert.calledOnce(onRemove);
+    });
+
+    it('focuses an editable label once the entry highlight is set', async () => {
+      const {view, overlay} = await createOverlay();
+      const focus = sinon.spy(overlay, 'focus');
+      const entryHighlight = {width: 50, height: 17, cutOffTop: true, cutOffBottom: false, cutOffRight: false};
+
+      overlay.entryHighlight = entryHighlight;
+      const input = await view.nextInput;
+
+      assert.deepEqual(input.entryHighlight, entryHighlight);
+      sinon.assert.calledOnce(focus);
+    });
+
+    it('does not focus a non-editable label when the entry highlight is set', async () => {
+      const {view, overlay} = await createOverlay('label');
+      const focus = sinon.spy(overlay, 'focus');
+
+      overlay.entryHighlight = {width: 50, height: 17, cutOffTop: false, cutOffBottom: false, cutOffRight: false};
+      await view.nextInput;
+
+      sinon.assert.notCalled(focus);
+    });
+
+    it('does not update when the same entry highlight is set again', async () => {
+      const {view, overlay} = await createOverlay();
+      overlay.entryHighlight = {width: 50, height: 17, cutOffTop: false, cutOffBottom: false, cutOffRight: false};
+      await view.nextInput;
+      const callCount = view.callCount;
+
+      overlay.entryHighlight = {width: 50, height: 17, cutOffTop: false, cutOffBottom: false, cutOffRight: false};
+      await overlay.updateComplete;
+
+      sinon.assert.callCount(view, callCount);
+    });
+
+    it('returns the input field height from the view', async () => {
+      const {overlay} = await createOverlay();
+      assert.strictEqual(overlay.inputFieldHeight(), 25);
+    });
+
+    it('hides the AI button when the entry has no call tree', async () => {
+      enableAiLabels();
+      const {view} = await createOverlay();
+      assert.strictEqual(view.input.aiButtonState, Components.EntryLabelOverlay.AIButtonState.HIDDEN);
+    });
+
+    it('shows the AI button when the label is empty and AI is available', async () => {
+      enableAiLabels();
+      const {view, overlay} = await createOverlay();
+      overlay.callTree = createCallTree();
+      const input = await view.nextInput;
+      assert.strictEqual(input.aiButtonState, Components.EntryLabelOverlay.AIButtonState.ENABLED);
+    });
+
+    it('hides the AI button once the label is not empty', async () => {
+      enableAiLabels();
+      const {view, overlay} = await createOverlay();
+      overlay.callTree = createCallTree();
+      await view.nextInput;
+
+      view.input.onLabelInput('label');
+      const input = await view.nextInput;
+
+      assert.strictEqual(input.aiButtonState, Components.EntryLabelOverlay.AIButtonState.HIDDEN);
+    });
+
+    it('shows a disabled AI button when AI is not available', async () => {
+      updateHostConfig({
+        devToolsAiGeneratedTimelineLabels: {
+          enabled: true,
+        },
+        aidaAvailability: {
+          enabled: false,
+          blockedByAge: true,
+        },
+      });
+      const {view, overlay} = await createOverlay();
+      overlay.callTree = createCallTree();
+      const input = await view.nextInput;
+      assert.strictEqual(input.aiButtonState, Components.EntryLabelOverlay.AIButtonState.DISABLED);
+    });
+
+    it('generates a label when the AI button is clicked and the setting is enabled', async () => {
+      enableAiLabels();
+      Common.Settings.Settings.instance().createSetting('ai-annotations-enabled', false).set(true);
+      const {view, output, overlay} = await createOverlay();
+      const focus = sinon.spy(overlay, 'focus');
+      const performanceAnnotations =
+          sinon.createStubInstance(AiAssistanceModels.PerformanceAnnotations.PerformanceAnnotations);
+      const generatedLabel = Promise.withResolvers<string>();
+      performanceAnnotations.generateAIEntryLabel.returns(generatedLabel.promise);
+      overlay.overridePerformanceAnnotationsForTest(performanceAnnotations);
+      const callTree = createCallTree();
+      overlay.callTree = callTree;
+      await view.nextInput;
+      const onLabelChange = sinon.spy();
+      const labelChanged = new Promise<void>(resolve => {
+        overlay.onLabelChange = label => {
+          onLabelChange(label);
+          resolve();
+        };
+      });
+
+      view.input.onAIButtonClick();
+      const generatingInput = await view.nextInput;
+      assert.strictEqual(generatingInput.aiButtonState, Components.EntryLabelOverlay.AIButtonState.GENERATING_LABEL);
+      sinon.assert.calledOnce(focus);
+      generatedLabel.resolve('generated label');
+      await labelChanged;
+      const input = await view.nextInput;
+
+      sinon.assert.calledOnceWithExactly(performanceAnnotations.generateAIEntryLabel, callTree);
+      sinon.assert.calledOnceWithExactly(onLabelChange, 'generated label');
+      assert.strictEqual(input.inputText, 'generated label');
+      assert.strictEqual(input.aiButtonState, Components.EntryLabelOverlay.AIButtonState.HIDDEN);
+      sinon.assert.called(output.placeCursorAtInputEnd as sinon.SinonSpy);
+    });
+
+    it('shows the consent dialog when the AI button is clicked and the setting is disabled', async () => {
+      enableAiLabels();
+      Common.Settings.Settings.instance().createSetting('ai-annotations-enabled', false).set(false);
+      const userConsented = Promise.withResolvers<boolean>();
+      const showFreDialog = sinon.stub(Dialogs.FreDialog.FreDialog, 'show').returns(userConsented.promise);
+      const {view, overlay} = await createOverlay();
+      overlay.callTree = createCallTree();
+      await view.nextInput;
+      const onRemove = sinon.spy();
+      overlay.onRemove = onRemove;
+      const onConsentDialogVisibilityChange = sinon.spy();
+      overlay.onConsentDialogVisibilityChange = onConsentDialogVisibilityChange;
+
+      view.input.onAIButtonClick();
+      const input = await view.nextInput;
+
+      sinon.assert.calledOnce(showFreDialog);
+      sinon.assert.calledOnceWithExactly(onConsentDialogVisibilityChange, true);
+      assert.isTrue(input.inAIConsentDialogFlow);
+      // The empty label is not removed when the dialog takes the focus.
+      input.onFocusOut();
+      sinon.assert.notCalled(onRemove);
+
+      userConsented.resolve(false);
+      const inputAfterDialog = await view.nextInput;
+      sinon.assert.calledTwice(onConsentDialogVisibilityChange);
+      sinon.assert.calledWithExactly(onConsentDialogVisibilityChange.secondCall, false);
+      assert.isFalse(inputAfterDialog.inAIConsentDialogFlow);
+      assert.isTrue(inputAfterDialog.isLabelEditable);
+    });
+  });
 
   describe('view', () => {
+    setupLocaleHooks();
     function createInput(input: Partial<ViewInput> = {}): ViewInput {
       return {
         inputText: '',

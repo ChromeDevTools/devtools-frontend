@@ -5,6 +5,7 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
+import {assertScreenshot, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../../testing/ViewFunctionHelpers.js';
@@ -63,5 +64,23 @@ describe('TimelineSummary', () => {
     assert.deepEqual(view.input.total, 110);
     assert.deepEqual(view.input.rangeStart, 0);
     assert.deepEqual(view.input.rangeEnd, 110);
+  });
+
+  it('renders the range summary with categories', async function() {
+    const widget = new TimelineComponents.TimelineSummary.CategorySummary();
+    widget.data = {
+      rangeStart: 0,
+      rangeEnd: 110,
+      total: 110,
+      categories: [
+        {title: 'Rendering', value: 50, color: '#b085f5'},
+        {title: 'System', value: 35, color: '#cccccc'},
+        {title: 'Scripting', value: 25, color: '#f0c000'},
+      ],
+    };
+    renderElementIntoDOM(widget, {includeCommonStyles: true, width: 320, height: 180});
+    await widget.updateComplete;
+
+    await assertScreenshot('timeline/timeline_summary.png');
   });
 });

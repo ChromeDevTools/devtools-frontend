@@ -1803,6 +1803,7 @@ describe('StylesPropertySection', () => {
     sinon.stub(domModel, 'nodeForId').returns(node);
     computedStyleModel.node = node;
     const stylesSidebarPane = new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel);
+    renderElementIntoDOM(stylesSidebarPane);
 
     let ruleAdded = false;
     connection.setSuccessHandler('CSS.getComputedStyleForNode',
@@ -1884,6 +1885,7 @@ describe('StylesPropertySection', () => {
     sinon.stub(domModel, 'nodeForId').returns(node);
     computedStyleModel.node = node;
     const stylesSidebarPane = new Elements.StylesSidebarPane.StylesSidebarPane(computedStyleModel);
+    renderElementIntoDOM(stylesSidebarPane);
     connection.setSuccessHandler('CSS.getComputedStyleForNode',
                                  () => ({computedStyle: [], extraFields: {isAppearanceBase: false}}));
     connection.setSuccessHandler('CSS.getBackgroundColors', () => ({}));

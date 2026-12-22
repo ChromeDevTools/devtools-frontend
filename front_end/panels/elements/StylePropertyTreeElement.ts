@@ -3476,9 +3476,7 @@ export class StylePropertyTreeElement extends UI.TreeOutline.TreeElement impleme
       propertyNamePattern = '^' + this.property.name + '$';
     }
     const regex = new RegExp(propertyNamePattern, 'i');
-    await computedStyleWidget.filterComputedStyles(regex);
-
-    computedStyleWidget.filterText = this.property.name;
+    await computedStyleWidget.filterComputedStyles(regex, this.property.name);
   }
 
   private copyCssDeclarationAsJs(): void {

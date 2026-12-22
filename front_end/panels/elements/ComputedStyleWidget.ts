@@ -432,6 +432,7 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
    */
   #filterText = '';
   #filterIsRegex = false;
+  #onFilterTextChanged?: (filterText: string, isRegex: boolean) => void;
   #allowUserControl = true;
 
   constructor(element?: HTMLElement, view: View = DEFAULT_VIEW) {
@@ -503,9 +504,6 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
   }
 
   get filterText(): RegExp|string {
-    if (this.#filterIsRegex) {
-      return new RegExp(this.#filterText);
-    }
     return this.#filterText;
   }
 
@@ -514,17 +512,38 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
   }
 
   set filterText(newFilter: RegExp|string) {
-    const nextFilterText = typeof newFilter === 'string' ? newFilter : newFilter.source;
-    const nextFilterIsRegex = typeof newFilter !== 'string';
-    if (this.#filterText === nextFilterText && this.#filterIsRegex === nextFilterIsRegex) {
+    if (typeof newFilter === 'string') {
+      if (this.#filterText === newFilter) {
+        return;
+      }
+      this.#filterText = newFilter;
+      this.#filterRegex = this.#buildFilterRegex(this.#filterText);
+    } else {
+      if (this.#filterText === newFilter.source && this.#filterIsRegex) {
+        return;
+      }
+      this.#filterText = newFilter.source;
+      this.#filterIsRegex = true;
+      this.#filterRegex = newFilter;
+    }
+    this.#collapsedCategoryIds.clear();
+    this.#filterDirty = true;
+    this.requestUpdate();
+  }
+
+  set filterIsRegex(isRegex: boolean) {
+    if (this.#filterIsRegex === isRegex) {
       return;
     }
-    this.#filterText = nextFilterText;
-    this.#filterIsRegex = nextFilterIsRegex;
+    this.#filterIsRegex = isRegex;
     this.#filterRegex = this.#buildFilterRegex(this.#filterText);
     this.#collapsedCategoryIds.clear();
     this.#filterDirty = true;
     this.requestUpdate();
+  }
+
+  set onFilterTextChanged(callback: ((filterText: string, isRegex: boolean) => void)|undefined) {
+    this.#onFilterTextChanged = callback;
   }
 
   get allowUserControl(): boolean {
@@ -865,11 +884,16 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
       return;
     }
     this.#filterIsRegex = isRegex;
+    this.#onFilterTextChanged?.(this.#filterText, this.#filterIsRegex);
     await this.filterComputedStyles(this.#buildFilterRegex(this.#filterText));
   }
 
   async #onFilterChanged(filterText: string): Promise<void> {
+    if (this.#filterText === filterText) {
+      return;
+    }
     this.#filterText = filterText;
+    this.#onFilterTextChanged?.(this.#filterText, this.#filterIsRegex);
     await this.filterComputedStyles(this.#buildFilterRegex(filterText));
 
     if (filterText) {
@@ -878,7 +902,15 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
     }
   }
 
-  async filterComputedStyles(regex: RegExp|null): Promise<void> {
+  async filterComputedStyles(regex: RegExp|null, filterText?: string): Promise<void> {
+    if (filterText !== undefined) {
+      const changed = this.#filterText !== filterText || this.#filterIsRegex;
+      this.#filterText = filterText;
+      this.#filterIsRegex = false;
+      if (changed) {
+        this.#onFilterTextChanged?.(this.#filterText, this.#filterIsRegex);
+      }
+    }
     this.#filterRegex = regex;
     this.#collapsedCategoryIds.clear();
     this.#filterDirty = true;

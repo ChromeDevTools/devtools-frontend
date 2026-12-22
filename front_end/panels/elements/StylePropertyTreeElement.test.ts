@@ -4329,6 +4329,7 @@ describe('StylePropertyTreeElement', () => {
     });
 
     it('updates overloaded state on an overridden user-agent property when toggling an author property', async () => {
+      renderElementIntoDOM(stylesSidebarPane);
       await stylesSidebarPane.node()?.domModel().cssModel().resumeModel();
       const paneCssModel = stylesSidebarPane.cssModel();
       assert.exists(paneCssModel);
@@ -4411,7 +4412,7 @@ describe('StylePropertyTreeElement', () => {
 
       const container = document.createElement('div');
       container.append(authorSection.element, uaSection.element);
-      renderElementIntoDOM(container);
+      renderElementIntoDOM(container, {allowMultipleChildren: true});
 
       const authorTreeElement = authorSection.propertiesTreeOutline.firstChild() as
           Elements.StylePropertyTreeElement.StylePropertyTreeElement;

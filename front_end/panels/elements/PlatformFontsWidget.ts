@@ -91,18 +91,42 @@ export class PlatformFontsWidget extends UI.Widget.VBox {
   }
 
   set sharedModel(model: ComputedStyle.ComputedStyleModel.ComputedStyleModel) {
-    if (model !== this.sharedModel) {
-      this.sharedModel?.removeEventListener(
-          ComputedStyle.ComputedStyleModel.Events.CSS_MODEL_CHANGED, this.requestUpdate, this);
-      this.sharedModel?.removeEventListener(
-          ComputedStyle.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED, this.requestUpdate, this);
-
-      model.addEventListener(ComputedStyle.ComputedStyleModel.Events.CSS_MODEL_CHANGED, this.requestUpdate, this);
-      model.addEventListener(ComputedStyle.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED, this.requestUpdate, this);
+    if (model === this.#sharedModel) {
+      return;
     }
-
+    if (this.isShowing() && this.#sharedModel) {
+      this.#detachModelListeners(this.#sharedModel);
+    }
     this.#sharedModel = model;
-    void this.requestUpdate();
+    if (this.isShowing()) {
+      this.#attachModelListeners(model);
+    }
+    this.requestUpdate();
+  }
+
+  override wasShown(): void {
+    super.wasShown();
+    if (this.#sharedModel) {
+      this.#attachModelListeners(this.#sharedModel);
+    }
+    this.requestUpdate();
+  }
+
+  override willHide(): void {
+    super.willHide();
+    if (this.#sharedModel) {
+      this.#detachModelListeners(this.#sharedModel);
+    }
+  }
+
+  #attachModelListeners(model: ComputedStyle.ComputedStyleModel.ComputedStyleModel): void {
+    model.addEventListener(ComputedStyle.ComputedStyleModel.Events.CSS_MODEL_CHANGED, this.requestUpdate, this);
+    model.addEventListener(ComputedStyle.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED, this.requestUpdate, this);
+  }
+
+  #detachModelListeners(model: ComputedStyle.ComputedStyleModel.ComputedStyleModel): void {
+    model.removeEventListener(ComputedStyle.ComputedStyleModel.Events.CSS_MODEL_CHANGED, this.requestUpdate, this);
+    model.removeEventListener(ComputedStyle.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED, this.requestUpdate, this);
   }
 
   override async performUpdate(): Promise<void> {

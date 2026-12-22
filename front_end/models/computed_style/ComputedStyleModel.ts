@@ -84,6 +84,9 @@ export class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<Event
 
   #onCSSModelChanged(event: Common.EventTarget.EventTargetEvent<CSSModelChangedEvent>|null): void {
     this.#computedStylePromise = undefined;
+    if (!(event?.data && 'edit' in event.data && event.data.edit)) {
+      this.#cssModel?.discardCachedMatchedCascade();
+    }
     this.dispatchEventToListeners(Events.CSS_MODEL_CHANGED, event?.data ?? null);
   }
 

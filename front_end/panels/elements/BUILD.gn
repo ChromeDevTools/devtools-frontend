@@ -198,6 +198,7 @@ devtools_ui_module("unittests") {
     "DOMTreeWidget.test.ts",
     "ElementStatePaneWidget.test.ts",
     "ElementsPanel.test.ts",
+    "ElementsSidebarPane.test.ts",
     "EventListenersWidget.test.ts",
     "ImagePreviewPopover.test.ts",
     "InspectElementModeController.test.ts",

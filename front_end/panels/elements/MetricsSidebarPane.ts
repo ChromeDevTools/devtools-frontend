@@ -34,7 +34,7 @@ import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
-import type * as ComputedStyle from '../../models/computed_style/computed_style.js';
+import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {Directives, html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
@@ -194,8 +194,17 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
   #isEditingMetrics = false;
   #view: View;
 
-  constructor(computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel, view: View = DEFAULT_VIEW) {
-    super(computedStyleModel, {useShadowDom: 'pure'});
+  constructor(computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel, view?: View);
+  constructor(element?: HTMLElement, view?: View);
+  constructor(
+      elementOrModel?: HTMLElement|ComputedStyle.ComputedStyleModel.ComputedStyleModel,
+      view: View = DEFAULT_VIEW,
+  ) {
+    const element = elementOrModel instanceof HTMLElement ? elementOrModel : undefined;
+    const computedStyleModel = elementOrModel instanceof ComputedStyle.ComputedStyleModel.ComputedStyleModel ?
+        elementOrModel :
+        new ComputedStyle.ComputedStyleModel.ComputedStyleModel();
+    super(computedStyleModel, {useShadowDom: 'pure'}, element);
 
     this.originalPropertyData = null;
     this.previousPropertyDataCandidate = null;
@@ -204,6 +213,11 @@ export class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> {
     this.#computedStyle = null;
     this.#boxModelInternal = null;
     this.#view = view;
+  }
+
+  override wasShown(): void {
+    super.wasShown();
+    this.requestUpdate();
   }
 
   override async performUpdate(): Promise<void> {

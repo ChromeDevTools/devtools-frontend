@@ -46,7 +46,7 @@ import * as Protocol from '../../generated/protocol.js';
 import * as AiCodeCompletion from '../../models/ai_code_completion/ai_code_completion.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as ChangeTracker from '../../models/change_tracker/change_tracker.js';
-import type * as ComputedStyle from '../../models/computed_style/computed_style.js';
+import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import * as CodeMirror from '../../third_party/codemirror.next/codemirror.next.js';
 import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
 import * as InlineEditor from '../../ui/legacy/components/inline_editor/inline_editor.js';
@@ -480,9 +480,9 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
   #requestedCascadeGeneration = 0;
   #completedCascadeGeneration = 0;
   #pendingViewUpdate = false;
+  readonly #toolbarItems: UI.Toolbar.ToolbarItem[] = [];
   #hasRenderedOnce = false;
   #removedSectionElements: Set<Node>|null = null;
-  readonly #toolbarItems: UI.Toolbar.ToolbarItem[] = [];
   readonly #onSectionBlockExpandedChanged = (): void => this.#requestViewUpdate();
   sectionByElement: WeakMap<Node, StylePropertiesSection> = new WeakMap<Node, StylePropertiesSection>();
   readonly #swatchPopoverHelper = new InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper();
@@ -531,15 +531,26 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
   #elementsForSyncViewportCheck: Element[] = [];
   #updateId = 0;
   #changeTracker?: ChangeTracker.ChangeTracker.ChangeTracker;
+  onInitialUpdateCompleted?: () => void;
+  onStylesUpdateCompleted?: (hasMatchedStyles: boolean) => void;
 
+  constructor(computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel,
+              changeTracker?: ChangeTracker.ChangeTracker.ChangeTracker, view?: View);
+  constructor(element?: HTMLElement, view?: View);
   constructor(
-      computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel,
-      changeTracker?: ChangeTracker.ChangeTracker.ChangeTracker,
+      elementOrModel?: HTMLElement|ComputedStyle.ComputedStyleModel.ComputedStyleModel,
+      changeTrackerOrView?: ChangeTracker.ChangeTracker.ChangeTracker|View,
       view: View = DEFAULT_VIEW,
   ) {
-    super(computedStyleModel, {delegatesFocus: true, useShadowDom: 'pure'});
+    const element = elementOrModel instanceof HTMLElement ? elementOrModel : undefined;
+    const computedStyleModel = elementOrModel instanceof ComputedStyle.ComputedStyleModel.ComputedStyleModel ?
+        elementOrModel :
+        new ComputedStyle.ComputedStyleModel.ComputedStyleModel();
+    const changeTracker = typeof changeTrackerOrView === 'function' ? undefined : changeTrackerOrView;
+    const resolvedView = typeof changeTrackerOrView === 'function' ? changeTrackerOrView : view;
+    super(computedStyleModel, {delegatesFocus: true, useShadowDom: 'pure'}, element);
     this.#changeTracker = changeTracker;
-    this.#view = view;
+    this.#view = resolvedView;
     this.setMinimumSize(96, 26);
     Common.Settings.Settings.instance()
         .resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor)
@@ -1067,6 +1078,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
       postRebuildSections();
       if (isInitialUpdate) {
         this.dispatchEventToListeners(Events.INITIAL_UPDATE_COMPLETED);
+        this.onInitialUpdateCompleted?.();
       }
 
       this.#updateId += 1;
@@ -1076,6 +1088,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
         if (this.#updateId === currentUpdateId) {
           this.nodeStylesUpdatedForTest((this.node() as SDK.DOMModel.DOMNode), true);
           this.dispatchEventToListeners(Events.STYLES_UPDATE_COMPLETED, {hasMatchedStyles: this.hasMatchedStyles});
+          this.onStylesUpdateCompleted?.(this.hasMatchedStyles);
         }
       });
     };
@@ -1531,6 +1544,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
       UI.UIUserMetrics.UIUserMetrics.instance().panelLoaded('elements', 'DevTools.Launch.Elements');
 
       this.dispatchEventToListeners(Events.STYLES_UPDATE_COMPLETED, {hasMatchedStyles: false});
+      this.onStylesUpdateCompleted?.(false);
     };
   }
 
@@ -1979,8 +1993,12 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
 
   override wasShown(): void {
     UI.Context.Context.instance().setFlavor(StylesSidebarPane, this);
+    const wasRendered = this.#hasRenderedOnce;
+    if (wasRendered) {
+      this.resetCache();
+    }
     super.wasShown();
-    if (!this.#hasRenderedOnce) {
+    if (!wasRendered) {
       this.#requestViewUpdate();
     }
     if (this.#aiCodeCompletionEnabled && !this.#aiCodeCompletionSummaryToolbar) {

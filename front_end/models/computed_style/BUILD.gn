@@ -38,6 +38,7 @@ devtools_foundation_module("foundation_unittests") {
   ts_deps = [
     ":bundle",
     "../../core/sdk:bundle",
+    "../../core/text_utils:bundle",
     "../../generated",
     "../../testing",
   ]

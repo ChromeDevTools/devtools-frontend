@@ -405,9 +405,9 @@ describe('ComputedStyleWidget', () => {
       return button;
     }
 
-    it('turns the regex toggle off when a plain-text filter is assigned', async () => {
-      // This is the path 'View computed value' takes: it applies a regex filter and then
-      // assigns a plain string to filterText, which switches filtering back to plain text.
+    it('turns the regex toggle off when filterComputedStyles is called with display text', async () => {
+      // This is the path 'View computed value' takes: it applies a regex filter alongside
+      // plain display text, which switches the regex toggle back off without losing the regex.
       const properties = new Map([
         ['display', 'block'],
         ['height', '100px'],
@@ -419,13 +419,63 @@ describe('ComputedStyleWidget', () => {
       await UI.Widget.Widget.allUpdatesComplete;
       assert.isTrue(regexButtonOf(computedStyleWidget).toggled);
 
-      computedStyleWidget.filterText = 'display';
-      await computedStyleWidget.updateComplete;
+      await computedStyleWidget.filterComputedStyles(/^display$/i, 'display');
       await UI.Widget.Widget.allUpdatesComplete;
 
       assert.isFalse(computedStyleWidget.filterIsRegex);
       assert.isFalse(regexButtonOf(computedStyleWidget).toggled);
+      assert.strictEqual<RegExp|string>(computedStyleWidget.filterText, 'display');
     });
+
+    it('re-evaluates the active filter when filterIsRegex changes', async () => {
+      const properties = new Map([
+        ['display', 'block'],
+        ['height', '100px'],
+        ['width', '200px'],
+      ]);
+      computedStyleWidget = createWidgetWithMultipleProperties(properties);
+      computedStyleWidget.filterText = 'display|height';
+      computedStyleWidget.requestUpdate();
+      await computedStyleWidget.updateComplete;
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.lengthOf(await getDisplayedProperties(computedStyleWidget), 0);
+
+      computedStyleWidget.filterIsRegex = true;
+      await computedStyleWidget.updateComplete;
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.sameMembers(await getDisplayedProperties(computedStyleWidget), ['display', 'height']);
+      assert.isTrue(regexButtonOf(computedStyleWidget).toggled);
+
+      computedStyleWidget.filterIsRegex = false;
+      await computedStyleWidget.updateComplete;
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.lengthOf(await getDisplayedProperties(computedStyleWidget), 0);
+      assert.isFalse(regexButtonOf(computedStyleWidget).toggled);
+    });
+
+    it('notifies onFilterTextChanged on filter, regex toggle, and programmatic filterComputedStyles updates',
+       async () => {
+         const properties = new Map([['display', 'block']]);
+         const view = createViewFunctionStub(Elements.ComputedStyleWidget.ComputedStyleWidget);
+         computedStyleWidget = createWidgetWithMultipleProperties(properties, false, view);
+         const onFilterTextChanged = sinon.spy();
+         computedStyleWidget.onFilterTextChanged = onFilterTextChanged;
+         computedStyleWidget.requestUpdate();
+         const initialInput = await view.nextInput;
+
+         initialInput.onFilterChanged('disp');
+         const afterFilterInput = await view.nextInput;
+         sinon.assert.calledOnceWithExactly(onFilterTextChanged, 'disp', false);
+
+         afterFilterInput.onRegexToggled(true);
+         await view.nextInput;
+         sinon.assert.calledTwice(onFilterTextChanged);
+         sinon.assert.calledWithExactly(onFilterTextChanged.secondCall, 'disp', true);
+
+         await computedStyleWidget.filterComputedStyles(/^display$/i, 'display');
+         sinon.assert.calledThrice(onFilterTextChanged);
+         sinon.assert.calledWithExactly(onFilterTextChanged.thirdCall, 'display', false);
+       });
 
     it('renders a regex toggle button that is off by default', async () => {
       const properties = new Map([

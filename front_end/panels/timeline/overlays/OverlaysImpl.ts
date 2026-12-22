@@ -531,7 +531,7 @@ export class Overlays extends EventTarget {
     // Entry that already has a label. Instead of creating a new label, set the existing entry
     // label into an editable state.
     const element = this.#overlaysToElements.get(overlay);
-    const component = element?.querySelector('devtools-entry-label-overlay');
+    const component = element ? this.#entryLabelOverlayWidget(element) : null;
     if (component) {
       component.setLabelEditabilityAndRemoveEmptyLabel(true);
     }
@@ -1297,9 +1297,9 @@ export class Overlays extends EventTarget {
   #positionEntryLabelOverlay(overlay: Trace.Types.Overlays.EntryLabel, element: HTMLElement): void {
     // Because the entry outline is a common Overlay pattern, calculate the position of the entry
     // that comes with the Trace.Types.Overlays.EntryLabel Overlay with `calculateEntryBorderOutlinePosition`
-    // and pass it to `EntryLabelOverlay`, which draws the outline and the other parts of
+    // and pass it to the `EntryLabelOverlay` widget, which draws the outline and the other parts of
     // Trace.Types.Overlays.EntryLabel.
-    const component = element.querySelector('devtools-entry-label-overlay');
+    const component = this.#entryLabelOverlayWidget(element);
     if (!component) {
       return;
     }
@@ -1408,6 +1408,8 @@ export class Overlays extends EventTarget {
   /**
    * Calculates the position of the border around an entry. Multiple overlays either fully consist
    * of a border around an entry or have an entry border as a part of the overlay.
+   * The Trace.Types.Overlays.EntryLabel overlay passes the position to the `EntryLabelOverlay`
+   * widget, which draws the border.
    * @param entry the entry that the border is drawn around.
    */
   #calculateEntryBorderOutlinePosition(entry: Trace.Types.Overlays.OverlayEntry): EntryBorderOutlinePosition|null {
@@ -1524,7 +1526,7 @@ export class Overlays extends EventTarget {
   /**
    * Draw and position borders around an entry. Multiple overlays either fully consist
    * of a border around an entry or have an entry border as a part of the overlay.
-   * Positions an EntrySelected or EntryOutline overlay and a part of the Trace.Types.Overlays.EntryLabel.
+   * Positions an EntrySelected or EntryOutline overlay.
    * @param entry the entry that the border is drawn around.
    * @param element the DOM element representing the overlay
    */
@@ -1597,8 +1599,8 @@ export class Overlays extends EventTarget {
     const allLabelOverlays = this.overlaysOfType('ENTRY_LABEL');
     for (const otherOverlay of allLabelOverlays) {
       const element = this.elementForOverlay(otherOverlay);
-      const component = element?.querySelector('devtools-entry-label-overlay');
-      if (element && !component?.hasAttribute('data-user-editing-label')) {
+      const component = element ? this.#entryLabelOverlayWidget(element) : null;
+      if (element && !component?.isLabelEditable) {
         if (otherOverlay === overlay) {
           element.style.opacity = '1';
           element.style.zIndex = '3';
@@ -1633,32 +1635,33 @@ export class Overlays extends EventTarget {
     switch (overlay.type) {
       case 'ENTRY_LABEL': {
         const shouldDrawLabelBelowEntry = Trace.Types.Events.isLegacyTimelineFrame(overlay.entry);
-        const component = new Components.EntryLabelOverlay.EntryLabelOverlay(overlay.label, shouldDrawLabelBelowEntry);
         // Generate the AI Call Tree for the AI Auto-Annotation feature.
         const parsedTrace = this.#queries.parsedTrace();
         const callTree = parsedTrace ? AIAssistance.AICallTree.AICallTree.fromEvent(overlay.entry, parsedTrace) : null;
-        component.callTree = callTree;
 
-        component.addEventListener(
-            Components.EntryLabelOverlay.LabelAnnotationsConsentDialogVisibilityChange.eventName, e => {
-              const event = e as Components.EntryLabelOverlay.LabelAnnotationsConsentDialogVisibilityChange;
-              this.dispatchEvent(new ConsentDialogVisibilityChange(event.isVisible));
-            });
-        component.addEventListener(Components.EntryLabelOverlay.EntryLabelRemoveEvent.eventName, () => {
-          this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Remove'));
-        });
-        component.addEventListener(Components.EntryLabelOverlay.EntryLabelChangeEvent.eventName, event => {
-          const newLabel = (event as Components.EntryLabelOverlay.EntryLabelChangeEvent).newLabel;
-          overlay.label = newLabel;
-          this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Update'));
-        });
+        // clang-format off
+        render(html`${widget(Components.EntryLabelOverlay.EntryLabelOverlay, {
+          label: overlay.label,
+          shouldDrawBelowEntry: shouldDrawLabelBelowEntry,
+          callTree,
+          onConsentDialogVisibilityChange: (isVisible: boolean) => {
+            this.dispatchEvent(new ConsentDialogVisibilityChange(isVisible));
+          },
+          onRemove: () => {
+            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Remove'));
+          },
+          onLabelChange: (newLabel: string) => {
+            overlay.label = newLabel;
+            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Update'));
+          },
+        })}`, overlayElement);
+        // clang-format on
         overlayElement.addEventListener('mouseover', () => {
           this.highlightOverlay(overlay);
         });
         overlayElement.addEventListener('mouseout', () => {
           this.undimAllEntryLabels();
         });
-        overlayElement.appendChild(component);
         overlayElement.addEventListener('click', event => {
           event.preventDefault();
           event.stopPropagation();
@@ -1935,6 +1938,17 @@ export class Overlays extends EventTarget {
     const widgetElement = element.querySelector('devtools-widget');
     const widget = widgetElement ? UI.Widget.Widget.get(widgetElement) : undefined;
     return widget instanceof Components.EntriesLinkOverlay.EntriesLinkOverlay ? widget : null;
+  }
+
+  /**
+   * Returns the `EntryLabelOverlay` widget rendered into an `ENTRY_LABEL`
+   * overlay's element, or `null` if it has not been created yet. The widget is
+   * created when the element is first connected to the DOM.
+   */
+  #entryLabelOverlayWidget(element: HTMLElement): Components.EntryLabelOverlay.EntryLabelOverlay|null {
+    const widgetElement = element.querySelector('devtools-widget');
+    const widget = widgetElement ? UI.Widget.Widget.get(widgetElement) : undefined;
+    return widget instanceof Components.EntryLabelOverlay.EntryLabelOverlay ? widget : null;
   }
 
   /**

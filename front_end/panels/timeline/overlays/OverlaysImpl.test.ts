@@ -10,7 +10,13 @@ import * as Common from '../../../core/common/common.js';
 import * as AiAssistanceModels from '../../../models/ai_assistance/ai_assistance.js';
 import * as Trace from '../../../models/trace/trace.js';
 import {mockAidaClient} from '../../../testing/AiAssistanceHelpers.js';
-import {cleanTextContent, dispatchClickEvent, doubleRaf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
+import {
+  cleanTextContent,
+  dispatchClickEvent,
+  dispatchInputEvent,
+  doubleRaf,
+  renderElementIntoDOM,
+} from '../../../testing/DOMHelpers.js';
 import {updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
@@ -75,6 +81,18 @@ function createCharts(parsedTrace?: Trace.TraceModel.ParsedTrace): Overlays.Over
     networkProvider,
     networkChart,
   };
+}
+
+/**
+ * Returns the `EntryLabelOverlay` widget rendered into an `ENTRY_LABEL`
+ * overlay element.
+ */
+function getEntryLabelOverlayWidget(overlayElement: HTMLElement): Components.EntryLabelOverlay.EntryLabelOverlay {
+  const widgetElement = overlayElement.querySelector('devtools-widget');
+  assert.isOk(widgetElement);
+  const widget = UI.Widget.Widget.get(widgetElement);
+  assert.instanceOf(widget, Components.EntryLabelOverlay.EntryLabelOverlay);
+  return widget;
 }
 
 describe('Overlays', () => {
@@ -341,6 +359,8 @@ describe('Overlays', () => {
     }> {
       const parsedTrace = await TraceLoader.traceEngine(context, file, {withModificationsManager: true});
       const {overlays, container, charts} = setupChartWithDimensionsAndAnnotationOverlayListeners(parsedTrace);
+      // The entry label widget is only created once its element is connected.
+      renderElementIntoDOM(container, {allowMultipleChildren: true});
       let event;
       if (isEventOnMainChart) {
         event = charts.mainProvider.eventByIndex?.(entryIndex);
@@ -358,13 +378,13 @@ describe('Overlays', () => {
           },
           {loadedFromFile: false, muteAriaNotifications: false});
       await overlays.update();
+      await UI.Widget.Widget.allUpdatesComplete;
 
       // Ensure that the overlay was created.
       const overlayDOM = container.querySelector<HTMLElement>('.overlay-type-ENTRY_LABEL');
       assert.isOk(overlayDOM);
-      const component = overlayDOM?.querySelector('devtools-entry-label-overlay');
-      assert.isOk(component?.shadowRoot);
-      const elementsWrapper = component.shadowRoot.querySelector<HTMLElement>('.label-parts-wrapper');
+      const component = getEntryLabelOverlayWidget(overlayDOM);
+      const elementsWrapper = component.contentElement.querySelector<HTMLElement>('.label-parts-wrapper');
       assert.isOk(elementsWrapper);
       const inputField = elementsWrapper.querySelector<HTMLElement>('.input-field');
       assert.isOk(inputField);
@@ -613,6 +633,7 @@ describe('Overlays', () => {
 
          // Double click on the label box to make it editable and focus on it
          inputField.dispatchEvent(new FocusEvent('dblclick', {bubbles: true}));
+         await UI.Widget.Widget.allUpdatesComplete;
 
          const aiLabelButtonWrapper =
              elementsWrapper.querySelector<HTMLElement>('.ai-label-button-wrapper') as HTMLSpanElement;
@@ -623,6 +644,7 @@ describe('Overlays', () => {
          // This dialog should not be visible unless the `generate annotation` button is clicked
          assert.isFalse(showFreDialogStub.called, 'Expected FreDialog to be not shown but it\'s shown');
          aiButton.dispatchEvent(new FocusEvent('click', {bubbles: true}));
+         await UI.Widget.Widget.allUpdatesComplete;
 
          // This dialog should be visible
          assert.isTrue(showFreDialogStub.called, 'Expected FreDialog to be shown but it\'s not shown');
@@ -648,6 +670,7 @@ describe('Overlays', () => {
 
          // Double click on the label box to make it editable and focus on it
          inputField.dispatchEvent(new FocusEvent('dblclick', {bubbles: true}));
+         await UI.Widget.Widget.allUpdatesComplete;
 
          const aiLabelButtonWrapper =
              elementsWrapper.querySelector<HTMLElement>('.ai-label-button-wrapper') as HTMLSpanElement;
@@ -711,7 +734,8 @@ describe('Overlays', () => {
         },
       });
 
-      const {elementsWrapper, inputField, component} = await createAnnotationsLabelElement(this, 'web-dev.json.gz', 50);
+      const {elementsWrapper, inputField, component, overlays} =
+          await createAnnotationsLabelElement(this, 'web-dev.json.gz', 50);
       Common.Settings.Settings.instance().createSetting('ai-annotations-enabled', false).set(true);
 
       const generateButton = elementsWrapper.querySelector<HTMLElement>('.ai-label-button');
@@ -727,13 +751,17 @@ describe('Overlays', () => {
       });
       component.overridePerformanceAnnotationsForTest(performanceAnnotations);
 
-      // The Agent call is async, so wait for the change event on the label to ensure the UI is updated.
-      const changeEvent = new Promise<void>(resolve => {
-        component.addEventListener(
-            Components.EntryLabelOverlay.EntryLabelChangeEvent.eventName, () => resolve(), {once: true});
+      // The Agent call is async, so wait for the label update to ensure the UI is updated.
+      const updateEvent = new Promise<void>(resolve => {
+        overlays.addEventListener(Overlays.Overlays.AnnotationOverlayActionEvent.eventName, event => {
+          if ((event as Overlays.Overlays.AnnotationOverlayActionEvent).action === 'Update') {
+            resolve();
+          }
+        });
       });
       dispatchClickEvent(generateButton);
-      await changeEvent;
+      await updateEvent;
+      await UI.Widget.Widget.allUpdatesComplete;
 
       assert.strictEqual(inputField.innerHTML, 'This is an interesting entry');
     });
@@ -937,17 +965,19 @@ describe('Overlays', () => {
 
       // Double click on the label box to make it editable and focus on it
       inputField.dispatchEvent(new FocusEvent('dblclick', {bubbles: true}));
+      await UI.Widget.Widget.allUpdatesComplete;
 
       // Ensure the label content is editable
       assert.isTrue(inputField.isContentEditable);
-      assert.isTrue(component.hasAttribute('data-user-editing-label'));
+      assert.isTrue(component.element.hasAttribute('data-user-editing-label'));
 
       // Press `Enter` to make the label not editable
       inputField.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', cancelable: true, bubbles: true}));
+      await UI.Widget.Widget.allUpdatesComplete;
 
       // Ensure the label content is not editable
       assert.isFalse(inputField.isContentEditable);
-      assert.isFalse(component.hasAttribute('data-user-editing-label'));
+      assert.isFalse(component.element.hasAttribute('data-user-editing-label'));
     });
 
     it('Inputting `Enter` into time range label field when the label is empty removes the overlay', async function() {
@@ -1066,6 +1096,7 @@ describe('Overlays', () => {
 
       // Double click on the label box to make it editable and focus on it
       inputField.dispatchEvent(new FocusEvent('dblclick', {bubbles: true}));
+      await UI.Widget.Widget.allUpdatesComplete;
 
       // Ensure that the entry has 1 overlay
       assert.lengthOf(overlays.overlaysForEntry(event), 1);
@@ -1080,28 +1111,11 @@ describe('Overlays', () => {
     });
 
     it('Update label overlay when the label changes', async function() {
-      const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
-      const {overlays, container, charts} = setupChartWithDimensionsAndAnnotationOverlayListeners(parsedTrace);
-      const event = charts.mainProvider.eventByIndex?.(50);
-      assert.isOk(event);
+      const {inputField, overlays, event} = await createAnnotationsLabelElement(this, 'web-dev.json.gz', 50);
 
-      // Create an entry label overlay
-      Timeline.ModificationsManager.ModificationsManager.activeManager()?.createAnnotation(
-          {
-            type: 'ENTRY_LABEL',
-            entry: event,
-            label: '',
-          },
-          {loadedFromFile: false, muteAriaNotifications: false});
-      await overlays.update();
-
-      // Ensure that the overlay was created.
-      const overlayDOM = container.querySelector<HTMLElement>('.overlay-type-ENTRY_LABEL');
-      assert.isOk(overlayDOM);
-      const component = overlayDOM?.querySelector('devtools-entry-label-overlay');
-      assert.isOk(component?.shadowRoot);
-
-      component.dispatchEvent(new Components.EntryLabelOverlay.EntryLabelChangeEvent('new label'));
+      // Type a new label into the input.
+      inputField.textContent = 'new label';
+      dispatchInputEvent(inputField);
 
       const updatedOverlay = overlays.overlaysForEntry(event)[0] as Trace.Types.Overlays.EntryLabel;
       assert.isOk(updatedOverlay);
@@ -1325,15 +1339,21 @@ describe('Overlays', () => {
       // The label input box should be editable after it is created and before anything else happened
       assert.isTrue(inputField.isContentEditable);
 
+      // Type a label, so that the label is not removed when it loses focus.
+      inputField.textContent = 'label';
+      dispatchInputEvent(inputField);
+
       // Make the content to editable by changing the element blur like when clicking outside of it.
       // When that happens, the content should be set to not editable.
       inputField.dispatchEvent(new FocusEvent('focusout', {bubbles: true}));
-      await doubleRaf();
+      await UI.Widget.Widget.allUpdatesComplete;
       assert.isFalse(inputField.isContentEditable);
 
       // Double click on the label to make it editable again
       inputField.dispatchEvent(new FocusEvent('dblclick', {bubbles: true}));
+      await UI.Widget.Widget.allUpdatesComplete;
       assert.isTrue(inputField.isContentEditable);
+      assert.strictEqual(document.activeElement, inputField);
     });
 
     it('brings the correct label forward when multiple labels exist', async function() {
@@ -1376,10 +1396,11 @@ describe('Overlays', () => {
 
       // Double click on the label box to make it editable and focus on it
       inputField.dispatchEvent(new FocusEvent('dblclick', {bubbles: true}));
+      await UI.Widget.Widget.allUpdatesComplete;
 
       // Ensure the label content is editable and empty
       assert.isTrue(inputField.isContentEditable);
-      assert.isTrue(component.hasAttribute('data-user-editing-label'));
+      assert.isTrue(component.element.hasAttribute('data-user-editing-label'));
       assert.isEmpty(inputField.innerText);
 
       // Even though the label is editable. Delete button should not be visible the th elabel is empty.
@@ -1390,15 +1411,17 @@ describe('Overlays', () => {
       ({elementsWrapper, inputField, component} =
            await createAnnotationsLabelElement(this, 'web-dev.json.gz', 50, 'label'));
       inputField.dispatchEvent(new FocusEvent('dblclick', {bubbles: true}));
+      await UI.Widget.Widget.allUpdatesComplete;
 
-      assert.isTrue(component.hasAttribute('data-user-editing-label'));
+      assert.isTrue(component.element.hasAttribute('data-user-editing-label'));
       assert.isTrue(inputField.isContentEditable);
       deleteButton = elementsWrapper.querySelector<HTMLElement>('.delete-button');
       assert.isNotNull(deleteButton);
 
       // Set to not editable. Delete button should not be visible.
       component.setLabelEditabilityAndRemoveEmptyLabel(false);
-      assert.isFalse(component.hasAttribute('data-user-editing-label'));
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.isFalse(component.element.hasAttribute('data-user-editing-label'));
 
       deleteButton = elementsWrapper.querySelector<HTMLElement>('.delete-button');
       assert.isNull(deleteButton);

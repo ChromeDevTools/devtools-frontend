@@ -27,7 +27,7 @@ export class PerformanceMainThreadExecutor implements TargetExecutor {
       Promise<ElementHandle<HTMLElement>> {
     commonLog('[PerfMainThreadExecutor] Looking for annotated performance event...');
     const elem = await devtoolsPage.$(
-        'devtools-entry-label-overlay >>> [aria-label="Entry label"]',
+        'devtools-widget [aria-label="Entry label"]',
     );
     if (!elem) {
       throw new Error(

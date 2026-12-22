@@ -1,10 +1,10 @@
 // Copyright 2015 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-imperative-dom-api */
+
+import {html, nothing, render} from '../lit/lit.js';
 
 import dropTargetStyles from './dropTarget.css.js';
-import {createShadowRootWithCoreStyles} from './UIUtils.js';
 
 export interface DropTargetType {
   kind: string;
@@ -19,129 +19,70 @@ export const Type: Record<'URI'|'Folder'|'File'|'WebFile'|'ImageFile', DropTarge
   ImageFile: {kind: 'file', type: /image\/.*/},
 };
 
-export class DropTarget {
-  private element: HTMLElement;
-  private transferTypes: readonly DropTargetType[];
-  private messageText: string;
-  private readonly handleDrop: (arg0: DataTransfer) => void;
-  private readonly maskContainer: ShadowRoot|null;
-  private enabled: boolean;
-  private dragMaskElement: HTMLElement|null;
-
-  constructor(element: HTMLElement, transferTypes: readonly DropTargetType[], messageText: string,
-              handleDrop: (arg0: DataTransfer) => void, maskContainer: ShadowRoot|null = null) {
-    element.addEventListener('dragenter', this.onDragEnter.bind(this), true);
-    element.addEventListener('dragover', this.onDragOver.bind(this), true);
-    this.element = element;
-    this.transferTypes = transferTypes;
-    this.messageText = messageText;
-    this.handleDrop = handleDrop;
-    this.maskContainer = maskContainer;
-    this.enabled = true;
-    this.dragMaskElement = null;
-  }
-
-  setEnabled(enabled: boolean): void {
-    this.enabled = enabled;
-    if (!enabled) {
-      this.removeMask();
-    }
-  }
-
-  setTransferTypes(transferTypes: readonly DropTargetType[]): void {
-    this.transferTypes = transferTypes;
-  }
-
-  setMessageText(messageText: string): void {
-    this.messageText = messageText;
-    const messageElement = this.dragMaskElement?.shadowRoot?.querySelector('.drop-target-message') ??
-        this.dragMaskElement?.querySelector('.drop-target-message');
-    if (messageElement) {
-      messageElement.textContent = messageText;
-    }
-  }
-
-  private onDragEnter(event: DragEvent): void {
-    if (this.enabled && this.hasMatchingType(event)) {
-      event.consume(true);
-    }
-  }
-
-  private hasMatchingType(event: DragEvent): boolean {
-    if (!event.dataTransfer) {
-      return false;
-    }
-    for (const transferType of this.transferTypes) {
-      const found = Array.from(event.dataTransfer.items).find(item => {
-        return transferType.kind === item.kind && Boolean(transferType.type.exec(item.type));
-      });
-      if (found) {
-        return true;
-      }
-    }
+function hasMatchingTransferType(event: DragEvent, transferTypes: readonly DropTargetType[]): boolean {
+  if (!event.dataTransfer) {
     return false;
   }
-
-  private onDragOver(event: DragEvent): void {
-    if (!this.enabled || !this.hasMatchingType(event)) {
-      return;
-    }
-    if (event.dataTransfer) {
-      event.dataTransfer.dropEffect = 'copy';
-    }
-    event.consume(true);
-    if (this.dragMaskElement) {
-      return;
-    }
-    if (this.maskContainer) {
-      this.dragMaskElement = this.maskContainer.createChild('div', 'drop-target-mask');
-      this.dragMaskElement.createChild('div', 'drop-target-message').textContent = this.messageText;
-    } else {
-      this.dragMaskElement = this.element.createChild('div', '');
-      const shadowRoot = createShadowRootWithCoreStyles(this.dragMaskElement, {cssFile: dropTargetStyles});
-      shadowRoot.createChild('div', 'drop-target-message').textContent = this.messageText;
-    }
-    this.dragMaskElement.addEventListener('drop', this.onDrop.bind(this), true);
-    this.dragMaskElement.addEventListener('dragleave', this.onDragLeave.bind(this), true);
-  }
-
-  private onDrop(event: DragEvent): void {
-    event.consume(true);
-    this.removeMask();
-    if (this.enabled && event.dataTransfer) {
-      this.handleDrop(event.dataTransfer);
+  for (const transferType of transferTypes) {
+    const found = Array.from(event.dataTransfer.items).find(item => {
+      return transferType.kind === item.kind && Boolean(transferType.type.exec(item.type));
+    });
+    if (found) {
+      return true;
     }
   }
-
-  private onDragLeave(event: Event): void {
-    event.consume(true);
-    this.removeMask();
-  }
-
-  removeMask(): void {
-    if (this.dragMaskElement) {
-      this.dragMaskElement.remove();
-      this.dragMaskElement = null;
-    }
-  }
+  return false;
 }
+
+interface ViewInput {
+  dragging: boolean;
+  message: string;
+  onDrop: (dataTransfer: DataTransfer|null) => void;
+  onDragLeave: () => void;
+}
+
+type View = (input: ViewInput, output: undefined, target: HTMLElement|DocumentFragment) => void;
+
+const DEFAULT_VIEW: View = (input, _output, target) => {
+  const onDrop = (event: DragEvent): void => {
+    event.consume(true);
+    input.onDrop(event.dataTransfer);
+  };
+  const onDragLeave = (event: Event): void => {
+    event.consume(true);
+    input.onDragLeave();
+  };
+  // clang-format off
+  render(html`
+    <style>${dropTargetStyles}</style>
+    <slot></slot>
+    ${input.dragging ? html`
+      <div class="drop-target-mask"
+          @drop=${onDrop}
+          @dragleave=${onDragLeave}>
+        <div class="drop-target-message">${input.message}</div>
+      </div>` : nothing}
+  `, target);
+  // clang-format on
+};
 
 export class DropTargetElement extends HTMLElement {
   static readonly observedAttributes = ['message', 'disabled'] as const;
 
-  readonly #dropTarget: DropTarget;
+  readonly #shadowRoot: ShadowRoot;
+  readonly #view: View;
   #transferTypes: readonly DropTargetType[] = [];
   #message = '';
   #disabled = false;
+  #dragging = false;
 
-  constructor() {
+  constructor(view: View = DEFAULT_VIEW) {
     super();
-    const shadowRoot = createShadowRootWithCoreStyles(this, {cssFile: dropTargetStyles});
-    shadowRoot.createChild('slot');
-    this.#dropTarget = new DropTarget(
-        this, this.#transferTypes, this.#message,
-        dataTransfer => this.dispatchEvent(new CustomEvent<DataTransfer>('droptargetdrop', {detail: dataTransfer})),
-        shadowRoot);
+    this.#view = view;
+    this.#shadowRoot = this.attachShadow({mode: 'open'});
+    this.addEventListener('dragenter', this.#onDragEnter, true);
+    this.addEventListener('dragover', this.#onDragOver, true);
+    this.#render();
   }
 
   get transferTypes(): readonly DropTargetType[] {
@@ -150,7 +91,6 @@ export class DropTargetElement extends HTMLElement {
 
   set transferTypes(transferTypes: readonly DropTargetType[]) {
     this.#transferTypes = transferTypes;
-    this.#dropTarget.setTransferTypes(transferTypes);
   }
 
   get message(): string {
@@ -158,8 +98,13 @@ export class DropTargetElement extends HTMLElement {
   }
 
   set message(message: string) {
+    if (this.#message === message) {
+      return;
+    }
     this.#message = message;
-    this.#dropTarget.setMessageText(message);
+    if (this.#dragging) {
+      this.#render();
+    }
   }
 
   get disabled(): boolean {
@@ -167,8 +112,13 @@ export class DropTargetElement extends HTMLElement {
   }
 
   set disabled(disabled: boolean) {
+    if (this.#disabled === disabled) {
+      return;
+    }
     this.#disabled = disabled;
-    this.#dropTarget.setEnabled(!disabled);
+    if (disabled && this.#dragging) {
+      this.#hideMask();
+    }
   }
 
   attributeChangedCallback(name: string, _oldValue: string|null, newValue: string|null): void {
@@ -180,7 +130,57 @@ export class DropTargetElement extends HTMLElement {
   }
 
   disconnectedCallback(): void {
-    this.#dropTarget.removeMask();
+    this.#hideMask();
+  }
+
+  readonly #onDragEnter = (event: DragEvent): void => {
+    if (!this.#disabled && hasMatchingTransferType(event, this.#transferTypes)) {
+      event.consume(true);
+    }
+  };
+
+  readonly #onDragOver = (event: DragEvent): void => {
+    if (this.#disabled || !hasMatchingTransferType(event, this.#transferTypes)) {
+      return;
+    }
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'copy';
+    }
+    event.consume(true);
+    if (this.#dragging) {
+      return;
+    }
+    this.#dragging = true;
+    this.#render();
+  };
+
+  readonly #onDrop = (dataTransfer: DataTransfer|null): void => {
+    this.#hideMask();
+    if (!this.#disabled && dataTransfer) {
+      this.dispatchEvent(new CustomEvent<DataTransfer>('droptargetdrop', {detail: dataTransfer}));
+    }
+  };
+
+  readonly #onDragLeave = (): void => {
+    this.#hideMask();
+  };
+
+  #hideMask(): void {
+    if (!this.#dragging) {
+      return;
+    }
+    this.#dragging = false;
+    this.#render();
+  }
+
+  #render(): void {
+    this.#view({
+      dragging: this.#dragging,
+      message: this.#message,
+      onDrop: this.#onDrop,
+      onDragLeave: this.#onDragLeave,
+    },
+               undefined, this.#shadowRoot);
   }
 }
 

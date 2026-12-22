@@ -1205,7 +1205,6 @@ export default defineConfig([
             'front_end/ui/legacy/ContextMenu.ts',
             'front_end/ui/legacy/Dialog.ts',
             'front_end/ui/legacy/DockController.ts',
-            'front_end/ui/legacy/DropTarget.ts',
             'front_end/ui/legacy/FilterBar.ts',
             'front_end/ui/legacy/FilterSuggestionBuilder.ts',
             'front_end/ui/legacy/GlassPane.ts',

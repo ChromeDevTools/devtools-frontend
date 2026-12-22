@@ -5,21 +5,10 @@
  */
 
 :host {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  background-color: color-mix(in srgb, var(--sys-color-cdt-base-container) 80%, transparent);
-  z-index: 1000;
-}
-
-:host(devtools-drop-target) {
   position: relative;
-  inset: auto;
   display: flex;
   flex-direction: column;
   flex: auto;
-  background-color: transparent;
-  z-index: auto;
   min-width: 0;
   min-height: 0;
 }

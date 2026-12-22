@@ -781,7 +781,7 @@ describe('WebMCPView Presenter', () => {
     assert.isNull(viewStub.input.selectedTool);
   });
 
-  it('clears selected tool when its model is removed', async () => {
+  it('clears selected tool and call when their model is removed', async () => {
     const {model, viewStub, widget} = await setup();
     renderElementIntoDOM(widget);
     await UI.Widget.Widget.allUpdatesComplete;
@@ -804,10 +804,63 @@ describe('WebMCPView Presenter', () => {
     const selectedInput = await viewStub.nextInput;
     assert.deepEqual(selectedInput.selectedTool, {tool});
 
+    model.toolInvoked({
+      frameId: 'frame1' as Protocol.Page.FrameId,
+      invocationId: 'inv-1',
+      input: '{}',
+      toolId: tool.toolId,
+    });
+    const invokedInput = await viewStub.nextInput;
+    const [call] = invokedInput.toolCalls;
+    assert.exists(call);
+    invokedInput.onCallSelect(call, Application.WebMCPView.TabId.DETAILS);
+    const selectedCallInput = await viewStub.nextInput;
+    assert.strictEqual(selectedCallInput.selectedCall, call);
+
     target.dispose('test');
     const afterDispose = await viewStub.nextInput;
     assert.isNull(afterDispose.selectedTool);
+    assert.isNull(afterDispose.selectedCall);
     assert.isEmpty(afterDispose.tools);
+    assert.isEmpty(afterDispose.toolCalls);
+  });
+
+  it('clears selected call when log is cleared', async () => {
+    const {model, viewStub} = await setup();
+
+    model.toolsAdded({
+      tools: [
+        {
+          toolId: 'tool1-id' as Protocol.WebMCP.ToolId,
+          name: 'tool1',
+          description: 'desc1',
+          inputSchema: {type: 'object'},
+          frameId: 'frame1' as Protocol.Page.FrameId,
+        },
+      ],
+    });
+    const input = await viewStub.nextInput;
+    const [tool] = input.tools;
+    assert.exists(tool);
+
+    model.toolInvoked({
+      frameId: 'frame1' as Protocol.Page.FrameId,
+      invocationId: 'inv-1',
+      input: '{}',
+      toolId: tool.toolId,
+    });
+    const invokedInput = await viewStub.nextInput;
+    const [call] = invokedInput.toolCalls;
+    assert.exists(call);
+
+    invokedInput.onCallSelect(call, Application.WebMCPView.TabId.DETAILS);
+    const selectedInput = await viewStub.nextInput;
+    assert.strictEqual(selectedInput.selectedCall, call);
+
+    selectedInput.onClearLogClick();
+    const afterClear = await viewStub.nextInput;
+    assert.isNull(afterClear.selectedCall);
+    assert.isEmpty(afterClear.toolCalls);
   });
 
   it('refreshes on re-show after a model is removed while hidden', async () => {

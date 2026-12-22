@@ -395,7 +395,6 @@ describe('WebMCPModel', () => {
 
     const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
     assert.exists(runtimeModel);
-
     const removedSpy = sinon.spy();
     webMCPModel.addEventListener(WebMCP.WebMCPModel.Events.TOOLS_REMOVED, removedSpy);
 
@@ -406,10 +405,12 @@ describe('WebMCPModel', () => {
     assert.isEmpty([...webMCPModel.tools]);
     assert.isEmpty(webMCPModel.toolCalls);
 
+    webMCPModel.toolsAdded({tools: [protocolTool]});
     runtimeModel.dispatchEventToListeners(SDK.RuntimeModel.Events.ExecutionContextDestroyed, {
       isDefault: true,
       frameId,
     } as SDK.RuntimeModel.ExecutionContext);
+    assert.exists(webMCPModel.toolForId(protocolTool.toolId));
     sinon.assert.calledOnce(removedSpy);
   });
 });

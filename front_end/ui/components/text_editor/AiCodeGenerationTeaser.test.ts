@@ -8,7 +8,7 @@ import sinon from 'sinon';
 
 import * as Common from '../../../core/common/common.js';
 import * as Root from '../../../core/root/root.js';
-import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
+import {assertScreenshot, querySelectorErrorOnMissing, raf, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
@@ -18,7 +18,7 @@ import * as UI from '../../legacy/legacy.js';
 
 import * as TextEditor from './text_editor.js';
 
-const {AiCodeGenerationTeaser, AiCodeGenerationTeaserDisplayState} = TextEditor.AiCodeGenerationTeaser;
+const {AiCodeGenerationTeaser, AiCodeGenerationTeaserDisplayState, DEFAULT_VIEW} = TextEditor.AiCodeGenerationTeaser;
 
 describe('AiCodeGenerationTeaser', () => {
   setupLocaleHooks();
@@ -181,5 +181,60 @@ describe('AiCodeGenerationTeaser', () => {
     await view.nextInput;
 
     assert.isFalse(view.input.showDiscoveryTeaser);
+  });
+
+  describe('DEFAULT_VIEW', () => {
+    it('renders the trigger state', async () => {
+      const target = document.createElement('div');
+      renderElementIntoDOM(target, {includeCommonStyles: true, width: 380, height: 32});
+
+      DEFAULT_VIEW({
+        displayState: AiCodeGenerationTeaserDisplayState.TRIGGER,
+        disclaimerTooltipId: 'ai-code-generation-disclaimer-tooltip',
+        noLogging: false,
+        onManageInSettingsTooltipClick: () => {},
+        showDataUsageTeaser: false,
+        showDiscoveryTeaser: false,
+        disclaimerTextVariant: 'sources',
+      },
+                   {}, target);
+
+      await assertScreenshot('text_editor/ai_code_generation_teaser_trigger.png');
+    });
+
+    it('styles the open disclaimer tooltip text as a block container without gap', async () => {
+      const target = document.createElement('div');
+      renderElementIntoDOM(target, {includeCommonStyles: true, width: 460, height: 180});
+
+      const inspectorViewStub = sinon.createStubInstance(UI.InspectorView.InspectorView);
+      Object.assign(inspectorViewStub, {element: target});
+      sinon.stub(UI.InspectorView.InspectorView, 'maybeGetInspectorViewInstance').returns(inspectorViewStub);
+
+      const output: TextEditor.AiCodeGenerationTeaser.ViewOutput = {};
+      DEFAULT_VIEW({
+        displayState: AiCodeGenerationTeaserDisplayState.TRIGGER,
+        disclaimerTooltipId: 'ai-code-generation-disclaimer-tooltip',
+        noLogging: false,
+        onManageInSettingsTooltipClick: () => {},
+        showDataUsageTeaser: true,
+        showDiscoveryTeaser: false,
+        disclaimerTextVariant: 'sources',
+      },
+                   output, target);
+
+      output.showTooltip?.();
+      await raf();
+
+      const tooltip = querySelectorErrorOnMissing(target, 'devtools-tooltip');
+      assert.isTrue(tooltip.matches(':popover-open'));
+      const tooltipText = querySelectorErrorOnMissing(tooltip, '.tooltip-text');
+      const style = getComputedStyle(tooltipText);
+      assert.strictEqual(style.display, 'block');
+      assert.strictEqual(style.gap, 'normal');
+      assert.strictEqual(style.alignItems, 'normal');
+      assert.strictEqual(style.padding, '0px 8px');
+
+      output.hideTooltip?.();
+    });
   });
 });

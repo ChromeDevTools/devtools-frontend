@@ -162,12 +162,18 @@ const documents: Document[] = [];
 const pendingResize = new Map<Element, DOMRect>();
 const pendingChange = new Set<Element>();
 
+let observedRoots = new WeakSet<HTMLElement|ShadowRoot>();
+let observeAbortController = new AbortController();
 let cancelPendingProcess: (() => void)|undefined;
 
 function observeMutations(roots: Array<HTMLElement|ShadowRoot>): void {
   for (const root of roots) {
+    if (observedRoots.has(root)) {
+      continue;
+    }
+    observedRoots.add(root);
     mutationObserver.observe(root, {attributes: true, childList: true, subtree: true});
-    root.querySelectorAll('[popover]')?.forEach(e => e.addEventListener('toggle', scheduleProcessing));
+    root.addEventListener('toggle', scheduleProcessing, {capture: true, signal: observeAbortController.signal});
   }
 }
 
@@ -243,6 +249,9 @@ export async function stopLogging(): Promise<void> {
     }
   }
   mutationObserver.disconnect();
+  observeAbortController.abort();
+  observeAbortController = new AbortController();
+  observedRoots = new WeakSet();
   resizeObserver.disconnect();
   intersectionObserver.disconnect();
   documents.length = 0;

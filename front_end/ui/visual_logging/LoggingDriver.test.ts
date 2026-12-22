@@ -1167,6 +1167,87 @@ describe('LoggingDriver', () => {
     sinon.assert.notCalled(recordImpression);
   });
 
+  it('captures popover toggle events in light DOM', async () => {
+    await addLoggableElements();
+    await VisualLoggingTesting.LoggingDriver.startLogging({processingThrottler: throttler});
+    recordImpression.resetHistory();
+    throttle.resetHistory();
+
+    const lightPopover = document.createElement('div');
+    lightPopover.setAttribute('popover', 'manual');
+    lightPopover.setAttribute('jslog', 'TreeItem; context:101');
+    lightPopover.style.width = '10px';
+    lightPopover.style.height = '10px';
+    document.getElementById('parent')!.appendChild(lightPopover);
+    await expectCalled(throttle);
+    throttle.resetHistory();
+
+    lightPopover.showPopover();
+    const [work] = await expectCalled(throttle);
+    await work();
+    sinon.assert.calledOnce(recordImpression);
+    assert.include(recordImpression.firstCall.firstArg.impressions.map((i: {context?: number}) => i.context), 101);
+    lightPopover.hidePopover();
+  });
+
+  it('captures popover toggle events in shadow DOM', async () => {
+    await addLoggableElements();
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({mode: 'open'});
+    document.getElementById('parent')!.appendChild(host);
+    await VisualLoggingTesting.LoggingDriver.startLogging({processingThrottler: throttler});
+    recordImpression.resetHistory();
+    throttle.resetHistory();
+
+    const shadowPopover = document.createElement('div');
+    shadowPopover.setAttribute('popover', 'manual');
+    shadowPopover.setAttribute('jslog', 'TreeItem; context:102');
+    shadowPopover.style.width = '10px';
+    shadowPopover.style.height = '10px';
+    shadow.appendChild(shadowPopover);
+    await expectCalled(throttle);
+    throttle.resetHistory();
+
+    shadowPopover.showPopover();
+    const [work] = await expectCalled(throttle);
+    await work();
+    sinon.assert.calledOnce(recordImpression);
+    assert.include(recordImpression.firstCall.firstArg.impressions.map((i: {context?: number}) => i.context), 102);
+    shadowPopover.hidePopover();
+  });
+
+  it('removes popover toggle listeners on stopLogging', async () => {
+    await addLoggableElements();
+    const addListenerSpy = sinon.spy(document.body, 'addEventListener');
+    await VisualLoggingTesting.LoggingDriver.startLogging({processingThrottler: throttler});
+
+    const toggleCall = addListenerSpy.getCalls().find(call => call.args[0] === 'toggle');
+    assert.exists(toggleCall);
+    const options = toggleCall.args[2] as AddEventListenerOptions;
+    assert.isTrue(options.capture);
+    assert.exists(options.signal);
+    assert.isFalse(options.signal.aborted);
+
+    await VisualLoggingTesting.LoggingDriver.stopLogging();
+    assert.isTrue(options.signal.aborted);
+  });
+
+  it('observes each shadow root only once across multiple process calls', async () => {
+    await addLoggableElements();
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({mode: 'open'});
+    document.getElementById('parent')!.appendChild(host);
+    const observeSpy = sinon.spy(MutationObserver.prototype, 'observe');
+    const addListenerSpy = sinon.spy(shadow, 'addEventListener');
+
+    await VisualLoggingTesting.LoggingDriver.startLogging({processingThrottler: throttler});
+    await VisualLoggingTesting.LoggingDriver.process();
+    await VisualLoggingTesting.LoggingDriver.process();
+
+    sinon.assert.calledOnce(observeSpy.withArgs(shadow));
+    sinon.assert.calledOnce(addListenerSpy.withArgs('toggle'));
+  });
+
   describe('adaptive processing interval', () => {
     const FRAME = 16;
     let clock: sinon.SinonFakeTimers;

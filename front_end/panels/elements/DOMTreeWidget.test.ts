@@ -431,6 +431,72 @@ describe('DOMTreeWidget', () => {
       }
     });
 
+    it('renders screenshot of multi-issue tooltip popover', async () => {
+      const domModel = target.model(SDK.DOMModel.DOMModel) as SDK.DOMModel.DOMModel;
+      sinon.stub(domModel, 'requestDocument').resolves(null);
+      const {domTree} = setupDOMTreeWidget(target, {includeCommonStyles: true, width: 800, height: 100});
+      const previousGlassPaneContainer = UI.GlassPane.GlassPane.container(document);
+      let clock: sinon.SinonFakeTimers|undefined;
+
+      try {
+        const rootNode = createTestDOMTree(domModel, {
+          nodeId: 1,
+          nodeName: 'INPUT',
+          attributes: ['type', 'text', 'id', 'email'],
+        });
+        domTree.rootDOMNode = rootNode;
+        domTree.performUpdate();
+        await waitForTreeUpdates();
+
+        const widget = findElementsTreeWidget(domTree, rootNode);
+        assert.exists(widget);
+
+        const autocompleteIssue = new IssuesManager.GenericIssue.GenericIssue({
+          errorType: Protocol.Audits.GenericIssueErrorType.FormInputAssignedAutocompleteValueToIdOrNameAttributeError,
+          frameId: '1' as Protocol.Page.FrameId,
+          violatingNodeAttribute: 'id',
+        },
+                                                                              null);
+        const duplicateIdIssue = new IssuesManager.GenericIssue.GenericIssue({
+          errorType: Protocol.Audits.GenericIssueErrorType.FormDuplicateIdForInputError,
+          frameId: '1' as Protocol.Page.FrameId,
+          violatingNodeAttribute: 'id',
+        },
+                                                                             null);
+
+        sinon.stub(widget, 'issues').get(() => [autocompleteIssue, duplicateIdIssue]);
+        widget.performUpdate();
+
+        const violatingAttr = widget.contentElement.querySelector('.webkit-html-attribute-name.violating-element');
+        assert.exists(violatingAttr);
+
+        UI.GlassPane.GlassPane.setContainer(domTree.element);
+        clock = sinon.useFakeTimers();
+        const createPopoverSpy = sinon.spy(UI.PopoverHelper.PopoverHelper, 'createPopover');
+        violatingAttr.dispatchEvent(new MouseEvent('mousemove', {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        }));
+        await clock.tickAsync(300);
+        clock.restore();
+        clock = undefined;
+
+        sinon.assert.calledOnce(createPopoverSpy);
+        const popover = createPopoverSpy.firstCall.returnValue;
+        const items = popover.contentElement.querySelectorAll('.squiggles-content-item');
+        assert.lengthOf(items, 2);
+
+        await assertScreenshot('elements/dom_tree_widget_issue_tooltip_popover.png');
+      } finally {
+        clock?.restore();
+        domTree.detach();
+        if (previousGlassPaneContainer) {
+          UI.GlassPane.GlassPane.setContainer(previousGlassPaneContainer);
+        }
+      }
+    });
+
     it('hides popovers when selectDOMNode, hideImagePreview, and detach are called', () => {
       const domTree = new Elements.DOMTreeWidget.DOMTreeWidget();
       domTree.markAsRoot();
@@ -497,7 +563,8 @@ describe('DOMTreeWidget', () => {
     return node;
   }
 
-  function setupDOMTreeWidget(target: SDK.Target.Target, options?: {includeCommonStyles?: boolean}):
+  function setupDOMTreeWidget(target: SDK.Target.Target,
+                              options?: {includeCommonStyles?: boolean, width?: number, height?: number}):
       {domTree: Elements.DOMTreeWidget.DOMTreeWidget, domModel: SDK.DOMModel.DOMModel} {
     const domModel = target.model(SDK.DOMModel.DOMModel) as SDK.DOMModel.DOMModel;
     if (!('restore' in domModel.requestDocument)) {

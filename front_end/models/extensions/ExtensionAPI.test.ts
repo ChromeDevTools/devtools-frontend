@@ -207,4 +207,125 @@ describe('ExtensionAPI', () => {
       }
     }
   });
+
+  // Extension panels forward DevTools keyboard shortcuts back to the host,
+  // unless an editable element has focus. Because document.activeElement stops
+  // at the shadow host, these tests verify that forwardKeyboardEvent traverses
+  // nested shadow roots so typing in shadow DOM inputs is not intercepted while
+  // non-editable shadow elements and modifier shortcuts are still forwarded.
+  describe('forwardKeyboardEvent', () => {
+    const KEY_A = 65;
+    const CTRL_KEY_A = KEY_A | (2 << 8);
+
+    async function setupExtensionWithShortcuts(keysToForward: number[]): Promise<{
+      targetDocument: Document,
+      cleanup: () => void,
+    }> {
+      const extensionInfo: Extensions.ExtensionAPI.ExtensionDescriptor = {
+        startPage: 'http://devtools-extensions.oopif.test:8000/devtools/resources/extension-main.html',
+        name: 'test extension',
+        exposeExperimentalAPIs: false,
+        exposeWebInspectorNamespace: false,
+      };
+      const originalChromeDescriptor = Object.getOwnPropertyDescriptor(window, 'chrome');
+      const iframe = document.createElement('iframe');
+      renderElementIntoDOM(iframe);
+      const targetWindow = iframe.contentWindow;
+      assert.isNotNull(targetWindow);
+
+      let clientPort: MessagePort|undefined;
+      const testHook = (extensionServerClient: unknown): void => {
+        if (typeof extensionServerClient === 'object' && extensionServerClient !== null) {
+          const port = Reflect.get(extensionServerClient, '_port');
+          if (port instanceof MessagePort) {
+            clientPort = port;
+          }
+        }
+      };
+
+      Reflect.set(window, 'chrome', {});
+      const registerMessagePromise =
+          new Promise<MessageEvent>(resolve => targetWindow.addEventListener('message', resolve, {once: true}));
+      self.injectedExtensionAPI(extensionInfo, '', 'default', keysToForward, testHook, 1, targetWindow);
+      const registerMessage = await registerMessagePromise;
+      const serverPort = registerMessage.ports[0];
+
+      return {
+        targetDocument: targetWindow.document,
+        cleanup: () => {
+          clientPort?.close();
+          serverPort?.close();
+          iframe.remove();
+          if (originalChromeDescriptor) {
+            Object.defineProperty(window, 'chrome', originalChromeDescriptor);
+          } else {
+            Reflect.deleteProperty(window, 'chrome');
+          }
+        },
+      };
+    }
+
+    function dispatchKeyDown(target: EventTarget, init: KeyboardEventInit = {}): KeyboardEvent {
+      const event = new KeyboardEvent('keydown', {
+        key: 'a',
+        code: 'KeyA',
+        keyCode: KEY_A,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        ...init,
+      });
+      target.dispatchEvent(event);
+      return event;
+    }
+
+    it('does not intercept typing in editable elements inside nested shadow roots', async () => {
+      const {targetDocument, cleanup} = await setupExtensionWithShortcuts([KEY_A]);
+      try {
+        const outerHost = targetDocument.createElement('div');
+        const outerShadow = outerHost.attachShadow({mode: 'open'});
+        const input = targetDocument.createElement('input');
+        const innerHost = targetDocument.createElement('div');
+        const innerShadow = innerHost.attachShadow({mode: 'open'});
+        const textarea = targetDocument.createElement('textarea');
+        const editable = targetDocument.createElement('div');
+        editable.contentEditable = 'true';
+        innerShadow.append(textarea, editable);
+        outerShadow.append(input, innerHost);
+        targetDocument.body.appendChild(outerHost);
+
+        input.focus();
+        assert.isFalse(dispatchKeyDown(input).defaultPrevented);
+
+        textarea.focus();
+        assert.isFalse(dispatchKeyDown(textarea).defaultPrevented);
+
+        editable.focus();
+        assert.isFalse(dispatchKeyDown(editable).defaultPrevented);
+      } finally {
+        cleanup();
+      }
+    });
+
+    it('still forwards shortcut keys for non-editable shadow elements and modifier shortcuts in shadow inputs',
+       async () => {
+         const {targetDocument, cleanup} = await setupExtensionWithShortcuts([KEY_A, CTRL_KEY_A]);
+         try {
+           const host = targetDocument.createElement('div');
+           const shadowRoot = host.attachShadow({mode: 'open'});
+           const button = targetDocument.createElement('button');
+           const input = targetDocument.createElement('input');
+           shadowRoot.append(button, input);
+           targetDocument.body.appendChild(host);
+
+           button.focus();
+           assert.isTrue(dispatchKeyDown(button).defaultPrevented);
+
+           input.focus();
+           assert.isTrue(dispatchKeyDown(input, {ctrlKey: true}).defaultPrevented);
+         } finally {
+           cleanup();
+         }
+       });
+  });
 });

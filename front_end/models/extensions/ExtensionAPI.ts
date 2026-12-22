@@ -1584,7 +1584,10 @@ globalThis.injectedExtensionAPI = function(
     // Check if the event should be forwarded.
     // This is a workaround for crbug.com/923338.
     const targetDocument = targetWindowForTest?.document ?? document;
-    const focused = targetDocument.activeElement;
+    let focused = targetDocument.activeElement;
+    while (focused?.shadowRoot?.activeElement) {
+      focused = focused.shadowRoot.activeElement;
+    }
     if (focused) {
       // Elements made editable through the EditContext API are not reported as contentEditable.
       const hasEditContext = 'editContext' in focused && Boolean(focused.editContext);

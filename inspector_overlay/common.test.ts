@@ -3,11 +3,26 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 
 import {createElement, createTextChild, Overlay} from './common.js';
 
 describe('common helper', () => {
+  let initialBodyClassName: string;
+
+  beforeEach(() => {
+    initialBodyClassName = document.body.className;
+  });
+
+  afterEach(() => {
+    // Temporary workaround: Overlay.setPlatform() mutates the shared
+    // document.body, so restore className to keep platform classes from
+    // leaking into subsequent tests in the same shard.
+    // TODO(crbug.com/599407144): Remove once the harness or Overlay.uninstall()
+    // cleans up leaked document.body classes.
+    document.body.className = initialBodyClassName;
+  });
+
   it('can create DOM elements', () => {
     assert.instanceOf(createElement('div', 'test'), HTMLDivElement);
   });

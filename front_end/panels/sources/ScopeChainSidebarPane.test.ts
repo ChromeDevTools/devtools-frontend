@@ -13,6 +13,7 @@ import * as Bindings from '../../models/bindings/bindings.js';
 import * as SourceMapScopes from '../../models/source_map_scopes/source_map_scopes.js';
 import * as StackTrace from '../../models/stack_trace/stack_trace.js';
 import * as Workspace from '../../models/workspace/workspace.js';
+import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {deinitializeGlobalVars} from '../../testing/EnvironmentHelpers.js';
 import {expectCall, spyCall} from '../../testing/ExpectStubCall.js';
@@ -597,5 +598,128 @@ describe('ScopeChainSidebarPane', () => {
       {name: 'this', value: 'undefined'},
       {name: 'x', value: '42'},
     ]);
+  });
+
+  it('has no accessibility violations across collapsed and expanded closure scopes', async () => {
+    const source = [
+      'function makeClosure() {',
+      '  let x = 5;',
+      '  function logX() {',
+      '    console.log(x);',
+      '    debugger;',
+      '  }',
+      '  return logX;',
+      '}',
+      'makeClosure()();',
+    ].join('\n');
+    const script = await backend.addScript(target, {url: 'file:///tmp/closure.js', content: source}, null);
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+    assert.exists(debuggerModel);
+
+    const paused = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
+    backend.cdpConnection.dispatchEvent('Debugger.paused', {
+      callFrames: [{
+        callFrameId: '1' as Protocol.Debugger.CallFrameId,
+        functionName: 'logX',
+        url: script.sourceURL,
+        location: {scriptId: script.scriptId, lineNumber: 4},
+        scopeChain: [
+          {
+            type: Protocol.Debugger.ScopeType.Local,
+            name: 'logX',
+            object: {
+              ...backend.createSimpleRemoteObject([]),
+              className: 'Object',
+              description: 'Object',
+            },
+          },
+          {
+            type: Protocol.Debugger.ScopeType.Closure,
+            name: 'makeClosure',
+            object: {
+              ...backend.createSimpleRemoteObject([{name: 'x', value: 5}]),
+              className: 'Object',
+              description: 'Object',
+            },
+          },
+          {
+            type: Protocol.Debugger.ScopeType.Global,
+            object: {type: Protocol.Runtime.RemoteObjectType.Object, className: 'Window', description: 'Window'},
+          },
+        ],
+        this: {type: Protocol.Runtime.RemoteObjectType.Object, className: 'Window', description: 'Window'},
+      }],
+      reason: Protocol.Debugger.PausedEventReason.Other,
+    },
+                                        target.sessionId);
+    await paused;
+
+    const callFrame = debuggerModel.debuggerPausedDetails()?.callFrames[0];
+    assert.exists(callFrame);
+
+    const pane = new Sources.ScopeChainSidebarPane.ScopeChainSidebarPane();
+    renderElementIntoDOM(pane, {includeCommonStyles: true, width: 800, height: 600});
+    try {
+      await UI.Widget.Widget.allUpdatesComplete;
+      const unpausedMessage = pane.contentElement.querySelector('.gray-info-message');
+      assert.strictEqual(unpausedMessage?.textContent, 'Not paused');
+      assert.deepEqual(await getAxeViolations(pane.contentElement), []);
+
+      const debuggableFrame = stubFrame<StackTrace.StackTrace.DebuggableFrame>({
+        sdkFrame: callFrame,
+        line: 4,
+        column: 0,
+      });
+      pane.flavorChanged(StackTrace.StackTrace.DebuggableFrameFlavor.for(debuggableFrame));
+      while (!pane.contentElement.querySelector('devtools-tree')) {
+        await spyCall(pane, 'performUpdate');
+      }
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const tree = pane.contentElement.querySelector('devtools-tree');
+      assert.exists(tree);
+      tree.flushPendingUpdatesForTesting();
+      await raf();
+
+      const bounds = tree.getBoundingClientRect();
+      assert.isAbove(bounds.width, 0);
+      assert.isAbove(bounds.height, 0);
+
+      const sections = tree.getInternalTreeOutlineForTest().rootElement().children();
+      assert.deepEqual(
+          sections.map(section => ({
+                         role: section.listItemElement.getAttribute('role'),
+                         ariaLabel: section.listItemElement.getAttribute('aria-label'),
+                         expanded: section.expanded,
+                       })),
+          [
+            {role: 'treeitem', ariaLabel: 'Local', expanded: true},
+            {role: 'treeitem', ariaLabel: 'Closure (makeClosure)', expanded: false},
+            {role: 'treeitem', ariaLabel: 'Global', expanded: false},
+          ],
+      );
+      assert.strictEqual(pane.contentElement.deepTextContent(), 'Localthis: WindowClosure (makeClosure)GlobalWindow');
+      assert.deepEqual(await getAxeViolations(pane.contentElement), []);
+
+      const updateAfterExpand = spyCall(pane, 'performUpdate');
+      sections[1].expand();
+      await updateAfterExpand;
+      await UI.Widget.Widget.allUpdatesComplete;
+      tree.flushPendingUpdatesForTesting();
+      await raf();
+
+      assert.isTrue(sections[1].expanded);
+      assert.strictEqual(
+          pane.contentElement.deepTextContent(),
+          'Localthis: WindowClosure (makeClosure)x: 5GlobalWindow',
+      );
+      assert.deepEqual(await getAxeViolations(pane.contentElement), []);
+
+      pane.flavorChanged(null);
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.strictEqual(pane.contentElement.querySelector('.gray-info-message')?.textContent, 'Not paused');
+    } finally {
+      pane.detach(true);
+    }
   });
 });

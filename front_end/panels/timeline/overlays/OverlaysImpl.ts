@@ -342,6 +342,53 @@ interface BaseOverlayViewItem<T extends Trace.Types.Overlays.Overlay> {
   isVisible: boolean|null;
 }
 
+export interface EntrySelectedOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.EntrySelected> {
+  type: 'ENTRY_SELECTED';
+  position: EntryBorderOutlinePosition|null;
+  chartName: EntryChartLocation;
+}
+
+export interface EntryOutlineOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.EntryOutline> {
+  type: 'ENTRY_OUTLINE';
+  outlineReason: Trace.Types.Overlays.EntryOutline['outlineReason'];
+  position: EntryBorderOutlinePosition|null;
+  chartName: EntryChartLocation;
+}
+
+export interface CommentPinOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.CommentPin> {
+  type: 'COMMENT_PIN';
+  position: EntryBorderOutlinePosition|null;
+  chartName: EntryChartLocation;
+}
+
+export interface TimeRangeOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.TimeRangeLabel> {
+  type: 'TIME_RANGE';
+  label: string;
+  duration: Trace.Types.Timing.Micro|null;
+  canvasRect: DOMRect|null;
+  left: number|null;
+  width: number|null;
+  overlapClasses: string[];
+}
+
+export interface TimespanBreakdownOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.TimespanBreakdown> {
+  type: 'TIMESPAN_BREAKDOWN';
+  positionedByEvent: boolean;
+  isBelowEntry: boolean;
+  canvasRect: DOMRect|null;
+  sections: Trace.Types.Overlays.TimespanBreakdownEntryBreakdown[];
+  left: number|null;
+  width: number|null;
+  widths: Components.TimespanBreakdownOverlay.SectionPosition[]|null;
+  maxHeight: number|null;
+  top: number|null;
+}
+
+export interface TimestampMarkerOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.TimestampMarker> {
+  type: 'TIMESTAMP_MARKER';
+  left: number|null;
+}
+
 export interface CandyStripedTimeRangeOverlayViewItem extends
     BaseOverlayViewItem<Trace.Types.Overlays.CandyStripedTimeRange> {
   type: 'CANDY_STRIPED_TIME_RANGE';
@@ -1070,89 +1117,134 @@ export class Overlays extends EventTarget {
       element.style.left = `${left}px`;
     }
   }
+  #buildOrUpdateTimespanBreakdownViewItem(
+      overlay: Trace.Types.Overlays.TimespanBreakdown,
+      prev: TimespanBreakdownOverlayViewItem|null,
+      jslogContext: string|null,
+      ): TimespanBreakdownOverlayViewItem {
+    let positionedByEvent = prev?.positionedByEvent ?? false;
+    let left = prev?.left ?? null;
+    let width = prev?.width ?? null;
+    let widths = prev?.widths ?? null;
+    let maxHeight = prev?.maxHeight ?? null;
+    let top = prev?.top ?? null;
+
+    if (overlay.sections.length > 0) {
+      const isPositionedByEvent =
+          overlay.entry && (overlay.renderLocation === 'BELOW_EVENT' || overlay.renderLocation === 'ABOVE_EVENT');
+      positionedByEvent = Boolean(isPositionedByEvent);
+
+      // Handle horizontal positioning.
+      const leftEdgePixel = this.#xPixelForMicroSeconds('main', overlay.sections[0].bounds.min);
+      const rightEdgePixel =
+          this.#xPixelForMicroSeconds('main', overlay.sections[overlay.sections.length - 1].bounds.max);
+      if (leftEdgePixel !== null && rightEdgePixel !== null) {
+        const rangeWidth = rightEdgePixel - leftEdgePixel;
+        left = leftEdgePixel;
+        width = rangeWidth;
+
+        const sectionWidths: Components.TimespanBreakdownOverlay.SectionPosition[] = [];
+        let allValid = true;
+        for (const section of overlay.sections) {
+          const leftPixel = this.#xPixelForMicroSeconds('main', section.bounds.min);
+          const rightPixel = this.#xPixelForMicroSeconds('main', section.bounds.max);
+          if (leftPixel === null || rightPixel === null) {
+            allValid = false;
+            break;
+          }
+          sectionWidths.push({left: leftPixel, width: rightPixel - leftPixel});
+        }
+
+        if (allValid) {
+          widths = sectionWidths;
+
+          // Handle vertical positioning based on the entry's vertical position.
+          if (overlay.entry && (overlay.renderLocation === 'BELOW_EVENT' || overlay.renderLocation === 'ABOVE_EVENT')) {
+            // Max height for the overlay box when attached to an entry.
+            const MAX_BOX_HEIGHT = 50;
+            maxHeight = MAX_BOX_HEIGHT;
+
+            const y = this.yPixelForEventOnChart(overlay.entry);
+            const eventHeight = y !== null ? this.pixelHeightForEventOnChart(overlay.entry) : null;
+            if (y !== null && eventHeight !== null) {
+              if (overlay.renderLocation === 'BELOW_EVENT') {
+                top = y + eventHeight;
+              } else {
+                // Some padding so the box hovers just on top.
+                const PADDING = 7;
+                // Where the timespan breakdown should sit. Slightly on top of the entry.
+                const bottom = y - PADDING;
+                // Available space between the bottom of the overlay and top of the chart.
+                const minSpace = Math.max(bottom, 0);
+                // Constrain height to available space.
+                const height = Math.min(MAX_BOX_HEIGHT, minSpace);
+
+                top = bottom - height;
+                maxHeight = height;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    let isVisible = prev?.isVisible ?? null;
+    // TODO: Have the timespan squeeze instead.
+    if (overlay.entry) {
+      const {visibleWindow} = this.#dimensions.trace;
+      isVisible = Boolean(
+          visibleWindow && this.#entryIsVerticallyVisibleOnChart(overlay.entry) && overlay.sections.length > 0 &&
+              Trace.Helpers.Timing.boundsIncludeTimeRange({
+                bounds: visibleWindow,
+                timeRange: overlay.sections[0].bounds,
+              }),
+      );
+    }
+
+    return {
+      type: 'TIMESPAN_BREAKDOWN',
+      overlay,
+      jslogContext,
+      isVisible,
+      positionedByEvent,
+      isBelowEntry: overlay.renderLocation === 'BELOW_EVENT',
+      canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
+      sections: overlay.sections,
+      left,
+      width,
+      widths,
+      maxHeight,
+      top,
+    };
+  }
 
   #positionTimespanBreakdownOverlay(overlay: Trace.Types.Overlays.TimespanBreakdown, element: HTMLElement): void {
     if (overlay.sections.length === 0) {
       return;
     }
-
-    const isPositionedByEvent =
-        overlay.entry && (overlay.renderLocation === 'BELOW_EVENT' || overlay.renderLocation === 'ABOVE_EVENT');
-    element.classList.toggle('positioned-by-event', Boolean(isPositionedByEvent));
-
+    const item = this.#buildOrUpdateTimespanBreakdownViewItem(overlay, null, null);
+    element.classList.toggle('positioned-by-event', item.positionedByEvent);
     const component = element.querySelector('devtools-widget');
-
-    if (!component) {
+    const widgetInstance = component ?
+        UI.Widget.Widget.get(component) as Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay | undefined :
+        undefined;
+    if (!widgetInstance) {
       return;
     }
-
-    const widget =
-        UI.Widget.Widget.get(component) as Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay | undefined;
-    if (!widget) {
-      return;
+    if (item.left !== null) {
+      widgetInstance.left = item.left;
     }
-
-    // Handle horizontal positioning.
-    const leftEdgePixel = this.#xPixelForMicroSeconds('main', overlay.sections[0].bounds.min);
-    const rightEdgePixel =
-        this.#xPixelForMicroSeconds('main', overlay.sections[overlay.sections.length - 1].bounds.max);
-    if (leftEdgePixel === null || rightEdgePixel === null) {
-      return;
+    if (item.width !== null) {
+      widgetInstance.width = item.width;
     }
-
-    const rangeWidth = rightEdgePixel - leftEdgePixel;
-
-    widget.left = leftEdgePixel;
-    widget.width = rangeWidth;
-
-    const widths: Components.TimespanBreakdownOverlay.SectionPosition[] = [];
-    for (const section of overlay.sections) {
-      const leftPixel = this.#xPixelForMicroSeconds('main', section.bounds.min);
-      const rightPixel = this.#xPixelForMicroSeconds('main', section.bounds.max);
-      if (leftPixel === null || rightPixel === null) {
-        return;
-      }
-      const rangeWidth = rightPixel - leftPixel;
-
-      widths.push({left: leftPixel, width: rangeWidth});
+    if (item.widths !== null) {
+      widgetInstance.widths = item.widths;
     }
-
-    widget.widths = widths;
-
-    // Handle vertical positioning based on the entry's vertical position.
-    if (overlay.entry && (overlay.renderLocation === 'BELOW_EVENT' || overlay.renderLocation === 'ABOVE_EVENT')) {
-      // Max height for the overlay box when attached to an entry.
-      const MAX_BOX_HEIGHT = 50;
-      widget.maxHeight = MAX_BOX_HEIGHT;
-
-      const y = this.yPixelForEventOnChart(overlay.entry);
-      if (y === null) {
-        return;
-      }
-      const eventHeight = this.pixelHeightForEventOnChart(overlay.entry);
-      if (eventHeight === null) {
-        return;
-      }
-
-      if (overlay.renderLocation === 'BELOW_EVENT') {
-        const top = y + eventHeight;
-        widget.top = top;
-      } else {
-        // Some padding so the box hovers just on top.
-        const PADDING = 7;
-
-        // Where the timespan breakdown should sit. Slightly on top of the entry.
-        const bottom = y - PADDING;
-
-        // Available space between the bottom of the overlay and top of the chart.
-        const minSpace = Math.max(bottom, 0);
-        // Constrain height to available space.
-        const height = Math.min(MAX_BOX_HEIGHT, minSpace);
-
-        const top = bottom - height;
-        widget.top = top;
-        widget.maxHeight = height;
-      }
+    if (item.maxHeight !== null) {
+      widgetInstance.maxHeight = item.maxHeight;
+    }
+    if (item.top !== null) {
+      widgetInstance.top = item.top;
     }
   }
 
@@ -1325,26 +1417,30 @@ export class Overlays extends EventTarget {
     return y;
   }
 
-  #positionTimeRangeOverlay(overlay: Trace.Types.Overlays.TimeRangeLabel, element: HTMLElement): void {
+  #calculateTimeRangePosition(
+      overlay: Trace.Types.Overlays.TimeRangeLabel,
+      prev: TimeRangeOverlayViewItem|null,
+      ): {left: number|null, width: number|null} {
     // Time ranges span both charts, it doesn't matter which one we pass here.
     // It's used to get the width of the container, and both charts have the
     // same width.
     const leftEdgePixel = this.#xPixelForMicroSeconds('main', overlay.bounds.min);
     const rightEdgePixel = this.#xPixelForMicroSeconds('main', overlay.bounds.max);
     if (leftEdgePixel === null || rightEdgePixel === null) {
-      return;
+      return {left: prev?.left ?? null, width: prev?.width ?? null};
     }
 
     const rangeWidth = rightEdgePixel - leftEdgePixel;
-
-    element.style.left = `${leftEdgePixel}px`;
-    element.style.width = `${rangeWidth}px`;
+    return {left: leftEdgePixel, width: rangeWidth};
   }
 
-  /**
-   * @param overlay the EntrySelected overlay that we need to position.
-   * @param element the DOM element representing the overlay
-   */
+  #positionTimeRangeOverlay(overlay: Trace.Types.Overlays.TimeRangeLabel, element: HTMLElement): void {
+    const {left, width} = this.#calculateTimeRangePosition(overlay, null);
+    if (left !== null && width !== null) {
+      element.style.left = `${left}px`;
+      element.style.width = `${width}px`;
+    }
+  }
   #positionEntryLabelOverlay(overlay: Trace.Types.Overlays.EntryLabel, element: HTMLElement): void {
     // Because the entry outline is a common Overlay pattern, calculate the position of the entry
     // that comes with the Trace.Types.Overlays.EntryLabel Overlay with `calculateEntryBorderOutlinePosition`

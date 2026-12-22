@@ -82,6 +82,7 @@ devtools_ui_module("unittests") {
     "CSSShadowEditor.test.ts",
     "ColorSwatch.test.ts",
     "PositionAreaEditor.test.ts",
+    "SwatchPopoverHelper.test.ts",
   ]
 
   ts_deps = [

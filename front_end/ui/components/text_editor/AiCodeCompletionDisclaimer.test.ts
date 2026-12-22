@@ -8,7 +8,7 @@ import sinon from 'sinon';
 
 import * as Host from '../../../core/host/host.js';
 import * as Root from '../../../core/root/root.js';
-import {renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
+import {assertScreenshot, renderElementIntoDOM} from '../../../testing/DOMHelpers.js';
 import {updateHostConfig} from '../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
@@ -95,5 +95,27 @@ describe('AiCodeCompletionDisclaimer', () => {
 
     assert.strictEqual(view.input.aidaAvailability, Host.AidaClient.AidaAccessPreconditions.NO_ACCOUNT_EMAIL);
     widget.detach();
+  });
+
+  describe('screenshots', () => {
+    it('renders disclaimer bar', async () => {
+      const target = document.createElement('div');
+      target.style.width = '420px';
+      target.style.height = '40px';
+      target.style.padding = '8px';
+      renderElementIntoDOM(target, {includeCommonStyles: true});
+
+      TextEditor.AiCodeCompletionDisclaimer.DEFAULT_SUMMARY_TOOLBAR_VIEW({
+        disclaimerTooltipId: 'disclaimer-tooltip',
+        spinnerTooltipId: 'spinner-tooltip',
+        noLogging: false,
+        aidaAvailability: Host.AidaClient.AidaAccessPreconditions.AVAILABLE,
+        onManageInSettingsTooltipClick() {},
+        disclaimerTextVariant: 'console',
+      },
+                                                                         {}, target);
+
+      await assertScreenshot('text_editor/ai_code_completion_disclaimer.png');
+    });
   });
 });

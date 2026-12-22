@@ -1619,8 +1619,9 @@ class DOMInheritanceCascade {
         break;
       }
       const declaration = this.#matchedStyles.resolveGlobalKeyword(definedValue.declaration.declaration, value);
-      if (!declaration?.value) {
-        return definedValue;
+      if (!declaration || declaration.value === null) {
+        computedCSSVariables.set(variableName, null);
+        return null;
       }
       definedValue = {declaration, value: declaration.value};
     }

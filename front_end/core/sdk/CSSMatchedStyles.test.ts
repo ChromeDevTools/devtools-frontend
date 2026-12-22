@@ -380,9 +380,85 @@ describe('CSSMatchedStyles', () => {
       const selectionStyles = matchedStyles.pseudoStyles(Protocol.DOM.PseudoType.Selection);
       assert.lengthOf(selectionStyles, 2);
       const selectionStyle = selectionStyles[0];
-      assert.strictEqual(matchedStyles.computeCSSVariable(selectionStyle, '--sel-inherit')?.value, 'inherit');
-      assert.strictEqual(matchedStyles.computeCSSVariable(selectionStyle, '--sel-unset')?.value, 'unset');
-      assert.strictEqual(matchedStyles.computeCSSVariable(selectionStyle, '--sel-revert')?.value, 'revert');
+      assert.isNull(matchedStyles.computeCSSVariable(selectionStyle, '--sel-inherit'));
+      assert.isNull(matchedStyles.computeCSSVariable(selectionStyle, '--sel-unset'));
+      assert.isNull(matchedStyles.computeCSSVariable(selectionStyle, '--sel-revert'));
+    });
+
+    it('returns null for unresolved CSS-wide keywords', async () => {
+      const node = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+      node.id = 1 as Protocol.DOM.NodeId;
+      const parent = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+      parent.id = 2 as Protocol.DOM.NodeId;
+      node.parentNode = parent;
+      const matchedStyles = await getMatchedStyles({
+        connection,
+        matchedPayload: [ruleMatch('div',
+                                   [
+                                     {name: '--initial', value: 'initial'},
+                                     {name: '--inherit', value: 'inherit'},
+                                     {name: '--unset', value: 'unset'},
+                                     {name: '--revert', value: 'revert'},
+                                     {name: '--revert-layer', value: 'revert-layer'},
+                                     {name: '--revert-rule', value: 'revert-rule'},
+                                     {name: '--reset-inherited', value: 'initial'},
+                                     {name: '--registered-no-initial', value: 'initial'},
+                                   ])],
+        inheritedPayload: [{
+          matchedCSSRules: [ruleMatch('div', [{name: '--reset-inherited', value: 'red'}])],
+        }],
+        cssPropertyRegistrations: [{
+          propertyName: '--registered-no-initial',
+          inherits: true,
+          syntax: '*',
+        }],
+        node,
+      });
+
+      const style = matchedStyles.nodeStyles()[0];
+      assert.isNull(matchedStyles.computeCSSVariable(style, '--initial'));
+      assert.isNull(matchedStyles.computeCSSVariable(style, '--inherit'));
+      assert.isNull(matchedStyles.computeCSSVariable(style, '--unset'));
+      assert.isNull(matchedStyles.computeCSSVariable(style, '--revert'));
+      assert.isNull(matchedStyles.computeCSSVariable(style, '--revert-layer'));
+      assert.isNull(matchedStyles.computeCSSVariable(style, '--revert-rule'));
+      assert.isNull(matchedStyles.computeCSSVariable(style, '--reset-inherited'));
+      assert.isNull(matchedStyles.computeCSSVariable(style, '--registered-no-initial'));
+    });
+
+    it('uses var() fallback when a custom property resolves to an unresolved CSS-wide keyword', async () => {
+      const matchedStyles = await getMatchedStyles({
+        connection,
+        matchedPayload: [ruleMatch('div',
+                                   [
+                                     {name: '--revert', value: 'revert'},
+                                     {name: '--ref-revert', value: 'var(--revert)'},
+                                     {name: '--ref-revert-fallback', value: 'var(--revert, fallback)'},
+                                   ])],
+      });
+
+      const style = matchedStyles.nodeStyles()[0];
+      assert.isNull(matchedStyles.computeCSSVariable(style, '--ref-revert'));
+      assert.strictEqual(matchedStyles.computeCSSVariable(style, '--ref-revert-fallback')?.value, 'fallback');
+    });
+
+    it('preserves empty custom property values inherited via CSS-wide keywords', async () => {
+      const node = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+      node.id = 1 as Protocol.DOM.NodeId;
+      const parent = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+      parent.id = 2 as Protocol.DOM.NodeId;
+      node.parentNode = parent;
+      const matchedStyles = await getMatchedStyles({
+        connection,
+        matchedPayload: [ruleMatch('div', [{name: '--empty-inherit', value: 'inherit'}])],
+        inheritedPayload: [{
+          matchedCSSRules: [ruleMatch('div', [{name: '--empty-inherit', value: ''}])],
+        }],
+        node,
+      });
+
+      const style = matchedStyles.nodeStyles()[0];
+      assert.strictEqual(matchedStyles.computeCSSVariable(style, '--empty-inherit')?.value, '');
     });
 
     it('resolves vars with inherited CSS-wide keywords in pseudo elements', async () => {

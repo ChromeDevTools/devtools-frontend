@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import * as BuiltInAIIssue from './BuiltInAIIssue.js';
 import * as ClientHintIssue from './ClientHintIssue.js';
 import * as ConnectionAllowlistIssue from './ConnectionAllowlistIssue.js';
 import * as ContentSecurityPolicyIssue from './ContentSecurityPolicyIssue.js';
@@ -40,6 +41,7 @@ import * as ViewportFitCoverMissingSafeAreaInsetTopIssue from './ViewportFitCove
 import * as WebInstallIssue from './WebInstallIssue.js';
 
 export {
+  BuiltInAIIssue,
   ClientHintIssue,
   ConnectionAllowlistIssue,
   ContentSecurityPolicyIssue,

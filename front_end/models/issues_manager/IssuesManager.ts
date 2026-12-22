@@ -10,6 +10,7 @@ import * as Bindings from '../bindings/bindings.js';
 import * as Workspace from '../workspace/workspace.js';
 
 import {BounceTrackingIssue} from './BounceTrackingIssue.js';
+import {BuiltInAIIssue} from './BuiltInAIIssue.js';
 import {ClientHintIssue} from './ClientHintIssue.js';
 import {ConnectionAllowlistIssue} from './ConnectionAllowlistIssue.js';
 import {ContentSecurityPolicyIssue} from './ContentSecurityPolicyIssue.js';
@@ -170,6 +171,10 @@ const issueCodeHandlers =
           [
             Protocol.Audits.InspectorIssueCode.ViewportFitCoverMissingSafeAreaInsetTopIssue,
             ViewportFitCoverMissingSafeAreaInsetTopIssue.fromInspectorIssue,
+          ],
+          [
+            Protocol.Audits.InspectorIssueCode.BuiltInAIIssue,
+            BuiltInAIIssue.fromInspectorIssue,
           ],
         ]);
 

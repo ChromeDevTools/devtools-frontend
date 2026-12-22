@@ -12,6 +12,7 @@ import("./descriptions.gni")
 devtools_foundation_module("issues_manager") {
   sources = [
     "BounceTrackingIssue.ts",
+    "BuiltInAIIssue.ts",
     "ClientHintIssue.ts",
     "ConnectionAllowlistIssue.ts",
     "ContentSecurityPolicyIssue.ts",
@@ -120,6 +121,7 @@ devtools_foundation_module("foundation_unittests") {
   testonly = true
 
   sources = [
+    "BuiltInAIIssue.test.ts",
     "ConnectionAllowlistIssue.test.ts",
     "DOMIssuesManager.test.ts",
     "DeprecationIssue.test.ts",

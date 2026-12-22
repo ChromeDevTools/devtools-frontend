@@ -356,6 +356,12 @@ devtools-icon.leading-issue-icon {
   vertical-align: sub;
 }
 
+.affected-resource-cell > button.link {
+  padding: 0;
+  line-height: inherit;
+  text-align: left;
+}
+
 .affected-resources > .parent {
   margin-top: 0;
   padding: var(--sys-size-2) var(--sys-size-3) 0;

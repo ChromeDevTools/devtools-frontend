@@ -31,6 +31,7 @@ devtools_foundation_entrypoint("bundle") {
   visibility = [
     ":*",
     "../../panels/application/*",
+    "../../panels/issues/*",
     "../ai_assistance/*",
   ]
 

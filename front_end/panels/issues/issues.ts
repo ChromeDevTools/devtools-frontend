@@ -9,6 +9,7 @@ import * as AffectedLazyLoadImagesView from './AffectedLazyLoadImagesView.js';
 import * as AffectedMetadataAllowedSitesView from './AffectedMetadataAllowedSitesView.js';
 import * as AffectedResourcesView from './AffectedResourcesView.js';
 import * as AffectedSelectivePermissionsInterventionView from './AffectedSelectivePermissionsInterventionView.js';
+import * as AffectedWebMCPToolsView from './AffectedWebMCPToolsView.js';
 import * as GenericIssueDetailsView from './GenericIssueDetailsView.js';
 import * as IssueRevealer from './IssueRevealer.js';
 import * as IssuesPane from './IssuesPane.js';
@@ -22,6 +23,7 @@ export {
   AffectedMetadataAllowedSitesView,
   AffectedResourcesView,
   AffectedSelectivePermissionsInterventionView,
+  AffectedWebMCPToolsView,
   GenericIssueDetailsView,
   IssueRevealer,
   IssuesPane,

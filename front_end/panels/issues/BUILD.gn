@@ -34,6 +34,7 @@ devtools_ui_module("issues") {
     "AffectedSharedArrayBufferIssueDetailsView.ts",
     "AffectedSourcesView.ts",
     "AffectedTrackingSitesView.ts",
+    "AffectedWebMCPToolsView.ts",
     "CorsIssueDetailsView.ts",
     "GenericIssueDetailsView.ts",
     "HiddenIssuesRow.ts",
@@ -54,6 +55,7 @@ devtools_ui_module("issues") {
     "../../models/issues_manager:bundle",
     "../../models/logs:bundle",
     "../../models/stack_trace:bundle",
+    "../../models/web_mcp:bundle",
     "../../panels/network/forward:bundle",
     "../../ui/components/adorners:bundle",
     "../../ui/components/buttons:bundle",
@@ -109,6 +111,7 @@ devtools_ui_module("unittests") {
     "AffectedMetadataAllowedSitesView.test.ts",
     "AffectedResourcesView.test.ts",
     "AffectedSelectivePermissionsInterventionView.test.ts",
+    "AffectedWebMCPToolsView.test.ts",
     "GenericIssueDetailsView.test.ts",
     "IssueView.test.ts",
     "IssuesPane.test.ts",
@@ -124,6 +127,7 @@ devtools_ui_module("unittests") {
     "../../models/bindings:bundle",
     "../../models/issues_manager:bundle",
     "../../models/logs:bundle",
+    "../../models/web_mcp:bundle",
     "../../panels/network/forward:bundle",
     "../../testing",
     "../../ui/legacy:bundle",
@@ -131,4 +135,6 @@ devtools_ui_module("unittests") {
     "../../ui/lit:bundle",
     "./components:bundle",
   ]
+
+  deps = [ ":css_files" ]
 }

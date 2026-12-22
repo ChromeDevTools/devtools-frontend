@@ -39,6 +39,21 @@ Keep `DOMNode` strictly focused on the DOM domain, and correlate cross-domain da
 const issues = issuesManager.issuesForNode(domNode);
 ```
 
+### 3. Explicit Resource Management (`DisposableStack` & `[Symbol.dispose]`)
+
+`SDKModel` implements `Disposable` with an internal `DisposableStack` disposed on target
+teardown, and `TargetManager` methods (`observeModels`, `observeTargets`,
+`addModelListener`, `addScopeChangeListener`) return `Disposable` handles.
+
+*   Register subscriptions and cleanup callbacks inline via `this.registerDisposable(...)`
+    and `this.registerDeferred(...)` rather than storing manual listener arrays or adding
+    a custom `dispose()` method.
+*   If a subclass overrides `[Symbol.dispose]()`, it must call `super[Symbol.dispose]()`.
+*   SDK managers wired into `Universe` should implement `Disposable` (`[Symbol.dispose]()`)
+    so `Universe` disposal tears them down deterministically.
+
+See [Explicit Resource Management](../../../docs/cookbook/explicit_resource_management.md).
+
 ---
 
 ## Lifecycle, Caching & Cross-Origin Invariants (Non-Bugs)

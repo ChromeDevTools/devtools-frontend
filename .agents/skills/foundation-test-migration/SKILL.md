@@ -39,6 +39,20 @@ describe('MyComponent', () => {
   beforeEach(() => {
     universe = new TestUniverse();
   });
+
+  afterEach(() => {
+    universe[Symbol.dispose]();
+  });
+});
+```
+
+For single-test scopes, bind `TestUniverse` with `using` so it disposes automatically on block exit:
+
+```ts
+it('handles target updates', () => {
+  using universe = new TestUniverse();
+  const target = universe.createTarget();
+  // ...
 });
 ```
 

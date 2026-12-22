@@ -33,7 +33,7 @@ describe('MyFormatter', () => {
   setupRuntimeHooks();
   it('formats localized text', () => {
     updateHostConfig({devToolsConsoleInsights: {enabled: true}});
-    const universe = new TestUniverse();
+    using universe = new TestUniverse();
     assert.strictEqual(format(universe), 'Expected');
   });
 });

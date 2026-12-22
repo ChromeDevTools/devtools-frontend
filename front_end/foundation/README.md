@@ -45,6 +45,18 @@ class MyModel {
 setup. Everyone else reads through `get()`, which throws if the bootstrapper did not create the
 instance.
 
+### 4. Implement `[Symbol.dispose]()` on Universe-managed services
+
+`Universe`, `TestUniverse`, and `WritableDevToolsContext` implement `Disposable`. When
+`Universe[Symbol.dispose]()` runs, `WritableDevToolsContext` automatically disposes every
+registered instance that implements `[Symbol.dispose]()` in reverse registration order.
+
+Any `Universe`-managed service or manager that subscribes to `TargetManager`, `Settings`, or other
+models must implement `Disposable` with a private `DisposableStack` rather than leaving listeners
+attached across universe teardowns. In tests, prefer `using universe = new TestUniverse()` (or
+`afterEach(() => universe[Symbol.dispose]())`). See
+[Explicit Resource Management](../../docs/cookbook/explicit_resource_management.md).
+
 ## Verification
 
 ```bash

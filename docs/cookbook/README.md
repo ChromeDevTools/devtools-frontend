@@ -7,6 +7,7 @@ of Chromium DevTools itself.
 
 *   [Create new Issues in DevTools](create_new_issues.md)
 *   [Dependencies](dependencies.md)
+*   [Explicit Resource Management](explicit_resource_management.md)
 *   [Localization](localization.md)
 *   [Release Management](release_management.md)
 *   [UMA metrics in DevTools](uma_metrics.md)

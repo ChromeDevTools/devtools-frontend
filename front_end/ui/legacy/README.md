@@ -169,3 +169,20 @@ UI.ActionRegistration.registerActionExtension({
 ```
 
 In this case, the keybindings are declared for different keybind sets and thus do not result in duplication.
+
+---
+
+# Widget Mount Lifecycle & Disposables
+
+`UI.Widget.Widget` provides mount/visibility-scoped resource management helpers for external
+subscriptions (models, `TargetManager`, `Settings`):
+
+*   `this.registerMountDisposable(disposable)`: registers a `Disposable` (such as an
+    `EventDescriptor` or `TargetManager` observer handle).
+*   `this.registerMountDeferred(onDispose)`: registers a cleanup callback.
+
+Call these only while the widget is showing (typically inside `override wasShown()`, after
+`super.wasShown()` for LIFO teardown ordering); both throw if `!this.isShowing()` (for example,
+in a constructor, `wasHidden()`, `onDetach()`, or after `detach()`). Registered resources are
+automatically disposed in reverse order when `wasHidden()` or `detach()` runs. See
+[Explicit Resource Management](../../../docs/cookbook/explicit_resource_management.md).

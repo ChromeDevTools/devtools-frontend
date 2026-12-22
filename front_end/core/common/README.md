@@ -37,6 +37,20 @@ It can also be set with the command menu if it has `options` and a `category` (o
 
 ---
 
+# Event Listeners & Explicit Resource Management
+
+`Common.EventTarget.EventDescriptor` implements `Disposable` (`[Symbol.dispose]()`).
+Both `ObjectWrapper.addEventListener(...)` and `Setting.addChangeListener(...)` return
+disposable `EventDescriptor` handles.
+
+Prefer registering returned descriptors with `using`, a `DisposableStack`,
+`SDKModel.registerDisposable(...)`, or `UI.Widget.Widget.prototype.registerMountDisposable(...)`
+instead of maintaining manual `EventDescriptor[]` arrays for
+`Common.EventTarget.removeEventListeners(...)`.
+See [Explicit Resource Management](../../../docs/cookbook/explicit_resource_management.md).
+
+---
+
 # The DevTools Revealer System
 
 The `Revealer.ts` module provides a centralized system that allows different parts of the DevTools UI to "reveal" or display various types of objects without being tightly coupled to one another. It's a powerful decoupling mechanism that makes the codebase more modular, extensible, and performant.

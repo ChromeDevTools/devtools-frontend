@@ -10,7 +10,7 @@ import * as Host from '../../core/host/host.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import {findMenuItemWithLabel, getMenu} from '../../testing/ContextMenuHelpers.js';
 import {getAllRows} from '../../testing/DataGridHelpers.js';
-import {doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {doubleRaf, querySelectorErrorOnMissing, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createNetworkRequest} from '../../testing/NetworkRequestHelpers.js';
@@ -49,6 +49,36 @@ describe('ResourceWebSocketFrameView', () => {
     assert.include(rows[0].innerText, 'before midnight');
     assert.include(rows[1].innerText, 'after midnight');
   });
+
+  const clearCases = [
+    {name: 'no message selected', messages: ['first', 'second'], selectFirst: false},
+    {name: 'the only message selected', messages: ['first'], selectFirst: true},
+    {name: 'the first of two messages selected', messages: ['first', 'second'], selectFirst: true},
+  ];
+  for (const {name, messages, selectFirst} of clearCases) {
+    it(`clears the list and preview on "Clear all" with ${name}`, async () => {
+      const request = createNetworkRequest();
+      const frame = {type: SDK.NetworkRequest.WebSocketFrameType.Receive, opCode: 1, mask: false};
+      for (const [index, text] of messages.entries()) {
+        request.addFrame({...frame, time: index + 1, text});
+      }
+
+      const view = await renderView(request);
+      const rows = getRows(view);
+      assert.lengthOf(rows, messages.length);
+      if (selectFirst) {
+        rows[0].dispatchEvent(new MouseEvent('mousedown', {bubbles: true}));
+        await doubleRaf();
+      }
+      assert.strictEqual(view.getSplitWidgetForTest() !== null, selectFirst);
+
+      querySelectorErrorOnMissing(view.contentElement, '[aria-label="Clear all"]').click();
+      await view.updateComplete;
+      await doubleRaf();
+      assert.isEmpty(getRows(view));
+      assert.isNull(view.getSplitWidgetForTest());
+    });
+  }
 
   const copyCases = [
     {

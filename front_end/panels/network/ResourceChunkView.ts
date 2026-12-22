@@ -373,6 +373,9 @@ export abstract class ResourceChunkView<Chunk> extends UI.Widget.VBox {
 
     const content = selectedNode.dataText();
     const jsonView = await SourceFrame.JSONView.JSONView.createView(content);
+    if (this.#currentSelectedNode !== selectedNode) {
+      return;
+    }
     if (jsonView) {
       this.#sidebarWidget = jsonView;
       this.requestUpdate();

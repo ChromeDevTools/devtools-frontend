@@ -9,7 +9,7 @@ import sinon from 'sinon';
 import type * as Protocol from '../../generated/protocol.js';
 import * as CommentManager from '../../models/comment_manager/comment_manager.js';
 import {findMenuItemWithLabel} from '../../testing/ContextMenuHelpers.js';
-import {renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
+import {assertScreenshot, renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
 import {updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {registerActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -1905,5 +1905,59 @@ describe('CommentsOverlayWidget', () => {
       testEl.remove();
       widget.detach();
     }
+  });
+
+  describe('screenshots', () => {
+    let widget: PanelCommon.CommentsOverlayWidget.CommentsOverlayWidget|null = null;
+
+    afterEach(() => {
+      widget?.detach();
+      widget = null;
+    });
+
+    function setupScreenshotFixture(width: number, height: number): {
+      widget: PanelCommon.CommentsOverlayWidget.CommentsOverlayWidget,
+      anchor: HTMLElement,
+    } {
+      widget = new PanelCommon.CommentsOverlayWidget.CommentsOverlayWidget(undefined, [commentManager]);
+      widget.setOverlayManagerForTest(overlayManager);
+      renderElementIntoDOM(widget, {includeCommonStyles: true, width, height});
+
+      const anchor = document.createElement('div');
+      anchor.setAttribute('jslog', 'TreeItem; context: screenshot-anchor');
+      anchor.textContent = 'Anchor item';
+      anchor.style.width = '120px';
+      anchor.style.height = '28px';
+      anchor.style.margin = '24px 0 0 16px';
+      renderElementIntoDOM(anchor, {allowMultipleChildren: true});
+
+      commentManager.setCommentMode(true);
+      return {widget, anchor};
+    }
+
+    it('renders an outlined pin for an unresolved comment', async () => {
+      const {widget: overlayWidget, anchor} = setupScreenshotFixture(200, 80);
+      const thread = overlayManager.createComment(anchor, 'Check spacing');
+      assert.exists(thread);
+      thread.save();
+      document.documentElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+
+      overlayWidget.requestUpdate();
+      await overlayWidget.updateComplete;
+      await assertScreenshot('comments/comments_overlay_unresolved_pin.png');
+    });
+
+    it('renders a solid pin and dashed anchor highlight for an open resolved comment', async () => {
+      const {widget: overlayWidget, anchor} = setupScreenshotFixture(440, 220);
+      const thread = overlayManager.createComment(anchor, 'Migrate border tokens');
+      assert.exists(thread);
+      thread.save();
+      thread.resolve('Migrated to shape tokens');
+      overlayWidget.openThread(thread.id);
+
+      overlayWidget.requestUpdate();
+      await overlayWidget.updateComplete;
+      await assertScreenshot('comments/comments_overlay_resolved_pin.png');
+    });
   });
 });

@@ -9,21 +9,25 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
-import type * as Protocol from '../../generated/protocol.js';
+import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
+import {findMenuItemWithLabel, getContextMenuForElement} from '../../testing/ContextMenuHelpers.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {spyCall} from '../../testing/ExpectStubCall.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import * as Lit from '../../ui/lit/lit.js';
 
 import * as Sources from './sources.js';
 
 const {urlString} = Platform.DevToolsPath;
 
 describe('WatchExpression', () => {
+  setupRuntimeHooks();
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
   it('creates read-only object properties for watch expression', async () => {
@@ -614,5 +618,282 @@ describe('WatchExpression', () => {
     const fooProperty = resultTree.children?.properties?.find(p => p.name === 'foo');
     assert.exists(fooProperty);
     assert.isTrue(fooProperty.expanded);
+  });
+
+  function setupSyntaxErrorContext(): {
+    errorObject: SDK.RemoteObject.RemoteObjectImpl,
+    exceptionDetails: Protocol.Runtime.ExceptionDetails,
+    executionContext: sinon.SinonStubbedInstance<SDK.RuntimeModel.ExecutionContext>,
+  } {
+    const target = createTarget();
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    assert.exists(runtimeModel);
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+    assert.exists(debuggerModel);
+
+    const errorObject = new SDK.RemoteObject.RemoteObjectImpl(
+        runtimeModel,
+        'mock-error-id' as Protocol.Runtime.RemoteObjectId,
+        Protocol.Runtime.RemoteObjectType.Object,
+        Protocol.Runtime.RemoteObjectSubtype.Error,
+        undefined,
+        undefined,
+        'SyntaxError: Unexpected token \'#\'',
+    );
+    const exceptionDetails: Protocol.Runtime.ExceptionDetails = {
+      exceptionId: 1,
+      text: 'Uncaught',
+      lineNumber: 0,
+      columnNumber: 0,
+      exception: {
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+        className: 'SyntaxError',
+        description: 'SyntaxError: Unexpected token \'#\'',
+      },
+    };
+    const executionContext = sinon.createStubInstance(SDK.RuntimeModel.ExecutionContext);
+    executionContext.debuggerModel = debuggerModel;
+    executionContext.runtimeModel = runtimeModel;
+    executionContext.evaluateWithSelectedFrameFallback.resolves({object: errorObject, exceptionDetails});
+    return {errorObject, exceptionDetails, executionContext};
+  }
+
+  it('renders syntax errors as "<not available>" in error style', async () => {
+    Common.Settings.Settings.instance().createLocalSetting<string[]>('watch-expressions', []).set(['#$%']);
+
+    const {errorObject, executionContext} = setupSyntaxErrorContext();
+    const getOwnPropertiesSpy = sinon.spy(errorObject, 'getOwnProperties');
+    sinon.stub(UI.Context.Context.instance(), 'flavor').returns(executionContext);
+
+    const pane = new Sources.WatchExpressionsSidebarPane.WatchExpressionsSidebarPane();
+    renderElementIntoDOM(pane, {includeCommonStyles: true});
+    await raf();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    assert.lengthOf(pane.watchExpressions, 1);
+    assert.strictEqual(pane.watchExpressions[0].expression, '#$%');
+    assert.strictEqual(
+        pane.watchExpressions[0].exceptionDetails?.exception?.description,
+        'SyntaxError: Unexpected token \'#\'',
+    );
+    sinon.assert.notCalled(getOwnPropertiesSpy);
+
+    const treeElement = pane.contentElement.querySelector('devtools-tree');
+    assert.exists(treeElement);
+    const listItemElement = treeElement.shadowRoot?.querySelector<HTMLElement>('.watch-expression-tree-item');
+    assert.exists(listItemElement);
+    const headerElement = listItemElement.querySelector<HTMLElement>('.watch-expression-header');
+    assert.exists(headerElement);
+    assert.isFalse(headerElement.classList.contains('watch-expression-object-header'));
+    assert.isNull(listItemElement.querySelector('[role="group"]'));
+
+    const titleElement = listItemElement.querySelector<HTMLElement>('.watch-expression-title');
+    assert.exists(titleElement);
+    assert.isFalse(titleElement.classList.contains('dimmed'));
+    assert.strictEqual(listItemElement.querySelector('.name')?.textContent, '#$%');
+    assert.strictEqual(listItemElement.querySelector('.watch-expressions-separator')?.textContent, ': ');
+
+    const errorValue = listItemElement.querySelector<HTMLElement>('.watch-expression-error.value');
+    assert.exists(errorValue);
+    assert.strictEqual(errorValue.textContent, '<not available>');
+    assert.strictEqual(errorValue.getAttribute('title'), 'SyntaxError: Unexpected token \'#\'');
+
+    const errorColorProbe = document.createElement('span');
+    errorColorProbe.style.color = 'var(--sys-color-error)';
+    renderElementIntoDOM(errorColorProbe, {allowMultipleChildren: true});
+    assert.strictEqual(getComputedStyle(errorValue).color, getComputedStyle(errorColorProbe).color);
+    assert.notStrictEqual(getComputedStyle(errorValue).color, getComputedStyle(titleElement).color);
+  });
+
+  it('adds a watch expression via toolbar button', async () => {
+    const setting = Common.Settings.Settings.instance().createLocalSetting<string[]>('watch-expressions', []);
+    setting.set([]);
+
+    const executionContext = sinon.createStubInstance(SDK.RuntimeModel.ExecutionContext);
+    const debuggerModel = sinon.createStubInstance(SDK.DebuggerModel.DebuggerModel);
+    debuggerModel.selectedCallFrame.returns(null);
+    executionContext.debuggerModel = debuggerModel;
+    executionContext.globalLexicalScopeNames.resolves([]);
+    executionContext.evaluate.resolves({error: 'not evaluated'});
+    executionContext.evaluateWithSelectedFrameFallback.resolves(
+        {object: SDK.RemoteObject.RemoteObject.fromLocalObject(42), exceptionDetails: undefined});
+
+    sinon.stub(UI.Context.Context.instance(), 'flavor').returns(executionContext);
+    sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+
+    const pane = new Sources.WatchExpressionsSidebarPane.WatchExpressionsSidebarPane();
+    renderElementIntoDOM(pane);
+
+    const toolbarContainer = document.createElement('div');
+    renderElementIntoDOM(toolbarContainer, {allowMultipleChildren: true});
+    Lit.render(pane.toolbarItems(), toolbarContainer);
+
+    await raf();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const addButton = toolbarContainer.querySelector<HTMLElement>('devtools-button[title="Add watch expression"]');
+    assert.exists(addButton);
+    addButton.click();
+    await raf();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const treeElement = pane.contentElement.querySelector('devtools-tree');
+    assert.exists(treeElement);
+    const textPromptElement = treeElement.shadowRoot?.querySelector<HTMLElement>('devtools-prompt[editing]');
+    assert.exists(textPromptElement);
+
+    const savePromise = spyCall(pane, 'saveExpressions');
+    textPromptElement.dispatchEvent(new CustomEvent('commit', {detail: '40 + 2'}));
+    await savePromise;
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    assert.deepEqual(setting.get(), ['40 + 2']);
+    assert.lengthOf(pane.watchExpressions, 1);
+    sinon.assert.calledOnce(executionContext.evaluateWithSelectedFrameFallback);
+    assert.strictEqual(executionContext.evaluateWithSelectedFrameFallback.firstCall.args[0].expression, '40 + 2');
+    assert.strictEqual(treeElement.shadowRoot?.querySelector('.name')?.textContent, '40 + 2');
+    assert.strictEqual(treeElement.shadowRoot?.querySelector('.value')?.textContent, '42');
+  });
+
+  it('refreshes watch expressions via toolbar button', async () => {
+    Common.Settings.Settings.instance().createLocalSetting<string[]>('watch-expressions', []).set(['foo']);
+
+    const {executionContext} = setupSyntaxErrorContext();
+    sinon.stub(UI.Context.Context.instance(), 'flavor').returns(executionContext);
+
+    const pane = new Sources.WatchExpressionsSidebarPane.WatchExpressionsSidebarPane();
+    renderElementIntoDOM(pane);
+
+    const toolbarContainer = document.createElement('div');
+    renderElementIntoDOM(toolbarContainer, {allowMultipleChildren: true});
+    Lit.render(pane.toolbarItems(), toolbarContainer);
+
+    await raf();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const treeElement = pane.contentElement.querySelector('devtools-tree');
+    assert.exists(treeElement);
+    assert.strictEqual(
+        treeElement.shadowRoot?.querySelector('.watch-expression-error.value')?.textContent,
+        '<not available>',
+    );
+
+    executionContext.evaluateWithSelectedFrameFallback.resolves(
+        {object: SDK.RemoteObject.RemoteObject.fromLocalObject(42), exceptionDetails: undefined});
+    const refreshButton =
+        toolbarContainer.querySelector<HTMLElement>('devtools-button[title="Refresh watch expressions"]');
+    assert.exists(refreshButton);
+    const refreshedUpdate = spyCall(pane, 'requestUpdate');
+    refreshButton.click();
+    await refreshedUpdate;
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    sinon.assert.calledTwice(executionContext.evaluateWithSelectedFrameFallback);
+    assert.isNull(treeElement.shadowRoot?.querySelector('.watch-expression-error'));
+    assert.strictEqual(treeElement.shadowRoot?.querySelector('.value')?.textContent, '42');
+  });
+
+  it('renders "<not available>" without error tooltip when evaluation produces no result', async () => {
+    const setting = Common.Settings.Settings.instance().createLocalSetting<string[]>('watch-expressions', []);
+    setting.set(['noContext']);
+
+    const flavorStub = sinon.stub(UI.Context.Context.instance(), 'flavor').returns(null);
+
+    const pane = new Sources.WatchExpressionsSidebarPane.WatchExpressionsSidebarPane();
+    renderElementIntoDOM(pane);
+    await raf();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    assert.lengthOf(pane.watchExpressions, 1);
+    assert.isUndefined(pane.watchExpressions[0].result);
+    assert.isUndefined(pane.watchExpressions[0].exceptionDetails);
+
+    const treeElement = pane.contentElement.querySelector('devtools-tree');
+    const errorValue = treeElement?.shadowRoot?.querySelector<HTMLElement>('.watch-expression-error.value');
+    assert.exists(errorValue);
+    assert.strictEqual(errorValue.textContent, '<not available>');
+    assert.isNull(errorValue.getAttribute('title'));
+
+    const executionContext = sinon.createStubInstance(SDK.RuntimeModel.ExecutionContext);
+    const debuggerModel = sinon.createStubInstance(SDK.DebuggerModel.DebuggerModel);
+    debuggerModel.selectedCallFrame.returns(null);
+    executionContext.debuggerModel = debuggerModel;
+    executionContext.evaluateWithSelectedFrameFallback.resolves({error: 'Execution context was destroyed'});
+    flavorStub.returns(executionContext);
+
+    setting.set(['protocolError', 'thrownEval']);
+    executionContext.evaluateWithSelectedFrameFallback.onSecondCall().rejects(new Error('Eval failed'));
+    UI.Context.Context.instance().setFlavor(SDK.RuntimeModel.ExecutionContext, executionContext);
+    await raf();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    sinon.assert.calledTwice(executionContext.evaluateWithSelectedFrameFallback);
+    assert.strictEqual(
+        executionContext.evaluateWithSelectedFrameFallback.firstCall.args[0].expression,
+        'protocolError',
+    );
+    assert.strictEqual(
+        executionContext.evaluateWithSelectedFrameFallback.secondCall.args[0].expression,
+        'thrownEval',
+    );
+    assert.lengthOf(pane.watchExpressions, 2);
+    for (const watchExpression of pane.watchExpressions) {
+      assert.isUndefined(watchExpression.result);
+      assert.isUndefined(watchExpression.exceptionDetails);
+    }
+    const errorValues = treeElement?.shadowRoot?.querySelectorAll<HTMLElement>('.watch-expression-error.value');
+    assert.exists(errorValues);
+    assert.lengthOf(errorValues, 2);
+    for (const element of errorValues) {
+      assert.strictEqual(element.textContent, '<not available>');
+      assert.isNull(element.getAttribute('title'));
+    }
+  });
+
+  it('deletes all watch expressions from context menu', async () => {
+    const setting = Common.Settings.Settings.instance().createLocalSetting<string[]>('watch-expressions', []);
+    setting.set(['#$%']);
+
+    const {errorObject, exceptionDetails, executionContext} = setupSyntaxErrorContext();
+    executionContext.evaluateWithSelectedFrameFallback.callsFake(
+        async (options: SDK.RuntimeModel.EvaluationOptions) => {
+          if (options.expression === '#$%') {
+            return {object: errorObject, exceptionDetails};
+          }
+          return {object: SDK.RemoteObject.RemoteObject.fromLocalObject(42), exceptionDetails: undefined};
+        });
+    sinon.stub(UI.Context.Context.instance(), 'flavor').returns(executionContext);
+
+    const pane = new Sources.WatchExpressionsSidebarPane.WatchExpressionsSidebarPane();
+    renderElementIntoDOM(pane);
+    await raf();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const singleMenu = getContextMenuForElement(pane.contentElement);
+    assert.isUndefined(findMenuItemWithLabel(singleMenu.debugSection(), 'Delete all watch expressions'));
+
+    setting.set(['#$%', 'foo']);
+    UI.Context.Context.instance().setFlavor(SDK.RuntimeModel.ExecutionContext, executionContext);
+    await raf();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    assert.lengthOf(pane.watchExpressions, 2);
+
+    const contextMenu = getContextMenuForElement(pane.contentElement);
+    const deleteAllItem = findMenuItemWithLabel(contextMenu.debugSection(), 'Delete all watch expressions');
+    assert.exists(deleteAllItem);
+
+    const savePromise = spyCall(pane, 'saveExpressions');
+    contextMenu.invokeHandler(deleteAllItem.id());
+    await savePromise;
+    await raf();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    assert.lengthOf(pane.watchExpressions, 0);
+    assert.deepEqual(setting.get(), []);
+    const emptyElement = pane.contentElement.querySelector('.gray-info-message');
+    assert.exists(emptyElement);
+    assert.strictEqual(emptyElement.textContent, 'No watch expressions');
   });
 });

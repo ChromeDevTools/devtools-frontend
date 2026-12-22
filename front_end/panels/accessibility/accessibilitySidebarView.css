@@ -10,7 +10,7 @@
   }
 
   .accessibility-toggle-container {
-    padding: var(--sys-size-6) 18px;
+    padding: var(--sys-size-6) var(--sys-size-9);
     border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   }
 }

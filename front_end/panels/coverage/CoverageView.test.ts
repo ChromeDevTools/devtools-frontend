@@ -17,6 +17,7 @@ import {registerNoopActions, setupGlobalTestUniverseHooks} from '../../testing/G
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {activate, getMainFrame, navigate} from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Coverage from './coverage.js';
@@ -525,5 +526,150 @@ describe('CoverageView', () => {
     await view.stopRecording();
     view.detach();
     Coverage.CoverageView.CoverageView.removeInstance();
+  });
+
+  it('keeps the landing page state when clear() is called before recording', async () => {
+    const viewFunction = createViewFunctionStub(Coverage.CoverageView.CoverageView);
+    const view = new Coverage.CoverageView.CoverageView(viewFunction);
+    await view.updateComplete;
+
+    const initialInput = viewFunction.input;
+    assert.isNull(view.model);
+    assert.isFalse(initialInput.supportsRecordOnReload);
+    assert.isNull(initialInput.coverageInfo);
+    assert.isNull(initialInput.needsReload);
+    assert.strictEqual(initialInput.statusMessage, '');
+
+    view.clear();
+    await view.updateComplete;
+
+    const clearedInput = viewFunction.input;
+    assert.isNull(view.model);
+    assert.isNull(clearedInput.coverageInfo);
+    assert.isNull(clearedInput.needsReload);
+    assert.strictEqual(clearedInput.statusMessage, '');
+  });
+
+  it('resets model entries, view input, status message, export action, and decoration manager on clear', async () => {
+    const {target} = setupTargetAndModels();
+    const coverageModel = target.model(Coverage.CoverageModel.CoverageModel);
+    const cssModel = target.model(SDK.CSSModel.CSSModel);
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+    assert.exists(coverageModel);
+    assert.exists(cssModel);
+    assert.exists(debuggerModel);
+
+    const viewFunction = createViewFunctionStub(Coverage.CoverageView.CoverageView);
+    const view = new Coverage.CoverageView.CoverageView(viewFunction);
+    await view.updateComplete;
+    const initialInput = viewFunction.input;
+    assert.isTrue(initialInput.supportsRecordOnReload);
+    assert.isNull(initialInput.coverageInfo);
+
+    const jsUrl = urlString`http://example.com/devtools/coverage/resources/coverage.js`;
+    const cssUrl = urlString`http://example.com/devtools/coverage/resources/highlight-in-source.css`;
+    const jsScriptId = '1' as Protocol.Runtime.ScriptId;
+    const cssStyleSheetId = '2' as Protocol.DOM.StyleSheetId;
+    const stubScript = sinon.createStubInstance(SDK.Script.Script);
+    stubScript.scriptId = jsScriptId;
+    stubScript.sourceURL = jsUrl;
+    stubScript.contentLength = 568;
+    stubScript.lineOffset = 0;
+    stubScript.columnOffset = 0;
+    stubScript.contentURL.returns(jsUrl);
+    stubScript.isContentScript.returns(false);
+    const cssStyleSheetHeader = new SDK.CSSStyleSheetHeader.CSSStyleSheetHeader(cssModel, {
+      styleSheetId: cssStyleSheetId,
+      frameId: 'frame' as Protocol.Page.FrameId,
+      sourceURL: cssUrl,
+      origin: Protocol.CSS.StyleSheetOrigin.Regular,
+      title: '',
+      disabled: false,
+      isInline: false,
+      isMutable: false,
+      isConstructed: false,
+      loadingFailed: false,
+      startLine: 0,
+      startColumn: 0,
+      length: 209,
+      endLine: 23,
+      endColumn: 1,
+    });
+    sinon.stub(debuggerModel, 'scriptForId').withArgs(jsScriptId).returns(stubScript);
+    sinon.stub(cssModel, 'styleSheetHeaderForId').withArgs(cssStyleSheetId).returns(cssStyleSheetHeader);
+    sinon.stub(cssModel, 'getAllStyleSheetHeaders').returns([cssStyleSheetHeader]);
+
+    const profilerAgent = target.profilerAgent();
+    (profilerAgent.invoke_takePreciseCoverage as sinon.SinonStub).resolves({
+      result: [{
+        scriptId: jsScriptId,
+        url: jsUrl,
+        functions: [
+          {functionName: '', ranges: [{startOffset: 0, endOffset: 568, count: 1}], isBlockCoverage: true},
+          {functionName: 'unused', ranges: [{startOffset: 360, endOffset: 568, count: 0}], isBlockCoverage: true},
+        ],
+      }],
+      timestamp: 100,
+      getError: () => undefined,
+    });
+    (cssModel.agent.invoke_takeCoverageDelta as sinon.SinonStub).resolves({
+      coverage: [{styleSheetId: cssStyleSheetId, startOffset: 0, endOffset: 67, used: true}],
+      timestamp: 100,
+      getError: () => undefined,
+    });
+
+    const disposeSpy = sinon.spy(Coverage.CoverageDecorationManager.CoverageDecorationManager.prototype, 'dispose');
+    const exportAction = UI.ActionRegistry.ActionRegistry.instance().getAction('coverage.export');
+
+    await view.startRecording({reload: false, jsCoveragePerBlock: true});
+    await view.stopRecording();
+    await view.updateComplete;
+
+    const recordedInput = viewFunction.input;
+    assert.strictEqual(view.model, coverageModel);
+    assert.lengthOf(coverageModel.entries(), 2);
+    assert.isTrue(exportAction.enabled());
+    assert.isFalse(recordedInput.recording);
+    assert.isNull(recordedInput.needsReload);
+    assert.strictEqual(
+        recordedInput.statusMessage,
+        '427\u00a0B of 777\u00a0B (55%) used so far, 350\u00a0B unused',
+    );
+    assert.deepEqual(
+        recordedInput.coverageInfo?.map(item => ({
+                                          url: item.url,
+                                          type: item.type,
+                                          usedSize: item.usedSize,
+                                          unusedSize: item.unusedSize,
+                                        })),
+        [
+          {
+            url: cssUrl,
+            type: Coverage.CoverageModel.CoverageType.CSS,
+            usedSize: 67,
+            unusedSize: 142,
+          },
+          {
+            url: jsUrl,
+            type: Coverage.CoverageModel.CoverageType.JAVA_SCRIPT,
+            usedSize: 360,
+            unusedSize: 208,
+          },
+        ],
+    );
+    sinon.assert.notCalled(disposeSpy);
+
+    const coverageReset = coverageModel.once(Coverage.CoverageModel.Events.CoverageReset);
+    view.clear();
+    await Promise.all([coverageReset, view.updateComplete]);
+
+    const clearedInput = viewFunction.input;
+    assert.isEmpty(coverageModel.entries());
+    sinon.assert.calledOnce(disposeSpy);
+    assert.isNull(clearedInput.coverageInfo);
+    assert.isNull(clearedInput.needsReload);
+    assert.strictEqual(clearedInput.statusMessage, '');
+    assert.isFalse(exportAction.enabled());
+    assert.isTrue(clearedInput.supportsRecordOnReload);
   });
 });

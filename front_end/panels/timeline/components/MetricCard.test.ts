@@ -61,8 +61,12 @@ function getSubpartTable(view: Components.MetricCard.MetricCard): string[][]|nul
   }
 
   const rowEls = Array.from(subpartTable.querySelectorAll('.subpart-table-row:not(.subpart-table-header-row)'));
-  return rowEls.map(rowEl =>
-                        Array.from(rowEl.querySelectorAll('[role="cell"]')).map(cellEl => cellEl.textContent || ''));
+  return rowEls.map(rowEl => Array.from(rowEl.querySelectorAll('[role="cell"]'))
+                                 .map(cellEl => Array.from(cellEl.childNodes)
+                                                    .filter(node => node.nodeType === Node.TEXT_NODE)
+                                                    .map(node => node.textContent || '')
+                                                    .join('')
+                                                    .trim()));
 }
 
 function createMockHistogram() {
@@ -595,5 +599,37 @@ describe('MetricCard', () => {
         'How a user interacts with the page influences interaction delays. Ensure you are testing common interactions.',
       ]);
     });
+  });
+
+  it('includes the tooltip content in the accessible name of the metric values section', async () => {
+    const view = new Components.MetricCard.MetricCard();
+    view.metric = 'LCP';
+    view.localValue = 100;
+    view.fieldValue = 5000;
+    view.histogram = createMockHistogram();
+    view.subparts = [
+      ['TTFB', 50 as Trace.Types.Timing.Milli, 40 as Trace.Types.Timing.Milli],
+    ];
+
+    renderElementIntoDOM(view);
+    await view.updateComplete;
+
+    const valuesSection = view.contentElement.querySelector<HTMLElement>('.metric-values-section');
+    const tooltip = view.contentElement.querySelector<HTMLElement>('devtools-tooltip#tooltip');
+    assert.exists(valuesSection);
+    assert.exists(tooltip);
+    assert.strictEqual(valuesSection.getAttribute('role'), 'group');
+    assert.strictEqual(valuesSection.getAttribute('aria-labelledby'), `${valuesSection.id} tooltip`);
+    assert.strictEqual(valuesSection.getAttribute('aria-details'), 'tooltip');
+    assert.isFalse(valuesSection.hasAttribute('aria-describedby'));
+    assert.isFalse(tooltip.hasAttribute('aria-label'));
+
+    const rows = Array.from(tooltip.querySelectorAll('[role="row"]'));
+    assert.isNotEmpty(rows);
+    for (const row of rows) {
+      for (const child of Array.from(row.children)) {
+        assert.include(['columnheader', 'cell'], child.getAttribute('role'));
+      }
+    }
   });
 });

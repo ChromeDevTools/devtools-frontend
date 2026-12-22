@@ -201,6 +201,47 @@ describe('TimelinePaintProfilerView view', () => {
     target.querySelector('.timeline-paint-profiler-bar')?.dispatchEvent(event);
     sinon.assert.calledOnceWithExactly(onWindowChanged, {left: 2, right: 5});
   });
+
+  it('renders the paint profiler bar with profile data and command log', async () => {
+    const widget = renderElementIntoDOM(new UI.Widget.VBox(), {
+      includeCommonStyles: true,
+      width: 600,
+      height: 240,
+    });
+    const baseInput: Timeline.TimelinePaintProfilerView.ViewInput = {
+      snapshot: null,
+      log: [],
+      clipRect: null,
+      selectionWindow: null,
+      imageURL: undefined,
+      onShowImage: () => {},
+      onWindowChanged: () => {},
+    };
+    Timeline.TimelinePaintProfilerView.DEFAULT_VIEW(baseInput, undefined, widget.contentElement);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const log = [
+      new SDK.PaintProfiler.PaintProfilerLogItem({method: 'drawRect', params: null}, 0),
+      new SDK.PaintProfiler.PaintProfilerLogItem({method: 'drawText', params: null}, 1),
+      new SDK.PaintProfiler.PaintProfilerLogItem({method: 'save', params: null}, 2),
+    ];
+    const snapshot = createSnapshot(log);
+    const {promise: profilePromise, resolve: resolveProfile} = Promise.withResolvers<number[][]>();
+    snapshot.profile.returns(profilePromise);
+    Timeline.TimelinePaintProfilerView.DEFAULT_VIEW(
+        {...baseInput, snapshot, log},
+        undefined,
+        widget.contentElement,
+    );
+    resolveProfile([[0.0004, 0.0008, 0.0002]]);
+    await profilePromise;
+    await UI.Widget.Widget.allUpdatesComplete;
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+
+    await assertScreenshot('timeline/timeline_paint_profiler_view.png');
+  });
 });
 
 describe('TimelinePaintImageView', () => {

@@ -1,7 +1,6 @@
 // Copyright 2024 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-/* eslint-disable @devtools/no-lit-render-outside-of-view */
 
 import '../../../../ui/kit/kit.js';
 import '../../../../ui/components/tooltips/tooltips.js';
@@ -181,17 +180,38 @@ function labelTransform(shouldDrawBelowEntry: boolean, visibleHeight: number|nul
   return transform;
 }
 
-interface AIButtonRenderInput {
+export interface ViewInput {
+  inputText: string;
+  label: string;
+  isLabelEditable: boolean;
+  inAIConsentDialogFlow: boolean;
+  shouldDrawBelowEntry: boolean;
+  entryHighlight: EntryHighlight|null;
+  connectorColor: string;
   aiButtonState: AIButtonState;
   noLogging: boolean;
   isOffline: boolean;
   tooltipId: string;
+  onStartEditing: () => void;
+  onLabelInput: (text: string) => void;
+  onLabelPaste: (text: string) => void;
+  onEditComplete: () => void;
+  onFocusOut: () => void;
+  onDelete: () => void;
   onAIButtonClick: () => void;
   onLearnMoreClick: () => void;
 }
 
-function renderAITooltip(input: AIButtonRenderInput,
-                         opts: {textContent: string, includeSettingsButton: boolean}): LitTemplate {
+export interface ViewOutput {
+  focusInput?: () => void;
+  placeCursorAtInputEnd: () => void;
+  logInputChange: () => void;
+  inputFieldHeight: () => number | null;
+}
+
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement|DocumentFragment) => void;
+
+function renderAITooltip(input: ViewInput, opts: {textContent: string, includeSettingsButton: boolean}): LitTemplate {
   const onLearnMoreClick = (event: Event): void => {
     // Close the tooltip before the settings open.
     if (event.target instanceof HTMLElement) {
@@ -232,7 +252,7 @@ function renderGeneratingLabelAiButton(): LitTemplate {
   // clang-format on
 }
 
-function renderAiButton(input: AIButtonRenderInput): LitTemplate {
+function renderAiButton(input: ViewInput): LitTemplate {
   if (input.aiButtonState === AIButtonState.GENERATION_FAILED) {
     // Only show the error message on the first component render render after the failure.
     // clang-format off
@@ -291,7 +311,7 @@ function renderAiButton(input: AIButtonRenderInput): LitTemplate {
 // because of the geolocation, age or if they are not logged in into the google account.
 //
 // If the user is offline, display the same button with a different tooltip.
-function renderDisabledAiButton(input: AIButtonRenderInput): LitTemplate {
+function renderDisabledAiButton(input: ViewInput): LitTemplate {
   const disclaimer = input.isOffline ? lockedString(UIStringsNotTranslate.autoAnnotationNotAvailableOfflineDisclaimer) :
                                        lockedString(UIStringsNotTranslate.autoAnnotationNotAvailableDisclaimer);
   // clang-format off
@@ -320,7 +340,7 @@ function renderDisabledAiButton(input: AIButtonRenderInput): LitTemplate {
   // clang-format on
 }
 
-function renderAiButtonForState(input: AIButtonRenderInput): LitTemplate {
+function renderAiButtonForState(input: ViewInput): LitTemplate {
   switch (input.aiButtonState) {
     case AIButtonState.HIDDEN:
       return nothing;
@@ -406,6 +426,107 @@ function entryHighlightsEqual(a: EntryHighlight|null, b: EntryHighlight|null): b
       a.cutOffBottom === b.cutOffBottom && a.cutOffRight === b.cutOffRight;
 }
 
+export const DEFAULT_VIEW: View = (input, output, target) => {
+  const handleInput = (event: Event): void => {
+    if (event.target instanceof HTMLElement) {
+      input.onLabelInput(event.target.textContent ?? '');
+    }
+  };
+  const inputFieldClasses = Directives.classMap({
+    'input-field': true,
+    'fake-focus-state': input.inAIConsentDialogFlow,
+  });
+  const visibleHeight = input.entryHighlight?.height;
+  const connectorTransform = input.shouldDrawBelowEntry && visibleHeight ?
+      `translateY(${visibleHeight + LABEL_CONNECTOR_HEIGHT}px) rotate(180deg)` :
+      undefined;
+  const entryHighlightClasses = Directives.classMap({
+    'entry-highlight-wrapper': true,
+    'cut-off-top': Boolean(input.entryHighlight?.cutOffTop),
+    'cut-off-bottom': Boolean(input.entryHighlight?.cutOffBottom),
+    'cut-off-right': Boolean(input.entryHighlight?.cutOffRight),
+  });
+  const entryHighlightStyles = Directives.styleMap({
+    width: input.entryHighlight ? `${input.entryHighlight.width}px` : undefined,
+    height: input.entryHighlight ? `${input.entryHighlight.height}px` : undefined,
+  });
+  // clang-format off
+  render(
+      html`
+      <style>${entryLabelOverlayStyles}</style>
+      <span class="label-parts-wrapper" role="region" aria-label=${i18nString(UIStrings.entryLabel)}
+        @focusout=${(e: FocusEvent) => handleLabelFocusOut(e, input.onFocusOut)}
+      >
+        <span
+          class="label-button-input-wrapper">
+          <span
+            class=${inputFieldClasses}
+            role="textbox"
+            style=${Directives.styleMap({transform: labelTransform(input.shouldDrawBelowEntry, visibleHeight)})}
+            @focus=${input.onStartEditing}
+            @dblclick=${input.onStartEditing}
+            @keydown=${(e: KeyboardEvent) => handleLabelKeyDown(e, input.isLabelEditable, input.onEditComplete)}
+            @paste=${(e: ClipboardEvent) => handleLabelPaste(e, input.onLabelPaste)}
+            @input=${handleInput}
+            contenteditable=${input.isLabelEditable ? 'plaintext-only' : false}
+            aria-label=${input.label === '' ? i18nString(UIStrings.inputTextPrompt) : input.label}
+            .textContent=${Directives.live(input.inputText)}
+            jslog=${VisualLogging.textField('timeline.annotations.entry-label-input').track({
+              keydown: true,
+              click: true,
+              change: true,
+            })}
+            ?autofocus=${input.isLabelEditable}
+            tabindex="0"
+            ${Directives.ref(el => {
+              if (el instanceof HTMLElement) {
+                output.focusInput = () => el.focus();
+                output.placeCursorAtInputEnd = () => placeCursorAtEnd(el);
+                output.logInputChange = () => el.dispatchEvent(new Event('change', {bubbles: true, composed: true}));
+                output.inputFieldHeight = () => el.offsetHeight || null;
+              } else {
+                output.focusInput = undefined;
+                output.placeCursorAtInputEnd = () => {};
+                output.logInputChange = () => {};
+                output.inputFieldHeight = () => null;
+              }
+            })}
+          ></span>
+          ${input.isLabelEditable && input.inputText !== '' ? html`
+            <button
+              class="delete-button"
+              @click=${input.onDelete}
+              jslog=${VisualLogging.action('timeline.annotations.delete-entry-label').track({click: true})}>
+            <devtools-icon name="cross" class="small" style="color: var(--color-background);"
+            ></devtools-icon>
+            </button>
+          ` : nothing}
+          ${renderAiButtonForState(input)}
+        </span>
+        <svg
+          class="connectorContainer"
+          width=${LABEL_AND_CONNECTOR_SHIFT_LENGTH * 2}
+          height=${LABEL_CONNECTOR_HEIGHT}
+          style=${Directives.styleMap({transform: connectorTransform})}>
+          <line
+            x1="0"
+            y1="0"
+            x2=${LABEL_AND_CONNECTOR_SHIFT_LENGTH}
+            y2=${LABEL_CONNECTOR_HEIGHT}
+            stroke=${input.connectorColor}
+            stroke-width="2"></line>
+          <circle
+            cx=${LABEL_AND_CONNECTOR_SHIFT_LENGTH}
+            cy=${LABEL_CONNECTOR_HEIGHT + 1}
+            r="3"
+            fill=${input.connectorColor}></circle>
+        </svg>
+        <div class=${entryHighlightClasses} style=${entryHighlightStyles}></div>
+      </span>`,
+      target, {container: {attributes: {'data-user-editing-label': input.isLabelEditable ? 'true' : null}}});
+  // clang-format on
+};
+
 export class EntryLabelRemoveEvent extends Event {
   static readonly eventName = 'entrylabelremoveevent';
 
@@ -439,6 +560,12 @@ export class EntryLabelOverlay extends HTMLElement {
   static readonly MAX_LABEL_LENGTH: number = MAX_LABEL_LENGTH;
 
   readonly #shadow = this.attachShadow({mode: 'open'});
+  readonly #view: View;
+  readonly #viewOutput: ViewOutput = {
+    placeCursorAtInputEnd: () => {},
+    logInputChange: () => {},
+    inputFieldHeight: () => null,
+  };
 
   // Once a label is bound for deletion, we remove it from the DOM via events
   // that are dispatched. But in the meantime the blur event of the input box
@@ -452,8 +579,6 @@ export class EntryLabelOverlay extends HTMLElement {
   #isLabelEditable = true;
   #entryHighlight: EntryHighlight|null = null;
 
-  #labelPartsWrapper: HTMLElement|null = null;
-  #inputField: HTMLElement|null = null;
   #inputText: string;
   #label: string;
   #shouldDrawBelowEntry: boolean;
@@ -478,16 +603,15 @@ export class EntryLabelOverlay extends HTMLElement {
   #inAIConsentDialogFlow = false;
   #currAIButtonState: AIButtonState = AIButtonState.HIDDEN;
 
-  constructor(label: string, shouldDrawBelowEntry = false) {
+  constructor(label: string, shouldDrawBelowEntry = false, view: View = DEFAULT_VIEW) {
     super();
+    this.#view = view;
     this.#shouldDrawBelowEntry = shouldDrawBelowEntry;
     this.#inputText = label;
     this.#label = label.trim();
     this.#noLogging = Root.Runtime.hostConfig.aidaAvailability?.enterprisePolicyValue ===
         Root.Runtime.GenAiEnterprisePolicyValue.ALLOW_WITHOUT_LOGGING;
     this.#render();
-    this.#labelPartsWrapper = this.#shadow.querySelector<HTMLElement>('.label-parts-wrapper');
-    this.#inputField = this.#labelPartsWrapper?.querySelector<HTMLElement>('.input-field') ?? null;
     // If the label is not empty, it was loaded from the trace file.
     // In that case, do not auto-focus it as if the user were creating it for the first time
     if (label !== '') {
@@ -508,40 +632,24 @@ export class EntryLabelOverlay extends HTMLElement {
    * been rendered yet. `Overlays` uses this to position the overlay.
    */
   inputFieldHeight(): number|null {
-    return this.#inputField?.offsetHeight || null;
+    return this.#viewOutput.inputFieldHeight();
   }
 
-  #handleLabelInputKeyUp(): void {
-    const rawText = this.#inputField?.textContent ?? '';
-    this.#inputText = rawText;
-    // If the label changed on key up, dispatch label changed event.
-    const labelBoxTextContent = rawText.trim();
-    if (labelBoxTextContent !== this.#label) {
-      this.#label = labelBoxTextContent;
+  #handleLabelInput(text: string): void {
+    this.#inputText = text;
+    const label = text.trim();
+    if (label !== this.#label) {
+      this.#label = label;
       this.dispatchEvent(new EntryLabelChangeEvent(this.#label));
-      // Dispatch a fake change event; because we use contenteditable rather than an input, this event does not fire.
-      // But we want to listen to the change event in the VE logs, so we dispatch it here.
-      this.#inputField?.dispatchEvent(new Event('change', {bubbles: true, composed: true}));
+      this.#viewOutput.logInputChange();
     }
     this.#setAIButtonRenderState();
-    // Rerender the label component when the label text changes because we need to
-    // make sure the 'auto annotation' button is only shown when the label is empty.
     this.#render();
   }
 
   #handleLabelPaste(text: string): void {
-    this.#inputText = text;
-    const nextLabel = text.trim();
-    if (nextLabel !== this.#label) {
-      this.#label = nextLabel;
-      this.dispatchEvent(new EntryLabelChangeEvent(this.#label));
-      this.#inputField?.dispatchEvent(new Event('change', {bubbles: true, composed: true}));
-    }
-    this.#setAIButtonRenderState();
-    this.#render();
-    if (this.#inputField) {
-      placeCursorAtEnd(this.#inputField);
-    }
+    this.#handleLabelInput(text);
+    this.#viewOutput.placeCursorAtInputEnd();
   }
   /**
    * Sets the size of the visible part of the entry. `Overlays` sets this
@@ -557,17 +665,9 @@ export class EntryLabelOverlay extends HTMLElement {
     // This method needs to be called after rendering the wrapper because it is the last label overlay element to render.
     // By doing this, the cursor focuses when the label is created.
     if (this.#isLabelEditable) {
-      this.#focusInputBox();
+      this.#viewOutput.focusInput?.();
     }
   }
-
-  #focusInputBox(): void {
-    if (!this.#inputField) {
-      return;
-    }
-    this.#inputField.focus();
-  }
-
   setLabelEditabilityAndRemoveEmptyLabel(editable: boolean): void {
     // We skip this if we have taken the user to the AI FRE flow, because we want the label still there when they come back.
     if (this.#inAIConsentDialogFlow && editable === false) {
@@ -585,9 +685,9 @@ export class EntryLabelOverlay extends HTMLElement {
     this.#isLabelEditable = editable;
     this.#render();
     // If the label is editable, focus cursor on it & put the cursor at the end
-    if (editable && this.#inputField) {
-      placeCursorAtEnd(this.#inputField);
-      this.#focusInputBox();
+    if (editable) {
+      this.#viewOutput.placeCursorAtInputEnd();
+      this.#viewOutput.focusInput?.();
     }
     // If the label is empty when it is being navigated away from, dispatch an event to remove this entry overlay
     if (!editable && this.#label.length === 0 && !this.#isPendingRemoval) {
@@ -610,7 +710,7 @@ export class EntryLabelOverlay extends HTMLElement {
   // Otherwise, show the fre dialog with a 'Got it' button that turns the setting on.
   async #handleAiButtonClick(): Promise<void> {
     if (this.#aiAnnotationsEnabledSetting.get()) {
-      if (!this.#callTree || !this.#inputField) {
+      if (!this.#callTree) {
         // Shouldn't happen as we only show the Generate UI when we have this, but this satisfies TS.
         return;
       }
@@ -622,7 +722,7 @@ export class EntryLabelOverlay extends HTMLElement {
         // when the button changes to a loading spinner, it loses focus and the
         // editing state is reset because the component loses focus.
         this.#render();
-        this.#focusInputBox();
+        this.#viewOutput.focusInput?.();
 
         const generated = await this.#performanceAnnotations.generateAIEntryLabel(this.#callTree);
         this.#inputText = generated;
@@ -632,7 +732,7 @@ export class EntryLabelOverlay extends HTMLElement {
         this.#setAIButtonRenderState();
         // Trigger a re-render to hide the AI Button and display the generated label.
         this.#render();
-        placeCursorAtEnd(this.#inputField);
+        this.#viewOutput.placeCursorAtInputEnd();
       } catch {
         this.#currAIButtonState = AIButtonState.GENERATION_FAILED;
         this.#render();
@@ -724,99 +824,31 @@ export class EntryLabelOverlay extends HTMLElement {
   }
 
   #render(): void {
-    const inputFieldClasses = Directives.classMap({
-      'input-field': true,
-      // When the consent modal pops up, we want the input to look like it has focus so it visually doesn't change.
-      // Once the consent flow is closed, we restore focus and maintain the appearance.
-      'fake-focus-state': this.#inAIConsentDialogFlow,
-    });
-    const visibleHeight = this.#entryHighlight?.height;
-    const connectorColor = ThemeSupport.ThemeSupport.instance().getComputedValue('--color-text-primary');
-    const connectorTransform = this.#shouldDrawBelowEntry && visibleHeight ?
-        `translateY(${visibleHeight + LABEL_CONNECTOR_HEIGHT}px) rotate(180deg)` :
-        undefined;
-    const entryHighlightClasses = Directives.classMap({
-      'entry-highlight-wrapper': true,
-      'cut-off-top': Boolean(this.#entryHighlight?.cutOffTop),
-      'cut-off-bottom': Boolean(this.#entryHighlight?.cutOffBottom),
-      'cut-off-right': Boolean(this.#entryHighlight?.cutOffRight),
-    });
-    const entryHighlightStyles = Directives.styleMap({
-      width: this.#entryHighlight ? `${this.#entryHighlight.width}px` : undefined,
-      height: this.#entryHighlight ? `${this.#entryHighlight.height}px` : undefined,
-    });
-    // clang-format off
-    render(
-        html`
-        <style>${entryLabelOverlayStyles}</style>
-        <span class="label-parts-wrapper" role="region" aria-label=${i18nString(UIStrings.entryLabel)}
-          @focusout=${(e: FocusEvent) => handleLabelFocusOut(e, () => this.#handleFocusOut())}
-        >
-          <span
-            class="label-button-input-wrapper">
-            <span
-              class=${inputFieldClasses}
-              role="textbox"
-              style=${Directives.styleMap({transform: labelTransform(this.#shouldDrawBelowEntry, visibleHeight)})}
-              @focus=${() => {
-                this.setLabelEditabilityAndRemoveEmptyLabel(true);
-              }}
-              @dblclick=${() => {
-                this.setLabelEditabilityAndRemoveEmptyLabel(true);
-              }}
-              @keydown=${(e: KeyboardEvent) => handleLabelKeyDown(e, this.#isLabelEditable, () => this.setLabelEditabilityAndRemoveEmptyLabel(false))}
-              @paste=${(e: ClipboardEvent) => handleLabelPaste(e, text => this.#handleLabelPaste(text))}
-              @input=${this.#handleLabelInputKeyUp}
-              contenteditable=${this.#isLabelEditable ? 'plaintext-only' : false}
-              aria-label=${this.#label === '' ? i18nString(UIStrings.inputTextPrompt) : this.#label}
-              .textContent=${Directives.live(this.#inputText)}
-              jslog=${VisualLogging.textField('timeline.annotations.entry-label-input').track({
-                keydown: true,
-                click: true,
-                change: true,
-              })}
-              tabindex="0"
-            ></span>
-            ${this.#isLabelEditable && this.#inputText !== '' ? html`
-              <button
-                class="delete-button"
-                @click=${() => this.dispatchEvent(new EntryLabelRemoveEvent())}
-                jslog=${VisualLogging.action('timeline.annotations.delete-entry-label').track({click: true})}>
-              <devtools-icon name="cross" class="small" style="color: var(--color-background);"
-              ></devtools-icon>
-              </button>
-            ` : nothing}
-            ${renderAiButtonForState({
-              aiButtonState: this.#currAIButtonState,
-              noLogging: this.#noLogging,
-              isOffline: navigator.onLine === false,
-              tooltipId: this.#tooltipId,
-              onAIButtonClick: () => void this.#handleAiButtonClick(),
-              onLearnMoreClick: this.#onTooltipLearnMoreClick.bind(this),
-            })}
-          </span>
-          <svg
-            class="connectorContainer"
-            width=${LABEL_AND_CONNECTOR_SHIFT_LENGTH * 2}
-            height=${LABEL_CONNECTOR_HEIGHT}
-            style=${Directives.styleMap({transform: connectorTransform})}>
-            <line
-              x1="0"
-              y1="0"
-              x2=${LABEL_AND_CONNECTOR_SHIFT_LENGTH}
-              y2=${LABEL_CONNECTOR_HEIGHT}
-              stroke=${connectorColor}
-              stroke-width="2"></line>
-            <circle
-              cx=${LABEL_AND_CONNECTOR_SHIFT_LENGTH}
-              cy=${LABEL_CONNECTOR_HEIGHT + 1}
-              r="3"
-              fill=${connectorColor}></circle>
-          </svg>
-          <div class=${entryHighlightClasses} style=${entryHighlightStyles}></div>
-        </span>`,
-        this.#shadow, {host: this});
-    // clang-format on
+    this.#view(
+        {
+          inputText: this.#inputText,
+          label: this.#label,
+          isLabelEditable: this.#isLabelEditable,
+          inAIConsentDialogFlow: this.#inAIConsentDialogFlow,
+          shouldDrawBelowEntry: this.#shouldDrawBelowEntry,
+          entryHighlight: this.#entryHighlight,
+          connectorColor: ThemeSupport.ThemeSupport.instance().getComputedValue('--color-text-primary'),
+          aiButtonState: this.#currAIButtonState,
+          noLogging: this.#noLogging,
+          isOffline: navigator.onLine === false,
+          tooltipId: this.#tooltipId,
+          onStartEditing: () => this.setLabelEditabilityAndRemoveEmptyLabel(true),
+          onLabelInput: this.#handleLabelInput.bind(this),
+          onLabelPaste: this.#handleLabelPaste.bind(this),
+          onEditComplete: () => this.setLabelEditabilityAndRemoveEmptyLabel(false),
+          onFocusOut: this.#handleFocusOut.bind(this),
+          onDelete: () => this.dispatchEvent(new EntryLabelRemoveEvent()),
+          onAIButtonClick: () => void this.#handleAiButtonClick(),
+          onLearnMoreClick: this.#onTooltipLearnMoreClick.bind(this),
+        },
+        this.#viewOutput,
+        this.#shadow,
+    );
   }
 }
 

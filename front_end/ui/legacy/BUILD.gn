@@ -188,6 +188,7 @@ devtools_ui_module("unittests") {
     "DOMUtilities.test.ts",
     "Dialog.test.ts",
     "DockController.test.ts",
+    "DropTarget.test.ts",
     "EmptyWidget.test.ts",
     "FilterBar.test.ts",
     "Infobar.test.ts",

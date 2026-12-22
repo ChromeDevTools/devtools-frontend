@@ -150,4 +150,17 @@ describe('DataGridExporter', () => {
         '"\'=SUM(1,2)",-42';
     assert.strictEqual(csv, expected);
   });
+
+  it('neutralizes formula triggers after alternate separators in non-first CSV columns', () => {
+    const node = new DataGrid.DataGrid.DataGridNode({
+      col1: '0',
+      col2: 'x;=1+1;y',
+    });
+    dataGrid.rootNode().appendChild(node);
+
+    const csv = DataGrid.DataGridExporter.exportToCSV(dataGrid);
+    const expected = 'Column 1,Column 2\n' +
+        '0,"x;\'=1+1;y"';
+    assert.strictEqual(csv, expected);
+  });
 });

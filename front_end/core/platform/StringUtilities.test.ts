@@ -975,10 +975,27 @@ describe('StringUtilities', () => {
     it('quotes cells containing alternate column separators', () => {
       assert.strictEqual(escapeCsvCell('a;b'), '"a;b"');
       assert.strictEqual(escapeCsvCell('a\tb'), '"a\tb"');
-      // Without quotes, a `;` or tab separator would start a new cell with `=`.
-      assert.strictEqual(escapeCsvCell('x;=1+1'), '"x;=1+1"');
-      assert.strictEqual(escapeCsvCell('x\t=1+1'), '"x\t=1+1"');
+      // Without quotes and `'`, a `;` or tab separator would start a new cell with `=`.
+      assert.strictEqual(escapeCsvCell('x;=1+1'), '"x;\'=1+1"');
+      assert.strictEqual(escapeCsvCell('x\t=1+1'), '"x\t\'=1+1"');
       assert.strictEqual(escapeCsvCell('=1;2'), '"\'=1;2"');
+    });
+
+    it('neutralizes formula triggers after alternate separators and line breaks', () => {
+      assert.strictEqual(escapeCsvCell('x;+1+1;y'), '"x;\'+1+1;y"');
+      assert.strictEqual(escapeCsvCell('x;-1+1;y'), '"x;\'-1+1;y"');
+      assert.strictEqual(escapeCsvCell('x;@SUM(1,2);y'), '"x;\'@SUM(1,2);y"');
+      assert.strictEqual(escapeCsvCell('x; =1+1;y'), '"x;\' =1+1;y"');
+      assert.strictEqual(escapeCsvCell('x;\t=1+1'), '"x;\t\'=1+1"');
+      assert.strictEqual(escapeCsvCell('x;"=1+1";y'), '"x;\'""=1+1"";y"');
+      assert.strictEqual(escapeCsvCell('x\t @SUM(1,2)\ty'), '"x\t\' @SUM(1,2)\ty"');
+      assert.strictEqual(escapeCsvCell('x\t"=1+1"\ty'), '"x\t\'""=1+1""\ty"');
+      assert.strictEqual(escapeCsvCell('x\n=1+1'), '"x\n\'=1+1"');
+      assert.strictEqual(escapeCsvCell('x\r\n=1+1'), '"x\r\n\'=1+1"');
+      assert.strictEqual(escapeCsvCell('x\r\n"=1+1"'), '"x\r\n\'""=1+1"""');
+      assert.strictEqual(escapeCsvCell('a;\r\nb'), '"a;\r\nb"');
+      assert.strictEqual(escapeCsvCell('a\r\n\r\nb'), '"a\r\n\r\nb"');
+      assert.strictEqual(escapeCsvCell('\t'.repeat(50_000)), `"\'${'\t'.repeat(50_000)}"`);
     });
 
     it('neutralizes formulas hidden behind leading whitespace', () => {

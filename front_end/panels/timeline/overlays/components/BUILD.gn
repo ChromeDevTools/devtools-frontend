@@ -64,6 +64,7 @@ devtools_ui_module("unittests") {
 
   sources = [
     "EntriesLinkOverlay.test.ts",
+    "EntryLabelOverlay.test.ts",
     "TimeRangeOverlay.test.ts",
     "TimespanBreakdownOverlay.test.ts",
   ]

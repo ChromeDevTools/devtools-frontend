@@ -11,7 +11,7 @@ import * as AIAssistance from '../../../models/ai_assistance/ai_assistance.js';
 import * as Trace from '../../../models/trace/trace.js';
 import type * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../../ui/legacy/legacy.js';
-import {html, nothing, render, type TemplateResult} from '../../../ui/lit/lit.js';
+import {Directives, html, nothing, render, type TemplateResult} from '../../../ui/lit/lit.js';
 import * as SettingsUI from '../../../ui/settings/settings.js';
 import * as VisualLogging from '../../../ui/visual_logging/visual_logging.js';
 
@@ -454,6 +454,106 @@ export type OverlayViewItem = EntrySelectedOverlayViewItem|EntryOutlineOverlayVi
     TimestampMarkerOverlayViewItem|CandyStripedTimeRangeOverlayViewItem|TimingsMarkerOverlayViewItem|
     BottomInfoBarOverlayViewItem;
 
+export interface ViewInput {
+  allOverlaysDisplayed?: boolean;
+  overlays: readonly OverlayViewItem[];
+  legacyElementForItem?: (item: OverlayViewItem) => HTMLElement | null;
+}
+
+export interface ViewOutput {
+  elementForOverlay?: (overlay: Trace.Types.Overlays.Overlay) => HTMLElement | null;
+}
+
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+
+const elementsByOverlay = new WeakMap<Trace.Types.Overlays.Overlay, HTMLElement>();
+
+function renderOverlayItem(item: OverlayViewItem, input: ViewInput): TemplateResult {
+  const registerElement = (el?: Element): void => {
+    if (el instanceof HTMLElement) {
+      elementsByOverlay.set(item.overlay, el);
+    } else {
+      elementsByOverlay.delete(item.overlay);
+    }
+  };
+  const jslog = item.jslogContext ? `${VisualLogging.item(item.jslogContext)}` : nothing;
+  const display = item.isVisible !== null ? (item.isVisible ? 'block' : 'none') : undefined;
+
+  switch (item.type) {
+    case 'ENTRY_SELECTED':
+    case 'ENTRY_OUTLINE':
+    case 'COMMENT_PIN': {
+      const classes = Directives.classMap({
+        'overlay-item': true,
+        [`overlay-type-${item.type}`]: true,
+        [`outline-reason-${item.type === 'ENTRY_OUTLINE' ? item.outlineReason : ''}`]: item.type === 'ENTRY_OUTLINE',
+        'cut-off-right': Boolean(item.position?.cutOffRight),
+        'cut-off-top': Boolean(item.chartName === 'main' && item.position?.cutOffTop),
+        'cut-off-bottom': Boolean(item.chartName !== 'main' && item.position?.cutOffBottom),
+      });
+      const styles = Directives.styleMap({
+        display,
+        width: item.position ? `${item.position.entryWidth}px` : undefined,
+        height: item.position ? `${item.position.height}px` : undefined,
+        top: item.position ? `${item.position.y}px` : undefined,
+        left: item.position ? `${item.position.x}px` : undefined,
+      });
+      return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
+    }
+    case 'TIMESTAMP_MARKER': {
+      const classes = Directives.classMap({
+        'overlay-item': true,
+        'overlay-type-TIMESTAMP_MARKER': true,
+      });
+      const styles = Directives.styleMap({
+        display,
+        left: item.left !== null ? `${item.left}px` : undefined,
+      });
+      return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
+    }
+    case 'CANDY_STRIPED_TIME_RANGE': {
+      const classes = Directives.classMap({
+        'overlay-item': true,
+        'overlay-type-CANDY_STRIPED_TIME_RANGE': true,
+        'cut-off-top': item.cutOffTop,
+        'cut-off-bottom': item.cutOffBottom,
+      });
+      const styles = Directives.styleMap({
+        display,
+        width: item.width !== null ? `${item.width}px` : undefined,
+        left: item.left !== null ? `${item.left}px` : undefined,
+        height: item.height !== null ? `${item.height}px` : undefined,
+        top: item.top !== null ? `${item.top}px` : undefined,
+      });
+      return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
+    }
+    default: {
+      const legacyEl = input.legacyElementForItem?.(item) ?? null;
+      if (legacyEl) {
+        elementsByOverlay.set(item.overlay, legacyEl);
+      }
+      return html`${legacyEl ?? nothing}`;
+    }
+  }
+}
+
+export const DEFAULT_VIEW: View = (input, output, target) => {
+  output.elementForOverlay = overlay => elementsByOverlay.get(overlay) ?? null;
+
+  render(
+      html`${Directives.repeat(input.overlays, item => item.overlay, item => renderOverlayItem(item, input))}`,
+      target,
+      input.allOverlaysDisplayed !== undefined ? {
+        container: {
+          attributes: {
+            style: `display: ${input.allOverlaysDisplayed ? 'block' : 'none'}`,
+          },
+        },
+      } :
+                                                 undefined,
+  );
+};
+
 export class EventReferenceClick extends Event {
   static readonly eventName = 'eventreferenceclick';
 
@@ -491,11 +591,15 @@ export class Overlays extends EventTarget {
    * subsequent renders we do not destroy and recreate it, instead we update it
    * based on the new position of the timeline.
    */
-  #overlaysToElements = new Map<Trace.Types.Overlays.Overlay, HTMLElement|null>();
+  #overlays = new Set<Trace.Types.Overlays.Overlay>();
+  #overlaysToElements = new Map<Trace.Types.Overlays.Overlay, HTMLElement>();
   #renderedOverlayItems = new Map<Trace.Types.Overlays.Overlay, OverlayViewItem>();
   #callTreesByOverlay = new WeakMap<Trace.Types.Overlays.EntryLabel, AIAssistance.AICallTree.AICallTree|null>();
   #entryLabelHighlightStyles = new Map<Trace.Types.Overlays.EntryLabel, {opacity: string, zIndex: string}>();
   #labelBroughtForward: Trace.Types.Overlays.EntryLabel|null = null;
+  #allOverlaysDisplayed: boolean|undefined = undefined;
+  #hasRendered = false;
+  #isUpdating = false;
 
   #singletonOverlays = new Map<SingletonOverlay['type'], Trace.Types.Overlays.Overlay>();
 
@@ -534,7 +638,6 @@ export class Overlays extends EventTarget {
    * created so we can manage its contents as overlays come and go.
    */
   #overlaysContainer: HTMLElement|null;
-  #allOverlaysDisplayed = true;
   #pendingUpdate = false;
 
   // Setting that specified if the annotations overlays need to be visible.
@@ -548,6 +651,8 @@ export class Overlays extends EventTarget {
    * answer these questions.
    */
   #queries: OverlayEntryQueries;
+  readonly #view: View;
+  readonly #viewOutput: ViewOutput = {};
 
   constructor(init: {
     flameChartsContainers: {
@@ -557,11 +662,13 @@ export class Overlays extends EventTarget {
     charts: TimelineCharts,
     entryQueries: OverlayEntryQueries,
     container?: HTMLElement,
-  }) {
+  },
+              view: View = DEFAULT_VIEW) {
     super();
     this.#overlaysContainer = init.container ?? null;
     this.#charts = init.charts;
     this.#queries = init.entryQueries;
+    this.#view = view;
     this.#entriesLinkInProgress = null;
     this.#annotationsHiddenSetting =
         Common.Settings.Settings.instance().resolve(SettingsUI.TimelineSettings.annotationsHiddenSettingDescriptor);
@@ -578,18 +685,21 @@ export class Overlays extends EventTarget {
     if (this.#overlaysContainer === container) {
       return;
     }
+    const previousContainer = this.#overlaysContainer;
     this.#overlaysContainer = container;
-    container.style.display = this.#allOverlaysDisplayed ? 'block' : 'none';
-    let needsUpdate = this.#pendingUpdate;
-    this.#pendingUpdate = false;
-    for (const element of this.#overlaysToElements.values()) {
-      if (element) {
-        container.appendChild(element);
-        needsUpdate = true;
-      }
+    if (previousContainer && this.#hasRendered) {
+      const savedItems = new Map(this.#renderedOverlayItems);
+      this.#renderedOverlayItems.clear();
+      this.#overlaysContainer = previousContainer;
+      this.#render();
+      this.#renderedOverlayItems = savedItems;
+      this.#overlaysContainer = container;
     }
+    container.style.display = this.#allOverlaysDisplayed === false ? 'none' : 'block';
+    const needsUpdate = this.#pendingUpdate || this.#overlays.size > 0;
+    this.#pendingUpdate = false;
     if (needsUpdate) {
-      this.#render(container);
+      this.#updateOverlays();
     }
   }
 
@@ -600,11 +710,25 @@ export class Overlays extends EventTarget {
   //
   // Do not change individual overlays visibility with 'setOverlayElementVisibility' since we do not
   // want to overwrite the overlays visibility state that was set before entering the reordering state.
+  #render(): void {
+    if (!this.#overlaysContainer) {
+      return;
+    }
+    this.#hasRendered = true;
+    this.#view(
+        {
+          allOverlaysDisplayed: this.#allOverlaysDisplayed,
+          overlays: [...this.#renderedOverlayItems.values()],
+          legacyElementForItem: item => this.#overlaysToElements.get(item.overlay) ?? null,
+        },
+        this.#viewOutput,
+        this.#overlaysContainer,
+    );
+  }
+
   toggleAllOverlaysDisplayed(allOverlaysDisplayed: boolean): void {
     this.#allOverlaysDisplayed = allOverlaysDisplayed;
-    if (this.#overlaysContainer) {
-      this.#overlaysContainer.style.display = allOverlaysDisplayed ? 'block' : 'none';
-    }
+    this.#render();
   }
 
   // Mousemove event listener to get mouse coordinates and update them for the entries link that is being created.
@@ -642,7 +766,7 @@ export class Overlays extends EventTarget {
    * Add a new overlay to the view.
    */
   add<T extends Trace.Types.Overlays.Overlay>(newOverlay: T): T {
-    if (this.#overlaysToElements.has(newOverlay)) {
+    if (this.#overlays.has(newOverlay)) {
       return newOverlay;
     }
 
@@ -661,9 +785,7 @@ export class Overlays extends EventTarget {
       this.#singletonOverlays.set(newOverlay.type, newOverlay);
     }
 
-    // By setting the value to null, we ensure that on the next render that the
-    // overlay will have a new HTML element created for it.
-    this.#overlaysToElements.set(newOverlay, null);
+    this.#overlays.add(newOverlay);
     return newOverlay;
   }
 
@@ -676,7 +798,7 @@ export class Overlays extends EventTarget {
    * old overlay and re-creating the new one.
    */
   updateExisting<T extends Trace.Types.Overlays.Overlay>(existingOverlay: T, newData: Partial<T>): void {
-    if (!this.#overlaysToElements.has(existingOverlay)) {
+    if (!this.#overlays.has(existingOverlay)) {
       console.error('Trying to update an overlay that does not exist.');
       return;
     }
@@ -721,7 +843,7 @@ export class Overlays extends EventTarget {
    */
   overlaysForEntry(entry: Trace.Types.Overlays.OverlayEntry): Trace.Types.Overlays.Overlay[] {
     const matches: Trace.Types.Overlays.Overlay[] = [];
-    for (const [overlay] of this.#overlaysToElements) {
+    for (const overlay of this.#overlays) {
       if ('entry' in overlay && overlay.entry === entry) {
         matches.push(overlay);
       }
@@ -735,7 +857,10 @@ export class Overlays extends EventTarget {
    * must not mutate it, because `update()` overwrites its styles.
    */
   elementForOverlay(overlay: Trace.Types.Overlays.Overlay): HTMLElement|null {
-    return this.#overlaysToElements.get(overlay) ?? null;
+    if (!this.#overlays.has(overlay)) {
+      return null;
+    }
+    return this.#viewOutput.elementForOverlay?.(overlay) ?? this.#overlaysToElements.get(overlay) ?? null;
   }
 
   /**
@@ -753,7 +878,7 @@ export class Overlays extends EventTarget {
       return 0;
     }
 
-    const overlaysToRemove = Array.from(this.#overlaysToElements.keys()).filter(overlay => {
+    const overlaysToRemove = Array.from(this.#overlays).filter(overlay => {
       return overlay.type === type;
     });
     for (const overlay of overlaysToRemove) {
@@ -781,7 +906,7 @@ export class Overlays extends EventTarget {
       return overlay.type === type;
     }
 
-    for (const [overlay] of this.#overlaysToElements) {
+    for (const overlay of this.#overlays) {
       if (overlayIsOfType(overlay)) {
         matches.push(overlay);
       }
@@ -793,7 +918,7 @@ export class Overlays extends EventTarget {
    * @returns all overlays.
    */
   allOverlays(): Trace.Types.Overlays.Overlay[] {
-    return [...this.#overlaysToElements.keys()];
+    return [...this.#overlays];
   }
 
   /**
@@ -802,17 +927,17 @@ export class Overlays extends EventTarget {
    */
   remove(overlay: Trace.Types.Overlays.Overlay): void {
     const htmlElement = this.#overlaysToElements.get(overlay);
-    if (htmlElement) {
-      if (overlay.type === 'BOTTOM_INFO_BAR') {
+    if (overlay.type === 'BOTTOM_INFO_BAR') {
+      if (htmlElement) {
         this.#detachBottomInfoBar(htmlElement);
-        if (overlay.infobar instanceof UI.Infobar.Infobar) {
-          overlay.infobar.detach();
-        }
       }
-      htmlElement.remove();
+      if (overlay.infobar instanceof UI.Infobar.Infobar) {
+        overlay.infobar.detach();
+      }
     }
+    const wasRendered = this.#renderedOverlayItems.delete(overlay);
+    this.#overlays.delete(overlay);
     this.#overlaysToElements.delete(overlay);
-    this.#renderedOverlayItems.delete(overlay);
     this.#entryLabelHighlightStyles.delete(overlay as Trace.Types.Overlays.EntryLabel);
     if (this.#labelBroughtForward === overlay) {
       this.#labelBroughtForward = null;
@@ -822,6 +947,9 @@ export class Overlays extends EventTarget {
     }
     if (overlayIsSingleton(overlay)) {
       this.#singletonOverlays.delete(overlay.type);
+    }
+    if (wasRendered && this.#hasRendered && !this.#isUpdating) {
+      this.#render();
     }
   }
 
@@ -857,10 +985,8 @@ export class Overlays extends EventTarget {
         }
       }
     }
-    if (this.#overlaysContainer) {
-      this.#overlaysContainer.innerHTML = '';
-    }
     this.#pendingUpdate = false;
+    this.#overlays.clear();
     this.#overlaysToElements.clear();
     this.#renderedOverlayItems.clear();
     this.#entryLabelHighlightStyles.clear();
@@ -872,6 +998,10 @@ export class Overlays extends EventTarget {
     this.#dimensions.trace.visibleWindow = null;
     this.#dimensions.charts.main = null;
     this.#dimensions.charts.network = null;
+
+    if (this.#overlaysContainer && this.#hasRendered) {
+      this.#render();
+    }
   }
 
   /**
@@ -884,43 +1014,52 @@ export class Overlays extends EventTarget {
       this.#pendingUpdate = true;
       return;
     }
-    this.#render(this.#overlaysContainer);
+    this.#updateOverlays();
   }
 
-  #render(container: HTMLElement): void {
+  #updateOverlays(): void {
+    this.#isUpdating = true;
     const timeRangeOverlays: Trace.Types.Overlays.TimeRangeLabel[] = [];
 
-    for (const [overlay, existingElement] of this.#overlaysToElements) {
-      const element = existingElement || this.#createElementForNewOverlay(overlay);
-      if (!existingElement) {
-        // This is a new overlay, so we have to store the element and add it to the DOM.
-        this.#overlaysToElements.set(overlay, element);
-        container.appendChild(element);
+    try {
+      for (const overlay of [...this.#overlays]) {
+        if (!this.#overlays.has(overlay)) {
+          continue;
+        }
+        const isLegacyOverlay = overlay.type === 'ENTRY_LABEL' || overlay.type === 'ENTRIES_LINK' ||
+            overlay.type === 'TIME_RANGE' || overlay.type === 'TIMESPAN_BREAKDOWN' ||
+            overlay.type === 'TIMINGS_MARKER' || overlay.type === 'BOTTOM_INFO_BAR';
+        let element = this.#overlaysToElements.get(overlay) ?? null;
+        if (isLegacyOverlay && !element) {
+          element = this.#createElementForNewOverlay(overlay);
+          this.#overlaysToElements.set(overlay, element);
+        }
+        const item = this.#buildOrUpdateOverlayViewItem(overlay, element);
+        if (!this.#overlays.has(overlay)) {
+          this.#renderedOverlayItems.delete(overlay);
+          continue;
+        }
+        this.#renderedOverlayItems.set(overlay, item);
+
+        if (overlay.type === 'TIME_RANGE') {
+          timeRangeOverlays.push(overlay);
+        }
       }
-
-      // A chance to update the overlay before we re-position it. If an
-      // overlay's data changed, this is where we can pass that data into the
-      // overlay's component so it has the latest data.
-      this.#updateOverlayBeforePositioning(overlay, element);
-
-      const item = this.#buildOrUpdateOverlayViewItem(overlay, element);
-      if (!this.#overlaysToElements.has(overlay)) {
-        this.#renderedOverlayItems.delete(overlay);
-        continue;
-      }
-      this.#renderedOverlayItems.set(overlay, item);
-      this.#positionOverlay(element, item);
-
-      // And now we give every overlay a chance to react to its new position,
-      // if it needs to
-      this.#updateOverlayAfterPositioning(overlay, element);
-
-      if (overlay.type === 'TIME_RANGE') {
-        timeRangeOverlays.push(overlay);
-      }
+    } finally {
+      this.#isUpdating = false;
     }
 
-    if (timeRangeOverlays.length > 1) {  // If there are 0 or 1 overlays, they can't overlap
+    this.#render();
+
+    for (const [overlay, element] of this.#overlaysToElements) {
+      const item = this.#renderedOverlayItems.get(overlay);
+      if (item) {
+        this.#updateOverlayBeforePositioning(overlay, element);
+        this.#positionOverlay(element, item);
+        this.#updateOverlayAfterPositioning(overlay, element);
+      }
+    }
+    if (timeRangeOverlays.length > 1) {
       this.#positionOverlappingTimeRangeLabels(timeRangeOverlays);
     }
     this.dispatchEvent(new OverlaysUpdated());
@@ -1182,24 +1321,14 @@ export class Overlays extends EventTarget {
       this.#setOverlayElementVisibility(element, item.isVisible);
     }
     switch (item.type) {
-      case 'ENTRY_SELECTED':
-      case 'ENTRY_OUTLINE':
-      case 'COMMENT_PIN': {
-        if (item.isVisible) {
-          this.#positionEntryBorderOutlineType(item.overlay.entry, element);
-        }
-        break;
-      }
-      case 'TIME_RANGE': {
+      case 'TIME_RANGE':
         this.#positionTimeRangeOverlay(item.overlay, element);
         break;
-      }
-      case 'ENTRY_LABEL': {
+      case 'ENTRY_LABEL':
         if (item.isVisible) {
           this.#positionEntryLabelOverlay(item.overlay, element);
         }
         break;
-      }
       case 'ENTRIES_LINK': {
         const entries = this.#calculateFromAndToForEntriesLink(item.overlay);
         if (item.isVisible && entries) {
@@ -1207,27 +1336,23 @@ export class Overlays extends EventTarget {
         }
         break;
       }
-      case 'TIMESPAN_BREAKDOWN': {
+      case 'TIMESPAN_BREAKDOWN':
         this.#positionTimespanBreakdownOverlay(item.overlay, element);
         break;
-      }
-      case 'TIMESTAMP_MARKER':
-      case 'TIMINGS_MARKER': {
+      case 'TIMINGS_MARKER':
         if (item.isVisible) {
           this.#positionTimingOverlay(item.overlay, element);
         }
         break;
-      }
-      case 'CANDY_STRIPED_TIME_RANGE': {
-        if (item.isVisible) {
-          this.#positionCandyStripedTimeRange(item.overlay, element);
-        }
-        break;
-      }
-      case 'BOTTOM_INFO_BAR': {
+      case 'BOTTOM_INFO_BAR':
         this.#positionInfoBarBanner(item.overlay, element);
         break;
-      }
+      case 'ENTRY_SELECTED':
+      case 'ENTRY_OUTLINE':
+      case 'COMMENT_PIN':
+      case 'TIMESTAMP_MARKER':
+      case 'CANDY_STRIPED_TIME_RANGE':
+        break;
       default:
         Platform.TypeScriptUtilities.assertNever(item, `Unknown item: ${JSON.stringify(item)}`);
     }
@@ -1801,24 +1926,6 @@ export class Overlays extends EventTarget {
     };
   }
 
-  #positionCandyStripedTimeRange(overlay: Trace.Types.Overlays.CandyStripedTimeRange, element: HTMLElement): void {
-    const item = this.#buildOrUpdateCandyStripedTimeRangeViewItem(overlay, null, null);
-    if (item.width !== null) {
-      element.style.width = `${item.width}px`;
-    }
-    if (item.left !== null) {
-      element.style.left = `${item.left}px`;
-    }
-    element.classList.toggle('cut-off-top', item.cutOffTop);
-    element.classList.toggle('cut-off-bottom', item.cutOffBottom);
-    if (item.height !== null) {
-      element.style.height = `${item.height}px`;
-    }
-    if (item.top !== null) {
-      element.style.top = `${item.top}px`;
-    }
-  }
-
   /**
    * Calculates the position of the border around an entry. Multiple overlays either fully consist
    * of a border around an entry or have an entry border as a part of the overlay.
@@ -1937,31 +2044,6 @@ export class Overlays extends EventTarget {
     };
   }
 
-  /**
-   * Draw and position borders around an entry. Multiple overlays either fully consist
-   * of a border around an entry or have an entry border as a part of the overlay.
-   * Positions an EntrySelected or EntryOutline overlay.
-   * @param entry the entry that the border is drawn around.
-   * @param element the DOM element representing the overlay
-   */
-  #positionEntryBorderOutlineType(entry: Trace.Types.Overlays.OverlayEntry,
-                                  element: HTMLElement): EntryBorderOutlinePosition|null {
-    const position = this.#calculateEntryBorderOutlinePosition(entry);
-    if (!position) {
-      return null;
-    }
-    element.classList.toggle('cut-off-right', position.cutOffRight);
-    if (chartForEntry(entry) === 'main') {
-      element.classList.toggle('cut-off-top', position.cutOffTop);
-    } else {
-      element.classList.toggle('cut-off-bottom', position.cutOffBottom);
-    }
-    element.style.width = `${position.entryWidth}px`;
-    element.style.height = `${position.height}px`;
-    element.style.top = `${position.y}px`;
-    element.style.left = `${position.x}px`;
-    return position;
-  }
   /**
    * We draw an arrow between connected entries but this can get complicated
    * depending on if the entries are visible or not. For example, the user might
@@ -2128,10 +2210,6 @@ export class Overlays extends EventTarget {
         // clang-format on
         return overlayElement;
       }
-      case 'ENTRY_OUTLINE': {
-        overlayElement.classList.add(`outline-reason-${overlay.outlineReason}`);
-        return overlayElement;
-      }
       case 'TIME_RANGE': {
         // clang-format off
         render(html`${widget(Components.TimeRangeOverlay.TimeRangeOverlay, {
@@ -2174,11 +2252,6 @@ export class Overlays extends EventTarget {
         const markersComponent = this.#createTimingsMarkerElement(overlay);
         overlayElement.appendChild(markersComponent);
         overlayElement.style.setProperty('--marker-color', color);
-        return overlayElement;
-      }
-      case 'COMMENT_PIN': {
-        // The element is an empty box sized to the entry. The shared comments
-        // overlay draws the pin, highlight and popup relative to it.
         return overlayElement;
       }
       default: {

@@ -91,7 +91,7 @@
 
     p {
       font: var(--sys-typescale-body4-regular);
-      line-height: 18px;
+      line-height: var(--sys-typescale-body3-5-line-height);
       margin: 0;
     }
   }
@@ -119,6 +119,8 @@
   }
 
   .video {
+    --description-margin: var(--sys-size-6);
+
     align-items: center;
     display: flex;
     flex-direction: row;
@@ -128,7 +130,8 @@
     min-width: var(--sys-size-29);
     max-width: var(--sys-size-32);
     overflow: hidden;
-    height: 72px;
+    /* 3 lines of body5 text plus top and bottom description margins (matches 117x72 thumbnail SVGs). */
+    height: calc(3 * var(--sys-typescale-body5-line-height) + var(--description-margin) * 2);
 
     &:hover {
       box-shadow: var(--sys-elevation-level3);
@@ -140,8 +143,6 @@
     }
 
     .thumbnail-description {
-      --description-margin: var(--sys-size-6);
-
       margin: var(--description-margin);
       height: calc(100% - var(--description-margin) * 2);
       overflow: hidden;

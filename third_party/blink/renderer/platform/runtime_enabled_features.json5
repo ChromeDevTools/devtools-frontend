@@ -3246,7 +3246,7 @@
       name: "ExtendedTextMetrics",
       origin_trial_feature_name: "ExtendedTextMetrics",
       origin_trial_allows_third_party: true,
-      status: "experimental",
+      status: "stable",
     },
     {
       // Delete exact UTF-16 code units in
@@ -6363,6 +6363,13 @@
       // boundaries.
       // crbug.com/515272369
       name: "RetargetEventsInPointerEventLists",
+      status: "stable",
+    },
+    {
+      // Prevent CommandEvent, InterestEvent, ToggleEvent, and NavigateEvent
+      // source getters from leaking detached shadow DOM nodes.
+      // https://crbug.com/591885440. Added in M162, remove after M165.
+      name: "RetargetEventSourceGetters",
       status: "stable",
     },
     {

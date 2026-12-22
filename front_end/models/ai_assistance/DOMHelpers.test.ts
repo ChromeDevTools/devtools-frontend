@@ -130,14 +130,14 @@ describe('DOMHelpers', () => {
       assert.deepEqual(result.elements, [el]);
     });
 
-    it('marks repeated CSSStyleDeclaration references as cycles', () => {
+    it('replaces repeated CSSStyleDeclaration references with the placeholder', () => {
       const style = getComputedStyle(document.body);
       assert.deepEqual(
           AiAssistance.DOMHelpers.stringifyObjectOnThePage.call({first: style, second: style}),
           {
             json: JSON.stringify({
               first: AiAssistance.DOMHelpers.CSS_STYLE_DECLARATION_PLACEHOLDER,
-              second: '(cycle)',
+              second: AiAssistance.DOMHelpers.CSS_STYLE_DECLARATION_PLACEHOLDER,
             }),
             elements: [],
           },
@@ -175,12 +175,29 @@ describe('DOMHelpers', () => {
       assert.deepEqual(result.elements, [el]);
     });
 
-    it('marks repeated SVGRect references as cycles', () => {
+    it('serializes repeated SVGRect references as plain objects', () => {
       const rect = createSvgRect(1, 2, 3, 4);
       assert.deepEqual(
           AiAssistance.DOMHelpers.stringifyObjectOnThePage.call({first: rect, second: rect}),
           {
-            json: '{"first":{"x":1,"y":2,"width":3,"height":4},"second":"(cycle)"}',
+            json: '{"first":{"x":1,"y":2,"width":3,"height":4},"second":{"x":1,"y":2,"width":3,"height":4}}',
+            elements: [],
+          },
+      );
+    });
+
+    it('breaks cycles on objects inheriting from SVGRect.prototype with non-numeric fields', () => {
+      const spoofed: Record<string, unknown> = Object.create(SVGRect.prototype);
+      Object.defineProperties(spoofed, {
+        x: {value: spoofed, enumerable: true},
+        y: {value: 0, enumerable: true},
+        width: {value: 0, enumerable: true},
+        height: {value: 0, enumerable: true},
+      });
+      assert.deepEqual(
+          AiAssistance.DOMHelpers.stringifyObjectOnThePage.call(spoofed),
+          {
+            json: '{"x":"(cycle)","y":0,"width":0,"height":0}',
             elements: [],
           },
       );
@@ -224,8 +241,9 @@ describe('DOMHelpers', () => {
       assert.deepEqual(result.elements, [el1, el2]);
     });
 
-    it('deduplicates repeated element references as cycles while collecting handles', () => {
+    it('reuses the formatted tag and placeholder for repeated element references', () => {
       const el1 = document.createElement('div');
+      el1.id = 'hero';
       const el2 = document.createElement('span');
       const result = AiAssistance.DOMHelpers.stringifyObjectOnThePage.call(
           {first: el1, list: [el2, el1]},
@@ -233,9 +251,21 @@ describe('DOMHelpers', () => {
       );
       assert.strictEqual(
           result.json,
-          '{"first":"__uid_0__<div></div>","list":["__uid_1__<span></span>","(cycle)"]}',
+          JSON.stringify({
+            first: '__uid_0__<div id="hero"></div>',
+            list: ['__uid_1__<span></span>', '__uid_0__<div id="hero"></div>'],
+          }),
       );
       assert.deepEqual(result.elements, [el1, el2]);
+    });
+
+    it('reuses formatted tags for repeated element references without options', () => {
+      const el = document.createElement('div');
+      el.id = 'card';
+      assert.deepEqual(AiAssistance.DOMHelpers.stringifyObjectOnThePage.call([el, el]), {
+        json: '["<div id=\\"card\\"></div>","<div id=\\"card\\"></div>"]',
+        elements: [],
+      });
     });
 
     it('stops collecting elements and emitting placeholders once maxElements is reached', () => {
@@ -251,6 +281,20 @@ describe('DOMHelpers', () => {
           '["__uid_0__<div></div>","__uid_1__<span></span>","<p></p>"]',
       );
       assert.deepEqual(result.elements, [el1, el2]);
+    });
+
+    it('reuses cached placeholders and unprefixed tags across the maxElements cap', () => {
+      const el1 = document.createElement('div');
+      const el2 = document.createElement('span');
+      const result = AiAssistance.DOMHelpers.stringifyObjectOnThePage.call(
+          [el1, el2, el1, el2],
+          {maxElements: 1, uidPlaceholderPrefix: '__uid_'},
+      );
+      assert.strictEqual(
+          result.json,
+          '["__uid_0__<div></div>","<span></span>","__uid_0__<div></div>","<span></span>"]',
+      );
+      assert.deepEqual(result.elements, [el1]);
     });
 
     it('snapshots a live HTMLCollection with options before subsequent DOM mutations', () => {

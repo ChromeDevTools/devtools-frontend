@@ -69,52 +69,65 @@ export const CSS_STYLE_DECLARATION_PLACEHOLDER: string =
  * the page, so the function body must remain self-contained (no module-scope
  * imports or helpers) and side-effect-free.
  *
- * Replaces repeated object references with `"(cycle)"`, replaces
- * `CSSStyleDeclaration` instances with `CSS_STYLE_DECLARATION_PLACEHOLDER`, and
- * copies `SVGRect` instances into plain `{x, y, width, height}` objects.
+ * Replaces repeated container object references with `"(cycle)"`. Non-recursive
+ * leaf types — DOM `Element`, `CSSStyleDeclaration` (replaced with
+ * `CSS_STYLE_DECLARATION_PLACEHOLDER`), and `SVGRect` (copied into plain
+ * `{x, y, width, height}` objects) — serialize consistently on repeated
+ * references instead of emitting `"(cycle)"`; repeated `Element` references
+ * reuse their cached formatted string (including any UID placeholder prefix).
  *
- * When `options` is provided, collects up to `options.maxElements` DOM
+ * When `options` is provided, collects up to `options.maxElements` unique DOM
  * `Element` handles in `JSON.stringify` traversal order and prefixes each
  * collected element tag with `${options.uidPlaceholderPrefix}${index}__`.
  */
 /* istanbul ignore next */
 export function stringifyObjectOnThePage(this: unknown, options?: StringifyObjectOptions): StringifiedPageObject {
-  const seenBefore = new Map();
+  const seenBefore = new Map<object, string>();
   const elements: Element[] = [];
   const json: string|undefined = JSON.stringify(this, function replacer(this: unknown, _key: string, value: unknown) {
     if (typeof value === 'object' && value !== null) {
-      if (seenBefore.has(value)) {
-        return '(cycle)';
+      const seenValue = seenBefore.get(value);
+      if (seenValue !== undefined) {
+        return seenValue;
       }
 
-      seenBefore.set(value, true);
-    }
+      if (value instanceof Element) {
+        let uidPrefix = '';
+        if (options && elements.length < options.maxElements) {
+          uidPrefix = `${options.uidPlaceholderPrefix}${elements.length}__`;
+          elements.push(value);
+        }
+        const idAttribute = value.id ? ` id="${value.id}"` : '';
+        // Read the raw attribute rather than `classList` to avoid allocating a
+        // DOMTokenList under throwOnSideEffect, and to handle `SVGElement`
+        // uniformly (where `className` is an `SVGAnimatedString`).
+        const classAttr = value.getAttribute('class');
+        const classAttribute = classAttr ? ` class="${classAttr}"` : '';
+        const tag = value.nodeName.toLowerCase();
 
-    if (value instanceof Element) {
-      let uidPrefix = '';
-      if (options && elements.length < options.maxElements) {
-        uidPrefix = `${options.uidPlaceholderPrefix}${elements.length}__`;
-        elements.push(value);
+        const formatted =
+            `${uidPrefix}<${tag}${idAttribute}${classAttribute}>${value.hasChildNodes() ? '...' : ''}</${tag}>`;
+        seenBefore.set(value, formatted);
+        return formatted;
       }
-      const idAttribute = value.id ? ` id="${value.id}"` : '';
-      // Read the raw attribute rather than `classList` to avoid allocating a
-      // DOMTokenList under throwOnSideEffect, and to handle `SVGElement`
-      // uniformly (where `className` is an `SVGAnimatedString`).
-      const classAttr = value.getAttribute('class');
-      const classAttribute = classAttr ? ` class="${classAttr}"` : '';
-      const tag = value.nodeName.toLowerCase();
 
-      return `${uidPrefix}<${tag}${idAttribute}${classAttribute}>${value.hasChildNodes() ? '...' : ''}</${tag}>`;
-    }
+      if (value instanceof CSSStyleDeclaration) {
+        // Keep inline and identical to `CSS_STYLE_DECLARATION_PLACEHOLDER`:
+        // `stringifyObjectOnThePage.toString()` runs in the inspected page without module scope.
+        return 'CSSStyleDeclaration (not serialized; read specific properties such as ' +
+            'style.display or style.getPropertyValue(...) instead)';
+      }
 
-    if (value instanceof CSSStyleDeclaration) {
-      // Keep inline and identical to `CSS_STYLE_DECLARATION_PLACEHOLDER`:
-      // `stringifyObjectOnThePage.toString()` runs in the inspected page without module scope.
-      return 'CSSStyleDeclaration (not serialized; read specific properties such as style.display or style.getPropertyValue(...) instead)';
-    }
+      if (value instanceof SVGRect) {
+        // Guard against objects inheriting from `SVGRect.prototype` (or shadowed
+        // properties) whose geometry fields are non-numeric or cyclic.
+        const {x, y, width, height} = value;
+        if (typeof x === 'number' && typeof y === 'number' && typeof width === 'number' && typeof height === 'number') {
+          return {x, y, width, height};
+        }
+      }
 
-    if (value instanceof SVGRect) {
-      return {x: value.x, y: value.y, width: value.width, height: value.height};
+      seenBefore.set(value, '(cycle)');
     }
 
     return value;

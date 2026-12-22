@@ -6,7 +6,9 @@ import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
 import {
+  assertScreenshot,
   dispatchClickEvent,
+  getElementWithinComponent,
   getEventPromise,
   raf,
   renderElementIntoDOM,
@@ -18,7 +20,12 @@ import * as Lists from './lists.js';
 
 const {html, render} = Lit;
 
-function renderListComponent(items: Lit.TemplateResult, editable?: boolean, deletable?: boolean): Lists.List.List {
+function renderListComponent(
+    items: Lit.TemplateResult,
+    editable?: boolean,
+    deletable?: boolean,
+    renderOptions?: Parameters<typeof renderElementIntoDOM>[1],
+    ): Lists.List.List {
   const component = new Lists.List.List();
   if (editable) {
     component.editable = true;
@@ -27,7 +34,7 @@ function renderListComponent(items: Lit.TemplateResult, editable?: boolean, dele
     component.deletable = true;
   }
   render(items, component);
-  renderElementIntoDOM(component);
+  renderElementIntoDOM(component, renderOptions);
   return component;
 }
 
@@ -269,5 +276,37 @@ describe('List', () => {
     listItems = component.shadowRoot.querySelectorAll('li');
     assert.lengthOf(listItems, 1, 'Should have one item after removing one');
     assert.strictEqual(listItems[0].querySelector('slot')?.assignedNodes()[0].textContent, 'Item 1');
+  });
+
+  it('renders list items with default spacing', async () => {
+    renderListComponent(
+        html`
+          <div>First item</div>
+          <div>Second item</div>
+        `,
+        false,
+        false,
+        {includeCommonStyles: true, width: 320, height: 120},
+    );
+    await raf();
+
+    await assertScreenshot('ui/lists/list.png');
+  });
+
+  it('renders action controls when a list item is focused', async () => {
+    const component = renderListComponent(
+        html`
+          <div>First item</div>
+          <div>Second item</div>
+        `,
+        true,
+        true,
+        {includeCommonStyles: true, width: 320, height: 120},
+    );
+    const firstItem = getElementWithinComponent(component, 'li[role="listitem"]', HTMLLIElement);
+    firstItem.focus();
+    await raf();
+
+    await assertScreenshot('ui/lists/list_focused_controls.png');
   });
 });

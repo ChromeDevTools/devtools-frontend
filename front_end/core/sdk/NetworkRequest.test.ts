@@ -258,6 +258,40 @@ describe('NetworkRequest', () => {
         'requestId', urlString`url`, urlString`documentURL`, {type: Protocol.Network.InitiatorType.Preload});
     assert.isTrue(preloadRequest.isPreloadRequest());
   });
+
+  describe('queryParameters', () => {
+    it('parses key-value query parameters separated by ampersands', () => {
+      const request = SDK.NetworkRequest.NetworkRequest.create(
+          'requestId' as Protocol.Network.RequestId, urlString`http://webkit.org?a=b&c=d`,
+          Platform.DevToolsPath.EmptyUrlString, null, null, null, undefined, new Common.Console.Console());
+      assert.strictEqual(request.queryString(), 'a=b&c=d');
+      assert.deepEqual(request.queryParameters, [
+        {name: 'a', value: 'b'},
+        {name: 'c', value: 'd'},
+      ]);
+    });
+
+    it('parses query parameters without values as empty strings', () => {
+      const request = SDK.NetworkRequest.NetworkRequest.create(
+          'requestId' as Protocol.Network.RequestId, urlString`http://webkit.org?a&b`,
+          Platform.DevToolsPath.EmptyUrlString, null, null, null, undefined, new Common.Console.Console());
+      assert.strictEqual(request.queryString(), 'a&b');
+      assert.deepEqual(request.queryParameters, [
+        {name: 'a', value: ''},
+        {name: 'b', value: ''},
+      ]);
+    });
+
+    it('preserves equals signs within a query parameter value', () => {
+      const request = SDK.NetworkRequest.NetworkRequest.create(
+          'requestId' as Protocol.Network.RequestId, urlString`http://webkit.org?a=b=c=d`,
+          Platform.DevToolsPath.EmptyUrlString, null, null, null, undefined, new Common.Console.Console());
+      assert.strictEqual(request.queryString(), 'a=b=c=d');
+      assert.deepEqual(request.queryParameters, [
+        {name: 'a', value: 'b=c=d'},
+      ]);
+    });
+  });
 });
 
 describe('NetworkRequest (MockConnection)', () => {

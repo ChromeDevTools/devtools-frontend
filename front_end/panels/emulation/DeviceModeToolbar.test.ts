@@ -16,7 +16,8 @@ import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/D
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
-import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import type * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
@@ -25,6 +26,7 @@ import * as Emulation from './emulation.js';
 describe('DeviceModeToolbar', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
 
   let tabTarget: SDK.Target.Target|undefined;
   let target: SDK.Target.Target;
@@ -285,6 +287,186 @@ describe('DeviceModeToolbar', () => {
       assert.isFalse(rotateButton.disabled);
       widthInput = toolbar.element.querySelector('.device-mode-size-input') as HTMLInputElement;
       assert.isTrue(widthInput.disabled);
+    });
+
+    function registerFakePhone(
+        title: string,
+        vertical = {width: 320, height: 480},
+        horizontal = {width: 480, height: 320},
+        ): EmulationModel.EmulatedDevices.EmulatedDevice {
+      const device = EmulationModel.EmulatedDevices.EmulatedDevice.fromJSONV1({
+        'show-by-default': true,
+        title,
+        screen: {
+          horizontal,
+          'device-pixel-ratio': 2,
+          vertical,
+        },
+        capabilities: ['touch', 'mobile'],
+        'user-agent': 'fakeUserAgent',
+        type: 'phone',
+        modes: [
+          {title: 'default', orientation: EmulationModel.EmulatedDevices.Vertical},
+          {title: 'default', orientation: EmulationModel.EmulatedDevices.Horizontal},
+        ],
+      });
+      assert.exists(device);
+      EmulationModel.EmulatedDevices.EmulatedDevicesList.instance().addCustomDevice(device);
+      return device;
+    }
+
+    async function fireSelectChange(handler: (event: Event) => void, value: string): Promise<void> {
+      const select = document.createElement('select');
+      select.add(new Option(value, value));
+      select.value = value;
+      select.addEventListener('change', handler);
+      select.dispatchEvent(new Event('change'));
+      await toolbar.updateComplete;
+    }
+
+    async function selectDevice(
+        view: ViewFunctionStub<typeof Emulation.DeviceModeToolbar.DeviceModeToolbar>,
+        title: string,
+        ): Promise<void> {
+      await fireSelectChange(view.input.onDeviceChange, title);
+    }
+
+    async function selectZoom(
+        view: ViewFunctionStub<typeof Emulation.DeviceModeToolbar.DeviceModeToolbar>,
+        value: string,
+        ): Promise<void> {
+      await fireSelectChange(view.input.onScaleChange, value);
+    }
+
+    async function rotateDevice(
+        view: ViewFunctionStub<typeof Emulation.DeviceModeToolbar.DeviceModeToolbar>,
+        ): Promise<void> {
+      view.input.onModeMenuClick(new MouseEvent('click'));
+      await toolbar.updateComplete;
+    }
+
+    async function setupDeviceSwitchingToolbar(): Promise<{
+      phoneA: EmulationModel.EmulatedDevices.EmulatedDevice,
+      phoneB: EmulationModel.EmulatedDevices.EmulatedDevice,
+      phoneLarge: EmulationModel.EmulatedDevices.EmulatedDevice,
+      view: ViewFunctionStub<typeof Emulation.DeviceModeToolbar.DeviceModeToolbar>,
+    }> {
+      const phoneA = registerFakePhone('Fake Phone A');
+      const phoneB = registerFakePhone('Fake Phone B');
+      const phoneLarge = registerFakePhone(
+          'Fake Phone Large',
+          {width: 720, height: 3840},
+          {width: 3840, height: 720},
+      );
+      const view = createViewFunctionStub(Emulation.DeviceModeToolbar.DeviceModeToolbar);
+      toolbar = new Emulation.DeviceModeToolbar.DeviceModeToolbar(undefined, view);
+      toolbar.model = deviceModeModel;
+      renderElementIntoDOM(toolbar);
+      await toolbar.updateComplete;
+      deviceModeModel.setAvailableSize(new Platform.Size(800, 600), new Platform.Size(800, 600));
+      await toolbar.updateComplete;
+      return {phoneA, phoneB, phoneLarge, view};
+    }
+
+    it('auto-adjusts scale to fit when switching devices and rotating', async () => {
+      const {phoneA, phoneB, phoneLarge, view} = await setupDeviceSwitchingToolbar();
+
+      await selectDevice(view, phoneA.title);
+      assert.strictEqual(deviceModeModel.device(), phoneA);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 1);
+      assert.strictEqual(view.input.scaleOptions.find(o => o.selected)?.value, 0);
+
+      deviceModeModel.scaleSetting().set(0.5);
+      await toolbar.updateComplete;
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.5);
+
+      await selectDevice(view, phoneB.title);
+      assert.strictEqual(deviceModeModel.device(), phoneB);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 1);
+
+      await selectDevice(view, phoneLarge.title);
+      assert.strictEqual(deviceModeModel.device(), phoneLarge);
+      assert.strictEqual(deviceModeModel.mode()?.orientation, EmulationModel.EmulatedDevices.Vertical);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.15);
+
+      await rotateDevice(view);
+      assert.strictEqual(deviceModeModel.mode()?.orientation, EmulationModel.EmulatedDevices.Horizontal);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.2);
+
+      await rotateDevice(view);
+      assert.strictEqual(deviceModeModel.mode()?.orientation, EmulationModel.EmulatedDevices.Vertical);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.15);
+
+      await selectDevice(view, phoneA.title);
+      assert.strictEqual(deviceModeModel.device(), phoneA);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 1);
+    });
+
+    it('preserves fixed scale when rotating and restores per-device scale across switches', async () => {
+      const {phoneA, phoneB, phoneLarge, view} = await setupDeviceSwitchingToolbar();
+
+      await selectDevice(view, phoneA.title);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 1);
+
+      await selectZoom(view, '0.75');
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.75);
+
+      await selectDevice(view, phoneB.title);
+      assert.strictEqual(deviceModeModel.device(), phoneB);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 1);
+      assert.strictEqual(view.input.scaleOptions.find(o => o.selected)?.value, 0);
+
+      await selectDevice(view, phoneLarge.title);
+      assert.strictEqual(deviceModeModel.device(), phoneLarge);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.15);
+
+      await selectZoom(view, '0.75');
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.75);
+
+      await rotateDevice(view);
+      assert.strictEqual(deviceModeModel.mode()?.orientation, EmulationModel.EmulatedDevices.Horizontal);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.75);
+
+      await rotateDevice(view);
+      assert.strictEqual(deviceModeModel.mode()?.orientation, EmulationModel.EmulatedDevices.Vertical);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.75);
+
+      await selectDevice(view, phoneA.title);
+      assert.strictEqual(deviceModeModel.device(), phoneA);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.75);
+      assert.strictEqual(view.input.scaleOptions.find(o => o.selected)?.value, 0.75);
+    });
+
+    it('recomputes fit scale when switching from fixed zoom back to Fit to window', async () => {
+      const {phoneLarge, view} = await setupDeviceSwitchingToolbar();
+
+      await selectDevice(view, phoneLarge.title);
+      await selectZoom(view, '0.75');
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.75);
+
+      await selectZoom(view, '0');
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.15);
+      assert.strictEqual(view.input.scaleOptions.find(o => o.selected)?.value, 0);
+    });
+
+    it('preserves device orientation when switching away and back', async () => {
+      const {phoneA, phoneLarge, view} = await setupDeviceSwitchingToolbar();
+
+      await selectDevice(view, phoneLarge.title);
+      assert.strictEqual(deviceModeModel.mode()?.orientation, EmulationModel.EmulatedDevices.Vertical);
+
+      await rotateDevice(view);
+      assert.strictEqual(deviceModeModel.mode()?.orientation, EmulationModel.EmulatedDevices.Horizontal);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.2);
+
+      await selectDevice(view, phoneA.title);
+      assert.strictEqual(deviceModeModel.device(), phoneA);
+      assert.strictEqual(deviceModeModel.mode()?.orientation, EmulationModel.EmulatedDevices.Vertical);
+
+      await selectDevice(view, phoneLarge.title);
+      assert.strictEqual(deviceModeModel.device(), phoneLarge);
+      assert.strictEqual(deviceModeModel.mode()?.orientation, EmulationModel.EmulatedDevices.Horizontal);
+      assert.strictEqual(deviceModeModel.scaleSetting().get(), 0.2);
     });
   });
 

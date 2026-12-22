@@ -61,11 +61,9 @@ export function cssScopeStatus(file: string): 'full'|'partial'|'none'|'empty'|'m
   return status;
 }
 
-export type MessageIds =|'unscopedSheet'|'unscopedSharedSheet'|'unscopedInlineStyle'|'staleBurndownEntry';
+export type MessageIds = 'unscopedSheet'|'unscopedSharedSheet'|'unscopedInlineStyle';
 
-export type Options = [{
-  burndown?: string[],
-}];
+export type Options = [];
 
 type RuleContext = TSESLint.RuleContext<MessageIds, Options>;
 
@@ -463,18 +461,7 @@ export default createRule<Options, MessageIds>({
       category: 'Possible Errors',
       requiresTypeChecking: true,
     },
-    schema: [
-      {
-        type: 'object',
-        properties: {
-          burndown: {
-            type: 'array',
-            items: {type: 'string'},
-          },
-        },
-        additionalProperties: false,
-      },
-    ],
+    schema: [],
     messages: {
       unscopedSheet:
           '\'{{sheet}}\' is injected into Light DOM but has style rules outside of \'@scope\'. Wrap them in \'@scope to (devtools-widget > *) { ... }\' and use \':scope\' instead of \':host\' (see docs/ui_engineering.md#styling).',
@@ -482,12 +469,10 @@ export default createRule<Options, MessageIds>({
           'Shared stylesheet \'{{name}}\' is injected into Light DOM without \'@scope\'. Remove it if the document already provides it, or wrap it inline: \'<style>@scope to (devtools-widget > *) { ${...} }</style>\'.',
       unscopedInlineStyle:
           'Inline <style> text in a Light DOM widget must be wrapped in \'@scope to (devtools-widget > *) { ... }\'.',
-      staleBurndownEntry:
-          '\'{{file}}\' has no unscoped Light DOM styles anymore. Remove it from the \'burndown\' list of \'@devtools/no-unscoped-light-dom-styles\' in eslint.config.mjs.',
     },
   },
-  defaultOptions: [{}],
-  create: function(context, [options]) {
+  defaultOptions: [],
+  create: function(context) {
     const filename = context.filename;
     const parserServices = context.sourceCode.parserServices;
     const program = parserServices?.program ?? null;
@@ -501,11 +486,6 @@ export default createRule<Options, MessageIds>({
     const fileShadowSignal =
         /attachShadow\(|useShadowDom:\s*(true|'pure')|createShadowRootWithCoreStyles\(|super\([^)]*,\s*true\s*\)/.test(
             fileText);
-
-    const burndownSet = new Set(
-        (options?.burndown ??
-         []).map(entry => path.relative(context.cwd, path.resolve(context.cwd, entry)).replaceAll('\\', '/')),
-    );
 
     function extractUnscopedStyle(node: TSESTree.Node): {
       messageId: 'unscopedSheet'|'unscopedSharedSheet',
@@ -743,10 +723,6 @@ export default createRule<Options, MessageIds>({
           return modes;
         };
 
-        const relPath = path.relative(context.cwd, path.resolve(context.cwd, filename)).replaceAll('\\', '/');
-        const isBurndownFile = burndownSet.has(relPath);
-        const lightFindings: Finding[] = [];
-
         for (const f of findings) {
           let mode = 'unknown';
           const tpl = f.template;
@@ -780,19 +756,8 @@ export default createRule<Options, MessageIds>({
             mode = fileShadowSignal ? 'shadow' : 'light';
           }
           if (mode === 'light') {
-            lightFindings.push(f);
+            context.report({node: f.node, messageId: f.messageId, data: f.data});
           }
-        }
-
-        if (isBurndownFile) {
-          if (lightFindings.length === 0) {
-            context.report({node: program, messageId: 'staleBurndownEntry', data: {file: relPath}});
-          }
-          return;
-        }
-
-        for (const f of lightFindings) {
-          context.report({node: f.node, messageId: f.messageId, data: f.data});
         }
       },
     };

@@ -128,8 +128,7 @@ autoninja -C out/Default front_end/panels/elements:unittests
 ```
 
 `./dt lint` runs `@devtools/no-unscoped-light-dom-styles`. New Light DOM widget CSS must be
-wrapped in `@scope to (devtools-widget > *)` (see `layersWidget.css`). Do not add files to its
-burndown list in `eslint.config.mjs`. See the Styling section of
+wrapped in `@scope to (devtools-widget > *)` (see `layersWidget.css`). See the Styling section of
 [ui_engineering.md](../../../docs/ui_engineering.md).
 
 The `components/` module has its own tests:

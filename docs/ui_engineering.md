@@ -125,7 +125,7 @@ export const DEFAULT_VIEW = (_input: ViewInput, _output: undefined, target: HTML
 
 In this example, the `.title` style will apply within the parent widget but will not leak into the nested widget. Two automated lint rules enforce this encapsulation:
 
-- `@devtools/no-unscoped-light-dom-styles` (ESLint): checks stylesheets injected by Light DOM widgets (`<style>${styles}</style>`, `this.registerRequiredCSS()`, and `appendStyle()`) and requires every style rule to sit inside a top-level `@scope` block. Pre-existing outliers are tracked in a self-cleaning `burndown` list in `eslint.config.mjs` (never add new files to that list).
+- `@devtools/no-unscoped-light-dom-styles` (ESLint): checks stylesheets injected by Light DOM widgets (`<style>${styles}</style>`, `this.registerRequiredCSS()`, and `appendStyle()`) and requires every style rule to sit inside a top-level `@scope` block.
 - `plugin/check_scope_selectors` (stylelint): unconditionally forbids `:host` inside `@scope` (even with `:scope` or `&`), and flags ancestor selectors that receive an implicit `:scope ` descendant combinator and never match without `:scope` or `&` (`:host-context()`, `:root`, `html`, `body`, `.theme-with-dark-background`, `.platform-*`, and `.overlay-scrollbar-enabled`).
 
 ### Key `@scope` Traps and Best Practices

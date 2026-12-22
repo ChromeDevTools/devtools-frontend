@@ -183,22 +183,6 @@ new RuleTester().run('no-unscoped-light-dom-styles', rule, {
       filename: 'scripts/eslint_rules/tests/file.ts',
     },
     {
-      name: 'suppresses errors for burndown-listed file with findings',
-      code: `
-        import unscopedStyles from './resources/no-unscoped-light-dom-styles-unscoped.css.js';
-        class LightWidget {
-          constructor() {
-            super();
-          }
-          render() {
-            return html\`<style>\${unscopedStyles}</style>\`;
-          }
-        }
-      `,
-      filename: 'scripts/eslint_rules/tests/file.ts',
-      options: [{burndown: ['scripts/eslint_rules/tests/file.ts']}],
-    },
-    {
       name: 'allows super({useShadowDom: "pure"})',
       code: `
         import unscopedStyles from './resources/no-unscoped-light-dom-styles-unscoped.css.js';
@@ -549,24 +533,6 @@ new RuleTester().run('no-unscoped-light-dom-styles', rule, {
         {
           messageId: 'unscopedSheet',
           data: {sheet: 'unscopedStyles'},
-        },
-      ],
-    },
-    {
-      name: 'reports staleBurndownEntry when burndown-listed file has no findings',
-      code: `
-        class CleanWidget {
-          constructor() {
-            super();
-          }
-        }
-      `,
-      filename: 'scripts/eslint_rules/tests/clean.ts',
-      options: [{burndown: ['scripts/eslint_rules/tests/clean.ts']}],
-      errors: [
-        {
-          messageId: 'staleBurndownEntry',
-          data: {file: 'scripts/eslint_rules/tests/clean.ts'},
         },
       ],
     },

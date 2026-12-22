@@ -161,7 +161,7 @@ The plan you generate **MUST** follow this structure:
 - [ ] **Pass 0.5: Privatize & Dead-Code Cleanup**
   - Mechanical prefactor: convert TypeScript `private` to ES `#private` and remove dead code
 - [ ] **Pass 0.75: Light DOM CSS @scope Wrapping (Standalone CL)**
-  - Ensure stylesheet is wrapped in `@scope to (devtools-widget > *)` and remove entry from the `@devtools/no-unscoped-light-dom-styles` burndown list in `eslint.config.mjs`
+  - Ensure stylesheet is wrapped in `@scope to (devtools-widget > *)`
 - [ ] **Pass 1: Logic Consolidation**
   - Assigned to: `ui-eng-vision-logic-consolidator`
 - [ ] **Pass 2: Lit-HTML Rendering**

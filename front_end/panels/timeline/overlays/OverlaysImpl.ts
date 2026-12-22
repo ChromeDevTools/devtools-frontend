@@ -11,7 +11,7 @@ import * as AIAssistance from '../../../models/ai_assistance/ai_assistance.js';
 import * as Trace from '../../../models/trace/trace.js';
 import type * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
 import * as UI from '../../../ui/legacy/legacy.js';
-import {html, render} from '../../../ui/lit/lit.js';
+import {html, nothing, render, type TemplateResult} from '../../../ui/lit/lit.js';
 import * as SettingsUI from '../../../ui/settings/settings.js';
 import * as VisualLogging from '../../../ui/visual_logging/visual_logging.js';
 
@@ -269,6 +269,47 @@ interface EntriesLinkVisibleEntries {
 }
 
 /**
+ * The default height of an Infobar in pixels before it is rendered.
+ */
+const DEFAULT_BANNER_HEIGHT_PX = 40;
+
+function renderOverlayPopover(adjustedTimestamp: Trace.Types.Timing.Micro, name: string,
+                              fieldResult: Trace.Types.Overlays.TimingsMarkerFieldResult|undefined): TemplateResult {
+  let fieldMetricTitle: string|null = null;
+  if (fieldResult) {
+    let scope: string = fieldResult.pageScope;
+    if (fieldResult.pageScope === 'url') {
+      scope = i18nString(UIStrings.urlOption);
+    } else if (fieldResult.pageScope === 'origin') {
+      scope = i18nString(UIStrings.originOption);
+    }
+    fieldMetricTitle = i18nString(UIStrings.fieldMetricMarkerField, {
+      PH1: name,
+      PH2: scope,
+    });
+  }
+
+  // clang-format off
+  return html`
+    <div>
+      <div class="overlay-popover">
+        <span class="overlay-popover-time">${i18n.TimeUtilities.formatMicroSecondsTime(adjustedTimestamp)}</span>
+        <span class="overlay-popover-title">${
+          fieldResult ? i18nString(UIStrings.fieldMetricMarkerLocal, {PH1: name}) : name
+        }</span>
+      </div>
+      ${fieldResult && fieldMetricTitle !== null ? html`
+        <div class="overlay-popover">
+          <span class="overlay-popover-time">${i18n.TimeUtilities.formatMicroSecondsTime(fieldResult.value)}</span>
+          <span class="overlay-popover-title">${fieldMetricTitle}</span>
+        </div>
+      ` : nothing}
+    </div>
+  `;
+  // clang-format on
+}
+
+/**
  * The position of the border around an entry, in pixels.
  */
 export interface EntryBorderOutlinePosition {
@@ -293,6 +334,23 @@ export interface EntryBorderOutlinePosition {
   cutOffRight: boolean;
   x: number;
   y: number;
+}
+
+interface BaseOverlayViewItem<T extends Trace.Types.Overlays.Overlay> {
+  overlay: T;
+  jslogContext: string|null;
+  isVisible: boolean|null;
+}
+
+export interface CandyStripedTimeRangeOverlayViewItem extends
+    BaseOverlayViewItem<Trace.Types.Overlays.CandyStripedTimeRange> {
+  type: 'CANDY_STRIPED_TIME_RANGE';
+  left: number|null;
+  top: number|null;
+  width: number|null;
+  height: number|null;
+  cutOffTop: boolean;
+  cutOffBottom: boolean;
 }
 
 export class EventReferenceClick extends Event {
@@ -934,14 +992,10 @@ export class Overlays extends EventTarget {
     }
   }
 
-  #positionInfoBarBanner(
-      overlay: Trace.Types.Overlays.BottomInfoBar,
-      element: HTMLElement,
-      ): void {
+  #calculateVisiblePixelsOfBanner(): number|null {
     const mainChart = this.#dimensions.charts.main;
     if (!mainChart) {
-      this.#setOverlayElementVisibility(element, false);
-      return;
+      return null;
     }
 
     /*
@@ -966,58 +1020,55 @@ export class Overlays extends EventTarget {
     // number of visible pixels later on.
     // We can't use the real value in the calculation because when its hidden
     // it has a height of 0, which means we'd never calculate the right values.
-    const defaultBannerHeight = 40;
     const totalHeight = this.#charts.mainChart.totalContentHeight();
     const pixelsHiddenBelowViewport = totalHeight - (mainChart.scrollOffsetPixels + mainChart.heightPixels);
-    const visiblePixelsOfBanner = defaultBannerHeight - pixelsHiddenBelowViewport;
+    return DEFAULT_BANNER_HEIGHT_PX - pixelsHiddenBelowViewport;
+  }
 
-    if (visiblePixelsOfBanner <= 0) {
+  #calculateTimingOverlayLeft(overlay: Trace.Types.Overlays.TimestampMarker|Trace.Types.Overlays.TimingsMarker): number
+      |null {
+    switch (overlay.type) {
+      case 'TIMINGS_MARKER': {
+        // All the entries have the same ts, so can use the first.
+        const timings = Trace.Helpers.Timing.eventTimingsMicroSeconds(overlay.entries[0]);
+        return this.#xPixelForMicroSeconds('main', timings.startTime);
+      }
+      case 'TIMESTAMP_MARKER': {
+        // Because we are adjusting the x position, we can use either chart here.
+        return this.#xPixelForMicroSeconds('main', overlay.timestamp);
+      }
+      default:
+        Platform.assertNever(overlay, `Unknown timing overlay: ${JSON.stringify(overlay)}`);
+    }
+  }
+
+  #positionInfoBarBanner(
+      overlay: Trace.Types.Overlays.BottomInfoBar,
+      element: HTMLElement,
+      ): void {
+    const visiblePixelsOfBanner = this.#calculateVisiblePixelsOfBanner();
+    if (visiblePixelsOfBanner === null || visiblePixelsOfBanner <= 0) {
       this.#setOverlayElementVisibility(element, false);
       return;
     }
 
     this.#setOverlayElementVisibility(element, true);
 
-    // Now we adjust our calculation based on the actual size of the infobar
-    // (it has height as now it's visible on the screen)
-    // We do this by removing the default banner height (to reset our
-    // calculation back to "0") and adding the actual height.
     if (!(overlay.infobar.element instanceof HTMLElement)) {
       return;
     }
     const actualBannerHeight = overlay.infobar.element.clientHeight;
-    const adjustedVisiblePixels = visiblePixelsOfBanner - defaultBannerHeight + actualBannerHeight;
-    // Use Math.min here to ensure the infobar never grows beyond the size it
-    // needs to be. Without this we make the infobar fill all available space
-    // in the canvas, but we want it to stay the right size and stuck to the
-    // bottom.
+    const adjustedVisiblePixels = visiblePixelsOfBanner - DEFAULT_BANNER_HEIGHT_PX + actualBannerHeight;
     element.style.height = `${Math.min(adjustedVisiblePixels, actualBannerHeight)}px`;
-
-    // So it doesn't overlap the right scrollbar.
-    if (this.#charts.mainChart.verticalScrollBarVisible()) {
-      element.style.right = '11px';
-    } else {
-      element.style.right = '0';
-    }
+    element.style.right = this.#charts.mainChart.verticalScrollBarVisible() ? '11px' : '0';
   }
 
   #positionTimingOverlay(
       overlay: Trace.Types.Overlays.TimestampMarker|Trace.Types.Overlays.TimingsMarker, element: HTMLElement): void {
-    let left;
-    switch (overlay.type) {
-      case 'TIMINGS_MARKER': {
-        // All the entries have the same ts, so can use the first.
-        const timings = Trace.Helpers.Timing.eventTimingsMicroSeconds(overlay.entries[0]);
-        left = this.#xPixelForMicroSeconds('main', timings.startTime);
-        break;
-      }
-      case 'TIMESTAMP_MARKER': {
-        // Because we are adjusting the x position, we can use either chart here.
-        left = this.#xPixelForMicroSeconds('main', overlay.timestamp);
-        break;
-      }
+    const left = this.#calculateTimingOverlayLeft(overlay);
+    if (left !== null) {
+      element.style.left = `${left}px`;
     }
-    element.style.left = `${left}px`;
   }
 
   #positionTimespanBreakdownOverlay(overlay: Trace.Types.Overlays.TimespanBreakdown, element: HTMLElement): void {
@@ -1331,78 +1382,93 @@ export class Overlays extends EventTarget {
     };
   }
 
+  #buildOrUpdateCandyStripedTimeRangeViewItem(
+      overlay: Trace.Types.Overlays.CandyStripedTimeRange,
+      prev: CandyStripedTimeRangeOverlayViewItem|null,
+      jslogContext: string|null,
+      ): CandyStripedTimeRangeOverlayViewItem {
+    const {visibleWindow} = this.#dimensions.trace;
+    const isVisible = Boolean(visibleWindow && this.#entryIsVerticallyVisibleOnChart(overlay.entry) &&
+                              Trace.Helpers.Timing.boundsIncludeTimeRange({
+                                bounds: visibleWindow,
+                                timeRange: overlay.bounds,
+                              }));
+
+    let left = prev?.left ?? null;
+    let top = prev?.top ?? null;
+    let width = prev?.width ?? null;
+    let height = prev?.height ?? null;
+    let cutOffTop = prev?.cutOffTop ?? false;
+    let cutOffBottom = prev?.cutOffBottom ?? false;
+
+    if (isVisible) {
+      const chartName = chartForEntry(overlay.entry);
+      const startX = this.#xPixelForMicroSeconds(chartName, overlay.bounds.min);
+      const endX = this.#xPixelForMicroSeconds(chartName, overlay.bounds.max);
+      if (startX !== null && endX !== null) {
+        const widthPixels = endX - startX;
+        width = Math.max(2, widthPixels);
+        left = startX;
+
+        let y = this.yPixelForEventOnChart(overlay.entry);
+        if (y !== null) {
+          const totalHeight = this.pixelHeightForEventOnChart(overlay.entry) ?? 0;
+          let visibleHeight = totalHeight;
+
+          if (chartName === 'main') {
+            const chartTopPadding = this.networkChartOffsetHeight();
+            cutOffTop = y < chartTopPadding;
+            cutOffBottom = false;
+            visibleHeight = cutOffTop ? Math.abs(y + visibleHeight - chartTopPadding) : visibleHeight;
+            if (cutOffTop) {
+              y = y + totalHeight - visibleHeight;
+            }
+          } else {
+            const networkHeight = this.#dimensions.charts.network?.heightPixels ?? 0;
+            const lastVisibleY = y + totalHeight;
+            cutOffBottom = lastVisibleY > networkHeight;
+            cutOffTop = y > networkHeight;
+            if (cutOffBottom) {
+              visibleHeight = networkHeight - y;
+            }
+          }
+
+          height = visibleHeight;
+          top = y;
+        }
+      }
+    }
+
+    return {
+      type: 'CANDY_STRIPED_TIME_RANGE',
+      overlay,
+      jslogContext,
+      isVisible,
+      left,
+      top,
+      width,
+      height,
+      cutOffTop,
+      cutOffBottom,
+    };
+  }
+
   #positionCandyStripedTimeRange(overlay: Trace.Types.Overlays.CandyStripedTimeRange, element: HTMLElement): void {
-    const chartName = chartForEntry(overlay.entry);
-
-    const startX = this.#xPixelForMicroSeconds(chartName, overlay.bounds.min);
-    const endX = this.#xPixelForMicroSeconds(chartName, overlay.bounds.max);
-    if (startX === null || endX === null) {
-      return;
+    const item = this.#buildOrUpdateCandyStripedTimeRangeViewItem(overlay, null, null);
+    if (item.width !== null) {
+      element.style.width = `${item.width}px`;
     }
-
-    const widthPixels = endX - startX;
-    // The entry selected overlay is always at least 2px wide.
-    const finalWidth = Math.max(2, widthPixels);
-    element.style.width = `${finalWidth}px`;
-    element.style.left = `${startX}px`;
-
-    let y = this.yPixelForEventOnChart(overlay.entry);
-    if (y === null) {
-      return;
+    if (item.left !== null) {
+      element.style.left = `${item.left}px`;
     }
-
-    const totalHeight = this.pixelHeightForEventOnChart(overlay.entry) ?? 0;
-
-    // We might modify the height we use when drawing the overlay, hence copying the totalHeight.
-    let height = totalHeight;
-    if (height === null) {
-      return;
+    element.classList.toggle('cut-off-top', item.cutOffTop);
+    element.classList.toggle('cut-off-bottom', item.cutOffBottom);
+    if (item.height !== null) {
+      element.style.height = `${item.height}px`;
     }
-
-    // If the event is on the main chart, we need to adjust its selected border
-    // if the event is cut off the top of the screen, because we need to ensure
-    // that it does not overlap the resize element. Unfortunately we cannot
-    // z-index our way out of this, so instead we calculate if the event is cut
-    // off, and if it is, we draw the partial selected outline and do not draw
-    // the top border, making it appear like it is going behind the resizer.
-    // We don't need to worry about it going off the bottom, because in that
-    // case we don't draw the overlay anyway.
-    if (chartName === 'main') {
-      const chartTopPadding = this.networkChartOffsetHeight();
-      // We now calculate the available height: if the entry is cut off we don't
-      // show the border for the part that is cut off.
-      const cutOffTop = y < chartTopPadding;
-
-      height = cutOffTop ? Math.abs(y + height - chartTopPadding) : height;
-      element.classList.toggle('cut-off-top', cutOffTop);
-      if (cutOffTop) {
-        // Adjust the y position: we need to move it down from the top Y
-        // position to the Y position of the first visible pixel. The
-        // adjustment is totalHeight - height because if the totalHeight is 17,
-        // and the visibleHeight is 5, we need to draw the overlay at 17-5=12px
-        // vertically from the top of the event.
-        y = y + totalHeight - height;
-      }
-    } else {
-      // If the event is on the network chart, we use the same logic as above
-      // for the main chart, but to check if the event is cut off the bottom of
-      // the network track and only part of the overlay is visible.
-      // We don't need to worry about the event going off the top of the panel
-      // as we can show the full overlay and it gets cut off by the minimap UI.
-      const networkHeight = this.#dimensions.charts.network?.heightPixels ?? 0;
-      const lastVisibleY = y + totalHeight;
-      const cutOffBottom = lastVisibleY > networkHeight;
-      const cutOffTop = y > networkHeight;
-      element.classList.toggle('cut-off-top', cutOffTop);
-      element.classList.toggle('cut-off-bottom', cutOffBottom);
-      if (cutOffBottom) {
-        // Adjust the height of the overlay to be the amount of visible pixels.
-        height = networkHeight - y;
-      }
+    if (item.top !== null) {
+      element.style.top = `${item.top}px`;
     }
-
-    element.style.height = `${height}px`;
-    element.style.top = `${y}px`;
   }
 
   /**
@@ -1769,37 +1835,6 @@ export class Overlays extends EventTarget {
     this.dispatchEvent(new EventReferenceClick(event));
   }
 
-  #createOverlayPopover(
-      adjustedTimestamp: Trace.Types.Timing.Micro, name: string,
-      fieldResult: Trace.Types.Overlays.TimingsMarkerFieldResult|undefined): HTMLElement {
-    const popoverElement = document.createElement('div');
-    const popoverContents = popoverElement.createChild('div', 'overlay-popover');
-    popoverContents.createChild('span', 'overlay-popover-time').textContent =
-        i18n.TimeUtilities.formatMicroSecondsTime(adjustedTimestamp);
-    popoverContents.createChild('span', 'overlay-popover-title').textContent =
-        fieldResult ? i18nString(UIStrings.fieldMetricMarkerLocal, {PH1: name}) : name;
-
-    // If there's field data, make another row.
-    if (fieldResult) {
-      const popoverContents = popoverElement.createChild('div', 'overlay-popover');
-      popoverContents.createChild('span', 'overlay-popover-time').textContent =
-          i18n.TimeUtilities.formatMicroSecondsTime(fieldResult.value);
-      let scope: string = fieldResult.pageScope;
-      if (fieldResult.pageScope === 'url') {
-        scope = i18nString(UIStrings.urlOption);
-      } else if (fieldResult.pageScope === 'origin') {
-        scope = i18nString(UIStrings.originOption);
-      }
-      popoverContents.createChild('span', 'overlay-popover-title').textContent =
-          i18nString(UIStrings.fieldMetricMarkerField, {
-            PH1: name,
-            PH2: scope,
-          });
-    }
-
-    return popoverElement;
-  }
-
   #mouseMoveOverlay(
       e: MouseEvent, event: Trace.Types.Events.PageLoadEvent, name: string, overlay: Trace.Types.Overlays.TimingsMarker,
       markers: HTMLElement, marker: HTMLElement): void {
@@ -1812,11 +1847,11 @@ export class Overlays extends EventTarget {
     }
 
     const fieldResult = overlay.entryToFieldResult.get(event);
-    const popoverElement = this.#createOverlayPopover(overlay.adjustedTimestamp, name, fieldResult);
+    const popoverContents = renderOverlayPopover(overlay.adjustedTimestamp, name, fieldResult);
     this.#lastMouseOffsetX = e.offsetX + (markers.offsetLeft || 0) + (marker.offsetLeft || 0);
     this.#lastMouseOffsetY = e.offsetY + markers.offsetTop || 0;
     this.#charts.mainChart.updateMouseOffset(this.#lastMouseOffsetX, this.#lastMouseOffsetY);
-    this.#charts.mainChart.updatePopoverContents(popoverElement);
+    this.#charts.mainChart.updatePopoverContents(popoverContents);
   }
 
   #mouseOutOverlay(): void {

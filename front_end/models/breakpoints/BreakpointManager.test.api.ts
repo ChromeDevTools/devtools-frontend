@@ -902,4 +902,177 @@ describe('BreakpointManager API Test', () => {
          }
        }
      });
+
+  it('restores breakpoints and pauses again after disabling and re-enabling the debugger', async ({
+                                                                                             inspectedPage,
+                                                                                             universe,
+                                                                                           }) => {
+    const primaryTarget = universe.targetManager.primaryPageTarget();
+    assert.isNotNull(primaryTarget);
+    const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
+    assert.isNotNull(debuggerModel);
+
+    const html = [
+      '<!DOCTYPE html><script>',
+      '',
+      'function testFunction() {',
+      '  return 0;',
+      '}',
+      '</script>',
+    ].join('\n');
+    const url = urlString`data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+
+    const cleanups: Array<() => void> = [];
+    let breakpoint: Breakpoints.BreakpointManager.Breakpoint|undefined;
+    let pendingEval: Promise<number>|undefined;
+    const evaluateTestFunction = (): Promise<number> =>
+        inspectedPage.evaluate(() => (globalThis as unknown as {testFunction: () => number}).testFunction());
+
+    try {
+      const uiSourceCodePromise = waitForMatchingEvent(
+          universe.workspace,
+          Workspace.Workspace.Events.UISourceCodeAdded,
+          () => universe.workspace.uiSourceCodesForProjectType(Workspace.Workspace.projectTypes.Network)
+                    .find(code => code.url() === url) ??
+              null,
+          cleanups,
+      );
+      await inspectedPage.goToHtml(html);
+      const uiSourceCode = await uiSourceCodePromise;
+
+      const assertBoundOnLine3 = (uiLocation: Workspace.UISourceCode.UILocation): void => {
+        assert.strictEqual(uiLocation.uiSourceCode, uiSourceCode);
+        assert.strictEqual(uiLocation.lineNumber, 3);
+      };
+      const assertBoundLocations = (): void => {
+        const locations = universe.breakpointManager.breakpointLocationsForUISourceCode(uiSourceCode);
+        assert.lengthOf(locations, 1);
+        assert.strictEqual(locations[0].breakpoint, breakpoint);
+        assertBoundOnLine3(locations[0].uiLocation);
+      };
+
+      const initialBoundWait = waitForEvent(
+          universe.breakpointManager,
+          Breakpoints.BreakpointManager.Events.BreakpointAdded,
+          location => (location.breakpoint === breakpoint && breakpoint.bound()) ? location : null,
+          cleanups,
+      );
+      breakpoint = await universe.breakpointManager.setBreakpoint(
+          uiSourceCode,
+          3,
+          undefined,
+          Breakpoints.BreakpointManager.EMPTY_BREAKPOINT_CONDITION,
+          /* enabled */ true,
+          /* isLogpoint */ false,
+          Breakpoints.BreakpointManager.BreakpointOrigin.USER_ACTION,
+      );
+      assert.exists(breakpoint);
+      if (!breakpoint.bound()) {
+        const boundLocation = await initialBoundWait.promise;
+        assertBoundOnLine3(boundLocation.uiLocation);
+      } else {
+        initialBoundWait.cancel();
+      }
+      assert.isTrue(breakpoint.bound());
+      assertBoundLocations();
+
+      const resourceTypeName = uiSourceCode.contentType().name();
+      const expectedStoredItems = [{url, lineNumber: 3, enabled: true}];
+      assert.deepEqual(
+          universe.breakpointManager.storage.breakpointItems(url, resourceTypeName)
+              .map(({url: itemUrl, lineNumber, enabled}) => ({url: itemUrl, lineNumber, enabled})),
+          expectedStoredItems,
+      );
+
+      const disabledWait = waitForEvent(
+          debuggerModel,
+          SDK.DebuggerModel.Events.DebuggerWasDisabled,
+          model => model === debuggerModel ? model : null,
+          cleanups,
+      );
+      await debuggerModel.suspendModel();
+      await disabledWait.promise;
+      assert.isFalse(debuggerModel.debuggerEnabled());
+      assert.isFalse(debuggerModel.isReadyToPause());
+      assert.isFalse(breakpoint.bound());
+      assert.isNull(breakpoint.getClosestResolvedLocation());
+      assert.deepEqual(
+          universe.breakpointManager.storage.breakpointItems(url, resourceTypeName)
+              .map(({url: itemUrl, lineNumber, enabled}) => ({url: itemUrl, lineNumber, enabled})),
+          expectedStoredItems,
+      );
+
+      let pausedWhileDisabled = false;
+      const unexpectedPauseDescriptor = debuggerModel.addEventListener(SDK.DebuggerModel.Events.DebuggerPaused, () => {
+        pausedWhileDisabled = true;
+        debuggerModel.resume();
+      });
+      try {
+        pendingEval = evaluateTestFunction();
+        assert.strictEqual(await pendingEval, 0);
+        assert.isFalse(pausedWhileDisabled);
+        assert.isFalse(debuggerModel.isPaused());
+      } finally {
+        debuggerModel.removeEventListener(unexpectedPauseDescriptor.eventType, unexpectedPauseDescriptor.listener);
+      }
+
+      const enabledWait = waitForEvent(
+          debuggerModel,
+          SDK.DebuggerModel.Events.DebuggerWasEnabled,
+          model => model === debuggerModel ? model : null,
+          cleanups,
+      );
+      const restoredBoundWait = waitForEvent(
+          universe.breakpointManager,
+          Breakpoints.BreakpointManager.Events.BreakpointAdded,
+          location => (location.breakpoint === breakpoint && breakpoint.bound()) ? location : null,
+          cleanups,
+      );
+      await debuggerModel.resumeModel();
+      await enabledWait.promise;
+      assert.isTrue(debuggerModel.debuggerEnabled());
+      assert.isTrue(debuggerModel.isReadyToPause());
+
+      const restoredLocation = await restoredBoundWait.promise;
+      assert.isTrue(breakpoint.bound());
+      assertBoundOnLine3(restoredLocation.uiLocation);
+      assertBoundLocations();
+
+      const pausedPromise = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
+      pendingEval = evaluateTestFunction();
+      await pausedPromise;
+      const pausedDetails = debuggerModel.debuggerPausedDetails();
+      assert.isNotNull(pausedDetails);
+      assert.isTrue(debuggerModel.isPaused());
+      assert.isNotEmpty(pausedDetails.breakpointIds);
+      assert.deepEqual(pausedDetails.callFrames.map(frame => frame.functionName), ['testFunction', '']);
+
+      const hitUiLocation =
+          await universe.debuggerWorkspaceBinding.rawLocationToUILocation(pausedDetails.callFrames[0].location());
+      assert.isNotNull(hitUiLocation);
+      assertBoundOnLine3(hitUiLocation);
+
+      const resumedPromise = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerResumed);
+      debuggerModel.resume();
+      await resumedPromise;
+      assert.strictEqual(await pendingEval, 0);
+      assert.isFalse(debuggerModel.isPaused());
+    } finally {
+      for (const cancel of cleanups) {
+        cancel();
+      }
+      if (debuggerModel.isPaused()) {
+        const resumedPromise = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerResumed);
+        debuggerModel.resume();
+        await resumedPromise;
+      }
+      await pendingEval?.catch(() => {});
+      if (!debuggerModel.debuggerEnabled()) {
+        await debuggerModel.resumeModel();
+      }
+      if (breakpoint && !breakpoint.getIsRemoved()) {
+        await breakpoint.remove(/* keepInStorage */ false);
+      }
+    }
+  });
 });

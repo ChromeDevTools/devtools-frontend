@@ -9,8 +9,9 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
-import type * as Protocol from '../../generated/protocol.js';
+import * as Protocol from '../../generated/protocol.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
+import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {
   assertScreenshot,
   doubleRaf,
@@ -25,6 +26,7 @@ import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {createCSSStyle, mockGetEnvironmentVariables, ruleMatch} from '../../testing/StyleHelpers.js';
 import type {TestUniverse} from '../../testing/TestUniverse.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
@@ -1341,6 +1343,173 @@ describe('ElementsPanel', () => {
         assert.strictEqual(childSpan.parentNode, containerSpan);
 
         await assertRevealRejectedAsDetached(panel, childSpan, targetDiv);
+      });
+    });
+  });
+
+  describe('accessibility', () => {
+    async function withRenderedElementsPanel(
+        fn: (panel: Elements.ElementsPanel.ElementsPanel) => Promise<void>,
+        ): Promise<void> {
+      const styleSheetId = '0' as Protocol.DOM.StyleSheetId;
+      connection.setHandler('DOM.getDocument', null);
+      connection.setSuccessHandler(
+          'DOM.getDocument',
+          () => createDocumentResponse([
+            makeElementNode(8, 'DIV', {
+              attributes: ['id', 'app', 'class', 'container', 'style', 'color: red'],
+              children: [
+                makeElementNode(9, 'SPAN', {parentId: 8 as Protocol.DOM.NodeId, attributes: ['class', 'label']}),
+              ],
+            }),
+          ]));
+      connection.setSuccessHandler('DOM.setInspectedNode', () => ({}));
+      mockGetEnvironmentVariables(connection);
+      connection.setSuccessHandler(
+          'CSS.getMatchedStylesForNode',
+          () => ({
+            inlineStyle: createCSSStyle(
+                [{name: 'color', value: 'red', range: {startLine: 0, startColumn: 0, endLine: 0, endColumn: 10}}],
+                {startLine: 0, startColumn: 0, endLine: 0, endColumn: 10},
+                styleSheetId,
+                ),
+            matchedCSSRules: [
+              ruleMatch('div.container',
+                        [
+                          {
+                            name: 'display',
+                            value: 'block',
+                            range: {startLine: 0, startColumn: 16, endLine: 0, endColumn: 30},
+                          },
+                        ],
+                        {
+                          styleSheetId,
+                          range: {startLine: 0, startColumn: 0, endLine: 0, endColumn: 30},
+                        }),
+            ],
+          }));
+      connection.setSuccessHandler('CSS.getComputedStyleForNode', () => ({
+                                                                    computedStyle: [
+                                                                      {name: 'color', value: 'rgb(255, 0, 0)'},
+                                                                      {name: 'display', value: 'block'},
+                                                                      {name: 'width', value: '800px'},
+                                                                    ],
+                                                                    extraFields: {isAppearanceBase: false},
+                                                                  }));
+      connection.setSuccessHandler('CSS.getInlineStylesForNode', () => ({}));
+      connection.setSuccessHandler('CSS.getBackgroundColors', () => ({}));
+      connection.setSuccessHandler('CSS.getPlatformFontsForNode', () => ({fonts: []}));
+      connection.setSuccessHandler('CSS.trackComputedStyleUpdatesForNode', () => ({}));
+      connection.setSuccessHandler('Overlay.hideHighlight', () => ({}));
+
+      SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+      const cssModel = target.model(SDK.CSSModel.CSSModel);
+      assert.exists(cssModel);
+      cssModel.styleSheetAdded({
+        styleSheetId,
+        frameId: '' as Protocol.Page.FrameId,
+        sourceURL: 'https://example.com/styles.css',
+        origin: Protocol.CSS.StyleSheetOrigin.Regular,
+        title: '',
+        disabled: false,
+        isInline: false,
+        isMutable: false,
+        isConstructed: false,
+        startLine: 0,
+        startColumn: 0,
+        length: 30,
+        endLine: 0,
+        endColumn: 30,
+      });
+
+      const domModel = target.model(SDK.DOMModel.DOMModel);
+      assert.exists(domModel);
+      const panel =
+          new Elements.ElementsPanel.ElementsPanel(SDK.TargetManager.TargetManager.instance(), universe.settings);
+      panel.markAsRoot();
+      renderElementIntoDOM(panel, {includeCommonStyles: true, width: 800, height: 600});
+      assert.instanceOf(panel.element.parentElement, HTMLElement);
+      panel.element.parentElement.style.position = 'relative';
+      panel.doResize();
+      try {
+        await domModel.requestDocument();
+        const divNode = domModel.nodeForId(8 as Protocol.DOM.NodeId);
+        assert.exists(divNode);
+        const stylesUpdated = panel.stylesWidget.once(Elements.StylesSidebarPane.Events.STYLES_UPDATE_COMPLETED);
+        panel.selectDOMNode(divNode, false);
+        await stylesUpdated;
+        await UI.Widget.Widget.allUpdatesComplete;
+        await doubleRaf();
+        await fn(panel);
+      } finally {
+        domModel.overlayModel().highlightInOverlay({clear: true});
+        UI.Context.Context.instance().setFlavor(SDK.DOMModel.DOMNode, null);
+        UI.Context.Context.instance().setFlavor(Elements.StylesSidebarPane.StylesSidebarPane, null);
+        panel.detach(true);
+        await UI.Widget.Widget.allUpdatesComplete;
+      }
+    }
+
+    it('has no axe-core violations in the DOM tree', async () => {
+      await withRenderedElementsPanel(async panel => {
+        const elementsContent = panel.element.querySelector('#elements-content');
+        assert.exists(elementsContent);
+        const rect = elementsContent.getBoundingClientRect();
+        assert.isAbove(rect.width, 0);
+        assert.isAbove(rect.height, 0);
+        const domTree = panel.getDOMTreeWidgetForTesting();
+        const tree = domTree.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+        assert.exists(tree);
+        assert.isAbove(
+            tree.getInternalTreeOutlineForTest().contentElement.querySelectorAll('li[role="treeitem"]').length, 0);
+        assert.isEmpty(await getAxeViolations(elementsContent));
+      });
+    });
+
+    it('has no axe-core violations in the DOM breadcrumbs', async () => {
+      await withRenderedElementsPanel(async panel => {
+        const elementsCrumbs = panel.element.querySelector('#elements-crumbs');
+        assert.exists(elementsCrumbs);
+        const rect = elementsCrumbs.getBoundingClientRect();
+        assert.isAbove(rect.width, 0);
+        assert.isAbove(rect.height, 0);
+        assert.exists(elementsCrumbs.querySelector('nav.crumbs'));
+        assert.isAbove(elementsCrumbs.querySelectorAll('li.crumb').length, 0);
+        assert.isEmpty(await getAxeViolations(elementsCrumbs));
+      });
+    });
+
+    it('has no axe-core violations in the Styles pane', async () => {
+      await withRenderedElementsPanel(async panel => {
+        const stylesElement = panel.stylesWidget.element;
+        const rect = stylesElement.getBoundingClientRect();
+        assert.isAbove(rect.width, 0);
+        assert.isAbove(rect.height, 0);
+        assert.deepEqual(panel.stylesWidget.allSections().map(section => section.headerText()), [
+          'element.style',
+          'div.container',
+        ]);
+        assert.isEmpty(await getAxeViolations(stylesElement));
+      });
+    });
+
+    it('has no axe-core violations in the Computed Styles pane', async () => {
+      await withRenderedElementsPanel(async panel => {
+        panel.selectAndShowSidebarTab(Elements.ElementsPanel.SidebarPaneTabId.COMPUTED);
+        const computedWidget = panel.getComputedStyleWidget();
+        computedWidget.requestUpdate();
+        await computedWidget.updateComplete;
+        await UI.Widget.Widget.allUpdatesComplete;
+        await doubleRaf();
+
+        const rect = computedWidget.element.getBoundingClientRect();
+        assert.isAbove(rect.width, 0);
+        assert.isAbove(rect.height, 0);
+        const tree = computedWidget.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+        assert.exists(tree);
+        assert.isFalse(tree.hidden);
+        assert.isNull(computedWidget.contentElement.querySelector('.gray-info-message'));
+        assert.isEmpty(await getAxeViolations(computedWidget.element));
       });
     });
   });

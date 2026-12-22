@@ -1139,6 +1139,34 @@ describe('LoggingDriver', () => {
     ]);
   });
 
+  it('cancels in-flight scheduled processing on stopLogging', async () => {
+    const clock = sinon.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'],
+    });
+    await addLoggableElements();
+    await VisualLoggingTesting.LoggingDriver.startLogging({
+      processingThrottler: throttler,
+      keyboardLogThrottler: throttler,
+    });
+    recordImpression.resetHistory();
+
+    const child = document.createElement('div');
+    child.setAttribute('jslog', 'TreeItem; context:77');
+    child.style.width = '10px';
+    child.style.height = '10px';
+    document.getElementById('parent')!.appendChild(child);
+
+    const [work] = await expectCalled(throttle);
+    const workPromise = work();
+    // Advance past rAF so the inner setTimeout(0) is queued, then stop logging before it fires.
+    await clock.tickAsync(16);
+    await VisualLoggingTesting.LoggingDriver.stopLogging();
+    await workPromise;
+    await clock.runAllAsync();
+
+    sinon.assert.notCalled(recordImpression);
+  });
+
   describe('adaptive processing interval', () => {
     const FRAME = 16;
     let clock: sinon.SinonFakeTimers;

@@ -162,6 +162,8 @@ const documents: Document[] = [];
 const pendingResize = new Map<Element, DOMRect>();
 const pendingChange = new Set<Element>();
 
+let cancelPendingProcess: (() => void)|undefined;
+
 function observeMutations(roots: Array<HTMLElement|ShadowRoot>): void {
   for (const root of roots) {
     mutationObserver.observe(root, {attributes: true, childList: true, subtree: true});
@@ -246,6 +248,7 @@ export async function stopLogging(): Promise<void> {
   documents.length = 0;
   viewportRects = new WeakMap();
   resizeListeners = new WeakMap();
+  cancelPendingProcess?.();
   if (processingThrottler instanceof AdaptiveScheduler) {
     processingThrottler.cancel();
   }
@@ -369,8 +372,36 @@ export function scheduleProcessing(): void {
     return;
   }
   void processingThrottler.schedule(() => new Promise<void>((resolve, reject) => {
-                                      window.requestAnimationFrame(() => {
-                                        process().then(resolve, reject);
+                                      let rafId: number|undefined;
+                                      let timeoutId: ReturnType<typeof setTimeout>|undefined;
+                                      const cancel = (): void => {
+                                        if (rafId !== undefined) {
+                                          window.cancelAnimationFrame(rafId);
+                                          rafId = undefined;
+                                        }
+                                        if (timeoutId !== undefined) {
+                                          clearTimeout(timeoutId);
+                                          timeoutId = undefined;
+                                        }
+                                        if (cancelPendingProcess === cancel) {
+                                          cancelPendingProcess = undefined;
+                                        }
+                                        resolve();
+                                      };
+                                      cancelPendingProcess = cancel;
+                                      rafId = window.requestAnimationFrame(() => {
+                                        rafId = undefined;
+                                        timeoutId = setTimeout(() => {
+                                          timeoutId = undefined;
+                                          if (cancelPendingProcess === cancel) {
+                                            cancelPendingProcess = undefined;
+                                          }
+                                          if (!logging) {
+                                            resolve();
+                                            return;
+                                          }
+                                          process().then(resolve, reject);
+                                        }, 0);
                                       });
                                     }));
 }
@@ -398,16 +429,17 @@ export async function process(): Promise<void> {
   for (const {element, parent} of loggables) {
     const loggingState = getOrCreateLoggingState(element, getLoggingConfig(element), parent);
     if (!loggingState.impressionLogged) {
-      const overlap = visibleOverlap(element, viewportRectFor(element));
       const visibleSelectOption = element.tagName === 'OPTION' && loggingState.parent?.selectOpen;
-      const visible = overlap && element.checkVisibility({checkVisibilityCSS: true}) &&
-          (!parent || loggingState.parent?.impressionLogged);
-      if (visible || visibleSelectOption) {
-        if (overlap) {
-          loggingState.size = overlap;
+      if (visibleSelectOption || !parent || loggingState.parent?.impressionLogged) {
+        const overlap = visibleOverlap(element, viewportRectFor(element));
+        const visible = overlap && element.checkVisibility({checkVisibilityCSS: true});
+        if (visible || visibleSelectOption) {
+          if (overlap) {
+            loggingState.size = overlap;
+          }
+          visibleLoggables.push(element);
+          loggingState.impressionLogged = true;
         }
-        visibleLoggables.push(element);
-        loggingState.impressionLogged = true;
       }
     }
     if (loggingState.impressionLogged && hasNonDomLoggables(element)) {

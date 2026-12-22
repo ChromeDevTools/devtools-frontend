@@ -21,6 +21,7 @@ import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {getAxeViolations} from '../../testing/AxeHelpers.js';
 import {assertScreenshot, raf, renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
+import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
@@ -38,6 +39,7 @@ import {
   createFileSystemUISourceCode,
 } from '../../testing/UISourceCodeHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import * as Snippets from '../snippets/snippets.js';
 
 import * as Sources from './sources.js';
 
@@ -1797,5 +1799,63 @@ describe('SnippetsNavigatorView', () => {
     await createSnippetsNavigatorView();
 
     await assertScreenshot('sources/snippets-navigator-empty.png');
+  });
+});
+
+describe('SnippetsNavigatorView accessibility', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupActionRegistry();
+
+  beforeEach(() => {
+    setTestUniverseForWidgets(env.universe);
+    assert.exists(env.universe.persistence);
+    assert.exists(env.universe.fileSystemWorkspaceBinding);
+    env.universe.isolatedFileSystemManager.addPlatformFileSystem(
+        urlString`snippet://`, new Snippets.ScriptSnippetFileSystem.SnippetFileSystem());
+  });
+
+  it('has no accessibility violations when displaying snippets', async () => {
+    const snippetsProject = Snippets.ScriptSnippetFileSystem.findSnippetsProject();
+    const snippet1 = await snippetsProject.createFile('s1' as Platform.DevToolsPath.EncodedPathString, null, '');
+    const snippet2 = await snippetsProject.createFile('s2' as Platform.DevToolsPath.EncodedPathString, null, '');
+    assert.exists(snippet1);
+    assert.exists(snippet2);
+
+    // Non-snippet projects must be filtered out by SnippetsNavigatorView.acceptProject().
+    const {project: networkProject} = createContentProviderUISourceCodes({
+      items: [{url: urlString`http://example.com/script.js`, mimeType: 'application/javascript'}],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe: env.universe,
+    });
+
+    const snippetsNavigatorView = new Sources.SourcesNavigator.SnippetsNavigatorView();
+    renderElementIntoDOM(snippetsNavigatorView, {includeCommonStyles: true, width: 800, height: 600});
+    await snippetsNavigatorView.updateComplete;
+    const navigatorView =
+        snippetsNavigatorView.children().find(child => child instanceof Sources.NavigatorView.NavigatorView);
+    assert.exists(navigatorView);
+    await navigatorView.updateComplete;
+    await UI.Widget.Widget.allUpdatesComplete;
+    navigatorView.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree')
+        ?.flushPendingUpdatesForTesting();
+    await raf();
+
+    assert.isTrue(snippetsNavigatorView.isShowing());
+    assert.isAbove(snippetsNavigatorView.element.getBoundingClientRect().width, 0);
+    assert.isAbove(snippetsNavigatorView.element.getBoundingClientRect().height, 0);
+
+    const rootElement = getTreeOutline(navigatorView).rootElement();
+    assert.deepEqual(
+        rootElement.children().map(child => getTreeElementTitle(child)),
+        ['Script snippet #1', 'Script snippet #2'],
+    );
+    assert.isTrue(rootElement.children().every(child => !child.isExpandable()));
+
+    assert.deepEqual(await getAxeViolations(snippetsNavigatorView.contentElement), []);
+
+    snippetsNavigatorView.detach();
+    networkProject.removeProject();
   });
 });

@@ -180,7 +180,7 @@ export class ModelInfo {
     ];
 
     this.#resourceMapping = resourceMapping;
-    this.#stylesSourceMapping = new StylesSourceMapping(cssModel, resourceMapping.workspace);
+    this.#stylesSourceMapping = new StylesSourceMapping(cssModel, resourceMapping.workspace, cssWorkspaceBinding);
     const sourceMapManager = cssModel.sourceMapManager();
     this.#sassSourceMapping =
         new SASSSourceMapping(cssModel.target(), sourceMapManager, resourceMapping.workspace, cssWorkspaceBinding);
@@ -260,9 +260,13 @@ export class ModelInfo {
   }
 
   rawLocationToUILocation(rawLocation: SDK.CSSModel.CSSLocation): Workspace.UISourceCode.UILocation|null {
+    const stylesLocation = this.#stylesSourceMapping.rawLocationToUILocation(rawLocation);
+    if (stylesLocation && this.#stylesSourceMapping.isModified(stylesLocation.uiSourceCode)) {
+      return stylesLocation;
+    }
     let uiLocation: (Workspace.UISourceCode.UILocation|null)|null = null;
     uiLocation = uiLocation || this.#sassSourceMapping.rawLocationToUILocation(rawLocation);
-    uiLocation = uiLocation || this.#stylesSourceMapping.rawLocationToUILocation(rawLocation);
+    uiLocation = uiLocation || stylesLocation;
     uiLocation = uiLocation || this.#resourceMapping.cssLocationToUILocation(rawLocation);
     return uiLocation;
   }

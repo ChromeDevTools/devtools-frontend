@@ -9,7 +9,7 @@ import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Workspace from '../workspace/workspace.js';
 
 import {ContentProviderBasedProject} from './ContentProviderBasedProject.js';
-import type {SourceMapping} from './CSSWorkspaceBinding.js';
+import type {CSSWorkspaceBinding, SourceMapping} from './CSSWorkspaceBinding.js';
 import {NetworkProject} from './NetworkProject.js';
 import {metadataForURL} from './ResourceUtils.js';
 
@@ -18,11 +18,14 @@ const uiSourceCodeToStyleMap = new WeakMap<Workspace.UISourceCode.UISourceCode, 
 export class StylesSourceMapping implements SourceMapping {
   #cssModel: SDK.CSSModel.CSSModel;
   #project: ContentProviderBasedProject;
+  readonly #cssWorkspaceBinding: CSSWorkspaceBinding;
   readonly #styleFiles = new Map<string, StyleFile>();
   readonly #eventListeners: Common.EventTarget.EventDescriptor[];
 
-  constructor(cssModel: SDK.CSSModel.CSSModel, workspace: Workspace.Workspace.WorkspaceImpl) {
+  constructor(cssModel: SDK.CSSModel.CSSModel, workspace: Workspace.Workspace.WorkspaceImpl,
+              cssWorkspaceBinding: CSSWorkspaceBinding) {
     this.#cssModel = cssModel;
+    this.#cssWorkspaceBinding = cssWorkspaceBinding;
     const target = this.#cssModel.target();
     this.#project = new ContentProviderBasedProject(
         workspace, 'css:' + target.id(), Workspace.Workspace.projectTypes.Network, '', false /* isServiceProject */);
@@ -37,6 +40,10 @@ export class StylesSourceMapping implements SourceMapping {
 
   addSourceMap(sourceUrl: Platform.DevToolsPath.UrlString, sourceMapUrl: Platform.DevToolsPath.UrlString): void {
     this.#styleFiles.get(sourceUrl)?.addSourceMap(sourceUrl, sourceMapUrl);
+  }
+
+  isModified(uiSourceCode: Workspace.UISourceCode.UISourceCode): boolean {
+    return uiSourceCodeToStyleMap.get(uiSourceCode)?.isModified ?? false;
   }
 
   rawLocationToUILocation(rawLocation: SDK.CSSModel.CSSLocation): Workspace.UISourceCode.UILocation|null {
@@ -104,7 +111,7 @@ export class StylesSourceMapping implements SourceMapping {
     const url = header.resourceURL();
     let styleFile = this.#styleFiles.get(url);
     if (!styleFile) {
-      styleFile = new StyleFile(this.#cssModel, this.#project, header);
+      styleFile = new StyleFile(this.#cssModel, this.#project, header, this.#cssWorkspaceBinding);
       this.#styleFiles.set(url, styleFile);
     } else {
       styleFile.addHeader(header);
@@ -152,6 +159,7 @@ export class StylesSourceMapping implements SourceMapping {
 export class StyleFile implements TextUtils.ContentProvider.ContentProvider {
   readonly #cssModel: SDK.CSSModel.CSSModel;
   readonly #project: ContentProviderBasedProject;
+  readonly #cssWorkspaceBinding: CSSWorkspaceBinding;
   headers: Set<SDK.CSSStyleSheetHeader.CSSStyleSheetHeader>;
   uiSourceCode: Workspace.UISourceCode.UISourceCode;
   readonly #eventListeners: Common.EventTarget.EventDescriptor[];
@@ -159,15 +167,16 @@ export class StyleFile implements TextUtils.ContentProvider.ContentProvider {
   // True once a stylesheet in this StyleFile changes without a DevTools edit;
   // cleared when a user edit or commit from uiSourceCode updates Blink.
   #hasPageDrivenChanges = false;
+  #wasModified = false;
   #terminated = false;
   #isAddingRevision?: boolean;
   #isUpdatingHeaders?: boolean;
 
-  constructor(
-      cssModel: SDK.CSSModel.CSSModel, project: ContentProviderBasedProject,
-      header: SDK.CSSStyleSheetHeader.CSSStyleSheetHeader) {
+  constructor(cssModel: SDK.CSSModel.CSSModel, project: ContentProviderBasedProject,
+              header: SDK.CSSStyleSheetHeader.CSSStyleSheetHeader, cssWorkspaceBinding: CSSWorkspaceBinding) {
     this.#cssModel = cssModel;
     this.#project = project;
+    this.#cssWorkspaceBinding = cssWorkspaceBinding;
     this.headers = new Set([header]);
 
     const target = cssModel.target();
@@ -217,6 +226,7 @@ export class StyleFile implements TextUtils.ContentProvider.ContentProvider {
   }
 
   #workingCopyCommitted(): void {
+    this.#updateLiveLocationsIfModifiedChanged();
     if (this.#isAddingRevision) {
       return;
     }
@@ -225,11 +235,28 @@ export class StyleFile implements TextUtils.ContentProvider.ContentProvider {
   }
 
   #workingCopyChanged(): void {
+    this.#updateLiveLocationsIfModifiedChanged();
     if (this.#isAddingRevision || this.uiSourceCode.workingCopyIsPageDriven()) {
       return;
     }
     const mirrorContentBound = this.#mirrorContent.bind(this, this.uiSourceCode, false /* majorChange */);
     void this.#throttler.schedule(mirrorContentBound, Common.Throttler.Scheduling.DEFAULT);
+  }
+
+  get isModified(): boolean {
+    return (this.uiSourceCode.isDirty() && !this.uiSourceCode.workingCopyIsPageDriven()) ||
+        this.uiSourceCode.hasCommits();
+  }
+
+  #updateLiveLocationsIfModifiedChanged(): void {
+    const isModified = this.isModified;
+    if (isModified === this.#wasModified) {
+      return;
+    }
+    this.#wasModified = isModified;
+    for (const header of this.headers) {
+      void this.#cssWorkspaceBinding.updateLocations(header);
+    }
   }
 
   async #mirrorContent(fromProvider: TextUtils.ContentProvider.ContentProvider, majorChange: boolean): Promise<void> {

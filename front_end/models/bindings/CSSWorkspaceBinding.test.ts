@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
@@ -81,6 +81,10 @@ describe('CSSWorkspaceBinding', () => {
     });
     cssWorkspaceBinding = universe.cssWorkspaceBinding;
     workspace = universe.workspace;
+  });
+
+  afterEach(() => {
+    universe.dispose();
   });
 
   const waitForUISourceCodeAdded =
@@ -310,4 +314,86 @@ describe('CSSWorkspaceBinding', () => {
         '/* scss */\n',
     );
   });
+
+  it('resolves live locations to the compiled CSS UISourceCode once it is modified and restores SCSS on reset',
+     async () => {
+       const target = universe.createTarget();
+       const cssModel = target.model(SDK.CSSModel.CSSModel);
+       assert.exists(cssModel);
+
+       const headerPayload: Protocol.CSS.CSSStyleSheetHeader = {
+         styleSheetId: 'stylesheet' as Protocol.DOM.StyleSheetId,
+         frameId: 'frame' as Protocol.Page.FrameId,
+         sourceURL: styleSheetURL,
+         origin: 'regular' as Protocol.CSS.StyleSheetOrigin,
+         title: 'example.css',
+         disabled: false,
+         isInline: false,
+         isMutable: false,
+         isConstructed: false,
+         loadingFailed: false,
+         startLine: 0,
+         startColumn: 0,
+         length: 100,
+         endLine: 10,
+         endColumn: 10,
+         sourceMapURL: 'http://example.com/example.css.map',
+       };
+
+       const cssUISourceCodePromise = waitForUISourceCodeAdded(styleSheetURL);
+       const scssUISourceCodePromise = waitForUISourceCodeAdded(sourceURLString);
+       cssModel.styleSheetAdded(headerPayload);
+
+       const cssUISourceCode = await cssUISourceCodePromise;
+       const scssUISourceCode = await scssUISourceCodePromise;
+       await cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+
+       const header = cssModel.styleSheetHeaderForId(headerPayload.styleSheetId);
+       assert.exists(header);
+
+       const locationPool = new Bindings.LiveLocation.LiveLocationPool();
+       const latest: {uiLocation: Workspace.UISourceCode.UILocation|null} = {uiLocation: null};
+       const rawLocation = new SDK.CSSModel.CSSLocation(header, 1, 0);
+       await cssWorkspaceBinding.createLiveLocation(rawLocation, async liveLocation => {
+         latest.uiLocation = await liveLocation.uiLocation();
+       }, locationPool);
+
+       // Initially unmodified: resolves to the source-mapped SCSS file.
+       assert.strictEqual(latest.uiLocation?.uiSourceCode, scssUISourceCode);
+       assert.strictEqual(cssWorkspaceBinding.rawLocationToUILocation(rawLocation)?.uiSourceCode, scssUISourceCode);
+
+       // Page-driven working copy updates keep resolving to the SCSS file.
+       cssUISourceCode.setWorkingCopy('#to-do-input { color: green; }', {isPageDriven: true});
+       await cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+       assert.isTrue(cssUISourceCode.isDirty());
+       assert.isTrue(cssUISourceCode.workingCopyIsPageDriven());
+       assert.strictEqual(latest.uiLocation?.uiSourceCode, scssUISourceCode);
+       assert.strictEqual(cssWorkspaceBinding.rawLocationToUILocation(rawLocation)?.uiSourceCode, scssUISourceCode);
+
+       // When the compiled CSS working copy is modified, live locations switch to the CSS file.
+       cssUISourceCode.setWorkingCopy('#to-do-input { color: red; }');
+       await cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+       assert.strictEqual(latest.uiLocation?.uiSourceCode, cssUISourceCode);
+       assert.strictEqual(latest.uiLocation?.lineNumber, 1);
+       assert.strictEqual(cssWorkspaceBinding.rawLocationToUILocation(rawLocation)?.uiSourceCode, cssUISourceCode);
+       // The source map remains attached to the stylesheet header.
+       assert.exists(cssModel.sourceMapManager().sourceMapForClient(header));
+
+       // Resetting an uncommitted working copy restores mapping to the SCSS file.
+       cssUISourceCode.resetWorkingCopy();
+       await cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+       assert.strictEqual(latest.uiLocation?.uiSourceCode, scssUISourceCode);
+       assert.strictEqual(cssWorkspaceBinding.rawLocationToUILocation(rawLocation)?.uiSourceCode, scssUISourceCode);
+
+       // Once committed, locations stay on the modified CSS file even when no longer dirty.
+       cssUISourceCode.setWorkingCopy('#to-do-input { color: blue; }');
+       cssUISourceCode.commitWorkingCopy();
+       await cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+       assert.isFalse(cssUISourceCode.isDirty());
+       assert.isTrue(cssUISourceCode.hasCommits());
+       assert.strictEqual(latest.uiLocation?.uiSourceCode, cssUISourceCode);
+       assert.strictEqual(cssWorkspaceBinding.rawLocationToUILocation(rawLocation)?.uiSourceCode, cssUISourceCode);
+
+       locationPool.disposeAll();
+     });
 });

@@ -371,6 +371,34 @@ export interface TimeRangeOverlayViewItem extends BaseOverlayViewItem<Trace.Type
   overlapClasses: string[];
 }
 
+export interface EntryLabelOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.EntryLabel> {
+  type: 'ENTRY_LABEL';
+  label: string;
+  shouldDrawBelowEntry: boolean;
+  callTree: AIAssistance.AICallTree.AICallTree|null;
+  entryHighlight: Components.EntryLabelOverlay.EntryHighlight|null;
+  top: number|null;
+  left: number|null;
+  width: number|null;
+  opacity: string|null;
+  zIndex: string|null;
+  bringForward: boolean;
+}
+
+export interface EntriesLinkOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.EntriesLink> {
+  type: 'ENTRIES_LINK';
+  hasValidEntries: boolean;
+  hasValidFromPosition: boolean;
+  fromEntryCoordinateAndDimensions: Components.EntriesLinkOverlay.EntryDimensionAndCoordinates;
+  toEntryCoordinateAndDimensions: Components.EntriesLinkOverlay.ToEntryDimensionAndCoordinates;
+  linkState: Trace.Types.File.EntriesLinkState;
+  canvasRect: DOMRect|null;
+  hideArrow: boolean;
+  fromEntryIsSource: boolean;
+  toEntryIsSource: boolean;
+  entriesVisibility: {fromEntryVisibility: boolean, toEntryVisibility: boolean};
+}
+
 export interface TimespanBreakdownOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.TimespanBreakdown> {
   type: 'TIMESPAN_BREAKDOWN';
   positionedByEvent: boolean;
@@ -1253,12 +1281,40 @@ export class Overlays extends EventTarget {
    * because if one of the original entries is hidden in a collapsed main thread
    * icicle, we use its parent to connect to.
    */
-  #positionEntriesLinkOverlay(
-      overlay: Trace.Types.Overlays.EntriesLink, element: HTMLElement,
-      entriesToConnect: EntriesLinkVisibleEntries): void {
-    const component = this.#entriesLinkOverlayWidget(element);
+  #buildOrUpdateEntriesLinkViewItem(
+      overlay: Trace.Types.Overlays.EntriesLink,
+      prev: EntriesLinkOverlayViewItem|null,
+      annotationsAreHidden: boolean,
+      jslogContext: string|null,
+      providedEntriesToConnect?: EntriesLinkVisibleEntries|null,
+      ): EntriesLinkOverlayViewItem {
+    // The exact entries that are linked to could be collapsed in a flame
+    // chart, so we figure out the best visible entry pairs to draw
+    // between.
+    const entriesToConnect = providedEntriesToConnect !== undefined ? providedEntriesToConnect :
+                                                                      this.#calculateFromAndToForEntriesLink(overlay);
+    const hasValidEntries = entriesToConnect !== null;
+    let hasValidFromPosition = true;
+    let isVisible = hasValidEntries && !annotationsAreHidden;
 
-    if (component) {
+    let fromEntryCoordinateAndDimensions = prev?.fromEntryCoordinateAndDimensions ?? {x: 0, y: 0, length: 0, height: 0};
+    let toEntryCoordinateAndDimensions = prev?.toEntryCoordinateAndDimensions ?? {x: 0, y: 0};
+    let hideArrow = prev?.hideArrow ?? false;
+    let fromEntryIsSource = prev?.fromEntryIsSource ?? true;
+    let toEntryIsSource = prev?.toEntryIsSource ?? true;
+    let entriesVisibility = prev?.entriesVisibility ?? {fromEntryVisibility: true, toEntryVisibility: true};
+
+    if ((!prev || !prev.hasValidEntries) && entriesToConnect !== null) {
+      const entryEndX = this.xPixelForEventEndOnChart(entriesToConnect.entryFrom) ?? 0;
+      const entryStartX = this.xPixelForEventStartOnChart(entriesToConnect.entryFrom) ?? 0;
+      const entryStartY = this.yPixelForEventOnChart(entriesToConnect.entryFrom) ?? 0;
+      const entryWidth = entryEndX - entryStartX;
+      const entryHeight = this.pixelHeightForEventOnChart(entriesToConnect.entryFrom) ?? 0;
+      fromEntryCoordinateAndDimensions = {x: entryStartX, y: entryStartY, length: entryWidth, height: entryHeight};
+      toEntryCoordinateAndDimensions = {x: entryEndX, y: entryStartY};
+    }
+
+    if (isVisible && entriesToConnect && hasValidEntries) {
       const fromEntryInCollapsedTrack = this.#entryIsInCollapsedTrack(entriesToConnect.entryFrom);
       const toEntryInCollapsedTrack =
           entriesToConnect.entryTo && this.#entryIsInCollapsedTrack(entriesToConnect.entryTo);
@@ -1266,106 +1322,121 @@ export class Overlays extends EventTarget {
       const bothEntriesInCollapsedTrack = Boolean(fromEntryInCollapsedTrack && toEntryInCollapsedTrack);
       // If both entries are in collapsed tracks, we hide the overlay completely.
       if (bothEntriesInCollapsedTrack) {
-        this.#setOverlayElementVisibility(element, false);
-        return;
-      }
-
-      // If either entry (but not both) is in a track that the user has collapsed, we do not
-      // show the connection at all, but we still show the borders around
-      // the entry. So in this case we mark the overlay as visible, but
-      // tell it to not draw the arrow.
-      const hideArrow = Boolean(fromEntryInCollapsedTrack || toEntryInCollapsedTrack);
-      component.hideArrow = hideArrow;
-
-      const {entryFrom, entryTo, entryFromIsSource, entryToIsSource} = entriesToConnect;
-
-      const entryFromVisibility = this.entryIsVisibleOnChart(entryFrom) && !fromEntryInCollapsedTrack;
-      const entryToVisibility = entryTo ? this.entryIsVisibleOnChart(entryTo) && !toEntryInCollapsedTrack : false;
-
-      // If the entry is not currently visible, draw the arrow to the edge of the screen towards the entry on the Y-axis.
-      let fromEntryX = 0;
-      let fromEntryY = this.#yCoordinateForNotVisibleEntry(entryFrom);
-
-      // If the entry is visible, draw the arrow to the entry.
-      if (entryFromVisibility) {
-        const fromEntryParams = this.#calculateEntryBorderOutlinePosition(entriesToConnect.entryFrom);
-        if (fromEntryParams) {
-          const fromEntryHeight = fromEntryParams.entryHeight;
-          const fromEntryWidth = fromEntryParams.entryWidth;
-          const fromCutOffHeight = fromEntryParams.cutOffHeight;
-          fromEntryX = fromEntryParams.x;
-          fromEntryY = fromEntryParams.y;
-
-          component.fromEntryCoordinateAndDimensions = {
-            x: fromEntryX,
-            y: fromEntryY,
-            length: fromEntryWidth,
-            height: fromEntryHeight - fromCutOffHeight,
-            cutOffTop: fromEntryParams.cutOffTop,
-            cutOffBottom: fromEntryParams.cutOffBottom,
-            cutOffRight: fromEntryParams.cutOffRight,
-          };
-        } else {
-          // Something went if the entry is visible and we cannot get its' parameters.
-          return;
-        }
-      }
-
-      // If `fromEntry` is not visible and the link creation is not started yet, meaning that
-      // only the button to create the link is displayed, delete the whole overlay.
-      if (!entryFromVisibility && overlay.state === Trace.Types.File.EntriesLinkState.CREATION_NOT_STARTED) {
-        this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Remove'));
-      }
-
-      // If entryTo exists, pass the coordinates and dimensions of the entry that the arrow snaps to.
-      // If it does not, the event tracking mouse coordinates updates 'to coordinates' so the arrow follows the mouse instead.
-      if (entryTo) {
-        let toEntryX = this.xPixelForEventStartOnChart(entryTo) ?? 0;
-        // If the 'to' entry is visible, set the entry Y as an arrow coordinate to point to. If not, get the canvas edge coordate to point the arrow to.
-        let toEntryY = this.#yCoordinateForNotVisibleEntry(entryTo);
-        const toEntryParams = this.#calculateEntryBorderOutlinePosition(entryTo);
-
-        if (toEntryParams) {
-          const toEntryHeight = toEntryParams.entryHeight;
-          const toEntryWidth = toEntryParams.entryWidth;
-          const toCutOffHeight = toEntryParams.cutOffHeight;
-          toEntryX = toEntryParams.x;
-          toEntryY = toEntryParams.y;
-
-          component.toEntryCoordinateAndDimensions = {
-            x: toEntryX,
-            y: toEntryY,
-            length: toEntryWidth,
-            height: toEntryHeight - toCutOffHeight,
-            cutOffTop: toEntryParams.cutOffTop,
-            cutOffBottom: toEntryParams.cutOffBottom,
-            cutOffRight: toEntryParams.cutOffRight,
-          };
-        } else {
-          // if the entry exists and we cannot get its' parameters, it is probably loaded and is off screen.
-          // In this case, assign the coordinates so we can draw the arrow in the right direction.
-          component.toEntryCoordinateAndDimensions = {
-            x: toEntryX,
-            y: toEntryY,
-          };
-          return;
-        }
-
+        isVisible = false;
       } else {
-        // If the 'to' entry does not exist, the link is being created.
-        // The second coordinate for in progress link gets updated on mousemove
-        this.#entriesLinkInProgress = overlay;
-      }
+        // If either entry (but not both) is in a track that the user has collapsed, we do not
+        // show the connection at all, but we still show the borders around
+        // the entry. So in this case we mark the overlay as visible, but
+        // tell it to not draw the arrow.
+        hideArrow = Boolean(fromEntryInCollapsedTrack || toEntryInCollapsedTrack);
 
-      component.fromEntryIsSource = entryFromIsSource;
-      component.toEntryIsSource = entryToIsSource;
-      component.entriesVisibility = {
-        fromEntryVisibility: entryFromVisibility,
-        toEntryVisibility: entryToVisibility,
-      };
+        const {entryFrom, entryTo, entryFromIsSource: fromIsSource, entryToIsSource: toIsSource} = entriesToConnect;
+        const entryFromVisibility = this.entryIsVisibleOnChart(entryFrom) && !fromEntryInCollapsedTrack;
+        const entryToVisibility = entryTo ? this.entryIsVisibleOnChart(entryTo) && !toEntryInCollapsedTrack : false;
+
+        // If the entry is visible, draw the arrow to the entry.
+        if (entryFromVisibility) {
+          const fromEntryParams = this.#calculateEntryBorderOutlinePosition(entriesToConnect.entryFrom);
+          if (fromEntryParams) {
+            fromEntryCoordinateAndDimensions = {
+              x: fromEntryParams.x,
+              y: fromEntryParams.y,
+              length: fromEntryParams.entryWidth,
+              height: fromEntryParams.entryHeight - fromEntryParams.cutOffHeight,
+              cutOffTop: fromEntryParams.cutOffTop,
+              cutOffBottom: fromEntryParams.cutOffBottom,
+              cutOffRight: fromEntryParams.cutOffRight,
+            };
+          } else {
+            // Something went wrong if the entry is visible and we cannot get its parameters.
+            hasValidFromPosition = false;
+          }
+        }
+
+        if (hasValidFromPosition) {
+          // If `fromEntry` is not visible and the link creation is not started yet, meaning that
+          // only the button to create the link is displayed, delete the whole overlay.
+          if (!entryFromVisibility && overlay.state === Trace.Types.File.EntriesLinkState.CREATION_NOT_STARTED) {
+            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, 'Remove'));
+          }
+
+          // If entryTo exists, pass the coordinates and dimensions of the entry that the arrow snaps to.
+          // If it does not, the event tracking mouse coordinates updates 'to coordinates' so the arrow follows the mouse instead.
+          if (entryTo) {
+            const toEntryX = this.xPixelForEventStartOnChart(entryTo) ?? 0;
+            // If the 'to' entry is visible, set the entry Y as an arrow coordinate to point to. If not, get the canvas edge coordinate to point the arrow to.
+            const toEntryY = this.#yCoordinateForNotVisibleEntry(entryTo);
+            const toEntryParams = this.#calculateEntryBorderOutlinePosition(entryTo);
+
+            if (toEntryParams) {
+              toEntryCoordinateAndDimensions = {
+                x: toEntryParams.x,
+                y: toEntryParams.y,
+                length: toEntryParams.entryWidth,
+                height: toEntryParams.entryHeight - toEntryParams.cutOffHeight,
+                cutOffTop: toEntryParams.cutOffTop,
+                cutOffBottom: toEntryParams.cutOffBottom,
+                cutOffRight: toEntryParams.cutOffRight,
+              };
+            } else {
+              toEntryCoordinateAndDimensions = {
+                x: toEntryX,
+                y: toEntryY,
+              };
+            }
+          } else {
+            this.#entriesLinkInProgress = overlay;
+          }
+
+          fromEntryIsSource = fromIsSource;
+          toEntryIsSource = toIsSource;
+          entriesVisibility = {
+            fromEntryVisibility: entryFromVisibility,
+            toEntryVisibility: entryToVisibility,
+          };
+        }
+      }
     }
+
+    return {
+      type: 'ENTRIES_LINK',
+      overlay,
+      jslogContext,
+      isVisible,
+      hasValidEntries,
+      hasValidFromPosition,
+      fromEntryCoordinateAndDimensions,
+      toEntryCoordinateAndDimensions,
+      linkState: overlay.state,
+      canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
+      hideArrow,
+      fromEntryIsSource,
+      toEntryIsSource,
+      entriesVisibility,
+    };
   }
 
+  #positionEntriesLinkOverlay(overlay: Trace.Types.Overlays.EntriesLink, element: HTMLElement,
+                              entriesToConnect: EntriesLinkVisibleEntries): void {
+    const component = this.#entriesLinkOverlayWidget(element);
+    if (!component) {
+      return;
+    }
+    const item = this.#buildOrUpdateEntriesLinkViewItem(overlay, null, this.#annotationsHiddenSetting.get(), null,
+                                                        entriesToConnect);
+    this.#setOverlayElementVisibility(element, Boolean(item.isVisible));
+    if (!item.isVisible || !item.hasValidFromPosition) {
+      return;
+    }
+    component.hideArrow = item.hideArrow;
+    component.fromEntryCoordinateAndDimensions = item.fromEntryCoordinateAndDimensions;
+    if (overlay.entryTo) {
+      component.toEntryCoordinateAndDimensions = item.toEntryCoordinateAndDimensions;
+    }
+    component.fromEntryIsSource = item.fromEntryIsSource;
+    component.toEntryIsSource = item.toEntryIsSource;
+    component.entriesVisibility = item.entriesVisibility;
+  }
   /**
    *  Return Y coordinate for an arrow connecting 2 entries to attach to if the entry is not visible.
    *  For example, if the entry is scrolled up from the visible area , return the y index of the edge of the track:
@@ -1441,41 +1512,50 @@ export class Overlays extends EventTarget {
       element.style.width = `${width}px`;
     }
   }
-  #positionEntryLabelOverlay(overlay: Trace.Types.Overlays.EntryLabel, element: HTMLElement): void {
-    // Because the entry outline is a common Overlay pattern, calculate the position of the entry
-    // that comes with the Trace.Types.Overlays.EntryLabel Overlay with `calculateEntryBorderOutlinePosition`
-    // and pass it to the `EntryLabelOverlay` widget, which draws the outline and the other parts of
-    // Trace.Types.Overlays.EntryLabel.
-    const component = this.#entryLabelOverlayWidget(element);
-    if (!component) {
-      return;
-    }
-
+  #calculateEntryLabelPosition(overlay: Trace.Types.Overlays.EntryLabel, inputFieldHeight: number): {
+    top: number,
+    left: number,
+    width: number,
+    entryHighlight: Components.EntryLabelOverlay.EntryHighlight,
+  }|null {
     const position = this.#calculateEntryBorderOutlinePosition(overlay.entry);
     if (!position) {
-      return;
+      return null;
     }
     const {entryHeight, entryWidth, cutOffHeight, x, y} = position;
 
     if (!entryHeight || !entryWidth) {
-      return;
+      return null;
     }
 
-    // Use the actual inputfield height to position the overlay, with a default value in case the element has not yet been rendered.
-    const inputFieldHeight = component.inputFieldHeight() ?? 25;
-    // Position the start of label overlay at the start of the entry + length of connector + length of the label element
-    element.style.top =
-        `${y - Components.EntryLabelOverlay.EntryLabelOverlay.LABEL_CONNECTOR_HEIGHT - inputFieldHeight}px`;
-    element.style.left = `${x}px`;
-    element.style.width = `${entryWidth}px`;
-
-    component.entryHighlight = {
+    const top = y - Components.EntryLabelOverlay.EntryLabelOverlay.LABEL_CONNECTOR_HEIGHT - inputFieldHeight;
+    return {
+      top,
+      left: x,
       width: entryWidth,
-      height: entryHeight - cutOffHeight,
-      cutOffTop: position.cutOffTop,
-      cutOffBottom: position.cutOffBottom,
-      cutOffRight: position.cutOffRight,
+      entryHighlight: {
+        width: entryWidth,
+        height: entryHeight - cutOffHeight,
+        cutOffTop: position.cutOffTop,
+        cutOffBottom: position.cutOffBottom,
+        cutOffRight: position.cutOffRight,
+      },
     };
+  }
+
+  #positionEntryLabelOverlay(overlay: Trace.Types.Overlays.EntryLabel, element: HTMLElement): void {
+    const component = this.#entryLabelOverlayWidget(element);
+    if (!component) {
+      return;
+    }
+    const positioned = this.#calculateEntryLabelPosition(overlay, component.inputFieldHeight() ?? 25);
+    if (!positioned) {
+      return;
+    }
+    element.style.top = `${positioned.top}px`;
+    element.style.left = `${positioned.left}px`;
+    element.style.width = `${positioned.width}px`;
+    component.entryHighlight = positioned.entryHighlight;
   }
 
   #buildOrUpdateCandyStripedTimeRangeViewItem(

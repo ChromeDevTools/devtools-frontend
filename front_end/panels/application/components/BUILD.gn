@@ -89,6 +89,7 @@ devtools_ui_module("unittests") {
     "BounceTrackingMitigationsView.test.ts",
     "CrashReportContextGrid.test.ts",
     "EndpointsGrid.test.ts",
+    "PermissionsPolicySection.test.ts",
     "ProtocolHandlersView.test.ts",
     "ReportsGrid.test.ts",
     "ServiceWorkerRouterView.test.ts",
@@ -108,5 +109,6 @@ devtools_ui_module("unittests") {
     "../../../ui/kit:bundle",
     "../../../ui/legacy:bundle",
     "../../../ui/legacy/components/utils:bundle",
+    "../../../ui/lit:bundle",
   ]
 }

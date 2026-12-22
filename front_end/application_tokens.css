@@ -230,6 +230,29 @@
    */
   --comment-cursor: var(--image-file-comment-mode-cursor) 10 28, auto;
 
+  /* Colors for Network panel overview, waterfall, and log grid. */
+  --network-overview-total: var(--sys-color-neutral-bright);
+  --network-overview-blocking: var(--ref-palette-neutral0);
+  --network-waterfall-blocking: var(--sys-color-neutral-bright);
+  --network-overview-connecting: var(--ref-palette-yellow60);
+  --network-overview-service-worker: var(--sys-color-orange-bright);
+  --network-overview-service-worker-respond-with: var(--sys-color-cyan-bright);
+  --network-overview-push: var(--ref-palette-blue60);
+  --override-network-overview-proxy: var(--ref-palette-neutral60);
+  --network-overview-dns: var(--sys-color-cyan);
+  --network-overview-ssl: var(--ref-palette-purple70);
+  --override-network-overview-sending: var(--ref-palette-cyan60);
+  --network-overview-waiting: var(--ref-palette-green70);
+  --network-overview-receiving: var(--ref-palette-blue60);
+  --network-overview-queueing: var(--ref-palette-neutral100);
+  --network-grid-navigation-color: var(--ref-palette-blue90);
+  --network-grid-initiator-path-color: var(--ref-palette-green90);
+  --network-grid-initiated-path-color: var(--ref-palette-error80);
+  --network-grid-focus-selected-color-has-error: var(--sys-color-surface-error);
+  --network-grid-focus-selected-color-has-warning: var(--sys-color-surface-yellow);
+  --network-grid-from-frame-color: var(--ref-palette-cyan95);
+  --network-frame-divider-color: var(--ref-palette-yellow60);
+
   &.theme-with-dark-background {
     --color-background: rgb(32 33 36);
     --color-background-inverted-opacity-2: rgb(255 255 255 / 2%);
@@ -359,6 +382,12 @@
     * Combobox image.
     */
     --combobox-dropdown-arrow: var(--image-file-arrow-drop-down-dark);
+
+    /* Dark theme colors for Network panel overview and log grid. */
+    --network-overview-blocking: var(--ref-palette-neutral100);
+    --network-grid-initiator-path-color: var(--ref-palette-green40);
+    --network-grid-initiated-path-color: var(--ref-palette-error20);
+    --network-grid-from-frame-color: var(--ref-palette-neutral50);
   }
 
   /* Colors end */

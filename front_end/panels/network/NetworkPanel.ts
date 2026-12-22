@@ -603,7 +603,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
             }
           }}>
       </devtools-tabbed-pane>
-      <devtools-widget slot="main" autofocus ${widget(UI.Widget.VBox)}>
+      <div slot="main" class="vbox flex-auto" autofocus ${widget(UI.Widget.VBox)}>
         <div class="network-toolbar-container" role="toolbar">
           ${renderToolbar(input, output, el => {
             filterButtonContainer = el instanceof HTMLElement ? el : undefined;
@@ -634,7 +634,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
             </devtools-widget>` : nothing}
         </div>
         ${input.showOverview ? html`
-          <devtools-widget
+          <div
               ${widget(NetworkOverviewPane, {
                 controls: input.overviewControls,
                 bounds: input.overviewBounds,
@@ -646,7 +646,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
               @OverviewPaneWindowChanged=${
                   (event: CustomEvent<PerfUI.TimelineOverviewPane.OverviewPaneWindowChangedEvent>) =>
                       input.onOverviewWindowChanged(event.detail.startTime, event.detail.endTime)}>
-          </devtools-widget>` : nothing}
+          </div>` : nothing}
         <devtools-split-view direction="column" sidebar-position="first"
             name="network-panel-split-view-state" show=${input.showRequestPanel ? 'both' : 'sidebar'}>
           <devtools-widget slot="sidebar" id="network-container"
@@ -692,7 +692,7 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
               </devtools-widget>` : nothing}
           </devtools-widget>
         </devtools-split-view>
-      </devtools-widget>
+      </div>
     </devtools-split-view>
   `, target);
   // clang-format on
@@ -770,9 +770,8 @@ export class NetworkPanel extends UI.Panel.Panel implements
   // Accessed in web_tests.
   get overviewPane(): PerfUI.TimelineOverviewPane.TimelineOverviewPane|null {
     this.#flushPendingUpdateForWebTests();
-    const el =
-        this.contentElement.querySelector<UI.Widget.WidgetElement<NetworkOverviewPane>>('#network-overview-pane');
-    return el?.getWidget() ?? null;
+    const el = this.contentElement.querySelector<HTMLElement>('#network-overview-pane');
+    return (el ? UI.Widget.Widget.get(el) as NetworkOverviewPane | undefined : undefined) ?? null;
   }
 
   // Accessed in web_tests.

@@ -27,151 +27,100 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-:root {
-  --network-overview-total: var(--sys-color-neutral-bright);
-  --network-overview-blocking: var(--ref-palette-neutral0);
-  --network-waterfall-blocking: var(--sys-color-neutral-bright);
-  --network-overview-connecting: var(--ref-palette-yellow60);
-  --network-overview-service-worker: var(--sys-color-orange-bright);
-  --network-overview-service-worker-respond-with: var(--sys-color-cyan-bright);
-  --network-overview-push: var(--ref-palette-blue60);
-  --override-network-overview-proxy: var(--ref-palette-neutral60);
-  --network-overview-dns: var(--sys-color-cyan);
-  --network-overview-ssl: var(--ref-palette-purple70);
-  --override-network-overview-sending: var(--ref-palette-cyan60);
-  --network-overview-waiting: var(--ref-palette-green70);
-  --network-overview-receiving: var(--ref-palette-blue60);
-  --network-overview-queueing: var(--ref-palette-neutral100);
-  --network-grid-navigation-color: var(--ref-palette-blue90);
-  --network-grid-initiator-path-color: var(--ref-palette-green90);
-  --network-grid-initiated-path-color: var(--ref-palette-error80);
-  --network-grid-focus-selected-color-has-error: var(--sys-color-surface-error);
-  --network-grid-focus-selected-color-has-warning: var(--sys-color-surface-yellow);
-  --network-grid-from-frame-color: var(--ref-palette-cyan95);
-  --network-frame-divider-color: var(--ref-palette-yellow60);
-}
-
-.theme-with-dark-background {
-  --network-overview-blocking: var(--ref-palette-neutral100);
-  --network-grid-initiator-path-color: var(--ref-palette-green40);
-  --network-grid-initiated-path-color: var(--ref-palette-error20);
-  --network-grid-from-frame-color: var(--ref-palette-neutral50);
-}
-
-.network-details-view {
-  background: var(--app-color-toolbar-background);
-}
-
-.network-details-view-tall-header {
-  border-top: var(--sys-size-3) solid var(--app-color-toolbar-background);
-}
-
-.network-item-view {
-  display: flex;
-  background: var(--sys-color-cdt-base-container);
-}
-
-.resource-timing-view {
-  display: block;
-  margin: var(--sys-size-4);
-  color: var(--sys-color-on-surface);
-  overflow: auto;
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-.resource-timing-table {
-  width: 100% !important; /* stylelint-disable-line declaration-no-important */
-}
-
-#network-overview-pane {
-  flex: none;
-  position: relative;
-}
-
-#network-overview-container {
-  overflow: hidden;
-  flex: auto;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-#network-overview-container canvas {
-  width: 100%;
-  height: 100%;
-}
-
-.resources-dividers-label-bar {
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-#network-overview-grid .resources-dividers-label-bar {
-  pointer-events: auto;
-}
-
-.network .network-overview {
-  flex: 0 0 var(--sys-size-18);
-}
-
-.network-overview .resources-dividers-label-bar .resources-divider {
-  background-color: transparent;
-}
-
-.network-overview .resources-dividers {
-  z-index: 250;
-}
-
-.request-view.html iframe {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-}
-
-.network-film-strip {
-  border-bottom: solid var(--sys-size-1) var(--sys-color-divider);
-  flex: none !important; /* stylelint-disable-line declaration-no-important */
-}
-
-.network-film-strip-placeholder {
-  flex-shrink: 0;
-}
-
-.network-tabbed-pane {
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-.network-settings-pane {
-  display: grid;
-  grid-template-columns: 50% 50%;
-  flex: none;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.network-toolbar-container {
-  display: flex;
-  align-items: flex-start;
-  flex: none;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-
-  & > :first-child {
-    flex: 1 1 auto;
+@scope to (devtools-widget > *) {
+  .network-details-view {
+    background: var(--app-color-toolbar-background);
   }
-}
 
-@media (forced-colors: active) {
-  .panel.network devtools-toolbar {
-    background-color: canvas;
+  .network-details-view-tall-header {
+    border-top: var(--sys-size-3) solid var(--app-color-toolbar-background);
   }
-}
 
-.network-throttling-select {
-  max-width: 160px;
-}
+  #network-overview-pane {
+    flex: none;
+    position: relative;
+  }
 
-.panel.network devtools-split-view {
-  flex: auto;
-  height: 100%;
+  #network-overview-container {
+    overflow: hidden;
+    flex: auto;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
+
+  #network-overview-container canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  .resources-dividers-label-bar {
+    background-color: var(--sys-color-cdt-base-container);
+  }
+
+  #network-overview-grid .resources-dividers-label-bar {
+    pointer-events: auto;
+  }
+
+  :scope.network .network-overview {
+    flex: 0 0 var(--sys-size-18);
+  }
+
+  .network-overview .resources-dividers-label-bar .resources-divider {
+    background-color: transparent;
+  }
+
+  .network-overview .resources-dividers {
+    z-index: 250;
+  }
+
+  .network-film-strip {
+    border-bottom: solid var(--sys-size-1) var(--sys-color-divider);
+    /* stylelint-disable-next-line declaration-no-important */
+    flex: none !important;
+  }
+
+  .network-film-strip-placeholder {
+    flex-shrink: 0;
+  }
+
+  .network-tabbed-pane {
+    background-color: var(--sys-color-cdt-base-container);
+  }
+
+  .network-settings-pane {
+    display: grid;
+    grid-template-columns: 50% 50%;
+    flex: none;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
+
+  .network-toolbar-container {
+    display: flex;
+    align-items: flex-start;
+    flex: none;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+
+    & > :first-child {
+      flex: 1 1 auto;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :scope.panel.network devtools-toolbar {
+      background-color: canvas;
+    }
+  }
+
+  .network-throttling-select {
+    max-width: 160px;
+  }
+
+  :scope.panel.network devtools-split-view {
+    flex: auto;
+    height: 100%;
+  }
 }

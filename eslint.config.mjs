@@ -1284,16 +1284,7 @@ export default defineConfig([
     ],
 
     rules: {
-      '@devtools/no-unscoped-light-dom-styles': [
-        'error',
-        {
-          // Burndown list of Light DOM widgets with unscoped styles. Do NOT add files to this list.
-          // New Light DOM widgets must wrap their styles in '@scope' (see docs/ui_engineering.md#styling).
-          burndown: [
-            'front_end/panels/network/NetworkPanel.ts',
-          ],
-        },
-      ],
+      '@devtools/no-unscoped-light-dom-styles': 'error',
     },
   },
   {

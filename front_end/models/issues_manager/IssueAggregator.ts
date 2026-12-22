@@ -5,6 +5,7 @@
 import * as Common from '../../core/common/common.js';
 import type * as Protocol from '../../generated/protocol.js';
 
+import {BuiltInAIIssue} from './BuiltInAIIssue.js';
 import {ContentSecurityPolicyIssue} from './ContentSecurityPolicyIssue.js';
 import {CookieDeprecationMetadataIssue} from './CookieDeprecationMetadataIssue.js';
 import {CookieIssue} from './CookieIssue.js';
@@ -58,6 +59,7 @@ export class AggregatedIssue extends Issue {
   #affectedRequestIds = new Set<Protocol.Network.RequestId>();
   #affectedLocations = new Map<string, Protocol.Audits.SourceCodeLocation>();
   #heavyAdIssues = new Set<HeavyAdIssue>();
+  #builtInAIIssues = new Set<BuiltInAIIssue>();
   #blockedByResponseDetails = new Map<string, Protocol.Audits.BlockedByResponseIssueDetails>();
   #bounceTrackingSites = new Set<string>();
   #corsIssues = new Set<CorsIssue>();
@@ -120,6 +122,10 @@ export class AggregatedIssue extends Issue {
 
   getHeavyAdIssues(): Iterable<HeavyAdIssue> {
     return this.#heavyAdIssues;
+  }
+
+  getBuiltInAIIssues(): Iterable<BuiltInAIIssue> {
+    return this.#builtInAIIssues;
   }
 
   getCookieDeprecationMetadataIssues(): Iterable<CookieDeprecationMetadataIssue> {
@@ -290,6 +296,9 @@ export class AggregatedIssue extends Issue {
     }
     if (issue instanceof SelectivePermissionsInterventionIssue) {
       this.#selectivePermissionsInterventionIssues.add(issue);
+    }
+    if (issue instanceof BuiltInAIIssue) {
+      this.#builtInAIIssues.add(issue);
     }
   }
 

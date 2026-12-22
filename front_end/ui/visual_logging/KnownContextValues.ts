@@ -804,6 +804,7 @@ export const knownContextValues: Set<string> = new Set([
   'bs',
   'buffered-rendering',
   'buffering',
+  'built-in-ai-details',
   'button',
   'bypass-service-worker',
   'ca',

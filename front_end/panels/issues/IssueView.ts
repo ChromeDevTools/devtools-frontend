@@ -22,6 +22,7 @@ import {Directives, html, type LitTemplate, render} from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
 import {AffectedBlockedByResponseView} from './AffectedBlockedByResponseView.js';
+import {AffectedBuiltInAIView} from './AffectedBuiltInAIView.js';
 import {AffectedCookiesView, AffectedRawCookieLinesView} from './AffectedCookiesView.js';
 import {AffectedDescendantsWithinSelectElementView} from './AffectedDescendantsWithinSelectElementView.js';
 import {AffectedDirectivesView} from './AffectedDirectivesView.js';
@@ -435,6 +436,7 @@ export class IssueView extends UI.TreeOutline.TreeElement {
       new AffectedPermissionElementsView(this, this.#issue, 'permission-element-elements'),
       new AffectedLazyLoadImagesView(this, this.#issue, 'lazy-load-image-details'),
       new AffectedSelectivePermissionsInterventionView(this, this.#issue, 'selective-permissions-intervention-details'),
+      new AffectedBuiltInAIView(this, this.#issue, 'built-in-ai-details'),
     ];
   }
 

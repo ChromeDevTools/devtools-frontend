@@ -18,6 +18,7 @@ generate_css("css_files") {
 devtools_ui_module("issues") {
   sources = [
     "AffectedBlockedByResponseView.ts",
+    "AffectedBuiltInAIView.ts",
     "AffectedCookiesView.ts",
     "AffectedDescendantsWithinSelectElementView.ts",
     "AffectedDirectivesView.ts",
@@ -102,6 +103,7 @@ devtools_ui_module("unittests") {
   testonly = true
 
   sources = [
+    "AffectedBuiltInAIView.test.ts",
     "AffectedDescendantsWithinSelectElementView.test.ts",
     "AffectedLazyLoadImagesView.test.ts",
     "AffectedMetadataAllowedSitesView.test.ts",

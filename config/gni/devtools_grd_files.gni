@@ -1793,6 +1793,7 @@ grd_files_unbundled_sources = [
   "front_end/panels/explain/components/ConsoleInsight.js",
   "front_end/panels/explain/components/consoleInsight.css.js",
   "front_end/panels/issues/AffectedBlockedByResponseView.js",
+  "front_end/panels/issues/AffectedBuiltInAIView.js",
   "front_end/panels/issues/AffectedCookiesView.js",
   "front_end/panels/issues/AffectedDescendantsWithinSelectElementView.js",
   "front_end/panels/issues/AffectedDirectivesView.js",

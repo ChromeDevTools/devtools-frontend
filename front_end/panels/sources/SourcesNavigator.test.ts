@@ -307,6 +307,298 @@ describe('NetworkNavigatorView', () => {
     assert.deepEqual(await dumpNavigatorTree(navigatorView), [expectedTopNode()]);
   });
 
+  it('retains shared Shadow DOM stylesheets until the last shadow host detaches', async () => {
+    sinon.stub(Bindings.NetworkProject.NetworkProjectManager, 'instance')
+        .returns(backend.universe.networkProjectManager);
+    void backend.universe.cssWorkspaceBinding;
+    void backend.universe.debuggerWorkspaceBinding;
+
+    const domain = '127.0.0.1:8000';
+    const securityOrigin = `http://${domain}`;
+    const inspectedPageFolder = 'devtools/resources';
+    const bindingsResourcesFolder = 'devtools/bindings/resources';
+    const inspectedPageUrl = urlString`${securityOrigin}/${inspectedPageFolder}/inspected-page.html`;
+    const rawStyleSourceUrl = urlString`sourcemap-style.css`;
+    const styleSourceMapUrl = urlString`${securityOrigin}/${bindingsResourcesFolder}/sourcemap-style.css.map`;
+    const styleSourceMap: SDK.SourceMap.SourceMapV3 = {
+      version: 3,
+      file: 'sourcemap-style.css',
+      sourceRoot: '',
+      sources: ['sourcemap-sass.scss'],
+      names: [],
+      mappings: 'AAAA',
+    };
+    const inlineStyleContent = `div {
+    color: blue;
+}
+/*# sourceURL=${rawStyleSourceUrl} */
+/*# sourceMappingURL=${styleSourceMapUrl} */
+`;
+    const rawScriptSourceUrl = urlString`sourcemap-script.js`;
+    const scriptSourceMapUrl = urlString`${securityOrigin}/${bindingsResourcesFolder}/sourcemap-script.js.map`;
+    const scriptSourceMap: SDK.SourceMap.SourceMapV3 = {
+      version: 3,
+      file: 'sourcemap-script.js',
+      sourceRoot: '',
+      sources: ['sourcemap-typescript.ts'],
+      names: [],
+      mappings: 'AAAA',
+    };
+    const inlineScriptContent = `window.foo = console.log.bind(console, 'foo');
+//# sourceURL=${rawScriptSourceUrl}
+//# sourceMappingURL=${scriptSourceMapUrl}`;
+
+    const {pageResourceLoader} = backend.universe;
+    const loadResource = pageResourceLoader.loadResource.bind(pageResourceLoader);
+    sinon.stub(pageResourceLoader, 'loadResource').callsFake(async (url, initiator) => {
+      if (url === styleSourceMapUrl) {
+        return {content: JSON.stringify(styleSourceMap)};
+      }
+      return await loadResource(url, initiator);
+    });
+
+    backend.cdpConnection.setSuccessHandler(
+        'Page.getResourceTree',
+        () => ({
+          frameTree: {
+            frame: getEffectivePayload(MAIN_FRAME_ID, FRAME, {
+              loaderId: 'main-loader' as Protocol.Network.LoaderId,
+              url: inspectedPageUrl,
+              secureContextType: Protocol.Page.SecureContextType.SecureLocalhost,
+            }),
+            resources: [],
+          },
+        }),
+    );
+
+    const target = backend.createTarget();
+    await getInitializedResourceTreeModel(target);
+    backend.cdpConnection.dispatchEvent(
+        'Runtime.executionContextCreated',
+        {
+          context: {
+            id: 1 as Protocol.Runtime.ExecutionContextId,
+            origin: securityOrigin,
+            name: '',
+            uniqueId: 'ctx-main',
+            auxData: {isDefault: true, type: 'default', frameId: MAIN_FRAME_ID},
+          },
+        },
+        target.sessionId,
+    );
+
+    const cssModel = target.model(SDK.CSSModel.CSSModel);
+    assert.exists(cssModel);
+    const cssSourceMapManager = cssModel.sourceMapManager();
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+    assert.exists(debuggerModel);
+
+    const navigatorView = await createNetworkNavigatorView();
+    assert.deepEqual(await dumpNavigatorTree(navigatorView), [
+      {
+        title: 'top',
+        children: [
+          {
+            title: domain,
+            children: [
+              {
+                title: inspectedPageFolder,
+                children: [{title: 'inspected-page.html'}],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    function waitForCssSourceMapEvent(
+        eventType: SDK.SourceMapManager.Events.SourceMapAttached|SDK.SourceMapManager.Events.SourceMapDetached,
+        styleSheetId: Protocol.DOM.StyleSheetId,
+        ): Promise<void> {
+      return new Promise<void>(resolve => {
+        const listener = cssSourceMapManager.addEventListener(
+            eventType,
+            event => {
+              if (event.data.client.id === styleSheetId) {
+                Common.EventTarget.removeEventListeners([listener]);
+                resolve();
+              }
+            },
+        );
+      });
+    }
+
+    function findTreeElementByTitle(
+        element: UI.TreeOutline.TreeElement,
+        title: string,
+        ): UI.TreeOutline.TreeElement|undefined {
+      if (getTreeElementTitle(element) === title) {
+        return element;
+      }
+      for (const child of element.children()) {
+        const match = findTreeElementByTitle(child, title);
+        if (match) {
+          return match;
+        }
+      }
+      return undefined;
+    }
+
+    async function attachShadowDomResources(styleSheetId: Protocol.DOM.StyleSheetId): Promise<void> {
+      const cssSourceMapAttached = waitForCssSourceMapEvent(
+          SDK.SourceMapManager.Events.SourceMapAttached,
+          styleSheetId,
+      );
+      backend.cdpConnection.dispatchEvent(
+          'CSS.styleSheetAdded',
+          {
+            header: {
+              styleSheetId,
+              frameId: MAIN_FRAME_ID,
+              sourceURL: rawStyleSourceUrl,
+              origin: Protocol.CSS.StyleSheetOrigin.Regular,
+              title: '',
+              disabled: false,
+              isInline: true,
+              isMutable: false,
+              isConstructed: false,
+              loadingFailed: false,
+              startLine: 0,
+              startColumn: 0,
+              endLine: 4,
+              endColumn: 0,
+              length: inlineStyleContent.length,
+              hasSourceURL: true,
+              sourceMapURL: styleSourceMapUrl,
+            },
+          },
+          target.sessionId,
+      );
+      await Promise.all([
+        cssSourceMapAttached,
+        backend.addScript(
+            target,
+            {
+              url: rawScriptSourceUrl,
+              content: inlineScriptContent,
+              hasSourceURL: true,
+              embedderName: inspectedPageUrl,
+              executionContextId: 1,
+            },
+            {
+              url: scriptSourceMapUrl,
+              content: scriptSourceMap,
+            },
+            ),
+      ]);
+      await backend.universe.cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+    }
+
+    async function detachShadowDomResources(styleSheetId: Protocol.DOM.StyleSheetId): Promise<void> {
+      const cssSourceMapDetached = waitForCssSourceMapEvent(
+          SDK.SourceMapManager.Events.SourceMapDetached,
+          styleSheetId,
+      );
+      backend.cdpConnection.dispatchEvent('CSS.styleSheetRemoved', {styleSheetId}, target.sessionId);
+      await cssSourceMapDetached;
+      await backend.universe.cssWorkspaceBinding.pendingLiveLocationChangesPromise();
+    }
+
+    const expectedShadowAttachedTree: DumpedTreeNode[] = [
+      {
+        title: 'top',
+        children: [
+          {
+            title: domain,
+            children: [
+              {
+                title: 'devtools',
+                children: [
+                  {
+                    title: 'bindings/resources',
+                    children: [
+                      {title: 'sourcemap-typescript.ts'},
+                      {title: 'sourcemap-sass.scss'},
+                    ],
+                  },
+                  {
+                    title: 'resources',
+                    children: [
+                      {title: 'inspected-page.html'},
+                      {title: 'sourcemap-script.js'},
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            title: '(no domain)',
+            children: [{title: 'sourcemap-style.css'}],
+          },
+        ],
+      },
+    ];
+
+    const style1 = 'shadow1-style' as Protocol.DOM.StyleSheetId;
+    const style2 = 'shadow2-style' as Protocol.DOM.StyleSheetId;
+
+    await attachShadowDomResources(style1);
+    assert.deepEqual(await dumpNavigatorTree(navigatorView), expectedShadowAttachedTree);
+
+    const rootElement = getTreeOutline(navigatorView).rootElement();
+    const tsNode = findTreeElementByTitle(rootElement, 'sourcemap-typescript.ts');
+    assert.exists(tsNode);
+    assert.strictEqual(getTreeElementTooltip(tsNode), 'sourcemap-typescript.ts (from source map)');
+    const scssNode = findTreeElementByTitle(rootElement, 'sourcemap-sass.scss');
+    assert.exists(scssNode);
+    assert.strictEqual(getTreeElementTooltip(scssNode), 'sourcemap-sass.scss (from source map)');
+    const styleNode = findTreeElementByTitle(rootElement, 'sourcemap-style.css');
+    assert.exists(styleNode);
+    assert.strictEqual(getTreeElementTooltip(styleNode), 'sourcemap-style.css');
+
+    await attachShadowDomResources(style2);
+    assert.deepEqual(await dumpNavigatorTree(navigatorView), expectedShadowAttachedTree);
+
+    await detachShadowDomResources(style1);
+    assert.deepEqual(await dumpNavigatorTree(navigatorView), expectedShadowAttachedTree);
+
+    await detachShadowDomResources(style2);
+    assert.deepEqual(await dumpNavigatorTree(navigatorView), [
+      {
+        title: 'top',
+        children: [
+          {
+            title: domain,
+            children: [
+              {
+                title: 'devtools',
+                children: [
+                  {
+                    title: 'bindings/resources',
+                    children: [{title: 'sourcemap-typescript.ts'}],
+                  },
+                  {
+                    title: 'resources',
+                    children: [
+                      {title: 'inspected-page.html'},
+                      {title: 'sourcemap-script.js'},
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    await Promise.all([
+      cssSourceMapManager.waitForSourceMapsProcessedForTest(),
+      debuggerModel.sourceMapManager().waitForSourceMapsProcessedForTest(),
+    ]);
+  });
+
   describe('reveals main target', () => {
     let tabTarget: SDK.Target.Target;
     let target: SDK.Target.Target;

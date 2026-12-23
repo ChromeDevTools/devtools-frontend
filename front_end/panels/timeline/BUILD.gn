@@ -221,6 +221,7 @@ devtools_ui_module("unittests") {
     "TimelineMiniMap.test.ts",
     "TimelinePaintProfilerView.test.ts",
     "TimelinePanel.test.ts",
+    "TimelinePanelToolbarA11y.test.ts",
     "TimelineSelection.test.ts",
     "TimelineSelectorStatsView.test.ts",
     "TimelineTreeView.test.ts",

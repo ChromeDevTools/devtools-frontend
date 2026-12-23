@@ -995,9 +995,11 @@ function renderHoverButton(hoverButton?: HoverButtonInput): LitTemplate {
 function renderConsoleRowWrapper(input: RowWrapperViewInput): LitTemplate {
   const marker = (closed: boolean): LitTemplate =>
       html`<div class=${closed ? 'nesting-level-marker group-closed' : 'nesting-level-marker'}></div>`;
-  const expandGroupIcon = input.expandGroupIconName ?
-      html`<devtools-icon name=${input.expandGroupIconName} class="expand-group-icon"></devtools-icon>` :
-      nothing;
+  const expandGroupIcon = input.expandGroupIconName ? html`<devtools-icon
+        name=${input.expandGroupIconName}
+        class="expand-group-icon"
+        slot=${ifDefined(input.repeatCount > 1 ? 'icon' : undefined)}></devtools-icon>` :
+                                                      nothing;
   // clang-format off
   const repeatCount = input.repeatCount > 1 ? html`<dt-small-bubble
     class="console-message-repeat-count"

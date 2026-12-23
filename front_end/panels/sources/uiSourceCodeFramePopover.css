@@ -5,13 +5,22 @@
  */
 
 @scope to (devtools-widget > *) {
-  .text-editor-row-message {
-    display: flex;
+  .text-editor-messages-description-container {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--sys-size-3);
     align-items: center;
-    gap: 4px;
   }
 
+  .text-editor-row-message {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+
+  .text-editor-row-message-icon,
   .text-editor-row-message-repeat-count {
-    flex-shrink: 0;
+    justify-self: center;
   }
 }

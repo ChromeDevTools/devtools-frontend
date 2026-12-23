@@ -11,11 +11,13 @@ import * as Host from '../../core/host/host.js';
 import type * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {assertNoAxeViolations} from '../../testing/AxeHelpers.js';
+import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -392,5 +394,202 @@ describe('PropertiesWidget DEFAULT_VIEW', () => {
                                            undefined, container);
     await UI.Widget.Widget.allUpdatesComplete;
     await assertScreenshot('elements/properties_widget_no_matches.png');
+  });
+});
+
+describe('PropertiesWidget accessibility', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  setupGlobalTestUniverseHooks();
+
+  let widget: Elements.PropertiesWidget.PropertiesWidget|undefined;
+
+  afterEach(() => {
+    widget?.detach(true);
+    widget = undefined;
+  });
+
+  it('has no axe accessibility violations when populated with node properties', async () => {
+    const connection = new MockCDPConnection([
+      ['DOM.enable', () => ({result: {}})],
+      ['DOM.disable', () => ({result: {}})],
+      [
+        'DOM.getDocument',
+        () => ({
+          result: {
+            root: {
+              nodeId: 1 as Protocol.DOM.NodeId,
+              backendNodeId: 1 as Protocol.DOM.BackendNodeId,
+              nodeType: Node.DOCUMENT_NODE,
+              nodeName: '#document',
+              localName: '',
+              nodeValue: '',
+              childNodeCount: 2,
+              children: [
+                {
+                  nodeId: 2 as Protocol.DOM.NodeId,
+                  parentId: 1 as Protocol.DOM.NodeId,
+                  backendNodeId: 2 as Protocol.DOM.BackendNodeId,
+                  nodeType: Node.ELEMENT_NODE,
+                  nodeName: 'DIV',
+                  localName: 'div',
+                  nodeValue: '',
+                  childNodeCount: 0,
+                  attributes: ['id', 'inspected'],
+                },
+                {
+                  nodeId: 3 as Protocol.DOM.NodeId,
+                  parentId: 1 as Protocol.DOM.NodeId,
+                  backendNodeId: 3 as Protocol.DOM.BackendNodeId,
+                  nodeType: Node.ELEMENT_NODE,
+                  nodeName: 'SPAN',
+                  localName: 'span',
+                  nodeValue: '',
+                  childNodeCount: 0,
+                  attributes: ['class', 'details'],
+                },
+              ],
+            },
+          },
+        }),
+      ],
+      ['Runtime.releaseObjectGroup', () => ({result: {}})],
+    ]);
+    connection.setHandler('DOM.resolveNode', params => {
+      const nodeId = params?.nodeId;
+      return {
+        result: {
+          object: {
+            type: Protocol.Runtime.RemoteObjectType.Object,
+            className: nodeId === 3 ? 'HTMLSpanElement' : 'HTMLDivElement',
+            description: nodeId === 3 ? 'span.details' : 'div#inspected',
+            objectId: (nodeId === 3 ? 'span-object-1' : 'div-object-1') as Protocol.Runtime.RemoteObjectId,
+          },
+        },
+      };
+    });
+    connection.setHandler('Runtime.getProperties', params => {
+      const objectId = params?.objectId;
+      if (objectId === 'proto-object-1') {
+        return {
+          result: {
+            result: [
+              {
+                name: 'tagName',
+                value: {type: Protocol.Runtime.RemoteObjectType.String, value: 'DIV'},
+                configurable: true,
+                enumerable: true,
+                isOwn: true,
+              },
+            ],
+            internalProperties: [],
+          },
+        };
+      }
+      return {
+        result: {
+          result: [
+            {
+              name: objectId === 'span-object-1' ? 'className' : 'id',
+              value: {
+                type: Protocol.Runtime.RemoteObjectType.String,
+                value: objectId === 'span-object-1' ? 'details' : 'inspected',
+              },
+              configurable: true,
+              enumerable: true,
+              isOwn: true,
+            },
+            {
+              name: 'title',
+              value: {
+                type: Protocol.Runtime.RemoteObjectType.String,
+                value: objectId === 'span-object-1' ? 'Span details' : 'Example title',
+              },
+              configurable: true,
+              enumerable: true,
+              isOwn: true,
+            },
+          ],
+          internalProperties: [
+            {
+              name: '[[Prototype]]',
+              value: {
+                type: Protocol.Runtime.RemoteObjectType.Object,
+                className: 'HTMLDivElement',
+                description: 'HTMLDivElement',
+                objectId: 'proto-object-1' as Protocol.Runtime.RemoteObjectId,
+              },
+            },
+          ],
+        },
+      };
+    });
+
+    const target = createTarget({connection});
+    const domModel = target.model(SDK.DOMModel.DOMModel);
+    assert.exists(domModel);
+    const documentNode = await domModel.requestDocument();
+    assert.exists(documentNode?.children()?.[0]);
+    assert.exists(documentNode?.children()?.[1]);
+
+    const firstNode = documentNode.children()![0];
+    const secondNode = documentNode.children()![1];
+    UI.Context.Context.instance().setFlavor(SDK.DOMModel.DOMNode, firstNode);
+
+    widget = new Elements.PropertiesWidget.PropertiesWidget();
+    renderElementIntoDOM(widget, {includeCommonStyles: true, width: 800, height: 600});
+
+    function collectTreeItemTexts(element: UI.TreeOutline.TreeElement): string[] {
+      return [
+        element.listItemElement.textContent ?? '',
+        ...element.children().flatMap(collectTreeItemTexts),
+      ];
+    }
+
+    function getRenderedTreeItems(): string[] {
+      const tree = widget?.contentElement.querySelector('devtools-tree') as UI.TreeOutline.TreeViewElement | null;
+      if (!tree) {
+        return [];
+      }
+      return tree.getInternalTreeOutlineForTest().rootElement().children().flatMap(collectTreeItemTexts);
+    }
+
+    async function waitForTreeItems(expectedText: string): Promise<string[]> {
+      for (let i = 0; i < 40; ++i) {
+        await widget!.updateComplete;
+        await UI.Widget.Widget.allUpdatesComplete;
+        await doubleRaf();
+        const items = getRenderedTreeItems();
+        if (items.some(item => item.includes(expectedText))) {
+          return items;
+        }
+      }
+      return getRenderedTreeItems();
+    }
+
+    const firstTreeItems = await waitForTreeItems('inspected');
+    const firstTreeText = firstTreeItems.join('\n');
+    assert.include(firstTreeText, 'inspected');
+    assert.include(firstTreeText, 'Example title');
+
+    // Switch flavor to a second node so PropertiesWidget cleans up and replaces its existing object tree.
+    UI.Context.Context.instance().setFlavor(SDK.DOMModel.DOMNode, secondNode);
+    const secondTreeItems = await waitForTreeItems('Span details');
+    const secondTreeText = secondTreeItems.join('\n');
+    assert.include(secondTreeText, 'details');
+    assert.include(secondTreeText, 'Span details');
+    assert.notInclude(secondTreeText, 'inspected');
+    assert.isAbove(secondTreeItems.length, 0);
+
+    const filterInput = widget.contentElement.querySelector('devtools-toolbar-input');
+    const showAllCheckbox = widget.contentElement.querySelector('devtools-checkbox');
+    assert.isNotNull(filterInput);
+    assert.isNotNull(showAllCheckbox);
+
+    const rect = widget.element.getBoundingClientRect();
+    assert.isAbove(rect.width, 0);
+    assert.isAbove(rect.height, 0);
+
+    await assertNoAxeViolations(widget.element);
   });
 });

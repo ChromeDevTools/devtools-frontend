@@ -11,6 +11,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
+import {assertNoAxeViolations} from '../../testing/AxeHelpers.js';
 import {findMenuItemWithLabel, getContextMenuForElement} from '../../testing/ContextMenuHelpers.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
@@ -895,5 +896,68 @@ describe('WatchExpression', () => {
     const emptyElement = pane.contentElement.querySelector('.gray-info-message');
     assert.exists(emptyElement);
     assert.strictEqual(emptyElement.textContent, 'No watch expressions');
+  });
+
+  it('has no accessibility violations before or after adding a watch expression', async () => {
+    const setting = Common.Settings.Settings.instance().createLocalSetting<string[]>('watch-expressions', []);
+    setting.set([]);
+
+    const pane = new Sources.WatchExpressionsSidebarPane.WatchExpressionsSidebarPane();
+    renderElementIntoDOM(pane, {includeCommonStyles: true, width: 300, height: 200});
+    await raf();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    assert.isTrue(pane.isShowing());
+    assert.isAbove(pane.element.getBoundingClientRect().width, 0);
+    assert.isAbove(pane.element.getBoundingClientRect().height, 0);
+    assert.strictEqual(pane.contentElement.getAttribute('aria-label'), 'Add watch expression');
+    const emptyElement = pane.contentElement.querySelector('.gray-info-message');
+    assert.exists(emptyElement);
+    assert.strictEqual(emptyElement.textContent?.trim(), 'No watch expressions');
+    await assertNoAxeViolations(pane.contentElement);
+
+    const executionContext = sinon.createStubInstance(SDK.RuntimeModel.ExecutionContext);
+    const debuggerModel = sinon.createStubInstance(SDK.DebuggerModel.DebuggerModel);
+    debuggerModel.selectedCallFrame.returns(null);
+    executionContext.debuggerModel = debuggerModel;
+    executionContext.evaluateWithSelectedFrameFallback.resolves(
+        {object: SDK.RemoteObject.RemoteObject.fromLocalObject(false), exceptionDetails: undefined});
+
+    setting.set(['2 + 2 === 5']);
+    const updated = spyCall(pane, 'performUpdate');
+    UI.Context.Context.instance().setFlavor(SDK.RuntimeModel.ExecutionContext, executionContext);
+    await updated;
+    await raf();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    sinon.assert.calledOnce(executionContext.evaluateWithSelectedFrameFallback);
+    assert.strictEqual(
+        executionContext.evaluateWithSelectedFrameFallback.firstCall.args[0].expression,
+        '2 + 2 === 5',
+    );
+
+    const treeElement = pane.contentElement.querySelector('devtools-tree');
+    assert.exists(treeElement);
+    treeElement.flushPendingUpdatesForTesting();
+    await raf();
+
+    assert.isAbove(treeElement.getBoundingClientRect().width, 0);
+    assert.isAbove(treeElement.getBoundingClientRect().height, 0);
+    const treeOutline = treeElement.getInternalTreeOutlineForTest();
+    assert.strictEqual(treeOutline.contentElement.getAttribute('role'), 'tree');
+    const rootChildren = treeOutline.rootElement().children();
+    assert.lengthOf(rootChildren, 1);
+    const watchExpressionTreeElement = rootChildren[0];
+    assert.exists(watchExpressionTreeElement);
+    const watchExpressionElement = watchExpressionTreeElement.listItemElement;
+    assert.strictEqual(watchExpressionElement.getAttribute('role'), 'treeitem');
+    assert.isTrue(watchExpressionElement.classList.contains('watch-expression-tree-item'));
+    assert.strictEqual(watchExpressionElement.deepTextContent().trim(), '2 + 2 === 5: false');
+    const deleteButton =
+        watchExpressionElement.querySelector<HTMLElement>('devtools-button.watch-expression-delete-button');
+    assert.exists(deleteButton);
+    assert.strictEqual(deleteButton.getAttribute('title'), 'Delete watch expression');
+
+    await assertNoAxeViolations(pane.contentElement);
   });
 });

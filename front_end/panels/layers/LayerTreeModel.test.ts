@@ -559,4 +559,74 @@ describe('LayerTreeModel', () => {
     assert.strictEqual(resizedC.height(), 90);
     assert.deepEqual(resizedC.quad(), [8, 8, 88, 8, 88, 98, 8, 98]);
   });
+
+  it('captures paint snapshot rect, commandLog indices, and release CDP arguments', async () => {
+    const makeSnapshotCalls: Protocol.LayerTree.MakeSnapshotRequest[] = [];
+    const commandLogCalls: Protocol.LayerTree.SnapshotCommandLogRequest[] = [];
+    const releaseCalls: Protocol.LayerTree.ReleaseSnapshotRequest[] = [];
+    const {promise: releasedPromise, resolve: resolveReleased} = Promise.withResolvers<void>();
+
+    connection.setSuccessHandler('LayerTree.makeSnapshot', params => {
+      makeSnapshotCalls.push(params);
+      return {snapshotId: `snapshot-${params.layerId}` as Protocol.LayerTree.SnapshotId};
+    });
+    connection.setSuccessHandler('LayerTree.snapshotCommandLog', params => {
+      commandLogCalls.push(params);
+      return {
+        commandLog: [
+          {method: 'save', params: null},
+          {method: 'drawRect', params: {rect: {left: '0', top: '0', right: '100', bottom: '100'}}},
+          {method: 'restore', params: null},
+        ],
+      };
+    });
+    connection.setSuccessHandler('LayerTree.releaseSnapshot', params => {
+      releaseCalls.push(params);
+      resolveReleased();
+      return {};
+    });
+    connection.setSuccessHandler('LayerTree.disable', () => ({}));
+
+    let snapshotToRelease: SDK.PaintProfiler.PaintProfilerSnapshot|undefined;
+    try {
+      layerTreeModel.enable();
+      await enabledPromise;
+
+      const layerTree = await applyLayerTreeUpdate(buildInitialLayers());
+      assert.isNull(layerTree.layerById(ROOT_LAYER_ID)?.node());
+      const layerA = layerTree.layerById(LAYER_A_ID);
+      assert.exists(layerA);
+      assert.strictEqual(layerA.node()?.getAttribute('id'), 'a');
+
+      const snapshotWithRect = await layerA.snapshots()[0];
+      assert.exists(snapshotWithRect);
+      snapshotToRelease = snapshotWithRect.snapshot;
+      assert.deepEqual(snapshotWithRect.rect, {x: 0, y: 0, width: 200, height: 200});
+      assert.deepEqual(makeSnapshotCalls, [{layerId: LAYER_A_ID}]);
+
+      const commandLog = await snapshotWithRect.snapshot.commandLog();
+      assert.deepEqual(commandLogCalls, [{snapshotId: `snapshot-${LAYER_A_ID}`}]);
+      assert.deepEqual(
+          commandLog?.map(item => ({method: item.method, params: item.params, commandIndex: item.commandIndex})),
+          [
+            {method: 'save', params: null, commandIndex: 0},
+            {
+              method: 'drawRect',
+              params: {rect: {left: '0', top: '0', right: '100', bottom: '100'}},
+              commandIndex: 1,
+            },
+            {method: 'restore', params: null, commandIndex: 2},
+          ],
+      );
+
+      const snapshot = snapshotToRelease;
+      snapshotToRelease = undefined;
+      snapshot.release();
+      await releasedPromise;
+      assert.deepEqual(releaseCalls, [{snapshotId: `snapshot-${LAYER_A_ID}`}]);
+    } finally {
+      snapshotToRelease?.release();
+      await layerTreeModel.disable();
+    }
+  });
 });

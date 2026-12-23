@@ -1230,7 +1230,6 @@ export default defineConfig([
             'front_end/ui/legacy/ViewManager.ts',
             'front_end/ui/legacy/Widget.ts',
             'front_end/ui/legacy/ZoomManager.ts',
-            'front_end/ui/legacy/components/color_picker/ContrastDetails.ts',
             'front_end/ui/legacy/components/color_picker/ContrastInfo.ts',
             'front_end/ui/legacy/components/color_picker/ContrastOverlay.ts',
             'front_end/ui/legacy/components/color_picker/Spectrum.ts',

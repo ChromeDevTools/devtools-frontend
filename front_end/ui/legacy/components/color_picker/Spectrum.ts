@@ -398,9 +398,14 @@ export class Spectrum extends UI.Widget.VBox {
     if (contrastInfo) {
       this.contrastInfo = contrastInfo;
       this.contrastOverlay = new ContrastOverlay(this.contrastInfo, this.colorElement);
-      this.contrastDetails = new ContrastDetails(
-          this.contrastInfo, this.contentElement, this.toggleColorPicker.bind(this),
-          this.contrastPanelExpandedChanged.bind(this), this.colorSelected.bind(this));
+      this.contrastDetails = new ContrastDetails();
+      this.contrastDetails.contrastInfo = this.contrastInfo;
+      this.contrastDetails.addEventListener(ContrastDetailsEvents.MAIN_COLOR_PICKER_TOGGLED,
+                                            e => this.toggleColorPicker(e.data));
+      this.contrastDetails.addEventListener(ContrastDetailsEvents.EXPANSION_CHANGED,
+                                            e => this.contrastPanelExpandedChanged(e.data));
+      this.contrastDetails.addEventListener(ContrastDetailsEvents.COLOR_SUGGESTED, e => this.colorSelected(e.data));
+      this.contrastDetails.show(this.contentElement);
 
       this.contrastDetailsBackgroundColorPickerToggledBound =
           this.contrastDetailsBackgroundColorPickerToggled.bind(this);
@@ -584,14 +589,14 @@ export class Spectrum extends UI.Widget.VBox {
     }
   }
 
-  private contrastPanelExpandedChanged(): void {
+  private contrastPanelExpandedChanged(expanded: boolean): void {
     if (!this.contrastOverlay || !this.contrastDetails) {
       return;
     }
-    this.contrastOverlay.setVisible(this.contrastDetails.expanded());
+    this.contrastOverlay.setVisible(expanded);
     this.resizeForSelectedPalette(true);
 
-    if (this.contrastDetails.expanded()) {
+    if (expanded) {
       this.hideSrgbOverlay();
     } else {
       this.showSrgbOverlay();
@@ -744,7 +749,7 @@ export class Spectrum extends UI.Widget.VBox {
     let shadesTop = this.paletteContainer.offsetTop + colorElement.offsetTop +
         (colorElement.parentElement ? colorElement.parentElement.offsetTop : 0);
     if (this.contrastDetails) {
-      shadesTop += this.contrastDetails.element().offsetHeight;
+      shadesTop += this.contrastDetails.contentElement.offsetHeight;
     }
     this.shadesContainer.style.top = shadesTop + 'px';
     this.shadesContainer.style.left = colorElement.offsetLeft + 'px';
@@ -1410,9 +1415,7 @@ export class Spectrum extends UI.Widget.VBox {
     // This is to make sure that only one picker is open at a time (enabled is true) and
     // the background color picker gets dismissed whenever the popup is closed by an Esc (enabled is false).
     // Also have a look at this.contrastDetailsBackgroundColorPickedToggled.
-    if (this.contrastDetails?.backgroundColorPickerEnabled()) {
-      this.contrastDetails.toggleBackgroundColorPicker(false);
-    }
+    this.contrastDetails?.stopPickingColor();
 
     // With the old color picker, colors can only be picked up within the page.
     if (!IS_NATIVE_EYE_DROPPER_AVAILABLE) {

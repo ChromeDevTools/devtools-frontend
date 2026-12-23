@@ -33,7 +33,9 @@ devtools_ui_module("color_picker") {
     "../../../../ui/kit:bundle",
     "../../../../ui/legacy:bundle",
     "../../../../ui/visual_logging:bundle",
+    "../../../components/buttons:bundle",
     "../../../helpers:bundle",
+    "../../../lit:bundle",
   ]
   deps = [ ":css_files" ]
 }
@@ -62,15 +64,18 @@ devtools_ui_module("unittests") {
 
   sources = [
     "ColorFormatSpec.test.ts",
+    "ContrastDetails.test.ts",
     "Spectrum.test.ts",
   ]
 
   ts_deps = [
     ":bundle",
     "../../../../core/common:bundle",
+    "../../../../core/host:bundle",
     "../../../../core/sdk:bundle",
     "../../../../core/text_utils:bundle",
     "../../../../testing",
+    "../../../components/buttons:bundle",
     "../../../legacy:bundle",
   ]
 }

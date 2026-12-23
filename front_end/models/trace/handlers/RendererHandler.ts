@@ -42,7 +42,8 @@ let compositorTileWorkers = Array<{
 }>();
 let entryToNode = new Map<Types.Events.Event, Helpers.TreeHelpers.TraceEntryNode>();
 
-let completeEventStack: (Types.Events.SyntheticComplete)[] = [];
+let completeEventStacks =
+    new Map<Types.Events.ProcessID, Map<Types.Events.ThreadID, Types.Events.SyntheticComplete[]>>();
 
 let config: Types.Configuration.Configuration = Types.Configuration.defaults();
 
@@ -82,7 +83,7 @@ export function reset(): void {
     createdEntityCache: new Map<string, HandlerHelpers.Entity>(),
     entityByUrlCache: new Map<string, HandlerHelpers.Entity>(),
   };
-  completeEventStack = [];
+  completeEventStacks = new Map();
   compositorTileWorkers = [];
 }
 
@@ -363,11 +364,18 @@ export function buildHierarchy(
   }
 }
 
+const getOrCreateCompleteEventStack =
+    (pid: Types.Events.ProcessID, tid: Types.Events.ThreadID): Types.Events.SyntheticComplete[] => {
+      const stacksByThread = Platform.MapUtilities.getWithDefault(
+          completeEventStacks, pid, () => new Map<Types.Events.ThreadID, Types.Events.SyntheticComplete[]>());
+      return Platform.MapUtilities.getWithDefault(stacksByThread, tid, () => []);
+    };
+
 export function makeCompleteEvent(event: Types.Events.Begin|Types.Events.End): Types.Events.SyntheticComplete|null {
   if (Types.Events.isEnd(event)) {
     // Quietly ignore unbalanced close events, they're legit (we could
     // have missed start one).
-    const beginEvent = completeEventStack.pop();
+    const beginEvent = completeEventStacks.get(event.pid)?.get(event.tid)?.pop();
     if (!beginEvent) {
       return null;
     }
@@ -391,7 +399,7 @@ export function makeCompleteEvent(event: Types.Events.Begin|Types.Events.End): T
     dur: Types.Timing.Micro(0),
   };
 
-  completeEventStack.push(syntheticComplete);
+  getOrCreateCompleteEventStack(event.pid, event.tid).push(syntheticComplete);
   return syntheticComplete;
 }
 

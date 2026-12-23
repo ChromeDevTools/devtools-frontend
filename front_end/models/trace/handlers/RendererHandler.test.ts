@@ -906,6 +906,44 @@ describe('RendererHandler', function() {
       // Ensure that the FunctionCall event has been kept despite not having an END event.
       assert.deepEqual(thread.entries.map(e => e.name), ['RunMicrotasks', 'FunctionCall']);
     });
+
+    it('matches overlapping begin and end events on different threads independently', async () => {
+      const otherTid = Trace.Types.Events.ThreadID(776);
+      const traceEvents = [
+        makeBeginEvent('RunTask', 0, '*', pid, tid),
+        makeBeginEvent('Layout', 2, '*', pid, otherTid),
+        makeEndEvent('RunTask', 6, '*', pid, tid),
+        makeEndEvent('Layout', 10, '*', pid, otherTid),
+      ];
+
+      const data = await handleEvents(traceEvents);
+      const process = data.processes.get(pid);
+      assert.exists(process);
+      const threadA = process.threads.get(tid);
+      const threadB = process.threads.get(otherTid);
+      assert.deepEqual(threadA?.entries.map(e => ({name: e.name, dur: e.dur})),
+                       [{name: 'RunTask', dur: Trace.Types.Timing.Micro(6)}]);
+      assert.deepEqual(threadB?.entries.map(e => ({name: e.name, dur: e.dur})),
+                       [{name: 'Layout', dur: Trace.Types.Timing.Micro(8)}]);
+    });
+
+    it('matches overlapping begin and end events with the same name across processes independently', async () => {
+      const otherPid = Trace.Types.Events.ProcessID(28275);
+      const traceEvents = [
+        makeBeginEvent('RunTask', 0, '*', pid, tid),
+        makeBeginEvent('RunTask', 5, '*', otherPid, tid),
+        makeEndEvent('RunTask', 12, '*', pid, tid),
+        makeEndEvent('RunTask', 20, '*', otherPid, tid),
+      ];
+
+      const data = await handleEvents(traceEvents);
+      const threadA = data.processes.get(pid)?.threads.get(tid);
+      const threadB = data.processes.get(otherPid)?.threads.get(tid);
+      assert.deepEqual(threadA?.entries.map(e => ({name: e.name, dur: e.dur})),
+                       [{name: 'RunTask', dur: Trace.Types.Timing.Micro(12)}]);
+      assert.deepEqual(threadB?.entries.map(e => ({name: e.name, dur: e.dur})),
+                       [{name: 'RunTask', dur: Trace.Types.Timing.Micro(15)}]);
+    });
   });
 
   describe('building hierarchies trace events and profile calls', () => {

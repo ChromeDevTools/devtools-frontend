@@ -9,10 +9,14 @@ import sinon from 'sinon';
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
+import {assertNoAxeViolations} from '../../testing/AxeHelpers.js';
 import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {beforeEachWithTeardown} from '../../testing/TestTeardown.js';
 import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Application from './application.js';
@@ -485,5 +489,180 @@ describe('ServiceWorkersView view', () => {
     checkbox.click();
     assert.isFalse(checkbox.checked);
     assert.isFalse(setting.get());
+  });
+});
+
+describe('ServiceWorkersView accessibility', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  const env = setupGlobalTestUniverseHooks();
+
+  const ORIGIN = 'http://127.0.0.1:8000';
+  const SCRIPT_URL = `${ORIGIN}/devtools/service-workers/resources/service-worker-empty.js`;
+  const SCOPE_1 = `${ORIGIN}/devtools/service-workers/resources/scope1/`;
+  const SCOPE_2 = `${ORIGIN}/devtools/service-workers/resources/scope2/`;
+
+  let connection: MockCDPConnection;
+  let target: SDK.Target.Target;
+  let view: Application.ServiceWorkersView.ServiceWorkersView|null = null;
+
+  beforeEachWithTeardown(
+      () => {
+        Application.ServiceWorkersView.setThrottleDisabledForDebugging(true);
+        connection = new MockCDPConnection([
+          ['ServiceWorker.enable', () => ({result: {}})],
+          ['ServiceWorker.setForceUpdateOnPageLoad', () => ({result: {}})],
+        ]);
+        target = env.universe.createTarget({
+          id: 'frame-target' as Protocol.Target.TargetID,
+          url: `${ORIGIN}/devtools/resources/inspected-page.html`,
+          connection,
+        });
+      },
+      () => {
+        view?.detach();
+        view = null;
+        Application.ServiceWorkersView.setThrottleDisabledForDebugging(false);
+      });
+
+  function dispatchRegistration(
+      registrationId: Protocol.ServiceWorker.RegistrationID,
+      scopeURL: string,
+      ): void {
+    connection.dispatchEvent(
+        'ServiceWorker.workerRegistrationUpdated',
+        {registrations: [{registrationId, scopeURL, isDeleted: false}]},
+        target.sessionId,
+    );
+  }
+
+  function dispatchVersion(
+      registrationId: Protocol.ServiceWorker.RegistrationID,
+      versionId: string,
+      status: Protocol.ServiceWorker.ServiceWorkerVersionStatus,
+      scriptResponseTime: number,
+      runningStatus = Protocol.ServiceWorker.ServiceWorkerVersionRunningStatus.Running,
+      ): void {
+    connection.dispatchEvent(
+        'ServiceWorker.workerVersionUpdated',
+        {
+          versions: [{
+            registrationId,
+            versionId,
+            scriptURL: SCRIPT_URL,
+            scriptLastModified: scriptResponseTime ? scriptResponseTime - 10 : 0,
+            scriptResponseTime,
+            runningStatus,
+            status,
+            controlledClients: [],
+          }],
+        },
+        target.sessionId,
+    );
+  }
+
+  it('has no accessibility violations when displaying multiple service worker registrations', async () => {
+    const serviceWorkersManager = target.model(SDK.ServiceWorkerManager.ServiceWorkerManager);
+    assert.exists(serviceWorkersManager);
+    const securityOriginManager = target.model(SDK.SecurityOriginManager.SecurityOriginManager);
+    assert.exists(securityOriginManager);
+    securityOriginManager.updateSecurityOrigins(new Set([ORIGIN]));
+
+    view = new Application.ServiceWorkersView.ServiceWorkersView();
+    renderElementIntoDOM(view, {includeCommonStyles: true, width: 800, height: 600});
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const reg1Id = 'reg-1' as Protocol.ServiceWorker.RegistrationID;
+    const reg2Id = 'reg-2' as Protocol.ServiceWorker.RegistrationID;
+
+    dispatchRegistration(reg1Id, SCOPE_1);
+    dispatchVersion(reg1Id, '1', Protocol.ServiceWorker.ServiceWorkerVersionStatus.New, 0,
+                    Protocol.ServiceWorker.ServiceWorkerVersionRunningStatus.Stopped);
+    dispatchVersion(reg1Id, '1', Protocol.ServiceWorker.ServiceWorkerVersionStatus.Installing, 1700000000);
+    dispatchVersion(reg1Id, '1', Protocol.ServiceWorker.ServiceWorkerVersionStatus.Installed, 1700000000);
+    dispatchVersion(reg1Id, '1', Protocol.ServiceWorker.ServiceWorkerVersionStatus.Activating, 1700000000);
+    dispatchVersion(reg1Id, '1', Protocol.ServiceWorker.ServiceWorkerVersionStatus.Activated, 1700000000);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    dispatchRegistration(reg2Id, SCOPE_2);
+    dispatchVersion(reg2Id, '2', Protocol.ServiceWorker.ServiceWorkerVersionStatus.New, 0,
+                    Protocol.ServiceWorker.ServiceWorkerVersionRunningStatus.Stopped);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    dispatchVersion(reg2Id, '2', Protocol.ServiceWorker.ServiceWorkerVersionStatus.Installing, 1700000100);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    dispatchVersion(reg2Id, '2', Protocol.ServiceWorker.ServiceWorkerVersionStatus.Installed, 1700000100);
+    dispatchVersion(reg2Id, '2', Protocol.ServiceWorker.ServiceWorkerVersionStatus.Activating, 1700000100);
+    dispatchVersion(reg2Id, '2', Protocol.ServiceWorker.ServiceWorkerVersionStatus.Activated, 1700000100);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await doubleRaf();
+
+    assert.isTrue(view.isShowing());
+    const viewRect = view.element.getBoundingClientRect();
+    assert.isAbove(viewRect.width, 0);
+    assert.isAbove(viewRect.height, 0);
+    assert.isTrue(view.contentElement.classList.contains('service-worker-has-current'));
+    assert.isFalse(view.contentElement.classList.contains('service-worker-list-empty'));
+
+    const thisOrigin = view.contentElement.querySelector('.service-workers-this-origin');
+    assert.instanceOf(thisOrigin, HTMLElement);
+    const toolbar = thisOrigin.querySelector('.service-worker-toolbar');
+    assert.instanceOf(toolbar, HTMLElement);
+    assert.deepEqual(
+        Array.from(toolbar.querySelectorAll<UI.UIUtils.CheckboxLabel>('devtools-checkbox'),
+                   el => (el.textContent?.trim() || el.getLabelText()?.trim())),
+        ['Offline', 'Update on reload', 'Bypass for network'],
+    );
+
+    const headers = Array.from(thisOrigin.querySelectorAll('devtools-report-section-header'));
+    assert.lengthOf(headers, 2);
+    assert.strictEqual(headers[0].getAttribute('aria-label'), `Service Worker for ${SCOPE_2}`);
+    assert.strictEqual(headers[1].getAttribute('aria-label'), `Service Worker for ${SCOPE_1}`);
+    for (const [index, expectedScope] of [[0, SCOPE_2], [1, SCOPE_1]] as const) {
+      const header = headers[index];
+      assert.include(header.textContent, expectedScope);
+      const headerRect = header.getBoundingClientRect();
+      assert.isAbove(headerRect.width, 0);
+      assert.isAbove(headerRect.height, 0);
+      assert.deepEqual(
+          Array.from(header.querySelectorAll('devtools-button'), button => button.textContent?.trim()),
+          ['Network requests', 'Update', 'Unregister'],
+      );
+    }
+
+    const sections = Array.from(thisOrigin.querySelectorAll('.service-worker-section'));
+    assert.lengthOf(sections, 2);
+    for (const [index, expectedVersion] of [[0, '2'], [1, '1']] as const) {
+      const section = sections[index];
+      assert.include(section.textContent, 'service-worker-empty.js');
+      assert.include(section.textContent, `#${expectedVersion} activated and is running`);
+      assert.strictEqual(
+          section.querySelector('.service-worker-version devtools-button')?.textContent?.trim(),
+          'Stop',
+      );
+      const pushInput = section.querySelector('input[aria-label="Push"]');
+      assert.instanceOf(pushInput, HTMLInputElement);
+      assert.strictEqual(pushInput.value, 'Test push message from DevTools');
+      const syncInput = section.querySelector('input[aria-label="Sync"]');
+      assert.instanceOf(syncInput, HTMLInputElement);
+      assert.strictEqual(syncInput.value, 'test-tag-from-devtools');
+      const periodicSyncInput = section.querySelector('input[aria-label="Periodic sync"]');
+      assert.instanceOf(periodicSyncInput, HTMLInputElement);
+      assert.strictEqual(periodicSyncInput.value, 'test-tag-from-devtools');
+
+      const timingTable = section.querySelector('table.service-worker-update-timing-table');
+      assert.instanceOf(timingTable, HTMLTableElement);
+      assert.isAbove(timingTable.getBoundingClientRect().height, 0);
+      const timingRows = timingTable.querySelectorAll('.service-worker-update-timeline');
+      assert.lengthOf(timingRows, 3);
+    }
+
+    const otherOrigin = view.contentElement.querySelector('.service-workers-other-origin');
+    assert.instanceOf(otherOrigin, HTMLElement);
+    assert.include(otherOrigin.textContent, 'Service Workers from other origins');
+    assert.include(otherOrigin.textContent, 'See all registrations');
+
+    await assertNoAxeViolations(view.contentElement);
   });
 });

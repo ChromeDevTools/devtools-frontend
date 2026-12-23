@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {before, beforeEach, describe, it} from 'mocha';
+import {afterEach, before, beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
@@ -13,14 +13,21 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as AiAssistance from '../../models/ai_assistance/ai_assistance.js';
 import * as WebMCP from '../../models/web_mcp/web_mcp.js';
+import {assertNoAxeViolations} from '../../testing/AxeHelpers.js';
 import {findMenuItemWithLabel, getContextMenuForElement} from '../../testing/ContextMenuHelpers.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget, expectConsoleLogs, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {expectCall, spyCall} from '../../testing/ExpectStubCall.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
-import {createResource, getMainFrame, mockResourceTree} from '../../testing/ResourceTreeHelpers.js';
+import {
+  createResource,
+  FRAME_URL,
+  getInitializedResourceTreeModel,
+  getMainFrame,
+  mockResourceTree,
+} from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
@@ -1359,5 +1366,138 @@ describe('Storage Agent Selection', () => {
     assert.isTrue(flavor.isGenericContext);
     assert.strictEqual(flavor.primaryTargetOrigin, 'http://example.com');
     assert.strictEqual((flavor as AiAssistance.StorageItem.DOMStorageItem).type, 'localStorage');
+  });
+});
+
+describe('ApplicationPanelSidebar accessibility', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
+
+  let target: SDK.Target.Target;
+  let panel: Application.ResourcesPanel.ResourcesPanel|undefined;
+
+  beforeEach(() => {
+    SDK.ChildTargetManager.ChildTargetManager.install();
+    const connection = new MockCDPConnection();
+    mockResourceTree(connection);
+    connection.setSuccessHandler('DOMStorage.getDOMStorageItems', () => ({
+                                                                    entries: [['theme', 'dark']],
+                                                                  }));
+
+    const tabTarget = createTarget({type: SDK.Target.Type.TAB, connection});
+    target = createTarget({parentTarget: tabTarget, url: FRAME_URL});
+    target.setInspectedURL(FRAME_URL);
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+    sinon.stub(UI.UIUtils.PromotionManager.prototype, 'maybeShowPromotion').returns(false);
+  });
+
+  afterEach(async () => {
+    UI.Context.Context.instance().setFlavor(AiAssistance.StorageItem.StorageItem, null);
+    panel?.detach(true);
+    panel = undefined;
+    for (const activeTarget of SDK.TargetManager.TargetManager.instance().targets()) {
+      activeTarget.dispose('afterEach');
+    }
+    await UI.Widget.Widget.allUpdatesComplete;
+  });
+
+  it('passes accessibility checks for the populated sidebar tree outline', async () => {
+    await getInitializedResourceTreeModel(target);
+    const mainFrame = getMainFrame(target);
+    createResource(mainFrame, urlString`${`${FRAME_URL}app.js`}`, 'text/javascript', 'const a = 1;');
+
+    const domStorageModel = target.model(SDK.DOMStorageModel.DOMStorageModel);
+    assert.exists(domStorageModel);
+    const localStorage = new SDK.DOMStorageModel.DOMStorage(domStorageModel, 'https://local.example.com/', true);
+    const sessionStorage = new SDK.DOMStorageModel.DOMStorage(domStorageModel, 'https://session.example.com/', false);
+
+    panel = Application.ResourcesPanel.ResourcesPanel.instance({forceNew: true});
+    assert.strictEqual(Application.ResourcesPanel.ResourcesPanel.instance(), panel);
+    renderElementIntoDOM(panel, {includeCommonStyles: true, width: 800, height: 600});
+    panel.doResize();
+    panel.focus();
+
+    domStorageModel.dispatchEventToListeners(SDK.DOMStorageModel.Events.DOM_STORAGE_ADDED, localStorage);
+    domStorageModel.dispatchEventToListeners(SDK.DOMStorageModel.Events.DOM_STORAGE_ADDED, sessionStorage);
+
+    const sidebarElement = panel.panelSidebarElement();
+    const tree = sidebarElement.querySelector('devtools-tree');
+    assert.instanceOf(tree, UI.TreeOutline.TreeViewElement);
+
+    tree.flushPendingUpdatesForTesting();
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const treeOutline = tree.getInternalTreeOutlineForTest();
+    const sections = treeOutline.rootElement().children();
+    assert.deepEqual(
+        sections.map(section => section.listItemElement.textContent?.trim()),
+        ['Application', 'Storage', 'Background services', 'Frames'],
+    );
+    for (const section of sections) {
+      assert.strictEqual(section.listItemElement.getAttribute('role'), 'heading');
+      assert.strictEqual(section.listItemElement.getAttribute('aria-level'), '3');
+    }
+    assert.strictEqual(sections[3].listItemElement.getAttribute('aria-label'), 'Resources Section');
+
+    const storageItems = sections[1].children();
+    const localStorageGroup = storageItems.find(item => item.title === 'Local storage');
+    const sessionStorageGroup = storageItems.find(item => item.title === 'Session storage');
+    const cookiesGroup = storageItems.find(item => item.title === 'Cookies');
+    assert.exists(localStorageGroup);
+    assert.exists(sessionStorageGroup);
+    assert.exists(cookiesGroup);
+    localStorageGroup.expand();
+    sessionStorageGroup.expand();
+    cookiesGroup.expand();
+
+    const localStorageItem = localStorageGroup.childAt(0);
+    const sessionStorageItem = sessionStorageGroup.childAt(0);
+    assert.exists(localStorageItem);
+    assert.exists(sessionStorageItem);
+    localStorageItem.select(/* omitFocus= */ true);
+    sessionStorageItem.select(/* omitFocus= */ true);
+
+    const frameItem = sections[3].childAt(0);
+    assert.exists(frameItem);
+    frameItem.expand();
+    const scriptsCategory = frameItem.children().find(item => item.title === 'JavaScript');
+    assert.exists(scriptsCategory);
+    scriptsCategory.expand();
+
+    tree.flushPendingUpdatesForTesting();
+    await UI.Widget.Widget.allUpdatesComplete;
+    await doubleRaf();
+
+    const sidebarBounds = sidebarElement.getBoundingClientRect();
+    assert.isAbove(sidebarBounds.width, 0);
+    assert.isAbove(sidebarBounds.height, 0);
+
+    assert.strictEqual(treeOutline.contentElement.getAttribute('role'), 'tree');
+    assert.strictEqual(treeOutline.contentElement.getAttribute('aria-label'), 'Application panel sidebar');
+    const renderedItems: UI.TreeOutline.TreeElement[] = [];
+    for (let item = treeOutline.firstChild(); item; item = item.traverseNextTreeElement(true, null, true)) {
+      renderedItems.push(item);
+    }
+    assert.isNotEmpty(renderedItems);
+    const renderedTitles = renderedItems.map(item => item.listItemElement.textContent?.trim());
+    assert.includeMembers(renderedTitles, [
+      'Manifest',
+      'Local storage',
+      'https://local.example.com',
+      'Session storage',
+      'https://session.example.com',
+      'Cookies',
+      'https://example.com',
+      'Back/forward cache',
+      mainFrame.displayName(),
+      'JavaScript',
+      'app.js',
+    ]);
+    assert.strictEqual(sessionStorageItem.listItemElement.getAttribute('aria-selected'), 'true');
+    assert.isAbove(sessionStorageItem.listItemElement.getBoundingClientRect().height, 0);
+
+    await assertNoAxeViolations(sidebarElement);
   });
 });

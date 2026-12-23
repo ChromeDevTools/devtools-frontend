@@ -50,7 +50,7 @@ Overlays are drawn in **DOM**, not Canvas, on a layer sitting above both canvase
 `Overlays` (owned by `TimelineFlameChartView`) manages them:
 
 - Call `add()` and then `update()` to render a new overlay (`update()` runs automatically on pan/scroll/zoom and dispatches `OverlaysUpdated`).
-- To add a new overlay type, add its interface to `Overlay` in `front_end/models/trace/types/Overlays.ts` (and to `SingletonOverlay` in `OverlaysImpl.ts` if applicable). TypeScript exhaustiveness checks (`assertNever`) in `panels/timeline/overlays/OverlaysImpl.ts` will guide adding cases to `#createElementForNewOverlay` (default is an empty `<div>`) and `#positionOverlay`.
+- To add a new overlay type, add its interface to `Overlay` in `front_end/models/trace/types/Overlays.ts` (and to `SingletonOverlay` in `OverlaysImpl.ts` if applicable). TypeScript exhaustiveness checks (`assertNever`) in `panels/timeline/overlays/OverlaysImpl.ts` will guide adding its `OverlayViewItem` variant, projection in `#buildOrUpdateOverlayViewItem`, and Lit rendering in `renderOverlayItem` (plus `entriesForOverlay` and `jsLogContext`).
 - Positioning helpers on `OverlaysImpl` include `xPixelForEventStartOnChart`, `xPixelForEventEndOnChart`, `yPixelForEventOnChart`, `pixelHeightForEventOnChart`, and `#xPixelForMicroSeconds`.
 
 ### Charts

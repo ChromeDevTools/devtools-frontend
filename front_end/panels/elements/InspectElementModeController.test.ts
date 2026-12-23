@@ -55,7 +55,7 @@ describe('InspectElementModeController', () => {
     failOnModeToggle(outOfScopeTarget);
     failOnModeToggle(outOfScopeSubTarget);
     SDK.TargetManager.TargetManager.instance().setScopeTarget(inScopeTarget);
-    modeController = new Elements.InspectElementModeController.InspectElementModeController();
+    modeController = Elements.InspectElementModeController.InspectElementModeController.instance({forceNew: true});
     connection.setSuccessHandler('DOM.getDocument',
                                  () => ({root: {nodeId: NODE_ID}} as Protocol.DOM.GetDocumentResponse));
   });

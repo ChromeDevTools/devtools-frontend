@@ -859,7 +859,7 @@ export class OverlayModel extends SDKModel<EventTypes> implements ProtocolProxyA
     }
   }
 
-  static setInspectNodeHandler(handler: (arg0: DOMNode) => Promise<void>): void {
+  static setInspectNodeHandler(handler: ((arg0: DOMNode) => Promise<void>)|null): void {
     OverlayModel.inspectNodeHandler = handler;
   }
 

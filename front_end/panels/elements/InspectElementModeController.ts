@@ -18,30 +18,38 @@ const CTRL_MODIFIER = 2;
 const META_MODIFIER = 4;
 const SHIFT_MODIFIER = 8;
 
-let inspectElementModeController: InspectElementModeController;
-
-export class InspectElementModeController implements SDK.TargetManager.SDKModelObserver<SDK.OverlayModel.OverlayModel> {
+export class InspectElementModeController implements SDK.TargetManager.SDKModelObserver<SDK.OverlayModel.OverlayModel>,
+                                                     Disposable {
   readonly #toggleSearchAction: UI.ActionRegistration.Action;
   #mode: Protocol.Overlay.InspectMode;
   readonly #showDetailedInspectTooltipSetting: Common.Settings.Setting<boolean>;
   #overlayLoggable?: object;
+  readonly #disposables = new DisposableStack();
 
   constructor() {
     this.#toggleSearchAction = UI.ActionRegistry.ActionRegistry.instance().getAction('elements.toggle-element-search');
     this.#mode = Protocol.Overlay.InspectMode.None;
-    SDK.TargetManager.TargetManager.instance().addEventListener(SDK.TargetManager.Events.SUSPEND_STATE_CHANGED,
-                                                                this.#suspendStateChanged, this);
-    SDK.TargetManager.TargetManager.instance().addModelListener(SDK.OverlayModel.OverlayModel,
-                                                                SDK.OverlayModel.Events.EXITED_INSPECT_MODE,
-                                                                this.#onExitedInspectMode, this, {scoped: true});
-    SDK.OverlayModel.OverlayModel.setInspectNodeHandler(this.#inspectNode.bind(this));
-    SDK.TargetManager.TargetManager.instance().observeModels(SDK.OverlayModel.OverlayModel, this, {scoped: true});
+    this.#disposables.use(SDK.TargetManager.TargetManager.instance().addEventListener(
+        SDK.TargetManager.Events.SUSPEND_STATE_CHANGED, this.#suspendStateChanged, this));
+    this.#disposables.use(SDK.TargetManager.TargetManager.instance().addModelListener(
+        SDK.OverlayModel.OverlayModel, SDK.OverlayModel.Events.EXITED_INSPECT_MODE, this.#onExitedInspectMode, this,
+        {scoped: true}));
+    const inspectNodeHandler = this.#inspectNode.bind(this);
+    SDK.OverlayModel.OverlayModel.setInspectNodeHandler(inspectNodeHandler);
+    this.#disposables.defer(() => {
+      if (SDK.OverlayModel.OverlayModel.inspectNodeHandler === inspectNodeHandler) {
+        SDK.OverlayModel.OverlayModel.setInspectNodeHandler(null);
+      }
+    });
+    this.#disposables.use(
+        SDK.TargetManager.TargetManager.instance().observeModels(SDK.OverlayModel.OverlayModel, this, {scoped: true}));
 
     this.#showDetailedInspectTooltipSetting = Common.Settings.Settings.instance().resolve(
         SettingsUI.ElementsSettings.showDetailedInspectTooltipSettingDescriptor);
-    this.#showDetailedInspectTooltipSetting.addChangeListener(this.#showDetailedInspectTooltipChanged.bind(this));
+    this.#disposables.use(
+        this.#showDetailedInspectTooltipSetting.addChangeListener(this.#showDetailedInspectTooltipChanged, this));
 
-    document.addEventListener('keydown', event => {
+    const onKeyDown = (event: KeyboardEvent): void => {
       if (event.keyCode !== UI.KeyboardShortcut.Keys.Esc.code) {
         return;
       }
@@ -51,17 +59,27 @@ export class InspectElementModeController implements SDK.TargetManager.SDKModelO
       this.#setMode(Protocol.Overlay.InspectMode.None);
       event.consume(true);
       void VisualLogging.logKeyDown(null, event, 'cancel-inspect-mode');
-    }, true);
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    this.#disposables.defer(() => document.removeEventListener('keydown', onKeyDown, true));
+  }
+
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
   }
 
   static instance({forceNew}: {
     forceNew: boolean,
   } = {forceNew: false}): InspectElementModeController {
-    if (!inspectElementModeController || forceNew) {
-      inspectElementModeController = new InspectElementModeController();
+    const context = Root.DevToolsContext.globalInstance();
+    if (!context.has(InspectElementModeController) || forceNew) {
+      if (context.has(InspectElementModeController)) {
+        context.get(InspectElementModeController)[Symbol.dispose]();
+      }
+      context.set(InspectElementModeController, new InspectElementModeController());
     }
 
-    return inspectElementModeController;
+    return context.get(InspectElementModeController);
   }
 
   modelAdded(overlayModel: SDK.OverlayModel.OverlayModel): void {
@@ -180,7 +198,7 @@ export class ToggleSearchActionDelegate implements UI.ActionRegistration.ActionD
       return false;
     }
 
-    inspectElementModeController = InspectElementModeController.instance();
+    const inspectElementModeController = InspectElementModeController.instance();
     if (!inspectElementModeController) {
       return false;
     }

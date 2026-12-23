@@ -295,10 +295,15 @@ describe('LayersPanel accessibility', () => {
       await treeOutline.firstChild()?.expandRecursively();
       await UI.Widget.Widget.allUpdatesComplete;
 
-      const treeItems = tree.templateRoot.querySelectorAll('li[role="treeitem"]');
-      assert.lengthOf(treeItems, 3);
-      const childElements = treeOutline.firstChild()?.children() ?? [];
+      const rootElements = treeOutline.rootElement().children();
+      assert.lengthOf(rootElements, 1);
+      assert.isTrue(rootElements[0].expanded);
+      const childElements = rootElements[0].children();
       assert.lengthOf(childElements, 2);
+      assert.strictEqual(rootElements[0].listItemElement.getAttribute('role'), 'treeitem');
+      for (const childElement of childElements) {
+        assert.strictEqual(childElement.listItemElement.getAttribute('role'), 'treeitem');
+      }
       const layerAElement = childElements.find(el => el.listItemElement.textContent?.includes('div#a'));
       assert.exists(layerAElement);
       layerAElement.listItemElement.dispatchEvent(
@@ -309,16 +314,15 @@ describe('LayersPanel accessibility', () => {
       await UI.Widget.Widget.allUpdatesComplete;
 
       assert.isTrue(layerAElement.selected);
-      const layerDetailsHost = Array.from(panel.element.querySelectorAll('*'))
-                                   .find(el => Boolean(el.shadowRoot?.querySelector('.layer-details-container')));
-      assert.exists(layerDetailsHost?.shadowRoot);
-      const detailsContainer = layerDetailsHost.shadowRoot.querySelector('.layer-details-container');
-      assert.exists(detailsContainer);
-      const detailsRect = detailsContainer.getBoundingClientRect();
+      const layerDetailsElement = panel.element.querySelector<HTMLElement>('[jslog*="layers-details"]');
+      assert.exists(layerDetailsElement);
+      assert.exists(UI.Widget.Widget.get(layerDetailsElement));
+      const detailsRect = layerDetailsElement.getBoundingClientRect();
       assert.isAbove(detailsRect.width, 0);
       assert.isAbove(detailsRect.height, 0);
-      assert.include(detailsContainer.textContent ?? '', '100 × 100 (at 8, 8)');
-      assert.include(detailsContainer.textContent ?? '', 'Has a `transform` property');
+      const detailsText = layerDetailsElement.deepInnerText();
+      assert.include(detailsText, '100 × 100 (at 8, 8)');
+      assert.include(detailsText, 'Has a `transform` property');
 
       const canvas = panel.element.querySelector('canvas[aria-label="3D layers view"]');
       assert.exists(canvas);

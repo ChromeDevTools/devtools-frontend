@@ -1047,6 +1047,86 @@ describe('ElementsPanel', () => {
     panel.detach();
   });
 
+  it('inspects author shadow elements and keeps the host inspected when selecting a UA shadow root', async () => {
+    const inspectedNodeStub = sinon.stub<[Protocol.DOM.SetInspectedNodeRequest], void>();
+    connection.setSuccessHandler('DOM.setInspectedNode', params => {
+      inspectedNodeStub(params);
+      return {};
+    });
+    connection.setHandler('DOM.getDocument', null);
+    connection.setSuccessHandler(
+        'DOM.getDocument', () => createDocumentResponse([
+                             makeElementNode(8, 'DIV', {
+                               attributes: ['id', 'host'],
+                               shadowRoots: [makeElementNode(10, '#document-fragment', {
+                                 parentId: 8 as Protocol.DOM.NodeId,
+                                 nodeType: Node.DOCUMENT_FRAGMENT_NODE,
+                                 shadowRootType: Protocol.DOM.ShadowRootType.Open,
+                                 children: [makeElementNode(12, 'DIV', {
+                                   parentId: 10 as Protocol.DOM.NodeId,
+                                   attributes: ['id', 'shadow'],
+                                   children: [makeElementNode(14, 'INPUT', {
+                                     parentId: 12 as Protocol.DOM.NodeId,
+                                     attributes: ['id', 'user-agent-host', 'type', 'range'],
+                                     shadowRoots: [makeElementNode(16, '#document-fragment', {
+                                       parentId: 14 as Protocol.DOM.NodeId,
+                                       nodeType: Node.DOCUMENT_FRAGMENT_NODE,
+                                       shadowRootType: Protocol.DOM.ShadowRootType.UserAgent,
+                                       children: [makeElementNode(18, 'DIV', {parentId: 16 as Protocol.DOM.NodeId})],
+                                     })],
+                                   })],
+                                 })],
+                               })],
+                             }),
+                           ]));
+
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+    const model = target.model(SDK.DOMModel.DOMModel)!;
+    const panel =
+        new Elements.ElementsPanel.ElementsPanel(SDK.TargetManager.TargetManager.instance(), universe.settings);
+    panel.markAsRoot();
+    renderElementIntoDOM(panel);
+    try {
+      await model.requestDocument();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const authorShadowDiv = model.nodeForId(12 as Protocol.DOM.NodeId)!;
+      const uaHostInput = model.nodeForId(14 as Protocol.DOM.NodeId)!;
+      const uaShadowRoot = uaHostInput.shadowRoots()[0];
+      assert.exists(authorShadowDiv);
+      assert.exists(uaHostInput);
+      assert.exists(uaShadowRoot);
+
+      const showUASetting = universe.settings.resolve(
+          SettingsUI.ElementsSettings.showUAShadowDOMSettingDescriptor,
+      );
+      showUASetting.set(true);
+
+      inspectedNodeStub.resetHistory();
+      let setInspectedNodeCalled = expectCall(inspectedNodeStub);
+      await panel.revealAndSelectNode(authorShadowDiv, {showPanel: false, highlightInOverlay: false});
+      await setInspectedNodeCalled;
+      assert.strictEqual(panel.selectedDOMNode(), authorShadowDiv);
+      sinon.assert.calledOnceWithExactly(inspectedNodeStub, {nodeId: authorShadowDiv.id});
+
+      inspectedNodeStub.resetHistory();
+      setInspectedNodeCalled = expectCall(inspectedNodeStub);
+      await panel.revealAndSelectNode(uaHostInput, {showPanel: false, highlightInOverlay: false});
+      await setInspectedNodeCalled;
+      assert.strictEqual(panel.selectedDOMNode(), uaHostInput);
+      sinon.assert.calledOnceWithExactly(inspectedNodeStub, {nodeId: uaHostInput.id});
+
+      // Selecting the UA shadow root keeps $0 bound to its host because UA shadow roots are not inspectable.
+      inspectedNodeStub.resetHistory();
+      await panel.revealAndSelectNode(uaShadowRoot, {showPanel: false, highlightInOverlay: false});
+      await UI.Widget.Widget.allUpdatesComplete;
+      assert.strictEqual(panel.selectedDOMNode(), uaShadowRoot);
+      sinon.assert.notCalled(inspectedNodeStub);
+    } finally {
+      panel.detach();
+    }
+  });
+
   it('does not accumulate STYLES_UPDATE_COMPLETED listeners when switching sidebar tabs', () => {
     const panel =
         new Elements.ElementsPanel.ElementsPanel(SDK.TargetManager.TargetManager.instance(), universe.settings);

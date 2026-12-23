@@ -5,6 +5,7 @@
 import {assert} from 'chai';
 
 import {describe, type InspectedPage, it} from '../../../test/api/mocha-interface.js';
+import * as Protocol from '../../generated/protocol.js';
 import {waitForTarget} from '../../testing/TargetHelpers.js';
 import type * as Common from '../common/common.js';
 
@@ -1266,5 +1267,100 @@ function onload() {
              onConsoleMessage,
          );
        }
+     });
+});
+
+describe('DOMModel inspected shadow DOM nodes', () => {
+  async function evaluateWithCommandLineAPI(
+      executionContext: SDK.RuntimeModel.ExecutionContext,
+      expression: string,
+      ): Promise<unknown> {
+    const evalResult = await executionContext.evaluate(
+        {
+          expression,
+          objectGroup: 'console',
+          includeCommandLineAPI: true,
+          silent: false,
+          returnByValue: true,
+          generatePreview: false,
+        },
+        false,
+        false,
+    );
+    assert.notProperty(evalResult, 'error');
+    if ('error' in evalResult) {
+      assert.fail(evalResult.error);
+    }
+    assert.isUndefined(evalResult.exceptionDetails);
+    return evalResult.object.value;
+  }
+
+  it('resolves $0 to an author shadow element and preserves $0 as the UA shadow host when selecting a UA shadow root',
+     async ({inspectedPage, universe}) => {
+       const primaryTarget = universe.targetManager.primaryPageTarget();
+       assert.isNotNull(primaryTarget);
+       const domModel = primaryTarget.model(SDK.DOMModel.DOMModel);
+       assert.isNotNull(domModel);
+       const runtimeModel = primaryTarget.model(SDK.RuntimeModel.RuntimeModel);
+       assert.isNotNull(runtimeModel);
+
+       const executionContext = runtimeModel.defaultExecutionContext();
+       assert.isNotNull(executionContext);
+
+       await inspectedPage.evaluate(() => {
+         document.body.innerHTML = '<div><div><div id="host"></div></div></div>';
+         const host = document.querySelector('#host');
+         const sr = host?.attachShadow({mode: 'open'});
+         if (sr) {
+           sr.innerHTML =
+               '<div><div><div id=\'shadow\'><input id=\'user-agent-host\' type=\'range\'></div></div></div>';
+           // Flush style and layout so Blink creates the range input's deferred
+           // user-agent shadow root before DOMModel queries the shadow tree.
+           sr.querySelector('#user-agent-host')?.getBoundingClientRect();
+         }
+       });
+
+       const documentNode = await domModel.requestDocument();
+       assert.isNotNull(documentNode);
+       await documentNode.getSubtree(5, true);
+
+       const hostNodeId = await domModel.querySelector(documentNode.id, '#host');
+       assert.isNotNull(hostNodeId);
+       const hostNode = domModel.nodeForId(hostNodeId);
+       assert.isNotNull(hostNode);
+       const authorShadowRoot = hostNode.shadowRoots()[0];
+       assert.exists(authorShadowRoot);
+       assert.strictEqual(authorShadowRoot.shadowRootType(), Protocol.DOM.ShadowRootType.Open);
+       await authorShadowRoot.getSubtree(5, true);
+
+       const shadowElementId = await domModel.querySelector(authorShadowRoot.id, '#shadow');
+       assert.isNotNull(shadowElementId);
+       const shadowElement = domModel.nodeForId(shadowElementId);
+       assert.isNotNull(shadowElement);
+       assert.isTrue(shadowElement.canInspectNode());
+       await shadowElement.setAsInspectedNode();
+
+       assert.strictEqual(
+           await evaluateWithCommandLineAPI(executionContext, `'Author shadow element: ' + $0.id`),
+           'Author shadow element: shadow',
+       );
+
+       const uaHostId = await domModel.querySelector(authorShadowRoot.id, '#user-agent-host');
+       assert.isNotNull(uaHostId);
+       const uaHost = domModel.nodeForId(uaHostId);
+       assert.isNotNull(uaHost);
+       assert.isTrue(uaHost.canInspectNode());
+       await uaHost.setAsInspectedNode();
+
+       const uaShadowRoot = uaHost.shadowRoots()[0];
+       assert.exists(uaShadowRoot);
+       assert.strictEqual(uaShadowRoot.shadowRootType(), Protocol.DOM.ShadowRootType.UserAgent);
+       assert.isFalse(uaShadowRoot.canInspectNode());
+       await uaShadowRoot.setAsInspectedNode();
+
+       assert.strictEqual(
+           await evaluateWithCommandLineAPI(executionContext, `'User agent shadow host: ' + $0.id`),
+           'User agent shadow host: user-agent-host',
+       );
      });
 });

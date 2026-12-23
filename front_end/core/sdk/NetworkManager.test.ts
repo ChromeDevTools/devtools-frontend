@@ -4030,6 +4030,299 @@ describe('NetworkDispatcher', () => {
       ]);
     });
   });
+
+  describe('signedExchangeReceived', () => {
+    setupLocaleHooks();
+    setupRuntimeHooks();
+
+    let universe: TestUniverse;
+    let networkManager: SDK.NetworkManager.NetworkManager;
+    let networkDispatcher: SDK.NetworkManager.NetworkDispatcher;
+
+    function createOuterResponse(overrides: Partial<Protocol.Network.Response> = {}): Protocol.Network.Response {
+      return {
+        url: 'https://example.test/signed.sxg',
+        status: 200,
+        statusText: 'OK',
+        headers: {'content-type': 'application/signed-exchange;v=b3'},
+        mimeType: 'application/signed-exchange',
+        charset: '',
+        connectionReused: false,
+        connectionId: 1,
+        encodedDataLength: 256,
+        remoteIPAddress: '127.0.0.1',
+        remotePort: 8000,
+        responseTime: 1700000000,
+        securityState: Protocol.Security.SecurityState.Secure,
+        ...overrides,
+      };
+    }
+
+    function createSignedExchangeInfo(
+        overrides: Partial<Protocol.Network.SignedExchangeInfo> = {},
+        ): Protocol.Network.SignedExchangeInfo {
+      return {
+        outerResponse: createOuterResponse(),
+        hasExtraInfo: false,
+        ...overrides,
+      };
+    }
+
+    function dispatchRequestWillBeSent(
+        requestId: string,
+        url: string,
+        overrides: Partial<Protocol.Network.RequestWillBeSentEvent> = {},
+        ): void {
+      networkDispatcher.requestWillBeSent({
+        requestId: requestId as Protocol.Network.RequestId,
+        loaderId: 'mock-loader-id' as Protocol.Network.LoaderId,
+        documentURL: 'https://example.test/',
+        request: {
+          url,
+          method: 'GET',
+          headers: {},
+          initialPriority: Protocol.Network.ResourcePriority.High,
+          referrerPolicy: Protocol.Network.RequestReferrerPolicy.StrictOriginWhenCrossOrigin,
+        },
+        timestamp: 1,
+        wallTime: 1,
+        initiator: {type: Protocol.Network.InitiatorType.Other},
+        redirectHasExtraInfo: false,
+        ...overrides,
+      });
+    }
+
+    beforeEach(() => {
+      universe = new TestUniverse();
+      const target = universe.createTarget({});
+      networkManager = target.model(SDK.NetworkManager.NetworkManager)!;
+      networkDispatcher = networkManager.dispatcher;
+    });
+
+    it('attaches signed exchange info and emits response events by requestId', () => {
+      const requestId = 'sxg-req' as Protocol.Network.RequestId;
+      dispatchRequestWillBeSent(requestId, 'https://example.test/signed.sxg');
+      const request = networkManager.requestForId(requestId);
+      assert.exists(request);
+
+      const responseSpy = sinon.spy();
+      const updatedSpy = sinon.spy();
+      networkManager.addEventListener(SDK.NetworkManager.Events.ResponseReceived, event => {
+        responseSpy(event.data);
+      });
+      networkManager.addEventListener(SDK.NetworkManager.Events.RequestUpdated, event => {
+        updatedSpy(event.data);
+      });
+
+      const info = createSignedExchangeInfo({
+        hasExtraInfo: true,
+        header: {
+          requestUrl: 'https://example.test/inner.html',
+          responseCode: 200,
+          responseHeaders: {'content-type': 'text/html'},
+          signatures: [{
+            label: 'sig',
+            signature: 'AABB',
+            integrity: 'header-integrity',
+            validityUrl: 'https://example.test/validity.cbor',
+            date: 1700000000,
+            expires: 1700086400,
+          }],
+          headerIntegrity: 'sha256-deadbeef',
+        },
+      });
+
+      networkDispatcher.signedExchangeReceived({requestId, info});
+      networkDispatcher.responseReceivedExtraInfo({
+        requestId,
+        blockedCookies: [],
+        headers: {'x-outer': 'from-extra-info'},
+        resourceIPAddressSpace: Protocol.Network.IPAddressSpace.Local,
+        statusCode: 200,
+      });
+
+      assert.deepEqual(request.signedExchangeInfo(), info);
+      assert.strictEqual(request.resourceType(), Common.ResourceType.resourceTypes.SignedExchange);
+      assert.strictEqual(request.statusCode, 200);
+      assert.strictEqual(request.mimeType, 'application/signed-exchange');
+      assert.strictEqual(request.remoteAddress(), '127.0.0.1:8000');
+      assert.strictEqual(request.getResponseRetrievalTime()?.getTime(), 1700000000);
+      assert.isTrue(request.hasExtraResponseInfo());
+      assert.deepEqual(request.responseHeaders, [{name: 'x-outer', value: 'from-extra-info'}]);
+      sinon.assert.calledOnceWithExactly(responseSpy, {request, response: info.outerResponse});
+      sinon.assert.calledOnceWithExactly(updatedSpy, request);
+    });
+
+    it('falls back to outerResponse URL lookup when requestId is empty', () => {
+      const requestId = 'prefetch-req' as Protocol.Network.RequestId;
+      const prefetchUrl = 'https://example.test/prefetch.sxg';
+      dispatchRequestWillBeSent(requestId, prefetchUrl);
+      const request = networkManager.requestForId(requestId);
+      assert.exists(request);
+
+      const responseSpy = sinon.spy();
+      networkManager.addEventListener(SDK.NetworkManager.Events.ResponseReceived, event => {
+        responseSpy(event.data);
+      });
+
+      const info = createSignedExchangeInfo({
+        outerResponse: createOuterResponse({url: prefetchUrl}),
+        hasExtraInfo: true,
+        errors: [{
+          message: 'Invalid signed exchange.',
+          signatureIndex: 0,
+          errorField: Protocol.Network.SignedExchangeErrorField.SignatureValidityUrl,
+        }],
+      });
+
+      networkDispatcher.signedExchangeReceived({
+        requestId: '' as Protocol.Network.RequestId,
+        info,
+      });
+      networkDispatcher.responseReceivedExtraInfo({
+        requestId,
+        blockedCookies: [],
+        headers: {'x-prefetch-extra': 'yes'},
+        resourceIPAddressSpace: Protocol.Network.IPAddressSpace.Local,
+        statusCode: 200,
+      });
+
+      assert.deepEqual(request.signedExchangeInfo(), info);
+      assert.strictEqual(request.resourceType(), Common.ResourceType.resourceTypes.SignedExchange);
+      assert.isTrue(request.hasExtraResponseInfo());
+      assert.deepEqual(request.responseHeaders, [{name: 'x-prefetch-extra', value: 'yes'}]);
+      sinon.assert.calledOnceWithExactly(responseSpy, {request, response: info.outerResponse});
+    });
+
+    it('ignores signedExchangeReceived when neither requestId nor URL matches a request', () => {
+      const responseSpy = sinon.spy();
+      const updatedSpy = sinon.spy();
+      networkManager.addEventListener(SDK.NetworkManager.Events.ResponseReceived, responseSpy);
+      networkManager.addEventListener(SDK.NetworkManager.Events.RequestUpdated, updatedSpy);
+
+      networkDispatcher.signedExchangeReceived({
+        requestId: 'missing-req' as Protocol.Network.RequestId,
+        info: createSignedExchangeInfo({
+          outerResponse: createOuterResponse({url: 'https://example.test/missing.sxg'}),
+        }),
+      });
+
+      assert.isNull(networkManager.requestForId('missing-req'));
+      sinon.assert.notCalled(responseSpy);
+      sinon.assert.notCalled(updatedSpy);
+    });
+
+    it('preserves signedExchangeInfo after loadingFailed updates resourceType', () => {
+      const requestId = 'sxg-fail-req' as Protocol.Network.RequestId;
+      const failUrl = 'https://example.test/sxg-invalid-validity-url.sxg';
+      dispatchRequestWillBeSent(requestId, failUrl, {type: Protocol.Network.ResourceType.Other});
+      const request = networkManager.requestForId(requestId);
+      assert.exists(request);
+
+      const expectedError: Protocol.Network.SignedExchangeError = {
+        message: 'Validity URL must be same-origin with request URL.',
+      };
+      const info = createSignedExchangeInfo({
+        outerResponse: createOuterResponse({url: failUrl}),
+        errors: [expectedError],
+      });
+
+      networkDispatcher.signedExchangeReceived({requestId, info});
+      networkDispatcher.loadingFailed({
+        requestId,
+        timestamp: 2,
+        type: Protocol.Network.ResourceType.Other,
+        errorText: 'net::ERR_INVALID_SIGNED_EXCHANGE',
+        canceled: false,
+      });
+
+      assert.strictEqual(request.url(), failUrl);
+      assert.isTrue(request.failed);
+      assert.strictEqual(request.localizedFailDescription, 'net::ERR_INVALID_SIGNED_EXCHANGE');
+      assert.strictEqual(request.statusCode, 200);
+      assert.strictEqual(request.resourceType(), Common.ResourceType.resourceTypes.Other);
+      assert.deepEqual(request.signedExchangeInfo()?.errors, [expectedError]);
+    });
+
+    it('skips generated redirectResponse updates when signedExchangeInfo is already set', () => {
+      const requestId = 'sxg-redirect-req' as Protocol.Network.RequestId;
+      const outerUrl = 'https://example.test/valid.sxg';
+      dispatchRequestWillBeSent(requestId, outerUrl);
+      const outerRequest = networkManager.requestForId(requestId);
+      assert.exists(outerRequest);
+      assert.isFalse(outerRequest.redirectSourceSignedExchangeInfoHasNoErrors());
+
+      networkDispatcher.signedExchangeReceived({
+        requestId,
+        info: createSignedExchangeInfo({
+          outerResponse: createOuterResponse({url: outerUrl, status: 200, mimeType: 'application/signed-exchange'}),
+        }),
+      });
+
+      const redirectedSpy = sinon.spy();
+      networkManager.addEventListener(SDK.NetworkManager.Events.RequestRedirected, event => {
+        redirectedSpy(event.data);
+      });
+
+      dispatchRequestWillBeSent(requestId, 'https://example.test/inner.html', {
+        timestamp: 2,
+        wallTime: 2,
+        redirectResponse: createOuterResponse({
+          url: outerUrl,
+          status: 302,
+          statusText: 'Found',
+          mimeType: 'text/plain',
+        }),
+      });
+
+      const innerRequest = networkManager.requestForId(requestId);
+      assert.exists(innerRequest);
+      assert.notStrictEqual(innerRequest, outerRequest);
+      sinon.assert.calledOnceWithExactly(redirectedSpy, innerRequest);
+      assert.strictEqual(innerRequest.redirectSource(), outerRequest);
+      assert.strictEqual(outerRequest.statusCode, 200);
+      assert.strictEqual(outerRequest.mimeType, 'application/signed-exchange');
+      assert.strictEqual(outerRequest.resourceType(), Common.ResourceType.resourceTypes.SignedExchange);
+      assert.isTrue(innerRequest.redirectSourceSignedExchangeInfoHasNoErrors());
+    });
+
+    it('attributes loadingFinished transferSize to redirectSource for signed exchange redirects', () => {
+      const requestId = 'sxg-finish-req' as Protocol.Network.RequestId;
+      const outerUrl = 'https://example.test/valid.sxg';
+      dispatchRequestWillBeSent(requestId, outerUrl);
+      const outerRequest = networkManager.requestForId(requestId);
+      assert.exists(outerRequest);
+
+      networkDispatcher.signedExchangeReceived({
+        requestId,
+        info: createSignedExchangeInfo({
+          outerResponse: createOuterResponse({url: outerUrl}),
+        }),
+      });
+      dispatchRequestWillBeSent(requestId, 'https://example.test/inner.html', {
+        timestamp: 2,
+        wallTime: 2,
+        redirectResponse: createOuterResponse({url: outerUrl}),
+      });
+      const innerRequest = networkManager.requestForId(requestId);
+      assert.exists(innerRequest);
+
+      const updatedRequests: SDK.NetworkRequest.NetworkRequest[] = [];
+      networkManager.addEventListener(SDK.NetworkManager.Events.RequestUpdated, event => {
+        updatedRequests.push(event.data);
+      });
+
+      networkDispatcher.loadingFinished({
+        requestId,
+        timestamp: 3,
+        encodedDataLength: 1234,
+      });
+
+      assert.strictEqual(innerRequest.transferSize, 0);
+      assert.strictEqual(outerRequest.transferSize, 1234);
+      assert.include(updatedRequests, outerRequest);
+    });
+  });
 });
 
 interface OverriddenResponse {

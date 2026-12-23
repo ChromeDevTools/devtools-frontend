@@ -120,9 +120,13 @@ export interface ViewInput {
   validator: (value: string) => Common.UIString.LocalizedString | null;
 }
 
-export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
+export interface ViewOutput {
+  focusEditingPrompt?: () => void;
+}
 
-export const DEFAULT_VIEW: View = (input, _output, target) => {
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+
+export const DEFAULT_VIEW: View = (input, output, target) => {
   // clang-format off
   const documentationLink = html`
     <devtools-link href="https://nodejs.org/learn/getting-started/debugging"
@@ -155,6 +159,7 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
                   class="network-discovery-value network-discovery-address"
                   placeholder=${i18nString(UIStrings.networkAddressEgLocalhost)}
                   value=${address}
+                  render-as-block
                   ?editing=${editing}
                   .validator=${input.validator}
                   @click=${(e: Event) => {
@@ -188,6 +193,9 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
     </div>
   `, target);
   // clang-format on
+  output.focusEditingPrompt = () => {
+    target.querySelector<UI.TextPrompt.TextPromptElement>('devtools-prompt[editing]')?.focus();
+  };
 };
 
 export class NodeConnectionsView extends UI.Widget.VBox {
@@ -195,6 +203,7 @@ export class NodeConnectionsView extends UI.Widget.VBox {
   #networkDiscoveryConfig: string[] = [];
   #editingIndex: number|null = null;
   readonly #view: View;
+  readonly #viewOutput: ViewOutput = {};
 
   constructor(element?: HTMLElement, view: View = DEFAULT_VIEW) {
     super(element);
@@ -230,7 +239,7 @@ export class NodeConnectionsView extends UI.Widget.VBox {
       onDelete: this.#deleteItem.bind(this),
       validator: NodeConnectionsView.validateAddress,
     },
-               undefined, this.element);
+               this.#viewOutput, this.element);
   }
 
   #update(): void {
@@ -238,11 +247,14 @@ export class NodeConnectionsView extends UI.Widget.VBox {
   }
 
   #addNetworkTargetButtonClicked(): void {
-    this.#editingIndex = this.#networkDiscoveryConfig.length;
-    this.requestUpdate();
+    this.#beginEdit(this.#networkDiscoveryConfig.length);
   }
 
   #beginEdit(index: number): void {
+    if (this.#editingIndex === index) {
+      this.#viewOutput.focusEditingPrompt?.();
+      return;
+    }
     this.#editingIndex = index;
     this.requestUpdate();
   }

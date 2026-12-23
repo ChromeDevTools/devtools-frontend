@@ -143,6 +143,29 @@ describe('NodeConnectionsView', () => {
     assert.deepEqual(deleteInput.connections, ['127.0.0.1:9230']);
     sinon.assert.calledOnceWithExactly(callback, ['127.0.0.1:9230']);
   });
+
+  it('focuses the editing prompt when re-triggering add or edit on the active row', async () => {
+    const focusEditingPrompt = sinon.spy();
+    const view = createViewFunctionStub(App.NodeConnectionsPanel.NodeConnectionsView, {focusEditingPrompt});
+    const widget = new App.NodeConnectionsPanel.NodeConnectionsView(undefined, view);
+    widget.discoveryConfig = ['localhost:9229'];
+    await view.nextInput;
+
+    const addInputPromise = view.nextInput;
+    view.input.onAddClick();
+    assert.strictEqual((await addInputPromise).editingIndex, 1);
+    sinon.assert.notCalled(focusEditingPrompt);
+
+    view.input.onAddClick();
+    sinon.assert.calledOnce(focusEditingPrompt);
+
+    const editInputPromise = view.nextInput;
+    view.input.onBeginEdit(0);
+    assert.strictEqual((await editInputPromise).editingIndex, 0);
+
+    view.input.onBeginEdit(0);
+    sinon.assert.calledTwice(focusEditingPrompt);
+  });
 });
 
 describe('NodeConnectionsPanel', () => {
@@ -165,10 +188,97 @@ describe('NodeConnectionsPanel', () => {
           onDelete: () => {},
           validator: App.NodeConnectionsPanel.NodeConnectionsView.validateAddress,
         },
-        undefined,
+        {},
         widget.contentElement,
     );
     await UI.Widget.Widget.allUpdatesComplete;
     await assertScreenshot('node_app/node_connections_view.png');
+  });
+
+  it('renders an editing prompt as block and focuses it when slotted asynchronously', async () => {
+    const widget = renderElementIntoDOM(new UI.Widget.VBox(), {includeCommonStyles: true});
+    const baseInput = {
+      connections: ['localhost:9229'],
+      onAddClick: () => {},
+      onBeginEdit: () => {},
+      onCommitEdit: () => {},
+      onCancelEdit: () => {},
+      onDelete: () => {},
+      validator: App.NodeConnectionsPanel.NodeConnectionsView.validateAddress,
+    };
+    App.NodeConnectionsPanel.DEFAULT_VIEW({...baseInput, editingIndex: null}, {}, widget.contentElement);
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    App.NodeConnectionsPanel.DEFAULT_VIEW({...baseInput, editingIndex: 1}, {}, widget.contentElement);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await Promise.resolve();
+
+    const prompt = widget.contentElement.querySelector('devtools-prompt[editing]');
+    assert.exists(prompt);
+    assert.isTrue(prompt.hasAttribute('render-as-block'));
+    assert.isTrue(prompt.hasAttribute('editing'));
+    assert.isTrue(prompt.hasFocus());
+  });
+
+  it('focuses the active editing prompt via output.focusEditingPrompt', async () => {
+    const widget = renderElementIntoDOM(new UI.Widget.VBox(), {includeCommonStyles: true});
+    const output: App.NodeConnectionsPanel.ViewOutput = {};
+    App.NodeConnectionsPanel.DEFAULT_VIEW(
+        {
+          connections: ['localhost:9229'],
+          editingIndex: 1,
+          onAddClick: () => {},
+          onBeginEdit: () => {},
+          onCommitEdit: () => {},
+          onCancelEdit: () => {},
+          onDelete: () => {},
+          validator: App.NodeConnectionsPanel.NodeConnectionsView.validateAddress,
+        },
+        output,
+        widget.contentElement,
+    );
+    await UI.Widget.Widget.allUpdatesComplete;
+    await Promise.resolve();
+
+    const prompt = widget.contentElement.querySelector('devtools-prompt[editing]');
+    assert.exists(prompt);
+    assert.isTrue(prompt.hasFocus());
+
+    const addButton = widget.contentElement.querySelector<HTMLElement>('.add-network-target-button');
+    assert.exists(addButton);
+    addButton.focus();
+    assert.isFalse(prompt.hasFocus());
+
+    output.focusEditingPrompt?.();
+    assert.isTrue(prompt.hasFocus());
+  });
+
+  it('forwards prompt commit and cancel events to callbacks', async () => {
+    const onCommitEdit = sinon.spy();
+    const onCancelEdit = sinon.spy();
+    const widget = renderElementIntoDOM(new UI.Widget.VBox(), {includeCommonStyles: true});
+    App.NodeConnectionsPanel.DEFAULT_VIEW(
+        {
+          connections: ['localhost:9229'],
+          editingIndex: 1,
+          onAddClick: () => {},
+          onBeginEdit: () => {},
+          onCommitEdit,
+          onCancelEdit,
+          onDelete: () => {},
+          validator: App.NodeConnectionsPanel.NodeConnectionsView.validateAddress,
+        },
+        {},
+        widget.contentElement,
+    );
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    const prompt = widget.contentElement.querySelector('devtools-prompt[editing]');
+    assert.exists(prompt);
+    prompt.dispatchEvent(new UI.TextPrompt.TextPromptElement.CommitEvent('localhost:9230'));
+    sinon.assert.calledOnceWithExactly(onCommitEdit, 1, 'localhost:9230');
+
+    prompt.dispatchEvent(new UI.TextPrompt.TextPromptElement.CancelEvent());
+    sinon.assert.calledOnce(onCancelEdit);
   });
 });

@@ -7,7 +7,7 @@ import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import type * as Platform from '../../core/platform/platform.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {dispatchClickEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as Lit from '../lit/lit.js';
 
@@ -280,6 +280,76 @@ describe('TextPromptElement', () => {
     const placeholder = prompt.shadowRoot?.querySelector('[contenteditable]');
     assert.exists(placeholder);
     assert.strictEqual(placeholder.textContent, 'Updated value');
+  });
+
+  it('focuses when slotted asynchronously after connection', async () => {
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({mode: 'open'});
+    const observer = new MutationObserver(() => {
+      const slot = document.createElement('slot');
+      slot.name = 'item';
+      shadow.appendChild(slot);
+    });
+    observer.observe(host, {childList: true});
+    container.appendChild(host);
+
+    const wrapper = document.createElement('div');
+    wrapper.setAttribute('slot', 'item');
+    const prompt = document.createElement('devtools-prompt') as UI.TextPrompt.TextPromptElement;
+    prompt.setAttribute('editing', '');
+    prompt.textContent = 'Async item';
+    wrapper.appendChild(prompt);
+    host.appendChild(wrapper);
+
+    await Promise.resolve();
+    await Promise.resolve();
+    observer.disconnect();
+
+    const editable = prompt.shadowRoot?.querySelector<HTMLElement>('[contenteditable]');
+    assert.exists(editable);
+    assert.isTrue(editable.hasFocus());
+    assert.strictEqual(window.getSelection()?.toString(), 'Async item');
+  });
+
+  it('delegates focus() and re-focuses on click when blurred while editing', () => {
+    const prompt = renderPrompt(html`<devtools-prompt editing>Initial</devtools-prompt>`);
+    prompt.validator = () => 'Invalid' as Platform.UIString.LocalizedString;
+
+    const editable = prompt.shadowRoot?.querySelector<HTMLElement>('[contenteditable]');
+    assert.exists(editable);
+    editable.blur();
+    assert.isFalse(editable.hasFocus());
+
+    prompt.focus();
+    assert.isTrue(editable.hasFocus());
+
+    editable.blur();
+    assert.isFalse(editable.hasFocus());
+
+    dispatchClickEvent(prompt);
+    assert.isTrue(editable.hasFocus());
+  });
+
+  it('clears validity state when editing stops without committing', () => {
+    const prompt = renderPrompt(html`<devtools-prompt editing>Invalid</devtools-prompt>`);
+    prompt.validator = () => 'Invalid' as Platform.UIString.LocalizedString;
+
+    const editable = prompt.shadowRoot?.querySelector<HTMLElement>('[contenteditable]');
+    assert.exists(editable);
+    editable.blur();
+    assert.isTrue(prompt.matches(':invalid'));
+
+    prompt.removeAttribute('editing');
+    assert.isFalse(prompt.matches(':invalid'));
+  });
+
+  it('gives an empty editing prompt non-zero inner editable width when render-as-block is set', () => {
+    const prompt = renderPrompt(
+        html`<devtools-prompt style="display: block; width: 200px;" render-as-block editing></devtools-prompt>`);
+
+    const editable = prompt.shadowRoot?.querySelector<HTMLElement>('[contenteditable]');
+    assert.exists(editable);
+    assert.isAbove(editable.getBoundingClientRect().width, 0);
   });
 });
 

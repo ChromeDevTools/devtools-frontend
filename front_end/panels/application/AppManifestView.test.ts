@@ -9,13 +9,17 @@ import sinon from 'sinon';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
+import {assertNoAxeViolations} from '../../testing/AxeHelpers.js';
 import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {createTarget} from '../../testing/EnvironmentHelpers.js';
+import {spyCall} from '../../testing/ExpectStubCall.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {mockResourceTree} from '../../testing/ResourceTreeHelpers.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createViewFunctionStub, type ViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
+import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Application from './application.js';
 
@@ -36,6 +40,7 @@ describe('AppManifestView', () => {
       maxConcurrentLoads: 1,
     },
   });
+  setupRuntimeHooks();
   const FIXTURES_96X96_URL = `${new URL('./fixtures/96x96.png', import.meta.url)}`;
   const FIXTURES_320X320_URL = `${new URL('./fixtures/320x320.png', import.meta.url)}`;
   const FIXTURES_640X320_URL = `${new URL('./fixtures/640x320.png', import.meta.url)}`;
@@ -416,5 +421,133 @@ describe('AppManifestView', () => {
     const textContent = report.textContent || '';
     assert.notInclude(textContent, 'Bundle ID');
     assert.notInclude(textContent, 'Parent app name');
+  });
+
+  async function renderManifestView(
+      manifestResponse: Awaited<ReturnType<SDK.ResourceTreeModel.ResourceTreeModel['fetchAppManifest']>>,
+      appIdResponse: Protocol.Page.GetAppIdResponse = {} as Protocol.Page.GetAppIdResponse,
+      installabilityErrors: Protocol.Page.InstallabilityError[] = [],
+      ): Promise<Application.AppManifestView.AppManifestView> {
+    const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+    assert.exists(resourceTreeModel);
+
+    sinon.stub(resourceTreeModel, 'fetchAppManifest').resolves(manifestResponse);
+    sinon.stub(resourceTreeModel, 'getInstallabilityErrors').resolves(installabilityErrors);
+    sinon.stub(resourceTreeModel, 'getAppId').resolves(appIdResponse);
+
+    const performUpdateCall = spyCall(Application.AppManifestView.AppManifestView.prototype, 'performUpdate');
+    view = new Application.AppManifestView.AppManifestView();
+    renderElementIntoDOM(view, {includeCommonStyles: true, width: 800, height: 600});
+
+    await (await performUpdateCall).result;
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    assert.isTrue(view.contentElement.isConnected);
+    const rect = view.element.getBoundingClientRect();
+    assert.isAbove(rect.width, 0);
+    assert.isAbove(rect.height, 0);
+    return view;
+  }
+
+  it('is accessible when no manifest is detected', async () => {
+    const manifestView = await renderManifestView({
+      url: Platform.DevToolsPath.EmptyUrlString,
+      data: null,
+      errors: [],
+    });
+
+    const emptyWidgetElement = manifestView.contentElement.querySelector('devtools-widget');
+    assert.exists(emptyWidgetElement);
+    const emptyWidget = UI.Widget.Widget.get<UI.EmptyWidget.EmptyWidget>(emptyWidgetElement);
+    assert.exists(emptyWidget);
+    assert.strictEqual(emptyWidget.header, 'No manifest detected');
+    await assertNoAxeViolations(manifestView.contentElement);
+  });
+
+  it('is accessible when rendering manifest details', async () => {
+    const manifest = {
+      name: 'TestManifest',
+      short_name: 'TestManifest',
+      display: 'standalone',
+      start_url: '.',
+      background_color: '#fff123',
+      theme_color: '#123fff',
+      description: 'A test manifest.',
+      icons: [{src: 'icon.png', sizes: '256x256', type: 'image/png'}],
+    };
+    const manifestView = await renderManifestView({
+      url: urlString`test_manifest`,
+      data: JSON.stringify(manifest),
+      errors: [],
+    },
+                                                  {
+                                                    appId: 'http://example.com/',
+                                                    recommendedId: 'http://example.com/',
+                                                  } as Protocol.Page.GetAppIdResponse);
+
+    const report = manifestView.contentElement.querySelector('devtools-report');
+    assert.exists(report);
+    const reportRect = report.getBoundingClientRect();
+    assert.isAbove(reportRect.width, 0);
+    assert.isAbove(reportRect.height, 0);
+
+    const reportText = report.textContent || '';
+    assert.include(reportText, 'TestManifest');
+    assert.include(reportText, 'A test manifest.');
+    assert.include(reportText, 'standalone');
+    assert.include(reportText, 'Icon URL "icon.png" failed to parse');
+    assert.include(reportText, 'Define protocol handlers in the manifest');
+    assert.lengthOf(report.querySelectorAll('devtools-color-swatch'), 2);
+    assert.deepEqual(
+        Array.from(report.querySelectorAll('devtools-report-section-header'), el => el.textContent?.trim()),
+        [
+          'Errors and warnings',
+          'Identity',
+          'Presentation',
+          'Protocol handlers',
+          'Icons',
+          'Window Controls Overlay',
+        ],
+    );
+
+    await assertNoAxeViolations(manifestView.contentElement);
+  });
+
+  it('is accessible when rendering icons, warnings, and installability errors', async () => {
+    const manifest = {
+      name: 'TestManifest',
+      short_name: 'TestManifest',
+      display: 'standalone',
+      start_url: '.',
+      background_color: '#fff123',
+      theme_color: '#123fff',
+      description: 'A test manifest.',
+      icons: [{src: FIXTURES_96X96_URL, sizes: '96x96', type: 'image/png'}],
+    };
+    const manifestView = await renderManifestView({
+      url: urlString`https://example.com/manifest.json`,
+      data: JSON.stringify(manifest),
+      errors: [{message: 'Manifest warning', critical: 0, line: 1, column: 1}],
+    },
+                                                  {
+                                                    appId: 'https://example.com/',
+                                                    recommendedId: 'https://example.com/',
+                                                  } as Protocol.Page.GetAppIdResponse,
+                                                  [{errorId: 'not-offline-capable', errorArguments: []}]);
+
+    const report = manifestView.contentElement.querySelector('devtools-report');
+    assert.exists(report);
+    const reportRect = report.getBoundingClientRect();
+    assert.isAbove(reportRect.width, 0);
+    assert.isAbove(reportRect.height, 0);
+
+    const reportText = report.textContent || '';
+    assert.include(reportText, 'Manifest warning');
+    assert.include(reportText, 'Page doesn’t work offline');
+    const iconImage = report.querySelector('img');
+    assert.exists(iconImage);
+    assert.include(iconImage.alt, 'Image from');
+
+    await assertNoAxeViolations(manifestView.contentElement);
   });
 });

@@ -795,8 +795,8 @@ export class Widget<ContentTypeT extends HTMLElement|DocumentFragment = HTMLElem
    * @param node a DOM node.
    * @returns the {@link Widget} that is attached to the `node` or `undefined`.
    */
-  static get(node: Node): Widget|undefined {
-    return widgetMap.get(node) as Widget | undefined;
+  static get<WidgetT extends AnyWidget = Widget>(node: Node): WidgetT|undefined {
+    return widgetMap.get(node) as WidgetT | undefined;
   }
 
   static get allUpdatesComplete(): Promise<void> {

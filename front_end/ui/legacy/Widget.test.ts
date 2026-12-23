@@ -76,6 +76,27 @@ describe('Widget', () => {
     assert.throws(() => div.removeChildren(), /Attempt to modify widget with native DOM method `removeChildren`/);
   });
 
+  describe('get', () => {
+    it('returns the widget attached to a node with an explicit generic type', () => {
+      class CustomWidget extends Widget<ShadowRoot> {
+        readonly customProperty = 'custom';
+
+        constructor() {
+          super({useShadowDom: 'pure'});
+        }
+      }
+
+      const customWidget = new CustomWidget();
+      const retrieved = Widget.get<CustomWidget>(customWidget.element);
+      assert.strictEqual(retrieved, customWidget);
+      assert.strictEqual(retrieved?.customProperty, 'custom');
+    });
+
+    it('returns undefined for a node without a widget', () => {
+      assert.isUndefined(Widget.get(document.createElement('div')));
+    });
+  });
+
   describe('constructor', () => {
     it('doesn\'t create a shadow DOM if `useShadowDom` is set to `false`', () => {
       const widget = new Widget({useShadowDom: false});

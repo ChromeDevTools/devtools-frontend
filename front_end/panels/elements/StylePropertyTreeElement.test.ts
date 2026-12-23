@@ -1519,6 +1519,83 @@ describe('StylePropertyTreeElement', () => {
       assert.exists(stylePropertyTreeElement.valueElement);
       assert.strictEqual(stylePropertyTreeElement.renderedPropertyText(), 'color: var(--blue,)');
     });
+
+    it('renders color swatches for custom properties resolving to relative or color-mix() colors', async () => {
+      const relativeColor = 'oklch(from oklch(0.6 0.2 250) calc(l - 0.25) c h)';
+      const colorMix = 'color-mix(in oklch, oklch(0.6 0.2 250) 15%, white)';
+      mockVariableMap['--color2'] = relativeColor;
+      mockVariableMap['--bg'] = colorMix;
+      const requests: Protocol.CSS.ResolveValuesRequest[] = [];
+      connection.setHandler('CSS.resolveValues', null);
+      connection.setSuccessHandler('CSS.resolveValues', (request: Protocol.CSS.ResolveValuesRequest) => {
+        requests.push(request);
+        return {
+          results: request.values.map(v => v === relativeColor ? 'oklch(0.35 0.2 250)' :
+                                          v === colorMix       ? 'oklch(0.94 0.03 250)' :
+                                                                 v),
+        };
+      });
+      const cssModel = stylesSidebarPane.cssModel();
+      assert.exists(cssModel);
+      const resolveValuesSpy = sinon.spy(cssModel, 'resolveValues');
+
+      const colorElement = getTreeElement('color', 'var(--color2)');
+      const borderElement = getTreeElement('border', '2px solid var(--bg)');
+      const aliasElement = getTreeElement('--alias', 'var(--color2)');
+      await updateTitle(colorElement);
+      const varSpanBefore = colorElement.valueElement?.querySelector('span');
+      assert.exists(varSpanBefore);
+      await updateTitle(borderElement);
+      await updateTitle(aliasElement);
+      await Promise.all(resolveValuesSpy.returnValues);
+      await LegacyUI.Widget.Widget.allUpdatesComplete;
+
+      assert.strictEqual(colorElement.valueElement?.querySelector('devtools-color-swatch')?.color?.asString(),
+                         'oklch(0.35 0.2 250)');
+      assert.strictEqual(colorElement.valueElement?.querySelector('span'), varSpanBefore);
+      assert.strictEqual(borderElement.valueElement?.querySelector('devtools-color-swatch')?.color?.asString(),
+                         'oklch(0.94 0.03 250)');
+      assert.strictEqual(aliasElement.valueElement?.querySelector('devtools-color-swatch')?.color?.asString(),
+                         'oklch(0.35 0.2 250)');
+      // Custom properties resolve with propertyName: undefined so registered universal-syntax variables still evaluate.
+      assert.isUndefined(requests.at(-1)?.propertyName);
+    });
+
+    it('skips resolveValues for non-color properties and non-color functions', async () => {
+      mockVariableMap['--calc'] = 'calc(10px + 20px)';
+      const cssModel = stylesSidebarPane.cssModel();
+      assert.exists(cssModel);
+      const resolveValuesSpy = sinon.spy(cssModel, 'resolveValues');
+
+      const widthElement = getTreeElement('width', 'var(--calc)');
+      await updateTitle(widthElement);
+      const customCalcElement = getTreeElement('--other', 'var(--calc)');
+      await updateTitle(customCalcElement);
+      await LegacyUI.Widget.Widget.allUpdatesComplete;
+
+      sinon.assert.notCalled(resolveValuesSpy);
+      assert.notExists(widthElement.valueElement?.querySelector('devtools-color-swatch'));
+      assert.notExists(customCalcElement.valueElement?.querySelector('devtools-color-swatch'));
+    });
+
+    it('skips color swatches when a dynamic function resolves to a non-color value', async () => {
+      mockVariableMap['--cond'] = 'if(style(--x: 1): 10px; else: 20px)';
+      connection.setHandler('CSS.resolveValues', null);
+      connection.setSuccessHandler(
+          'CSS.resolveValues',
+          (request: Protocol.CSS.ResolveValuesRequest) => ({results: request.values.map(() => '10px')}));
+      const cssModel = stylesSidebarPane.cssModel();
+      assert.exists(cssModel);
+      const resolveValuesSpy = sinon.spy(cssModel, 'resolveValues');
+
+      const customCondElement = getTreeElement('--other', 'var(--cond)');
+      await updateTitle(customCondElement);
+      await Promise.all(resolveValuesSpy.returnValues);
+      await LegacyUI.Widget.Widget.allUpdatesComplete;
+
+      sinon.assert.calledOnce(resolveValuesSpy);
+      assert.notExists(customCondElement.valueElement?.querySelector('devtools-color-swatch'));
+    });
   });
 
   describe('VariableNameRenderer', () => {
@@ -1601,6 +1678,28 @@ describe('StylePropertyTreeElement', () => {
       const color = new Common.Color.Lab(1, 0, 0, null, undefined);
       innerColorSwatch.setColor(color);
       assert.strictEqual(outerColorSwatch.color?.asString(), 'blue');
+    });
+
+    it('renders a color swatch for attr() resolving to a relative color', async () => {
+      const relativeColor = 'oklch(from oklch(0.6 0.2 250) calc(l - 0.25) c h)';
+      connection.setHandler('CSS.resolveValues', null);
+      connection.setSuccessHandler(
+          'CSS.resolveValues',
+          (request: Protocol.CSS.ResolveValuesRequest) =>
+              ({results: request.values.map(v => v === relativeColor ? 'oklch(0.35 0.2 250)' : v)}));
+      const stylesCssModel = stylesSidebarPane.cssModel();
+      assert.exists(stylesCssModel);
+      const resolveValuesSpy = sinon.spy(stylesCssModel, 'resolveValues');
+
+      const stylePropertyTreeElement =
+          await getAttrTreeElement('attr(data-color type(<color>))', {'data-color': relativeColor});
+      await updateTitle(stylePropertyTreeElement);
+      await Promise.all(resolveValuesSpy.returnValues);
+      await LegacyUI.Widget.Widget.allUpdatesComplete;
+
+      assert.strictEqual(
+          stylePropertyTreeElement.valueElement?.querySelector('devtools-color-swatch')?.color?.asString(),
+          'oklch(0.35 0.2 250)');
     });
   });
 
@@ -2671,6 +2770,29 @@ describe('StylePropertyTreeElement', () => {
       const colorSwatch = stylePropertyTreeElement.valueElement?.querySelector('devtools-color-swatch');
       assert.isOk(colorSwatch);
       assert.strictEqual(colorSwatch.color?.asString(), 'red');
+    });
+
+    it('renders a color swatch for inherited dynamic colors', async () => {
+      const relativeColor = 'oklch(from oklch(0.6 0.2 250) calc(l - 0.25) c h)';
+      connection.setHandler('CSS.resolveValues', null);
+      connection.setSuccessHandler(
+          'CSS.resolveValues',
+          (request: Protocol.CSS.ResolveValuesRequest) =>
+              ({results: request.values.map(v => v === relativeColor ? 'oklch(0.35 0.2 250)' : v)}));
+      const stylesCssModel = stylesSidebarPane.cssModel();
+      assert.exists(stylesCssModel);
+      const resolveValuesSpy = sinon.spy(stylesCssModel, 'resolveValues');
+
+      const keyword = SDK.CSSMetadata.CSSWideKeywords[0];
+      const originalDeclaration = mockResolvedKeyword('color', keyword, relativeColor);
+      const stylePropertyTreeElement = getTreeElement(originalDeclaration.name, keyword);
+      await updateTitle(stylePropertyTreeElement);
+      await Promise.all(resolveValuesSpy.returnValues);
+      await LegacyUI.Widget.Widget.allUpdatesComplete;
+
+      assert.strictEqual(
+          stylePropertyTreeElement.valueElement?.querySelector('devtools-color-swatch')?.color?.asString(),
+          'oklch(0.35 0.2 250)');
     });
 
     it('does not render inside function rules', async () => {

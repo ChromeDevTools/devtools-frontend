@@ -46,7 +46,7 @@ const UNCHANGED_CONTEXT_PROMPT_NOTICE =
     'The selected context is unchanged since it was last provided earlier in this conversation.';
 
 const SKILL_DISPLAY_NAMES: Record<SkillName, string> = {
-  styling: 'CSS and styling',
+  styling: 'DOM and styling',
   network: 'Network requests',
   performance: 'Performance',
   storage: 'Storage',

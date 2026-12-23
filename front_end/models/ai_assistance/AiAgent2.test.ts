@@ -322,7 +322,7 @@ describe('AiAgent2', () => {
     // Verify UI step
     const titleResponse = responses.find(r => r.type === AiAssistance.AiAgent.ResponseType.TITLE);
     assert.isDefined(titleResponse);
-    assert.propertyVal(titleResponse, 'title', 'Learning skill: CSS and styling');
+    assert.propertyVal(titleResponse, 'title', 'Learning skill: DOM and styling');
 
     const actionResponse = responses.find(r => r.type === AiAssistance.AiAgent.ResponseType.ACTION);
     assert.isDefined(actionResponse);
@@ -1923,7 +1923,7 @@ describe('AiAgent2', () => {
       const titleEvents = responses.filter((r): r is AiAssistance.AiAgent.TitleResponse =>
                                                r.type === AiAssistance.AiAgent.ResponseType.TITLE);
       assert.lengthOf(titleEvents, 1);
-      assert.propertyVal(titleEvents[0], 'title', 'Learning skill: CSS and styling');
+      assert.propertyVal(titleEvents[0], 'title', 'Learning skill: DOM and styling');
 
       const actionEvents = responses.filter((r): r is AiAssistance.AiAgent.ActionResponse =>
                                                 r.type === AiAssistance.AiAgent.ResponseType.ACTION);

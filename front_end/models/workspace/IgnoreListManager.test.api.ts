@@ -4,7 +4,8 @@
 
 import {assert} from 'chai';
 
-import {describe, it} from '../../../test/api/mocha-interface.js';
+import {describe, type InspectedPage, it} from '../../../test/api/mocha-interface.js';
+import type * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 
 import * as Workspace from './workspace.js';
@@ -15,6 +16,30 @@ interface Frame {
 }
 
 type ToUILocation = (location: SDK.DebuggerModel.Location) => Promise<Workspace.UISourceCode.UILocation|null>;
+
+async function setIgnoreListPattern(
+    settings: Common.Settings.Settings,
+    ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager,
+    pattern: string,
+    ): Promise<void> {
+  const {promise: patternApplied, resolve} = Promise.withResolvers<void>();
+  ignoreListManager.addChangeListener(resolve);
+  try {
+    settings.resolve(Workspace.IgnoreListManager.skipStackFramesPatternSettingDescriptor).set(pattern);
+    await patternApplied;
+  } finally {
+    ignoreListManager.removeChangeListener(resolve);
+  }
+}
+
+async function stepAndAwaitPause(
+    debuggerModel: SDK.DebuggerModel.DebuggerModel,
+    action: () => Promise<void>,
+    ): Promise<void> {
+  const paused = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
+  await action();
+  await paused;
+}
 
 async function formatFrame({functionName, location}: Frame, toUILocation: ToUILocation,
                            ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager): Promise<string> {
@@ -62,24 +87,35 @@ async function formatCallStack(details: SDK.DebuggerModel.DebuggerPausedDetails,
   return lines;
 }
 
+async function getCallStack(
+    debuggerModel: SDK.DebuggerModel.DebuggerModel,
+    toUILocation: ToUILocation,
+    ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager,
+    ): Promise<string[]> {
+  const details = debuggerModel.debuggerPausedDetails();
+  assert.exists(details);
+  return await formatCallStack(details, toUILocation, ignoreListManager);
+}
+
+async function runScheduledTestFunction(
+    inspectedPage: InspectedPage,
+    debuggerModel: SDK.DebuggerModel.DebuggerModel,
+    ): Promise<void> {
+  await stepAndAwaitPause(debuggerModel, async () => {
+    await inspectedPage.evaluate(() => {
+      (globalThis as unknown as {scheduleTestFunction: () => void}).scheduleTestFunction();
+    });
+  });
+}
+
 describe('IgnoreListManager API Test', () => {
   it('skips the source-mapped frames of a script whose original source matches an ignore-list pattern',
      async ({inspectedPage, universe}) => {
        const debuggerModel = universe.targetManager.primaryPageTarget()?.model(SDK.DebuggerModel.DebuggerModel);
        assert.exists(debuggerModel);
        const ignoreListManager = universe.context.get(Workspace.IgnoreListManager.IgnoreListManager);
-       const callStack = async(): Promise<string[]> => {
-         const details = debuggerModel.debuggerPausedDetails();
-         assert.exists(details);
-         return await formatCallStack(details,
-                                      location => universe.debuggerWorkspaceBinding.rawLocationToUILocation(location),
-                                      ignoreListManager);
-       };
-       const step = async(action: () => Promise<void>): Promise<void> => {
-         const paused = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
-         await action();
-         await paused;
-       };
+       const toUILocation: ToUILocation = location =>
+           universe.debuggerWorkspaceBinding.rawLocationToUILocation(location);
 
        // Wait for the source map, which maps framework-with-sourcemap.js back to framework.js.
        const sourceMapAttached = debuggerModel.sourceMapManager().once(SDK.SourceMapManager.Events.SourceMapAttached);
@@ -89,30 +125,21 @@ describe('IgnoreListManager API Test', () => {
        assert.deepEqual(sourceMap.sourceURLs().map(url => url.split('/').at(-1)), ['framework.js']);
 
        // The pattern only matches the original source of the framework script, not the script itself.
-       const {promise: patternApplied, resolve} = Promise.withResolvers<void>();
-       ignoreListManager.addChangeListener(resolve);
-       universe.settings.resolve(Workspace.IgnoreListManager.skipStackFramesPatternSettingDescriptor)
-           .set('/framework\\.js$');
-       await patternApplied;
-       ignoreListManager.removeChangeListener(resolve);
+       await setIgnoreListPattern(universe.settings, ignoreListManager, '/framework\\.js$');
 
-       await step(async () => {
-         await inspectedPage.evaluate(() => {
-           (globalThis as unknown as {scheduleTestFunction: () => void}).scheduleTestFunction();
-         });
-       });
+       await runScheduledTestFunction(inspectedPage, debuggerModel);
        try {
-         assert.deepEqual(await callStack(), [
+         assert.deepEqual(await getCallStack(debuggerModel, toUILocation, ignoreListManager), [
            'testFunction (frameworks-sourcemap.js:10)',
            '[setTimeout]',
            'scheduleTestFunction (frameworks-sourcemap.js:6)',
            '<... skipped remaining frames ...>',
          ]);
 
-         await step(() => debuggerModel.stepInto());
-         await step(() => debuggerModel.stepInto());
+         await stepAndAwaitPause(debuggerModel, () => debuggerModel.stepInto());
+         await stepAndAwaitPause(debuggerModel, () => debuggerModel.stepInto());
          // The second step into enters callback() through the ignore-listed foo().
-         assert.deepEqual(await callStack(), [
+         assert.deepEqual(await getCallStack(debuggerModel, toUILocation, ignoreListManager), [
            'callback (frameworks-sourcemap.js:15)',
            '* foo (framework.js:4)',
            'testFunction (frameworks-sourcemap.js:11)',
@@ -122,8 +149,8 @@ describe('IgnoreListManager API Test', () => {
          ]);
 
          // Stepping out of callback() also steps out of the ignore-listed foo().
-         await step(() => debuggerModel.stepOut());
-         assert.deepEqual(await callStack(), [
+         await stepAndAwaitPause(debuggerModel, () => debuggerModel.stepOut());
+         assert.deepEqual(await getCallStack(debuggerModel, toUILocation, ignoreListManager), [
            'testFunction (frameworks-sourcemap.js:11)',
            '[setTimeout]',
            'scheduleTestFunction (frameworks-sourcemap.js:6)',
@@ -141,11 +168,7 @@ describe('IgnoreListManager API Test', () => {
     assert.exists(primaryTarget);
     const ignoreListManager = universe.context.get(Workspace.IgnoreListManager.IgnoreListManager);
 
-    const {promise: patternApplied, resolve: resolvePattern} = Promise.withResolvers<void>();
-    ignoreListManager.addChangeListener(resolvePattern);
-    universe.settings.resolve(Workspace.IgnoreListManager.skipStackFramesPatternSettingDescriptor).set('foo\\.js$');
-    await patternApplied;
-    ignoreListManager.removeChangeListener(resolvePattern);
+    await setIgnoreListPattern(universe.settings, ignoreListManager, 'foo\\.js$');
 
     // ChildTargetManager.install() does not run in TargetUniverse, so instantiate it on primaryTarget
     // and ensure Target.setAutoAttach is processed before spawning the worker.
@@ -199,18 +222,13 @@ describe('IgnoreListManager API Test', () => {
                                        ignoreListManager,
                                        )));
       };
-      const step = async(action: () => Promise<void>): Promise<void> => {
-        const paused = worker.debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
-        await action();
-        await paused;
-      };
 
       assert.deepEqual(await callStack(), [' (worker-source.js:1)']);
 
-      await step(() => worker.debuggerModel.stepOver());
+      await stepAndAwaitPause(worker.debuggerModel, () => worker.debuggerModel.stepOver());
       assert.deepEqual(await callStack(), [' (worker-source.js:2)']);
 
-      await step(() => worker.debuggerModel.stepInto());
+      await stepAndAwaitPause(worker.debuggerModel, () => worker.debuggerModel.stepInto());
       assert.deepEqual(await callStack(), [' (worker-source.js:5)']);
       assert.isTrue(worker.debuggerModel.scripts().some(script => script.sourceURL === 'foo.js'));
     } finally {
@@ -219,6 +237,63 @@ describe('IgnoreListManager API Test', () => {
         workerDebuggerModel.resume();
       }
       childTargetManager[Symbol.dispose]();
+    }
+  });
+
+  it('skips ignore-listed eval scripts while stepping in the main target', async ({inspectedPage, universe}) => {
+    const debuggerModel = universe.targetManager.primaryPageTarget()?.model(SDK.DebuggerModel.DebuggerModel);
+    assert.exists(debuggerModel);
+    const ignoreListManager = universe.context.get(Workspace.IgnoreListManager.IgnoreListManager);
+    const toUILocation: ToUILocation = location => universe.debuggerWorkspaceBinding.rawLocationToUILocation(location);
+
+    await setIgnoreListPattern(universe.settings, ignoreListManager, '^framework\\.js$');
+
+    await inspectedPage.evaluate(() => {
+      const script = document.createElement('script');
+      script.textContent = [
+        'function scheduleTestFunction() {',
+        '  setTimeout(testFunction, 0);',
+        '}',
+        '',
+        'function testFunction() {',
+        '  debugger;',
+        '  eval(\'239;//# sourceURL=framework.js\');',
+        '}',
+        '//# sourceURL=user-source.js',
+      ].join('\n');
+      document.head.appendChild(script);
+    });
+
+    await runScheduledTestFunction(inspectedPage, debuggerModel);
+    try {
+      assert.deepEqual(await getCallStack(debuggerModel, toUILocation, ignoreListManager), [
+        'testFunction (user-source.js:6)',
+        '[setTimeout]',
+        'scheduleTestFunction (user-source.js:2)',
+        '<... skipped remaining frames ...>',
+      ]);
+
+      await stepAndAwaitPause(debuggerModel, () => debuggerModel.stepInto());
+      assert.deepEqual(await getCallStack(debuggerModel, toUILocation, ignoreListManager), [
+        'testFunction (user-source.js:7)',
+        '[setTimeout]',
+        'scheduleTestFunction (user-source.js:2)',
+        '<... skipped remaining frames ...>',
+      ]);
+      assert.isFalse(debuggerModel.scripts().some(script => script.sourceURL === 'framework.js'));
+
+      await stepAndAwaitPause(debuggerModel, () => debuggerModel.stepInto());
+      assert.deepEqual(await getCallStack(debuggerModel, toUILocation, ignoreListManager), [
+        'testFunction (user-source.js:8)',
+        '[setTimeout]',
+        'scheduleTestFunction (user-source.js:2)',
+        '<... skipped remaining frames ...>',
+      ]);
+      assert.isTrue(debuggerModel.scripts().some(script => script.sourceURL === 'framework.js'));
+    } finally {
+      if (debuggerModel.isPaused()) {
+        debuggerModel.resume();
+      }
     }
   });
 });

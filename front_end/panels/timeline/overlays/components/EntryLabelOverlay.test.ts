@@ -9,11 +9,13 @@ import sinon from 'sinon';
 import * as Common from '../../../../core/common/common.js';
 import * as AiAssistanceModels from '../../../../models/ai_assistance/ai_assistance.js';
 import {
+  assertScreenshot,
   dispatchClickEvent,
   dispatchFocusOutEvent,
   dispatchInputEvent,
   dispatchKeyDownEvent,
   dispatchPasteEvent,
+  raf,
   renderElementIntoDOM,
 } from '../../../../testing/DOMHelpers.js';
 import {updateHostConfig} from '../../../../testing/EnvironmentHelpers.js';
@@ -661,6 +663,102 @@ describe('EntryLabelOverlay', () => {
       assert.isTrue(range.collapsed);
       assert.strictEqual(range.startContainer, inputField);
       assert.strictEqual(range.startOffset, inputField.childNodes.length);
+    });
+
+    function renderViewForScreenshot(input: Partial<ViewInput>, options: {alignLeft?: boolean} = {}):
+        {target: HTMLElement, inputField: HTMLElement} {
+      const container = document.createElement('div');
+      container.style.position = 'relative';
+      container.style.width = '460px';
+      container.style.height = '120px';
+      container.style.display = 'flex';
+      container.style.alignItems = 'center';
+      if (options.alignLeft) {
+        container.style.justifyContent = 'flex-start';
+        container.style.paddingLeft = '60px';
+      } else {
+        container.style.justifyContent = 'center';
+      }
+
+      const target = document.createElement('div');
+      target.style.width = '60px';
+      container.appendChild(target);
+      renderElementIntoDOM(container);
+
+      const connectorColor = getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary');
+      DEFAULT_VIEW(createInput({
+                     connectorColor,
+                     entryHighlight: {
+                       width: 60,
+                       height: 17,
+                       cutOffTop: false,
+                       cutOffBottom: false,
+                       cutOffRight: false,
+                     },
+                     ...input,
+                   }),
+                   createOutput(), target);
+
+      const inputField = target.querySelector<HTMLElement>('.input-field');
+      assert.isOk(inputField);
+      // Hide the blinking text caret so screenshot tests remain deterministic.
+      inputField.style.caretColor = 'transparent';
+      inputField.focus();
+      return {target, inputField};
+    }
+
+    it('renders an editable label with the delete button positioned at the top-right corner', async () => {
+      const {target, inputField} = renderViewForScreenshot({inputText: 'Evaluate script', label: 'Evaluate script'});
+      await raf();
+
+      const deleteButton = target.querySelector<HTMLButtonElement>('.delete-button');
+      assert.isOk(deleteButton);
+      const inputRect = inputField.getBoundingClientRect();
+      const deleteRect = deleteButton.getBoundingClientRect();
+      assert.isBelow(deleteRect.top, inputRect.top);
+
+      await assertScreenshot('timeline/entry_label_overlay_editing.png');
+    });
+
+    it('renders an empty label with the collapsed AI button centered vertically', async () => {
+      const {target, inputField} =
+          renderViewForScreenshot({aiButtonState: Components.EntryLabelOverlay.AIButtonState.ENABLED});
+      await raf();
+
+      const aiWrapper = target.querySelector<HTMLElement>('.ai-label-button-wrapper');
+      assert.isOk(aiWrapper);
+      const inputRect = inputField.getBoundingClientRect();
+      const aiRect = aiWrapper.getBoundingClientRect();
+      const inputCenterY = inputRect.top + inputRect.height / 2;
+      const aiCenterY = aiRect.top + aiRect.height / 2;
+      assert.closeTo(aiCenterY, inputCenterY, 1);
+
+      await assertScreenshot('timeline/entry_label_overlay_ai_button.png');
+    });
+
+    it('renders the expanded AI label button centered vertically on focus', async () => {
+      const {target, inputField} = renderViewForScreenshot(
+          {aiButtonState: Components.EntryLabelOverlay.AIButtonState.ENABLED}, {alignLeft: true});
+      await raf();
+
+      const aiWrapper = target.querySelector<HTMLElement>('.ai-label-button-wrapper');
+      const aiButton = target.querySelector<HTMLButtonElement>('.ai-label-button');
+      assert.isOk(aiWrapper);
+      assert.isOk(aiButton);
+      // Disable the CSS transition so the expanded state settles immediately, and
+      // apply the test font token so native <button> text renders deterministically.
+      aiWrapper.style.transition = 'none';
+      aiButton.style.fontFamily = 'var(--default-font-family)';
+      aiButton.focus();
+      await raf();
+
+      const inputRect = inputField.getBoundingClientRect();
+      const aiRect = aiWrapper.getBoundingClientRect();
+      const inputCenterY = inputRect.top + inputRect.height / 2;
+      const aiCenterY = aiRect.top + aiRect.height / 2;
+      assert.closeTo(aiCenterY, inputCenterY, 1);
+
+      await assertScreenshot('timeline/entry_label_overlay_ai_button_expanded.png');
     });
   });
 });

@@ -454,6 +454,237 @@ describe('ConsoleModel API Test', () => {
        }
        assert.strictEqual(ctx.consoleModel.errors(), 4);
      });
+
+  it('reports exceptions thrown while paused on a call frame', async ({universe}) => {
+    const primaryTarget = universe.targetManager.primaryPageTarget();
+    assert.isNotNull(primaryTarget);
+    const consoleModel = primaryTarget.model(SDK.ConsoleModel.ConsoleModel);
+    assert.isNotNull(consoleModel);
+    const runtimeModel = primaryTarget.model(SDK.RuntimeModel.RuntimeModel);
+    assert.isNotNull(runtimeModel);
+    const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
+    assert.isNotNull(debuggerModel);
+
+    const executionContext = runtimeModel.defaultExecutionContext();
+    assert.isNotNull(executionContext);
+
+    const testScript = [
+      'var globalObj = {',
+      '  func: function() {',
+      '    throw new Error("globalObj.func");',
+      '  }',
+      '};',
+      'function testFunction() {',
+      '  var localObj = {',
+      '    func: function() {',
+      '      throw new Error("localObj.func");',
+      '    }',
+      '  };',
+      '  debugger;',
+      '}',
+      'function scheduleTestFunction() {',
+      '  setTimeout(testFunction, 0);',
+      '}',
+      '//# sourceURL=test.js',
+    ].join('\n');
+
+    const loadScript = await executionContext.evaluate(
+        {
+          expression: testScript,
+          objectGroup: 'setup',
+          includeCommandLineAPI: false,
+          silent: true,
+          returnByValue: false,
+          generatePreview: false,
+        },
+        false,
+        false,
+    );
+    assert.notProperty(loadScript, 'error');
+    if ('error' in loadScript) {
+      assert.fail(loadScript.error);
+    }
+    assert.isUndefined(loadScript.exceptionDetails);
+
+    const paused = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
+    const triggerPause = await executionContext.evaluate(
+        {
+          expression: 'scheduleTestFunction()',
+          objectGroup: 'setup',
+          includeCommandLineAPI: false,
+          silent: true,
+          returnByValue: false,
+          generatePreview: false,
+        },
+        false,
+        false,
+    );
+    assert.notProperty(triggerPause, 'error');
+    if ('error' in triggerPause) {
+      assert.fail(triggerPause.error);
+    }
+    assert.isUndefined(triggerPause.exceptionDetails);
+    await paused;
+
+    try {
+      const selectedFrame = debuggerModel.selectedCallFrame();
+      assert.isNotNull(selectedFrame);
+      assert.strictEqual(selectedFrame.functionName, 'testFunction');
+
+      const injectedSource = [
+        'function injectedFunction() {',
+        '  var injectedObj = {',
+        '    func: function() {',
+        '      throw new Error("injectedObj.func");',
+        '    }',
+        '  };',
+        '  return injectedObj.func();',
+        '}',
+        '//# sourceURL=injected.js',
+      ].join('\n');
+      const injectResult = await executionContext.evaluate(
+          {
+            expression: injectedSource,
+            objectGroup: 'setup',
+            includeCommandLineAPI: false,
+            silent: true,
+            returnByValue: false,
+            generatePreview: false,
+          },
+          false,
+          false,
+      );
+      assert.notProperty(injectResult, 'error');
+      if ('error' in injectResult) {
+        assert.fail(injectResult.error);
+      }
+      assert.isUndefined(injectResult.exceptionDetails);
+
+      const ctx: TestContext = {
+        target: primaryTarget,
+        consoleModel,
+        runtimeModel,
+        executionContext,
+        debuggerWorkspaceBinding: universe.debuggerWorkspaceBinding,
+      };
+
+      const cases = [
+        {
+          expression: 'injectedFunction()',
+          messageText: 'Uncaught Error: injectedObj.func',
+          errorMessage: 'Error: injectedObj.func',
+          paramDescription: [
+            'Error: injectedObj.func',
+            '    at Object.func (injected.js:4:13)',
+            '    at injectedFunction (injected.js:7:22)',
+            '    at eval (eval at testFunction (:12:3), <anonymous>:1:1)',
+            '    at testFunction (test.js:12:3)',
+          ].join('\n'),
+          topFrameName: 'func',
+          topFrameFile: 'injected.js',
+          topFrameLine: 3,
+          topFrameColumn: 12,
+          expectedSyncFrames: [
+            {name: 'func', file: 'injected.js', line: 3, column: 12},
+            {name: 'injectedFunction', file: 'injected.js', line: 6, column: 21},
+            {name: 'eval', file: 'VM', line: 0, column: 0},
+            {name: 'testFunction', file: 'test.js', line: 11, column: 2},
+          ],
+        },
+        {
+          expression: 'localObj.func()',
+          messageText: 'Uncaught Error: localObj.func',
+          errorMessage: 'Error: localObj.func',
+          paramDescription: [
+            'Error: localObj.func',
+            '    at Object.func (test.js:9:13)',
+            '    at eval (eval at testFunction (:12:3), <anonymous>:1:10)',
+            '    at testFunction (test.js:12:3)',
+          ].join('\n'),
+          topFrameName: 'func',
+          topFrameFile: 'test.js',
+          topFrameLine: 8,
+          topFrameColumn: 12,
+          expectedSyncFrames: [
+            {name: 'func', file: 'test.js', line: 8, column: 12},
+            {name: 'eval', file: 'VM', line: 0, column: 9},
+            {name: 'testFunction', file: 'test.js', line: 11, column: 2},
+          ],
+        },
+        {
+          expression: 'globalObj.func()',
+          messageText: 'Uncaught Error: globalObj.func',
+          errorMessage: 'Error: globalObj.func',
+          paramDescription: [
+            'Error: globalObj.func',
+            '    at Object.func (test.js:3:11)',
+            '    at eval (eval at testFunction (:12:3), <anonymous>:1:11)',
+            '    at testFunction (test.js:12:3)',
+          ].join('\n'),
+          topFrameName: 'func',
+          topFrameFile: 'test.js',
+          topFrameLine: 2,
+          topFrameColumn: 10,
+          expectedSyncFrames: [
+            {name: 'func', file: 'test.js', line: 2, column: 10},
+            {name: 'eval', file: 'VM', line: 0, column: 10},
+            {name: 'testFunction', file: 'test.js', line: 11, column: 2},
+          ],
+        },
+      ];
+
+      for (const testCase of cases) {
+        const msg = await evaluateSyncExceptionCommand(ctx, testCase.expression);
+        assert.strictEqual(msg.source, Protocol.Log.LogEntrySource.Javascript);
+        assert.strictEqual(msg.level, Protocol.Log.LogEntryLevel.Error);
+        assert.strictEqual(msg.messageText, testCase.messageText);
+        assert.isOk(msg.parameters);
+        assert.lengthOf(msg.parameters, 2);
+        assert.strictEqual(toRemoteObject(runtimeModel, msg.parameters[0]).value, 'Uncaught');
+
+        const exceptionParam = toRemoteObject(runtimeModel, msg.parameters[1]);
+        assert.strictEqual(exceptionParam.type, 'object');
+        assert.strictEqual(exceptionParam.subtype, 'error');
+        assert.strictEqual(exceptionParam.className, 'Error');
+        assert.strictEqual(exceptionParam.description, testCase.paramDescription);
+
+        assert.isOk(msg.stackTrace);
+        const stackTrace =
+            await universe.debuggerWorkspaceBinding.createStackTraceFromProtocolRuntime(msg.stackTrace, primaryTarget);
+        assert.deepEqual(
+            stackTrace.syncFragment.frames.map(frame => ({
+                                                 name: frame.name,
+                                                 file: frame.uiSourceCode?.name().replace(/^VM\d+$/, 'VM'),
+                                                 line: frame.line,
+                                                 column: frame.column,
+                                               })),
+            testCase.expectedSyncFrames,
+        );
+
+        assert.isNotEmpty(stackTrace.asyncFragments);
+        assert.strictEqual(stackTrace.asyncFragments[0].description, 'setTimeout');
+        assert.strictEqual(stackTrace.asyncFragments[0].frames[0].name, 'scheduleTestFunction');
+        assert.strictEqual(stackTrace.asyncFragments[0].frames[0].uiSourceCode?.name(), 'test.js');
+        assert.strictEqual(stackTrace.asyncFragments[0].frames[0].line, 14);
+
+        const symbolized =
+            await universe.debuggerWorkspaceBinding.createSymbolizedError(exceptionParam, msg.exceptionDetails);
+        const symbolizedError = expectSymbolizedErrorObject(symbolized);
+        assert.strictEqual(symbolizedError.message, testCase.errorMessage);
+        assert.strictEqual(symbolizedError.stackTrace.syncFragment.frames[0].name, `Object.${testCase.topFrameName}`);
+        assert.strictEqual(symbolizedError.stackTrace.syncFragment.frames[0].uiSourceCode?.name(),
+                           testCase.topFrameFile);
+        assert.strictEqual(symbolizedError.stackTrace.syncFragment.frames[0].line, testCase.topFrameLine);
+        assert.strictEqual(symbolizedError.stackTrace.syncFragment.frames[0].column, testCase.topFrameColumn);
+      }
+    } finally {
+      if (debuggerModel.isPaused()) {
+        const resumed = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerResumed);
+        debuggerModel.resume();
+        await resumed;
+      }
+    }
+  });
 });
 
 const XHR_LOGGING_SCRIPT = [

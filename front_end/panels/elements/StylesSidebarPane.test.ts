@@ -2188,6 +2188,163 @@ describe('StylesSidebarPane', () => {
         assert.isTrue(inheritedSection.element.classList.contains('collapsed'),
                       'Inherited section with all overloaded properties should be collapsed');
       });
+
+      async function setupOverloadedSections() {
+        enableCollapse();
+        const stylesSidebarPane =
+            new Elements.StylesSidebarPane.StylesSidebarPane(new ComputedStyle.ComputedStyleModel.ComputedStyleModel());
+        const node = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+        node.id = 1 as Protocol.DOM.NodeId;
+        sinon.stub(stylesSidebarPane, 'node').returns(node);
+        const styleSheetId = '0' as Protocol.DOM.StyleSheetId;
+        const firstRange = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 15};
+        const secondRange = {startLine: 1, startColumn: 0, endLine: 1, endColumn: 15};
+        const matchedStyles = await getMatchedStyles({
+          connection,
+          cssModel: stylesSidebarPane.cssModel() as SDK.CSSModel.CSSModel,
+          node,
+          matchedPayload: [
+            ruleMatch('div', [{name: 'color', value: 'blue', range: firstRange}], {styleSheetId, range: firstRange}),
+            ruleMatch('#id', [{name: 'color', value: 'red', range: secondRange}], {styleSheetId, range: secondRange}),
+          ],
+        });
+        const sectionBlocks = await stylesSidebarPane.rebuildSectionsForMatchedStyleRulesForTest(
+            matchedStyles, new Map(), new Map(), null);
+        stylesSidebarPane.sectionBlocks = sectionBlocks;
+        const [activeSection, overloadedSection] = sectionBlocks[0].sections;
+        return {stylesSidebarPane, matchedStyles, activeSection, overloadedSection, styleSheetId, secondRange};
+      }
+
+      it('expands a collapsed section when an overriding property is disabled', async () => {
+        const {stylesSidebarPane, matchedStyles, activeSection, overloadedSection, styleSheetId, secondRange} =
+            await setupOverloadedSections();
+        assert.isTrue(overloadedSection.isCollapsed());
+
+        activeSection.style().rebase(
+            new SDK.CSSModel.Edit(styleSheetId, TextUtils.TextRange.TextRange.fromObject(secondRange), '', {
+              cssProperties: [{name: 'color', value: 'red', disabled: true, range: secondRange}],
+              shorthandEntries: [],
+              styleSheetId,
+              range: secondRange,
+            }));
+        matchedStyles.resetActiveProperties();
+        stylesSidebarPane.refreshUpdate(activeSection);
+
+        assert.isFalse(activeSection.isCollapsed());
+        assert.isFalse(overloadedSection.isCollapsed());
+        assert.isFalse(overloadedSection.element.classList.contains('collapsible'));
+      });
+
+      it('re-collapses an expanded section when an overriding property is re-enabled', async () => {
+        const {stylesSidebarPane, matchedStyles, activeSection, overloadedSection, styleSheetId, secondRange} =
+            await setupOverloadedSections();
+
+        activeSection.style().rebase(
+            new SDK.CSSModel.Edit(styleSheetId, TextUtils.TextRange.TextRange.fromObject(secondRange), '', {
+              cssProperties: [{name: 'color', value: 'red', disabled: true, range: secondRange}],
+              shorthandEntries: [],
+              styleSheetId,
+              range: secondRange,
+            }));
+        matchedStyles.resetActiveProperties();
+        stylesSidebarPane.refreshUpdate(activeSection);
+        assert.isFalse(overloadedSection.isCollapsed());
+
+        activeSection.style().rebase(
+            new SDK.CSSModel.Edit(styleSheetId, TextUtils.TextRange.TextRange.fromObject(secondRange), '', {
+              cssProperties: [{name: 'color', value: 'red', disabled: false, range: secondRange}],
+              shorthandEntries: [],
+              styleSheetId,
+              range: secondRange,
+            }));
+        matchedStyles.resetActiveProperties();
+        stylesSidebarPane.refreshUpdate(activeSection);
+
+        assert.isTrue(overloadedSection.isCollapsed());
+        assert.isTrue(overloadedSection.element.classList.contains('collapsible'));
+      });
+
+      it('expands a collapsed section when an overriding property is removed', async () => {
+        const {stylesSidebarPane, matchedStyles, activeSection, overloadedSection, styleSheetId, secondRange} =
+            await setupOverloadedSections();
+        assert.isTrue(overloadedSection.isCollapsed());
+
+        activeSection.style().rebase(
+            new SDK.CSSModel.Edit(styleSheetId, TextUtils.TextRange.TextRange.fromObject(secondRange), '',
+                                  {cssProperties: [], shorthandEntries: [], styleSheetId, range: secondRange}));
+        matchedStyles.resetActiveProperties();
+        stylesSidebarPane.refreshUpdate(activeSection);
+
+        assert.isFalse(overloadedSection.isCollapsed());
+        assert.isTrue(activeSection.isCollapsed());
+      });
+
+      it('preserves manual expansion while a section remains overloaded', async () => {
+        const {stylesSidebarPane, activeSection, overloadedSection} = await setupOverloadedSections();
+        const collapseIcon =
+            overloadedSection.element.querySelector<HTMLElement>('devtools-icon.section-collapse-icon');
+        assert.isNotNull(collapseIcon);
+
+        collapseIcon.click();
+        assert.isFalse(overloadedSection.isCollapsed());
+        assert.isTrue(overloadedSection.element.classList.contains('collapsible'));
+
+        stylesSidebarPane.refreshUpdate(activeSection);
+
+        assert.isFalse(overloadedSection.isCollapsed());
+        assert.isTrue(overloadedSection.element.classList.contains('collapsible'));
+      });
+
+      it('clears collapsible state when a manually expanded section becomes active', async () => {
+        const {stylesSidebarPane, matchedStyles, activeSection, overloadedSection, styleSheetId, secondRange} =
+            await setupOverloadedSections();
+        const collapseIcon =
+            overloadedSection.element.querySelector<HTMLElement>('devtools-icon.section-collapse-icon');
+        assert.isNotNull(collapseIcon);
+
+        collapseIcon.click();
+        assert.isFalse(overloadedSection.isCollapsed());
+        assert.isTrue(overloadedSection.element.classList.contains('collapsible'));
+
+        activeSection.style().rebase(
+            new SDK.CSSModel.Edit(styleSheetId, TextUtils.TextRange.TextRange.fromObject(secondRange), '', {
+              cssProperties: [{name: 'color', value: 'red', disabled: true, range: secondRange}],
+              shorthandEntries: [],
+              styleSheetId,
+              range: secondRange,
+            }));
+        matchedStyles.resetActiveProperties();
+        stylesSidebarPane.refreshUpdate(activeSection);
+
+        assert.isFalse(overloadedSection.isCollapsed());
+        assert.isFalse(overloadedSection.element.classList.contains('collapsible'));
+      });
+
+      it('expands a manually re-collapsed section when an overriding property is disabled', async () => {
+        const {stylesSidebarPane, matchedStyles, activeSection, overloadedSection, styleSheetId, secondRange} =
+            await setupOverloadedSections();
+        const collapseIcon =
+            overloadedSection.element.querySelector<HTMLElement>('devtools-icon.section-collapse-icon');
+        assert.isNotNull(collapseIcon);
+
+        collapseIcon.click();
+        assert.isFalse(overloadedSection.isCollapsed());
+        collapseIcon.click();
+        assert.isTrue(overloadedSection.isCollapsed());
+
+        activeSection.style().rebase(
+            new SDK.CSSModel.Edit(styleSheetId, TextUtils.TextRange.TextRange.fromObject(secondRange), '', {
+              cssProperties: [{name: 'color', value: 'red', disabled: true, range: secondRange}],
+              shorthandEntries: [],
+              styleSheetId,
+              range: secondRange,
+            }));
+        matchedStyles.resetActiveProperties();
+        stylesSidebarPane.refreshUpdate(activeSection);
+
+        assert.isFalse(overloadedSection.isCollapsed());
+        assert.isFalse(overloadedSection.element.classList.contains('collapsible'));
+      });
     });
 
     describe('overloaded properties', () => {

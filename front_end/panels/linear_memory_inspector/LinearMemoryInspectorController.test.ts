@@ -9,6 +9,7 @@ import sinon from 'sinon';
 import * as SDK from '../../core/sdk/sdk.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import * as UI from '../../ui/legacy/legacy.js';
 
 import * as LinearMemoryInspectorComponents from './components/components.js';
 import * as LinearMemoryInspector from './linear_memory_inspector.js';
@@ -34,7 +35,7 @@ function createWrapper(array: Uint8Array<ArrayBuffer>) {
 
 describe('LinearMemoryInspectorController', () => {
   setupLocaleHooks();
-  setupGlobalTestUniverseHooks();
+  const env = setupGlobalTestUniverseHooks();
   it('throws an error on an invalid (out-of-bounds) memory range request', async () => {
     const array = new Uint8Array([2, 4, 6, 2, 4]);
     const wrapper = createWrapper(array);
@@ -192,6 +193,41 @@ describe('LinearMemoryInspectorController', () => {
 
     instance.removeHighlight(bufferId, differentHighlightInfo);
     assert.deepEqual(instance.getHighlightInfo(bufferId), highlightInfo);
+  });
+
+  it('converts numeric backing store IDs to strings when revealing a buffer', async () => {
+    const controller = LinearMemoryInspectorController.LinearMemoryInspectorController.instance();
+    const pane = LinearMemoryInspector.LinearMemoryInspectorPane.LinearMemoryInspectorPane.instance();
+    const createStub = sinon.stub(pane, 'create');
+    sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+
+    const bufferObject = new MockRemoteObject(new Uint8Array(16).buffer);
+    sinon.stub(bufferObject, 'getOwnProperties').resolves({
+      properties: null,
+      internalProperties: [
+        new SDK.RemoteObject.RemoteObjectProperty('[[ArrayBufferData]]',
+                                                  SDK.RemoteObject.RemoteObject.fromLocalObject(42)),
+      ],
+    });
+    const target = env.universe.createTarget();
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    assert.exists(runtimeModel);
+    sinon.stub(runtimeModel.agent, 'invoke_callFunctionOn').resolves({
+      result: {type: 'object'},
+      getError: () => undefined,
+    } as Awaited<ReturnType<typeof runtimeModel.agent.invoke_callFunctionOn>>);
+    sinon.stub(runtimeModel, 'createRemoteObject').returns(bufferObject);
+    const inspectableObject = sinon.createStubInstance(SDK.RemoteObject.RemoteObject);
+    inspectableObject.isLinearMemoryInspectable.returns(true);
+    inspectableObject.runtimeModel.returns(runtimeModel);
+
+    try {
+      await controller.reveal(new SDK.RemoteObject.LinearMemoryInspectable(inspectableObject));
+      sinon.assert.calledOnce(createStub);
+      assert.strictEqual(createStub.firstCall.args[0], '42');
+    } finally {
+      pane.dispatchEventToListeners(LinearMemoryInspector.LinearMemoryInspectorPane.Events.VIEW_CLOSED, '42');
+    }
   });
 });
 

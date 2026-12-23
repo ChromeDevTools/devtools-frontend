@@ -289,10 +289,10 @@ export class LinearMemoryInspectorController extends SDK.TargetManager.SDKModelO
     const buffer = await getBufferFromObject(memoryObject);
     const {internalProperties} = await buffer.object().getOwnProperties(false);
     const idProperty = internalProperties?.find(({name}) => name === '[[ArrayBufferData]]');
-    const id = idProperty?.value?.value;
-    if (!id) {
+    if (!idProperty?.value?.value) {
       throw new Error('Unable to find backing store id for array buffer');
     }
+    const id = String(idProperty.value.value);
     const memoryProperty = internalProperties?.find(({name}) => name === '[[WebAssemblyMemory]]');
     const memory = memoryProperty?.value;
     const highlightInfo = LinearMemoryInspectorController.extractHighlightInfo(object, expression);

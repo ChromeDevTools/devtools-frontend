@@ -107,6 +107,29 @@ describe('LinearMemoryInspectorPane', () => {
     assert.strictEqual(closedTabId, tabId);
   });
 
+  it('preserves tab order after reordering tabs and updating the pane', async () => {
+    const instance = new LinearMemoryInspector.LinearMemoryInspectorPane.LinearMemoryInspectorPane();
+    renderElementIntoDOM(instance);
+
+    const arrayWrapper = new Uint8Wrapper(createArray());
+    instance.create('tab-1', 'Tab 1', arrayWrapper, 0);
+    instance.create('tab-2', 'Tab 2', arrayWrapper, 10);
+    await doubleRaf();
+
+    const tabbedPane =
+        instance.contentElement.querySelector<UI.TabbedPane.TabbedPaneElement>('devtools-tabbed-pane')?.getWidget();
+    assert.exists(tabbedPane);
+    assert.deepEqual(tabbedPane.tabIds(), ['tab-1', 'tab-2']);
+
+    tabbedPane.moveTabBackward('tab-2', 1);
+    assert.deepEqual(tabbedPane.tabIds(), ['tab-2', 'tab-1']);
+
+    tabbedPane.selectTab('tab-1', true);
+    await doubleRaf();
+
+    assert.deepEqual(tabbedPane.tabIds(), ['tab-2', 'tab-1']);
+  });
+
   it('populates view input when creating a tab', async () => {
     const view = createViewFunctionStub(
         LinearMemoryInspector.LinearMemoryInspectorPane.LinearMemoryInspectorPane,

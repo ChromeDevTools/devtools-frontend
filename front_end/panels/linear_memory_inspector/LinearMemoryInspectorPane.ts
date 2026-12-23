@@ -53,6 +53,7 @@ export interface ViewInput {
   selectedTabId?: string;
   onTabClosed: (tabId: string) => void;
   onTabSelected: (tabId: string) => void;
+  onTabOrderChanged: (tabIds: string[]) => void;
   onAddressChanged: (tabId: string, address: number) => void;
 }
 
@@ -86,6 +87,7 @@ export const DEFAULT_VIEW: View = (input, _output, target) => {
       .headerJslog=${`${VisualLogging.toolbar().track({keydown: 'ArrowUp|ArrowLeft|ArrowDown|ArrowRight|Enter|Space'})}`}
       @close=${(event: CustomEvent<{tabId: string}>) => input.onTabClosed(event.detail.tabId)}
       @select=${(event: CustomEvent<{tabId: string}>) => input.onTabSelected(event.detail.tabId)}
+      @taborderchanged=${(event: CustomEvent<{tabIds: string[]}>) => input.onTabOrderChanged(event.detail.tabIds)}
     >
       ${repeat(input.tabs, tab => tab.tabId, tab => html`
         <devtools-widget
@@ -121,7 +123,7 @@ const LinearMemoryInspectorPaneBase: Common.ObjectWrapper.EventMixin<EventTypes,
 
 export class LinearMemoryInspectorPane extends LinearMemoryInspectorPaneBase {
   readonly #view: View;
-  readonly #tabs = new Map<string, TabData>();
+  #tabs = new Map<string, TabData>();
   #selectedTabId?: string;
 
   constructor(element?: HTMLElement, view: View = DEFAULT_VIEW) {
@@ -147,6 +149,7 @@ export class LinearMemoryInspectorPane extends LinearMemoryInspectorPaneBase {
       selectedTabId: this.#selectedTabId,
       onTabClosed: this.#onTabClosed,
       onTabSelected: this.#onTabSelected,
+      onTabOrderChanged: this.#onTabOrderChanged,
       onAddressChanged: this.#onAddressChanged,
     };
     this.#view(viewInput, undefined, this.contentElement);
@@ -217,6 +220,27 @@ export class LinearMemoryInspectorPane extends LinearMemoryInspectorPaneBase {
     }
     this.#selectedTabId = tabId;
     this.requestUpdate();
+  };
+
+  #onTabOrderChanged = (tabIds: string[]): void => {
+    const currentTabIds = Array.from(this.#tabs.keys());
+    if (tabIds.length === currentTabIds.length && tabIds.every((tabId, index) => tabId === currentTabIds[index])) {
+      return;
+    }
+    const reorderedTabs = new Map<string, TabData>();
+    for (const tabId of tabIds) {
+      const tab = this.#tabs.get(tabId);
+      if (tab) {
+        reorderedTabs.set(tabId, tab);
+      }
+    }
+    for (const [tabId, tab] of this.#tabs) {
+      if (!reorderedTabs.has(tabId)) {
+        reorderedTabs.set(tabId, tab);
+      }
+    }
+    this.#tabs = reorderedTabs;
+    this.performUpdate();
   };
 
   #onAddressChanged = (tabId: string, address: number): void => {

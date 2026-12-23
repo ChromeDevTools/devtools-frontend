@@ -361,13 +361,15 @@ describe('ConsoleViewMessage', () => {
       await raf();
 
       const tree = messageElement.querySelector('devtools-tree');
-      assert.exists(tree?.shadowRoot);
-      const widgetElement = tree.shadowRoot.querySelector('devtools-widget');
+      assert.exists(tree);
+      const rootTreeElement = tree.getInternalTreeOutlineForTest().firstChild();
+      assert.exists(rootTreeElement);
+      const widgetElement = rootTreeElement.listItemElement.querySelector('devtools-widget');
       assert.exists(widgetElement);
-      const treeWidget = UI.Widget.Widget.get(widgetElement) as Elements.DOMTreeElementWidget.DOMTreeElementWidget;
+      const treeWidget = UI.Widget.Widget.get(widgetElement);
       assert.instanceOf(treeWidget, Elements.DOMTreeElementWidget.DOMTreeElementWidget);
       assert.strictEqual(treeWidget.node, node);
-      const attrEl = tree.shadowRoot.querySelector('.webkit-html-attribute');
+      const attrEl = treeWidget.contentElement.querySelector('.webkit-html-attribute');
       assert.exists(attrEl);
       assert.strictEqual(attrEl.textContent?.replace(/\u200B/g, ''), 'href="http://chromium.org"');
     });

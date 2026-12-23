@@ -1597,9 +1597,11 @@ describe('TabbedPane tabsToShowIndexes', () => {
 
     it('reorders across hidden gaps in insertBefore without snapping back or misaligning the slider', async () => {
       const tabbedPane = createPrioritizedPane(160);
-      tabbedPane.makeTabSlider();
       tabbedPane.selectTab('console', true);
       await tabbedPane.updateComplete;
+
+      const slider = tabbedPane.contentElement.querySelector<HTMLElement>('.tabbed-pane-tab-slider')!;
+      slider.style.transition = 'none';
 
       // 160px fits 3 tabs: elements, console, network (with sources hidden between console and network).
       assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'console', 'network']);
@@ -1607,11 +1609,10 @@ describe('TabbedPane tabsToShowIndexes', () => {
       const consoleTab = tabbedPane.tabsById.get('console');
       assert.exists(consoleTab);
       tabbedPane.insertBefore(consoleTab, 3);
-      tabbedPane.updateTabSlider();
 
       assert.deepEqual(shownTabIds(tabbedPane), ['elements', 'network', 'console']);
       assert.deepEqual(tabbedPane.tabIds().slice(0, 3), ['elements', 'network', 'console']);
-      assert.isTrue(tabbedPane.tabSlider.style.transform.startsWith('translateX(100px)'));
+      assert.approximately(slider.getBoundingClientRect().left, consoleTab.tabElement.getBoundingClientRect().left, 1);
 
       tabbedPane.requestUpdate();
       await tabbedPane.updateComplete;
@@ -1763,6 +1764,98 @@ describe('TabbedPane tabsToShowIndexes', () => {
       assert.strictEqual(headerContents.getBoundingClientRect().width, 0);
       assert.isAbove(headerContents.getBoundingClientRect().height, 0);
       assert.strictEqual(getComputedStyle(header).getPropertyValue('--tabbed-pane-compact-toolbar').trim(), '1');
+    });
+  });
+
+  describe('tab slider', () => {
+    it('anchors to the selected tab', async () => {
+      const tabbedPane = new UI.TabbedPane.TabbedPane();
+      tabbedPane.appendTab('tab1', 'First', new UI.Widget.Widget());
+      tabbedPane.appendTab('tab2', 'Second tab', new UI.Widget.Widget());
+      renderElementIntoDOM(tabbedPane, {width: 400});
+      await tabbedPane.updateComplete;
+
+      const slider = tabbedPane.contentElement.querySelector<HTMLElement>('.tabbed-pane-tab-slider')!;
+      slider.style.transition = 'none';
+
+      const tab1El = tabbedPane.tabsElement.querySelector<HTMLElement>('#tab-tab1')!;
+      const tab2El = tabbedPane.tabsElement.querySelector<HTMLElement>('#tab-tab2')!;
+      assert.approximately(slider.getBoundingClientRect().left, tab1El.getBoundingClientRect().left, 1);
+      assert.approximately(slider.getBoundingClientRect().width, tab1El.getBoundingClientRect().width, 1);
+
+      tabbedPane.selectTab('tab2');
+      assert.approximately(slider.getBoundingClientRect().left, tab2El.getBoundingClientRect().left, 1);
+      assert.approximately(slider.getBoundingClientRect().width, tab2El.getBoundingClientRect().width, 1);
+    });
+
+    it('hides in vertical layout', async () => {
+      const tabbedPane = new UI.TabbedPane.TabbedPane();
+      tabbedPane.appendTab('tab1', 'First', new UI.Widget.Widget());
+      tabbedPane.makeVerticalTabLayout();
+      renderElementIntoDOM(tabbedPane, {width: 400});
+      await tabbedPane.updateComplete;
+
+      const slider = tabbedPane.contentElement.querySelector<HTMLElement>('.tabbed-pane-tab-slider')!;
+      assert.strictEqual(getComputedStyle(slider).display, 'none');
+    });
+
+    it('hides while a tab is being dragged', async () => {
+      const tabbedPane = new UI.TabbedPane.TabbedPane();
+      tabbedPane.setAllowTabReorder(true);
+      tabbedPane.appendTab('tab1', 'First', new UI.Widget.Widget());
+      tabbedPane.appendTab('tab2', 'Second', new UI.Widget.Widget());
+      renderElementIntoDOM(tabbedPane, {width: 400});
+      await tabbedPane.updateComplete;
+
+      const slider = tabbedPane.contentElement.querySelector<HTMLElement>('.tabbed-pane-tab-slider')!;
+      const tab1El = tabbedPane.tabsElement.querySelector<HTMLElement>('#tab-tab1')!;
+      assert.notStrictEqual(getComputedStyle(slider).display, 'none');
+
+      const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+      tab1El.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, composed: true, button: 0}));
+      clock.tick(200);
+      assert.strictEqual(getComputedStyle(slider).display, 'none');
+
+      document.dispatchEvent(new PointerEvent('pointerup', {bubbles: true, composed: true}));
+      assert.notStrictEqual(getComputedStyle(slider).display, 'none');
+    });
+
+    it('anchors to the overflow dropdown button only when a tab is selected', async () => {
+      const tabbedPane = new UI.TabbedPane.TabbedPane();
+      tabbedPane.setAutoSelectFirstItemOnShow(false);
+      tabbedPane.appendTab('tab1', 'Very Long Tab Title One', new UI.Widget.Widget());
+      tabbedPane.appendTab('tab2', 'Very Long Tab Title Two', new UI.Widget.Widget());
+      renderElementIntoDOM(tabbedPane, {width: 40});
+      await tabbedPane.updateComplete;
+
+      const slider = tabbedPane.contentElement.querySelector<HTMLElement>('.tabbed-pane-tab-slider')!;
+      slider.style.transition = 'none';
+      const dropDown =
+          tabbedPane.contentElement.querySelector<HTMLElement>('.tabbed-pane-header-tabs-drop-down-container')!;
+      assert.exists(dropDown);
+
+      // No tab is selected yet, so the slider should stay collapsed even though the dropdown is shown.
+      assert.strictEqual(slider.getBoundingClientRect().width, 0);
+
+      // Selecting an overflowed tab anchors the slider to the dropdown button.
+      tabbedPane.selectTab('tab1');
+      await tabbedPane.updateComplete;
+      assert.approximately(slider.getBoundingClientRect().left, dropDown.getBoundingClientRect().left, 1);
+      assert.approximately(slider.getBoundingClientRect().width, dropDown.getBoundingClientRect().width, 1);
+    });
+
+    it('hides when the last selected tab is closed', async () => {
+      const tabbedPane = new UI.TabbedPane.TabbedPane();
+      tabbedPane.appendTab('tab1', 'First', new UI.Widget.Widget());
+      renderElementIntoDOM(tabbedPane, {width: 400});
+      await tabbedPane.updateComplete;
+
+      const slider = tabbedPane.contentElement.querySelector<HTMLElement>('.tabbed-pane-tab-slider')!;
+      assert.notStrictEqual(getComputedStyle(slider).display, 'none');
+
+      tabbedPane.closeTab('tab1');
+      await tabbedPane.updateComplete;
+      assert.strictEqual(getComputedStyle(slider).display, 'none');
     });
   });
 });

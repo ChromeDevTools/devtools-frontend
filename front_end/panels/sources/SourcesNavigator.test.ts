@@ -23,6 +23,7 @@ import {assertNoAxeViolations, getAxeViolations} from '../../testing/AxeHelpers.
 import {assertScreenshot, raf, renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
 import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
 import {
@@ -1944,6 +1945,182 @@ describe('OverridesNavigatorView accessibility', () => {
       overridesNavigatorView.detach(true);
       networkProject.removeProject();
       env.universe.workspace.removeProject(overridesProject);
+    }
+  });
+});
+
+describe('NetworkNavigatorView accessibility', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupActionRegistry();
+
+  beforeEach(() => {
+    setTestUniverseForWidgets(env.universe);
+    assert.exists(env.universe.networkProjectManager);
+    assert.exists(env.universe.cssWorkspaceBinding);
+    assert.exists(env.universe.debuggerWorkspaceBinding);
+    assert.exists(env.universe.persistence);
+  });
+
+  async function expandTree(navigatorView: Sources.NavigatorView.NavigatorView,
+                            tree: UI.TreeOutline.TreeViewElement): Promise<void> {
+    function findUnexpanded(element: UI.TreeOutline.TreeElement): UI.TreeOutline.TreeElement|null {
+      if (element.isExpandable() && !element.expanded) {
+        return element;
+      }
+      for (const child of element.children()) {
+        const found = findUnexpanded(child);
+        if (found) {
+          return found;
+        }
+      }
+      return null;
+    }
+    while (true) {
+      const next = findUnexpanded(getTreeOutline(navigatorView).rootElement());
+      if (!next) {
+        break;
+      }
+      next.expand();
+      await navigatorView.updateComplete;
+      tree.flushPendingUpdatesForTesting();
+      await raf();
+    }
+  }
+
+  it('has no accessibility violations when displaying network frames, scripts, and stylesheets', async () => {
+    const domain = '127.0.0.1:8000';
+    const securityOrigin = `http://${domain}`;
+    const folder = 'devtools/resources';
+    const inspectedPageUrl = urlString`${securityOrigin}/${folder}/inspected-page.html`;
+    const scriptUrl = urlString`${securityOrigin}/${folder}/script.js`;
+    const styleUrl = urlString`${securityOrigin}/${folder}/styles.css`;
+
+    const connection = new MockCDPConnection();
+    connection.setSuccessHandler('Page.getResourceTree',
+                                 () => ({
+                                   frameTree: {
+                                     frame: getEffectivePayload(MAIN_FRAME_ID, FRAME, {
+                                       loaderId: 'main-loader' as Protocol.Network.LoaderId,
+                                       url: inspectedPageUrl,
+                                       secureContextType: Protocol.Page.SecureContextType.SecureLocalhost,
+                                     }),
+                                     resources: [],
+                                   },
+                                 }));
+    connection.setSuccessHandler('Debugger.enable',
+                                 () => ({debuggerId: 'DEBUGGER_ID' as Protocol.Runtime.UniqueDebuggerId}));
+    connection.setSuccessHandler('Storage.getStorageKey', () => ({storageKey: 'test-key'}));
+    connection.setSuccessHandler('CSS.enable', () => ({}));
+
+    const target = env.universe.createTarget({connection});
+    await getInitializedResourceTreeModel(target);
+    connection.dispatchEvent('Runtime.executionContextCreated', {
+      context: {
+        id: 1 as Protocol.Runtime.ExecutionContextId,
+        origin: securityOrigin,
+        name: '',
+        uniqueId: 'ctx-main',
+        auxData: {isDefault: true, type: 'default', frameId: MAIN_FRAME_ID},
+      },
+    },
+                             target.sessionId);
+    connection.dispatchEvent('Debugger.scriptParsed', {
+      scriptId: '1' as Protocol.Runtime.ScriptId,
+      url: scriptUrl,
+      startLine: 0,
+      startColumn: 0,
+      endLine: 0,
+      endColumn: 0,
+      executionContextId: 1 as Protocol.Runtime.ExecutionContextId,
+      hash: '',
+      buildId: '',
+    },
+                             target.sessionId);
+    connection.dispatchEvent('CSS.styleSheetAdded', {
+      header: {
+        styleSheetId: 'style1' as Protocol.DOM.StyleSheetId,
+        frameId: MAIN_FRAME_ID,
+        sourceURL: styleUrl,
+        origin: Protocol.CSS.StyleSheetOrigin.Regular,
+        title: '',
+        disabled: false,
+        isInline: false,
+        isMutable: false,
+        isConstructed: false,
+        loadingFailed: false,
+        startLine: 0,
+        startColumn: 0,
+        endLine: 0,
+        endColumn: 0,
+        length: 0,
+      },
+    },
+                             target.sessionId);
+
+    const networkNavigatorView = Sources.SourcesNavigator.NetworkNavigatorView.instance({forceNew: true});
+    try {
+      renderElementIntoDOM(networkNavigatorView, {includeCommonStyles: true, width: 800, height: 600});
+      await networkNavigatorView.updateComplete;
+      const navigatorView =
+          networkNavigatorView.children().find(child => child instanceof Sources.NavigatorView.NavigatorView);
+      assert.exists(navigatorView);
+      await navigatorView.updateComplete;
+      await UI.Widget.Widget.allUpdatesComplete;
+      const tree = navigatorView.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+      assert.exists(tree);
+      tree.flushPendingUpdatesForTesting();
+      await raf();
+
+      await expandTree(navigatorView, tree);
+
+      assert.isTrue(networkNavigatorView.isShowing());
+      assert.isAbove(networkNavigatorView.element.getBoundingClientRect().width, 0);
+      assert.isAbove(networkNavigatorView.element.getBoundingClientRect().height, 0);
+      assert.isAbove(tree.getBoundingClientRect().width, 0);
+      assert.isAbove(tree.getBoundingClientRect().height, 0);
+
+      const rootChildren = getTreeOutline(navigatorView).rootElement().children();
+      assert.lengthOf(rootChildren, 1);
+      const topNode = rootChildren[0];
+      assert.strictEqual(getTreeElementTitle(topNode), 'top');
+      assert.exists(topNode.listItemElement.closest('[role="tree"]'));
+      assert.strictEqual(topNode.listItemElement.getAttribute('role'), 'treeitem');
+      assert.strictEqual(topNode.listItemElement.getAttribute('aria-label'), 'top, frame');
+      assert.isTrue(topNode.expanded);
+      assert.lengthOf(topNode.children(), 1);
+
+      const domainNode = topNode.children()[0];
+      assert.strictEqual(getTreeElementTitle(domainNode), domain);
+      assert.strictEqual(domainNode.listItemElement.getAttribute('role'), 'treeitem');
+      assert.strictEqual(domainNode.listItemElement.getAttribute('aria-label'), `${domain}, domain`);
+      assert.isTrue(domainNode.expanded);
+      assert.lengthOf(domainNode.children(), 1);
+
+      const folderNode = domainNode.children()[0];
+      assert.strictEqual(getTreeElementTitle(folderNode), folder);
+      assert.strictEqual(folderNode.listItemElement.getAttribute('role'), 'treeitem');
+      assert.strictEqual(folderNode.listItemElement.getAttribute('aria-label'), `${folder}, nw-folder`);
+      assert.isTrue(folderNode.expanded);
+
+      const fileNodes = folderNode.children();
+      assert.deepEqual(
+          fileNodes.map(node => getTreeElementTitle(node)),
+          ['inspected-page.html', 'script.js', 'styles.css'],
+      );
+      assert.deepEqual(
+          fileNodes.map(node => node.listItemElement.getAttribute('aria-label')),
+          ['inspected-page.html, file', 'script.js, file', 'styles.css, file'],
+      );
+      for (const fileNode of fileNodes) {
+        assert.strictEqual(fileNode.listItemElement.getAttribute('role'), 'treeitem');
+        assert.isAbove(fileNode.listItemElement.getBoundingClientRect().height, 0);
+      }
+
+      await assertNoAxeViolations(networkNavigatorView.contentElement);
+    } finally {
+      networkNavigatorView.detach(true);
     }
   });
 });

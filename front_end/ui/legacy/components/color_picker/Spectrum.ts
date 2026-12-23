@@ -40,7 +40,8 @@ import * as Platform from '../../../../core/platform/platform.js';
 import * as SDK from '../../../../core/sdk/sdk.js';
 import * as TextUtils from '../../../../core/text_utils/text_utils.js';
 import * as SrgbOverlay from '../../../components/srgb_overlay/srgb_overlay.js';
-import {createIcon, Icon} from '../../../kit/kit.js';
+import {Icon} from '../../../kit/kit.js';
+import {Directives, html, type LitTemplate, render} from '../../../lit/lit.js';
 import * as VisualLogging from '../../../visual_logging/visual_logging.js';
 import * as UI from '../../legacy.js';
 
@@ -50,6 +51,8 @@ import type {ContrastInfo} from './ContrastInfo.js';
 import {ContrastOverlay} from './ContrastOverlay.js';
 import {FormatPickerContextMenu} from './FormatPickerContextMenu.js';
 import spectrumStyles from './spectrum.css.js';
+
+const {classMap, styleMap} = Directives;
 
 const UIStrings = {
   /**
@@ -215,7 +218,7 @@ export class Spectrum extends UI.Widget.VBox {
     colorElement: HTMLElement,
     colorDragElement: HTMLElement,
     colorPickerButton: UI.Toolbar.ToolbarToggle,
-    swatch: Swatch,
+    swatch: HTMLElement,
     hueElement: HTMLElement,
     hueSlider: HTMLElement,
     alphaElement: HTMLElement,
@@ -264,6 +267,7 @@ export class Spectrum extends UI.Widget.VBox {
   private colorFormat: SpectrumColorFormat = Common.Color.Format.RGB;
   private eyeDropperAbortController: AbortController|null = null;
   private isFormatPickerShown = false;
+  #swatchCopied = false;
   // Used to represent how the current color
   // should be stringified externally (emitted event etc.).
   // For example, this is used when a color variable
@@ -313,7 +317,7 @@ export class Spectrum extends UI.Widget.VBox {
     toolbar.appendToolbarItem(colorPickerButton);
     colorPickerButton.element.setAttribute('jslog', `${VisualLogging.colorEyeDropper().track({click: true})}`);
 
-    const swatch = new Swatch(toolsContainer);
+    const swatch = toolsContainer.createChild('span');
 
     const hueElement = toolsContainer.createChild('div', 'spectrum-hue');
     hueElement.setAttribute('jslog', `${VisualLogging.slider('hue').track({
@@ -489,6 +493,7 @@ export class Spectrum extends UI.Widget.VBox {
       deleteIconToolbar,
       addColorToolbar,
     };
+    this.#updateSwatch();
     this.loadPalettes();
     new PaletteGenerator(palette => {
       if (palette.colors.length) {
@@ -1309,13 +1314,41 @@ export class Spectrum extends UI.Widget.VBox {
     }
     this.updateSrgbOverlay();
 
-    this.#elements.swatch.setColor(this.color, this.colorString());
+    this.#updateSwatch();
     this.#elements.colorDragElement.style.backgroundColor = this.color.asString(Common.Color.Format.LCH);
     const noAlpha = Common.Color.Legacy.fromHSVA(this.hsv.slice(0, 3).concat(1) as Common.ColorUtils.Color4D);
     this.#elements.alphaElementBackground.style.backgroundImage = Platform.StringUtilities.sprintf(
         'linear-gradient(to right, rgba(0,0,0,0), %s)', noAlpha.asString(Common.Color.Format.LCH));
 
     this.#elements.hueElement.classList.toggle('display-p3', doesFormatSupportDisplayP3(this.colorFormat));
+  }
+
+  #onCopyColor = (): void => {
+    this.#swatchCopied = true;
+    const colorString = (this.#color || this.hsv) ? (this.colorString() || null) : null;
+    Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(colorString);
+    this.#updateSwatch();
+  };
+
+  #onResetCopyIcon = (): void => {
+    if (!this.#swatchCopied) {
+      return;
+    }
+    this.#swatchCopied = false;
+    this.#updateSwatch();
+  };
+
+  #updateSwatch(): void {
+    const hasColor = Boolean(this.#color || this.hsv);
+    const colorString = hasColor ? (this.colorString() || null) : null;
+    SWATCH_VIEW({
+      color: hasColor ? this.color : undefined,
+      colorString,
+      copied: this.#swatchCopied,
+      onCopyText: this.#onCopyColor,
+      onResetCopyIcon: this.#onResetCopyIcon,
+    },
+                undefined, this.#elements.swatch);
   }
 
   private async showFormatPicker(event: MouseEvent): Promise<void> {
@@ -1668,53 +1701,64 @@ export const MaterialPalette: {
   colorNames: [],
 };
 
-export class Swatch {
-  private colorString!: string|null;
-  private swatchInnerElement: HTMLElement;
-  private swatchOverlayElement: HTMLElement;
-  private readonly swatchCopyIcon: Icon;
-  constructor(parentElement: HTMLElement) {
-    const swatchElement = parentElement.createChild('span', 'swatch');
-    swatchElement.setAttribute('jslog', `${VisualLogging.action('copy-color').track({click: true})}`);
-    this.swatchInnerElement = swatchElement.createChild('span', 'swatch-inner');
-    this.swatchOverlayElement = swatchElement.createChild('span', 'swatch-overlay');
-    UI.ARIAUtils.markAsButton(this.swatchOverlayElement);
-    UI.ARIAUtils.setPressed(this.swatchOverlayElement, false);
-    this.swatchOverlayElement.tabIndex = 0;
-    self.onInvokeElement(this.swatchOverlayElement, this.onCopyText.bind(this));
-    this.swatchOverlayElement.addEventListener('mouseout', this.onCopyIconMouseout.bind(this));
-    this.swatchOverlayElement.addEventListener('blur', this.onCopyIconMouseout.bind(this));
-    this.swatchCopyIcon = createIcon('copy', 'copy-color-icon');
-    UI.Tooltip.Tooltip.install(this.swatchCopyIcon, i18nString(UIStrings.copyColorToClipboard));
-    this.swatchOverlayElement.appendChild(this.swatchCopyIcon);
-    UI.ARIAUtils.setLabel(this.swatchOverlayElement, this.swatchCopyIcon.title);
-  }
-
-  setColor(color: Common.Color.Color, colorString?: string): void {
-    const lchColor = color.as(Common.Color.Format.LCH);
-    this.swatchInnerElement.style.backgroundColor = lchColor.asString();
-    // Show border if the swatch is white.
-    this.swatchInnerElement.classList.toggle('swatch-inner-white', lchColor.l > 90);
-    this.colorString = colorString || null;
-    if (colorString) {
-      this.swatchOverlayElement.hidden = false;
-    } else {
-      this.swatchOverlayElement.hidden = true;
-    }
-  }
-
-  private onCopyText(event: Event): void {
-    this.swatchCopyIcon.name = 'checkmark';
-    Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(this.colorString);
-    UI.ARIAUtils.setPressed(this.swatchOverlayElement, true);
-    event.consume();
-  }
-
-  private onCopyIconMouseout(): void {
-    this.swatchCopyIcon.name = 'copy';
-    UI.ARIAUtils.setPressed(this.swatchOverlayElement, false);
-  }
+interface SwatchViewInput {
+  color?: Common.Color.Color;
+  colorString: string|null;
+  copied: boolean;
+  onCopyText: () => void;
+  onResetCopyIcon: () => void;
 }
+
+type SwatchView = (input: SwatchViewInput, output: undefined, target: HTMLElement) => void;
+
+function renderSwatch(input: SwatchViewInput): LitTemplate {
+  const lchColor = input.color?.as(Common.Color.Format.LCH);
+  const onCopyText = (event: Event): void => {
+    input.onCopyText();
+    event.consume();
+  };
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (Platform.KeyboardUtilities.isEnterOrSpaceKey(event)) {
+      onCopyText(event);
+    }
+  };
+  // clang-format off
+  return html`
+    <span class=${classMap({
+      'swatch-inner': true,
+      'swatch-inner-white': Boolean(lchColor && lchColor.l > 90),
+    })} style=${styleMap({
+      'background-color': lchColor?.asString(),
+    })}></span>
+    <span class="swatch-overlay"
+        role="button"
+        aria-pressed=${input.copied ? 'true' : 'false'}
+        aria-label=${i18nString(UIStrings.copyColorToClipboard)}
+        tabindex="0"
+        ?hidden=${!input.colorString}
+        @click=${onCopyText}
+        @keydown=${onKeyDown}
+        @mouseout=${input.onResetCopyIcon}
+        @blur=${input.onResetCopyIcon}>
+      <devtools-icon
+          class="copy-color-icon"
+          name=${input.copied ? 'checkmark' : 'copy'}
+          title=${i18nString(UIStrings.copyColorToClipboard)}></devtools-icon>
+    </span>
+  `;
+  // clang-format on
+}
+
+const SWATCH_VIEW: SwatchView = (input, _output, target) => {
+  render(renderSwatch(input), target, {
+    container: {
+      classes: ['swatch'],
+      attributes: {
+        jslog: `${VisualLogging.action('copy-color').track({click: true})}`,
+      },
+    },
+  });
+};
 export interface Palette {
   title: string;
   colors: string[];

@@ -245,40 +245,45 @@ describe('ConsoleViewMessage', () => {
       assert.isFalse(section.objectTree.readOnly);
     });
 
-    function createDOMNodeMessage(level: Protocol.Log.LogEntryLevel = Protocol.Log.LogEntryLevel.Info) {
+    function createDOMNodeMessage(
+        level: Protocol.Log.LogEntryLevel = Protocol.Log.LogEntryLevel.Info,
+        nodePayload: Protocol.DOM.Node = {
+          nodeId: 1 as Protocol.DOM.NodeId,
+          backendNodeId: 1 as Protocol.DOM.BackendNodeId,
+          nodeType: Node.ELEMENT_NODE,
+          nodeName: 'DIV',
+          localName: 'div',
+          nodeValue: '',
+          attributes: ['id', 'logged'],
+          childNodeCount: 1,
+          children: [{
+            nodeId: 2 as Protocol.DOM.NodeId,
+            parentId: 1 as Protocol.DOM.NodeId,
+            backendNodeId: 2 as Protocol.DOM.BackendNodeId,
+            nodeType: Node.ELEMENT_NODE,
+            nodeName: 'SPAN',
+            localName: 'span',
+            nodeValue: '',
+            childNodeCount: 0,
+          }],
+        },
+        className = 'HTMLDivElement',
+        description = 'div#logged',
+    ) {
       const target = createTarget();
       const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
       const domModel = target.model(SDK.DOMModel.DOMModel);
       assert.exists(runtimeModel);
       assert.exists(domModel);
 
-      const node = SDK.DOMModel.DOMNode.create(domModel, null, false, {
-        nodeId: 1 as Protocol.DOM.NodeId,
-        backendNodeId: 1 as Protocol.DOM.BackendNodeId,
-        nodeType: Node.ELEMENT_NODE,
-        nodeName: 'DIV',
-        localName: 'div',
-        nodeValue: '',
-        attributes: ['id', 'logged'],
-        childNodeCount: 1,
-        children: [{
-          nodeId: 2 as Protocol.DOM.NodeId,
-          parentId: 1 as Protocol.DOM.NodeId,
-          backendNodeId: 2 as Protocol.DOM.BackendNodeId,
-          nodeType: Node.ELEMENT_NODE,
-          nodeName: 'SPAN',
-          localName: 'span',
-          nodeValue: '',
-          childNodeCount: 0,
-        }],
-      });
+      const node = SDK.DOMModel.DOMNode.create(domModel, null, false, nodePayload);
       const pushObjectAsNodeToFrontend = sinon.stub(domModel, 'pushObjectAsNodeToFrontend').resolves(node);
 
       const remoteObject = runtimeModel.createRemoteObject({
         type: Protocol.Runtime.RemoteObjectType.Object,
         subtype: Protocol.Runtime.RemoteObjectSubtype.Node,
-        className: 'HTMLDivElement',
-        description: 'div#logged',
+        className,
+        description,
         objectId: '1' as Protocol.Runtime.RemoteObjectId,
       });
       const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
@@ -332,6 +337,39 @@ describe('ConsoleViewMessage', () => {
       await UI.Widget.Widget.allUpdatesComplete;
       sinon.assert.called(onResize);
       assert.include(tree.shadowRoot.textContent, 'span');
+    });
+
+    it('renders ATTRIBUTE_NODE parameters as attribute markup', async () => {
+      const {node, message} = createDOMNodeMessage(
+          Protocol.Log.LogEntryLevel.Info,
+          {
+            nodeId: 1 as Protocol.DOM.NodeId,
+            backendNodeId: 1 as Protocol.DOM.BackendNodeId,
+            nodeType: Node.ATTRIBUTE_NODE,
+            nodeName: 'href',
+            localName: 'href',
+            nodeValue: '',
+            name: 'href',
+            value: 'http://chromium.org',
+          },
+          'Attr',
+          'href',
+      );
+      const messageElement = message.toMessageElement();
+      renderElementIntoDOM(messageElement);
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      const tree = messageElement.querySelector('devtools-tree');
+      assert.exists(tree?.shadowRoot);
+      const widgetElement = tree.shadowRoot.querySelector('devtools-widget');
+      assert.exists(widgetElement);
+      const treeWidget = UI.Widget.Widget.get(widgetElement) as Elements.DOMTreeElementWidget.DOMTreeElementWidget;
+      assert.instanceOf(treeWidget, Elements.DOMTreeElementWidget.DOMTreeElementWidget);
+      assert.strictEqual(treeWidget.node, node);
+      const attrEl = tree.shadowRoot.querySelector('.webkit-html-attribute');
+      assert.exists(attrEl);
+      assert.strictEqual(attrEl.textContent?.replace(/\u200B/g, ''), 'href="http://chromium.org"');
     });
 
     it('renders DOM node parameters that resolved while the message was detached once attached', async () => {

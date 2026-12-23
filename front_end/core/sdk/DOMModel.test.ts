@@ -1115,6 +1115,110 @@ describe('DOMModel', () => {
         assert.strictEqual(classes.size, 4);
       });
     });
+
+    describe('ATTRIBUTE_NODE', () => {
+      it('stores name and value on detached attribute node payloads', () => {
+        const target = universe.createTarget();
+        const model = target.model(SDK.DOMModel.DOMModel);
+        assert.exists(model);
+
+        const attrPayload: Protocol.DOM.Node = {
+          nodeId: 1 as Protocol.DOM.NodeId,
+          backendNodeId: 2 as Protocol.DOM.BackendNodeId,
+          nodeType: NodeType.ATTRIBUTE_NODE,
+          nodeName: 'href',
+          localName: 'href',
+          nodeValue: '',
+          name: 'href',
+          value: 'http://chromium.org',
+        };
+        model.setChildNodes(0 as Protocol.DOM.NodeId, [attrPayload]);
+
+        const attrNode = model.nodeForId(1 as Protocol.DOM.NodeId);
+        assert.exists(attrNode);
+        assert.strictEqual(attrNode.nodeType(), NodeType.ATTRIBUTE_NODE);
+        assert.strictEqual(attrNode.nodeName(), 'href');
+        assert.strictEqual(attrNode.localName(), 'href');
+        assert.strictEqual(attrNode.nodeNameInCorrectCase(), 'href');
+        assert.strictEqual(attrNode.nodeValue(), '');
+        assert.strictEqual(attrNode.name, 'href');
+        assert.strictEqual(attrNode.value, 'http://chromium.org');
+        assert.isFalse(attrNode.isCustomElement());
+      });
+
+      it('preserves attribute prefix in nodeNameInCorrectCase and empty attribute values', () => {
+        const target = universe.createTarget();
+        const model = target.model(SDK.DOMModel.DOMModel);
+        assert.exists(model);
+
+        const attrNode = SDK.DOMModel.DOMNode.create(model, null, false, {
+          nodeId: 3 as Protocol.DOM.NodeId,
+          backendNodeId: 4 as Protocol.DOM.BackendNodeId,
+          nodeType: NodeType.ATTRIBUTE_NODE,
+          nodeName: 'xlink:href',
+          localName: 'href',
+          nodeValue: '',
+          name: 'xlink:href',
+          value: '',
+        });
+
+        assert.strictEqual(attrNode.nodeType(), NodeType.ATTRIBUTE_NODE);
+        assert.strictEqual(attrNode.nodeNameInCorrectCase(), 'xlink:href');
+        assert.strictEqual(attrNode.name, 'xlink:href');
+        assert.strictEqual(attrNode.value, '');
+      });
+
+      it('resolves an Attr RemoteObject via pushObjectAsNodeToFrontend', async () => {
+        const target = universe.createTarget();
+        const model = target.model(SDK.DOMModel.DOMModel);
+        const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+        assert.exists(model);
+        assert.exists(runtimeModel);
+
+        model.setDocumentForTest({
+          nodeId: 1 as Protocol.DOM.NodeId,
+          backendNodeId: 1 as Protocol.DOM.BackendNodeId,
+          nodeType: NodeType.DOCUMENT_NODE,
+          nodeName: '#document',
+          localName: '',
+          nodeValue: '',
+          childNodeCount: 0,
+          children: [],
+        });
+
+        const attrPayload: Protocol.DOM.Node = {
+          nodeId: 5 as Protocol.DOM.NodeId,
+          backendNodeId: 6 as Protocol.DOM.BackendNodeId,
+          nodeType: NodeType.ATTRIBUTE_NODE,
+          nodeName: 'href',
+          localName: 'href',
+          nodeValue: '',
+          name: 'href',
+          value: 'http://chromium.org',
+        };
+        sinon.stub(model.agent, 'invoke_requestNode').callsFake(async () => {
+          model.setChildNodes(0 as Protocol.DOM.NodeId, [attrPayload]);
+          return {
+            nodeId: 5 as Protocol.DOM.NodeId,
+            getError: () => undefined,
+          };
+        });
+
+        const remoteObject = runtimeModel.createRemoteObject({
+          type: ProtocolModule.Runtime.RemoteObjectType.Object,
+          subtype: ProtocolModule.Runtime.RemoteObjectSubtype.Node,
+          className: 'Attr',
+          description: 'href',
+          objectId: 'attr-1' as Protocol.Runtime.RemoteObjectId,
+        });
+
+        const attrNode = await model.pushObjectAsNodeToFrontend(remoteObject);
+        assert.exists(attrNode);
+        assert.strictEqual(attrNode.nodeType(), NodeType.ATTRIBUTE_NODE);
+        assert.strictEqual(attrNode.name, 'href');
+        assert.strictEqual(attrNode.value, 'http://chromium.org');
+      });
+    });
   });
 
   describe('document.open() URL update (crbug.com/370690261)', () => {

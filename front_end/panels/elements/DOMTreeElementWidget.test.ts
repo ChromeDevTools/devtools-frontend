@@ -1001,6 +1001,89 @@ describe('DOMTreeElementWidget', () => {
       assert.lengthOf(getLinkOutputs(imgTreeElement), 2);
     });
   });
+
+  describe('ATTRIBUTE_NODE', () => {
+    function renderAttributeNode(name: string, value: string, baseURL?: string): HTMLElement {
+      const target = universe.createTarget();
+      const domModel = target.model(SDK.DOMModel.DOMModel);
+      assert.exists(domModel);
+
+      let ownerDoc: SDK.DOMModel.DOMDocument|null = null;
+      if (baseURL) {
+        domModel.setDocumentForTest({
+          nodeId: 1 as Protocol.DOM.NodeId,
+          backendNodeId: 1 as Protocol.DOM.BackendNodeId,
+          nodeType: Node.DOCUMENT_NODE,
+          nodeName: '#document',
+          localName: '',
+          nodeValue: '',
+          documentURL: baseURL,
+          baseURL,
+          childNodeCount: 0,
+          children: [],
+        });
+        ownerDoc = domModel.existingDocument();
+      }
+
+      const attrNode = SDK.DOMModel.DOMNode.create(domModel, ownerDoc, false, {
+        nodeId: 2 as Protocol.DOM.NodeId,
+        backendNodeId: 2 as Protocol.DOM.BackendNodeId,
+        nodeType: Node.ATTRIBUTE_NODE,
+        nodeName: name,
+        localName: name,
+        nodeValue: '',
+        name,
+        value,
+      });
+      if (ownerDoc) {
+        attrNode.parentNode = ownerDoc;
+      }
+
+      const domTarget = document.createElement('div');
+      renderElementIntoDOM(domTarget);
+      Elements.DOMTreeElementWidget.DEFAULT_VIEW({
+        ...Elements.DOMTreeElementWidget.emptyViewInput(),
+        node: attrNode,
+      },
+                                                 {}, domTarget);
+
+      const attrEl = domTarget.querySelector<HTMLElement>('.webkit-html-attribute');
+      assert.exists(attrEl);
+      return attrEl;
+    }
+
+    it('renders a detached href attribute node without linkifying when resolveURL returns null', () => {
+      const attrEl = renderAttributeNode('href', 'http://chromium.org');
+      assert.strictEqual(attrEl.querySelector('.webkit-html-attribute-name')?.textContent, 'href');
+      assert.strictEqual(attrEl.querySelector('.webkit-html-attribute-value')?.textContent?.replace(/\u200B/g, ''),
+                         'http://chromium.org');
+      assert.isNull(attrEl.querySelector('.devtools-link'));
+      assert.strictEqual(attrEl.textContent?.replace(/\u200B/g, ''), 'href="http://chromium.org"');
+    });
+
+    it('linkifies an href attribute node when an ancestor document provides a base URL', () => {
+      const attrEl = renderAttributeNode('href', 'page.html', 'https://example.com/index.html');
+      const link = attrEl.querySelector('.webkit-html-attribute-value .devtools-link');
+      assert.exists(link);
+      assert.strictEqual(link.textContent?.trim().replace(/\u200B/g, ''), 'page.html');
+      assert.strictEqual(Components.Linkifier.Linkifier.linkInfo(link)?.url, 'https://example.com/page.html');
+      assert.strictEqual(attrEl.textContent?.replace(/\u200B/g, ''), 'href="page.html"');
+    });
+
+    it('renders non-URL attribute nodes with quoted values', () => {
+      const attrEl = renderAttributeNode('id', 'banner');
+      assert.strictEqual(attrEl.querySelector('.webkit-html-attribute-name')?.textContent, 'id');
+      assert.strictEqual(attrEl.querySelector('.webkit-html-attribute-value')?.textContent, 'banner');
+      assert.strictEqual(attrEl.textContent?.replace(/\u200B/g, ''), 'id="banner"');
+    });
+
+    it('renders empty attribute nodes with quoted empty values', () => {
+      const attrEl = renderAttributeNode('disabled', '');
+      assert.strictEqual(attrEl.querySelector('.webkit-html-attribute-name')?.textContent, 'disabled');
+      assert.strictEqual(attrEl.querySelector('.webkit-html-attribute-value')?.textContent, '');
+      assert.strictEqual(attrEl.textContent?.replace(/\u200B/g, ''), 'disabled=""');
+    });
+  });
 });
 
 describe('DOMTreeElementWidget highlighting', () => {

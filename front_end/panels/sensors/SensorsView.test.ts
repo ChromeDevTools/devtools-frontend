@@ -1319,7 +1319,8 @@ describe('SensorsView screenshots', () => {
     }]);
     // The view is taller than the screenshot viewport. Render it at a fixed
     // size and let it scroll, like the drawer does.
-    view = renderElementIntoDOM(createSensorsView(), {includeCommonStyles: true, width: 600, height: 480});
+    view = renderElementIntoDOM(createSensorsView(),
+                                {includeCommonStyles: true, width: 600, height: 480, auditA11y: true});
     view.element.style.overflowY = 'auto';
     await UI.Widget.Widget.allUpdatesComplete;
   });

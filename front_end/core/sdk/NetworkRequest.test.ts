@@ -1400,3 +1400,197 @@ describe('NetworkRequest.populateImageSource', () => {
     assert.strictEqual(previewImage.src, 'data:image/png;base64,existing');
   });
 });
+
+describe('NetworkRequest form data parsing', () => {
+  setupLocaleHooks();
+  setupSettingsHooks();
+  setupRuntimeHooks();
+
+  let universe: TestUniverse;
+
+  beforeEach(() => {
+    universe = new TestUniverse();
+  });
+
+  afterEach(() => {
+    universe.dispose();
+  });
+
+  async function dispatchPostRequest(options: {
+    headers: Protocol.Network.Headers,
+    postData?: string,
+    hasPostData?: boolean,
+    onGetPostData?: (requestId: Protocol.Network.RequestId) => {postData: string, base64Encoded: boolean},
+  }): Promise<SDK.NetworkRequest.NetworkRequest> {
+    const connection = new MockCDPConnection();
+    mockResourceTree(connection);
+    if (options.onGetPostData) {
+      connection.setSuccessHandler('Network.getRequestPostData', params => options.onGetPostData!(params.requestId));
+    }
+    const target = universe.createTarget({connection});
+    const networkManager = target.model(SDK.NetworkManager.NetworkManager);
+    assert.exists(networkManager);
+
+    const requestStartedPromise = networkManager.once(SDK.NetworkManager.Events.RequestStarted);
+    const hasPostData = options.hasPostData ?? options.postData !== undefined;
+    connection.dispatchEvent('Network.requestWillBeSent', {
+      requestId: '1' as Protocol.Network.RequestId,
+      loaderId: '1' as Protocol.Network.LoaderId,
+      documentURL: 'http://127.0.0.1:8000/devtools/resources/inspected-page.html',
+      request: {
+        url: 'http://127.0.0.1:8000/devtools/resources/inspected-page.html',
+        method: 'POST',
+        headers: options.headers,
+        postData: options.postData,
+        hasPostData,
+        mixedContentType: Protocol.Security.MixedContentType.None,
+        initialPriority: Protocol.Network.ResourcePriority.VeryHigh,
+        referrerPolicy: Protocol.Network.RequestReferrerPolicy.StrictOriginWhenCrossOrigin,
+        isSameSite: true,
+      },
+      timestamp: 1,
+      wallTime: 1,
+      initiator: {type: Protocol.Network.InitiatorType.Other},
+      redirectHasExtraInfo: false,
+      frameId: 'main' as Protocol.Page.FrameId,
+      hasUserGesture: false,
+      type: Protocol.Network.ResourceType.Document,
+    },
+                             target.sessionId);
+
+    const {request} = await requestStartedPromise;
+    return request;
+  }
+
+  it('parses application/x-www-form-urlencoded form submissions including encoded CRLF and quotes', async () => {
+    const request = await dispatchPostRequest({
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      postData: 'foo1=bar1&foo6=ba%0D%0Ar6&foo8=ba%0D%0A%0D%0Ar8' +
+          '&fo%0D%0Ao10=ba%0D%0Ar10&f%22o%0D%0Ao11=ba%0D%0A%22r10&expr=a=b&flag',
+    });
+
+    assert.strictEqual(request.requestContentType(), 'application/x-www-form-urlencoded');
+    assert.deepEqual(await request.formParameters(), [
+      {name: 'foo1', value: 'bar1'},
+      {name: 'foo6', value: 'ba%0D%0Ar6'},
+      {name: 'foo8', value: 'ba%0D%0A%0D%0Ar8'},
+      {name: 'fo%0D%0Ao10', value: 'ba%0D%0Ar10'},
+      {name: 'f%22o%0D%0Ao11', value: 'ba%0D%0A%22r10'},
+      {name: 'expr', value: 'a=b'},
+      {name: 'flag', value: ''},
+    ]);
+  });
+
+  it('parses application/x-www-form-urlencoded bodies when Content-Type includes charset', async () => {
+    const request = await dispatchPostRequest({
+      headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'},
+      postData: 'a=1&b=2',
+    });
+
+    assert.deepEqual(await request.formParameters(), [
+      {name: 'a', value: '1'},
+      {name: 'b', value: '2'},
+    ]);
+  });
+
+  it('parses multipart/form-data submissions preserving raw CRLF and quotes in field values', async () => {
+    const boundary = '----WebKitFormBoundary3WAAaAU1nzRkZtn2';
+    const body = `--${boundary}\r\nContent-Disposition: form-data; name="foo1"\r\n\r\nbar1\r\n` +
+        `--${boundary}\r\nContent-Disposition: form-data; name="foo6"\r\n\r\nba\r\nr6\r\n` +
+        `--${boundary}\r\nContent-Disposition: form-data; name="foo8"\r\n\r\nba\r\n\r\nr8\r\n` +
+        `--${boundary}\r\nContent-Disposition: form-data; name="f%22o%0D%0Ao11"\r\n\r\nba\r\n"r10\r\n` +
+        `--${boundary}--\r\n`;
+    const request = await dispatchPostRequest({
+      headers: {'Content-Type': `multipart/form-data; boundary=${boundary}`},
+      postData: body,
+    });
+
+    assert.strictEqual(request.requestContentType(), `multipart/form-data; boundary=${boundary}`);
+    assert.deepEqual(await request.formParameters(), [
+      {name: 'foo1', value: 'bar1'},
+      {name: 'foo6', value: 'ba\r\nr6'},
+      {name: 'foo8', value: 'ba\r\n\r\nr8'},
+      {name: 'f%22o%0D%0Ao11', value: 'ba\r\n"r10'},
+    ]);
+  });
+
+  it('parses multipart/form-data with non-URL-encoded field names, files, content-type parts, and trailing null',
+     async () => {
+       const boundary = '---------------------------7e21f12b350cf2';
+       const body = `--${boundary}\r\nContent-Disposition: form-data; name="a\r\nb"\r\n\r\na\r\nv\r\n` +
+           `--${boundary}\r\nContent-Disposition: form-data; name="a\r\nc"; filename="a.gif"\r\n` +
+           `Content-Type: application/octer-stream\r\n\r\na\r\nv\r\n` +
+           `--${boundary}\r\nContent-Disposition: form-data; name="only-file"; filename="b.bin"\r\n\r\ndata\r\n` +
+           `--${boundary}\r\nContent-Disposition: form-data; name="only-type"\r\n` +
+           `Content-Type: application/octet-stream\r\n\r\ndata\r\n` +
+           `--${boundary}--\r\n\u0000`;
+       const request = await dispatchPostRequest({
+         headers: {'Content-Type': `multipart/form-data; boundary=${boundary}`},
+         postData: body,
+       });
+
+       assert.deepEqual(await request.formParameters(), [
+         {name: 'a\r\nb', value: 'a\r\nv'},
+         {name: 'a\r\nc', value: '(binary)'},
+         {name: 'only-file', value: '(binary)'},
+         {name: 'only-type', value: '(binary)'},
+       ]);
+     });
+
+  it('fetches deferred POST data once via Network.getRequestPostData and clears cache on update', async () => {
+    let getPostDataCalls = 0;
+    const request = await dispatchPostRequest({
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      hasPostData: true,
+      onGetPostData: requestId => {
+        assert.strictEqual(requestId, '1');
+        ++getPostDataCalls;
+        return {postData: 'alpha=1&beta=2', base64Encoded: false};
+      },
+    });
+
+    assert.deepEqual(await request.formParameters(), [
+      {name: 'alpha', value: '1'},
+      {name: 'beta', value: '2'},
+    ]);
+    assert.deepEqual(await request.formParameters(), [
+      {name: 'alpha', value: '1'},
+      {name: 'beta', value: '2'},
+    ]);
+    assert.strictEqual(getPostDataCalls, 1);
+
+    request.setRequestFormData(true, 'gamma=3');
+    assert.deepEqual(await request.formParameters(), [{name: 'gamma', value: '3'}]);
+  });
+
+  it('returns null from formParameters when Content-Type is missing, unsupported, or lacks boundary', async () => {
+    const missingType = await dispatchPostRequest({headers: {}, postData: 'a=1'});
+    assert.isNull(await missingType.formParameters());
+
+    const jsonRequest = await dispatchPostRequest({
+      headers: {'Content-Type': 'application/json'},
+      postData: '{"a":1}',
+    });
+    assert.isNull(await jsonRequest.formParameters());
+
+    const missingBoundary = await dispatchPostRequest({
+      headers: {'Content-Type': 'multipart/form-data'},
+      postData: '--b\r\nContent-Disposition: form-data; name="a"\r\n\r\n1\r\n--b--\r\n',
+    });
+    assert.isNull(await missingBoundary.formParameters());
+  });
+
+  it('returns null from formParameters when request body is empty', async () => {
+    const emptyUrlEncoded = await dispatchPostRequest({
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      hasPostData: false,
+    });
+    assert.isNull(await emptyUrlEncoded.formParameters());
+
+    const emptyMultipart = await dispatchPostRequest({
+      headers: {'Content-Type': 'multipart/form-data; boundary=abc'},
+      hasPostData: false,
+    });
+    assert.isNull(await emptyMultipart.formParameters());
+  });
+});

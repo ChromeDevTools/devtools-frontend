@@ -8,7 +8,7 @@
   .profile-launcher-target-list {
     margin-bottom: var(--sys-size-4);
     border: var(--sys-size-1) solid var(--sys-color-divider);
-    flex: 150px 1 0;
+    flex: 1 0 var(--sys-size-22);
   }
 
   .profile-launcher-target-list-container {
@@ -55,7 +55,7 @@
   }
 
   .profile-memory-usage-item-size {
-    width: 60px;
+    width: var(--sys-size-18);
     text-align: right;
   }
 

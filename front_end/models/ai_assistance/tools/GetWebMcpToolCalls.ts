@@ -42,9 +42,11 @@ const VALID_STATUSES: ReadonlySet<string> = new Set<WebMcpToolCallStatus>([
 export interface GetWebMcpToolCallsArgs extends ToolArgs {
   toolId?: string;
   status?: WebMcpToolCallStatus;
+  invocationId?: string;
 }
 
 export interface WebMcpToolCallEntry {
+  readonly invocationId: string;
   readonly toolId: Protocol.WebMCP.ToolId;
   readonly toolName: string;
   readonly status: WebMcpToolCallStatus;
@@ -126,6 +128,11 @@ export class GetWebMcpToolCallsTool implements DataTool<GetWebMcpToolCallsArgs, 
         description: 'Filter by invocation status: Completed, Error, Canceled, or InProgress.',
         nullable: true,
       },
+      invocationId: {
+        type: Host.AidaClient.ParametersTypes.STRING,
+        description: 'Filter calls by internal invocationId.',
+        nullable: true,
+      },
     },
     required: [],
   };
@@ -167,6 +174,9 @@ export class GetWebMcpToolCallsTool implements DataTool<GetWebMcpToolCallsArgs, 
       if (args?.toolId && call.tool.toolId !== args.toolId) {
         return false;
       }
+      if (args?.invocationId && call.invocationId !== args.invocationId) {
+        return false;
+      }
       const status = call.result?.status ?? 'InProgress';
       if (statusFilter && status !== statusFilter) {
         return false;
@@ -191,6 +201,7 @@ export class GetWebMcpToolCallsTool implements DataTool<GetWebMcpToolCallsArgs, 
       const errorText = truncate(result?.errorText);
       const symbolizedError = result ? await formatSymbolizedError(result) : undefined;
       const entry: WebMcpToolCallEntry = {
+        invocationId: call.invocationId,
         toolId: call.tool.toolId,
         toolName: call.tool.name,
         status: result?.status ?? 'InProgress',

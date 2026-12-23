@@ -150,18 +150,21 @@ describe('GetWebMcpToolCallsTool', () => {
     assert.deepEqual(response.result, {
       calls: [
         {
+          invocationId: 'inv-4',
           toolId: 'tool-2' as Protocol.WebMCP.ToolId,
           toolName: 'submit',
           status: 'InProgress',
           input: '{"step":1}',
         },
         {
+          invocationId: 'inv-3',
           toolId: 'tool-1' as Protocol.WebMCP.ToolId,
           toolName: 'search',
           status: Protocol.WebMCP.InvocationStatus.Canceled,
           input: '{"query":"abort"}',
         },
         {
+          invocationId: 'inv-2',
           toolId: 'tool-1' as Protocol.WebMCP.ToolId,
           toolName: 'search',
           status: Protocol.WebMCP.InvocationStatus.Error,
@@ -169,6 +172,7 @@ describe('GetWebMcpToolCallsTool', () => {
           errorText: 'Request failed',
         },
         {
+          invocationId: 'inv-1',
           toolId: 'tool-1' as Protocol.WebMCP.ToolId,
           toolName: 'search',
           status: Protocol.WebMCP.InvocationStatus.Completed,
@@ -189,6 +193,7 @@ describe('GetWebMcpToolCallsTool', () => {
         {label: 'toolId', args: {toolId: 'tool-2'}, expectedInputs: ['second']},
         {label: 'status', args: {status: Protocol.WebMCP.InvocationStatus.Error}, expectedInputs: ['second']},
         {label: 'InProgress status', args: {status: 'InProgress'}, expectedInputs: ['third']},
+        {label: 'invocationId', args: {invocationId: 'inv-2'}, expectedInputs: ['second']},
       ];
 
   for (const {label, args, expectedInputs} of filterCases) {

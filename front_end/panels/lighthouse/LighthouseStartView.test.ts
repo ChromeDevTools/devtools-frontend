@@ -8,9 +8,16 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
+import * as SDK from '../../core/sdk/sdk.js';
+import * as Protocol from '../../generated/protocol.js';
+import * as LighthouseModel from '../../models/lighthouse/lighthouse.js';
+import {assertNoAxeViolations} from '../../testing/AxeHelpers.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {beforeEachWithTeardown} from '../../testing/TestTeardown.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
@@ -19,6 +26,204 @@ import * as SettingsUI from '../../ui/settings/settings.js';
 import type * as LighthouseModule from './lighthouse.js';
 
 const {urlString} = Platform.DevToolsPath;
+
+describe('LighthouseStartView accessibility', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  const env = setupGlobalTestUniverseHooks({
+    overrideAutoStartModels: new Set([SDK.ServiceWorkerManager.ServiceWorkerManager]),
+  });
+
+  let lighthouse: typeof LighthouseModule;
+  let panel: LighthouseModule.LighthousePanel.LighthousePanel|null = null;
+
+  beforeEachWithTeardown(
+      async () => {
+        lighthouse = await import('./lighthouse.js');
+        lighthouse.LighthouseController.clearSettingsCacheForTest();
+      },
+      async () => {
+        panel?.detach(true);
+        panel = null;
+        for (const target of SDK.TargetManager.TargetManager.instance().targets()) {
+          target.dispose('test teardown');
+        }
+        await UI.Widget.Widget.allUpdatesComplete;
+        await raf();
+        lighthouse.LighthouseController.clearSettingsCacheForTest();
+        LighthouseModel.ReportOriginTracker.ReportOriginTracker.removeInstance();
+      });
+
+  async function mountPanelWithStorageResponse(
+      usageBreakdown: Protocol.Storage.UsageForType[],
+      ): Promise<{
+    panel: LighthouseModule.LighthousePanel.LighthousePanel,
+    startView: LighthouseModule.LighthouseStartView.StartView,
+  }> {
+    const connection = new MockCDPConnection();
+    connection.setSuccessHandler('ServiceWorker.enable', () => ({}));
+    connection.setSuccessHandler('Storage.getUsageAndQuota', params => {
+      assert.strictEqual(params.origin, 'https://example.com/');
+      return {
+        usage: usageBreakdown.reduce((total, entry) => total + entry.usage, 0),
+        quota: 200_000_000,
+        overrideActive: false,
+        usageBreakdown,
+      };
+    });
+
+    const target = env.universe.createTarget({url: 'https://example.com/', connection});
+    target.setInspectedURL(Platform.DevToolsPath.urlString`https://example.com/`);
+    const protocolService = new lighthouse.LighthouseProtocolService.ProtocolService();
+    const controller = new lighthouse.LighthouseController.LighthouseController(protocolService);
+    panel = lighthouse.LighthousePanel.LighthousePanel.instance({forceNew: true, protocolService, controller});
+    const pageWarningsChanged = controller.once(lighthouse.LighthouseController.Events.PageWarningsChanged);
+    renderElementIntoDOM(panel, {includeCommonStyles: true, width: 800, height: 600});
+    assert.instanceOf(panel.element.parentElement, HTMLElement);
+    panel.element.parentElement.style.position = 'relative';
+    panel.doResize();
+    await pageWarningsChanged;
+    await panel.updateComplete;
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+
+    const startViewHost = panel.contentElement.querySelector('devtools-widget[autofocus]');
+    assert.instanceOf(startViewHost, HTMLElement);
+    const startView = UI.Widget.Widget.get(startViewHost);
+    assert.instanceOf(startView, lighthouse.LighthouseStartView.StartView);
+
+    return {
+      panel,
+      startView,
+    };
+  }
+
+  it('has no accessibility violations in the default Lighthouse panel start view', async () => {
+    const {panel: mountedPanel, startView} = await mountPanelWithStorageResponse([]);
+
+    assert.isTrue(mountedPanel.isShowing());
+    const panelRect = mountedPanel.element.getBoundingClientRect();
+    assert.isAbove(panelRect.width, 0);
+    assert.isAbove(panelRect.height, 0);
+
+    const toolbarButtons = mountedPanel.contentElement.querySelectorAll<HTMLButtonElement>(
+        '.lighthouse-toolbar-container devtools-button');
+    assert.lengthOf(toolbarButtons, 3);
+    assert.strictEqual(toolbarButtons[0].title, 'Perform an audit…');
+    assert.isTrue(toolbarButtons[0].disabled);
+    assert.strictEqual(toolbarButtons[1].title, 'Clear all');
+    assert.isTrue(toolbarButtons[1].disabled);
+    assert.strictEqual(toolbarButtons[2].title, 'Lighthouse settings');
+    assert.isFalse(toolbarButtons[2].disabled);
+
+    const reportsSelect = mountedPanel.contentElement.querySelector<HTMLSelectElement>(
+        '.lighthouse-toolbar-container select.lighthouse-report');
+    assert.instanceOf(reportsSelect, HTMLSelectElement);
+    assert.strictEqual(reportsSelect.getAttribute('aria-label'), 'Reports');
+    assert.isTrue(reportsSelect.disabled);
+    assert.deepEqual([...reportsSelect.options].map(option => option.textContent), ['(new report)']);
+
+    const settingsPane = mountedPanel.contentElement.querySelector<HTMLElement>('.lighthouse-settings-pane');
+    assert.instanceOf(settingsPane, HTMLElement);
+    assert.isTrue(settingsPane.hasAttribute('hidden'));
+
+    assert.isTrue(startView.isShowing());
+    const startViewRect = startView.element.getBoundingClientRect();
+    assert.isAbove(startViewRect.width, 0);
+    assert.isAbove(startViewRect.height, 0);
+
+    const title = startView.contentElement.querySelector('h1.lighthouse-title');
+    assert.instanceOf(title, HTMLHeadingElement);
+    assert.strictEqual(title.textContent, 'Generate a Lighthouse report');
+
+    const startButton =
+        startView.contentElement.querySelector<HTMLButtonElement>('.lighthouse-start-button-container devtools-button');
+    assert.instanceOf(startButton, HTMLElement);
+    assert.strictEqual(startButton.textContent, 'Analyze page load');
+    assert.isFalse(startButton.disabled);
+
+    const helpText = startView.contentElement.querySelector('.lighthouse-help-text');
+    assert.instanceOf(helpText, HTMLElement);
+    assert.isTrue(helpText.hasAttribute('hidden'));
+
+    const warningText = startView.contentElement.querySelector('.lighthouse-warning-text');
+    assert.instanceOf(warningText, HTMLElement);
+    assert.isTrue(warningText.hasAttribute('hidden'));
+
+    const radioGroups = [...startView.contentElement.querySelectorAll('[role="radiogroup"]')];
+    assert.deepEqual(
+        radioGroups.map(group => group.getAttribute('aria-label')),
+        ['Mode', 'Device'],
+    );
+    assert.deepEqual(
+        [...radioGroups[0].querySelectorAll('label.lighthouse-radio')].map(label => label.textContent?.trim()),
+        ['Navigation (default)', 'Timespan', 'Snapshot'],
+    );
+    assert.deepEqual(
+        [...radioGroups[1].querySelectorAll('label.lighthouse-radio')].map(label => label.textContent?.trim()),
+        ['Mobile', 'Desktop'],
+    );
+
+    const legend = startView.contentElement.querySelector('fieldset legend');
+    assert.instanceOf(legend, HTMLLegendElement);
+    assert.strictEqual(legend.textContent, 'Categories');
+
+    const categoryCheckboxes =
+        [...startView.contentElement.querySelectorAll('.lighthouse-launcher-row devtools-checkbox')];
+    assert.deepEqual(
+        categoryCheckboxes.map(checkbox => checkbox.textContent),
+        ['Performance', 'Accessibility', 'Best practices', 'SEO', 'Agentic browsing'],
+    );
+
+    await assertNoAxeViolations(mountedPanel.contentElement);
+  });
+
+  it('has no accessibility violations with the settings pane expanded and storage warning shown', async () => {
+    const {panel: mountedPanel, startView} = await mountPanelWithStorageResponse([
+      {storageType: Protocol.Storage.StorageType.Indexeddb, usage: 1024},
+    ]);
+
+    const settingsButton = mountedPanel.contentElement.querySelector<HTMLElement>(
+        '.lighthouse-toolbar-container devtools-button[title="Lighthouse settings"]',
+    );
+    assert.instanceOf(settingsButton, HTMLElement);
+    settingsButton.click();
+    await mountedPanel.updateComplete;
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+
+    const settingsPane = mountedPanel.contentElement.querySelector<HTMLElement>('.lighthouse-settings-pane');
+    assert.instanceOf(settingsPane, HTMLElement);
+    assert.isFalse(settingsPane.hasAttribute('hidden'));
+    assert.isAbove(settingsPane.getBoundingClientRect().height, 0);
+
+    const throttlingSelect = settingsPane.querySelector<HTMLSelectElement>('select[aria-label="Throttling method"]');
+    assert.instanceOf(throttlingSelect, HTMLSelectElement);
+    assert.strictEqual(throttlingSelect.value, 'simulate');
+    assert.deepEqual(
+        [...throttlingSelect.options].map(option => option.textContent),
+        ['Simulated throttling (default)', 'DevTools throttling (advanced)'],
+    );
+
+    const settingsCheckboxes = [...settingsPane.querySelectorAll('.lighthouse-settings-toolbar devtools-checkbox')];
+    assert.deepEqual(
+        settingsCheckboxes.map(checkbox => checkbox.textContent),
+        ['Clear storage', 'Enable JS sampling'],
+    );
+
+    const warningText = startView.contentElement.querySelector('.lighthouse-warning-text');
+    assert.instanceOf(warningText, HTMLElement);
+    assert.isFalse(warningText.hasAttribute('hidden'));
+    assert.isAbove(warningText.getBoundingClientRect().height, 0);
+    assert.strictEqual(
+        warningText.textContent,
+        'There may be stored data affecting loading performance in this location: IndexedDB. ' +
+            'Audit this page in an incognito window to stop those resources from affecting your scores.',
+    );
+
+    await assertNoAxeViolations(mountedPanel.contentElement);
+  });
+});
 
 describe('LighthouseStartView', () => {
   setupLocaleHooks();

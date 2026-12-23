@@ -10,7 +10,7 @@ import {
   getStorageItemsData,
   navigateToApplicationTab,
   navigateToSessionStorageForTopDomain,
-  selectStorageItemAtIndex,
+  selectStorageItemByValue,
 } from '../helpers/application-helpers.js';
 import {openCommandMenu} from '../helpers/quick_open-helpers.js';
 import type {DevToolsPage} from '../shared/DevToolsPage.js';
@@ -93,7 +93,7 @@ describe('The Application Tab', () => {
 
     await navigateToSessionStorageForTopDomain(devToolsPage, inspectedPage);
 
-    await selectStorageItemAtIndex(devToolsPage, 0);
+    await selectStorageItemByValue(devToolsPage, 'firstValue');
     await deleteSelectedStorageItem(devToolsPage);
 
     const dataGridRowValues =

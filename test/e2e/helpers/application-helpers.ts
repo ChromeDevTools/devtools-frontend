@@ -238,28 +238,17 @@ export async function clearStorageItems(devToolsPage: DevToolsPage): Promise<voi
   await devToolsPage.click('#storage-items-delete-all');
 }
 
-export async function selectStorageItemAtIndex(devToolsPage: DevToolsPage, index: number): Promise<void> {
-  await devToolsPage.waitForFunction(async () => {
-    try {
-      const dataGridNodes =
-          await getDataGridRows(devToolsPage, index + 1, await devToolsPage.waitFor('.storage-view devtools-data-grid'),
-                                /* matchExactNumberOfRows=*/ false);
-      await dataGridNodes[index][1].click();
-      await expectVeEvents(devToolsPage,
-                           [veClick('Panel: resources > Pane: session-storage-data > TableRow > TableCell: value')],
-                           undefined);
-    } catch (error) {
-      if (error.message === 'Node is detached from document') {
-        return false;
-      }
-      throw error;
-    }
-    return true;
-  });
+export async function selectStorageItemByValue(devToolsPage: DevToolsPage, value: string): Promise<void> {
+  const dataGrid = await devToolsPage.waitFor('.storage-view devtools-data-grid');
+  // The empty creation row can appear before the stored items load.
+  await devToolsPage.click(`pierceShadowText/${value}`, {root: dataGrid});
+  await expectVeEvents(devToolsPage,
+                       [veClick('Panel: resources > Pane: session-storage-data > TableRow > TableCell: value')],
+                       undefined);
 }
 
 export async function deleteSelectedStorageItem(devToolsPage: DevToolsPage): Promise<void> {
-  await devToolsPage.click('[title="Delete selected"]');
+  await devToolsPage.click('devtools-button[title="Delete selected"]:not([disabled])');
   await expectVeEvents(
       devToolsPage,
       [veClick('Panel: resources > Pane: session-storage-data > Toolbar > Action: storage-items-view.delete-selected')],

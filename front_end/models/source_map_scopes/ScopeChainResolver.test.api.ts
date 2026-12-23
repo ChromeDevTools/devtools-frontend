@@ -38,6 +38,58 @@ const COMPRESSED_SCRIPT_SOURCE = [
   'r.set(o,t);debugger;return r.get(n)}}function testFunction(){foo(100,"hello")}',
 ].join('');
 
+const RESOLVE_THIS_TS_SOURCE = [
+  'class Foo {',
+  '    constructor() {',
+  '    }',
+  '',
+  '    bar() {',
+  '        let test = () => {',
+  '            console.log(this);',
+  '            debugger;',
+  '        };',
+  '        test();',
+  '    }',
+  '}',
+  '',
+  'function testFunction() {',
+  '    new Foo().bar();',
+  '}',
+].join('\n');
+
+const RESOLVE_THIS_SOURCE_MAP = {
+  version: 3,
+  file: 'resolve-this.js',
+  sourceRoot: '',
+  sources: ['resolve-this.ts'],
+  sourcesContent: [RESOLVE_THIS_TS_SOURCE],
+  names: [],
+  mappings: [
+    'AAAA;IACI;IACA,CAAC;IAED,iBAAG,GAAH;QAAA,iBAMC;QALG,IAAI,IAAI,GAAG;',
+    'YACP,OAAO,CAAC,GAAG,CAAC,KAAI,CAAC,CAAC;YAClB,QAAQ,CAAC;QACb,CAAC,CAAC;QACF,',
+    'IAAI,EAAE,CAAC;IACX,CAAC;IACL,UAAC;AAAD,CAAC,AAXD,IAWC;AAED;IACI,IAAI,GAAG,EAAE,CAAC,GAAG,EAAE,CAAC;AACpB,CAAC',
+  ].join(''),
+};
+
+const RESOLVE_THIS_JS_SOURCE = [
+  'var Foo = (function () {',
+  '    function Foo() {',
+  '    }',
+  '    Foo.prototype.bar = function () {',
+  '        var _this = this;',
+  '        var test = function () {',
+  '            console.log(_this);',
+  '            debugger;',
+  '        };',
+  '        test();',
+  '    };',
+  '    return Foo;',
+  '}());',
+  'function testFunction() {',
+  '    new Foo().bar();',
+  '}',
+].join('\n');
+
 async function stringifyScopeChain(scopeChain: SDK.DebuggerModel.ScopeChainEntry[]): Promise<string> {
   const lines: string[] = [];
   for (const scope of scopeChain) {
@@ -238,6 +290,140 @@ describe('ScopeChainResolver API Test', () => {
          Formatter.FormatterWorkerPool.FormatterWorkerPool.removeInstance();
        }
      });
+
+  it('resolves legacy this object via source maps across an arrow closure without source map names', async ({
+                                                                                                       inspectedPage,
+                                                                                                       universe,
+                                                                                                     }) => {
+    const primaryTarget = universe.targetManager.primaryPageTarget();
+    assert.isNotNull(primaryTarget);
+    const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
+    assert.isNotNull(debuggerModel);
+
+    await inspectedPage.goToHtml('<!DOCTYPE html><html><body></body></html>');
+    await debuggerModel.syncDebuggerId();
+
+    const sourceMapAttached = debuggerModel.sourceMapManager().once(SDK.SourceMapManager.Events.SourceMapAttached);
+    const sourceMapDataUrl = `data:application/json;charset=utf-8;base64,${
+        Platform.StringUtilities.toBase64(JSON.stringify(RESOLVE_THIS_SOURCE_MAP))}`;
+    const scriptContent = [
+      RESOLVE_THIS_JS_SOURCE,
+      '//# sourceURL=resolve-this.js',
+      `//# sourceMappingURL=${sourceMapDataUrl}`,
+    ].join('\n');
+    await inspectedPage.evaluate(code => {
+      const script = document.createElement('script');
+      script.textContent = code;
+      document.body.appendChild(script);
+    }, scriptContent);
+    const {sourceMap} = await sourceMapAttached;
+    assert.isTrue(sourceMap.sourceURLs().some(url => url.endsWith('resolve-this.ts')));
+
+    const paused = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerPaused);
+    void inspectedPage.evaluate(() => {
+      setTimeout(() => {
+        (window as unknown as {testFunction: () => void}).testFunction();
+      }, 0);
+    });
+    await paused;
+
+    try {
+      const callFrame = debuggerModel.debuggerPausedDetails()?.callFrames[0];
+      assert.exists(callFrame);
+      assert.strictEqual(callFrame.thisObject()?.type, 'object');
+      assert.strictEqual(callFrame.thisObject()?.description, 'Window');
+
+      const scopeChain = await universe.scopeChainResolver.resolveScopeChain(callFrame);
+      assert.deepEqual(
+          scopeChain.map(scope => {
+            const range = scope.range();
+            return {
+              type: scope.type(),
+              typeName: scope.typeName(),
+              name: scope.name(),
+              description: scope.description(),
+              icon: scope.icon(),
+              range: range ? {
+                startLine: range.start.lineNumber,
+                startColumn: range.start.columnNumber,
+                endLine: range.end.lineNumber,
+                endColumn: range.end.columnNumber,
+              } :
+                             null,
+            };
+          }),
+          [
+            {
+              type: 'local',
+              typeName: 'Local',
+              name: 'test',
+              description: '',
+              icon: undefined,
+              range: {startLine: 5, startColumn: 28, endLine: 8, endColumn: 9},
+            },
+            {
+              type: 'closure',
+              typeName: 'Closure',
+              name: 'Foo.bar',
+              description: '',
+              icon: undefined,
+              range: {startLine: 3, startColumn: 33, endLine: 10, endColumn: 5},
+            },
+            {type: 'global', typeName: 'Global', name: undefined, description: 'Window', icon: undefined, range: null},
+          ]);
+
+      const [localScope, closureScope, globalScope] = scopeChain;
+      assert.deepEqual(localScope.extraProperties().map(prop => ({
+                                                          name: prop.name,
+                                                          synthetic: prop.synthetic,
+                                                          type: prop.value?.type,
+                                                          className: prop.value?.className,
+                                                          description: prop.value?.description,
+                                                        })),
+                       [{name: 'this', synthetic: true, type: 'object', className: 'Foo', description: 'Foo'}]);
+
+      const localObject = localScope.object();
+      assert.isUndefined(localObject.subtype);
+      assert.strictEqual(localObject.arrayLength(), 0);
+      assert.deepEqual((await localObject.getAllProperties(false, false)).properties, []);
+      assert.deepEqual((await localObject.getAllProperties(false, true)).properties, []);
+
+      assert.isEmpty(closureScope.extraProperties());
+      const closureObject = closureScope.object();
+      const {properties: closureProperties} = await closureObject.getAllProperties(false, false);
+      const {properties: closurePreviewProperties} = await closureObject.getAllProperties(false, true);
+      for (const props of [closureProperties, closurePreviewProperties]) {
+        assert.deepEqual((props ?? []).map(prop => ({
+                                             name: prop.name,
+                                             hasValue: prop.value !== undefined,
+                                             type: prop.value?.type,
+                                             className: prop.value?.className,
+                                             description: prop.value?.description,
+                                           })),
+                         [
+                           {name: '_this', hasValue: true, type: 'object', className: 'Foo', description: 'Foo'},
+                           {
+                             name: 'test',
+                             hasValue: false,
+                             type: undefined,
+                             className: undefined,
+                             description: undefined,
+                           },
+                         ]);
+      }
+
+      assert.isEmpty(globalScope.extraProperties());
+      assert.deepEqual({type: globalScope.object().type, description: globalScope.object().description},
+                       {type: 'object', description: 'Window'});
+    } finally {
+      if (debuggerModel.isPaused()) {
+        const resumed = debuggerModel.once(SDK.DebuggerModel.Events.DebuggerResumed);
+        debuggerModel.resume();
+        await resumed;
+      }
+      Formatter.FormatterWorkerPool.FormatterWorkerPool.removeInstance();
+    }
+  });
 
   it('resolves ES6 module, block, catch, strict local, closure, script, and global scopes',
      async ({inspectedPage, universe}) => {

@@ -146,5 +146,32 @@ describe('GenericIssue', () => {
         'GenericIssue::GeolocationPromptWithoutUserGesture-(undefined)-(undefined)-(undefined)-(no-request)');
     assert.strictEqual(genericIssue.getKind(), IssuesManager.Issue.IssueKind.IMPROVEMENT);
     assert.isNotNull(genericIssue.getDescription());
+    assert.isEmpty(Array.from(genericIssue.sources()));
+  });
+
+  it('adds an ad script main frame navigation issue with valid details', () => {
+    const sourceCodeLocation: Protocol.Audits.SourceCodeLocation = {
+      url: 'https://ad.example/script.js',
+      lineNumber: 41,
+      columnNumber: 9,
+    };
+    const issueDetails: Protocol.Audits.GenericIssueDetails = {
+      errorType: Protocol.Audits.GenericIssueErrorType.AdScriptMainFrameNavigationWithoutUserGesture,
+      frameId: 'ad-frame' as Protocol.Page.FrameId,
+      sourceCodeLocation,
+    };
+
+    const issue = createProtocolIssueWithDetails(issueDetails);
+    const genericIssues = IssuesManager.GenericIssue.GenericIssue.fromInspectorIssue(mockModel, issue);
+    assert.lengthOf(genericIssues, 1);
+    const genericIssue = genericIssues[0];
+
+    assert.strictEqual(genericIssue.getCategory(), IssuesManager.Issue.IssueCategory.GENERIC);
+    assert.strictEqual(
+        genericIssue.primaryKey(),
+        'GenericIssue::AdScriptMainFrameNavigationWithoutUserGesture-(ad-frame)-(undefined)-(undefined)-(no-request)-(https://ad.example/script.js:41:9)');
+    assert.strictEqual(genericIssue.getKind(), IssuesManager.Issue.IssueKind.PAGE_ERROR);
+    assert.isNotNull(genericIssue.getDescription());
+    assert.deepEqual(Array.from(genericIssue.sources()), [sourceCodeLocation]);
   });
 });

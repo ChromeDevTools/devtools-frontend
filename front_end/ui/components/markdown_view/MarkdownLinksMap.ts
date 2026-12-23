@@ -82,6 +82,10 @@ export const markdownLinks: Map<string, string> = new Map<string, string>([
     'SelectivePermissionsInterventionIssue',
     'https://issues.chromium.org/issues/new?component=1456114&title=Selective%20Permissions%20Intervention%20Breakage:%20%3Cyour%20domain%20here%3E&template=0',
   ],
+  [
+    'GesturelessAdNavigationInterventionIssue',
+    'https://issues.chromium.org/issues/new?component=1456114&title=Gestureless%20Ad%20Navigation%20Intervention%20Breakage:%20%3Cyour%20domain%20here%3E&template=0',
+  ],
   ['ChromeFilterlistRepository', 'https://github.com/chromium/chromium-ads-detection'],
 ]);
 

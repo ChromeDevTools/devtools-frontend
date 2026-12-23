@@ -59,6 +59,7 @@ devtools_issue_description_files = [
   "cspTrustedTypesSinkViolation.md",
   "cspURLViolation.md",
   "deprecation.md",
+  "genericAdScriptMainFrameNavigationWithoutUserGesture.md",
   "genericFormLabelForNameError.md",
   "genericFormDuplicateIdForInputError.md",
   "genericFormInputHasWrongButWellIntendedAutocompleteValueError.md",

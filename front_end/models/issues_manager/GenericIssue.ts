@@ -53,6 +53,21 @@ const UIStrings = {
    * @description Title for web permissions best practices documentation page.
    */
   permissionsBestPracticesPageTitle: 'Web permissions best practices',
+
+  /**
+   * @description Link text in the Issues panel pointing to the explainer for blocking ad script main frame navigations without user activation.
+   */
+  adScriptMainFrameNavigationExplainerPageTitle: 'Gestureless ad navigation intervention explainer',
+
+  /**
+   * @description Link text in the Issues panel pointing to Chrome documentation on how Chrome detects ads and ad scripts.
+   */
+  adDetectionInChromePageTitle: 'Ad detection in Chrome',
+
+  /**
+   * @description Link text in the Issues panel pointing to Chrome DevTools documentation on inspecting ads in the Application panel.
+   */
+  inspectAdsInDevToolsPageTitle: 'Inspect ads in Chrome DevTools',
 } as const;
 
 const str_ = i18n.i18n.registerUIStrings('models/issues_manager/GenericIssue.ts', UIStrings);
@@ -89,6 +104,14 @@ export class GenericIssue extends Issue<Protocol.Audits.GenericIssueDetails> {
     return [];
   }
 
+  override sources(): Iterable<Protocol.Audits.SourceCodeLocation> {
+    const details = this.details();
+    if (details.sourceCodeLocation) {
+      return [details.sourceCodeLocation];
+    }
+    return [];
+  }
+
   getCategory(): IssueCategory {
     return IssueCategory.GENERIC;
   }
@@ -96,8 +119,13 @@ export class GenericIssue extends Issue<Protocol.Audits.GenericIssueDetails> {
   primaryKey(): string {
     const details = this.details();
     const requestId = details.request ? details.request.requestId : 'no-request';
-    return `${this.code()}-(${details.frameId})-(${details.violatingNodeId})-(${details.violatingNodeAttribute})-(${
-        requestId})`;
+    const baseKey = `${this.code()}-(${details.frameId})-(${details.violatingNodeId})-(${
+        details.violatingNodeAttribute})-(${requestId})`;
+    if (details.sourceCodeLocation) {
+      const {url, lineNumber, columnNumber} = details.sourceCodeLocation;
+      return `${baseKey}-(${url}:${lineNumber}:${columnNumber})`;
+    }
+    return baseKey;
   }
 
   getDescription(): MarkdownIssueDescription|null {
@@ -256,6 +284,24 @@ export const genericGeolocationPromptWithoutUserGesture: LazyMarkdownIssueDescri
   }],
 };
 
+export const genericAdScriptMainFrameNavigationWithoutUserGesture: LazyMarkdownIssueDescription = {
+  file: 'genericAdScriptMainFrameNavigationWithoutUserGesture.md',
+  links: [
+    {
+      link: 'https://github.com/explainers-by-googlers/gestureless-ad-navigation-intervention',
+      linkTitle: i18nLazyString(UIStrings.adScriptMainFrameNavigationExplainerPageTitle),
+    },
+    {
+      link: 'https://developer.chrome.com/docs/ads/detection',
+      linkTitle: i18nLazyString(UIStrings.adDetectionInChromePageTitle),
+    },
+    {
+      link: 'https://developer.chrome.com/docs/devtools/application/ads',
+      linkTitle: i18nLazyString(UIStrings.inspectAdsInDevToolsPageTitle),
+    },
+  ],
+};
+
 const issueDescriptions = new Map<Protocol.Audits.GenericIssueErrorType, LazyMarkdownIssueDescription>([
   [Protocol.Audits.GenericIssueErrorType.FormLabelForNameError, genericFormLabelForNameError],
   [Protocol.Audits.GenericIssueErrorType.FormInputWithNoLabelError, genericFormInputWithNoLabelError],
@@ -324,6 +370,10 @@ const issueDescriptions = new Map<Protocol.Audits.GenericIssueErrorType, LazyMar
     Protocol.Audits.GenericIssueErrorType.GeolocationPromptWithoutUserGesture,
     genericGeolocationPromptWithoutUserGesture,
   ],
+  [
+    Protocol.Audits.GenericIssueErrorType.AdScriptMainFrameNavigationWithoutUserGesture,
+    genericAdScriptMainFrameNavigationWithoutUserGesture,
+  ],
 ]);
 
 const issueTypes = new Map<Protocol.Audits.GenericIssueErrorType, IssueKind>([
@@ -346,4 +396,5 @@ const issueTypes = new Map<Protocol.Audits.GenericIssueErrorType, IssueKind>([
   [Protocol.Audits.GenericIssueErrorType.FormModelContextRequiredParameterMissingName, IssueKind.PAGE_ERROR],
   [Protocol.Audits.GenericIssueErrorType.FormModelContextParameterMissingName, IssueKind.PAGE_ERROR],
   [Protocol.Audits.GenericIssueErrorType.GeolocationPromptWithoutUserGesture, IssueKind.IMPROVEMENT],
+  [Protocol.Audits.GenericIssueErrorType.AdScriptMainFrameNavigationWithoutUserGesture, IssueKind.PAGE_ERROR],
 ]);

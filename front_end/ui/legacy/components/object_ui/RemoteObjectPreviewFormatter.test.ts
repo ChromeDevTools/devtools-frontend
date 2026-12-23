@@ -348,4 +348,282 @@ describe('RemoteObjectPreviewFormatter', () => {
       }
     });
   });
+
+  describe('console preview formatting and CSS classes', () => {
+    function assertObjectPreview(
+        preview: Protocol.Runtime.ObjectPreview,
+        options: {
+          previewText: string,
+          names: string[],
+          values: Array<{className: string, text: string, title?: string}>,
+          description?: string,
+          nodeTagNames?: string[],
+        },
+        ): void {
+      const container = document.createElement('div');
+      render(formatter.renderObjectPreview(preview), container);
+      assert.strictEqual(container.querySelector('.object-description')?.textContent, options.description);
+      assert.strictEqual(container.querySelector('.object-properties-preview')?.textContent, options.previewText);
+      assert.deepEqual(
+          [...container.querySelectorAll('.object-properties-preview > .name')].map(el => el.textContent),
+          options.names,
+      );
+      const valueSpans = [...container.querySelectorAll<HTMLElement>('.object-properties-preview > span:not(.name)')];
+      assert.deepEqual(
+          valueSpans.map(span => ({
+                           className: span.className,
+                           text: span.textContent,
+                           ...(span.hasAttribute('title') ? {title: span.getAttribute('title') ?? undefined} : {}),
+                         })),
+          options.values,
+      );
+      if (options.nodeTagNames) {
+        assert.deepEqual(
+            [...container.querySelectorAll('.object-value-node > .webkit-html-tag-name')].map(el => el.textContent),
+            options.nodeTagNames,
+        );
+      }
+    }
+
+    it('formats sparse array previews with accessor and empty slot classes', () => {
+      assertObjectPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            subtype: Protocol.Runtime.ObjectPreviewSubtype.Array,
+            description: 'Array(6)',
+            overflow: false,
+            properties: [
+              {name: '0', type: Protocol.Runtime.PropertyPreviewType.Number, value: '1'},
+              {name: '3', type: Protocol.Runtime.PropertyPreviewType.Number, value: '2'},
+              {name: '4', type: Protocol.Runtime.PropertyPreviewType.Accessor},
+            ],
+          },
+          {
+            description: '(6)\xA0',
+            previewText: '[1, empty × 2, 2, (...), empty]',
+            names: [],
+            values: [
+              {className: 'object-value-number', text: '1'},
+              {className: 'object-value-undefined', text: 'empty × 2'},
+              {className: 'object-value-number', text: '2'},
+              {className: 'object-value-accessor', text: '(...)', title: 'The property is computed with a getter'},
+              {className: 'object-value-undefined', text: 'empty'},
+            ],
+          },
+      );
+    });
+
+    it('omits accessor properties in plain object previews', () => {
+      assertObjectPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            description: 'Object',
+            overflow: false,
+            properties: [
+              {name: 'a', type: Protocol.Runtime.PropertyPreviewType.Number, value: '1'},
+              {name: 'foo', type: Protocol.Runtime.PropertyPreviewType.Accessor},
+            ],
+          },
+          {
+            previewText: '{a: 1}',
+            names: ['a'],
+            values: [{className: 'object-value-number', text: '1'}],
+          },
+      );
+    });
+
+    it('formats string and special numeric property values with expected classes', () => {
+      assertObjectPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            description: 'Object',
+            overflow: false,
+            properties: [
+              {name: 'str', type: Protocol.Runtime.PropertyPreviewType.String, value: ''},
+              {name: 'nan', type: Protocol.Runtime.PropertyPreviewType.Number, value: 'NaN'},
+              {name: 'posInf', type: Protocol.Runtime.PropertyPreviewType.Number, value: 'Infinity'},
+              {name: 'negInf', type: Protocol.Runtime.PropertyPreviewType.Number, value: '-Infinity'},
+              {name: 'negZero', type: Protocol.Runtime.PropertyPreviewType.Number, value: '-0'},
+            ],
+          },
+          {
+            previewText: '{str: \'\', nan: NaN, posInf: Infinity, negInf: -Infinity, negZero: -0}',
+            names: ['str', 'nan', 'posInf', 'negInf', 'negZero'],
+            values: [
+              {className: 'object-value-string', text: '\'\'', title: ''},
+              {className: 'object-value-number', text: 'NaN'},
+              {className: 'object-value-number', text: 'Infinity'},
+              {className: 'object-value-number', text: '-Infinity'},
+              {className: 'object-value-number', text: '-0'},
+            ],
+          },
+      );
+    });
+
+    it('formats null, undefined, RegExp, and boolean property values with expected classes', () => {
+      assertObjectPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            description: 'Object',
+            overflow: false,
+            properties: [
+              {
+                name: 'null',
+                type: Protocol.Runtime.PropertyPreviewType.Object,
+                subtype: Protocol.Runtime.PropertyPreviewSubtype.Null,
+                value: 'null',
+              },
+              {name: 'undef', type: Protocol.Runtime.PropertyPreviewType.Undefined, value: 'undefined'},
+              {
+                name: 're',
+                type: Protocol.Runtime.PropertyPreviewType.Object,
+                subtype: Protocol.Runtime.PropertyPreviewSubtype.Regexp,
+                value: '/^[regexp]$/g',
+              },
+              {
+                name: 'constructedRe',
+                type: Protocol.Runtime.PropertyPreviewType.Object,
+                subtype: Protocol.Runtime.PropertyPreviewSubtype.Regexp,
+                value: '/foo\\/bar/',
+              },
+              {name: 'bool', type: Protocol.Runtime.PropertyPreviewType.Boolean, value: 'false'},
+            ],
+          },
+          {
+            previewText: '{null: null, undef: undefined, re: /^[regexp]$/g, constructedRe: /foo\\/bar/, bool: false}',
+            names: ['null', 'undef', 're', 'constructedRe', 'bool'],
+            values: [
+              {className: 'object-value-null', text: 'null'},
+              {className: 'object-value-undefined', text: 'undefined'},
+              {className: 'object-value-regexp', text: '/^[regexp]$/g'},
+              {className: 'object-value-regexp', text: '/foo\\/bar/'},
+              {className: 'object-value-boolean', text: 'false'},
+            ],
+          },
+      );
+    });
+
+    it('formats Proxy previews with object-description', () => {
+      assertObjectPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            subtype: Protocol.Runtime.ObjectPreviewSubtype.Proxy,
+            description: 'Proxy(Object)',
+            overflow: false,
+            properties: [{name: 'a', type: Protocol.Runtime.PropertyPreviewType.Number, value: '1'}],
+          },
+          {
+            description: 'Proxy(Object)\xA0',
+            previewText: '{a: 1}',
+            names: ['a'],
+            values: [{className: 'object-value-number', text: '1'}],
+          },
+      );
+    });
+
+    it('formats HTMLAllCollection previews with webkit-html-tag-name spans', () => {
+      assertObjectPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            subtype: Protocol.Runtime.ObjectPreviewSubtype.Array,
+            description: 'HTMLAllCollection(4)',
+            overflow: false,
+            properties: [
+              {
+                name: '0',
+                type: Protocol.Runtime.PropertyPreviewType.Object,
+                subtype: Protocol.Runtime.PropertyPreviewSubtype.Node,
+                value: 'html',
+              },
+              {
+                name: '1',
+                type: Protocol.Runtime.PropertyPreviewType.Object,
+                subtype: Protocol.Runtime.PropertyPreviewSubtype.Node,
+                value: 'head',
+              },
+              {
+                name: '2',
+                type: Protocol.Runtime.PropertyPreviewType.Object,
+                subtype: Protocol.Runtime.PropertyPreviewSubtype.Node,
+                value: 'base',
+              },
+              {
+                name: '3',
+                type: Protocol.Runtime.PropertyPreviewType.Object,
+                subtype: Protocol.Runtime.PropertyPreviewSubtype.Node,
+                value: 'body',
+              },
+            ],
+          },
+          {
+            description: 'HTMLAllCollection(4)\xA0',
+            previewText: '[html, head, base, body]',
+            names: [],
+            values: [
+              {className: 'object-value-node', text: 'html'},
+              {className: 'object-value-node', text: 'head'},
+              {className: 'object-value-node', text: 'base'},
+              {className: 'object-value-node', text: 'body'},
+            ],
+            nodeTagNames: ['html', 'head', 'base', 'body'],
+          },
+      );
+    });
+
+    it('formats nested array slice item previews with expected value classes', () => {
+      const truncatedErrorValue =
+          'Error: custom error with link www.chromium.org\n    at test://evaluations/0/console-format-classes.j…';
+      assertObjectPreview(
+          {
+            type: Protocol.Runtime.ObjectPreviewType.Object,
+            subtype: Protocol.Runtime.ObjectPreviewSubtype.Array,
+            description: 'Array(7)',
+            overflow: false,
+            properties: [
+              {
+                name: '0',
+                type: Protocol.Runtime.PropertyPreviewType.Object,
+                subtype: Protocol.Runtime.PropertyPreviewSubtype.Error,
+                value: truncatedErrorValue,
+              },
+              {
+                name: '1',
+                type: Protocol.Runtime.PropertyPreviewType.Object,
+                subtype: Protocol.Runtime.PropertyPreviewSubtype.Array,
+                value: 'Array(6)',
+              },
+              {name: '2', type: Protocol.Runtime.PropertyPreviewType.Object, value: 'Object'},
+              {name: '3', type: Protocol.Runtime.PropertyPreviewType.Object, value: 'Object'},
+              {name: '4', type: Protocol.Runtime.PropertyPreviewType.Object, value: 'Object'},
+              {
+                name: '5',
+                type: Protocol.Runtime.PropertyPreviewType.Object,
+                subtype: Protocol.Runtime.PropertyPreviewSubtype.Proxy,
+                value: 'Proxy(Object)',
+              },
+              {
+                name: '6',
+                type: Protocol.Runtime.PropertyPreviewType.Object,
+                subtype: Protocol.Runtime.PropertyPreviewSubtype.Array,
+                value: 'HTMLAllCollection(4)',
+              },
+            ],
+          },
+          {
+            description: '(7)\xA0',
+            previewText: `[${truncatedErrorValue}, Array(6), {…}, {…}, {…}, Proxy(Object), HTMLAllCollection(4)]`,
+            names: [],
+            values: [
+              {className: 'object-value-error', text: truncatedErrorValue},
+              {className: 'object-value-array', text: 'Array(6)'},
+              {className: 'object-value-object', text: '{…}', title: 'Object'},
+              {className: 'object-value-object', text: '{…}', title: 'Object'},
+              {className: 'object-value-object', text: '{…}', title: 'Object'},
+              {className: 'object-value-proxy', text: 'Proxy(Object)'},
+              {className: 'object-value-array', text: 'HTMLAllCollection(4)'},
+            ],
+          },
+      );
+    });
+  });
 });

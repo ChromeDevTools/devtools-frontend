@@ -221,6 +221,7 @@ devtools_ui_module("unittests") {
     "TimelineMiniMap.test.ts",
     "TimelinePaintProfilerView.test.ts",
     "TimelinePanel.test.ts",
+    "TimelinePanelRightToolbarA11y.test.ts",
     "TimelinePanelToolbarA11y.test.ts",
     "TimelineSelection.test.ts",
     "TimelineSelectorStatsView.test.ts",
@@ -257,6 +258,7 @@ devtools_ui_module("unittests") {
     "../../testing",
     "../../ui/comments:bundle",
     "../../ui/components/buttons:bundle",
+    "../../ui/components/dialogs:bundle",
     "../../ui/legacy:bundle",
     "../../ui/legacy/components/data_grid:bundle",
     "../../ui/legacy/components/perf_ui:bundle",
@@ -269,4 +271,6 @@ devtools_ui_module("unittests") {
     "./components:bundle",
     "./overlays:bundle",
   ]
+
+  deps = [ ":css_files" ]
 }

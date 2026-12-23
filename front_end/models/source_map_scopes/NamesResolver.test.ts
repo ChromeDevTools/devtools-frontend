@@ -1703,6 +1703,78 @@ function mulWithOffset(param1, param2, offset) {
                              {scriptId, lineNumber, columnNumber}, target, backend.universe.debuggerWorkspaceBinding),
                          'unminified');
     });
+
+    it('isolates cached scope identifier mappings across scripts sharing a scope tree', async () => {
+      const sourceMapUrl1 = 'file:///tmp/example1.js.map';
+      const sourceMapUrl2 = 'file:///tmp/example2.js.map';
+      const sourceMapContent1 = JSON.stringify({
+        version: 3,
+        names: ['f', 'par1', 'par2', 'console', 'log'],
+        sources: ['index.js'],
+        sourcesContent: ['function f(par1, par2) {\n  console.log(par1, par2);\n}\nf(1, 2);\n'],
+        mappings: 'AAAA,SAASA,EAAEC,EAAMC,GACfC,QAAQC,IAAIH,EAAMC,GAEpBF,EAAE,EAAG',
+      });
+      const sourceMapContent2 = JSON.stringify({
+        version: 3,
+        names: ['f', 'alt1', 'alt2', 'console', 'log'],
+        sources: ['index.js'],
+        sourcesContent: ['function f(alt1, alt2) {\n  console.log(alt1, alt2);\n}\nf(1, 2);\n'],
+        mappings: 'AAAA,SAASA,EAAEC,EAAMC,GACfC,QAAQC,IAAIH,EAAMC,GAEpBF,EAAE,EAAG',
+      });
+
+      const source = 'function o(o,n){console.log(o,n)}o(1,2);';
+      const scopes = '          {                     }';
+
+      const target2 = backend.createTarget();
+      const scopeObject1 = backend.createSimpleRemoteObject([{name: 'o', value: 1}, {name: 'n', value: 2}]);
+      const scopeObject2 = backend.createSimpleRemoteObject([{name: 'o', value: 3}, {name: 'n', value: 4}]);
+      const callFrame1 =
+          await backend.createCallFrame(target, {url: INLINE_SCRIPT.url, content: source}, scopes,
+                                        {url: sourceMapUrl1, content: sourceMapContent1}, [scopeObject1]);
+      const callFrame2 =
+          await backend.createCallFrame(target2, {url: INLINE_SCRIPT.url, content: source}, scopes,
+                                        {url: sourceMapUrl2, content: sourceMapContent2}, [scopeObject2]);
+
+      // Simulate two targets sharing the same content promise (as Script.requestContentData does for identical
+      // >64KiB scripts).
+      const sharedContentPromise = callFrame1.script.requestContentData();
+      sinon.stub(callFrame2.script, 'requestContentData').returns(sharedContentPromise);
+
+      const scopeTree1 = await SDK.ScopeTreeCache.scopeTreeForScript(callFrame1.script);
+      const scopeTree2 = await SDK.ScopeTreeCache.scopeTreeForScript(callFrame2.script);
+      assert.isNotNull(scopeTree1);
+      assert.strictEqual(scopeTree1?.scopeTree, scopeTree2?.scopeTree);
+
+      const sourceMap1 = callFrame1.script.sourceMap();
+      assert.isDefined(sourceMap1);
+      const findEntrySpy = sinon.spy(sourceMap1, 'findEntry');
+
+      const resolvedScope1 = await SourceMapScopes.NamesResolver.resolveScopeInObject(
+          (await callFrame1.scopeChain())[0], backend.universe.debuggerWorkspaceBinding);
+      const props1 = (await resolvedScope1.getAllProperties(false, false))
+                         .properties?.map(p => ({name: p.name, value: p.value?.value})) ??
+          [];
+      assert.sameDeepMembers(props1, [{name: 'par1', value: 1}, {name: 'par2', value: 2}]);
+      const callsAfterFirstResolve = findEntrySpy.callCount;
+      assert.isAbove(callsAfterFirstResolve, 0);
+
+      const resolvedScope2 = await SourceMapScopes.NamesResolver.resolveScopeInObject(
+          (await callFrame2.scopeChain())[0], backend.universe.debuggerWorkspaceBinding);
+      const props2 = (await resolvedScope2.getAllProperties(false, false))
+                         .properties?.map(p => ({name: p.name, value: p.value?.value})) ??
+          [];
+      assert.sameDeepMembers(props2, [{name: 'alt1', value: 3}, {name: 'alt2', value: 4}]);
+
+      // Resolving script 1's scope again should hit script 1's own cache entry instead of
+      // being evicted by script 2 sharing the same parsed ScopeTreeNode.
+      const resolvedScope1Again = await SourceMapScopes.NamesResolver.resolveScopeInObject(
+          (await callFrame1.scopeChain())[0], backend.universe.debuggerWorkspaceBinding);
+      const props1Again = (await resolvedScope1Again.getAllProperties(false, false))
+                              .properties?.map(p => ({name: p.name, value: p.value?.value})) ??
+          [];
+      assert.sameDeepMembers(props1Again, [{name: 'par1', value: 1}, {name: 'par2', value: 2}]);
+      sinon.assert.callCount(findEntrySpy, callsAfterFirstResolve);
+    });
   });
 });
 

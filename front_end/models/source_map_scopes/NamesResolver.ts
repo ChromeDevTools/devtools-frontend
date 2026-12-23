@@ -25,7 +25,8 @@ interface CachedScopeMap {
   mappingPromise: Promise<ResolvedScope>;
 }
 
-const scopeToCachedIdentifiersMap = new WeakMap<Formatter.FormatterWorkerPool.ScopeTreeNode, CachedScopeMap>();
+const scopeToCachedIdentifiersMap =
+    new WeakMap<SDK.Script.Script, WeakMap<Formatter.FormatterWorkerPool.ScopeTreeNode, CachedScopeMap>>();
 const cachedMapByCallFrame =
     new WeakMap<SDK.DebuggerModel.CallFrame, Formatter.FormatterWorkerPool.ScopeVariableMapping[]>();
 
@@ -225,7 +226,12 @@ const resolveScope = async(script: SDK.Script.Script, scopeChain: Formatter.Form
       if (!parsedScope) {
         return {variableMapping: new Map<string, string>(), thisMapping: null, generatedNames: []};
       }
-      let cachedScopeMap = scopeToCachedIdentifiersMap.get(parsedScope);
+      let scriptCachedScopes = scopeToCachedIdentifiersMap.get(script);
+      if (!scriptCachedScopes) {
+        scriptCachedScopes = new WeakMap();
+        scopeToCachedIdentifiersMap.set(script, scriptCachedScopes);
+      }
+      let cachedScopeMap = scriptCachedScopes.get(parsedScope);
       const sourceMap = script.sourceMap();
 
       if (!cachedScopeMap || cachedScopeMap.sourceMap !== sourceMap) {
@@ -295,7 +301,7 @@ const resolveScope = async(script: SDK.Script.Script, scopeChain: Formatter.Form
               return {variableMapping, thisMapping, generatedNames};
             })();
         cachedScopeMap = {sourceMap, mappingPromise: identifiersPromise};
-        scopeToCachedIdentifiersMap.set(parsedScope, {sourceMap, mappingPromise: identifiersPromise});
+        scriptCachedScopes.set(parsedScope, cachedScopeMap);
       }
       return await cachedScopeMap.mappingPromise;
 

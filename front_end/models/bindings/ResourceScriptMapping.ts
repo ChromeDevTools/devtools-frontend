@@ -197,7 +197,7 @@ export class ResourceScriptMapping implements DebuggerSourceMapping {
     const offset = scopeTreeAndText.text.offsetFromPosition(rawLocation.lineNumber, rawLocation.columnNumber);
 
     const results = [];
-    (function walk(nodes: Formatter.FormatterWorkerPool.ScopeTreeNode[]) {
+    (function walk(nodes: readonly Formatter.FormatterWorkerPool.ScopeTreeNode[]) {
       for (const node of nodes) {
         if (!(offset >= node.start && offset < node.end)) {
           continue;

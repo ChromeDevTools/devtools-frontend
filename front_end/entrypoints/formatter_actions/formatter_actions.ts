@@ -69,12 +69,16 @@ export interface ScopeVariableMapping {
 }
 
 export interface ScopeTreeNode {
-  variables: Array<{name: string, kind: DefinitionKind, offsets: number[]}>;
-  start: number;
-  end: number;
+  readonly variables: ReadonlyArray<{
+    readonly name: string,
+    readonly kind: DefinitionKind,
+    readonly offsets: readonly number[],
+  }>;
+  readonly start: number;
+  readonly end: number;
   // If present, apply source map mappings to these locations to figure out the original function name.
-  nameMappingLocations?: number[];
-  name?: string;
-  kind: ScopeKind;
-  children: ScopeTreeNode[];
+  readonly nameMappingLocations?: readonly number[];
+  readonly name?: string;
+  readonly kind: ScopeKind;
+  readonly children: readonly ScopeTreeNode[];
 }

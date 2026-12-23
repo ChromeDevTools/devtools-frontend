@@ -364,6 +364,7 @@ export default `/*
 .tabbed-pane-right-toolbar {
   margin-left: calc(-1 * var(--sys-size-3));
   flex: none;
+  container-name: tabbed-pane-right-toolbar;
 
   &::slotted(*) {
     flex: none;

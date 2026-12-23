@@ -22,7 +22,6 @@ export declare class Toolbar extends HTMLElement {
     #private;
     private items;
     enabled: boolean;
-    private compactLayout;
     constructor();
     onItemsChange(mutationList: MutationRecord[]): void;
     connectedCallback(): void;
@@ -53,8 +52,6 @@ export declare class Toolbar extends HTMLElement {
      *                  have the toolbar height adjust.
      */
     set wrappable(wrappable: boolean);
-    hasCompactLayout(): boolean;
-    setCompactLayout(enable: boolean): void;
     static createActionButton(action: Action, options?: ToolbarButtonOptions): ToolbarButton;
     static createActionButton(actionId: string, options?: ToolbarButtonOptions): ToolbarButton;
     empty(): boolean;
@@ -86,18 +83,8 @@ export declare class ToolbarItem<T = any, E extends HTMLElement = HTMLElement> e
     applyEnabledState(enabled: boolean): void;
     visible(): boolean;
     setVisible(x: boolean): void;
-    setCompactLayout(_enable: boolean): void;
     setMaxWidth(width: number): void;
     setMinWidth(width: number): void;
-}
-export declare const enum ToolbarItemWithCompactLayoutEvents {
-    COMPACT_LAYOUT_UPDATED = "CompactLayoutUpdated"
-}
-interface ToolbarItemWithCompactLayoutEventTypes {
-    [ToolbarItemWithCompactLayoutEvents.COMPACT_LAYOUT_UPDATED]: boolean;
-}
-export declare class ToolbarItemWithCompactLayout extends ToolbarItem<ToolbarItemWithCompactLayoutEventTypes> {
-    setCompactLayout(enable: boolean): void;
 }
 export declare class ToolbarText extends ToolbarItem<void, HTMLElement> {
     constructor(text?: string);
@@ -309,4 +296,3 @@ declare global {
         'devtools-toolbar-input': ToolbarInputElement;
     }
 }
-export {};

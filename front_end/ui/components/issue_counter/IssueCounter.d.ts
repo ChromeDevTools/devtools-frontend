@@ -14,7 +14,6 @@ export interface IssueCounterData {
     issuesManager: IssuesManager.IssuesManager.IssuesManager;
     throttlerTimeout?: number;
     accessibleName?: string;
-    compact?: boolean;
 }
 export declare function getIssueCountsEnumeration(issuesManager: IssuesManager.IssuesManager.IssuesManager, omitEmpty?: boolean): string;
 export declare class IssueCounter extends HTMLElement {

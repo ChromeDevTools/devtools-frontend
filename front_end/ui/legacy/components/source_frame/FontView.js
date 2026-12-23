@@ -151,8 +151,8 @@ export class FontView extends UI.View.SimpleView {
         const height = dimension.height;
         const width = dimension.width;
         // Subtract some padding. This should match the paddings in the CSS plus room for the scrollbar.
-        const containerWidth = this.element.offsetWidth - 50;
-        const containerHeight = this.element.offsetHeight - 30;
+        const containerWidth = this.element.offsetWidth - 52;
+        const containerHeight = this.element.offsetHeight - 32;
         if (!height || !width || !containerWidth || !containerHeight) {
             return '';
         }

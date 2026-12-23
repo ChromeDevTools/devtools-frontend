@@ -608,7 +608,21 @@ export declare enum IssueCreated {
     'ElementAccessibilityIssue::AnchorMenuDescendant' = 119,
     'ElementAccessibilityIssue::InteractiveContentMenuDescendant' = 120,
     'ElementAccessibilityIssue::TextMenuDescendant' = 121,
-    MAX_VALUE = 122
+    'BuiltInAIIssue::UnsupportedLanguage' = 123,
+    'BuiltInAIIssue::UnsupportedDevice' = 124,
+    'BuiltInAIIssue::DisallowedByPolicy' = 125,
+    'BuiltInAIIssue::InvalidStoragePartition' = 126,
+    'BuiltInAIIssue::Offline' = 127,
+    'BuiltInAIIssue::DataSaverEnabled' = 128,
+    'BuiltInAIIssue::MeteredConnectionBlocked' = 129,
+    'BuiltInAIIssue::DownloadFailed' = 130,
+    'BuiltInAIIssue::InsufficientDiskSpace' = 131,
+    'BuiltInAIIssue::LanguagePackLimitExceeded' = 132,
+    'BuiltInAIIssue::ServiceLimitExceeded' = 133,
+    'BuiltInAIIssue::InitializationFailed' = 134,
+    'BuiltInAIIssue::DisabledByUserSetting' = 135,
+    'BuiltInAIIssue::ModelNotAvailable' = 136,
+    MAX_VALUE = 137
 }
 export declare enum DeveloperResourceLoaded {
     LOAD_THROUGH_PAGE_VIA_TARGET = 0,

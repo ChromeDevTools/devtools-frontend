@@ -11,7 +11,7 @@ export default `/*
 
 :host {
   margin: var(--sys-size-3) 0 var(--sys-size-3) var(--sys-size-9);
-  min-width: 150px;
+  min-width: var(--sys-size-22);
 }
 
 .key {
@@ -21,7 +21,7 @@ export default `/*
   text-align: left;
   white-space: pre;
   user-select: none;
-  line-height: 18px;
+  line-height: var(--sys-typescale-body3-5-line-height);
 }
 
 /*# sourceURL=${import.meta.resolve('./reportKey.css')} */`;

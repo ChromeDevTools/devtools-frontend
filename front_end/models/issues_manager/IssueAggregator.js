@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 import * as Common from '../../core/common/common.js';
+import { BuiltInAIIssue } from './BuiltInAIIssue.js';
 import { ContentSecurityPolicyIssue } from './ContentSecurityPolicyIssue.js';
 import { CookieDeprecationMetadataIssue } from './CookieDeprecationMetadataIssue.js';
 import { CookieIssue } from './CookieIssue.js';
@@ -18,6 +19,7 @@ import { PermissionElementIssue } from './PermissionElementIssue.js';
 import { QuirksModeIssue } from './QuirksModeIssue.js';
 import { SelectivePermissionsInterventionIssue } from './SelectivePermissionsInterventionIssue.js';
 import { SharedArrayBufferIssue } from './SharedArrayBufferIssue.js';
+import { WebMCPToolRejectionIssue } from './WebMCPToolRejectionIssue.js';
 /**
  * An `AggregatedIssue` representes a number of `IssuesManager.Issue.Issue` objects that are displayed together.
  * Currently only grouping by issue code, is supported. The class provides helpers to support displaying
@@ -31,6 +33,7 @@ export class AggregatedIssue extends Issue {
     #affectedRequestIds = new Set();
     #affectedLocations = new Map();
     #heavyAdIssues = new Set();
+    #builtInAIIssues = new Set();
     #blockedByResponseDetails = new Map();
     #bounceTrackingSites = new Set();
     #corsIssues = new Set();
@@ -47,6 +50,7 @@ export class AggregatedIssue extends Issue {
     #quirksModeIssues = new Set();
     #genericIssues = new Set();
     #elementAccessibilityIssues = new Set();
+    #webMCPToolRejectionIssues = new Set();
     #representative;
     #aggregatedIssuesCount = 0;
     #key;
@@ -80,6 +84,9 @@ export class AggregatedIssue extends Issue {
     }
     getHeavyAdIssues() {
         return this.#heavyAdIssues;
+    }
+    getBuiltInAIIssues() {
+        return this.#builtInAIIssues;
     }
     getCookieDeprecationMetadataIssues() {
         return this.#cookieDeprecationMetadataIssues;
@@ -137,6 +144,9 @@ export class AggregatedIssue extends Issue {
     }
     getLazyLoadImageIssues() {
         return this.#lazyLoadImageIssues;
+    }
+    getWebMCPToolRejectionIssues() {
+        return this.#webMCPToolRejectionIssues;
     }
     /**
      * Produces a primary key for a cookie. Use this instead of `JSON.stringify` in
@@ -232,6 +242,12 @@ export class AggregatedIssue extends Issue {
         }
         if (issue instanceof SelectivePermissionsInterventionIssue) {
             this.#selectivePermissionsInterventionIssues.add(issue);
+        }
+        if (issue instanceof BuiltInAIIssue) {
+            this.#builtInAIIssues.add(issue);
+        }
+        if (issue instanceof WebMCPToolRejectionIssue) {
+            this.#webMCPToolRejectionIssues.add(issue);
         }
     }
     getKind() {

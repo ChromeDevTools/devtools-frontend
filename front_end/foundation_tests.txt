@@ -139,6 +139,7 @@ foundation/Universe.test.js
 models/ai-utils/AiHistoryStorage.test.js
 models/ai-utils/AiSetting.test.js
 models/ai-utils/AiUtils.test.js
+models/ai-utils/HeaderFormatting.test.js
 models/ai_assistance/AiAgent2.test.js
 models/ai_assistance/AiConversation.test.js
 models/ai_assistance/AlwaysAllowedTools.test.js
@@ -254,6 +255,7 @@ models/har/Importer.test.js
 models/har/Log.test.js
 models/har/Writer.test.js
 models/heap_snapshot/heap_snapshot.test.js
+models/issues_manager/BuiltInAIIssue.test.js
 models/issues_manager/ConnectionAllowlistIssue.test.js
 models/issues_manager/DOMIssuesManager.test.js
 models/issues_manager/DeprecationIssue.test.js
@@ -277,6 +279,7 @@ models/issues_manager/StylesheetLoadingIssue.test.js
 models/issues_manager/UnencodedDigestIssue.test.js
 models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.test.js
 models/issues_manager/WebInstallIssue.test.js
+models/issues_manager/WebMCPToolRejectionIssue.test.js
 models/javascript_metadata/JavaScriptMetadata.test.js
 models/lighthouse/ReportOriginTracker.test.js
 models/live-metrics/LiveMetrics.test.js

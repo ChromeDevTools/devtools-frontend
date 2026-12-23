@@ -106,10 +106,8 @@ export async function languageFromMIME(mimeType) {
         case 'text/x-kotlin':
             return new CodeMirror.LanguageSupport(await CodeMirror.kotlin());
         case 'application/json':
-        case 'application/manifest+json': {
-            const jsonLanguage = CodeMirror.javascript.javascriptLanguage.configure({ top: 'SingleExpression' });
-            return new CodeMirror.LanguageSupport(jsonLanguage);
-        }
+        case 'application/manifest+json':
+            return (await CodeMirror.json()).json();
         case 'application/x-httpd-php':
             return (await CodeMirror.php()).php();
         case 'text/x-python':

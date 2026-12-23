@@ -294,7 +294,7 @@ var cwvMetrics_css_default = `/*
   display: grid;
   align-items: end;
   grid-template-columns: repeat(3, 1fr) 0.5fr;
-  row-gap: 5px;
+  row-gap: var(--sys-size-3);
 }
 
 .row-border {
@@ -371,7 +371,7 @@ var cwvMetrics_css_default = `/*
   border: var(--sys-size-1) solid var(--sys-color-divider);
 
   h3 {
-    margin-block: 3px;
+    margin-block: var(--sys-size-3);
     font: var(--sys-typescale-body4-medium);
     color: var(--sys-color-on-base);
     padding: var(--sys-size-5) var(--sys-size-6) 0 var(--sys-size-6);
@@ -379,16 +379,6 @@ var cwvMetrics_css_default = `/*
 
   .field-mismatch-notice__body {
     padding: var(--sys-size-3) var(--sys-size-6) var(--sys-size-5) var(--sys-size-6);
-  }
-
-  button {
-    padding: 5px;
-    background: unset;
-    border: unset;
-    font: inherit;
-    color: var(--sys-color-primary);
-    text-decoration: underline;
-    cursor: pointer;
   }
 }
 
@@ -2236,6 +2226,7 @@ var Page;
     PermissionsPolicyFeature2["MediaPlaybackWhileNotVisible"] = "media-playback-while-not-visible";
     PermissionsPolicyFeature2["Microphone"] = "microphone";
     PermissionsPolicyFeature2["Midi"] = "midi";
+    PermissionsPolicyFeature2["Monetization"] = "monetization";
     PermissionsPolicyFeature2["OnDeviceSpeechRecognition"] = "on-device-speech-recognition";
     PermissionsPolicyFeature2["OtpCredentials"] = "otp-credentials";
     PermissionsPolicyFeature2["Payment"] = "payment";

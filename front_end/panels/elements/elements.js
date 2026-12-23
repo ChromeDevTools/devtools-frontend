@@ -1768,6 +1768,7 @@ var Page;
     PermissionsPolicyFeature2["MediaPlaybackWhileNotVisible"] = "media-playback-while-not-visible";
     PermissionsPolicyFeature2["Microphone"] = "microphone";
     PermissionsPolicyFeature2["Midi"] = "midi";
+    PermissionsPolicyFeature2["Monetization"] = "monetization";
     PermissionsPolicyFeature2["OnDeviceSpeechRecognition"] = "on-device-speech-recognition";
     PermissionsPolicyFeature2["OtpCredentials"] = "otp-credentials";
     PermissionsPolicyFeature2["Payment"] = "payment";
@@ -2801,7 +2802,7 @@ import * as i18n40 from "../../core/i18n/i18n.js";
 import * as Platform12 from "../../core/platform/platform.js";
 import * as Root5 from "../../core/root/root.js";
 import * as SDK18 from "../../core/sdk/sdk.js";
-import * as ComputedStyle3 from "../../models/computed_style/computed_style.js";
+import * as ComputedStyle5 from "../../models/computed_style/computed_style.js";
 import * as ElementsModel from "../../models/elements/elements.js";
 import * as PanelCommon from "../common/common.js";
 import * as UI25 from "../../ui/legacy/legacy.js";
@@ -3255,6 +3256,7 @@ import * as TextUtils5 from "../../core/text_utils/text_utils.js";
 import * as AiCodeCompletion3 from "../../models/ai_code_completion/ai_code_completion.js";
 import * as Bindings3 from "../../models/bindings/bindings.js";
 import * as ChangeTracker from "../../models/change_tracker/change_tracker.js";
+import * as ComputedStyle2 from "../../models/computed_style/computed_style.js";
 import * as CodeMirror from "../../third_party/codemirror.next/codemirror.next.js";
 import * as TextEditor2 from "../../ui/components/text_editor/text_editor.js";
 import * as InlineEditor2 from "../../ui/legacy/components/inline_editor/inline_editor.js";
@@ -3276,15 +3278,54 @@ import * as ComputedStyle from "../../models/computed_style/computed_style.js";
 import * as UI4 from "../../ui/legacy/legacy.js";
 var ElementsSidebarPane = class extends UI4.Widget.VBox {
   computedStyleModelInternal;
-  constructor(computedStyleModel, options) {
-    super(options);
+  #wasHidden = false;
+  #lastKnownNode = null;
+  constructor(computedStyleModel, options, element) {
+    super(element, options);
     this.computedStyleModelInternal = computedStyleModel;
-    this.computedStyleModelInternal.addEventListener(
-      ComputedStyle.ComputedStyleModel.Events.CSS_MODEL_CHANGED,
-      this.onCSSModelChanged,
+    this.#lastKnownNode = computedStyleModel.node;
+  }
+  set sharedModel(model) {
+    if (model === this.computedStyleModelInternal) {
+      return;
+    }
+    if (this.isShowing()) {
+      this.#detachModelListeners(this.computedStyleModelInternal);
+    }
+    this.computedStyleModelInternal = model;
+    this.#lastKnownNode = model.node;
+    if (this.isShowing()) {
+      this.#attachModelListeners(model);
+    }
+    this.requestUpdate();
+  }
+  wasShown() {
+    super.wasShown();
+    this.#attachModelListeners(this.computedStyleModelInternal);
+    const nodeChanged = this.#lastKnownNode !== this.computedStyleModelInternal.node;
+    this.#lastKnownNode = this.computedStyleModelInternal.node;
+    if (this.#wasHidden || nodeChanged) {
+      this.#wasHidden = false;
+      this.requestUpdate();
+    }
+  }
+  willHide() {
+    super.willHide();
+    this.#wasHidden = true;
+    this.#lastKnownNode = this.computedStyleModelInternal.node;
+    this.#detachModelListeners(this.computedStyleModelInternal);
+  }
+  #attachModelListeners(model) {
+    model.addEventListener(ComputedStyle.ComputedStyleModel.Events.CSS_MODEL_CHANGED, this.onCSSModelChanged, this);
+    model.addEventListener(
+      ComputedStyle.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED,
+      this.onComputedStyleChanged,
       this
     );
-    this.computedStyleModelInternal.addEventListener(
+  }
+  #detachModelListeners(model) {
+    model.removeEventListener(ComputedStyle.ComputedStyleModel.Events.CSS_MODEL_CHANGED, this.onCSSModelChanged, this);
+    model.removeEventListener(
       ComputedStyle.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED,
       this.onComputedStyleChanged,
       this
@@ -8737,8 +8778,7 @@ var StylePropertyTreeElement = class _StylePropertyTreeElement extends UI10.Tree
       propertyNamePattern = "^" + this.property.name + "$";
     }
     const regex = new RegExp(propertyNamePattern, "i");
-    await computedStyleWidget.filterComputedStyles(regex);
-    computedStyleWidget.filterText = this.property.name;
+    await computedStyleWidget.filterComputedStyles(regex, this.property.name);
   }
   copyCssDeclarationAsJs() {
     const cssDeclarationValue = getCssDeclarationAsJavascriptProperty(this.property);
@@ -13008,9 +13048,9 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   #requestedCascadeGeneration = 0;
   #completedCascadeGeneration = 0;
   #pendingViewUpdate = false;
+  #toolbarItems = [];
   #hasRenderedOnce = false;
   #removedSectionElements = null;
-  #toolbarItems = [];
   #onSectionBlockExpandedChanged = () => this.#requestViewUpdate();
   sectionByElement = /* @__PURE__ */ new WeakMap();
   #swatchPopoverHelper = new InlineEditor2.SwatchPopoverHelper.SwatchPopoverHelper();
@@ -13056,10 +13096,16 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   #elementsForSyncViewportCheck = [];
   #updateId = 0;
   #changeTracker;
-  constructor(computedStyleModel, changeTracker, view = DEFAULT_VIEW8) {
-    super(computedStyleModel, { delegatesFocus: true, useShadowDom: "pure" });
+  onInitialUpdateCompleted;
+  onStylesUpdateCompleted;
+  constructor(elementOrModel, changeTrackerOrView, view = DEFAULT_VIEW8) {
+    const element = elementOrModel instanceof HTMLElement ? elementOrModel : void 0;
+    const computedStyleModel = elementOrModel instanceof ComputedStyle2.ComputedStyleModel.ComputedStyleModel ? elementOrModel : new ComputedStyle2.ComputedStyleModel.ComputedStyleModel();
+    const changeTracker = typeof changeTrackerOrView === "function" ? void 0 : changeTrackerOrView;
+    const resolvedView = typeof changeTrackerOrView === "function" ? changeTrackerOrView : view;
+    super(computedStyleModel, { delegatesFocus: true, useShadowDom: "pure" }, element);
     this.#changeTracker = changeTracker;
-    this.#view = view;
+    this.#view = resolvedView;
     this.setMinimumSize(96, 26);
     Common6.Settings.Settings.instance().resolve(SDK6.SDKSettings.textEditorIndentSettingDescriptor).addChangeListener(this.requestUpdate, this);
     Common6.Settings.Settings.instance().resolve(SettingsUI3.ElementsSettings.collapseNonContributingCSSRulesSettingDescriptor).addChangeListener(this.updateCollapsedSectionsSetting, this);
@@ -13522,6 +13568,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       postRebuildSections();
       if (isInitialUpdate) {
         this.dispatchEventToListeners("InitialUpdateCompleted" /* INITIAL_UPDATE_COMPLETED */);
+        this.onInitialUpdateCompleted?.();
       }
       this.#updateId += 1;
       const currentUpdateId = this.#updateId;
@@ -13529,6 +13576,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
         if (this.#updateId === currentUpdateId) {
           this.nodeStylesUpdatedForTest(this.node(), true);
           this.dispatchEventToListeners("StylesUpdateCompleted" /* STYLES_UPDATE_COMPLETED */, { hasMatchedStyles: this.hasMatchedStyles });
+          this.onStylesUpdateCompleted?.(this.hasMatchedStyles);
         }
       });
     };
@@ -13876,6 +13924,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       this.swatchPopoverHelper().reposition();
       UI13.UIUserMetrics.UIUserMetrics.instance().panelLoaded("elements", "DevTools.Launch.Elements");
       this.dispatchEventToListeners("StylesUpdateCompleted" /* STYLES_UPDATE_COMPLETED */, { hasMatchedStyles: false });
+      this.onStylesUpdateCompleted?.(false);
     };
   }
   nodeStylesUpdatedForTest(_node, _rebuild) {
@@ -14273,8 +14322,12 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   }
   wasShown() {
     UI13.Context.Context.instance().setFlavor(_StylesSidebarPane, this);
+    const wasRendered = this.#hasRenderedOnce;
+    if (wasRendered) {
+      this.resetCache();
+    }
     super.wasShown();
-    if (!this.#hasRenderedOnce) {
+    if (!wasRendered) {
       this.#requestViewUpdate();
     }
     if (this.#aiCodeCompletionEnabled && !this.#aiCodeCompletionSummaryToolbar) {
@@ -17076,6 +17129,7 @@ var ComputedStyleWidget = class extends UI16.Widget.VBox {
    */
   #filterText = "";
   #filterIsRegex = false;
+  #onFilterTextChanged;
   #allowUserControl = true;
   constructor(element, view = DEFAULT_VIEW10) {
     super(element, { useShadowDom: true });
@@ -17134,26 +17188,42 @@ var ComputedStyleWidget = class extends UI16.Widget.VBox {
     this.onResize();
   }
   get filterText() {
-    if (this.#filterIsRegex) {
-      return new RegExp(this.#filterText);
-    }
     return this.#filterText;
   }
   get filterIsRegex() {
     return this.#filterIsRegex;
   }
   set filterText(newFilter) {
-    const nextFilterText = typeof newFilter === "string" ? newFilter : newFilter.source;
-    const nextFilterIsRegex = typeof newFilter !== "string";
-    if (this.#filterText === nextFilterText && this.#filterIsRegex === nextFilterIsRegex) {
+    if (typeof newFilter === "string") {
+      if (this.#filterText === newFilter) {
+        return;
+      }
+      this.#filterText = newFilter;
+      this.#filterRegex = this.#buildFilterRegex(this.#filterText);
+    } else {
+      if (this.#filterText === newFilter.source && this.#filterIsRegex) {
+        return;
+      }
+      this.#filterText = newFilter.source;
+      this.#filterIsRegex = true;
+      this.#filterRegex = newFilter;
+    }
+    this.#collapsedCategoryIds.clear();
+    this.#filterDirty = true;
+    this.requestUpdate();
+  }
+  set filterIsRegex(isRegex) {
+    if (this.#filterIsRegex === isRegex) {
       return;
     }
-    this.#filterText = nextFilterText;
-    this.#filterIsRegex = nextFilterIsRegex;
+    this.#filterIsRegex = isRegex;
     this.#filterRegex = this.#buildFilterRegex(this.#filterText);
     this.#collapsedCategoryIds.clear();
     this.#filterDirty = true;
     this.requestUpdate();
+  }
+  set onFilterTextChanged(callback) {
+    this.#onFilterTextChanged = callback;
   }
   get allowUserControl() {
     return this.#allowUserControl;
@@ -17480,10 +17550,15 @@ var ComputedStyleWidget = class extends UI16.Widget.VBox {
       return;
     }
     this.#filterIsRegex = isRegex;
+    this.#onFilterTextChanged?.(this.#filterText, this.#filterIsRegex);
     await this.filterComputedStyles(this.#buildFilterRegex(this.#filterText));
   }
   async #onFilterChanged(filterText) {
+    if (this.#filterText === filterText) {
+      return;
+    }
     this.#filterText = filterText;
+    this.#onFilterTextChanged?.(this.#filterText, this.#filterIsRegex);
     await this.filterComputedStyles(this.#buildFilterRegex(filterText));
     if (filterText) {
       UI16.ARIAUtils.LiveAnnouncer.alert(
@@ -17491,7 +17566,15 @@ var ComputedStyleWidget = class extends UI16.Widget.VBox {
       );
     }
   }
-  async filterComputedStyles(regex) {
+  async filterComputedStyles(regex, filterText) {
+    if (filterText !== void 0) {
+      const changed = this.#filterText !== filterText || this.#filterIsRegex;
+      this.#filterText = filterText;
+      this.#filterIsRegex = false;
+      if (changed) {
+        this.#onFilterTextChanged?.(this.#filterText, this.#filterIsRegex);
+      }
+    }
     this.#filterRegex = regex;
     this.#collapsedCategoryIds.clear();
     this.#filterDirty = true;
@@ -25427,6 +25510,7 @@ __export(MetricsSidebarPane_exports, {
 import * as Common15 from "../../core/common/common.js";
 import * as Platform11 from "../../core/platform/platform.js";
 import * as SDK17 from "../../core/sdk/sdk.js";
+import * as ComputedStyle3 from "../../models/computed_style/computed_style.js";
 import * as UI23 from "../../ui/legacy/legacy.js";
 import { Directives as Directives9, html as html24, nothing as nothing11, render as render17 } from "../../ui/lit/lit.js";
 import * as VisualLogging16 from "../../ui/visual_logging/visual_logging.js";
@@ -25717,8 +25801,10 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
   #boxModelInternal = null;
   #isEditingMetrics = false;
   #view;
-  constructor(computedStyleModel, view = DEFAULT_VIEW15) {
-    super(computedStyleModel, { useShadowDom: "pure" });
+  constructor(elementOrModel, view = DEFAULT_VIEW15) {
+    const element = elementOrModel instanceof HTMLElement ? elementOrModel : void 0;
+    const computedStyleModel = elementOrModel instanceof ComputedStyle3.ComputedStyleModel.ComputedStyleModel ? elementOrModel : new ComputedStyle3.ComputedStyleModel.ComputedStyleModel();
+    super(computedStyleModel, { useShadowDom: "pure" }, element);
     this.originalPropertyData = null;
     this.previousPropertyDataCandidate = null;
     this.#inlineStyle = null;
@@ -25726,6 +25812,10 @@ var MetricsSidebarPane = class extends ElementsSidebarPane {
     this.#computedStyle = null;
     this.#boxModelInternal = null;
     this.#view = view;
+  }
+  wasShown() {
+    super.wasShown();
+    this.requestUpdate();
   }
   async performUpdate() {
     if (this.#isEditingMetrics) {
@@ -26046,7 +26136,7 @@ __export(PlatformFontsWidget_exports, {
   PlatformFontsWidget: () => PlatformFontsWidget
 });
 import * as i18n38 from "../../core/i18n/i18n.js";
-import * as ComputedStyle2 from "../../models/computed_style/computed_style.js";
+import * as ComputedStyle4 from "../../models/computed_style/computed_style.js";
 import * as UI24 from "../../ui/legacy/legacy.js";
 import { html as html25, render as render18 } from "../../ui/lit/lit.js";
 
@@ -26169,22 +26259,38 @@ var PlatformFontsWidget = class extends UI24.Widget.VBox {
     return this.#sharedModel;
   }
   set sharedModel(model) {
-    if (model !== this.sharedModel) {
-      this.sharedModel?.removeEventListener(
-        ComputedStyle2.ComputedStyleModel.Events.CSS_MODEL_CHANGED,
-        this.requestUpdate,
-        this
-      );
-      this.sharedModel?.removeEventListener(
-        ComputedStyle2.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED,
-        this.requestUpdate,
-        this
-      );
-      model.addEventListener(ComputedStyle2.ComputedStyleModel.Events.CSS_MODEL_CHANGED, this.requestUpdate, this);
-      model.addEventListener(ComputedStyle2.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED, this.requestUpdate, this);
+    if (model === this.#sharedModel) {
+      return;
+    }
+    if (this.isShowing() && this.#sharedModel) {
+      this.#detachModelListeners(this.#sharedModel);
     }
     this.#sharedModel = model;
-    void this.requestUpdate();
+    if (this.isShowing()) {
+      this.#attachModelListeners(model);
+    }
+    this.requestUpdate();
+  }
+  wasShown() {
+    super.wasShown();
+    if (this.#sharedModel) {
+      this.#attachModelListeners(this.#sharedModel);
+    }
+    this.requestUpdate();
+  }
+  willHide() {
+    super.willHide();
+    if (this.#sharedModel) {
+      this.#detachModelListeners(this.#sharedModel);
+    }
+  }
+  #attachModelListeners(model) {
+    model.addEventListener(ComputedStyle4.ComputedStyleModel.Events.CSS_MODEL_CHANGED, this.requestUpdate, this);
+    model.addEventListener(ComputedStyle4.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED, this.requestUpdate, this);
+  }
+  #detachModelListeners(model) {
+    model.removeEventListener(ComputedStyle4.ComputedStyleModel.Events.CSS_MODEL_CHANGED, this.requestUpdate, this);
+    model.removeEventListener(ComputedStyle4.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED, this.requestUpdate, this);
   }
   async performUpdate() {
     const cssModel = this.#sharedModel?.cssModel();
@@ -26374,7 +26480,7 @@ var ElementsPanel = class _ElementsPanel extends UI25.Panel.Panel {
       this.crumbNodeSelected(event);
     });
     this.breadcrumbs.show(crumbsContainer);
-    this.#computedStyleModel = new ComputedStyle3.ComputedStyleModel.ComputedStyleModel(
+    this.#computedStyleModel = new ComputedStyle5.ComputedStyleModel.ComputedStyleModel(
       UI25.Context.Context.instance().flavor(SDK18.DOMModel.DOMNode)
     );
     UI25.Context.Context.instance().addFlavorChangeListener(SDK18.DOMModel.DOMNode, (event) => {
@@ -26389,12 +26495,12 @@ var ElementsPanel = class _ElementsPanel extends UI25.Panel.Panel {
     this.stylesWidget = new StylesSidebarPane(this.#computedStyleModel);
     this.#computedStyleWidget = new ComputedStyleWidget();
     this.#computedStyleModel.addEventListener(
-      ComputedStyle3.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED,
+      ComputedStyle5.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED,
       this.#updateComputedStyles,
       this
     );
     this.#computedStyleModel.addEventListener(
-      ComputedStyle3.ComputedStyleModel.Events.CSS_MODEL_CHANGED,
+      ComputedStyle5.ComputedStyleModel.Events.CSS_MODEL_CHANGED,
       this.#updateComputedStyles,
       this
     );
@@ -27427,11 +27533,15 @@ var PseudoStateMarkerDecorator = class _PseudoStateMarkerDecorator {
 
 // ../../front_end/panels/elements/InspectElementModeController.ts
 var ALT_MODIFIER = 1;
+var CTRL_MODIFIER = 2;
+var META_MODIFIER = 4;
+var SHIFT_MODIFIER = 8;
 var inspectElementModeController;
 var InspectElementModeController = class _InspectElementModeController {
   #toggleSearchAction;
   #mode;
   #showDetailedInspectTooltipSetting;
+  #overlayLoggable;
   constructor() {
     this.#toggleSearchAction = UI26.ActionRegistry.ActionRegistry.instance().getAction("elements.toggle-element-search");
     this.#mode = Overlay.InspectMode.None;
@@ -27482,6 +27592,9 @@ var InspectElementModeController = class _InspectElementModeController {
   #isInInspectElementMode() {
     return this.#mode !== Overlay.InspectMode.None;
   }
+  #isInspectElementOverlayMode(mode) {
+    return mode === Overlay.InspectMode.SearchForNode || mode === Overlay.InspectMode.SearchForUAShadowDOM;
+  }
   toggleInspectMode() {
     let mode;
     if (this.#isInInspectElementMode()) {
@@ -27496,6 +27609,14 @@ var InspectElementModeController = class _InspectElementModeController {
   }
   #onExitedInspectMode(event) {
     const { reason, modifiers = 0 } = event.data;
+    if (reason === SDK19.OverlayModel.InspectModeExitReason.NODE_INSPECTED && this.#overlayLoggable) {
+      VisualLogging18.logClick(this.#overlayLoggable, new MouseEvent("click", {
+        altKey: (modifiers & ALT_MODIFIER) !== 0,
+        ctrlKey: (modifiers & CTRL_MODIFIER) !== 0,
+        metaKey: (modifiers & META_MODIFIER) !== 0,
+        shiftKey: (modifiers & SHIFT_MODIFIER) !== 0
+      }));
+    }
     if (reason === SDK19.OverlayModel.InspectModeExitReason.NODE_INSPECTED && (modifiers & ALT_MODIFIER) !== 0 && !UI26.Context.Context.instance().flavor(Common17.ReturnToPanel.ReturnToPanelFlavor)) {
       return;
     }
@@ -27506,6 +27627,19 @@ var InspectElementModeController = class _InspectElementModeController {
       return;
     }
     this.#mode = mode;
+    const isInspectOverlay = this.#isInspectElementOverlayMode(mode);
+    if (isInspectOverlay && !this.#overlayLoggable) {
+      this.#overlayLoggable = {};
+      VisualLogging18.registerLoggable(
+        this.#overlayLoggable,
+        `${VisualLogging18.canvas("inspect-overlay")}`,
+        null,
+        new DOMRect(0, 0, 1, 1)
+      );
+    } else if (!isInspectOverlay && this.#overlayLoggable) {
+      VisualLogging18.logResize(this.#overlayLoggable, new DOMRect(0, 0, 0, 0));
+      this.#overlayLoggable = void 0;
+    }
     for (const overlayModel of SDK19.TargetManager.TargetManager.instance().models(
       SDK19.OverlayModel.OverlayModel,
       { scoped: true }
@@ -27519,6 +27653,10 @@ var InspectElementModeController = class _InspectElementModeController {
       return;
     }
     this.#mode = Overlay.InspectMode.None;
+    if (this.#overlayLoggable) {
+      VisualLogging18.logResize(this.#overlayLoggable, new DOMRect(0, 0, 0, 0));
+      this.#overlayLoggable = void 0;
+    }
     this.#toggleSearchAction.setToggled(false);
   }
   #inspectNode(node) {
@@ -28442,7 +28580,7 @@ __export(StandaloneStylesContainer_exports, {
   StandaloneStylesContainer: () => StandaloneStylesContainer
 });
 import * as Common21 from "../../core/common/common.js";
-import * as ComputedStyle4 from "../../models/computed_style/computed_style.js";
+import * as ComputedStyle6 from "../../models/computed_style/computed_style.js";
 import * as InlineEditor4 from "../../ui/legacy/components/inline_editor/inline_editor.js";
 import * as Components7 from "../../ui/legacy/components/utils/utils.js";
 import * as UI30 from "../../ui/legacy/legacy.js";
@@ -28481,7 +28619,7 @@ var StandaloneStylesContainer = class extends StandaloneStylesContainerBase {
   userOperation = false;
   #sections = [];
   #swatchPopoverHelper = new InlineEditor4.SwatchPopoverHelper.SwatchPopoverHelper();
-  #computedStyleModelInternal = new ComputedStyle4.ComputedStyleModel.ComputedStyleModel();
+  #computedStyleModelInternal = new ComputedStyle6.ComputedStyleModel.ComputedStyleModel();
   #view;
   #filter = null;
   #rebuildThrottler = new Common21.Throttler.Throttler(200);
@@ -28502,7 +28640,7 @@ var StandaloneStylesContainer = class extends StandaloneStylesContainerBase {
   wasShown() {
     super.wasShown();
     this.#computedStyleModelInternal.addEventListener(
-      ComputedStyle4.ComputedStyleModel.Events.CSS_MODEL_CHANGED,
+      ComputedStyle6.ComputedStyleModel.Events.CSS_MODEL_CHANGED,
       this.#onCSSModelChanged,
       this
     );
@@ -28513,7 +28651,7 @@ var StandaloneStylesContainer = class extends StandaloneStylesContainerBase {
   willHide() {
     super.willHide();
     this.#computedStyleModelInternal.removeEventListener(
-      ComputedStyle4.ComputedStyleModel.Events.CSS_MODEL_CHANGED,
+      ComputedStyle6.ComputedStyleModel.Events.CSS_MODEL_CHANGED,
       this.#onCSSModelChanged,
       this
     );

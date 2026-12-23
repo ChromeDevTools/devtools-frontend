@@ -10,6 +10,11 @@ export default `/*
  */
 
 @scope to (devtools-widget > *) {
+  .network-item-view {
+    display: flex;
+    background: var(--sys-color-cdt-base-container);
+  }
+
   .network-item-split-pane {
     min-width: 0;
     min-height: 0;

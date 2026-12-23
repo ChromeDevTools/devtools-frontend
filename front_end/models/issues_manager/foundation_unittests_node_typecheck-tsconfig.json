@@ -47,6 +47,7 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
+    "../../../../../../front_end/models/issues_manager/BuiltInAIIssue.test.ts",
     "../../../../../../front_end/models/issues_manager/ConnectionAllowlistIssue.test.ts",
     "../../../../../../front_end/models/issues_manager/DOMIssuesManager.test.ts",
     "../../../../../../front_end/models/issues_manager/DeprecationIssue.test.ts",
@@ -69,7 +70,8 @@
     "../../../../../../front_end/models/issues_manager/StylesheetLoadingIssue.test.ts",
     "../../../../../../front_end/models/issues_manager/UnencodedDigestIssue.test.ts",
     "../../../../../../front_end/models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.test.ts",
-    "../../../../../../front_end/models/issues_manager/WebInstallIssue.test.ts"
+    "../../../../../../front_end/models/issues_manager/WebInstallIssue.test.ts",
+    "../../../../../../front_end/models/issues_manager/WebMCPToolRejectionIssue.test.ts"
   ],
   "references": [
     {

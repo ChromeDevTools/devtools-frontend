@@ -48,6 +48,7 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
+    "../../../../../for_agents/src/AuthTokenFile.ts",
     "../../../../../for_agents/src/AuthTokenStore.ts",
     "../../../../../for_agents/src/BrowserManager.ts",
     "../../../../../for_agents/src/LogpointManager.ts",

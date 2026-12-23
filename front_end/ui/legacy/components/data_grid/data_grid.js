@@ -121,10 +121,6 @@ var dataGrid_css_default = `/*
   .data-grid tbody tr {
     display: none;
     height: var(--sys-size-9);
-
-    &:has(td.show-more) {
-      height: var(--sys-size-13);
-    }
   }
 
   .data-grid tbody tr.revealed {
@@ -363,23 +359,6 @@ var dataGrid_css_default = `/*
   .striped-data-grid-starts-with-odd
   .revealed.data-grid-data-grid-node.highlighted:nth-child(even):not(.dirty, .selected) {
     background-color: var(--sys-color-surface-yellow-high);
-  }
-
-  .data-grid td.show-more {
-    white-space: normal;
-    gap: var(--sys-size-3);
-
-    devtools-button {
-      margin-right: var(--sys-size-6);
-      position: relative;
-      /* 2px (--sys-size-2) focus outline + 2px (--sys-size-2) outline-offset
-       * minus 1px (--sys-size-1) cell padding. */
-      margin-block: calc(2 * var(--sys-size-2) - var(--sys-size-1));
-    }
-  }
-
-  .data-grid td.show-more::before {
-    display: none;
   }
 
   .data-grid-resizer {
@@ -3273,116 +3252,12 @@ var SortableDataGridNode = class extends ViewportDataGridNode {
   }
 };
 
-// ../../front_end/ui/legacy/components/data_grid/ShowMoreDataGridNode.ts
-var ShowMoreDataGridNode_exports = {};
-__export(ShowMoreDataGridNode_exports, {
-  ShowMoreDataGridNode: () => ShowMoreDataGridNode
-});
-import * as i18n3 from "../../../../core/i18n/i18n.js";
-import * as UI2 from "../../legacy.js";
-var UIStrings2 = {
-  /**
-   * @description Button label in a datagrid to show more rows before the current position.
-   * @example {5} PH1
-   */
-  showDBefore: "Show {PH1} before",
-  /**
-   * @description Button label in a datagrid to show more rows after the current position.
-   * @example {5} PH1
-   */
-  showDAfter: "Show {PH1} after",
-  /**
-   * @description Button label in a datagrid to show all remaining hidden rows.
-   * @example {50} PH1
-   */
-  showAllD: "Show all {PH1}"
-};
-var str_2 = i18n3.i18n.registerUIStrings("ui/legacy/components/data_grid/ShowMoreDataGridNode.ts", UIStrings2);
-var i18nString2 = i18n3.i18n.getLocalizedString.bind(void 0, str_2);
-var ShowMoreDataGridNode = class extends DataGridNode {
-  callback;
-  startPosition;
-  endPosition;
-  chunkSize;
-  showNext;
-  showAll;
-  showLast;
-  selectable;
-  hasCells;
-  constructor(callback, startPosition, endPosition, chunkSize) {
-    super({ summaryRow: true }, false);
-    this.callback = callback;
-    this.startPosition = startPosition;
-    this.endPosition = endPosition;
-    this.chunkSize = chunkSize;
-    this.showNext = UI2.UIUtils.createTextButton(i18nString2(UIStrings2.showDBefore, { PH1: this.chunkSize }));
-    this.showNext.addEventListener("click", this.showNextChunk.bind(this), false);
-    this.showAll = UI2.UIUtils.createTextButton("");
-    this.showAll.addEventListener("click", this.#showAll.bind(this), false);
-    this.showLast = UI2.UIUtils.createTextButton(i18nString2(UIStrings2.showDAfter, { PH1: this.chunkSize }));
-    this.showLast.addEventListener("click", this.showLastChunk.bind(this), false);
-    this.updateLabels();
-    this.selectable = false;
-  }
-  showNextChunk() {
-    void this.callback(this.startPosition, this.startPosition + this.chunkSize);
-  }
-  #showAll() {
-    void this.callback(this.startPosition, this.endPosition);
-  }
-  showLastChunk() {
-    void this.callback(this.endPosition - this.chunkSize, this.endPosition);
-  }
-  updateLabels() {
-    const totalSize = this.endPosition - this.startPosition;
-    if (totalSize > this.chunkSize) {
-      this.showNext.classList.remove("hidden");
-      this.showLast.classList.remove("hidden");
-    } else {
-      this.showNext.classList.add("hidden");
-      this.showLast.classList.add("hidden");
-    }
-    this.showAll.textContent = i18nString2(UIStrings2.showAllD, { PH1: totalSize });
-  }
-  createCells(element) {
-    this.hasCells = false;
-    super.createCells(element);
-  }
-  createCell(columnIdentifier) {
-    const cell = this.createTD(columnIdentifier);
-    cell.classList.add("show-more");
-    if (!this.hasCells) {
-      this.hasCells = true;
-      if (this.depth && this.dataGrid) {
-        cell.style.setProperty("padding-left", this.depth * this.dataGrid.indentWidth + "px");
-      }
-      cell.appendChild(this.showNext);
-      cell.appendChild(this.showAll);
-      cell.appendChild(this.showLast);
-    }
-    return cell;
-  }
-  setStartPosition(from) {
-    this.startPosition = from;
-    this.updateLabels();
-  }
-  setEndPosition(to) {
-    this.endPosition = to;
-    this.updateLabels();
-  }
-  nodeSelfHeight() {
-    return 40;
-  }
-  dispose() {
-  }
-};
-
 // ../../front_end/ui/legacy/components/data_grid/DataGridElement.ts
 import * as Lit from "../../../lit/lit.js";
-import * as UI3 from "../../legacy.js";
+import * as UI2 from "../../legacy.js";
 var DUMMY_COLUMN_ID = "dummy";
 var elementToNode = /* @__PURE__ */ new WeakMap();
-var DataGridElement = class extends UI3.UIUtils.HTMLElementWithLightDOMTemplate {
+var DataGridElement = class extends UI2.UIUtils.HTMLElementWithLightDOMTemplate {
   static observedAttributes = ["striped", "name", "inline", "resize", "highlight", "deletable"];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   #dataGrid;
@@ -3449,7 +3324,7 @@ var DataGridElement = class extends UI3.UIUtils.HTMLElementWithLightDOMTemplate 
       this.#dataGrid = SortableDataGrid.create([DUMMY_COLUMN_ID], [], "");
     }
     this.#dataGrid.element.style.flex = "auto";
-    this.#shadowRoot = UI3.UIUtils.createShadowRootWithCoreStyles(this, { delegatesFocus: true, cssFile: dataGrid_css_default });
+    this.#shadowRoot = UI2.UIUtils.createShadowRootWithCoreStyles(this, { delegatesFocus: true, cssFile: dataGrid_css_default });
     this.#shadowRoot.appendChild(this.#dataGrid.element);
     this.#dataGrid.addEventListener(
       "SelectedNode" /* SELECTED_NODE */,
@@ -3517,7 +3392,7 @@ var DataGridElement = class extends UI3.UIUtils.HTMLElementWithLightDOMTemplate 
     this.#scrollResizeObserver.disconnect();
   }
   #onScroll = () => {
-    this.#stickToBottom = UI3.UIUtils.isScrolledToBottom(this.#dataGrid.scrollContainer);
+    this.#stickToBottom = UI2.UIUtils.isScrolledToBottom(this.#dataGrid.scrollContainer);
   };
   attributeChangedCallback(name, oldValue, newValue) {
     if (oldValue === newValue) {
@@ -3961,7 +3836,7 @@ function nodeMixin(base) {
       if (!(event.target instanceof Element) || !(event.currentTarget instanceof HTMLElement)) {
         return;
       }
-      const targetInConfigRow = UI3.UIUtils.HTMLElementWithLightDOMTemplate.findCorrespondingElement(
+      const targetInConfigRow = UI2.UIUtils.HTMLElementWithLightDOMTemplate.findCorrespondingElement(
         event.target,
         event.currentTarget,
         this.#configElement
@@ -4145,7 +4020,6 @@ function escapeCSV(val) {
 export {
   DataGrid_exports as DataGrid,
   DataGridExporter_exports as DataGridExporter,
-  ShowMoreDataGridNode_exports as ShowMoreDataGridNode,
   SortableDataGrid_exports as SortableDataGrid,
   ViewportDataGrid_exports as ViewportDataGrid,
   dataGrid_css_default as dataGridStyles,

@@ -297,7 +297,7 @@ export default `/*
 
   .network-frame-divider {
     width: var(--sys-size-2);
-    background-color: var(--network-frame-divider-color); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-frame-divider-color);
     z-index: 10;
     visibility: hidden;
   }

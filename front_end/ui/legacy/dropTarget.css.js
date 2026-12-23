@@ -10,6 +10,15 @@ export default `/*
  */
 
 :host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.drop-target-mask {
   position: absolute;
   inset: 0;
   display: flex;

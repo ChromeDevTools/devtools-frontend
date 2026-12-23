@@ -151,6 +151,9 @@ export class TextEditor extends HTMLElement {
         }
     }
     disconnectedCallback() {
+        this.dispose();
+    }
+    dispose() {
         if (this.#activeEditor) {
             this.#activeEditor.dispatch({ effects: clearHighlightedLine.of(null) });
             this.#pendingState = this.#activeEditor.state;

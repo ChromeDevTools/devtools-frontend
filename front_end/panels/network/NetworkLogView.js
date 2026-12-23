@@ -588,57 +588,62 @@ export const DEFAULT_VIEW = (input, _output, target) => {
     render(html `
     <style>${networkLogViewStyles}</style>
     <style>@scope to (devtools-widget > *) { ${dataGridAiButtonStyles} }</style>
-    <devtools-split-view
-      direction="column"
-      sidebar-position="second"
-      name="network-panel-split-view-waterfall"
-      sidebar-initial-size="200"
-      show=${input.isWaterfallVisible ? 'both' : 'main'}
-      aria-hidden=${input.showRecordingHint}>
-      <div
-        slot="main"
-        ${UI.Widget.widget(UI.Widget.WrapperWidget, { widget: input.dataGridWidget })}>
-      </div>
-      <div
-        slot="sidebar"
-        ${UI.Widget.widget(UI.Widget.WrapperWidget, {
+    <devtools-drop-target
+      .transferTypes=${[UI.DropTarget.Type.File]}
+      message=${i18nString(UIStrings.dropHarFilesHere)}
+      @droptargetdrop=${(e) => input.onDrop(e.detail)}>
+      <devtools-split-view
+        direction="column"
+        sidebar-position="second"
+        name="network-panel-split-view-waterfall"
+        sidebar-initial-size="200"
+        show=${input.isWaterfallVisible ? 'both' : 'main'}
+        aria-hidden=${input.showRecordingHint}>
+        <div
+          slot="main"
+          ${UI.Widget.widget(UI.Widget.WrapperWidget, { widget: input.dataGridWidget })}>
+        </div>
+        <div
+          slot="sidebar"
+          ${UI.Widget.widget(UI.Widget.WrapperWidget, {
         widget: input.isWaterfallVisible ? input.waterfallColumn : null,
     })}>
-      </div>
-    </devtools-split-view>
-    ${input.showRecordingHint ? html `
-      <devtools-widget
-        class="network-status-pane"
-        ${UI.Widget.widget(UI.EmptyWidget.EmptyWidget, {
+        </div>
+      </devtools-split-view>
+      ${input.showRecordingHint ? html `
+        <devtools-widget
+          class="network-status-pane"
+          ${UI.Widget.widget(UI.EmptyWidget.EmptyWidget, {
         header,
         text: description,
         link: 'https://developer.chrome.com/docs/devtools/network/',
     })}>
-        ${input.onRecordingAction ? html `
-          <devtools-button
-            .variant=${"tonal" /* Buttons.Button.Variant.TONAL */}
-            .jslogContext=${actionName}
-            @click=${input.onRecordingAction}>
-            ${buttonText}
-          </devtools-button>
-        ` : nothing}
-      </devtools-widget>
-    ` : nothing}
-    <devtools-toolbar
-      class="network-summary-bar"
-      role="status"
-      aria-hidden=${input.showRecordingHint}>
-      ${summaryItems.map((item, index) => html `
-        ${index > 0 ? html `<div class="toolbar-divider toolbar-item"></div>` : nothing}
-        <div
-          class="toolbar-text toolbar-item"
-          title=${item.title}
-          aria-label=${item.title}
-          style=${Directives.styleMap({ color: item.color ? `var(${item.color})` : undefined })}>
-          ${item.text}
-        </div>
-      `)}
-    </devtools-toolbar>
+          ${input.onRecordingAction ? html `
+            <devtools-button
+              .variant=${"tonal" /* Buttons.Button.Variant.TONAL */}
+              .jslogContext=${actionName}
+              @click=${input.onRecordingAction}>
+              ${buttonText}
+            </devtools-button>
+          ` : nothing}
+        </devtools-widget>
+      ` : nothing}
+      <devtools-toolbar
+        class="network-summary-bar"
+        role="status"
+        aria-hidden=${input.showRecordingHint}>
+        ${summaryItems.map((item, index) => html `
+          ${index > 0 ? html `<div class="toolbar-divider toolbar-item"></div>` : nothing}
+          <div
+            class="toolbar-text toolbar-item"
+            title=${item.title}
+            aria-label=${item.title}
+            style=${Directives.styleMap({ color: item.color ? `var(${item.color})` : undefined })}>
+            ${item.text}
+          </div>
+        `)}
+      </devtools-toolbar>
+    </devtools-drop-target>
   `, target, {
         container: {
             attributes: {
@@ -688,6 +693,8 @@ export class NetworkLogView extends NetworkLogViewBase {
     #isGridFocused;
     #highlightedNode;
     #linkifier;
+    // Listeners on objects that outlive this view, removed in dispose().
+    #eventDescriptors = [];
     // Accessed in web_tests / legacy_test_runner.
     // eslint-disable-next-line @devtools/prefer-private-class-members
     recording;
@@ -732,7 +739,7 @@ export class NetworkLogView extends NetworkLogViewBase {
         this.#createProgressIndicator = createProgressIndicator ?? (() => new Common.Progress.Progress());
         this.#networkLogLargeRowsSetting = networkLogLargeRowsSetting ??
             Common.Settings.Settings.instance().createSetting('network-log-large-rows', false);
-        this.#networkLogLargeRowsSetting.addChangeListener(updateRowHeight.bind(this), this);
+        this.#eventDescriptors.push(this.#networkLogLargeRowsSetting.addChangeListener(updateRowHeight.bind(this), this));
         function updateRowHeight() {
             this.#rowHeight = Boolean(this.#networkLogLargeRowsSetting.get()) ? 41 : 21;
         }
@@ -770,7 +777,7 @@ export class NetworkLogView extends NetworkLogViewBase {
         this.#textFilterUI = new UI.FilterBar.TextFilterUI();
         this.#textFilterUI.addEventListener("FilterChanged" /* UI.FilterBar.FilterUIEvents.FILTER_CHANGED */, this.#filterChanged, this);
         this.#invertFilterUI = new UI.FilterBar.CheckboxFilterUI(i18nString(UIStrings.invertFilter), true, this.#networkInvertFilterSetting, 'invert-filter');
-        this.#invertFilterUI.addEventListener("FilterChanged" /* UI.FilterBar.FilterUIEvents.FILTER_CHANGED */, this.#filterChanged.bind(this), this);
+        this.#eventDescriptors.push(this.#invertFilterUI.addEventListener("FilterChanged" /* UI.FilterBar.FilterUIEvents.FILTER_CHANGED */, this.#filterChanged.bind(this), this));
         UI.Tooltip.Tooltip.install(this.#invertFilterUI.element(), i18nString(UIStrings.invertsFilter));
         const filterItems = Object.entries(Common.ResourceType.resourceCategories).map(([key, category]) => ({
             name: category.name,
@@ -779,11 +786,11 @@ export class NetworkLogView extends NetworkLogViewBase {
             jslogContext: Platform.StringUtilities.toKebabCase(key),
         }));
         this.#moreFiltersDropDownUI = new MoreFiltersDropDownUI();
-        this.#moreFiltersDropDownUI.addEventListener("FilterChanged" /* UI.FilterBar.FilterUIEvents.FILTER_CHANGED */, this.#filterChanged, this);
+        this.#eventDescriptors.push(this.#moreFiltersDropDownUI.addEventListener("FilterChanged" /* UI.FilterBar.FilterUIEvents.FILTER_CHANGED */, this.#filterChanged, this));
         this.resourceCategoryFilterUI =
             new UI.FilterBar.NamedBitSetFilterUI(filterItems, this.#networkResourceTypeFiltersSetting);
         UI.ARIAUtils.setLabel(this.resourceCategoryFilterUI.element(), i18nString(UIStrings.requestTypesToInclude));
-        this.resourceCategoryFilterUI.addEventListener("FilterChanged" /* UI.FilterBar.FilterUIEvents.FILTER_CHANGED */, this.#filterChanged.bind(this), this);
+        this.#eventDescriptors.push(this.resourceCategoryFilterUI.addEventListener("FilterChanged" /* UI.FilterBar.FilterUIEvents.FILTER_CHANGED */, this.#filterChanged.bind(this), this));
         this.#filterParser = new TextUtils.TextUtils.FilterParser(searchKeys);
         this.#suggestionBuilder =
             new UI.FilterSuggestionBuilder.FilterSuggestionBuilder(searchKeys, NetworkLogView.#sortSearchValues);
@@ -794,19 +801,16 @@ export class NetworkLogView extends NetworkLogViewBase {
         if (filterBarOrElement instanceof UI.FilterBar.FilterBar) {
             this.filterBar = filterBarOrElement;
         }
-        new UI.DropTarget.DropTarget(this.element, [UI.DropTarget.Type.File], i18nString(UIStrings.dropHarFilesHere), this.#handleDrop.bind(this));
-        Common.Settings.Settings.instance()
+        this.#eventDescriptors.push(Common.Settings.Settings.instance()
             .resolve(Settings.NetworkSettings.colorCodeResourceTypesSettingDescriptor)
-            .addChangeListener(this.#invalidateAllItems.bind(this, false), this);
+            .addChangeListener(this.#invalidateAllItems.bind(this, false), this));
         SDK.TargetManager.TargetManager.instance().observeModels(SDK.NetworkManager.NetworkManager, this, { scoped: true });
-        Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.RequestAdded, this.#onRequestUpdated, this);
-        Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.RequestUpdated, this.#onRequestUpdated, this);
-        Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.RequestRemoved, this.#onRequestRemoved, this);
-        Logs.NetworkLog.NetworkLog.instance().addEventListener(Logs.NetworkLog.Events.Reset, this.reset, this);
+        const networkLog = Logs.NetworkLog.NetworkLog.instance();
+        this.#eventDescriptors.push(networkLog.addEventListener(Logs.NetworkLog.Events.RequestAdded, this.#onRequestUpdated, this), networkLog.addEventListener(Logs.NetworkLog.Events.RequestUpdated, this.#onRequestUpdated, this), networkLog.addEventListener(Logs.NetworkLog.Events.RequestRemoved, this.#onRequestRemoved, this), networkLog.addEventListener(Logs.NetworkLog.Events.Reset, this.reset, this));
         this.#updateGroupByFrame();
-        Common.Settings.Settings.instance()
+        this.#eventDescriptors.push(Common.Settings.Settings.instance()
             .resolve(Settings.NetworkSettings.groupByFrameSettingDescriptor)
-            .addChangeListener(() => this.#updateGroupByFrame());
+            .addChangeListener(() => this.#updateGroupByFrame()));
         this.#textFilterSetting = Common.Settings.Settings.instance().createSetting('network-text-filter', '');
         if (this.#textFilterSetting.get()) {
             this.#textFilterUI.setValue(this.#textFilterSetting.get());
@@ -842,6 +846,7 @@ export class NetworkLogView extends NetworkLogViewBase {
             isWaterfallVisible: this.#columns.isWaterfallVisible(),
             dataGridWidget: this.dataGrid.asWidget(),
             waterfallColumn: this.#columns.waterfall(),
+            onDrop: this.#handleDrop.bind(this),
         }, undefined, this.contentElement);
         this.#columns.updateWaterfallScroller();
     }
@@ -1113,6 +1118,23 @@ export class NetworkLogView extends NetworkLogViewBase {
     }
     columns() {
         return this.#columns;
+    }
+    /**
+     * Stops listening to network models, the network log, and settings. Call
+     * this when the view is no longer used.
+     */
+    dispose() {
+        const targetManager = SDK.TargetManager.TargetManager.instance();
+        targetManager.unobserveModels(SDK.NetworkManager.NetworkManager, this);
+        for (const resourceTreeModel of targetManager.models(SDK.ResourceTreeModel.ResourceTreeModel)) {
+            resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.Load, this.#loadEventFired, this);
+            resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.DOMContentLoaded, this.#domContentLoadedEventFired, this);
+        }
+        Common.EventTarget.removeEventListeners(this.#eventDescriptors);
+        this.#eventDescriptors = [];
+        this.#linkifier.dispose();
+        this.#columns.dispose();
+        this.#moreFiltersDropDownUI?.dispose();
     }
     modelAdded(networkManager) {
         // TODO(allada) Remove dependency on networkManager and instead use NetworkLog and PageLoad for needed data.
@@ -2668,6 +2690,14 @@ export class MoreFiltersDropDownUI extends Common.ObjectWrapper.ObjectWrapper {
         this.#networkOnlyThirdPartySetting.addChangeListener(this.#onSettingChanged, this);
         this.#filterElement = document.createElement('div');
         this.performUpdate();
+    }
+    /** Removes the listeners on the filter settings. */
+    dispose() {
+        this.#networkHideDataURLSetting.removeChangeListener(this.#onSettingChanged, this);
+        this.#networkHideChromeExtensionsSetting.removeChangeListener(this.#onSettingChanged, this);
+        this.#networkShowBlockedCookiesOnlySetting.removeChangeListener(this.#onSettingChanged, this);
+        this.#networkOnlyBlockedRequestsSetting.removeChangeListener(this.#onSettingChanged, this);
+        this.#networkOnlyThirdPartySetting.removeChangeListener(this.#onSettingChanged, this);
     }
     #onSettingChanged() {
         this.performUpdate();

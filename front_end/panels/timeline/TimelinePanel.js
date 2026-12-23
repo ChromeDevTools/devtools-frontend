@@ -649,12 +649,18 @@ export const DEFAULT_VIEW = (input, output, target) => {
     // clang-format off
     render(html `
     <style>${timelinePanelStyles}</style>
-    <div class="timeline-toolbar-container" role="toolbar" jslog=${VisualLogging.toolbar()}>
-      ${renderMainToolbar(input)}
-      ${renderRightToolbar(input)}
-    </div>
-    ${renderSettingsPane(input, output)}
-    ${renderSplitPane(input)}`, target, {
+    <devtools-drop-target
+        .transferTypes=${[UI.DropTarget.Type.File, UI.DropTarget.Type.URI]}
+        message=${i18nString(UIStrings.dropTimelineFileOrUrlHere)}
+        ?disabled=${!input.isIdle}
+        @droptargetdrop=${(e) => input.onDrop(e.detail)}>
+      <div class="timeline-toolbar-container" role="toolbar" jslog=${VisualLogging.toolbar()}>
+        ${renderMainToolbar(input)}
+        ${renderRightToolbar(input)}
+      </div>
+      ${renderSettingsPane(input, output)}
+      ${renderSplitPane(input)}
+    </devtools-drop-target>`, target, {
         container: {
             listeners: {
                 contextmenu: (event) => {
@@ -681,7 +687,6 @@ export const DEFAULT_VIEW = (input, output, target) => {
     // clang-format on
 };
 export class TimelinePanel extends TimelinePanelBase {
-    dropTarget;
     state;
     recordingPageReload;
     toggleRecordAction;
@@ -843,7 +848,6 @@ export class TimelinePanel extends TimelinePanelBase {
         this.#isolateManager = isolateManager;
         this.#commentManager = commentManager;
         this.#traceEngineModel = traceModel || this.#instantiateNewModel();
-        this.dropTarget = new UI.DropTarget.DropTarget(this.element, [UI.DropTarget.Type.File, UI.DropTarget.Type.URI], i18nString(UIStrings.dropTimelineFileOrUrlHere), this.handleDrop.bind(this));
         this.state = "Idle" /* State.IDLE */;
         this.recordingPageReload = false;
         this.toggleRecordAction = UI.ActionRegistry.ActionRegistry.instance().getAction('timeline.toggle-recording');
@@ -1004,6 +1008,7 @@ export class TimelinePanel extends TimelinePanelBase {
                 contextMenu.appendItemsAtLocation('timelineMenu');
             },
             onTogglePopover: detail => this.#tryGetFlameChart()?.togglePopover(detail),
+            onDrop: this.handleDrop.bind(this),
             onClearClick: () => this.onClearButton(),
             onLoadClick: () => {
                 Host.userMetrics.actionTaken(Host.UserMetrics.Action.PerfPanelTraceImported);
@@ -2123,7 +2128,6 @@ export class TimelinePanel extends TimelinePanelBase {
             this.#addSidebarIconToToolbar();
         }
         this.#historyManager.setEnabled(this.state === "Idle" /* State.IDLE */);
-        this.dropTarget.setEnabled(this.state === "Idle" /* State.IDLE */);
         this.toggleRecordAction.setToggled(this.state === "Recording" /* State.RECORDING */);
         this.toggleRecordAction.setEnabled(this.state === "Recording" /* State.RECORDING */ || this.state === "Idle" /* State.IDLE */);
         if (this.canRecord()) {

@@ -522,9 +522,9 @@ dt-icon-label {
   height: var(--sys-size-4);
   border-radius: var(--sys-shape-corner-full);
   outline: var(--sys-size-1) solid var(--icon-gap-default);
-  left: 9px;
+  left: var(--sys-size-5);
   position: absolute;
-  top: 9px;
+  top: var(--sys-size-5);
   z-index: 1;
 }
 
@@ -591,6 +591,16 @@ dt-icon-label {
   background-color: var(--sys-color-state-focus-highlight);
 }
 
+@media (forced-colors: active) {
+  .expandable-inline-button {
+    color: var(--override-forced-colors-text-color, var(--sys-color-on-surface));
+  }
+
+  .undisplayable-text {
+    color: var(--override-forced-colors-text-color, var(--sys-color-state-disabled));
+  }
+}
+
 ::selection {
   background-color: var(--sys-color-state-text-highlight);
   color: var(--sys-color-state-on-text-highlight);
@@ -636,13 +646,17 @@ button.link:focus-visible {
 }
 /* loading spinner */
 .spinner::before {
+  --spinner-border-width: var(--override-spinner-size, var(--sys-size-2));
+  /* Clip to top-left quadrant (50% radius) plus border width so the arc extends cleanly past 90deg. */
+  --spinner-clip-size: var(--clip-size, calc(50% + var(--spinner-border-width)));
+
   display: block;
   width: var(--dimension, var(--sys-size-11));
   height: var(--dimension, var(--sys-size-11));
-  border: var(--override-spinner-size, 3px) solid
+  border: var(--spinner-border-width) solid
     var(--override-spinner-color, var(--sys-color-token-subtle));
   border-radius: var(--sys-shape-corner-medium-small);
-  clip-path: rect(0 var(--clip-size, 15px) var(--clip-size, 15px) 0);
+  clip-path: rect(0 var(--spinner-clip-size) var(--spinner-clip-size) 0);
   content: '';
   position: absolute;
   animation: spinner-animation 1s linear infinite;

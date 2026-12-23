@@ -695,6 +695,25 @@ var lockedString = i18n3.i18n.lockedString;
 function isAiAssistanceServerSideLoggingEnabled() {
   return !Root.Runtime.hostConfig.aidaAvailability?.disallowLogging;
 }
+var LABEL_AND_CONNECTOR_SHIFT_LENGTH = 8;
+var LABEL_CONNECTOR_HEIGHT = 7;
+var MAX_LABEL_LENGTH = 100;
+function placeCursorAtEnd(element) {
+  const selection = window.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  range.collapse(false);
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+}
+function labelTransform(shouldDrawBelowEntry, visibleHeight) {
+  const xTranslation = shouldDrawBelowEntry ? LABEL_AND_CONNECTOR_SHIFT_LENGTH : -LABEL_AND_CONNECTOR_SHIFT_LENGTH;
+  let transform = `translateX(${xTranslation}px)`;
+  if (shouldDrawBelowEntry && visibleHeight) {
+    transform += ` translateY(calc(${visibleHeight + LABEL_CONNECTOR_HEIGHT * 2}px + 100%))`;
+  }
+  return transform;
+}
 function renderAITooltip(input, opts) {
   const onLearnMoreClick = (event) => {
     if (event.target instanceof HTMLElement) {
@@ -818,6 +837,56 @@ function renderAiButtonForState(input) {
       Platform.TypeScriptUtilities.assertNever(input.aiButtonState, `Unknown AI button state: ${input.aiButtonState}`);
   }
 }
+function handleLabelKeyDown(event, isLabelEditable, onEditComplete) {
+  if (!(event.target instanceof HTMLElement)) {
+    return;
+  }
+  const inputField = event.target;
+  const allowedKeysAfterReachingLenLimit = [
+    "Backspace",
+    "Delete",
+    "ArrowLeft",
+    "ArrowRight"
+  ];
+  if ((event.key === Platform.KeyboardUtilities.ENTER_KEY || event.key === Platform.KeyboardUtilities.ESCAPE_KEY) && !event.isComposing && isLabelEditable) {
+    inputField.blur();
+    onEditComplete();
+    return;
+  }
+  if (inputField.textContent !== null && inputField.textContent.length <= MAX_LABEL_LENGTH) {
+    return;
+  }
+  if (allowedKeysAfterReachingLenLimit.includes(event.key)) {
+    return;
+  }
+  if (event.key.length === 1 && (event.ctrlKey || event.metaKey)) {
+    return;
+  }
+  event.preventDefault();
+}
+function handleLabelPaste(event, onLabelPaste) {
+  event.preventDefault();
+  const clipboardData = event.clipboardData;
+  if (!clipboardData || !(event.target instanceof HTMLElement)) {
+    return;
+  }
+  const pastedText = clipboardData.getData("text").replace(/(\r\n|\n|\r)/gm, "");
+  const newText = (event.target.textContent ?? "") + pastedText;
+  onLabelPaste(newText.slice(0, MAX_LABEL_LENGTH + 1));
+}
+function handleLabelFocusOut(event, onFocusOut) {
+  const relatedTarget = event.relatedTarget;
+  if (relatedTarget instanceof Node && event.currentTarget instanceof Node && event.currentTarget.contains(relatedTarget)) {
+    return;
+  }
+  onFocusOut();
+}
+function entryHighlightsEqual(a, b) {
+  if (a === null || b === null) {
+    return a === b;
+  }
+  return a.width === b.width && a.height === b.height && a.cutOffTop === b.cutOffTop && a.cutOffBottom === b.cutOffBottom && a.cutOffRight === b.cutOffRight;
+}
 var EntryLabelRemoveEvent = class _EntryLabelRemoveEvent extends Event {
   static eventName = "entrylabelremoveevent";
   constructor() {
@@ -840,14 +909,14 @@ var LabelAnnotationsConsentDialogVisibilityChange = class _LabelAnnotationsConse
   isVisible;
   static eventName = "labelannotationsconsentdialogvisiblitychange";
 };
-var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
+var EntryLabelOverlay = class extends HTMLElement {
   // The label is angled on the left from the centre of the entry it belongs to.
   // `LABEL_AND_CONNECTOR_SHIFT_LENGTH` specifies how many pixels to the left it is shifted.
-  static LABEL_AND_CONNECTOR_SHIFT_LENGTH = 8;
+  static LABEL_AND_CONNECTOR_SHIFT_LENGTH = LABEL_AND_CONNECTOR_SHIFT_LENGTH;
   // Length of the line that connects the label to the entry.
-  static LABEL_CONNECTOR_HEIGHT = 7;
+  static LABEL_CONNECTOR_HEIGHT = LABEL_CONNECTOR_HEIGHT;
   // Set the max label length to avoid labels that could signicantly increase the file size.
-  static MAX_LABEL_LENGTH = 100;
+  static MAX_LABEL_LENGTH = MAX_LABEL_LENGTH;
   #shadow = this.attachShadow({ mode: "open" });
   // Once a label is bound for deletion, we remove it from the DOM via events
   // that are dispatched. But in the meantime the blur event of the input box
@@ -858,11 +927,10 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
   // The label is set to editable when it is double clicked. If the user clicks away from the label box
   // element, the label is set to not editable until it double clicked.s
   #isLabelEditable = true;
-  #entryLabelVisibleHeight = null;
+  #entryHighlight = null;
   #labelPartsWrapper = null;
-  #entryHighlightWrapper = null;
   #inputField = null;
-  #connectorLineContainer = null;
+  #inputText;
   #label;
   #shouldDrawBelowEntry;
   #noLogging;
@@ -885,42 +953,18 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
    */
   #inAIConsentDialogFlow = false;
   #currAIButtonState = "hidden" /* HIDDEN */;
-  /**
-   * The entry label overlay consists of 3 parts - the label part with the label string inside,
-   * the line connecting the label to the entry, and a black box around an entry to highlight the entry with a label.
-   * ________
-   * |_label__|                <-- label part with the label string inside
-   *     \
-   *      \                   <-- line connecting the label to the entry with a circle at the end
-   *       \
-   * _______◯_________
-   * |_____entry______|         <--- box around an entry
-   *
-   * `drawLabel` method below draws the first part.
-   * `drawConnector` method below draws the second part - the connector line with a circle and the svg container for them.
-   * `drawEntryHighlightWrapper` draws the third part.
-   * We only rerender the first part if the label changes and the third part if the size of the entry changes.
-   * The connector and circle shapes never change so we only draw the second part when the component is created.
-   *
-   * Otherwise, the entry label overlay object only gets repositioned.
-   */
   constructor(label, shouldDrawBelowEntry = false) {
     super();
-    this.#render();
     this.#shouldDrawBelowEntry = shouldDrawBelowEntry;
+    this.#inputText = label;
+    this.#label = label.trim();
+    this.#noLogging = Root.Runtime.hostConfig.aidaAvailability?.enterprisePolicyValue === Root.Runtime.GenAiEnterprisePolicyValue.ALLOW_WITHOUT_LOGGING;
+    this.#render();
     this.#labelPartsWrapper = this.#shadow.querySelector(".label-parts-wrapper");
     this.#inputField = this.#labelPartsWrapper?.querySelector(".input-field") ?? null;
-    this.#connectorLineContainer = this.#labelPartsWrapper?.querySelector(".connectorContainer") ?? null;
-    this.#entryHighlightWrapper = this.#labelPartsWrapper?.querySelector(".entry-highlight-wrapper") ?? null;
-    this.#label = label;
-    this.#noLogging = Root.Runtime.hostConfig.aidaAvailability?.enterprisePolicyValue === Root.Runtime.GenAiEnterprisePolicyValue.ALLOW_WITHOUT_LOGGING;
-    this.#drawLabel(label);
     if (label !== "") {
       this.setLabelEditabilityAndRemoveEmptyLabel(false);
     }
-    const ariaLabel = label === "" ? i18nString2(UIStrings2.inputTextPrompt) : label;
-    this.#inputField?.setAttribute("aria-label", ariaLabel);
-    this.#drawConnector();
   }
   /**
    * So we can provide a mocked agent in tests. Do not call this method outside of a test!
@@ -928,11 +972,17 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
   overridePerformanceAnnotationsForTest(performanceAnnotations) {
     this.#performanceAnnotations = performanceAnnotations;
   }
-  entryHighlightWrapper() {
-    return this.#entryHighlightWrapper;
+  /**
+   * Returns the rendered height of the label input, or `null` if it has not
+   * been rendered yet. `Overlays` uses this to position the overlay.
+   */
+  inputFieldHeight() {
+    return this.#inputField?.offsetHeight || null;
   }
   #handleLabelInputKeyUp() {
-    const labelBoxTextContent = this.#inputField?.textContent?.trim() ?? "";
+    const rawText = this.#inputField?.textContent ?? "";
+    this.#inputText = rawText;
+    const labelBoxTextContent = rawText.trim();
     if (labelBoxTextContent !== this.#label) {
       this.#label = labelBoxTextContent;
       this.dispatchEvent(new EntryLabelChangeEvent(this.#label));
@@ -940,121 +990,37 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
     }
     this.#setAIButtonRenderState();
     this.#render();
-    this.#inputField?.setAttribute("aria-label", labelBoxTextContent);
   }
-  #handleLabelInputKeyDown(event) {
-    if (!this.#inputField) {
-      return false;
+  #handleLabelPaste(text) {
+    this.#inputText = text;
+    const nextLabel = text.trim();
+    if (nextLabel !== this.#label) {
+      this.#label = nextLabel;
+      this.dispatchEvent(new EntryLabelChangeEvent(this.#label));
+      this.#inputField?.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
     }
-    const allowedKeysAfterReachingLenLimit = [
-      "Backspace",
-      "Delete",
-      "ArrowLeft",
-      "ArrowRight"
-    ];
-    if ((event.key === Platform.KeyboardUtilities.ENTER_KEY || event.key === Platform.KeyboardUtilities.ESCAPE_KEY) && this.#isLabelEditable) {
-      this.#inputField.blur();
-      this.setLabelEditabilityAndRemoveEmptyLabel(false);
-      return false;
+    this.#setAIButtonRenderState();
+    this.#render();
+    if (this.#inputField) {
+      placeCursorAtEnd(this.#inputField);
     }
-    if (this.#inputField.textContent !== null && this.#inputField.textContent.length <= _EntryLabelOverlay.MAX_LABEL_LENGTH) {
-      return true;
-    }
-    if (allowedKeysAfterReachingLenLimit.includes(event.key)) {
-      return true;
-    }
-    if (event.key.length === 1 && event.ctrlKey) {
-      return true;
-    }
-    event.preventDefault();
-    return false;
   }
-  #handleLabelInputPaste(event) {
-    event.preventDefault();
-    const clipboardData = event.clipboardData;
-    if (!clipboardData || !this.#inputField) {
+  /**
+   * Sets the size of the visible part of the entry. `Overlays` sets this
+   * every time it positions the overlay.
+   */
+  set entryHighlight(entryHighlight) {
+    if (entryHighlightsEqual(entryHighlight, this.#entryHighlight)) {
       return;
     }
-    const pastedText = clipboardData.getData("text").replace(/(\r\n|\n|\r)/gm, "");
-    const newText = this.#inputField.textContent + pastedText;
-    const trimmedText = newText.slice(0, _EntryLabelOverlay.MAX_LABEL_LENGTH + 1);
-    this.#inputField.textContent = trimmedText;
-    this.#placeCursorAtInputEnd();
-  }
-  set entryLabelVisibleHeight(entryLabelVisibleHeight) {
-    this.#entryLabelVisibleHeight = entryLabelVisibleHeight;
+    this.#entryHighlight = entryHighlight;
     this.#render();
     if (this.#isLabelEditable) {
       this.#focusInputBox();
     }
-    this.#drawLabel();
-    this.#drawConnector();
-  }
-  #drawConnector() {
-    if (!this.#connectorLineContainer) {
-      console.error("`connectorLineContainer` element is missing.");
-      return;
-    }
-    if (this.#shouldDrawBelowEntry && this.#entryLabelVisibleHeight) {
-      const translation = this.#entryLabelVisibleHeight + _EntryLabelOverlay.LABEL_CONNECTOR_HEIGHT;
-      this.#connectorLineContainer.style.transform = `translateY(${translation}px) rotate(180deg)`;
-    }
-    const connector = this.#connectorLineContainer.querySelector("line");
-    const circle = this.#connectorLineContainer.querySelector("circle");
-    if (!connector || !circle) {
-      console.error("Some entry label elements are missing.");
-      return;
-    }
-    this.#connectorLineContainer.setAttribute(
-      "width",
-      (_EntryLabelOverlay.LABEL_AND_CONNECTOR_SHIFT_LENGTH * 2).toString()
-    );
-    this.#connectorLineContainer.setAttribute("height", _EntryLabelOverlay.LABEL_CONNECTOR_HEIGHT.toString());
-    connector.setAttribute("x1", "0");
-    connector.setAttribute("y1", "0");
-    connector.setAttribute("x2", _EntryLabelOverlay.LABEL_AND_CONNECTOR_SHIFT_LENGTH.toString());
-    connector.setAttribute("y2", _EntryLabelOverlay.LABEL_CONNECTOR_HEIGHT.toString());
-    const connectorColor = ThemeSupport3.ThemeSupport.instance().getComputedValue("--color-text-primary");
-    connector.setAttribute("stroke", connectorColor);
-    connector.setAttribute("stroke-width", "2");
-    circle.setAttribute("cx", _EntryLabelOverlay.LABEL_AND_CONNECTOR_SHIFT_LENGTH.toString());
-    circle.setAttribute("cy", (_EntryLabelOverlay.LABEL_CONNECTOR_HEIGHT + 1).toString());
-    circle.setAttribute("r", "3");
-    circle.setAttribute("fill", connectorColor);
-  }
-  #drawLabel(initialLabel) {
-    if (!this.#inputField) {
-      console.error("`labelBox`element is missing.");
-      return;
-    }
-    if (typeof initialLabel === "string") {
-      this.#inputField.innerText = initialLabel;
-    }
-    let xTranslation = null;
-    let yTranslation = null;
-    if (this.#shouldDrawBelowEntry) {
-      xTranslation = _EntryLabelOverlay.LABEL_AND_CONNECTOR_SHIFT_LENGTH;
-    } else {
-      xTranslation = _EntryLabelOverlay.LABEL_AND_CONNECTOR_SHIFT_LENGTH * -1;
-    }
-    if (this.#shouldDrawBelowEntry && this.#entryLabelVisibleHeight) {
-      const verticalTransform = this.#entryLabelVisibleHeight + _EntryLabelOverlay.LABEL_CONNECTOR_HEIGHT * 2 + this.#inputField?.offsetHeight;
-      yTranslation = verticalTransform;
-    }
-    let transformString = "";
-    if (xTranslation) {
-      transformString += `translateX(${xTranslation}px) `;
-    }
-    if (yTranslation) {
-      transformString += `translateY(${yTranslation}px)`;
-    }
-    if (transformString.length) {
-      this.#inputField.style.transform = transformString;
-    }
   }
   #focusInputBox() {
     if (!this.#inputField) {
-      console.error("`labelBox` element is missing.");
       return;
     }
     this.#inputField.focus();
@@ -1071,30 +1037,13 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
     this.#isLabelEditable = editable;
     this.#render();
     if (editable && this.#inputField) {
-      this.#placeCursorAtInputEnd();
+      placeCursorAtEnd(this.#inputField);
       this.#focusInputBox();
     }
-    const newLabelText = this.#inputField?.textContent?.trim() ?? "";
-    if (!editable && newLabelText.length === 0 && !this.#isPendingRemoval) {
+    if (!editable && this.#label.length === 0 && !this.#isPendingRemoval) {
       this.#isPendingRemoval = true;
       this.dispatchEvent(new EntryLabelRemoveEvent());
     }
-  }
-  /**
-   * Places the user's cursor at the end of the input. We do this when the user
-   * focuses the input with either the keyboard or mouse, and when they paste in
-   * text, so that the cursor is placed in a useful position to edit.
-   */
-  #placeCursorAtInputEnd() {
-    if (!this.#inputField) {
-      return;
-    }
-    const selection = window.getSelection();
-    const range = document.createRange();
-    range.selectNodeContents(this.#inputField);
-    range.collapse(false);
-    selection?.removeAllRanges();
-    selection?.addRange(range);
   }
   set callTree(callTree) {
     this.#callTree = callTree;
@@ -1116,12 +1065,13 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
         UI2.ARIAUtils.LiveAnnouncer.alert(UIStringsNotTranslate.generatingLabel);
         this.#render();
         this.#focusInputBox();
-        this.#label = await this.#performanceAnnotations.generateAIEntryLabel(this.#callTree);
+        const generated = await this.#performanceAnnotations.generateAIEntryLabel(this.#callTree);
+        this.#inputText = generated;
+        this.#label = generated;
         this.dispatchEvent(new EntryLabelChangeEvent(this.#label));
-        this.#inputField.innerText = this.#label;
-        this.#placeCursorAtInputEnd();
         this.#setAIButtonRenderState();
         this.#render();
+        placeCursorAtEnd(this.#inputField);
       } catch {
         this.#currAIButtonState = "generation_failed" /* GENERATION_FAILED */;
         this.#render();
@@ -1185,11 +1135,7 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
   #onTooltipLearnMoreClick() {
     void UI2.ViewManager.ViewManager.instance().showView("chrome-ai");
   }
-  #handleFocusOutEvent(event) {
-    const relatedTarget = event.relatedTarget;
-    if (relatedTarget && this.#shadow.contains(relatedTarget)) {
-      return;
-    }
+  #handleFocusOut() {
     this.setLabelEditabilityAndRemoveEmptyLabel(false);
   }
   #render() {
@@ -1199,31 +1145,51 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
       // Once the consent flow is closed, we restore focus and maintain the appearance.
       "fake-focus-state": this.#inAIConsentDialogFlow
     });
+    const visibleHeight = this.#entryHighlight?.height;
+    const connectorColor = ThemeSupport3.ThemeSupport.instance().getComputedValue("--color-text-primary");
+    const connectorTransform = this.#shouldDrawBelowEntry && visibleHeight ? `translateY(${visibleHeight + LABEL_CONNECTOR_HEIGHT}px) rotate(180deg)` : void 0;
+    const entryHighlightClasses = Directives2.classMap({
+      "entry-highlight-wrapper": true,
+      "cut-off-top": Boolean(this.#entryHighlight?.cutOffTop),
+      "cut-off-bottom": Boolean(this.#entryHighlight?.cutOffBottom),
+      "cut-off-right": Boolean(this.#entryHighlight?.cutOffRight)
+    });
+    const entryHighlightStyles = Directives2.styleMap({
+      width: this.#entryHighlight ? `${this.#entryHighlight.width}px` : void 0,
+      height: this.#entryHighlight ? `${this.#entryHighlight.height}px` : void 0
+    });
     render2(
       html2`
         <style>${entryLabelOverlay_css_default}</style>
         <span class="label-parts-wrapper" role="region" aria-label=${i18nString2(UIStrings2.entryLabel)}
-          @focusout=${this.#handleFocusOutEvent}
+          @focusout=${(e) => handleLabelFocusOut(e, () => this.#handleFocusOut())}
         >
           <span
             class="label-button-input-wrapper">
             <span
               class=${inputFieldClasses}
               role="textbox"
+              style=${Directives2.styleMap({ transform: labelTransform(this.#shouldDrawBelowEntry, visibleHeight) })}
               @focus=${() => {
         this.setLabelEditabilityAndRemoveEmptyLabel(true);
       }}
               @dblclick=${() => {
         this.setLabelEditabilityAndRemoveEmptyLabel(true);
       }}
-              @keydown=${this.#handleLabelInputKeyDown}
-              @paste=${this.#handleLabelInputPaste}
+              @keydown=${(e) => handleLabelKeyDown(e, this.#isLabelEditable, () => this.setLabelEditabilityAndRemoveEmptyLabel(false))}
+              @paste=${(e) => handleLabelPaste(e, (text) => this.#handleLabelPaste(text))}
               @input=${this.#handleLabelInputKeyUp}
               contenteditable=${this.#isLabelEditable ? "plaintext-only" : false}
-              jslog=${VisualLogging2.textField("timeline.annotations.entry-label-input").track({ keydown: true, click: true, change: true })}
+              aria-label=${this.#label === "" ? i18nString2(UIStrings2.inputTextPrompt) : this.#label}
+              .textContent=${Directives2.live(this.#inputText)}
+              jslog=${VisualLogging2.textField("timeline.annotations.entry-label-input").track({
+        keydown: true,
+        click: true,
+        change: true
+      })}
               tabindex="0"
             ></span>
-            ${this.#isLabelEditable && this.#inputField?.innerText !== "" ? html2`
+            ${this.#isLabelEditable && this.#inputText !== "" ? html2`
               <button
                 class="delete-button"
                 @click=${() => this.dispatchEvent(new EntryLabelRemoveEvent())}
@@ -1241,11 +1207,25 @@ var EntryLabelOverlay = class _EntryLabelOverlay extends HTMLElement {
         onLearnMoreClick: this.#onTooltipLearnMoreClick.bind(this)
       })}
           </span>
-          <svg class="connectorContainer">
-            <line/>
-            <circle/>
+          <svg
+            class="connectorContainer"
+            width=${LABEL_AND_CONNECTOR_SHIFT_LENGTH * 2}
+            height=${LABEL_CONNECTOR_HEIGHT}
+            style=${Directives2.styleMap({ transform: connectorTransform })}>
+            <line
+              x1="0"
+              y1="0"
+              x2=${LABEL_AND_CONNECTOR_SHIFT_LENGTH}
+              y2=${LABEL_CONNECTOR_HEIGHT}
+              stroke=${connectorColor}
+              stroke-width="2"></line>
+            <circle
+              cx=${LABEL_AND_CONNECTOR_SHIFT_LENGTH}
+              cy=${LABEL_CONNECTOR_HEIGHT + 1}
+              r="3"
+              fill=${connectorColor}></circle>
           </svg>
-          <div class="entry-highlight-wrapper"></div>
+          <div class=${entryHighlightClasses} style=${entryHighlightStyles}></div>
         </span>`,
       this.#shadow,
       { host: this }

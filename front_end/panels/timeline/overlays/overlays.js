@@ -592,11 +592,7 @@ var Overlays = class extends EventTarget {
         const entryVisible = this.entryIsVisibleOnChart(overlay.entry);
         this.#setOverlayElementVisibility(element, entryVisible && !annotationsAreHidden);
         if (entryVisible) {
-          const entryLabelVisibleHeight = this.#positionEntryLabelOverlay(overlay, element);
-          const component = element.querySelector("devtools-entry-label-overlay");
-          if (component && entryLabelVisibleHeight) {
-            component.entryLabelVisibleHeight = entryLabelVisibleHeight;
-          }
+          this.#positionEntryLabelOverlay(overlay, element);
         }
         break;
       }
@@ -916,22 +912,27 @@ var Overlays = class extends EventTarget {
   #positionEntryLabelOverlay(overlay, element) {
     const component = element.querySelector("devtools-entry-label-overlay");
     if (!component) {
-      return null;
+      return;
     }
-    const entryWrapper = component.entryHighlightWrapper();
-    const inputField = component.shadowRoot?.querySelector(".input-field");
-    if (!entryWrapper) {
-      return null;
+    const position = this.#calculateEntryBorderOutlinePosition(overlay.entry);
+    if (!position) {
+      return;
     }
-    const { entryHeight, entryWidth, cutOffHeight = 0, x, y } = this.#positionEntryBorderOutlineType(overlay.entry, entryWrapper) || {};
-    if (!entryHeight || !entryWidth || x === null || !y) {
-      return null;
+    const { entryHeight, entryWidth, cutOffHeight, x, y } = position;
+    if (!entryHeight || !entryWidth) {
+      return;
     }
-    const inputFieldHeight = inputField?.offsetHeight ?? 25;
+    const inputFieldHeight = component.inputFieldHeight() ?? 25;
     element.style.top = `${y - Components.EntryLabelOverlay.EntryLabelOverlay.LABEL_CONNECTOR_HEIGHT - inputFieldHeight}px`;
     element.style.left = `${x}px`;
     element.style.width = `${entryWidth}px`;
-    return entryHeight - cutOffHeight;
+    component.entryHighlight = {
+      width: entryWidth,
+      height: entryHeight - cutOffHeight,
+      cutOffTop: position.cutOffTop,
+      cutOffBottom: position.cutOffBottom,
+      cutOffRight: position.cutOffRight
+    };
   }
   #positionCandyStripedTimeRange(overlay, element) {
     const chartName = chartForEntry(overlay.entry);

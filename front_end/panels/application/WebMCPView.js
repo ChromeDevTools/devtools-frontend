@@ -635,7 +635,6 @@ export const DEFAULT_VIEW = (input, output, target) => {
                         <icon-button
                           .data=${{
         groups: [group],
-        compact: false,
         clickHandler: () => onIconClick(tool.name, group.status),
     }}
                           jslog=${VisualLogging.action('filter-by-status').track({ click: true })}
@@ -745,6 +744,9 @@ export class WebMCPView extends UI.Widget.VBox {
         if (this.#selectedTool && model.toolForId(this.#selectedTool.tool.toolId) === this.#selectedTool.tool) {
             this.#selectedTool = null;
         }
+        if (this.#selectedCall && model.toolCallForId(this.#selectedCall.invocationId) === this.#selectedCall) {
+            this.#selectedCall = null;
+        }
         if (this.isShowing()) {
             this.requestUpdate();
         }
@@ -768,6 +770,7 @@ export class WebMCPView extends UI.Widget.VBox {
         for (const model of models) {
             model.clearCalls();
         }
+        this.#selectedCall = null;
         this.requestUpdate();
     };
     #handleFilterChange = (filters) => {

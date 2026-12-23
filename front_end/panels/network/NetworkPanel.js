@@ -477,7 +477,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
         }
     }}>
       </devtools-tabbed-pane>
-      <devtools-widget slot="main" autofocus ${widget(UI.Widget.VBox)}>
+      <div slot="main" class="vbox flex-auto" autofocus ${widget(UI.Widget.VBox)}>
         <div class="network-toolbar-container" role="toolbar">
           ${renderToolbar(input, output, el => {
         filterButtonContainer = el instanceof HTMLElement ? el : undefined;
@@ -508,7 +508,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
             </devtools-widget>` : nothing}
         </div>
         ${input.showOverview ? html `
-          <devtools-widget
+          <div
               ${widget(NetworkOverviewPane, {
         controls: input.overviewControls,
         bounds: input.overviewBounds,
@@ -518,7 +518,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
         output.resetOverviewPane = () => overviewPane.reset();
     })}
               @OverviewPaneWindowChanged=${(event) => input.onOverviewWindowChanged(event.detail.startTime, event.detail.endTime)}>
-          </devtools-widget>` : nothing}
+          </div>` : nothing}
         <devtools-split-view direction="column" sidebar-position="first"
             name="network-panel-split-view-state" show=${input.showRequestPanel ? 'both' : 'sidebar'}>
           <devtools-widget slot="sidebar" id="network-container"
@@ -562,7 +562,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
               </devtools-widget>` : nothing}
           </devtools-widget>
         </devtools-split-view>
-      </devtools-widget>
+      </div>
     </devtools-split-view>
   `, target);
     // clang-format on
@@ -631,12 +631,11 @@ export class NetworkPanel extends UI.Panel.Panel {
     get overviewPane() {
         this.#flushPendingUpdateForWebTests();
         const el = this.contentElement.querySelector('#network-overview-pane');
-        return el?.getWidget() ?? null;
+        return (el ? UI.Widget.Widget.get(el) : undefined) ?? null;
     }
     // Accessed in web_tests.
     get networkLogView() {
-        const el = this.contentElement.querySelector('#network-container');
-        const mounted = el?.getWidget();
+        const mounted = this.#mountedNetworkLogView();
         if (mounted) {
             return mounted;
         }
@@ -966,6 +965,21 @@ export class NetworkPanel extends UI.Panel.Panel {
                 null,
         }, this.#viewOutput, this.contentElement);
         this.#hasRenderedOnce = true;
+        this.#disposeFallbackNetworkLogView();
+    }
+    #mountedNetworkLogView() {
+        const el = this.contentElement.querySelector('#network-container');
+        return el?.getWidget() ?? null;
+    }
+    /** Stops the fallback network log view once the view has mounted the real one. */
+    #disposeFallbackNetworkLogView() {
+        if (!this.#fallbackNetworkLogView || !this.#mountedNetworkLogView()) {
+            return;
+        }
+        this.#fallbackNetworkLogView.removeEventListener("RequestSelected" /* Events.RequestSelected */, this.onRequestSelected, this);
+        this.#fallbackNetworkLogView.removeEventListener("RequestActivated" /* Events.RequestActivated */, this.#onRequestActivated, this);
+        this.#fallbackNetworkLogView.dispose();
+        this.#fallbackNetworkLogView = undefined;
     }
     wasShown() {
         super.wasShown();

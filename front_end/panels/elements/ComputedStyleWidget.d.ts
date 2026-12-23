@@ -60,6 +60,8 @@ export declare class ComputedStyleWidget extends UI.Widget.VBox {
     get filterText(): RegExp | string;
     get filterIsRegex(): boolean;
     set filterText(newFilter: RegExp | string);
+    set filterIsRegex(isRegex: boolean);
+    set onFilterTextChanged(callback: ((filterText: string, isRegex: boolean) => void) | undefined);
     get allowUserControl(): boolean;
     set allowUserControl(inc: boolean);
     get nodeStyle(): ComputedStyleModule.ComputedStyleModel.ComputedStyle | null;
@@ -72,6 +74,6 @@ export declare class ComputedStyleWidget extends UI.Widget.VBox {
     private createTreeNodeRenderer;
     private buildTreeNode;
     private handleContextMenuEvent;
-    filterComputedStyles(regex: RegExp | null): Promise<void>;
+    filterComputedStyles(regex: RegExp | null, filterText?: string): Promise<void>;
     private nodeFilter;
 }

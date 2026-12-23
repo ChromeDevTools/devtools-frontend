@@ -29,6 +29,7 @@
     "../../../../../../front_end/panels/timeline/NetworkTrackAppender.test.ts",
     "../../../../../../front_end/panels/timeline/RecordingMetadata.test.ts",
     "../../../../../../front_end/panels/timeline/SaveFileFormatter.test.ts",
+    "../../../../../../front_end/panels/timeline/StatusDialog.test.ts",
     "../../../../../../front_end/panels/timeline/TargetForEvent.test.ts",
     "../../../../../../front_end/panels/timeline/ThirdPartyTreeView.test.ts",
     "../../../../../../front_end/panels/timeline/ThreadAppender.test.ts",

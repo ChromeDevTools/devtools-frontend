@@ -1,3 +1,4 @@
+import * as BuiltInAIIssue from './BuiltInAIIssue.js';
 import * as ClientHintIssue from './ClientHintIssue.js';
 import * as ConnectionAllowlistIssue from './ConnectionAllowlistIssue.js';
 import * as ContentSecurityPolicyIssue from './ContentSecurityPolicyIssue.js';
@@ -34,4 +35,5 @@ import * as StylesheetLoadingIssue from './StylesheetLoadingIssue.js';
 import * as UnencodedDigestIssue from './UnencodedDigestIssue.js';
 import * as ViewportFitCoverMissingSafeAreaInsetTopIssue from './ViewportFitCoverMissingSafeAreaInsetTopIssue.js';
 import * as WebInstallIssue from './WebInstallIssue.js';
-export { ClientHintIssue, ConnectionAllowlistIssue, ContentSecurityPolicyIssue, CookieDeprecationMetadataIssue, CookieIssue, CorsIssue, CrossOriginEmbedderPolicyIssue, DeprecationIssue, DOMIssuesManager, ElementAccessibilityIssue, EmailVerificationRequestIssue, FederatedAuthRequestIssue, FederatedAuthUserInfoRequestIssue, GenericIssue, HeavyAdIssue, Issue, IssueAggregator, IssueResolver, IssuesManager, LazyLoadImageIssue, MarkdownIssueDescription, MixedContentIssue, PartitioningBlobURLIssue, PermissionElementIssue, PropertyRuleIssue, QuirksModeIssue, RelatedIssue, SelectivePermissionsInterventionIssue, SharedArrayBufferIssue, SharedDictionaryIssue, SourceFrameIssuesManager, SRIMessageSignatureIssue, StylesheetLoadingIssue, UnencodedDigestIssue, ViewportFitCoverMissingSafeAreaInsetTopIssue, WebInstallIssue, };
+import * as WebMCPToolRejectionIssue from './WebMCPToolRejectionIssue.js';
+export { BuiltInAIIssue, ClientHintIssue, ConnectionAllowlistIssue, ContentSecurityPolicyIssue, CookieDeprecationMetadataIssue, CookieIssue, CorsIssue, CrossOriginEmbedderPolicyIssue, DeprecationIssue, DOMIssuesManager, ElementAccessibilityIssue, EmailVerificationRequestIssue, FederatedAuthRequestIssue, FederatedAuthUserInfoRequestIssue, GenericIssue, HeavyAdIssue, Issue, IssueAggregator, IssueResolver, IssuesManager, LazyLoadImageIssue, MarkdownIssueDescription, MixedContentIssue, PartitioningBlobURLIssue, PermissionElementIssue, PropertyRuleIssue, QuirksModeIssue, RelatedIssue, SelectivePermissionsInterventionIssue, SharedArrayBufferIssue, SharedDictionaryIssue, SourceFrameIssuesManager, SRIMessageSignatureIssue, StylesheetLoadingIssue, UnencodedDigestIssue, ViewportFitCoverMissingSafeAreaInsetTopIssue, WebInstallIssue, WebMCPToolRejectionIssue, };

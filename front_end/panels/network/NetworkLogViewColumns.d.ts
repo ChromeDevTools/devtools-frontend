@@ -30,6 +30,8 @@ export declare class NetworkLogViewColumns {
     private hasScrollerTouchStarted?;
     private scrollerTouchStartPos?;
     constructor(networkLogView: NetworkLogView, timeCalculator: NetworkTimeCalculator.NetworkTransferTimeCalculator, durationCalculator: NetworkTimeCalculator.NetworkTransferDurationCalculator, networkLogLargeRowsSetting: Common.Settings.Setting<boolean>);
+    /** Removes the listeners on settings and on the theme. */
+    dispose(): void;
     private static convertToDataGridDescriptor;
     wasShown(): void;
     willHide(): void;

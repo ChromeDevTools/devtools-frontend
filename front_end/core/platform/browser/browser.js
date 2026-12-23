@@ -117,9 +117,54 @@ async function saveScreenshot(options) {
   link.href = blobUrl;
   link.click();
 }
+var PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+var PNG_IHDR_TYPE = [73, 72, 68, 82];
+var PNG_HEADER_MIN_BYTES = 24;
+var MAX_CLIPBOARD_IMAGE_DIMENSION = 65536;
+var MAX_CLIPBOARD_IMAGE_BYTES = 256 * 1024 * 1024;
+async function validatePngForClipboard(blob) {
+  const headerBuffer = await blob.slice(0, PNG_HEADER_MIN_BYTES).arrayBuffer();
+  if (headerBuffer.byteLength < PNG_HEADER_MIN_BYTES) {
+    throw new Error("Screenshot PNG header is truncated.");
+  }
+  const headerBytes = new Uint8Array(headerBuffer);
+  for (let i = 0; i < PNG_SIGNATURE.length; i++) {
+    if (headerBytes[i] !== PNG_SIGNATURE[i]) {
+      throw new Error("Screenshot data is not a valid PNG.");
+    }
+  }
+  for (let i = 0; i < PNG_IHDR_TYPE.length; i++) {
+    if (headerBytes[12 + i] !== PNG_IHDR_TYPE[i]) {
+      throw new Error("Screenshot PNG is missing an IHDR header chunk.");
+    }
+  }
+  const view = new DataView(headerBuffer);
+  const width = view.getUint32(
+    16,
+    /* littleEndian= */
+    false
+  );
+  const height = view.getUint32(
+    20,
+    /* littleEndian= */
+    false
+  );
+  if (width === 0 || height === 0) {
+    throw new Error(`Screenshot PNG has invalid dimensions: ${width}x${height}.`);
+  }
+  if (width > MAX_CLIPBOARD_IMAGE_DIMENSION || height > MAX_CLIPBOARD_IMAGE_DIMENSION) {
+    throw new Error(
+      `Screenshot dimensions (${width}x${height}) exceed clipboard limit (${MAX_CLIPBOARD_IMAGE_DIMENSION}px).`
+    );
+  }
+  if (width * height * 4 > MAX_CLIPBOARD_IMAGE_BYTES) {
+    throw new Error(`Screenshot uncompressed size (${width}x${height}) exceeds clipboard limit (${MAX_CLIPBOARD_IMAGE_BYTES} bytes).`);
+  }
+}
 async function copyScreenshot(options) {
   const response = await fetch("data:image/png;base64," + options.base64Png);
   const blob = await response.blob();
+  await validatePngForClipboard(blob);
   await navigator.clipboard.write([
     new ClipboardItem({ "image/png": blob })
   ]);

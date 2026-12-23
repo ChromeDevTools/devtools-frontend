@@ -396,6 +396,8 @@ function renderNode(node, input) {
         'has-mapped-files': node.hasMappedFiles,
         selected: isSelected,
     };
+    const jslogContext = node instanceof NavigatorUISourceCodeTreeNode ? node.uiSourceCode().contentType().name() :
+        contextForNodeType(node.type);
     // clang-format off
     return html `
     <li role="treeitem"
@@ -405,7 +407,7 @@ function renderNode(node, input) {
         ?open=${isExpanded}
         ?selected=${isSelected}
         aria-label=${nodeAriaLabel(node)}
-        jslog=${VisualLogging.treeItem(node instanceof NavigatorUISourceCodeTreeNode ? node.uiSourceCode().contentType().name() : contextForNodeType(node.type)).track({ click: true })}
+        jslog=${VisualLogging.treeItem(jslogContext).track({ click: true, resize: true })}
         draggable=${node instanceof NavigatorUISourceCodeTreeNode ? 'true' : 'false'}
         @expand=${on((e) => input.onExpand(node, e.detail.expanded))}
         @select=${on((e) => input.onSelect(node, Boolean(e.detail?.selectedByUser)))}

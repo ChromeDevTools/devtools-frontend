@@ -1475,6 +1475,9 @@
   "models/issues_manager/BounceTrackingIssue.ts | bounceTrackingMitigations": {
     "message": "Bounce tracking mitigations"
   },
+  "models/issues_manager/BuiltInAIIssue.ts | builtInAIDocsPageTitle": {
+    "message": "Built-in AI documentation"
+  },
   "models/issues_manager/ClientHintIssue.ts | clientHintsInfrastructure": {
     "message": "Client Hints Infrastructure"
   },
@@ -1624,6 +1627,9 @@
   },
   "models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts | viewportFitCoverMissingSafeAreaInsetTop": {
     "message": "Building edge-to-edge experiences with env(safe-area-inset-*)"
+  },
+  "models/issues_manager/WebMCPToolRejectionIssue.ts | webMCPToolSecurity": {
+    "message": "WebMCP tool security"
   },
   "models/live-metrics/LiveMetrics.ts | lcpEmulationWarning": {
     "message": "Simulating a device after the page loads can affect LCP. Reload the page for accurate LCP."
@@ -9074,6 +9080,18 @@
   "panels/issues/AffectedBlockedByResponseView.ts | requestC": {
     "message": "Request"
   },
+  "panels/issues/AffectedBuiltInAIView.ts | api": {
+    "message": "API"
+  },
+  "panels/issues/AffectedBuiltInAIView.ts | nApiCalls": {
+    "message": "{n, plural, =1 {# API call} other {# API calls}}"
+  },
+  "panels/issues/AffectedBuiltInAIView.ts | sourceLanguage": {
+    "message": "Source language"
+  },
+  "panels/issues/AffectedBuiltInAIView.ts | targetLanguage": {
+    "message": "Target language"
+  },
   "panels/issues/AffectedCookiesView.ts | domainAndPath": {
     "message": "Domain & path"
   },
@@ -9262,6 +9280,21 @@
   },
   "panels/issues/AffectedTrackingSitesView.ts | nTrackingSites": {
     "message": "{n, plural, =1 {1 potentially tracking website} other {# potentially tracking websites}}"
+  },
+  "panels/issues/AffectedWebMCPToolsView.ts | frame": {
+    "message": "Frame"
+  },
+  "panels/issues/AffectedWebMCPToolsView.ts | nTools": {
+    "message": "{n, plural, =1 {# tool} other {# tools}}"
+  },
+  "panels/issues/AffectedWebMCPToolsView.ts | revealToolInApplicationPanel": {
+    "message": "Reveal in Application panel"
+  },
+  "panels/issues/AffectedWebMCPToolsView.ts | tool": {
+    "message": "Tool"
+  },
+  "panels/issues/AffectedWebMCPToolsView.ts | unknown": {
+    "message": "Unknown"
   },
   "panels/issues/components/HideIssuesMenu.ts | tooltipTitle": {
     "message": "Hide issues"
@@ -12889,6 +12922,15 @@
   },
   "panels/profiler/ProfilesPanel.ts | runD": {
     "message": "Run {PH1}"
+  },
+  "panels/profiler/ShowMoreDataGridNode.ts | showAllD": {
+    "message": "Show all {PH1}"
+  },
+  "panels/profiler/ShowMoreDataGridNode.ts | showDAfter": {
+    "message": "Show {PH1} after"
+  },
+  "panels/profiler/ShowMoreDataGridNode.ts | showDBefore": {
+    "message": "Show {PH1} before"
   },
   "panels/profiler/WritableProfileHeader.ts | failedToReadFile": {
     "message": "Failed to read file"
@@ -18361,15 +18403,6 @@
   },
   "ui/legacy/components/data_grid/DataGrid.ts | sSUseTheUpAndDownArrowKeysTo": {
     "message": "{PH1} {PH2}, use the up and down arrow keys to navigate and interact with the rows of the table; use browse mode to read cell by cell"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Show all {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Show {PH1} after"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Show {PH1} before"
   },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Double-click to delete"

@@ -5,40 +5,45 @@ import { needsLogging } from './LoggingConfig.js';
 export function getDomState(documents) {
     const loggables = [];
     const shadowRoots = [];
-    const queue = [];
-    const enqueue = (children, parent) => {
-        for (const child of children) {
-            queue.push({ element: child, parent });
+    const elements = [];
+    const parents = [];
+    const enqueueChildren = (root, parent) => {
+        for (let child = root.firstElementChild; child; child = child.nextElementSibling) {
+            elements.push(child);
+            parents.push(parent);
         }
     };
     for (const document of documents) {
-        enqueue(document.body.children);
+        enqueueChildren(document.body);
     }
-    let head = 0;
-    const dequeue = () => queue[head++];
-    while (true) {
-        const top = dequeue();
-        if (!top) {
-            break;
-        }
-        const { element } = top;
+    for (let head = 0; head < elements.length; head++) {
+        const element = elements[head];
         if (element.localName === 'template') {
             continue;
         }
-        let { parent } = top;
+        let parent = parents[head];
         if (needsLogging(element)) {
             loggables.push({ element, parent });
             parent = element;
         }
-        if (element.localName === 'slot' && element.assignedElements().length) {
-            enqueue(element.assignedElements(), parent);
+        if (element.localName === 'slot') {
+            const assignedElements = element.assignedElements();
+            if (assignedElements.length) {
+                for (let i = 0; i < assignedElements.length; i++) {
+                    elements.push(assignedElements[i]);
+                    parents.push(parent);
+                }
+            }
+            else {
+                enqueueChildren(element, parent);
+            }
         }
         else if (element.shadowRoot) {
             shadowRoots.push(element.shadowRoot);
-            enqueue(element.shadowRoot.children, parent);
+            enqueueChildren(element.shadowRoot, parent);
         }
         else {
-            enqueue(element.children, parent);
+            enqueueChildren(element, parent);
         }
     }
     return { loggables, shadowRoots };

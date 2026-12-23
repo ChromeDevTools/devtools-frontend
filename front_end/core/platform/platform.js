@@ -1189,6 +1189,7 @@ function isCsvFormula(value) {
 }
 var escapeCsvCell = function(value) {
   let escaped = isCsvFormula(value) ? `'${value}` : value;
+  escaped = escaped.replace(/(\r\n|[;\t\r\n])(?=(?:"|[^\S\t\r\n])*[=+\-@])/g, "$1'");
   if (escaped.includes('"')) {
     escaped = escaped.replace(/"/g, '""');
     return `"${escaped}"`;

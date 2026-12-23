@@ -145,6 +145,7 @@ export interface ViewInput extends MainToolbarViewInput, RightToolbarViewInput, 
         event: Trace.Types.Events.Event;
         show: boolean;
     }) => void;
+    onDrop: (dataTransfer: DataTransfer) => void;
 }
 export interface ViewOutput extends SettingsPaneViewOutput {
 }
@@ -152,7 +153,6 @@ export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) =
 export declare const DEFAULT_VIEW: View;
 export declare class TimelinePanel extends TimelinePanelBase implements Client, TimelineModeViewDelegate {
     #private;
-    private readonly dropTarget;
     private state;
     private recordingPageReload;
     private readonly toggleRecordAction;

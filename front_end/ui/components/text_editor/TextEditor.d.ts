@@ -16,6 +16,7 @@ export declare class TextEditor extends HTMLElement {
     scrollEventHandledToSaveScrollPositionForTest(): void;
     connectedCallback(): void;
     disconnectedCallback(): void;
+    dispose(): void;
     focus(): void;
     revealPosition(selection: CodeMirror.EditorSelection, highlight?: boolean): void;
     createSelection(head: {

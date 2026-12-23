@@ -13,6 +13,7 @@
     "skipLibCheck": true
   },
   "files": [
+    "../../../../../for_agents/tests/AuthTokenFile.test.ts",
     "../../../../../for_agents/tests/AuthTokenStore.test.ts",
     "../../../../../for_agents/tests/LogpointManager.test.ts",
     "../../../../../for_agents/tests/McpContext.test.ts",

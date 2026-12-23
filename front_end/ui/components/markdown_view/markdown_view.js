@@ -207,10 +207,8 @@ async function languageFromToken(lang) {
       return (await CodeMirror.java()).java();
     case "kotlin":
       return new CodeMirror.LanguageSupport(await CodeMirror.kotlin());
-    case "json": {
-      const jsonLanguage = CodeMirror.javascript.javascriptLanguage.configure({ top: "SingleExpression" });
-      return new CodeMirror.LanguageSupport(jsonLanguage);
-    }
+    case "json":
+      return (await CodeMirror.json()).json();
     case "php":
       return (await CodeMirror.php()).php();
     case "python":

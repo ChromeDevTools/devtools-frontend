@@ -95,10 +95,6 @@ export default `/*
   .data-grid tbody tr {
     display: none;
     height: var(--sys-size-9);
-
-    &:has(td.show-more) {
-      height: var(--sys-size-13);
-    }
   }
 
   .data-grid tbody tr.revealed {
@@ -337,23 +333,6 @@ export default `/*
   .striped-data-grid-starts-with-odd
   .revealed.data-grid-data-grid-node.highlighted:nth-child(even):not(.dirty, .selected) {
     background-color: var(--sys-color-surface-yellow-high);
-  }
-
-  .data-grid td.show-more {
-    white-space: normal;
-    gap: var(--sys-size-3);
-
-    devtools-button {
-      margin-right: var(--sys-size-6);
-      position: relative;
-      /* 2px (--sys-size-2) focus outline + 2px (--sys-size-2) outline-offset
-       * minus 1px (--sys-size-1) cell padding. */
-      margin-block: calc(2 * var(--sys-size-2) - var(--sys-size-1));
-    }
-  }
-
-  .data-grid td.show-more::before {
-    display: none;
   }
 
   .data-grid-resizer {

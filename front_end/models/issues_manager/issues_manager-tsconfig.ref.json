@@ -14,6 +14,7 @@
   },
   "files": [
     "../../../../../../front_end/models/issues_manager/BounceTrackingIssue.ts",
+    "../../../../../../front_end/models/issues_manager/BuiltInAIIssue.ts",
     "../../../../../../front_end/models/issues_manager/ClientHintIssue.ts",
     "../../../../../../front_end/models/issues_manager/ConnectionAllowlistIssue.ts",
     "../../../../../../front_end/models/issues_manager/ContentSecurityPolicyIssue.ts",
@@ -51,6 +52,7 @@
     "../../../../../../front_end/models/issues_manager/UnencodedDigestIssue.ts",
     "../../../../../../front_end/models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts",
     "../../../../../../front_end/models/issues_manager/WebInstallIssue.ts",
+    "../../../../../../front_end/models/issues_manager/WebMCPToolRejectionIssue.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../node_modules/@types/filesystem/index.d.ts",

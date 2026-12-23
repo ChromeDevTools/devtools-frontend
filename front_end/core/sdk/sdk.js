@@ -1828,6 +1828,7 @@ var Page;
     PermissionsPolicyFeature2["MediaPlaybackWhileNotVisible"] = "media-playback-while-not-visible";
     PermissionsPolicyFeature2["Microphone"] = "microphone";
     PermissionsPolicyFeature2["Midi"] = "midi";
+    PermissionsPolicyFeature2["Monetization"] = "monetization";
     PermissionsPolicyFeature2["OnDeviceSpeechRecognition"] = "on-device-speech-recognition";
     PermissionsPolicyFeature2["OtpCredentials"] = "otp-credentials";
     PermissionsPolicyFeature2["Payment"] = "payment";
@@ -12565,6 +12566,7 @@ var CSSMetadata = class _CSSMetadata {
   #valuesSet;
   constructor(properties, aliasesFor) {
     this.#aliasesFor = aliasesFor;
+    const supportedProperties = [];
     for (let i = 0; i < properties.length; ++i) {
       const property = properties[i];
       const propertyName = property.name;
@@ -12577,6 +12579,7 @@ var CSSMetadata = class _CSSMetadata {
       if (Boolean(runtimeFlagStatus) && runtimeFlagStatus !== "stable") {
         continue;
       }
+      supportedProperties.push(property);
       this.#values.push(propertyName);
       if (property.inherited) {
         this.#inherited.add(propertyName);
@@ -12584,11 +12587,15 @@ var CSSMetadata = class _CSSMetadata {
       if (property.svg) {
         this.#svgProperties.add(propertyName);
       }
-      const longhands = properties[i].longhands;
-      if (longhands) {
+    }
+    this.#values.sort(_CSSMetadata.#sortPrefixesAndCSSWideKeywordsToEnd);
+    this.#valuesSet = new Set(this.#values);
+    for (const property of supportedProperties) {
+      const longhands = property.longhands?.filter((longhand) => this.#valuesSet.has(longhand));
+      if (longhands && longhands.length > 0) {
+        const propertyName = property.name;
         this.#longhands.set(propertyName, longhands);
-        for (let j = 0; j < longhands.length; ++j) {
-          const longhandName = longhands[j];
+        for (const longhandName of longhands) {
           let shorthands = this.#shorthands.get(longhandName);
           if (!shorthands) {
             shorthands = [];
@@ -12598,8 +12605,6 @@ var CSSMetadata = class _CSSMetadata {
         }
       }
     }
-    this.#values.sort(_CSSMetadata.#sortPrefixesAndCSSWideKeywordsToEnd);
-    this.#valuesSet = new Set(this.#values);
     const propertyValueSets = /* @__PURE__ */ new Map();
     for (const [propertyName, basisValueObj] of Object.entries(generatedPropertyValues)) {
       propertyValueSets.set(propertyName, new Set(basisValueObj.values));
@@ -37772,17 +37777,17 @@ var MultitargetNetworkManager = class _MultitargetNetworkManager extends Common2
   async requestIntercepted(interceptedRequest) {
     for (const requestInterceptor of this.#urlsForRequestInterceptor.keysArray()) {
       await requestInterceptor(interceptedRequest);
-      if (interceptedRequest.hasResponded() && interceptedRequest.networkRequest) {
-        this.dispatchEventToListeners(
-          _MultitargetNetworkManager.Events.REQUEST_INTERCEPTED,
-          interceptedRequest.networkRequest.requestId()
-        );
+      if (interceptedRequest.hasResponded()) {
+        if (interceptedRequest.networkRequest) {
+          this.dispatchEventToListeners(
+            _MultitargetNetworkManager.Events.REQUEST_INTERCEPTED,
+            interceptedRequest.networkRequest.requestId()
+          );
+        }
         return;
       }
     }
-    if (!interceptedRequest.hasResponded()) {
-      interceptedRequest.continueRequestWithoutChange();
-    }
+    interceptedRequest.continueRequestWithoutChange();
   }
   clearBrowserCache() {
     for (const agent of this.#networkAgents) {

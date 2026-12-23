@@ -13,11 +13,11 @@ export default `/*
   .font-view {
     flex: 1;
     overflow: auto;
-    font-size: 60px;
+    font-size: var(--sys-size-18);
     white-space: pre-wrap;
     overflow-wrap: break-word;
     text-align: center;
-    padding: 15px;
+    padding: var(--sys-size-8);
   }
 
   devtools-toolbar.font-view-toolbar {

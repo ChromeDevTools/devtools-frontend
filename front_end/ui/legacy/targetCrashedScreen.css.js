@@ -10,13 +10,13 @@ export default `/*
  */
 @scope to (devtools-widget > *) {
   :scope {
-    padding: 25px;
+    padding: var(--sys-size-11);
   }
 
   .message {
     font-size: larger;
     white-space: pre;
-    margin: 5px;
+    margin: var(--sys-size-4);
   }
 }
 

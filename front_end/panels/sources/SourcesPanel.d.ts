@@ -21,6 +21,7 @@ export interface ViewInput {
     onDebuggerSplitChange: (event: CustomEvent<string>) => void;
     onTerminateExecution: () => void;
     onLongResume: () => void;
+    onDrop: (dataTransfer: DataTransfer) => void;
 }
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;

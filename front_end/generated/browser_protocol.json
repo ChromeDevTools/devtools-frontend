@@ -374,7 +374,7 @@
                 },
                 {
                     "name": "getPartialAXTree",
-                    "description": "Fetches the accessibility node and partial accessibility tree for this DOM node, if it exists.",
+                    "description": "Fetches the accessibility node and partial accessibility tree for either the AXNode or\nDOM node, if it exists.",
                     "experimental": true,
                     "parameters": [
                         {
@@ -388,6 +388,18 @@
                             "description": "Identifier of the backend node to get the partial accessibility tree for.",
                             "optional": true,
                             "$ref": "DOM.BackendNodeId"
+                        },
+                        {
+                            "name": "axNodeId",
+                            "description": "Identifier of the AXNode to get the partial accessibility tree for. Requires\n`Accessibility.enable`.",
+                            "optional": true,
+                            "$ref": "AXNodeId"
+                        },
+                        {
+                            "name": "frameId",
+                            "description": "The frame in whose document the AXNode for `axNodeId` resides.\nIf omitted, the root frame is used. Only used with `axNodeId`.",
+                            "optional": true,
+                            "$ref": "Page.FrameId"
                         },
                         {
                             "name": "objectId",
@@ -405,7 +417,7 @@
                     "returns": [
                         {
                             "name": "nodes",
-                            "description": "The `Accessibility.AXNode` for this DOM node, if it exists, plus its ancestors, siblings and\nchildren, if requested.",
+                            "description": "The `Accessibility.AXNode` for either the AXNode or DOM node, if it exists, plus its\nancestors, siblings and children, if requested.",
                             "type": "array",
                             "items": {
                                 "$ref": "AXNode"
@@ -22318,6 +22330,7 @@
                         "media-playback-while-not-visible",
                         "microphone",
                         "midi",
+                        "monetization",
                         "on-device-speech-recognition",
                         "otp-credentials",
                         "payment",

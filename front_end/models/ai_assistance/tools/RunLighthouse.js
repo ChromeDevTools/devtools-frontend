@@ -17,7 +17,11 @@ function resolveMode(params) {
 export class RunLighthouseTool {
     name = "runLighthouse" /* ToolName.RUN_LIGHTHOUSE */;
     permissionPrompt = "never" /* PermissionPrompt.NEVER */;
-    description = 'Runs Lighthouse audits on the active page. Supports "navigation" (for full initial page load audits), "snapshot" (for inspecting live in-page modifications without reload), and "timespan" (for interactions). Use only when the user asks for Lighthouse, a Lighthouse score, or a multi-category audit. For measuring page performance, record a performance trace instead.';
+    description = 'Runs Lighthouse audits on the active tab\'s current URL only; cannot navigate to other routes. ' +
+        'Supports "navigation" (for full initial page load audits of the current URL), "snapshot" (for ' +
+        'inspecting live in-page modifications without reload), and "timespan" (for interactions). Use only ' +
+        'when the user asks for Lighthouse, a Lighthouse score, or a multi-category audit. For measuring page ' +
+        'performance, record a performance trace instead.';
     parameters = {
         type: 6 /* Host.AidaClient.ParametersTypes.OBJECT */,
         description: 'Parameters for running Lighthouse audits.',

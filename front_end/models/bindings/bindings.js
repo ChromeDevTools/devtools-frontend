@@ -1255,10 +1255,12 @@ var uiSourceCodeToStyleMap = /* @__PURE__ */ new WeakMap();
 var StylesSourceMapping = class {
   #cssModel;
   #project;
+  #cssWorkspaceBinding;
   #styleFiles = /* @__PURE__ */ new Map();
   #eventListeners;
-  constructor(cssModel, workspace) {
+  constructor(cssModel, workspace, cssWorkspaceBinding) {
     this.#cssModel = cssModel;
+    this.#cssWorkspaceBinding = cssWorkspaceBinding;
     const target = this.#cssModel.target();
     this.#project = new ContentProviderBasedProject(
       workspace,
@@ -1277,6 +1279,9 @@ var StylesSourceMapping = class {
   }
   addSourceMap(sourceUrl, sourceMapUrl) {
     this.#styleFiles.get(sourceUrl)?.addSourceMap(sourceUrl, sourceMapUrl);
+  }
+  isModified(uiSourceCode) {
+    return uiSourceCodeToStyleMap.get(uiSourceCode)?.isModified ?? false;
   }
   rawLocationToUILocation(rawLocation) {
     const header = rawLocation.header();
@@ -1338,7 +1343,7 @@ var StylesSourceMapping = class {
     const url = header.resourceURL();
     let styleFile = this.#styleFiles.get(url);
     if (!styleFile) {
-      styleFile = new StyleFile(this.#cssModel, this.#project, header);
+      styleFile = new StyleFile(this.#cssModel, this.#project, header, this.#cssWorkspaceBinding);
       this.#styleFiles.set(url, styleFile);
     } else {
       styleFile.addHeader(header);
@@ -1382,6 +1387,7 @@ var StylesSourceMapping = class {
 var StyleFile = class {
   #cssModel;
   #project;
+  #cssWorkspaceBinding;
   headers;
   uiSourceCode;
   #eventListeners;
@@ -1389,12 +1395,14 @@ var StyleFile = class {
   // True once a stylesheet in this StyleFile changes without a DevTools edit;
   // cleared when a user edit or commit from uiSourceCode updates Blink.
   #hasPageDrivenChanges = false;
+  #wasModified = false;
   #terminated = false;
   #isAddingRevision;
   #isUpdatingHeaders;
-  constructor(cssModel, project, header) {
+  constructor(cssModel, project, header, cssWorkspaceBinding) {
     this.#cssModel = cssModel;
     this.#project = project;
+    this.#cssWorkspaceBinding = cssWorkspaceBinding;
     this.headers = /* @__PURE__ */ new Set([header]);
     const target = cssModel.target();
     const url = header.resourceURL();
@@ -1447,6 +1455,7 @@ var StyleFile = class {
     void this.#throttler.schedule(mirrorContentBound, Common5.Throttler.Scheduling.DEFAULT);
   }
   #workingCopyCommitted() {
+    this.#updateLiveLocationsIfModifiedChanged();
     if (this.#isAddingRevision) {
       return;
     }
@@ -1459,6 +1468,7 @@ var StyleFile = class {
     void this.#throttler.schedule(mirrorContentBound, Common5.Throttler.Scheduling.AS_SOON_AS_POSSIBLE);
   }
   #workingCopyChanged() {
+    this.#updateLiveLocationsIfModifiedChanged();
     if (this.#isAddingRevision || this.uiSourceCode.workingCopyIsPageDriven()) {
       return;
     }
@@ -1469,6 +1479,19 @@ var StyleFile = class {
       /* majorChange */
     );
     void this.#throttler.schedule(mirrorContentBound, Common5.Throttler.Scheduling.DEFAULT);
+  }
+  get isModified() {
+    return this.uiSourceCode.isDirty() && !this.uiSourceCode.workingCopyIsPageDriven() || this.uiSourceCode.hasCommits();
+  }
+  #updateLiveLocationsIfModifiedChanged() {
+    const isModified = this.isModified;
+    if (isModified === this.#wasModified) {
+      return;
+    }
+    this.#wasModified = isModified;
+    for (const header of this.headers) {
+      void this.#cssWorkspaceBinding.updateLocations(header);
+    }
   }
   async #mirrorContent(fromProvider, majorChange) {
     if (this.#terminated) {
@@ -1688,7 +1711,7 @@ var ModelInfo = class {
       )
     ];
     this.#resourceMapping = resourceMapping;
-    this.#stylesSourceMapping = new StylesSourceMapping(cssModel, resourceMapping.workspace);
+    this.#stylesSourceMapping = new StylesSourceMapping(cssModel, resourceMapping.workspace, cssWorkspaceBinding);
     const sourceMapManager = cssModel.sourceMapManager();
     this.#sassSourceMapping = new SASSSourceMapping(cssModel.target(), sourceMapManager, resourceMapping.workspace, cssWorkspaceBinding);
     this.#locations = new Platform4.MapUtilities.Multimap();
@@ -1753,9 +1776,13 @@ var ModelInfo = class {
     this.#stylesSourceMapping.addSourceMap(sourceUrl, sourceMapUrl);
   }
   rawLocationToUILocation(rawLocation) {
+    const stylesLocation = this.#stylesSourceMapping.rawLocationToUILocation(rawLocation);
+    if (stylesLocation && this.#stylesSourceMapping.isModified(stylesLocation.uiSourceCode)) {
+      return stylesLocation;
+    }
     let uiLocation = null;
     uiLocation = uiLocation || this.#sassSourceMapping.rawLocationToUILocation(rawLocation);
-    uiLocation = uiLocation || this.#stylesSourceMapping.rawLocationToUILocation(rawLocation);
+    uiLocation = uiLocation || stylesLocation;
     uiLocation = uiLocation || this.#resourceMapping.cssLocationToUILocation(rawLocation);
     return uiLocation;
   }
@@ -3578,6 +3605,7 @@ var Page;
     PermissionsPolicyFeature2["MediaPlaybackWhileNotVisible"] = "media-playback-while-not-visible";
     PermissionsPolicyFeature2["Microphone"] = "microphone";
     PermissionsPolicyFeature2["Midi"] = "midi";
+    PermissionsPolicyFeature2["Monetization"] = "monetization";
     PermissionsPolicyFeature2["OnDeviceSpeechRecognition"] = "on-device-speech-recognition";
     PermissionsPolicyFeature2["OtpCredentials"] = "otp-credentials";
     PermissionsPolicyFeature2["Payment"] = "payment";

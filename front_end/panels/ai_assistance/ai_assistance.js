@@ -5690,6 +5690,7 @@ var Page;
     PermissionsPolicyFeature2["MediaPlaybackWhileNotVisible"] = "media-playback-while-not-visible";
     PermissionsPolicyFeature2["Microphone"] = "microphone";
     PermissionsPolicyFeature2["Midi"] = "midi";
+    PermissionsPolicyFeature2["Monetization"] = "monetization";
     PermissionsPolicyFeature2["OnDeviceSpeechRecognition"] = "on-device-speech-recognition";
     PermissionsPolicyFeature2["OtpCredentials"] = "otp-credentials";
     PermissionsPolicyFeature2["Payment"] = "payment";
@@ -9159,12 +9160,17 @@ var optInChangeDialog_css_default = `/*
   }
 
   .opt-in-change-dialog {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
     width: var(--sys-size-33);
     max-width: 100%;
   }
 
   header {
     display: flex;
+    flex-shrink: 0;
     flex-direction: row;
     align-items: center;
     gap: var(--sys-size-8);
@@ -9197,6 +9203,8 @@ var optInChangeDialog_css_default = `/*
   }
 
   main {
+    min-height: 0;
+    overflow-y: auto;
     background-color: var(--sys-color-surface4);
     border-radius: var(--sys-shape-corner-medium-small);
     padding: var(--sys-size-8);
@@ -9207,6 +9215,7 @@ var optInChangeDialog_css_default = `/*
 
     .item {
       display: flex;
+      flex-shrink: 0;
       flex-direction: row;
       align-items: center;
       gap: var(--sys-size-8);
@@ -9227,6 +9236,7 @@ var optInChangeDialog_css_default = `/*
 
   footer {
     display: flex;
+    flex-shrink: 0;
     flex-direction: row;
     align-items: center;
     justify-content: flex-end;

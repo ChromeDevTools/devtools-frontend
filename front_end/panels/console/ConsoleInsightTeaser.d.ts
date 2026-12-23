@@ -1,5 +1,5 @@
 import '../../ui/kit/kit.js';
-import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
+import * as AiUtilsModel from '../../models/ai-utils/ai-utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { ConsoleViewMessage } from './ConsoleViewMessage.js';
 declare const enum State {
@@ -40,8 +40,8 @@ export interface ConsoleInsightTeaserContext {
 }
 export declare class ConsoleInsightTeaser extends UI.Widget.Widget {
     #private;
-    constructor(element?: HTMLElement, view?: View, builtInAi?: AiAssistanceModel.BuiltInAi.BuiltInAi);
-    constructor(uuid: string, consoleViewMessage: ConsoleViewMessage, element?: HTMLElement, view?: View, builtInAi?: AiAssistanceModel.BuiltInAi.BuiltInAi);
+    constructor(element?: HTMLElement, view?: View, builtInAi?: AiUtilsModel.BuiltInAi.BuiltInAi);
+    constructor(uuid: string, consoleViewMessage: ConsoleViewMessage, element?: HTMLElement, view?: View, builtInAi?: AiUtilsModel.BuiltInAi.BuiltInAi);
     get uuid(): string;
     set uuid(uuid: string);
     get consoleViewMessage(): ConsoleViewMessage | undefined;

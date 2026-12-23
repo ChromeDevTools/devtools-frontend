@@ -5472,6 +5472,7 @@ var Page;
     PermissionsPolicyFeature2["MediaPlaybackWhileNotVisible"] = "media-playback-while-not-visible";
     PermissionsPolicyFeature2["Microphone"] = "microphone";
     PermissionsPolicyFeature2["Midi"] = "midi";
+    PermissionsPolicyFeature2["Monetization"] = "monetization";
     PermissionsPolicyFeature2["OnDeviceSpeechRecognition"] = "on-device-speech-recognition";
     PermissionsPolicyFeature2["OtpCredentials"] = "otp-credentials";
     PermissionsPolicyFeature2["Payment"] = "payment";
@@ -6937,9 +6938,9 @@ var StatusDialog = class extends UI4.Widget.VBox {
     } else if (!config.focusStopButton) {
       this.#appliedFocusStopButton = false;
     }
+    this.#rawEvents = config.rawEvents;
+    this.#showDownloadButton = Boolean(config.rawEvents);
     if (config.rawEvents) {
-      this.#rawEvents = config.rawEvents;
-      this.#showDownloadButton = true;
       this.#downloadButtonDisabled = false;
     }
     if (config.timerRunning && !this.#timeUpdateTimer) {
@@ -10684,12 +10685,18 @@ var DEFAULT_SPLIT_PANE_VIEW = (input, _output, target) => {
 var DEFAULT_VIEW5 = (input, output, target) => {
   render6(html6`
     <style>${timelinePanel_css_default}</style>
-    <div class="timeline-toolbar-container" role="toolbar" jslog=${VisualLogging5.toolbar()}>
-      ${renderMainToolbar(input)}
-      ${renderRightToolbar(input)}
-    </div>
-    ${renderSettingsPane(input, output)}
-    ${renderSplitPane(input)}`, target, {
+    <devtools-drop-target
+        .transferTypes=${[UI9.DropTarget.Type.File, UI9.DropTarget.Type.URI]}
+        message=${i18nString17(UIStrings17.dropTimelineFileOrUrlHere)}
+        ?disabled=${!input.isIdle}
+        @droptargetdrop=${(e) => input.onDrop(e.detail)}>
+      <div class="timeline-toolbar-container" role="toolbar" jslog=${VisualLogging5.toolbar()}>
+        ${renderMainToolbar(input)}
+        ${renderRightToolbar(input)}
+      </div>
+      ${renderSettingsPane(input, output)}
+      ${renderSplitPane(input)}
+    </devtools-drop-target>`, target, {
     container: {
       listeners: {
         contextmenu: (event) => {
@@ -10715,7 +10722,6 @@ var DEFAULT_VIEW5 = (input, output, target) => {
   });
 };
 var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
-  dropTarget;
   state;
   recordingPageReload;
   toggleRecordAction;
@@ -10894,12 +10900,6 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     this.#isolateManager = isolateManager;
     this.#commentManager = commentManager;
     this.#traceEngineModel = traceModel || this.#instantiateNewModel();
-    this.dropTarget = new UI9.DropTarget.DropTarget(
-      this.element,
-      [UI9.DropTarget.Type.File, UI9.DropTarget.Type.URI],
-      i18nString17(UIStrings17.dropTimelineFileOrUrlHere),
-      this.handleDrop.bind(this)
-    );
     this.state = "Idle" /* IDLE */;
     this.recordingPageReload = false;
     this.toggleRecordAction = UI9.ActionRegistry.ActionRegistry.instance().getAction("timeline.toggle-recording");
@@ -11072,6 +11072,7 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
           contextMenu.appendItemsAtLocation("timelineMenu");
         },
         onTogglePopover: (detail) => this.#tryGetFlameChart()?.togglePopover(detail),
+        onDrop: this.handleDrop.bind(this),
         onClearClick: () => this.onClearButton(),
         onLoadClick: () => {
           Host2.userMetrics.actionTaken(Host2.UserMetrics.Action.PerfPanelTraceImported);
@@ -12116,7 +12117,6 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
       this.#addSidebarIconToToolbar();
     }
     this.#historyManager.setEnabled(this.state === "Idle" /* IDLE */);
-    this.dropTarget.setEnabled(this.state === "Idle" /* IDLE */);
     this.toggleRecordAction.setToggled(this.state === "Recording" /* RECORDING */);
     this.toggleRecordAction.setEnabled(this.state === "Recording" /* RECORDING */ || this.state === "Idle" /* IDLE */);
     if (this.canRecord()) {

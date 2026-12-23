@@ -1,10 +1,5 @@
-import { type CSSRule, type FormatResult } from '../formatter_actions/formatter_actions.js';
+import { type FormatResult } from '../formatter_actions/formatter_actions.js';
 import { substituteExpression } from './Substitute.js';
-export interface Chunk {
-    chunk: CSSRule[];
-    isLastChunk: boolean;
-}
-export type ChunkCallback = (arg0: Chunk) => void;
 export type TokenizerCallback = (value: string, style: string | null, start: number, end: number) => Object | undefined | void;
 /**
  * A tokenizer function returned by {@link createTokenizer}.

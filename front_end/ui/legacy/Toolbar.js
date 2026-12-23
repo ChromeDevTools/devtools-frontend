@@ -59,7 +59,6 @@ export class Toolbar extends HTMLElement {
     #shadowRoot = this.attachShadow({ mode: 'open' });
     items = [];
     enabled = true;
-    compactLayout = false;
     constructor() {
         super();
         this.#shadowRoot.createChild('style').textContent = toolbarStyles;
@@ -144,18 +143,6 @@ export class Toolbar extends HTMLElement {
     set wrappable(wrappable) {
         this.toggleAttribute('wrappable', wrappable);
     }
-    hasCompactLayout() {
-        return this.compactLayout;
-    }
-    setCompactLayout(enable) {
-        if (this.compactLayout === enable) {
-            return;
-        }
-        this.compactLayout = enable;
-        for (const item of this.items) {
-            item.setCompactLayout(enable);
-        }
-    }
     static createActionButton(actionOrActionId, options) {
         const action = typeof actionOrActionId === 'string' ? ActionRegistry.instance().getAction(actionOrActionId) : actionOrActionId;
         const button = action.toggleable() ? makeToggle() : makeButton();
@@ -212,7 +199,6 @@ export class Toolbar extends HTMLElement {
     appendToolbarItem(item) {
         this.items.push(item);
         item.toolbar = this;
-        item.setCompactLayout(this.hasCompactLayout());
         if (!this.enabled) {
             item.applyEnabledState(false);
         }
@@ -233,7 +219,6 @@ export class Toolbar extends HTMLElement {
     prependToolbarItem(item) {
         this.items.unshift(item);
         item.toolbar = this;
-        item.setCompactLayout(this.hasCompactLayout());
         if (!this.enabled) {
             item.applyEnabledState(false);
         }
@@ -402,22 +387,11 @@ export class ToolbarItem extends Common.ObjectWrapper.ObjectWrapper {
             this.toolbar.hideSeparatorDupes();
         }
     }
-    setCompactLayout(_enable) {
-    }
     setMaxWidth(width) {
         this.element.style.maxWidth = width + 'px';
     }
     setMinWidth(width) {
         this.element.style.minWidth = width + 'px';
-    }
-}
-export var ToolbarItemWithCompactLayoutEvents;
-(function (ToolbarItemWithCompactLayoutEvents) {
-    ToolbarItemWithCompactLayoutEvents["COMPACT_LAYOUT_UPDATED"] = "CompactLayoutUpdated";
-})(ToolbarItemWithCompactLayoutEvents || (ToolbarItemWithCompactLayoutEvents = {}));
-export class ToolbarItemWithCompactLayout extends ToolbarItem {
-    setCompactLayout(enable) {
-        this.dispatchEventToListeners("CompactLayoutUpdated" /* ToolbarItemWithCompactLayoutEvents.COMPACT_LAYOUT_UPDATED */, enable);
     }
 }
 export class ToolbarText extends ToolbarItem {

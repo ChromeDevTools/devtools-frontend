@@ -1,4 +1,5 @@
 import * as Common from '../../core/common/common.js';
+import type { Loggable } from './Loggable.js';
 interface ProcessingScheduler {
     schedule(process: () => Promise<void>): Promise<void>;
 }
@@ -23,6 +24,7 @@ export declare function startLogging(options?: {
 }): Promise<void>;
 export declare function addDocument(document: Document): Promise<void>;
 export declare function stopLogging(): Promise<void>;
+export declare function flushPendingNonDomLoggable(loggable: Loggable): Promise<void> | null;
 export declare function scheduleProcessing(): void;
-export declare function process(): Promise<void>;
+export declare function process(forceDomScan?: boolean): Promise<void>;
 export {};

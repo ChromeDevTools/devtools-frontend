@@ -63,10 +63,6 @@ export class FormatterWorkerPool {
         if (!task) {
             return;
         }
-        if (task.isChunked && event.data && !event.data['isLastChunk']) {
-            task.callback(event.data);
-            return;
-        }
         this.#workerTasks.set(worker, null);
         this.#processNextTask();
         task.callback(event.data ? event.data : null);
@@ -83,24 +79,10 @@ export class FormatterWorkerPool {
             task.errorCallback(event);
         }
     }
-    #runChunkedTask(methodName, params, callback) {
-        const task = new Task(methodName, params, onData, () => onData(null), true);
-        this.#taskQueue.push(task);
-        this.#processNextTask();
-        function onData(data) {
-            if (!data) {
-                callback(true, null);
-                return;
-            }
-            const isLastChunk = 'isLastChunk' in data && Boolean(data['isLastChunk']);
-            const chunk = 'chunk' in data && data['chunk'];
-            callback(isLastChunk, chunk);
-        }
-    }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     #runTask(methodName, params) {
         return new Promise((resolve, reject) => {
-            const task = new Task(methodName, params, resolve, reject, false);
+            const task = new Task(methodName, params, resolve, reject);
             this.#taskQueue.push(task);
             this.#processNextTask();
         });
@@ -125,26 +107,17 @@ export class FormatterWorkerPool {
         return this.#runTask("javaScriptScopeTree" /* FormatterActions.FormatterActions.JAVASCRIPT_SCOPE_TREE */, { content: expression, sourceType })
             .then(result => result || null);
     }
-    parseCSS(content, callback) {
-        this.#runChunkedTask("parseCSS" /* FormatterActions.FormatterActions.PARSE_CSS */, { content }, onDataChunk);
-        function onDataChunk(isLastChunk, data) {
-            const rules = (data || []);
-            callback(isLastChunk, rules);
-        }
-    }
 }
 class Task {
     method;
     params;
     callback;
     errorCallback;
-    isChunked;
-    constructor(method, params, callback, errorCallback, isChunked) {
+    constructor(method, params, callback, errorCallback) {
         this.method = method;
         this.params = params;
         this.callback = callback;
         this.errorCallback = errorCallback;
-        this.isChunked = isChunked;
     }
 }
 export function formatterWorkerPool() {

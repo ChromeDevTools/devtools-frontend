@@ -1,4 +1,4 @@
-declare var Q: {
+declare var X: {
     new (e: any, t: any): {
         _document: any;
         _lighthouseChannel: string;
@@ -27,7 +27,7 @@ declare var Q: {
         saveFile(e: any, t: any): void;
     };
 };
-declare var te: {
+declare var ne: {
     new (e: any): {
         _dom: any;
         _opts: {};
@@ -41,7 +41,7 @@ declare var te: {
         _renderReport(e: any): any;
     };
 };
-declare var ne: {
+declare var re: {
     new (e: any, t?: {}): {
         _dom: any;
         _opts: {};
@@ -101,15 +101,15 @@ declare var ne: {
         _saveFile(e: any): void;
     };
 };
-declare namespace Lt {
-    export { Et as registerLocaleData };
-    export { St as hasLocale };
+declare namespace Ct {
+    export { St as registerLocaleData };
+    export { Lt as hasLocale };
 }
-declare function xt(o: any, e?: {}): HTMLElement;
-declare function kt(o: any, e: any): {
+declare function kt(r: any, e?: {}): HTMLElement;
+declare function Et(r: any, e: any): {
     lhr: any;
     missingIcuMessageIds: never[];
 };
-declare function Et(o: any, e: any): void;
-declare function St(o: any): boolean;
-export { Q as DOM, te as ReportRenderer, ne as ReportUIFeatures, Lt as format, xt as renderReport, kt as swapLocale };
+declare function St(r: any, e: any): void;
+declare function Lt(r: any): boolean;
+export { X as DOM, ne as ReportRenderer, re as ReportUIFeatures, Ct as format, kt as renderReport, Et as swapLocale };

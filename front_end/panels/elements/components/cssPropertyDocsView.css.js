@@ -44,8 +44,9 @@ export default `/*
   }
 
   #baseline-icon {
-    width: 18px;
-    height: 18px;
+    width: var(--sys-size-8);
+    height: var(--sys-size-8);
+    flex-shrink: 0;
   }
 }
 

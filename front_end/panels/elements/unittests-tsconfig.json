@@ -64,6 +64,7 @@
     "../../../../../../front_end/panels/elements/DOMTreeWidget.test.ts",
     "../../../../../../front_end/panels/elements/ElementStatePaneWidget.test.ts",
     "../../../../../../front_end/panels/elements/ElementsPanel.test.ts",
+    "../../../../../../front_end/panels/elements/ElementsSidebarPane.test.ts",
     "../../../../../../front_end/panels/elements/EventListenersWidget.test.ts",
     "../../../../../../front_end/panels/elements/ImagePreviewPopover.test.ts",
     "../../../../../../front_end/panels/elements/InspectElementModeController.test.ts",
@@ -182,6 +183,9 @@
     },
     {
       "path": "../../ui/settings/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../ui/visual_logging/bundle-tsconfig.ref.json"
     },
     {
       "path": "../common/bundle-tsconfig.ref.json"

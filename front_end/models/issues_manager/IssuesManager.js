@@ -7,6 +7,7 @@ import * as SDK from '../../core/sdk/sdk.js';
 import * as Bindings from '../bindings/bindings.js';
 import * as Workspace from '../workspace/workspace.js';
 import { BounceTrackingIssue } from './BounceTrackingIssue.js';
+import { BuiltInAIIssue } from './BuiltInAIIssue.js';
 import { ClientHintIssue } from './ClientHintIssue.js';
 import { ConnectionAllowlistIssue } from './ConnectionAllowlistIssue.js';
 import { ContentSecurityPolicyIssue } from './ContentSecurityPolicyIssue.js';
@@ -35,6 +36,7 @@ import { StylesheetLoadingIssue } from './StylesheetLoadingIssue.js';
 import { UnencodedDigestIssue } from './UnencodedDigestIssue.js';
 import { ViewportFitCoverMissingSafeAreaInsetTopIssue } from './ViewportFitCoverMissingSafeAreaInsetTopIssue.js';
 import { WebInstallIssue } from './WebInstallIssue.js';
+import { WebMCPToolRejectionIssue } from './WebMCPToolRejectionIssue.js';
 export { Events } from './IssuesManagerEvents.js';
 function createIssuesForBlockedByResponseIssue(issuesModel, inspectorIssue) {
     const blockedByResponseIssueDetails = inspectorIssue.details.blockedByResponseIssueDetails;
@@ -156,6 +158,14 @@ const issueCodeHandlers = new Map([
     [
         "ViewportFitCoverMissingSafeAreaInsetTopIssue" /* Protocol.Audits.InspectorIssueCode.ViewportFitCoverMissingSafeAreaInsetTopIssue */,
         ViewportFitCoverMissingSafeAreaInsetTopIssue.fromInspectorIssue,
+    ],
+    [
+        "BuiltInAIIssue" /* Protocol.Audits.InspectorIssueCode.BuiltInAIIssue */,
+        BuiltInAIIssue.fromInspectorIssue,
+    ],
+    [
+        "WebMCPToolRejectionIssue" /* Protocol.Audits.InspectorIssueCode.WebMCPToolRejectionIssue */,
+        WebMCPToolRejectionIssue.fromInspectorIssue,
     ],
 ]);
 export function isIssueCodeSupported(code) {

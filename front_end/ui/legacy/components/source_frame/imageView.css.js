@@ -14,14 +14,14 @@ export default `/*
     overflow: auto;
   }
 
-  :scope > .image {
+  .image {
     flex: 1;
     overflow: auto;
     padding: var(--sys-size-9) var(--sys-size-9) var(--sys-size-5);
     text-align: center;
   }
 
-  :scope > devtools-toolbar {
+  devtools-toolbar {
     border-top: var(--sys-size-1) solid var(--sys-color-divider);
     background-color: var(--sys-color-surface1);
   }

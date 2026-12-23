@@ -12,10 +12,12 @@ const uiSourceCodeToStyleMap = new WeakMap();
 export class StylesSourceMapping {
     #cssModel;
     #project;
+    #cssWorkspaceBinding;
     #styleFiles = new Map();
     #eventListeners;
-    constructor(cssModel, workspace) {
+    constructor(cssModel, workspace, cssWorkspaceBinding) {
         this.#cssModel = cssModel;
+        this.#cssWorkspaceBinding = cssWorkspaceBinding;
         const target = this.#cssModel.target();
         this.#project = new ContentProviderBasedProject(workspace, 'css:' + target.id(), Workspace.Workspace.projectTypes.Network, '', false /* isServiceProject */);
         NetworkProject.setTargetForProject(this.#project, target);
@@ -27,6 +29,9 @@ export class StylesSourceMapping {
     }
     addSourceMap(sourceUrl, sourceMapUrl) {
         this.#styleFiles.get(sourceUrl)?.addSourceMap(sourceUrl, sourceMapUrl);
+    }
+    isModified(uiSourceCode) {
+        return uiSourceCodeToStyleMap.get(uiSourceCode)?.isModified ?? false;
     }
     rawLocationToUILocation(rawLocation) {
         const header = rawLocation.header();
@@ -90,7 +95,7 @@ export class StylesSourceMapping {
         const url = header.resourceURL();
         let styleFile = this.#styleFiles.get(url);
         if (!styleFile) {
-            styleFile = new StyleFile(this.#cssModel, this.#project, header);
+            styleFile = new StyleFile(this.#cssModel, this.#project, header, this.#cssWorkspaceBinding);
             this.#styleFiles.set(url, styleFile);
         }
         else {
@@ -136,6 +141,7 @@ export class StylesSourceMapping {
 export class StyleFile {
     #cssModel;
     #project;
+    #cssWorkspaceBinding;
     headers;
     uiSourceCode;
     #eventListeners;
@@ -143,12 +149,14 @@ export class StyleFile {
     // True once a stylesheet in this StyleFile changes without a DevTools edit;
     // cleared when a user edit or commit from uiSourceCode updates Blink.
     #hasPageDrivenChanges = false;
+    #wasModified = false;
     #terminated = false;
     #isAddingRevision;
     #isUpdatingHeaders;
-    constructor(cssModel, project, header) {
+    constructor(cssModel, project, header, cssWorkspaceBinding) {
         this.#cssModel = cssModel;
         this.#project = project;
+        this.#cssWorkspaceBinding = cssWorkspaceBinding;
         this.headers = new Set([header]);
         const target = cssModel.target();
         const url = header.resourceURL();
@@ -188,6 +196,7 @@ export class StyleFile {
         void this.#throttler.schedule(mirrorContentBound, "Default" /* Common.Throttler.Scheduling.DEFAULT */);
     }
     #workingCopyCommitted() {
+        this.#updateLiveLocationsIfModifiedChanged();
         if (this.#isAddingRevision) {
             return;
         }
@@ -195,11 +204,26 @@ export class StyleFile {
         void this.#throttler.schedule(mirrorContentBound, "AsSoonAsPossible" /* Common.Throttler.Scheduling.AS_SOON_AS_POSSIBLE */);
     }
     #workingCopyChanged() {
+        this.#updateLiveLocationsIfModifiedChanged();
         if (this.#isAddingRevision || this.uiSourceCode.workingCopyIsPageDriven()) {
             return;
         }
         const mirrorContentBound = this.#mirrorContent.bind(this, this.uiSourceCode, false /* majorChange */);
         void this.#throttler.schedule(mirrorContentBound, "Default" /* Common.Throttler.Scheduling.DEFAULT */);
+    }
+    get isModified() {
+        return (this.uiSourceCode.isDirty() && !this.uiSourceCode.workingCopyIsPageDriven()) ||
+            this.uiSourceCode.hasCommits();
+    }
+    #updateLiveLocationsIfModifiedChanged() {
+        const isModified = this.isModified;
+        if (isModified === this.#wasModified) {
+            return;
+        }
+        this.#wasModified = isModified;
+        for (const header of this.headers) {
+            void this.#cssWorkspaceBinding.updateLocations(header);
+        }
     }
     async #mirrorContent(fromProvider, majorChange) {
         if (this.#terminated) {

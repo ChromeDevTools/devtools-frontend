@@ -25,13 +25,13 @@ export default `/*
 .squiggles-content {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--sys-size-3);
 }
 
 .squiggles-content-item {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sys-size-3);
 
   & devtools-icon {
     cursor: pointer;

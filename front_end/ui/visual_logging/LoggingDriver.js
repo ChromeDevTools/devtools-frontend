@@ -8,7 +8,7 @@ import { getDomState, visibleOverlap } from './DomState.js';
 import { getLoggingConfig } from './LoggingConfig.js';
 import { logChange, logClick, logDrag, logHover, logImpressions, logKeyDown, logResize } from './LoggingEvents.js';
 import { getLoggingState, getOrCreateLoggingState } from './LoggingState.js';
-import { getNonDomLoggables, hasNonDomLoggables, unregisterAllLoggables, unregisterLoggables } from './NonDomState.js';
+import { getNonDomLoggable, getNonDomLoggables, hasNonDomLoggables, unregisterAllLoggables, unregisterLoggable, unregisterLoggables, } from './NonDomState.js';
 // How often process() runs is adaptive:
 //
 //   interval = max(min(PRECISION * t, MAX_PRECISION_INTERVAL), d / CPU_BUDGET, one frame)
@@ -127,16 +127,28 @@ let hoverLogThrottler = noOpThrottler;
 let dragLogThrottler = noOpThrottler;
 export let clickLogThrottler = noOpThrottler;
 export let resizeLogThrottler = noOpThrottler;
-const mutationObserver = new MutationObserver(scheduleProcessing);
+let cachedLoggables = null;
+function onMutation() {
+    cachedLoggables = null;
+    scheduleProcessing();
+}
+const mutationObserver = new MutationObserver(onMutation);
 const resizeObserver = new ResizeObserver(onResizeOrIntersection);
 const intersectionObserver = new IntersectionObserver(onResizeOrIntersection);
 const documents = [];
 const pendingResize = new Map();
 const pendingChange = new Set();
+let observedRoots = new WeakSet();
+let loggingAbortController = new AbortController();
+let cancelPendingProcess;
 function observeMutations(roots) {
     for (const root of roots) {
+        if (observedRoots.has(root)) {
+            continue;
+        }
+        observedRoots.add(root);
         mutationObserver.observe(root, { attributes: true, childList: true, subtree: true });
-        root.querySelectorAll('[popover]')?.forEach(e => e.addEventListener('toggle', scheduleProcessing));
+        root.addEventListener('toggle', scheduleProcessing, { capture: true, signal: loggingAbortController.signal });
     }
 }
 let logging = false;
@@ -170,45 +182,107 @@ export async function startLogging(options) {
     await addDocument(document);
 }
 export async function addDocument(document) {
+    const { signal } = loggingAbortController;
     documents.push(document);
+    cachedLoggables = null;
+    observeMutations([document.body]);
+    document.addEventListener('visibilitychange', scheduleProcessing, { signal });
+    document.addEventListener('scroll', scheduleProcessing, { signal });
+    document.addEventListener('pointerup', maybeCancelDrag, { capture: true, signal });
+    document.addEventListener('dragend', maybeCancelDrag, { capture: true, signal });
+    document.defaultView?.addEventListener('resize', () => {
+        viewportRects.delete(document);
+        scheduleProcessing();
+    }, { signal });
     if (['interactive', 'complete'].includes(document.readyState)) {
         await process();
     }
-    document.addEventListener('visibilitychange', scheduleProcessing);
-    document.addEventListener('scroll', scheduleProcessing);
-    const resizeListener = () => {
-        viewportRects.delete(document);
-        scheduleProcessing();
-    };
-    document.defaultView?.addEventListener('resize', resizeListener);
-    resizeListeners.set(document, resizeListener);
-    observeMutations([document.body]);
 }
 export async function stopLogging() {
     await keyboardLogThrottler.schedule(async () => { }, "AsSoonAsPossible" /* Common.Throttler.Scheduling.AS_SOON_AS_POSSIBLE */);
     logging = false;
     unregisterAllLoggables();
-    for (const document of documents) {
-        document.removeEventListener('visibilitychange', scheduleProcessing);
-        document.removeEventListener('scroll', scheduleProcessing);
-        const resizeListener = resizeListeners.get(document);
-        if (resizeListener) {
-            document.defaultView?.removeEventListener('resize', resizeListener);
-            resizeListeners.delete(document);
-        }
-    }
     mutationObserver.disconnect();
+    loggingAbortController.abort();
+    loggingAbortController = new AbortController();
+    observedRoots = new WeakSet();
+    cachedLoggables = null;
     resizeObserver.disconnect();
     intersectionObserver.disconnect();
     documents.length = 0;
     viewportRects = new WeakMap();
-    resizeListeners = new WeakMap();
+    cancelPendingProcess?.();
     if (processingThrottler instanceof AdaptiveScheduler) {
         processingThrottler.cancel();
     }
     processingThrottler = noOpThrottler;
     pendingResize.clear();
     pendingChange.clear();
+    pendingNonDomImpressions = new WeakMap();
+}
+let pendingNonDomImpressions = new WeakMap();
+export function flushPendingNonDomLoggable(loggable) {
+    if (!logging) {
+        return null;
+    }
+    const existing = pendingNonDomImpressions.get(loggable);
+    if (existing) {
+        return existing;
+    }
+    if (getLoggingState(loggable)) {
+        return null;
+    }
+    const chain = [];
+    let current = loggable;
+    while (current && !getLoggingState(current)) {
+        const registration = getNonDomLoggable(current);
+        if (!registration) {
+            return null;
+        }
+        chain.unshift(registration);
+        current = registration.parent;
+    }
+    if (!chain.length) {
+        return null;
+    }
+    if (current && !getLoggingState(current)?.impressionLogged) {
+        return null;
+    }
+    const parentFlush = current ? pendingNonDomImpressions.get(current) : undefined;
+    const loggables = [];
+    for (const registration of chain) {
+        unregisterLoggable(registration.loggable);
+        const loggingState = getOrCreateLoggingState(registration.loggable, registration.config, registration.parent);
+        if (loggingState.impressionLogged) {
+            continue;
+        }
+        if (registration.size) {
+            loggingState.size = registration.size;
+        }
+        processForDebugging(registration.loggable);
+        loggingState.impressionLogged = true;
+        loggables.push(registration.loggable);
+    }
+    if (!loggables.length) {
+        return null;
+    }
+    const promise = (async () => {
+        await parentFlush;
+        await flushPendingInteractions();
+        flushPendingChangeEvents();
+        if (!logging) {
+            return;
+        }
+        await logImpressions(loggables);
+    })().finally(() => {
+        for (const item of loggables) {
+            pendingNonDomImpressions.delete(item);
+        }
+    });
+    for (const item of loggables) {
+        pendingNonDomImpressions.set(item, promise);
+    }
+    return promise;
 }
 async function yieldToInteractions() {
     while (clickLogThrottler.process) {
@@ -253,13 +327,40 @@ export function scheduleProcessing() {
         return;
     }
     void processingThrottler.schedule(() => new Promise((resolve, reject) => {
-        window.requestAnimationFrame(() => {
-            process().then(resolve, reject);
+        let rafId;
+        let timeoutId;
+        const cancel = () => {
+            if (rafId !== undefined) {
+                window.cancelAnimationFrame(rafId);
+                rafId = undefined;
+            }
+            if (timeoutId !== undefined) {
+                clearTimeout(timeoutId);
+                timeoutId = undefined;
+            }
+            if (cancelPendingProcess === cancel) {
+                cancelPendingProcess = undefined;
+            }
+            resolve();
+        };
+        cancelPendingProcess = cancel;
+        rafId = window.requestAnimationFrame(() => {
+            rafId = undefined;
+            timeoutId = setTimeout(() => {
+                timeoutId = undefined;
+                if (cancelPendingProcess === cancel) {
+                    cancelPendingProcess = undefined;
+                }
+                if (!logging) {
+                    resolve();
+                    return;
+                }
+                process(/* forceDomScan= */ false).then(resolve, reject);
+            }, 0);
         });
     }));
 }
 let viewportRects = new WeakMap();
-let resizeListeners = new WeakMap();
 const viewportRectFor = (element) => {
     const ownerDocument = element.ownerDocument;
     const viewportRect = viewportRects.get(ownerDocument) ||
@@ -267,28 +368,33 @@ const viewportRectFor = (element) => {
     viewportRects.set(ownerDocument, viewportRect);
     return viewportRect;
 };
-export async function process() {
+export async function process(forceDomScan = true) {
     if (document.hidden) {
         return;
     }
     const startTime = performance.now();
-    const { loggables, shadowRoots } = getDomState(documents);
+    if (forceDomScan || !cachedLoggables || mutationObserver.takeRecords().length > 0) {
+        const { loggables, shadowRoots } = getDomState(documents);
+        cachedLoggables = loggables;
+        observeMutations(shadowRoots);
+    }
+    const loggables = cachedLoggables;
     const visibleLoggables = [];
-    observeMutations(shadowRoots);
     const nonDomRoots = [undefined];
     for (const { element, parent } of loggables) {
         const loggingState = getOrCreateLoggingState(element, getLoggingConfig(element), parent);
         if (!loggingState.impressionLogged) {
-            const overlap = visibleOverlap(element, viewportRectFor(element));
             const visibleSelectOption = element.tagName === 'OPTION' && loggingState.parent?.selectOpen;
-            const visible = overlap && element.checkVisibility({ checkVisibilityCSS: true }) &&
-                (!parent || loggingState.parent?.impressionLogged);
-            if (visible || visibleSelectOption) {
-                if (overlap) {
-                    loggingState.size = overlap;
+            if (visibleSelectOption || !parent || loggingState.parent?.impressionLogged) {
+                const overlap = visibleOverlap(element, viewportRectFor(element));
+                const visible = overlap && element.checkVisibility({ checkVisibilityCSS: true });
+                if (visible || visibleSelectOption) {
+                    if (overlap) {
+                        loggingState.size = overlap;
+                    }
+                    visibleLoggables.push(element);
+                    loggingState.impressionLogged = true;
                 }
-                visibleLoggables.push(element);
-                loggingState.impressionLogged = true;
             }
         }
         if (loggingState.impressionLogged && hasNonDomLoggables(element)) {
@@ -317,8 +423,6 @@ export async function process() {
             const trackDrag = loggingState.config.track?.drag;
             if (trackDrag) {
                 element.addEventListener('pointerdown', onDragStart, { capture: true });
-                document.addEventListener('pointerup', maybeCancelDrag, { capture: true });
-                document.addEventListener('dragend', maybeCancelDrag, { capture: true });
             }
             if (loggingState.config.track?.change) {
                 element.addEventListener('input', (event) => {

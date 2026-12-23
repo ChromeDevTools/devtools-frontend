@@ -558,6 +558,7 @@
   "../../front_end/models/workspace/foundation_unittests-tsconfig.json",
   "../../front_end/models/workspace_diff/foundation_unittests-tsconfig.json",
   "../../front_end/testing/foundation_unittests-tsconfig.json",
+  "../../front_end/core/platform/browser/unittests-tsconfig.json",
   "../../front_end/core/sdk/unittests-tsconfig.json",
   "../../front_end/entrypoints/inspector_main/unittests-tsconfig.json",
   "../../front_end/entrypoints/main/unittests-tsconfig.json",

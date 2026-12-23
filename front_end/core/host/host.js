@@ -1723,7 +1723,21 @@ var IssueCreated = /* @__PURE__ */ ((IssueCreated3) => {
   IssueCreated3[IssueCreated3["ElementAccessibilityIssue::AnchorMenuDescendant"] = 119] = "ElementAccessibilityIssue::AnchorMenuDescendant";
   IssueCreated3[IssueCreated3["ElementAccessibilityIssue::InteractiveContentMenuDescendant"] = 120] = "ElementAccessibilityIssue::InteractiveContentMenuDescendant";
   IssueCreated3[IssueCreated3["ElementAccessibilityIssue::TextMenuDescendant"] = 121] = "ElementAccessibilityIssue::TextMenuDescendant";
-  IssueCreated3[IssueCreated3["MAX_VALUE"] = 122] = "MAX_VALUE";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::UnsupportedLanguage"] = 123] = "BuiltInAIIssue::UnsupportedLanguage";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::UnsupportedDevice"] = 124] = "BuiltInAIIssue::UnsupportedDevice";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::DisallowedByPolicy"] = 125] = "BuiltInAIIssue::DisallowedByPolicy";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::InvalidStoragePartition"] = 126] = "BuiltInAIIssue::InvalidStoragePartition";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::Offline"] = 127] = "BuiltInAIIssue::Offline";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::DataSaverEnabled"] = 128] = "BuiltInAIIssue::DataSaverEnabled";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::MeteredConnectionBlocked"] = 129] = "BuiltInAIIssue::MeteredConnectionBlocked";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::DownloadFailed"] = 130] = "BuiltInAIIssue::DownloadFailed";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::InsufficientDiskSpace"] = 131] = "BuiltInAIIssue::InsufficientDiskSpace";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::LanguagePackLimitExceeded"] = 132] = "BuiltInAIIssue::LanguagePackLimitExceeded";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::ServiceLimitExceeded"] = 133] = "BuiltInAIIssue::ServiceLimitExceeded";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::InitializationFailed"] = 134] = "BuiltInAIIssue::InitializationFailed";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::DisabledByUserSetting"] = 135] = "BuiltInAIIssue::DisabledByUserSetting";
+  IssueCreated3[IssueCreated3["BuiltInAIIssue::ModelNotAvailable"] = 136] = "BuiltInAIIssue::ModelNotAvailable";
+  IssueCreated3[IssueCreated3["MAX_VALUE"] = 137] = "MAX_VALUE";
   return IssueCreated3;
 })(IssueCreated || {});
 var DeveloperResourceLoaded = /* @__PURE__ */ ((DeveloperResourceLoaded3) => {

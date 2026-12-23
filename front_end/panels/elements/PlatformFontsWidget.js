@@ -74,14 +74,38 @@ export class PlatformFontsWidget extends UI.Widget.VBox {
         return this.#sharedModel;
     }
     set sharedModel(model) {
-        if (model !== this.sharedModel) {
-            this.sharedModel?.removeEventListener("CSSModelChanged" /* ComputedStyle.ComputedStyleModel.Events.CSS_MODEL_CHANGED */, this.requestUpdate, this);
-            this.sharedModel?.removeEventListener("ComputedStyleChanged" /* ComputedStyle.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED */, this.requestUpdate, this);
-            model.addEventListener("CSSModelChanged" /* ComputedStyle.ComputedStyleModel.Events.CSS_MODEL_CHANGED */, this.requestUpdate, this);
-            model.addEventListener("ComputedStyleChanged" /* ComputedStyle.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED */, this.requestUpdate, this);
+        if (model === this.#sharedModel) {
+            return;
+        }
+        if (this.isShowing() && this.#sharedModel) {
+            this.#detachModelListeners(this.#sharedModel);
         }
         this.#sharedModel = model;
-        void this.requestUpdate();
+        if (this.isShowing()) {
+            this.#attachModelListeners(model);
+        }
+        this.requestUpdate();
+    }
+    wasShown() {
+        super.wasShown();
+        if (this.#sharedModel) {
+            this.#attachModelListeners(this.#sharedModel);
+        }
+        this.requestUpdate();
+    }
+    willHide() {
+        super.willHide();
+        if (this.#sharedModel) {
+            this.#detachModelListeners(this.#sharedModel);
+        }
+    }
+    #attachModelListeners(model) {
+        model.addEventListener("CSSModelChanged" /* ComputedStyle.ComputedStyleModel.Events.CSS_MODEL_CHANGED */, this.requestUpdate, this);
+        model.addEventListener("ComputedStyleChanged" /* ComputedStyle.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED */, this.requestUpdate, this);
+    }
+    #detachModelListeners(model) {
+        model.removeEventListener("CSSModelChanged" /* ComputedStyle.ComputedStyleModel.Events.CSS_MODEL_CHANGED */, this.requestUpdate, this);
+        model.removeEventListener("ComputedStyleChanged" /* ComputedStyle.ComputedStyleModel.Events.COMPUTED_STYLE_CHANGED */, this.requestUpdate, this);
     }
     async performUpdate() {
         const cssModel = this.#sharedModel?.cssModel();

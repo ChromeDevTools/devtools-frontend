@@ -105,7 +105,8 @@ export const DEFAULT_VIEW = (input, _output, target) => {
         ${ref(content => {
         // The ref is on the content so that it runs after the content height is updated.
         const scrollElement = content?.parentElement;
-        if (!scrollElement?.isConnected || !input.verticalScrollVisible) {
+        // Without a layout box (e.g. inside a `display: none` widget), scrollTop reads 0.
+        if (!input.verticalScrollVisible || !scrollElement?.isConnected || !scrollElement.offsetParent) {
             return;
         }
         if (scrollElement.scrollTop !== input.scrollTop) {

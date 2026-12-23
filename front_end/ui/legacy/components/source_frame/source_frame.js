@@ -1462,11 +1462,11 @@ var fontView_css_default = `/*
   .font-view {
     flex: 1;
     overflow: auto;
-    font-size: 60px;
+    font-size: var(--sys-size-18);
     white-space: pre-wrap;
     overflow-wrap: break-word;
     text-align: center;
-    padding: 15px;
+    padding: var(--sys-size-8);
   }
 
   devtools-toolbar.font-view-toolbar {
@@ -1592,8 +1592,8 @@ var FontView = class extends UI3.View.SimpleView {
     }
     const height = dimension.height;
     const width = dimension.width;
-    const containerWidth = this.element.offsetWidth - 50;
-    const containerHeight = this.element.offsetHeight - 30;
+    const containerWidth = this.element.offsetWidth - 52;
+    const containerHeight = this.element.offsetHeight - 32;
     if (!height || !width || !containerWidth || !containerHeight) {
       return "";
     }
@@ -1662,14 +1662,14 @@ var imageView_css_default = `/*
     overflow: auto;
   }
 
-  :scope > .image {
+  .image {
     flex: 1;
     overflow: auto;
     padding: var(--sys-size-9) var(--sys-size-9) var(--sys-size-5);
     text-align: center;
   }
 
-  :scope > devtools-toolbar {
+  devtools-toolbar {
     border-top: var(--sys-size-1) solid var(--sys-color-divider);
     background-color: var(--sys-color-surface1);
   }
@@ -1750,41 +1750,47 @@ var i18nString4 = i18n7.i18n.getLocalizedString.bind(void 0, str_4);
 var DEFAULT_VIEW4 = (input, _output, target) => {
   render4(html4`
     <style>${imageView_css_default}</style>
-    <div class="image">
-      ${input.imageSrc ? html4`
-        <img
-          class="resource-image-view"
-          src=${input.imageSrc}
-          alt=${i18nString4(UIStrings4.imageFromS, { PH1: input.url })}
-          @load=${input.onImageLoad}
-          @error=${input.onImageError}
-          @contextmenu=${{ handleEvent: input.onContextMenu, capture: true }}
-        >` : html4`
-        <img
-          class="resource-image-view"
-          alt=${i18nString4(UIStrings4.imageFromS, { PH1: input.url })}
-          hidden
-        >`}
-      <devtools-link
-        class="resource-image-unavailable ${// Do not offer an external link for privileged URLs (e.g. from an imported HAR).
+    <devtools-drop-target
+        .transferTypes=${[UI4.DropTarget.Type.ImageFile, UI4.DropTarget.Type.URI]}
+        message=${i18nString4(UIStrings4.dropImageFileHere)}
+        ?disabled=${!input.canDrop}
+        @droptargetdrop=${(e) => input.onDrop(e.detail)}>
+      <div class="image">
+        ${input.imageSrc ? html4`
+          <img
+            class="resource-image-view"
+            src=${input.imageSrc}
+            alt=${i18nString4(UIStrings4.imageFromS, { PH1: input.url })}
+            @load=${input.onImageLoad}
+            @error=${input.onImageError}
+            @contextmenu=${{ handleEvent: input.onContextMenu, capture: true }}
+          >` : html4`
+          <img
+            class="resource-image-view"
+            alt=${i18nString4(UIStrings4.imageFromS, { PH1: input.url })}
+            hidden
+          >`}
+        <devtools-link
+          class="resource-image-unavailable ${// Do not offer an external link for privileged URLs (e.g. from an imported HAR).
   input.isUnavailable && !Common3.ParsedURL.isPrivilegedScheme(input.url) ? "" : "hidden"}"
-        href=${input.url}
-      >
-        <devtools-icon name="open-externally"></devtools-icon>
-        ${i18nString4(UIStrings4.thisImageIsTooBig)}
-      </devtools-link>
-    </div>
-    ${input.showToolbar ? html4`
-      <devtools-toolbar>
-        <div class="toolbar-text">${input.size}</div>
-        <div class="toolbar-divider"></div>
-        <div class="toolbar-text">${input.dimensions}</div>
-        <div class="toolbar-divider"></div>
-        <div class="toolbar-text">${input.aspectRatio}</div>
-        <div class="toolbar-divider"></div>
-        <div class="toolbar-text">${input.mimeType}</div>
-      </devtools-toolbar>
-    ` : nothing4}
+          href=${input.url}
+        >
+          <devtools-icon name="open-externally"></devtools-icon>
+          ${i18nString4(UIStrings4.thisImageIsTooBig)}
+        </devtools-link>
+      </div>
+      ${input.showToolbar ? html4`
+        <devtools-toolbar>
+          <div class="toolbar-text">${input.size}</div>
+          <div class="toolbar-divider"></div>
+          <div class="toolbar-text">${input.dimensions}</div>
+          <div class="toolbar-divider"></div>
+          <div class="toolbar-text">${input.aspectRatio}</div>
+          <div class="toolbar-divider"></div>
+          <div class="toolbar-text">${input.mimeType}</div>
+        </devtools-toolbar>
+      ` : nothing4}
+    </devtools-drop-target>
   `, target, {
     container: {
       classes: ["image-view"],
@@ -1828,14 +1834,6 @@ var ImageView = class extends ImageViewBase {
     this.#parsedURL = new Common3.ParsedURL.ParsedURL(this.#url);
     this.#contentProvider = contentProvider;
     this.#uiSourceCode = contentProvider instanceof Workspace.UISourceCode.UISourceCode ? contentProvider : null;
-    if (this.#uiSourceCode) {
-      new UI4.DropTarget.DropTarget(
-        this.element,
-        [UI4.DropTarget.Type.ImageFile, UI4.DropTarget.Type.URI],
-        i18nString4(UIStrings4.dropImageFileHere),
-        this.#handleDrop.bind(this)
-      );
-    }
     this.#mimeType = mimeType;
     this.performUpdate();
   }
@@ -1862,7 +1860,9 @@ var ImageView = class extends ImageViewBase {
         mimeType: this.#mimeType,
         onImageLoad: this.#onImageLoad,
         onImageError: this.#onImageError,
-        onContextMenu: this.#contextMenu.bind(this)
+        onContextMenu: this.#contextMenu.bind(this),
+        canDrop: Boolean(this.#uiSourceCode),
+        onDrop: this.#handleDrop.bind(this)
       },
       void 0,
       this.contentElement

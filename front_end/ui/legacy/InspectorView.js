@@ -796,9 +796,6 @@ export class InspectorView extends VBox {
     topResizerElement() {
         return this.tabbedPane.headerElement();
     }
-    toolbarItemResized() {
-        this.tabbedPane.headerResized();
-    }
     #tabSelected(tabId) {
         UIUserMetrics.instance().panelShown(tabId, false);
     }

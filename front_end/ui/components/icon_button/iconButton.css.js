@@ -44,8 +44,11 @@ export default `/*
   outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
 }
 
-.compact .icon-button-title {
-  display: none;
+@container tabbed-pane-right-toolbar style(--tabbed-pane-compact-toolbar: 1) {
+  .icon-button-title,
+  .status-icon:nth-of-type(n + 2) {
+    display: none;
+  }
 }
 
 .icon-button-title {

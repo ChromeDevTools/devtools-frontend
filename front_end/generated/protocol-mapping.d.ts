@@ -853,7 +853,8 @@ export namespace ProtocolMapping {
       returnType: void;
     };
     /**
-     * Fetches the accessibility node and partial accessibility tree for this DOM node, if it exists.
+     * Fetches the accessibility node and partial accessibility tree for either the AXNode or
+     * DOM node, if it exists.
      */
     'Accessibility.getPartialAXTree': {
       paramsType: [Protocol.Accessibility.GetPartialAXTreeRequest?];

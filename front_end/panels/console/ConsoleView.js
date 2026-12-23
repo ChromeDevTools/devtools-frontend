@@ -432,6 +432,9 @@ function renderToolbar(input) {
 export const DEFAULT_VIEW = (input, output, target) => {
     // clang-format off
     render(html `
+    <style>${consoleViewStyles}</style>
+    <style>@scope to (devtools-widget > *) { ${objectValueStyles} }</style>
+    <style>@scope to (devtools-widget > *) { ${CodeHighlighter.codeHighlighterStyles} }</style>
     ${renderToolbar(input)}
     <devtools-split-view direction="column" sidebar-position="first" name="console.sidebar.width"
         sidebar-initial-size="100" show=${input.isSidebarOpen ? 'both' : 'main'}
@@ -449,7 +452,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
         output.clearSidebar = () => sidebar.clear();
     })}>
       </devtools-widget>
-      <devtools-widget slot="main" class="vbox flex-auto console-searchable-view"
+      <div slot="main" class="vbox flex-auto console-searchable-view"
           ${widget(UI.SearchableView.SearchableView, {
         searchProvider: input.searchable,
         placeholder: i18nString(UIStrings.findStringInLogs),
@@ -467,7 +470,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
     })}>
         </devtools-widget>
         ${input.messagesElement}
-      </devtools-widget>
+      </div>
     </devtools-split-view>
     ${input.aiCodeCompletionSummary ? html `
       <div class="ai-code-completion-summary-toolbar-container">
@@ -611,8 +614,6 @@ export class ConsoleView extends UI.Widget.VBox {
         this.#view = view;
         this.#viewportFooterView = viewportFooterView;
         this.setMinimumSize(0, 35);
-        // eslint-disable-next-line @devtools/no-imperative-dom-api
-        this.registerRequiredCSS(consoleViewStyles, objectValueStyles, CodeHighlighter.codeHighlighterStyles);
         this.filter = new ConsoleViewFilter(this.onFilterChanged.bind(this));
         this.#sidebarSplitSetting = Common.Settings.Settings.instance().createSetting('console.sidebar.width', {});
         const sidebarSetting = this.#sidebarSplitSetting.get();

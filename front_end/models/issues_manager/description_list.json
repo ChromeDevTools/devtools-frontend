@@ -1,5 +1,19 @@
 [
   "bounceTrackingMitigations.md",
+  "builtInAIDataSaverEnabled.md",
+  "builtInAIDisabledByUserSetting.md",
+  "builtInAIDisallowedByPolicy.md",
+  "builtInAIDownloadFailed.md",
+  "builtInAIInitializationFailed.md",
+  "builtInAIInsufficientDiskSpace.md",
+  "builtInAIInvalidStoragePartition.md",
+  "builtInAILanguagePackLimitExceeded.md",
+  "builtInAIMeteredConnectionBlocked.md",
+  "builtInAIModelNotAvailable.md",
+  "builtInAIOffline.md",
+  "builtInAIServiceLimitExceeded.md",
+  "builtInAIUnsupportedDevice.md",
+  "builtInAIUnsupportedLanguage.md",
   "clientHintMetaTagAllowListInvalidOrigin.md",
   "clientHintMetaTagModifiedHTML.md",
   "CoepCoopSandboxedIframeCannotNavigateToCoopPage.md",
@@ -264,5 +278,10 @@
   "webInstallManifestParsingOrNetworkError.md",
   "webInstallManifestRedirectNotAllowed.md",
   "webInstallNoManifest.md",
-  "webInstallStartUrlInvalid.md"
+  "webInstallStartUrlInvalid.md",
+  "webMCPToolRejectionQuality.md",
+  "webMCPToolRejectionScanPending.md",
+  "webMCPToolRejectionSecurity.md",
+  "webMCPToolRejectionThrottling.md",
+  "webMCPToolRejectionUnspecified.md"
 ]

@@ -2188,6 +2188,7 @@ var Page;
     PermissionsPolicyFeature2["MediaPlaybackWhileNotVisible"] = "media-playback-while-not-visible";
     PermissionsPolicyFeature2["Microphone"] = "microphone";
     PermissionsPolicyFeature2["Midi"] = "midi";
+    PermissionsPolicyFeature2["Monetization"] = "monetization";
     PermissionsPolicyFeature2["OnDeviceSpeechRecognition"] = "on-device-speech-recognition";
     PermissionsPolicyFeature2["OtpCredentials"] = "otp-credentials";
     PermissionsPolicyFeature2["Payment"] = "payment";
@@ -3519,7 +3520,7 @@ import * as Common3 from "../../core/common/common.js";
 import * as Host2 from "../../core/host/host.js";
 import * as i18n5 from "../../core/i18n/i18n.js";
 import * as Root from "../../core/root/root.js";
-import * as AiAssistanceModel3 from "../../models/ai_assistance/ai_assistance.js";
+import * as AiUtilsModel3 from "../../models/ai-utils/ai-utils.js";
 import * as Buttons from "../../ui/components/buttons/buttons.js";
 import * as Dialogs from "../../ui/components/dialogs/dialogs.js";
 import * as Tooltips from "../../ui/components/tooltips/tooltips.js";
@@ -3676,7 +3677,7 @@ import * as i18n3 from "../../core/i18n/i18n.js";
 import * as Platform2 from "../../core/platform/platform.js";
 import * as SDK4 from "../../core/sdk/sdk.js";
 import * as TextUtils4 from "../../core/text_utils/text_utils.js";
-import * as AiAssistanceModel2 from "../../models/ai_assistance/ai_assistance.js";
+import * as AiUtilsModel2 from "../../models/ai-utils/ai-utils.js";
 import * as Bindings3 from "../../models/bindings/bindings.js";
 import * as Logs2 from "../../models/logs/logs.js";
 import * as Workspace from "../../models/workspace/workspace.js";
@@ -3825,659 +3826,672 @@ var consoleView_css_default = `/* Copyright 2021 The Chromium Authors
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-.console-view {
-  background-color: var(--sys-color-cdt-base-container);
-  overflow: hidden;
+@scope to (devtools-widget > *) {
+  :scope.console-view {
+    background-color: var(--sys-color-cdt-base-container);
+    overflow: hidden;
 
-  --override-error-text-color: var(--sys-color-on-error-container);
-}
-
-.console-toolbar-container {
-  display: flex;
-  flex: none;
-}
-
-.console-main-toolbar {
-  flex: 1 1 auto;
-}
-
-.console-sidebar-levels-info {
-  margin-left: var(--sys-size-3);
-  width: var(--sys-size-8);
-  height: var(--sys-size-8);
-}
-
-#console-issues-counter {
-  margin-top: 0;
-}
-
-.console-toolbar-container > devtools-toolbar {
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.console-view-fix-select-all {
-  height: 0;
-  overflow: hidden;
-}
-
-.console-settings-pane {
-  display: grid;
-  grid-template-columns: 50% 50%;
-  flex: none;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-#console-messages {
-  flex: 1 1;
-  overflow-y: auto;
-  overflow-wrap: break-word;
-  user-select: text;
-  transform: translateZ(0);
-  overflow-anchor: none;  /* Chrome-specific scroll-anchoring opt-out */
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-#console-prompt {
-  clear: right;
-  position: relative;
-  margin: 0 var(--sys-size-10) 0 var(--sys-size-9);
-}
-
-.console-prompt-editor-container {
-  padding-left: var(--sys-size-2);
-}
-
-.console-message,
-.console-user-command {
-  clear: right;
-  position: relative;
-  padding: var(--sys-size-1) var(--sys-size-10) var(--sys-size-1) 0;
-  margin-left: var(--sys-size-11);
-  /* 16px (--sys-size-8) single-line content/medium-icon box
-   * + 2 * 1px (--sys-size-1) top & bottom padding */
-  min-height: calc(var(--sys-size-8) + 2 * var(--sys-size-1));
-  flex: auto;
-  display: flex;
-  align-items: flex-end;
-}
-
-.console-message > * {
-  flex: auto;
-}
-
-.console-timestamp {
-  color: var(--sys-color-token-subtle);
-  user-select: none;
-  flex: none;
-  margin-right: var(--sys-size-3);
-}
-
-.message-level-icon,
-.command-result-icon {
-  position: absolute;
-  left: calc(-1 * var(--sys-size-9));
-  top: var(--sys-size-2);
-  user-select: none;
-}
-
-.console-message-repeat-count {
-  display: inline-flex;
-  align-self: flex-start;
-  /* 24px (--sys-size-11) message gutter minus 14px (--sys-size-7) bubble size */
-  margin: var(--sys-size-2) 0 0 calc(var(--sys-size-11) - var(--sys-size-7));
-  flex: none;
-}
-
-.repeated-message {
-  margin-left: var(--sys-size-3);
-}
-
-.repeated-message .message-level-icon {
-  display: none;
-}
-
-.console-message-stack-trace-toggle {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  margin-top: calc(-1 * var(--sys-size-1));
-}
-
-.console-error-level .repeated-message,
-.console-warning-level .repeated-message,
-.console-verbose-level .repeated-message,
-.console-info-level .repeated-message {
-  display: flex;
-}
-
-.console-info {
-  color: var(--sys-color-token-subtle);
-  font-style: italic;
-  padding-bottom: var(--sys-size-2);
-}
-
-.console-group .console-group > .console-group-messages {
-  margin-left: var(--sys-size-8);
-}
-
-.console-group-title.console-from-api {
-  font-weight: bold;
-}
-
-.console-group-title .console-message {
-  margin-left: var(--sys-size-6);
-}
-
-.expand-group-icon {
-  user-select: none;
-  flex: none;
-  position: relative;
-  left: var(--sys-size-5);
-  top: var(--sys-size-3);
-  margin-right: var(--sys-size-2);
-}
-
-.console-group-title .message-level-icon {
-  display: none;
-}
-
-.console-message-repeat-count .expand-group-icon {
-  position: static;
-  color: var(--sys-color-cdt-base-container);
-  margin-left: calc(-1 * var(--sys-size-1));
-}
-
-.console-group {
-  position: relative;
-}
-
-.console-message-wrapper {
-  display: flex;
-  flex-direction: column;
-  margin: var(--sys-size-3);
-  border-radius: var(--sys-shape-corner-extra-small);
-
-  /* Console ANSI color */
-  --console-color-black: #000;
-  --console-color-red: #a00;
-  --console-color-green: #0a0;
-  --console-color-yellow: #a50;
-  --console-color-blue: #00a;
-  --console-color-magenta: #a0a;
-  --console-color-cyan: #0aa;
-  --console-color-gray: #aaa;
-  --console-color-darkgray: #555;
-  --console-color-lightred: #f55;
-  --console-color-lightgreen: #5f5;
-  --console-color-lightyellow: #ff5;
-  --console-color-lightblue: #55f;
-  --console-color-lightmagenta: #f5f;
-  --console-color-lightcyan: #5ff;
-  --console-color-white: #fff;
-
-  &:focus {
-    background-image: linear-gradient(to bottom, var(--sys-color-state-focus-highlight), var(--sys-color-state-focus-highlight));
+    --override-error-text-color: var(--sys-color-on-error-container);
   }
-}
 
-.console-row-wrapper {
-  display: flex;
-  flex-direction: row;
-}
-
-.theme-with-dark-background .console-message-wrapper {
-  /* Dark theme console ANSI color */
-  --console-color-red: rgb(237 78 76);
-  --console-color-green: rgb(1 200 1);
-  --console-color-yellow: rgb(210 192 87);
-  --console-color-blue: rgb(39 116 240);
-  --console-color-magenta: rgb(161 66 244);
-  --console-color-cyan: rgb(18 181 203);
-  --console-color-gray: rgb(207 208 208);
-  --console-color-darkgray: rgb(137 137 137);
-  --console-color-lightred: rgb(242 139 130);
-  --console-color-lightgreen: rgb(161 247 181);
-  --console-color-lightyellow: rgb(221 251 85);
-  --console-color-lightblue: rgb(102 157 246);
-  --console-color-lightmagenta: rgb(214 112 214);
-  --console-color-lightcyan: rgb(132 240 255);
-}
-
-.console-message-wrapper.console-warning-level + .console-message-wrapper,
-.console-message-wrapper.console-error-level + .console-message-wrapper {
-  & .console-message::before,
-  & .console-user-command::before {
-    display: none !important; /* stylelint-disable-line declaration-no-important */
+  .console-toolbar-container {
+    display: flex;
+    flex: none;
   }
-}
 
-.console-message-wrapper:not(.console-error-level, .console-warning-level) {
-  & .console-message::before,
-  & .console-user-command::before {
-    width: calc(100% - var(--sys-size-11));
-    content: "";
-    display: block;
+  .console-main-toolbar {
+    flex: 1 1 auto;
+  }
+
+  .console-sidebar-levels-info {
+    margin-left: var(--sys-size-3);
+    width: var(--sys-size-8);
+    height: var(--sys-size-8);
+  }
+
+  #console-issues-counter {
+    margin-top: 0;
+  }
+
+  .console-toolbar-container > devtools-toolbar {
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
+
+  .console-view-fix-select-all {
+    height: 0;
+    overflow: hidden;
+  }
+
+  .console-settings-pane {
+    display: grid;
+    grid-template-columns: 50% 50%;
+    flex: none;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
+
+  #console-messages {
+    flex: 1 1;
+    overflow-y: auto;
+    overflow-wrap: break-word;
+    user-select: text;
+    transform: translateZ(0);
+    overflow-anchor: none;  /* Chrome-specific scroll-anchoring opt-out */
+    background-color: var(--sys-color-cdt-base-container);
+  }
+
+  #console-prompt {
+    clear: right;
+    position: relative;
+    margin: 0 var(--sys-size-10) 0 var(--sys-size-9);
+  }
+
+  .console-message,
+  .console-user-command {
+    clear: right;
+    position: relative;
+    padding: var(--sys-size-1) var(--sys-size-10) var(--sys-size-1) 0;
+    margin-left: var(--sys-size-11);
+    /* 16px (--sys-size-8) single-line content/medium-icon box
+     * + 2 * 1px (--sys-size-1) top & bottom padding */
+    min-height: calc(var(--sys-size-8) + 2 * var(--sys-size-1));
+    flex: auto;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .console-message > * {
+    flex: auto;
+  }
+
+  .console-timestamp {
+    color: var(--sys-color-token-subtle);
+    user-select: none;
+    flex: none;
+    margin-right: var(--sys-size-3);
+  }
+
+  .message-level-icon,
+  .command-result-icon {
     position: absolute;
-    top: calc(-1 * var(--sys-size-2));
-    border-top: var(--sys-size-1) solid var(--sys-color-divider);
+    left: calc(-1 * var(--sys-size-9));
+    top: var(--sys-size-2);
+    user-select: none;
   }
 
-  &:first-of-type .console-message::before,
-  &:first-of-type .console-user-command::before {
+  .console-message-repeat-count {
+    display: inline-flex;
+    align-self: flex-start;
+    /* 24px (--sys-size-11) message gutter minus 14px (--sys-size-7) bubble size */
+    margin: var(--sys-size-2) 0 0 calc(var(--sys-size-11) - var(--sys-size-7));
+    flex: none;
+  }
+
+  .repeated-message {
+    margin-left: var(--sys-size-3);
+  }
+
+  .repeated-message .message-level-icon {
     display: none;
   }
-}
 
-.console-message-wrapper.console-adjacent-user-command-result:not(.console-error-level, .console-warning-level) {
-  border-top-width: 0;
-}
-
-.console-message-wrapper:focus + .console-message-wrapper {
-  border-top-color: transparent;
-}
-
-.console-message-wrapper.console-adjacent-user-command-result:not(.console-error-level, .console-warning-level):focus {
-  border-top-width: var(--sys-size-1);
-}
-
-.console-message-wrapper.console-adjacent-user-command-result:not(.console-error-level, .console-warning-level):focus .console-message {
-  padding-top: var(--sys-size-2);
-  min-height: var(--sys-size-8);
-}
-
-.console-message-wrapper.console-adjacent-user-command-result:not(.console-error-level, .console-warning-level):focus .command-result-icon {
-  top: var(--sys-size-1);
-}
-
-.console-message-wrapper .nesting-level-marker {
-  width: var(--sys-size-7);
-  flex: 0 0 auto;
-  position: relative;
-  margin-bottom: calc(-1 * var(--sys-size-1));
-  margin-top: calc(-1 * var(--sys-size-1));
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-.console-message-wrapper .nesting-level-marker + .console-message::after {
-  position: absolute;
-  /* 24px (--sys-size-11) .console-message left margin + 6px (--sys-size-4) pseudo-element width */
-  left: calc(-1 * (var(--sys-size-11) + var(--sys-size-4)));
-  top: 0;
-  width: var(--sys-size-4);
-  height: 100%;
-  box-sizing: border-box;
-  background-color: var(--sys-color-surface-yellow);
-  border-top-left-radius: var(--sys-shape-corner-extra-small);
-  border-bottom-left-radius: var(--sys-shape-corner-extra-small);
-  content: "";
-}
-
-.console-error-level {
-  background-color: var(--sys-color-surface-error);
-}
-
-.console-warning-level {
-  background-color: var(--sys-color-surface-yellow);
-}
-
-.console-view-object-properties-section {
-  padding: 0;
-  position: relative;
-  color: inherit;
-  display: inline-block;
-  overflow-wrap: break-word;
-  max-width: 100%;
-  margin-top: calc(-1 * var(--sys-size-1));
-}
-
-/* Console content is rendered in "Noto Sans Mono" on Linux, which has a
- * different actual line-height than the fonts used on Windows or MacOS.
- * "vertical-align: middle" breaks the layout when expanding an object such
- * that it spans multiple lines. We therefore align to the top, and use a
- * different "margin-top" on Linux to compensate for the line-height difference.
- */
-.platform-linux .console-view-object-properties-section {
-  margin-top: 0;
-}
-
-.info-note {
-  background-color: var(--sys-color-tonal-container);
-}
-
-.info-note::before {
-  content: "i";
-}
-
-.console-view-object-properties-section:not(.expanded) .info-note,
-.object-properties-section-root-element:not(.expanded) .info-note {
-  display: none;
-}
-
-.console-system-type.console-info-level {
-  color: var(--sys-color-primary);
-}
-
-#console-messages .link {
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-#console-messages .link,
-#console-messages .devtools-link:not(.invalid-link) {
-  color: var(--sys-color-primary);
-  word-break: break-all;
-}
-
-#console-messages .devtools-link:focus-visible {
-  background-color: transparent;
-}
-
-#console-messages .resource-links {
-  margin-top: calc(-1 * var(--sys-size-1));
-  margin-bottom: calc(-1 * var(--sys-size-2));
-}
-
-.console-object-preview,
-.console-object-preview + .info-note {
-  white-space: normal;
-  overflow-wrap: break-word;
-  font-style: italic;
-}
-
-.console-object-preview .name {
-  flex-shrink: 0;
-}
-
-.console-message-text {
-  .object-value-node {
-    display: inline-block;
+  .console-message-stack-trace-toggle {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    margin-top: calc(-1 * var(--sys-size-1));
   }
 
-  .object-value-string,
-  .object-value-regexp,
-  .object-value-symbol {
+  .console-error-level .repeated-message,
+  .console-warning-level .repeated-message,
+  .console-verbose-level .repeated-message,
+  .console-info-level .repeated-message {
+    display: flex;
+  }
+
+  .console-info {
+    color: var(--sys-color-token-subtle);
+    font-style: italic;
+    padding-bottom: var(--sys-size-2);
+  }
+
+  .console-group .console-group > .console-group-messages {
+    margin-left: var(--sys-size-8);
+  }
+
+  .console-group-title.console-from-api {
+    font-weight: bold;
+  }
+
+  .console-group-title .console-message {
+    margin-left: var(--sys-size-6);
+  }
+
+  .expand-group-icon {
+    user-select: none;
+    flex: none;
+    position: relative;
+    left: var(--sys-size-5);
+    top: var(--sys-size-3);
+    margin-right: var(--sys-size-2);
+  }
+
+  .console-group-title .message-level-icon {
+    display: none;
+  }
+
+  .console-message-repeat-count .expand-group-icon {
+    position: static;
+    color: var(--sys-color-cdt-base-container);
+    margin-left: calc(-1 * var(--sys-size-1));
+  }
+
+  .console-group {
+    position: relative;
+  }
+
+  .console-message-wrapper {
+    display: flex;
+    flex-direction: column;
+    margin: var(--sys-size-3);
+    border-radius: var(--sys-shape-corner-extra-small);
+
+    /* Console ANSI color */
+    --console-color-black: #000;
+    --console-color-red: #a00;
+    --console-color-green: #0a0;
+    --console-color-yellow: #a50;
+    --console-color-blue: #00a;
+    --console-color-magenta: #a0a;
+    --console-color-cyan: #0aa;
+    --console-color-gray: #aaa;
+    --console-color-darkgray: #555;
+    --console-color-lightred: #f55;
+    --console-color-lightgreen: #5f5;
+    --console-color-lightyellow: #ff5;
+    --console-color-lightblue: #55f;
+    --console-color-lightmagenta: #f5f;
+    --console-color-lightcyan: #5ff;
+    --console-color-white: #fff;
+
+    &:focus {
+      background-image:
+        linear-gradient(
+          to bottom,
+          var(--sys-color-state-focus-highlight),
+          var(--sys-color-state-focus-highlight)
+        );
+    }
+
+    .theme-with-dark-background & {
+      /* Dark theme console ANSI color. */
+      --console-color-red: rgb(237 78 76);
+      --console-color-green: rgb(1 200 1);
+      --console-color-yellow: rgb(210 192 87);
+      --console-color-blue: rgb(39 116 240);
+      --console-color-magenta: rgb(161 66 244);
+      --console-color-cyan: rgb(18 181 203);
+      --console-color-gray: rgb(207 208 208);
+      --console-color-darkgray: rgb(137 137 137);
+      --console-color-lightred: rgb(242 139 130);
+      --console-color-lightgreen: rgb(161 247 181);
+      --console-color-lightyellow: rgb(221 251 85);
+      --console-color-lightblue: rgb(102 157 246);
+      --console-color-lightmagenta: rgb(214 112 214);
+      --console-color-lightcyan: rgb(132 240 255);
+    }
+  }
+
+  .console-row-wrapper {
+    display: flex;
+    flex-direction: row;
+  }
+
+  .console-message-wrapper.console-warning-level + .console-message-wrapper,
+  .console-message-wrapper.console-error-level + .console-message-wrapper {
+    & .console-message::before,
+    & .console-user-command::before {
+      display: none !important; /* stylelint-disable-line declaration-no-important */
+    }
+  }
+
+  .console-message-wrapper:not(.console-error-level, .console-warning-level) {
+    & .console-message::before,
+    & .console-user-command::before {
+      width: calc(100% - var(--sys-size-11));
+      content: "";
+      display: block;
+      position: absolute;
+      top: calc(-1 * var(--sys-size-2));
+      border-top: var(--sys-size-1) solid var(--sys-color-divider);
+    }
+
+    &:first-of-type .console-message::before,
+    &:first-of-type .console-user-command::before {
+      display: none;
+    }
+  }
+
+  .console-message-wrapper.console-adjacent-user-command-result:not(.console-error-level, .console-warning-level) {
+    border-top-width: 0;
+  }
+
+  .console-message-wrapper:focus + .console-message-wrapper {
+    border-top-color: transparent;
+  }
+
+  .console-message-wrapper.console-adjacent-user-command-result:not(
+    .console-error-level,
+    .console-warning-level
+  ):focus {
+    border-top-width: var(--sys-size-1);
+
+    .console-message {
+      padding-top: var(--sys-size-2);
+      min-height: var(--sys-size-8);
+    }
+
+    .command-result-icon {
+      top: var(--sys-size-1);
+    }
+  }
+
+  .console-message-wrapper .nesting-level-marker {
+    width: var(--sys-size-7);
+    flex: 0 0 auto;
+    position: relative;
+    margin-bottom: calc(-1 * var(--sys-size-1));
+    margin-top: calc(-1 * var(--sys-size-1));
+    background-color: var(--sys-color-cdt-base-container);
+  }
+
+  .console-message-wrapper .nesting-level-marker + .console-message::after {
+    position: absolute;
+    /* 24px (--sys-size-11) .console-message left margin + 6px (--sys-size-4) pseudo-element width */
+    left: calc(-1 * (var(--sys-size-11) + var(--sys-size-4)));
+    top: 0;
+    width: var(--sys-size-4);
+    height: 100%;
+    box-sizing: border-box;
+    background-color: var(--sys-color-surface-yellow);
+    border-top-left-radius: var(--sys-shape-corner-extra-small);
+    border-bottom-left-radius: var(--sys-shape-corner-extra-small);
+    content: "";
+  }
+
+  .console-error-level {
+    background-color: var(--sys-color-surface-error);
+  }
+
+  .console-warning-level {
+    background-color: var(--sys-color-surface-yellow);
+  }
+
+  .console-view-object-properties-section {
+    padding: 0;
+    position: relative;
+    color: inherit;
+    display: inline-block;
+    overflow-wrap: break-word;
+    max-width: 100%;
+    margin-top: calc(-1 * var(--sys-size-1));
+
+    /* Console content is rendered in "Noto Sans Mono" on Linux, which has a
+     * different actual line-height than the fonts used on Windows or MacOS.
+     * "vertical-align: middle" breaks the layout when expanding an object such
+     * that it spans multiple lines. We therefore align to the top, and use a
+     * different "margin-top" on Linux to compensate for the line-height difference.
+     */
+    .platform-linux & {
+      margin-top: 0;
+    }
+
+    .console-error-level & {
+      color: var(--override-error-text-color) !important; /* stylelint-disable-line declaration-no-important */
+    }
+  }
+
+  .info-note {
+    background-color: var(--sys-color-tonal-container);
+  }
+
+  .info-note::before {
+    content: "i";
+  }
+
+  .console-view-object-properties-section:not(.expanded) .info-note,
+  .object-properties-section-root-element:not(.expanded) .info-note {
+    display: none;
+  }
+
+  .console-system-type.console-info-level {
+    color: var(--sys-color-primary);
+  }
+
+  #console-messages .link {
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  #console-messages .link,
+  #console-messages .devtools-link:not(.invalid-link) {
+    color: var(--sys-color-primary);
+    word-break: break-all;
+  }
+
+  #console-messages .devtools-link:focus-visible {
+    background-color: transparent;
+  }
+
+  #console-messages .resource-links {
+    margin-top: calc(-1 * var(--sys-size-1));
+    margin-bottom: calc(-1 * var(--sys-size-2));
+  }
+
+  .console-object-preview,
+  .console-object-preview + .info-note {
+    white-space: normal;
+    overflow-wrap: break-word;
+    font-style: italic;
+  }
+
+  .console-object-preview .name {
+    flex-shrink: 0;
+  }
+
+  .console-message-text {
+    .object-value-node {
+      display: inline-block;
+    }
+
+    .object-value-string,
+    .object-value-regexp,
+    .object-value-symbol {
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .formatted-stack-frame {
+      display: var(--display-formatted-stack-frame-default);
+
+      &:has(.ignore-list-link) {
+        display: var(--display-ignored-formatted-stack-frame);
+        opacity: 60%;
+
+        /* Subsequent builtin stack frames are also treated as ignored */
+        & + .formatted-builtin-stack-frame {
+          display: var(--display-ignored-formatted-stack-frame);
+          opacity: 60%;
+        }
+      }
+    }
+  }
+
+  .console-message-stack-trace-wrapper {
+    --override-display-stack-preview-toggle-link: none;
+    --display-formatted-stack-frame-default: block;
+
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+
+    &:has(div > .stack-preview-container.show-hidden-rows) {
+      --display-ignored-formatted-stack-frame: var(--display-formatted-stack-frame-default);
+    }
+
+    &:has(.formatted-stack-frame .ignore-list-link):has(.formatted-stack-frame .devtools-link:not(.ignore-list-link)),
+    &:has(.formatted-stack-frame .ignore-list-link):has(.stack-preview-container.has-non-ignored-links) {
+      /* If there are ignored frames and unignored frames, then we want
+      to enable the show more/less links. To do that we override some
+      variables to always display the structured stack trace, but possibly
+      only the links at the bottom of it, as we share its show more/less links.
+      We also check the structured stack trace (StackTracePreviewContent) for
+      non-ignored links, so that when all inline Error frames are ignored but
+      the console.error() call stack has non-ignored frames (e.g. in async
+      traces), the toggle is still shown. See crbug.com/379788109. */
+      --override-display-stack-preview-toggle-link: table-row;
+      --override-display-stack-preview-hidden-div: block;
+
+      &:not(:has(div > .stack-preview-container.show-hidden-rows)) {
+        --display-ignored-formatted-stack-frame: none;
+      }
+    }
+
+    & > .hidden-stack-trace {
+      /* Always hide the body of the structured stack trace if this class
+      is set, but we may still show it for the Show more/less links at the bottom. */
+      display: var(--override-display-stack-preview-hidden-div, none);
+
+      --override-display-stack-preview-tbody: none;
+    }
+  }
+
+  .repeated-message .console-message-stack-trace-toggle,
+  .repeated-message > .console-message-text {
+    flex: 1;
+  }
+
+  .console-warning-level .console-message-text {
+    color: var(--sys-color-on-surface-yellow);
+  }
+
+  .console-error-level .console-message-text {
+    color: var(--override-error-text-color) !important; /* stylelint-disable-line declaration-no-important */
+  }
+
+  .console-message-formatted-table {
+    clear: both;
+  }
+
+  .console-message .source-code {
+    line-height: 1.2;
+  }
+
+  .console-message-anchor {
+    float: right;
+    text-align: right;
+    max-width: 100%;
+    margin-left: var(--sys-size-3);
+  }
+
+  .console-message-nowrap-below,
+  .console-message-nowrap-below div,
+  .console-message-nowrap-below span {
+    white-space: nowrap !important; /* stylelint-disable-line declaration-no-important */
+  }
+
+  .object-state-note {
+    display: inline-block;
+    width: var(--sys-size-6);
+    height: var(--sys-size-6);
+    color: var(--sys-color-on-tonal-container);
+    text-align: center;
+    border-radius: var(--sys-shape-corner-extra-small);
+    line-height: var(--sys-size-6);
+    margin: 0 var(--sys-size-4);
+    font-size: var(--sys-typescale-label-size);
+  }
+
+  .console-object {
     white-space: pre-wrap;
     word-break: break-all;
   }
 
-  .formatted-stack-frame {
-    display: var(--display-formatted-stack-frame-default);
-
-    &:has(.ignore-list-link) {
-      display: var(--display-ignored-formatted-stack-frame);
-      opacity: 60%;
-
-      /* Subsequent builtin stack frames are also treated as ignored */
-      & + .formatted-builtin-stack-frame {
-        display: var(--display-ignored-formatted-stack-frame);
-        opacity: 60%;
-      }
-    }
-  }
-}
-
-.console-message-stack-trace-wrapper {
-  --override-display-stack-preview-toggle-link: none;
-  --display-formatted-stack-frame-default: block;
-
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-
-  &:has(div > .stack-preview-container.show-hidden-rows) {
-    --display-ignored-formatted-stack-frame: var(--display-formatted-stack-frame-default);
+  .console-message-stack-trace-wrapper > * {
+    flex: none;
   }
 
-  &:has(.formatted-stack-frame .ignore-list-link):has(.formatted-stack-frame .devtools-link:not(.ignore-list-link)),
-  &:has(.formatted-stack-frame .ignore-list-link):has(.stack-preview-container.has-non-ignored-links) {
-    /* If there are ignored frames and unignored frames, then we want
-    to enable the show more/less links. To do that we override some
-    variables to always display the structured stack trace, but possibly
-    only the links at the bottom of it, as we share its show more/less links.
-    We also check the structured stack trace (StackTracePreviewContent) for
-    non-ignored links, so that when all inline Error frames are ignored but
-    the console.error() call stack has non-ignored frames (e.g. in async
-    traces), the toggle is still shown. See crbug.com/379788109. */
-    --override-display-stack-preview-toggle-link: table-row;
-    --override-display-stack-preview-hidden-div: block;
-
-    &:not(:has(div > .stack-preview-container.show-hidden-rows)) {
-      --display-ignored-formatted-stack-frame: none;
-    }
+  .console-message-expand-icon {
+    margin-bottom: calc(-1 * var(--sys-size-3));
   }
 
-  & > .hidden-stack-trace {
-    /* Always hide the body of the structured stack trace if this class
-    is set, but we may still show it for the Show more/less links at the bottom. */
-    display: var(--override-display-stack-preview-hidden-div, none);
-
-    --override-display-stack-preview-tbody: none;
-  }
-}
-
-.repeated-message .console-message-stack-trace-toggle,
-.repeated-message > .console-message-text {
-  flex: 1;
-}
-
-.console-warning-level .console-message-text {
-  color: var(--sys-color-on-surface-yellow);
-}
-
-.console-error-level .console-message-text,
-.console-error-level .console-view-object-properties-section {
-  color: var(--override-error-text-color) !important; /* stylelint-disable-line declaration-no-important */
-}
-
-.console-message-formatted-table {
-  clear: both;
-}
-
-.console-message .source-code {
-  line-height: 1.2;
-}
-
-.console-message-anchor {
-  float: right;
-  text-align: right;
-  max-width: 100%;
-  margin-left: var(--sys-size-3);
-}
-
-.console-message-nowrap-below,
-.console-message-nowrap-below div,
-.console-message-nowrap-below span {
-  white-space: nowrap !important; /* stylelint-disable-line declaration-no-important */
-}
-
-.object-state-note {
-  display: inline-block;
-  width: var(--sys-size-6);
-  height: var(--sys-size-6);
-  color: var(--sys-color-on-tonal-container);
-  text-align: center;
-  border-radius: var(--sys-shape-corner-extra-small);
-  line-height: var(--sys-size-6);
-  margin: 0 var(--sys-size-4);
-  font-size: var(--sys-typescale-label-size);
-}
-
-.console-object {
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-
-.console-message-stack-trace-wrapper > * {
-  flex: none;
-}
-
-.console-message-expand-icon {
-  margin-bottom: calc(-1 * var(--sys-size-3));
-}
-
-.console-searchable-view {
-  max-height: 100%;
-}
-
-.console-view-pinpane {
-  flex: none;
-  max-height: 50%;
-}
-
-/* We are setting width and height to 0px to essentially hide the html element on the UI but visible to the screen reader.
- This html element is used by screen readers when console messages are filtered, instead of screen readers reading
- contents of the filtered messages we only want the screen readers to read the count of filtered messages. */
-.message-count {
-  width: 0;
-  height: 0;
-}
-
-.devtools-console-insight {
-  margin: var(--sys-size-5) var(--sys-size-10) var(--sys-size-5) var(--sys-size-11);
-}
-
-.hover-button {
-  --width: var(--sys-size-11);
-
-  align-items: center;
-  border-radius: var(--sys-shape-corner-full);
-  border: none;
-  /* todo: extract to global styles and make it work with dark mode. */
-  box-shadow: var(--sys-elevation-level1);
-  box-sizing: border-box;
-  background-color: var(--sys-color-tonal-container);
-  color: var(--sys-color-on-tonal-container);
-  font: var(--sys-typescale-body4-medium);
-  height: var(--width);
-  justify-content: center;
-  margin: 0;
-  max-height: var(--width);
-  max-width: var(--width);
-  min-height: var(--width);
-  min-width: var(--width);
-  overflow: hidden;
-  padding: var(--sys-size-3) var(--sys-size-4);
-  position: absolute;
-  right: var(--sys-size-4);
-  display: none;
-  width: var(--width);
-  z-index: 1;
-
-  .theme-with-dark-background & {
-    border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
-    background-color: var(--sys-color-primary);
-    color: var(--sys-color-on-primary);
+  .console-searchable-view {
+    max-height: 100%;
   }
 
-  & devtools-icon {
+  .console-view-pinpane {
+    flex: none;
+    max-height: 50%;
+  }
+
+  /* We are setting width and height to 0px to essentially hide the html element on the UI but visible to the screen
+   reader. This html element is used by screen readers when console messages are filtered, instead of screen readers
+   reading contents of the filtered messages we only want the screen readers to read the count of filtered messages. */
+  .message-count {
+    width: 0;
+    height: 0;
+  }
+
+  .devtools-console-insight {
+    margin: var(--sys-size-5) var(--sys-size-10) var(--sys-size-5) var(--sys-size-11);
+  }
+
+  .hover-button {
+    --width: var(--sys-size-11);
+
+    align-items: center;
+    border-radius: var(--sys-shape-corner-full);
+    border: none;
+    /* todo: extract to global styles and make it work with dark mode. */
+    box-shadow: var(--sys-elevation-level1);
     box-sizing: border-box;
-    flex-shrink: 0;
-    height: var(--sys-size-8);
-    min-height: var(--sys-size-8);
-    min-width: var(--sys-size-8);
-    width: var(--sys-size-8);
+    background-color: var(--sys-color-tonal-container);
+    color: var(--sys-color-on-tonal-container);
+    font: var(--sys-typescale-body4-medium);
+    height: var(--width);
+    justify-content: center;
+    margin: 0;
+    max-height: var(--width);
+    max-width: var(--width);
+    min-height: var(--width);
+    min-width: var(--width);
+    overflow: hidden;
+    padding: var(--sys-size-3) var(--sys-size-4);
+    position: absolute;
+    right: var(--sys-size-4);
+    display: none;
+    width: var(--width);
+    z-index: 1;
 
-    --devtools-icon-color: var(--sys-color-on-tonal-container);
-  }
+    .theme-with-dark-background & {
+      border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
+      background-color: var(--sys-color-primary);
+      color: var(--sys-color-on-primary);
+    }
 
-  .theme-with-dark-background & devtools-icon {
-    --devtools-icon-color: var(--sys-color-on-primary);
-  }
-}
+    & devtools-icon {
+      box-sizing: border-box;
+      flex-shrink: 0;
+      height: var(--sys-size-8);
+      min-height: var(--sys-size-8);
+      min-width: var(--sys-size-8);
+      width: var(--sys-size-8);
 
-.hover-button:focus,
-.hover-button:hover {
-  border-radius: var(--sys-shape-corner-extra-small);
-  max-width: var(--sys-size-26);
-  transition:
-    max-width var(--sys-motion-duration-short4) var(--sys-motion-easing-emphasized),
-    border-radius 50ms linear;
-  width: fit-content;
-  gap: var(--sys-size-3);
-}
+      --devtools-icon-color: var(--sys-color-on-tonal-container);
+    }
 
-.hover-button:focus-visible {
-  outline: var(--sys-size-2) solid var(--sys-color-primary);
-  outline-offset: var(--sys-size-2);
-}
-
-.button-label {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-
-  & div {
-    display: inline-block;
-    vertical-align: calc(-1 * var(--sys-size-1));
-
-    &::after {
-      content: attr(data-text);
+    .theme-with-dark-background & devtools-icon {
+      --devtools-icon-color: var(--sys-color-on-primary);
     }
   }
-}
 
-.console-message-wrapper:not(.has-insight) {
-  &:hover,
-  &:focus,
-  &.console-selected {
-    .hover-button {
-      display: flex;
+  .hover-button:focus,
+  .hover-button:hover {
+    border-radius: var(--sys-shape-corner-extra-small);
+    max-width: var(--sys-size-26);
+    transition:
+      max-width var(--sys-motion-duration-short4) var(--sys-motion-easing-emphasized),
+      border-radius 50ms linear;
+    width: fit-content;
+    gap: var(--sys-size-3);
+  }
 
-      &:focus,
-      &:hover {
-        display: inline-flex;
+  .hover-button:focus-visible {
+    outline: var(--sys-size-2) solid var(--sys-color-primary);
+    outline-offset: var(--sys-size-2);
+  }
+
+  .button-label {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+
+    & div {
+      display: inline-block;
+      vertical-align: calc(-1 * var(--sys-size-1));
+
+      &::after {
+        content: attr(data-text);
       }
     }
   }
-}
 
-.ai-code-completion-summary-toolbar-container {
-  container-type: inline-size;
-}
+  .console-message-wrapper:not(.has-insight) {
+    &:hover,
+    &:focus,
+    &.console-selected {
+      .hover-button {
+        display: flex;
 
-@media (forced-colors: active) {
-  .console-message-expand-icon,
-  .console-warning-level .expand-group-icon {
-    forced-color-adjust: none;
-    color: ButtonText;
+        &:focus,
+        &:hover {
+          display: inline-flex;
+        }
+      }
+    }
   }
 
-  .console-message-wrapper:focus,
-  .console-message-wrapper:focus:last-of-type {
-    forced-color-adjust: none;
-    background-color: Highlight;
-    border-top-color: Highlight;
-    border-bottom-color: Highlight;
+  .ai-code-completion-summary-toolbar-container {
+    container-type: inline-size;
   }
 
-  .console-message-wrapper:focus *,
-  .console-message-wrapper:focus:last-of-type *,
-  .console-message-wrapper:focus .devtools-link,
-  .console-message-wrapper:focus:last-of-type .devtools-link {
-    color: HighlightText !important; /* stylelint-disable-line declaration-no-important */
-  }
+  @media (forced-colors: active) {
+    .console-message-expand-icon,
+    .console-warning-level .expand-group-icon {
+      forced-color-adjust: none;
+      color: ButtonText;
+    }
 
-  #console-messages .devtools-link,
-  #console-messages .devtools-link:hover {
-    color: linktext;
-  }
+    .console-message-wrapper:focus,
+    .console-message-wrapper:focus:last-of-type {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      border-top-color: Highlight;
+      border-bottom-color: Highlight;
 
-  #console-messages .link:focus-visible,
-  #console-messages .devtools-link:focus-visible {
-    background: Highlight;
-    color: HighlightText;
-  }
+      --override-forced-colors-text-color: HighlightText;
+    }
 
-  .console-message-wrapper:focus devtools-icon {
-    color: HighlightText;
-  }
+    .console-message-wrapper:focus *,
+    .console-message-wrapper:focus:last-of-type *,
+    .console-message-wrapper:focus .devtools-link,
+    .console-message-wrapper:focus:last-of-type .devtools-link,
+    .console-message-wrapper:focus :scope *,
+    .console-message-wrapper:focus :scope .devtools-link {
+      color: HighlightText !important; /* stylelint-disable-line declaration-no-important */
+    }
 
-  .console-message-wrapper.console-error-level:focus,
-  .console-message-wrapper.console-error-level:focus:last-of-type {
-    --override-error-text-color: HighlightText;
+    #console-messages .devtools-link,
+    #console-messages .devtools-link:hover {
+      color: linktext;
+    }
+
+    #console-messages .link:focus-visible,
+    #console-messages .devtools-link:focus-visible {
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .console-message-wrapper:focus devtools-icon {
+      color: HighlightText;
+    }
+
+    .console-message-wrapper.console-error-level:focus,
+    .console-message-wrapper.console-error-level:focus:last-of-type {
+      --override-error-text-color: HighlightText;
+    }
   }
 }
 
@@ -4496,7 +4510,7 @@ __export(PromptBuilder_exports, {
 });
 import * as SDK3 from "../../core/sdk/sdk.js";
 import * as TextUtils3 from "../../core/text_utils/text_utils.js";
-import * as AiAssistanceModel from "../../models/ai_assistance/ai_assistance.js";
+import * as AiUtilsModel from "../../models/ai-utils/ai-utils.js";
 import * as Bindings from "../../models/bindings/bindings.js";
 import * as Formatter from "../../models/formatter/formatter.js";
 import * as Logs from "../../models/logs/logs.js";
@@ -4715,15 +4729,9 @@ function formatLines(title, lines, maxLength) {
 function formatNetworkRequest(request) {
   return `Request: ${request.url()}
 
-${AiAssistanceModel.NetworkRequestFormatter.NetworkRequestFormatter.formatHeaders(
-    "Request headers:",
-    request.requestHeaders()
-  )}
+${AiUtilsModel.HeaderFormatting.formatHeaders("Request headers:", request.requestHeaders())}
 
-${AiAssistanceModel.NetworkRequestFormatter.NetworkRequestFormatter.formatHeaders(
-    "Response headers:",
-    request.responseHeaders
-  )}
+${AiUtilsModel.HeaderFormatting.formatHeaders("Response headers:", request.responseHeaders)}
 
 Response status: ${request.statusCode} ${request.statusText}`;
 }
@@ -4815,6 +4823,25 @@ var symbolizedErrorWidget_css_default = `/*
 
   .error-message-text {
     display: inline;
+  }
+
+  .console-message-stack-trace-wrapper {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+
+    & > * {
+      flex: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .console-message-wrapper:focus :scope,
+    .console-message-wrapper:focus :scope *,
+    .console-message-wrapper:focus :scope .devtools-link {
+      color: HighlightText !important; /* stylelint-disable-line declaration-no-important */
+    }
   }
 }
 
@@ -5395,6 +5422,10 @@ var ConsoleNodeParam = class extends UI4.Widget.Widget {
     this.#unresolvable = !node;
     this.requestUpdate();
     await this.updateComplete;
+    await UI4.Widget.Widget.allUpdatesComplete;
+    if (remoteObject !== this.#remoteObject) {
+      return;
+    }
     if (this.#domTree) {
       this.onDimensionChange(this.#domTree.element);
     }
@@ -5857,9 +5888,10 @@ var TABLE_HOST_VIEW = (input, _output, shadowTarget) => {
     html3`
     <style>${consoleView_css_default}</style>
     <style>${objectValue_css_default}</style>
-    <devtools-widget
+    <div
+      class="vbox flex-auto"
       ${widget2(DataGrid.DataGrid.DataGridWidget, { dataGrid: input.dataGrid, defaultFocused: false })}
-      ${widgetRef(DataGrid.DataGrid.DataGridWidget, ensureWidgetCreated)}></devtools-widget>`,
+      ${widgetRef(DataGrid.DataGrid.DataGridWidget, ensureWidgetCreated)}></div>`,
     shadowTarget
   );
 };
@@ -6517,7 +6549,7 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
       filterChanged,
       includeNullOrUndefinedValues
     }) => {
-      return html3`<style>@scope to (devtools-widget > *) { ${consoleView_css_default} }</style>${renderTitleSpan("", false, filterChanged, includeNullOrUndefinedValues)}<span
+      return html3`<style>${consoleView_css_default}</style>${renderTitleSpan("", false, filterChanged, includeNullOrUndefinedValues)}<span
           class="object-state-note info-note" title=${noteTitle}></span>`;
     };
     return html3`<span class=${ifDefined(extraClasses || void 0)}><devtools-widget
@@ -6604,7 +6636,7 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
     );
   }
   formatParameterAsNode(remoteObject, extraClasses = "") {
-    return html3`<devtools-widget class=${`console-node-param ${extraClasses}`}
+    return html3`<span class=${`console-node-param ${extraClasses}`}
       ${widget2(ConsoleNodeParam, {
       remoteObject,
       visible: this.isVisibleInternal,
@@ -6612,7 +6644,7 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
       onDimensionChange: this.#onNodeParamResized,
       onNodeResolved: this.#onNodeParamResolved
     })}
-      ${widgetRef(ConsoleNodeParam, ensureWidgetCreated)}></devtools-widget>`;
+      ${widgetRef(ConsoleNodeParam, ensureWidgetCreated)}></span>`;
   }
   #renderNodeParamFallback = (object) => this.formatParameterAsObject(object, false);
   #onNodeParamResized = (element) => {
@@ -6643,7 +6675,7 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
     return this.previewFormatter.renderPropertyPreview(type, subtype, className, description);
   }
   formatAsAccessorProperty(object, propertyPath, onUpdate) {
-    return html3`<devtools-widget
+    return html3`<span
       ${widget2(ConsoleAccessorParam, {
       object,
       propertyPath,
@@ -6654,7 +6686,7 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
       if (onUpdate) {
         widget6.performUpdate();
       }
-    })}></devtools-widget>`;
+    })}></span>`;
   }
   #renderAccessorResult = (result) => {
     const resultObj = result.object;
@@ -6946,7 +6978,7 @@ var ConsoleViewMessage = class _ConsoleViewMessage {
     if (!this.shouldShowInsights()) {
       return false;
     }
-    if (!Common2.Settings.Settings.instance().resolve(Settings2.ConsoleSettings.consoleInsightTeasersEnabledSettingDescriptor).get() || !AiAssistanceModel2.BuiltInAi.BuiltInAi.instance().isEventuallyAvailable()) {
+    if (!Common2.Settings.Settings.instance().resolve(Settings2.ConsoleSettings.consoleInsightTeasersEnabledSettingDescriptor).get() || !AiUtilsModel2.BuiltInAi.BuiltInAi.instance().isEventuallyAvailable()) {
       return false;
     }
     const devtoolsLocale = i18n3.DevToolsLocale.DevToolsLocale.instance();
@@ -7906,14 +7938,14 @@ var ConsoleInsightTeaser = class extends UI5.Widget.Widget {
   #isForWarning = false;
   #callShowTooltip = false;
   #startTime = 0;
-  constructor(uuidOrElement, consoleViewMessageOrView, elementOrBuiltInAi, view, builtInAi = AiAssistanceModel3.BuiltInAi.BuiltInAi.instance()) {
+  constructor(uuidOrElement, consoleViewMessageOrView, elementOrBuiltInAi, view, builtInAi = AiUtilsModel3.BuiltInAi.BuiltInAi.instance()) {
     const isLegacyCall = typeof uuidOrElement === "string";
     super(isLegacyCall ? elementOrBuiltInAi : uuidOrElement);
     this.#view = (isLegacyCall ? view : consoleViewMessageOrView) ?? DEFAULT_VIEW4;
     this.#boundOnAidaAvailabilityChange = this.#onAidaAvailabilityChange.bind(this);
     this.#boundOnDownloadProgressChange = this.#onDownloadProgressChange.bind(this);
     this.#boundOnSessionCreation = this.#onSessionCreation.bind(this);
-    this.#builtInAi = isLegacyCall ? builtInAi : elementOrBuiltInAi ?? AiAssistanceModel3.BuiltInAi.BuiltInAi.instance();
+    this.#builtInAi = isLegacyCall ? builtInAi : elementOrBuiltInAi ?? AiUtilsModel3.BuiltInAi.BuiltInAi.instance();
     this.#state = this.#builtInAi.hasSession() ? "ready" /* READY */ : "no-model" /* NO_MODEL */;
     this.#callShowTooltip = true;
     if (isLegacyCall) {
@@ -7967,8 +7999,8 @@ var ConsoleInsightTeaser = class extends UI5.Widget.Widget {
     this.setInactive(isInactive);
   }
   #getConsoleInsightsEnabledSetting() {
-    return new AiAssistanceModel3.AiSetting.AiSetting(
-      AiAssistanceModel3.AiUtils.consoleInsightsEnabledSettingDescriptor,
+    return new AiUtilsModel3.AiSetting.AiSetting(
+      AiUtilsModel3.AiUtils.consoleInsightsEnabledSettingDescriptor,
       Host2.AidaClient.HostConfigTracker.instance(),
       Common3.Settings.Settings.instance()
     );
@@ -8025,7 +8057,7 @@ var ConsoleInsightTeaser = class extends UI5.Widget.Widget {
   }
   async #showFreDialog() {
     const noLogging = Root.Runtime.hostConfig.aidaAvailability?.enterprisePolicyValue === Root.Runtime.GenAiEnterprisePolicyValue.ALLOW_WITHOUT_LOGGING;
-    const iconName = AiAssistanceModel3.AiUtils.getIconName();
+    const iconName = AiUtilsModel3.AiUtils.getIconName();
     const result = await Dialogs.FreDialog.FreDialog.show({
       header: { iconName, text: lockedString(UIStringsNotTranslate.freDisclaimerHeader) },
       reminderItems: [
@@ -8077,11 +8109,11 @@ var ConsoleInsightTeaser = class extends UI5.Widget.Widget {
           if (this.#eventListeners.length === 0) {
             this.#eventListeners = [
               this.#builtInAi.addEventListener(
-                AiAssistanceModel3.BuiltInAi.Events.DOWNLOAD_PROGRESS_CHANGED,
+                AiUtilsModel3.BuiltInAi.Events.DOWNLOAD_PROGRESS_CHANGED,
                 this.#boundOnDownloadProgressChange
               ),
               this.#builtInAi.addEventListener(
-                AiAssistanceModel3.BuiltInAi.Events.DOWNLOADED_AND_SESSION_CREATED,
+                AiUtilsModel3.BuiltInAi.Events.DOWNLOADED_AND_SESSION_CREATED,
                 this.#boundOnSessionCreation
               )
             ];
@@ -10361,6 +10393,9 @@ function renderToolbar(input) {
 }
 var DEFAULT_VIEW8 = (input, output, target) => {
   render8(html8`
+    <style>${consoleView_css_default}</style>
+    <style>@scope to (devtools-widget > *) { ${objectValue_css_default} }</style>
+    <style>@scope to (devtools-widget > *) { ${CodeHighlighter3.codeHighlighterStyles} }</style>
     ${renderToolbar(input)}
     <devtools-split-view direction="column" sidebar-position="first" name="console.sidebar.width"
         sidebar-initial-size="100" show=${input.isSidebarOpen ? "both" : "main"}
@@ -10378,7 +10413,7 @@ var DEFAULT_VIEW8 = (input, output, target) => {
     output.clearSidebar = () => sidebar.clear();
   })}>
       </devtools-widget>
-      <devtools-widget slot="main" class="vbox flex-auto console-searchable-view"
+      <div slot="main" class="vbox flex-auto console-searchable-view"
           ${widget4(UI9.SearchableView.SearchableView, {
     searchProvider: input.searchable,
     placeholder: i18nString5(UIStrings5.findStringInLogs),
@@ -10396,7 +10431,7 @@ var DEFAULT_VIEW8 = (input, output, target) => {
   })}>
         </devtools-widget>
         ${input.messagesElement}
-      </devtools-widget>
+      </div>
     </devtools-split-view>
     ${input.aiCodeCompletionSummary ? html8`
       <div class="ai-code-completion-summary-toolbar-container">
@@ -10537,7 +10572,6 @@ var ConsoleView = class _ConsoleView extends UI9.Widget.VBox {
     this.#view = view;
     this.#viewportFooterView = viewportFooterView;
     this.setMinimumSize(0, 35);
-    this.registerRequiredCSS(consoleView_css_default, objectValue_css_default, CodeHighlighter3.codeHighlighterStyles);
     this.filter = new ConsoleViewFilter(this.onFilterChanged.bind(this));
     this.#sidebarSplitSetting = Common6.Settings.Settings.instance().createSetting("console.sidebar.width", {});
     const sidebarSetting = this.#sidebarSplitSetting.get();
@@ -12428,6 +12462,10 @@ var consolePrompt_css_default = `/*
  */
 
 @scope to (devtools-widget > *) {
+  .console-prompt-editor-container {
+    padding-left: var(--sys-size-2);
+  }
+
   .console-prompt-icon {
     position: absolute;
     left: calc(-1 * var(--sys-size-6));
@@ -12499,6 +12537,7 @@ var ConsolePromptBase = Common7.ObjectWrapper.eventMixin(
 var DEFAULT_VIEW10 = (input, output, target) => {
   render10(html10`
     <style>${consolePrompt_css_default}</style>
+    <style>@scope to (devtools-widget > *) { ${objectValue_css_default} }</style>
     <div class="console-prompt-editor-container">
       <devtools-text-editor
         .state=${input.editorState}

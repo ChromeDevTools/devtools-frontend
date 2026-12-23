@@ -26,6 +26,7 @@ console/console-clear.test.js
 console/console-context-menu.test.js
 console/console-context-selector.test.js
 console/console-custom-formatters.test.js
+console/console-dir.test.js
 console/console-errors.test.js
 console/console-eval-blocked-by-CSP.test.js
 console/console-eval-fake.test.js

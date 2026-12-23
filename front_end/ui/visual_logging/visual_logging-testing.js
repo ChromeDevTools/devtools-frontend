@@ -829,6 +829,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "bs",
   "buffered-rendering",
   "buffering",
+  "built-in-ai-details",
   "button",
   "bypass-service-worker",
   "ca",
@@ -2339,6 +2340,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "insights-teaser-tell-me-more",
   "inspect",
   "inspect-dom",
+  "inspect-overlay",
   "inspect-prerendered-page",
   "inspector-main.focus-debuggee",
   "inspector-main.hard-reload",
@@ -2403,6 +2405,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "issues-pane",
   "issues.filter-network-requests-by-cookie",
   "issues.filter-network-requests-by-raw-cookie",
+  "issues.reveal-webmcp-tool",
   "issues.unhide-all-hiddes",
   "it",
   "item",
@@ -4989,6 +4992,7 @@ var knownContextValues = /* @__PURE__ */ new Set([
   "webgl-error-fired",
   "webgl-warning-fired",
   "webmcp",
+  "webmcp-tool-rejection-details",
   "webmcp-view",
   "webmcp.call-inputs",
   "webmcp.call-outputs",
@@ -5958,38 +5962,42 @@ __export(DomState_exports, {
 function getDomState(documents2) {
   const loggables = [];
   const shadowRoots = [];
-  const queue = [];
-  const enqueue = (children, parent) => {
-    for (const child of children) {
-      queue.push({ element: child, parent });
+  const elements = [];
+  const parents = [];
+  const enqueueChildren = (root, parent) => {
+    for (let child = root.firstElementChild; child; child = child.nextElementSibling) {
+      elements.push(child);
+      parents.push(parent);
     }
   };
   for (const document2 of documents2) {
-    enqueue(document2.body.children);
+    enqueueChildren(document2.body);
   }
-  let head = 0;
-  const dequeue = () => queue[head++];
-  while (true) {
-    const top = dequeue();
-    if (!top) {
-      break;
-    }
-    const { element } = top;
+  for (let head = 0; head < elements.length; head++) {
+    const element = elements[head];
     if (element.localName === "template") {
       continue;
     }
-    let { parent } = top;
+    let parent = parents[head];
     if (needsLogging(element)) {
       loggables.push({ element, parent });
       parent = element;
     }
-    if (element.localName === "slot" && element.assignedElements().length) {
-      enqueue(element.assignedElements(), parent);
+    if (element.localName === "slot") {
+      const assignedElements = element.assignedElements();
+      if (assignedElements.length) {
+        for (let i = 0; i < assignedElements.length; i++) {
+          elements.push(assignedElements[i]);
+          parents.push(parent);
+        }
+      } else {
+        enqueueChildren(element, parent);
+      }
     } else if (element.shadowRoot) {
       shadowRoots.push(element.shadowRoot);
-      enqueue(element.shadowRoot.children, parent);
+      enqueueChildren(element.shadowRoot, parent);
     } else {
-      enqueue(element.children, parent);
+      enqueueChildren(element, parent);
     }
   }
   return { loggables, shadowRoots };
@@ -6023,6 +6031,7 @@ __export(LoggingDriver_exports, {
   addDocument: () => addDocument,
   clickLogThrottler: () => clickLogThrottler,
   enableLogging: () => enableLogging,
+  flushPendingNonDomLoggable: () => flushPendingNonDomLoggable,
   isLogging: () => isLogging,
   keyboardLogThrottler: () => keyboardLogThrottler,
   process: () => process,
@@ -6254,20 +6263,28 @@ async function logFunctionCall(name, context) {
 // ../../front_end/ui/visual_logging/NonDomState.ts
 var NonDomState_exports = {};
 __export(NonDomState_exports, {
+  getNonDomLoggable: () => getNonDomLoggable,
   getNonDomLoggables: () => getNonDomLoggables,
   hasNonDomLoggables: () => hasNonDomLoggables,
   registerLoggable: () => registerLoggable,
   unregisterAllLoggables: () => unregisterAllLoggables,
+  unregisterLoggable: () => unregisterLoggable,
   unregisterLoggables: () => unregisterLoggables
 });
 var registry = /* @__PURE__ */ new WeakMap();
+var registrations = /* @__PURE__ */ new WeakMap();
 function getLoggables(parent) {
   return registry.get(parent || nullParent) || [];
 }
 function registerLoggable(loggable, config, parent, size) {
+  const registration = { loggable, config, parent, size };
   const values = getLoggables(parent);
-  values.push({ loggable, config, parent, size });
+  values.push(registration);
   registry.set(parent || nullParent, values);
+  registrations.set(loggable, registration);
+}
+function getNonDomLoggable(loggable) {
+  return registrations.get(loggable);
 }
 function hasNonDomLoggables(parent) {
   return registry.has(parent || nullParent);
@@ -6275,11 +6292,33 @@ function hasNonDomLoggables(parent) {
 function getNonDomLoggables(parent) {
   return [...getLoggables(parent)];
 }
+function unregisterLoggable(loggable) {
+  const registration = registrations.get(loggable);
+  if (!registration) {
+    return;
+  }
+  registrations.delete(loggable);
+  const parentKey = registration.parent || nullParent;
+  const values = registry.get(parentKey);
+  if (!values) {
+    return;
+  }
+  const remaining = values.filter((entry) => entry.loggable !== loggable);
+  if (remaining.length) {
+    registry.set(parentKey, remaining);
+  } else {
+    registry.delete(parentKey);
+  }
+}
 function unregisterLoggables(parent) {
+  for (const entry of getLoggables(parent)) {
+    registrations.delete(entry.loggable);
+  }
   registry.delete(parent || nullParent);
 }
 function unregisterAllLoggables() {
   registry = /* @__PURE__ */ new WeakMap();
+  registrations = /* @__PURE__ */ new WeakMap();
 }
 var nullParent = {};
 
@@ -6381,16 +6420,28 @@ var hoverLogThrottler = noOpThrottler;
 var dragLogThrottler = noOpThrottler;
 var clickLogThrottler = noOpThrottler;
 var resizeLogThrottler = noOpThrottler;
-var mutationObserver = new MutationObserver(scheduleProcessing);
+var cachedLoggables = null;
+function onMutation() {
+  cachedLoggables = null;
+  scheduleProcessing();
+}
+var mutationObserver = new MutationObserver(onMutation);
 var resizeObserver = new ResizeObserver(onResizeOrIntersection);
 var intersectionObserver = new IntersectionObserver(onResizeOrIntersection);
 var documents = [];
 var pendingResize = /* @__PURE__ */ new Map();
 var pendingChange = /* @__PURE__ */ new Set();
+var observedRoots = /* @__PURE__ */ new WeakSet();
+var loggingAbortController = new AbortController();
+var cancelPendingProcess;
 function observeMutations(roots) {
   for (const root of roots) {
+    if (observedRoots.has(root)) {
+      continue;
+    }
+    observedRoots.add(root);
     mutationObserver.observe(root, { attributes: true, childList: true, subtree: true });
-    root.querySelectorAll("[popover]")?.forEach((e) => e.addEventListener("toggle", scheduleProcessing));
+    root.addEventListener("toggle", scheduleProcessing, { capture: true, signal: loggingAbortController.signal });
   }
 }
 var logging = false;
@@ -6420,46 +6471,108 @@ async function startLogging(options) {
   await addDocument(document);
 }
 async function addDocument(document2) {
+  const { signal } = loggingAbortController;
   documents.push(document2);
+  cachedLoggables = null;
+  observeMutations([document2.body]);
+  document2.addEventListener("visibilitychange", scheduleProcessing, { signal });
+  document2.addEventListener("scroll", scheduleProcessing, { signal });
+  document2.addEventListener("pointerup", maybeCancelDrag, { capture: true, signal });
+  document2.addEventListener("dragend", maybeCancelDrag, { capture: true, signal });
+  document2.defaultView?.addEventListener("resize", () => {
+    viewportRects.delete(document2);
+    scheduleProcessing();
+  }, { signal });
   if (["interactive", "complete"].includes(document2.readyState)) {
     await process();
   }
-  document2.addEventListener("visibilitychange", scheduleProcessing);
-  document2.addEventListener("scroll", scheduleProcessing);
-  const resizeListener = () => {
-    viewportRects.delete(document2);
-    scheduleProcessing();
-  };
-  document2.defaultView?.addEventListener("resize", resizeListener);
-  resizeListeners.set(document2, resizeListener);
-  observeMutations([document2.body]);
 }
 async function stopLogging() {
   await keyboardLogThrottler.schedule(async () => {
   }, Common2.Throttler.Scheduling.AS_SOON_AS_POSSIBLE);
   logging = false;
   unregisterAllLoggables();
-  for (const document2 of documents) {
-    document2.removeEventListener("visibilitychange", scheduleProcessing);
-    document2.removeEventListener("scroll", scheduleProcessing);
-    const resizeListener = resizeListeners.get(document2);
-    if (resizeListener) {
-      document2.defaultView?.removeEventListener("resize", resizeListener);
-      resizeListeners.delete(document2);
-    }
-  }
   mutationObserver.disconnect();
+  loggingAbortController.abort();
+  loggingAbortController = new AbortController();
+  observedRoots = /* @__PURE__ */ new WeakSet();
+  cachedLoggables = null;
   resizeObserver.disconnect();
   intersectionObserver.disconnect();
   documents.length = 0;
   viewportRects = /* @__PURE__ */ new WeakMap();
-  resizeListeners = /* @__PURE__ */ new WeakMap();
+  cancelPendingProcess?.();
   if (processingThrottler instanceof AdaptiveScheduler) {
     processingThrottler.cancel();
   }
   processingThrottler = noOpThrottler;
   pendingResize.clear();
   pendingChange.clear();
+  pendingNonDomImpressions = /* @__PURE__ */ new WeakMap();
+}
+var pendingNonDomImpressions = /* @__PURE__ */ new WeakMap();
+function flushPendingNonDomLoggable(loggable) {
+  if (!logging) {
+    return null;
+  }
+  const existing = pendingNonDomImpressions.get(loggable);
+  if (existing) {
+    return existing;
+  }
+  if (getLoggingState(loggable)) {
+    return null;
+  }
+  const chain = [];
+  let current = loggable;
+  while (current && !getLoggingState(current)) {
+    const registration = getNonDomLoggable(current);
+    if (!registration) {
+      return null;
+    }
+    chain.unshift(registration);
+    current = registration.parent;
+  }
+  if (!chain.length) {
+    return null;
+  }
+  if (current && !getLoggingState(current)?.impressionLogged) {
+    return null;
+  }
+  const parentFlush = current ? pendingNonDomImpressions.get(current) : void 0;
+  const loggables = [];
+  for (const registration of chain) {
+    unregisterLoggable(registration.loggable);
+    const loggingState = getOrCreateLoggingState(registration.loggable, registration.config, registration.parent);
+    if (loggingState.impressionLogged) {
+      continue;
+    }
+    if (registration.size) {
+      loggingState.size = registration.size;
+    }
+    processForDebugging(registration.loggable);
+    loggingState.impressionLogged = true;
+    loggables.push(registration.loggable);
+  }
+  if (!loggables.length) {
+    return null;
+  }
+  const promise = (async () => {
+    await parentFlush;
+    await flushPendingInteractions();
+    flushPendingChangeEvents();
+    if (!logging) {
+      return;
+    }
+    await logImpressions(loggables);
+  })().finally(() => {
+    for (const item of loggables) {
+      pendingNonDomImpressions.delete(item);
+    }
+  });
+  for (const item of loggables) {
+    pendingNonDomImpressions.set(item, promise);
+  }
+  return promise;
 }
 async function yieldToInteractions() {
   while (clickLogThrottler.process) {
@@ -6496,40 +6609,76 @@ function scheduleProcessing() {
     return;
   }
   void processingThrottler.schedule(() => new Promise((resolve, reject) => {
-    window.requestAnimationFrame(() => {
-      process().then(resolve, reject);
+    let rafId;
+    let timeoutId;
+    const cancel = () => {
+      if (rafId !== void 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = void 0;
+      }
+      if (timeoutId !== void 0) {
+        clearTimeout(timeoutId);
+        timeoutId = void 0;
+      }
+      if (cancelPendingProcess === cancel) {
+        cancelPendingProcess = void 0;
+      }
+      resolve();
+    };
+    cancelPendingProcess = cancel;
+    rafId = window.requestAnimationFrame(() => {
+      rafId = void 0;
+      timeoutId = setTimeout(() => {
+        timeoutId = void 0;
+        if (cancelPendingProcess === cancel) {
+          cancelPendingProcess = void 0;
+        }
+        if (!logging) {
+          resolve();
+          return;
+        }
+        process(
+          /* forceDomScan= */
+          false
+        ).then(resolve, reject);
+      }, 0);
     });
   }));
 }
 var viewportRects = /* @__PURE__ */ new WeakMap();
-var resizeListeners = /* @__PURE__ */ new WeakMap();
 var viewportRectFor = (element) => {
   const ownerDocument = element.ownerDocument;
   const viewportRect = viewportRects.get(ownerDocument) || new DOMRect(0, 0, ownerDocument.defaultView?.innerWidth || 0, ownerDocument.defaultView?.innerHeight || 0);
   viewportRects.set(ownerDocument, viewportRect);
   return viewportRect;
 };
-async function process() {
+async function process(forceDomScan = true) {
   if (document.hidden) {
     return;
   }
   const startTime = performance.now();
-  const { loggables, shadowRoots } = getDomState(documents);
+  if (forceDomScan || !cachedLoggables || mutationObserver.takeRecords().length > 0) {
+    const { loggables: loggables2, shadowRoots } = getDomState(documents);
+    cachedLoggables = loggables2;
+    observeMutations(shadowRoots);
+  }
+  const loggables = cachedLoggables;
   const visibleLoggables = [];
-  observeMutations(shadowRoots);
   const nonDomRoots = [void 0];
   for (const { element, parent } of loggables) {
     const loggingState = getOrCreateLoggingState(element, getLoggingConfig(element), parent);
     if (!loggingState.impressionLogged) {
-      const overlap = visibleOverlap(element, viewportRectFor(element));
       const visibleSelectOption = element.tagName === "OPTION" && loggingState.parent?.selectOpen;
-      const visible = overlap && element.checkVisibility({ checkVisibilityCSS: true }) && (!parent || loggingState.parent?.impressionLogged);
-      if (visible || visibleSelectOption) {
-        if (overlap) {
-          loggingState.size = overlap;
+      if (visibleSelectOption || !parent || loggingState.parent?.impressionLogged) {
+        const overlap = visibleOverlap(element, viewportRectFor(element));
+        const visible = overlap && element.checkVisibility({ checkVisibilityCSS: true });
+        if (visible || visibleSelectOption) {
+          if (overlap) {
+            loggingState.size = overlap;
+          }
+          visibleLoggables.push(element);
+          loggingState.impressionLogged = true;
         }
-        visibleLoggables.push(element);
-        loggingState.impressionLogged = true;
       }
     }
     if (loggingState.impressionLogged && hasNonDomLoggables(element)) {
@@ -6562,8 +6711,6 @@ async function process() {
       const trackDrag = loggingState.config.track?.drag;
       if (trackDrag) {
         element.addEventListener("pointerdown", onDragStart, { capture: true });
-        document.addEventListener("pointerup", maybeCancelDrag, { capture: true });
-        document.addEventListener("dragend", maybeCancelDrag, { capture: true });
       }
       if (loggingState.config.track?.change) {
         element.addEventListener("input", (event) => {

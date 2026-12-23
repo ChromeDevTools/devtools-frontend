@@ -10,11 +10,15 @@ import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import { ElementsPanel } from './ElementsPanel.js';
 // Matches CDP Input/Overlay modifier bitfield: Alt=1, Ctrl=2, Meta/Command=4, Shift=8.
 const ALT_MODIFIER = 1;
+const CTRL_MODIFIER = 2;
+const META_MODIFIER = 4;
+const SHIFT_MODIFIER = 8;
 let inspectElementModeController;
 export class InspectElementModeController {
     #toggleSearchAction;
     #mode;
     #showDetailedInspectTooltipSetting;
+    #overlayLoggable;
     constructor() {
         this.#toggleSearchAction = UI.ActionRegistry.ActionRegistry.instance().getAction('elements.toggle-element-search');
         this.#mode = "none" /* Protocol.Overlay.InspectMode.None */;
@@ -55,6 +59,10 @@ export class InspectElementModeController {
     #isInInspectElementMode() {
         return this.#mode !== "none" /* Protocol.Overlay.InspectMode.None */;
     }
+    #isInspectElementOverlayMode(mode) {
+        return mode === "searchForNode" /* Protocol.Overlay.InspectMode.SearchForNode */ ||
+            mode === "searchForUAShadowDOM" /* Protocol.Overlay.InspectMode.SearchForUAShadowDOM */;
+    }
     toggleInspectMode() {
         let mode;
         if (this.#isInInspectElementMode()) {
@@ -72,6 +80,14 @@ export class InspectElementModeController {
     }
     #onExitedInspectMode(event) {
         const { reason, modifiers = 0 } = event.data;
+        if (reason === "node-inspected" /* SDK.OverlayModel.InspectModeExitReason.NODE_INSPECTED */ && this.#overlayLoggable) {
+            VisualLogging.logClick(this.#overlayLoggable, new MouseEvent('click', {
+                altKey: (modifiers & ALT_MODIFIER) !== 0,
+                ctrlKey: (modifiers & CTRL_MODIFIER) !== 0,
+                metaKey: (modifiers & META_MODIFIER) !== 0,
+                shiftKey: (modifiers & SHIFT_MODIFIER) !== 0,
+            }));
+        }
         if (reason === "node-inspected" /* SDK.OverlayModel.InspectModeExitReason.NODE_INSPECTED */ && (modifiers & ALT_MODIFIER) !== 0 &&
             !UI.Context.Context.instance().flavor(Common.ReturnToPanel.ReturnToPanelFlavor)) {
             return;
@@ -83,6 +99,15 @@ export class InspectElementModeController {
             return;
         }
         this.#mode = mode;
+        const isInspectOverlay = this.#isInspectElementOverlayMode(mode);
+        if (isInspectOverlay && !this.#overlayLoggable) {
+            this.#overlayLoggable = {};
+            VisualLogging.registerLoggable(this.#overlayLoggable, `${VisualLogging.canvas('inspect-overlay')}`, null, new DOMRect(0, 0, 1, 1));
+        }
+        else if (!isInspectOverlay && this.#overlayLoggable) {
+            VisualLogging.logResize(this.#overlayLoggable, new DOMRect(0, 0, 0, 0));
+            this.#overlayLoggable = undefined;
+        }
         for (const overlayModel of SDK.TargetManager.TargetManager.instance().models(SDK.OverlayModel.OverlayModel, { scoped: true })) {
             void overlayModel.setInspectMode(mode, this.#showDetailedInspectTooltipSetting.get());
         }
@@ -93,6 +118,10 @@ export class InspectElementModeController {
             return;
         }
         this.#mode = "none" /* Protocol.Overlay.InspectMode.None */;
+        if (this.#overlayLoggable) {
+            VisualLogging.logResize(this.#overlayLoggable, new DOMRect(0, 0, 0, 0));
+            this.#overlayLoggable = undefined;
+        }
         this.#toggleSearchAction.setToggled(false);
     }
     #inspectNode(node) {

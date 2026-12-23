@@ -10,6 +10,10 @@ export default `/*
  */
 
 @scope to (devtools-widget > *) {
+  .console-prompt-editor-container {
+    padding-left: var(--sys-size-2);
+  }
+
   .console-prompt-icon {
     position: absolute;
     left: calc(-1 * var(--sys-size-6));

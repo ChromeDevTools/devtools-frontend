@@ -1787,6 +1787,7 @@ var Page;
     PermissionsPolicyFeature2["MediaPlaybackWhileNotVisible"] = "media-playback-while-not-visible";
     PermissionsPolicyFeature2["Microphone"] = "microphone";
     PermissionsPolicyFeature2["Midi"] = "midi";
+    PermissionsPolicyFeature2["Monetization"] = "monetization";
     PermissionsPolicyFeature2["OnDeviceSpeechRecognition"] = "on-device-speech-recognition";
     PermissionsPolicyFeature2["OtpCredentials"] = "otp-credentials";
     PermissionsPolicyFeature2["Payment"] = "payment";
@@ -17359,7 +17360,9 @@ var webMCPView_css_default = `/*
 
   .data-grid {
     th {
-      height: 26px;
+      /* Match adjacent .tabbed-pane-header height (var(--sys-size-12) - var(--sys-size-1))
+       * minus .data-grid top border (var(--sys-size-1)). */
+      height: calc(var(--sys-size-12) - 2 * var(--sys-size-1));
     }
 
     td {
@@ -17619,15 +17622,15 @@ var webMCPView_css_default = `/*
   .call-to-action {
     background-color: var(--sys-color-neutral-container);
     padding: var(--sys-size-5);
-    border-radius: 5px;
+    border-radius: var(--sys-shape-corner-extra-small);
     margin: var(--sys-size-3);
   }
 
   .call-to-action-body {
     padding: var(--sys-size-4) 0;
-    margin-left: 9.5px;
+    margin-left: var(--sys-size-5);
     border-left: var(--sys-size-2) solid var(--issue-color-yellow);
-    padding-left: 18px;
+    padding-left: var(--sys-size-8);
     line-height: var(--sys-typescale-body3-line-height);
   }
 
@@ -18309,7 +18312,6 @@ var DEFAULT_VIEW16 = (input, output, target) => {
                         <icon-button
                           .data=${{
     groups: [group],
-    compact: false,
     clickHandler: () => onIconClick(tool.name, group.status)
   }}
                           jslog=${VisualLogging21.action("filter-by-status").track({ click: true })}
@@ -18420,6 +18422,9 @@ var WebMCPView = class extends UI30.Widget.VBox {
     if (this.#selectedTool && model.toolForId(this.#selectedTool.tool.toolId) === this.#selectedTool.tool) {
       this.#selectedTool = null;
     }
+    if (this.#selectedCall && model.toolCallForId(this.#selectedCall.invocationId) === this.#selectedCall) {
+      this.#selectedCall = null;
+    }
     if (this.isShowing()) {
       this.requestUpdate();
     }
@@ -18443,6 +18448,7 @@ var WebMCPView = class extends UI30.Widget.VBox {
     for (const model of models) {
       model.clearCalls();
     }
+    this.#selectedCall = null;
     this.requestUpdate();
   };
   #handleFilterChange = (filters) => {

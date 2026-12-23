@@ -10,6 +10,19 @@ export default `/*
  */
 
 @scope to (devtools-widget > *) {
+  :scope.resource-timing-view {
+    display: block;
+    margin: var(--sys-size-4);
+    color: var(--sys-color-on-surface);
+    overflow: auto;
+    background-color: var(--sys-color-cdt-base-container);
+  }
+
+  .resource-timing-table {
+    /* stylelint-disable-next-line declaration-no-important */
+    width: 100% !important;
+  }
+
   .network-timing-table {
     width: var(--sys-size-32);
     border-spacing: 0;
@@ -95,7 +108,7 @@ export default `/*
   }
 
   .network-timing-bar.blocking {
-    background-color: var(--network-waterfall-blocking); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-waterfall-blocking);
   }
 
   .network-timing-bar.proxy {
@@ -111,15 +124,15 @@ export default `/*
   .network-timing-bar.serviceworker-preparation,
   .network-timing-bar.serviceworker-routerevaluation,
   .network-timing-bar.serviceworker-cachelookup {
-    background-color: var(--network-overview-service-worker); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-overview-service-worker);
   }
 
   .network-timing-bar.ssl {
-    background-color: var(--network-overview-ssl); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-overview-ssl);
   }
 
   .network-timing-bar.serviceworker-respondwith {
-    background-color: var(--network-overview-service-worker-respond-with); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-overview-service-worker-respond-with);
   }
 
   .network-fetch-timing-bar-clickable::before {
@@ -177,7 +190,7 @@ export default `/*
   }
 
   .network-timing-bar.waiting {
-    background-color: var(--network-overview-waiting); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-overview-waiting);
   }
 
   td.throttled {
@@ -194,11 +207,11 @@ export default `/*
 
   .network-timing-bar.receiving,
   .network-timing-bar.receiving-push {
-    background-color: var(--network-overview-receiving); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-overview-receiving);
   }
 
   .network-timing-bar.push {
-    background-color: var(--network-overview-push); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-overview-push);
   }
 
   .server-timing-row:nth-child(even) {

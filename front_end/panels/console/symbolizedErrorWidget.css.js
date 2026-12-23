@@ -59,6 +59,25 @@ export default `/*
   .error-message-text {
     display: inline;
   }
+
+  .console-message-stack-trace-wrapper {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+
+    & > * {
+      flex: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .console-message-wrapper:focus :scope,
+    .console-message-wrapper:focus :scope *,
+    .console-message-wrapper:focus :scope .devtools-link {
+      color: HighlightText !important; /* stylelint-disable-line declaration-no-important */
+    }
+  }
 }
 
 /*# sourceURL=${import.meta.resolve('./symbolizedErrorWidget.css')} */`;

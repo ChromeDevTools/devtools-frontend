@@ -31,6 +31,7 @@
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { Directives, html, nothing, render } from '../../ui/lit/lit.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
@@ -164,8 +165,12 @@ export class MetricsSidebarPane extends ElementsSidebarPane {
     #boxModelInternal = null;
     #isEditingMetrics = false;
     #view;
-    constructor(computedStyleModel, view = DEFAULT_VIEW) {
-        super(computedStyleModel, { useShadowDom: 'pure' });
+    constructor(elementOrModel, view = DEFAULT_VIEW) {
+        const element = elementOrModel instanceof HTMLElement ? elementOrModel : undefined;
+        const computedStyleModel = elementOrModel instanceof ComputedStyle.ComputedStyleModel.ComputedStyleModel ?
+            elementOrModel :
+            new ComputedStyle.ComputedStyleModel.ComputedStyleModel();
+        super(computedStyleModel, { useShadowDom: 'pure' }, element);
         this.originalPropertyData = null;
         this.previousPropertyDataCandidate = null;
         this.#inlineStyle = null;
@@ -173,6 +178,10 @@ export class MetricsSidebarPane extends ElementsSidebarPane {
         this.#computedStyle = null;
         this.#boxModelInternal = null;
         this.#view = view;
+    }
+    wasShown() {
+        super.wasShown();
+        this.requestUpdate();
     }
     async performUpdate() {
         // "style" attribute might have changed. Update metrics unless they are being edited

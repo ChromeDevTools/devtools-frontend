@@ -47,10 +47,15 @@ export declare const CSS_STYLE_DECLARATION_PLACEHOLDER: string;
  * the page, so the function body must remain self-contained (no module-scope
  * imports or helpers) and side-effect-free.
  *
- * When `options` is provided, collects up to `options.maxElements` DOM
- * `Element` handles in `JSON.stringify` traversal order (replacing repeated
- * object references with `"(cycle)"` and replacing `CSSStyleDeclaration`
- * instances with `CSS_STYLE_DECLARATION_PLACEHOLDER`) and prefixes each
+ * Replaces repeated container object references with `"(cycle)"`. Non-recursive
+ * leaf types — DOM `Element`, `CSSStyleDeclaration` (replaced with
+ * `CSS_STYLE_DECLARATION_PLACEHOLDER`), and `SVGRect` (copied into plain
+ * `{x, y, width, height}` objects) — serialize consistently on repeated
+ * references instead of emitting `"(cycle)"`; repeated `Element` references
+ * reuse their cached formatted string (including any UID placeholder prefix).
+ *
+ * When `options` is provided, collects up to `options.maxElements` unique DOM
+ * `Element` handles in `JSON.stringify` traversal order and prefixes each
  * collected element tag with `${options.uidPlaceholderPrefix}${index}__`.
  */
 export declare function stringifyObjectOnThePage(this: unknown, options?: StringifyObjectOptions): StringifiedPageObject;

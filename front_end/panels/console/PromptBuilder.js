@@ -3,7 +3,7 @@
 // found in the LICENSE file.
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
-import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
+import * as AiUtilsModel from '../../models/ai-utils/ai-utils.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as Formatter from '../../models/formatter/formatter.js';
 import * as Logs from '../../models/logs/logs.js';
@@ -232,9 +232,9 @@ function formatLines(title, lines, maxLength) {
 export function formatNetworkRequest(request) {
     return `Request: ${request.url()}
 
-${AiAssistanceModel.NetworkRequestFormatter.NetworkRequestFormatter.formatHeaders('Request headers:', request.requestHeaders())}
+${AiUtilsModel.HeaderFormatting.formatHeaders('Request headers:', request.requestHeaders())}
 
-${AiAssistanceModel.NetworkRequestFormatter.NetworkRequestFormatter.formatHeaders('Response headers:', request.responseHeaders)}
+${AiUtilsModel.HeaderFormatting.formatHeaders('Response headers:', request.responseHeaders)}
 
 Response status: ${request.statusCode} ${request.statusText}`;
 }

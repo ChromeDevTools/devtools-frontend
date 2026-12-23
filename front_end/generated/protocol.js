@@ -2026,6 +2026,7 @@ export var Page;
         PermissionsPolicyFeature["MediaPlaybackWhileNotVisible"] = "media-playback-while-not-visible";
         PermissionsPolicyFeature["Microphone"] = "microphone";
         PermissionsPolicyFeature["Midi"] = "midi";
+        PermissionsPolicyFeature["Monetization"] = "monetization";
         PermissionsPolicyFeature["OnDeviceSpeechRecognition"] = "on-device-speech-recognition";
         PermissionsPolicyFeature["OtpCredentials"] = "otp-credentials";
         PermissionsPolicyFeature["Payment"] = "payment";

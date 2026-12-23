@@ -49,7 +49,8 @@
   "files": [
     "../../../../../../front_end/models/ai-utils/AiHistoryStorage.test.ts",
     "../../../../../../front_end/models/ai-utils/AiSetting.test.ts",
-    "../../../../../../front_end/models/ai-utils/AiUtils.test.ts"
+    "../../../../../../front_end/models/ai-utils/AiUtils.test.ts",
+    "../../../../../../front_end/models/ai-utils/HeaderFormatting.test.ts"
   ],
   "references": [
     {

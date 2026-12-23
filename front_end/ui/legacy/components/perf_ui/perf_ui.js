@@ -4157,7 +4157,7 @@ var DEFAULT_VIEW = (input, _output, target) => {
         style=${styleMap({ height: `${input.contentHeight}px` })}
         ${ref((content) => {
     const scrollElement = content?.parentElement;
-    if (!scrollElement?.isConnected || !input.verticalScrollVisible) {
+    if (!input.verticalScrollVisible || !scrollElement?.isConnected || !scrollElement.offsetParent) {
       return;
     }
     if (scrollElement.scrollTop !== input.scrollTop) {
@@ -7099,6 +7099,7 @@ var Page;
     PermissionsPolicyFeature2["MediaPlaybackWhileNotVisible"] = "media-playback-while-not-visible";
     PermissionsPolicyFeature2["Microphone"] = "microphone";
     PermissionsPolicyFeature2["Midi"] = "midi";
+    PermissionsPolicyFeature2["Monetization"] = "monetization";
     PermissionsPolicyFeature2["OnDeviceSpeechRecognition"] = "on-device-speech-recognition";
     PermissionsPolicyFeature2["OtpCredentials"] = "otp-credentials";
     PermissionsPolicyFeature2["Payment"] = "payment";

@@ -42,6 +42,7 @@ import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as AiCodeCompletion from '../../models/ai_code_completion/ai_code_completion.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as ChangeTracker from '../../models/change_tracker/change_tracker.js';
+import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import * as CodeMirror from '../../third_party/codemirror.next/codemirror.next.js';
 import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
 import * as InlineEditor from '../../ui/legacy/components/inline_editor/inline_editor.js';
@@ -387,9 +388,9 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
     #requestedCascadeGeneration = 0;
     #completedCascadeGeneration = 0;
     #pendingViewUpdate = false;
+    #toolbarItems = [];
     #hasRenderedOnce = false;
     #removedSectionElements = null;
-    #toolbarItems = [];
     #onSectionBlockExpandedChanged = () => this.#requestViewUpdate();
     sectionByElement = new WeakMap();
     #swatchPopoverHelper = new InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper();
@@ -431,10 +432,18 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
     #elementsForSyncViewportCheck = [];
     #updateId = 0;
     #changeTracker;
-    constructor(computedStyleModel, changeTracker, view = DEFAULT_VIEW) {
-        super(computedStyleModel, { delegatesFocus: true, useShadowDom: 'pure' });
+    onInitialUpdateCompleted;
+    onStylesUpdateCompleted;
+    constructor(elementOrModel, changeTrackerOrView, view = DEFAULT_VIEW) {
+        const element = elementOrModel instanceof HTMLElement ? elementOrModel : undefined;
+        const computedStyleModel = elementOrModel instanceof ComputedStyle.ComputedStyleModel.ComputedStyleModel ?
+            elementOrModel :
+            new ComputedStyle.ComputedStyleModel.ComputedStyleModel();
+        const changeTracker = typeof changeTrackerOrView === 'function' ? undefined : changeTrackerOrView;
+        const resolvedView = typeof changeTrackerOrView === 'function' ? changeTrackerOrView : view;
+        super(computedStyleModel, { delegatesFocus: true, useShadowDom: 'pure' }, element);
         this.#changeTracker = changeTracker;
-        this.#view = view;
+        this.#view = resolvedView;
         this.setMinimumSize(96, 26);
         Common.Settings.Settings.instance()
             .resolve(SDK.SDKSettings.textEditorIndentSettingDescriptor)
@@ -885,6 +894,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
             postRebuildSections();
             if (isInitialUpdate) {
                 this.dispatchEventToListeners("InitialUpdateCompleted" /* Events.INITIAL_UPDATE_COMPLETED */);
+                this.onInitialUpdateCompleted?.();
             }
             this.#updateId += 1;
             const currentUpdateId = this.#updateId;
@@ -892,6 +902,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
                 if (this.#updateId === currentUpdateId) {
                     this.nodeStylesUpdatedForTest(this.node(), true);
                     this.dispatchEventToListeners("StylesUpdateCompleted" /* Events.STYLES_UPDATE_COMPLETED */, { hasMatchedStyles: this.hasMatchedStyles });
+                    this.onStylesUpdateCompleted?.(this.hasMatchedStyles);
                 }
             });
         };
@@ -1258,6 +1269,7 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
             // Record the elements tool load time after the sidepane has loaded.
             UI.UIUserMetrics.UIUserMetrics.instance().panelLoaded('elements', 'DevTools.Launch.Elements');
             this.dispatchEventToListeners("StylesUpdateCompleted" /* Events.STYLES_UPDATE_COMPLETED */, { hasMatchedStyles: false });
+            this.onStylesUpdateCompleted?.(false);
         };
     }
     nodeStylesUpdatedForTest(_node, _rebuild) {
@@ -1610,8 +1622,12 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
     }
     wasShown() {
         UI.Context.Context.instance().setFlavor(StylesSidebarPane, this);
+        const wasRendered = this.#hasRenderedOnce;
+        if (wasRendered) {
+            this.resetCache();
+        }
         super.wasShown();
-        if (!this.#hasRenderedOnce) {
+        if (!wasRendered) {
             this.#requestViewUpdate();
         }
         if (this.#aiCodeCompletionEnabled && !this.#aiCodeCompletionSummaryToolbar) {

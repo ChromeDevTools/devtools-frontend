@@ -91,7 +91,6 @@ export declare class InspectorView extends VBox implements ViewLocationResolver 
     isDrawerOrientationVertical(): boolean;
     onResize(): void;
     topResizerElement(): Element;
-    toolbarItemResized(): void;
     ownerSplit(): SplitWidget | null;
     minimize(): void;
     restore(): void;

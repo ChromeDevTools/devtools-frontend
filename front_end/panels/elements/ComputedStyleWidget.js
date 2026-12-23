@@ -338,6 +338,7 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
      */
     #filterText = '';
     #filterIsRegex = false;
+    #onFilterTextChanged;
     #allowUserControl = true;
     constructor(element, view = DEFAULT_VIEW) {
         super(element, { useShadowDom: true });
@@ -395,26 +396,43 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
         this.onResize();
     }
     get filterText() {
-        if (this.#filterIsRegex) {
-            return new RegExp(this.#filterText);
-        }
         return this.#filterText;
     }
     get filterIsRegex() {
         return this.#filterIsRegex;
     }
     set filterText(newFilter) {
-        const nextFilterText = typeof newFilter === 'string' ? newFilter : newFilter.source;
-        const nextFilterIsRegex = typeof newFilter !== 'string';
-        if (this.#filterText === nextFilterText && this.#filterIsRegex === nextFilterIsRegex) {
+        if (typeof newFilter === 'string') {
+            if (this.#filterText === newFilter) {
+                return;
+            }
+            this.#filterText = newFilter;
+            this.#filterRegex = this.#buildFilterRegex(this.#filterText);
+        }
+        else {
+            if (this.#filterText === newFilter.source && this.#filterIsRegex) {
+                return;
+            }
+            this.#filterText = newFilter.source;
+            this.#filterIsRegex = true;
+            this.#filterRegex = newFilter;
+        }
+        this.#collapsedCategoryIds.clear();
+        this.#filterDirty = true;
+        this.requestUpdate();
+    }
+    set filterIsRegex(isRegex) {
+        if (this.#filterIsRegex === isRegex) {
             return;
         }
-        this.#filterText = nextFilterText;
-        this.#filterIsRegex = nextFilterIsRegex;
+        this.#filterIsRegex = isRegex;
         this.#filterRegex = this.#buildFilterRegex(this.#filterText);
         this.#collapsedCategoryIds.clear();
         this.#filterDirty = true;
         this.requestUpdate();
+    }
+    set onFilterTextChanged(callback) {
+        this.#onFilterTextChanged = callback;
     }
     get allowUserControl() {
         return this.#allowUserControl;
@@ -710,16 +728,29 @@ export class ComputedStyleWidget extends UI.Widget.VBox {
             return;
         }
         this.#filterIsRegex = isRegex;
+        this.#onFilterTextChanged?.(this.#filterText, this.#filterIsRegex);
         await this.filterComputedStyles(this.#buildFilterRegex(this.#filterText));
     }
     async #onFilterChanged(filterText) {
+        if (this.#filterText === filterText) {
+            return;
+        }
         this.#filterText = filterText;
+        this.#onFilterTextChanged?.(this.#filterText, this.#filterIsRegex);
         await this.filterComputedStyles(this.#buildFilterRegex(filterText));
         if (filterText) {
             UI.ARIAUtils.LiveAnnouncer.alert(i18nString(UIStrings.filterUpdateAriaText, { PH1: filterText, PH2: this.#filteredTreeData.tree.length }));
         }
     }
-    async filterComputedStyles(regex) {
+    async filterComputedStyles(regex, filterText) {
+        if (filterText !== undefined) {
+            const changed = this.#filterText !== filterText || this.#filterIsRegex;
+            this.#filterText = filterText;
+            this.#filterIsRegex = false;
+            if (changed) {
+                this.#onFilterTextChanged?.(this.#filterText, this.#filterIsRegex);
+            }
+        }
         this.#filterRegex = regex;
         this.#collapsedCategoryIds.clear();
         this.#filterDirty = true;

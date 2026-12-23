@@ -33,6 +33,7 @@ export interface ViewInput {
     isWaterfallVisible: boolean;
     dataGridWidget: DataGrid.DataGrid.DataGridWidget<NetworkNode>;
     waterfallColumn: NetworkWaterfallColumn;
+    onDrop: (dataTransfer: DataTransfer) => void;
 }
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;
@@ -58,6 +59,11 @@ export declare class NetworkLogView extends NetworkLogViewBase implements SDK.Ta
     headerHeight(): number;
     setRecording(recording: boolean): void;
     columns(): NetworkLogViewColumns;
+    /**
+     * Stops listening to network models, the network log, and settings. Call
+     * this when the view is no longer used.
+     */
+    dispose(): void;
     modelAdded(networkManager: SDK.NetworkManager.NetworkManager): void;
     modelRemoved(networkManager: SDK.NetworkManager.NetworkManager): void;
     linkifier(): Components.Linkifier.Linkifier;
@@ -134,6 +140,8 @@ export declare const MORE_FILTERS_DEFAULT_VIEW: MoreFiltersView;
 export declare class MoreFiltersDropDownUI extends Common.ObjectWrapper.ObjectWrapper<UI.FilterBar.FilterUIEventTypes> implements UI.FilterBar.FilterUI {
     #private;
     constructor(view?: MoreFiltersView);
+    /** Removes the listeners on the filter settings. */
+    dispose(): void;
     selectedFilters(): string[];
     performUpdate(): void;
     isActive(): boolean;

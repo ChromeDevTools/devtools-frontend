@@ -4,10 +4,10 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// ../../front_end/models/issues_manager/ClientHintIssue.ts
-var ClientHintIssue_exports = {};
-__export(ClientHintIssue_exports, {
-  ClientHintIssue: () => ClientHintIssue
+// ../../front_end/models/issues_manager/BuiltInAIIssue.ts
+var BuiltInAIIssue_exports = {};
+__export(BuiltInAIIssue_exports, {
+  BuiltInAIIssue: () => BuiltInAIIssue
 });
 import * as i18n3 from "../../core/i18n/i18n.js";
 
@@ -1765,6 +1765,7 @@ var Page;
     PermissionsPolicyFeature2["MediaPlaybackWhileNotVisible"] = "media-playback-while-not-visible";
     PermissionsPolicyFeature2["Microphone"] = "microphone";
     PermissionsPolicyFeature2["Midi"] = "midi";
+    PermissionsPolicyFeature2["Monetization"] = "monetization";
     PermissionsPolicyFeature2["OnDeviceSpeechRecognition"] = "on-device-speech-recognition";
     PermissionsPolicyFeature2["OtpCredentials"] = "otp-credentials";
     PermissionsPolicyFeature2["Payment"] = "payment";
@@ -2954,6 +2955,81 @@ function toZeroBasedLocation(location) {
   };
 }
 
+// ../../front_end/models/issues_manager/BuiltInAIIssue.ts
+var UIStrings2 = {
+  /**
+   * @description Link title for Built-in AI documentation in the Issues panel.
+   */
+  builtInAIDocsPageTitle: "Built-in AI documentation"
+};
+var str_2 = i18n3.i18n.registerUIStrings("models/issues_manager/BuiltInAIIssue.ts", UIStrings2);
+var i18nString2 = i18n3.i18n.getLocalizedString.bind(void 0, str_2);
+var BUILT_IN_AI_DOCS_URL = "https://developer.chrome.com/docs/ai/built-in";
+var DESCRIPTION_FILES = {
+  [Audits.BuiltInAIIssueReason.UnsupportedLanguage]: "builtInAIUnsupportedLanguage.md",
+  [Audits.BuiltInAIIssueReason.UnsupportedDevice]: "builtInAIUnsupportedDevice.md",
+  [Audits.BuiltInAIIssueReason.DisallowedByPolicy]: "builtInAIDisallowedByPolicy.md",
+  [Audits.BuiltInAIIssueReason.InvalidStoragePartition]: "builtInAIInvalidStoragePartition.md",
+  [Audits.BuiltInAIIssueReason.Offline]: "builtInAIOffline.md",
+  [Audits.BuiltInAIIssueReason.DataSaverEnabled]: "builtInAIDataSaverEnabled.md",
+  [Audits.BuiltInAIIssueReason.MeteredConnectionBlocked]: "builtInAIMeteredConnectionBlocked.md",
+  [Audits.BuiltInAIIssueReason.DownloadFailed]: "builtInAIDownloadFailed.md",
+  [Audits.BuiltInAIIssueReason.InsufficientDiskSpace]: "builtInAIInsufficientDiskSpace.md",
+  [Audits.BuiltInAIIssueReason.LanguagePackLimitExceeded]: "builtInAILanguagePackLimitExceeded.md",
+  [Audits.BuiltInAIIssueReason.ServiceLimitExceeded]: "builtInAIServiceLimitExceeded.md",
+  [Audits.BuiltInAIIssueReason.InitializationFailed]: "builtInAIInitializationFailed.md",
+  [Audits.BuiltInAIIssueReason.DisabledByUserSetting]: "builtInAIDisabledByUserSetting.md",
+  [Audits.BuiltInAIIssueReason.ModelNotAvailable]: "builtInAIModelNotAvailable.md"
+};
+var BuiltInAIIssue = class _BuiltInAIIssue extends Issue {
+  constructor(issueDetails, issuesModel) {
+    super(`${Audits.InspectorIssueCode.BuiltInAIIssue}::${issueDetails.reason}`, issueDetails, issuesModel);
+  }
+  sources() {
+    const location = this.details().sourceCodeLocation;
+    return location ? [location] : [];
+  }
+  getCategory() {
+    return "Other" /* OTHER */;
+  }
+  getDescription() {
+    const reason = this.details().reason;
+    if (!Object.hasOwn(DESCRIPTION_FILES, reason)) {
+      console.warn("Unknown BuiltInAIIssueReason:", reason);
+      return null;
+    }
+    const file = DESCRIPTION_FILES[reason];
+    return {
+      file,
+      links: [{
+        link: BUILT_IN_AI_DOCS_URL,
+        linkTitle: i18nString2(UIStrings2.builtInAIDocsPageTitle)
+      }]
+    };
+  }
+  getKind() {
+    return "PageError" /* PAGE_ERROR */;
+  }
+  primaryKey() {
+    return JSON.stringify(this.details());
+  }
+  static fromInspectorIssue(issuesModel, inspectorIssue) {
+    const details = inspectorIssue.details.builtInAIIssueDetails;
+    if (!details) {
+      console.warn("Built-in AI issue without details received.");
+      return [];
+    }
+    return [new _BuiltInAIIssue(details, issuesModel)];
+  }
+};
+
+// ../../front_end/models/issues_manager/ClientHintIssue.ts
+var ClientHintIssue_exports = {};
+__export(ClientHintIssue_exports, {
+  ClientHintIssue: () => ClientHintIssue
+});
+import * as i18n5 from "../../core/i18n/i18n.js";
+
 // ../../front_end/models/issues_manager/MarkdownIssueDescription.ts
 var MarkdownIssueDescription_exports = {};
 __export(MarkdownIssueDescription_exports, {
@@ -3030,14 +3106,14 @@ async function getIssueTitleFromMarkdownDescription(description) {
 }
 
 // ../../front_end/models/issues_manager/ClientHintIssue.ts
-var UIStrings2 = {
+var UIStrings3 = {
   /**
    * @description Title for Client Hint specification URL link.
    */
   clientHintsInfrastructure: "Client Hints Infrastructure"
 };
-var str_2 = i18n3.i18n.registerUIStrings("models/issues_manager/ClientHintIssue.ts", UIStrings2);
-var i18nLazyString = i18n3.i18n.getLazilyComputedLocalizedString.bind(void 0, str_2);
+var str_3 = i18n5.i18n.registerUIStrings("models/issues_manager/ClientHintIssue.ts", UIStrings3);
+var i18nLazyString = i18n5.i18n.getLazilyComputedLocalizedString.bind(void 0, str_3);
 var ClientHintIssue = class _ClientHintIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     super(
@@ -3084,7 +3160,7 @@ var issueDescriptions = /* @__PURE__ */ new Map([
       file: "clientHintMetaTagAllowListInvalidOrigin.md",
       links: [{
         link: "https://wicg.github.io/client-hints-infrastructure/",
-        linkTitle: i18nLazyString(UIStrings2.clientHintsInfrastructure)
+        linkTitle: i18nLazyString(UIStrings3.clientHintsInfrastructure)
       }]
     }
   ],
@@ -3094,7 +3170,7 @@ var issueDescriptions = /* @__PURE__ */ new Map([
       file: "clientHintMetaTagModifiedHTML.md",
       links: [{
         link: "https://wicg.github.io/client-hints-infrastructure/",
-        linkTitle: i18nLazyString(UIStrings2.clientHintsInfrastructure)
+        linkTitle: i18nLazyString(UIStrings3.clientHintsInfrastructure)
       }]
     }
   ]
@@ -3105,15 +3181,15 @@ var ConnectionAllowlistIssue_exports = {};
 __export(ConnectionAllowlistIssue_exports, {
   ConnectionAllowlistIssue: () => ConnectionAllowlistIssue
 });
-import * as i18n5 from "../../core/i18n/i18n.js";
-var UIStrings3 = {
+import * as i18n7 from "../../core/i18n/i18n.js";
+var UIStrings4 = {
   /**
    * @description Title for Connection-Allowlist specification URL.
    */
   connectionAllowlistHeader: "Connection-Allowlist specification"
 };
-var str_3 = i18n5.i18n.registerUIStrings("models/issues_manager/ConnectionAllowlistIssue.ts", UIStrings3);
-var i18nLazyString2 = i18n5.i18n.getLazilyComputedLocalizedString.bind(void 0, str_3);
+var str_4 = i18n7.i18n.registerUIStrings("models/issues_manager/ConnectionAllowlistIssue.ts", UIStrings4);
+var i18nLazyString2 = i18n7.i18n.getLazilyComputedLocalizedString.bind(void 0, str_4);
 var ConnectionAllowlistIssue = class _ConnectionAllowlistIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     super(
@@ -3134,7 +3210,7 @@ var ConnectionAllowlistIssue = class _ConnectionAllowlistIssue extends Issue {
       links: [
         {
           link: "https://wicg.github.io/private-network-access/#connection-allowlist",
-          linkTitle: i18nLazyString2(UIStrings3.connectionAllowlistHeader)
+          linkTitle: i18nLazyString2(UIStrings4.connectionAllowlistHeader)
         }
       ]
     };
@@ -3169,8 +3245,8 @@ __export(ContentSecurityPolicyIssue_exports, {
   trustedTypesSinkViolationCode: () => trustedTypesSinkViolationCode,
   urlViolationCode: () => urlViolationCode
 });
-import * as i18n7 from "../../core/i18n/i18n.js";
-var UIStrings4 = {
+import * as i18n9 from "../../core/i18n/i18n.js";
+var UIStrings5 = {
   /**
    * @description Title for CSP URL link.
    */
@@ -3192,8 +3268,8 @@ var UIStrings4 = {
    */
   trustedTypesPolicyViolation: "Trusted Types - Policy violation"
 };
-var str_4 = i18n7.i18n.registerUIStrings("models/issues_manager/ContentSecurityPolicyIssue.ts", UIStrings4);
-var i18nLazyString3 = i18n7.i18n.getLazilyComputedLocalizedString.bind(void 0, str_4);
+var str_5 = i18n9.i18n.registerUIStrings("models/issues_manager/ContentSecurityPolicyIssue.ts", UIStrings5);
+var i18nLazyString3 = i18n9.i18n.getLazilyComputedLocalizedString.bind(void 0, str_5);
 var ContentSecurityPolicyIssue = class _ContentSecurityPolicyIssue extends Issue {
   constructor(issueDetails, issuesModel, issueId) {
     const issueCode = [
@@ -3244,33 +3320,33 @@ var cspURLViolation = {
   file: "cspURLViolation.md",
   links: [{
     link: "https://developers.google.com/web/fundamentals/security/csp#source_allowlists",
-    linkTitle: i18nLazyString3(UIStrings4.contentSecurityPolicySource)
+    linkTitle: i18nLazyString3(UIStrings5.contentSecurityPolicySource)
   }]
 };
 var cspInlineViolation = {
   file: "cspInlineViolation.md",
   links: [{
     link: "https://developers.google.com/web/fundamentals/security/csp#inline_code_is_considered_harmful",
-    linkTitle: i18nLazyString3(UIStrings4.contentSecurityPolicyInlineCode)
+    linkTitle: i18nLazyString3(UIStrings5.contentSecurityPolicyInlineCode)
   }]
 };
 var cspEvalViolation = {
   file: "cspEvalViolation.md",
   links: [{
     link: "https://developers.google.com/web/fundamentals/security/csp#eval_too",
-    linkTitle: i18nLazyString3(UIStrings4.contentSecurityPolicyEval)
+    linkTitle: i18nLazyString3(UIStrings5.contentSecurityPolicyEval)
   }]
 };
 var cspTrustedTypesSinkViolation = {
   file: "cspTrustedTypesSinkViolation.md",
   links: [{
     link: "https://web.dev/trusted-types/#fix-the-violations",
-    linkTitle: i18nLazyString3(UIStrings4.trustedTypesFixViolations)
+    linkTitle: i18nLazyString3(UIStrings5.trustedTypesFixViolations)
   }]
 };
 var cspTrustedTypesPolicyViolation = {
   file: "cspTrustedTypesPolicyViolation.md",
-  links: [{ link: "https://web.dev/trusted-types/", linkTitle: i18nLazyString3(UIStrings4.trustedTypesPolicyViolation) }]
+  links: [{ link: "https://web.dev/trusted-types/", linkTitle: i18nLazyString3(UIStrings5.trustedTypesPolicyViolation) }]
 };
 var urlViolationCode = [
   Audits.InspectorIssueCode.ContentSecurityPolicyIssue,
@@ -3305,15 +3381,15 @@ var CookieDeprecationMetadataIssue_exports = {};
 __export(CookieDeprecationMetadataIssue_exports, {
   CookieDeprecationMetadataIssue: () => CookieDeprecationMetadataIssue
 });
-import * as i18n9 from "../../core/i18n/i18n.js";
-var UIStrings5 = {
+import * as i18n11 from "../../core/i18n/i18n.js";
+var UIStrings6 = {
   /**
    * @description Label for a link for third-party cookie issues.
    */
   thirdPartyPhaseoutExplained: "Changes to Chrome\u2019s treatment of third-party cookies"
 };
-var str_5 = i18n9.i18n.registerUIStrings("models/issues_manager/CookieDeprecationMetadataIssue.ts", UIStrings5);
-var i18nString2 = i18n9.i18n.getLocalizedString.bind(void 0, str_5);
+var str_6 = i18n11.i18n.registerUIStrings("models/issues_manager/CookieDeprecationMetadataIssue.ts", UIStrings6);
+var i18nString3 = i18n11.i18n.getLocalizedString.bind(void 0, str_6);
 var CookieDeprecationMetadataIssue = class _CookieDeprecationMetadataIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     const issueCode = Audits.InspectorIssueCode.CookieDeprecationMetadataIssue + "_" + issueDetails.operation;
@@ -3335,7 +3411,7 @@ var CookieDeprecationMetadataIssue = class _CookieDeprecationMetadataIssue exten
       links: [
         {
           link: "https://goo.gle/changes-to-chrome-browsing",
-          linkTitle: i18nString2(UIStrings5.thirdPartyPhaseoutExplained)
+          linkTitle: i18nString3(UIStrings6.thirdPartyPhaseoutExplained)
         }
       ]
     };
@@ -3365,9 +3441,9 @@ __export(CookieIssue_exports, {
   isCausedByThirdParty: () => isCausedByThirdParty
 });
 import * as Common from "../../core/common/common.js";
-import * as i18n11 from "../../core/i18n/i18n.js";
+import * as i18n13 from "../../core/i18n/i18n.js";
 import * as SDK from "../../core/sdk/sdk.js";
-var UIStrings6 = {
+var UIStrings7 = {
   /**
    * @description Label for the link for SameSite cookie issues.
    */
@@ -3381,8 +3457,8 @@ var UIStrings6 = {
    */
   consoleTpcdErrorMessage: "Third-party cookie blocked in Chrome due to Chrome flags or browser settings"
 };
-var str_6 = i18n11.i18n.registerUIStrings("models/issues_manager/CookieIssue.ts", UIStrings6);
-var i18nLazyString4 = i18n11.i18n.getLazilyComputedLocalizedString.bind(void 0, str_6);
+var str_7 = i18n13.i18n.registerUIStrings("models/issues_manager/CookieIssue.ts", UIStrings7);
+var i18nLazyString4 = i18n13.i18n.getLazilyComputedLocalizedString.bind(void 0, str_7);
 var CookieIssueSubCategory = /* @__PURE__ */ ((CookieIssueSubCategory2) => {
   CookieIssueSubCategory2["GENERIC_COOKIE"] = "GenericCookie";
   CookieIssueSubCategory2["SAME_SITE_COOKIE"] = "SameSiteCookie";
@@ -3569,7 +3645,7 @@ var CookieIssue = class _CookieIssue extends Issue {
         issuesModel.target().model(SDK.RuntimeModel.RuntimeModel),
         Common.Console.FrontendMessageSource.ISSUE_PANEL,
         Log.LogEntryLevel.Warning,
-        UIStrings6.consoleTpcdErrorMessage,
+        UIStrings7.consoleTpcdErrorMessage,
         {
           url: this.details().request?.url,
           affectedResources: { requestId: this.details().request?.requestId, issueId: this.issueId }
@@ -3610,7 +3686,7 @@ var sameSiteUnspecifiedWarnRead = {
   links: [
     {
       link: "https://web.dev/samesite-cookies-explained/",
-      linkTitle: i18nLazyString4(UIStrings6.samesiteCookiesExplained)
+      linkTitle: i18nLazyString4(UIStrings7.samesiteCookiesExplained)
     }
   ]
 };
@@ -3619,7 +3695,7 @@ var sameSiteUnspecifiedWarnSet = {
   links: [
     {
       link: "https://web.dev/samesite-cookies-explained/",
-      linkTitle: i18nLazyString4(UIStrings6.samesiteCookiesExplained)
+      linkTitle: i18nLazyString4(UIStrings7.samesiteCookiesExplained)
     }
   ]
 };
@@ -3628,7 +3704,7 @@ var sameSiteNoneInsecureErrorRead = {
   links: [
     {
       link: "https://web.dev/samesite-cookies-explained/",
-      linkTitle: i18nLazyString4(UIStrings6.samesiteCookiesExplained)
+      linkTitle: i18nLazyString4(UIStrings7.samesiteCookiesExplained)
     }
   ]
 };
@@ -3637,7 +3713,7 @@ var sameSiteNoneInsecureErrorSet = {
   links: [
     {
       link: "https://web.dev/samesite-cookies-explained/",
-      linkTitle: i18nLazyString4(UIStrings6.samesiteCookiesExplained)
+      linkTitle: i18nLazyString4(UIStrings7.samesiteCookiesExplained)
     }
   ]
 };
@@ -3646,7 +3722,7 @@ var sameSiteNoneInsecureWarnRead = {
   links: [
     {
       link: "https://web.dev/samesite-cookies-explained/",
-      linkTitle: i18nLazyString4(UIStrings6.samesiteCookiesExplained)
+      linkTitle: i18nLazyString4(UIStrings7.samesiteCookiesExplained)
     }
   ]
 };
@@ -3655,7 +3731,7 @@ var sameSiteNoneInsecureWarnSet = {
   links: [
     {
       link: "https://web.dev/samesite-cookies-explained/",
-      linkTitle: i18nLazyString4(UIStrings6.samesiteCookiesExplained)
+      linkTitle: i18nLazyString4(UIStrings7.samesiteCookiesExplained)
     }
   ]
 };
@@ -3675,7 +3751,7 @@ var cookieCrossSiteRedirectDowngrade = {
   file: "cookieCrossSiteRedirectDowngrade.md",
   links: [{
     link: "https://bugs.chromium.org/p/chromium/issues/entry?template=Defect%20report%20from%20user&summary=[Cross-Site Redirect Chain] <INSERT BUG SUMMARY HERE>&comment=Chrome Version: (copy from chrome://version)%0AChannel: (e.g. Canary, Dev, Beta, Stable)%0A%0AAffected URLs:%0A%0AWhat is the expected result?%0A%0AWhat happens instead?%0A%0AWhat is the purpose of the cross-site redirect?:%0A%0AWhat steps will reproduce the problem?:%0A(1)%0A(2)%0A(3)%0A%0APlease provide any additional information below.&components=Internals%3ENetwork%3ECookies",
-    linkTitle: i18nLazyString4(UIStrings6.fileCrosSiteRedirectBug)
+    linkTitle: i18nLazyString4(UIStrings7.fileCrosSiteRedirectBug)
   }]
 };
 var ExcludePortMismatch = {
@@ -3725,8 +3801,8 @@ __export(CorsIssue_exports, {
   CorsIssue: () => CorsIssue,
   IssueCode: () => IssueCode
 });
-import * as i18n13 from "../../core/i18n/i18n.js";
-var UIStrings7 = {
+import * as i18n15 from "../../core/i18n/i18n.js";
+var UIStrings8 = {
   /**
    * @description Label for the link for CORS Local Network Access issues.
    */
@@ -3736,8 +3812,8 @@ var UIStrings7 = {
    */
   CORS: "Cross-Origin Resource Sharing (CORS)"
 };
-var str_7 = i18n13.i18n.registerUIStrings("models/issues_manager/CorsIssue.ts", UIStrings7);
-var i18nString3 = i18n13.i18n.getLocalizedString.bind(void 0, str_7);
+var str_8 = i18n15.i18n.registerUIStrings("models/issues_manager/CorsIssue.ts", UIStrings8);
+var i18nString4 = i18n15.i18n.getLocalizedString.bind(void 0, str_8);
 var IssueCode = /* @__PURE__ */ ((IssueCode3) => {
   IssueCode3["INSECURE_LOCAL_NETWORK"] = "CorsIssue::InsecureLocalNetwork";
   IssueCode3["INVALID_HEADER_VALUES"] = "CorsIssue::InvalidHeaders";
@@ -3819,7 +3895,7 @@ var CorsIssue = class _CorsIssue extends Issue {
           file: "corsInvalidHeaderValues.md",
           links: [{
             link: "https://web.dev/cross-origin-resource-sharing",
-            linkTitle: i18nString3(UIStrings7.CORS)
+            linkTitle: i18nString4(UIStrings8.CORS)
           }]
         };
       case "CorsIssue::WildcardOriginWithCredentials" /* WILDCARD_ORIGN_NOT_ALLOWED */:
@@ -3827,7 +3903,7 @@ var CorsIssue = class _CorsIssue extends Issue {
           file: "corsWildcardOriginNotAllowed.md",
           links: [{
             link: "https://web.dev/cross-origin-resource-sharing",
-            linkTitle: i18nString3(UIStrings7.CORS)
+            linkTitle: i18nString4(UIStrings8.CORS)
           }]
         };
       case "CorsIssue::PreflightResponseInvalid" /* PREFLIGHT_RESPONSE_INVALID */:
@@ -3835,7 +3911,7 @@ var CorsIssue = class _CorsIssue extends Issue {
           file: "corsPreflightResponseInvalid.md",
           links: [{
             link: "https://web.dev/cross-origin-resource-sharing",
-            linkTitle: i18nString3(UIStrings7.CORS)
+            linkTitle: i18nString4(UIStrings8.CORS)
           }]
         };
       case "CorsIssue::OriginMismatch" /* ORIGIN_MISMATCH */:
@@ -3843,7 +3919,7 @@ var CorsIssue = class _CorsIssue extends Issue {
           file: "corsOriginMismatch.md",
           links: [{
             link: "https://web.dev/cross-origin-resource-sharing",
-            linkTitle: i18nString3(UIStrings7.CORS)
+            linkTitle: i18nString4(UIStrings8.CORS)
           }]
         };
       case "CorsIssue::AllowCredentialsRequired" /* ALLOW_CREDENTIALS_REQUIRED */:
@@ -3851,7 +3927,7 @@ var CorsIssue = class _CorsIssue extends Issue {
           file: "corsAllowCredentialsRequired.md",
           links: [{
             link: "https://web.dev/cross-origin-resource-sharing",
-            linkTitle: i18nString3(UIStrings7.CORS)
+            linkTitle: i18nString4(UIStrings8.CORS)
           }]
         };
       case "CorsIssue::MethodDisallowedByPreflightResponse" /* METHOD_DISALLOWED_BY_PREFLIGHT_RESPONSE */:
@@ -3859,7 +3935,7 @@ var CorsIssue = class _CorsIssue extends Issue {
           file: "corsMethodDisallowedByPreflightResponse.md",
           links: [{
             link: "https://web.dev/cross-origin-resource-sharing",
-            linkTitle: i18nString3(UIStrings7.CORS)
+            linkTitle: i18nString4(UIStrings8.CORS)
           }]
         };
       case "CorsIssue::HeaderDisallowedByPreflightResponse" /* HEADER_DISALLOWED_BY_PREFLIGHT_RESPONSE */:
@@ -3867,7 +3943,7 @@ var CorsIssue = class _CorsIssue extends Issue {
           file: "corsHeaderDisallowedByPreflightResponse.md",
           links: [{
             link: "https://web.dev/cross-origin-resource-sharing",
-            linkTitle: i18nString3(UIStrings7.CORS)
+            linkTitle: i18nString4(UIStrings8.CORS)
           }]
         };
       case "CorsIssue::RedirectContainsCredentials" /* REDIRECT_CONTAINS_CREDENTIALS */:
@@ -3875,7 +3951,7 @@ var CorsIssue = class _CorsIssue extends Issue {
           file: "corsRedirectContainsCredentials.md",
           links: [{
             link: "https://web.dev/cross-origin-resource-sharing",
-            linkTitle: i18nString3(UIStrings7.CORS)
+            linkTitle: i18nString4(UIStrings8.CORS)
           }]
         };
       case "CorsIssue::DisallowedByMode" /* DISALLOWED_BY_MODE */:
@@ -3883,7 +3959,7 @@ var CorsIssue = class _CorsIssue extends Issue {
           file: "corsDisallowedByMode.md",
           links: [{
             link: "https://web.dev/cross-origin-resource-sharing",
-            linkTitle: i18nString3(UIStrings7.CORS)
+            linkTitle: i18nString4(UIStrings8.CORS)
           }]
         };
       case "CorsIssue::CorsDisabledScheme" /* CORS_DISABLED_SCHEME */:
@@ -3891,7 +3967,7 @@ var CorsIssue = class _CorsIssue extends Issue {
           file: "corsDisabledScheme.md",
           links: [{
             link: "https://web.dev/cross-origin-resource-sharing",
-            linkTitle: i18nString3(UIStrings7.CORS)
+            linkTitle: i18nString4(UIStrings8.CORS)
           }]
         };
       case "CorsIssue::NoCorsRedirectModeNotFollow" /* NO_CORS_REDIRECT_MODE_NOT_FOLLOW */:
@@ -3899,7 +3975,7 @@ var CorsIssue = class _CorsIssue extends Issue {
           file: "corsNoCorsRedirectModeNotFollow.md",
           links: [{
             link: "https://web.dev/cross-origin-resource-sharing",
-            linkTitle: i18nString3(UIStrings7.CORS)
+            linkTitle: i18nString4(UIStrings8.CORS)
           }]
         };
       case "CorsIssue::InsecureLocalNetwork" /* INSECURE_LOCAL_NETWORK */:
@@ -3908,7 +3984,7 @@ var CorsIssue = class _CorsIssue extends Issue {
           file: "corsLocalNetworkAccessPermissionDenied.md",
           links: [{
             link: "https://developer.chrome.com/blog/local-network-access",
-            linkTitle: i18nString3(UIStrings7.corsLocalNetworkAccess)
+            linkTitle: i18nString4(UIStrings8.corsLocalNetworkAccess)
           }]
         };
       case "CorsIssue::PreflightMissingAllowExternal" /* PREFLIGHT_MISSING_ALLOW_EXTERNAL */:
@@ -3942,8 +4018,8 @@ __export(CrossOriginEmbedderPolicyIssue_exports, {
   CrossOriginEmbedderPolicyIssue: () => CrossOriginEmbedderPolicyIssue,
   isCrossOriginEmbedderPolicyIssue: () => isCrossOriginEmbedderPolicyIssue
 });
-import * as i18n15 from "../../core/i18n/i18n.js";
-var UIStrings8 = {
+import * as i18n17 from "../../core/i18n/i18n.js";
+var UIStrings9 = {
   /**
    * @description Link text for a link to external documentation.
    */
@@ -3953,8 +4029,8 @@ var UIStrings8 = {
    */
   samesiteAndSameorigin: "Same-Site and Same-Origin"
 };
-var str_8 = i18n15.i18n.registerUIStrings("models/issues_manager/CrossOriginEmbedderPolicyIssue.ts", UIStrings8);
-var i18nLazyString5 = i18n15.i18n.getLazilyComputedLocalizedString.bind(void 0, str_8);
+var str_9 = i18n17.i18n.registerUIStrings("models/issues_manager/CrossOriginEmbedderPolicyIssue.ts", UIStrings9);
+var i18nLazyString5 = i18n17.i18n.getLazilyComputedLocalizedString.bind(void 0, str_9);
 function isCrossOriginEmbedderPolicyIssue(reason) {
   switch (reason) {
     case Audits.BlockedByResponseReason.CoepFrameResourceNeedsCoepHeader:
@@ -4003,8 +4079,8 @@ var issueDescriptions4 = /* @__PURE__ */ new Map([
     {
       file: "CoepCorpNotSameOriginAfterDefaultedToSameOriginByCoep.md",
       links: [
-        { link: "https://web.dev/coop-coep/", linkTitle: i18nLazyString5(UIStrings8.coopAndCoep) },
-        { link: "https://web.dev/same-site-same-origin/", linkTitle: i18nLazyString5(UIStrings8.samesiteAndSameorigin) }
+        { link: "https://web.dev/coop-coep/", linkTitle: i18nLazyString5(UIStrings9.coopAndCoep) },
+        { link: "https://web.dev/same-site-same-origin/", linkTitle: i18nLazyString5(UIStrings9.samesiteAndSameorigin) }
       ]
     }
   ],
@@ -4013,7 +4089,7 @@ var issueDescriptions4 = /* @__PURE__ */ new Map([
     {
       file: "CoepFrameResourceNeedsCoepHeader.md",
       links: [
-        { link: "https://web.dev/coop-coep/", linkTitle: i18nLazyString5(UIStrings8.coopAndCoep) }
+        { link: "https://web.dev/coop-coep/", linkTitle: i18nLazyString5(UIStrings9.coopAndCoep) }
       ]
     }
   ],
@@ -4022,7 +4098,7 @@ var issueDescriptions4 = /* @__PURE__ */ new Map([
     {
       file: "CoepCoopSandboxedIframeCannotNavigateToCoopPage.md",
       links: [
-        { link: "https://web.dev/coop-coep/", linkTitle: i18nLazyString5(UIStrings8.coopAndCoep) }
+        { link: "https://web.dev/coop-coep/", linkTitle: i18nLazyString5(UIStrings9.coopAndCoep) }
       ]
     }
   ],
@@ -4031,8 +4107,8 @@ var issueDescriptions4 = /* @__PURE__ */ new Map([
     {
       file: "CoepCorpNotSameSite.md",
       links: [
-        { link: "https://web.dev/coop-coep/", linkTitle: i18nLazyString5(UIStrings8.coopAndCoep) },
-        { link: "https://web.dev/same-site-same-origin/", linkTitle: i18nLazyString5(UIStrings8.samesiteAndSameorigin) }
+        { link: "https://web.dev/coop-coep/", linkTitle: i18nLazyString5(UIStrings9.coopAndCoep) },
+        { link: "https://web.dev/same-site-same-origin/", linkTitle: i18nLazyString5(UIStrings9.samesiteAndSameorigin) }
       ]
     }
   ],
@@ -4041,8 +4117,8 @@ var issueDescriptions4 = /* @__PURE__ */ new Map([
     {
       file: "CoepCorpNotSameOrigin.md",
       links: [
-        { link: "https://web.dev/coop-coep/", linkTitle: i18nLazyString5(UIStrings8.coopAndCoep) },
-        { link: "https://web.dev/same-site-same-origin/", linkTitle: i18nLazyString5(UIStrings8.samesiteAndSameorigin) }
+        { link: "https://web.dev/coop-coep/", linkTitle: i18nLazyString5(UIStrings9.coopAndCoep) },
+        { link: "https://web.dev/same-site-same-origin/", linkTitle: i18nLazyString5(UIStrings9.samesiteAndSameorigin) }
       ]
     }
   ]
@@ -4053,10 +4129,10 @@ var DeprecationIssue_exports = {};
 __export(DeprecationIssue_exports, {
   DeprecationIssue: () => DeprecationIssue
 });
-import * as i18n17 from "../../core/i18n/i18n.js";
+import * as i18n19 from "../../core/i18n/i18n.js";
 
 // gen/front_end/generated/Deprecation.ts
-var UIStrings9 = {
+var UIStrings10 = {
   /**
    * @description We show this warning when 1) an 'authorization' header is attached to the request by scripts, 2) there is no 'authorization' in the 'access-control-allow-headers' header in the response, and 3) there is a wildcard symbol ('*') in the 'access-control-allow-header' header in the response. This is allowed now, but we're planning to reject such responses and require responses to have an 'access-control-allow-headers' containing 'authorization'.
    */
@@ -4498,7 +4574,7 @@ var DEPRECATIONS_METADATA = {
 };
 
 // ../../front_end/models/issues_manager/DeprecationIssue.ts
-var UIStrings10 = {
+var UIStrings11 = {
   /**
    * @description This links to the Chrome feature status page when one exists.
    */
@@ -4513,10 +4589,10 @@ var UIStrings10 = {
    */
   title: "Deprecated feature used"
 };
-var str_9 = i18n17.i18n.registerUIStrings("models/issues_manager/DeprecationIssue.ts", UIStrings10);
-var i18nLazyString6 = i18n17.i18n.getLazilyComputedLocalizedString.bind(void 0, str_9);
-var strDeprecation = i18n17.i18n.registerUIStrings("generated/Deprecation.ts", UIStrings9);
-var i18nLazyDeprecationString = i18n17.i18n.getLazilyComputedLocalizedString.bind(void 0, strDeprecation);
+var str_10 = i18n19.i18n.registerUIStrings("models/issues_manager/DeprecationIssue.ts", UIStrings11);
+var i18nLazyString6 = i18n19.i18n.getLazilyComputedLocalizedString.bind(void 0, str_10);
+var strDeprecation = i18n19.i18n.registerUIStrings("generated/Deprecation.ts", UIStrings10);
+var i18nLazyDeprecationString = i18n19.i18n.getLazilyComputedLocalizedString.bind(void 0, strDeprecation);
 var DeprecationIssue = class _DeprecationIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     const issueCode = [
@@ -4530,7 +4606,7 @@ var DeprecationIssue = class _DeprecationIssue extends Issue {
   }
   getDescription() {
     let messageFunction = () => "";
-    const maybeEnglishMessage = UIStrings9[this.details().type];
+    const maybeEnglishMessage = UIStrings10[this.details().type];
     if (maybeEnglishMessage) {
       messageFunction = i18nLazyDeprecationString(maybeEnglishMessage);
     }
@@ -4540,19 +4616,19 @@ var DeprecationIssue = class _DeprecationIssue extends Issue {
     if (feature !== 0) {
       links.push({
         link: `https://chromestatus.com/feature/${feature}`,
-        linkTitle: i18nLazyString6(UIStrings10.feature)
+        linkTitle: i18nLazyString6(UIStrings11.feature)
       });
     }
     const milestone = deprecationMeta?.milestone ?? 0;
     if (milestone !== 0) {
       links.push({
         link: "https://chromiumdash.appspot.com/schedule",
-        linkTitle: i18nLazyString6(UIStrings10.milestone, { milestone })
+        linkTitle: i18nLazyString6(UIStrings11.milestone, { milestone })
       });
     }
     return resolveLazyDescription({
       file: "deprecation.md",
-      title: i18nLazyString6(UIStrings10.title),
+      title: i18nLazyString6(UIStrings11.title),
       substitutions: /* @__PURE__ */ new Map([
         ["PLACEHOLDER_message", messageFunction]
       ]),
@@ -4853,15 +4929,15 @@ var EmailVerificationRequestIssue_exports = {};
 __export(EmailVerificationRequestIssue_exports, {
   EmailVerificationRequestIssue: () => EmailVerificationRequestIssue
 });
-import * as i18n19 from "../../core/i18n/i18n.js";
-var UIStrings11 = {
+import * as i18n21 from "../../core/i18n/i18n.js";
+var UIStrings12 = {
   /**
    * @description Title for Email Verification Protocol specification URL link.
    */
   emailVerification: "Email Verification Protocol"
 };
-var str_10 = i18n19.i18n.registerUIStrings("models/issues_manager/EmailVerificationRequestIssue.ts", UIStrings11);
-var i18nLazyString7 = i18n19.i18n.getLazilyComputedLocalizedString.bind(void 0, str_10);
+var str_11 = i18n21.i18n.registerUIStrings("models/issues_manager/EmailVerificationRequestIssue.ts", UIStrings12);
+var i18nLazyString7 = i18n21.i18n.getLazilyComputedLocalizedString.bind(void 0, str_11);
 var EmailVerificationRequestIssue = class _EmailVerificationRequestIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     super(
@@ -4908,7 +4984,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestInvalidEmail.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -4918,7 +4994,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestDnsFetchFailed.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -4928,7 +5004,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestDnsInvalidRecord.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -4938,7 +5014,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestWellKnownHttpNotFound.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -4948,7 +5024,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestWellKnownNoResponse.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -4958,7 +5034,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestWellKnownInvalidResponse.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -4968,7 +5044,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestWellKnownListEmpty.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -4978,7 +5054,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestWellKnownInvalidContentType.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -4988,7 +5064,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestWellKnownMissingIssuanceEndpoint.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -4998,7 +5074,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestWellKnownIssuanceEndpointCrossOrigin.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5008,7 +5084,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestWellKnownUnsupportedSigningAlgorithm.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5018,7 +5094,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenHttpNotFound.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5028,7 +5104,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenNoResponse.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5038,7 +5114,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenInvalidResponse.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5048,7 +5124,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenInvalidContentType.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5058,7 +5134,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenMalformedSdJwt.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5068,7 +5144,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenInvalidSdJwt.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5078,7 +5154,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestKeyBindingSigningFailed.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5088,7 +5164,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestRpOriginIsOpaque.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5098,7 +5174,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestWellKnownMissingAccountsEndpoint.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5108,7 +5184,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestUserLoggedOut.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5118,7 +5194,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestWellKnownAccountsEndpointCrossOrigin.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5128,7 +5204,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestAccountsHttpNotFound.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5138,7 +5214,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestAccountsNoResponse.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5148,7 +5224,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestAccountsInvalidResponse.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5158,7 +5234,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestAccountsInvalidContentType.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5168,7 +5244,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestAccountsEmptyList.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5178,7 +5254,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestEmailVerificationWellKnownHttpNotFound.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5188,7 +5264,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestEmailVerificationWellKnownNoResponse.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5198,7 +5274,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestEmailVerificationWellKnownInvalidResponse.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5208,7 +5284,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestEmailVerificationWellKnownInvalidContentType.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5218,7 +5294,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestJwksHttpNotFound.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5228,7 +5304,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestJwksInvalidResponse.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5238,7 +5314,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationSdJwtUnsupportedHeaderAlg.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5248,7 +5324,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationSdJwtMissingIss.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5258,7 +5334,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationSdJwtMissingIat.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5268,7 +5344,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationSdJwtMissingCnf.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5278,7 +5354,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationSdJwtMissingEmail.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5288,7 +5364,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationSdJwtInvalidIssuedAt.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5298,7 +5374,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationSdJwtInvalidIssuer.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5308,7 +5384,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationSdJwtJwksMissingKeys.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5318,7 +5394,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationSdJwtSignatureFailed.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5328,7 +5404,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationSdJwtInvalidEmailVerified.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5338,7 +5414,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationSdJwtInvalidEmail.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5348,7 +5424,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationSdJwtInvalidHolderKey.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5358,7 +5434,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationKbInvalidTyp.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5368,7 +5444,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationKbMissingAud.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5378,7 +5454,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationKbMissingNonce.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5388,7 +5464,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationKbMissingIat.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5398,7 +5474,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationKbMissingSdHash.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5408,7 +5484,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationKbInvalidIssuedAt.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5418,7 +5494,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationKbInvalidAudience.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5428,7 +5504,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationKbInvalidNonce.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5438,7 +5514,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationKbInvalidSdHash.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5448,7 +5524,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationKbMissingCnf.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ],
@@ -5458,7 +5534,7 @@ var issueDescriptions6 = /* @__PURE__ */ new Map([
       file: "emailVerificationRequestTokenVerificationKbSignatureFailed.md",
       links: [{
         link: "https://github.com/WICG/email-verification-protocol",
-        linkTitle: i18nLazyString7(UIStrings11.emailVerification)
+        linkTitle: i18nLazyString7(UIStrings12.emailVerification)
       }]
     }
   ]
@@ -5469,8 +5545,8 @@ var FederatedAuthRequestIssue_exports = {};
 __export(FederatedAuthRequestIssue_exports, {
   FederatedAuthRequestIssue: () => FederatedAuthRequestIssue
 });
-import * as i18n21 from "../../core/i18n/i18n.js";
-var UIStrings12 = {
+import * as i18n23 from "../../core/i18n/i18n.js";
+var UIStrings13 = {
   /**
    * @description Title for Federated Credential Management API specification URL link.
    */
@@ -5480,8 +5556,8 @@ var UIStrings12 = {
    */
   connectionAllowlist: "Connection Allowlists API"
 };
-var str_11 = i18n21.i18n.registerUIStrings("models/issues_manager/FederatedAuthRequestIssue.ts", UIStrings12);
-var i18nLazyString8 = i18n21.i18n.getLazilyComputedLocalizedString.bind(void 0, str_11);
+var str_12 = i18n23.i18n.registerUIStrings("models/issues_manager/FederatedAuthRequestIssue.ts", UIStrings13);
+var i18nLazyString8 = i18n23.i18n.getLazilyComputedLocalizedString.bind(void 0, str_12);
 var FederatedAuthRequestIssue = class _FederatedAuthRequestIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     super(
@@ -5528,7 +5604,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestTooManyRequests.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5539,7 +5615,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       links: [{
         // TODO(crbug.com/543660447): Update this link once connection allowlist is moved out of WICG repo.
         link: "https://github.com/WICG/connection-allowlists",
-        linkTitle: i18nLazyString8(UIStrings12.connectionAllowlist)
+        linkTitle: i18nLazyString8(UIStrings13.connectionAllowlist)
       }]
     }
   ],
@@ -5549,7 +5625,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestManifestHttpNotFound.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5559,7 +5635,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestManifestNoResponse.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5570,7 +5646,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       links: [{
         // TODO(crbug.com/543660447): Update this link once connection allowlist is moved out of WICG repo.
         link: "https://github.com/WICG/connection-allowlists",
-        linkTitle: i18nLazyString8(UIStrings12.connectionAllowlist)
+        linkTitle: i18nLazyString8(UIStrings13.connectionAllowlist)
       }]
     }
   ],
@@ -5580,7 +5656,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestManifestInvalidResponse.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5590,7 +5666,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestErrorFetchingSignin.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5600,7 +5676,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestInvalidSigninResponse.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5610,7 +5686,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestAccountsHttpNotFound.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5620,7 +5696,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestAccountsNoResponse.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5631,7 +5707,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       links: [{
         // TODO(crbug.com/543660447): Update this link once connection allowlist is moved out of WICG repo.
         link: "https://github.com/WICG/connection-allowlists",
-        linkTitle: i18nLazyString8(UIStrings12.connectionAllowlist)
+        linkTitle: i18nLazyString8(UIStrings13.connectionAllowlist)
       }]
     }
   ],
@@ -5641,7 +5717,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestAccountsInvalidResponse.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5651,7 +5727,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestIdTokenHttpNotFound.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5661,7 +5737,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestIdTokenNoResponse.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5672,7 +5748,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       links: [{
         // TODO(crbug.com/543660447): Update this link once connection allowlist is moved out of WICG repo.
         link: "https://github.com/WICG/connection-allowlists",
-        linkTitle: i18nLazyString8(UIStrings12.connectionAllowlist)
+        linkTitle: i18nLazyString8(UIStrings13.connectionAllowlist)
       }]
     }
   ],
@@ -5682,7 +5758,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestIdTokenInvalidResponse.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5692,7 +5768,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestIdTokenInvalidRequest.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5702,7 +5778,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestErrorIdToken.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ],
@@ -5712,7 +5788,7 @@ var issueDescriptions7 = /* @__PURE__ */ new Map([
       file: "federatedAuthRequestCanceled.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString8(UIStrings12.fedCm)
+        linkTitle: i18nLazyString8(UIStrings13.fedCm)
       }]
     }
   ]
@@ -5723,15 +5799,15 @@ var FederatedAuthUserInfoRequestIssue_exports = {};
 __export(FederatedAuthUserInfoRequestIssue_exports, {
   FederatedAuthUserInfoRequestIssue: () => FederatedAuthUserInfoRequestIssue
 });
-import * as i18n23 from "../../core/i18n/i18n.js";
-var UIStrings13 = {
+import * as i18n25 from "../../core/i18n/i18n.js";
+var UIStrings14 = {
   /**
    * @description Title for Federated Credential Management User Info API specification URL link.
    */
   fedCmUserInfo: "Federated Credential Management User Info API"
 };
-var str_12 = i18n23.i18n.registerUIStrings("models/issues_manager/FederatedAuthUserInfoRequestIssue.ts", UIStrings13);
-var i18nLazyString9 = i18n23.i18n.getLazilyComputedLocalizedString.bind(void 0, str_12);
+var str_13 = i18n25.i18n.registerUIStrings("models/issues_manager/FederatedAuthUserInfoRequestIssue.ts", UIStrings14);
+var i18nLazyString9 = i18n25.i18n.getLazilyComputedLocalizedString.bind(void 0, str_13);
 var FederatedAuthUserInfoRequestIssue = class _FederatedAuthUserInfoRequestIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     super(
@@ -5778,7 +5854,7 @@ var issueDescriptions8 = /* @__PURE__ */ new Map([
       file: "federatedAuthUserInfoRequestNotSameOrigin.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString9(UIStrings13.fedCmUserInfo)
+        linkTitle: i18nLazyString9(UIStrings14.fedCmUserInfo)
       }]
     }
   ],
@@ -5788,7 +5864,7 @@ var issueDescriptions8 = /* @__PURE__ */ new Map([
       file: "federatedAuthUserInfoRequestNotIframe.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString9(UIStrings13.fedCmUserInfo)
+        linkTitle: i18nLazyString9(UIStrings14.fedCmUserInfo)
       }]
     }
   ],
@@ -5798,7 +5874,7 @@ var issueDescriptions8 = /* @__PURE__ */ new Map([
       file: "federatedAuthUserInfoRequestNotPotentiallyTrustworthy.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString9(UIStrings13.fedCmUserInfo)
+        linkTitle: i18nLazyString9(UIStrings14.fedCmUserInfo)
       }]
     }
   ],
@@ -5808,7 +5884,7 @@ var issueDescriptions8 = /* @__PURE__ */ new Map([
       file: "federatedAuthUserInfoRequestNoApiPermission.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString9(UIStrings13.fedCmUserInfo)
+        linkTitle: i18nLazyString9(UIStrings14.fedCmUserInfo)
       }]
     }
   ],
@@ -5818,7 +5894,7 @@ var issueDescriptions8 = /* @__PURE__ */ new Map([
       file: "federatedAuthUserInfoRequestNotSignedInWithIdp.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString9(UIStrings13.fedCmUserInfo)
+        linkTitle: i18nLazyString9(UIStrings14.fedCmUserInfo)
       }]
     }
   ],
@@ -5828,7 +5904,7 @@ var issueDescriptions8 = /* @__PURE__ */ new Map([
       file: "federatedAuthUserInfoRequestNoAccountSharingPermission.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString9(UIStrings13.fedCmUserInfo)
+        linkTitle: i18nLazyString9(UIStrings14.fedCmUserInfo)
       }]
     }
   ],
@@ -5838,7 +5914,7 @@ var issueDescriptions8 = /* @__PURE__ */ new Map([
       file: "federatedAuthUserInfoRequestInvalidConfigOrWellKnown.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString9(UIStrings13.fedCmUserInfo)
+        linkTitle: i18nLazyString9(UIStrings14.fedCmUserInfo)
       }]
     }
   ],
@@ -5848,7 +5924,7 @@ var issueDescriptions8 = /* @__PURE__ */ new Map([
       file: "federatedAuthUserInfoRequestInvalidAccountsResponse.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString9(UIStrings13.fedCmUserInfo)
+        linkTitle: i18nLazyString9(UIStrings14.fedCmUserInfo)
       }]
     }
   ],
@@ -5858,7 +5934,7 @@ var issueDescriptions8 = /* @__PURE__ */ new Map([
       file: "federatedAuthUserInfoRequestNoReturningUserFromFetchedAccounts.md",
       links: [{
         link: "https://fedidcg.github.io/FedCM/",
-        linkTitle: i18nLazyString9(UIStrings13.fedCmUserInfo)
+        linkTitle: i18nLazyString9(UIStrings14.fedCmUserInfo)
       }]
     }
   ]
@@ -5888,8 +5964,8 @@ __export(GenericIssue_exports, {
   genericNavigationEntryMarkedSkippable: () => genericNavigationEntryMarkedSkippable,
   genericResponseWasBlockedbyORB: () => genericResponseWasBlockedbyORB
 });
-import * as i18n25 from "../../core/i18n/i18n.js";
-var UIStrings14 = {
+import * as i18n27 from "../../core/i18n/i18n.js";
+var UIStrings15 = {
   /**
    * @description Title for autofill documentation page.
    */
@@ -5923,8 +5999,8 @@ var UIStrings14 = {
    */
   permissionsBestPracticesPageTitle: "Web permissions best practices"
 };
-var str_13 = i18n25.i18n.registerUIStrings("models/issues_manager/GenericIssue.ts", UIStrings14);
-var i18nLazyString10 = i18n25.i18n.getLazilyComputedLocalizedString.bind(void 0, str_13);
+var str_14 = i18n27.i18n.registerUIStrings("models/issues_manager/GenericIssue.ts", UIStrings15);
+var i18nLazyString10 = i18n27.i18n.getLazilyComputedLocalizedString.bind(void 0, str_14);
 var GenericIssue = class _GenericIssue extends Issue {
   constructor(issueDetails, issuesModel, issueId) {
     const issueCode = [
@@ -5984,7 +6060,7 @@ var genericFormLabelForNameError = {
     link: "https://html.spec.whatwg.org/multipage/forms.html#attr-label-for",
     // Since the link points to a page with the same title, the 'HTML Standard'
     // string doesn't need to be translated.
-    linkTitle: i18n25.i18n.lockedLazyString("HTML Standard")
+    linkTitle: i18n27.i18n.lockedLazyString("HTML Standard")
   }]
 };
 var genericFormInputWithNoLabelError = {
@@ -5999,70 +6075,70 @@ var genericFormDuplicateIdForInputError = {
   file: "genericFormDuplicateIdForInputError.md",
   links: [{
     link: "https://web.dev/learn/forms/autofill/#how-does-autofill-work",
-    linkTitle: i18nLazyString10(UIStrings14.howDoesAutofillWorkPageTitle)
+    linkTitle: i18nLazyString10(UIStrings15.howDoesAutofillWorkPageTitle)
   }]
 };
 var genericFormAriaLabelledByToNonExistingIdError = {
   file: "genericFormAriaLabelledByToNonExistingIdError.md",
   links: [{
     link: "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/label",
-    linkTitle: i18nLazyString10(UIStrings14.labelFormlementsPageTitle)
+    linkTitle: i18nLazyString10(UIStrings15.labelFormlementsPageTitle)
   }]
 };
 var genericFormEmptyIdAndNameAttributesForInputError = {
   file: "genericFormEmptyIdAndNameAttributesForInputError.md",
   links: [{
     link: "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input",
-    linkTitle: i18nLazyString10(UIStrings14.inputFormElementPageTitle)
+    linkTitle: i18nLazyString10(UIStrings15.inputFormElementPageTitle)
   }]
 };
 var genericFormInputAssignedAutocompleteValueToIdOrNameAttributeError = {
   file: "genericFormInputAssignedAutocompleteValueToIdOrNameAttributeError.md",
   links: [{
     link: "https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/autocomplete#values",
-    linkTitle: i18nLazyString10(UIStrings14.autocompleteAttributePageTitle)
+    linkTitle: i18nLazyString10(UIStrings15.autocompleteAttributePageTitle)
   }]
 };
 var genericFormInputHasWrongButWellIntendedAutocompleteValue = {
   file: "genericFormInputHasWrongButWellIntendedAutocompleteValueError.md",
   links: [{
     link: "https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/autocomplete#values",
-    linkTitle: i18nLazyString10(UIStrings14.autocompleteAttributePageTitle)
+    linkTitle: i18nLazyString10(UIStrings15.autocompleteAttributePageTitle)
   }]
 };
 var genericFormLabelForMatchesNonExistingIdError = {
   file: "genericFormLabelForMatchesNonExistingIdError.md",
   links: [{
     link: "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/label",
-    linkTitle: i18nLazyString10(UIStrings14.labelFormlementsPageTitle)
+    linkTitle: i18nLazyString10(UIStrings15.labelFormlementsPageTitle)
   }]
 };
 var genericFormLabelHasNeitherForNorNestedInputError = {
   file: "genericFormLabelHasNeitherForNorNestedInputError.md",
   links: [{
     link: "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/label",
-    linkTitle: i18nLazyString10(UIStrings14.labelFormlementsPageTitle)
+    linkTitle: i18nLazyString10(UIStrings15.labelFormlementsPageTitle)
   }]
 };
 var genericResponseWasBlockedbyORB = {
   file: "genericResponseWasBlockedByORB.md",
   links: [{
     link: "https://www.chromium.org/Home/chromium-security/corb-for-developers/",
-    linkTitle: i18nLazyString10(UIStrings14.corbExplainerPageTitle)
+    linkTitle: i18nLazyString10(UIStrings15.corbExplainerPageTitle)
   }]
 };
 var genericNavigationEntryMarkedSkippable = {
   file: "genericNavigationEntryMarkedSkippable.md",
   links: [{
     link: "https://chromium.googlesource.com/chromium/src/+/main/docs/history_manipulation_intervention.md",
-    linkTitle: i18nLazyString10(UIStrings14.historyManipulationInterventionPageTitle)
+    linkTitle: i18nLazyString10(UIStrings15.historyManipulationInterventionPageTitle)
   }]
 };
 var genericBackUINavigationWouldSkipAd = {
   file: "genericBackUINavigationWouldSkipAd.md",
   links: [{
     link: "https://chromium.googlesource.com/chromium/src/+/main/docs/history_manipulation_intervention.md",
-    linkTitle: i18nLazyString10(UIStrings14.backToAdInterventionPageTitle)
+    linkTitle: i18nLazyString10(UIStrings15.backToAdInterventionPageTitle)
   }]
 };
 var genericFormModelContextMissingToolName = {
@@ -6089,7 +6165,7 @@ var genericGeolocationPromptWithoutUserGesture = {
   file: "genericGeolocationPromptWithoutUserGesture.md",
   links: [{
     link: "https://web.dev/articles/permissions-best-practices",
-    linkTitle: i18nLazyString10(UIStrings14.permissionsBestPracticesPageTitle)
+    linkTitle: i18nLazyString10(UIStrings15.permissionsBestPracticesPageTitle)
   }]
 };
 var issueDescriptions9 = /* @__PURE__ */ new Map([
@@ -6188,15 +6264,15 @@ var HeavyAdIssue_exports = {};
 __export(HeavyAdIssue_exports, {
   HeavyAdIssue: () => HeavyAdIssue
 });
-import * as i18n27 from "../../core/i18n/i18n.js";
-var UIStrings15 = {
+import * as i18n29 from "../../core/i18n/i18n.js";
+var UIStrings16 = {
   /**
    * @description Title for a learn more link in heavy ads issue description.
    */
   handlingHeavyAdInterventions: "Handling heavy ad interventions"
 };
-var str_14 = i18n27.i18n.registerUIStrings("models/issues_manager/HeavyAdIssue.ts", UIStrings15);
-var i18nString4 = i18n27.i18n.getLocalizedString.bind(void 0, str_14);
+var str_15 = i18n29.i18n.registerUIStrings("models/issues_manager/HeavyAdIssue.ts", UIStrings16);
+var i18nString5 = i18n29.i18n.getLocalizedString.bind(void 0, str_15);
 var HeavyAdIssue = class _HeavyAdIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     const umaCode = [Audits.InspectorIssueCode.HeavyAdIssue, issueDetails.reason].join("::");
@@ -6211,7 +6287,7 @@ var HeavyAdIssue = class _HeavyAdIssue extends Issue {
       links: [
         {
           link: "https://developers.google.com/web/updates/2020/05/heavy-ad-interventions",
-          linkTitle: i18nString4(UIStrings15.handlingHeavyAdInterventions)
+          linkTitle: i18nString5(UIStrings16.handlingHeavyAdInterventions)
         }
       ]
     };
@@ -6251,15 +6327,15 @@ var LazyLoadImageIssue_exports = {};
 __export(LazyLoadImageIssue_exports, {
   LazyLoadImageIssue: () => LazyLoadImageIssue
 });
-import * as i18n29 from "../../core/i18n/i18n.js";
-var UIStrings16 = {
+import * as i18n31 from "../../core/i18n/i18n.js";
+var UIStrings17 = {
   /**
    * @description Link title for the lazy-loaded image with zero size issue in the Issues panel.
    */
   lazyLoadImageZeroSize: "Lazy-loaded images should have explicit dimensions"
 };
-var str_15 = i18n29.i18n.registerUIStrings("models/issues_manager/LazyLoadImageIssue.ts", UIStrings16);
-var i18nString5 = i18n29.i18n.getLocalizedString.bind(void 0, str_15);
+var str_16 = i18n31.i18n.registerUIStrings("models/issues_manager/LazyLoadImageIssue.ts", UIStrings17);
+var i18nString6 = i18n31.i18n.getLocalizedString.bind(void 0, str_16);
 var LazyLoadImageIssue = class _LazyLoadImageIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     const umaCode = [Audits.InspectorIssueCode.LazyLoadImageIssue, "ZeroSize"].join("::");
@@ -6277,7 +6353,7 @@ var LazyLoadImageIssue = class _LazyLoadImageIssue extends Issue {
       links: [
         {
           link: "https://web.dev/articles/browser-level-image-lazy-loading/#dimension-attributes",
-          linkTitle: i18nString5(UIStrings16.lazyLoadImageZeroSize)
+          linkTitle: i18nString6(UIStrings17.lazyLoadImageZeroSize)
         }
       ]
     };
@@ -6314,15 +6390,15 @@ var MixedContentIssue_exports = {};
 __export(MixedContentIssue_exports, {
   MixedContentIssue: () => MixedContentIssue
 });
-import * as i18n31 from "../../core/i18n/i18n.js";
-var UIStrings17 = {
+import * as i18n33 from "../../core/i18n/i18n.js";
+var UIStrings18 = {
   /**
    * @description Label for the link for mixed content issues.
    */
   preventingMixedContent: "Preventing mixed content"
 };
-var str_16 = i18n31.i18n.registerUIStrings("models/issues_manager/MixedContentIssue.ts", UIStrings17);
-var i18nString6 = i18n31.i18n.getLocalizedString.bind(void 0, str_16);
+var str_17 = i18n33.i18n.registerUIStrings("models/issues_manager/MixedContentIssue.ts", UIStrings18);
+var i18nString7 = i18n33.i18n.getLocalizedString.bind(void 0, str_17);
 var MixedContentIssue = class _MixedContentIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     super(Audits.InspectorIssueCode.MixedContentIssue, issueDetails, issuesModel);
@@ -6340,7 +6416,7 @@ var MixedContentIssue = class _MixedContentIssue extends Issue {
   getDescription() {
     return {
       file: "mixedContent.md",
-      links: [{ link: "https://web.dev/what-is-mixed-content/", linkTitle: i18nString6(UIStrings17.preventingMixedContent) }]
+      links: [{ link: "https://web.dev/what-is-mixed-content/", linkTitle: i18nString7(UIStrings18.preventingMixedContent) }]
     };
   }
   primaryKey() {
@@ -6371,8 +6447,8 @@ var PartitioningBlobURLIssue_exports = {};
 __export(PartitioningBlobURLIssue_exports, {
   PartitioningBlobURLIssue: () => PartitioningBlobURLIssue
 });
-import * as i18n33 from "../../core/i18n/i18n.js";
-var UIStrings18 = {
+import * as i18n35 from "../../core/i18n/i18n.js";
+var UIStrings19 = {
   /**
    * @description Title for Partitioning BlobURL explainer URL link.
    */
@@ -6382,8 +6458,8 @@ var UIStrings18 = {
    */
   chromeStatusEntry: "Chrome Status entry"
 };
-var str_17 = i18n33.i18n.registerUIStrings("models/issues_manager/PartitioningBlobURLIssue.ts", UIStrings18);
-var i18nString7 = i18n33.i18n.getLocalizedString.bind(void 0, str_17);
+var str_18 = i18n35.i18n.registerUIStrings("models/issues_manager/PartitioningBlobURLIssue.ts", UIStrings19);
+var i18nString8 = i18n35.i18n.getLocalizedString.bind(void 0, str_18);
 var PartitioningBlobURLIssue = class _PartitioningBlobURLIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     super(Audits.InspectorIssueCode.PartitioningBlobURLIssue, issueDetails, issuesModel);
@@ -6398,11 +6474,11 @@ var PartitioningBlobURLIssue = class _PartitioningBlobURLIssue extends Issue {
       links: [
         {
           link: "https://developers.google.com/privacy-sandbox/cookies/storage-partitioning",
-          linkTitle: i18nString7(UIStrings18.partitioningBlobURL)
+          linkTitle: i18nString8(UIStrings19.partitioningBlobURL)
         },
         {
           link: "https://chromestatus.com/feature/5130361898795008",
-          linkTitle: i18nString7(UIStrings18.chromeStatusEntry)
+          linkTitle: i18nString8(UIStrings19.chromeStatusEntry)
         }
       ]
     };
@@ -6673,15 +6749,15 @@ var QuirksModeIssue_exports = {};
 __export(QuirksModeIssue_exports, {
   QuirksModeIssue: () => QuirksModeIssue
 });
-import * as i18n35 from "../../core/i18n/i18n.js";
-var UIStrings19 = {
+import * as i18n37 from "../../core/i18n/i18n.js";
+var UIStrings20 = {
   /**
    * @description Link title for the Quirks Mode issue in the Issues panel.
    */
   documentCompatibilityMode: "Document compatibility mode"
 };
-var str_18 = i18n35.i18n.registerUIStrings("models/issues_manager/QuirksModeIssue.ts", UIStrings19);
-var i18nString8 = i18n35.i18n.getLocalizedString.bind(void 0, str_18);
+var str_19 = i18n37.i18n.registerUIStrings("models/issues_manager/QuirksModeIssue.ts", UIStrings20);
+var i18nString9 = i18n37.i18n.getLocalizedString.bind(void 0, str_19);
 var QuirksModeIssue = class _QuirksModeIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     const mode = issueDetails.isLimitedQuirksMode ? "LimitedQuirksMode" : "QuirksMode";
@@ -6700,7 +6776,7 @@ var QuirksModeIssue = class _QuirksModeIssue extends Issue {
       links: [
         {
           link: "https://web.dev/doctype/",
-          linkTitle: i18nString8(UIStrings19.documentCompatibilityMode)
+          linkTitle: i18nString9(UIStrings20.documentCompatibilityMode)
         }
       ]
     };
@@ -6723,15 +6799,15 @@ var SelectivePermissionsInterventionIssue_exports = {};
 __export(SelectivePermissionsInterventionIssue_exports, {
   SelectivePermissionsInterventionIssue: () => SelectivePermissionsInterventionIssue
 });
-import * as i18n37 from "../../core/i18n/i18n.js";
-var UIStrings20 = {
+import * as i18n39 from "../../core/i18n/i18n.js";
+var UIStrings21 = {
   /**
    * @description Title for a learn more link in selective permissions intervention issue description.
    */
   selectivePermissionsIntervention: "Selective permissions intervention"
 };
-var str_19 = i18n37.i18n.registerUIStrings("models/issues_manager/SelectivePermissionsInterventionIssue.ts", UIStrings20);
-var i18nString9 = i18n37.i18n.getLocalizedString.bind(void 0, str_19);
+var str_20 = i18n39.i18n.registerUIStrings("models/issues_manager/SelectivePermissionsInterventionIssue.ts", UIStrings21);
+var i18nString10 = i18n39.i18n.getLocalizedString.bind(void 0, str_20);
 var SelectivePermissionsInterventionIssue = class _SelectivePermissionsInterventionIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     super(Audits.InspectorIssueCode.SelectivePermissionsInterventionIssue, issueDetails, issuesModel);
@@ -6745,7 +6821,7 @@ var SelectivePermissionsInterventionIssue = class _SelectivePermissionsIntervent
       links: [
         {
           link: "https://crbug.com/435223477",
-          linkTitle: i18nString9(UIStrings20.selectivePermissionsIntervention)
+          linkTitle: i18nString10(UIStrings21.selectivePermissionsIntervention)
         }
       ]
     };
@@ -6771,16 +6847,16 @@ var SharedArrayBufferIssue_exports = {};
 __export(SharedArrayBufferIssue_exports, {
   SharedArrayBufferIssue: () => SharedArrayBufferIssue
 });
-import * as i18n39 from "../../core/i18n/i18n.js";
-var UIStrings21 = {
+import * as i18n41 from "../../core/i18n/i18n.js";
+var UIStrings22 = {
   /**
    * @description Label for the link for SharedArrayBuffer issues. The full text reads "Enabling SharedArrayBuffer"
    * and is the title of an article that describes how to enable a JavaScript feature called SharedArrayBuffer.
    */
   enablingSharedArrayBuffer: "Enabling SharedArrayBuffer"
 };
-var str_20 = i18n39.i18n.registerUIStrings("models/issues_manager/SharedArrayBufferIssue.ts", UIStrings21);
-var i18nString10 = i18n39.i18n.getLocalizedString.bind(void 0, str_20);
+var str_21 = i18n41.i18n.registerUIStrings("models/issues_manager/SharedArrayBufferIssue.ts", UIStrings22);
+var i18nString11 = i18n41.i18n.getLocalizedString.bind(void 0, str_21);
 var SharedArrayBufferIssue = class _SharedArrayBufferIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     const umaCode = [Audits.InspectorIssueCode.SharedArrayBufferIssue, issueDetails.type].join("::");
@@ -6794,7 +6870,7 @@ var SharedArrayBufferIssue = class _SharedArrayBufferIssue extends Issue {
       file: "sharedArrayBuffer.md",
       links: [{
         link: "https://developer.chrome.com/blog/enabling-shared-array-buffer/",
-        linkTitle: i18nString10(UIStrings21.enablingSharedArrayBuffer)
+        linkTitle: i18nString11(UIStrings22.enablingSharedArrayBuffer)
       }]
     };
   }
@@ -6817,6 +6893,90 @@ var SharedArrayBufferIssue = class _SharedArrayBufferIssue extends Issue {
   }
 };
 
+// ../../front_end/models/issues_manager/WebMCPToolRejectionIssue.ts
+var WebMCPToolRejectionIssue_exports = {};
+__export(WebMCPToolRejectionIssue_exports, {
+  WebMCPToolRejectionIssue: () => WebMCPToolRejectionIssue
+});
+import * as i18n43 from "../../core/i18n/i18n.js";
+import * as SDK3 from "../../core/sdk/sdk.js";
+var UIStrings23 = {
+  /**
+   * @description Link title in the Issues panel for documentation on WebMCP tool security checks.
+   */
+  webMCPToolSecurity: "`WebMCP` tool security"
+};
+var str_22 = i18n43.i18n.registerUIStrings("models/issues_manager/WebMCPToolRejectionIssue.ts", UIStrings23);
+var i18nString12 = i18n43.i18n.getLocalizedString.bind(void 0, str_22);
+var SECURE_TOOLS_LINK = "https://developer.chrome.com/docs/ai/webmcp/secure-tools";
+var WebMCPToolRejectionIssue = class _WebMCPToolRejectionIssue extends Issue {
+  #loaderId;
+  #frameUrl;
+  constructor(issueDetails, issuesModel, issueId, frameManager) {
+    const code = `${Audits.InspectorIssueCode.WebMCPToolRejectionIssue}::${issueDetails.reason}`;
+    const sortedDetails = {
+      ...issueDetails,
+      toolNames: [...issueDetails.toolNames].sort((a, b) => a.localeCompare(b))
+    };
+    super({ code, umaCode: code }, sortedDetails, issuesModel, issueId);
+    const frame = frameManager?.getFrame(issueDetails.frameId) ?? issuesModel?.target()?.model?.(SDK3.ResourceTreeModel.ResourceTreeModel)?.frameForId(issueDetails.frameId) ?? null;
+    if (frame?.loaderId) {
+      this.#loaderId = frame.loaderId;
+      this.#frameUrl = frame.unreachableUrl() || frame.url || void 0;
+    }
+  }
+  loaderId() {
+    return this.#loaderId;
+  }
+  frameUrl() {
+    return this.#frameUrl;
+  }
+  primaryKey() {
+    const { frameId, toolNames } = this.details();
+    return `${this.code()}-${JSON.stringify({ frameId, loaderId: this.#loaderId, toolNames })}`;
+  }
+  getCategory() {
+    return "Other" /* OTHER */;
+  }
+  getDescription() {
+    const links = [{
+      link: SECURE_TOOLS_LINK,
+      linkTitle: i18nString12(UIStrings23.webMCPToolSecurity)
+    }];
+    switch (this.details().reason) {
+      case Audits.WebMCPToolRejectionReason.Security:
+        return { file: "webMCPToolRejectionSecurity.md", links };
+      case Audits.WebMCPToolRejectionReason.Throttling:
+        return { file: "webMCPToolRejectionThrottling.md", links };
+      case Audits.WebMCPToolRejectionReason.Quality:
+        return { file: "webMCPToolRejectionQuality.md", links };
+      case Audits.WebMCPToolRejectionReason.ScanPending:
+        return { file: "webMCPToolRejectionScanPending.md", links };
+      case Audits.WebMCPToolRejectionReason.Unspecified:
+        return { file: "webMCPToolRejectionUnspecified.md", links };
+      default:
+        console.warn("Unknown WebMCPToolRejectionReason:", this.details().reason);
+        return null;
+    }
+  }
+  getKind() {
+    switch (this.details().reason) {
+      case Audits.WebMCPToolRejectionReason.ScanPending:
+        return "Improvement" /* IMPROVEMENT */;
+      default:
+        return "PageError" /* PAGE_ERROR */;
+    }
+  }
+  static fromInspectorIssue(issuesModel, inspectorIssue, frameManager = null) {
+    const details = inspectorIssue.details.webMCPToolRejectionIssueDetails;
+    if (!details) {
+      console.warn("WebMCP tool rejection issue without details received.");
+      return [];
+    }
+    return [new _WebMCPToolRejectionIssue(details, issuesModel, inspectorIssue.issueId, frameManager)];
+  }
+};
+
 // ../../front_end/models/issues_manager/IssueAggregator.ts
 var AggregatedIssue = class extends Issue {
   #allIssues = /* @__PURE__ */ new Set();
@@ -6826,6 +6986,7 @@ var AggregatedIssue = class extends Issue {
   #affectedRequestIds = /* @__PURE__ */ new Set();
   #affectedLocations = /* @__PURE__ */ new Map();
   #heavyAdIssues = /* @__PURE__ */ new Set();
+  #builtInAIIssues = /* @__PURE__ */ new Set();
   #blockedByResponseDetails = /* @__PURE__ */ new Map();
   #bounceTrackingSites = /* @__PURE__ */ new Set();
   #corsIssues = /* @__PURE__ */ new Set();
@@ -6842,6 +7003,7 @@ var AggregatedIssue = class extends Issue {
   #quirksModeIssues = /* @__PURE__ */ new Set();
   #genericIssues = /* @__PURE__ */ new Set();
   #elementAccessibilityIssues = /* @__PURE__ */ new Set();
+  #webMCPToolRejectionIssues = /* @__PURE__ */ new Set();
   #representative;
   #aggregatedIssuesCount = 0;
   #key;
@@ -6875,6 +7037,9 @@ var AggregatedIssue = class extends Issue {
   }
   getHeavyAdIssues() {
     return this.#heavyAdIssues;
+  }
+  getBuiltInAIIssues() {
+    return this.#builtInAIIssues;
   }
   getCookieDeprecationMetadataIssues() {
     return this.#cookieDeprecationMetadataIssues;
@@ -6932,6 +7097,9 @@ var AggregatedIssue = class extends Issue {
   }
   getLazyLoadImageIssues() {
     return this.#lazyLoadImageIssues;
+  }
+  getWebMCPToolRejectionIssues() {
+    return this.#webMCPToolRejectionIssues;
   }
   /**
    * Produces a primary key for a cookie. Use this instead of `JSON.stringify` in
@@ -7026,6 +7194,12 @@ var AggregatedIssue = class extends Issue {
     }
     if (issue instanceof SelectivePermissionsInterventionIssue) {
       this.#selectivePermissionsInterventionIssues.add(issue);
+    }
+    if (issue instanceof BuiltInAIIssue) {
+      this.#builtInAIIssues.add(issue);
+    }
+    if (issue instanceof WebMCPToolRejectionIssue) {
+      this.#webMCPToolRejectionIssues.add(issue);
     }
   }
   getKind() {
@@ -7140,20 +7314,20 @@ __export(IssuesManager_exports, {
 });
 import * as Common5 from "../../core/common/common.js";
 import * as Root from "../../core/root/root.js";
-import * as SDK3 from "../../core/sdk/sdk.js";
+import * as SDK4 from "../../core/sdk/sdk.js";
 import * as Bindings2 from "../bindings/bindings.js";
 import * as Workspace2 from "../workspace/workspace.js";
 
 // ../../front_end/models/issues_manager/BounceTrackingIssue.ts
-import * as i18n41 from "../../core/i18n/i18n.js";
-var UIStrings22 = {
+import * as i18n45 from "../../core/i18n/i18n.js";
+var UIStrings24 = {
   /**
    * @description Title for Bounce Tracking Mitigation explainer URL link.
    */
   bounceTrackingMitigations: "Bounce tracking mitigations"
 };
-var str_21 = i18n41.i18n.registerUIStrings("models/issues_manager/BounceTrackingIssue.ts", UIStrings22);
-var i18nString11 = i18n41.i18n.getLocalizedString.bind(void 0, str_21);
+var str_23 = i18n45.i18n.registerUIStrings("models/issues_manager/BounceTrackingIssue.ts", UIStrings24);
+var i18nString13 = i18n45.i18n.getLocalizedString.bind(void 0, str_23);
 var BounceTrackingIssue = class _BounceTrackingIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     super(Audits.InspectorIssueCode.BounceTrackingIssue, issueDetails, issuesModel);
@@ -7167,7 +7341,7 @@ var BounceTrackingIssue = class _BounceTrackingIssue extends Issue {
       links: [
         {
           link: "https://privacycg.github.io/nav-tracking-mitigations/#bounce-tracking-mitigations",
-          linkTitle: i18nString11(UIStrings22.bounceTrackingMitigations)
+          linkTitle: i18nString13(UIStrings24.bounceTrackingMitigations)
         }
       ]
     };
@@ -7257,15 +7431,15 @@ __export(SharedDictionaryIssue_exports, {
   IssueCode: () => IssueCode2,
   SharedDictionaryIssue: () => SharedDictionaryIssue
 });
-import * as i18n43 from "../../core/i18n/i18n.js";
-var UIStrings23 = {
+import * as i18n47 from "../../core/i18n/i18n.js";
+var UIStrings25 = {
   /**
    * @description Title for Compression Dictionary Transport specification URL link.
    */
   compressionDictionaryTransport: "Compression Dictionary Transport"
 };
-var str_22 = i18n43.i18n.registerUIStrings("models/issues_manager/SharedDictionaryIssue.ts", UIStrings23);
-var i18nLazyString11 = i18n43.i18n.getLazilyComputedLocalizedString.bind(void 0, str_22);
+var str_24 = i18n47.i18n.registerUIStrings("models/issues_manager/SharedDictionaryIssue.ts", UIStrings25);
+var i18nLazyString11 = i18n47.i18n.getLazilyComputedLocalizedString.bind(void 0, str_24);
 var IssueCode2 = /* @__PURE__ */ ((IssueCode3) => {
   IssueCode3["USE_ERROR_CROSS_ORIGIN_NO_CORS_REQUEST"] = "SharedDictionaryIssue::UseErrorCrossOriginNoCorsRequest";
   IssueCode3["USE_ERROR_DICTIONARY_LOAD_FAILURE"] = "SharedDictionaryIssue::UseErrorDictionaryLoadFailure";
@@ -7398,7 +7572,7 @@ var SharedDictionaryIssue = class _SharedDictionaryIssue extends Issue {
 };
 var specLinks = [{
   link: "https://datatracker.ietf.org/doc/draft-ietf-httpbis-compression-dictionary/",
-  linkTitle: i18nLazyString11(UIStrings23.compressionDictionaryTransport)
+  linkTitle: i18nLazyString11(UIStrings25.compressionDictionaryTransport)
 }];
 var issueDescriptions10 = /* @__PURE__ */ new Map([
   [
@@ -7737,8 +7911,8 @@ var SRIMessageSignatureIssue_exports = {};
 __export(SRIMessageSignatureIssue_exports, {
   SRIMessageSignatureIssue: () => SRIMessageSignatureIssue
 });
-import * as i18n45 from "../../core/i18n/i18n.js";
-var UIStrings24 = {
+import * as i18n49 from "../../core/i18n/i18n.js";
+var UIStrings26 = {
   /**
    * @description Title for HTTP Message Signatures specification URL.
    */
@@ -7748,8 +7922,8 @@ var UIStrings24 = {
    */
   signatureBasedIntegrity: "Signature-based Integrity"
 };
-var str_23 = i18n45.i18n.registerUIStrings("models/issues_manager/SRIMessageSignatureIssue.ts", UIStrings24);
-var i18nLazyString12 = i18n45.i18n.getLazilyComputedLocalizedString.bind(void 0, str_23);
+var str_25 = i18n49.i18n.registerUIStrings("models/issues_manager/SRIMessageSignatureIssue.ts", UIStrings26);
+var i18nLazyString12 = i18n49.i18n.getLazilyComputedLocalizedString.bind(void 0, str_25);
 function generateGroupingIssueCode(details) {
   const issueCode = `${Audits.InspectorIssueCode.SRIMessageSignatureIssue}::${details.error}`;
   if (details.error === Audits.SRIMessageSignatureError.ValidationFailedSignatureMismatch) {
@@ -7782,11 +7956,11 @@ var SRIMessageSignatureIssue = class _SRIMessageSignatureIssue extends Issue {
       links: [
         {
           link: "https://www.rfc-editor.org/rfc/rfc9421.html",
-          linkTitle: i18nLazyString12(UIStrings24.httpMessageSignatures)
+          linkTitle: i18nLazyString12(UIStrings26.httpMessageSignatures)
         },
         {
           link: "https://wicg.github.io/signature-based-sri/",
-          linkTitle: i18nLazyString12(UIStrings24.signatureBasedIntegrity)
+          linkTitle: i18nLazyString12(UIStrings26.signatureBasedIntegrity)
         }
       ],
       substitutions: /* @__PURE__ */ new Map()
@@ -7826,8 +8000,8 @@ var UnencodedDigestIssue_exports = {};
 __export(UnencodedDigestIssue_exports, {
   UnencodedDigestIssue: () => UnencodedDigestIssue
 });
-import * as i18n47 from "../../core/i18n/i18n.js";
-var UIStrings25 = {
+import * as i18n51 from "../../core/i18n/i18n.js";
+var UIStrings27 = {
   /**
    * @description Title for HTTP Unencoded Digest specification URL.
    */
@@ -7837,8 +8011,8 @@ var UIStrings25 = {
    */
   integrityIntegration: "Server-initiated integrity checks"
 };
-var str_24 = i18n47.i18n.registerUIStrings("models/issues_manager/UnencodedDigestIssue.ts", UIStrings25);
-var i18nLazyString13 = i18n47.i18n.getLazilyComputedLocalizedString.bind(void 0, str_24);
+var str_26 = i18n51.i18n.registerUIStrings("models/issues_manager/UnencodedDigestIssue.ts", UIStrings27);
+var i18nLazyString13 = i18n51.i18n.getLazilyComputedLocalizedString.bind(void 0, str_26);
 var UnencodedDigestIssue = class _UnencodedDigestIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     super(
@@ -7859,11 +8033,11 @@ var UnencodedDigestIssue = class _UnencodedDigestIssue extends Issue {
       links: [
         {
           link: "https://www.ietf.org/archive/id/draft-ietf-httpbis-unencoded-digest-01.html",
-          linkTitle: i18nLazyString13(UIStrings25.unencodedDigestHeader)
+          linkTitle: i18nLazyString13(UIStrings27.unencodedDigestHeader)
         },
         {
           link: "https://wicg.github.io/signature-based-sri/#unencoded-digest-validation",
-          linkTitle: i18nLazyString13(UIStrings25.integrityIntegration)
+          linkTitle: i18nLazyString13(UIStrings27.integrityIntegration)
         }
       ]
     };
@@ -7893,15 +8067,15 @@ var ViewportFitCoverMissingSafeAreaInsetTopIssue_exports = {};
 __export(ViewportFitCoverMissingSafeAreaInsetTopIssue_exports, {
   ViewportFitCoverMissingSafeAreaInsetTopIssue: () => ViewportFitCoverMissingSafeAreaInsetTopIssue
 });
-import * as i18n49 from "../../core/i18n/i18n.js";
-var UIStrings26 = {
+import * as i18n53 from "../../core/i18n/i18n.js";
+var UIStrings28 = {
   /**
    * @description Link title for the viewport-fit=cover without safe-area-inset-top issue in the Issues panel.
    */
   viewportFitCoverMissingSafeAreaInsetTop: "Building edge-to-edge experiences with `env(safe-area-inset-*)`"
 };
-var str_25 = i18n49.i18n.registerUIStrings("models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts", UIStrings26);
-var i18nString12 = i18n49.i18n.getLocalizedString.bind(void 0, str_25);
+var str_27 = i18n53.i18n.registerUIStrings("models/issues_manager/ViewportFitCoverMissingSafeAreaInsetTopIssue.ts", UIStrings28);
+var i18nString14 = i18n53.i18n.getLocalizedString.bind(void 0, str_27);
 var ViewportFitCoverMissingSafeAreaInsetTopIssue = class _ViewportFitCoverMissingSafeAreaInsetTopIssue extends Issue {
   constructor(issueDetails, issuesModel) {
     super(
@@ -7925,7 +8099,7 @@ var ViewportFitCoverMissingSafeAreaInsetTopIssue = class _ViewportFitCoverMissin
       links: [
         {
           link: "https://developer.chrome.com/docs/css-ui/edge-to-edge",
-          linkTitle: i18nString12(UIStrings26.viewportFitCoverMissingSafeAreaInsetTop)
+          linkTitle: i18nString14(UIStrings28.viewportFitCoverMissingSafeAreaInsetTop)
         }
       ]
     };
@@ -8125,6 +8299,14 @@ var issueCodeHandlers = /* @__PURE__ */ new Map(
     [
       Audits.InspectorIssueCode.ViewportFitCoverMissingSafeAreaInsetTopIssue,
       ViewportFitCoverMissingSafeAreaInsetTopIssue.fromInspectorIssue
+    ],
+    [
+      Audits.InspectorIssueCode.BuiltInAIIssue,
+      BuiltInAIIssue.fromInspectorIssue
+    ],
+    [
+      Audits.InspectorIssueCode.WebMCPToolRejectionIssue,
+      WebMCPToolRejectionIssue.fromInspectorIssue
     ]
   ]
 );
@@ -8171,15 +8353,15 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
     this.#frameManager = frameManager;
     this.#targetManager = targetManager;
     new SourceFrameIssuesManager(this, targetManager, workspace, debuggerWorkspaceBinding, cssWorkspaceBinding);
-    this.#targetManager.observeModels(SDK3.IssuesModel.IssuesModel, this);
+    this.#targetManager.observeModels(SDK4.IssuesModel.IssuesModel, this);
     this.#targetManager.addModelListener(
-      SDK3.ResourceTreeModel.ResourceTreeModel,
-      SDK3.ResourceTreeModel.Events.PrimaryPageChanged,
+      SDK4.ResourceTreeModel.ResourceTreeModel,
+      SDK4.ResourceTreeModel.Events.PrimaryPageChanged,
       this.#onPrimaryPageChanged,
       this
     );
     this.#frameManager.addEventListener(
-      SDK3.FrameManager.Events.FRAME_ADDED_TO_TARGET,
+      SDK4.FrameManager.Events.FRAME_ADDED_TO_TARGET,
       this.#onFrameAddedToTarget,
       this
     );
@@ -8213,8 +8395,8 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
         new _IssuesManager(
           opts.showThirdPartyIssuesSetting,
           opts.hideIssueSetting,
-          opts.frameManager ?? SDK3.FrameManager.FrameManager.instance(),
-          SDK3.TargetManager.TargetManager.instance(),
+          opts.frameManager ?? SDK4.FrameManager.FrameManager.instance(),
+          SDK4.TargetManager.TargetManager.instance(),
           Workspace2.Workspace.WorkspaceImpl.instance(),
           Bindings2.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
           Bindings2.CSSWorkspaceBinding.CSSWorkspaceBinding.instance()
@@ -8232,10 +8414,10 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
     for (const [key, issue] of this.#allIssues.entries()) {
       if (issue.isAssociatedWithRequestId(frame.loaderId)) {
         keptIssues.set(key, issue);
-      } else if (type === SDK3.ResourceTreeModel.PrimaryPageChangeType.ACTIVATION && frame.resourceTreeModel().target() === issue.model()?.target()) {
+      } else if (type === SDK4.ResourceTreeModel.PrimaryPageChangeType.ACTIVATION && frame.resourceTreeModel().target() === issue.model()?.target()) {
         keptIssues.set(key, issue);
       } else if (issue.code() === Audits.InspectorIssueCode.BounceTrackingIssue || issue.code() === Audits.InspectorIssueCode.CookieIssue) {
-        const networkManager = frame.resourceTreeModel().target().model(SDK3.NetworkManager.NetworkManager);
+        const networkManager = frame.resourceTreeModel().target().model(SDK4.NetworkManager.NetworkManager);
         if (networkManager?.requestForLoaderId(frame.loaderId)?.hasUserGesture() === false) {
           keptIssues.set(key, issue);
         }
@@ -8251,7 +8433,7 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
     }
   }
   modelAdded(issuesModel) {
-    const listener = issuesModel.addEventListener(SDK3.IssuesModel.Events.ISSUE_ADDED, this.#onIssueAddedEvent, this);
+    const listener = issuesModel.addEventListener(SDK4.IssuesModel.Events.ISSUE_ADDED, this.#onIssueAddedEvent, this);
     this.#eventListeners.set(issuesModel, listener);
   }
   modelRemoved(issuesModel) {
@@ -8269,7 +8451,7 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
       if (!message) {
         continue;
       }
-      issuesModel.target().model(SDK3.ConsoleModel.ConsoleModel)?.addMessage(message);
+      issuesModel.target().model(SDK4.ConsoleModel.ConsoleModel)?.addMessage(message);
     }
   }
   addIssue(issuesModel, issue) {
@@ -8401,8 +8583,8 @@ var IssuesManager = class _IssuesManager extends Common5.ObjectWrapper.ObjectWra
   }
 };
 globalThis.addIssueForTest = (issue) => {
-  const mainTarget = SDK3.TargetManager.TargetManager.instance().primaryPageTarget();
-  const issuesModel = mainTarget?.model(SDK3.IssuesModel.IssuesModel);
+  const mainTarget = SDK4.TargetManager.TargetManager.instance().primaryPageTarget();
+  const issuesModel = mainTarget?.model(SDK4.IssuesModel.IssuesModel);
   issuesModel?.issueAdded({ issue });
 };
 
@@ -8448,7 +8630,7 @@ __export(RelatedIssue_exports, {
   reveal: () => reveal
 });
 import * as Common7 from "../../core/common/common.js";
-import * as SDK4 from "../../core/sdk/sdk.js";
+import * as SDK5 from "../../core/sdk/sdk.js";
 function issuesAssociatedWithNetworkRequest(issues, request) {
   return issues.filter((issue) => {
     for (const affectedRequest of issue.requests()) {
@@ -8470,10 +8652,10 @@ function issuesAssociatedWithCookie(issues, domain, name, path) {
   });
 }
 function issuesAssociatedWith(issues, obj) {
-  if (obj instanceof SDK4.NetworkRequest.NetworkRequest) {
+  if (obj instanceof SDK5.NetworkRequest.NetworkRequest) {
     return issuesAssociatedWithNetworkRequest(issues, obj);
   }
-  if (obj instanceof SDK4.Cookie.Cookie) {
+  if (obj instanceof SDK5.Cookie.Cookie) {
     return issuesAssociatedWithCookie(issues, obj.domain(), obj.name(), obj.path());
   }
   throw new Error(`issues can not be associated with ${JSON.stringify(obj)}`);
@@ -8500,6 +8682,7 @@ async function reveal(obj, issuesManager, category) {
   }
 }
 export {
+  BuiltInAIIssue_exports as BuiltInAIIssue,
   ClientHintIssue_exports as ClientHintIssue,
   ConnectionAllowlistIssue_exports as ConnectionAllowlistIssue,
   ContentSecurityPolicyIssue_exports as ContentSecurityPolicyIssue,
@@ -8535,6 +8718,7 @@ export {
   StylesheetLoadingIssue_exports as StylesheetLoadingIssue,
   UnencodedDigestIssue_exports as UnencodedDigestIssue,
   ViewportFitCoverMissingSafeAreaInsetTopIssue_exports as ViewportFitCoverMissingSafeAreaInsetTopIssue,
-  WebInstallIssue_exports as WebInstallIssue
+  WebInstallIssue_exports as WebInstallIssue,
+  WebMCPToolRejectionIssue_exports as WebMCPToolRejectionIssue
 };
 //# sourceMappingURL=issues_manager.js.map

@@ -15,7 +15,6 @@
   "files": [
     "../../../../../../front_end/entrypoints/formatter_worker/AcornTokenizer.ts",
     "../../../../../../front_end/entrypoints/formatter_worker/CSSFormatter.ts",
-    "../../../../../../front_end/entrypoints/formatter_worker/CSSRuleParser.ts",
     "../../../../../../front_end/entrypoints/formatter_worker/ESTreeWalker.ts",
     "../../../../../../front_end/entrypoints/formatter_worker/FormattedContentBuilder.ts",
     "../../../../../../front_end/entrypoints/formatter_worker/FormatterWorker.ts",

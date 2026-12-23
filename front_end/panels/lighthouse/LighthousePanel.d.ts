@@ -35,6 +35,7 @@ export interface ViewInput {
     onShowSettingsPaneChanged: (show: boolean) => void;
     onBeforePrint: () => void;
     onAfterPrint: () => void;
+    onDrop: (dataTransfer: DataTransfer) => void;
 }
 export interface ViewOutput {
     focusReportUrl?: () => void;

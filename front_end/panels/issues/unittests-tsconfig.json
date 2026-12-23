@@ -47,11 +47,13 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
+    "../../../../../../front_end/panels/issues/AffectedBuiltInAIView.test.ts",
     "../../../../../../front_end/panels/issues/AffectedDescendantsWithinSelectElementView.test.ts",
     "../../../../../../front_end/panels/issues/AffectedLazyLoadImagesView.test.ts",
     "../../../../../../front_end/panels/issues/AffectedMetadataAllowedSitesView.test.ts",
     "../../../../../../front_end/panels/issues/AffectedResourcesView.test.ts",
     "../../../../../../front_end/panels/issues/AffectedSelectivePermissionsInterventionView.test.ts",
+    "../../../../../../front_end/panels/issues/AffectedWebMCPToolsView.test.ts",
     "../../../../../../front_end/panels/issues/GenericIssueDetailsView.test.ts",
     "../../../../../../front_end/panels/issues/IssueView.test.ts",
     "../../../../../../front_end/panels/issues/IssuesPane.test.ts",
@@ -87,6 +89,9 @@
     },
     {
       "path": "../../models/logs/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../models/web_mcp/bundle-tsconfig.ref.json"
     },
     {
       "path": "../network/forward/bundle-tsconfig.ref.json"

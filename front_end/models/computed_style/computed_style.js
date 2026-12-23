@@ -79,6 +79,9 @@ var ComputedStyleModel = class extends Common.ObjectWrapper.ObjectWrapper {
   }
   #onCSSModelChanged(event) {
     this.#computedStylePromise = void 0;
+    if (!(event?.data && "edit" in event.data && event.data.edit)) {
+      this.#cssModel?.discardCachedMatchedCascade();
+    }
     this.dispatchEventToListeners("CSSModelChanged" /* CSS_MODEL_CHANGED */, event?.data ?? null);
   }
   #onComputedStyleChanged(event) {

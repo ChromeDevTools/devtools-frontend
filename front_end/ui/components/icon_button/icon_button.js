@@ -170,8 +170,11 @@ var iconButton_css_default = `/*
   outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
 }
 
-.compact .icon-button-title {
-  display: none;
+@container tabbed-pane-right-toolbar style(--tabbed-pane-compact-toolbar: 1) {
+  .icon-button-title,
+  .status-icon:nth-of-type(n + 2) {
+    display: none;
+  }
 }
 
 .icon-button-title {
@@ -208,7 +211,6 @@ var IconButton = class extends HTMLElement {
   #shadow = this.attachShadow({ mode: "open", delegatesFocus: true });
   #clickHandler;
   #groups = [];
-  #compact = false;
   #leadingText = "";
   #trailingText = "";
   #accessibleName;
@@ -218,7 +220,6 @@ var IconButton = class extends HTMLElement {
     this.#trailingText = data.trailingText ?? "";
     this.#leadingText = data.leadingText ?? "";
     this.#accessibleName = data.accessibleName;
-    this.#compact = Boolean(data.compact);
     this.#render();
   }
   get data() {
@@ -228,8 +229,7 @@ var IconButton = class extends HTMLElement {
       accessibleName: this.#accessibleName,
       clickHandler: this.#clickHandler,
       leadingText: this.#leadingText,
-      trailingText: this.#trailingText,
-      compact: this.#compact
+      trailingText: this.#trailingText
     };
   }
   #onClickHandler(event) {
@@ -241,23 +241,21 @@ var IconButton = class extends HTMLElement {
   #render() {
     const buttonClasses = Lit.Directives.classMap({
       "icon-button": true,
-      "with-click-handler": Boolean(this.#clickHandler),
-      compact: this.#compact
+      "with-click-handler": Boolean(this.#clickHandler)
     });
-    const filteredGroups = this.#groups.filter((counter) => counter.text !== void 0).filter((_, index) => this.#compact ? index === 0 : true);
+    const filteredGroups = this.#groups.filter((counter) => counter.text !== void 0);
     Lit.render(html2`
       <style>${iconButton_css_default}</style>
       <button class=${buttonClasses} @click=${this.#onClickHandler} aria-label=${Lit.Directives.ifDefined(this.#accessibleName)}>
-      ${!this.#compact && this.#leadingText ? html2`<span class="icon-button-title">${this.#leadingText}</span>` : Lit.nothing}
+      ${this.#leadingText ? html2`<span class="icon-button-title">${this.#leadingText}</span>` : Lit.nothing}
       ${filteredGroups.map(
       (counter) => html2`
       <devtools-icon class="status-icon" name=${counter.iconName} style="color: ${counter.iconColor}; width: ${counter.iconWidth || "var(--sys-size-7)"}; height: ${counter.iconHeight || "var(--sys-size-7)"}">
       </devtools-icon>
-      ${this.#compact ? html2`<!-- Force line-height for this element --><span>&#8203;</span>` : Lit.nothing}
       <span class="icon-button-title">${counter.text}</span>`
     )}
       </button>
-      ${!this.#compact && this.#trailingText ? html2`<span class="icon-button-title">${this.#trailingText}</span>` : Lit.nothing}
+      ${this.#trailingText ? html2`<span class="icon-button-title">${this.#trailingText}</span>` : Lit.nothing}
     `, this.#shadow, { host: this });
   }
 };

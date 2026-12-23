@@ -84,7 +84,6 @@ export class IssueCounter extends HTMLElement {
     #issuesManager;
     #accessibleName;
     #throttlerTimeout;
-    #compact = false;
     scheduleUpdate() {
         if (this.#throttler) {
             void this.#throttler.schedule(async () => this.#render());
@@ -100,7 +99,6 @@ export class IssueCounter extends HTMLElement {
         this.#displayMode = data.displayMode ?? "OmitEmpty" /* DisplayMode.OMIT_EMPTY */;
         this.#accessibleName = data.accessibleName;
         this.#throttlerTimeout = data.throttlerTimeout;
-        this.#compact = Boolean(data.compact);
         if (this.#issuesManager !== data.issuesManager) {
             this.#issuesManager?.removeEventListener("IssuesCountUpdated" /* IssuesManager.IssuesManager.Events.ISSUES_COUNT_UPDATED */, this.scheduleUpdate, this);
             this.#issuesManager = data.issuesManager;
@@ -122,7 +120,6 @@ export class IssueCounter extends HTMLElement {
             displayMode: this.#displayMode,
             accessibleName: this.#accessibleName,
             throttlerTimeout: this.#throttlerTimeout,
-            compact: this.#compact,
             issuesManager: this.#issuesManager,
         };
     }
@@ -172,7 +169,6 @@ export class IssueCounter extends HTMLElement {
             clickHandler: this.#clickHandler,
             leadingText: this.#leadingText,
             accessibleName,
-            compact: this.#compact,
         };
         render(html `
         <style>${issueCounterStyles}</style>

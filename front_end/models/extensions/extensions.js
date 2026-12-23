@@ -920,7 +920,10 @@ globalThis.injectedExtensionAPI = function(extensionInfo, inspectedTabId, themeN
       location: event.location
     });
     const targetDocument = targetWindowForTest?.document ?? document;
-    const focused = targetDocument.activeElement;
+    let focused = targetDocument.activeElement;
+    while (focused?.shadowRoot?.activeElement) {
+      focused = focused.shadowRoot.activeElement;
+    }
     if (focused) {
       const hasEditContext = "editContext" in focused && Boolean(focused.editContext);
       const isInput = focused.nodeName === "INPUT" || focused.nodeName === "TEXTAREA" || focused.isContentEditable || hasEditContext;

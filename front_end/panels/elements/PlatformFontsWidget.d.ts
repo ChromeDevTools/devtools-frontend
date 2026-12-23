@@ -11,6 +11,8 @@ export declare class PlatformFontsWidget extends UI.Widget.VBox {
     constructor(element?: HTMLElement, view?: View);
     get sharedModel(): ComputedStyle.ComputedStyleModel.ComputedStyleModel | null;
     set sharedModel(model: ComputedStyle.ComputedStyleModel.ComputedStyleModel);
+    wasShown(): void;
+    willHide(): void;
     performUpdate(): Promise<void>;
 }
 export {};

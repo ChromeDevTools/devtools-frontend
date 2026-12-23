@@ -2795,6 +2795,7 @@ var Page;
     PermissionsPolicyFeature2["MediaPlaybackWhileNotVisible"] = "media-playback-while-not-visible";
     PermissionsPolicyFeature2["Microphone"] = "microphone";
     PermissionsPolicyFeature2["Midi"] = "midi";
+    PermissionsPolicyFeature2["Monetization"] = "monetization";
     PermissionsPolicyFeature2["OnDeviceSpeechRecognition"] = "on-device-speech-recognition";
     PermissionsPolicyFeature2["OtpCredentials"] = "otp-credentials";
     PermissionsPolicyFeature2["Payment"] = "payment";
@@ -6477,7 +6478,7 @@ import * as NetworkForward6 from "./forward/forward.js";
 import * as Buttons11 from "../../ui/components/buttons/buttons.js";
 import * as UI24 from "../../ui/legacy/legacy.js";
 import { Directives as Directives16, html as html23, nothing as nothing15, render as render22 } from "../../ui/lit/lit.js";
-import * as VisualLogging19 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging20 from "../../ui/visual_logging/visual_logging.js";
 import * as NetworkComponents2 from "./components/components.js";
 
 // gen/front_end/panels/network/networkItemView.css.js
@@ -6488,6 +6489,11 @@ var networkItemView_css_default = `/*
  */
 
 @scope to (devtools-widget > *) {
+  .network-item-view {
+    display: flex;
+    background: var(--sys-color-cdt-base-container);
+  }
+
   .network-item-split-pane {
     min-width: 0;
     min-height: 0;
@@ -7825,7 +7831,7 @@ var networkLogView_css_default = `/*
 
   .network-frame-divider {
     width: var(--sys-size-2);
-    background-color: var(--network-frame-divider-color); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-frame-divider-color);
     z-index: 10;
     visibility: hidden;
   }
@@ -8698,7 +8704,8 @@ var networkWaterfallColumn_css_default = `/*
     right: 0;
     bottom: 0;
     overflow-x: hidden;
-    margin-top: 31px;
+    /* Matches .network-waterfall-header height (32px --sys-size-13 minus 1px --sys-size-1 border). */
+    margin-top: calc(var(--sys-size-13) - var(--sys-size-1));
     z-index: 200;
 
     .theme-with-dark-background & {
@@ -8718,7 +8725,7 @@ var networkWaterfallColumn_css_default = `/*
   }
 
   .network-waterfall-v-scroll-content {
-    width: 15px;
+    width: var(--sys-size-8);
     pointer-events: none;
   }
 }
@@ -8753,6 +8760,19 @@ var networkTimingTable_css_default = `/*
  */
 
 @scope to (devtools-widget > *) {
+  :scope.resource-timing-view {
+    display: block;
+    margin: var(--sys-size-4);
+    color: var(--sys-color-on-surface);
+    overflow: auto;
+    background-color: var(--sys-color-cdt-base-container);
+  }
+
+  .resource-timing-table {
+    /* stylelint-disable-next-line declaration-no-important */
+    width: 100% !important;
+  }
+
   .network-timing-table {
     width: var(--sys-size-32);
     border-spacing: 0;
@@ -8838,7 +8858,7 @@ var networkTimingTable_css_default = `/*
   }
 
   .network-timing-bar.blocking {
-    background-color: var(--network-waterfall-blocking); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-waterfall-blocking);
   }
 
   .network-timing-bar.proxy {
@@ -8854,15 +8874,15 @@ var networkTimingTable_css_default = `/*
   .network-timing-bar.serviceworker-preparation,
   .network-timing-bar.serviceworker-routerevaluation,
   .network-timing-bar.serviceworker-cachelookup {
-    background-color: var(--network-overview-service-worker); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-overview-service-worker);
   }
 
   .network-timing-bar.ssl {
-    background-color: var(--network-overview-ssl); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-overview-ssl);
   }
 
   .network-timing-bar.serviceworker-respondwith {
-    background-color: var(--network-overview-service-worker-respond-with); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-overview-service-worker-respond-with);
   }
 
   .network-fetch-timing-bar-clickable::before {
@@ -8920,7 +8940,7 @@ var networkTimingTable_css_default = `/*
   }
 
   .network-timing-bar.waiting {
-    background-color: var(--network-overview-waiting); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-overview-waiting);
   }
 
   td.throttled {
@@ -8937,11 +8957,11 @@ var networkTimingTable_css_default = `/*
 
   .network-timing-bar.receiving,
   .network-timing-bar.receiving-push {
-    background-color: var(--network-overview-receiving); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-overview-receiving);
   }
 
   .network-timing-bar.push {
-    background-color: var(--network-overview-push); /* stylelint-disable-line plugin/use_theme_colors */
+    background-color: var(--network-overview-push);
   }
 
   .server-timing-row:nth-child(even) {
@@ -10660,6 +10680,10 @@ var NetworkLogViewColumns = class _NetworkLogViewColumns {
   waterfallRequestsAreStale;
   waterfallScrollerWidthIsStale;
   popupLinkifier;
+  #largeRowsListener;
+  #onThemeChange = () => {
+    this.scheduleRefresh();
+  };
   calculatorsMap;
   lastWheelTime;
   #dataGrid;
@@ -10679,7 +10703,7 @@ var NetworkLogViewColumns = class _NetworkLogViewColumns {
     this.networkLogView = networkLogView;
     this.persistentSettings = Common11.Settings.Settings.instance().createSetting("network-log-columns", {});
     this.networkLogLargeRowsSetting = networkLogLargeRowsSetting;
-    this.networkLogLargeRowsSetting.addChangeListener(this.updateRowsSize, this);
+    this.#largeRowsListener = this.networkLogLargeRowsSetting.addChangeListener(this.updateRowsSize, this);
     this.eventDividers = /* @__PURE__ */ new Map();
     this.eventDividersShown = false;
     this.gridMode = true;
@@ -10693,9 +10717,16 @@ var NetworkLogViewColumns = class _NetworkLogViewColumns {
     this.lastWheelTime = 0;
     this.setupDataGrid();
     this.setupWaterfall();
-    ThemeSupport5.ThemeSupport.instance().addEventListener(ThemeSupport5.ThemeChangeEvent.eventName, () => {
-      this.scheduleRefresh();
-    });
+    ThemeSupport5.ThemeSupport.instance().addEventListener(ThemeSupport5.ThemeChangeEvent.eventName, this.#onThemeChange);
+  }
+  /** Removes the listeners on settings and on the theme. */
+  dispose() {
+    Common11.EventTarget.removeEventListeners([this.#largeRowsListener]);
+    ThemeSupport5.ThemeSupport.instance().removeEventListener(
+      ThemeSupport5.ThemeChangeEvent.eventName,
+      this.#onThemeChange
+    );
+    this.popupLinkifier.dispose();
   }
   static convertToDataGridDescriptor(columnConfig) {
     const title = columnConfig.title instanceof Function ? columnConfig.title() : columnConfig.title;
@@ -12169,57 +12200,62 @@ var DEFAULT_VIEW11 = (input, _output, target) => {
   render12(html12`
     <style>${networkLogView_css_default}</style>
     <style>@scope to (devtools-widget > *) { ${dataGridAiButton_css_default} }</style>
-    <devtools-split-view
-      direction="column"
-      sidebar-position="second"
-      name="network-panel-split-view-waterfall"
-      sidebar-initial-size="200"
-      show=${input.isWaterfallVisible ? "both" : "main"}
-      aria-hidden=${input.showRecordingHint}>
-      <div
-        slot="main"
-        ${UI14.Widget.widget(UI14.Widget.WrapperWidget, { widget: input.dataGridWidget })}>
-      </div>
-      <div
-        slot="sidebar"
-        ${UI14.Widget.widget(UI14.Widget.WrapperWidget, {
+    <devtools-drop-target
+      .transferTypes=${[UI14.DropTarget.Type.File]}
+      message=${i18nString12(UIStrings13.dropHarFilesHere)}
+      @droptargetdrop=${(e) => input.onDrop(e.detail)}>
+      <devtools-split-view
+        direction="column"
+        sidebar-position="second"
+        name="network-panel-split-view-waterfall"
+        sidebar-initial-size="200"
+        show=${input.isWaterfallVisible ? "both" : "main"}
+        aria-hidden=${input.showRecordingHint}>
+        <div
+          slot="main"
+          ${UI14.Widget.widget(UI14.Widget.WrapperWidget, { widget: input.dataGridWidget })}>
+        </div>
+        <div
+          slot="sidebar"
+          ${UI14.Widget.widget(UI14.Widget.WrapperWidget, {
     widget: input.isWaterfallVisible ? input.waterfallColumn : null
   })}>
-      </div>
-    </devtools-split-view>
-    ${input.showRecordingHint ? html12`
-      <devtools-widget
-        class="network-status-pane"
-        ${UI14.Widget.widget(UI14.EmptyWidget.EmptyWidget, {
+        </div>
+      </devtools-split-view>
+      ${input.showRecordingHint ? html12`
+        <devtools-widget
+          class="network-status-pane"
+          ${UI14.Widget.widget(UI14.EmptyWidget.EmptyWidget, {
     header,
     text: description,
     link: "https://developer.chrome.com/docs/devtools/network/"
   })}>
-        ${input.onRecordingAction ? html12`
-          <devtools-button
-            .variant=${Buttons5.Button.Variant.TONAL}
-            .jslogContext=${actionName}
-            @click=${input.onRecordingAction}>
-            ${buttonText}
-          </devtools-button>
-        ` : nothing8}
-      </devtools-widget>
-    ` : nothing8}
-    <devtools-toolbar
-      class="network-summary-bar"
-      role="status"
-      aria-hidden=${input.showRecordingHint}>
-      ${summaryItems.map((item4, index) => html12`
-        ${index > 0 ? html12`<div class="toolbar-divider toolbar-item"></div>` : nothing8}
-        <div
-          class="toolbar-text toolbar-item"
-          title=${item4.title}
-          aria-label=${item4.title}
-          style=${Directives10.styleMap({ color: item4.color ? `var(${item4.color})` : void 0 })}>
-          ${item4.text}
-        </div>
-      `)}
-    </devtools-toolbar>
+          ${input.onRecordingAction ? html12`
+            <devtools-button
+              .variant=${Buttons5.Button.Variant.TONAL}
+              .jslogContext=${actionName}
+              @click=${input.onRecordingAction}>
+              ${buttonText}
+            </devtools-button>
+          ` : nothing8}
+        </devtools-widget>
+      ` : nothing8}
+      <devtools-toolbar
+        class="network-summary-bar"
+        role="status"
+        aria-hidden=${input.showRecordingHint}>
+        ${summaryItems.map((item4, index) => html12`
+          ${index > 0 ? html12`<div class="toolbar-divider toolbar-item"></div>` : nothing8}
+          <div
+            class="toolbar-text toolbar-item"
+            title=${item4.title}
+            aria-label=${item4.title}
+            style=${Directives10.styleMap({ color: item4.color ? `var(${item4.color})` : void 0 })}>
+            ${item4.text}
+          </div>
+        `)}
+      </devtools-toolbar>
+    </devtools-drop-target>
   `, target, {
     container: {
       attributes: {
@@ -12270,6 +12306,8 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
   #isGridFocused;
   #highlightedNode;
   #linkifier;
+  // Listeners on objects that outlive this view, removed in dispose().
+  #eventDescriptors = [];
   // Accessed in web_tests / legacy_test_runner.
   // eslint-disable-next-line @devtools/prefer-private-class-members
   recording;
@@ -12309,7 +12347,7 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
     );
     this.#createProgressIndicator = createProgressIndicator ?? (() => new Common12.Progress.Progress());
     this.#networkLogLargeRowsSetting = networkLogLargeRowsSetting ?? Common12.Settings.Settings.instance().createSetting("network-log-large-rows", false);
-    this.#networkLogLargeRowsSetting.addChangeListener(updateRowHeight.bind(this), this);
+    this.#eventDescriptors.push(this.#networkLogLargeRowsSetting.addChangeListener(updateRowHeight.bind(this), this));
     function updateRowHeight() {
       this.#rowHeight = Boolean(this.#networkLogLargeRowsSetting.get()) ? 41 : 21;
     }
@@ -12357,11 +12395,11 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
       this.#networkInvertFilterSetting,
       "invert-filter"
     );
-    this.#invertFilterUI.addEventListener(
+    this.#eventDescriptors.push(this.#invertFilterUI.addEventListener(
       UI14.FilterBar.FilterUIEvents.FILTER_CHANGED,
       this.#filterChanged.bind(this),
       this
-    );
+    ));
     UI14.Tooltip.Tooltip.install(this.#invertFilterUI.element(), i18nString12(UIStrings13.invertsFilter));
     const filterItems = Object.entries(Common12.ResourceType.resourceCategories).map(([key, category]) => ({
       name: category.name,
@@ -12370,14 +12408,18 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
       jslogContext: Platform6.StringUtilities.toKebabCase(key)
     }));
     this.#moreFiltersDropDownUI = new MoreFiltersDropDownUI();
-    this.#moreFiltersDropDownUI.addEventListener(UI14.FilterBar.FilterUIEvents.FILTER_CHANGED, this.#filterChanged, this);
+    this.#eventDescriptors.push(this.#moreFiltersDropDownUI.addEventListener(
+      UI14.FilterBar.FilterUIEvents.FILTER_CHANGED,
+      this.#filterChanged,
+      this
+    ));
     this.resourceCategoryFilterUI = new UI14.FilterBar.NamedBitSetFilterUI(filterItems, this.#networkResourceTypeFiltersSetting);
     UI14.ARIAUtils.setLabel(this.resourceCategoryFilterUI.element(), i18nString12(UIStrings13.requestTypesToInclude));
-    this.resourceCategoryFilterUI.addEventListener(
+    this.#eventDescriptors.push(this.resourceCategoryFilterUI.addEventListener(
       UI14.FilterBar.FilterUIEvents.FILTER_CHANGED,
       this.#filterChanged.bind(this),
       this
-    );
+    ));
     this.#filterParser = new TextUtils2.TextUtils.FilterParser(searchKeys);
     this.#suggestionBuilder = new UI14.FilterSuggestionBuilder.FilterSuggestionBuilder(searchKeys, _NetworkLogView.#sortSearchValues);
     this.#resetSuggestionBuilder();
@@ -12387,32 +12429,17 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
     if (filterBarOrElement instanceof UI14.FilterBar.FilterBar) {
       this.filterBar = filterBarOrElement;
     }
-    new UI14.DropTarget.DropTarget(
-      this.element,
-      [UI14.DropTarget.Type.File],
-      i18nString12(UIStrings13.dropHarFilesHere),
-      this.#handleDrop.bind(this)
-    );
-    Common12.Settings.Settings.instance().resolve(Settings10.NetworkSettings.colorCodeResourceTypesSettingDescriptor).addChangeListener(this.#invalidateAllItems.bind(this, false), this);
+    this.#eventDescriptors.push(Common12.Settings.Settings.instance().resolve(Settings10.NetworkSettings.colorCodeResourceTypesSettingDescriptor).addChangeListener(this.#invalidateAllItems.bind(this, false), this));
     SDK11.TargetManager.TargetManager.instance().observeModels(SDK11.NetworkManager.NetworkManager, this, { scoped: true });
-    Logs5.NetworkLog.NetworkLog.instance().addEventListener(
-      Logs5.NetworkLog.Events.RequestAdded,
-      this.#onRequestUpdated,
-      this
+    const networkLog = Logs5.NetworkLog.NetworkLog.instance();
+    this.#eventDescriptors.push(
+      networkLog.addEventListener(Logs5.NetworkLog.Events.RequestAdded, this.#onRequestUpdated, this),
+      networkLog.addEventListener(Logs5.NetworkLog.Events.RequestUpdated, this.#onRequestUpdated, this),
+      networkLog.addEventListener(Logs5.NetworkLog.Events.RequestRemoved, this.#onRequestRemoved, this),
+      networkLog.addEventListener(Logs5.NetworkLog.Events.Reset, this.reset, this)
     );
-    Logs5.NetworkLog.NetworkLog.instance().addEventListener(
-      Logs5.NetworkLog.Events.RequestUpdated,
-      this.#onRequestUpdated,
-      this
-    );
-    Logs5.NetworkLog.NetworkLog.instance().addEventListener(
-      Logs5.NetworkLog.Events.RequestRemoved,
-      this.#onRequestRemoved,
-      this
-    );
-    Logs5.NetworkLog.NetworkLog.instance().addEventListener(Logs5.NetworkLog.Events.Reset, this.reset, this);
     this.#updateGroupByFrame();
-    Common12.Settings.Settings.instance().resolve(Settings10.NetworkSettings.groupByFrameSettingDescriptor).addChangeListener(() => this.#updateGroupByFrame());
+    this.#eventDescriptors.push(Common12.Settings.Settings.instance().resolve(Settings10.NetworkSettings.groupByFrameSettingDescriptor).addChangeListener(() => this.#updateGroupByFrame()));
     this.#textFilterSetting = Common12.Settings.Settings.instance().createSetting("network-text-filter", "");
     if (this.#textFilterSetting.get()) {
       this.#textFilterUI.setValue(this.#textFilterSetting.get());
@@ -12446,7 +12473,8 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
         isGridFocused: this.#isGridFocused,
         isWaterfallVisible: this.#columns.isWaterfallVisible(),
         dataGridWidget: this.dataGrid.asWidget(),
-        waterfallColumn: this.#columns.waterfall()
+        waterfallColumn: this.#columns.waterfall(),
+        onDrop: this.#handleDrop.bind(this)
       },
       void 0,
       this.contentElement
@@ -12724,6 +12752,27 @@ var NetworkLogView = class _NetworkLogView extends NetworkLogViewBase {
   }
   columns() {
     return this.#columns;
+  }
+  /**
+   * Stops listening to network models, the network log, and settings. Call
+   * this when the view is no longer used.
+   */
+  dispose() {
+    const targetManager = SDK11.TargetManager.TargetManager.instance();
+    targetManager.unobserveModels(SDK11.NetworkManager.NetworkManager, this);
+    for (const resourceTreeModel of targetManager.models(SDK11.ResourceTreeModel.ResourceTreeModel)) {
+      resourceTreeModel.removeEventListener(SDK11.ResourceTreeModel.Events.Load, this.#loadEventFired, this);
+      resourceTreeModel.removeEventListener(
+        SDK11.ResourceTreeModel.Events.DOMContentLoaded,
+        this.#domContentLoadedEventFired,
+        this
+      );
+    }
+    Common12.EventTarget.removeEventListeners(this.#eventDescriptors);
+    this.#eventDescriptors = [];
+    this.#linkifier.dispose();
+    this.#columns.dispose();
+    this.#moreFiltersDropDownUI?.dispose();
   }
   modelAdded(networkManager) {
     const target = networkManager.target();
@@ -14317,6 +14366,14 @@ var MoreFiltersDropDownUI = class extends Common12.ObjectWrapper.ObjectWrapper {
     this.#filterElement = document.createElement("div");
     this.performUpdate();
   }
+  /** Removes the listeners on the filter settings. */
+  dispose() {
+    this.#networkHideDataURLSetting.removeChangeListener(this.#onSettingChanged, this);
+    this.#networkHideChromeExtensionsSetting.removeChangeListener(this.#onSettingChanged, this);
+    this.#networkShowBlockedCookiesOnlySetting.removeChangeListener(this.#onSettingChanged, this);
+    this.#networkOnlyBlockedRequestsSetting.removeChangeListener(this.#onSettingChanged, this);
+    this.#networkOnlyThirdPartySetting.removeChangeListener(this.#onSettingChanged, this);
+  }
   #onSettingChanged() {
     this.performUpdate();
     this.dispatchEventToListeners(UI14.FilterBar.FilterUIEvents.FILTER_CHANGED);
@@ -14401,153 +14458,102 @@ var networkPanel_css_default = `/*
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-:root {
-  --network-overview-total: var(--sys-color-neutral-bright);
-  --network-overview-blocking: var(--ref-palette-neutral0);
-  --network-waterfall-blocking: var(--sys-color-neutral-bright);
-  --network-overview-connecting: var(--ref-palette-yellow60);
-  --network-overview-service-worker: var(--sys-color-orange-bright);
-  --network-overview-service-worker-respond-with: var(--sys-color-cyan-bright);
-  --network-overview-push: var(--ref-palette-blue60);
-  --override-network-overview-proxy: var(--ref-palette-neutral60);
-  --network-overview-dns: var(--sys-color-cyan);
-  --network-overview-ssl: var(--ref-palette-purple70);
-  --override-network-overview-sending: var(--ref-palette-cyan60);
-  --network-overview-waiting: var(--ref-palette-green70);
-  --network-overview-receiving: var(--ref-palette-blue60);
-  --network-overview-queueing: var(--ref-palette-neutral100);
-  --network-grid-navigation-color: var(--ref-palette-blue90);
-  --network-grid-initiator-path-color: var(--ref-palette-green90);
-  --network-grid-initiated-path-color: var(--ref-palette-error80);
-  --network-grid-focus-selected-color-has-error: var(--sys-color-surface-error);
-  --network-grid-focus-selected-color-has-warning: var(--sys-color-surface-yellow);
-  --network-grid-from-frame-color: var(--ref-palette-cyan95);
-  --network-frame-divider-color: var(--ref-palette-yellow60);
-}
-
-.theme-with-dark-background {
-  --network-overview-blocking: var(--ref-palette-neutral100);
-  --network-grid-initiator-path-color: var(--ref-palette-green40);
-  --network-grid-initiated-path-color: var(--ref-palette-error20);
-  --network-grid-from-frame-color: var(--ref-palette-neutral50);
-}
-
-.network-details-view {
-  background: var(--app-color-toolbar-background);
-}
-
-.network-details-view-tall-header {
-  border-top: var(--sys-size-3) solid var(--app-color-toolbar-background);
-}
-
-.network-item-view {
-  display: flex;
-  background: var(--sys-color-cdt-base-container);
-}
-
-.resource-timing-view {
-  display: block;
-  margin: var(--sys-size-4);
-  color: var(--sys-color-on-surface);
-  overflow: auto;
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-.resource-timing-table {
-  width: 100% !important; /* stylelint-disable-line declaration-no-important */
-}
-
-#network-overview-pane {
-  flex: none;
-  position: relative;
-}
-
-#network-overview-container {
-  overflow: hidden;
-  flex: auto;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-#network-overview-container canvas {
-  width: 100%;
-  height: 100%;
-}
-
-.resources-dividers-label-bar {
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-#network-overview-grid .resources-dividers-label-bar {
-  pointer-events: auto;
-}
-
-.network .network-overview {
-  flex: 0 0 var(--sys-size-18);
-}
-
-.network-overview .resources-dividers-label-bar .resources-divider {
-  background-color: transparent;
-}
-
-.network-overview .resources-dividers {
-  z-index: 250;
-}
-
-.request-view.html iframe {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-}
-
-.network-film-strip {
-  border-bottom: solid var(--sys-size-1) var(--sys-color-divider);
-  flex: none !important; /* stylelint-disable-line declaration-no-important */
-}
-
-.network-film-strip-placeholder {
-  flex-shrink: 0;
-}
-
-.network-tabbed-pane {
-  background-color: var(--sys-color-cdt-base-container);
-}
-
-.network-settings-pane {
-  display: grid;
-  grid-template-columns: 50% 50%;
-  flex: none;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-}
-
-.network-toolbar-container {
-  display: flex;
-  align-items: flex-start;
-  flex: none;
-  background-color: var(--sys-color-cdt-base-container);
-  border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-
-  & > :first-child {
-    flex: 1 1 auto;
+@scope to (devtools-widget > *) {
+  .network-details-view {
+    background: var(--app-color-toolbar-background);
   }
-}
 
-@media (forced-colors: active) {
-  .panel.network devtools-toolbar {
-    background-color: canvas;
+  .network-details-view-tall-header {
+    border-top: var(--sys-size-3) solid var(--app-color-toolbar-background);
   }
-}
 
-.network-throttling-select {
-  max-width: 160px;
-}
+  #network-overview-pane {
+    flex: none;
+    position: relative;
+  }
 
-.panel.network devtools-split-view {
-  flex: auto;
-  height: 100%;
+  #network-overview-container {
+    overflow: hidden;
+    flex: auto;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
+
+  #network-overview-container canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  .resources-dividers-label-bar {
+    background-color: var(--sys-color-cdt-base-container);
+  }
+
+  #network-overview-grid .resources-dividers-label-bar {
+    pointer-events: auto;
+  }
+
+  :scope.network .network-overview {
+    flex: 0 0 var(--sys-size-18);
+  }
+
+  .network-overview .resources-dividers-label-bar .resources-divider {
+    background-color: transparent;
+  }
+
+  .network-overview .resources-dividers {
+    z-index: 250;
+  }
+
+  .network-film-strip {
+    border-bottom: solid var(--sys-size-1) var(--sys-color-divider);
+    /* stylelint-disable-next-line declaration-no-important */
+    flex: none !important;
+  }
+
+  .network-film-strip-placeholder {
+    flex-shrink: 0;
+  }
+
+  .network-tabbed-pane {
+    background-color: var(--sys-color-cdt-base-container);
+  }
+
+  .network-settings-pane {
+    display: grid;
+    grid-template-columns: 50% 50%;
+    flex: none;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+  }
+
+  .network-toolbar-container {
+    display: flex;
+    align-items: flex-start;
+    flex: none;
+    background-color: var(--sys-color-cdt-base-container);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
+
+    & > :first-child {
+      flex: 1 1 auto;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :scope.panel.network devtools-toolbar {
+      background-color: canvas;
+    }
+  }
+
+  .network-throttling-select {
+    max-width: 160px;
+  }
+
+  :scope.panel.network devtools-split-view {
+    flex: auto;
+    height: 100%;
+  }
 }
 
 /*# sourceURL=${import.meta.resolve("./networkPanel.css")} */`;
@@ -15134,7 +15140,7 @@ var DEFAULT_VIEW12 = (input, output, target) => {
     }
   }}>
       </devtools-tabbed-pane>
-      <devtools-widget slot="main" autofocus ${widget5(UI15.Widget.VBox)}>
+      <div slot="main" class="vbox flex-auto" autofocus ${widget5(UI15.Widget.VBox)}>
         <div class="network-toolbar-container" role="toolbar">
           ${renderToolbar(input, output, (el) => {
     filterButtonContainer = el instanceof HTMLElement ? el : void 0;
@@ -15165,7 +15171,7 @@ var DEFAULT_VIEW12 = (input, output, target) => {
             </devtools-widget>` : nothing9}
         </div>
         ${input.showOverview ? html13`
-          <devtools-widget
+          <div
               ${widget5(NetworkOverviewPane, {
     controls: input.overviewControls,
     bounds: input.overviewBounds
@@ -15175,7 +15181,7 @@ var DEFAULT_VIEW12 = (input, output, target) => {
     output.resetOverviewPane = () => overviewPane.reset();
   })}
               @OverviewPaneWindowChanged=${(event) => input.onOverviewWindowChanged(event.detail.startTime, event.detail.endTime)}>
-          </devtools-widget>` : nothing9}
+          </div>` : nothing9}
         <devtools-split-view direction="column" sidebar-position="first"
             name="network-panel-split-view-state" show=${input.showRequestPanel ? "both" : "sidebar"}>
           <devtools-widget slot="sidebar" id="network-container"
@@ -15219,7 +15225,7 @@ var DEFAULT_VIEW12 = (input, output, target) => {
               </devtools-widget>` : nothing9}
           </devtools-widget>
         </devtools-split-view>
-      </devtools-widget>
+      </div>
     </devtools-split-view>
   `, target);
 };
@@ -15291,12 +15297,11 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
   get overviewPane() {
     this.#flushPendingUpdateForWebTests();
     const el = this.contentElement.querySelector("#network-overview-pane");
-    return el?.getWidget() ?? null;
+    return (el ? UI15.Widget.Widget.get(el) : void 0) ?? null;
   }
   // Accessed in web_tests.
   get networkLogView() {
-    const el = this.contentElement.querySelector("#network-container");
-    const mounted = el?.getWidget();
+    const mounted = this.#mountedNetworkLogView();
     if (mounted) {
       return mounted;
     }
@@ -15646,6 +15651,21 @@ var NetworkPanel = class _NetworkPanel extends UI15.Panel.Panel {
       this.contentElement
     );
     this.#hasRenderedOnce = true;
+    this.#disposeFallbackNetworkLogView();
+  }
+  #mountedNetworkLogView() {
+    const el = this.contentElement.querySelector("#network-container");
+    return el?.getWidget() ?? null;
+  }
+  /** Stops the fallback network log view once the view has mounted the real one. */
+  #disposeFallbackNetworkLogView() {
+    if (!this.#fallbackNetworkLogView || !this.#mountedNetworkLogView()) {
+      return;
+    }
+    this.#fallbackNetworkLogView.removeEventListener("RequestSelected" /* RequestSelected */, this.onRequestSelected, this);
+    this.#fallbackNetworkLogView.removeEventListener("RequestActivated" /* RequestActivated */, this.#onRequestActivated, this);
+    this.#fallbackNetworkLogView.dispose();
+    this.#fallbackNetworkLogView = void 0;
   }
   wasShown() {
     super.wasShown();
@@ -18436,6 +18456,7 @@ import * as TextUtils7 from "../../core/text_utils/text_utils.js";
 import * as SourceFrame3 from "../../ui/legacy/components/source_frame/source_frame.js";
 import * as UI22 from "../../ui/legacy/legacy.js";
 import * as Lit4 from "../../ui/lit/lit.js";
+import * as VisualLogging16 from "../../ui/visual_logging/visual_logging.js";
 var { html: html20, render: render20 } = Lit4;
 var UIStrings21 = {
   /**
@@ -18485,7 +18506,13 @@ var DEFAULT_VIEW19 = (input, output, target) => {
       element
     ))}`;
   }
-  render20(widgetTemplate, target);
+  render20(widgetTemplate, target, {
+    container: {
+      attributes: {
+        jslog: `${VisualLogging16.pane("response").track({ resize: true })}`
+      }
+    }
+  });
 };
 var RequestResponseView = class extends UI22.Widget.VBox {
   #request;
@@ -18568,7 +18595,7 @@ import * as SDK15 from "../../core/sdk/sdk.js";
 import * as TextUtils10 from "../../core/text_utils/text_utils.js";
 import * as DataGrid8 from "../../ui/legacy/components/data_grid/data_grid.js";
 import * as Lit6 from "../../ui/lit/lit.js";
-import * as VisualLogging17 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging18 from "../../ui/visual_logging/visual_logging.js";
 
 // ../../front_end/panels/network/ResourceChunkView.ts
 import * as Common19 from "../../core/common/common.js";
@@ -18581,7 +18608,7 @@ import * as DataGrid6 from "../../ui/legacy/components/data_grid/data_grid.js";
 import * as SourceFrame4 from "../../ui/legacy/components/source_frame/source_frame.js";
 import * as UI23 from "../../ui/legacy/legacy.js";
 import * as Lit5 from "../../ui/lit/lit.js";
-import * as VisualLogging16 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging17 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/network/resourceChunkView.css.js
 var resourceChunkView_css_default = `/*
@@ -18709,7 +18736,7 @@ var DEFAULT_VIEW20 = (input, _output, target) => {
     html21`
       <style>${resourceChunkView_css_default}</style>
       <div class="resource-chunk-view vbox">
-        <devtools-toolbar class="resource-chunk-view-toolbar" jslog=${VisualLogging16.toolbar()}>
+        <devtools-toolbar class="resource-chunk-view-toolbar" jslog=${VisualLogging17.toolbar()}>
           <devtools-button
               .data=${{
       variant: Buttons10.Button.Variant.TOOLBAR,
@@ -18728,7 +18755,7 @@ var DEFAULT_VIEW20 = (input, _output, target) => {
               <option
                   value=${item4.name}
                   .selected=${input.selectedFilterType === item4.name}
-                  jslog=${VisualLogging16.item(item4.name).track({ click: true })}
+                  jslog=${VisualLogging17.item(item4.name).track({ click: true })}
                   aria-label=${item4.label()}>
                 ${item4.label()}
               </option>
@@ -18782,7 +18809,7 @@ var DEFAULT_VIEW20 = (input, _output, target) => {
                 `}>
             </devtools-data-grid>
           </div>
-          <div slot="sidebar" class="vbox flex-auto" jslog=${VisualLogging16.pane("preview").track({ resize: true })}>
+          <div slot="sidebar" class="vbox flex-auto" jslog=${VisualLogging17.pane("preview").track({ resize: true })}>
             ${input.sidebarWidget ? html21`
               <devtools-widget class="vbox flex-auto">
                 ${input.sidebarWidget.element}
@@ -18941,6 +18968,9 @@ var ResourceChunkView = class extends UI23.Widget.VBox {
     }
     const content = selectedNode.dataText();
     const jsonView = await SourceFrame4.JSONView.JSONView.createView(content);
+    if (this.#currentSelectedNode !== selectedNode) {
+      return;
+    }
     if (jsonView) {
       this.#sidebarWidget = jsonView;
       this.requestUpdate();
@@ -19080,7 +19110,7 @@ var ResourceDirectSocketChunkView = class extends ResourceChunkView {
       "resource-direct-socket-chunk-split-view-state",
       i18nString22(UIStrings23.directSocketChunk),
       i18nString22(UIStrings23.filterUsingRegex),
-      { jslog: `${VisualLogging17.pane("direct-socket-messages").track({ resize: true })}` }
+      { jslog: `${VisualLogging18.pane("direct-socket-messages").track({ resize: true })}` }
     );
   }
   get request() {
@@ -19252,7 +19282,7 @@ import * as i18n47 from "../../core/i18n/i18n.js";
 import * as Platform13 from "../../core/platform/platform.js";
 import * as SDK16 from "../../core/sdk/sdk.js";
 import * as TextUtils11 from "../../core/text_utils/text_utils.js";
-import * as VisualLogging18 from "../../ui/visual_logging/visual_logging.js";
+import * as VisualLogging19 from "../../ui/visual_logging/visual_logging.js";
 var UIStrings24 = {
   /**
    * @description Text in Resource Web Socket Frame View of the Network panel. Displays which Opcode
@@ -19319,7 +19349,7 @@ var ResourceWebSocketFrameView = class extends ResourceChunkView {
       "resource-web-socket-frame-split-view-state",
       i18nString23(UIStrings24.webSocketFrame),
       i18nString23(UIStrings24.filterUsingRegex),
-      { jslog: `${VisualLogging18.pane("web-socket-messages").track({ resize: true })}` }
+      { jslog: `${VisualLogging19.pane("web-socket-messages").track({ resize: true })}` }
     );
   }
   get request() {
@@ -19683,7 +19713,7 @@ var DEFAULT_VIEW21 = (input, output, target) => {
     <style>${networkItemView_css_default}</style>
     <devtools-tabbed-pane
       class="network-item-view flex-auto vbox"
-      .headerJslog=${`${VisualLogging19.toolbar("request-details").track({
+      .headerJslog=${`${VisualLogging20.toolbar("request-details").track({
     keydown: "ArrowUp|ArrowLeft|ArrowDown|ArrowRight|Enter|Space"
   })}`}
       @select=${(e) => {

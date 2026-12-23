@@ -16,6 +16,8 @@ export interface ViewInput {
     onImageLoad: (event: Event) => void;
     onImageError: (event: Event) => void;
     onContextMenu: (event: Event) => void;
+    canDrop: boolean;
+    onDrop: (dataTransfer: DataTransfer) => void;
 }
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;

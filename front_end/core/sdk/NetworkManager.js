@@ -2190,14 +2190,14 @@ export class MultitargetNetworkManager extends Common.ObjectWrapper.ObjectWrappe
     async requestIntercepted(interceptedRequest) {
         for (const requestInterceptor of this.#urlsForRequestInterceptor.keysArray()) {
             await requestInterceptor(interceptedRequest);
-            if (interceptedRequest.hasResponded() && interceptedRequest.networkRequest) {
-                this.dispatchEventToListeners("RequestIntercepted" /* MultitargetNetworkManager.Events.REQUEST_INTERCEPTED */, interceptedRequest.networkRequest.requestId());
+            if (interceptedRequest.hasResponded()) {
+                if (interceptedRequest.networkRequest) {
+                    this.dispatchEventToListeners("RequestIntercepted" /* MultitargetNetworkManager.Events.REQUEST_INTERCEPTED */, interceptedRequest.networkRequest.requestId());
+                }
                 return;
             }
         }
-        if (!interceptedRequest.hasResponded()) {
-            interceptedRequest.continueRequestWithoutChange();
-        }
+        interceptedRequest.continueRequestWithoutChange();
     }
     clearBrowserCache() {
         for (const agent of this.#networkAgents) {

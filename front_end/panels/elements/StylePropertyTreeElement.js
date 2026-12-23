@@ -2870,8 +2870,7 @@ export class StylePropertyTreeElement extends UI.TreeOutline.TreeElement {
             propertyNamePattern = '^' + this.property.name + '$';
         }
         const regex = new RegExp(propertyNamePattern, 'i');
-        await computedStyleWidget.filterComputedStyles(regex);
-        computedStyleWidget.filterText = this.property.name;
+        await computedStyleWidget.filterComputedStyles(regex, this.property.name);
     }
     copyCssDeclarationAsJs() {
         const cssDeclarationValue = getCssDeclarationAsJavascriptProperty(this.property);

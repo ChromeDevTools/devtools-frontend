@@ -1,5 +1,6 @@
 import * as Common from '../../core/common/common.js';
 import type * as Protocol from '../../generated/protocol.js';
+import { BuiltInAIIssue } from './BuiltInAIIssue.js';
 import { ContentSecurityPolicyIssue } from './ContentSecurityPolicyIssue.js';
 import { CookieDeprecationMetadataIssue } from './CookieDeprecationMetadataIssue.js';
 import { CorsIssue } from './CorsIssue.js';
@@ -17,6 +18,7 @@ import { PermissionElementIssue } from './PermissionElementIssue.js';
 import { QuirksModeIssue } from './QuirksModeIssue.js';
 import { SelectivePermissionsInterventionIssue } from './SelectivePermissionsInterventionIssue.js';
 import { SharedArrayBufferIssue } from './SharedArrayBufferIssue.js';
+import { WebMCPToolRejectionIssue } from './WebMCPToolRejectionIssue.js';
 export interface IssuesProvider extends Common.EventTarget.EventTarget<IssuesManagerEventsTypes> {
     issues(): Iterable<Issue>;
 }
@@ -54,6 +56,7 @@ export declare class AggregatedIssue extends Issue {
         hasRequest: boolean;
     }>;
     getHeavyAdIssues(): Iterable<HeavyAdIssue>;
+    getBuiltInAIIssues(): Iterable<BuiltInAIIssue>;
     getCookieDeprecationMetadataIssues(): Iterable<CookieDeprecationMetadataIssue>;
     getMixedContentIssues(): Iterable<MixedContentIssue>;
     getCorsIssues(): Set<CorsIssue>;
@@ -71,6 +74,7 @@ export declare class AggregatedIssue extends Issue {
     getPartitioningBlobURLIssues(): Iterable<PartitioningBlobURLIssue>;
     getPermissionElementIssues(): Iterable<PermissionElementIssue>;
     getLazyLoadImageIssues(): Iterable<LazyLoadImageIssue>;
+    getWebMCPToolRejectionIssues(): Iterable<WebMCPToolRejectionIssue>;
     addInstance(issue: Issue): void;
     getKind(): IssueKind;
     getAllIssues(): Issue[];

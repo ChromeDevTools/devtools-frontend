@@ -809,8 +809,6 @@ __export(Toolbar_exports, {
   ToolbarInputElement: () => ToolbarInputElement,
   ToolbarItem: () => ToolbarItem,
   ToolbarItemLocation: () => ToolbarItemLocation,
-  ToolbarItemWithCompactLayout: () => ToolbarItemWithCompactLayout,
-  ToolbarItemWithCompactLayoutEvents: () => ToolbarItemWithCompactLayoutEvents,
   ToolbarMenuButton: () => ToolbarMenuButton,
   ToolbarSeparator: () => ToolbarSeparator,
   ToolbarSettingCheckbox: () => ToolbarSettingCheckbox,
@@ -5538,6 +5536,7 @@ var tabbedPane_css_default = `/*
 .tabbed-pane-right-toolbar {
   margin-left: calc(-1 * var(--sys-size-3));
   flex: none;
+  container-name: tabbed-pane-right-toolbar;
 
   &::slotted(*) {
     flex: none;
@@ -5729,7 +5728,26 @@ var TabbedPane = class extends TabbedPaneBase {
   #leftToolbar;
   #rightToolbar;
   #trailingSlot;
-  #headerResizeObserver = new ResizeObserver(() => this.requestUpdate());
+  #compactToolbar = false;
+  #appliedCompactToolbar = false;
+  #lastHeaderContentsWidth;
+  #headerResizeObserver = new ResizeObserver((entries) => {
+    const entry = entries[entries.length - 1];
+    const width = entry?.borderBoxSize?.[0]?.inlineSize ?? entry?.contentRect.width;
+    const height = entry?.borderBoxSize?.[0]?.blockSize ?? entry?.contentRect.height;
+    if (width !== void 0 && (width > 0 || height !== void 0 && height > 0) && !this.verticalTabLayout) {
+      const compactThreshold = (this.measuredDropDownButtonWidth || 26) + 10;
+      if (!this.#compactToolbar && width < compactThreshold) {
+        this.#compactToolbar = true;
+      } else if (this.#compactToolbar && width > compactThreshold + 200) {
+        this.#compactToolbar = false;
+      }
+    }
+    if (width !== void 0 && width === this.#lastHeaderContentsWidth && this.#compactToolbar === this.#appliedCompactToolbar) {
+      return;
+    }
+    this.requestUpdate();
+  });
   #lastDispatchedHiddenTabIds = "";
   #overflowPriorityTabIds = [];
   #scrollSelectedTabIntoView = false;
@@ -5750,19 +5768,11 @@ var TabbedPane = class extends TabbedPaneBase {
     leftSlot.name = "left";
     leftSlot.classList.add("tabbed-pane-left-toolbar");
     this.#headerElement.appendChild(leftSlot);
-    leftSlot.addEventListener("slotchange", () => {
-      this.#leftToolbar = leftSlot.assignedElements()[0];
-      this.requestUpdate();
-    });
     this.headerContentsElement = this.#headerElement.createChild("div", "tabbed-pane-header-contents");
     const rightSlot = document.createElement("slot");
     rightSlot.name = "right";
     rightSlot.classList.add("tabbed-pane-right-toolbar");
     this.#headerElement.appendChild(rightSlot);
-    rightSlot.addEventListener("slotchange", () => {
-      this.#rightToolbar = rightSlot.assignedElements()[0];
-      this.requestUpdate();
-    });
     this.tabSlider = document.createElement("div");
     this.tabSlider.classList.add("tabbed-pane-tab-slider");
     this.tabsElement = this.headerContentsElement.createChild("div", "tabbed-pane-header-tabs");
@@ -6161,6 +6171,12 @@ var TabbedPane = class extends TabbedPaneBase {
   willHide() {
     super.willHide();
     this.#headerResizeObserver.disconnect();
+    this.#compactToolbar = false;
+    if (this.#appliedCompactToolbar) {
+      this.#appliedCompactToolbar = false;
+      this.#headerElement.style.removeProperty("--tabbed-pane-compact-toolbar");
+    }
+    this.#lastHeaderContentsWidth = void 0;
     this.#zoomManager.removeEventListener("ZoomChanged" /* ZOOM_CHANGED */, this.zoomChanged, this);
   }
   wasHidden() {
@@ -6209,6 +6225,14 @@ var TabbedPane = class extends TabbedPaneBase {
     if (this.isHidden()) {
       return;
     }
+    if (this.#compactToolbar !== this.#appliedCompactToolbar) {
+      this.#appliedCompactToolbar = this.#compactToolbar;
+      if (this.#compactToolbar) {
+        this.#headerElement.style.setProperty("--tabbed-pane-compact-toolbar", "1");
+      } else {
+        this.#headerElement.style.removeProperty("--tabbed-pane-compact-toolbar");
+      }
+    }
     if (!this.#tabs.length) {
       this.#contentElement.classList.add("has-no-tabs");
       if (this.placeholderElement && !this.placeholderContainerElement) {
@@ -6230,10 +6254,14 @@ var TabbedPane = class extends TabbedPaneBase {
         delete this.placeholderContainerElement;
       }
     }
-    this.measureDropDownButton();
-    this.adjustToolbarWidth();
-    this.updateWidths();
-    this.updateTabsDropDown();
+    const totalWidth = this.totalWidth();
+    const slottedTrailing = this.#trailingSlot.assignedElements()[0];
+    const slottedTrailingWidth = slottedTrailing ? slottedTrailing.getBoundingClientRect().width : void 0;
+    const measuredWidths = this.measureDropDownAndTabWidths();
+    this.#lastHeaderContentsWidth = totalWidth;
+    this.updateWidths(measuredWidths, totalWidth);
+    const reservedWidth = slottedTrailingWidth ?? (this.measuredDropDownButtonWidth || 0);
+    this.updateTabsDropDown(totalWidth, reservedWidth);
     this.#scrollSelectedTabIntoViewIfNeeded();
     this.updateTabSlider();
   }
@@ -6258,20 +6286,6 @@ var TabbedPane = class extends TabbedPaneBase {
       container.scrollTop -= containerRect.top - (tabRect.top - paddingTop);
     } else if (tabRect.bottom + paddingBottom > containerRect.bottom) {
       container.scrollTop += tabRect.bottom + paddingBottom - containerRect.bottom;
-    }
-  }
-  adjustToolbarWidth() {
-    if (!this.#rightToolbar || !this.measuredDropDownButtonWidth) {
-      return;
-    }
-    const leftToolbarWidth = this.#leftToolbar?.getBoundingClientRect().width ?? 0;
-    const rightToolbarWidth = this.#rightToolbar.getBoundingClientRect().width;
-    const totalWidth = this.#headerElement.getBoundingClientRect().width;
-    if (!this.#rightToolbar.hasCompactLayout() && totalWidth - rightToolbarWidth - leftToolbarWidth < this.measuredDropDownButtonWidth + 10) {
-      this.#rightToolbar.setCompactLayout(true);
-    } else if (this.#rightToolbar.hasCompactLayout() && // Estimate the right toolbar size in non-compact mode as 2 times its compact size.
-    totalWidth - 2 * rightToolbarWidth - leftToolbarWidth > this.measuredDropDownButtonWidth + 10) {
-      this.#rightToolbar.setCompactLayout(false);
     }
   }
   hideTabElement(tab) {
@@ -6357,13 +6371,11 @@ var TabbedPane = class extends TabbedPaneBase {
     }
     return numTabsShown;
   }
-  updateTabsDropDown() {
-    const slottedTrailing = this.#trailingSlot.assignedElements()[0];
-    const reservedWidth = slottedTrailing ? slottedTrailing.getBoundingClientRect().width : this.measuredDropDownButtonWidth || 0;
-    const tabsToShowIndexes = this.tabsToShowIndexes(this.#tabs, this.tabsHistory, this.totalWidth(), reservedWidth);
+  updateTabsDropDown(totalWidth, reservedWidth) {
+    const tabsToShowIndexes = this.tabsToShowIndexes(this.#tabs, this.tabsHistory, totalWidth, reservedWidth);
     if (this.lastSelectedOverflowTab && this.numberOfTabsShown() !== tabsToShowIndexes.length) {
       delete this.lastSelectedOverflowTab;
-      this.updateTabsDropDown();
+      this.updateTabsDropDown(totalWidth, reservedWidth);
       return;
     }
     for (let i = 0; i < this.#tabs.length; ++i) {
@@ -6381,11 +6393,11 @@ var TabbedPane = class extends TabbedPaneBase {
         tab.slotsAttached();
       }
     }
-    this.maybeShowDropDown(tabsToShowIndexes.length !== this.#tabs.length);
+    this.maybeShowDropDown(tabsToShowIndexes.length !== this.#tabs.length, totalWidth);
     this.#dispatchOverflowTabsChangedIfNeeded();
   }
-  maybeShowDropDown(hasMoreTabs) {
-    const shouldShow = this.#trailingSlot.assignedElements().length === 0 && hasMoreTabs && this.totalWidth() >= (this.measuredDropDownButtonWidth || 0);
+  maybeShowDropDown(hasMoreTabs, totalWidth) {
+    const shouldShow = this.#trailingSlot.assignedElements().length === 0 && hasMoreTabs && totalWidth >= (this.measuredDropDownButtonWidth || 0);
     if (shouldShow && !this.dropDownButton.parentElement) {
       this.headerContentsElement.appendChild(this.dropDownButton);
     } else if (!shouldShow && this.dropDownButton.parentElement) {
@@ -6471,54 +6483,55 @@ var TabbedPane = class extends TabbedPaneBase {
     this.dispatchEventToListeners("TabOrderChanged" /* TabOrderChanged */, eventData);
     this.requestUpdate();
   }
-  measureDropDownButton() {
-    if (this.measuredDropDownButtonWidth) {
-      return;
+  measureDropDownAndTabWidths() {
+    const needsDropDownMeasure = !this.measuredDropDownButtonWidth;
+    const tabsToMeasure = this.#tabs.filter((tab) => typeof tab.measuredWidth !== "number");
+    if (needsDropDownMeasure || tabsToMeasure.length) {
+      if (needsDropDownMeasure) {
+        this.dropDownButton.classList.add("measuring");
+        this.headerContentsElement.appendChild(this.dropDownButton);
+      }
+      const measuringTabElements = /* @__PURE__ */ new Map();
+      if (tabsToMeasure.length) {
+        this.tabsElement.style.setProperty("width", "2000px");
+        for (const tab of tabsToMeasure) {
+          const measuringTabElement = tab.createTabElement(
+            /* measure */
+            true
+          );
+          measuringTabElements.set(measuringTabElement, tab);
+          this.tabsElement.appendChild(measuringTabElement);
+        }
+      }
+      if (needsDropDownMeasure) {
+        const width = this.dropDownButton.getBoundingClientRect().width;
+        if (width > 0) {
+          this.measuredDropDownButtonWidth = width;
+        }
+      }
+      for (const [measuringTabElement, tab] of measuringTabElements) {
+        const width = measuringTabElement.getBoundingClientRect().width;
+        tab.measuredWidth = Math.ceil(width) || void 0;
+      }
+      if (needsDropDownMeasure) {
+        this.headerContentsElement.removeChild(this.dropDownButton);
+        this.dropDownButton.classList.remove("measuring");
+      }
+      if (measuringTabElements.size) {
+        for (const measuringTabElement of measuringTabElements.keys()) {
+          measuringTabElement.remove();
+        }
+        this.tabsElement.style.removeProperty("width");
+      }
     }
-    this.dropDownButton.classList.add("measuring");
-    this.headerContentsElement.appendChild(this.dropDownButton);
-    const width = this.dropDownButton.getBoundingClientRect().width;
-    if (width > 0) {
-      this.measuredDropDownButtonWidth = width;
-    }
-    this.headerContentsElement.removeChild(this.dropDownButton);
-    this.dropDownButton.classList.remove("measuring");
+    return this.#tabs.map((tab) => tab.measuredWidth || 0);
   }
-  updateWidths() {
-    const measuredWidths = this.measureWidths();
-    const maxWidth = this.shrinkableTabs ? this.calculateMaxWidth(measuredWidths.slice(), this.totalWidth()) : Number.MAX_VALUE;
+  updateWidths(measuredWidths, totalWidth) {
+    const maxWidth = this.shrinkableTabs ? this.calculateMaxWidth(measuredWidths.slice(), totalWidth) : Number.MAX_VALUE;
     let i = 0;
     for (const tab of this.#tabs) {
       tab.setWidth(this.verticalTabLayout ? -1 : Math.min(maxWidth, measuredWidths[i++]));
     }
-  }
-  measureWidths() {
-    this.tabsElement.style.setProperty("width", "2000px");
-    const measuringTabElements = /* @__PURE__ */ new Map();
-    for (const tab of this.#tabs) {
-      if (typeof tab.measuredWidth === "number") {
-        continue;
-      }
-      const measuringTabElement = tab.createTabElement(
-        /* measure */
-        true
-      );
-      measuringTabElements.set(measuringTabElement, tab);
-      this.tabsElement.appendChild(measuringTabElement);
-    }
-    for (const [measuringTabElement, tab] of measuringTabElements) {
-      const width = measuringTabElement.getBoundingClientRect().width;
-      tab.measuredWidth = Math.ceil(width) || void 0;
-    }
-    for (const measuringTabElement of measuringTabElements.keys()) {
-      measuringTabElement.remove();
-    }
-    const measuredWidths = [];
-    for (const tab of this.#tabs) {
-      measuredWidths.push(tab.measuredWidth || 0);
-    }
-    this.tabsElement.style.removeProperty("width");
-    return measuredWidths;
   }
   calculateMaxWidth(measuredWidths, totalWidth) {
     if (!measuredWidths.length) {
@@ -8781,7 +8794,7 @@ var DEFAULT_DRAWER_TABBED_PANE_VIEW = (input, _output, target) => {
         attributes: {
           role: "complementary",
           "aria-label": input.label,
-          jslog: `${VisualLogging7.drawer()}`
+          jslog: `${VisualLogging7.drawer().track({ resize: true })}`
         }
       }
     }
@@ -10140,9 +10153,6 @@ var InspectorView = class _InspectorView extends VBox {
   }
   topResizerElement() {
     return this.tabbedPane.headerElement();
-  }
-  toolbarItemResized() {
-    this.tabbedPane.headerResized();
   }
   #tabSelected(tabId) {
     UIUserMetrics.instance().panelShown(tabId, false);
@@ -14410,7 +14420,6 @@ var Toolbar = class _Toolbar extends HTMLElement {
   #shadowRoot = this.attachShadow({ mode: "open" });
   items = [];
   enabled = true;
-  compactLayout = false;
   constructor() {
     super();
     this.#shadowRoot.createChild("style").textContent = toolbar_css_default;
@@ -14492,18 +14501,6 @@ var Toolbar = class _Toolbar extends HTMLElement {
   set wrappable(wrappable) {
     this.toggleAttribute("wrappable", wrappable);
   }
-  hasCompactLayout() {
-    return this.compactLayout;
-  }
-  setCompactLayout(enable) {
-    if (this.compactLayout === enable) {
-      return;
-    }
-    this.compactLayout = enable;
-    for (const item8 of this.items) {
-      item8.setCompactLayout(enable);
-    }
-  }
   static createActionButton(actionOrActionId, options) {
     const action6 = typeof actionOrActionId === "string" ? ActionRegistry.instance().getAction(actionOrActionId) : actionOrActionId;
     const button = action6.toggleable() ? makeToggle() : makeButton();
@@ -14560,7 +14557,6 @@ var Toolbar = class _Toolbar extends HTMLElement {
   appendToolbarItem(item8) {
     this.items.push(item8);
     item8.toolbar = this;
-    item8.setCompactLayout(this.hasCompactLayout());
     if (!this.enabled) {
       item8.applyEnabledState(false);
     }
@@ -14580,7 +14576,6 @@ var Toolbar = class _Toolbar extends HTMLElement {
   prependToolbarItem(item8) {
     this.items.unshift(item8);
     item8.toolbar = this;
-    item8.setCompactLayout(this.hasCompactLayout());
     if (!this.enabled) {
       item8.applyEnabledState(false);
     }
@@ -14737,22 +14732,11 @@ var ToolbarItem = class extends Common14.ObjectWrapper.ObjectWrapper {
       this.toolbar.hideSeparatorDupes();
     }
   }
-  setCompactLayout(_enable) {
-  }
   setMaxWidth(width) {
     this.element.style.maxWidth = width + "px";
   }
   setMinWidth(width) {
     this.element.style.minWidth = width + "px";
-  }
-};
-var ToolbarItemWithCompactLayoutEvents = /* @__PURE__ */ ((ToolbarItemWithCompactLayoutEvents2) => {
-  ToolbarItemWithCompactLayoutEvents2["COMPACT_LAYOUT_UPDATED"] = "CompactLayoutUpdated";
-  return ToolbarItemWithCompactLayoutEvents2;
-})(ToolbarItemWithCompactLayoutEvents || {});
-var ToolbarItemWithCompactLayout = class extends ToolbarItem {
-  setCompactLayout(enable) {
-    this.dispatchEventToListeners("CompactLayoutUpdated" /* COMPACT_LAYOUT_UPDATED */, enable);
   }
 };
 var ToolbarText = class extends ToolbarItem {
@@ -16162,9 +16146,9 @@ dt-icon-label {
   height: var(--sys-size-4);
   border-radius: var(--sys-shape-corner-full);
   outline: var(--sys-size-1) solid var(--icon-gap-default);
-  left: 9px;
+  left: var(--sys-size-5);
   position: absolute;
-  top: 9px;
+  top: var(--sys-size-5);
   z-index: 1;
 }
 
@@ -16231,6 +16215,16 @@ dt-icon-label {
   background-color: var(--sys-color-state-focus-highlight);
 }
 
+@media (forced-colors: active) {
+  .expandable-inline-button {
+    color: var(--override-forced-colors-text-color, var(--sys-color-on-surface));
+  }
+
+  .undisplayable-text {
+    color: var(--override-forced-colors-text-color, var(--sys-color-state-disabled));
+  }
+}
+
 ::selection {
   background-color: var(--sys-color-state-text-highlight);
   color: var(--sys-color-state-on-text-highlight);
@@ -16276,13 +16270,17 @@ button.link:focus-visible {
 }
 /* loading spinner */
 .spinner::before {
+  --spinner-border-width: var(--override-spinner-size, var(--sys-size-2));
+  /* Clip to top-left quadrant (50% radius) plus border width so the arc extends cleanly past 90deg. */
+  --spinner-clip-size: var(--clip-size, calc(50% + var(--spinner-border-width)));
+
   display: block;
   width: var(--dimension, var(--sys-size-11));
   height: var(--dimension, var(--sys-size-11));
-  border: var(--override-spinner-size, 3px) solid
+  border: var(--spinner-border-width) solid
     var(--override-spinner-color, var(--sys-color-token-subtle));
   border-radius: var(--sys-shape-corner-medium-small);
-  clip-path: rect(0 var(--clip-size, 15px) var(--clip-size, 15px) 0);
+  clip-path: rect(0 var(--spinner-clip-size) var(--spinner-clip-size) 0);
   content: '';
   position: absolute;
   animation: spinner-animation 1s linear infinite;
@@ -20027,9 +20025,10 @@ var ContextFlavorListener_exports = {};
 // ../../front_end/ui/legacy/DropTarget.ts
 var DropTarget_exports = {};
 __export(DropTarget_exports, {
-  DropTarget: () => DropTarget,
+  DropTargetElement: () => DropTargetElement,
   Type: () => Type3
 });
+import { html as html11, nothing as nothing11, render as render15 } from "../lit/lit.js";
 
 // gen/front_end/ui/legacy/dropTarget.css.js
 var dropTarget_css_default = `/*
@@ -20039,6 +20038,15 @@ var dropTarget_css_default = `/*
  */
 
 :host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.drop-target-mask {
   position: absolute;
   inset: 0;
   display: flex;
@@ -20061,80 +20069,6 @@ var dropTarget_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./dropTarget.css")} */`;
 
 // ../../front_end/ui/legacy/DropTarget.ts
-var DropTarget = class {
-  element;
-  transferTypes;
-  messageText;
-  handleDrop;
-  enabled;
-  dragMaskElement;
-  constructor(element, transferTypes, messageText, handleDrop) {
-    element.addEventListener("dragenter", this.onDragEnter.bind(this), true);
-    element.addEventListener("dragover", this.onDragOver.bind(this), true);
-    this.element = element;
-    this.transferTypes = transferTypes;
-    this.messageText = messageText;
-    this.handleDrop = handleDrop;
-    this.enabled = true;
-    this.dragMaskElement = null;
-  }
-  setEnabled(enabled) {
-    this.enabled = enabled;
-  }
-  onDragEnter(event) {
-    if (this.enabled && this.hasMatchingType(event)) {
-      event.consume(true);
-    }
-  }
-  hasMatchingType(event) {
-    if (!event.dataTransfer) {
-      return false;
-    }
-    for (const transferType of this.transferTypes) {
-      const found = Array.from(event.dataTransfer.items).find((item8) => {
-        return transferType.kind === item8.kind && Boolean(transferType.type.exec(item8.type));
-      });
-      if (found) {
-        return true;
-      }
-    }
-    return false;
-  }
-  onDragOver(event) {
-    if (!this.enabled || !this.hasMatchingType(event)) {
-      return;
-    }
-    if (event.dataTransfer) {
-      event.dataTransfer.dropEffect = "copy";
-    }
-    event.consume(true);
-    if (this.dragMaskElement) {
-      return;
-    }
-    this.dragMaskElement = this.element.createChild("div", "");
-    const shadowRoot = createShadowRootWithCoreStyles(this.dragMaskElement, { cssFile: dropTarget_css_default });
-    shadowRoot.createChild("div", "drop-target-message").textContent = this.messageText;
-    this.dragMaskElement.addEventListener("drop", this.onDrop.bind(this), true);
-    this.dragMaskElement.addEventListener("dragleave", this.onDragLeave.bind(this), true);
-  }
-  onDrop(event) {
-    event.consume(true);
-    this.removeMask();
-    if (this.enabled && event.dataTransfer) {
-      this.handleDrop(event.dataTransfer);
-    }
-  }
-  onDragLeave(event) {
-    event.consume(true);
-    this.removeMask();
-  }
-  removeMask() {
-    if (this.dragMaskElement) {
-      this.dragMaskElement.remove();
-      this.dragMaskElement = null;
-    }
-  }
-};
 var Type3 = {
   URI: { kind: "string", type: /text\/uri-list/ },
   Folder: { kind: "file", type: /$^/ },
@@ -20142,6 +20076,145 @@ var Type3 = {
   WebFile: { kind: "file", type: /[\w]+/ },
   ImageFile: { kind: "file", type: /image\/.*/ }
 };
+function hasMatchingTransferType(event, transferTypes) {
+  if (!event.dataTransfer) {
+    return false;
+  }
+  for (const transferType of transferTypes) {
+    const found = Array.from(event.dataTransfer.items).find((item8) => {
+      return transferType.kind === item8.kind && Boolean(transferType.type.exec(item8.type));
+    });
+    if (found) {
+      return true;
+    }
+  }
+  return false;
+}
+var DEFAULT_VIEW4 = (input, _output, target) => {
+  const onDrop = (event) => {
+    event.consume(true);
+    input.onDrop(event.dataTransfer);
+  };
+  const onDragLeave = (event) => {
+    event.consume(true);
+    input.onDragLeave();
+  };
+  render15(html11`
+    <style>${dropTarget_css_default}</style>
+    <slot></slot>
+    ${input.dragging ? html11`
+      <div class="drop-target-mask"
+          @drop=${onDrop}
+          @dragleave=${onDragLeave}>
+        <div class="drop-target-message">${input.message}</div>
+      </div>` : nothing11}
+  `, target);
+};
+var DropTargetElement = class extends HTMLElement {
+  static observedAttributes = ["message", "disabled"];
+  #shadowRoot;
+  #view;
+  #transferTypes = [];
+  #message = "";
+  #disabled = false;
+  #dragging = false;
+  constructor(view = DEFAULT_VIEW4) {
+    super();
+    this.#view = view;
+    this.#shadowRoot = this.attachShadow({ mode: "open" });
+    this.addEventListener("dragenter", this.#onDragEnter, true);
+    this.addEventListener("dragover", this.#onDragOver, true);
+    this.#render();
+  }
+  get transferTypes() {
+    return this.#transferTypes;
+  }
+  set transferTypes(transferTypes) {
+    this.#transferTypes = transferTypes;
+  }
+  get message() {
+    return this.#message;
+  }
+  set message(message) {
+    if (this.#message === message) {
+      return;
+    }
+    this.#message = message;
+    if (this.#dragging) {
+      this.#render();
+    }
+  }
+  get disabled() {
+    return this.#disabled;
+  }
+  set disabled(disabled) {
+    if (this.#disabled === disabled) {
+      return;
+    }
+    this.#disabled = disabled;
+    if (disabled && this.#dragging) {
+      this.#hideMask();
+    }
+  }
+  attributeChangedCallback(name, _oldValue, newValue) {
+    if (name === "message") {
+      this.message = newValue ?? "";
+    } else if (name === "disabled") {
+      this.disabled = newValue !== null;
+    }
+  }
+  disconnectedCallback() {
+    this.#hideMask();
+  }
+  #onDragEnter = (event) => {
+    if (!this.#disabled && hasMatchingTransferType(event, this.#transferTypes)) {
+      event.consume(true);
+    }
+  };
+  #onDragOver = (event) => {
+    if (this.#disabled || !hasMatchingTransferType(event, this.#transferTypes)) {
+      return;
+    }
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "copy";
+    }
+    event.consume(true);
+    if (this.#dragging) {
+      return;
+    }
+    this.#dragging = true;
+    this.#render();
+  };
+  #onDrop = (dataTransfer) => {
+    this.#hideMask();
+    if (!this.#disabled && dataTransfer) {
+      this.dispatchEvent(new CustomEvent("droptargetdrop", { detail: dataTransfer }));
+    }
+  };
+  #onDragLeave = () => {
+    this.#hideMask();
+  };
+  #hideMask() {
+    if (!this.#dragging) {
+      return;
+    }
+    this.#dragging = false;
+    this.#render();
+  }
+  #render() {
+    this.#view(
+      {
+        dragging: this.#dragging,
+        message: this.#message,
+        onDrop: this.#onDrop,
+        onDragLeave: this.#onDragLeave
+      },
+      void 0,
+      this.#shadowRoot
+    );
+  }
+};
+customElements.define("devtools-drop-target", DropTargetElement);
 
 // ../../front_end/ui/legacy/EmptyWidget.ts
 var EmptyWidget_exports = {};
@@ -20150,7 +20223,7 @@ __export(EmptyWidget_exports, {
 });
 import "../kit/kit.js";
 import * as i18n29 from "../../core/i18n/i18n.js";
-import { html as html11, render as render15 } from "../lit/lit.js";
+import { html as html12, render as render16 } from "../lit/lit.js";
 import * as VisualLogging17 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/emptyWidget.css.js
@@ -20186,15 +20259,15 @@ var UIStrings15 = {
 };
 var str_15 = i18n29.i18n.registerUIStrings("ui/legacy/EmptyWidget.ts", UIStrings15);
 var i18nString15 = i18n29.i18n.getLocalizedString.bind(void 0, str_15);
-var DEFAULT_VIEW4 = (input, _output, target) => {
-  render15(html11`
+var DEFAULT_VIEW5 = (input, _output, target) => {
+  render16(html12`
     <style>${inspectorCommon_css_default}</style>
     <style>${emptyWidget_css_default}</style>
     <div class="empty-state" jslog=${VisualLogging17.section("empty-view")}>
       <div class="empty-state-header">${input.header}</div>
       <div class="empty-state-description">
         <span>${input.text}</span>
-        ${input.link ? html11`<devtools-link href=${input.link} jslogContext=${"learn-more"}>${i18nString15(UIStrings15.learnMore)}</devtools-link>` : ""}
+        ${input.link ? html12`<devtools-link href=${input.link} jslogContext=${"learn-more"}>${i18nString15(UIStrings15.learnMore)}</devtools-link>` : ""}
       </div>
       <slot></slot>
     </div>`, target, { container: { classes: ["empty-widget-container", "empty-view-scroller"] } });
@@ -20204,7 +20277,7 @@ var EmptyWidget = class extends VBox {
   #text;
   #link;
   #view;
-  constructor(headerOrElement, text = "", element, view = DEFAULT_VIEW4) {
+  constructor(headerOrElement, text = "", element, view = DEFAULT_VIEW5) {
     const header = typeof headerOrElement === "string" ? headerOrElement : "";
     if (!element && headerOrElement instanceof HTMLElement) {
       element = headerOrElement;
@@ -21185,7 +21258,7 @@ __export(ListWidget_exports, {
 import * as i18n33 from "../../core/i18n/i18n.js";
 import * as Platform23 from "../../core/platform/platform.js";
 import * as Buttons9 from "../components/buttons/buttons.js";
-import { html as html12, nothing as nothing11, render as render16 } from "../lit/lit.js";
+import { html as html13, nothing as nothing12, render as render17 } from "../lit/lit.js";
 import * as VisualLogging19 from "../visual_logging/visual_logging.js";
 
 // gen/front_end/ui/legacy/listWidget.css.js
@@ -21504,11 +21577,11 @@ var ListWidget = class extends VBox {
     const controls = document.createElement("div");
     controls.classList.add("controls-container");
     controls.classList.add("fill");
-    render16(html12`
+    render17(html13`
       <div class="controls-gradient"></div>
       <div class="controls-buttons">
         <devtools-toolbar>
-          ${controlLabels?.hideEdit ? nothing11 : html12`<devtools-button class=toolbar-button
+          ${controlLabels?.hideEdit ? nothing12 : html13`<devtools-button class=toolbar-button
                            .iconName=${"edit"}
                            .jslogContext=${"edit-item"}
                            .title=${controlLabels?.edit ?? i18nString17(UIStrings17.editString)}
@@ -21867,13 +21940,13 @@ var popover_css_default = `/*
 .squiggles-content {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--sys-size-3);
 }
 
 .squiggles-content-item {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sys-size-3);
 
   & devtools-icon {
     cursor: pointer;
@@ -22228,12 +22301,12 @@ customElements.define("devtools-progress", ProgressIndicator);
 // ../../front_end/ui/legacy/RemoteDebuggingTerminatedScreen.ts
 var RemoteDebuggingTerminatedScreen_exports = {};
 __export(RemoteDebuggingTerminatedScreen_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW5,
+  DEFAULT_VIEW: () => DEFAULT_VIEW6,
   RemoteDebuggingTerminatedScreen: () => RemoteDebuggingTerminatedScreen
 });
 import * as i18n35 from "../../core/i18n/i18n.js";
 import * as Buttons10 from "../components/buttons/buttons.js";
-import { html as html13, render as render17 } from "../lit/lit.js";
+import { html as html14, render as render18 } from "../lit/lit.js";
 
 // gen/front_end/ui/legacy/remoteDebuggingTerminatedScreen.css.js
 var remoteDebuggingTerminatedScreen_css_default = `/*
@@ -22297,9 +22370,9 @@ var UIStrings18 = {
 };
 var str_18 = i18n35.i18n.registerUIStrings("ui/legacy/RemoteDebuggingTerminatedScreen.ts", UIStrings18);
 var i18nString18 = i18n35.i18n.getLocalizedString.bind(void 0, str_18);
-var DEFAULT_VIEW5 = (input, _output, target) => {
-  render17(
-    html13`
+var DEFAULT_VIEW6 = (input, _output, target) => {
+  render18(
+    html14`
     <style>${remoteDebuggingTerminatedScreen_css_default}</style>
     <div class="header">${i18nString18(UIStrings18.debuggingConnectionWasClosed)}</div>
     <div class="content">
@@ -22316,7 +22389,7 @@ var DEFAULT_VIEW5 = (input, _output, target) => {
   );
 };
 var RemoteDebuggingTerminatedScreen = class _RemoteDebuggingTerminatedScreen extends VBox {
-  constructor(reason, view = DEFAULT_VIEW5) {
+  constructor(reason, view = DEFAULT_VIEW6) {
     super({ useShadowDom: true });
     const input = {
       reason,
@@ -22679,10 +22752,10 @@ var Section2 = class extends VBox {
 // ../../front_end/ui/legacy/RootView.ts
 var RootView_exports = {};
 __export(RootView_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW6,
+  DEFAULT_VIEW: () => DEFAULT_VIEW7,
   RootView: () => RootView
 });
-import { html as html14, render as render18 } from "../lit/lit.js";
+import { html as html15, render as render19 } from "../lit/lit.js";
 
 // gen/front_end/ui/legacy/rootView.css.js
 var rootView_css_default = `/*
@@ -22701,7 +22774,7 @@ var rootView_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./rootView.css")} */`;
 
 // ../../front_end/ui/legacy/RootView.ts
-var DEFAULT_VIEW6 = (input, _output, target) => {
+var DEFAULT_VIEW7 = (input, _output, target) => {
   const onUniverseRequest = (event) => {
     if (event instanceof UniverseRequestEvent) {
       event.universe = input.universe;
@@ -22709,8 +22782,8 @@ var DEFAULT_VIEW6 = (input, _output, target) => {
     }
   };
   const style = input.marginRight !== void 0 && input.marginBottom !== void 0 ? `margin-right: ${input.marginRight}px; margin-bottom: ${input.marginBottom}px;` : void 0;
-  render18(
-    html14`
+  render19(
+    html15`
     <style>${rootView_css_default}</style>
     <slot></slot>`,
     target,
@@ -22735,7 +22808,7 @@ var RootView = class extends VBox {
   #marginRight;
   #marginBottom;
   #view;
-  constructor(elementOrUniverse, universeOrView, view = DEFAULT_VIEW6) {
+  constructor(elementOrUniverse, universeOrView, view = DEFAULT_VIEW7) {
     const element = elementOrUniverse instanceof HTMLElement ? elementOrUniverse : void 0;
     super(element, { useShadowDom: "pure" });
     if (elementOrUniverse && !(elementOrUniverse instanceof HTMLElement)) {
@@ -22801,7 +22874,7 @@ var RootView = class extends VBox {
 // ../../front_end/ui/legacy/SearchableView.ts
 var SearchableView_exports = {};
 __export(SearchableView_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW7,
+  DEFAULT_VIEW: () => DEFAULT_VIEW8,
   SearchConfig: () => SearchConfig,
   SearchableView: () => SearchableView
 });
@@ -22981,7 +23054,7 @@ var searchableView_css_default = `/*
 /*# sourceURL=${import.meta.resolve("./searchableView.css")} */`;
 
 // ../../front_end/ui/legacy/SearchableView.ts
-var { html: html15, nothing: nothing12, render: render19, Directives: Directives7 } = Lit5;
+var { html: html16, nothing: nothing13, render: render20, Directives: Directives7 } = Lit5;
 var UIStrings19 = {
   /**
    * @description Button text and placeholder to replace the current search match in the search bar.
@@ -23056,7 +23129,7 @@ var UIStrings19 = {
 var str_19 = i18n37.i18n.registerUIStrings("ui/legacy/SearchableView.ts", UIStrings19);
 var i18nString19 = i18n37.i18n.getLocalizedString.bind(void 0, str_19);
 function renderClearButton(jslogContext, onClick) {
-  return html15`
+  return html16`
     <devtools-button class="clear-button" tabindex="-1" aria-label=${i18nString19(UIStrings19.clearInput)}
         .data=${{
     variant: Buttons11.Button.Variant.ICON,
@@ -23068,7 +23141,7 @@ function renderClearButton(jslogContext, onClick) {
         @click=${onClick}></devtools-button>`;
 }
 function renderConfigToggle(iconName, label, toggled, onClick) {
-  return html15`
+  return html16`
     <devtools-button aria-label=${label}
         .data=${{
     variant: Buttons11.Button.Variant.ICON_TOGGLE,
@@ -23082,9 +23155,9 @@ function renderConfigToggle(iconName, label, toggled, onClick) {
   }}
         @click=${onClick}></devtools-button>`;
 }
-var DEFAULT_VIEW7 = (input, output, target) => {
+var DEFAULT_VIEW8 = (input, output, target) => {
   const replaceLabel = input.secondRowVisible ? i18nString19(UIStrings19.disableFindAndReplace) : i18nString19(UIStrings19.enableFindAndReplace);
-  render19(html15`
+  render20(html16`
     <style>${searchableView_css_default}</style>
     <slot></slot>
     <div class="search-bar ${input.searchIsVisible ? "" : "hidden"} ${input.secondRowVisible ? "replaceable" : ""}"
@@ -23112,7 +23185,7 @@ var DEFAULT_VIEW7 = (input, output, target) => {
             <devtools-icon name="search"></devtools-icon>
             <input type="search" id="search-input-field" class="search-replace search" autocomplete="off"
                 placeholder=${input.placeholder}
-                aria-label=${input.searchAriaLabel ?? nothing12}
+                aria-label=${input.searchAriaLabel ?? nothing13}
                 jslog=${VisualLogging23.textField("search").track({ change: true, keydown: "ArrowUp|ArrowDown|Enter|Escape" })}
                 @keydown=${input.onSearchKeyDown}
                 @input=${input.onSearchInput}
@@ -23136,19 +23209,19 @@ var DEFAULT_VIEW7 = (input, output, target) => {
     i18nString19(UIStrings19.matchCase),
     input.caseSensitiveToggled,
     input.onToggleCaseSensitive
-  ) : nothing12}
+  ) : nothing13}
             ${input.supportsWholeWord ? renderConfigToggle(
     "match-whole-word",
     i18nString19(UIStrings19.matchWholeWord),
     input.wholeWordToggled,
     input.onToggleWholeWord
-  ) : nothing12}
+  ) : nothing13}
             ${input.supportsRegex ? renderConfigToggle(
     "regular-expression",
     i18nString19(UIStrings19.useRegularExpression),
     input.regexToggled,
     input.onToggleRegex
-  ) : nothing12}
+  ) : nothing13}
           </div>
           <div class="input-line search-input-background"></div>
         </div>
@@ -23175,7 +23248,7 @@ var DEFAULT_VIEW7 = (input, output, target) => {
                   @click=${input.onNextClick}></devtools-button>
               <div class="toolbar-item toolbar-text search-results-matches"
                   style="font-variant-numeric: tabular-nums; color: var(--sys-color-on-surface-subtle); padding: 0 var(--sys-size-3)"
-                  aria-live="polite" aria-atomic="false" aria-label=${input.matchesAriaLabel || nothing12}>
+                  aria-live="polite" aria-atomic="false" aria-label=${input.matchesAriaLabel || nothing13}>
                 <span aria-hidden="true">${input.matchesText}</span>
               </div>
             </devtools-toolbar>
@@ -23235,7 +23308,7 @@ var SearchableView = class extends VBox {
   #historyPosition = 0;
   currentQuery;
   valueChangedTimeoutId;
-  constructor(searchableOrElement, replaceableOrView, settingName, element, view = DEFAULT_VIEW7) {
+  constructor(searchableOrElement, replaceableOrView, settingName, element, view = DEFAULT_VIEW8) {
     const isElement = searchableOrElement instanceof HTMLElement || searchableOrElement === void 0;
     super(isElement ? searchableOrElement : element, { useShadowDom: true });
     this.#view = isElement && typeof replaceableOrView === "function" ? replaceableOrView : view;
@@ -24149,7 +24222,7 @@ __export(View_exports, {
   SimpleView: () => SimpleView
 });
 import * as Platform25 from "../../core/platform/platform.js";
-import { nothing as nothing13 } from "../lit/lit.js";
+import { nothing as nothing14 } from "../lit/lit.js";
 var SimpleView = class extends VBox {
   #title;
   #viewId;
@@ -24175,7 +24248,7 @@ var SimpleView = class extends VBox {
     return false;
   }
   toolbarItems() {
-    return Promise.resolve(nothing13);
+    return Promise.resolve(nothing14);
   }
   widget() {
     return Promise.resolve(this);
@@ -24194,9 +24267,9 @@ var SimpleView = class extends VBox {
 };
 
 // ../../front_end/ui/legacy/StackPane.ts
-var { html: html16, render: render20 } = Lit6;
+var { html: html17, render: render21 } = Lit6;
 var SLOT_VIEW = (input, _output, target) => {
-  render20(html16`<slot name=${input.name}></slot>`, target);
+  render21(html17`<slot name=${input.name}></slot>`, target);
 };
 var SlotView = class extends SimpleView {
   #pane;
@@ -24221,7 +24294,7 @@ var SlotView = class extends SimpleView {
   }
 };
 var STACK_VIEW = (input, _output, target) => {
-  render20(html16`<devtools-widget ${widget(WrapperWidget, { widget: input.location.widget() })}></devtools-widget>`, target);
+  render21(html17`<devtools-widget ${widget(WrapperWidget, { widget: input.location.widget() })}></devtools-widget>`, target);
 };
 var StackPaneElement = class extends HTMLElement {
   #location = ViewManager.instance().createStackLocation();
@@ -24286,11 +24359,11 @@ customElements.define("devtools-stack-pane", StackPaneElement);
 // ../../front_end/ui/legacy/TargetCrashedScreen.ts
 var TargetCrashedScreen_exports = {};
 __export(TargetCrashedScreen_exports, {
-  DEFAULT_VIEW: () => DEFAULT_VIEW8,
+  DEFAULT_VIEW: () => DEFAULT_VIEW9,
   TargetCrashedScreen: () => TargetCrashedScreen
 });
 import * as i18n41 from "../../core/i18n/i18n.js";
-import { html as html17, render as render21 } from "../lit/lit.js";
+import { html as html18, render as render22 } from "../lit/lit.js";
 
 // gen/front_end/ui/legacy/targetCrashedScreen.css.js
 var targetCrashedScreen_css_default = `/*
@@ -24300,13 +24373,13 @@ var targetCrashedScreen_css_default = `/*
  */
 @scope to (devtools-widget > *) {
   :scope {
-    padding: 25px;
+    padding: var(--sys-size-11);
   }
 
   .message {
     font-size: larger;
     white-space: pre;
-    margin: 5px;
+    margin: var(--sys-size-4);
   }
 }
 
@@ -24325,9 +24398,9 @@ var UIStrings21 = {
 };
 var str_21 = i18n41.i18n.registerUIStrings("ui/legacy/TargetCrashedScreen.ts", UIStrings21);
 var i18nString21 = i18n41.i18n.getLocalizedString.bind(void 0, str_21);
-var DEFAULT_VIEW8 = (input, _output, target) => {
-  render21(
-    html17`
+var DEFAULT_VIEW9 = (input, _output, target) => {
+  render22(
+    html18`
     <style>${targetCrashedScreen_css_default}</style>
     <div class="message">${i18nString21(UIStrings21.devtoolsWasDisconnectedFromThe)}</div>
     <div class="message">${i18nString21(UIStrings21.oncePageIsReloadedDevtoolsWill)}</div>`,
@@ -24336,7 +24409,7 @@ var DEFAULT_VIEW8 = (input, _output, target) => {
 };
 var TargetCrashedScreen = class extends VBox {
   hideCallback;
-  constructor(hideCallback, view = DEFAULT_VIEW8) {
+  constructor(hideCallback, view = DEFAULT_VIEW9) {
     super({ useShadowDom: true });
     view({}, void 0, this.contentElement);
     this.hideCallback = hideCallback;
@@ -24712,7 +24785,7 @@ var UIStrings22 = {
 var str_22 = i18n43.i18n.registerUIStrings("ui/legacy/Treeoutline.ts", UIStrings22);
 var i18nString22 = i18n43.i18n.getLocalizedString.bind(void 0, str_22);
 var nodeToParentTreeElementMap = /* @__PURE__ */ new WeakMap();
-var { render: render22 } = Lit7;
+var { render: render23 } = Lit7;
 var Events11 = /* @__PURE__ */ ((Events12) => {
   Events12["ElementAttached"] = "ElementAttached";
   Events12["ElementsDetached"] = "ElementsDetached";
@@ -25370,7 +25443,7 @@ var TreeElement = class {
       this.listItemNode.insertBefore(this.leadingIconsElement, this.titleElement);
       this.ensureSelection();
     }
-    render22(icons, this.leadingIconsElement);
+    render23(icons, this.leadingIconsElement);
   }
   setTrailingIcons(icons) {
     if (!this.trailingIconsElement && !icons.length) {
@@ -25383,7 +25456,7 @@ var TreeElement = class {
       this.listItemNode.appendChild(this.trailingIconsElement);
       this.ensureSelection();
     }
-    render22(icons, this.trailingIconsElement);
+    render23(icons, this.trailingIconsElement);
   }
   get tooltip() {
     return this.tooltipInternal;

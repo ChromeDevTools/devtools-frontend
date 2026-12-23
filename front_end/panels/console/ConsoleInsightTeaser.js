@@ -6,7 +6,7 @@ import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Root from '../../core/root/root.js';
-import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
+import * as AiUtilsModel from '../../models/ai-utils/ai-utils.js';
 import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as Dialogs from '../../ui/components/dialogs/dialogs.js';
 import * as Tooltips from '../../ui/components/tooltips/tooltips.js';
@@ -382,7 +382,7 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
     #isForWarning = false;
     #callShowTooltip = false;
     #startTime = 0;
-    constructor(uuidOrElement, consoleViewMessageOrView, elementOrBuiltInAi, view, builtInAi = AiAssistanceModel.BuiltInAi.BuiltInAi.instance()) {
+    constructor(uuidOrElement, consoleViewMessageOrView, elementOrBuiltInAi, view, builtInAi = AiUtilsModel.BuiltInAi.BuiltInAi.instance()) {
         const isLegacyCall = typeof uuidOrElement === 'string';
         super(isLegacyCall ? elementOrBuiltInAi : uuidOrElement);
         this.#view = (isLegacyCall ? view : consoleViewMessageOrView) ?? DEFAULT_VIEW;
@@ -391,7 +391,7 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
         this.#boundOnSessionCreation = this.#onSessionCreation.bind(this);
         this.#builtInAi = isLegacyCall ? builtInAi :
             elementOrBuiltInAi ??
-                AiAssistanceModel.BuiltInAi.BuiltInAi.instance();
+                AiUtilsModel.BuiltInAi.BuiltInAi.instance();
         this.#state = this.#builtInAi.hasSession() ? "ready" /* State.READY */ : "no-model" /* State.NO_MODEL */;
         this.#callShowTooltip = true;
         if (isLegacyCall) {
@@ -445,7 +445,7 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
         this.setInactive(isInactive);
     }
     #getConsoleInsightsEnabledSetting() {
-        return new AiAssistanceModel.AiSetting.AiSetting(AiAssistanceModel.AiUtils.consoleInsightsEnabledSettingDescriptor, Host.AidaClient.HostConfigTracker.instance(), Common.Settings.Settings.instance());
+        return new AiUtilsModel.AiSetting.AiSetting(AiUtilsModel.AiUtils.consoleInsightsEnabledSettingDescriptor, Host.AidaClient.HostConfigTracker.instance(), Common.Settings.Settings.instance());
     }
     #getOnboardingCompletedSetting() {
         return Common.Settings.Settings.instance().createLocalSetting('console-insights-onboarding-finished', true);
@@ -500,7 +500,7 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
     async #showFreDialog() {
         const noLogging = Root.Runtime.hostConfig.aidaAvailability?.enterprisePolicyValue ===
             Root.Runtime.GenAiEnterprisePolicyValue.ALLOW_WITHOUT_LOGGING;
-        const iconName = AiAssistanceModel.AiUtils.getIconName();
+        const iconName = AiUtilsModel.AiUtils.getIconName();
         const result = await Dialogs.FreDialog.FreDialog.show({
             header: { iconName, text: lockedString(UIStringsNotTranslate.freDisclaimerHeader) },
             reminderItems: [
@@ -556,8 +556,8 @@ export class ConsoleInsightTeaser extends UI.Widget.Widget {
                 else {
                     if (this.#eventListeners.length === 0) {
                         this.#eventListeners = [
-                            this.#builtInAi.addEventListener("downloadProgressChanged" /* AiAssistanceModel.BuiltInAi.Events.DOWNLOAD_PROGRESS_CHANGED */, this.#boundOnDownloadProgressChange),
-                            this.#builtInAi.addEventListener("downloadedAndSessionCreated" /* AiAssistanceModel.BuiltInAi.Events.DOWNLOADED_AND_SESSION_CREATED */, this.#boundOnSessionCreation),
+                            this.#builtInAi.addEventListener("downloadProgressChanged" /* AiUtilsModel.BuiltInAi.Events.DOWNLOAD_PROGRESS_CHANGED */, this.#boundOnDownloadProgressChange),
+                            this.#builtInAi.addEventListener("downloadedAndSessionCreated" /* AiUtilsModel.BuiltInAi.Events.DOWNLOADED_AND_SESSION_CREATED */, this.#boundOnSessionCreation),
                         ];
                     }
                     if (this.#builtInAi.isDownloading()) {

@@ -289,6 +289,16 @@ export declare namespace Accessibility {
          */
         backendNodeId?: DOM.BackendNodeId;
         /**
+         * Identifier of the AXNode to get the partial accessibility tree for. Requires
+         * `Accessibility.enable`.
+         */
+        axNodeId?: AXNodeId;
+        /**
+         * The frame in whose document the AXNode for `axNodeId` resides.
+         * If omitted, the root frame is used. Only used with `axNodeId`.
+         */
+        frameId?: Page.FrameId;
+        /**
          * JavaScript object id of the node wrapper to get the partial accessibility tree for.
          */
         objectId?: Runtime.RemoteObjectId;
@@ -299,8 +309,8 @@ export declare namespace Accessibility {
     }
     interface GetPartialAXTreeResponse extends ProtocolResponseWithError {
         /**
-         * The `Accessibility.AXNode` for this DOM node, if it exists, plus its ancestors, siblings and
-         * children, if requested.
+         * The `Accessibility.AXNode` for either the AXNode or DOM node, if it exists, plus its
+         * ancestors, siblings and children, if requested.
          */
         nodes: AXNode[];
     }
@@ -13287,6 +13297,7 @@ export declare namespace Page {
         MediaPlaybackWhileNotVisible = "media-playback-while-not-visible",
         Microphone = "microphone",
         Midi = "midi",
+        Monetization = "monetization",
         OnDeviceSpeechRecognition = "on-device-speech-recognition",
         OtpCredentials = "otp-credentials",
         Payment = "payment",

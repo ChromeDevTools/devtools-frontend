@@ -34,7 +34,9 @@ export default `/*
 
   .data-grid {
     th {
-      height: 26px;
+      /* Match adjacent .tabbed-pane-header height (var(--sys-size-12) - var(--sys-size-1))
+       * minus .data-grid top border (var(--sys-size-1)). */
+      height: calc(var(--sys-size-12) - 2 * var(--sys-size-1));
     }
 
     td {
@@ -294,15 +296,15 @@ export default `/*
   .call-to-action {
     background-color: var(--sys-color-neutral-container);
     padding: var(--sys-size-5);
-    border-radius: 5px;
+    border-radius: var(--sys-shape-corner-extra-small);
     margin: var(--sys-size-3);
   }
 
   .call-to-action-body {
     padding: var(--sys-size-4) 0;
-    margin-left: 9.5px;
+    margin-left: var(--sys-size-5);
     border-left: var(--sys-size-2) solid var(--issue-color-yellow);
-    padding-left: 18px;
+    padding-left: var(--sys-size-8);
     line-height: var(--sys-typescale-body3-line-height);
   }
 

@@ -199,6 +199,7 @@
   "front_end/third_party/codemirror.next/chunk/codemirror.js",
   "front_end/third_party/codemirror.next/chunk/cpp.js",
   "front_end/third_party/codemirror.next/chunk/java.js",
+  "front_end/third_party/codemirror.next/chunk/json.js",
   "front_end/third_party/codemirror.next/chunk/legacy.js",
   "front_end/third_party/codemirror.next/chunk/less.js",
   "front_end/third_party/codemirror.next/chunk/markdown.js",

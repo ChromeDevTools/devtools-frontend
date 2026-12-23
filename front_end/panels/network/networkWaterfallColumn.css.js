@@ -16,7 +16,8 @@ export default `/*
     right: 0;
     bottom: 0;
     overflow-x: hidden;
-    margin-top: 31px;
+    /* Matches .network-waterfall-header height (32px --sys-size-13 minus 1px --sys-size-1 border). */
+    margin-top: calc(var(--sys-size-13) - var(--sys-size-1));
     z-index: 200;
 
     .theme-with-dark-background & {
@@ -36,7 +37,7 @@ export default `/*
   }
 
   .network-waterfall-v-scroll-content {
-    width: 15px;
+    width: var(--sys-size-8);
     pointer-events: none;
   }
 }

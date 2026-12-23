@@ -101,7 +101,6 @@ export declare class TabbedPane extends TabbedPaneBase {
     setPlaceholderElement(element: Element | LitTemplate, focusedElement?: Element): void;
     waitForTabElementUpdate(): Promise<void>;
     performUpdate(): void;
-    private adjustToolbarWidth;
     private hideTabElement;
     private createDropDownButton;
     private dropDownClicked;
@@ -133,9 +132,8 @@ export declare class TabbedPane extends TabbedPaneBase {
      * DevTools reloads.
      */
     moveTab(tabId: string, newIndex: number): void;
-    private measureDropDownButton;
+    private measureDropDownAndTabWidths;
     private updateWidths;
-    private measureWidths;
     private calculateMaxWidth;
     private tabsToShowIndexes;
     private hideCurrentTab;

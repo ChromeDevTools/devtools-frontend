@@ -12,7 +12,6 @@ export interface IconButtonData {
     leadingText?: string;
     trailingText?: string;
     accessibleName?: string;
-    compact?: boolean;
 }
 export declare class IconButton extends HTMLElement {
     #private;

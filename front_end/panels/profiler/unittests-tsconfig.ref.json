@@ -24,6 +24,7 @@
     "../../../../../../front_end/panels/profiler/ProfileLauncherView.test.ts",
     "../../../../../../front_end/panels/profiler/ProfileSidebarTreeElement.test.ts",
     "../../../../../../front_end/panels/profiler/ProfilesPanel.test.ts",
+    "../../../../../../front_end/panels/profiler/ShowMoreDataGridNode.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../node_modules/@types/filesystem/index.d.ts",
@@ -38,6 +39,9 @@
     },
     {
       "path": "../../core/host/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../core/i18n/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../core/platform/bundle-tsconfig.ref.json"
@@ -68,6 +72,9 @@
     },
     {
       "path": "../../ui/legacy/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../ui/legacy/components/data_grid/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../ui/legacy/components/perf_ui/bundle-tsconfig.ref.json"

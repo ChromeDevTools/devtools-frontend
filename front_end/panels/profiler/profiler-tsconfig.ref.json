@@ -30,6 +30,7 @@
     "../../../../../../front_end/panels/profiler/ProfileSidebarTreeElement.ts",
     "../../../../../../front_end/panels/profiler/ProfileTypeRegistry.ts",
     "../../../../../../front_end/panels/profiler/ProfilesPanel.ts",
+    "../../../../../../front_end/panels/profiler/ShowMoreDataGridNode.ts",
     "../../../../../../front_end/panels/profiler/TopDownProfileDataGrid.ts",
     "../../../../../../front_end/panels/profiler/WritableProfileHeader.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",

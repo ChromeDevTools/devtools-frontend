@@ -15,6 +15,7 @@ import * as CodeMirror from '../../third_party/codemirror.next/codemirror.next.j
 import * as Dialogs from '../../ui/components/dialogs/dialogs.js';
 import * as TextEditor from '../../ui/components/text_editor/text_editor.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
+import objectValueStyles from '../../ui/legacy/components/object_ui/objectValue.css.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { Directives, html, nothing, render } from '../../ui/lit/lit.js';
 import * as Settings from '../../ui/settings/settings.js';
@@ -48,6 +49,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
     // clang-format off
     render(html `
     <style>${consolePromptStyles}</style>
+    <style>@scope to (devtools-widget > *) { ${objectValueStyles} }</style>
     <div class="console-prompt-editor-container">
       <devtools-text-editor
         .state=${input.editorState}

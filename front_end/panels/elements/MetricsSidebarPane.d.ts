@@ -1,5 +1,5 @@
 import * as SDK from '../../core/sdk/sdk.js';
-import type * as ComputedStyle from '../../models/computed_style/computed_style.js';
+import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import { ElementsSidebarPane } from './ElementsSidebarPane.js';
 interface ViewInput {
     style: Map<string, string>;
@@ -16,6 +16,8 @@ export declare class MetricsSidebarPane extends ElementsSidebarPane<ShadowRoot> 
     originalPropertyData: SDK.CSSProperty.CSSProperty | null;
     previousPropertyDataCandidate: SDK.CSSProperty.CSSProperty | null;
     constructor(computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel, view?: View);
+    constructor(element?: HTMLElement, view?: View);
+    wasShown(): void;
     performUpdate(): Promise<void>;
     onCSSModelChanged(): void;
     startEditing(targetElement: Element, box: string, styleProperty: string, computedStyle: Map<string, string>): void;

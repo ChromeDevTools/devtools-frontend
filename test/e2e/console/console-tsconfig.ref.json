@@ -24,6 +24,7 @@
     "../../../../../../test/e2e/console/console-context-menu.test.ts",
     "../../../../../../test/e2e/console/console-context-selector.test.ts",
     "../../../../../../test/e2e/console/console-custom-formatters.test.ts",
+    "../../../../../../test/e2e/console/console-dir.test.ts",
     "../../../../../../test/e2e/console/console-errors.test.ts",
     "../../../../../../test/e2e/console/console-eval-blocked-by-CSP.test.ts",
     "../../../../../../test/e2e/console/console-eval-fake.test.ts",

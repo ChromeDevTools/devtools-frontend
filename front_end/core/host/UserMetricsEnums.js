@@ -640,8 +640,23 @@ export var IssueCreated;
     IssueCreated[IssueCreated["ElementAccessibilityIssue::AnchorMenuDescendant"] = 119] = "ElementAccessibilityIssue::AnchorMenuDescendant";
     IssueCreated[IssueCreated["ElementAccessibilityIssue::InteractiveContentMenuDescendant"] = 120] = "ElementAccessibilityIssue::InteractiveContentMenuDescendant";
     IssueCreated[IssueCreated["ElementAccessibilityIssue::TextMenuDescendant"] = 121] = "ElementAccessibilityIssue::TextMenuDescendant";
+    // 122 is GenericIssue::InterestForOnPopoverInvoker in Chromium's enums.xml.
+    IssueCreated[IssueCreated["BuiltInAIIssue::UnsupportedLanguage"] = 123] = "BuiltInAIIssue::UnsupportedLanguage";
+    IssueCreated[IssueCreated["BuiltInAIIssue::UnsupportedDevice"] = 124] = "BuiltInAIIssue::UnsupportedDevice";
+    IssueCreated[IssueCreated["BuiltInAIIssue::DisallowedByPolicy"] = 125] = "BuiltInAIIssue::DisallowedByPolicy";
+    IssueCreated[IssueCreated["BuiltInAIIssue::InvalidStoragePartition"] = 126] = "BuiltInAIIssue::InvalidStoragePartition";
+    IssueCreated[IssueCreated["BuiltInAIIssue::Offline"] = 127] = "BuiltInAIIssue::Offline";
+    IssueCreated[IssueCreated["BuiltInAIIssue::DataSaverEnabled"] = 128] = "BuiltInAIIssue::DataSaverEnabled";
+    IssueCreated[IssueCreated["BuiltInAIIssue::MeteredConnectionBlocked"] = 129] = "BuiltInAIIssue::MeteredConnectionBlocked";
+    IssueCreated[IssueCreated["BuiltInAIIssue::DownloadFailed"] = 130] = "BuiltInAIIssue::DownloadFailed";
+    IssueCreated[IssueCreated["BuiltInAIIssue::InsufficientDiskSpace"] = 131] = "BuiltInAIIssue::InsufficientDiskSpace";
+    IssueCreated[IssueCreated["BuiltInAIIssue::LanguagePackLimitExceeded"] = 132] = "BuiltInAIIssue::LanguagePackLimitExceeded";
+    IssueCreated[IssueCreated["BuiltInAIIssue::ServiceLimitExceeded"] = 133] = "BuiltInAIIssue::ServiceLimitExceeded";
+    IssueCreated[IssueCreated["BuiltInAIIssue::InitializationFailed"] = 134] = "BuiltInAIIssue::InitializationFailed";
+    IssueCreated[IssueCreated["BuiltInAIIssue::DisabledByUserSetting"] = 135] = "BuiltInAIIssue::DisabledByUserSetting";
+    IssueCreated[IssueCreated["BuiltInAIIssue::ModelNotAvailable"] = 136] = "BuiltInAIIssue::ModelNotAvailable";
     /* eslint-enable @typescript-eslint/naming-convention */
-    IssueCreated[IssueCreated["MAX_VALUE"] = 122] = "MAX_VALUE";
+    IssueCreated[IssueCreated["MAX_VALUE"] = 137] = "MAX_VALUE";
 })(IssueCreated || (IssueCreated = {}));
 export var DeveloperResourceLoaded;
 (function (DeveloperResourceLoaded) {

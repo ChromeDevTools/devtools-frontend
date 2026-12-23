@@ -127,9 +127,14 @@ export declare const concatBase64: (lhs: string, rhs: string) => string;
  *    rows. `;` and tab are included because spreadsheet apps can use them as
  *    the column separator (for example, Excel in many locales uses `;`).
  *    Without quotes, `x;=1+1` would split into a new cell that starts with
- *    `=` and skips the `'` prefix from step 1.
+ *    `=` and skips the `'` prefix from step 1. When cells are joined with `,`
+ *    (as in multi-column CSV exports), a parser whose active delimiter is `;`
+ *    or tab does not treat `,` as a column boundary, so the opening `"` of
+ *    column 2+ appears mid-field and `;`, tab, or line breaks still split the
+ *    cell. Step 1 therefore also prefixes formula triggers following `;`, tab,
+ *    or line breaks with `'`.
  *    - Example with commas: `=SUM(1,2)` -> `"'=SUM(1,2)"`
- *    - Example with a semicolon: `x;=1+1` -> `"x;=1+1"`
+ *    - Example with a semicolon: `x;=1+1` -> `"x;'=1+1"`
  *    - Example starting with a literal quote: `"=SUM(1,2)"` -> `"""=SUM(1,2)"""`
  *      (not treated as a formula since the first character is `"`, not `=`).
  */

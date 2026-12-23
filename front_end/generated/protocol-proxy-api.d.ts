@@ -216,7 +216,8 @@ declare namespace ProtocolProxyApi {
     invoke_enable(): Promise<Protocol.ProtocolResponseWithError>;
 
     /**
-     * Fetches the accessibility node and partial accessibility tree for this DOM node, if it exists.
+     * Fetches the accessibility node and partial accessibility tree for either the AXNode or
+     * DOM node, if it exists.
      */
     invoke_getPartialAXTree(params: Protocol.Accessibility.GetPartialAXTreeRequest): Promise<Protocol.Accessibility.GetPartialAXTreeResponse>;
 

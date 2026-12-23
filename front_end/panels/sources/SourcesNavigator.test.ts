@@ -19,7 +19,7 @@ import * as Bindings from '../../models/bindings/bindings.js';
 import * as Breakpoints from '../../models/breakpoints/breakpoints.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
-import {getAxeViolations} from '../../testing/AxeHelpers.js';
+import {assertNoAxeViolations, getAxeViolations} from '../../testing/AxeHelpers.js';
 import {assertScreenshot, raf, renderElementIntoDOM, setTestUniverseForWidgets} from '../../testing/DOMHelpers.js';
 import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -1857,5 +1857,93 @@ describe('SnippetsNavigatorView accessibility', () => {
 
     snippetsNavigatorView.detach();
     networkProject.removeProject();
+  });
+});
+
+describe('OverridesNavigatorView accessibility', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupActionRegistry();
+
+  beforeEach(() => {
+    setTestUniverseForWidgets(env.universe);
+    assert.exists(env.universe.persistence);
+    assert.exists(env.universe.fileSystemWorkspaceBinding);
+    assert.exists(env.universe.networkPersistenceManager);
+  });
+
+  it('has no accessibility violations when displaying an overrides folder', async () => {
+    const projectChanged =
+        env.universe.networkPersistenceManager.once(Persistence.NetworkPersistenceManager.Events.PROJECT_CHANGED);
+    env.universe.isolatedFileSystemManager.addPlatformFileSystem(
+        urlString`file:///tmp`,
+        new Persistence.PlatformFileSystem.PlatformFileSystem(
+            urlString`file:///tmp`,
+            Persistence.PlatformFileSystem.PlatformFileSystemType.OVERRIDES,
+            false,
+            ),
+    );
+    const overridesProject = await projectChanged;
+    assert.exists(overridesProject);
+
+    // Non-overrides projects must be filtered out by OverridesNavigatorView.acceptProject().
+    const {project: networkProject} = createContentProviderUISourceCodes({
+      items: [{url: urlString`http://example.com/script.js`, mimeType: 'application/javascript'}],
+      projectType: Workspace.Workspace.projectTypes.Network,
+      universe: env.universe,
+    });
+
+    const overridesNavigatorView = Sources.SourcesNavigator.OverridesNavigatorView.instance({forceNew: true});
+    try {
+      renderElementIntoDOM(overridesNavigatorView, {includeCommonStyles: true, width: 800, height: 600});
+      await overridesNavigatorView.updateComplete;
+      const navigatorView =
+          overridesNavigatorView.children().find(child => child instanceof Sources.NavigatorView.NavigatorView);
+      assert.exists(navigatorView);
+      await navigatorView.updateComplete;
+      await UI.Widget.Widget.allUpdatesComplete;
+      const tree = navigatorView.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+      assert.exists(tree);
+      tree.flushPendingUpdatesForTesting();
+      await raf();
+
+      assert.isTrue(overridesNavigatorView.isShowing());
+      assert.isAbove(overridesNavigatorView.element.getBoundingClientRect().width, 0);
+      assert.isAbove(overridesNavigatorView.element.getBoundingClientRect().height, 0);
+      assert.isAbove(tree.getBoundingClientRect().width, 0);
+      assert.isAbove(tree.getBoundingClientRect().height, 0);
+
+      const toolbar = overridesNavigatorView.contentElement.querySelector('.navigator-toolbar');
+      assert.exists(toolbar);
+      const checkbox = toolbar.querySelector('devtools-checkbox');
+      assert.exists(checkbox);
+      assert.strictEqual(checkbox.textContent?.trim(), 'Local overrides');
+      assert.isFalse(checkbox.checked);
+      const clearButton = toolbar.querySelector('devtools-button');
+      assert.exists(clearButton);
+      assert.strictEqual(clearButton.getAttribute('aria-label'), 'Clear configuration');
+
+      const rootChildren = getTreeOutline(navigatorView).rootElement().children();
+      assert.lengthOf(rootChildren, 1);
+      const overridesNode = rootChildren[0];
+      assert.strictEqual(getTreeElementTitle(overridesNode), 'tmp');
+      assert.strictEqual(overridesNode.listItemElement.getAttribute('role'), 'treeitem');
+      assert.strictEqual(overridesNode.listItemElement.getAttribute('aria-label'), 'tmp, fs');
+      assert.isTrue(overridesNode.listItemElement.classList.contains('navigator-fs-tree-item'));
+      assert.isFalse(overridesNode.listItemElement.classList.contains('has-mapped-files'));
+      assert.isTrue(overridesNode.selected);
+      overridesNode.expand();
+      await navigatorView.updateComplete;
+      tree.flushPendingUpdatesForTesting();
+      await raf();
+      assert.strictEqual(overridesNode.childCount(), 0);
+
+      await assertNoAxeViolations(overridesNavigatorView.contentElement);
+    } finally {
+      overridesNavigatorView.detach(true);
+      networkProject.removeProject();
+      env.universe.workspace.removeProject(overridesProject);
+    }
   });
 });

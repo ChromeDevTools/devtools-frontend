@@ -1,6 +1,6 @@
 ---
 name: devtools-verification
-description: "MANDATORY: Activate this skill ANY TIME you need to build the project, run tests, or verify code health in DevTools. You MUST use this skill before executing commands like ./dt test, ./dt build, autoninja, or linters (never run these through npm or npx), as it contains critical, repository-specific instructions on how to correctly format these commands, filter test runs, and interpret failures."
+description: "MANDATORY: Activate this skill ANY TIME you need to build the project, run tests, verify code health, or prepare a CL for upload in DevTools. You MUST use this skill before executing commands like ./dt test, ./dt build, ./dt lint, ./dt check-gn, ./dt verify-cl, autoninja, git cl format, or git cl presubmit (never run package.json scripts through npm or npx), as it contains critical, repository-specific instructions on how to correctly format these commands, filter test runs, and interpret failures."
 ---
 
 # Instructions on how to verify your changes
@@ -47,10 +47,12 @@ Run the scripts from the root `package.json` (`test`, `lint`, `verify-cl`, `buil
 
 ## CL verification (`./dt verify-cl`)
 
-- Run `./dt verify-cl` to execute advisory git-diff `build-gn-boundary` warnings for newly added cross-panel and cross-directory non-entrypoint compile dependencies (skips silently outside a git checkout such as Cog).
+- Run `./dt verify-cl` to execute fast, build-free advisory git-diff checks: `build-gn-boundary` (newly added cross-panel and cross-directory non-entrypoint compile dependencies) and `visual-coverage` (visual `.css` or Lit template edits under `front_end/panels/` or `front_end/ui/` without `assertScreenshot(` coverage). Both skip silently outside a git checkout such as Cog. Advisory checks (`build-gn-boundary`, `visual-coverage`, `--coverage`, and `--mutate`) still exit `0` when warnings, `not imported` files, `uncovered:` lines, `mutation-skipped`, or surviving mutants are reported, so always inspect stdout/warnings rather than checking only the exit code.
 - Pass `--json` (`./dt verify-cl --json`) for structured `{ok, findings, warnings}` output (exit `0` = pass, `1` = blocking findings, `2` = runtime/usage error). See `scripts/verify_cl/README.md` for details.
 - Run `./dt verify-cl --run-tests` before uploading to run modified test files and exact sibling `*.test.ts` / `*.test.js` tests for modified production files across Karma, `--node-unit-tests`, and script runners with repeat and shuffle enabled (pass explicit paths when a modified production file has no exact sibling test, when you want broader directory coverage, or in Cog/non-git checkouts; see `scripts/verify_cl/README.md#run-tests`).
-- To check Karma diff and whole-file line coverage for your changes, pass `--coverage` with `--run-tests` (`./dt verify-cl --run-tests --coverage [files...]`, passing explicit Karma test paths or a module directory if auto-discovery would not run any Karma tests), or run `./dt verify-cl --coverage` alone to inspect an existing `out/<target>/artifacts/karma-coverage/coverage-final.json` without re-running Karma (see `scripts/verify_cl/README.md#coverage`).
+- **Diff coverage (`--coverage`):** Reads Karma's `out/<target>/artifacts/karma-coverage/coverage-final.json` (pass explicit Karma test paths or a module directory with `./dt verify-cl --run-tests --coverage [files...]` if auto-discovery would not run any Karma tests, or run `./dt verify-cl --coverage` alone to inspect an existing report). Reports `not imported` files, `uncovered:` lines, and `no-karma-coverage` warnings; requires a git checkout (exits `2` outside git such as Cog—omit `--coverage` there; see `scripts/verify_cl/README.md#coverage`).
+- **Diff-scoped mutation testing (`--mutate`):** Runs AST mutants for changed `front_end/**/*.ts` files against matching Node `foundation_unittests` (`foundation_tests.txt`). Requires a git checkout, an unbundled build (`devtools_bundle = false` in `out/<target>/args.gn`, selected with `DEVTOOLS_TARGET=<target>`—default bundled `out/Default` exits `0` with `mutation-skipped`), and built `test/unit:devtools_node_unit_tests` (see `scripts/verify_cl/README.md#mutate`).
+- `PRESUBMIT.py` (`CheckVisualCoverage`) runs `visual-coverage` on upload and commit as a non-blocking notice.
 
 ## Fetching Tryjob Results, Failure Logs, & Screenshot Goldens
 
@@ -73,9 +75,18 @@ scripts/tools/get_cl_test_results.py --cl <CL_NUMBER> --output-dir <OUTPUT_DIR> 
 - **Deterministic `ahem` goldens on Linux**: Linux screenshot tests render with the deterministic `ahem` font; never dismiss Linux screenshot failures as font or antialiasing noise. Fix the rendering regression or intentionally update goldens on Linux via `./dt test <file> --on-diff=update` (or `--apply-goldens` from Linux trybots).
 - **Screenshot container height `<= 400px`**: Size Karma `assertScreenshot` containers at or below `400px` tall (for example `width: 600, height: 400`) inside Karma's `600px` iframe so Karma's outer scrollbar is not captured along the right edge.
 
-## Best practices
+## Pre-upload checklist
 
-- Run tests often to verify your changes.
-- Prefer using a fast build, if it exists, to keep the feedback loop shorter.
-- Periodically build to check for errors.
-- Before uploading, run `./dt verify-cl`, `./dt lint` (including `lit-analyzer` on modified Lit templates), `./dt check-gn --dry-run <modified-files...>` (for modified `BUILD.gn`, test, or `front_end/` or `for_agents/` source files), `git cl format --js` (or `git cl format --js --py`), `git cl presubmit -u --force` (catches ESLint rules such as `@stylistic/no-multiple-empty-lines` that `git cl format --js` ignores), and (after committing) commit-mode `git cl presubmit --force` (`-u` skips commit-only `CheckPanProjectChecksOnCommit` checks such as `CheckLongLines` `> 120` chars).
+Run these checks before `git cl upload` (skip steps 1–3 for docs-only CLs that touch no code, tests, or `BUILD.gn` files):
+
+1. **Build and typecheck:** `autoninja -C out/Default front_end/<module>:unittests` (or `:foundation_unittests`). Run full `autoninja -C out/Default` when editing `config/gni/devtools_grd_files.gni` so `:assert_grd` verifies GRD entries.
+2. **Tests and diff coverage:** `./dt verify-cl --run-tests --coverage [files...]` when changing production logic in a git checkout (omit `--coverage` in non-git checkouts such as Cog; run `./dt verify-cl --run-tests [files...]` otherwise). Inspect `not imported` files, `no-karma-coverage` / `no-tests-run` warnings, and every `uncovered:` line on touched production files; add tests for untested logic branches (leave lines uncovered only for unreachable defensive guards or environment paths unit tests cannot exercise).
+3. **Area-specific runtime checks:**
+   - Logic changes in modules with Node `foundation_unittests` (`front_end/foundation/`, `front_end/core/`, or `front_end/models/`) in a git checkout (skip in non-git checkouts such as Cog): build `test/unit:devtools_node_unit_tests` in an unbundled out dir, run `DEVTOOLS_TARGET=<unbundled-target> ./dt verify-cl --mutate`, confirm neither `mutation-skipped` nor `mutation-error` appeared, and strengthen assertions for surviving mutants.
+   - New or changed UI under `front_end/panels/` or `front_end/ui/`: pass `{auditA11y: true}` to `renderElementIntoDOM` or `assertScreenshot` in view/screenshot tests that render real DOM, or run `./dt test <file-or-dir> --audit-a11y` (Karma unit tests only; see `front_end/testing/README.md` for rule overrides).
+4. **Static checks, lint, and format:**
+   - `./dt verify-cl` (if you did not already run it after your final edits; inspect advisory warnings)
+   - `./dt check-gn --dry-run <modified-files...>` (matching `CheckBuildGN` in `PRESUBMIT.py`: modified `.ts`/`.js`/`.css`, `.test.ts`/`.test.api.ts`, and `BUILD.gn` files under `front_end/` [excluding `legacy_test_runner/`, `third_party/`, and `fixtures/`] or `for_agents/{src,tests}/`, plus `BUILD.gn`/`.test.ts`/`.test.api.ts` files under `front_end/third_party/` [excluding `package/`], `inspector_overlay/`, or `test/` [excluding `test/e2e/resources/`])
+   - `./dt lint <modified-files...>`
+   - `git cl format --js` (or `git cl format --js --py` when Python files change; git checkouts only—skip in Cog)
+5. **Commit and presubmit (git checkouts only—skip in Cog):** Commit or amend any changes (including formatter or linter fixes) so `CheckNoUncheckedFiles` passes, then run commit-mode `git cl presubmit --force` once (covers all upload checks plus commit-only checks such as `CheckLongLines` `> 120` chars, and catches ESLint rules such as `@stylistic/no-multiple-empty-lines` that `git cl format --js` ignores).

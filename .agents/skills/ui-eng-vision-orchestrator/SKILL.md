@@ -191,7 +191,7 @@ The plan you generate **MUST** follow this structure:
         *   Remove the target file from the `@devtools/prefer-private-class-members` `burndown` list in `eslint.config.mjs`.
         *   Run `./dt lint <file>` to apply the AST autofixer, then manually convert cross-instance `other.m()` calls and rewrite `this.#fn = this.#fn.bind(this)` to arrow properties (`#fn = (): void => { ... }`). Preserve TypeScript `private` with `// eslint-disable-next-line @devtools/prefer-private-class-members` only for `Object.create` prototypes or legacy `*TestRunner.js` / `blink/web_tests` hooks.
     3.  Identify and remove unused dead code, redundant containers, or obsolete split widgets in a dedicated prefactor CL so mechanical renames don't clutter logic and view CLs.
-    4.  Verify that all tests and lints pass and stage this prefactor CL before proceeding to logic consolidation.
+    4.  Complete the pre-upload checklist in `devtools-verification` and stage this prefactor CL before proceeding to logic consolidation.
 
 ### Light DOM CSS @scope Wrapping (Pass 0.75 / Standalone CSS CL)
 

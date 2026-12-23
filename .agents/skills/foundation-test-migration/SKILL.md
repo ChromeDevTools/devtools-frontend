@@ -195,3 +195,5 @@ autoninja -C out/Default front_end/models/my_module:foundation_unittests
 ```bash
 ./dt test front_end/core/sdk/NetworkManager.test.ts
 ```
+
+Before uploading, complete the pre-upload checklist in `devtools-verification`.

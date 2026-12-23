@@ -57,7 +57,7 @@ logical regressions are introduced during modernization.
                 target.style.height = '400px';
                 renderElementIntoDOM(target, {includeCommonStyles: true});
                 MyComponent.DEFAULT_VIEW(mockViewInput, undefined, target);
-                await assertScreenshot('my_component/base.png');
+                await assertScreenshot('my_component/base.png', {auditA11y: true});
               });
             });
             ```

@@ -192,6 +192,6 @@ Re-read every README you wrote or changed, and check:
 - `code-review` — reviewers read the touched directory's `README.md`.
 - `devtools-imports` — barrel and cross-module import rules.
 - `devtools-model-management` — `BUILD.gn` targets for `front_end/models/`.
-- `devtools-verification` — `./dt test`, `autoninja`, and `./dt lint`.
+- `devtools-verification` — test, build, lint, and pre-upload verification commands.
 - Exemplars: `front_end/core/sdk/README.md` and
   `front_end/models/stack_trace/README.md`.

@@ -75,7 +75,7 @@ Load the skill or `.agents/rules/` files that match what the diff touches, and a
 | Merging modules or consolidating `BUILD.gn` | `merging-devtools-module` |
 | `Settings` registrations and descriptors | `devtools-setting-migration` |
 | Stack traces, source maps, `DebuggerWorkspaceBinding` | `devtools-source-maps` |
-| Building, running tests, or lint | `devtools-verification` |
+| Building, running tests, lint, or pre-upload checks | `devtools-verification` |
 | Adding or changing a directory `README.md` module contract | `devtools-readme-bootstrap` |
 
 ## 3. Boundaries vs. Interiors

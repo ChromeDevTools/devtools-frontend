@@ -14,8 +14,8 @@ Before you edit or review code in this repository:
    directory's `README.md` in the same CL.
 4. **Use workspace skills.** Activate the matching skill under
    `.agents/skills/` for repository workflows (for example
-   `devtools-verification` before running `./dt test` or `autoninja`,
-   `devtools-imports`, `ui-widgets`, and `code-review`).
+   `devtools-verification` before building, running tests, linting, or
+   uploading a CL, `devtools-imports`, `ui-widgets`, and `code-review`).
 
 See [`.agents/README.md`](./.agents/README.md) for how skills,
 `.agents/rules/`, and per-directory `README.md` contracts split

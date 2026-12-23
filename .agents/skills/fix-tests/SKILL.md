@@ -82,9 +82,9 @@ The test fixing sub-agent should do the following:
   - **`<devtools-split-view>` hidden sidebars:** `<devtools-split-view>` hides collapsed sidebars via `hideWidget()` (`.hidden`) instead of `detach()`; include `:not(.hidden)` in `waitFor` / `waitForNone` sidebar or drawer selectors (e.g., `.drawer-tabbed-pane:not(.hidden)`).
 - Suggest a fix for the failure(s).
 - IMPORTANT: Ensure any dummy comments added earlier to trigger the stressor bot are removed before finalizing the fix.
-- Run the full verification process (TypeScript checks, and linters) as required by the repository best practices.
 - Compile and run the test locally, to make sure there are no obvious errors introduced.
 - Amend the existing stressor commit on the branch (`git commit --amend`, or run `git commit` only if no commit exists on the branch yet) so the branch keeps a single commit. Make sure to list (in the changelist description) the test name, the fix, reasoning for why the test failed, why the fix fixes the issue, the failure rate (if non-zero; if you were not able to reproduce the error, state that the fix is speculative), and a `Bug: <bug number>` (or `Fixed: <bug number>`) Git trailer.
+- Complete the pre-upload checklist in `devtools-verification` (Steps 1–4, amending any linter or formatter fixes, then Step 5 `git cl presubmit --force`) before uploading.
 - CRITICAL: Iff the 'local-repro' bot does not reproduce the error, the 'fix-test' agent MUST wait until the stressor bot finishes its run before uploading the fix to the server (so that the stressor try run isn't aborted prematurely). If the error reproduces locally, you can upload immediately.
 - Once it is safe to do so, upload a WIP patchset with `git cl upload -f --cq-dry-run -o wip --commit-description=+ -t "<patchset summary>"`, and complete the `ChromiumCodeReviewAgent` WIP review pass from `devtools-version-control` before marking the CL Ready for Review.
 

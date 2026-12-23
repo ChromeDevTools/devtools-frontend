@@ -39,11 +39,8 @@ The build system does not auto-detect new modules. You must manually register th
 *   **Old Barrel File (Migration only):** If moving a file, **remove** its export from the original directory's barrel file (e.g., `front_end/panels/elements/elements.ts`).
 
 ## 5. Verification Checklist
-1.  **Build:** `autoninja -C out/Default` (Ensures BUILD.gn and GRD files are correct).
-2.  **Lint:** `./dt lint` (Checks style and formatting).
-3.  **Test:**
-    *   `./dt test front_end/models/<model_name>` (New tests).
-    *   `./dt test front_end/<old_location>` (Regression check for previous owner).
+1.  **Model tests:** Run `./dt test front_end/models/<model_name>` (new tests) and `./dt test front_end/<old_location>` (regression check for the previous owner).
+2.  **Pre-upload checks:** Complete the pre-upload checklist in `devtools-verification`.
 
 ## Common Pitfalls
 *   **Missing Tests:** Failing to add the target to `front_end/BUILD.gn` means tests exist but never run.

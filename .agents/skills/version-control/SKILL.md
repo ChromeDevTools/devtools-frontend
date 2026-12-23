@@ -145,7 +145,7 @@ Or, if the WIP patchset is already uploaded, vote `Commit-Queue+1` via `/google/
 * Keep line length below 72.
 * Add a `Bug: <issue number>` (or `Fixed: <issue number>` / `Bug: None`) trailer on a separate line, and include an `Ai-Assisted: true` trailer for AI-assisted CLs.
 * Use Git trailers only; never add Piper `KEY=VALUE` tags (`TAG=`, `CONV=`, etc.), which are rejected by `PRESUBMIT.py`. Ensure `cl.upload-conversation-id` is enabled (`git config --global cl.upload-conversation-id true`) to link conversation metadata out of band.
-* Amend formatter/linter changes and fix linter issues before uploading.
+* Complete Steps 1–4 of the pre-upload checklist in `devtools-verification`, commit or amend any formatter or linter fixes, and run Step 5 before uploading.
 * For a brand new stack of CLs, perform the initial WIP upload on each branch individually in parent-to-child order so each CL receives its own commit description.
 * **Never pass `-m "<subject>"` on initial upload:** `-m` replaces the entire Gerrit commit description with that single line plus `Change-Id:`, dropping the commit body and `Bug:`/`Fixed:` footers and failing `CheckBugAssociationOnCommit`; pass `--commit-description=+` instead (use `-t` for patchset titles).
 

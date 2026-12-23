@@ -20,7 +20,7 @@ Use unit tests for isolated testing of individual functions, classes, models, he
 
 - **Utilities & Framework:**
   - Do **not** use `describeWithEnvironment` in new or migrated unit tests. Use plain `describe` (`import {describe, it} from 'mocha';`) with `TestUniverse` (`front_end/testing/TestUniverse.js`) and modular setup hooks (`setupLocaleHooks()`, `setupSettingsHooks()`, `setupRuntimeHooks()`; see `foundation-test-migration`) for isolated setup of required dependencies and models.
-  - For testing UI widgets, use stubbed view functions and screenshot assertions rather than spinning up heavy DOM/browser infrastructure.
+  - For testing UI widgets, use stubbed view functions and screenshot assertions rather than spinning up heavy DOM/browser infrastructure; pass `{auditA11y: true}` to `renderElementIntoDOM` or `assertScreenshot` in view or screenshot tests that render new or changed UI (see `front_end/testing/README.md` for rule overrides).
 - **Location:** Co-located next to their implementation files (e.g. `TimelinePanel.ts` and `TimelinePanel.test.ts`).
 - **Test functions:** import `describe`, `it`, `beforeEach`, etc. from `mocha` (e.g. `import {describe, it} from 'mocha';`). They are not available as globals.
 - **BUILD.gn**: test file should be added to `devtools_ui_module("unittests")` or `devtools_foundation_module("foundation_unittests")` target in the corresponding `BUILD.gn` file.

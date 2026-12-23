@@ -4,9 +4,11 @@
 
 import {assert} from 'chai';
 import {afterEach, describe, it} from 'mocha';
+import sinon from 'sinon';
 
 import * as Trace from '../../models/trace/trace.js';
 import * as TraceBounds from '../../services/trace_bounds/trace_bounds.js';
+import {assertNoAxeViolations} from '../../testing/AxeHelpers.js';
 import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -14,11 +16,16 @@ import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {getMainThread} from '../../testing/TraceHelpers.js';
 import {TraceLoader} from '../../testing/TraceLoader.js';
+import {checkForPendingActivity} from '../../testing/TrackAsyncOperations.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import * as Lit from '../../ui/lit/lit.js';
 
 import * as TimelineComponents from './components/components.js';
 import * as Timeline from './timeline.js';
+
+const {html, render} = Lit;
+const {widget} = UI.Widget;
 
 describe('TimelineMiniMap', function() {
   setupLocaleHooks();
@@ -175,6 +182,48 @@ describe('TimelineMiniMap', function() {
     assert.isNull(minimap.breadcrumbs);
   });
 
+  it('skips redundant updates when data is unchanged', async function() {
+    const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
+    const view = createViewFunctionStub(Timeline.TimelineMiniMap.TimelineMiniMap);
+    const minimap = new Timeline.TimelineMiniMap.TimelineMiniMap(view);
+    await view.nextInput;
+    sinon.assert.calledOnce(view);
+
+    minimap.data = null;
+    await UI.Widget.Widget.allUpdatesComplete;
+    sinon.assert.calledOnce(view);
+
+    minimap.data = {
+      parsedTrace,
+      settings: {
+        showMemory: true,
+        showScreenshots: true,
+      },
+    };
+    await view.nextInput;
+    sinon.assert.calledTwice(view);
+
+    minimap.data = {
+      parsedTrace,
+      settings: {
+        showMemory: true,
+        showScreenshots: true,
+      },
+    };
+    await UI.Widget.Widget.allUpdatesComplete;
+    sinon.assert.calledTwice(view);
+
+    minimap.data = {
+      parsedTrace,
+      settings: {
+        showMemory: false,
+        showScreenshots: true,
+      },
+    };
+    await view.nextInput;
+    sinon.assert.calledThrice(view);
+  });
+
   it('restores overview controls when setData is called after reset with the same data', async function() {
     const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz');
     const minimap = renderElementIntoDOM(new Timeline.TimelineMiniMap.TimelineMiniMap());
@@ -268,6 +317,10 @@ describe('TimelineMiniMap styling', function() {
   setupSettingsHooks();
   setupRuntimeHooks();
 
+  afterEach(() => {
+    Timeline.ModificationsManager.ModificationsManager.reset();
+  });
+
   it('hides the minimap when no trace is active', async () => {
     const minimap = new Timeline.TimelineMiniMap.TimelineMiniMap();
     renderElementIntoDOM(minimap, {includeCommonStyles: true, width: 600, height: 200});
@@ -330,4 +383,142 @@ describe('TimelineMiniMap styling', function() {
 
     await assertScreenshot('timeline/minimap_with_breadcrumbs.png');
   });
+});
+
+describe('TimelineMiniMap accessibility', function() {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+
+  afterEach(() => {
+    Timeline.ModificationsManager.ModificationsManager.reset();
+  });
+
+  function renderMiniMapContainer(): UI.Widget.VBox {
+    const container = renderElementIntoDOM(new UI.Widget.VBox(), {includeCommonStyles: true, width: 600, height: 200});
+    container.element.style.position = 'relative';
+    container.element.style.width = '100%';
+    container.element.style.height = '100%';
+    return container;
+  }
+
+  it('renders the timeline overview pane for a reload trace without accessibility violations', async function() {
+    const parsedTrace = await TraceLoader.traceEngine(this, 'reload-and-trace-page.json.gz', {
+      withModificationsManager: true,
+    });
+    // Start with an uninitialized BoundsManager to mirror TimelinePanel mounting the minimap before
+    // trace bounds are populated, then apply bounds and verify the overview pane renders cleanly.
+    TraceBounds.TraceBounds.BoundsManager.instance({forceNew: true});
+    const host = renderMiniMapContainer();
+
+    const renderMiniMap = (data: Timeline.TimelineMiniMap.OverviewData|null): void => {
+      // clang-format off
+      render(html`${widget(Timeline.TimelineMiniMap.TimelineMiniMap, {data})}`, host.contentElement);
+      // clang-format on
+    };
+
+    renderMiniMap(null);
+    await UI.Widget.Widget.allUpdatesComplete;
+    assert.exists(host.contentElement.querySelector('.timeline-minimap.no-trace-active'));
+
+    renderMiniMap({
+      parsedTrace,
+      settings: {
+        showMemory: true,
+        showScreenshots: true,
+      },
+    });
+    await UI.Widget.Widget.allUpdatesComplete;
+
+    TraceBounds.TraceBounds.BoundsManager.instance().resetWithNewBounds(parsedTrace.data.Meta.traceBounds);
+
+    const {min, max, range} = parsedTrace.data.Meta.traceBounds;
+    TraceBounds.TraceBounds.BoundsManager.instance().setTimelineVisibleWindow(
+        Trace.Helpers.Timing.traceWindowFromMicroSeconds(
+            Trace.Types.Timing.Micro(min + Math.round(range * 0.1)),
+            Trace.Types.Timing.Micro(max - Math.round(range * 0.1)),
+            ),
+    );
+    await UI.Widget.Widget.allUpdatesComplete;
+    await checkForPendingActivity();
+
+    const overviewPane = host.contentElement.querySelector('#timeline-overview-pane');
+    assert.instanceOf(overviewPane, HTMLElement);
+    const overviewRect = overviewPane.getBoundingClientRect();
+    assert.isAbove(overviewRect.width, 0);
+    assert.isAbove(overviewRect.height, 0);
+
+    const overviewContainer = overviewPane.querySelector('#timeline-overview-container');
+    assert.instanceOf(overviewContainer, HTMLElement);
+    assert.strictEqual(overviewContainer.getAttribute('role'), 'group');
+    assert.strictEqual(overviewContainer.getAttribute('aria-label'), 'Overview grid window');
+
+    const sliders = overviewContainer.querySelectorAll('[role="slider"]');
+    assert.lengthOf(sliders, 2);
+    assert.strictEqual(sliders[0].getAttribute('aria-label'), 'Left resizer');
+    assert.strictEqual(sliders[1].getAttribute('aria-label'), 'Right resizer');
+    assert.isNotEmpty(sliders[0].getAttribute('aria-valuenow'));
+    assert.isNotEmpty(sliders[1].getAttribute('aria-valuenow'));
+
+    assert.isAbove(overviewPane.querySelectorAll('#timeline-overview-grid .resources-divider-label').length, 0);
+    assert.isAbove(overviewPane.querySelectorAll('.resources-event-dividers > *').length, 0);
+    assert.exists(overviewPane.querySelector('#timeline-overview-responsiveness'));
+    assert.strictEqual(overviewPane.querySelector('#timeline-overview-cpu-activity .timeline-overview-strip-title')
+                           ?.textContent?.trim(),
+                       'CPU');
+    assert.strictEqual(
+        overviewPane.querySelector('#timeline-overview-network .timeline-overview-strip-title')?.textContent?.trim(),
+        'NET');
+    assert.exists(overviewPane.querySelector('#timeline-overview-filmstrip'));
+    const memoryStrip = overviewPane.querySelector('#timeline-overview-memory');
+    assert.exists(memoryStrip);
+    assert.strictEqual(memoryStrip.querySelector('.timeline-overview-strip-title')?.textContent?.trim(), 'HEAP');
+    assert.isNotEmpty(memoryStrip.querySelector('.memory-graph-label')?.textContent?.trim());
+
+    await assertNoAxeViolations(overviewPane);
+  });
+
+  it('renders breadcrumbs and highlighted bounds in the overview container without accessibility violations',
+     async function() {
+       const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev.json.gz', {withModificationsManager: true});
+       const host = renderMiniMapContainer();
+       render(html`${widget(Timeline.TimelineMiniMap.TimelineMiniMap, {
+                data: {
+                  parsedTrace,
+                  settings: {
+                    showMemory: true,
+                    showScreenshots: true,
+                  },
+                },
+              })}`,
+              host.contentElement);
+       await UI.Widget.Widget.allUpdatesComplete;
+
+       const widgetEl =
+           host.contentElement.querySelector<UI.Widget.WidgetElement<Timeline.TimelineMiniMap.TimelineMiniMap>>(
+               'devtools-widget');
+       const minimap = widgetEl?.getWidget();
+       assert.instanceOf(minimap, Timeline.TimelineMiniMap.TimelineMiniMap);
+
+       const {min} = parsedTrace.data.Meta.traceBounds;
+       const shortWindow = Trace.Helpers.Timing.traceWindowFromMicroSeconds(
+           min,
+           Trace.Types.Timing.Micro(min + 150_000),
+       );
+       minimap.addBreadcrumb({
+         startTime: Trace.Helpers.Timing.microToMilli(shortWindow.min),
+         endTime: Trace.Helpers.Timing.microToMilli(shortWindow.max),
+       });
+       minimap.highlightBounds(shortWindow, true);
+       await UI.Widget.Widget.allUpdatesComplete;
+       await checkForPendingActivity();
+
+       const overviewPane = host.contentElement.querySelector('#timeline-overview-pane');
+       assert.instanceOf(overviewPane, HTMLElement);
+       const svg = overviewPane.querySelector('svg.timeline-minimap-dim-highlight-svg');
+       assert.exists(svg);
+       assert.isFalse(svg.hasAttribute('hidden'));
+       assert.exists(host.contentElement.querySelector('.breadcrumbs.visible'));
+
+       await assertNoAxeViolations(host.contentElement);
+     });
 });

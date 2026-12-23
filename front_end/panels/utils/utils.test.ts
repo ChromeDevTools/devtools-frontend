@@ -20,6 +20,26 @@ describe('panels/utils', () => {
   setupLocaleHooks();
   setupGlobalTestUniverseHooks();
 
+  function createSignedExchangeInfo(errors?: Protocol.Network.SignedExchangeError[]):
+      Protocol.Network.SignedExchangeInfo {
+    return {
+      outerResponse: {
+        url: 'https://www.example.com/test.sxg',
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        mimeType: 'application/signed-exchange',
+        charset: '',
+        connectionReused: false,
+        connectionId: 1,
+        encodedDataLength: 100,
+        securityState: Protocol.Security.SecurityState.Secure,
+      },
+      hasExtraInfo: false,
+      ...(errors ? {errors} : {}),
+    };
+  }
+
   describe('getIconForNetworkRequest', () => {
     function renderIcon(request: SDK.NetworkRequest.NetworkRequest): HTMLElement {
       const container = document.createElement('div');
@@ -213,6 +233,42 @@ describe('panels/utils', () => {
       const imgElement = iconElement?.querySelector('img');
       assert.isNotNull(imgElement);
       assert.strictEqual(imgElement?.getAttribute('title'), 'Request headers are overridden');
+    });
+
+    it('creates an error icon for a request with signed exchange errors', () => {
+      const request = createNetworkRequest({url: 'https://www.example.com/test.sxg', statusCode: 200});
+      request.setSignedExchangeInfo(createSignedExchangeInfo([{message: 'Invalid signed exchange.'}]));
+
+      const iconElement = renderIcon(request);
+      assert.strictEqual(iconElement.getAttribute('name'), 'cross-circle-filled');
+    });
+
+    it('creates a warning icon for a failed signed exchange preloading request', () => {
+      const request = createNetworkRequest({
+        url: 'https://www.example.com/test.sxg',
+        statusCode: 200,
+        initiator: {type: Protocol.Network.InitiatorType.Preload},
+      });
+      request.setSignedExchangeInfo(createSignedExchangeInfo([{message: 'Invalid signed exchange.'}]));
+
+      const iconElement = renderIcon(request);
+      assert.strictEqual(iconElement.getAttribute('name'), 'warning-filled');
+    });
+  });
+
+  describe('isFailedNetworkRequest', () => {
+    it('returns true when signedExchangeInfo contains errors', () => {
+      const request = createNetworkRequest({url: 'https://www.example.com/test.sxg', statusCode: 200});
+      request.setSignedExchangeInfo(createSignedExchangeInfo([{message: 'Invalid signed exchange.'}]));
+
+      assert.isTrue(PanelUtils.PanelUtils.isFailedNetworkRequest(request));
+    });
+
+    it('returns false when signedExchangeInfo has no errors and status is 200', () => {
+      const request = createNetworkRequest({url: 'https://www.example.com/test.sxg', statusCode: 200});
+      request.setSignedExchangeInfo(createSignedExchangeInfo());
+
+      assert.isFalse(PanelUtils.PanelUtils.isFailedNetworkRequest(request));
     });
   });
 });

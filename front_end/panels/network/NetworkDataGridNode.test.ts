@@ -793,6 +793,47 @@ describe('NetworkLogView', () => {
     assert.isTrue(el.classList.contains('network-dim-cell'));
   });
 
+  function renderSignedExchangeRedirectSizeCell(errors?: Protocol.Network.SignedExchangeError[]): HTMLTableCellElement {
+    const outerRequest = createNetworkRequest({url: 'https://www.example.com/page.sxg'});
+    outerRequest.setSignedExchangeInfo({
+      outerResponse: {
+        url: 'https://www.example.com/page.sxg',
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        mimeType: 'application/signed-exchange',
+        charset: '',
+        connectionReused: false,
+        connectionId: 1,
+        encodedDataLength: 200,
+        securityState: Protocol.Security.SecurityState.Secure,
+      },
+      hasExtraInfo: false,
+      ...(errors ? {errors} : {}),
+    });
+    const innerRequest = createNetworkRequest({url: 'https://www.example.com/inner.html'});
+    innerRequest.resourceSize = 400;
+    innerRequest.setTransferSize(200);
+    innerRequest.setRedirectSource(outerRequest);
+
+    const networkRequestNode = new Network.NetworkDataGridNode.NetworkRequestNode(createParentView(), innerRequest);
+    return renderNodeCell(networkRequestNode, 'size');
+  }
+
+  it('renders a dimmed size cell when redirect source signed exchange has no errors', () => {
+    const el = renderSignedExchangeRedirectSizeCell();
+    assert.strictEqual(el.textContent, '(signed-exchange)0.4\xa0kB');
+    assert.strictEqual(el.title, 'Served from Signed HTTP Exchange, resource size: 0.4\xa0kB');
+    assert.isTrue(el.classList.contains('network-dim-cell'));
+  });
+
+  it('renders transfer size when redirect source signed exchange has errors', () => {
+    const el = renderSignedExchangeRedirectSizeCell([{message: 'Invalid signed exchange.'}]);
+    assert.strictEqual(el.textContent, '0.2\xa0kB0.4\xa0kB');
+    assert.strictEqual(el.title, '0.2\xa0kB transferred over network, resource size: 0.4\xa0kB');
+    assert.isFalse(el.classList.contains('network-dim-cell'));
+  });
+
   describe('getExecutionContextDescription', () => {
     it('returns empty string when there is no frame and no target', () => {
       const request = createNetworkRequest({url: 'https://www.example.com'});

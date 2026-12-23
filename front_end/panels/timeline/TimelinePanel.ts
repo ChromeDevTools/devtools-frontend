@@ -2517,6 +2517,9 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
   }
 
   private async stopRecording(): Promise<void> {
+    if (this.state !== State.RECORDING) {
+      return;
+    }
     this.#updateStatusDialog({
       timerRunning: false,
       hideStopButton: true,
@@ -3506,7 +3509,7 @@ export class TimelinePanel extends TimelinePanelBase implements Client, Timeline
       mode: 'opaque',
       showTimer: true,
       showProgress: true,
-      hideStopButton: false,
+      hideStopButton: true,
       statusText: i18nString(UIStrings.initializingTracing),
       progressActivity: i18nString(UIStrings.bufferUsage),
       progressPercent: 0,

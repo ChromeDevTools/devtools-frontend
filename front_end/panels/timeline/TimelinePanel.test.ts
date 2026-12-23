@@ -1905,6 +1905,58 @@ describe('TimelinePanel', function() {
         navSetting.set('classic');
       }
     });
+
+    async function startPendingRecording() {
+      const target = createTarget();
+      registerTestTeardown(() => target.dispose('test'));
+      const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+      assert.exists(resourceTreeModel);
+      sinon.stub(resourceTreeModel, 'navigationHistory').resolves(null);
+      const startEntered = Promise.withResolvers<void>();
+      const startDeferred = Promise.withResolvers<void>();
+      sinon.stub(Timeline.TimelineController.TimelineController.prototype, 'startRecording').callsFake(() => {
+        startEntered.resolve();
+        return startDeferred.promise;
+      });
+
+      const {panel, view} = createPanelWithStub();
+      await panel.updateComplete;
+
+      const recordPromise = panel.toggleRecording();
+      await startEntered.promise;
+      await panel.updateComplete;
+      return {panel, view, startDeferred, recordPromise};
+    }
+
+    it('hides the status dialog stop button during start pending and shows it once recording starts', async () => {
+      const {panel, view, startDeferred, recordPromise} = await startPendingRecording();
+      assert.exists(view.input.statusDialog);
+      assert.isTrue(view.input.statusDialog.hideStopButton);
+
+      startDeferred.resolve();
+      await recordPromise;
+      await panel.updateComplete;
+      assert.exists(view.input.statusDialog);
+      assert.isFalse(view.input.statusDialog.hideStopButton);
+    });
+
+    it('ignores status dialog stop requests while recording is still starting', async () => {
+      const stopRecordingStub =
+          sinon.stub(Timeline.TimelineController.TimelineController.prototype, 'stopRecording').resolves();
+      const {panel, view, startDeferred, recordPromise} = await startPendingRecording();
+      assert.exists(view.input.statusDialog);
+
+      await view.input.statusDialog.onButtonClick();
+      sinon.assert.notCalled(stopRecordingStub);
+
+      startDeferred.resolve();
+      await recordPromise;
+      await panel.updateComplete;
+      assert.exists(view.input.statusDialog);
+
+      await view.input.statusDialog.onButtonClick();
+      sinon.assert.calledOnce(stopRecordingStub);
+    });
   });
 
   it('renders and updates the Node.js isolate selector in the main toolbar', async () => {

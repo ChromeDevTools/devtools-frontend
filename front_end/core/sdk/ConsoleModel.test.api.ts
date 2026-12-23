@@ -743,3 +743,174 @@ describe('ConsoleModel XHR logging API Test', () => {
        assertCorsXhrMessages(ctx, corsMessages, corsUrl, inspectedPage.domain(), false);
      });
 });
+
+describe('ConsoleModel Command Line API Test', () => {
+  it('evaluates Command Line API helpers, $0, and queryObjects without leaking globals',
+     async ({inspectedPage, universe}) => {
+       const primaryTarget = universe.targetManager.primaryPageTarget();
+       assert.isNotNull(primaryTarget);
+       const consoleModel = primaryTarget.model(SDK.ConsoleModel.ConsoleModel);
+       assert.isNotNull(consoleModel);
+       const runtimeModel = primaryTarget.model(SDK.RuntimeModel.RuntimeModel);
+       assert.isNotNull(runtimeModel);
+       const domModel = primaryTarget.model(SDK.DOMModel.DOMModel);
+       assert.isNotNull(domModel);
+
+       const executionContext = runtimeModel.defaultExecutionContext();
+       assert.isNotNull(executionContext);
+
+       await inspectedPage.evaluate(() => {
+         document.body.innerHTML = `<p id='foo'>Tests that command line api works.</p><p id='bar'></p>`;
+       });
+       const setupResult = await executionContext.evaluate(
+           {
+             expression: 'function Foo() {}\nfoo = new Foo();',
+             objectGroup: 'setup',
+             includeCommandLineAPI: false,
+             silent: true,
+             returnByValue: false,
+             generatePreview: false,
+           },
+           false,
+           false,
+       );
+       assert.notProperty(setupResult, 'error');
+       if ('error' in setupResult) {
+         assert.fail(setupResult.error);
+       }
+       try {
+         assert.isUndefined(setupResult.exceptionDetails);
+       } finally {
+         setupResult.object.release();
+       }
+
+       const documentNode = await domModel.requestDocument();
+       assert.isNotNull(documentNode);
+       await documentNode.getSubtree(5, true);
+       const fooNodeId = await domModel.querySelector(documentNode.id, '#foo');
+       assert.isNotNull(fooNodeId);
+       const fooNode = domModel.nodeForId(fooNodeId);
+       assert.isNotNull(fooNode);
+       await fooNode.setAsInspectedNode();
+
+       const consoleAssertions: Array<{expression: string, expectedType: string, expectedValue?: string}> = [
+         {expression: 'String($0)', expectedType: 'string', expectedValue: '[object HTMLParagraphElement]'},
+         {expression: '$3', expectedType: 'undefined'},
+         {expression: 'String(keys([3,4]))', expectedType: 'string', expectedValue: '0,1'},
+         {expression: 'String(values([3,4]))', expectedType: 'string', expectedValue: '3,4'},
+         {expression: `String($('#foo'))`, expectedType: 'string', expectedValue: '[object HTMLParagraphElement]'},
+         {
+           expression: `String($('#foo', document.body))`,
+           expectedType: 'string',
+           expectedValue: '[object HTMLParagraphElement]',
+         },
+         {
+           expression: `String($('#foo', 'non-node'))`,
+           expectedType: 'string',
+           expectedValue: '[object HTMLParagraphElement]',
+         },
+         {expression: `String($('#foo', $('#bar')))`, expectedType: 'string', expectedValue: 'null'},
+         {
+           expression: `String($$('p'))`,
+           expectedType: 'string',
+           expectedValue: '[object HTMLParagraphElement],[object HTMLParagraphElement]',
+         },
+         {
+           expression: `String($$('p', document.body))`,
+           expectedType: 'string',
+           expectedValue: '[object HTMLParagraphElement],[object HTMLParagraphElement]',
+         },
+         {expression: `String($('foo'))`, expectedType: 'string', expectedValue: 'null'},
+         {
+           expression: `console.assert(keys(window).indexOf('__commandLineAPI') === -1)`,
+           expectedType: 'undefined',
+         },
+       ];
+
+       for (const {expression, expectedType, expectedValue} of consoleAssertions) {
+         const commandMessage = consoleModel.addCommandMessage(executionContext, expression);
+         const evaluatedPromise = consoleModel.once(SDK.ConsoleModel.Events.CommandEvaluated);
+         await consoleModel.evaluateCommandInConsole(executionContext, commandMessage, expression, true);
+         const {result, commandMessage: evaluatedCommandMessage, exceptionDetails} = await evaluatedPromise;
+         assert.strictEqual(evaluatedCommandMessage, commandMessage);
+         assert.isUndefined(exceptionDetails);
+         assert.strictEqual(result.type, expectedType);
+         if (expectedValue !== undefined) {
+           assert.strictEqual(result.value, expectedValue);
+         }
+       }
+
+       let onMessageAdded: ((event: Common.EventTarget.EventTargetEvent<SDK.ConsoleModel.ConsoleMessage>) => void)|
+           undefined;
+       const queryObjectMessagePromise = new Promise<SDK.ConsoleModel.ConsoleMessage>(resolve => {
+         onMessageAdded = (event: Common.EventTarget.EventTargetEvent<SDK.ConsoleModel.ConsoleMessage>): void => {
+           const msg = event.data;
+           if (msg.type === SDK.ConsoleModel.FrontendMessageType.QueryObjectResult) {
+             resolve(msg);
+           }
+         };
+         consoleModel.addEventListener(SDK.ConsoleModel.Events.MessageAdded, onMessageAdded);
+       });
+
+       const queryExpr = 'queryObjects(Foo)';
+       const queryCommand = consoleModel.addCommandMessage(executionContext, queryExpr);
+       const queryEvaluatedPromise = consoleModel.once(SDK.ConsoleModel.Events.CommandEvaluated);
+       let queryObjectMessage: SDK.ConsoleModel.ConsoleMessage;
+       try {
+         await consoleModel.evaluateCommandInConsole(executionContext, queryCommand, queryExpr, true);
+         const queryEvaluated = await queryEvaluatedPromise;
+         assert.strictEqual(queryEvaluated.commandMessage, queryCommand);
+         assert.isUndefined(queryEvaluated.exceptionDetails);
+         assert.strictEqual(queryEvaluated.result.type, 'undefined');
+
+         queryObjectMessage = await queryObjectMessagePromise;
+       } finally {
+         if (onMessageAdded) {
+           consoleModel.removeEventListener(SDK.ConsoleModel.Events.MessageAdded, onMessageAdded);
+         }
+       }
+       assert.strictEqual(queryObjectMessage.source, Common.Console.FrontendMessageSource.ConsoleAPI);
+       assert.strictEqual(queryObjectMessage.level, Protocol.Log.LogEntryLevel.Info);
+       assert.strictEqual(queryObjectMessage.type, SDK.ConsoleModel.FrontendMessageType.QueryObjectResult);
+       assert.include(consoleModel.messages(), queryObjectMessage);
+       assert.isOk(queryObjectMessage.parameters);
+       assert.lengthOf(queryObjectMessage.parameters, 1);
+       const queryResultArray = toRemoteObject(runtimeModel, queryObjectMessage.parameters[0]);
+       try {
+         assert.strictEqual(queryResultArray.type, 'object');
+         assert.strictEqual(queryResultArray.subtype, 'array');
+         assert.strictEqual(queryResultArray.className, 'Array');
+         assert.strictEqual(queryResultArray.description, 'Array(1)');
+         const queriedConstructors = await queryResultArray.callFunctionJSON(
+             function(this: object[]) {
+               return this.map(instance => instance.constructor.name);
+             },
+             undefined,
+         );
+         assert.deepEqual(queriedConstructors, ['Foo']);
+       } finally {
+         queryResultArray.release();
+       }
+
+       assert.strictEqual(consoleModel.errors(), 0);
+
+       const leakedBindingsResult = await executionContext.evaluate(
+           {
+             expression: `['__commandLineAPI', '__scopeChainForEval'].filter(name => name in window)`,
+             objectGroup: 'console',
+             includeCommandLineAPI: false,
+             silent: false,
+             returnByValue: true,
+             generatePreview: false,
+           },
+           false,
+           false,
+       );
+       assert.notProperty(leakedBindingsResult, 'error');
+       if ('error' in leakedBindingsResult) {
+         assert.fail(leakedBindingsResult.error);
+       }
+       assert.isUndefined(leakedBindingsResult.exceptionDetails);
+       assert.deepEqual(leakedBindingsResult.object.value, []);
+     });
+});

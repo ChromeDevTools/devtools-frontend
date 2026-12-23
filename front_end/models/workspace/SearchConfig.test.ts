@@ -92,6 +92,46 @@ describe('SearchConfig', () => {
       assert.deepEqual(config.queries(), ['contains "escaped" quotes']);
     });
 
+    it('allows escaping of quotes inside quoted queries', () => {
+      const config = new SearchConfig('"contains \\"escaped\\" quotes"', true, false);
+
+      assert.deepEqual(config.queries(), ['contains "escaped" quotes']);
+    });
+
+    it('preserves backslashes in unquoted queries such as unicode escapes', () => {
+      const config = new SearchConfig('\\u8ba2\\u5355', true, false);
+
+      assert.deepEqual(config.queries(), ['\\u8ba2\\u5355']);
+    });
+
+    it('preserves backslashes in quoted queries such as unicode escapes', () => {
+      const config = new SearchConfig('"\\u8ba2\\u5355"', true, false);
+
+      assert.deepEqual(config.queries(), ['\\u8ba2\\u5355']);
+    });
+
+    it('preserves double, trailing, and lone backslashes in unquoted queries', () => {
+      assert.deepEqual(new SearchConfig('C:\\\\Users\\\\test', true, false).queries(), ['C:\\\\Users\\\\test']);
+      assert.deepEqual(new SearchConfig('foo\\', true, false).queries(), ['foo\\']);
+      assert.deepEqual(new SearchConfig('foo\\ ', true, false).queries(), ['foo\\']);
+      assert.deepEqual(new SearchConfig('foo\\ bar', true, false).queries(), ['foo\\ bar']);
+      assert.deepEqual(new SearchConfig('\\', true, false).queries(), ['\\']);
+    });
+
+    it('preserves backslashes alongside file queries', () => {
+      const config = new SearchConfig('f:main.js \\u8ba2\\u5355', true, false);
+
+      assert.deepEqual(config.queries(), ['\\u8ba2\\u5355']);
+      assert.isTrue(config.filePathMatchesFileQuery(urlString`http://example.com/main.js`));
+      assert.isFalse(config.filePathMatchesFileQuery(urlString`http://example.com/index.js`));
+
+      const trailingBackslashConfig = new SearchConfig('foo\\ f:main.js', true, false);
+
+      assert.deepEqual(trailingBackslashConfig.queries(), ['foo\\']);
+      assert.isTrue(trailingBackslashConfig.filePathMatchesFileQuery(urlString`http://example.com/main.js`));
+      assert.isFalse(trailingBackslashConfig.filePathMatchesFileQuery(urlString`http://example.com/index.js`));
+    });
+
     it('doesn\'t remove quotes with the regex setting enabled', () => {
       const config = new SearchConfig('"foo""bar"', true, true);
 
@@ -102,6 +142,12 @@ describe('SearchConfig', () => {
       const config = new SearchConfig('with an escaped \\" quote', true, true);
 
       assert.deepEqual(config.queries(), ['with an escaped \\" quote']);
+    });
+
+    it('preserves trailing escaped space with the regex setting enabled', () => {
+      const config = new SearchConfig('foo\\ ', true, true);
+
+      assert.deepEqual(config.queries(), ['foo\\ ']);
     });
   });
 

@@ -15,6 +15,7 @@ import * as CommentManager from '../../models/comment_manager/comment_manager.js
 import * as Trace from '../../models/trace/trace.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import * as TraceBounds from '../../services/trace_bounds/trace_bounds.js';
+import {assertNoAxeViolations} from '../../testing/AxeHelpers.js';
 import {
   assertScreenshot,
   dispatchClickEvent,
@@ -2644,6 +2645,127 @@ describe('TimelineFlameChartView', function() {
       Timeline.ModificationsManager.ModificationsManager.reset();
       flameChartView.setModel(null);
       assert.strictEqual(matchesElement.textContent?.trim(), '0 of 0');
+    });
+  });
+
+  it('rebinds comment manager listeners when commentManager changes', async () => {
+    const initialCommentManager = new CommentManager.CommentManager.CommentManager();
+    const nextCommentManager = new CommentManager.CommentManager.CommentManager();
+    const removeListenerSpy = sinon.spy(initialCommentManager, 'removeEventListener');
+    const addListenerSpy = sinon.spy(nextCommentManager, 'addEventListener');
+    const flameChartView = createFlameChartView({commentManager: initialCommentManager});
+    activeWidgets.push(flameChartView);
+    renderElementIntoDOM(flameChartView);
+    await flameChartView.updateComplete;
+
+    flameChartView.commentManager = nextCommentManager;
+
+    sinon.assert.calledWith(removeListenerSpy, CommentManager.CommentManager.Events.COMMENT_THREADS_CHANGED);
+    sinon.assert.calledWith(addListenerSpy, CommentManager.CommentManager.Events.COMMENT_THREADS_CHANGED);
+  });
+
+  it('updates showMemoryGraph when setter changes and ignores redundant values', async () => {
+    const view = createViewFunctionStub(Timeline.TimelineFlameChartView.TimelineFlameChartView);
+    const flameChartView = createFlameChartView({view});
+    activeWidgets.push(flameChartView);
+    renderElementIntoDOM(flameChartView);
+    assert.isTrue((await view.nextInput).showMemoryGraph);
+
+    flameChartView.showMemoryGraph = false;
+    assert.isFalse((await view.nextInput).showMemoryGraph);
+
+    const callCount = view.callCount;
+    flameChartView.showMemoryGraph = false;
+    await flameChartView.updateComplete;
+    sinon.assert.callCount(view, callCount);
+
+    flameChartView.showMemoryGraph = true;
+    assert.isTrue((await view.nextInput).showMemoryGraph);
+  });
+
+  it('clears insight overlays and active insight dimming on setActiveInsight(null)', async function() {
+    const parsedTrace =
+        await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
+    const mockViewDelegate = new MockViewDelegate();
+    const set3PCheckboxDisabledSpy = sinon.spy(mockViewDelegate, 'set3PCheckboxDisabled');
+    const flameChartView = createFlameChartView({delegate: mockViewDelegate});
+    activeWidgets.push(flameChartView);
+    renderElementIntoDOM(flameChartView);
+    await flameChartView.updateComplete;
+    flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
+
+    flameChartView.setOverlays(
+        [{
+          type: 'TIME_RANGE',
+          label: '',
+          showDuration: true,
+          bounds: parsedTrace.data.Meta.traceBounds,
+        }],
+        {updateTraceWindow: false},
+    );
+    await flameChartView.updateComplete;
+    assert.lengthOf(flameChartView.element.querySelectorAll('.overlay-type-TIME_RANGE'), 1);
+    sinon.assert.calledWith(set3PCheckboxDisabledSpy, true);
+
+    set3PCheckboxDisabledSpy.resetHistory();
+    flameChartView.setActiveInsight(null);
+    await flameChartView.updateComplete;
+    assert.lengthOf(flameChartView.element.querySelectorAll('.overlay-type-TIME_RANGE'), 0);
+    sinon.assert.calledOnceWithExactly(set3PCheckboxDisabledSpy, false);
+  });
+
+  describe('network flamechart accessibility', () => {
+    it('has no accessibility violations in rendered and selected network flamechart states', async function() {
+      const parsedTrace =
+          await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
+      const networkEvents = parsedTrace.data.NetworkRequests.byTime;
+      assert.isAbove(networkEvents.length, 0);
+
+      const flameChartView = createFlameChartView();
+      activeWidgets.push(flameChartView);
+      renderWidgetInVbox(flameChartView, {width: 800, height: 600});
+      await flameChartView.updateComplete;
+
+      flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
+      await flameChartView.updateComplete;
+      await doubleRaf();
+
+      assert.isFalse(flameChartView.getNetworkDataProvider().isEmpty());
+      const networkFlameChart = flameChartView.getNetworkFlameChart();
+      const timelineData = networkFlameChart.timelineData();
+      assert.isNotNull(timelineData);
+      assert.isAtLeast(timelineData.groups.length, 1);
+      assert.strictEqual(timelineData.groups[0].name, 'Network');
+
+      const collapsedRect = networkFlameChart.contentElement.getBoundingClientRect();
+      assert.isAbove(collapsedRect.width, 0);
+      assert.isAbove(collapsedRect.height, 0);
+
+      const canvas = networkFlameChart.getCanvas();
+      assert.isAbove(canvas.width, 0);
+      assert.isAbove(canvas.height, 0);
+      assert.strictEqual(canvas.getAttribute('role'), 'tree');
+      assert.strictEqual(canvas.getAttribute('aria-label'), 'Flame chart');
+      assert.strictEqual(canvas.tabIndex, 0);
+
+      // Verify collapsed network flamechart accessibility before expanding and selecting an entry.
+      await assertNoAxeViolations(networkFlameChart.contentElement);
+
+      assert.isNotTrue(timelineData.groups[0].expanded);
+      networkFlameChart.toggleGroupExpand(0);
+      assert.isTrue(networkFlameChart.timelineData()?.groups[0].expanded);
+      await flameChartView.setSelectionAndReveal(Timeline.TimelineSelection.selectionFromEvent(networkEvents[0]));
+      await flameChartView.updateComplete;
+      await doubleRaf();
+
+      const expandedRect = networkFlameChart.contentElement.getBoundingClientRect();
+      assert.isAbove(expandedRect.width, 0);
+      assert.isAbove(expandedRect.height, 0);
+      assert.isAbove(canvas.width, 0);
+      assert.isAbove(canvas.height, 0);
+
+      // Verify expanded and entry-selected network flamechart accessibility.
+      await assertNoAxeViolations(networkFlameChart.contentElement);
     });
   });
 });

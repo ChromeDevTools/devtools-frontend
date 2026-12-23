@@ -8,7 +8,7 @@ agentic_review: {
   }
   capability_groups: {
     path_expression: ["front_end/.*\\.ts", ".*BUILD\\.gn", ".*\\.gni"]
-    path_expression_exclusion: [".*\\.test\\.ts"]
+    path_expression_exclusion: [".*\\.test\\.ts", "for_agents/.*"]
     review_capability_skills: [
       ".agents/skills/devtools-imports/SKILL.md",
       ".agents/skills/devtools-model-management/SKILL.md",
@@ -73,6 +73,7 @@ agentic_review: {
   }
   capability_groups: {
     path_expression: [".*\\.test\\.ts", "test/.*\\.ts", "front_end/testing/.*\\.ts"]
+    path_expression_exclusion: ["for_agents/.*"]
     review_capability_skills: [
       ".agents/skills/devtools-testing-guidance/SKILL.md",
       ".agents/skills/foundation-test-migration/SKILL.md",
@@ -94,5 +95,9 @@ agentic_review: {
     path_expression: [".*\\.property\\.test\\.ts"]
     review_capability_skills: [".agents/skills/property-based-testing/SKILL.md"]
     rules: [".agents/rules/tests/test-property-based-testing.md"]
+  }
+  capability_groups: {
+    path_expression: ["for_agents/.*"]
+    rules: ["for_agents/AGENTS.md"]
   }
 }

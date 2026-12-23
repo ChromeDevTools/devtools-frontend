@@ -77,6 +77,7 @@ Load the skill or `.agents/rules/` files that match what the diff touches, and a
 | Stack traces, source maps, `DebuggerWorkspaceBinding` | `devtools-source-maps` |
 | Building, running tests, lint, or pre-upload checks | `devtools-verification` |
 | Adding or changing a directory `README.md` module contract | `devtools-readme-bootstrap` |
+| Any file under `for_agents/**` | `for_agents/AGENTS.md` (and `for_agents/SECURITY.md` when relevant) |
 
 ## 3. Boundaries vs. Interiors
 

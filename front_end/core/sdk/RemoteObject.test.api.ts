@@ -198,18 +198,22 @@ describe('RemoteObject.setPropertyValue API Test', () => {
     assert.isUndefined(initSymbol.exceptionDetails);
 
     const symbolObject = runtimeModel.createRemoteObject(initSymbol.result);
-    assert.strictEqual(symbolObject.type, 'symbol');
-    assert.isUndefined(symbolObject.subtype);
-    assert.strictEqual(symbolObject.description, 'Symbol(a)');
-    assert.isFalse(symbolObject.hasChildren);
-    const name = SDK.RemoteObject.RemoteObject.toCallArgument(symbolObject);
-    assert.strictEqual(name.objectId, symbolObject.objectId);
-    assert.isTrue(await evaluateBoolean('object1[symbol1] === 2'));
+    try {
+      assert.strictEqual(symbolObject.type, 'symbol');
+      assert.isUndefined(symbolObject.subtype);
+      assert.strictEqual(symbolObject.description, 'Symbol(a)');
+      assert.isFalse(symbolObject.hasChildren);
+      const name = SDK.RemoteObject.RemoteObject.toCallArgument(symbolObject);
+      assert.strictEqual(name.objectId, symbolObject.objectId);
+      assert.isTrue(await evaluateBoolean('object1[symbol1] === 2'));
 
-    assert.isUndefined(await object1.setPropertyValue(name, '3'));
-    assert.isTrue(await evaluateBoolean('object1[symbol1] === 3'));
+      assert.isUndefined(await object1.setPropertyValue(name, '3'));
+      assert.isTrue(await evaluateBoolean('object1[symbol1] === 3'));
 
-    assert.isUndefined(await object1.deleteProperty(name));
-    assert.isTrue(await evaluateBoolean('!(symbol1 in object1) && object1[symbol1] === undefined'));
+      assert.isUndefined(await object1.deleteProperty(name));
+      assert.isTrue(await evaluateBoolean('!(symbol1 in object1) && object1[symbol1] === undefined'));
+    } finally {
+      symbolObject.release();
+    }
   });
 });

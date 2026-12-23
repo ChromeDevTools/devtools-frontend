@@ -362,8 +362,8 @@ def _IsVisualCoverageCandidate(relative_path):
         ('.test.ts', '.test.api.ts', '.d.ts', '-meta.ts'))
 
 
-def _RunVisualCoverageCheck(input_api, devtools_root, diff_text):
-    """Runs `verify_cl/cli.ts --only=visual-coverage` and returns its JSON report."""
+def _RunVerifyClCheck(input_api, devtools_root, check, diff_flag, payload):
+    """Runs `verify_cl/cli.ts --only=<check>` on a temp payload file and returns JSON."""
     original_sys_path = sys.path
     try:
         sys.path = sys.path + [
@@ -376,16 +376,22 @@ def _RunVisualCoverageCheck(input_api, devtools_root, diff_text):
     script_path = input_api.os_path.join(devtools_root, 'scripts', 'verify_cl',
                                          'cli.ts')
     with tempfile.TemporaryDirectory() as temp_dir:
-        diff_path = os.path.join(temp_dir, 'visual_coverage.diff')
-        with open(diff_path, 'w', encoding='utf-8') as diff_file:
-            diff_file.write(diff_text)
-        process = input_api.subprocess.Popen([
-            devtools_paths.node_path(), script_path, '--root', devtools_root,
-            '--json', '--only=visual-coverage',
-            f'--visual-coverage-diff={diff_path}'
-        ],
-                                             stdout=input_api.subprocess.PIPE,
-                                             stderr=input_api.subprocess.PIPE)
+        payload_path = os.path.join(temp_dir, f'{check}.input')
+        with open(payload_path, 'w', encoding='utf-8') as payload_file:
+            payload_file.write(payload)
+        process = input_api.subprocess.Popen(
+            [
+                devtools_paths.node_path(),
+                script_path,
+                '--root',
+                devtools_root,
+                '--json',
+                f'--only={check}',
+                f'{diff_flag}={payload_path}',
+            ],
+            stdout=input_api.subprocess.PIPE,
+            stderr=input_api.subprocess.PIPE,
+        )
         out, err = process.communicate()
     # The check only reports warnings, so any non-zero exit means the runner
     # itself failed, for example because node_modules is missing.
@@ -425,8 +431,8 @@ def CheckVisualCoverage(input_api, output_api):
         return []
 
     try:
-        report = _RunVisualCoverageCheck(input_api, devtools_root,
-                                         ''.join(diffs))
+        report = _RunVerifyClCheck(input_api, devtools_root, 'visual-coverage',
+                                   '--visual-coverage-diff', ''.join(diffs))
     except (RuntimeError, ValueError, OSError) as error:
         return [
             output_api.PresubmitNotifyResult(
@@ -446,6 +452,64 @@ def CheckVisualCoverage(input_api, output_api):
             f"{warning['file']}: {warning['message']}",
             long_text='See scripts/verify_cl/README.md#visual-coverage.')
         for warning in warnings
+    ]
+
+
+def _IsBuildGnBoundaryCandidate(relative_path):
+    parts = relative_path.replace('\\', '/').split('/')
+    # Mirrors isCheckedFrontEndDir() in scripts/gn_deps_verifier/checks/gn_rules.ts.
+    return (len(parts) >= 3 and parts[0] == 'front_end'
+            and parts[-1] == 'BUILD.gn' and parts[1] != 'testing'
+            and 'fixtures' not in parts[:-1])
+
+
+def CheckBuildGnBoundary(input_api, output_api):
+    """Notes newly added cross-panel and cross-directory non-entrypoint compile
+    dependencies in front_end/ BUILD.gn files. Never blocks upload or commit.
+
+    It also runs on commit, because CQ always runs presubmit with --commit
+    (dry runs included).
+    """
+    devtools_root = input_api.PresubmitLocalPath()
+    diffs = []
+    for affected_file in input_api.AffectedFiles():
+        if affected_file.Action() == 'D':
+            continue
+        relative_path = input_api.os_path.relpath(
+            affected_file.AbsoluteLocalPath(),
+            devtools_root).replace('\\', '/')
+        if not _IsBuildGnBoundaryCandidate(relative_path):
+            continue
+        base_content = (None if affected_file.Action() == 'A' else '\n'.join(
+            affected_file.OldContents()))
+        head_content = '\n'.join(affected_file.NewContents())
+        if base_content == head_content:
+            continue
+        diffs.append({
+            'path': relative_path,
+            'baseContent': base_content,
+            'headContent': head_content,
+        })
+    if not diffs:
+        return []
+    try:
+        report = _RunVerifyClCheck(input_api, devtools_root,
+                                   'build-gn-boundary',
+                                   '--build-gn-boundary-diffs',
+                                   json.dumps(diffs))
+    except (RuntimeError, ValueError, OSError) as error:
+        return [
+            output_api.PresubmitNotifyResult(
+                f'BUILD.gn boundary check could not run: {error}')
+        ]
+    # Deliberately omit `locations` until crrev.com/c/9029320 lands after the
+    # infra freeze: run_presubmit.py crashes with INFRA_FAILURE if presubmit
+    # fails on the same CL that uploads a located finding.
+    return [
+        output_api.PresubmitNotifyResult(
+            f"{warning['file']}: {warning['message']}",
+            long_text=f"See {warning['reference']}.")
+        for warning in report.get('warnings', [])
     ]
 
 

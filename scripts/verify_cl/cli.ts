@@ -11,7 +11,7 @@ import {hideBin} from 'yargs/helpers';
 import {devtoolsPathRelativeToRoot, devtoolsRootPath, isInChromiumDirectory} from '../devtools_paths.js';
 import {ENV, getEnvString} from '../env-utils.mjs';
 
-import {checkBuildGnBoundary} from './checks/build_gn_boundary.ts';
+import {type BuildGnDiff, checkBuildGnBoundary} from './checks/build_gn_boundary.ts';
 import {
   analyzeDiffCoverage,
   type DiffCoverageReport,
@@ -54,6 +54,23 @@ function resolveCoverageFile(rootDir: string): {coverageFile: string, displayPat
 
 function readPositionalFiles(value: unknown): string[] {
   return Array.isArray(value) ? value.map(String) : [];
+}
+
+function isBuildGnDiff(value: unknown): value is BuildGnDiff {
+  return typeof value === 'object' && value !== null && 'path' in value && typeof value.path === 'string' &&
+      'baseContent' in value && (value.baseContent === null || typeof value.baseContent === 'string') &&
+      'headContent' in value && typeof value.headContent === 'string';
+}
+
+function parseBuildGnDiffs(rawText: string, filePath: string): BuildGnDiff[] {
+  const parsed: unknown = JSON.parse(rawText);
+  if (!Array.isArray(parsed) || !parsed.every(isBuildGnDiff)) {
+    throw new Error(
+        `Invalid --build-gn-boundary-diffs payload in "${filePath}": ` +
+            'expected a JSON array of {path: string, baseContent: string|null, headContent: string}.',
+    );
+  }
+  return parsed;
 }
 
 function formatLineCounts(counts: LineCoverageCounts): string {
@@ -248,6 +265,12 @@ async function main(): Promise<void> {
                      description: 'Report Karma diff and whole-file coverage (generates coverage when ' +
                          'combined with --run-tests; otherwise reads existing on-disk coverage-final.json)',
                    })
+                   .option('build-gn-boundary-diffs', {
+                     type: 'string',
+                     requiresArg: true,
+                     description: 'JSON file of BUILD.gn {path, baseContent, headContent} diffs for ' +
+                         'build-gn-boundary instead of git merge-base discovery',
+                   })
                    .option('visual-coverage-diff', {
                      type: 'string',
                      requiresArg: true,
@@ -256,7 +279,7 @@ async function main(): Promise<void> {
                    .option('only', {
                      type: 'string',
                      requiresArg: true,
-                     choices: ['visual-coverage'],
+                     choices: ['build-gn-boundary', 'visual-coverage'],
                      description: 'Run only the named static check',
                    })
                    .option('mutate', {
@@ -265,6 +288,9 @@ async function main(): Promise<void> {
                      description: 'Run advisory diff-scoped mutation testing against Node foundation unit tests',
                    })
                    .check(parsed => {
+                     if (Array.isArray(parsed.only)) {
+                       throw new Error('--only may only be specified once.');
+                     }
                      if (parsed.only !== undefined && (parsed['run-tests'] || parsed.coverage || parsed.mutate)) {
                        throw new Error('--only cannot be combined with --run-tests, --coverage or --mutate.');
                      }
@@ -301,14 +327,23 @@ async function main(): Promise<void> {
   }
 
   try {
+    const buildGnBoundaryDiffsPath = argv['build-gn-boundary-diffs'];
+    const buildGnBoundaryDiffs = buildGnBoundaryDiffsPath !== undefined ?
+        parseBuildGnDiffs(
+            await fs.promises.readFile(path.resolve(buildGnBoundaryDiffsPath), 'utf-8'),
+            buildGnBoundaryDiffsPath,
+            ) :
+        undefined;
     const visualCoverageDiffPath = argv['visual-coverage-diff'];
     const visualCoverageDiff = visualCoverageDiffPath !== undefined ?
         await fs.promises.readFile(path.resolve(visualCoverageDiffPath), 'utf-8') :
         undefined;
     const runAllStaticChecks = argv.only === undefined;
+    const runBuildGnBoundary = runAllStaticChecks || argv.only === 'build-gn-boundary';
+    const runVisualCoverage = runAllStaticChecks || argv.only === 'visual-coverage';
     const [boundaryWarnings, visualCoverageReport] = await Promise.all([
-      runAllStaticChecks ? checkBuildGnBoundary(argv.root) : [],
-      checkVisualCoverage(argv.root, {diffText: visualCoverageDiff}),
+      runBuildGnBoundary ? checkBuildGnBoundary(argv.root, {diffs: buildGnBoundaryDiffs}) : [],
+      runVisualCoverage ? checkVisualCoverage(argv.root, {diffText: visualCoverageDiff}) : {warnings: []},
     ]);
     let runTestsReport: RunTestsReport|undefined;
     if (argv['run-tests']) {

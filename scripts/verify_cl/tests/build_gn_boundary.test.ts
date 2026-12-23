@@ -4,16 +4,20 @@
 
 import {assert} from 'chai';
 import {afterEach, describe, it} from 'mocha';
+import {execFile} from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import {promisify} from 'node:util';
 
 import {
   type BuildGnDiff,
   checkBuildGnBoundary,
-  checkBuildGnBoundaryDiffs,
   type GitRunner,
 } from '../checks/build_gn_boundary.ts';
+
+const execFileAsync = promisify(execFile);
+const CLI_PATH = path.resolve(import.meta.dirname, '../cli.ts');
 
 function gnTarget(template: string, name: string, attrs: Record<string, string[]|boolean> = {}): string {
   const lines = Object.entries(attrs).map(([key, value]) => {
@@ -58,7 +62,7 @@ describe('checkBuildGnBoundary', () => {
   }
 
   async function runDiffs(diffs: readonly BuildGnDiff[]) {
-    return await checkBuildGnBoundaryDiffs(import.meta.dirname, diffs);
+    return await checkBuildGnBoundary(import.meta.dirname, {diffs});
   }
 
   afterEach(async () => {
@@ -197,5 +201,92 @@ describe('checkBuildGnBoundary', () => {
         recordedCalls[3],
         ['ls-files', '--others', '--exclude-standard', '-z', '--', 'BUILD.gn', '*/BUILD.gn'],
     );
+  });
+
+  describe('cli', () => {
+    it('reports build-gn-boundary warnings and skips visual-coverage with --only=build-gn-boundary', async () => {
+      const rootDir = await createTempDir({
+        'front_end/ui/x/x.css': '.a {\n  gap: 4px;\n}\n',
+        'front_end/ui/x/X.test.ts': '',
+      });
+      const diffsPath = path.join(rootDir, 'diffs.json');
+      const diffs: BuildGnDiff[] = [
+        targetDiff(
+            'front_end/panels/application/BUILD.gn',
+            'devtools_ui_module',
+            'application',
+            {deps: []},
+            {deps: ['../console:bundle']},
+            ),
+      ];
+      const visualDiffPath = path.join(rootDir, 'visual.diff');
+      const visualDiff = [
+        '--- a/front_end/ui/x/x.css',
+        '+++ b/front_end/ui/x/x.css',
+        '@@ -2,1 +2,1 @@',
+        '-  gap: 2px;',
+        '+  gap: 4px;',
+        '',
+      ].join('\n');
+      await Promise.all([
+        fs.promises.writeFile(diffsPath, JSON.stringify(diffs), 'utf-8'),
+        fs.promises.writeFile(visualDiffPath, visualDiff, 'utf-8'),
+      ]);
+
+      const {stdout} = await execFileAsync(
+          process.execPath,
+          [
+            CLI_PATH,
+            '--root',
+            rootDir,
+            '--json',
+            '--only=build-gn-boundary',
+            `--build-gn-boundary-diffs=${diffsPath}`,
+            `--visual-coverage-diff=${visualDiffPath}`,
+          ],
+          {encoding: 'utf-8'},
+      );
+      const parsed = JSON.parse(stdout) as {
+        ok: boolean,
+        findings: unknown[],
+        warnings: Array<{code: string, file: string, message: string}>,
+      };
+      assert.isTrue(parsed.ok);
+      assert.isEmpty(parsed.findings);
+      assert.deepEqual(parsed.warnings.map(warning => warning.code), ['build-gn-boundary-dep']);
+      assert.strictEqual(parsed.warnings[0].file, 'front_end/panels/application/BUILD.gn');
+    });
+
+    it('rejects malformed --build-gn-boundary-diffs payloads', async () => {
+      const rootDir = await createTempDir({'diffs.json': JSON.stringify([{path: 'front_end/panels/a/BUILD.gn'}])});
+      const diffsPath = path.join(rootDir, 'diffs.json');
+      try {
+        await execFileAsync(
+            process.execPath,
+            [CLI_PATH, '--root', rootDir, '--only=build-gn-boundary', `--build-gn-boundary-diffs=${diffsPath}`],
+            {encoding: 'utf-8'},
+        );
+        assert.fail('expected exit code 2');
+      } catch (error) {
+        const {code, stderr} = error as {code: number, stderr: string};
+        assert.strictEqual(code, 2);
+        assert.include(stderr, 'Invalid --build-gn-boundary-diffs payload');
+      }
+    });
+
+    it('rejects repeated --only flags', async () => {
+      try {
+        await execFileAsync(
+            process.execPath,
+            [CLI_PATH, '--only=build-gn-boundary', '--only=visual-coverage'],
+            {encoding: 'utf-8'},
+        );
+        assert.fail('expected exit code 2');
+      } catch (error) {
+        const {code, stderr} = error as {code: number, stderr: string};
+        assert.strictEqual(code, 2);
+        assert.include(stderr, '--only may only be specified once');
+      }
+    });
   });
 });

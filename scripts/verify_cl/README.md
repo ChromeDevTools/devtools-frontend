@@ -24,7 +24,8 @@ Options:
 - `--mutate`: Run advisory diff-scoped mutation testing against matching Node foundation unit tests (requires an
   unbundled build with `devtools_bundle = false` in `out/<target>/args.gn`).
 - `[files...]`: Explicit test files or directories to run instead of git changed-file discovery (requires `--run-tests`).
-- `--only visual-coverage`: Run only the `visual-coverage` check (cannot be combined with `--run-tests`, `--coverage` or `--mutate`).
+- `--only <check>`: Run only the named static check (`build-gn-boundary` or `visual-coverage`; cannot be combined with `--run-tests`, `--coverage` or `--mutate`).
+- `--build-gn-boundary-diffs <file>`: Read the `build-gn-boundary` input from a JSON array of `{path, baseContent, headContent}` diffs instead of git merge-base discovery (used by `PRESUBMIT.py`).
 - `--visual-coverage-diff <file>`: Read the `visual-coverage` input from a unified diff instead of git merge-base discovery (used by `PRESUBMIT.py`).
 
 ## Output Schema and Exit Codes
@@ -88,6 +89,8 @@ Scope and exclusions:
 - Checked files: `BUILD.gn` files under `front_end/<subdir>/...` (excluding `front_end/testing/` and any `/fixtures/` directory). Root `BUILD.gn`, `front_end/BUILD.gn`, `scripts/`, and `test/` are outside scope.
 - Global exclusions: `testonly` targets (explicit or template-default), `data_deps`, `sources`-only edits, dependency removals, and same-directory dependencies are ignored.
 - Cross-panel exemptions (Rule 2 only): `panels/common`, legacy shared-helper `panels/utils` (new shared panel code belongs in `panels/common`), and intra-panel subdirectories targeting public entrypoints (`:bundle`, `:meta`) are exempt from cross-panel checks, while still subject to Rule 1 (non-entrypoint targets).
+
+`PRESUBMIT.py` runs this check on upload and in CQ (`CheckBuildGnBoundary`) and shows each warning as a `PresubmitNotifyResult`. It never blocks upload or commit.
 
 ## visual-coverage
 
@@ -185,6 +188,14 @@ Non-blocking warnings (reported in `warnings`, exit code `0` when no blocking er
   or `test/unit/run-mocha.js` from `test/unit:devtools_node_unit_tests`).
 - `mutation-error`: Mutation testing failed at runtime (for example, git diff computation failed in a non-git checkout).
 
+
+## Verification boundary
+
+Checks are split by whether they require a Ninja build or test runner:
+
+- **Blocking in `PRESUBMIT.py` (fast, build-free):** `CheckBuildGN` (`./dt check-gn --dry-run` — TS↔GN deps, upward-layer/`foundation/`/`visibility = ["*"]` rules, orphan test manifest), `CheckDevToolsLint` (`./dt lint` — ESLint, Stylelint, `lit-analyzer`), diff-range formatting, and repository hygiene checks.
+- **Advisory notices in `PRESUBMIT.py` (fast, build-free, upload and CQ, non-blocking):** `CheckVisualCoverage` (`./dt verify-cl --only=visual-coverage`) and `CheckBuildGnBoundary` (`./dt verify-cl --only=build-gn-boundary`). Each emits `PresubmitNotifyResult` warnings and fails open on runner error.
+- **Local or CQ test-builder checks (require a build or test execution, not in `PRESUBMIT.py`):** `./dt verify-cl --run-tests`, `./dt verify-cl --coverage`, `./dt verify-cl --mutate`, and `./dt test <file-or-dir> --audit-a11y`.
 
 ## Development
 

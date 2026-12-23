@@ -2,6 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import json
 import os
 import sys
 import tempfile
@@ -307,6 +308,49 @@ class BuildGNPresubmitTest(unittest.TestCase):
         )
 
 
+class VerifyClCheckRunnerTest(unittest.TestCase):
+
+    def testWritesTempPayloadPassesFlagsAndParsesJson(self):
+        input_api = MockInputApi(affected_files=[])
+        captured = {}
+
+        def fake_popen(cmd, stdout=None, stderr=None):
+            captured['cmd'] = cmd
+            payload_arg = next(arg for arg in cmd
+                               if arg.startswith('--test-diff='))
+            with open(payload_arg.split('=', 1)[1],
+                      encoding='utf-8') as payload_file:
+                captured['payload'] = payload_file.read()
+            process = mock.Mock(returncode=0)
+            process.communicate.return_value = (
+                b'{"ok": true, "warnings": []}', b'')
+            return process
+
+        input_api.subprocess = mock.Mock(PIPE=-1)
+        input_api.subprocess.Popen.side_effect = fake_popen
+        fake_paths = mock.Mock(node_path=lambda: 'node')
+        with mock.patch.dict(sys.modules, {'devtools_paths': fake_paths}):
+            report = PRESUBMIT._RunVerifyClCheck(input_api, '/repo',
+                                                 'test-check', '--test-diff',
+                                                 '{"a": 1}')
+        self.assertEqual(report, {'ok': True, 'warnings': []})
+        self.assertIn('--only=test-check', captured['cmd'])
+        self.assertEqual(captured['payload'], '{"a": 1}')
+
+    def testRunnerSurfacesNodeStartupErrors(self):
+        input_api = MockInputApi(affected_files=[])
+        process = mock.Mock(returncode=1)
+        process.communicate.return_value = (
+            b'', b'Error [ERR_MODULE_NOT_FOUND]: yargs')
+        input_api.subprocess = mock.Mock(PIPE=-1)
+        input_api.subprocess.Popen.return_value = process
+        fake_paths = mock.Mock(node_path=lambda: 'node')
+        with mock.patch.dict(sys.modules, {'devtools_paths': fake_paths}):
+            with self.assertRaisesRegex(RuntimeError, 'ERR_MODULE_NOT_FOUND'):
+                PRESUBMIT._RunVerifyClCheck(input_api, '/repo', 'test-check',
+                                            '--test-diff', '')
+
+
 class VisualCoveragePresubmitTest(unittest.TestCase):
 
     def _InputApi(self, affected_files, is_committing=False):
@@ -324,7 +368,7 @@ class VisualCoveragePresubmitTest(unittest.TestCase):
         ],
                                    is_committing=True)
         with mock.patch.object(PRESUBMIT,
-                               '_RunVisualCoverageCheck',
+                               '_RunVerifyClCheck',
                                return_value={'warnings': []}) as run_mock:
             results = PRESUBMIT.CheckVisualCoverage(input_api, MockOutputApi())
         self.assertEqual(results, [])
@@ -348,8 +392,7 @@ class VisualCoveragePresubmitTest(unittest.TestCase):
             changed('ui', 'testing', 't.css'),
             changed('ui', 'a', 'a.css', action='D'),
         ])
-        with mock.patch.object(PRESUBMIT,
-                               '_RunVisualCoverageCheck') as run_mock:
+        with mock.patch.object(PRESUBMIT, '_RunVerifyClCheck') as run_mock:
             results = PRESUBMIT.CheckVisualCoverage(input_api, MockOutputApi())
         self.assertEqual(results, [])
         run_mock.assert_not_called()
@@ -366,12 +409,14 @@ class VisualCoveragePresubmitTest(unittest.TestCase):
                              new_contents=['render(html`<div></div>`);']),
         ])
         with mock.patch.object(PRESUBMIT,
-                               '_RunVisualCoverageCheck',
+                               '_RunVerifyClCheck',
                                return_value={'warnings': []}) as run_mock:
             results = PRESUBMIT.CheckVisualCoverage(input_api, MockOutputApi())
         self.assertEqual(results, [])
-        root, diff_text = run_mock.call_args.args[1:]
+        root, check, diff_flag, diff_text = run_mock.call_args.args[1:]
         self.assertEqual(root, '/repo')
+        self.assertEqual(check, 'visual-coverage')
+        self.assertEqual(diff_flag, '--visual-coverage-diff')
         self.assertIn('--- a/front_end/panels/a/a.css\n', diff_text)
         self.assertIn('+++ b/front_end/panels/a/a.css\n', diff_text)
         self.assertIn('-  gap: 2px;\n+  gap: 4px;\n', diff_text)
@@ -405,7 +450,7 @@ class VisualCoveragePresubmitTest(unittest.TestCase):
             }],
         }
         with mock.patch.object(PRESUBMIT,
-                               '_RunVisualCoverageCheck',
+                               '_RunVerifyClCheck',
                                return_value=report):
             results = PRESUBMIT.CheckVisualCoverage(input_api, MockOutputApi())
         self.assertEqual(len(results), 1)
@@ -424,24 +469,130 @@ class VisualCoveragePresubmitTest(unittest.TestCase):
                              new_contents=['.b {}']),
         ])
         with mock.patch.object(PRESUBMIT,
-                               '_RunVisualCoverageCheck',
+                               '_RunVerifyClCheck',
                                side_effect=RuntimeError('node crashed')):
             results = PRESUBMIT.CheckVisualCoverage(input_api, MockOutputApi())
         self.assertEqual(len(results), 1)
         self.assertIsInstance(results[0], MockOutputApi.PresubmitNotifyResult)
         self.assertIn('node crashed', results[0].message)
 
-    def testRunnerSurfacesNodeStartupErrors(self):
-        input_api = self._InputApi([])
-        process = mock.Mock(returncode=1)
-        process.communicate.return_value = (
-            b'', b'Error [ERR_MODULE_NOT_FOUND]: yargs')
-        input_api.subprocess = mock.Mock(PIPE=-1)
-        input_api.subprocess.Popen.return_value = process
-        fake_paths = mock.Mock(node_path=lambda: 'node')
-        with mock.patch.dict(sys.modules, {'devtools_paths': fake_paths}):
-            with self.assertRaisesRegex(RuntimeError, 'ERR_MODULE_NOT_FOUND'):
-                PRESUBMIT._RunVisualCoverageCheck(input_api, '/repo', '')
+
+class BuildGnBoundaryPresubmitTest(unittest.TestCase):
+
+    def testSkipsOutOfScopeUnchangedAndDeletedFiles(self):
+
+        def changed(*parts, action='M'):
+            return MockAffectedFile(
+                os.path.join('/repo', *parts),
+                action=action,
+                old_contents=['deps = []'],
+                new_contents=['deps = [ "../b:bundle" ]'],
+            )
+
+        input_api = MockInputApi(affected_files=[
+            changed('BUILD.gn'),
+            changed('front_end', 'BUILD.gn'),
+            changed('front_end', 'testing', 'BUILD.gn'),
+            changed('front_end', 'testing', 'sub', 'BUILD.gn'),
+            changed('front_end', 'panels', 'a', 'fixtures', 'BUILD.gn'),
+            changed('scripts', 'verify_cl', 'BUILD.gn'),
+            changed('front_end', 'panels', 'a', 'a.ts'),
+            changed('front_end', 'panels', 'a', 'BUILD.gn', action='D'),
+            MockAffectedFile(
+                os.path.join('/repo', 'front_end', 'panels', 'b', 'BUILD.gn'),
+                old_contents=['deps = []'],
+                new_contents=['deps = []'],
+            ),
+        ])
+        with mock.patch.object(PRESUBMIT, '_RunVerifyClCheck') as run_mock:
+            results = PRESUBMIT.CheckBuildGnBoundary(input_api,
+                                                     MockOutputApi())
+        self.assertEqual(results, [])
+        run_mock.assert_not_called()
+
+    def testPassesDiffsAndFormatsWarningsWithoutLocations(self):
+        input_api = MockInputApi(affected_files=[
+            MockAffectedFile(
+                os.path.join('/repo', 'front_end', 'panels', 'a', 'BUILD.gn'),
+                old_contents=['deps = []'],
+                new_contents=['deps = [ "../b:bundle" ]'],
+            ),
+            MockAffectedFile(
+                os.path.join('/repo', 'front_end', 'models', 'new_model',
+                             'BUILD.gn'),
+                action='A',
+                new_contents=['devtools_foundation_module("new_model") {}'],
+            ),
+        ])
+        report = {
+            'warnings': [{
+                'code':
+                'build-gn-boundary-dep',
+                'file':
+                'front_end/panels/a/BUILD.gn',
+                'message':
+                'Target "//front_end/panels/a:a" added dependency on '
+                '"//front_end/panels/b:bundle" (cross-panel dependency).',
+                'reference':
+                'scripts/verify_cl/README.md#build-gn-boundary',
+            }],
+        }
+        with mock.patch.object(PRESUBMIT,
+                               '_RunVerifyClCheck',
+                               return_value=report) as run_mock:
+            results = PRESUBMIT.CheckBuildGnBoundary(input_api,
+                                                     MockOutputApi())
+        root, check, diff_flag, payload = run_mock.call_args.args[1:]
+        self.assertEqual(root, '/repo')
+        self.assertEqual(check, 'build-gn-boundary')
+        self.assertEqual(diff_flag, '--build-gn-boundary-diffs')
+        self.assertEqual(
+            json.loads(payload),
+            [
+                {
+                    'path': 'front_end/panels/a/BUILD.gn',
+                    'baseContent': 'deps = []',
+                    'headContent': 'deps = [ "../b:bundle" ]',
+                },
+                {
+                    'path': 'front_end/models/new_model/BUILD.gn',
+                    'baseContent': None,
+                    'headContent':
+                    'devtools_foundation_module("new_model") {}',
+                },
+            ],
+        )
+        self.assertEqual(len(results), 1)
+        self.assertIsInstance(results[0], MockOutputApi.PresubmitNotifyResult)
+        self.assertEqual(
+            results[0].message,
+            'front_end/panels/a/BUILD.gn: Target "//front_end/panels/a:a" '
+            'added dependency on "//front_end/panels/b:bundle" '
+            '(cross-panel dependency).',
+        )
+        self.assertEqual(
+            results[0].long_text,
+            'See scripts/verify_cl/README.md#build-gn-boundary.',
+        )
+        # Locations are omitted until crrev.com/c/9029320 fixes run_presubmit.py.
+        self.assertEqual(results[0].locations, [])
+
+    def testReportsRunnerFailuresWithoutBlocking(self):
+        input_api = MockInputApi(affected_files=[
+            MockAffectedFile(
+                os.path.join('/repo', 'front_end', 'panels', 'a', 'BUILD.gn'),
+                old_contents=['deps = []'],
+                new_contents=['deps = [ "../b:bundle" ]'],
+            ),
+        ])
+        with mock.patch.object(PRESUBMIT,
+                               '_RunVerifyClCheck',
+                               side_effect=RuntimeError('node crashed')):
+            results = PRESUBMIT.CheckBuildGnBoundary(input_api,
+                                                     MockOutputApi())
+        self.assertEqual(len(results), 1)
+        self.assertIsInstance(results[0], MockOutputApi.PresubmitNotifyResult)
+        self.assertIn('node crashed', results[0].message)
 
 
 class NodeModulesPresubmitTest(unittest.TestCase):

@@ -150,14 +150,26 @@ async function loadChangedBuildGnFiles(rootDir: string, runGit: GitRunner): Prom
   return diffs;
 }
 
+export interface CheckBuildGnBoundaryOptions {
+  diffs?: readonly BuildGnDiff[];
+  runGit?: GitRunner;
+}
+
 /**
- * Evaluates base-vs-head `BUILD.gn` diffs for newly introduced cross-panel and cross-directory
- * non-entrypoint compile dependencies on non-`testonly` targets.
+ * Checks `BUILD.gn` diffs (either explicitly supplied via `options.diffs` or discovered against git
+ * merge-base in `rootDir`) for newly introduced cross-panel and cross-directory non-entrypoint
+ * compile dependencies on non-`testonly` targets. Skips silently outside a git checkout when
+ * `options.diffs` is omitted.
  */
-export async function checkBuildGnBoundaryDiffs(
+export async function checkBuildGnBoundary(
     rootDir: string,
-    diffs: readonly BuildGnDiff[],
+    options: CheckBuildGnBoundaryOptions = {},
     ): Promise<BuildGnBoundaryFinding[]> {
+  const resolvedRoot = path.resolve(rootDir);
+  const diffs = options.diffs ?? await loadChangedBuildGnFiles(resolvedRoot, options.runGit ?? defaultRunGit);
+  if (diffs.length === 0) {
+    return [];
+  }
   const warnings: BuildGnBoundaryFinding[] = [];
   for (const diff of diffs) {
     const relBuildFile = normalizeRepoRelPath(diff.path);
@@ -166,35 +178,18 @@ export async function checkBuildGnBoundaryDiffs(
       continue;
     }
     const baseBuild =
-        diff.baseContent !== null ? await GnBuildFile.fromContent(relBuildFile, diff.baseContent, rootDir) : null;
-    const headBuild = await GnBuildFile.fromContent(relBuildFile, diff.headContent, rootDir);
+        diff.baseContent !== null ? await GnBuildFile.fromContent(relBuildFile, diff.baseContent, resolvedRoot) : null;
+    const headBuild = await GnBuildFile.fromContent(relBuildFile, diff.headContent, resolvedRoot);
     for (const headTarget of headBuild.targets.values()) {
       if (headTarget.testonly) {
         continue;
       }
       const baseTarget = baseBuild?.targets.get(headTarget.label);
-      checkTargetCompileDeps(headTarget, baseTarget, targetDir, relBuildFile, rootDir, warnings);
+      checkTargetCompileDeps(headTarget, baseTarget, targetDir, relBuildFile, resolvedRoot, warnings);
     }
   }
   warnings.sort(
       (first, second) => first.file.localeCompare(second.file) || first.message.localeCompare(second.message),
   );
   return warnings;
-}
-
-/**
- * Checks changed and untracked `BUILD.gn` files in `rootDir` against git merge-base for
- * cross-panel and cross-directory non-entrypoint dependency regressions, returning an empty
- * array silently outside a git checkout.
- */
-export async function checkBuildGnBoundary(
-    rootDir: string,
-    options?: {runGit?: GitRunner},
-    ): Promise<BuildGnBoundaryFinding[]> {
-  const resolvedRoot = path.resolve(rootDir);
-  const diffs = await loadChangedBuildGnFiles(resolvedRoot, options?.runGit ?? defaultRunGit);
-  if (diffs.length === 0) {
-    return [];
-  }
-  return await checkBuildGnBoundaryDiffs(resolvedRoot, diffs);
 }

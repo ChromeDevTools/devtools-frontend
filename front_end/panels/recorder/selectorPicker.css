@@ -5,10 +5,10 @@
  */
 
 :host {
-  display: inline-block;
+  display: inline-flex;
 }
 
-.selector-picker {
-  width: 18px;
-  height: 18px;
+.widget {
+  display: flex;
+  align-items: center;
 }

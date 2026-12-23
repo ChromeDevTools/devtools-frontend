@@ -156,10 +156,9 @@ ol.tree-outline:not(.hide-selection-when-blurred, .elements-tree-outline) li.sel
 
 .tree-outline.tree-outline-dense li.parent::before {
   top: 0;
-}
-
-.tree-outline.tree-outline-dense ol {
-  padding-left: 10px;
+  /* Center the 20px mask in the 16px slot (4px inset per side) so nested
+   * triangles align with parent text at the 12px .tree-outline ol indent. */
+  mask-position: center;
 }
 
 .tree-outline.hide-selection-when-blurred .selected:focus-visible {

@@ -83,6 +83,32 @@ function getTreeElementTooltip(element: UI.TreeOutline.TreeElement|null|undefine
   return element.tooltip || element.listItemElement.querySelector('[title]')?.getAttribute('title') || '';
 }
 
+async function expandTree(navigatorView: Sources.NavigatorView.NavigatorView,
+                          tree: UI.TreeOutline.TreeViewElement): Promise<void> {
+  function findUnexpanded(element: UI.TreeOutline.TreeElement): UI.TreeOutline.TreeElement|null {
+    if (element.isExpandable() && !element.expanded) {
+      return element;
+    }
+    for (const child of element.children()) {
+      const found = findUnexpanded(child);
+      if (found) {
+        return found;
+      }
+    }
+    return null;
+  }
+  while (true) {
+    const next = findUnexpanded(getTreeOutline(navigatorView).rootElement());
+    if (!next) {
+      break;
+    }
+    next.expand();
+    await navigatorView.updateComplete;
+    tree.flushPendingUpdatesForTesting();
+    await raf();
+  }
+}
+
 describe('NetworkNavigatorView', () => {
   setupRuntimeHooks();
   setupLocaleHooks();
@@ -1963,32 +1989,6 @@ describe('NetworkNavigatorView accessibility', () => {
     assert.exists(env.universe.persistence);
   });
 
-  async function expandTree(navigatorView: Sources.NavigatorView.NavigatorView,
-                            tree: UI.TreeOutline.TreeViewElement): Promise<void> {
-    function findUnexpanded(element: UI.TreeOutline.TreeElement): UI.TreeOutline.TreeElement|null {
-      if (element.isExpandable() && !element.expanded) {
-        return element;
-      }
-      for (const child of element.children()) {
-        const found = findUnexpanded(child);
-        if (found) {
-          return found;
-        }
-      }
-      return null;
-    }
-    while (true) {
-      const next = findUnexpanded(getTreeOutline(navigatorView).rootElement());
-      if (!next) {
-        break;
-      }
-      next.expand();
-      await navigatorView.updateComplete;
-      tree.flushPendingUpdatesForTesting();
-      await raf();
-    }
-  }
-
   it('has no accessibility violations when displaying network frames, scripts, and stylesheets', async () => {
     const domain = '127.0.0.1:8000';
     const securityOrigin = `http://${domain}`;
@@ -2121,6 +2121,146 @@ describe('NetworkNavigatorView accessibility', () => {
       await assertNoAxeViolations(networkNavigatorView.contentElement);
     } finally {
       networkNavigatorView.detach(true);
+    }
+  });
+});
+
+describe('ContentScriptsNavigatorView accessibility', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupActionRegistry();
+
+  beforeEach(() => {
+    setTestUniverseForWidgets(env.universe);
+    assert.exists(env.universe.networkProjectManager);
+    assert.exists(env.universe.cssWorkspaceBinding);
+    assert.exists(env.universe.debuggerWorkspaceBinding);
+    assert.exists(env.universe.persistence);
+  });
+
+  it('has no accessibility violations when displaying content scripts', async () => {
+    const pageOrigin = 'http://example.com';
+    const inspectedPageUrl = urlString`${pageOrigin}/`;
+    const pageScriptUrl = urlString`${pageOrigin}/page-script.js`;
+    const contentScriptOrigin = 'chrome-extension://ahfhijdlegdabablpippeagghigmibma';
+    const contentScriptUrl = urlString`${contentScriptOrigin}/contentScript1.js`;
+
+    const connection = new MockCDPConnection();
+    connection.setSuccessHandler('Page.getResourceTree', () => ({
+                                                           frameTree: {
+                                                             frame: getEffectivePayload(MAIN_FRAME_ID, FRAME, {
+                                                               loaderId: 'main-loader' as Protocol.Network.LoaderId,
+                                                               url: inspectedPageUrl,
+                                                               securityOrigin: pageOrigin,
+                                                             }),
+                                                             resources: [],
+                                                           },
+                                                         }));
+    connection.setSuccessHandler('Debugger.enable',
+                                 () => ({debuggerId: 'DEBUGGER_ID' as Protocol.Runtime.UniqueDebuggerId}));
+    connection.setSuccessHandler('Storage.getStorageKey', () => ({storageKey: 'test-key'}));
+    connection.setSuccessHandler('CSS.enable', () => ({}));
+
+    const target = env.universe.createTarget({connection});
+    await getInitializedResourceTreeModel(target);
+    connection.dispatchEvent('Runtime.executionContextCreated', {
+      context: {
+        id: 1 as Protocol.Runtime.ExecutionContextId,
+        origin: pageOrigin,
+        name: '',
+        uniqueId: 'ctx-main',
+        auxData: {isDefault: true, type: 'default', frameId: MAIN_FRAME_ID},
+      },
+    },
+                             target.sessionId);
+    // Regular network scripts must be filtered out by ContentScriptsNavigatorView.acceptProject().
+    connection.dispatchEvent('Debugger.scriptParsed', {
+      scriptId: '1' as Protocol.Runtime.ScriptId,
+      url: pageScriptUrl,
+      startLine: 0,
+      startColumn: 0,
+      endLine: 0,
+      endColumn: 0,
+      executionContextId: 1 as Protocol.Runtime.ExecutionContextId,
+      hash: '',
+      buildId: '',
+    },
+                             target.sessionId);
+    connection.dispatchEvent('Runtime.executionContextCreated', {
+      context: {
+        id: 2 as Protocol.Runtime.ExecutionContextId,
+        origin: contentScriptOrigin,
+        name: 'content-script-context',
+        uniqueId: 'ctx-content-script',
+        auxData: {isDefault: false, frameId: MAIN_FRAME_ID},
+      },
+    },
+                             target.sessionId);
+    connection.dispatchEvent('Debugger.scriptParsed', {
+      scriptId: '2' as Protocol.Runtime.ScriptId,
+      url: contentScriptUrl,
+      startLine: 0,
+      startColumn: 0,
+      endLine: 1,
+      endColumn: 10,
+      executionContextId: 2 as Protocol.Runtime.ExecutionContextId,
+      executionContextAuxData: {isDefault: false, frameId: MAIN_FRAME_ID},
+      hasSourceURL: true,
+      hash: '',
+      buildId: '',
+      length: 50,
+    },
+                             target.sessionId);
+
+    const contentScriptsNavigatorView = new Sources.SourcesNavigator.ContentScriptsNavigatorView();
+    try {
+      renderElementIntoDOM(contentScriptsNavigatorView, {includeCommonStyles: true, width: 800, height: 600});
+      await contentScriptsNavigatorView.updateComplete;
+      const navigatorView =
+          contentScriptsNavigatorView.children().find(child => child instanceof Sources.NavigatorView.NavigatorView);
+      assert.exists(navigatorView);
+      await navigatorView.updateComplete;
+      await UI.Widget.Widget.allUpdatesComplete;
+      const tree = navigatorView.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+      assert.exists(tree);
+      tree.flushPendingUpdatesForTesting();
+      await raf();
+
+      await expandTree(navigatorView, tree);
+
+      assert.isTrue(contentScriptsNavigatorView.isShowing());
+      assert.isAbove(contentScriptsNavigatorView.element.getBoundingClientRect().width, 0);
+      assert.isAbove(contentScriptsNavigatorView.element.getBoundingClientRect().height, 0);
+      assert.isAbove(tree.getBoundingClientRect().width, 0);
+      assert.isAbove(tree.getBoundingClientRect().height, 0);
+
+      const rootChildren = getTreeOutline(navigatorView).rootElement().children();
+      assert.lengthOf(rootChildren, 1);
+      const topNode = rootChildren[0];
+      assert.strictEqual(getTreeElementTitle(topNode), 'top');
+      assert.exists(topNode.listItemElement.closest('[role="tree"]'));
+      assert.strictEqual(topNode.listItemElement.getAttribute('role'), 'treeitem');
+      assert.strictEqual(topNode.listItemElement.getAttribute('aria-label'), 'top, frame');
+      assert.isTrue(topNode.expanded);
+      assert.lengthOf(topNode.children(), 1);
+
+      const contextNode = topNode.children()[0];
+      assert.strictEqual(getTreeElementTitle(contextNode), 'content-script-context');
+      assert.strictEqual(contextNode.listItemElement.getAttribute('role'), 'treeitem');
+      assert.strictEqual(contextNode.listItemElement.getAttribute('aria-label'), 'content-script-context, domain');
+      assert.isTrue(contextNode.expanded);
+      assert.lengthOf(contextNode.children(), 1);
+
+      const scriptNode = contextNode.children()[0];
+      assert.strictEqual(getTreeElementTitle(scriptNode), 'contentScript1.js');
+      assert.strictEqual(scriptNode.listItemElement.getAttribute('role'), 'treeitem');
+      assert.strictEqual(scriptNode.listItemElement.getAttribute('aria-label'), 'contentScript1.js, file');
+      assert.isAbove(scriptNode.listItemElement.getBoundingClientRect().height, 0);
+
+      await assertNoAxeViolations(contentScriptsNavigatorView.contentElement);
+    } finally {
+      contentScriptsNavigatorView.detach(true);
     }
   });
 });

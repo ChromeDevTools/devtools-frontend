@@ -1527,6 +1527,17 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
     return this.#node.firstChild;
   }
 
+  #startEditingInlinedTextNode(): boolean {
+    if (!this.#inlinedTextNode()) {
+      return false;
+    }
+    const textNodeElement = this.contentElement.querySelector('.webkit-html-text-node');
+    if (!textNodeElement) {
+      return false;
+    }
+    return this.startEditingTextNode(textNodeElement);
+  }
+
   /**
    * Subscribes to issue updates for the node and for the inlined text node.
    * Removes the subscriptions for nodes that this widget no longer renders.
@@ -2455,7 +2466,9 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
 
         if (moveDirection === 'backward') {
           if (i === 0) {
-            this.startEditingTagName();
+            if (!this.startEditingTagName()) {
+              this.#startEditingInlinedTextNode();
+            }
           } else {
             this.triggerEditAttribute(attributes[i - 1].name);
           }
@@ -2473,15 +2486,19 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
           // Moving from "New Attribute" that was not edited
           if (attributes.length > 0) {
             this.triggerEditAttribute(attributes[attributes.length - 1].name);
+          } else if (!this.startEditingTagName()) {
+            this.#startEditingInlinedTextNode();
           }
           // Moving from "New Attribute" that holds new value
         } else if (attributes.length > 1) {
           this.triggerEditAttribute(attributes[attributes.length - 2].name);
+        } else if (!this.startEditingTagName()) {
+          this.#startEditingInlinedTextNode();
         }
       } else if (moveDirection === 'forward') {
         if (!Platform.StringUtilities.isWhitespace(newText)) {
           this.addNewAttribute();
-        } else {
+        } else if (!this.#startEditingInlinedTextNode()) {
           this.startEditingTagName();
         }
       }
@@ -2491,11 +2508,18 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
       const edit = {attributeName, oldText, newText};
       // The changeTracker has to be resolved before the widget is detached from the DOM.
       const changeTracker = this.changeTracker;
+      const editedNode = this.node;
       this.node.setAttribute(attributeName, newText, (error: string|null) => {
         if (!error) {
-          Elements.DOMChanges.trackAttributeEdit(changeTracker, this.node,
-                                                 buildChangeSelector(changeTracker, this.node), edit);
+          Elements.DOMChanges.trackAttributeEdit(changeTracker, editedNode,
+                                                 buildChangeSelector(changeTracker, editedNode), edit);
           Badges.UserBadges.instance().recordAction(Badges.BadgeAction.DOM_ELEMENT_OR_ATTRIBUTE_EDITED);
+        }
+        if (!this.#isBound || this.node !== editedNode || this.editing) {
+          return;
+        }
+        if (!error) {
+          this.updateTitle();
         }
         moveToNextAttributeIfNeeded(error);
       });
@@ -2518,6 +2542,13 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
     const moveToNextAttributeIfNeeded = (): void => {
       if (this.node.nodeType() === Node.PROCESSING_INSTRUCTION_NODE) {
         this.startEditingProcessingInstructionValue();
+        return;
+      }
+
+      if (moveDirection === 'backward') {
+        if (!this.#startEditingInlinedTextNode()) {
+          this.addNewAttribute();
+        }
         return;
       }
 
@@ -2569,19 +2600,54 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
     });
   }
 
-  private textNodeEditingCommitted(textNode: SDK.DOMModel.DOMNode, _element: Element, newText: string): void {
+  private textNodeEditingCommitted(
+      textNode: SDK.DOMModel.DOMNode,
+      _element: Element,
+      newText: string,
+      _oldText: string|null,
+      _context: null,
+      moveDirection: string,
+      ): void {
     this.editing = null;
     const oldValue = textNode.nodeValue() ?? '';
     // The changeTracker has to be resolved before the widget is detached from the DOM.
     const changeTracker = this.changeTracker;
+    const editedNode = this.node;
 
-    textNode.setNodeValue(newText, (error?: string|null) => {
-      if (!error && oldValue !== newText) {
-        Elements.DOMChanges.trackTextNodeEdit(changeTracker, textNode, buildChangeSelector(changeTracker, textNode),
-                                              oldValue, newText);
+    const finishEditing = (): void => {
+      if (!this.#isBound || this.node !== editedNode || this.editing) {
+        return;
       }
       this.#clearDOMNextUpdate = true;
       this.updateTitle();
+      if (!moveDirection || this.node.nodeType() !== Node.ELEMENT_NODE) {
+        return;
+      }
+      if (moveDirection === 'backward') {
+        this.addNewAttribute();
+      } else if (moveDirection === 'forward') {
+        if (!this.startEditingTagName()) {
+          const attributes = this.node.attributes();
+          if (attributes.length > 0) {
+            this.triggerEditAttribute(attributes[0].name);
+          } else {
+            this.addNewAttribute();
+          }
+        }
+      }
+    };
+
+    if (oldValue === newText) {
+      finishEditing();
+      return;
+    }
+
+    textNode.setNodeValue(newText, (error?: string|null) => {
+      if (!error) {
+        Elements.DOMChanges.trackTextNodeEdit(changeTracker, textNode, buildChangeSelector(changeTracker, textNode),
+                                              oldValue, newText);
+      }
+      finishEditing();
     });
   }
 

@@ -2120,6 +2120,263 @@ describe('DOMTreeElementWidget issue management', () => {
       assert.strictEqual(getText(attrs[0]), 'for="input-id"');
       assert.strictEqual(getText(attrs[1]), 'data-new="value123"');
     });
+
+    it('cycles Tab forward and Shift+Tab backward through attributes, inlined text, and tag name', () => {
+      const h1Node = SDK.DOMModel.DOMNode.create(testDomModel, labelNode.ownerDocument, false, {
+        nodeId: 20 as Protocol.DOM.NodeId,
+        backendNodeId: 20 as Protocol.DOM.BackendNodeId,
+        nodeType: Node.ELEMENT_NODE,
+        nodeName: 'H1',
+        localName: 'h1',
+        nodeValue: '',
+        attributes: ['id', 'title'],
+        childNodeCount: 1,
+        children: [{
+          nodeId: 21 as Protocol.DOM.NodeId,
+          backendNodeId: 21 as Protocol.DOM.BackendNodeId,
+          nodeType: Node.TEXT_NODE,
+          nodeName: '#text',
+          localName: '',
+          nodeValue: 'Hello',
+        }],
+      });
+      const textNode = h1Node.firstChild!;
+      const setNodeValueStub = sinon.stub(textNode, 'setNodeValue').callsFake((value, callback) => {
+        testDomModel.characterDataModified(textNode.id, value);
+        callback?.(null);
+      });
+      widget.node = h1Node;
+      widget.isDOMNodeSelected = true;
+      widget.performUpdate();
+
+      const pressTab = (shiftKey = false): HTMLElement => {
+        const current = widget.contentElement.querySelector<HTMLElement>('.editing');
+        assert.exists(current);
+        current.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', shiftKey, bubbles: true}));
+        const next = widget.contentElement.querySelector<HTMLElement>('.editing');
+        assert.exists(next);
+        return next;
+      };
+
+      // Start on existing attribute -> Tab -> new attribute -> Tab -> inlined text -> edit + Tab -> tag name.
+      widget.startEditing();
+      assert.isTrue(widget.contentElement.querySelector('.editing')?.classList.contains('webkit-html-attribute'));
+      assert.isTrue(pressTab().classList.contains('webkit-html-attribute'));
+      const textEditing = pressTab();
+      assert.isTrue(textEditing.classList.contains('webkit-html-text-node'));
+      assert.strictEqual(textEditing.textContent, 'Hello');
+
+      textEditing.textContent = 'Updated';
+      const tagEditing = pressTab();
+      sinon.assert.calledOnceWithMatch(setNodeValueStub, 'Updated');
+      assert.isTrue(tagEditing.classList.contains('webkit-html-tag-name'));
+
+      // Shift+Tab cycles backward: tag name -> inlined text -> new attribute -> existing attribute -> tag name.
+      assert.isTrue(pressTab(true).classList.contains('webkit-html-text-node'));
+      assert.strictEqual(pressTab(true).textContent, ' ');
+      assert.include(pressTab(true).textContent ?? '', 'id="title"');
+      assert.isTrue(pressTab(true).classList.contains('webkit-html-tag-name'));
+
+      widget.editing?.cancel();
+    });
+
+    it('skips blocklisted tag names when cycling with inlined text and no attributes', () => {
+      const bodyNode = SDK.DOMModel.DOMNode.create(testDomModel, labelNode.ownerDocument, false, {
+        nodeId: 24 as Protocol.DOM.NodeId,
+        backendNodeId: 24 as Protocol.DOM.BackendNodeId,
+        nodeType: Node.ELEMENT_NODE,
+        nodeName: 'BODY',
+        localName: 'body',
+        nodeValue: '',
+        childNodeCount: 1,
+        children: [{
+          nodeId: 25 as Protocol.DOM.NodeId,
+          backendNodeId: 25 as Protocol.DOM.BackendNodeId,
+          nodeType: Node.TEXT_NODE,
+          nodeName: '#text',
+          localName: '',
+          nodeValue: 'Hello',
+        }],
+      });
+      widget.node = bodyNode;
+      widget.isDOMNodeSelected = true;
+      widget.performUpdate();
+
+      const pressTab = (shiftKey = false): void => {
+        const editingElement = widget.contentElement.querySelector<HTMLElement>('.editing');
+        assert.exists(editingElement);
+        editingElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', shiftKey, bubbles: true}));
+      };
+
+      widget.startEditing();
+      pressTab();
+      assert.isTrue(widget.contentElement.querySelector('.editing')?.classList.contains('webkit-html-text-node'));
+      pressTab();
+      assert.isTrue(widget.contentElement.querySelector('.editing')?.classList.contains('webkit-html-attribute'));
+      pressTab(true);
+      assert.isTrue(widget.contentElement.querySelector('.editing')?.classList.contains('webkit-html-text-node'));
+      widget.editing?.cancel();
+    });
+
+    it('skips blocklisted tag names when cycling with inlined text and attributes', () => {
+      const bodyWithAttr = SDK.DOMModel.DOMNode.create(testDomModel, labelNode.ownerDocument, false, {
+        nodeId: 27 as Protocol.DOM.NodeId,
+        backendNodeId: 27 as Protocol.DOM.BackendNodeId,
+        nodeType: Node.ELEMENT_NODE,
+        nodeName: 'BODY',
+        localName: 'body',
+        nodeValue: '',
+        attributes: ['class', 'main'],
+        childNodeCount: 1,
+        children: [{
+          nodeId: 28 as Protocol.DOM.NodeId,
+          backendNodeId: 28 as Protocol.DOM.BackendNodeId,
+          nodeType: Node.TEXT_NODE,
+          nodeName: '#text',
+          localName: '',
+          nodeValue: 'Hello',
+        }],
+      });
+      widget.node = bodyWithAttr;
+      widget.isDOMNodeSelected = true;
+      widget.performUpdate();
+
+      const pressTab = (shiftKey = false): void => {
+        const editingElement = widget.contentElement.querySelector<HTMLElement>('.editing');
+        assert.exists(editingElement);
+        editingElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', shiftKey, bubbles: true}));
+      };
+
+      widget.startEditing();
+      assert.include(widget.contentElement.querySelector('.editing')?.textContent ?? '', 'class="main"');
+      pressTab(true);
+      assert.isTrue(widget.contentElement.querySelector('.editing')?.classList.contains('webkit-html-text-node'));
+      pressTab();
+      assert.include(widget.contentElement.querySelector('.editing')?.textContent ?? '', 'class="main"');
+      widget.editing?.cancel();
+    });
+
+    it('restores tag name editing on Shift+Tab after adding a first attribute', () => {
+      const h1Node = SDK.DOMModel.DOMNode.create(testDomModel, labelNode.ownerDocument, false, {
+        nodeId: 29 as Protocol.DOM.NodeId,
+        backendNodeId: 29 as Protocol.DOM.BackendNodeId,
+        nodeType: Node.ELEMENT_NODE,
+        nodeName: 'H1',
+        localName: 'h1',
+        nodeValue: '',
+        childNodeCount: 1,
+        children: [{
+          nodeId: 30 as Protocol.DOM.NodeId,
+          backendNodeId: 30 as Protocol.DOM.BackendNodeId,
+          nodeType: Node.TEXT_NODE,
+          nodeName: '#text',
+          localName: '',
+          nodeValue: 'Hello',
+        }],
+      });
+      sinon.stub(h1Node, 'setAttribute').callsFake((_name, _text, callback) => {
+        testDomModel.attributeModified(h1Node.id, 'id', 'title');
+        callback?.(null);
+      });
+      widget.node = h1Node;
+      widget.isDOMNodeSelected = true;
+      widget.performUpdate();
+
+      widget.startEditing();
+      // insertInLastAttributePosition removes the .webkit-html-tag-name span on attribute-less elements.
+      assert.isNull(widget.contentElement.querySelector('.webkit-html-tag-name'));
+      const editingElement = widget.contentElement.querySelector<HTMLElement>('.editing');
+      assert.exists(editingElement);
+      editingElement.textContent = 'id="title"';
+      editingElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', shiftKey: true, bubbles: true}));
+
+      assert.isTrue(widget.contentElement.querySelector('.editing')?.classList.contains('webkit-html-tag-name'));
+      widget.editing?.cancel();
+    });
+
+    const setupInFlightTextEdit = (nodeId: number, textNodeId: number): ((error: string|null) => void) => {
+      const h1Node = SDK.DOMModel.DOMNode.create(testDomModel, labelNode.ownerDocument, false, {
+        nodeId: nodeId as Protocol.DOM.NodeId,
+        backendNodeId: nodeId as Protocol.DOM.BackendNodeId,
+        nodeType: Node.ELEMENT_NODE,
+        nodeName: 'H1',
+        localName: 'h1',
+        nodeValue: '',
+        childNodeCount: 1,
+        children: [{
+          nodeId: textNodeId as Protocol.DOM.NodeId,
+          backendNodeId: textNodeId as Protocol.DOM.BackendNodeId,
+          nodeType: Node.TEXT_NODE,
+          nodeName: '#text',
+          localName: '',
+          nodeValue: 'Hello',
+        }],
+      });
+      const textNode = h1Node.firstChild!;
+      const pendingCallbacks: Array<(error: string|null) => void> = [];
+      sinon.stub(textNode, 'setNodeValue').callsFake((_value, callback) => {
+        if (callback) {
+          pendingCallbacks.push(callback);
+        }
+      });
+      widget.node = h1Node;
+      widget.isDOMNodeSelected = true;
+      widget.performUpdate();
+
+      const textElement = widget.contentElement.querySelector<HTMLElement>('.webkit-html-text-node');
+      assert.exists(textElement);
+      assert.isTrue(widget.startEditingTextNode(textElement));
+      const editing = widget.contentElement.querySelector<HTMLElement>('.editing');
+      assert.exists(editing);
+      editing.textContent = 'Updated';
+      editing.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', shiftKey: true, bubbles: true}));
+      assert.lengthOf(pendingCallbacks, 1);
+      return pendingCallbacks[0];
+    };
+
+    it('ignores late setNodeValue completion after another edit starts', () => {
+      const resolveSetNodeValue = setupInFlightTextEdit(31, 32);
+
+      assert.isTrue(widget.startEditingTagName());
+      const tagEditingElement = widget.contentElement.querySelector('.editing');
+      resolveSetNodeValue(null);
+
+      const editingElements = widget.contentElement.querySelectorAll('.editing');
+      assert.lengthOf(editingElements, 1);
+      assert.strictEqual(editingElements[0], tagEditingElement);
+      widget.editing?.cancel();
+    });
+
+    it('ignores late setNodeValue completion after the widget unbinds', () => {
+      const resolveSetNodeValue = setupInFlightTextEdit(33, 34);
+
+      const updateTitleSpy = sinon.spy(widget, 'updateTitle');
+      widget.onunbind();
+      resolveSetNodeValue(null);
+
+      sinon.assert.notCalled(updateTitleSpy);
+      assert.isFalse(widget.isEditing);
+    });
+
+    it('stops editing when pressing Tab on a standalone text node', () => {
+      const standaloneTextNode = SDK.DOMModel.DOMNode.create(testDomModel, labelNode.ownerDocument, false, {
+        nodeId: 26 as Protocol.DOM.NodeId,
+        backendNodeId: 26 as Protocol.DOM.BackendNodeId,
+        nodeType: Node.TEXT_NODE,
+        nodeName: '#text',
+        localName: '',
+        nodeValue: 'Standalone text',
+      });
+      widget.node = standaloneTextNode;
+      widget.isDOMNodeSelected = true;
+      widget.performUpdate();
+
+      widget.startEditing();
+      const editingElement = widget.contentElement.querySelector<HTMLElement>('.editing');
+      assert.exists(editingElement);
+      editingElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', bubbles: true}));
+      assert.isFalse(widget.isEditing);
+    });
   });
 
   describe('Popover adorner', () => {

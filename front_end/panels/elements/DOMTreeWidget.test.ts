@@ -2541,6 +2541,58 @@ describe('DOMTreeWidget', () => {
          }
        });
 
+    it('starts editing inlined text node on selectNodeAfterEdit with backward moveDirection', async () => {
+      const domModel = target.model(SDK.DOMModel.DOMModel) as SDK.DOMModel.DOMModel;
+      sinon.stub(domModel, 'requestDocument').resolves(null);
+      const {domTree} = setupDOMTreeWidget(target);
+
+      try {
+        const rootNode = createTestDOMTree(domModel, {
+          nodeId: 1,
+          nodeName: 'DIV',
+          children: [
+            {
+              nodeId: 2,
+              nodeName: 'H1',
+              children: [{nodeId: 3, nodeType: Node.TEXT_NODE, nodeName: '#text', nodeValue: 'Hello'}],
+            },
+            {nodeId: 4, nodeName: 'SPAN'},
+          ],
+        });
+        const h1Node = rootNode.children()![0];
+        const spanNode = rootNode.children()![1];
+        domTree.rootDOMNode = rootNode;
+        domTree.setNodeExpanded(rootNode, true);
+        domTree.performUpdate();
+        await waitForTreeUpdates();
+
+        // Backward moveDirection on element with inlined text starts editing the text node.
+        domTree.selectNodeAfterEdit(false, null, h1Node, 'backward');
+        await waitForTreeUpdates();
+
+        const tree = domTree.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+        assert.exists(tree);
+        const rootChildren = tree.getInternalTreeOutlineForTest().rootElement().children()[0].children();
+        const h1Widget = UI.Widget.Widget.get(rootChildren[0].listItemElement.querySelector('devtools-widget')!) as
+            Elements.DOMTreeElementWidget.DOMTreeElementWidget;
+        assert.isTrue(h1Widget.isEditing);
+        assert.isTrue(h1Widget.contentElement.querySelector('.editing')?.classList.contains('webkit-html-text-node'));
+        h1Widget.editing?.cancel();
+
+        // Backward moveDirection on element without inlined text starts adding a new attribute.
+        domTree.selectNodeAfterEdit(false, null, spanNode, 'backward');
+        await waitForTreeUpdates();
+
+        const spanWidget = UI.Widget.Widget.get(rootChildren[1].listItemElement.querySelector('devtools-widget')!) as
+            Elements.DOMTreeElementWidget.DOMTreeElementWidget;
+        assert.isTrue(spanWidget.isEditing);
+        assert.isTrue(spanWidget.contentElement.querySelector('.editing')?.classList.contains('webkit-html-attribute'));
+        spanWidget.editing?.cancel();
+      } finally {
+        domTree.detach();
+      }
+    });
+
     it('supports toggleEditAsHTML and multiline editing', async () => {
       const domModel = target.model(SDK.DOMModel.DOMModel) as SDK.DOMModel.DOMModel;
       sinon.stub(domModel, 'requestDocument').resolves(null);

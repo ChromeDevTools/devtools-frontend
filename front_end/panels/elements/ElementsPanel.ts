@@ -43,7 +43,9 @@ import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import * as ElementsModel from '../../models/elements/elements.js';
 import * as PanelCommon from '../../panels/common/common.js';
 import type * as Adorners from '../../ui/components/adorners/adorners.js';
+import * as Buttons from '../../ui/components/buttons/buttons.js';
 import * as UI from '../../ui/legacy/legacy.js';
+import {html, type LitTemplate, nothing, render} from '../../ui/lit/lit.js';
 import * as SettingsUI from '../../ui/settings/settings.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 
@@ -167,6 +169,184 @@ type RevealAndSelectNodeOpts = RevealAndSelectNodeOptsSelectionAndFocus&{
 };
 
 let elementsPanelInstance: ElementsPanel;
+
+const {widget, widgetRef} = UI.Widget;
+
+// Allow selecting styles text past the left edge of the sidebar pane without dragging the split resizer.
+function startTextSelectionHack(
+    event: MouseEvent,
+    onTextSelectionHackChanged: (active: boolean) => void,
+    ): void {
+  if (event.button !== 0 || !(event.currentTarget instanceof HTMLElement)) {
+    return;
+  }
+  const el = event.currentTarget;
+  const abortController = new AbortController();
+  const {signal} = abortController;
+
+  const uninstallHack = (): void => {
+    abortController.abort();
+    onTextSelectionHackChanged(false);
+    el.style.removeProperty('height');
+    el.style.removeProperty('left');
+    el.style.removeProperty('padding-left');
+    el.style.removeProperty('width');
+    el.style.removeProperty('position');
+  };
+
+  onTextSelectionHackChanged(true);
+  const largeLength = 1000000;
+  el.style.setProperty('height', `${el.offsetHeight}px`);
+  el.style.setProperty('left', `${- largeLength}px`);
+  el.style.setProperty('padding-left', `${largeLength}px`);
+  el.style.setProperty('width', `calc(100% + ${largeLength}px)`);
+  el.style.setProperty('position', 'fixed');
+
+  const win = el.window();
+  win.addEventListener('blur', uninstallHack, {signal});
+  win.addEventListener('contextmenu', uninstallHack, {capture: true, signal});
+  win.addEventListener('dragstart', uninstallHack, {capture: true, signal});
+  win.addEventListener('mousemove', (e: MouseEvent) => {
+    if (e.buttons === 0) {
+      uninstallHack();
+    }
+  }, {capture: true, signal});
+  win.addEventListener('mouseup', uninstallHack, {capture: true, signal});
+  win.document.addEventListener('visibilitychange', uninstallHack, {signal});
+}
+
+export interface ComputedTabViewInput {
+  computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel;
+  nodeStyle: ComputedStyle.ComputedStyleModel.ComputedStyle|null;
+  matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles|null;
+  propertyTraces: Map<string, SDK.CSSProperty.CSSProperty[]>|null;
+  computedFilterText?: string;
+  computedFilterIsRegex?: boolean;
+  onComputedFilterTextChanged?: (filterText: string, isRegex: boolean) => void;
+}
+
+export interface ComputedTabViewOutput {
+  computedStyleWidget?: ComputedStyleWidget;
+}
+
+export type ComputedTabView = (input: ComputedTabViewInput, output: ComputedTabViewOutput, target: HTMLElement) => void;
+
+export interface StylesTabViewInput extends ComputedTabViewInput {
+  showComputedSidebar: boolean;
+  showMetricsInStylesPane: boolean;
+  onShowModeChanged: (showComputedSidebar: boolean) => void;
+  onTextSelectionHackChanged: (active: boolean) => void;
+  onStylesInitialUpdateCompleted: () => void;
+  onStylesUpdateCompleted: (hasMatchedStyles: boolean) => void;
+}
+
+export interface StylesTabViewOutput extends ComputedTabViewOutput {
+  stylesWidget?: StylesSidebarPane;
+}
+
+export type StylesTabView = (input: StylesTabViewInput, output: StylesTabViewOutput, target: HTMLElement) => void;
+
+function renderComputedPanes(input: ComputedTabViewInput, output: ComputedTabViewOutput): LitTemplate {
+  // clang-format off
+  return html`
+    <div class="vbox flex-auto style-panes-wrapper computed-styles-pane-wrapper"
+        jslog=${VisualLogging.pane('computed').track({resize: true})}>
+      ${widget(MetricsSidebarPane, {sharedModel: input.computedStyleModel})}
+      <devtools-widget
+          class="computed-styles-wrapper"
+          ${widget(ComputedStyleWidget, {
+            nodeStyle: input.nodeStyle,
+            matchedStyles: input.matchedStyles,
+            propertyTraces: input.propertyTraces,
+            filterText: input.computedFilterText ?? '',
+            filterIsRegex: input.computedFilterIsRegex ?? false,
+            onFilterTextChanged: input.onComputedFilterTextChanged,
+          })}
+          ${widgetRef(ComputedStyleWidget, computedWidget => {
+            output.computedStyleWidget = computedWidget;
+          })}></devtools-widget>
+      ${widget(PlatformFontsWidget, {sharedModel: input.computedStyleModel})}
+    </div>`;
+  // clang-format on
+}
+
+export const DEFAULT_STYLES_TAB_VIEW: StylesTabView = (input, output, target) => {
+  let isRendering = true;
+  const onShowModeChanged = (event: Event): void => {
+    // Native `change` events from controls inside the panes bubble up to the split view as well.
+    // Ignore synchronous `change` events fired while `render()` updates the `show` attribute.
+    if (!isRendering && event.target === event.currentTarget && event instanceof CustomEvent) {
+      input.onShowModeChanged(event.detail === UI.SplitWidget.ShowMode.BOTH);
+    }
+  };
+  if (!input.showComputedSidebar) {
+    output.computedStyleWidget = undefined;
+  }
+  try {
+    // clang-format off
+    render(html`
+      <devtools-split-view
+          direction="column"
+          sidebar-position="second"
+          name="elements.styles.sidebar.width"
+          sidebar-initial-size="100"
+          @change=${onShowModeChanged}
+          show=${input.showComputedSidebar ? 'both' : 'main'}>
+        <div slot="main"
+            class="vbox flex-auto style-panes-wrapper"
+            jslog=${VisualLogging.pane('styles').track({resize: true})}
+            @mousedown=${{
+              handleEvent: (event: MouseEvent) => startTextSelectionHack(event, input.onTextSelectionHackChanged),
+              capture: true,
+            }}>
+          <devtools-widget
+              ${widget(StylesSidebarPane, {
+                sharedModel: input.computedStyleModel,
+                onInitialUpdateCompleted: input.onStylesInitialUpdateCompleted,
+                onStylesUpdateCompleted: input.onStylesUpdateCompleted,
+              })}
+              ${widgetRef(StylesSidebarPane, stylesPane => {
+                output.stylesWidget = stylesPane;
+              })}></devtools-widget>
+          ${!input.showComputedSidebar && input.showMetricsInStylesPane ?
+              widget(MetricsSidebarPane, {sharedModel: input.computedStyleModel}) : nothing}
+        </div>
+        <div slot="sidebar" class="vbox flex-auto">
+          ${input.showComputedSidebar ? renderComputedPanes(input, output) : nothing}
+        </div>
+      </devtools-split-view>`, target);
+    // clang-format on
+  } finally {
+    isRendering = false;
+  }
+};
+
+export const DEFAULT_COMPUTED_TAB_VIEW: ComputedTabView = (input, output, target) => {
+  render(renderComputedPanes(input, output), target);
+};
+
+export interface ComputedSidebarToggleViewInput {
+  showComputedSidebar: boolean;
+  onToggle: () => void;
+}
+
+export type ComputedSidebarToggleView =
+    (input: ComputedSidebarToggleViewInput, output: undefined, target: HTMLElement) => void;
+
+export const DEFAULT_COMPUTED_SIDEBAR_TOGGLE_VIEW: ComputedSidebarToggleView = (input, _output, target) => {
+  const title = input.showComputedSidebar ? i18nString(UIStrings.hideComputedStylesSidebar) :
+                                            i18nString(UIStrings.showComputedStylesSidebar);
+  // clang-format off
+  render(html`
+    <devtools-button
+        .iconName=${input.showComputedSidebar ? 'right-panel-close' : 'right-panel-open'}
+        .variant=${Buttons.Button.Variant.ICON}
+        .title=${title}
+        jslog=${VisualLogging.toggleSubpane().track({click: true}).context('computed-styles')}
+        @click=${input.onToggle}>
+    </devtools-button>`, target, {container: {classes: ['toolbar-button']}});
+  // clang-format on
+};
 
 export class ElementsPanel extends UI.Panel.Panel implements UI.SearchableView.Searchable,
                                                              SDK.TargetManager.SDKModelObserver<SDK.DOMModel.DOMModel>,

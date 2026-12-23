@@ -225,6 +225,7 @@ devtools_ui_module("unittests") {
     "TimelinePanelToolbarA11y.test.ts",
     "TimelineSelection.test.ts",
     "TimelineSelectorStatsView.test.ts",
+    "TimelineSettingsPaneA11y.test.ts",
     "TimelineTreeView.test.ts",
     "TimelineUIUtils.test.ts",
     "TimingsTrackAppender.test.ts",

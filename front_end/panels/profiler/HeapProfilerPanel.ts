@@ -18,18 +18,25 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('panels/profiler/HeapProfilerPanel.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
-let heapProfilerPanelInstance: HeapProfilerPanel;
+let heapProfilerPanelInstance: HeapProfilerPanel|null = null;
 export class HeapProfilerPanel extends ProfilesPanel implements UI.ContextMenu.Provider<SDK.RemoteObject.RemoteObject>,
                                                                 UI.ActionRegistration.ActionDelegate {
   constructor() {
     super('heap-profiler', 'profiler.heap-toggle-recording');
   }
 
-  static instance(): HeapProfilerPanel {
-    if (!heapProfilerPanelInstance) {
+  static instance(opts: {
+    forceNew: boolean|null,
+  } = {forceNew: null}): HeapProfilerPanel {
+    const {forceNew} = opts;
+    if (!heapProfilerPanelInstance || forceNew) {
       heapProfilerPanelInstance = new HeapProfilerPanel();
     }
     return heapProfilerPanelInstance;
+  }
+
+  static removeInstance(): void {
+    heapProfilerPanelInstance = null;
   }
 
   appendApplicableItems(_event: Event, contextMenu: UI.ContextMenu.ContextMenu, object: SDK.RemoteObject.RemoteObject):

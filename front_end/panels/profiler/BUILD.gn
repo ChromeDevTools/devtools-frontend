@@ -110,6 +110,7 @@ devtools_ui_module("unittests") {
   sources = [
     "HeapDetachedElementsView.test.ts",
     "HeapProfileView.test.ts",
+    "HeapProfilerPanel.test.ts",
     "HeapSnapshotDataGrids.test.ts",
     "HeapSnapshotGridNodes.test.ts",
     "HeapSnapshotView.test.ts",

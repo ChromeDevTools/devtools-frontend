@@ -14,12 +14,23 @@
     height: 100%;
   }
 
-  .event-display-table-basic-text-table-entry {
-    line-height: 26px;
+  .data-grid td.event-display-table-basic-text-table-entry,
+  .data-grid td.event-display-table-contents-json-wrapper {
+    /* Override .data-grid td (vertical-align: top) on all three columns so
+       Timestamp and Event name share the first-line baseline of Value,
+       including in expanded or multi-line rows. */
+    vertical-align: baseline;
   }
 
   .event-display-table-contents-json-wrapper > devtools-widget.json-view {
     overflow: visible;
+    /* treeoutline.css sets padding-top: var(--sys-size-2) with no bottom
+       padding on the inner devtools-tree host, so drop top padding here and
+       keep var(--sys-size-2) on the bottom for symmetric cell padding. */
+    padding-block: 0 var(--sys-size-2);
+    /* Match the 16px tree-outline row min-height and .name-and-value
+       line-height instead of inheriting 18px from .data-grid td. */
+    line-height: var(--sys-size-8);
   }
 
   .data-grid > .data-container > table.data {

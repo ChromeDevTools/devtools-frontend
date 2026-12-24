@@ -13,7 +13,7 @@ export default `/*
     display: flex;
 
     .ai-code-completion-disclaimer {
-        gap: 5px;
+        gap: var(--sys-size-3);
         display: flex;
         flex-shrink: 0;
 
@@ -47,8 +47,6 @@ export default `/*
                 .tooltip-text {
                     color: var(--sys-color-on-surface-subtle);
                     padding: 0 var(--sys-size-5);
-                    align-items: flex-start;
-                    gap: 10px;
                 }
 
                 .link {

@@ -1,8 +1,9 @@
 import * as SDK from '../../core/sdk/sdk.js';
 import * as UI from '../../ui/legacy/legacy.js';
-export declare class InspectElementModeController implements SDK.TargetManager.SDKModelObserver<SDK.OverlayModel.OverlayModel> {
+export declare class InspectElementModeController implements SDK.TargetManager.SDKModelObserver<SDK.OverlayModel.OverlayModel>, Disposable {
     #private;
     constructor();
+    [Symbol.dispose](): void;
     static instance({ forceNew }?: {
         forceNew: boolean;
     }): InspectElementModeController;

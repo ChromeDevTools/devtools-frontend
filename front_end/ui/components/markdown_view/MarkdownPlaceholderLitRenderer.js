@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 import * as Platform from '../../../core/platform/platform.js';
-import * as TextUtils from '../../../core/text_utils/text_utils.js';
+import * as TextUtilsMarkdown from '../../../core/text_utils/markdown/markdown.js';
 import * as Lit from '../../lit/lit.js';
 import { getMarkdownLink } from './MarkdownLinksMap.js';
 import { MarkdownLitRenderer } from './MarkdownView.js';
 const { html } = Lit;
-export const tokenizeWithPlaceholders = TextUtils.Markdown.tokenizeWithPlaceholders;
+export const tokenizeWithPlaceholders = TextUtilsMarkdown.tokenizeWithPlaceholders;
 export class MarkdownPlaceholderLitRenderer extends MarkdownLitRenderer {
     #substitutions;
     constructor(substitutions) {
@@ -19,7 +19,7 @@ export class MarkdownPlaceholderLitRenderer extends MarkdownLitRenderer {
         return replacement !== undefined ? Platform.StringUtilities.safeEscapeUnicode(replacement) : raw;
     }
     unescape(text) {
-        return super.unescape(text).replace(TextUtils.Markdown.VALID_PLACEHOLDER_MATCH_PATTERN, (raw, key) => this.#resolvePlaceholder(key, raw));
+        return super.unescape(text).replace(TextUtilsMarkdown.VALID_PLACEHOLDER_MATCH_PATTERN, (raw, key) => this.#resolvePlaceholder(key, raw));
     }
     templateForToken(token) {
         if (token.type === 'placeholder') {

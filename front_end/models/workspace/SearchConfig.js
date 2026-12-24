@@ -40,8 +40,10 @@ export class SearchConfig {
     static #parse(query, ignoreCase, isRegex) {
         // Inside double quotes: any symbol except double quote and backslash or any symbol escaped with a backslash.
         const quotedPattern = /"([^\\"]|\\.)+"/;
-        // A word is a sequence of any symbols except space and backslash or any symbols escaped with a backslash, that does not start with file:.
-        const unquotedWordPattern = /(\s*(?!-?f(ile)?:)[^\\ ]|\\.)+/;
+        // A word is a sequence of any symbols except space and backslash, or an escaped symbol
+        // (in non-regex mode, keep spaces as separators and allow trailing backslashes),
+        // that does not start with file:.
+        const unquotedWordPattern = isRegex ? /(\s*(?!-?f(ile)?:)[^\\ ]|\\.)+/ : /(\s*(?!-?f(ile)?:)[^\\ ]|\\[^ ]?)+/;
         const unquotedPattern = unquotedWordPattern.source + '(\\s+' + unquotedWordPattern.source + ')*';
         const pattern = [
             '(\\s*' + FilePatternRegex.source + '\\s*)',
@@ -74,10 +76,10 @@ export class SearchConfig {
         return { queries, fileRegexQueries };
     }
     static #parseUnquotedQuery(query) {
-        return query.replace(/\\(.)/g, '$1');
+        return query.replace(/\\"/g, '"');
     }
     static #parseQuotedQuery(query) {
-        return query.substring(1, query.length - 1).replace(/\\(.)/g, '$1');
+        return query.substring(1, query.length - 1).replace(/\\"/g, '"');
     }
     static #parseFileQuery(query) {
         const match = query.match(FilePatternRegex);

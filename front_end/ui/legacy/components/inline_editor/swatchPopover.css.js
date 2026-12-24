@@ -14,7 +14,6 @@ export default `/*
   overflow: auto;
   user-select: text;
   font: var(--sys-typescale-body4-regular);
-  line-height: 11px;
   box-shadow: var(--sys-elevation-level2);
   background-color: var(--sys-color-base-container-elevated);
   border-radius: var(--sys-shape-corner-extra-small);

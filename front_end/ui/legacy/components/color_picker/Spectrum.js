@@ -37,7 +37,8 @@ import * as Platform from '../../../../core/platform/platform.js';
 import * as SDK from '../../../../core/sdk/sdk.js';
 import * as TextUtils from '../../../../core/text_utils/text_utils.js';
 import * as SrgbOverlay from '../../../components/srgb_overlay/srgb_overlay.js';
-import { createIcon, Icon } from '../../../kit/kit.js';
+import { Icon } from '../../../kit/kit.js';
+import { Directives, html, render } from '../../../lit/lit.js';
 import * as VisualLogging from '../../../visual_logging/visual_logging.js';
 import * as UI from '../../legacy.js';
 import { colorFormatSpec } from './ColorFormatSpec.js';
@@ -45,6 +46,7 @@ import { ContrastDetails } from './ContrastDetails.js';
 import { ContrastOverlay } from './ContrastOverlay.js';
 import { FormatPickerContextMenu } from './FormatPickerContextMenu.js';
 import spectrumStyles from './spectrum.css.js';
+const { classMap, styleMap } = Directives;
 const UIStrings = {
     /**
      * @description Tooltip and title for the eyedropper button in the color picker.
@@ -196,36 +198,13 @@ function getColorFromHsva(gamut, hsva) {
 export class Spectrum extends UI.Widget.VBox {
     #color;
     gamut = "srgb" /* SpectrumGamut.SRGB */;
-    colorElement;
-    colorDragElement;
+    #elements;
     dragX;
     dragY;
-    colorPickerButton;
-    swatch;
-    hueElement;
-    hueSlider;
-    alphaElement;
-    alphaElementBackground;
-    alphaSlider;
-    displayContainer;
-    textValues;
-    textLabels;
-    hexContainer;
-    hexValue;
     contrastInfo;
-    srgbOverlay;
-    contrastOverlay;
-    contrastDetails;
     contrastDetailsBackgroundColorPickerToggledBound;
     palettes;
-    palettePanel;
     palettePanelShowing;
-    paletteSectionContainer;
-    paletteContainer;
-    shadesContainer;
-    deleteIconToolbar;
-    deleteButton;
-    addColorToolbar;
     colorPickedBound;
     hsv;
     hueAlphaWidth;
@@ -237,7 +216,6 @@ export class Spectrum extends UI.Widget.VBox {
     selectedColorPalette;
     customPaletteSetting;
     colorOffset;
-    closeButton;
     paletteContainerMutable;
     shadesCloseHandler;
     dragElement;
@@ -247,6 +225,7 @@ export class Spectrum extends UI.Widget.VBox {
     colorFormat = "rgb" /* Common.Color.Format.RGB */;
     eyeDropperAbortController = null;
     isFormatPickerShown = false;
+    #swatchCopied = false;
     // Used to represent how the current color
     // should be stringified externally (emitted event etc.).
     // For example, this is used when a color variable
@@ -260,19 +239,19 @@ export class Spectrum extends UI.Widget.VBox {
         this.registerRequiredCSS(spectrumStyles);
         this.contentElement.tabIndex = 0;
         this.contentElement.setAttribute('jslog', `${VisualLogging.dialog('colorPicker').parent('mapped').track({ keydown: 'Enter|Escape' })}`);
-        this.colorElement = this.contentElement.createChild('div', 'spectrum-color');
-        this.colorElement.tabIndex = 0;
-        this.colorElement.setAttribute('jslog', `${VisualLogging.canvas('color').track({
+        const colorElement = this.contentElement.createChild('div', 'spectrum-color');
+        colorElement.tabIndex = 0;
+        colorElement.setAttribute('jslog', `${VisualLogging.canvas('color').track({
             click: true,
             drag: true,
             keydown: 'ArrowLeft|ArrowRight|ArrowDown|ArrowUp',
         })}`);
-        this.setDefaultFocusedElement(this.colorElement);
-        this.colorElement.addEventListener('keydown', this.onSliderKeydown.bind(this, positionColor.bind(this)));
+        this.setDefaultFocusedElement(colorElement);
+        colorElement.addEventListener('keydown', this.onSliderKeydown.bind(this, positionColor.bind(this)));
         const swatchAriaText = i18nString(UIStrings.pressArrowKeysMessage);
-        UI.ARIAUtils.setLabel(this.colorElement, swatchAriaText);
-        UI.ARIAUtils.markAsApplication(this.colorElement);
-        this.colorDragElement = this.colorElement.createChild('div', 'spectrum-sat fill')
+        UI.ARIAUtils.setLabel(colorElement, swatchAriaText);
+        UI.ARIAUtils.markAsApplication(colorElement);
+        const colorDragElement = colorElement.createChild('div', 'spectrum-sat fill')
             .createChild('div', 'spectrum-val fill')
             .createChild('div', 'spectrum-dragger');
         this.dragX = 0;
@@ -281,65 +260,65 @@ export class Spectrum extends UI.Widget.VBox {
         const toolbar = toolsContainer.createChild('devtools-toolbar', 'spectrum-eye-dropper');
         const toggleEyeDropperShortcut = UI.ShortcutRegistry.ShortcutRegistry.instance().shortcutsForAction('elements.toggle-eye-dropper');
         const definedShortcutKey = toggleEyeDropperShortcut[0]?.descriptors.flatMap(descriptor => descriptor.name.split(' + '))[0];
-        this.colorPickerButton = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.toggleColorPicker, { PH1: definedShortcutKey || '' }), 'color-picker', 'color-picker-filled', 'color-eye-dropper');
-        this.colorPickerButton.setToggled(true);
-        this.colorPickerButton.addEventListener("Click" /* UI.Toolbar.ToolbarButton.Events.CLICK */, this.toggleColorPicker.bind(this, undefined));
-        toolbar.appendToolbarItem(this.colorPickerButton);
-        this.colorPickerButton.element.setAttribute('jslog', `${VisualLogging.colorEyeDropper().track({ click: true })}`);
-        this.swatch = new Swatch(toolsContainer);
-        this.hueElement = toolsContainer.createChild('div', 'spectrum-hue');
-        this.hueElement.setAttribute('jslog', `${VisualLogging.slider('hue').track({
+        const colorPickerButton = new UI.Toolbar.ToolbarToggle(i18nString(UIStrings.toggleColorPicker, { PH1: definedShortcutKey || '' }), 'color-picker', 'color-picker-filled', 'color-eye-dropper');
+        colorPickerButton.setToggled(true);
+        colorPickerButton.addEventListener("Click" /* UI.Toolbar.ToolbarButton.Events.CLICK */, this.toggleColorPicker.bind(this, undefined));
+        toolbar.appendToolbarItem(colorPickerButton);
+        colorPickerButton.element.setAttribute('jslog', `${VisualLogging.colorEyeDropper().track({ click: true })}`);
+        const swatch = toolsContainer.createChild('span');
+        const hueElement = toolsContainer.createChild('div', 'spectrum-hue');
+        hueElement.setAttribute('jslog', `${VisualLogging.slider('hue').track({
             click: true,
             drag: true,
             keydown: 'ArrowLeft|ArrowRight|ArrowDown|ArrowUp',
         })}`);
-        this.hueElement.tabIndex = 0;
-        this.hueElement.addEventListener('keydown', this.onSliderKeydown.bind(this, positionHue.bind(this)));
-        UI.ARIAUtils.setLabel(this.hueElement, i18nString(UIStrings.changeHue));
-        UI.ARIAUtils.markAsSlider(this.hueElement, 0, 360);
-        this.hueSlider = this.hueElement.createChild('div', 'spectrum-slider');
-        this.alphaElement = toolsContainer.createChild('div', 'spectrum-alpha');
-        this.alphaElement.setAttribute('jslog', `${VisualLogging.slider('alpha').track({
+        hueElement.tabIndex = 0;
+        hueElement.addEventListener('keydown', this.onSliderKeydown.bind(this, positionHue.bind(this)));
+        UI.ARIAUtils.setLabel(hueElement, i18nString(UIStrings.changeHue));
+        UI.ARIAUtils.markAsSlider(hueElement, 0, 360);
+        const hueSlider = hueElement.createChild('div', 'spectrum-slider');
+        const alphaElement = toolsContainer.createChild('div', 'spectrum-alpha');
+        alphaElement.setAttribute('jslog', `${VisualLogging.slider('alpha').track({
             click: true,
             drag: true,
             keydown: 'ArrowLeft|ArrowRight|ArrowDown|ArrowUp',
         })}`);
-        this.alphaElement.tabIndex = 0;
-        this.alphaElement.addEventListener('keydown', this.onSliderKeydown.bind(this, positionAlpha.bind(this)));
-        UI.ARIAUtils.setLabel(this.alphaElement, i18nString(UIStrings.changeAlpha));
-        UI.ARIAUtils.markAsSlider(this.alphaElement, 0, 1);
-        this.alphaElementBackground = this.alphaElement.createChild('div', 'spectrum-alpha-background');
-        this.alphaSlider = this.alphaElement.createChild('div', 'spectrum-slider');
+        alphaElement.tabIndex = 0;
+        alphaElement.addEventListener('keydown', this.onSliderKeydown.bind(this, positionAlpha.bind(this)));
+        UI.ARIAUtils.setLabel(alphaElement, i18nString(UIStrings.changeAlpha));
+        UI.ARIAUtils.markAsSlider(alphaElement, 0, 1);
+        const alphaElementBackground = alphaElement.createChild('div', 'spectrum-alpha-background');
+        const alphaSlider = alphaElement.createChild('div', 'spectrum-slider');
         // RGBA/HSLA/HWBA display.
-        this.displayContainer = toolsContainer.createChild('div', 'spectrum-text source-code');
-        UI.ARIAUtils.markAsPoliteLiveRegion(this.displayContainer, true);
-        this.textValues = [];
+        const displayContainer = toolsContainer.createChild('div', 'spectrum-text source-code');
+        UI.ARIAUtils.markAsPoliteLiveRegion(displayContainer, true);
+        const textValues = [];
         for (let i = 0; i < 4; ++i) {
             const inputValue = UI.UIUtils.createInput('spectrum-text-value');
             inputValue.setAttribute('jslog', `${VisualLogging.value().track({ change: true, keydown: 'ArrowUp|ArrowDown' }).context(i)}`);
-            this.displayContainer.appendChild(inputValue);
+            displayContainer.appendChild(inputValue);
             inputValue.maxLength = 4;
-            this.textValues.push(inputValue);
+            textValues.push(inputValue);
             inputValue.addEventListener('keydown', this.inputChanged.bind(this), false);
             inputValue.addEventListener('input', this.inputChanged.bind(this), false);
             inputValue.addEventListener('wheel', this.inputChanged.bind(this), false);
             inputValue.addEventListener('paste', this.pasted.bind(this), false);
         }
-        this.textLabels = this.displayContainer.createChild('div', 'spectrum-text-label');
+        const textLabels = displayContainer.createChild('div', 'spectrum-text-label');
         // HEX display.
-        this.hexContainer = toolsContainer.createChild('div', 'spectrum-text spectrum-text-hex source-code');
-        UI.ARIAUtils.markAsPoliteLiveRegion(this.hexContainer, true);
-        this.hexValue = UI.UIUtils.createInput('spectrum-text-value');
-        this.hexValue.setAttribute('jslog', `${VisualLogging.value('hex').track({ keydown: 'ArrowUp|ArrowDown', change: true })}`);
-        this.hexContainer.appendChild(this.hexValue);
-        this.hexValue.maxLength = 9;
-        this.hexValue.addEventListener('keydown', this.inputChanged.bind(this), false);
-        this.hexValue.addEventListener('input', this.inputChanged.bind(this), false);
-        this.hexValue.addEventListener('wheel', this.inputChanged.bind(this), false);
-        this.hexValue.addEventListener('paste', this.pasted.bind(this), false);
-        const label = this.hexContainer.createChild('div', 'spectrum-text-label');
+        const hexContainer = toolsContainer.createChild('div', 'spectrum-text spectrum-text-hex source-code');
+        UI.ARIAUtils.markAsPoliteLiveRegion(hexContainer, true);
+        const hexValue = UI.UIUtils.createInput('spectrum-text-value');
+        hexValue.setAttribute('jslog', `${VisualLogging.value('hex').track({ keydown: 'ArrowUp|ArrowDown', change: true })}`);
+        hexContainer.appendChild(hexValue);
+        hexValue.maxLength = 9;
+        hexValue.addEventListener('keydown', this.inputChanged.bind(this), false);
+        hexValue.addEventListener('input', this.inputChanged.bind(this), false);
+        hexValue.addEventListener('wheel', this.inputChanged.bind(this), false);
+        hexValue.addEventListener('paste', this.pasted.bind(this), false);
+        const label = hexContainer.createChild('div', 'spectrum-text-label');
         label.textContent = i18nString(UIStrings.hex);
-        UI.ARIAUtils.setLabel(this.hexValue, label.textContent);
+        UI.ARIAUtils.setLabel(hexValue, label.textContent);
         const displaySwitcher = toolsContainer.createChild('button', 'spectrum-display-switcher spectrum-switcher');
         displaySwitcher.setAttribute('jslog', `${VisualLogging.dropDown('color-format').track({ click: true })}`);
         appendSwitcherIcon(displaySwitcher);
@@ -348,29 +327,36 @@ export class Spectrum extends UI.Widget.VBox {
         displaySwitcher.addEventListener('click', (ev) => {
             void this.showFormatPicker(ev);
         });
-        UI.UIUtils.installDragHandle(this.hueElement, this.dragStart.bind(this, positionHue.bind(this)), positionHue.bind(this), null, 'ew-resize', 'crosshair');
-        UI.UIUtils.installDragHandle(this.alphaElement, this.dragStart.bind(this, positionAlpha.bind(this)), positionAlpha.bind(this), null, 'ew-resize', 'crosshair');
-        UI.UIUtils.installDragHandle(this.colorElement, this.dragStart.bind(this, positionColor.bind(this)), positionColor.bind(this), null, 'move', 'crosshair');
+        UI.UIUtils.installDragHandle(hueElement, this.dragStart.bind(this, positionHue.bind(this)), positionHue.bind(this), null, 'ew-resize', 'crosshair');
+        UI.UIUtils.installDragHandle(alphaElement, this.dragStart.bind(this, positionAlpha.bind(this)), positionAlpha.bind(this), null, 'ew-resize', 'crosshair');
+        UI.UIUtils.installDragHandle(colorElement, this.dragStart.bind(this, positionColor.bind(this)), positionColor.bind(this), null, 'move', 'crosshair');
         // Color contrast business.
+        let contrastOverlay;
+        let contrastDetails;
         if (contrastInfo) {
             this.contrastInfo = contrastInfo;
-            this.contrastOverlay = new ContrastOverlay(this.contrastInfo, this.colorElement);
-            this.contrastDetails = new ContrastDetails(this.contrastInfo, this.contentElement, this.toggleColorPicker.bind(this), this.contrastPanelExpandedChanged.bind(this), this.colorSelected.bind(this));
+            contrastOverlay = new ContrastOverlay(this.contrastInfo, colorElement);
+            contrastDetails = new ContrastDetails();
+            contrastDetails.contrastInfo = this.contrastInfo;
+            contrastDetails.addEventListener("main-color-picker-toggled" /* ContrastDetailsEvents.MAIN_COLOR_PICKER_TOGGLED */, e => this.toggleColorPicker(e.data));
+            contrastDetails.addEventListener("expansion-changed" /* ContrastDetailsEvents.EXPANSION_CHANGED */, e => this.contrastPanelExpandedChanged(e.data));
+            contrastDetails.addEventListener("color-suggested" /* ContrastDetailsEvents.COLOR_SUGGESTED */, e => this.colorSelected(e.data));
+            contrastDetails.show(this.contentElement);
             this.contrastDetailsBackgroundColorPickerToggledBound =
                 this.contrastDetailsBackgroundColorPickerToggled.bind(this);
         }
         this.element.classList.add('flex-none');
         this.palettes = new Map();
-        this.palettePanel = this.contentElement.createChild('div', 'palette-panel');
-        this.palettePanel.setAttribute('jslog', `${VisualLogging.section('palette-panel')}`);
+        const palettePanel = this.contentElement.createChild('div', 'palette-panel');
+        palettePanel.setAttribute('jslog', `${VisualLogging.section('palette-panel')}`);
         this.palettePanelShowing = false;
-        this.paletteSectionContainer = this.contentElement.createChild('div', 'spectrum-palette-container');
-        this.paletteContainer = this.paletteSectionContainer.createChild('div', 'spectrum-palette');
-        this.paletteContainer.addEventListener('contextmenu', this.showPaletteColorContextMenu.bind(this, -1));
-        this.shadesContainer = this.contentElement.createChild('div', 'palette-color-shades hidden');
-        this.shadesContainer.setAttribute('jslog', `${VisualLogging.paletteColorShades()}`);
-        UI.UIUtils.installDragHandle(this.paletteContainer, this.paletteDragStart.bind(this), this.paletteDrag.bind(this), this.paletteDragEnd.bind(this), 'default');
-        const paletteSwitcher = this.paletteSectionContainer.createChild('div', 'spectrum-palette-switcher spectrum-switcher');
+        const paletteSectionContainer = this.contentElement.createChild('div', 'spectrum-palette-container');
+        const paletteContainer = paletteSectionContainer.createChild('div', 'spectrum-palette');
+        paletteContainer.addEventListener('contextmenu', this.showPaletteColorContextMenu.bind(this, -1));
+        const shadesContainer = this.contentElement.createChild('div', 'palette-color-shades hidden');
+        shadesContainer.setAttribute('jslog', `${VisualLogging.paletteColorShades()}`);
+        UI.UIUtils.installDragHandle(paletteContainer, this.paletteDragStart.bind(this), this.paletteDrag.bind(this), this.paletteDragEnd.bind(this), 'default');
+        const paletteSwitcher = paletteSectionContainer.createChild('div', 'spectrum-palette-switcher spectrum-switcher');
         paletteSwitcher.setAttribute('jslog', `${VisualLogging.dropDown('palette-switcher').track({ click: true })}`);
         appendSwitcherIcon(paletteSwitcher);
         UI.UIUtils.setTitle(paletteSwitcher, i18nString(UIStrings.previewPalettes));
@@ -380,18 +366,18 @@ export class Spectrum extends UI.Widget.VBox {
             this.togglePalettePanel(true);
             event.consume(true);
         });
-        this.deleteIconToolbar = document.createElement('devtools-toolbar');
-        this.deleteIconToolbar.classList.add('delete-color-toolbar');
-        this.deleteButton = new UI.Toolbar.ToolbarButton('', 'bin');
-        this.deleteIconToolbar.appendToolbarItem(this.deleteButton);
+        const deleteIconToolbar = document.createElement('devtools-toolbar');
+        deleteIconToolbar.classList.add('delete-color-toolbar');
+        const deleteButton = new UI.Toolbar.ToolbarButton('', 'bin');
+        deleteIconToolbar.appendToolbarItem(deleteButton);
         const overlay = this.contentElement.createChild('div', 'spectrum-overlay fill');
         overlay.addEventListener('click', this.togglePalettePanel.bind(this, false));
-        this.addColorToolbar = document.createElement('devtools-toolbar');
-        this.addColorToolbar.classList.add('add-color-toolbar');
+        const addColorToolbar = document.createElement('devtools-toolbar');
+        addColorToolbar.classList.add('add-color-toolbar');
         const addColorButton = new UI.Toolbar.ToolbarButton(i18nString(UIStrings.addToPalette), 'plus', undefined, 'add-color');
         addColorButton.addEventListener("Click" /* UI.Toolbar.ToolbarButton.Events.CLICK */, this.onAddColorMousedown.bind(this));
         addColorButton.element.addEventListener('keydown', this.onAddColorKeydown.bind(this));
-        this.addColorToolbar.appendToolbarItem(addColorButton);
+        addColorToolbar.appendToolbarItem(addColorButton);
         this.colorPickedBound = this.colorPicked.bind(this);
         this.numPaletteRowsShown = -1;
         this.contentElement.addEventListener('focusout', ev => {
@@ -405,7 +391,32 @@ export class Spectrum extends UI.Widget.VBox {
                 ev.stopImmediatePropagation();
             }
         });
-        this.srgbOverlay = new SrgbOverlay.SrgbOverlay.SrgbOverlay();
+        const srgbOverlay = new SrgbOverlay.SrgbOverlay.SrgbOverlay();
+        this.#elements = {
+            colorElement,
+            colorDragElement,
+            colorPickerButton,
+            swatch,
+            hueElement,
+            hueSlider,
+            alphaElement,
+            alphaElementBackground,
+            alphaSlider,
+            displayContainer,
+            textValues,
+            textLabels,
+            hexContainer,
+            hexValue,
+            srgbOverlay,
+            contrastOverlay,
+            contrastDetails,
+            palettePanel,
+            paletteContainer,
+            shadesContainer,
+            deleteIconToolbar,
+            addColorToolbar,
+        };
+        this.#updateSwatch();
         this.loadPalettes();
         new PaletteGenerator(palette => {
             if (palette.colors.length) {
@@ -431,32 +442,32 @@ export class Spectrum extends UI.Widget.VBox {
         }
         function positionHue(event) {
             const hsva = this.hsv.slice();
-            const sliderPosition = getUpdatedSliderPosition(this.hueSlider, event);
-            const hueAlphaLeft = this.hueElement.getBoundingClientRect().left;
+            const sliderPosition = getUpdatedSliderPosition(this.#elements.hueSlider, event);
+            const hueAlphaLeft = this.#elements.hueElement.getBoundingClientRect().left;
             const positionFraction = (sliderPosition - hueAlphaLeft) / this.hueAlphaWidth;
             const newHue = 1 - positionFraction;
             hsva[0] = Platform.NumberUtilities.clamp(newHue, 0, 1);
             this.#setColor(hsva, '', undefined /* colorName */, undefined, ChangeSource.Other);
             const color = getColorFromHsva(this.gamut, hsva);
             const colorValues = color.as("hsl" /* Common.Color.Format.HSL */).canonicalHSLA();
-            UI.ARIAUtils.setValueNow(this.hueElement, colorValues[0]);
+            UI.ARIAUtils.setValueNow(this.#elements.hueElement, colorValues[0]);
         }
         function positionAlpha(event) {
             const hsva = this.hsv.slice();
-            const sliderPosition = getUpdatedSliderPosition(this.alphaSlider, event);
-            const hueAlphaLeft = this.hueElement.getBoundingClientRect().left;
+            const sliderPosition = getUpdatedSliderPosition(this.#elements.alphaSlider, event);
+            const hueAlphaLeft = this.#elements.hueElement.getBoundingClientRect().left;
             const positionFraction = (sliderPosition - hueAlphaLeft) / this.hueAlphaWidth;
             const newAlpha = Math.round(positionFraction * 100) / 100;
             hsva[3] = Platform.NumberUtilities.clamp(newAlpha, 0, 1);
             this.#setColor(hsva, '', undefined /* colorName */, undefined, ChangeSource.Other);
             const color = getColorFromHsva(this.gamut, hsva);
             const colorValues = color.as("hsl" /* Common.Color.Format.HSL */).canonicalHSLA();
-            UI.ARIAUtils.setValueText(this.alphaElement, colorValues[3]);
+            UI.ARIAUtils.setValueText(this.#elements.alphaElement, colorValues[3]);
         }
         function positionColor(event) {
             const hsva = this.hsv.slice();
-            const colorPosition = getUpdatedColorPosition(this.colorDragElement, event);
-            this.colorOffset = this.colorElement.getBoundingClientRect();
+            const colorPosition = getUpdatedColorPosition(this.#elements.colorDragElement, event);
+            this.colorOffset = this.#elements.colorElement.getBoundingClientRect();
             hsva[1] = Platform.NumberUtilities.clamp((colorPosition.x - this.colorOffset.left) / this.dragWidth, 0, 1);
             hsva[2] = Platform.NumberUtilities.clamp(1 - (colorPosition.y - this.colorOffset.top) / this.dragHeight, 0, 1);
             this.#setColor(hsva, '', undefined /* colorName */, undefined, ChangeSource.Other);
@@ -505,7 +516,7 @@ export class Spectrum extends UI.Widget.VBox {
         }
     }
     dragStart(callback, event) {
-        this.colorOffset = this.colorElement.getBoundingClientRect();
+        this.colorOffset = this.#elements.colorElement.getBoundingClientRect();
         callback(event);
         return true;
     }
@@ -514,13 +525,13 @@ export class Spectrum extends UI.Widget.VBox {
             void this.toggleColorPicker(false);
         }
     }
-    contrastPanelExpandedChanged() {
-        if (!this.contrastOverlay || !this.contrastDetails) {
+    contrastPanelExpandedChanged(expanded) {
+        if (!this.#elements.contrastOverlay || !this.#elements.contrastDetails) {
             return;
         }
-        this.contrastOverlay.setVisible(this.contrastDetails.expanded());
+        this.#elements.contrastOverlay.setVisible(expanded);
         this.resizeForSelectedPalette(true);
-        if (this.contrastDetails.expanded()) {
+        if (expanded) {
             this.hideSrgbOverlay();
         }
         else {
@@ -528,17 +539,17 @@ export class Spectrum extends UI.Widget.VBox {
         }
     }
     updatePalettePanel() {
-        this.palettePanel.removeChildren();
-        const title = this.palettePanel.createChild('div', 'palette-title');
+        this.#elements.palettePanel.removeChildren();
+        const title = this.#elements.palettePanel.createChild('div', 'palette-title');
         title.textContent = i18nString(UIStrings.colorPalettes);
-        const toolbar = this.palettePanel.createChild('devtools-toolbar');
-        this.closeButton = new UI.Toolbar.ToolbarButton(i18nString(UIStrings.returnToColorPicker), 'cross');
-        this.closeButton.addEventListener("Click" /* UI.Toolbar.ToolbarButton.Events.CLICK */, this.togglePalettePanel.bind(this, false));
-        this.closeButton.element.addEventListener('keydown', this.onCloseBtnKeydown.bind(this));
-        this.closeButton.element.setAttribute('jslog', `${VisualLogging.close().track({ click: true })}`);
-        toolbar.appendToolbarItem(this.closeButton);
+        const toolbar = this.#elements.palettePanel.createChild('devtools-toolbar');
+        this.#elements.closeButton = new UI.Toolbar.ToolbarButton(i18nString(UIStrings.returnToColorPicker), 'cross');
+        this.#elements.closeButton.addEventListener("Click" /* UI.Toolbar.ToolbarButton.Events.CLICK */, this.togglePalettePanel.bind(this, false));
+        this.#elements.closeButton.element.addEventListener('keydown', this.onCloseBtnKeydown.bind(this));
+        this.#elements.closeButton.element.setAttribute('jslog', `${VisualLogging.close().track({ click: true })}`);
+        toolbar.appendToolbarItem(this.#elements.closeButton);
         for (const palette of this.palettes.values()) {
-            this.palettePanel.appendChild(this.createPreviewPaletteElement(palette));
+            this.#elements.palettePanel.appendChild(this.createPreviewPaletteElement(palette));
         }
         this.contentElement.scrollIntoView({ block: 'end' });
     }
@@ -577,8 +588,8 @@ export class Spectrum extends UI.Widget.VBox {
         if (this.isHidden()) {
             return;
         }
-        if (this.palettePanelShowing && this.closeButton) {
-            this.closeButton.element.focus({ preventScroll: true });
+        if (this.palettePanelShowing && this.#elements.closeButton) {
+            this.#elements.closeButton.element.focus({ preventScroll: true });
         }
         else {
             this.contentElement.focus();
@@ -602,7 +613,7 @@ export class Spectrum extends UI.Widget.VBox {
     }
     showPalette(palette, animate, _event) {
         this.resizeForSelectedPalette();
-        this.paletteContainer.removeChildren();
+        this.#elements.paletteContainer.removeChildren();
         for (let i = 0; i < palette.colors.length; i++) {
             const animationDelay = animate ? i * 100 / palette.colors.length : 0;
             const colorElement = this.createPaletteColor(palette.colors[i], palette.colorNames[i], animationDelay);
@@ -627,45 +638,45 @@ export class Spectrum extends UI.Widget.VBox {
                 UI.ARIAUtils.setLabel(colorElement, tooltipText);
                 new UI.UIUtils.LongClickController(colorElement, this.showLightnessShades.bind(this, colorElement, palette.colors[i]));
             }
-            this.paletteContainer.appendChild(colorElement);
+            this.#elements.paletteContainer.appendChild(colorElement);
         }
-        if (this.paletteContainer.childNodes.length > 0) {
-            this.paletteContainer.childNodes[0].tabIndex = 0;
+        if (this.#elements.paletteContainer.childNodes.length > 0) {
+            this.#elements.paletteContainer.childNodes[0].tabIndex = 0;
         }
         this.paletteContainerMutable = palette.mutable;
         if (palette.mutable) {
-            this.paletteContainer.appendChild(this.addColorToolbar);
-            this.paletteContainer.appendChild(this.deleteIconToolbar);
+            this.#elements.paletteContainer.appendChild(this.#elements.addColorToolbar);
+            this.#elements.paletteContainer.appendChild(this.#elements.deleteIconToolbar);
         }
         else {
-            this.addColorToolbar.remove();
-            this.deleteIconToolbar.remove();
+            this.#elements.addColorToolbar.remove();
+            this.#elements.deleteIconToolbar.remove();
         }
         this.togglePalettePanel(false);
         this.#focus();
     }
     showLightnessShades(colorElement, colorText, _event) {
         function closeLightnessShades(element) {
-            this.shadesContainer.classList.add('hidden');
+            this.#elements.shadesContainer.classList.add('hidden');
             element.classList.remove('spectrum-shades-shown');
             if (this.shadesCloseHandler) {
-                this.shadesContainer.ownerDocument.removeEventListener('mousedown', this.shadesCloseHandler, true);
+                this.#elements.shadesContainer.ownerDocument.removeEventListener('mousedown', this.shadesCloseHandler, true);
             }
             delete this.shadesCloseHandler;
         }
         if (this.shadesCloseHandler) {
             this.shadesCloseHandler();
         }
-        this.shadesContainer.classList.remove('hidden');
-        this.shadesContainer.removeChildren();
-        this.shadesContainer.animate([{ transform: 'scaleY(0)', opacity: '0' }, { transform: 'scaleY(1)', opacity: '1' }], { duration: 200, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
-        let shadesTop = this.paletteContainer.offsetTop + colorElement.offsetTop +
+        this.#elements.shadesContainer.classList.remove('hidden');
+        this.#elements.shadesContainer.removeChildren();
+        this.#elements.shadesContainer.animate([{ transform: 'scaleY(0)', opacity: '0' }, { transform: 'scaleY(1)', opacity: '1' }], { duration: 200, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+        let shadesTop = this.#elements.paletteContainer.offsetTop + colorElement.offsetTop +
             (colorElement.parentElement ? colorElement.parentElement.offsetTop : 0);
-        if (this.contrastDetails) {
-            shadesTop += this.contrastDetails.element().offsetHeight;
+        if (this.#elements.contrastDetails) {
+            shadesTop += this.#elements.contrastDetails.contentElement.offsetHeight;
         }
-        this.shadesContainer.style.top = shadesTop + 'px';
-        this.shadesContainer.style.left = colorElement.offsetLeft + 'px';
+        this.#elements.shadesContainer.style.top = shadesTop + 'px';
+        this.#elements.shadesContainer.style.left = colorElement.offsetLeft + 'px';
         colorElement.classList.add('spectrum-shades-shown');
         const shades = MaterialPaletteShades.get(colorText);
         if (shades !== undefined) {
@@ -676,26 +687,27 @@ export class Spectrum extends UI.Widget.VBox {
                 shadeElement.tabIndex = -1;
                 shadeElement.addEventListener('mousedown', this.onShadeColorKeydown.bind(this, shades[i], colorElement));
                 shadeElement.addEventListener('keydown', this.onShadeColorKeydown.bind(this, shades[i], colorElement));
-                this.shadesContainer.appendChild(shadeElement);
+                this.#elements.shadesContainer.appendChild(shadeElement);
             }
         }
-        if (this.shadesContainer.childNodes.length > 0) {
-            this.shadesContainer.childNodes[this.shadesContainer.childNodes.length - 1].focus();
+        if (this.#elements.shadesContainer.childNodes.length > 0) {
+            this.#elements.shadesContainer.childNodes[this.#elements.shadesContainer.childNodes.length - 1]
+                .focus();
         }
         this.shadesCloseHandler = closeLightnessShades.bind(this, colorElement);
-        this.shadesContainer.ownerDocument.addEventListener('mousedown', this.shadesCloseHandler, true);
+        this.#elements.shadesContainer.ownerDocument.addEventListener('mousedown', this.shadesCloseHandler, true);
     }
     slotIndexForEvent(event) {
         const mouseEvent = event;
-        const localX = mouseEvent.pageX - this.paletteContainer.getBoundingClientRect().left;
-        const localY = mouseEvent.pageY - this.paletteContainer.getBoundingClientRect().top;
+        const localX = mouseEvent.pageX - this.#elements.paletteContainer.getBoundingClientRect().left;
+        const localY = mouseEvent.pageY - this.#elements.paletteContainer.getBoundingClientRect().top;
         const col = Math.min(localX / COLOR_CHIP_SIZE | 0, ITEMS_PER_PALETTE_ROW - 1);
         const row = (localY / COLOR_CHIP_SIZE) | 0;
         return Math.min(row * ITEMS_PER_PALETTE_ROW + col, this.customPaletteSetting.get().colors.length - 1);
     }
     isDraggingToBin(event) {
         const mouseEvent = event;
-        return mouseEvent.pageX > this.deleteIconToolbar.getBoundingClientRect().left;
+        return mouseEvent.pageX > this.#elements.deleteIconToolbar.getBoundingClientRect().left;
     }
     paletteDragStart(event) {
         const element = UI.UIUtils.deepElementFromEvent(event);
@@ -711,8 +723,8 @@ export class Spectrum extends UI.Widget.VBox {
     }
     paletteDrag(event) {
         const mouseEvent = event;
-        if (mouseEvent.pageX < this.paletteContainer.getBoundingClientRect().left ||
-            mouseEvent.pageY < this.paletteContainer.getBoundingClientRect().top) {
+        if (mouseEvent.pageX < this.#elements.paletteContainer.getBoundingClientRect().left ||
+            mouseEvent.pageY < this.#elements.paletteContainer.getBoundingClientRect().top) {
             return;
         }
         if (!this.dragElement || this.dragHotSpotX === undefined || this.dragHotSpotY === undefined) {
@@ -722,18 +734,18 @@ export class Spectrum extends UI.Widget.VBox {
         const offsetX = mouseEvent.pageX - (newIndex % ITEMS_PER_PALETTE_ROW) * COLOR_CHIP_SIZE;
         const offsetY = mouseEvent.pageY - (newIndex / ITEMS_PER_PALETTE_ROW | 0) * COLOR_CHIP_SIZE;
         const isDeleting = this.isDraggingToBin(event);
-        this.deleteIconToolbar.classList.add('dragging');
-        this.deleteIconToolbar.classList.toggle('delete-color-toolbar-active', isDeleting);
+        this.#elements.deleteIconToolbar.classList.add('dragging');
+        this.#elements.deleteIconToolbar.classList.toggle('delete-color-toolbar-active', isDeleting);
         const dragElementTransform = 'translateX(' + (offsetX - this.dragHotSpotX) + 'px) translateY(' + (offsetY - this.dragHotSpotY) + 'px)';
         this.dragElement.style.transform = isDeleting ? dragElementTransform + ' scale(0.8)' : dragElementTransform;
-        const children = [...this.paletteContainer.children];
+        const children = [...this.#elements.paletteContainer.children];
         const index = children.indexOf(this.dragElement);
         const swatchOffsets = new Map();
         for (const swatch of children) {
             swatchOffsets.set(swatch, swatch.getBoundingClientRect());
         }
         if (index !== newIndex) {
-            this.paletteContainer.insertBefore(this.dragElement, children[newIndex > index ? newIndex + 1 : newIndex]);
+            this.#elements.paletteContainer.insertBefore(this.dragElement, children[newIndex > index ? newIndex + 1 : newIndex]);
         }
         for (const swatch of children) {
             if (swatch === this.dragElement) {
@@ -759,7 +771,7 @@ export class Spectrum extends UI.Widget.VBox {
             this.dragElement.remove();
         }
         this.dragElement.style.removeProperty('transform');
-        const children = this.paletteContainer.children;
+        const children = this.#elements.paletteContainer.children;
         const colors = [];
         for (let i = 0; i < children.length; ++i) {
             const color = colorElementToColor.get(children[i]);
@@ -771,8 +783,8 @@ export class Spectrum extends UI.Widget.VBox {
         palette.colors = colors;
         this.customPaletteSetting.set(palette);
         this.showPalette(palette, false);
-        this.deleteIconToolbar.classList.remove('dragging');
-        this.deleteIconToolbar.classList.remove('delete-color-toolbar-active');
+        this.#elements.deleteIconToolbar.classList.remove('dragging');
+        this.#elements.deleteIconToolbar.classList.remove('delete-color-toolbar-active');
     }
     loadPalettes() {
         this.palettes.set(MaterialPalette.title, MaterialPalette);
@@ -843,8 +855,8 @@ export class Spectrum extends UI.Widget.VBox {
         const paletteColorHeight = 12;
         const paletteMargin = 12;
         let paletteTop = 240;
-        if (this.contrastDetails) {
-            if (this.contrastDetails.expanded()) {
+        if (this.#elements.contrastDetails) {
+            if (this.#elements.contrastDetails.expanded()) {
                 paletteTop += 80;
             }
             else {
@@ -881,8 +893,8 @@ export class Spectrum extends UI.Widget.VBox {
                 break;
         }
         if (nextColorIndex !== undefined && nextColorIndex > -1 &&
-            nextColorIndex < this.paletteContainer.childNodes.length) {
-            this.paletteContainer.childNodes[nextColorIndex].focus();
+            nextColorIndex < this.#elements.paletteContainer.childNodes.length) {
+            this.#elements.paletteContainer.childNodes[nextColorIndex].focus();
         }
     }
     onShadeColorKeydown(shade, colorElement, event) {
@@ -925,7 +937,7 @@ export class Spectrum extends UI.Widget.VBox {
         palette.colors.push(this.colorString());
         this.customPaletteSetting.set(palette);
         this.showPalette(palette, false);
-        const colorElements = this.paletteContainer.querySelectorAll('.spectrum-palette-color');
+        const colorElements = this.#elements.paletteContainer.querySelectorAll('.spectrum-palette-color');
         colorElements[colorElements.length - 1].focus();
     }
     showPaletteColorContextMenu(colorIndex, event) {
@@ -963,8 +975,8 @@ export class Spectrum extends UI.Widget.VBox {
     set color(color) {
         this.#setColor(color, '', undefined /* colorName */, color.format(), ChangeSource.Model);
         const colorValues = color.as("hsl" /* Common.Color.Format.HSL */).canonicalHSLA();
-        UI.ARIAUtils.setValueNow(this.hueElement, colorValues[0]);
-        UI.ARIAUtils.setValueText(this.alphaElement, colorValues[3]);
+        UI.ARIAUtils.setValueNow(this.#elements.hueElement, colorValues[0]);
+        UI.ARIAUtils.setValueText(this.#elements.alphaElement, colorValues[3]);
     }
     #setColor(colorOrHsv, colorString, colorName, colorFormat, changeSource) {
         // It is important to do `undefined` check here since we want to update the
@@ -1073,53 +1085,53 @@ export class Spectrum extends UI.Widget.VBox {
         this.dragY = this.dragHeight - (v * this.dragHeight);
         const dragX = Math.max(-this.colorDragElementHeight, Math.min(this.dragWidth - this.colorDragElementHeight, this.dragX - this.colorDragElementHeight));
         const dragY = Math.max(-this.colorDragElementHeight, Math.min(this.dragHeight - this.colorDragElementHeight, this.dragY - this.colorDragElementHeight));
-        this.colorDragElement.positionAt(dragX, dragY);
+        this.#elements.colorDragElement.positionAt(dragX, dragY);
         // Where to show the bar that displays your current selected hue.
         const hueSlideX = (1 - h) * this.hueAlphaWidth - this.slideHelperWidth;
-        this.hueSlider.style.left = hueSlideX + 'px';
+        this.#elements.hueSlider.style.left = hueSlideX + 'px';
         const alphaSlideX = alpha * this.hueAlphaWidth - this.slideHelperWidth;
-        this.alphaSlider.style.left = alphaSlideX + 'px';
+        this.#elements.alphaSlider.style.left = alphaSlideX + 'px';
     }
     updateInput() {
         if (this.colorFormat === "hex" /* Common.Color.Format.HEX */) {
-            this.hexContainer.hidden = false;
-            this.displayContainer.hidden = true;
-            this.hexValue.value =
+            this.#elements.hexContainer.hidden = false;
+            this.#elements.displayContainer.hidden = true;
+            this.#elements.hexValue.value =
                 this.color.asString((this.color.alpha ?? 1) !== 1 ? "hexa" /* Common.Color.Format.HEXA */ : "hex" /* Common.Color.Format.HEX */);
         }
         else {
             // RGBA, HSLA, HWBA, color() display.
-            this.hexContainer.hidden = true;
-            this.displayContainer.hidden = false;
+            this.#elements.hexContainer.hidden = true;
+            this.#elements.displayContainer.hidden = false;
             const spec = colorFormatSpec[this.colorFormat];
             const colorValues = spec.toValues(this.color);
-            this.textLabels.textContent = spec.label;
-            for (let i = 0; i < this.textValues.length; ++i) {
-                UI.ARIAUtils.setLabel(this.textValues[i], 
+            this.#elements.textLabels.textContent = spec.label;
+            for (let i = 0; i < this.#elements.textValues.length; ++i) {
+                UI.ARIAUtils.setLabel(this.#elements.textValues[i], 
                 /** R in RGBA */ i18nString(UIStrings.sInS, {
-                    PH1: this.textLabels.textContent.charAt(i),
-                    PH2: this.textLabels.textContent,
+                    PH1: this.#elements.textLabels.textContent.charAt(i),
+                    PH2: this.#elements.textLabels.textContent,
                 }));
-                this.textValues[i].value = String(colorValues[i]);
+                this.#elements.textValues[i].value = String(colorValues[i]);
             }
         }
     }
     hideSrgbOverlay() {
-        if (this.colorElement.contains(this.srgbOverlay)) {
-            this.colorElement.removeChild(this.srgbOverlay);
+        if (this.#elements.colorElement.contains(this.#elements.srgbOverlay)) {
+            this.#elements.colorElement.removeChild(this.#elements.srgbOverlay);
         }
     }
     showSrgbOverlay() {
-        if ((this.contrastDetails?.expanded()) || this.gamut !== "display-p3" /* SpectrumGamut.DISPLAY_P3 */) {
+        if ((this.#elements.contrastDetails?.expanded()) || this.gamut !== "display-p3" /* SpectrumGamut.DISPLAY_P3 */) {
             return;
         }
-        void this.srgbOverlay.render({
+        void this.#elements.srgbOverlay.render({
             hue: this.hsv[0],
             width: this.dragWidth,
             height: this.dragHeight,
         });
-        if (!this.colorElement.contains(this.srgbOverlay)) {
-            this.colorElement.appendChild(this.srgbOverlay);
+        if (!this.#elements.colorElement.contains(this.#elements.srgbOverlay)) {
+            this.#elements.colorElement.appendChild(this.#elements.srgbOverlay);
         }
     }
     updateSrgbOverlay() {
@@ -1131,16 +1143,40 @@ export class Spectrum extends UI.Widget.VBox {
         }
     }
     updateUI() {
-        this.colorElement.style.backgroundColor = getColorFromHsva(this.gamut, [this.hsv[0], 1, 1, 1]).asString();
-        if (this.contrastOverlay) {
-            this.contrastOverlay.setDimensions(this.dragWidth, this.dragHeight);
+        this.#elements.colorElement.style.backgroundColor = getColorFromHsva(this.gamut, [this.hsv[0], 1, 1, 1]).asString();
+        if (this.#elements.contrastOverlay) {
+            this.#elements.contrastOverlay.setDimensions(this.dragWidth, this.dragHeight);
         }
         this.updateSrgbOverlay();
-        this.swatch.setColor(this.color, this.colorString());
-        this.colorDragElement.style.backgroundColor = this.color.asString("lch" /* Common.Color.Format.LCH */);
+        this.#updateSwatch();
+        this.#elements.colorDragElement.style.backgroundColor = this.color.asString("lch" /* Common.Color.Format.LCH */);
         const noAlpha = Common.Color.Legacy.fromHSVA(this.hsv.slice(0, 3).concat(1));
-        this.alphaElementBackground.style.backgroundImage = Platform.StringUtilities.sprintf('linear-gradient(to right, rgba(0,0,0,0), %s)', noAlpha.asString("lch" /* Common.Color.Format.LCH */));
-        this.hueElement.classList.toggle('display-p3', doesFormatSupportDisplayP3(this.colorFormat));
+        this.#elements.alphaElementBackground.style.backgroundImage = Platform.StringUtilities.sprintf('linear-gradient(to right, rgba(0,0,0,0), %s)', noAlpha.asString("lch" /* Common.Color.Format.LCH */));
+        this.#elements.hueElement.classList.toggle('display-p3', doesFormatSupportDisplayP3(this.colorFormat));
+    }
+    #onCopyColor = () => {
+        this.#swatchCopied = true;
+        const colorString = (this.#color || this.hsv) ? (this.colorString() || null) : null;
+        Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(colorString);
+        this.#updateSwatch();
+    };
+    #onResetCopyIcon = () => {
+        if (!this.#swatchCopied) {
+            return;
+        }
+        this.#swatchCopied = false;
+        this.#updateSwatch();
+    };
+    #updateSwatch() {
+        const hasColor = Boolean(this.#color || this.hsv);
+        const colorString = hasColor ? (this.colorString() || null) : null;
+        SWATCH_VIEW({
+            color: hasColor ? this.color : undefined,
+            colorString,
+            copied: this.#swatchCopied,
+            onCopyText: this.#onCopyColor,
+            onResetCopyIcon: this.#onResetCopyIcon,
+        }, undefined, this.#elements.swatch);
     }
     async showFormatPicker(event) {
         const contextMenu = new FormatPickerContextMenu(this.color);
@@ -1166,7 +1202,7 @@ export class Spectrum extends UI.Widget.VBox {
         event.preventDefault();
     }
     #getValueSteppingForInput(element) {
-        const channel = this.color.channels[this.textValues.indexOf(element)];
+        const channel = this.color.channels[this.#elements.textValues.indexOf(element)];
         switch (channel) {
             case "r" /* Common.Color.ColorChannel.R */:
             case "g" /* Common.Color.ColorChannel.G */:
@@ -1194,11 +1230,11 @@ export class Spectrum extends UI.Widget.VBox {
         let color = null;
         let colorFormat;
         if (this.colorFormat === "hex" /* Common.Color.Format.HEX */) {
-            color = Common.Color.parse(this.hexValue.value);
+            color = Common.Color.parse(this.#elements.hexValue.value);
         }
         else {
             const spec = colorFormatSpec[this.colorFormat];
-            const colorTextValues = this.textValues.map(element => element.value);
+            const colorTextValues = this.#elements.textValues.map(element => element.value);
             if (colorTextValues.length !== 4) {
                 // Somehow the `textValues` array updated to contain more elements
                 // This shouldn't happen.
@@ -1215,11 +1251,11 @@ export class Spectrum extends UI.Widget.VBox {
     }
     wasShown() {
         super.wasShown();
-        this.hueAlphaWidth = this.hueElement.offsetWidth;
-        this.slideHelperWidth = this.hueSlider.offsetWidth / 2;
-        this.dragWidth = this.colorElement.offsetWidth;
-        this.dragHeight = this.colorElement.offsetHeight;
-        this.colorDragElementHeight = this.colorDragElement.offsetHeight / 2;
+        this.hueAlphaWidth = this.#elements.hueElement.offsetWidth;
+        this.slideHelperWidth = this.#elements.hueSlider.offsetWidth / 2;
+        this.dragWidth = this.#elements.colorElement.offsetWidth;
+        this.dragHeight = this.#elements.colorElement.offsetHeight;
+        this.colorDragElementHeight = this.#elements.colorDragElement.offsetHeight / 2;
         this.#setColor(undefined, undefined, undefined /* colorName */, undefined, ChangeSource.Model);
         // When flag is turned on, eye dropper is not turned on by default.
         // This is because the global change of the cursor into a dropper will disturb the user.
@@ -1227,29 +1263,27 @@ export class Spectrum extends UI.Widget.VBox {
             void this.toggleColorPicker(true);
         }
         else {
-            this.colorPickerButton.setToggled(false);
+            this.#elements.colorPickerButton.setToggled(false);
         }
-        if (this.contrastDetails && this.contrastDetailsBackgroundColorPickerToggledBound) {
-            this.contrastDetails.addEventListener("BackgroundColorPickerWillBeToggled" /* ContrastDetailsEvents.BACKGROUND_COLOR_PICKER_WILL_BE_TOGGLED */, this.contrastDetailsBackgroundColorPickerToggledBound);
+        if (this.#elements.contrastDetails && this.contrastDetailsBackgroundColorPickerToggledBound) {
+            this.#elements.contrastDetails.addEventListener("background-color-picker-will-be-toggled" /* ContrastDetailsEvents.BACKGROUND_COLOR_PICKER_WILL_BE_TOGGLED */, this.contrastDetailsBackgroundColorPickerToggledBound);
         }
     }
     willHide() {
         super.willHide();
         void this.toggleColorPicker(false);
-        if (this.contrastDetails && this.contrastDetailsBackgroundColorPickerToggledBound) {
-            this.contrastDetails.removeEventListener("BackgroundColorPickerWillBeToggled" /* ContrastDetailsEvents.BACKGROUND_COLOR_PICKER_WILL_BE_TOGGLED */, this.contrastDetailsBackgroundColorPickerToggledBound);
+        if (this.#elements.contrastDetails && this.contrastDetailsBackgroundColorPickerToggledBound) {
+            this.#elements.contrastDetails.removeEventListener("background-color-picker-will-be-toggled" /* ContrastDetailsEvents.BACKGROUND_COLOR_PICKER_WILL_BE_TOGGLED */, this.contrastDetailsBackgroundColorPickerToggledBound);
         }
     }
     async toggleColorPicker(enabled) {
         if (enabled === undefined) {
-            enabled = this.colorPickerButton.isToggled();
+            enabled = this.#elements.colorPickerButton.isToggled();
         }
         // This is to make sure that only one picker is open at a time (enabled is true) and
         // the background color picker gets dismissed whenever the popup is closed by an Esc (enabled is false).
         // Also have a look at this.contrastDetailsBackgroundColorPickedToggled.
-        if (this.contrastDetails?.backgroundColorPickerEnabled()) {
-            this.contrastDetails.toggleBackgroundColorPicker(false);
-        }
+        this.#elements.contrastDetails?.stopPickingColor();
         // With the old color picker, colors can only be picked up within the page.
         if (!IS_NATIVE_EYE_DROPPER_AVAILABLE) {
             Host.InspectorFrontendHost.InspectorFrontendHostInstance.setEyeDropperActive(enabled);
@@ -1275,7 +1309,7 @@ export class Spectrum extends UI.Widget.VBox {
                     console.error(error);
                 }
             }
-            this.colorPickerButton.setToggled(false);
+            this.#elements.colorPickerButton.setToggled(false);
         }
         else if (IS_NATIVE_EYE_DROPPER_AVAILABLE && !enabled) {
             this.eyeDropperAbortController?.abort();
@@ -1457,51 +1491,53 @@ export const MaterialPalette = {
     colors: [...MaterialPaletteShades.keys()],
     colorNames: [],
 };
-export class Swatch {
-    colorString;
-    swatchInnerElement;
-    swatchOverlayElement;
-    swatchCopyIcon;
-    constructor(parentElement) {
-        const swatchElement = parentElement.createChild('span', 'swatch');
-        swatchElement.setAttribute('jslog', `${VisualLogging.action('copy-color').track({ click: true })}`);
-        this.swatchInnerElement = swatchElement.createChild('span', 'swatch-inner');
-        this.swatchOverlayElement = swatchElement.createChild('span', 'swatch-overlay');
-        UI.ARIAUtils.markAsButton(this.swatchOverlayElement);
-        UI.ARIAUtils.setPressed(this.swatchOverlayElement, false);
-        this.swatchOverlayElement.tabIndex = 0;
-        self.onInvokeElement(this.swatchOverlayElement, this.onCopyText.bind(this));
-        this.swatchOverlayElement.addEventListener('mouseout', this.onCopyIconMouseout.bind(this));
-        this.swatchOverlayElement.addEventListener('blur', this.onCopyIconMouseout.bind(this));
-        this.swatchCopyIcon = createIcon('copy', 'copy-color-icon');
-        UI.Tooltip.Tooltip.install(this.swatchCopyIcon, i18nString(UIStrings.copyColorToClipboard));
-        this.swatchOverlayElement.appendChild(this.swatchCopyIcon);
-        UI.ARIAUtils.setLabel(this.swatchOverlayElement, this.swatchCopyIcon.title);
-    }
-    setColor(color, colorString) {
-        const lchColor = color.as("lch" /* Common.Color.Format.LCH */);
-        this.swatchInnerElement.style.backgroundColor = lchColor.asString();
-        // Show border if the swatch is white.
-        this.swatchInnerElement.classList.toggle('swatch-inner-white', lchColor.l > 90);
-        this.colorString = colorString || null;
-        if (colorString) {
-            this.swatchOverlayElement.hidden = false;
-        }
-        else {
-            this.swatchOverlayElement.hidden = true;
-        }
-    }
-    onCopyText(event) {
-        this.swatchCopyIcon.name = 'checkmark';
-        Host.InspectorFrontendHost.InspectorFrontendHostInstance.copyText(this.colorString);
-        UI.ARIAUtils.setPressed(this.swatchOverlayElement, true);
+function renderSwatch(input) {
+    const lchColor = input.color?.as("lch" /* Common.Color.Format.LCH */);
+    const onCopyText = (event) => {
+        input.onCopyText();
         event.consume();
-    }
-    onCopyIconMouseout() {
-        this.swatchCopyIcon.name = 'copy';
-        UI.ARIAUtils.setPressed(this.swatchOverlayElement, false);
-    }
+    };
+    const onKeyDown = (event) => {
+        if (Platform.KeyboardUtilities.isEnterOrSpaceKey(event)) {
+            onCopyText(event);
+        }
+    };
+    // clang-format off
+    return html `
+    <span class=${classMap({
+        'swatch-inner': true,
+        'swatch-inner-white': Boolean(lchColor && lchColor.l > 90),
+    })} style=${styleMap({
+        'background-color': lchColor?.asString(),
+    })}></span>
+    <span class="swatch-overlay"
+        role="button"
+        aria-pressed=${input.copied ? 'true' : 'false'}
+        aria-label=${i18nString(UIStrings.copyColorToClipboard)}
+        tabindex="0"
+        ?hidden=${!input.colorString}
+        @click=${onCopyText}
+        @keydown=${onKeyDown}
+        @mouseout=${input.onResetCopyIcon}
+        @blur=${input.onResetCopyIcon}>
+      <devtools-icon
+          class="copy-color-icon"
+          name=${input.copied ? 'checkmark' : 'copy'}
+          title=${i18nString(UIStrings.copyColorToClipboard)}></devtools-icon>
+    </span>
+  `;
+    // clang-format on
 }
+const SWATCH_VIEW = (input, _output, target) => {
+    render(renderSwatch(input), target, {
+        container: {
+            classes: ['swatch'],
+            attributes: {
+                jslog: `${VisualLogging.action('copy-color').track({ click: true })}`,
+            },
+        },
+    });
+};
 export class ColorChangedEvent extends Event {
     static eventName = 'spectrumcolorchanged';
     data;

@@ -1679,6 +1679,9 @@ export class ConsoleView extends UI.Widget.VBox {
     }
     updateMessageList() {
         const searchShouldJumpBackwards = this.searchShouldJumpBackwards;
+        // Rebuilding the list searches every message, which completes a pending
+        // chunked search.
+        const completesPendingSearch = Boolean(this.#searchTimeoutId);
         this.cleanupAfterSearch();
         this.regexMatchRanges = [];
         this.hiddenByFilterCount = 0;
@@ -1716,6 +1719,9 @@ export class ConsoleView extends UI.Widget.VBox {
             this.highlightMatch(this.currentMatchRangeIndex, false); // Re-highlight current match without scrolling.
         }
         this.requestUpdate();
+        if (completesPendingSearch) {
+            window.setTimeout(this.searchFinishedForTests.bind(this), 0);
+        }
     }
     addGroupableMessagesToEnd() {
         const alreadyAdded = new Set();

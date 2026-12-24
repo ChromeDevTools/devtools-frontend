@@ -1573,8 +1573,15 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
         this.#requestViewUpdate();
         if (inserted) {
             blankSection.startEditingSelector();
+            const insertedAtTop = insertAfterSection === this.sectionBlocks[0]?.sections[0];
             void this.updateComplete.then(() => {
                 if (blankSection.element.isConnected) {
+                    if (insertedAtTop) {
+                        const scroller = this.element.enclosingNodeOrSelfWithClass('style-panes-wrapper');
+                        if (scroller) {
+                            scroller.scrollTop = 0;
+                        }
+                    }
                     const editable = blankSection.element.querySelector('[contenteditable]');
                     if (editable) {
                         editable.scrollIntoViewIfNeeded(false);

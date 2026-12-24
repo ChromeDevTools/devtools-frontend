@@ -37,7 +37,7 @@ export default `/*
 
   .permissions-row {
     display: flex;
-    line-height: 22px;
+    line-height: var(--sys-size-10);
   }
 
   .permissions-row div {

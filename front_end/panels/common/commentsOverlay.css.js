@@ -44,7 +44,9 @@ export default `/*
     padding: 0;
     flex-shrink: 0;
     box-shadow: var(--sys-elevation-level2);
-    border-radius: 100px 100px 100px var(--sys-shape-corner-extra-small, 4px);
+    border-radius:
+      var(--sys-shape-corner-full) var(--sys-shape-corner-full)
+      var(--sys-shape-corner-full) var(--sys-shape-corner-extra-small);
     border: var(--sys-size-2) solid var(--sys-color-primary);
     background: var(--sys-color-cdt-base-container);
     transition: transform 0.1s ease;

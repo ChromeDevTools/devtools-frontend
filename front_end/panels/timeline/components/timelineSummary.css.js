@@ -27,19 +27,24 @@ export default `/*
 
   .summary-range {
     font-weight: var(--ref-typeface-weight-medium);
-    height: 24.5px;
+    /* Match the adjacent third-party DataGrid header row height in
+     * thirdPartyTreeView.css. */
+    height: var(--sys-size-10);
     line-height: var(--sys-size-10);
   }
 
   .category-summary {
-    gap: var(--sys-size-4);
     display: flex;
     flex-direction: column;
   }
 
   .category-row {
-    min-height: var(--sys-size-8);
+    /* Match the adjacent third-party DataGrid row height and bottom border in
+     * thirdPartyTreeView.css so rows and text baselines align row by row. */
+    min-height: var(--sys-size-10);
     line-height: var(--sys-size-8);
+    padding-bottom: var(--sys-size-1);
+    align-content: center;
   }
 
   .category-swatch {

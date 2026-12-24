@@ -8,7 +8,7 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
-import * as TextUtils from '../../core/text_utils/text_utils.js';
+import * as TextUtilsMarkdown from '../../core/text_utils/markdown/markdown.js';
 import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
 import * as Badges from '../../models/badges/badges.js';
 import * as LHModel from '../../models/lighthouse/lighthouse.js';
@@ -2047,7 +2047,7 @@ export function getResponseMarkdown(message) {
     const contentParts = ['## AI'];
     for (const part of message.parts) {
         if (part.type === 'answer') {
-            const normalizedText = TextUtils.Markdown.normalizeOverIndentedClosingFences(part.text);
+            const normalizedText = TextUtilsMarkdown.normalizeOverIndentedClosingFences(part.text);
             contentParts.push(`### Answer\n\n${normalizedText}`);
         }
         else if (part.type === 'step') {
@@ -2059,7 +2059,7 @@ export function getResponseMarkdown(message) {
                 contentParts.push(AiAssistanceModel.AiConversation.generateContextDetailsMarkdown(step.contextDetails));
             }
             if (step.thought) {
-                contentParts.push(TextUtils.Markdown.normalizeOverIndentedClosingFences(step.thought));
+                contentParts.push(TextUtilsMarkdown.normalizeOverIndentedClosingFences(step.thought));
             }
             if (step.action) {
                 contentParts.push(AiAssistanceModel.AiConversation.formatStepActionForMarkdown(step.action));

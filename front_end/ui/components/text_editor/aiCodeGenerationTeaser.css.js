@@ -65,8 +65,6 @@ export default `/*
                 .tooltip-text {
                     color: var(--sys-color-on-surface-subtle);
                     padding: 0 var(--sys-size-5);
-                    align-items: flex-start;
-                    gap: 10px;
                 }
 
                 .link {

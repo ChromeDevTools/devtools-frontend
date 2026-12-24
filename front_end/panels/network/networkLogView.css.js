@@ -448,8 +448,8 @@ export default `/*
   .ad-provenance-tooltip {
     user-select: text;
     white-space: normal;
-    max-width: 400px;
-    max-height: 300px;
+    max-width: var(--sys-size-32);
+    max-height: var(--sys-size-30);
     overflow-y: auto;
     overflow-wrap: anywhere;
   }

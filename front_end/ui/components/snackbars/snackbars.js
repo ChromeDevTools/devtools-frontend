@@ -78,7 +78,7 @@ var snackbar_css_default = `/*
         }
 
         devtools-button.dismiss {
-            padding: 3px;
+            padding: var(--sys-size-3);
         }
     }
 }

@@ -496,7 +496,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -6225,7 +6225,8 @@ var objectPopover_css_default = `/*
   overflow: hidden;
   white-space: nowrap;
   font-weight: bold;
-  padding-left: 18px;
+  /* Align title with tree property names past the disclosure icon (--sys-size-8) and margin (--sys-size-2). */
+  padding-left: calc(var(--sys-size-8) + var(--sys-size-2));
   padding-bottom: var(--sys-size-2);
   padding-top: var(--sys-size-3);
   flex-shrink: 0;
@@ -6235,12 +6236,13 @@ var objectPopover_css_default = `/*
   border-top: var(--sys-size-1) solid var(--sys-color-divider);
   overflow: auto;
   width: 100%;
-  height: calc(100% - 22px);
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .object-popover-description-box {
   padding: var(--sys-size-4);
-  max-width: 350px;
+  max-width: var(--sys-size-31);
   line-height: 1.4;
 }
 

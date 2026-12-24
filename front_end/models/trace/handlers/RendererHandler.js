@@ -31,7 +31,7 @@ let entityMappings = {
 // show the user the rasterization thread(s) on the main frame as tracks.
 let compositorTileWorkers = Array();
 let entryToNode = new Map();
-let completeEventStack = [];
+let completeEventStacks = new Map();
 let config = Types.Configuration.defaults();
 const makeRendererProcess = () => ({
     url: null,
@@ -63,7 +63,7 @@ export function reset() {
         createdEntityCache: new Map(),
         entityByUrlCache: new Map(),
     };
-    completeEventStack = [];
+    completeEventStacks = new Map();
     compositorTileWorkers = [];
 }
 export function handleEvent(event) {
@@ -313,11 +313,15 @@ export function buildHierarchy(processes, options) {
         }
     }
 }
+const getOrCreateCompleteEventStack = (pid, tid) => {
+    const stacksByThread = Platform.MapUtilities.getWithDefault(completeEventStacks, pid, () => new Map());
+    return Platform.MapUtilities.getWithDefault(stacksByThread, tid, () => []);
+};
 export function makeCompleteEvent(event) {
     if (Types.Events.isEnd(event)) {
         // Quietly ignore unbalanced close events, they're legit (we could
         // have missed start one).
-        const beginEvent = completeEventStack.pop();
+        const beginEvent = completeEventStacks.get(event.pid)?.get(event.tid)?.pop();
         if (!beginEvent) {
             return null;
         }
@@ -338,7 +342,7 @@ export function makeCompleteEvent(event) {
         ph: Types.Events.Phase.COMPLETE,
         dur: Types.Timing.Micro(0),
     };
-    completeEventStack.push(syntheticComplete);
+    getOrCreateCompleteEventStack(event.pid, event.tid).push(syntheticComplete);
     return syntheticComplete;
 }
 export function deps() {

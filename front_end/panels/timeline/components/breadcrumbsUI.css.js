@@ -18,8 +18,8 @@ export default `/*
   .breadcrumbs {
     display: none;
     align-items: center;
-    height: 29px;
-    padding: 3px;
+    height: var(--sys-size-12);
+    padding: var(--sys-size-3);
     overflow: scroll hidden;
     /* Keep the pre-widget (shadow DOM) sizing; the global reset sets border-box. */
     box-sizing: content-box;
@@ -40,6 +40,8 @@ export default `/*
   }
 
   .breadcrumb {
+    display: flex;
+    align-items: center;
     padding: var(--sys-size-2) var(--sys-size-4);
     border-radius: var(--sys-shape-corner-extra-small);
   }
@@ -50,6 +52,7 @@ export default `/*
 
   .range {
     font-size: var(--sys-typescale-body4-size);
+    line-height: var(--sys-typescale-body4-line-height);
     white-space: nowrap;
   }
 

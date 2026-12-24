@@ -62,7 +62,6 @@ const TabbedPaneBase = Common.ObjectWrapper.eventMixin(VBox);
 export class TabbedPane extends TabbedPaneBase {
     #headerElement;
     headerContentsElement;
-    tabSlider;
     tabsElement;
     #contentElement;
     #tabs;
@@ -78,7 +77,6 @@ export class TabbedPane extends TabbedPaneBase {
     closeableTabs;
     delegate;
     currentTab;
-    sliderEnabled;
     placeholderElement;
     focusedPlaceholderElement;
     placeholderContainerElement;
@@ -134,9 +132,8 @@ export class TabbedPane extends TabbedPaneBase {
         rightSlot.name = 'right';
         rightSlot.classList.add('tabbed-pane-right-toolbar');
         this.#headerElement.appendChild(rightSlot);
-        this.tabSlider = document.createElement('div');
-        this.tabSlider.classList.add('tabbed-pane-tab-slider');
         this.tabsElement = this.headerContentsElement.createChild('div', 'tabbed-pane-header-tabs');
+        this.headerContentsElement.createChild('div', 'tabbed-pane-tab-slider');
         // Declarative slot for a trailing affordance (e.g. a plus button).
         // When something is assigned to this slot, the legacy overflow
         // chevron is suppressed and the slotted element's width is reserved
@@ -160,7 +157,6 @@ export class TabbedPane extends TabbedPaneBase {
         this.triggerDropDownTimeout = null;
         this.dropDownButton = this.createDropDownButton();
         this.currentDevicePixelRatio = window.devicePixelRatio;
-        this.makeTabSlider();
     }
     setAccessibleName(name) {
         ARIAUtils.setLabel(this.tabsElement, name);
@@ -196,7 +192,6 @@ export class TabbedPane extends TabbedPaneBase {
     }
     makeVerticalTabLayout() {
         this.verticalTabLayout = true;
-        this.setTabSlider(false);
         this.contentElement.classList.add('vertical-tab-layout');
         this.invalidateConstraints();
     }
@@ -395,7 +390,6 @@ export class TabbedPane extends TabbedPaneBase {
             return;
         }
         this.insertBefore(tab, index - 1);
-        this.updateTabSlider();
     }
     moveTabForward(id, index) {
         const tab = this.tabsById.get(id);
@@ -403,7 +397,6 @@ export class TabbedPane extends TabbedPaneBase {
             return;
         }
         this.insertBefore(tab, index + 2);
-        this.updateTabSlider();
     }
     lastOpenedTabIds(tabsCount) {
         function tabToTabId(tab) {
@@ -553,16 +546,6 @@ export class TabbedPane extends TabbedPaneBase {
     wasHidden() {
         this.dispatchEventToListeners(Events.PaneVisibilityChanged, { isVisible: false });
     }
-    makeTabSlider() {
-        if (this.verticalTabLayout) {
-            return;
-        }
-        this.setTabSlider(true);
-    }
-    setTabSlider(enable) {
-        this.sliderEnabled = enable;
-        this.tabSlider.classList.toggle('enabled', enable);
-    }
     calculateConstraints() {
         let constraints = super.calculateConstraints();
         const minContentConstraints = new Geometry.Constraints(new Geometry.Size(0, 0), new Geometry.Size(50, 50));
@@ -643,7 +626,6 @@ export class TabbedPane extends TabbedPaneBase {
         const reservedWidth = slottedTrailingWidth ?? (this.measuredDropDownButtonWidth || 0);
         this.updateTabsDropDown(totalWidth, reservedWidth);
         this.#scrollSelectedTabIntoViewIfNeeded();
-        this.updateTabSlider();
     }
     #scrollSelectedTabIntoViewIfNeeded() {
         if (!this.#scrollSelectedTabIntoView) {
@@ -1025,35 +1007,14 @@ export class TabbedPane extends TabbedPaneBase {
         }
         this.hideTab(this.currentTab);
         delete this.currentTab;
+        this.headerContentsElement.classList.remove('has-selected-tab');
     }
     showTab(tab) {
         tab.tabElement.tabIndex = 0;
         tab.tabElement.classList.add('selected');
         ARIAUtils.setSelected(tab.tabElement, true);
+        this.headerContentsElement.classList.add('has-selected-tab');
         tab.view.show(this.element);
-        this.updateTabSlider();
-    }
-    updateTabSlider() {
-        if (!this.sliderEnabled) {
-            return;
-        }
-        if (!this.currentTab) {
-            this.tabSlider.style.width = '0';
-            return;
-        }
-        let left = 0;
-        for (let i = 0; i < this.#tabs.length && this.currentTab !== this.#tabs[i]; i++) {
-            if (this.#tabs[i].shown) {
-                left += this.#tabs[i].measuredWidth || 0;
-            }
-        }
-        const sliderWidth = this.currentTab.shown ? this.currentTab.measuredWidth : this.dropDownButton.offsetWidth;
-        const scaleFactor = window.devicePixelRatio >= 1.5 ? ' scaleY(0.75)' : '';
-        this.tabSlider.style.transform = 'translateX(' + left + 'px)' + scaleFactor;
-        this.tabSlider.style.width = sliderWidth + 'px';
-        if (this.tabSlider.parentElement !== this.headerContentsElement) {
-            this.headerContentsElement.appendChild(this.tabSlider);
-        }
     }
     hideTab(tab) {
         tab.tabElement.removeAttribute('tabIndex');
@@ -1656,7 +1617,6 @@ export class TabbedPaneTab {
         if (this.#tabElement) {
             this.#tabElement.classList.add('dragging');
         }
-        this.tabbedPane.tabSlider.remove();
         return true;
     }
     tabDragging(event) {
@@ -1701,7 +1661,6 @@ export class TabbedPaneTab {
         tabElement.classList.remove('dragging');
         tabElement.style.removeProperty('left');
         delete this.dragStartX;
-        this.tabbedPane.updateTabSlider();
     }
 }
 const tabIcons = new WeakMap();

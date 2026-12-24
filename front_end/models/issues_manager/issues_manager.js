@@ -337,7 +337,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -3042,7 +3042,7 @@ __export(MarkdownIssueDescription_exports, {
   resolveLazyDescription: () => resolveLazyDescription
 });
 import * as Platform from "../../core/platform/platform.js";
-import * as TextUtils from "../../core/text_utils/text_utils.js";
+import * as TextUtilsMarkdown from "../../core/text_utils/markdown/markdown.js";
 import * as Marked from "../../third_party/marked/marked.js";
 function resolveLazyDescription(lazyDescription) {
   function linksMap(currentLink) {
@@ -3077,7 +3077,7 @@ async function createIssueDescriptionFromMarkdown(description) {
   return createIssueDescriptionFromRawMarkdown(markdown, description);
 }
 function createIssueDescriptionFromRawMarkdown(markdown, description) {
-  const markdownAst = TextUtils.Markdown.tokenizeWithPlaceholders(markdown, description.substitutions);
+  const markdownAst = TextUtilsMarkdown.tokenizeWithPlaceholders(markdown, description.substitutions);
   const markdownTitle = findTitleFromMarkdownAst(markdownAst);
   if (!markdownTitle) {
     throw new Error("Markdown issue descriptions must start with a heading");
@@ -5944,6 +5944,7 @@ var issueDescriptions8 = /* @__PURE__ */ new Map([
 var GenericIssue_exports = {};
 __export(GenericIssue_exports, {
   GenericIssue: () => GenericIssue,
+  genericAdScriptMainFrameNavigationWithoutUserGesture: () => genericAdScriptMainFrameNavigationWithoutUserGesture,
   genericBackUINavigationWouldSkipAd: () => genericBackUINavigationWouldSkipAd,
   genericFormAriaLabelledByToNonExistingIdError: () => genericFormAriaLabelledByToNonExistingIdError,
   genericFormAutocompleteAttributeEmptyError: () => genericFormAutocompleteAttributeEmptyError,
@@ -5997,7 +5998,19 @@ var UIStrings15 = {
   /**
    * @description Title for web permissions best practices documentation page.
    */
-  permissionsBestPracticesPageTitle: "Web permissions best practices"
+  permissionsBestPracticesPageTitle: "Web permissions best practices",
+  /**
+   * @description Link text in the Issues panel pointing to the explainer for blocking ad script main frame navigations without user activation.
+   */
+  adScriptMainFrameNavigationExplainerPageTitle: "Gestureless ad navigation intervention explainer",
+  /**
+   * @description Link text in the Issues panel pointing to Chrome documentation on how Chrome detects ads and ad scripts.
+   */
+  adDetectionInChromePageTitle: "Ad detection in Chrome",
+  /**
+   * @description Link text in the Issues panel pointing to Chrome DevTools documentation on inspecting ads in the Application panel.
+   */
+  inspectAdsInDevToolsPageTitle: "Inspect ads in Chrome DevTools"
 };
 var str_14 = i18n27.i18n.registerUIStrings("models/issues_manager/GenericIssue.ts", UIStrings15);
 var i18nLazyString10 = i18n27.i18n.getLazilyComputedLocalizedString.bind(void 0, str_14);
@@ -6027,13 +6040,25 @@ var GenericIssue = class _GenericIssue extends Issue {
     }
     return [];
   }
+  sources() {
+    const details = this.details();
+    if (details.sourceCodeLocation) {
+      return [details.sourceCodeLocation];
+    }
+    return [];
+  }
   getCategory() {
     return "Generic" /* GENERIC */;
   }
   primaryKey() {
     const details = this.details();
     const requestId = details.request ? details.request.requestId : "no-request";
-    return `${this.code()}-(${details.frameId})-(${details.violatingNodeId})-(${details.violatingNodeAttribute})-(${requestId})`;
+    const baseKey = `${this.code()}-(${details.frameId})-(${details.violatingNodeId})-(${details.violatingNodeAttribute})-(${requestId})`;
+    if (details.sourceCodeLocation) {
+      const { url, lineNumber, columnNumber } = details.sourceCodeLocation;
+      return `${baseKey}-(${url}:${lineNumber}:${columnNumber})`;
+    }
+    return baseKey;
   }
   getDescription() {
     const description = issueDescriptions9.get(this.details().errorType);
@@ -6168,6 +6193,23 @@ var genericGeolocationPromptWithoutUserGesture = {
     linkTitle: i18nLazyString10(UIStrings15.permissionsBestPracticesPageTitle)
   }]
 };
+var genericAdScriptMainFrameNavigationWithoutUserGesture = {
+  file: "genericAdScriptMainFrameNavigationWithoutUserGesture.md",
+  links: [
+    {
+      link: "https://github.com/explainers-by-googlers/gestureless-ad-navigation-intervention",
+      linkTitle: i18nLazyString10(UIStrings15.adScriptMainFrameNavigationExplainerPageTitle)
+    },
+    {
+      link: "https://developer.chrome.com/docs/ads/detection",
+      linkTitle: i18nLazyString10(UIStrings15.adDetectionInChromePageTitle)
+    },
+    {
+      link: "https://developer.chrome.com/docs/devtools/application/ads",
+      linkTitle: i18nLazyString10(UIStrings15.inspectAdsInDevToolsPageTitle)
+    }
+  ]
+};
 var issueDescriptions9 = /* @__PURE__ */ new Map([
   [Audits.GenericIssueErrorType.FormLabelForNameError, genericFormLabelForNameError],
   [Audits.GenericIssueErrorType.FormInputWithNoLabelError, genericFormInputWithNoLabelError],
@@ -6235,6 +6277,10 @@ var issueDescriptions9 = /* @__PURE__ */ new Map([
   [
     Audits.GenericIssueErrorType.GeolocationPromptWithoutUserGesture,
     genericGeolocationPromptWithoutUserGesture
+  ],
+  [
+    Audits.GenericIssueErrorType.AdScriptMainFrameNavigationWithoutUserGesture,
+    genericAdScriptMainFrameNavigationWithoutUserGesture
   ]
 ]);
 var issueTypes = /* @__PURE__ */ new Map([
@@ -6256,7 +6302,8 @@ var issueTypes = /* @__PURE__ */ new Map([
   [Audits.GenericIssueErrorType.FormModelContextParameterMissingTitleAndDescription, "PageError" /* PAGE_ERROR */],
   [Audits.GenericIssueErrorType.FormModelContextRequiredParameterMissingName, "PageError" /* PAGE_ERROR */],
   [Audits.GenericIssueErrorType.FormModelContextParameterMissingName, "PageError" /* PAGE_ERROR */],
-  [Audits.GenericIssueErrorType.GeolocationPromptWithoutUserGesture, "Improvement" /* IMPROVEMENT */]
+  [Audits.GenericIssueErrorType.GeolocationPromptWithoutUserGesture, "Improvement" /* IMPROVEMENT */],
+  [Audits.GenericIssueErrorType.AdScriptMainFrameNavigationWithoutUserGesture, "PageError" /* PAGE_ERROR */]
 ]);
 
 // ../../front_end/models/issues_manager/HeavyAdIssue.ts

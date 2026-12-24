@@ -5,7 +5,7 @@
 import './CodeBlock.js';
 import './MarkdownImage.js';
 import '../../kit/kit.js';
-import * as TextUtils from '../../../core/text_utils/text_utils.js';
+import * as TextUtilsMarkdown from '../../../core/text_utils/markdown/markdown.js';
 import * as Marked from '../../../third_party/marked/marked.js';
 import * as Lit from '../../lit/lit.js';
 import * as VisualLogging from '../../visual_logging/visual_logging.js';
@@ -466,7 +466,7 @@ export class MarkdownInsightRenderer extends MarkdownLitRenderer {
 export function renderTextAsMarkdown(text, markdownRenderer = new MarkdownLitRenderer(), { animate, ref: refFn, normalizeClosingFences } = {}) {
     let tokens = [];
     try {
-        const markdownText = normalizeClosingFences ? TextUtils.Markdown.normalizeOverIndentedClosingFences(text) : text;
+        const markdownText = normalizeClosingFences ? TextUtilsMarkdown.normalizeOverIndentedClosingFences(text) : text;
         tokens = Marked.Marked.lexer(markdownText);
         for (const token of tokens) {
             // Try to render all the tokens to make sure that

@@ -53,6 +53,9 @@
       "path": "../../testing/testing-tsconfig.ref.json"
     },
     {
+      "path": "../../ui/components/dialogs/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../ui/components/menus/bundle-tsconfig.ref.json"
     },
     {

@@ -17,7 +17,8 @@ export default `/*
   }
 
   .response-container {
-    height: 85px;
+    /* 1-line heading (h2) + margin-bottom (--sys-size-3) + 4-line body (.main-text). */
+    height: calc(5 * var(--sys-typescale-body4-line-height) + var(--sys-size-3));
     display: flex;
     flex-direction: column;
   }
@@ -77,7 +78,7 @@ export default `/*
   }
 
   .learn-more {
-    padding-top: 7px;
+    padding-top: var(--sys-size-5);
   }
 
   .info-tooltip-text {
@@ -88,7 +89,6 @@ export default `/*
     padding: var(--sys-size-5) 0 0;
     display: flex;
     align-items: center;
-    height: 34px;
 
     devtools-checkbox {
       margin-left: auto;

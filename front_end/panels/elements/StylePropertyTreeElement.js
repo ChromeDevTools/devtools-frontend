@@ -275,15 +275,8 @@ export class CSSWideKeywordRenderer extends CSSWideKeywordRendererBase {
             onLinkActivate: () => resolvedProperty && this.#stylesContainer.jumpToDeclaration(resolvedProperty),
             jslogContext: 'css-wide-keyword-link',
         });
-        if (SDK.CSSMetadata.cssMetadata().isColorAwareProperty(resolvedProperty.name) ||
-            SDK.CSSMetadata.cssMetadata().isCustomProperty(resolvedProperty.name)) {
-            const color = Common.Color.parse(context.matchedResult.getComputedText(match.node));
-            if (color) {
-                const colorSwatch = new ColorRenderer(this.#stylesContainer, this.#propertyData).renderColorSwatch(color, match, context);
-                return this.#propertyData?.editable() ?
-                    html `<devtools-widget ${widget(EditableContent)}>${colorSwatch}${swatch}</devtools-widget>` :
-                    html `${colorSwatch}${swatch}`;
-            }
+        if (SDK.CSSMetadata.cssMetadata().isColorAwareProperty(resolvedProperty.name)) {
+            return renderResolvedColorSwatch(context.matchedResult.getComputedText(match.node), this.#stylesContainer, this.#propertyData, match, context, swatch);
         }
         return swatch;
     }
@@ -367,14 +360,9 @@ export class VariableRenderer extends VariableRendererBase {
             details: this.#stylesContainer.getRegisteredPropertyDetails(this.#matchedStyles, match.name),
         })}</devtools-tooltip>` : nothing}`;
         // clang-format on
-        const color = computedValue && Common.Color.parse(computedValue);
-        if (!color) {
-            return varSwatch;
-        }
-        colorSwatch = new ColorRenderer(this.#stylesContainer, this.#propertyData).renderColorSwatch(color, match, context);
-        return this.#propertyData?.editable() ?
-            html `<devtools-widget ${widget(EditableContent)}>${colorSwatch}${varSwatch}</devtools-widget>` :
-            html `${colorSwatch}${varSwatch}`;
+        return renderResolvedColorSwatch(computedValue, this.#stylesContainer, this.#propertyData, match, context, varSwatch, swatch => {
+            colorSwatch = swatch;
+        });
     }
 }
 const VariableNameRendererBase = rendererBase(SDK.CSSPropertyParserMatchers.VariableNameMatch);
@@ -492,14 +480,9 @@ export class AttributeRenderer extends AttributeRendererBase {
           jslogContext=elements.css-var
         >${JSON.stringify(rawValue)}</devtools-tooltip>` : nothing}${match.type ? html ` <span class=${typeClass}>${match.type}</span>` : nothing}${renderedFallback ? html `, <span class=${fallbackClass}>${renderedFallback}</span>` : nothing})</span>`;
         // clang-format on
-        const color = computedValue && Common.Color.parse(computedValue);
-        if (!color) {
-            return varSwatch;
-        }
-        colorSwatch = new ColorRenderer(this.#stylesContainer, this.#propertyData).renderColorSwatch(color, match, context);
-        return this.#propertyData?.editable() ?
-            html `<devtools-widget ${widget(EditableContent)}>${colorSwatch}${varSwatch}</devtools-widget>` :
-            html `${colorSwatch}${varSwatch}`;
+        return renderResolvedColorSwatch(computedValue, this.#stylesContainer, this.#propertyData, match, context, varSwatch, swatch => {
+            colorSwatch = swatch;
+        });
     }
     #handleAttributeActivate(node, attribute) {
         if (!node) {
@@ -541,6 +524,46 @@ export class RelativeColorChannelRenderer extends RelativeColorChannelRendererBa
         variant=rich
         jslogContext=elements.relative-color-channel>${value.toFixed(3)}</devtools-tooltip>`;
     }
+}
+const DYNAMIC_COLOR_FUNCTION_REGEX = /^(?:rgba?|hsla?|hwba?|lab|lch|oklab|oklch|color|color-mix|light-dark|contrast-color|if|--[^\s(]+)\(/i;
+function renderResolvedColorSwatch(computedValue, stylesContainer, propertyData, match, context, content, onColorSwatch) {
+    if (!computedValue) {
+        return content;
+    }
+    const color = Common.Color.parse(computedValue);
+    if (color) {
+        const colorSwatch = new ColorRenderer(stylesContainer, propertyData).renderColorSwatch(color, match, context);
+        onColorSwatch?.(colorSwatch);
+        return propertyData?.editable() ?
+            html `<devtools-widget ${widget(EditableContent)}>${colorSwatch}${content}</devtools-widget>` :
+            html `${colorSwatch}${content}`;
+    }
+    const propertyName = context.matchedResult.ast.propertyName ?? propertyData?.property.name;
+    const nodeId = stylesContainer.node()?.id;
+    if (!propertyName || nodeId === undefined || !SDK.CSSMetadata.cssMetadata().isColorAwareProperty(propertyName) ||
+        !DYNAMIC_COLOR_FUNCTION_REGEX.test(computedValue.trimStart())) {
+        return content;
+    }
+    const resolvedSwatch = async () => {
+        const targetPropertyName = context.tracing?.propertyName ?? propertyName;
+        const resolvedValue = SDK.CSSMetadata.cssMetadata().isCustomProperty(targetPropertyName) ?
+            (await stylesContainer.cssModel()?.resolveValues(undefined, nodeId, computedValue))?.[0] :
+            (await resolveValues(stylesContainer, propertyName, match, context, computedValue))?.[0];
+        if (context.signal?.aborted || !resolvedValue) {
+            return nothing;
+        }
+        const resolvedColor = Common.Color.parse(resolvedValue);
+        if (!resolvedColor) {
+            return nothing;
+        }
+        const colorSwatch = new ColorRenderer(stylesContainer, propertyData).renderColorSwatch(resolvedColor, match, context);
+        onColorSwatch?.(colorSwatch);
+        return colorSwatch;
+    };
+    const colorSwatch = until(resolvedSwatch(), nothing);
+    return propertyData?.editable() ?
+        html `<devtools-widget ${widget(EditableContent)}>${colorSwatch}${content}</devtools-widget>` :
+        html `${colorSwatch}${content}`;
 }
 function colorToText(color) {
     return typeof color === 'string' ? color : (color.getAuthoredText() ?? color.asString());

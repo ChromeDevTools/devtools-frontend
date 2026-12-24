@@ -1579,7 +1579,7 @@ var SearchConfig = class _SearchConfig {
   }
   static #parse(query, ignoreCase, isRegex) {
     const quotedPattern = /"([^\\"]|\\.)+"/;
-    const unquotedWordPattern = /(\s*(?!-?f(ile)?:)[^\\ ]|\\.)+/;
+    const unquotedWordPattern = isRegex ? /(\s*(?!-?f(ile)?:)[^\\ ]|\\.)+/ : /(\s*(?!-?f(ile)?:)[^\\ ]|\\[^ ]?)+/;
     const unquotedPattern = unquotedWordPattern.source + "(\\s+" + unquotedWordPattern.source + ")*";
     const pattern = [
       "(\\s*" + FilePatternRegex.source + "\\s*)",
@@ -1609,10 +1609,10 @@ var SearchConfig = class _SearchConfig {
     return { queries, fileRegexQueries };
   }
   static #parseUnquotedQuery(query) {
-    return query.replace(/\\(.)/g, "$1");
+    return query.replace(/\\"/g, '"');
   }
   static #parseQuotedQuery(query) {
-    return query.substring(1, query.length - 1).replace(/\\(.)/g, "$1");
+    return query.substring(1, query.length - 1).replace(/\\"/g, '"');
   }
   static #parseFileQuery(query) {
     const match = query.match(FilePatternRegex);

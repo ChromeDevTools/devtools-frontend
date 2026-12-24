@@ -35,7 +35,8 @@ export default `/*
 
 .tree-outline li:not(.parent) {
   display: block;
-  margin-left: var(--sys-size-5);
+  /* Match the 4px left inset of the centered disclosure triangle. */
+  margin-left: var(--sys-size-3);
 }
 
 .tree-outline li:not(.parent)::before {

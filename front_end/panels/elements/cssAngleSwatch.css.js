@@ -36,7 +36,7 @@ export default `/*
     height: 55%;
     width: var(--sys-size-2);
     background-color: var(--sys-color-tonal-container);
-    border-radius: 5px;
+    border-radius: var(--sys-shape-corner-full);
   }
 }
 

@@ -65,10 +65,6 @@ const UIStrings = {
      */
     interactToMeasure: 'Interact with the page to measure INP',
     /**
-     * @description Tooltip label to expand more details in the metric card of the Performance panel.
-     */
-    viewCardDetails: 'View card details',
-    /**
      * @description Header recommending the user inspect their local test environment in the live metrics view of the Performance panel.
      */
     considerTesting: 'Consider your local test conditions',
@@ -288,6 +284,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
             if (metric === 'INP') {
                 return html `
           <div class="detailed-compare-text">${i18nString(UIStrings.interactToMeasure)}</div>
+          <span class="screen-reader-only">. </span>
         `;
             }
             return nothing;
@@ -306,6 +303,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
             fieldValue: fieldValueEl,
             percent: getPercentLabelForRating(input.histogram, localRating),
         })}</div>
+      ${fieldRating === undefined ? html `<span class="screen-reader-only">. </span>` : nothing}
     `;
         // clang-format on
     }
@@ -337,8 +335,11 @@ export const DEFAULT_VIEW = (input, output, target) => {
             return html `
         <div class="bucket-summaries">
           ${goodLabel}
+          <span class="screen-reader-only">, </span>
           ${needsImprovementLabel}
+          <span class="screen-reader-only">, </span>
           ${poorLabel}
+          <span class="screen-reader-only">. </span>
         </div>
       `;
         }
@@ -348,42 +349,60 @@ export const DEFAULT_VIEW = (input, output, target) => {
         ${goodLabel}
         <div class="histogram-bar good-bg" style="width: ${getBarWidthForRating(input.histogram, 'good')}"></div>
         <div class="histogram-percent">${getPercentLabelForRating(input.histogram, 'good')}</div>
+        <span class="screen-reader-only">, </span>
         ${needsImprovementLabel}
         <div class="histogram-bar needs-improvement-bg" style="width: ${getBarWidthForRating(input.histogram, 'needs-improvement')}"></div>
         <div class="histogram-percent">${getPercentLabelForRating(input.histogram, 'needs-improvement')}</div>
+        <span class="screen-reader-only">, </span>
         ${poorLabel}
         <div class="histogram-bar poor-bg" style="width: ${getBarWidthForRating(input.histogram, 'poor')}"></div>
         <div class="histogram-percent">${getPercentLabelForRating(input.histogram, 'poor')}</div>
+        <span class="screen-reader-only">. </span>
       </div>
     `;
         // clang-format on
     }
     function renderSubpartTable(subparts) {
         const hasFieldData = subparts.every(subpart => subpart[2] !== undefined);
+        const localHeaderSeparator = hasFieldData ? ', ' : '. ';
         // clang-format off
         return html `
       <hr class="divider">
       <div class="subpart-table" role="table">
         <div class="subpart-table-row subpart-table-header-row" role="row">
-          <div role="columnheader" style="grid-column: 1">${i18nString(UIStrings.subpart)}</div>
-          <div role="columnheader" class="subpart-table-value" style="grid-column: 2">${i18nString(UIStrings.localValue)}</div>
+          <div role="columnheader" style="grid-column: 1">
+            ${i18nString(UIStrings.subpart)}<span class="screen-reader-only">, </span>
+          </div>
+          <div role="columnheader" class="subpart-table-value" style="grid-column: 2">
+            ${i18nString(UIStrings.localValue)}<span class="screen-reader-only">${localHeaderSeparator}</span>
+          </div>
           ${hasFieldData ? html `
             <div
               role="columnheader"
               class="subpart-table-value"
               style="grid-column: 3"
-              title=${i18nString(UIStrings.field75thPercentile)}>${i18nString(UIStrings.fieldP75)}</div>
+              title=${i18nString(UIStrings.field75thPercentile)}>
+              ${i18nString(UIStrings.fieldP75)}<span class="screen-reader-only">. </span>
+            </div>
           ` : nothing}
         </div>
-        ${subparts.map(subpart => html `
-          <div class="subpart-table-row" role="row" jslog=${VisualLogging.tableRow('metric-subpart')}>
-            <div role="cell">${subpart[0]}</div>
-            <div role="cell" class="subpart-table-value">${i18n.TimeUtilities.preciseMillisToString(subpart[1])}</div>
-            ${subpart[2] !== undefined ? html `
-              <div role="cell" class="subpart-table-value">${i18n.TimeUtilities.preciseMillisToString(subpart[2])}</div>
-            ` : nothing}
-          </div>
-        `)}
+        ${subparts.map(subpart => {
+            const localSubpartValue = i18n.TimeUtilities.preciseMillisToString(subpart[1]);
+            const localValueSeparator = subpart[2] !== undefined ? ', ' : '. ';
+            return html `
+            <div class="subpart-table-row" role="row" jslog=${VisualLogging.tableRow('metric-subpart')}>
+              <div role="cell">${subpart[0]}<span class="screen-reader-only">: </span></div>
+              <div role="cell" class="subpart-table-value">
+                ${localSubpartValue}<span class="screen-reader-only">${localValueSeparator}</span>
+              </div>
+              ${subpart[2] !== undefined ? html `
+                <div role="cell" class="subpart-table-value">
+                  ${i18n.TimeUtilities.preciseMillisToString(subpart[2])}<span class="screen-reader-only">. </span>
+                </div>
+              ` : nothing}
+            </div>
+          `;
+        })}
       </div>
     `;
         // clang-format on
@@ -409,7 +428,14 @@ export const DEFAULT_VIEW = (input, output, target) => {
             @click=${() => UIHelpers.openInNewTab(helpLink)}
           ></devtools-button>
         </h3>
-        <div tabindex="0" class="metric-values-section" aria-details="tooltip">
+        <!-- Include the tooltip in the accessible name; Narrator does not read aria-describedby on groups. -->
+        <div
+          tabindex="0"
+          id="metric-values"
+          class="metric-values-section"
+          role="group"
+          aria-labelledby="metric-values tooltip"
+          aria-details="tooltip">
           <div class="metric-source-block">
             <div class="metric-source-value" id="local-value">${localValueEl}</div>
             ${fieldEnabled ? html `<div class="metric-source-label">${i18nString(UIStrings.localValue)}</div>` : nothing}
@@ -425,7 +451,6 @@ export const DEFAULT_VIEW = (input, output, target) => {
           id="tooltip"
           variant="rich"
           hover-delay="500"
-          aria-label=${i18nString(UIStrings.viewCardDetails)}
         >
           <div class="tooltip-contents">
             ${renderDetailedCompareString()}

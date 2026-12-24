@@ -165,7 +165,12 @@ const resolveScope = async (script, scopeChain, debuggerWorkspaceBinding) => {
     if (!parsedScope) {
         return { variableMapping: new Map(), thisMapping: null, generatedNames: [] };
     }
-    let cachedScopeMap = scopeToCachedIdentifiersMap.get(parsedScope);
+    let scriptCachedScopes = scopeToCachedIdentifiersMap.get(script);
+    if (!scriptCachedScopes) {
+        scriptCachedScopes = new WeakMap();
+        scopeToCachedIdentifiersMap.set(script, scriptCachedScopes);
+    }
+    let cachedScopeMap = scriptCachedScopes.get(parsedScope);
     const sourceMap = script.sourceMap();
     if (!cachedScopeMap || cachedScopeMap.sourceMap !== sourceMap) {
         const identifiersPromise = (async () => {
@@ -229,7 +234,7 @@ const resolveScope = async (script, scopeChain, debuggerWorkspaceBinding) => {
             return { variableMapping, thisMapping, generatedNames };
         })();
         cachedScopeMap = { sourceMap, mappingPromise: identifiersPromise };
-        scopeToCachedIdentifiersMap.set(parsedScope, { sourceMap, mappingPromise: identifiersPromise });
+        scriptCachedScopes.set(parsedScope, cachedScopeMap);
     }
     return await cachedScopeMap.mappingPromise;
     async function resolveSourceName(script, sourceMap, name, position, debuggerWorkspaceBinding) {

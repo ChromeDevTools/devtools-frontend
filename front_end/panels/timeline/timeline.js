@@ -4044,7 +4044,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -12055,6 +12055,9 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
     Badges.UserBadges.instance().recordAction(Badges.BadgeAction.PERFORMANCE_RECORDING_STARTED);
   }
   async stopRecording() {
+    if (this.state !== "Recording" /* RECORDING */) {
+      return;
+    }
     this.#updateStatusDialog({
       timerRunning: false,
       hideStopButton: true,
@@ -12829,7 +12832,7 @@ var TimelinePanel = class _TimelinePanel extends TimelinePanelBase {
       mode: "opaque",
       showTimer: true,
       showProgress: true,
-      hideStopButton: false,
+      hideStopButton: true,
       statusText: i18nString17(UIStrings17.initializingTracing),
       progressActivity: i18nString17(UIStrings17.bufferUsage),
       progressPercent: 0,
@@ -17560,12 +17563,16 @@ var thirdPartyTreeView_css_default = `/*
     }
   }
 
+  /* Keep default padding at zero specificity so hosts can override it. */
+  :where(:scope.timeline-tree-view) {
+    padding: 0 0 0 var(--sys-size-6);
+  }
+
   :scope.widget.vbox.timeline-tree-view {
     /* See column width comments in populateColumns(). */
     max-width: min(100%, var(--sys-size-35));
     /* Lower than this, there's not enough room for the entity name. */
     min-width: var(--sys-size-31);
-    padding: 0 0 0 var(--sys-size-6);
 
     &.is-in-ai-widget {
       /* Displayed below the summary in AI Assistance, so no left
@@ -18009,7 +18016,6 @@ var timelinePaintProfiler_css_default = `/*
 
   .timeline-paint-profiler-view > .timeline-paint-profiler-bar {
     flex: none;
-    height: 60px;
     border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   }
 

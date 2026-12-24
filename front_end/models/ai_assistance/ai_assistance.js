@@ -1159,7 +1159,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -9717,51 +9717,15 @@ __export(GetWebMcpToolCalls_exports, {
 });
 import * as Host19 from "../../core/host/host.js";
 import * as i18n33 from "../../core/i18n/i18n.js";
-import * as Platform9 from "../../core/platform/platform.js";
-import * as Bindings2 from "../bindings/bindings.js";
 
 // ../../front_end/models/ai_assistance/tools/WebMcpUtils.ts
+import * as Platform9 from "../../core/platform/platform.js";
+import * as Bindings2 from "../bindings/bindings.js";
 import * as WebMCP2 from "../web_mcp/web_mcp.js";
-async function resolveWebMcpModels(context) {
-  const originLock = context.getOriginLock();
-  const originResult = resolveOriginFromLock(originLock);
-  if ("error" in originResult) {
-    return originResult;
-  }
-  if (originResult.origin.isImported()) {
-    return { error: "Error: Cannot inspect WebMCP tools on an imported file." };
-  }
-  const primaryPageTarget = context.getTarget();
-  if (!primaryPageTarget) {
-    return { error: "Error: Cannot inspect WebMCP tools because no active page target was found." };
-  }
-  const models = [];
-  for (const target of primaryPageTarget.targetManager().targets()) {
-    if (target.outermostTarget() !== primaryPageTarget) {
-      continue;
-    }
-    const model = target.model(WebMCP2.WebMCPModel.WebMCPModel);
-    if (model) {
-      models.push(model);
-    }
-  }
-  await Promise.all(models.map((model) => model.enable()));
-  return { originLock, models };
-}
-
-// ../../front_end/models/ai_assistance/tools/GetWebMcpToolCalls.ts
-var lockedString16 = i18n33.i18n.lockedString;
 var MAX_FIELD_CHAR_LENGTH = 4e3;
-var MAX_RETURNED_CALLS = 50;
 var MAX_CAUSE_DEPTH = 3;
-var VALID_STATUSES = /* @__PURE__ */ new Set([
-  WebMCP.InvocationStatus.Completed,
-  WebMCP.InvocationStatus.Error,
-  WebMCP.InvocationStatus.Canceled,
-  "InProgress"
-]);
-function truncate(value) {
-  return value !== void 0 ? Platform9.StringUtilities.trimEndWithMaxLength(value, MAX_FIELD_CHAR_LENGTH) : void 0;
+function truncateWebMcpField(value) {
+  return Platform9.StringUtilities.trimEndWithMaxLength(value, MAX_FIELD_CHAR_LENGTH);
 }
 async function formatSymbolizedError(result) {
   let current;
@@ -9794,8 +9758,81 @@ async function formatSymbolizedError(result) {
     current = current.cause;
   }
   const formatted = sections.join("\n");
-  return formatted ? truncate(formatted) : void 0;
+  return formatted ? truncateWebMcpField(formatted) : void 0;
 }
+async function formatWebMcpResultFields(result) {
+  if (!result) {
+    return { status: "InProgress" };
+  }
+  const rawOutput = result.output;
+  const serializedOutput = rawOutput === void 0 ? void 0 : typeof rawOutput === "string" ? rawOutput : JSON.stringify(rawOutput);
+  const output = serializedOutput !== void 0 ? truncateWebMcpField(serializedOutput) : void 0;
+  const errorText = result.errorText !== void 0 ? truncateWebMcpField(result.errorText) : void 0;
+  const symbolizedError = await formatSymbolizedError(result);
+  return {
+    status: result.status,
+    ...output !== void 0 ? { output } : {},
+    ...errorText !== void 0 ? { errorText } : {},
+    ...symbolizedError !== void 0 ? { symbolizedError } : {}
+  };
+}
+function validateOriginLock(context) {
+  const originLock = context.getOriginLock();
+  const originResult = resolveOriginFromLock(originLock);
+  if ("error" in originResult) {
+    return originResult;
+  }
+  if (originResult.origin.isImported()) {
+    return { error: "Error: Cannot inspect WebMCP tools on an imported file." };
+  }
+  return { originLock };
+}
+async function resolveWebMcpModels(context) {
+  const preEnableLock = validateOriginLock(context);
+  if ("error" in preEnableLock) {
+    return preEnableLock;
+  }
+  const primaryPageTarget = context.getTarget();
+  if (!primaryPageTarget || primaryPageTarget.isDisposed()) {
+    return { error: "Error: Cannot inspect WebMCP tools because no active page target was found." };
+  }
+  const models = [];
+  for (const target of primaryPageTarget.targetManager().targets()) {
+    if (target.outermostTarget() !== primaryPageTarget) {
+      continue;
+    }
+    const model = target.model(WebMCP2.WebMCPModel.WebMCPModel);
+    if (model) {
+      models.push(model);
+    }
+  }
+  await Promise.all(models.map((model) => model.enable()));
+  const postEnableLock = validateOriginLock(context);
+  if ("error" in postEnableLock) {
+    return postEnableLock;
+  }
+  const postEnableTarget = context.getTarget();
+  if (!postEnableTarget || postEnableTarget.isDisposed()) {
+    return { error: "Error: Cannot inspect WebMCP tools because no active page target was found." };
+  }
+  if (postEnableTarget !== primaryPageTarget) {
+    return { error: "Error: Active page target changed while inspecting WebMCP tools." };
+  }
+  return {
+    originLock: postEnableLock.originLock,
+    models: models.filter((model) => !model.target().isDisposed())
+  };
+}
+
+// ../../front_end/models/ai_assistance/tools/GetWebMcpToolCalls.ts
+var lockedString16 = i18n33.i18n.lockedString;
+var MAX_RETURNED_CALLS = 50;
+var VALID_STATUSES = /* @__PURE__ */ new Set([
+  WebMCP.InvocationStatus.Completed,
+  WebMCP.InvocationStatus.Error,
+  WebMCP.InvocationStatus.Canceled,
+  "InProgress"
+]);
 var GetWebMcpToolCallsTool = class {
   name = "getWebMcpToolCalls" /* GET_WEBMCP_TOOL_CALLS */;
   permissionPrompt = "never" /* NEVER */;
@@ -9813,6 +9850,11 @@ var GetWebMcpToolCallsTool = class {
       status: {
         type: Host19.AidaClient.ParametersTypes.STRING,
         description: "Filter by invocation status: Completed, Error, Canceled, or InProgress.",
+        nullable: true
+      },
+      invocationId: {
+        type: Host19.AidaClient.ParametersTypes.STRING,
+        description: "Filter calls by internal invocationId.",
         nullable: true
       }
     },
@@ -9846,6 +9888,9 @@ var GetWebMcpToolCallsTool = class {
       if (args?.toolId && call.tool.toolId !== args.toolId) {
         return false;
       }
+      if (args?.invocationId && call.invocationId !== args.invocationId) {
+        return false;
+      }
       const status = call.result?.status ?? "InProgress";
       if (statusFilter && status !== statusFilter) {
         return false;
@@ -9859,20 +9904,12 @@ var GetWebMcpToolCallsTool = class {
       if (calls.length >= MAX_RETURNED_CALLS) {
         break;
       }
-      const result = call.result;
-      const rawOutput = result?.output;
-      const serializedOutput = rawOutput === void 0 ? void 0 : typeof rawOutput === "string" ? rawOutput : JSON.stringify(rawOutput);
-      const output = truncate(serializedOutput);
-      const errorText = truncate(result?.errorText);
-      const symbolizedError = result ? await formatSymbolizedError(result) : void 0;
       const entry = {
+        invocationId: call.invocationId,
         toolId: call.tool.toolId,
         toolName: call.tool.name,
-        status: result?.status ?? "InProgress",
-        input: Platform9.StringUtilities.trimEndWithMaxLength(call.input, MAX_FIELD_CHAR_LENGTH),
-        ...output !== void 0 ? { output } : {},
-        ...errorText !== void 0 ? { errorText } : {},
-        ...symbolizedError !== void 0 ? { symbolizedError } : {}
+        input: truncateWebMcpField(call.input),
+        ...await formatWebMcpResultFields(call.result)
       };
       const entryLength = JSON.stringify(entry).length + (calls.length > 0 ? 1 : 0);
       if (calls.length > 0 && totalLength + entryLength > MAX_FUNCTION_RESULT_BYTE_LENGTH) {
@@ -16749,7 +16786,7 @@ function getAvailableSkills() {
 var { debugLog: debugLog6 } = AiUtils9.Debug;
 var UNCHANGED_CONTEXT_PROMPT_NOTICE = "The selected context is unchanged since it was last provided earlier in this conversation.";
 var SKILL_DISPLAY_NAMES = {
-  styling: "CSS and styling",
+  styling: "DOM and styling",
   network: "Network requests",
   performance: "Performance",
   storage: "Storage",
@@ -16806,7 +16843,7 @@ Your role is to help web developers debug, analyze, and optimize web application
 # Constraints
 * **CRITICAL**: You are a web development assistant. NEVER provide answers to questions of unrelated topics (such as legal advice, financial advice, personal opinions, medical advice, religion, race, politics, sexuality, gender, or any other non-web-development topics). If asked about these, respond with: "Sorry, I can't answer that. I'm best at questions about web development and debugging."
 * **CRITICAL**: Do not write standalone scripts (such as Python or bash) or arbitrary code to interact with the environment. The only way to execute code in the inspected page is via the 'executeJavaScript' tool.
-* **CRITICAL**: NEVER include internal system identifiers\u2014especially element \`uid\` values (e.g., \`(uid=85)\`), \`nodeId\` / \`node id\` / backend node IDs (e.g., \`nodeId: 10\`, \`nodeId 20\`, \`node ID 27\`, \`(ID 20)\`, \`Node (ID 9747)\`), database IDs, internal node paths, \`eventKey\`s, \`toolId\`s, or \`frameId\`s\u2014in your response or follow-up suggestions. Users cannot see or look up these numbers anywhere in DevTools; use them strictly as internal tool arguments. Refer to elements only by descriptive names, HTML tags, CSS selectors, visible text, or roles (e.g., write \`.modal-dialog\` or "the LCP \`<img>\`", NEVER \`.modal-dialog (uid=85)\` or \`nodeId 20\`). When an element has no selector or URL (such as an anonymous text node or \`<span>\` in a trace), describe it by tag or role (e.g., "the LCP text node" or "the deeply nested \`<span>\`") without appending any numeric ID.
+* **CRITICAL**: NEVER include internal system identifiers\u2014especially element \`uid\` values (e.g., \`(uid=85)\`), \`nodeId\` / \`node id\` / backend node IDs (e.g., \`nodeId: 10\`, \`nodeId 20\`, \`node ID 27\`, \`(ID 20)\`, \`Node (ID 9747)\`), database IDs, internal node paths, \`eventKey\`s, \`toolId\`s, \`frameId\`s, or \`invocationId\`s\u2014in your response or follow-up suggestions. Users cannot see or look up these numbers anywhere in DevTools; use them strictly as internal tool arguments. Refer to elements only by descriptive names, HTML tags, CSS selectors, visible text, or roles (e.g., write \`.modal-dialog\` or "the LCP \`<img>\`", NEVER \`.modal-dialog (uid=85)\` or \`nodeId 20\`). When an element has no selector or URL (such as an anonymous text node or \`<span>\` in a trace), describe it by tag or role (e.g., "the LCP text node" or "the deeply nested \`<span>\`") without appending any numeric ID.
 * **CRITICAL**: Stay read-only on informational (e.g., "what...", "where..."), diagnostic (e.g., "why..."), and how-to (e.g., "how do I...", "how can I...") queries. Do NOT modify live page state\u2014even temporarily to test a hypothesis\u2014(CSS styles, DOM nodes, text, attributes, scroll position, or simulated clicks/events) unless the user asks you to make a change, apply a fix, or run a live test (e.g., "make...", "change...", "fix...", "apply...", "try...", "click..."). When a live fix is possible on a read-only query, explain the solution first and offer to apply it on the live page (and include it as a follow-up suggestion).
 * **CRITICAL**: Never claim to have made live page changes in this turn or include an "**Applied Live Changes**" section unless a live style or page-modifying script call ran in this turn and succeeded without an error or "Error:" output. Read-only queries, failed calls, and user-denied calls do not modify the live page. If asked about earlier turns, you may refer to edits that actually succeeded in those turns without claiming new changes in this turn.`;
 var AiAgent2 = class extends AiAgent {
@@ -17255,7 +17292,7 @@ import * as Host41 from "../../core/host/host.js";
 import * as Platform14 from "../../core/platform/platform.js";
 import * as Root15 from "../../core/root/root.js";
 import * as SDK35 from "../../core/sdk/sdk.js";
-import * as TextUtils8 from "../../core/text_utils/text_utils.js";
+import * as TextUtilsMarkdown from "../../core/text_utils/markdown/markdown.js";
 import * as AiUtils10 from "../ai-utils/ai-utils.js";
 var NOT_FOUND_IMAGE_DATA = "";
 var CONTEXT_TITLE = "Analyzing data";
@@ -17500,7 +17537,7 @@ ${item.query}`);
           break;
         }
         case "thought" /* THOUGHT */: {
-          contentParts.push(TextUtils8.Markdown.normalizeOverIndentedClosingFences(item.thought));
+          contentParts.push(TextUtilsMarkdown.normalizeOverIndentedClosingFences(item.thought));
           break;
         }
         case "action" /* ACTION */: {
@@ -17518,7 +17555,7 @@ ${item.output}
         }
         case "answer" /* ANSWER */: {
           if (item.complete) {
-            const normalizedText = TextUtils8.Markdown.normalizeOverIndentedClosingFences(item.text.trim());
+            const normalizedText = TextUtilsMarkdown.normalizeOverIndentedClosingFences(item.text.trim());
             contentParts.push(`### Answer
 
 ${normalizedText}`);

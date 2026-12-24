@@ -24,7 +24,7 @@ label {
 input[type="text"].add-source-map {
   box-shadow: 0 0 0 var(--sys-size-1) var(--box-shadow-outline-color);
   font-size: inherit;
-  margin: 0 var(--sys-size-5) 0 5px;
+  margin: 0 var(--sys-size-5) 0 var(--sys-size-4);
 }
 
 /*# sourceURL=${import.meta.resolve('./dialog.css')} */`;

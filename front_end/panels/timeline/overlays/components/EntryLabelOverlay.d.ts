@@ -2,6 +2,7 @@ import '../../../../ui/kit/kit.js';
 import '../../../../ui/components/tooltips/tooltips.js';
 import '../../../../ui/components/spinners/spinners.js';
 import * as AiAssistanceModels from '../../../../models/ai_assistance/ai_assistance.js';
+import * as UI from '../../../../ui/legacy/legacy.js';
 export declare const enum AIButtonState {
     ENABLED = "enabled",
     DISABLED = "disabled",
@@ -24,30 +25,51 @@ export interface EntryHighlight {
     cutOffBottom: boolean;
     cutOffRight: boolean;
 }
-export declare class EntryLabelRemoveEvent extends Event {
-    static readonly eventName = "entrylabelremoveevent";
-    constructor();
+export interface ViewInput {
+    inputText: string;
+    label: string;
+    isLabelEditable: boolean;
+    inAIConsentDialogFlow: boolean;
+    shouldDrawBelowEntry: boolean;
+    entryHighlight: EntryHighlight | null;
+    connectorColor: string;
+    aiButtonState: AIButtonState;
+    noLogging: boolean;
+    isOffline: boolean;
+    tooltipId: string;
+    onStartEditing: () => void;
+    onLabelInput: (text: string) => void;
+    onLabelPaste: (text: string) => void;
+    onEditComplete: () => void;
+    onFocusOut: () => void;
+    onDelete: () => void;
+    onAIButtonClick: () => void;
+    onLearnMoreClick: () => void;
 }
-export declare class EntryLabelChangeEvent extends Event {
-    newLabel: string;
-    static readonly eventName = "entrylabelchangeevent";
-    constructor(newLabel: string);
+export interface ViewOutput {
+    placeCursorAtInputEnd: () => void;
+    logInputChange: () => void;
+    inputFieldHeight: () => number | null;
 }
-export declare class LabelAnnotationsConsentDialogVisibilityChange extends Event {
-    isVisible: boolean;
-    static readonly eventName = "labelannotationsconsentdialogvisiblitychange";
-    constructor(isVisible: boolean);
-}
-export declare class EntryLabelOverlay extends HTMLElement {
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement | DocumentFragment) => void;
+export declare const DEFAULT_VIEW: View;
+export declare class EntryLabelOverlay extends UI.Widget.Widget {
     #private;
     static readonly LABEL_AND_CONNECTOR_SHIFT_LENGTH: number;
     static readonly LABEL_CONNECTOR_HEIGHT: number;
     static readonly MAX_LABEL_LENGTH: number;
-    constructor(label: string, shouldDrawBelowEntry?: boolean);
+    onLabelChange: (label: string) => void;
+    onRemove: () => void;
+    onConsentDialogVisibilityChange: (isVisible: boolean) => void;
+    constructor(element?: HTMLElement, view?: View);
+    wasShown(): void;
     /**
      * So we can provide a mocked agent in tests. Do not call this method outside of a test!
      */
     overridePerformanceAnnotationsForTest(performanceAnnotations: AiAssistanceModels.PerformanceAnnotations.PerformanceAnnotations): void;
+    set label(label: string);
+    set shouldDrawBelowEntry(shouldDrawBelowEntry: boolean);
+    get isLabelEditable(): boolean;
     /**
      * Returns the rendered height of the label input, or `null` if it has not
      * been rendered yet. `Overlays` uses this to position the overlay.
@@ -60,9 +82,5 @@ export declare class EntryLabelOverlay extends HTMLElement {
     set entryHighlight(entryHighlight: EntryHighlight | null);
     setLabelEditabilityAndRemoveEmptyLabel(editable: boolean): void;
     set callTree(callTree: AiAssistanceModels.AICallTree.AICallTree | null);
-}
-declare global {
-    interface HTMLElementTagNameMap {
-        'devtools-entry-label-overlay': EntryLabelOverlay;
-    }
+    performUpdate(): void;
 }

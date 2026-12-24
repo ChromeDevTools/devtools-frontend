@@ -760,7 +760,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -3544,7 +3544,8 @@ var consoleInsightTeaser_css_default = `/*
   }
 
   .response-container {
-    height: 85px;
+    /* 1-line heading (h2) + margin-bottom (--sys-size-3) + 4-line body (.main-text). */
+    height: calc(5 * var(--sys-typescale-body4-line-height) + var(--sys-size-3));
     display: flex;
     flex-direction: column;
   }
@@ -3604,7 +3605,7 @@ var consoleInsightTeaser_css_default = `/*
   }
 
   .learn-more {
-    padding-top: 7px;
+    padding-top: var(--sys-size-5);
   }
 
   .info-tooltip-text {
@@ -3615,7 +3616,6 @@ var consoleInsightTeaser_css_default = `/*
     padding: var(--sys-size-5) 0 0;
     display: flex;
     align-items: center;
-    height: 34px;
 
     devtools-checkbox {
       margin-left: auto;
@@ -5730,7 +5730,10 @@ function renderHoverButton(hoverButton) {
 }
 function renderConsoleRowWrapper(input) {
   const marker = (closed) => html3`<div class=${closed ? "nesting-level-marker group-closed" : "nesting-level-marker"}></div>`;
-  const expandGroupIcon = input.expandGroupIconName ? html3`<devtools-icon name=${input.expandGroupIconName} class="expand-group-icon"></devtools-icon>` : nothing3;
+  const expandGroupIcon = input.expandGroupIconName ? html3`<devtools-icon
+        name=${input.expandGroupIconName}
+        class="expand-group-icon"
+        slot=${ifDefined(input.repeatCount > 1 ? "icon" : void 0)}></devtools-icon>` : nothing3;
   const repeatCount = input.repeatCount > 1 ? html3`<dt-small-bubble
     class="console-message-repeat-count"
     aria-label=${ifDefined(input.repeatCountAriaLabel)}
@@ -11729,6 +11732,7 @@ var ConsoleView = class _ConsoleView extends UI9.Widget.VBox {
   }
   updateMessageList() {
     const searchShouldJumpBackwards = this.searchShouldJumpBackwards;
+    const completesPendingSearch = Boolean(this.#searchTimeoutId);
     this.cleanupAfterSearch();
     this.regexMatchRanges = [];
     this.hiddenByFilterCount = 0;
@@ -11765,6 +11769,9 @@ var ConsoleView = class _ConsoleView extends UI9.Widget.VBox {
       this.highlightMatch(this.currentMatchRangeIndex, false);
     }
     this.requestUpdate();
+    if (completesPendingSearch) {
+      window.setTimeout(this.searchFinishedForTests.bind(this), 0);
+    }
   }
   addGroupableMessagesToEnd() {
     const alreadyAdded = /* @__PURE__ */ new Set();

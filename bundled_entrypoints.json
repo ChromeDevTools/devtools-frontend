@@ -10,6 +10,7 @@
   "front_end/core/protocol_client/protocol_client.js",
   "front_end/core/root/root.js",
   "front_end/core/sdk/sdk.js",
+  "front_end/core/text_utils/markdown/markdown.js",
   "front_end/core/text_utils/text_utils.js",
   "front_end/devtools_compatibility.js",
   "front_end/entrypoints/device_mode_emulation_frame/device_mode_emulation_frame.js",

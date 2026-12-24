@@ -13,7 +13,7 @@ export default `/*
 }
 
 .ignore-list-setting-description {
-  margin-bottom: 5px;
+  margin-bottom: var(--sys-size-4);
 }
 
 .regex-row {

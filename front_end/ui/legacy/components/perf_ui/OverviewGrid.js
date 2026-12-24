@@ -126,6 +126,8 @@ export class Window extends Common.ObjectWrapper.ObjectWrapper {
     resizerParentOffsetLeft;
     #breadcrumbsEnabled = false;
     #mouseOverGridOverview = false;
+    #dragStartedOnBreadcrumbButton = false;
+    #suppressNextBreadcrumbClick = false;
     constructor(parentElement, dividersLabelBarElement, calculator) {
         super();
         this.parentElement = parentElement;
@@ -167,6 +169,10 @@ export class Window extends Common.ObjectWrapper.ObjectWrapper {
         this.breadcrumbZoomIcon = createIcon('zoom-in');
         this.createBreadcrumbButton.appendChild(this.breadcrumbZoomIcon);
         this.createBreadcrumbButton.addEventListener('click', () => {
+            if (this.#suppressNextBreadcrumbClick) {
+                this.#suppressNextBreadcrumbClick = false;
+                return;
+            }
             this.#createBreadcrumb();
         });
         this.#breadcrumbsEnabled = true;
@@ -279,6 +285,9 @@ export class Window extends Common.ObjectWrapper.ObjectWrapper {
         if (!this.resizeEnabled) {
             return false;
         }
+        this.#dragStartedOnBreadcrumbButton =
+            event.target instanceof Node && this.createBreadcrumbButton.contains(event.target);
+        this.#suppressNextBreadcrumbClick = false;
         const mouseEvent = event;
         this.offsetLeft = this.parentElement.getBoundingClientRect().left;
         const position = mouseEvent.x - this.offsetLeft;
@@ -294,17 +303,30 @@ export class Window extends Common.ObjectWrapper.ObjectWrapper {
         this.overviewWindowSelector.updatePosition(mouseEvent.x - this.offsetLeft);
         event.preventDefault();
     }
+    #isOutsideBreadcrumbButton(event) {
+        const rect = this.createBreadcrumbButton.getBoundingClientRect();
+        return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top ||
+            event.clientY > rect.bottom;
+    }
     endWindowSelectorDragging(event) {
         if (!this.overviewWindowSelector) {
             return;
         }
         const mouseEvent = event;
         const window = this.overviewWindowSelector.close(mouseEvent.x - this.offsetLeft);
+        const dragStartedOnBreadcrumbButton = this.#dragStartedOnBreadcrumbButton;
+        this.#dragStartedOnBreadcrumbButton = false;
+        delete this.overviewWindowSelector;
         // prevent selecting a window on clicking the minimap if breadcrumbs are enabled
         if (this.#breadcrumbsEnabled && window.start === window.end) {
+            if (dragStartedOnBreadcrumbButton && this.#isOutsideBreadcrumbButton(mouseEvent)) {
+                this.#suppressNextBreadcrumbClick = true;
+            }
             return;
         }
-        delete this.overviewWindowSelector;
+        if (dragStartedOnBreadcrumbButton) {
+            this.#suppressNextBreadcrumbClick = true;
+        }
         const clickThreshold = 3;
         if (window.end - window.start < clickThreshold) {
             if (this.clickHandler?.call(null, event)) {

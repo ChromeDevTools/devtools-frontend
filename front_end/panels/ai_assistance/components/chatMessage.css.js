@@ -38,7 +38,7 @@ export default `/*
         position: relative;
         display: flex;
         align-items: center;
-        flex: 1 1 200px;
+        flex: 1 1 var(--sys-size-26);
         min-width: 0;
         margin-left: calc(-1 * (var(--sys-size-4) + var(--sys-size-1) + var(--sys-size-2)));
         padding-left: calc(var(--sys-size-4) + var(--sys-size-1) + var(--sys-size-2));

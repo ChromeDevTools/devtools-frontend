@@ -9,6 +9,7 @@ var OverlaysImpl_exports = {};
 __export(OverlaysImpl_exports, {
   AnnotationOverlayActionEvent: () => AnnotationOverlayActionEvent,
   ConsentDialogVisibilityChange: () => ConsentDialogVisibilityChange,
+  DEFAULT_VIEW: () => DEFAULT_VIEW,
   EntryLabelMouseClick: () => EntryLabelMouseClick,
   EventReferenceClick: () => EventReferenceClick,
   Overlays: () => Overlays,
@@ -29,7 +30,7 @@ import * as Platform from "../../../core/platform/platform.js";
 import * as AIAssistance from "../../../models/ai_assistance/ai_assistance.js";
 import * as Trace from "../../../models/trace/trace.js";
 import * as UI from "../../../ui/legacy/legacy.js";
-import { html, render } from "../../../ui/lit/lit.js";
+import { Directives, html, nothing, render } from "../../../ui/lit/lit.js";
 import * as SettingsUI from "../../../ui/settings/settings.js";
 import * as VisualLogging from "../../../ui/visual_logging/visual_logging.js";
 import * as Components from "./components/components.js";
@@ -167,6 +168,377 @@ var EntryLabelMouseClick = class _EntryLabelMouseClick extends Event {
   overlay;
   static eventName = "entrylabelmouseclick";
 };
+var DEFAULT_BANNER_HEIGHT_PX = 40;
+function renderOverlayPopover(adjustedTimestamp, name, fieldResult) {
+  let fieldMetricTitle = null;
+  if (fieldResult) {
+    let scope = fieldResult.pageScope;
+    if (fieldResult.pageScope === "url") {
+      scope = i18nString(UIStrings.urlOption);
+    } else if (fieldResult.pageScope === "origin") {
+      scope = i18nString(UIStrings.originOption);
+    }
+    fieldMetricTitle = i18nString(UIStrings.fieldMetricMarkerField, {
+      PH1: name,
+      PH2: scope
+    });
+  }
+  return html`
+    <div>
+      <div class="overlay-popover">
+        <span class="overlay-popover-time">${i18n.TimeUtilities.formatMicroSecondsTime(adjustedTimestamp)}</span>
+        <span class="overlay-popover-title">${fieldResult ? i18nString(UIStrings.fieldMetricMarkerLocal, { PH1: name }) : name}</span>
+      </div>
+      ${fieldResult && fieldMetricTitle !== null ? html`
+        <div class="overlay-popover">
+          <span class="overlay-popover-time">${i18n.TimeUtilities.formatMicroSecondsTime(fieldResult.value)}</span>
+          <span class="overlay-popover-title">${fieldMetricTitle}</span>
+        </div>
+      ` : nothing}
+    </div>
+  `;
+}
+var elementsByOverlay = /* @__PURE__ */ new WeakMap();
+var entryLabelRemoveHandlers = /* @__PURE__ */ new WeakMap();
+var entryLabelChangeHandlers = /* @__PURE__ */ new WeakMap();
+function getEntryLabelRemoveHandler(handler, overlay) {
+  let byOverlay = entryLabelRemoveHandlers.get(handler);
+  if (!byOverlay) {
+    byOverlay = /* @__PURE__ */ new WeakMap();
+    entryLabelRemoveHandlers.set(handler, byOverlay);
+  }
+  let bound = byOverlay.get(overlay);
+  if (!bound) {
+    bound = () => handler(overlay);
+    byOverlay.set(overlay, bound);
+  }
+  return bound;
+}
+function getEntryLabelChangeHandler(handler, overlay) {
+  let byOverlay = entryLabelChangeHandlers.get(handler);
+  if (!byOverlay) {
+    byOverlay = /* @__PURE__ */ new WeakMap();
+    entryLabelChangeHandlers.set(handler, byOverlay);
+  }
+  let bound = byOverlay.get(overlay);
+  if (!bound) {
+    bound = (newLabel) => handler(overlay, newLabel);
+    byOverlay.set(overlay, bound);
+  }
+  return bound;
+}
+function getOverlayWidget(element, widgetClass) {
+  const widgetElement = element.querySelector("devtools-widget");
+  const widgetInstance = widgetElement ? UI.Widget.Widget.get(widgetElement) : void 0;
+  return widgetInstance instanceof widgetClass ? widgetInstance : null;
+}
+function renderOverlayItem(item2, input) {
+  const registerElement = (el) => {
+    if (el instanceof HTMLElement) {
+      elementsByOverlay.set(item2.overlay, el);
+    } else {
+      elementsByOverlay.delete(item2.overlay);
+    }
+  };
+  const jslog = item2.jslogContext ? `${VisualLogging.item(item2.jslogContext)}` : nothing;
+  const display = item2.isVisible !== null ? item2.isVisible ? "block" : "none" : void 0;
+  switch (item2.type) {
+    case "ENTRY_SELECTED":
+    case "ENTRY_OUTLINE":
+    case "COMMENT_PIN": {
+      const classes = Directives.classMap({
+        "overlay-item": true,
+        [`overlay-type-${item2.type}`]: true,
+        [`outline-reason-${item2.type === "ENTRY_OUTLINE" ? item2.outlineReason : ""}`]: item2.type === "ENTRY_OUTLINE",
+        "cut-off-right": Boolean(item2.position?.cutOffRight),
+        "cut-off-top": Boolean(item2.chartName === "main" && item2.position?.cutOffTop),
+        "cut-off-bottom": Boolean(item2.chartName !== "main" && item2.position?.cutOffBottom)
+      });
+      const styles = Directives.styleMap({
+        display,
+        width: item2.position ? `${item2.position.entryWidth}px` : void 0,
+        height: item2.position ? `${item2.position.height}px` : void 0,
+        top: item2.position ? `${item2.position.y}px` : void 0,
+        left: item2.position ? `${item2.position.x}px` : void 0
+      });
+      return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
+    }
+    case "ENTRY_LABEL": {
+      const classes = Directives.classMap({
+        "overlay-item": true,
+        "overlay-type-ENTRY_LABEL": true,
+        "bring-forward": item2.bringForward
+      });
+      const styles = Directives.styleMap({
+        display,
+        top: item2.top !== null ? `${item2.top}px` : void 0,
+        left: item2.left !== null ? `${item2.left}px` : void 0,
+        width: item2.width !== null ? `${item2.width}px` : void 0,
+        opacity: item2.opacity ?? void 0,
+        zIndex: item2.zIndex ?? void 0
+      });
+      return html`
+        <div
+          class=${classes}
+          style=${styles}
+          jslog=${jslog}
+          @mouseover=${() => input.onEntryLabelMouseOver(item2.overlay)}
+          @mouseout=${input.onEntryLabelMouseOut}
+          @click=${(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        input.onEntryLabelClick(item2.overlay);
+      }}
+          ${Directives.ref(registerElement)}>${widget(Components.EntryLabelOverlay.EntryLabelOverlay, {
+        label: item2.label,
+        shouldDrawBelowEntry: item2.shouldDrawBelowEntry,
+        callTree: item2.callTree,
+        entryHighlight: item2.entryHighlight,
+        onConsentDialogVisibilityChange: input.onConsentDialogVisibilityChange,
+        onRemove: getEntryLabelRemoveHandler(input.onEntryLabelRemove, item2.overlay),
+        onLabelChange: getEntryLabelChangeHandler(input.onEntryLabelChange, item2.overlay)
+      })}</div>
+      `;
+    }
+    case "ENTRIES_LINK": {
+      const classes = Directives.classMap({
+        "overlay-item": true,
+        "overlay-type-ENTRIES_LINK": true
+      });
+      const styles = Directives.styleMap({ display });
+      return html`
+        <div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}>${item2.hasValidEntries ? widget(Components.EntriesLinkOverlay.EntriesLinkOverlay, {
+        fromEntryCoordinateAndDimensions: item2.fromEntryCoordinateAndDimensions,
+        toEntryCoordinateAndDimensions: item2.toEntryCoordinateAndDimensions,
+        linkState: item2.linkState,
+        canvasRect: item2.canvasRect,
+        hideArrow: item2.hideArrow,
+        fromEntryIsSource: item2.fromEntryIsSource,
+        toEntryIsSource: item2.toEntryIsSource,
+        entriesVisibility: item2.entriesVisibility,
+        onStartCreating: () => {
+          input.onEntriesLinkStartCreating(item2.overlay);
+          elementsByOverlay.get(item2.overlay)?.dispatchEvent(
+            new Components.EntriesLinkOverlay.EntryLinkStartCreating()
+          );
+        }
+      }) : nothing}</div>
+      `;
+    }
+    case "TIME_RANGE": {
+      const classMapObj = {
+        "overlay-item": true,
+        "overlay-type-TIME_RANGE": true
+      };
+      for (const cls of item2.overlapClasses) {
+        classMapObj[cls] = true;
+      }
+      const classes = Directives.classMap(classMapObj);
+      const styles = Directives.styleMap({
+        display,
+        left: item2.left !== null ? `${item2.left}px` : void 0,
+        width: item2.width !== null ? `${item2.width}px` : void 0
+      });
+      return html`
+        <div
+          class=${classes}
+          style=${styles}
+          jslog=${jslog}
+          @mouseenter=${() => input.onTimeRangeMouseEnter(item2.overlay)}
+          @mouseleave=${input.onTimeRangeMouseLeave}
+          ${Directives.ref(registerElement)}>${widget(Components.TimeRangeOverlay.TimeRangeOverlay, {
+        label: item2.label,
+        duration: item2.duration,
+        canvasRect: item2.canvasRect,
+        onLabelChange: (newLabel) => input.onTimeRangeLabelChange(item2.overlay, newLabel),
+        onRemove: () => input.onTimeRangeRemove(item2.overlay)
+      })}</div>
+      `;
+    }
+    case "TIMESPAN_BREAKDOWN": {
+      const classes = Directives.classMap({
+        "overlay-item": true,
+        "overlay-type-TIMESPAN_BREAKDOWN": true,
+        "positioned-by-event": item2.positionedByEvent
+      });
+      const styles = Directives.styleMap({ display });
+      const widgetParams = {
+        isBelowEntry: item2.isBelowEntry,
+        canvasRect: item2.canvasRect,
+        sections: item2.sections
+      };
+      if (item2.left !== null) {
+        widgetParams.left = item2.left;
+      }
+      if (item2.width !== null) {
+        widgetParams.width = item2.width;
+      }
+      if (item2.widths !== null) {
+        widgetParams.widths = item2.widths;
+      }
+      if (item2.maxHeight !== null) {
+        widgetParams.maxHeight = item2.maxHeight;
+      }
+      if (item2.top !== null) {
+        widgetParams.top = item2.top;
+      }
+      return html`
+        <div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}>${widget(
+        Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay,
+        widgetParams
+      )}</div>
+      `;
+    }
+    case "TIMESTAMP_MARKER": {
+      const classes = Directives.classMap({
+        "overlay-item": true,
+        "overlay-type-TIMESTAMP_MARKER": true
+      });
+      const styles = Directives.styleMap({
+        display,
+        left: item2.left !== null ? `${item2.left}px` : void 0
+      });
+      return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
+    }
+    case "CANDY_STRIPED_TIME_RANGE": {
+      const classes = Directives.classMap({
+        "overlay-item": true,
+        "overlay-type-CANDY_STRIPED_TIME_RANGE": true,
+        "cut-off-top": item2.cutOffTop,
+        "cut-off-bottom": item2.cutOffBottom
+      });
+      const styles = Directives.styleMap({
+        display,
+        width: item2.width !== null ? `${item2.width}px` : void 0,
+        left: item2.left !== null ? `${item2.left}px` : void 0,
+        height: item2.height !== null ? `${item2.height}px` : void 0,
+        top: item2.top !== null ? `${item2.top}px` : void 0
+      });
+      return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
+    }
+    case "TIMINGS_MARKER": {
+      const classes = Directives.classMap({
+        "overlay-item": true,
+        "overlay-type-TIMINGS_MARKER": true
+      });
+      const styles = Directives.styleMap({
+        display,
+        left: item2.left !== null ? `${item2.left}px` : void 0,
+        "--marker-color": item2.markerColor
+      });
+      return html`
+        <div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}>
+          <div class="markers">${Directives.repeat(item2.markers, (marker) => marker.entry, (marker) => html`
+            <div
+              class="marker-title"
+              role="button"
+              tabindex="0"
+              style=${Directives.styleMap({ backgroundColor: marker.color })}
+              @click=${() => input.onTimingsMarkerClick(marker.entry)}
+              @keydown=${(e) => {
+        if ((e.key === "Enter" || e.key === " ") && !e.isComposing) {
+          e.preventDefault();
+          input.onTimingsMarkerClick(marker.entry);
+        }
+      }}
+              @mousemove=${(e) => {
+        const markerEl = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+        const markersEl = markerEl?.parentElement;
+        const mouseOffsetX = e.offsetX + (markersEl?.offsetLeft || 0) + (markerEl?.offsetLeft || 0);
+        const mouseOffsetY = e.offsetY + (markersEl?.offsetTop || 0);
+        input.onTimingsMarkerMouseMove(
+          item2.adjustedTimestamp,
+          marker.popoverName,
+          marker.fieldResult,
+          mouseOffsetX,
+          mouseOffsetY
+        );
+      }}
+              @mouseout=${input.onTimingsMarkerMouseOut}
+            >${marker.title}</div>
+          `)}</div>
+        </div>
+      `;
+    }
+    case "BOTTOM_INFO_BAR": {
+      const classes = Directives.classMap({
+        "overlay-item": true,
+        "overlay-type-BOTTOM_INFO_BAR": true
+      });
+      const styles = Directives.styleMap({
+        display,
+        right: item2.right ?? void 0
+      });
+      return html`<div class=${classes} style=${styles} jslog=${jslog} ${Directives.ref(registerElement)}></div>`;
+    }
+    default:
+      Platform.TypeScriptUtilities.assertNever(item2, `Unknown overlay item: ${JSON.stringify(item2)}`);
+  }
+}
+var DEFAULT_VIEW = (input, output, target) => {
+  output.elementForOverlay = (overlay) => elementsByOverlay.get(overlay) ?? null;
+  output.enterLabelEditMode = (overlay) => {
+    const element = elementsByOverlay.get(overlay);
+    const component = element ? getOverlayWidget(element, Components.EntryLabelOverlay.EntryLabelOverlay) : null;
+    component?.setLabelEditabilityAndRemoveEmptyLabel(true);
+  };
+  output.isEntryLabelEditable = (overlay) => {
+    const element = elementsByOverlay.get(overlay);
+    const component = element ? getOverlayWidget(element, Components.EntryLabelOverlay.EntryLabelOverlay) : null;
+    return Boolean(component?.isLabelEditable);
+  };
+  output.entryLabelInputFieldHeight = (overlay) => {
+    const element = elementsByOverlay.get(overlay);
+    const component = element ? getOverlayWidget(element, Components.EntryLabelOverlay.EntryLabelOverlay) : null;
+    return component?.inputFieldHeight() ?? null;
+  };
+  output.updateLabelPositioning = () => {
+    for (const item2 of input.overlays) {
+      const element = elementsByOverlay.get(item2.overlay);
+      if (!element) {
+        continue;
+      }
+      if (item2.type === "TIME_RANGE") {
+        getOverlayWidget(element, Components.TimeRangeOverlay.TimeRangeOverlay)?.updateLabelPositioning();
+      } else if (item2.type === "TIMESPAN_BREAKDOWN") {
+        getOverlayWidget(element, Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay)?.checkSectionLabelPositioning();
+      }
+    }
+  };
+  output.showInfobar = (infobar, visiblePixelsOfBanner) => {
+    const bottomInfoBarItem = input.overlays.find((item2) => item2.type === "BOTTOM_INFO_BAR");
+    if (!bottomInfoBarItem) {
+      return;
+    }
+    const element = elementsByOverlay.get(bottomInfoBarItem.overlay);
+    if (!element || !(infobar instanceof UI.Infobar.Infobar)) {
+      return;
+    }
+    if (!element.contains(infobar.element)) {
+      for (const child of Array.from(element.children)) {
+        UI.Widget.Widget.get(child)?.detach();
+      }
+      element.innerHTML = "";
+      infobar.show(element, void 0, true);
+    }
+    if (visiblePixelsOfBanner !== null && visiblePixelsOfBanner > 0) {
+      const actualBannerHeight = infobar.element.clientHeight;
+      const adjustedVisiblePixels = visiblePixelsOfBanner - DEFAULT_BANNER_HEIGHT_PX + actualBannerHeight;
+      element.style.height = `${Math.min(adjustedVisiblePixels, actualBannerHeight)}px`;
+    }
+  };
+  render(
+    html`${Directives.repeat(input.overlays, (item2) => item2.overlay, (item2) => renderOverlayItem(item2, input))}`,
+    target,
+    input.allOverlaysDisplayed !== void 0 ? {
+      container: {
+        attributes: {
+          style: `display: ${input.allOverlaysDisplayed ? "block" : "none"}`
+        }
+      }
+    } : void 0
+  );
+};
 var EventReferenceClick = class _EventReferenceClick extends Event {
   constructor(event) {
     super(_EventReferenceClick.eventName, { bubbles: true, composed: true });
@@ -190,7 +562,14 @@ var Overlays = class extends EventTarget {
    * subsequent renders we do not destroy and recreate it, instead we update it
    * based on the new position of the timeline.
    */
-  #overlaysToElements = /* @__PURE__ */ new Map();
+  #overlays = /* @__PURE__ */ new Set();
+  #renderedOverlayItems = /* @__PURE__ */ new Map();
+  #callTreesByOverlay = /* @__PURE__ */ new WeakMap();
+  #entryLabelHighlightStyles = /* @__PURE__ */ new Map();
+  #labelBroughtForward = null;
+  #allOverlaysDisplayed = void 0;
+  #hasRendered = false;
+  #isUpdating = false;
   #singletonOverlays = /* @__PURE__ */ new Map();
   // When the Entries Link Annotation is created, the arrow needs to follow the mouse.
   // Update the mouse coordinates while it is being created.
@@ -224,7 +603,6 @@ var Overlays = class extends EventTarget {
    * created so we can manage its contents as overlays come and go.
    */
   #overlaysContainer;
-  #allOverlaysDisplayed = true;
   #pendingUpdate = false;
   // Setting that specified if the annotations overlays need to be visible.
   // It is switched on/off from the annotations tab in the sidebar.
@@ -236,11 +614,14 @@ var Overlays = class extends EventTarget {
    * answer these questions.
    */
   #queries;
-  constructor(init) {
+  #view;
+  #viewOutput = {};
+  constructor(init, view = DEFAULT_VIEW) {
     super();
     this.#overlaysContainer = init.container ?? null;
     this.#charts = init.charts;
     this.#queries = init.entryQueries;
+    this.#view = view;
     this.#entriesLinkInProgress = null;
     this.#annotationsHiddenSetting = Common.Settings.Settings.instance().resolve(SettingsUI.TimelineSettings.annotationsHiddenSettingDescriptor);
     this.#annotationsHiddenSetting.addChangeListener(this.update.bind(this));
@@ -257,18 +638,21 @@ var Overlays = class extends EventTarget {
     if (this.#overlaysContainer === container) {
       return;
     }
+    const previousContainer = this.#overlaysContainer;
     this.#overlaysContainer = container;
-    container.style.display = this.#allOverlaysDisplayed ? "block" : "none";
-    let needsUpdate = this.#pendingUpdate;
-    this.#pendingUpdate = false;
-    for (const element of this.#overlaysToElements.values()) {
-      if (element) {
-        container.appendChild(element);
-        needsUpdate = true;
-      }
+    if (previousContainer && this.#hasRendered) {
+      const savedItems = new Map(this.#renderedOverlayItems);
+      this.#renderedOverlayItems.clear();
+      this.#overlaysContainer = previousContainer;
+      this.#render();
+      this.#renderedOverlayItems = savedItems;
+      this.#overlaysContainer = container;
     }
+    container.style.display = this.#allOverlaysDisplayed === false ? "none" : "block";
+    const needsUpdate = this.#pendingUpdate || this.#overlays.size > 0;
+    this.#pendingUpdate = false;
     if (needsUpdate) {
-      this.#render(container);
+      this.#updateOverlays();
     }
   }
   // Toggle display of the whole OverlaysContainer.
@@ -278,11 +662,80 @@ var Overlays = class extends EventTarget {
   //
   // Do not change individual overlays visibility with 'setOverlayElementVisibility' since we do not
   // want to overwrite the overlays visibility state that was set before entering the reordering state.
+  #onConsentDialogVisibilityChange = (isVisible) => {
+    this.dispatchEvent(new ConsentDialogVisibilityChange(isVisible));
+  };
+  #onEntryLabelRemove = (overlay) => {
+    this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Remove"));
+  };
+  #onEntryLabelChange = (overlay, newLabel) => {
+    overlay.label = newLabel;
+    this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Update"));
+  };
+  #render() {
+    if (!this.#overlaysContainer) {
+      return;
+    }
+    this.#hasRendered = true;
+    this.#view(
+      {
+        allOverlaysDisplayed: this.#allOverlaysDisplayed,
+        overlays: [...this.#renderedOverlayItems.values()],
+        onConsentDialogVisibilityChange: this.#onConsentDialogVisibilityChange,
+        onEntryLabelRemove: this.#onEntryLabelRemove,
+        onEntryLabelChange: this.#onEntryLabelChange,
+        onEntryLabelMouseOver: (overlay) => {
+          this.highlightOverlay(overlay);
+        },
+        onEntryLabelMouseOut: () => {
+          this.undimAllEntryLabels();
+        },
+        onEntryLabelClick: (overlay) => {
+          this.dispatchEvent(new EntryLabelMouseClick(overlay));
+        },
+        onEntriesLinkStartCreating: (overlay) => {
+          overlay.state = Trace.Types.File.EntriesLinkState.PENDING_TO_EVENT;
+          const item2 = this.#renderedOverlayItems.get(overlay);
+          if (item2 && item2.type === "ENTRIES_LINK") {
+            item2.linkState = overlay.state;
+            item2.jslogContext = jsLogContext(overlay);
+          }
+          this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Update"));
+        },
+        onTimeRangeLabelChange: (overlay, newLabel) => {
+          overlay.label = newLabel;
+          const item2 = this.#renderedOverlayItems.get(overlay);
+          if (item2 && item2.type === "TIME_RANGE") {
+            item2.label = newLabel;
+          }
+          this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Update"));
+        },
+        onTimeRangeRemove: (overlay) => {
+          this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Remove"));
+        },
+        onTimeRangeMouseEnter: (overlay) => {
+          this.dispatchEvent(new TimeRangeMouseOverEvent(overlay));
+        },
+        onTimeRangeMouseLeave: () => {
+          this.dispatchEvent(new TimeRangeMouseOutEvent());
+        },
+        onTimingsMarkerClick: (entry) => {
+          this.#clickEvent(entry);
+        },
+        onTimingsMarkerMouseMove: (adjustedTimestamp, name, fieldResult, mouseOffsetX, mouseOffsetY) => {
+          this.#mouseMoveOverlay(adjustedTimestamp, name, fieldResult, mouseOffsetX, mouseOffsetY);
+        },
+        onTimingsMarkerMouseOut: () => {
+          this.#mouseOutOverlay();
+        }
+      },
+      this.#viewOutput,
+      this.#overlaysContainer
+    );
+  }
   toggleAllOverlaysDisplayed(allOverlaysDisplayed) {
     this.#allOverlaysDisplayed = allOverlaysDisplayed;
-    if (this.#overlaysContainer) {
-      this.#overlaysContainer.style.display = allOverlaysDisplayed ? "block" : "none";
-    }
+    this.#render();
   }
   // Mousemove event listener to get mouse coordinates and update them for the entries link that is being created.
   //
@@ -297,20 +750,18 @@ var Overlays = class extends EventTarget {
     this.#lastMouseOffsetX = mouseEvent.offsetX;
     this.#lastMouseOffsetY = mouseEvent.offsetY;
     const networkHeight = this.#dimensions.charts.network?.heightPixels ?? 0;
-    const linkInProgressElement = this.#overlaysToElements.get(this.#entriesLinkInProgress);
-    if (linkInProgressElement) {
-      const component = this.#entriesLinkOverlayWidget(linkInProgressElement);
-      if (component) {
-        const yCoordinate = mouseEvent.offsetY + (chart === "main" ? networkHeight : 0);
-        component.toEntryCoordinateAndDimensions = { x: mouseEvent.offsetX, y: yCoordinate };
-      }
+    const item2 = this.#renderedOverlayItems.get(this.#entriesLinkInProgress);
+    if (item2 && item2.type === "ENTRIES_LINK") {
+      const yCoordinate = mouseEvent.offsetY + (chart === "main" ? networkHeight : 0);
+      item2.toEntryCoordinateAndDimensions = { x: mouseEvent.offsetX, y: yCoordinate };
+      this.#render();
     }
   }
   /**
    * Add a new overlay to the view.
    */
   add(newOverlay) {
-    if (this.#overlaysToElements.has(newOverlay)) {
+    if (this.#overlays.has(newOverlay)) {
       return newOverlay;
     }
     if (overlayIsSingleton(newOverlay)) {
@@ -321,7 +772,7 @@ var Overlays = class extends EventTarget {
       }
       this.#singletonOverlays.set(newOverlay.type, newOverlay);
     }
-    this.#overlaysToElements.set(newOverlay, null);
+    this.#overlays.add(newOverlay);
     return newOverlay;
   }
   /**
@@ -333,7 +784,7 @@ var Overlays = class extends EventTarget {
    * old overlay and re-creating the new one.
    */
   updateExisting(existingOverlay, newData) {
-    if (!this.#overlaysToElements.has(existingOverlay)) {
+    if (!this.#overlays.has(existingOverlay)) {
       console.error("Trying to update an overlay that does not exist.");
       return;
     }
@@ -343,25 +794,25 @@ var Overlays = class extends EventTarget {
     }
   }
   enterLabelEditMode(overlay) {
-    const element = this.#overlaysToElements.get(overlay);
-    const component = element?.querySelector("devtools-entry-label-overlay");
-    if (component) {
-      component.setLabelEditabilityAndRemoveEmptyLabel(true);
-    }
+    this.#viewOutput.enterLabelEditMode?.(overlay);
   }
   bringLabelForward(overlay) {
-    for (const element2 of this.#overlaysToElements.values()) {
-      element2?.classList.remove("bring-forward");
+    this.#labelBroughtForward = overlay;
+    for (const item2 of this.#renderedOverlayItems.values()) {
+      if (item2.type === "ENTRY_LABEL") {
+        item2.bringForward = item2.overlay === overlay;
+      }
     }
-    const element = this.#overlaysToElements.get(overlay);
-    element?.classList.add("bring-forward");
+    if (this.#hasRendered) {
+      this.#render();
+    }
   }
   /**
    * @returns the list of overlays associated with a given entry.
    */
   overlaysForEntry(entry) {
     const matches = [];
-    for (const [overlay] of this.#overlaysToElements) {
+    for (const overlay of this.#overlays) {
       if ("entry" in overlay && overlay.entry === entry) {
         matches.push(overlay);
       }
@@ -374,7 +825,10 @@ var Overlays = class extends EventTarget {
    * must not mutate it, because `update()` overwrites its styles.
    */
   elementForOverlay(overlay) {
-    return this.#overlaysToElements.get(overlay) ?? null;
+    if (!this.#overlays.has(overlay)) {
+      return null;
+    }
+    return this.#viewOutput.elementForOverlay?.(overlay) ?? null;
   }
   /**
    * Removes any active overlays that match the provided type.
@@ -389,7 +843,7 @@ var Overlays = class extends EventTarget {
       }
       return 0;
     }
-    const overlaysToRemove = Array.from(this.#overlaysToElements.keys()).filter((overlay) => {
+    const overlaysToRemove = Array.from(this.#overlays).filter((overlay) => {
       return overlay.type === type;
     });
     for (const overlay of overlaysToRemove) {
@@ -412,7 +866,7 @@ var Overlays = class extends EventTarget {
     function overlayIsOfType(overlay) {
       return overlay.type === type;
     }
-    for (const [overlay] of this.#overlaysToElements) {
+    for (const overlay of this.#overlays) {
       if (overlayIsOfType(overlay)) {
         matches.push(overlay);
       }
@@ -423,26 +877,30 @@ var Overlays = class extends EventTarget {
    * @returns all overlays.
    */
   allOverlays() {
-    return [...this.#overlaysToElements.keys()];
+    return [...this.#overlays];
   }
   /**
    * Removes the provided overlay from the list of overlays and destroys any
    * DOM associated with it.
    */
   remove(overlay) {
-    const htmlElement = this.#overlaysToElements.get(overlay);
-    if (htmlElement) {
-      if (overlay.type === "BOTTOM_INFO_BAR") {
-        this.#detachBottomInfoBar(htmlElement);
-        if (overlay.infobar instanceof UI.Infobar.Infobar) {
-          overlay.infobar.detach();
-        }
-      }
-      htmlElement.remove();
+    if (overlay.type === "BOTTOM_INFO_BAR" && overlay.infobar instanceof UI.Infobar.Infobar) {
+      overlay.infobar.detach();
     }
-    this.#overlaysToElements.delete(overlay);
+    const wasRendered = this.#renderedOverlayItems.delete(overlay);
+    this.#overlays.delete(overlay);
+    this.#entryLabelHighlightStyles.delete(overlay);
+    if (this.#labelBroughtForward === overlay) {
+      this.#labelBroughtForward = null;
+    }
+    if (this.#entriesLinkInProgress === overlay) {
+      this.#entriesLinkInProgress = null;
+    }
     if (overlayIsSingleton(overlay)) {
       this.#singletonOverlays.delete(overlay.type);
+    }
+    if (wasRendered && this.#hasRendered && !this.#isUpdating) {
+      this.#render();
     }
   }
   /**
@@ -465,25 +923,24 @@ var Overlays = class extends EventTarget {
    * scratch and remove all overlays relating to the previous trace.
    */
   reset() {
-    for (const [overlay, htmlElement] of this.#overlaysToElements) {
-      if (overlay.type === "BOTTOM_INFO_BAR") {
-        if (htmlElement) {
-          this.#detachBottomInfoBar(htmlElement);
-        }
-        if (overlay.infobar instanceof UI.Infobar.Infobar) {
-          overlay.infobar.detach();
-        }
+    for (const overlay of this.#overlays) {
+      if (overlay.type === "BOTTOM_INFO_BAR" && overlay.infobar instanceof UI.Infobar.Infobar) {
+        overlay.infobar.detach();
       }
     }
-    if (this.#overlaysContainer) {
-      this.#overlaysContainer.innerHTML = "";
-    }
     this.#pendingUpdate = false;
-    this.#overlaysToElements.clear();
+    this.#overlays.clear();
+    this.#renderedOverlayItems.clear();
+    this.#entryLabelHighlightStyles.clear();
+    this.#labelBroughtForward = null;
+    this.#entriesLinkInProgress = null;
     this.#singletonOverlays.clear();
     this.#dimensions.trace.visibleWindow = null;
     this.#dimensions.charts.main = null;
     this.#dimensions.charts.network = null;
+    if (this.#overlaysContainer && this.#hasRendered) {
+      this.#render();
+    }
   }
   /**
    * Updates the Overlays UI: new overlays will be rendered onto the view, and
@@ -495,26 +952,42 @@ var Overlays = class extends EventTarget {
       this.#pendingUpdate = true;
       return;
     }
-    this.#render(this.#overlaysContainer);
+    this.#updateOverlays();
   }
-  #render(container) {
+  #updateOverlays() {
+    this.#isUpdating = true;
     const timeRangeOverlays = [];
-    for (const [overlay, existingElement] of this.#overlaysToElements) {
-      const element = existingElement || this.#createElementForNewOverlay(overlay);
-      if (!existingElement) {
-        this.#overlaysToElements.set(overlay, element);
-        container.appendChild(element);
+    let bottomInfoBarOverlay = null;
+    let visiblePixelsOfBanner = null;
+    try {
+      for (const overlay of [...this.#overlays]) {
+        if (!this.#overlays.has(overlay)) {
+          continue;
+        }
+        const item2 = this.#buildOrUpdateOverlayViewItem(overlay);
+        if (!this.#overlays.has(overlay)) {
+          this.#renderedOverlayItems.delete(overlay);
+          continue;
+        }
+        this.#renderedOverlayItems.set(overlay, item2);
+        if (overlay.type === "TIME_RANGE") {
+          timeRangeOverlays.push(overlay);
+        } else if (overlay.type === "BOTTOM_INFO_BAR") {
+          bottomInfoBarOverlay = overlay;
+          visiblePixelsOfBanner = this.#calculateVisiblePixelsOfBanner();
+        }
       }
-      this.#updateOverlayBeforePositioning(overlay, element);
-      this.#positionOverlay(overlay, element);
-      this.#updateOverlayAfterPositioning(overlay, element);
-      if (overlay.type === "TIME_RANGE") {
-        timeRangeOverlays.push(overlay);
+      if (timeRangeOverlays.length > 1) {
+        this.#positionOverlappingTimeRangeLabels(timeRangeOverlays);
       }
+    } finally {
+      this.#isUpdating = false;
     }
-    if (timeRangeOverlays.length > 1) {
-      this.#positionOverlappingTimeRangeLabels(timeRangeOverlays);
+    this.#render();
+    if (bottomInfoBarOverlay) {
+      this.#viewOutput.showInfobar?.(bottomInfoBarOverlay.infobar, visiblePixelsOfBanner);
     }
+    this.#viewOutput.updateLabelPositioning?.();
     this.dispatchEvent(new OverlaysUpdated());
   }
   /**
@@ -547,314 +1020,417 @@ var Overlays = class extends EventTarget {
       overlapsByOverlay.set(current, overlaps);
     }
     for (const [firstOverlay, overlappingOverlays] of overlapsByOverlay) {
-      const element = this.#overlaysToElements.get(firstOverlay);
-      if (!element) {
+      const firstItem = this.#renderedOverlayItems.get(firstOverlay);
+      if (!firstItem || firstItem.type !== "TIME_RANGE") {
         continue;
       }
       let firstIndexForOverlapClass = 1;
-      if (element.getAttribute("class")?.includes("overlap-")) {
+      if (firstItem.overlapClasses.some((cls) => cls.startsWith("overlap-"))) {
         firstIndexForOverlapClass = 0;
       }
       overlappingOverlays.forEach((overlay) => {
-        const element2 = this.#overlaysToElements.get(overlay);
-        element2?.classList.add(`overlap-${firstIndexForOverlapClass++}`);
+        const item2 = this.#renderedOverlayItems.get(overlay);
+        if (item2 && item2.type === "TIME_RANGE") {
+          const cls = `overlap-${firstIndexForOverlapClass++}`;
+          if (!item2.overlapClasses.includes(cls)) {
+            item2.overlapClasses.push(cls);
+          }
+        }
       });
     }
   }
-  #positionOverlay(overlay, element) {
+  #buildOrUpdateOverlayViewItem(overlay) {
     const annotationsAreHidden = this.#annotationsHiddenSetting.get();
+    const existing = this.#renderedOverlayItems.get(overlay);
+    const context = jsLogContext(overlay);
     switch (overlay.type) {
       case "ENTRY_SELECTED": {
         const isVisible = this.entryIsVisibleOnChart(overlay.entry);
-        this.#setOverlayElementVisibility(element, isVisible);
-        if (isVisible) {
-          this.#positionEntryBorderOutlineType(overlay.entry, element);
-        }
-        break;
+        const prev = existing?.type === "ENTRY_SELECTED" ? existing : null;
+        const position = isVisible ? this.#calculateEntryBorderOutlinePosition(overlay.entry) : prev?.position ?? null;
+        return {
+          type: "ENTRY_SELECTED",
+          overlay,
+          jslogContext: context,
+          isVisible,
+          position,
+          chartName: chartForEntry(overlay.entry)
+        };
       }
       case "ENTRY_OUTLINE": {
-        if (this.entryIsVisibleOnChart(overlay.entry)) {
-          this.#setOverlayElementVisibility(element, true);
-          this.#positionEntryBorderOutlineType(overlay.entry, element);
-        } else {
-          this.#setOverlayElementVisibility(element, false);
-        }
-        break;
+        const isVisible = this.entryIsVisibleOnChart(overlay.entry);
+        const prev = existing?.type === "ENTRY_OUTLINE" ? existing : null;
+        const position = isVisible ? this.#calculateEntryBorderOutlinePosition(overlay.entry) : prev?.position ?? null;
+        return {
+          type: "ENTRY_OUTLINE",
+          overlay,
+          jslogContext: context,
+          isVisible,
+          outlineReason: overlay.outlineReason,
+          position,
+          chartName: chartForEntry(overlay.entry)
+        };
       }
       case "TIME_RANGE": {
-        if (overlay.label.length) {
-          this.#setOverlayElementVisibility(element, !annotationsAreHidden);
-        }
-        this.#positionTimeRangeOverlay(overlay, element);
-        break;
+        const prev = existing?.type === "TIME_RANGE" ? existing : null;
+        const isVisible = overlay.label.length > 0 ? !annotationsAreHidden : true;
+        const { left, width } = this.#calculateTimeRangePosition(overlay, prev);
+        return {
+          type: "TIME_RANGE",
+          overlay,
+          jslogContext: context,
+          isVisible,
+          label: overlay.label,
+          duration: overlay.showDuration ? overlay.bounds.range : null,
+          canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
+          left,
+          width,
+          overlapClasses: []
+        };
       }
       case "ENTRY_LABEL": {
+        const prev = existing?.type === "ENTRY_LABEL" ? existing : null;
         const entryVisible = this.entryIsVisibleOnChart(overlay.entry);
-        this.#setOverlayElementVisibility(element, entryVisible && !annotationsAreHidden);
-        if (entryVisible) {
-          this.#positionEntryLabelOverlay(overlay, element);
+        const isVisible = entryVisible && !annotationsAreHidden;
+        let callTree = this.#callTreesByOverlay.get(overlay);
+        if (callTree === void 0) {
+          const parsedTrace = this.#queries.parsedTrace();
+          callTree = parsedTrace ? AIAssistance.AICallTree.AICallTree.fromEvent(overlay.entry, parsedTrace) : null;
+          this.#callTreesByOverlay.set(overlay, callTree);
         }
-        break;
+        let top = prev?.top ?? null;
+        let left = prev?.left ?? null;
+        let width = prev?.width ?? null;
+        let entryHighlight = prev?.entryHighlight ?? null;
+        if (entryVisible) {
+          const positioned = this.#calculateEntryLabelPosition(overlay);
+          if (positioned) {
+            top = positioned.top;
+            left = positioned.left;
+            width = positioned.width;
+            entryHighlight = positioned.entryHighlight;
+          }
+        }
+        const highlightStyle = this.#entryLabelHighlightStyles.get(overlay);
+        return {
+          type: "ENTRY_LABEL",
+          overlay,
+          jslogContext: context,
+          isVisible,
+          label: overlay.label,
+          shouldDrawBelowEntry: Trace.Types.Events.isLegacyTimelineFrame(overlay.entry),
+          callTree,
+          entryHighlight,
+          top,
+          left,
+          width,
+          opacity: highlightStyle?.opacity ?? null,
+          zIndex: highlightStyle?.zIndex ?? null,
+          bringForward: this.#labelBroughtForward === overlay
+        };
       }
       case "ENTRIES_LINK": {
-        const entriesToConnect = this.#calculateFromAndToForEntriesLink(overlay);
-        const isVisible = entriesToConnect !== null && !annotationsAreHidden;
-        this.#setOverlayElementVisibility(element, isVisible);
-        if (isVisible) {
-          this.#positionEntriesLinkOverlay(overlay, element, entriesToConnect);
-        }
-        break;
+        return this.#buildOrUpdateEntriesLinkViewItem(
+          overlay,
+          existing?.type === "ENTRIES_LINK" ? existing : null,
+          annotationsAreHidden,
+          context
+        );
       }
       case "TIMESPAN_BREAKDOWN": {
-        this.#positionTimespanBreakdownOverlay(overlay, element);
-        if (overlay.entry) {
-          const { visibleWindow } = this.#dimensions.trace;
-          const isVisible = Boolean(
-            visibleWindow && this.#entryIsVerticallyVisibleOnChart(overlay.entry) && Trace.Helpers.Timing.boundsIncludeTimeRange({
-              bounds: visibleWindow,
-              timeRange: overlay.sections[0].bounds
-            })
-          );
-          this.#setOverlayElementVisibility(element, isVisible);
-        }
-        break;
+        return this.#buildOrUpdateTimespanBreakdownViewItem(
+          overlay,
+          existing?.type === "TIMESPAN_BREAKDOWN" ? existing : null,
+          context
+        );
       }
       case "TIMESTAMP_MARKER": {
+        const prev = existing?.type === "TIMESTAMP_MARKER" ? existing : null;
         const { visibleWindow } = this.#dimensions.trace;
         const isVisible = Boolean(visibleWindow && Trace.Helpers.Timing.timestampIsInBounds(visibleWindow, overlay.timestamp));
-        this.#setOverlayElementVisibility(element, isVisible);
-        if (isVisible) {
-          this.#positionTimingOverlay(overlay, element);
-        }
-        break;
+        const left = isVisible ? this.#calculateTimingOverlayLeft(overlay) : prev?.left ?? null;
+        return {
+          type: "TIMESTAMP_MARKER",
+          overlay,
+          jslogContext: context,
+          isVisible,
+          left
+        };
       }
       case "CANDY_STRIPED_TIME_RANGE": {
-        const { visibleWindow } = this.#dimensions.trace;
-        const isVisible = Boolean(
-          visibleWindow && this.#entryIsVerticallyVisibleOnChart(overlay.entry) && Trace.Helpers.Timing.boundsIncludeTimeRange({
-            bounds: visibleWindow,
-            timeRange: overlay.bounds
-          })
+        return this.#buildOrUpdateCandyStripedTimeRangeViewItem(
+          overlay,
+          existing?.type === "CANDY_STRIPED_TIME_RANGE" ? existing : null,
+          context
         );
-        this.#setOverlayElementVisibility(element, isVisible);
-        if (isVisible) {
-          this.#positionCandyStripedTimeRange(overlay, element);
-        }
-        break;
       }
       case "TIMINGS_MARKER": {
+        const prev = existing?.type === "TIMINGS_MARKER" ? existing : null;
         const { visibleWindow } = this.#dimensions.trace;
         const isVisible = Boolean(visibleWindow && this.#entryIsHorizontallyVisibleOnChart(overlay.entries[0]));
-        this.#setOverlayElementVisibility(element, isVisible);
-        if (isVisible) {
-          this.#positionTimingOverlay(overlay, element);
-        }
-        break;
+        const left = isVisible ? this.#calculateTimingOverlayLeft(overlay) : prev?.left ?? null;
+        const { color } = Trace.Styles.markerDetailsForEvent(overlay.entries[0]);
+        const markers = overlay.entries.map((entry) => {
+          const details = Trace.Styles.markerDetailsForEvent(entry);
+          let popoverName = details.title;
+          if (Trace.Types.Events.isSoftNavigationStart(entry)) {
+            popoverName = "Soft Nav";
+          } else if (Trace.Types.Events.isSoftFirstContentfulPaint(entry)) {
+            popoverName = "Soft FCP";
+          } else if (Trace.Types.Events.isSoftLargestContentfulPaintCandidate(entry)) {
+            popoverName = "Soft LCP";
+          }
+          return {
+            entry,
+            title: details.title,
+            color: details.color,
+            popoverName,
+            fieldResult: overlay.entryToFieldResult.get(entry)
+          };
+        });
+        return {
+          type: "TIMINGS_MARKER",
+          overlay,
+          jslogContext: context,
+          isVisible,
+          left,
+          markerColor: color,
+          adjustedTimestamp: overlay.adjustedTimestamp,
+          markers
+        };
       }
       case "BOTTOM_INFO_BAR": {
-        this.#positionInfoBarBanner(overlay, element);
-        break;
+        const prev = existing?.type === "BOTTOM_INFO_BAR" ? existing : null;
+        const visiblePixels = this.#calculateVisiblePixelsOfBanner();
+        const isVisible = visiblePixels !== null && visiblePixels > 0;
+        const right = isVisible ? this.#charts.mainChart.verticalScrollBarVisible() ? "11px" : "0" : prev?.right ?? null;
+        return {
+          type: "BOTTOM_INFO_BAR",
+          overlay,
+          jslogContext: context,
+          isVisible,
+          right
+        };
       }
       case "COMMENT_PIN": {
         const isVisible = this.entryIsVisibleOnChart(overlay.entry);
-        this.#setOverlayElementVisibility(element, isVisible);
-        if (isVisible) {
-          this.#positionEntryBorderOutlineType(overlay.entry, element);
-        }
-        break;
+        const prev = existing?.type === "COMMENT_PIN" ? existing : null;
+        const position = isVisible ? this.#calculateEntryBorderOutlinePosition(overlay.entry) : prev?.position ?? null;
+        return {
+          type: "COMMENT_PIN",
+          overlay,
+          jslogContext: context,
+          isVisible,
+          position,
+          chartName: chartForEntry(overlay.entry)
+        };
       }
-      default: {
+      default:
         Platform.TypeScriptUtilities.assertNever(overlay, `Unknown overlay: ${JSON.stringify(overlay)}`);
-      }
     }
   }
-  #detachBottomInfoBar(element) {
-    for (const child of Array.from(element.children)) {
-      UI.Widget.Widget.get(child)?.detach();
-    }
-  }
-  #positionInfoBarBanner(overlay, element) {
+  #calculateVisiblePixelsOfBanner() {
     const mainChart = this.#dimensions.charts.main;
     if (!mainChart) {
-      this.#setOverlayElementVisibility(element, false);
-      return;
+      return null;
     }
-    const defaultBannerHeight = 40;
     const totalHeight = this.#charts.mainChart.totalContentHeight();
     const pixelsHiddenBelowViewport = totalHeight - (mainChart.scrollOffsetPixels + mainChart.heightPixels);
-    const visiblePixelsOfBanner = defaultBannerHeight - pixelsHiddenBelowViewport;
-    if (visiblePixelsOfBanner <= 0) {
-      this.#setOverlayElementVisibility(element, false);
-      return;
-    }
-    this.#setOverlayElementVisibility(element, true);
-    if (!(overlay.infobar.element instanceof HTMLElement)) {
-      return;
-    }
-    const actualBannerHeight = overlay.infobar.element.clientHeight;
-    const adjustedVisiblePixels = visiblePixelsOfBanner - defaultBannerHeight + actualBannerHeight;
-    element.style.height = `${Math.min(adjustedVisiblePixels, actualBannerHeight)}px`;
-    if (this.#charts.mainChart.verticalScrollBarVisible()) {
-      element.style.right = "11px";
-    } else {
-      element.style.right = "0";
-    }
+    return DEFAULT_BANNER_HEIGHT_PX - pixelsHiddenBelowViewport;
   }
-  #positionTimingOverlay(overlay, element) {
-    let left;
+  #calculateTimingOverlayLeft(overlay) {
     switch (overlay.type) {
       case "TIMINGS_MARKER": {
         const timings = Trace.Helpers.Timing.eventTimingsMicroSeconds(overlay.entries[0]);
-        left = this.#xPixelForMicroSeconds("main", timings.startTime);
-        break;
+        return this.#xPixelForMicroSeconds("main", timings.startTime);
       }
       case "TIMESTAMP_MARKER": {
-        left = this.#xPixelForMicroSeconds("main", overlay.timestamp);
-        break;
+        return this.#xPixelForMicroSeconds("main", overlay.timestamp);
       }
+      default:
+        Platform.assertNever(overlay, `Unknown timing overlay: ${JSON.stringify(overlay)}`);
     }
-    element.style.left = `${left}px`;
   }
-  #positionTimespanBreakdownOverlay(overlay, element) {
-    if (overlay.sections.length === 0) {
-      return;
-    }
-    const isPositionedByEvent = overlay.entry && (overlay.renderLocation === "BELOW_EVENT" || overlay.renderLocation === "ABOVE_EVENT");
-    element.classList.toggle("positioned-by-event", Boolean(isPositionedByEvent));
-    const component = element.querySelector("devtools-widget");
-    if (!component) {
-      return;
-    }
-    const widget2 = UI.Widget.Widget.get(component);
-    if (!widget2) {
-      return;
-    }
-    const leftEdgePixel = this.#xPixelForMicroSeconds("main", overlay.sections[0].bounds.min);
-    const rightEdgePixel = this.#xPixelForMicroSeconds("main", overlay.sections[overlay.sections.length - 1].bounds.max);
-    if (leftEdgePixel === null || rightEdgePixel === null) {
-      return;
-    }
-    const rangeWidth = rightEdgePixel - leftEdgePixel;
-    widget2.left = leftEdgePixel;
-    widget2.width = rangeWidth;
-    const widths = [];
-    for (const section of overlay.sections) {
-      const leftPixel = this.#xPixelForMicroSeconds("main", section.bounds.min);
-      const rightPixel = this.#xPixelForMicroSeconds("main", section.bounds.max);
-      if (leftPixel === null || rightPixel === null) {
-        return;
-      }
-      const rangeWidth2 = rightPixel - leftPixel;
-      widths.push({ left: leftPixel, width: rangeWidth2 });
-    }
-    widget2.widths = widths;
-    if (overlay.entry && (overlay.renderLocation === "BELOW_EVENT" || overlay.renderLocation === "ABOVE_EVENT")) {
-      const MAX_BOX_HEIGHT = 50;
-      widget2.maxHeight = MAX_BOX_HEIGHT;
-      const y = this.yPixelForEventOnChart(overlay.entry);
-      if (y === null) {
-        return;
-      }
-      const eventHeight = this.pixelHeightForEventOnChart(overlay.entry);
-      if (eventHeight === null) {
-        return;
-      }
-      if (overlay.renderLocation === "BELOW_EVENT") {
-        const top = y + eventHeight;
-        widget2.top = top;
-      } else {
-        const PADDING = 7;
-        const bottom = y - PADDING;
-        const minSpace = Math.max(bottom, 0);
-        const height = Math.min(MAX_BOX_HEIGHT, minSpace);
-        const top = bottom - height;
-        widget2.top = top;
-        widget2.maxHeight = height;
+  #buildOrUpdateTimespanBreakdownViewItem(overlay, prev, jslogContext) {
+    let positionedByEvent = prev?.positionedByEvent ?? false;
+    let left = prev?.left ?? null;
+    let width = prev?.width ?? null;
+    let widths = prev?.widths ?? null;
+    let maxHeight = prev?.maxHeight ?? null;
+    let top = prev?.top ?? null;
+    if (overlay.sections.length > 0) {
+      const isPositionedByEvent = overlay.entry && (overlay.renderLocation === "BELOW_EVENT" || overlay.renderLocation === "ABOVE_EVENT");
+      positionedByEvent = Boolean(isPositionedByEvent);
+      const leftEdgePixel = this.#xPixelForMicroSeconds("main", overlay.sections[0].bounds.min);
+      const rightEdgePixel = this.#xPixelForMicroSeconds("main", overlay.sections[overlay.sections.length - 1].bounds.max);
+      if (leftEdgePixel !== null && rightEdgePixel !== null) {
+        const rangeWidth = rightEdgePixel - leftEdgePixel;
+        left = leftEdgePixel;
+        width = rangeWidth;
+        const sectionWidths = [];
+        let allValid = true;
+        for (const section of overlay.sections) {
+          const leftPixel = this.#xPixelForMicroSeconds("main", section.bounds.min);
+          const rightPixel = this.#xPixelForMicroSeconds("main", section.bounds.max);
+          if (leftPixel === null || rightPixel === null) {
+            allValid = false;
+            break;
+          }
+          sectionWidths.push({ left: leftPixel, width: rightPixel - leftPixel });
+        }
+        if (allValid) {
+          widths = sectionWidths;
+          if (overlay.entry && (overlay.renderLocation === "BELOW_EVENT" || overlay.renderLocation === "ABOVE_EVENT")) {
+            const MAX_BOX_HEIGHT = 50;
+            maxHeight = MAX_BOX_HEIGHT;
+            const y = this.yPixelForEventOnChart(overlay.entry);
+            const eventHeight = y !== null ? this.pixelHeightForEventOnChart(overlay.entry) : null;
+            if (y !== null && eventHeight !== null) {
+              if (overlay.renderLocation === "BELOW_EVENT") {
+                top = y + eventHeight;
+              } else {
+                const PADDING = 7;
+                const bottom = y - PADDING;
+                const minSpace = Math.max(bottom, 0);
+                const height = Math.min(MAX_BOX_HEIGHT, minSpace);
+                top = bottom - height;
+                maxHeight = height;
+              }
+            }
+          }
+        }
       }
     }
+    let isVisible = prev?.isVisible ?? null;
+    if (overlay.entry) {
+      const { visibleWindow } = this.#dimensions.trace;
+      isVisible = Boolean(
+        visibleWindow && this.#entryIsVerticallyVisibleOnChart(overlay.entry) && overlay.sections.length > 0 && Trace.Helpers.Timing.boundsIncludeTimeRange({
+          bounds: visibleWindow,
+          timeRange: overlay.sections[0].bounds
+        })
+      );
+    }
+    return {
+      type: "TIMESPAN_BREAKDOWN",
+      overlay,
+      jslogContext,
+      isVisible,
+      positionedByEvent,
+      isBelowEntry: overlay.renderLocation === "BELOW_EVENT",
+      canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
+      sections: overlay.sections,
+      left,
+      width,
+      widths,
+      maxHeight,
+      top
+    };
   }
   /**
    * Positions the arrow between two entries. Takes in the entriesToConnect
    * because if one of the original entries is hidden in a collapsed main thread
    * icicle, we use its parent to connect to.
    */
-  #positionEntriesLinkOverlay(overlay, element, entriesToConnect) {
-    const component = this.#entriesLinkOverlayWidget(element);
-    if (component) {
+  #buildOrUpdateEntriesLinkViewItem(overlay, prev, annotationsAreHidden, jslogContext, providedEntriesToConnect) {
+    const entriesToConnect = providedEntriesToConnect !== void 0 ? providedEntriesToConnect : this.#calculateFromAndToForEntriesLink(overlay);
+    const hasValidEntries = entriesToConnect !== null;
+    let hasValidFromPosition = true;
+    let isVisible = hasValidEntries && !annotationsAreHidden;
+    let fromEntryCoordinateAndDimensions = prev?.fromEntryCoordinateAndDimensions ?? { x: 0, y: 0, length: 0, height: 0 };
+    let toEntryCoordinateAndDimensions = prev?.toEntryCoordinateAndDimensions ?? { x: 0, y: 0 };
+    let hideArrow = prev?.hideArrow ?? false;
+    let fromEntryIsSource = prev?.fromEntryIsSource ?? true;
+    let toEntryIsSource = prev?.toEntryIsSource ?? true;
+    let entriesVisibility = prev?.entriesVisibility ?? { fromEntryVisibility: true, toEntryVisibility: true };
+    if ((!prev || !prev.hasValidEntries) && entriesToConnect !== null) {
+      const entryEndX = this.xPixelForEventEndOnChart(entriesToConnect.entryFrom) ?? 0;
+      const entryStartX = this.xPixelForEventStartOnChart(entriesToConnect.entryFrom) ?? 0;
+      const entryStartY = this.yPixelForEventOnChart(entriesToConnect.entryFrom) ?? 0;
+      const entryWidth = entryEndX - entryStartX;
+      const entryHeight = this.pixelHeightForEventOnChart(entriesToConnect.entryFrom) ?? 0;
+      fromEntryCoordinateAndDimensions = { x: entryStartX, y: entryStartY, length: entryWidth, height: entryHeight };
+      toEntryCoordinateAndDimensions = { x: entryEndX, y: entryStartY };
+    }
+    if (isVisible && entriesToConnect && hasValidEntries) {
       const fromEntryInCollapsedTrack = this.#entryIsInCollapsedTrack(entriesToConnect.entryFrom);
       const toEntryInCollapsedTrack = entriesToConnect.entryTo && this.#entryIsInCollapsedTrack(entriesToConnect.entryTo);
       const bothEntriesInCollapsedTrack = Boolean(fromEntryInCollapsedTrack && toEntryInCollapsedTrack);
       if (bothEntriesInCollapsedTrack) {
-        this.#setOverlayElementVisibility(element, false);
-        return;
-      }
-      const hideArrow = Boolean(fromEntryInCollapsedTrack || toEntryInCollapsedTrack);
-      component.hideArrow = hideArrow;
-      const { entryFrom, entryTo, entryFromIsSource, entryToIsSource } = entriesToConnect;
-      const entryFromVisibility = this.entryIsVisibleOnChart(entryFrom) && !fromEntryInCollapsedTrack;
-      const entryToVisibility = entryTo ? this.entryIsVisibleOnChart(entryTo) && !toEntryInCollapsedTrack : false;
-      let fromEntryX = 0;
-      let fromEntryY = this.#yCoordinateForNotVisibleEntry(entryFrom);
-      if (entryFromVisibility) {
-        const fromEntryParams = this.#calculateEntryBorderOutlinePosition(entriesToConnect.entryFrom);
-        if (fromEntryParams) {
-          const fromEntryHeight = fromEntryParams.entryHeight;
-          const fromEntryWidth = fromEntryParams.entryWidth;
-          const fromCutOffHeight = fromEntryParams.cutOffHeight;
-          fromEntryX = fromEntryParams.x;
-          fromEntryY = fromEntryParams.y;
-          component.fromEntryCoordinateAndDimensions = {
-            x: fromEntryX,
-            y: fromEntryY,
-            length: fromEntryWidth,
-            height: fromEntryHeight - fromCutOffHeight,
-            cutOffTop: fromEntryParams.cutOffTop,
-            cutOffBottom: fromEntryParams.cutOffBottom,
-            cutOffRight: fromEntryParams.cutOffRight
-          };
-        } else {
-          return;
-        }
-      }
-      if (!entryFromVisibility && overlay.state === Trace.Types.File.EntriesLinkState.CREATION_NOT_STARTED) {
-        this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Remove"));
-      }
-      if (entryTo) {
-        let toEntryX = this.xPixelForEventStartOnChart(entryTo) ?? 0;
-        let toEntryY = this.#yCoordinateForNotVisibleEntry(entryTo);
-        const toEntryParams = this.#calculateEntryBorderOutlinePosition(entryTo);
-        if (toEntryParams) {
-          const toEntryHeight = toEntryParams.entryHeight;
-          const toEntryWidth = toEntryParams.entryWidth;
-          const toCutOffHeight = toEntryParams.cutOffHeight;
-          toEntryX = toEntryParams.x;
-          toEntryY = toEntryParams.y;
-          component.toEntryCoordinateAndDimensions = {
-            x: toEntryX,
-            y: toEntryY,
-            length: toEntryWidth,
-            height: toEntryHeight - toCutOffHeight,
-            cutOffTop: toEntryParams.cutOffTop,
-            cutOffBottom: toEntryParams.cutOffBottom,
-            cutOffRight: toEntryParams.cutOffRight
-          };
-        } else {
-          component.toEntryCoordinateAndDimensions = {
-            x: toEntryX,
-            y: toEntryY
-          };
-          return;
-        }
+        isVisible = false;
       } else {
-        this.#entriesLinkInProgress = overlay;
+        hideArrow = Boolean(fromEntryInCollapsedTrack || toEntryInCollapsedTrack);
+        const { entryFrom, entryTo, entryFromIsSource: fromIsSource, entryToIsSource: toIsSource } = entriesToConnect;
+        const entryFromVisibility = this.entryIsVisibleOnChart(entryFrom) && !fromEntryInCollapsedTrack;
+        const entryToVisibility = entryTo ? this.entryIsVisibleOnChart(entryTo) && !toEntryInCollapsedTrack : false;
+        if (entryFromVisibility) {
+          const fromEntryParams = this.#calculateEntryBorderOutlinePosition(entriesToConnect.entryFrom);
+          if (fromEntryParams) {
+            fromEntryCoordinateAndDimensions = {
+              x: fromEntryParams.x,
+              y: fromEntryParams.y,
+              length: fromEntryParams.entryWidth,
+              height: fromEntryParams.entryHeight - fromEntryParams.cutOffHeight,
+              cutOffTop: fromEntryParams.cutOffTop,
+              cutOffBottom: fromEntryParams.cutOffBottom,
+              cutOffRight: fromEntryParams.cutOffRight
+            };
+          } else {
+            hasValidFromPosition = false;
+          }
+        }
+        if (hasValidFromPosition) {
+          if (!entryFromVisibility && overlay.state === Trace.Types.File.EntriesLinkState.CREATION_NOT_STARTED) {
+            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Remove"));
+          }
+          if (entryTo) {
+            const toEntryX = this.xPixelForEventStartOnChart(entryTo) ?? 0;
+            const toEntryY = this.#yCoordinateForNotVisibleEntry(entryTo);
+            const toEntryParams = this.#calculateEntryBorderOutlinePosition(entryTo);
+            if (toEntryParams) {
+              toEntryCoordinateAndDimensions = {
+                x: toEntryParams.x,
+                y: toEntryParams.y,
+                length: toEntryParams.entryWidth,
+                height: toEntryParams.entryHeight - toEntryParams.cutOffHeight,
+                cutOffTop: toEntryParams.cutOffTop,
+                cutOffBottom: toEntryParams.cutOffBottom,
+                cutOffRight: toEntryParams.cutOffRight
+              };
+            } else {
+              toEntryCoordinateAndDimensions = {
+                x: toEntryX,
+                y: toEntryY
+              };
+            }
+          } else {
+            this.#entriesLinkInProgress = overlay;
+          }
+          fromEntryIsSource = fromIsSource;
+          toEntryIsSource = toIsSource;
+          entriesVisibility = {
+            fromEntryVisibility: entryFromVisibility,
+            toEntryVisibility: entryToVisibility
+          };
+        }
       }
-      component.fromEntryIsSource = entryFromIsSource;
-      component.toEntryIsSource = entryToIsSource;
-      component.entriesVisibility = {
-        fromEntryVisibility: entryFromVisibility,
-        toEntryVisibility: entryToVisibility
-      };
     }
+    return {
+      type: "ENTRIES_LINK",
+      overlay,
+      jslogContext,
+      isVisible,
+      hasValidEntries,
+      hasValidFromPosition,
+      fromEntryCoordinateAndDimensions,
+      toEntryCoordinateAndDimensions,
+      linkState: overlay.state,
+      canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
+      hideArrow,
+      fromEntryIsSource,
+      toEntryIsSource,
+      entriesVisibility
+    };
   }
   /**
    *  Return Y coordinate for an arrow connecting 2 entries to attach to if the entry is not visible.
@@ -895,90 +1471,103 @@ var Overlays = class extends EventTarget {
     }
     return y;
   }
-  #positionTimeRangeOverlay(overlay, element) {
+  #calculateTimeRangePosition(overlay, prev) {
     const leftEdgePixel = this.#xPixelForMicroSeconds("main", overlay.bounds.min);
     const rightEdgePixel = this.#xPixelForMicroSeconds("main", overlay.bounds.max);
     if (leftEdgePixel === null || rightEdgePixel === null) {
-      return;
+      return { left: prev?.left ?? null, width: prev?.width ?? null };
     }
     const rangeWidth = rightEdgePixel - leftEdgePixel;
-    element.style.left = `${leftEdgePixel}px`;
-    element.style.width = `${rangeWidth}px`;
+    return { left: leftEdgePixel, width: rangeWidth };
   }
-  /**
-   * @param overlay the EntrySelected overlay that we need to position.
-   * @param element the DOM element representing the overlay
-   */
-  #positionEntryLabelOverlay(overlay, element) {
-    const component = element.querySelector("devtools-entry-label-overlay");
-    if (!component) {
-      return;
-    }
+  #calculateEntryLabelPosition(overlay) {
     const position = this.#calculateEntryBorderOutlinePosition(overlay.entry);
     if (!position) {
-      return;
+      return null;
     }
     const { entryHeight, entryWidth, cutOffHeight, x, y } = position;
     if (!entryHeight || !entryWidth) {
-      return;
+      return null;
     }
-    const inputFieldHeight = component.inputFieldHeight() ?? 25;
-    element.style.top = `${y - Components.EntryLabelOverlay.EntryLabelOverlay.LABEL_CONNECTOR_HEIGHT - inputFieldHeight}px`;
-    element.style.left = `${x}px`;
-    element.style.width = `${entryWidth}px`;
-    component.entryHighlight = {
+    const inputFieldHeight = this.#viewOutput.entryLabelInputFieldHeight?.(overlay) ?? 25;
+    const top = y - Components.EntryLabelOverlay.EntryLabelOverlay.LABEL_CONNECTOR_HEIGHT - inputFieldHeight;
+    return {
+      top,
+      left: x,
       width: entryWidth,
-      height: entryHeight - cutOffHeight,
-      cutOffTop: position.cutOffTop,
-      cutOffBottom: position.cutOffBottom,
-      cutOffRight: position.cutOffRight
+      entryHighlight: {
+        width: entryWidth,
+        height: entryHeight - cutOffHeight,
+        cutOffTop: position.cutOffTop,
+        cutOffBottom: position.cutOffBottom,
+        cutOffRight: position.cutOffRight
+      }
     };
   }
-  #positionCandyStripedTimeRange(overlay, element) {
-    const chartName = chartForEntry(overlay.entry);
-    const startX = this.#xPixelForMicroSeconds(chartName, overlay.bounds.min);
-    const endX = this.#xPixelForMicroSeconds(chartName, overlay.bounds.max);
-    if (startX === null || endX === null) {
-      return;
-    }
-    const widthPixels = endX - startX;
-    const finalWidth = Math.max(2, widthPixels);
-    element.style.width = `${finalWidth}px`;
-    element.style.left = `${startX}px`;
-    let y = this.yPixelForEventOnChart(overlay.entry);
-    if (y === null) {
-      return;
-    }
-    const totalHeight = this.pixelHeightForEventOnChart(overlay.entry) ?? 0;
-    let height = totalHeight;
-    if (height === null) {
-      return;
-    }
-    if (chartName === "main") {
-      const chartTopPadding = this.networkChartOffsetHeight();
-      const cutOffTop = y < chartTopPadding;
-      height = cutOffTop ? Math.abs(y + height - chartTopPadding) : height;
-      element.classList.toggle("cut-off-top", cutOffTop);
-      if (cutOffTop) {
-        y = y + totalHeight - height;
+  #buildOrUpdateCandyStripedTimeRangeViewItem(overlay, prev, jslogContext) {
+    const { visibleWindow } = this.#dimensions.trace;
+    const isVisible = Boolean(visibleWindow && this.#entryIsVerticallyVisibleOnChart(overlay.entry) && Trace.Helpers.Timing.boundsIncludeTimeRange({
+      bounds: visibleWindow,
+      timeRange: overlay.bounds
+    }));
+    let left = prev?.left ?? null;
+    let top = prev?.top ?? null;
+    let width = prev?.width ?? null;
+    let height = prev?.height ?? null;
+    let cutOffTop = prev?.cutOffTop ?? false;
+    let cutOffBottom = prev?.cutOffBottom ?? false;
+    if (isVisible) {
+      const chartName = chartForEntry(overlay.entry);
+      const startX = this.#xPixelForMicroSeconds(chartName, overlay.bounds.min);
+      const endX = this.#xPixelForMicroSeconds(chartName, overlay.bounds.max);
+      if (startX !== null && endX !== null) {
+        const widthPixels = endX - startX;
+        width = Math.max(2, widthPixels);
+        left = startX;
+        let y = this.yPixelForEventOnChart(overlay.entry);
+        if (y !== null) {
+          const totalHeight = this.pixelHeightForEventOnChart(overlay.entry) ?? 0;
+          let visibleHeight = totalHeight;
+          if (chartName === "main") {
+            const chartTopPadding = this.networkChartOffsetHeight();
+            cutOffTop = y < chartTopPadding;
+            cutOffBottom = false;
+            visibleHeight = cutOffTop ? Math.abs(y + visibleHeight - chartTopPadding) : visibleHeight;
+            if (cutOffTop) {
+              y = y + totalHeight - visibleHeight;
+            }
+          } else {
+            const networkHeight = this.#dimensions.charts.network?.heightPixels ?? 0;
+            const lastVisibleY = y + totalHeight;
+            cutOffBottom = lastVisibleY > networkHeight;
+            cutOffTop = y > networkHeight;
+            if (cutOffBottom) {
+              visibleHeight = networkHeight - y;
+            }
+          }
+          height = visibleHeight;
+          top = y;
+        }
       }
-    } else {
-      const networkHeight = this.#dimensions.charts.network?.heightPixels ?? 0;
-      const lastVisibleY = y + totalHeight;
-      const cutOffBottom = lastVisibleY > networkHeight;
-      const cutOffTop = y > networkHeight;
-      element.classList.toggle("cut-off-top", cutOffTop);
-      element.classList.toggle("cut-off-bottom", cutOffBottom);
-      if (cutOffBottom) {
-        height = networkHeight - y;
-      }
     }
-    element.style.height = `${height}px`;
-    element.style.top = `${y}px`;
+    return {
+      type: "CANDY_STRIPED_TIME_RANGE",
+      overlay,
+      jslogContext,
+      isVisible,
+      left,
+      top,
+      width,
+      height,
+      cutOffTop,
+      cutOffBottom
+    };
   }
   /**
    * Calculates the position of the border around an entry. Multiple overlays either fully consist
    * of a border around an entry or have an entry border as a part of the overlay.
+   * The Trace.Types.Overlays.EntryLabel overlay passes the position to the `EntryLabelOverlay`
+   * widget, which draws the border.
    * @param entry the entry that the border is drawn around.
    */
   #calculateEntryBorderOutlinePosition(entry) {
@@ -1048,30 +1637,6 @@ var Overlays = class extends EventTarget {
     };
   }
   /**
-   * Draw and position borders around an entry. Multiple overlays either fully consist
-   * of a border around an entry or have an entry border as a part of the overlay.
-   * Positions an EntrySelected or EntryOutline overlay and a part of the Trace.Types.Overlays.EntryLabel.
-   * @param entry the entry that the border is drawn around.
-   * @param element the DOM element representing the overlay
-   */
-  #positionEntryBorderOutlineType(entry, element) {
-    const position = this.#calculateEntryBorderOutlinePosition(entry);
-    if (!position) {
-      return null;
-    }
-    element.classList.toggle("cut-off-right", position.cutOffRight);
-    if (chartForEntry(entry) === "main") {
-      element.classList.toggle("cut-off-top", position.cutOffTop);
-    } else {
-      element.classList.toggle("cut-off-bottom", position.cutOffBottom);
-    }
-    element.style.width = `${position.entryWidth}px`;
-    element.style.height = `${position.height}px`;
-    element.style.top = `${position.y}px`;
-    element.style.left = `${position.x}px`;
-    return position;
-  }
-  /**
    * We draw an arrow between connected entries but this can get complicated
    * depending on if the entries are visible or not. For example, the user might
    * draw a connection to an entry in the main thread but then collapse the
@@ -1110,340 +1675,49 @@ var Overlays = class extends EventTarget {
   highlightOverlay(overlay) {
     const allLabelOverlays = this.overlaysOfType("ENTRY_LABEL");
     for (const otherOverlay of allLabelOverlays) {
-      const element = this.elementForOverlay(otherOverlay);
-      const component = element?.querySelector("devtools-entry-label-overlay");
-      if (element && !component?.hasAttribute("data-user-editing-label")) {
-        if (otherOverlay === overlay) {
-          element.style.opacity = "1";
-          element.style.zIndex = "3";
-        } else {
-          element.style.opacity = "0.5";
-          element.style.zIndex = "2";
+      if (!this.#viewOutput.isEntryLabelEditable?.(otherOverlay)) {
+        const style = otherOverlay === overlay ? { opacity: "1", zIndex: "3" } : { opacity: "0.5", zIndex: "2" };
+        this.#entryLabelHighlightStyles.set(otherOverlay, style);
+        const item2 = this.#renderedOverlayItems.get(otherOverlay);
+        if (item2 && item2.type === "ENTRY_LABEL") {
+          item2.opacity = style.opacity;
+          item2.zIndex = style.zIndex;
         }
       }
+    }
+    if (this.#hasRendered) {
+      this.#render();
     }
   }
   undimAllEntryLabels() {
+    this.#entryLabelHighlightStyles.clear();
     const allLabelOverlays = this.overlaysOfType("ENTRY_LABEL");
     for (const otherOverlay of allLabelOverlays) {
-      const element = this.elementForOverlay(otherOverlay);
-      if (element) {
-        element.style.opacity = "1";
-        element.style.zIndex = "2";
+      const item2 = this.#renderedOverlayItems.get(otherOverlay);
+      if (item2 && item2.type === "ENTRY_LABEL") {
+        item2.opacity = null;
+        item2.zIndex = null;
       }
     }
-  }
-  #createElementForNewOverlay(overlay) {
-    const overlayElement = document.createElement("div");
-    overlayElement.classList.add("overlay-item", `overlay-type-${overlay.type}`);
-    const jslogContext = jsLogContext(overlay);
-    if (jslogContext) {
-      overlayElement.setAttribute("jslog", `${VisualLogging.item(jslogContext)}`);
-    }
-    switch (overlay.type) {
-      case "ENTRY_LABEL": {
-        const shouldDrawLabelBelowEntry = Trace.Types.Events.isLegacyTimelineFrame(overlay.entry);
-        const component = new Components.EntryLabelOverlay.EntryLabelOverlay(overlay.label, shouldDrawLabelBelowEntry);
-        const parsedTrace = this.#queries.parsedTrace();
-        const callTree = parsedTrace ? AIAssistance.AICallTree.AICallTree.fromEvent(overlay.entry, parsedTrace) : null;
-        component.callTree = callTree;
-        component.addEventListener(
-          Components.EntryLabelOverlay.LabelAnnotationsConsentDialogVisibilityChange.eventName,
-          (e) => {
-            const event = e;
-            this.dispatchEvent(new ConsentDialogVisibilityChange(event.isVisible));
-          }
-        );
-        component.addEventListener(Components.EntryLabelOverlay.EntryLabelRemoveEvent.eventName, () => {
-          this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Remove"));
-        });
-        component.addEventListener(Components.EntryLabelOverlay.EntryLabelChangeEvent.eventName, (event) => {
-          const newLabel = event.newLabel;
-          overlay.label = newLabel;
-          this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Update"));
-        });
-        overlayElement.addEventListener("mouseover", () => {
-          this.highlightOverlay(overlay);
-        });
-        overlayElement.addEventListener("mouseout", () => {
-          this.undimAllEntryLabels();
-        });
-        overlayElement.appendChild(component);
-        overlayElement.addEventListener("click", (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          this.dispatchEvent(new EntryLabelMouseClick(overlay));
-        });
-        return overlayElement;
-      }
-      case "ENTRIES_LINK": {
-        const entries = this.#calculateFromAndToForEntriesLink(overlay);
-        if (entries === null) {
-          return overlayElement;
-        }
-        const entryEndX = this.xPixelForEventEndOnChart(entries.entryFrom) ?? 0;
-        const entryStartX = this.xPixelForEventStartOnChart(entries.entryFrom) ?? 0;
-        const entryStartY = this.yPixelForEventOnChart(entries.entryFrom) ?? 0;
-        const entryWidth = entryEndX - entryStartX;
-        const entryHeight = this.pixelHeightForEventOnChart(entries.entryFrom) ?? 0;
-        render(html`${widget(Components.EntriesLinkOverlay.EntriesLinkOverlay, {
-          fromEntryCoordinateAndDimensions: {
-            x: entryStartX,
-            y: entryStartY,
-            length: entryWidth,
-            height: entryHeight
-          },
-          toEntryCoordinateAndDimensions: {
-            x: entryEndX,
-            y: entryStartY
-          },
-          linkState: overlay.state,
-          canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
-          onStartCreating: () => {
-            overlay.state = Trace.Types.File.EntriesLinkState.PENDING_TO_EVENT;
-            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Update"));
-            overlayElement.dispatchEvent(new Components.EntriesLinkOverlay.EntryLinkStartCreating());
-          }
-        })}`, overlayElement);
-        return overlayElement;
-      }
-      case "ENTRY_OUTLINE": {
-        overlayElement.classList.add(`outline-reason-${overlay.outlineReason}`);
-        return overlayElement;
-      }
-      case "TIME_RANGE": {
-        render(html`${widget(Components.TimeRangeOverlay.TimeRangeOverlay, {
-          label: overlay.label,
-          duration: overlay.showDuration ? overlay.bounds.range : null,
-          canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
-          onLabelChange: (newLabel) => {
-            overlay.label = newLabel;
-            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Update"));
-          },
-          onRemove: () => {
-            this.dispatchEvent(new AnnotationOverlayActionEvent(overlay, "Remove"));
-          }
-        })}`, overlayElement);
-        overlayElement.addEventListener("mouseenter", () => {
-          this.dispatchEvent(new TimeRangeMouseOverEvent(overlay));
-        });
-        overlayElement.addEventListener("mouseleave", () => {
-          this.dispatchEvent(new TimeRangeMouseOutEvent());
-        });
-        return overlayElement;
-      }
-      case "TIMESPAN_BREAKDOWN": {
-        render(html`${widget(Components.TimespanBreakdownOverlay.TimespanBreakdownOverlay, {
-          isBelowEntry: overlay.renderLocation === "BELOW_EVENT",
-          canvasRect: this.#charts.mainChart.canvasBoundingClientRect(),
-          sections: overlay.sections
-        })}`, overlayElement);
-        return overlayElement;
-      }
-      case "TIMINGS_MARKER": {
-        const { color } = Trace.Styles.markerDetailsForEvent(overlay.entries[0]);
-        const markersComponent = this.#createTimingsMarkerElement(overlay);
-        overlayElement.appendChild(markersComponent);
-        overlayElement.style.setProperty("--marker-color", color);
-        return overlayElement;
-      }
-      case "COMMENT_PIN": {
-        return overlayElement;
-      }
-      default: {
-        return overlayElement;
-      }
+    if (this.#hasRendered) {
+      this.#render();
     }
   }
   #clickEvent(event) {
     this.dispatchEvent(new EventReferenceClick(event));
   }
-  #createOverlayPopover(adjustedTimestamp, name, fieldResult) {
-    const popoverElement = document.createElement("div");
-    const popoverContents = popoverElement.createChild("div", "overlay-popover");
-    popoverContents.createChild("span", "overlay-popover-time").textContent = i18n.TimeUtilities.formatMicroSecondsTime(adjustedTimestamp);
-    popoverContents.createChild("span", "overlay-popover-title").textContent = fieldResult ? i18nString(UIStrings.fieldMetricMarkerLocal, { PH1: name }) : name;
-    if (fieldResult) {
-      const popoverContents2 = popoverElement.createChild("div", "overlay-popover");
-      popoverContents2.createChild("span", "overlay-popover-time").textContent = i18n.TimeUtilities.formatMicroSecondsTime(fieldResult.value);
-      let scope = fieldResult.pageScope;
-      if (fieldResult.pageScope === "url") {
-        scope = i18nString(UIStrings.urlOption);
-      } else if (fieldResult.pageScope === "origin") {
-        scope = i18nString(UIStrings.originOption);
-      }
-      popoverContents2.createChild("span", "overlay-popover-title").textContent = i18nString(UIStrings.fieldMetricMarkerField, {
-        PH1: name,
-        PH2: scope
-      });
-    }
-    return popoverElement;
-  }
-  #mouseMoveOverlay(e, event, name, overlay, markers, marker) {
-    if (Trace.Types.Events.isSoftNavigationStart(event)) {
-      name = "Soft Nav";
-    } else if (Trace.Types.Events.isSoftFirstContentfulPaint(event)) {
-      name = "Soft FCP";
-    } else if (Trace.Types.Events.isSoftLargestContentfulPaintCandidate(event)) {
-      name = "Soft LCP";
-    }
-    const fieldResult = overlay.entryToFieldResult.get(event);
-    const popoverElement = this.#createOverlayPopover(overlay.adjustedTimestamp, name, fieldResult);
-    this.#lastMouseOffsetX = e.offsetX + (markers.offsetLeft || 0) + (marker.offsetLeft || 0);
-    this.#lastMouseOffsetY = e.offsetY + markers.offsetTop || 0;
+  #mouseMoveOverlay(adjustedTimestamp, name, fieldResult, mouseOffsetX, mouseOffsetY) {
+    const popoverContents = renderOverlayPopover(adjustedTimestamp, name, fieldResult);
+    this.#lastMouseOffsetX = mouseOffsetX;
+    this.#lastMouseOffsetY = mouseOffsetY;
     this.#charts.mainChart.updateMouseOffset(this.#lastMouseOffsetX, this.#lastMouseOffsetY);
-    this.#charts.mainChart.updatePopoverContents(popoverElement);
+    this.#charts.mainChart.updatePopoverContents(popoverContents);
   }
   #mouseOutOverlay() {
     this.#lastMouseOffsetX = -1;
     this.#lastMouseOffsetY = -1;
     this.#charts.mainChart.updateMouseOffset(this.#lastMouseOffsetX, this.#lastMouseOffsetY);
     this.#charts.mainChart.hideHighlight();
-  }
-  #createTimingsMarkerElement(overlay) {
-    const markers = document.createElement("div");
-    markers.classList.add("markers");
-    for (const entry of overlay.entries) {
-      const { color, title } = Trace.Styles.markerDetailsForEvent(entry);
-      const marker = document.createElement("div");
-      marker.classList.add("marker-title");
-      marker.textContent = title;
-      marker.style.backgroundColor = color;
-      markers.appendChild(marker);
-      marker.addEventListener("click", () => this.#clickEvent(entry));
-      marker.addEventListener("mousemove", (e) => this.#mouseMoveOverlay(e, entry, title, overlay, markers, marker));
-      marker.addEventListener("mouseout", () => this.#mouseOutOverlay());
-    }
-    return markers;
-  }
-  /**
-   * Some overlays store data in their components that needs to be updated
-   * before we position an overlay. Else, we might position an overlay based on
-   * stale data. This method is used to update an overlay BEFORE it is then
-   * positioned onto the canvas. It is the right place to ensure an overlay has
-   * the latest data it needs.
-   */
-  #updateOverlayBeforePositioning(overlay, element) {
-    switch (overlay.type) {
-      case "ENTRY_SELECTED":
-        break;
-      case "TIME_RANGE": {
-        const component = this.#timeRangeOverlayWidget(element);
-        if (component) {
-          component.duration = overlay.showDuration ? overlay.bounds.range : null;
-          component.canvasRect = this.#charts.mainChart.canvasBoundingClientRect();
-        }
-        break;
-      }
-      case "ENTRY_LABEL":
-      case "ENTRY_OUTLINE":
-        break;
-      case "ENTRIES_LINK": {
-        const component = this.#entriesLinkOverlayWidget(element);
-        if (component) {
-          component.canvasRect = this.#charts.mainChart.canvasBoundingClientRect();
-          component.linkState = overlay.state;
-        }
-        break;
-      }
-      case "TIMESPAN_BREAKDOWN": {
-        const component = element.querySelector("devtools-widget");
-        if (!component) {
-          return;
-        }
-        const widget2 = UI.Widget.Widget.get(component);
-        if (widget2) {
-          widget2.sections = overlay.sections;
-          widget2.canvasRect = this.#charts.mainChart.canvasBoundingClientRect();
-        }
-        break;
-      }
-      case "TIMESTAMP_MARKER":
-        break;
-      case "CANDY_STRIPED_TIME_RANGE":
-        break;
-      case "TIMINGS_MARKER":
-        break;
-      case "BOTTOM_INFO_BAR": {
-        if (!(overlay.infobar instanceof UI.Infobar.Infobar)) {
-          return;
-        }
-        if (element.contains(overlay.infobar.element)) {
-          return;
-        }
-        this.#detachBottomInfoBar(element);
-        element.innerHTML = "";
-        overlay.infobar.show(element, void 0, true);
-        break;
-      }
-      case "COMMENT_PIN":
-        break;
-      default:
-        Platform.TypeScriptUtilities.assertNever(overlay, `Unexpected overlay ${overlay}`);
-    }
-  }
-  /**
-   * Returns the `TimeRangeOverlay` widget rendered into a `TIME_RANGE`
-   * overlay's element, or `null` if it has not been created yet. The widget is
-   * created when the element is first connected to the DOM.
-   */
-  #timeRangeOverlayWidget(element) {
-    const widgetElement = element.querySelector("devtools-widget");
-    const widget2 = widgetElement ? UI.Widget.Widget.get(widgetElement) : void 0;
-    return widget2 instanceof Components.TimeRangeOverlay.TimeRangeOverlay ? widget2 : null;
-  }
-  /**
-   * Returns the `EntriesLinkOverlay` widget rendered into an `ENTRIES_LINK`
-   * overlay's element, or `null` if it has not been created yet. The widget is
-   * created when the element is first connected to the DOM.
-   */
-  #entriesLinkOverlayWidget(element) {
-    const widgetElement = element.querySelector("devtools-widget");
-    const widget2 = widgetElement ? UI.Widget.Widget.get(widgetElement) : void 0;
-    return widget2 instanceof Components.EntriesLinkOverlay.EntriesLinkOverlay ? widget2 : null;
-  }
-  /**
-   * Some overlays have custom logic within them to manage visibility of
-   * labels/etc that can be impacted if the positioning or size of the overlay
-   * has changed. This method can be used to run code after an overlay has
-   * been updated + repositioned on the timeline.
-   */
-  #updateOverlayAfterPositioning(overlay, element) {
-    switch (overlay.type) {
-      case "ENTRY_SELECTED":
-        break;
-      case "TIME_RANGE": {
-        this.#timeRangeOverlayWidget(element)?.updateLabelPositioning();
-        break;
-      }
-      case "ENTRY_LABEL":
-        break;
-      case "ENTRY_OUTLINE":
-        break;
-      case "ENTRIES_LINK":
-        break;
-      case "TIMESPAN_BREAKDOWN": {
-        const component = element.querySelector("devtools-widget");
-        if (!component) {
-          return;
-        }
-        const widget2 = UI.Widget.Widget.get(component);
-        widget2?.checkSectionLabelPositioning();
-        break;
-      }
-      case "TIMESTAMP_MARKER":
-        break;
-      case "CANDY_STRIPED_TIME_RANGE":
-        break;
-      case "TIMINGS_MARKER":
-        break;
-      case "BOTTOM_INFO_BAR":
-        break;
-      case "COMMENT_PIN":
-        break;
-      default:
-        Platform.TypeScriptUtilities.assertNever(overlay, `Unexpected overlay ${overlay}`);
-    }
   }
   /**
    * @returns true if the entry is visible on chart, which means that both
@@ -1646,14 +1920,6 @@ var Overlays = class extends EventTarget {
       return this.#dimensions.charts.network.heightPixels;
     }
     return this.#dimensions.charts.network.heightPixels + NETWORK_RESIZE_ELEM_HEIGHT_PX;
-  }
-  /**
-   * Hides or shows an element. We used to use visibility rather than display,
-   * but a child of an element with visibility: hidden may still be visible if
-   * its own `display` property is set.
-   */
-  #setOverlayElementVisibility(element, isVisible) {
-    element.style.display = isVisible ? "block" : "none";
   }
 };
 function timingsForOverlayEntry(entry) {

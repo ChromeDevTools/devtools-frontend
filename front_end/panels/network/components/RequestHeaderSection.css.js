@@ -14,7 +14,7 @@ export default `/*
   }
 
   devtools-header-section-row:last-of-type {
-    margin-bottom: 10px;
+    margin-bottom: var(--sys-size-5);
   }
 
   devtools-header-section-row:first-of-type {
@@ -24,7 +24,7 @@ export default `/*
   .call-to-action {
     background-color: var(--sys-color-neutral-container);
     padding: var(--sys-size-5);
-    border-radius: 5px;
+    border-radius: var(--sys-shape-corner-extra-small);
     margin: var(--sys-size-3);
   }
 
@@ -34,7 +34,7 @@ export default `/*
     padding: var(--sys-size-4) 0;
     margin-left: var(--sys-size-1);
     border-left: var(--sys-size-2) solid var(--issue-color-yellow);
-    padding-left: 11px;
+    padding-left: var(--sys-size-6);
     line-height: var(--sys-size-9);
   }
 

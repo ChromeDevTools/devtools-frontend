@@ -1183,7 +1183,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -4279,7 +4279,7 @@ var entityMappings2 = {
 };
 var compositorTileWorkers = Array();
 var entryToNode2 = /* @__PURE__ */ new Map();
-var completeEventStack = [];
+var completeEventStacks = /* @__PURE__ */ new Map();
 var config2 = Types8.Configuration.defaults();
 var makeRendererProcess = () => ({
   url: null,
@@ -4311,7 +4311,7 @@ function reset7() {
     createdEntityCache: /* @__PURE__ */ new Map(),
     entityByUrlCache: /* @__PURE__ */ new Map()
   };
-  completeEventStack = [];
+  completeEventStacks = /* @__PURE__ */ new Map();
   compositorTileWorkers = [];
 }
 function handleEvent7(event) {
@@ -4486,9 +4486,17 @@ function buildHierarchy(processes2, options) {
     }
   }
 }
+var getOrCreateCompleteEventStack = (pid, tid) => {
+  const stacksByThread = Platform5.MapUtilities.getWithDefault(
+    completeEventStacks,
+    pid,
+    () => /* @__PURE__ */ new Map()
+  );
+  return Platform5.MapUtilities.getWithDefault(stacksByThread, tid, () => []);
+};
 function makeCompleteEvent(event) {
   if (Types8.Events.isEnd(event)) {
-    const beginEvent = completeEventStack.pop();
+    const beginEvent = completeEventStacks.get(event.pid)?.get(event.tid)?.pop();
     if (!beginEvent) {
       return null;
     }
@@ -4506,7 +4514,7 @@ function makeCompleteEvent(event) {
     ph: Types8.Events.Phase.COMPLETE,
     dur: Types8.Timing.Micro(0)
   };
-  completeEventStack.push(syntheticComplete);
+  getOrCreateCompleteEventStack(event.pid, event.tid).push(syntheticComplete);
   return syntheticComplete;
 }
 function deps3() {

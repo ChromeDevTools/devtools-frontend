@@ -37,6 +37,18 @@ const UIStrings = {
      * @description Title for web permissions best practices documentation page.
      */
     permissionsBestPracticesPageTitle: 'Web permissions best practices',
+    /**
+     * @description Link text in the Issues panel pointing to the explainer for blocking ad script main frame navigations without user activation.
+     */
+    adScriptMainFrameNavigationExplainerPageTitle: 'Gestureless ad navigation intervention explainer',
+    /**
+     * @description Link text in the Issues panel pointing to Chrome documentation on how Chrome detects ads and ad scripts.
+     */
+    adDetectionInChromePageTitle: 'Ad detection in Chrome',
+    /**
+     * @description Link text in the Issues panel pointing to Chrome DevTools documentation on inspecting ads in the Application panel.
+     */
+    inspectAdsInDevToolsPageTitle: 'Inspect ads in Chrome DevTools',
 };
 const str_ = i18n.i18n.registerUIStrings('models/issues_manager/GenericIssue.ts', UIStrings);
 const i18nLazyString = i18n.i18n.getLazilyComputedLocalizedString.bind(undefined, str_);
@@ -66,13 +78,25 @@ export class GenericIssue extends Issue {
         }
         return [];
     }
+    sources() {
+        const details = this.details();
+        if (details.sourceCodeLocation) {
+            return [details.sourceCodeLocation];
+        }
+        return [];
+    }
     getCategory() {
         return "Generic" /* IssueCategory.GENERIC */;
     }
     primaryKey() {
         const details = this.details();
         const requestId = details.request ? details.request.requestId : 'no-request';
-        return `${this.code()}-(${details.frameId})-(${details.violatingNodeId})-(${details.violatingNodeAttribute})-(${requestId})`;
+        const baseKey = `${this.code()}-(${details.frameId})-(${details.violatingNodeId})-(${details.violatingNodeAttribute})-(${requestId})`;
+        if (details.sourceCodeLocation) {
+            const { url, lineNumber, columnNumber } = details.sourceCodeLocation;
+            return `${baseKey}-(${url}:${lineNumber}:${columnNumber})`;
+        }
+        return baseKey;
     }
     getDescription() {
         const description = issueDescriptions.get(this.details().errorType);
@@ -207,6 +231,23 @@ export const genericGeolocationPromptWithoutUserGesture = {
             linkTitle: i18nLazyString(UIStrings.permissionsBestPracticesPageTitle),
         }],
 };
+export const genericAdScriptMainFrameNavigationWithoutUserGesture = {
+    file: 'genericAdScriptMainFrameNavigationWithoutUserGesture.md',
+    links: [
+        {
+            link: 'https://github.com/explainers-by-googlers/gestureless-ad-navigation-intervention',
+            linkTitle: i18nLazyString(UIStrings.adScriptMainFrameNavigationExplainerPageTitle),
+        },
+        {
+            link: 'https://developer.chrome.com/docs/ads/detection',
+            linkTitle: i18nLazyString(UIStrings.adDetectionInChromePageTitle),
+        },
+        {
+            link: 'https://developer.chrome.com/docs/devtools/application/ads',
+            linkTitle: i18nLazyString(UIStrings.inspectAdsInDevToolsPageTitle),
+        },
+    ],
+};
 const issueDescriptions = new Map([
     ["FormLabelForNameError" /* Protocol.Audits.GenericIssueErrorType.FormLabelForNameError */, genericFormLabelForNameError],
     ["FormInputWithNoLabelError" /* Protocol.Audits.GenericIssueErrorType.FormInputWithNoLabelError */, genericFormInputWithNoLabelError],
@@ -275,6 +316,10 @@ const issueDescriptions = new Map([
         "GeolocationPromptWithoutUserGesture" /* Protocol.Audits.GenericIssueErrorType.GeolocationPromptWithoutUserGesture */,
         genericGeolocationPromptWithoutUserGesture,
     ],
+    [
+        "AdScriptMainFrameNavigationWithoutUserGesture" /* Protocol.Audits.GenericIssueErrorType.AdScriptMainFrameNavigationWithoutUserGesture */,
+        genericAdScriptMainFrameNavigationWithoutUserGesture,
+    ],
 ]);
 const issueTypes = new Map([
     ["FormLabelForNameError" /* Protocol.Audits.GenericIssueErrorType.FormLabelForNameError */, "PageError" /* IssueKind.PAGE_ERROR */],
@@ -296,5 +341,6 @@ const issueTypes = new Map([
     ["FormModelContextRequiredParameterMissingName" /* Protocol.Audits.GenericIssueErrorType.FormModelContextRequiredParameterMissingName */, "PageError" /* IssueKind.PAGE_ERROR */],
     ["FormModelContextParameterMissingName" /* Protocol.Audits.GenericIssueErrorType.FormModelContextParameterMissingName */, "PageError" /* IssueKind.PAGE_ERROR */],
     ["GeolocationPromptWithoutUserGesture" /* Protocol.Audits.GenericIssueErrorType.GeolocationPromptWithoutUserGesture */, "Improvement" /* IssueKind.IMPROVEMENT */],
+    ["AdScriptMainFrameNavigationWithoutUserGesture" /* Protocol.Audits.GenericIssueErrorType.AdScriptMainFrameNavigationWithoutUserGesture */, "PageError" /* IssueKind.PAGE_ERROR */],
 ]);
 //# sourceMappingURL=GenericIssue.js.map

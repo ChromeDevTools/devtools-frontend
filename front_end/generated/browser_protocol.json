@@ -1881,7 +1881,7 @@
                         "ResponseWasBlockedByORB",
                         "NavigationEntryMarkedSkippable",
                         "BackUINavigationWouldSkipAd",
-                        "AdScriptMainFrameNavigation",
+                        "AdScriptMainFrameNavigationWithoutUserGesture",
                         "AutofillAndManualTextPolicyControlledFeaturesInfo",
                         "AutofillPolicyControlledFeatureInfo",
                         "ManualTextPolicyControlledFeatureInfo",
@@ -8282,6 +8282,46 @@
                             "items": {
                                 "$ref": "Quad"
                             }
+                        }
+                    ]
+                },
+                {
+                    "name": "getVisibleContentQuads",
+                    "description": "Returns quads that describe the visible part of an element, along with the\nvisible fraction of the element. Visibility is computed as for an\nIntersectionObserver with the implicit root, so it accounts for overflow\nclips of ancestors, clip-path, iframes and the viewport, but not for other\nelements covering the element. Works for elements only, not for other nodes.",
+                    "experimental": true,
+                    "parameters": [
+                        {
+                            "name": "nodeId",
+                            "description": "Identifier of the node.",
+                            "optional": true,
+                            "$ref": "NodeId"
+                        },
+                        {
+                            "name": "backendNodeId",
+                            "description": "Identifier of the backend node.",
+                            "optional": true,
+                            "$ref": "BackendNodeId"
+                        },
+                        {
+                            "name": "objectId",
+                            "description": "JavaScript object id of the node wrapper.",
+                            "optional": true,
+                            "$ref": "Runtime.RemoteObjectId"
+                        }
+                    ],
+                    "returns": [
+                        {
+                            "name": "quads",
+                            "description": "Quads that describe the visible part of the element relative to\nviewport. Quads that are not visible or have no area are omitted. A\npartly visible quad that is not axis-aligned (for example, of a rotated\nelement) is replaced with its bounding box clipped to the visible area.\nEmpty for an element without a box of its own, such as one with\n`display: contents`.",
+                            "type": "array",
+                            "items": {
+                                "$ref": "Quad"
+                            }
+                        },
+                        {
+                            "name": "intersectionRatio",
+                            "description": "Visible fraction of the element's border box, from 0 to 1, as\nIntersectionObserverEntry.intersectionRatio reports it for the implicit\nroot. For an element without area, it is 1 if the element is inside the\nvisible area and 0 otherwise.",
+                            "type": "number"
                         }
                     ]
                 },
@@ -30902,6 +30942,12 @@
                             "description": "Credentials created by this authenticator will have the backup state\n(BS) flag set to this value. Defaults to false.\nhttps://w3c.github.io/webauthn/#sctn-credential-backup",
                             "optional": true,
                             "type": "boolean"
+                        },
+                        {
+                            "name": "maximumCredentialCountPerRpAndUser",
+                            "description": "Maximum number of resident credentials stored per (RP ID, user ID) pair.\nMust be at least 1. Defaults to 1.\nhttps://github.com/w3c/webauthn/pull/2475",
+                            "optional": true,
+                            "type": "integer"
                         }
                     ]
                 },

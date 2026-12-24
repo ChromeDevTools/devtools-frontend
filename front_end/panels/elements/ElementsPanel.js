@@ -165,6 +165,7 @@ export class ElementsPanel extends UI.Panel.Panel {
     selectedNodeOnReset;
     hasNonDefaultSelectedNode;
     #restorationGeneration = 0;
+    #searchGeneration = 0;
     searchConfig;
     omitDefaultSelection;
     notFirstInspectElement;
@@ -609,6 +610,7 @@ export class ElementsPanel extends UI.Panel.Panel {
         this.#domTreeWidget.selectDOMNodeWithoutReveal(selectedNode);
     }
     onSearchCanceled() {
+        this.#searchGeneration++;
         this.searchConfig = undefined;
         this.hideSearchHighlights();
         this.#searchableView.updateSearchMatchesCount(0);
@@ -631,8 +633,12 @@ export class ElementsPanel extends UI.Panel.Panel {
         this.searchConfig = searchConfig;
         const showUAShadowDOM = this.#settings.resolve(SettingsUI.ElementsSettings.showUAShadowDOMSettingDescriptor).get();
         const domModels = this.#targetManager.models(SDK.DOMModel.DOMModel, { scoped: true });
+        const searchGeneration = this.#searchGeneration;
         const promises = domModels.map(domModel => domModel.performSearch(whitespaceTrimmedQuery, showUAShadowDOM));
         void Promise.all(promises).then(resultCounts => {
+            if (searchGeneration !== this.#searchGeneration) {
+                return;
+            }
             this.searchResults = [];
             for (let i = 0; i < resultCounts.length; ++i) {
                 const resultCount = resultCounts[i];

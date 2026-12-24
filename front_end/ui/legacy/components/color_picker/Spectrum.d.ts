@@ -5,36 +5,12 @@ import type { ContrastInfo } from './ContrastInfo.js';
 export declare class Spectrum extends UI.Widget.VBox {
     #private;
     private gamut;
-    private colorElement;
-    private colorDragElement;
     private dragX;
     private dragY;
-    private colorPickerButton;
-    private readonly swatch;
-    private hueElement;
-    private hueSlider;
-    private readonly alphaElement;
-    private alphaElementBackground;
-    private alphaSlider;
-    private displayContainer;
-    private textValues;
-    private textLabels;
-    private hexContainer;
-    private hexValue;
     private readonly contrastInfo;
-    private srgbOverlay;
-    private contrastOverlay;
-    private contrastDetails;
     private readonly contrastDetailsBackgroundColorPickerToggledBound;
     private readonly palettes;
-    private readonly palettePanel;
     private palettePanelShowing;
-    private readonly paletteSectionContainer;
-    private paletteContainer;
-    private shadesContainer;
-    private readonly deleteIconToolbar;
-    private readonly deleteButton;
-    private readonly addColorToolbar;
     private readonly colorPickedBound;
     private hsv;
     private hueAlphaWidth;
@@ -46,7 +22,6 @@ export declare class Spectrum extends UI.Widget.VBox {
     private selectedColorPalette;
     private customPaletteSetting;
     private colorOffset?;
-    private closeButton?;
     private paletteContainerMutable?;
     private shadesCloseHandler?;
     private dragElement?;
@@ -125,16 +100,6 @@ export declare const MaterialPalette: {
     colors: string[];
     colorNames: string[];
 };
-export declare class Swatch {
-    private colorString;
-    private swatchInnerElement;
-    private swatchOverlayElement;
-    private readonly swatchCopyIcon;
-    constructor(parentElement: HTMLElement);
-    setColor(color: Common.Color.Color, colorString?: string): void;
-    private onCopyText;
-    private onCopyIconMouseout;
-}
 export interface Palette {
     title: string;
     colors: string[];

@@ -125,7 +125,7 @@ export default `/*
 
 .insight-title {
   color: var(--sys-color-on-base);
-  margin-block: 3px;
+  margin-block: var(--sys-size-2);
 }
 
 .link {
@@ -146,7 +146,7 @@ export default `/*
   height: var(--sys-size-13);
   object-fit: cover;
   border: var(--sys-size-1) solid var(--sys-color-divider);
-  background: var(--sys-color-divider) -0.054px -12px / 100.239% 148.936% no-repeat;
+  background-color: var(--sys-color-divider);
   margin-right: var(--sys-size-5);
 }
 

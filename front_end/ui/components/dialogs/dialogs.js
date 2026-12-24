@@ -1074,9 +1074,10 @@ var shortcutDialog_css_default = `/*
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  /* Default to 315px min-width on desktop, but on narrow viewports shrink to fit
-   * within --dialog-max-width minus var(--sys-size-13) (16px left + 16px right dialog padding). */
-  min-width: min(315px, calc(var(--dialog-max-width, 1000px) - var(--sys-size-13)));
+  /* Default to --sys-size-31 min-width on desktop, but on narrow viewports shrink to fit
+   * within --dialog-max-width minus left and right .dialog-content padding
+   * (var(--sys-size-8) each in dialog.css). */
+  min-width: min(var(--sys-size-31), calc(var(--dialog-max-width, var(--sys-size-39)) - 2 * var(--sys-size-8)));
   gap: var(--sys-size-4);
   border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   padding: var(--sys-size-4) 0;
@@ -1091,7 +1092,7 @@ var shortcutDialog_css_default = `/*
     min-height: var(--sys-size-11); /* IMPORTANT: this has to be at least the same height as .keybinds-key to maintain text alignment */
     white-space: normal;
     overflow-wrap: break-word;
-    flex: 1 1 120px;
+    flex: 1 1 var(--sys-size-20);
   }
 }
 
@@ -1108,7 +1109,8 @@ var shortcutDialog_css_default = `/*
 
   .footnote {
     display: block;
-    height: 15px;
+    line-height: var(--sys-typescale-body4-line-height);
+    min-height: var(--sys-typescale-body4-line-height);
   }
 }
 

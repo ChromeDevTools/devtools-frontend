@@ -507,14 +507,15 @@ export class NetworkPersistenceManager extends Common.ObjectWrapper.ObjectWrappe
             return '';
         }
         if (relativePathParts[1] === 'longurls' && relativePathParts.length !== 2) {
-            if (relativePathParts[0] === 'file:') {
+            const { decodedPath: host } = this.#doubleDecodeEncodedPathString(relativePathParts[0]);
+            if (host === 'file:') {
                 return 'file:///*';
             }
-            return 'http?://' + relativePathParts[0] + '/*';
+            return 'http?://' + host + '/*';
         }
-        // 'relativePath' returns an encoded string of the local file name which itself is already encoded.
+        // 'relativePath' returns an encoded string of the local file name which is itself already encoded.
         // We therefore need to decode twice to get the raw path.
-        const path = this.#decodeLocalPathToUrlPath(this.#decodeLocalPathToUrlPath(relativePathParts.join('/')));
+        const { decodedPath: path } = this.#doubleDecodeEncodedPathString(Common.ParsedURL.ParsedURL.join(relativePathParts, '/'));
         if (path.startsWith('file:/')) {
             // The file path of the override file looks like '/path/to/overrides/file:/path/to/local/files/index.html'.
             // The decoded relative path then starts with 'file:/' which we modify to start with 'file:///' instead.

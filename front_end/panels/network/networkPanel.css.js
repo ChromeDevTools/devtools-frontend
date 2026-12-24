@@ -121,7 +121,7 @@ export default `/*
   }
 
   .network-throttling-select {
-    max-width: 160px;
+    max-width: var(--sys-size-23);
   }
 
   :scope.panel.network devtools-split-view {

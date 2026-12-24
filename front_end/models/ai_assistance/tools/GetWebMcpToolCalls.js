@@ -3,65 +3,16 @@
 // found in the LICENSE file.
 import * as Host from '../../../core/host/host.js';
 import * as i18n from '../../../core/i18n/i18n.js';
-import * as Platform from '../../../core/platform/platform.js';
-import * as Bindings from '../../bindings/bindings.js';
 import { isOriginAllowedByLock, MAX_FUNCTION_RESULT_BYTE_LENGTH, } from './Tool.js';
-import { resolveWebMcpModels } from './WebMcpUtils.js';
+import { formatWebMcpResultFields, resolveWebMcpModels, truncateWebMcpField, } from './WebMcpUtils.js';
 const lockedString = i18n.i18n.lockedString;
-const MAX_FIELD_CHAR_LENGTH = 4000;
 const MAX_RETURNED_CALLS = 50;
-const MAX_CAUSE_DEPTH = 3;
 const VALID_STATUSES = new Set([
     "Completed" /* Protocol.WebMCP.InvocationStatus.Completed */,
     "Error" /* Protocol.WebMCP.InvocationStatus.Error */,
     "Canceled" /* Protocol.WebMCP.InvocationStatus.Canceled */,
     'InProgress',
 ]);
-function truncate(value) {
-    return value !== undefined ? Platform.StringUtilities.trimEndWithMaxLength(value, MAX_FIELD_CHAR_LENGTH) : undefined;
-}
-/**
- * Resolves and formats a symbolized error and its `cause` chain iteratively up
- * to `MAX_CAUSE_DEPTH` using 1-based frame locations, omitting unknown columns
- * and returning `undefined` on symbolization failure.
- */
-async function formatSymbolizedError(result) {
-    let current;
-    try {
-        current = await result.symbolizedError;
-    }
-    catch {
-        // Error symbolization is best-effort; omit symbolizedError on failure.
-        return undefined;
-    }
-    if (!current) {
-        return undefined;
-    }
-    const sections = [];
-    for (let depth = 0; current && depth <= MAX_CAUSE_DEPTH; depth++) {
-        let section;
-        if (current instanceof Bindings.SymbolizedError.SymbolizedErrorObject) {
-            const lines = [current.message];
-            for (const frame of current.stackTrace.syncFragment.frames) {
-                const source = frame.uiSourceCode?.url() || frame.url || '<anonymous>';
-                let location = source;
-                if (frame.line >= 0) {
-                    location =
-                        frame.column >= 0 ? `${source}:${frame.line + 1}:${frame.column + 1}` : `${source}:${frame.line + 1}`;
-                }
-                lines.push(frame.name ? `    at ${frame.name} (${location})` : `    at ${location}`);
-            }
-            section = lines.join('\n');
-        }
-        else {
-            section = current.errorStack;
-        }
-        sections.push(depth === 0 ? section : `Caused by: ${section}`);
-        current = current.cause;
-    }
-    const formatted = sections.join('\n');
-    return formatted ? truncate(formatted) : undefined;
-}
 export class GetWebMcpToolCallsTool {
     name = "getWebMcpToolCalls" /* ToolName.GET_WEBMCP_TOOL_CALLS */;
     permissionPrompt = "never" /* PermissionPrompt.NEVER */;
@@ -79,6 +30,11 @@ export class GetWebMcpToolCallsTool {
             status: {
                 type: 1 /* Host.AidaClient.ParametersTypes.STRING */,
                 description: 'Filter by invocation status: Completed, Error, Canceled, or InProgress.',
+                nullable: true,
+            },
+            invocationId: {
+                type: 1 /* Host.AidaClient.ParametersTypes.STRING */,
+                description: 'Filter calls by internal invocationId.',
                 nullable: true,
             },
         },
@@ -112,6 +68,9 @@ export class GetWebMcpToolCallsTool {
             if (args?.toolId && call.tool.toolId !== args.toolId) {
                 return false;
             }
+            if (args?.invocationId && call.invocationId !== args.invocationId) {
+                return false;
+            }
             const status = call.result?.status ?? 'InProgress';
             if (statusFilter && status !== statusFilter) {
                 return false;
@@ -126,20 +85,12 @@ export class GetWebMcpToolCallsTool {
             if (calls.length >= MAX_RETURNED_CALLS) {
                 break;
             }
-            const result = call.result;
-            const rawOutput = result?.output;
-            const serializedOutput = rawOutput === undefined ? undefined : (typeof rawOutput === 'string' ? rawOutput : JSON.stringify(rawOutput));
-            const output = truncate(serializedOutput);
-            const errorText = truncate(result?.errorText);
-            const symbolizedError = result ? await formatSymbolizedError(result) : undefined;
             const entry = {
+                invocationId: call.invocationId,
                 toolId: call.tool.toolId,
                 toolName: call.tool.name,
-                status: result?.status ?? 'InProgress',
-                input: Platform.StringUtilities.trimEndWithMaxLength(call.input, MAX_FIELD_CHAR_LENGTH),
-                ...(output !== undefined ? { output } : {}),
-                ...(errorText !== undefined ? { errorText } : {}),
-                ...(symbolizedError !== undefined ? { symbolizedError } : {}),
+                input: truncateWebMcpField(call.input),
+                ...(await formatWebMcpResultFields(call.result)),
             };
             const entryLength = JSON.stringify(entry).length + (calls.length > 0 ? 1 : 0);
             if (calls.length > 0 && totalLength + entryLength > MAX_FUNCTION_RESULT_BYTE_LENGTH) {

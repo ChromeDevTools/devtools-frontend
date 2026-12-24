@@ -400,7 +400,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -21588,8 +21588,9 @@ var DOMInheritanceCascade = class {
         break;
       }
       const declaration2 = this.#matchedStyles.resolveGlobalKeyword(definedValue.declaration.declaration, value);
-      if (!declaration2?.value) {
-        return definedValue;
+      if (!declaration2 || declaration2.value === null) {
+        computedCSSVariables.set(variableName, null);
+        return null;
       }
       definedValue = { declaration: declaration2, value: declaration2.value };
     }
@@ -22083,21 +22084,24 @@ __export(ScopeTreeCache_exports, {
 });
 import * as Formatter from "../../models/formatter/formatter.js";
 import * as TextUtils14 from "../text_utils/text_utils.js";
-var scopeTrees = /* @__PURE__ */ new WeakMap();
+var moduleScopeTrees = /* @__PURE__ */ new WeakMap();
+var scriptScopeTrees = /* @__PURE__ */ new WeakMap();
 function scopeTreeForScript(script) {
   if (script.isWasm()) {
     return Promise.resolve(null);
   }
-  let promise = scopeTrees.get(script);
+  const contentPromise = script.requestContentData();
+  const cache = script.isModule ? moduleScopeTrees : scriptScopeTrees;
+  let promise = cache.get(contentPromise);
   if (promise === void 0) {
-    promise = script.requestContentData().then((content) => {
+    const sourceType = script.isModule ? "module" : "script";
+    promise = contentPromise.then((content) => {
       if (TextUtils14.ContentData.ContentData.isError(content)) {
         return null;
       }
-      const sourceType = script.isModule ? "module" : "script";
       return Formatter.FormatterWorkerPool.formatterWorkerPool().javaScriptScopeTree(content.text, sourceType).then((scopeTree) => scopeTree ? { scopeTree, text: content.textObj } : null).catch(() => null);
     });
-    scopeTrees.set(script, promise);
+    cache.set(contentPromise, promise);
   }
   return promise;
 }
@@ -39037,10 +39041,6 @@ var UIStrings11 = {
   /**
    * @description Tooltip to explain why the cookie should have been blocked by third-party cookie phaseout but is exempted.
    */
-  exemptionReasonTopLevelStorageAccessAPI: "This cookie is allowed by the top-level Storage Access API. Learn more: goo.gle/saa-top",
-  /**
-   * @description Tooltip to explain why the cookie should have been blocked by third-party cookie phaseout but is exempted.
-   */
   exemptionReasonScheme: "This cookie is allowed by the top-level URL scheme"
 };
 var str_11 = i18n25.i18n.registerUIStrings("core/sdk/NetworkRequest.ts", UIStrings11);
@@ -40599,8 +40599,6 @@ var cookieExemptionReasonToUiString = function(exemptionReason) {
       return i18nString11(UIStrings11.exemptionReasonEnterprisePolicy);
     case Network.CookieExemptionReason.StorageAccess:
       return i18nString11(UIStrings11.exemptionReasonStorageAccessAPI);
-    case Network.CookieExemptionReason.TopLevelStorageAccess:
-      return i18nString11(UIStrings11.exemptionReasonTopLevelStorageAccessAPI);
     case Network.CookieExemptionReason.Scheme:
       return i18nString11(UIStrings11.exemptionReasonScheme);
   }

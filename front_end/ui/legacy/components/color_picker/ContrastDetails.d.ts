@@ -1,61 +1,64 @@
+import '../../../../ui/kit/kit.js';
 import '../../legacy.js';
 import * as Common from '../../../../core/common/common.js';
+import * as UI from '../../legacy.js';
 import { type ContrastInfo } from './ContrastInfo.js';
-export declare class ContrastDetails extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export interface ViewInput {
+    toggleBackgroundColorPicker(): void;
+    onSuggestColor(suggestedColor: Common.Color.Legacy): void;
+    toggleExpand(): void;
+    onShowHelp(): void;
+    colorPickerActive: boolean;
+    expanded: boolean;
+    expanderId: string;
+    isNull: boolean;
+    useAPCA: boolean;
+    fgColor: Common.Color.Legacy | null;
+    bgColor: Common.Color.Legacy | null;
+    targetColorFormat?: Common.Color.Format;
+    contrastRatio: number | null;
+    apca?: {
+        threshold: number | null;
+        passes: boolean;
+        suggestedColor?: Common.Color.Legacy;
+    };
+    aa?: {
+        threshold: number;
+        passes: boolean;
+        suggestedColor?: Common.Color.Legacy;
+    };
+    aaa?: {
+        threshold: number;
+        passes: boolean;
+        suggestedColor?: Common.Color.Legacy;
+    };
+}
+export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
+export declare const DEFAULT_VIEW: View;
+declare const ContrastDetailsBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI.Widget.Widget>;
+export declare class ContrastDetails extends ContrastDetailsBase {
     #private;
-    private contrastInfo;
-    private readonly toggleMainColorPicker;
-    private readonly expandedChangedCallback;
-    private readonly colorSelectedCallback;
-    private passesAA;
-    private contrastUnknown;
-    private readonly noContrastInfoAvailable;
-    private readonly contrastValueBubble;
-    private contrastValue;
-    private readonly contrastValueBubbleIcons;
-    private readonly expandButton;
-    private readonly expandedDetails;
-    private readonly contrastThresholds;
-    private readonly contrastAA;
-    private contrastPassFailAA;
-    private readonly contrastAAA;
-    private contrastPassFailAAA;
-    private readonly contrastAPCA;
-    private contrastPassFailAPCA;
-    private readonly chooseBgColor;
-    private bgColorPickerButton;
-    private readonly bgColorPickedBound;
-    private readonly bgColorSwatch;
-    constructor(contrastInfo: ContrastInfo, contentElement: Element, toggleMainColorPickerCallback: (arg0?: boolean | undefined, arg1?: Common.EventTarget.EventTargetEvent<unknown> | undefined) => void, expandedChangedCallback: () => void, colorSelectedCallback: (arg0: Common.Color.Legacy) => void);
-    private showNoContrastInfoAvailableMessage;
-    private hideNoContrastInfoAvailableMessage;
-    private computeSuggestedColor;
-    private onSuggestColor;
-    private createFixColorButton;
-    private update;
-    private static showHelp;
-    setVisible(visible: boolean): void;
-    visible(): boolean;
-    element(): HTMLElement;
-    private expandButtonClicked;
-    private topRowClicked;
-    private toggleExpanded;
+    constructor(target?: HTMLElement, view?: View);
+    wasShown(): void;
+    willHide(): void;
+    performUpdate(): void;
+    get contrastInfo(): ContrastInfo | undefined;
+    set contrastInfo(val: ContrastInfo);
     collapse(): void;
     expanded(): boolean;
-    backgroundColorPickerEnabled(): boolean;
-    toggleBackgroundColorPicker(enabled: boolean): void;
-    private bgColorPicked;
+    startPickingColor(): void;
+    stopPickingColor(): void;
 }
 export declare const enum Events {
-    BACKGROUND_COLOR_PICKER_WILL_BE_TOGGLED = "BackgroundColorPickerWillBeToggled"
+    BACKGROUND_COLOR_PICKER_WILL_BE_TOGGLED = "background-color-picker-will-be-toggled",
+    MAIN_COLOR_PICKER_TOGGLED = "main-color-picker-toggled",
+    COLOR_SUGGESTED = "color-suggested",
+    EXPANSION_CHANGED = "expansion-changed"
 }
 export interface EventTypes {
     [Events.BACKGROUND_COLOR_PICKER_WILL_BE_TOGGLED]: boolean;
+    [Events.MAIN_COLOR_PICKER_TOGGLED]: boolean;
+    [Events.EXPANSION_CHANGED]: boolean;
+    [Events.COLOR_SUGGESTED]: Common.Color.Legacy;
 }
-export declare class Swatch {
-    private readonly swatchElement;
-    private swatchInnerElement;
-    private textPreview;
-    constructor(parentElement: Element);
-    setColors(fgColor: Common.Color.Legacy, bgColor: Common.Color.Legacy): void;
-}
+export {};

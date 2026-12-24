@@ -106,7 +106,7 @@ export declare class OverlayModel extends SDKModel<EventTypes> implements Protoc
     getWindowControlsConfig(): Protocol.Overlay.WindowControlsOverlayConfig;
     toggleWindowControlsToolbar(show: boolean): Promise<void>;
     nodeHighlightRequested({ nodeId }: Protocol.Overlay.NodeHighlightRequestedEvent): void;
-    static setInspectNodeHandler(handler: (arg0: DOMNode) => Promise<void>): void;
+    static setInspectNodeHandler(handler: ((arg0: DOMNode) => Promise<void>) | null): void;
     inspectNodeRequested({ backendNodeId, modifiers }: Protocol.Overlay.InspectNodeRequestedEvent): void;
     screenshotRequested({ viewport }: Protocol.Overlay.ScreenshotRequestedEvent): void;
     inspectModeCanceled(): void;

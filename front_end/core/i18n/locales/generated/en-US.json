@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "This cookie is allowed by the Storage Access API. Learn more: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "This cookie is allowed by the top-level Storage Access API. Learn more: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "This cookie is allowed by user preference"
   },
@@ -1544,6 +1541,12 @@
   "models/issues_manager/FederatedAuthUserInfoRequestIssue.ts | fedCmUserInfo": {
     "message": "Federated Credential Management User Info API"
   },
+  "models/issues_manager/GenericIssue.ts | adDetectionInChromePageTitle": {
+    "message": "Ad detection in Chrome"
+  },
+  "models/issues_manager/GenericIssue.ts | adScriptMainFrameNavigationExplainerPageTitle": {
+    "message": "Gestureless ad navigation intervention explainer"
+  },
   "models/issues_manager/GenericIssue.ts | autocompleteAttributePageTitle": {
     "message": "HTML attribute: autocomplete"
   },
@@ -1561,6 +1564,9 @@
   },
   "models/issues_manager/GenericIssue.ts | inputFormElementPageTitle": {
     "message": "The form input element"
+  },
+  "models/issues_manager/GenericIssue.ts | inspectAdsInDevToolsPageTitle": {
+    "message": "Inspect ads in Chrome DevTools"
   },
   "models/issues_manager/GenericIssue.ts | labelFormlementsPageTitle": {
     "message": "The label elements"
@@ -16534,9 +16540,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Subpart"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "View card details"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Your local {PH1} value of {PH2} is good, but is significantly better than your users’ experience"

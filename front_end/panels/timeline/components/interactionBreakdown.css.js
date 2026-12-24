@@ -15,15 +15,23 @@ export default `/*
   }
 
   .breakdown {
+    display: grid;
+    grid-template-columns: auto max-content;
+    justify-content: start;
+    column-gap: var(--sys-size-3);
     margin: 0;
     padding: 0;
     list-style: none;
     color: var(--sys-color-token-subtle);
   }
 
+  .breakdown > li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
   .value {
-    display: inline-block;
-    padding: 0 5px;
     color: var(--sys-color-on-surface);
   }
 }

@@ -20,9 +20,14 @@ export default `/*
 }
 
 .dialog-close-button {
+  /* Center the 24px (--sys-size-11) icon button vertically with 20px
+   * (--sys-typescale-body2-line-height) modal dialog titles inset by 12px
+   * (--sys-size-6), keeping equal distance from the top and right edges. */
+  --dialog-close-button-offset: calc(var(--sys-size-6) - (var(--sys-size-11) - var(--sys-typescale-body2-line-height)) / 2);
+
   position: absolute;
-  right: 9px;
-  top: 9px;
+  right: var(--dialog-close-button-offset);
+  top: var(--dialog-close-button-offset);
   z-index: 1;
 }
 

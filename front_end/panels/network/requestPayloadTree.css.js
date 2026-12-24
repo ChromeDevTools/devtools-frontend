@@ -33,8 +33,15 @@ export default `/*
   line-height: var(--sys-size-9);
 }
 
+.tree-outline li.parent::before {
+  /* Dense trees center the arrow with a 4px right inset, so drop the extra
+   * margin from objectPropertiesSection.css. */
+  margin-right: 0;
+}
+
 .tree-outline li:not(.parent) {
-  margin-left: var(--sys-size-5);
+  /* Match the 4px left inset of the centered disclosure triangle. */
+  margin-left: var(--sys-size-3);
   display: block;
 
   &:has(.payload-name) {

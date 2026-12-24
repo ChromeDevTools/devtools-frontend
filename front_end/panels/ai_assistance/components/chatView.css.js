@@ -62,11 +62,11 @@ main {
   container-type: size;
   scrollbar-width: thin;
   /*
-  Even though \\'transform: translateZ(1px)\\' doesn't have a visual effect,
+  Even though \\'transform: translateZ(0)\\' doesn't have a visual effect,
   it puts \\'main\\' element into another rendering layer which somehow
   fixes the \\'.input-form\\' jumping on scroll issue.
   */
-  transform: translateZ(1px);
+  transform: translateZ(0);
   scroll-timeline: --scroll-timeline y;
 }
 

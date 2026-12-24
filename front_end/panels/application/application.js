@@ -359,7 +359,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -9842,7 +9842,8 @@ var dataGridAiButton_css_default = `/*
   devtools-floating-button {
     position: absolute;
     z-index: 999;
-    margin-left: -17px;
+    /* Matches devtools-floating-button width (--sys-size-8) in floatingButton.css. */
+    margin-left: calc(-1 * var(--sys-size-8));
   }
 }
 
@@ -12451,7 +12452,7 @@ var openedWindowDetailsView_css_default = `/*
 }
 
 .frame-details-report-container {
-  min-width: 550px;
+  min-width: var(--sys-size-34);
 }
 
 .text-ellipsis {
@@ -14230,7 +14231,6 @@ var crashReportContextView_css_default = `/*
 
 @scope to (devtools-widget > *) {
   .crash-report-context-view {
-    padding-top: 5px;
     overflow: auto;
   }
 
@@ -14248,7 +14248,7 @@ var crashReportContextView_css_default = `/*
     padding: var(--sys-size-4) var(--sys-size-6);
     gap: var(--sys-size-6);
     background-color: var(--sys-color-surface2);
-    border-bottom: 1px solid var(--sys-color-divider);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   }
 
   .frame-url {
@@ -17119,7 +17119,7 @@ var subAppsView_css_default = `/*
   }
 
   .heading {
-    font-size: 15px;
+    font-size: var(--sys-typescale-headline5-size);
   }
 
   devtools-data-grid {

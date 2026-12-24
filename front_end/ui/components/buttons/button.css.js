@@ -60,7 +60,8 @@ button {
   line-height: var(--sys-typescale-body4-line-height);
   height: var(--button-height);
   justify-content: center;
-  padding: 0 var(--sys-size-6);
+  min-width: var(--override-button-min-width, auto);
+  padding: 0 var(--override-button-padding-inline, var(--sys-size-6));
   white-space: nowrap;
   width: var(--button-width);
 

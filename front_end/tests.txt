@@ -117,7 +117,6 @@ core/sdk/TargetManager.test.js
 core/sdk/TraceObject.test.js
 core/sdk/WebAuthnModel.test.js
 core/text_utils/ContentData.test.js
-core/text_utils/Markdown.test.js
 core/text_utils/StaticContentProvider.test.js
 core/text_utils/StreamingContentData.test.js
 core/text_utils/Text.test.js
@@ -125,6 +124,7 @@ core/text_utils/TextCursor.test.js
 core/text_utils/TextRange.test.js
 core/text_utils/TextUtils.test.js
 core/text_utils/WasmDisassembly.test.js
+core/text_utils/markdown/MarkdownUtils.test.js
 entrypoints/formatter_worker/CSSFormatter.test.js
 entrypoints/formatter_worker/FormattedContentBuilder.test.js
 entrypoints/formatter_worker/FormatterWorker.test.js
@@ -475,6 +475,7 @@ panels/application/components/BackForwardCacheView.test.js
 panels/application/components/BounceTrackingMitigationsView.test.js
 panels/application/components/CrashReportContextGrid.test.js
 panels/application/components/EndpointsGrid.test.js
+panels/application/components/PermissionsPolicySection.test.js
 panels/application/components/ProtocolHandlersView.test.js
 panels/application/components/ReportsGrid.test.js
 panels/application/components/ServiceWorkerRouterView.test.js
@@ -664,6 +665,7 @@ panels/network/components/ResponseHeaderSection.test.js
 panels/performance_monitor/PerformanceMonitor.test.js
 panels/profiler/HeapDetachedElementsView.test.js
 panels/profiler/HeapProfileView.test.js
+panels/profiler/HeapProfilerPanel.test.js
 panels/profiler/HeapSnapshotDataGrids.test.js
 panels/profiler/HeapSnapshotGridNodes.test.js
 panels/profiler/HeapSnapshotView.test.js
@@ -772,6 +774,7 @@ panels/timeline/TimelineCommentContext.test.js
 panels/timeline/TimelineCommentController.test.js
 panels/timeline/TimelineController.test.js
 panels/timeline/TimelineDetailsView.test.js
+panels/timeline/TimelineDetailsViewA11y.test.js
 panels/timeline/TimelineFilters.test.js
 panels/timeline/TimelineFlameChartDataProvider.test.js
 panels/timeline/TimelineFlameChartNetworkDataProvider.test.js
@@ -783,6 +786,8 @@ panels/timeline/TimelineLoader.test.js
 panels/timeline/TimelineMiniMap.test.js
 panels/timeline/TimelinePaintProfilerView.test.js
 panels/timeline/TimelinePanel.test.js
+panels/timeline/TimelinePanelRightToolbarA11y.test.js
+panels/timeline/TimelinePanelToolbarA11y.test.js
 panels/timeline/TimelineSelection.test.js
 panels/timeline/TimelineSelectorStatsView.test.js
 panels/timeline/TimelineTreeView.test.js
@@ -822,6 +827,7 @@ panels/timeline/components/insights/NodeLink.test.js
 panels/timeline/components/insights/Table.test.js
 panels/timeline/overlays/OverlaysImpl.test.js
 panels/timeline/overlays/components/EntriesLinkOverlay.test.js
+panels/timeline/overlays/components/EntryLabelOverlay.test.js
 panels/timeline/overlays/components/TimeRangeOverlay.test.js
 panels/timeline/overlays/components/TimespanBreakdownOverlay.test.js
 panels/timeline/utils/EntryNodes.test.js
@@ -952,6 +958,7 @@ ui/legacy/ViewManager.test.js
 ui/legacy/ViewRegistration.test.js
 ui/legacy/Widget.test.js
 ui/legacy/components/color_picker/ColorFormatSpec.test.js
+ui/legacy/components/color_picker/ContrastDetails.test.js
 ui/legacy/components/color_picker/Spectrum.test.js
 ui/legacy/components/cookie_table/CookiesTable.test.js
 ui/legacy/components/data_grid/DataGrid.test.js
@@ -965,6 +972,7 @@ ui/legacy/components/inline_editor/CSSLinearEasingModel.test.js
 ui/legacy/components/inline_editor/CSSShadowEditor.test.js
 ui/legacy/components/inline_editor/ColorSwatch.test.js
 ui/legacy/components/inline_editor/PositionAreaEditor.test.js
+ui/legacy/components/inline_editor/SwatchPopoverHelper.test.js
 ui/legacy/components/object_ui/CSSStyleSanitizer.test.js
 ui/legacy/components/object_ui/CustomPreviewComponent.test.js
 ui/legacy/components/object_ui/JavaScriptREPL.test.js

@@ -30,6 +30,7 @@ export declare class TextPromptElement extends HTMLElement {
     static readonly observedAttributes: string[];
     static formAssociated: boolean;
     constructor();
+    focus(options?: FocusOptions): void;
     set validator(v: (value: string) => (null | Platform.UIString.LocalizedString));
     get validator(): undefined | ((value: string) => (null | Platform.UIString.LocalizedString));
     set cancelOnBlur(cancelOnBlur: boolean);

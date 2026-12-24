@@ -52,6 +52,7 @@
   "cspTrustedTypesSinkViolation.md",
   "cspURLViolation.md",
   "deprecation.md",
+  "genericAdScriptMainFrameNavigationWithoutUserGesture.md",
   "genericFormLabelForNameError.md",
   "genericFormDuplicateIdForInputError.md",
   "genericFormInputHasWrongButWellIntendedAutocompleteValueError.md",

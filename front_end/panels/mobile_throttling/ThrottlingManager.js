@@ -186,16 +186,18 @@ export const DEFAULT_HARDWARE_CONCURRENCY_VIEW = (input, _output, target) => {
     // clang-format off
     render(html `
     <style>${hardwareConcurrencySelectorStyles}</style>
-    <devtools-checkbox
-        title=${i18nString(UIStrings.hardwareConcurrency)}
-        .checked=${input.overrideEnabled}
-        ?disabled=${!input.initialized}
-        .jslogContext=${'hardware-concurrency'}
-        @change=${(e) => input.onToggle(e.target.checked)}>
+    <div class=${Directives.classMap({ 'concurrency-label': true, disabled: !input.initialized })}>
       ${i18nString(UIStrings.hardwareConcurrency)}
-      <div class="devtools-checkbox-subtitle">${i18nString(UIStrings.hardwareConcurrencySettingLabel)}</div>
-    </devtools-checkbox>
+      <div class="concurrency-subtitle">${i18nString(UIStrings.hardwareConcurrencySettingLabel)}</div>
+    </div>
     <div class="concurrency-details">
+      <devtools-checkbox
+          title=${i18nString(UIStrings.hardwareConcurrency)}
+          aria-label=${i18nString(UIStrings.hardwareConcurrency)}
+          .checked=${input.overrideEnabled}
+          ?disabled=${!input.initialized}
+          .jslogContext=${'hardware-concurrency'}
+          @change=${(e) => input.onToggle(e.target.checked)}></devtools-checkbox>
       <input
           class="harmony-input"
           type="number"

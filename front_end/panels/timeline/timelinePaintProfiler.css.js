@@ -16,7 +16,6 @@ export default `/*
 
   .timeline-paint-profiler-view > .timeline-paint-profiler-bar {
     flex: none;
-    height: 60px;
     border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   }
 

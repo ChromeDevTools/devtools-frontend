@@ -10,14 +10,32 @@ export default `/*
  */
 
 @scope to (devtools-widget > *) {
+  :scope {
+    display: block;
+    margin: 0 var(--sys-size-10);
+  }
+
+  .concurrency-label.disabled {
+    opacity: 38%;
+  }
+
+  .concurrency-subtitle {
+    color: var(--sys-color-token-subtle);
+    white-space: break-spaces;
+  }
+
   .concurrency-details {
-    margin: var(--sys-size-5) var(--sys-size-10);
+    margin: var(--sys-size-5) 0;
     display: flex;
     align-items: center;
   }
 
+  .concurrency-details devtools-checkbox {
+    margin-left: calc(-1 * var(--sys-size-4));
+  }
+
   .concurrency-details input {
-    width: 50px;
+    width: var(--sys-size-17);
     /* Clear out unexpected margin applied to \\'.sensors-view input\\' */
     margin: 0;
   }

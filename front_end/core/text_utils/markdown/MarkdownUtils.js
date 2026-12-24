@@ -1,7 +1,7 @@
 // Copyright 2026 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-import * as Marked from '../../third_party/marked/marked.js';
+import * as Marked from '../../../third_party/marked/marked.js';
 export const VALID_PLACEHOLDER_MATCH_PATTERN = /\{(PLACEHOLDER_[a-zA-Z][a-zA-Z0-9_]*)\}/g;
 const VALID_PLACEHOLDER_NAME_PATTERN = /^PLACEHOLDER_[a-zA-Z][a-zA-Z0-9_]*$/;
 const placeholderExtension = {
@@ -153,4 +153,4 @@ export function normalizeOverIndentedClosingFences(markdown) {
     }
     return changed ? lines.join('\n') : markdown;
 }
-//# sourceMappingURL=Markdown.js.map
+//# sourceMappingURL=MarkdownUtils.js.map

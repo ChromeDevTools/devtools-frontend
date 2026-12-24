@@ -1,4 +1,4 @@
-import * as Marked from '../../third_party/marked/marked.js';
+import * as Marked from '../../../third_party/marked/marked.js';
 export interface PlaceholderToken extends Marked.Marked.Tokens.Generic {
     type: 'placeholder';
     raw: string;

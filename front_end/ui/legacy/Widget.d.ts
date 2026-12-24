@@ -133,7 +133,7 @@ export declare class Widget<ContentTypeT extends HTMLElement | DocumentFragment 
      * @param node a DOM node.
      * @returns the {@link Widget} that is attached to the `node` or `undefined`.
      */
-    static get(node: Node): Widget | undefined;
+    static get<WidgetT extends AnyWidget = Widget>(node: Node): WidgetT | undefined;
     static get allUpdatesComplete(): Promise<void>;
     static flushPendingUpdatesForTesting(): Promise<void>;
     static getOrCreateWidget(element: HTMLElement): Widget;

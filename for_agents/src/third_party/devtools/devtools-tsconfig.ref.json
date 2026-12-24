@@ -45,7 +45,7 @@
       "path": "../../../../front_end/core/sdk/sdk-tsconfig.ref.json"
     },
     {
-      "path": "../../../../front_end/core/text_utils/text_utils-tsconfig.ref.json"
+      "path": "../../../../front_end/core/text_utils/markdown/markdown-tsconfig.ref.json"
     },
     {
       "path": "../../../../front_end/foundation/bundle-tsconfig.ref.json"

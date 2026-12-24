@@ -169,7 +169,7 @@ devtools-toolbar.device-mode-toolbar-options {
 
 .theme-with-dark-background .device-mode-content-clip .device-mode-screen-area,
 :host-context(.theme-with-dark-background) .device-mode-content-clip .device-mode-screen-area {
-  --override-screen-area-box-shadow: rgb(40 40 42) 0 0 0 0.5px, rgb(51 51 51 / 40%) 0 0 var(--sys-size-9);
+  --override-screen-area-box-shadow: rgb(40 40 42 / 50%) 0 0 0 var(--sys-size-1), rgb(51 51 51 / 40%) 0 0 var(--sys-size-9);
 }
 
 .device-mode-resizer {

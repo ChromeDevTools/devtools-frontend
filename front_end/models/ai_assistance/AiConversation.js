@@ -2,7 +2,7 @@ import * as Host from '../../core/host/host.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
-import * as TextUtils from '../../core/text_utils/text_utils.js';
+import * as TextUtilsMarkdown from '../../core/text_utils/markdown/markdown.js';
 import * as AiUtils from '../ai-utils/ai-utils.js';
 import { AccessibilityAgent } from './agents/AccessibilityAgent.js';
 import { ServerSideLoggingPolicy, } from './agents/AiAgent.js';
@@ -256,7 +256,7 @@ export class AiConversation {
                     break;
                 }
                 case "thought" /* ResponseType.THOUGHT */: {
-                    contentParts.push(TextUtils.Markdown.normalizeOverIndentedClosingFences(item.thought));
+                    contentParts.push(TextUtilsMarkdown.normalizeOverIndentedClosingFences(item.thought));
                     break;
                 }
                 case "action" /* ResponseType.ACTION */: {
@@ -272,7 +272,7 @@ export class AiConversation {
                 }
                 case "answer" /* ResponseType.ANSWER */: {
                     if (item.complete) {
-                        const normalizedText = TextUtils.Markdown.normalizeOverIndentedClosingFences(item.text.trim());
+                        const normalizedText = TextUtilsMarkdown.normalizeOverIndentedClosingFences(item.text.trim());
                         contentParts.push(`### Answer\n\n${normalizedText}`);
                     }
                     break;

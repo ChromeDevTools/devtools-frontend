@@ -587,6 +587,10 @@ var markdownLinks = /* @__PURE__ */ new Map([
     "SelectivePermissionsInterventionIssue",
     "https://issues.chromium.org/issues/new?component=1456114&title=Selective%20Permissions%20Intervention%20Breakage:%20%3Cyour%20domain%20here%3E&template=0"
   ],
+  [
+    "GesturelessAdNavigationInterventionIssue",
+    "https://issues.chromium.org/issues/new?component=1456114&title=Gestureless%20Ad%20Navigation%20Intervention%20Breakage:%20%3Cyour%20domain%20here%3E&template=0"
+  ],
   ["ChromeFilterlistRepository", "https://github.com/chromium/chromium-ads-detection"]
 ]);
 var getMarkdownLink = (key) => {
@@ -619,10 +623,10 @@ var getMarkdownLink = (key) => {
 var MarkdownPlaceholderLitRenderer_exports = {};
 __export(MarkdownPlaceholderLitRenderer_exports, {
   MarkdownPlaceholderLitRenderer: () => MarkdownPlaceholderLitRenderer,
-  tokenizeWithPlaceholders: () => tokenizeWithPlaceholders
+  tokenizeWithPlaceholders: () => tokenizeWithPlaceholders2
 });
 import * as Platform from "../../../core/platform/platform.js";
-import * as TextUtils2 from "../../../core/text_utils/text_utils.js";
+import * as TextUtilsMarkdown2 from "../../../core/text_utils/markdown/markdown.js";
 import * as Lit4 from "../../lit/lit.js";
 
 // ../../front_end/ui/components/markdown_view/MarkdownView.ts
@@ -634,7 +638,7 @@ __export(MarkdownView_exports, {
   renderTextAsMarkdown: () => renderTextAsMarkdown
 });
 import "../../kit/kit.js";
-import * as TextUtils from "../../../core/text_utils/text_utils.js";
+import * as TextUtilsMarkdown from "../../../core/text_utils/markdown/markdown.js";
 import * as Marked from "../../../third_party/marked/marked.js";
 import * as Lit3 from "../../lit/lit.js";
 import * as VisualLogging2 from "../../visual_logging/visual_logging.js";
@@ -770,7 +774,7 @@ h1.insight, h2.insight, h3.insight, h4.insight, h5.insight, h6.insight {
 
 .message th,
 .message td {
-  border: 1px solid var(--sys-color-divider);
+  border: var(--sys-size-1) solid var(--sys-color-divider);
   padding: var(--sys-size-4) var(--sys-size-5);
 }
 
@@ -1171,7 +1175,7 @@ var MarkdownInsightRenderer = class extends MarkdownLitRenderer {
 function renderTextAsMarkdown(text, markdownRenderer = new MarkdownLitRenderer(), { animate, ref: refFn, normalizeClosingFences } = {}) {
   let tokens = [];
   try {
-    const markdownText = normalizeClosingFences ? TextUtils.Markdown.normalizeOverIndentedClosingFences(text) : text;
+    const markdownText = normalizeClosingFences ? TextUtilsMarkdown.normalizeOverIndentedClosingFences(text) : text;
     tokens = Marked.Marked.lexer(markdownText);
     for (const token of tokens) {
       markdownRenderer.renderToken(token);
@@ -1187,7 +1191,7 @@ function renderTextAsMarkdown(text, markdownRenderer = new MarkdownLitRenderer()
 
 // ../../front_end/ui/components/markdown_view/MarkdownPlaceholderLitRenderer.ts
 var { html: html6 } = Lit4;
-var tokenizeWithPlaceholders = TextUtils2.Markdown.tokenizeWithPlaceholders;
+var tokenizeWithPlaceholders2 = TextUtilsMarkdown2.tokenizeWithPlaceholders;
 var MarkdownPlaceholderLitRenderer = class extends MarkdownLitRenderer {
   #substitutions;
   constructor(substitutions) {
@@ -1200,7 +1204,7 @@ var MarkdownPlaceholderLitRenderer = class extends MarkdownLitRenderer {
   }
   unescape(text) {
     return super.unescape(text).replace(
-      TextUtils2.Markdown.VALID_PLACEHOLDER_MATCH_PATTERN,
+      TextUtilsMarkdown2.VALID_PLACEHOLDER_MATCH_PATTERN,
       (raw, key) => this.#resolvePlaceholder(key, raw)
     );
   }

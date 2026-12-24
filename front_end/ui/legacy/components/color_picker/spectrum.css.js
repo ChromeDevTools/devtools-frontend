@@ -142,6 +142,10 @@ export default `/*
   flex: none;
 }
 
+.spectrum-contrast-details:has(.no-contrast-info-available) {
+  height: auto;
+}
+
 .spectrum-contrast-details devtools-toolbar.expand {
   position: absolute;
   right: var(--sys-size-4);
@@ -156,6 +160,7 @@ export default `/*
 .spectrum-contrast-details .expanded-details {
   display: flex;
   margin: var(--sys-size-5) var(--sys-size-6) 0 var(--sys-size-3);
+  min-height: var(--sys-size-14);
 }
 
 .spectrum-contrast-details.collapsed .expanded-details {
@@ -681,6 +686,16 @@ div.palette-preview {
   justify-content: center;
   display: flex;
   flex-wrap: wrap;
+}
+
+.contrast-pass-fail devtools-icon[name="checkmark"] {
+  color: var(--icon-checkmark-green);
+  width: var(--sys-size-9);
+  height: var(--sys-size-7);
+}
+
+.contrast-pass-fail devtools-icon[name="clear"] {
+  color: var(--icon-error);
 }
 
 @media (forced-colors: active) {

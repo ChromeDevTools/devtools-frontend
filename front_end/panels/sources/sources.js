@@ -38,7 +38,7 @@ label {
 input[type="text"].add-source-map {
   box-shadow: 0 0 0 var(--sys-size-1) var(--box-shadow-outline-color);
   font-size: inherit;
-  margin: 0 var(--sys-size-5) 0 5px;
+  margin: 0 var(--sys-size-5) 0 var(--sys-size-4);
 }
 
 /*# sourceURL=${import.meta.resolve("./dialog.css")} */`;
@@ -2632,7 +2632,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -13036,14 +13036,23 @@ var uiSourceCodeFramePopover_css_default = `/*
  */
 
 @scope to (devtools-widget > *) {
-  .text-editor-row-message {
-    display: flex;
+  .text-editor-messages-description-container {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--sys-size-3);
     align-items: center;
-    gap: 4px;
   }
 
+  .text-editor-row-message {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+
+  .text-editor-row-message-icon,
   .text-editor-row-message-repeat-count {
-    flex-shrink: 0;
+    justify-self: center;
   }
 }
 
@@ -13747,11 +13756,7 @@ function renderMessage(message, count) {
     const data = getIconDataForMessage(message);
     iconOrCounter = html14`<devtools-icon
       name=${data.iconName}
-      style=${styleMap({
-      height: data.height,
-      width: data.width
-    })}
-      class="text-editor-row-message-icon extra-small"
+      class="text-editor-row-message-icon large"
       @click=${() => (message.clickHandler() || Math.min)()}></devtools-icon>`;
   } else {
     iconOrCounter = html14`<dt-small-bubble

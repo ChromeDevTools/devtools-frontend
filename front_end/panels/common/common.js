@@ -97,7 +97,7 @@ var gdpSignUpDialog_css_default = `/*
     .section-text {
         font: var(--sys-typescale-body4-regular);
         color: var(--sys-color-on-surface-subtle);
-        line-height: 18px;
+        line-height: var(--sys-typescale-body3-5-line-height);
     }
 
     .switch-container {
@@ -3892,7 +3892,7 @@ var domLinkifier_css_default = `/*
     /* If the element has lots of classes, don't let the label get too wide */
     text-overflow: ellipsis;
     overflow: hidden;
-    max-width: min(100%, 550px);
+    max-width: min(100%, var(--sys-size-35));
 
     &:focus-visible {
       outline-width: unset;
@@ -4885,7 +4885,9 @@ var commentsOverlay_css_default = `/*
     padding: 0;
     flex-shrink: 0;
     box-shadow: var(--sys-elevation-level2);
-    border-radius: 100px 100px 100px var(--sys-shape-corner-extra-small, 4px);
+    border-radius:
+      var(--sys-shape-corner-full) var(--sys-shape-corner-full)
+      var(--sys-shape-corner-full) var(--sys-shape-corner-extra-small);
     border: var(--sys-size-2) solid var(--sys-color-primary);
     background: var(--sys-color-cdt-base-container);
     transition: transform 0.1s ease;

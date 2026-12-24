@@ -80,7 +80,7 @@ export default `/*
     .section-text {
         font: var(--sys-typescale-body4-regular);
         color: var(--sys-color-on-surface-subtle);
-        line-height: 18px;
+        line-height: var(--sys-typescale-body3-5-line-height);
     }
 
     .switch-container {

@@ -44,7 +44,7 @@ export default `/*
 }
 
 .frame-details-report-container {
-  min-width: 550px;
+  min-width: var(--sys-size-34);
 }
 
 .text-ellipsis {

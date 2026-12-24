@@ -50,15 +50,15 @@ export interface ScopeVariableMapping {
     generatedNames: string[];
 }
 export interface ScopeTreeNode {
-    variables: Array<{
-        name: string;
-        kind: DefinitionKind;
-        offsets: number[];
+    readonly variables: ReadonlyArray<{
+        readonly name: string;
+        readonly kind: DefinitionKind;
+        readonly offsets: readonly number[];
     }>;
-    start: number;
-    end: number;
-    nameMappingLocations?: number[];
-    name?: string;
-    kind: ScopeKind;
-    children: ScopeTreeNode[];
+    readonly start: number;
+    readonly end: number;
+    readonly nameMappingLocations?: readonly number[];
+    readonly name?: string;
+    readonly kind: ScopeKind;
+    readonly children: readonly ScopeTreeNode[];
 }

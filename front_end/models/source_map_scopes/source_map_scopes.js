@@ -535,7 +535,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -3110,7 +3110,12 @@ var resolveScope = async (script, scopeChain, debuggerWorkspaceBinding) => {
   if (!parsedScope) {
     return { variableMapping: /* @__PURE__ */ new Map(), thisMapping: null, generatedNames: [] };
   }
-  let cachedScopeMap = scopeToCachedIdentifiersMap.get(parsedScope);
+  let scriptCachedScopes = scopeToCachedIdentifiersMap.get(script);
+  if (!scriptCachedScopes) {
+    scriptCachedScopes = /* @__PURE__ */ new WeakMap();
+    scopeToCachedIdentifiersMap.set(script, scriptCachedScopes);
+  }
+  let cachedScopeMap = scriptCachedScopes.get(parsedScope);
   const sourceMap = script.sourceMap();
   if (!cachedScopeMap || cachedScopeMap.sourceMap !== sourceMap) {
     const identifiersPromise = (async () => {
@@ -3165,7 +3170,7 @@ var resolveScope = async (script, scopeChain, debuggerWorkspaceBinding) => {
       return { variableMapping, thisMapping, generatedNames };
     })();
     cachedScopeMap = { sourceMap, mappingPromise: identifiersPromise };
-    scopeToCachedIdentifiersMap.set(parsedScope, { sourceMap, mappingPromise: identifiersPromise });
+    scriptCachedScopes.set(parsedScope, cachedScopeMap);
   }
   return await cachedScopeMap.mappingPromise;
   async function resolveSourceName(script2, sourceMap2, name, position, debuggerWorkspaceBinding2) {

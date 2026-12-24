@@ -36,8 +36,8 @@ export default `/*
 }
 
 :host(.large) {
-  height: 18px;
-  width: 18px;
+  height: var(--sys-size-9);
+  width: var(--sys-size-9);
 }
 
 :host(.extra-large) {

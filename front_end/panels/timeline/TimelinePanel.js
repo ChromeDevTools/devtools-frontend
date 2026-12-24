@@ -2069,6 +2069,9 @@ export class TimelinePanel extends TimelinePanelBase {
         Badges.UserBadges.instance().recordAction(Badges.BadgeAction.PERFORMANCE_RECORDING_STARTED);
     }
     async stopRecording() {
+        if (this.state !== "Recording" /* State.RECORDING */) {
+            return;
+        }
         this.#updateStatusDialog({
             timerRunning: false,
             hideStopButton: true,
@@ -2910,7 +2913,7 @@ export class TimelinePanel extends TimelinePanelBase {
             mode: 'opaque',
             showTimer: true,
             showProgress: true,
-            hideStopButton: false,
+            hideStopButton: true,
             statusText: i18nString(UIStrings.initializingTracing),
             progressActivity: i18nString(UIStrings.bufferUsage),
             progressPercent: 0,

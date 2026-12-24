@@ -49,7 +49,7 @@ export default `/*
     width: 100%;
     box-sizing: border-box;
     height: 100%;
-    max-height: 100px;
+    max-height: var(--sys-size-19);
 
     /* Ensure that the first & last sections always have the left/right border */
     /* (disable stylelint because we need the !important to override border
@@ -103,7 +103,7 @@ export default `/*
     text-align: center;
     box-sizing: border-box;
     width: max-content;
-    padding: 0 3px;
+    padding: 0 var(--sys-size-3);
     overflow: hidden;
     text-overflow: ellipsis;
     text-wrap: nowrap;

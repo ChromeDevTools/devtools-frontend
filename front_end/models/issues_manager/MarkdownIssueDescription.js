@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 import * as Platform from '../../core/platform/platform.js';
-import * as TextUtils from '../../core/text_utils/text_utils.js';
+import * as TextUtilsMarkdown from '../../core/text_utils/markdown/markdown.js';
 import * as Marked from '../../third_party/marked/marked.js';
 /**
  * A lazy version of the description. Allows to specify a description as a
@@ -44,7 +44,7 @@ export async function createIssueDescriptionFromMarkdown(description) {
  * This function is exported separately for unit testing.
  */
 export function createIssueDescriptionFromRawMarkdown(markdown, description) {
-    const markdownAst = TextUtils.Markdown.tokenizeWithPlaceholders(markdown, description.substitutions);
+    const markdownAst = TextUtilsMarkdown.tokenizeWithPlaceholders(markdown, description.substitutions);
     const markdownTitle = findTitleFromMarkdownAst(markdownAst);
     if (!markdownTitle) {
         throw new Error('Markdown issue descriptions must start with a heading');

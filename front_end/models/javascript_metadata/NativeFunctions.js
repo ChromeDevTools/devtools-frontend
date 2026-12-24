@@ -2314,7 +2314,7 @@ export const NativeFunctions = [
     {
         name: "contains",
         signatures: [["other"]],
-        receivers: ["Node"]
+        receivers: ["Node", "SandboxWorldNode"]
     },
     {
         name: "supports",
@@ -2439,7 +2439,13 @@ export const NativeFunctions = [
     },
     {
         name: "getElementsByTagName",
-        signatures: [["qualifiedName"], ["localName"]]
+        signatures: [["qualifiedName"], ["localName"]],
+        receivers: ["Document", "Element"]
+    },
+    {
+        name: "getElementsByTagName",
+        signatures: [["qualifiedName"]],
+        receivers: ["SandboxWorldNode"]
     },
     {
         name: "getElementsByTagNameNS",
@@ -3242,11 +3248,13 @@ export const NativeFunctions = [
     },
     {
         name: "assignedElements",
-        signatures: [["?options"]]
+        signatures: [["?options"]],
+        receivers: ["HTMLSlotElement"]
     },
     {
         name: "assignedNodes",
-        signatures: [["?options"]]
+        signatures: [["?options"]],
+        receivers: ["HTMLSlotElement"]
     },
     {
         name: "deleteRow",
@@ -3761,7 +3769,8 @@ export const NativeFunctions = [
     },
     {
         name: "getRootNode",
-        signatures: [["?options"]]
+        signatures: [["?options"]],
+        receivers: ["Node"]
     },
     {
         name: "insertBefore",

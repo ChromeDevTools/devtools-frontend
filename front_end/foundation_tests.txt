@@ -117,7 +117,6 @@ core/sdk/TargetManager.test.js
 core/sdk/TraceObject.test.js
 core/sdk/WebAuthnModel.test.js
 core/text_utils/ContentData.test.js
-core/text_utils/Markdown.test.js
 core/text_utils/StaticContentProvider.test.js
 core/text_utils/StreamingContentData.test.js
 core/text_utils/Text.test.js
@@ -125,6 +124,7 @@ core/text_utils/TextCursor.test.js
 core/text_utils/TextRange.test.js
 core/text_utils/TextUtils.test.js
 core/text_utils/WasmDisassembly.test.js
+core/text_utils/markdown/MarkdownUtils.test.js
 entrypoints/formatter_worker/CSSFormatter.test.js
 entrypoints/formatter_worker/FormattedContentBuilder.test.js
 entrypoints/formatter_worker/FormatterWorker.test.js

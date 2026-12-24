@@ -434,6 +434,7 @@ export class StylePropertiesSection {
     #activeAiSuggestion;
     #isInactive = false;
     #manuallyCollapsed = false;
+    #isAutoCollapsible = false;
     #lastInheritedNode = null;
     #selectorEditor = null;
     #view;
@@ -490,7 +491,7 @@ export class StylePropertiesSection {
         this.updateRuleOrigin();
         this.markSelectorMatches();
         this.onpopulate();
-        this.updateCollapsedState();
+        this.#updateCollapsedStateWithoutRender();
         this.#isConstructing = false;
         this.#render();
     }
@@ -628,7 +629,7 @@ export class StylePropertiesSection {
         this.#isInactive = inactive;
         this.markSelectorMatches();
         if (wasInactive !== inactive) {
-            this.updateCollapsedState();
+            this.#updateCollapsedStateWithoutRender();
         }
         this.#render();
     }
@@ -643,7 +644,6 @@ export class StylePropertiesSection {
         this.computedStyleExtraFields = computedStyleExtraFields;
         this.#lastInheritedNode = matchedStyles.isInherited(style) ? matchedStyles.nodeForStyle(style) : null;
         this.update(true);
-        this.updateCollapsedState();
     }
     inheritedNode() {
         return this.#lastInheritedNode;
@@ -1408,6 +1408,7 @@ export class StylePropertiesSection {
                     child.traverseNextTreeElement(false /* skipUnrevealed */, null /* stayWithin */, true /* dontPopulate */);
             }
         }
+        this.#updateCollapsedStateWithoutRender();
         this.#render();
     }
     showAllItems(event) {
@@ -1530,17 +1531,33 @@ export class StylePropertiesSection {
         const allOverloaded = properties.every(p => this.matchedStyles.propertyState(p) === "Overloaded" /* SDK.CSSMatchedStyles.PropertyState.OVERLOADED */);
         return allOverloaded;
     }
-    updateCollapsedState() {
+    #updateCollapsedStateWithoutRender() {
+        const shouldCollapse = this.#shouldCollapse();
+        if (this.#isAutoCollapsible && !shouldCollapse) {
+            // Reset manual toggles only when a previously auto-collapsible section
+            // stops qualifying for auto-collapse (e.g. becomes contributing again),
+            // so manually collapsed inactive rules keep their state when auto-collapse is off.
+            this.#manuallyCollapsed = false;
+        }
+        this.#isAutoCollapsible = shouldCollapse;
         if (this.#manuallyCollapsed) {
             // Preserve user action if they have manually toggled the collapse state.
+            this.#isCollapsible = shouldCollapse || this.#isInactive || this.#isCollapsed;
             return;
         }
-        const shouldCollapse = this.#shouldCollapse();
         // Mark as collapsible so the toggle icon is always shown for
         // sections that can be collapsed, even after manual expansion.
         // Always make it an option to collapse inactive styles.
         this.#isCollapsible = shouldCollapse || this.#isInactive;
-        this.#setCollapsed(shouldCollapse);
+        this.#isCollapsed = shouldCollapse;
+    }
+    updateCollapsedState() {
+        const wasCollapsible = this.#isCollapsible;
+        const wasCollapsed = this.#isCollapsed;
+        this.#updateCollapsedStateWithoutRender();
+        if (wasCollapsible !== this.#isCollapsible || wasCollapsed !== this.#isCollapsed) {
+            this.#render();
+        }
     }
     #setCollapsed(collapsed) {
         this.#isCollapsed = collapsed;

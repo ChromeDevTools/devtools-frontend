@@ -1292,7 +1292,7 @@ export namespace Audits {
     ResponseWasBlockedByORB = 'ResponseWasBlockedByORB',
     NavigationEntryMarkedSkippable = 'NavigationEntryMarkedSkippable',
     BackUINavigationWouldSkipAd = 'BackUINavigationWouldSkipAd',
-    AdScriptMainFrameNavigation = 'AdScriptMainFrameNavigation',
+    AdScriptMainFrameNavigationWithoutUserGesture = 'AdScriptMainFrameNavigationWithoutUserGesture',
     AutofillAndManualTextPolicyControlledFeaturesInfo = 'AutofillAndManualTextPolicyControlledFeaturesInfo',
     AutofillPolicyControlledFeatureInfo = 'AutofillPolicyControlledFeatureInfo',
     ManualTextPolicyControlledFeatureInfo = 'ManualTextPolicyControlledFeatureInfo',
@@ -5212,6 +5212,40 @@ export namespace DOM {
      * Quads that describe node layout relative to viewport.
      */
     quads: Quad[];
+  }
+
+  export interface GetVisibleContentQuadsRequest {
+    /**
+     * Identifier of the node.
+     */
+    nodeId?: NodeId;
+    /**
+     * Identifier of the backend node.
+     */
+    backendNodeId?: BackendNodeId;
+    /**
+     * JavaScript object id of the node wrapper.
+     */
+    objectId?: Runtime.RemoteObjectId;
+  }
+
+  export interface GetVisibleContentQuadsResponse extends ProtocolResponseWithError {
+    /**
+     * Quads that describe the visible part of the element relative to
+     * viewport. Quads that are not visible or have no area are omitted. A
+     * partly visible quad that is not axis-aligned (for example, of a rotated
+     * element) is replaced with its bounding box clipped to the visible area.
+     * Empty for an element without a box of its own, such as one with
+     * `display: contents`.
+     */
+    quads: Quad[];
+    /**
+     * Visible fraction of the element's border box, from 0 to 1, as
+     * IntersectionObserverEntry.intersectionRatio reports it for the implicit
+     * root. For an element without area, it is 1 if the element is inside the
+     * visible area and 0 otherwise.
+     */
+    intersectionRatio: number;
   }
 
   export interface GetDocumentRequest {
@@ -19394,6 +19428,12 @@ export namespace WebAuthn {
      * https://w3c.github.io/webauthn/#sctn-credential-backup
      */
     defaultBackupState?: boolean;
+    /**
+     * Maximum number of resident credentials stored per (RP ID, user ID) pair.
+     * Must be at least 1. Defaults to 1.
+     * https://github.com/w3c/webauthn/pull/2475
+     */
+    maximumCredentialCountPerRpAndUser?: integer;
   }
 
   export interface Credential {

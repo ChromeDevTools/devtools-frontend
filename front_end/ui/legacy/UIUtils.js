@@ -1159,7 +1159,8 @@ export class DevToolsSmallBubble extends HTMLElement {
         const root = createShadowRootWithCoreStyles(this, { cssFile: smallBubbleStyles });
         this.textElement = root.createChild('div');
         this.textElement.className = 'info';
-        this.textElement.createChild('slot');
+        this.textElement.createChild('slot').name = 'icon';
+        this.textElement.createChild('span').createChild('slot');
     }
     set type(type) {
         this.textElement.className = type;

@@ -6,6 +6,7 @@ export declare class GenericIssue extends Issue<Protocol.Audits.GenericIssueDeta
     constructor(issueDetails: Protocol.Audits.GenericIssueDetails, issuesModel: SDK.IssuesModel.IssuesModel | null, issueId?: Protocol.Audits.IssueId);
     requests(): Iterable<Protocol.Audits.AffectedRequest>;
     elements(): Iterable<AffectedElement>;
+    sources(): Iterable<Protocol.Audits.SourceCodeLocation>;
     getCategory(): IssueCategory;
     primaryKey(): string;
     getDescription(): MarkdownIssueDescription | null;
@@ -31,3 +32,4 @@ export declare const genericFormModelContextParameterMissingTitleAndDescription:
 export declare const genericFormModelContextRequiredParameterMissingName: LazyMarkdownIssueDescription;
 export declare const genericFormModelContextParameterMissingName: LazyMarkdownIssueDescription;
 export declare const genericGeolocationPromptWithoutUserGesture: LazyMarkdownIssueDescription;
+export declare const genericAdScriptMainFrameNavigationWithoutUserGesture: LazyMarkdownIssueDescription;

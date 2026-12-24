@@ -662,9 +662,14 @@ var dialog_css_default = `/*
 }
 
 .dialog-close-button {
+  /* Center the 24px (--sys-size-11) icon button vertically with 20px
+   * (--sys-typescale-body2-line-height) modal dialog titles inset by 12px
+   * (--sys-size-6), keeping equal distance from the top and right edges. */
+  --dialog-close-button-offset: calc(var(--sys-size-6) - (var(--sys-size-11) - var(--sys-typescale-body2-line-height)) / 2);
+
   position: absolute;
-  right: 9px;
-  top: 9px;
+  right: var(--dialog-close-button-offset);
+  top: var(--dialog-close-button-offset);
   z-index: 1;
 }
 
@@ -5251,6 +5256,7 @@ var tabbedPane_css_default = `/*
   margin-left: 0;
   position: relative;
   cursor: default;
+  anchor-scope: --tabbed-pane-selected-tab;
 }
 
 .tabbed-pane-header-contents > * {
@@ -5363,6 +5369,7 @@ var tabbedPane_css_default = `/*
 .tabbed-pane-header-tab.selected {
   border-bottom: none;
   color: var(--sys-color-primary);
+  anchor-name: --tabbed-pane-selected-tab;
 }
 
 .tabbed-pane-header-tab.selected.dragging {
@@ -5496,27 +5503,36 @@ var tabbedPane_css_default = `/*
   }
 }
 
+.tabbed-pane-header-contents.has-selected-tab:not(:has(.tabbed-pane-header-tab.selected))
+  > .tabbed-pane-header-tabs-drop-down-container {
+  anchor-name: --tabbed-pane-selected-tab;
+}
+
 .tabbed-pane-tab-slider {
   /* 2px indicator above header + 1px border-bottom overlap (3px total). */
   height: calc(var(--sys-size-2) + var(--sys-size-1));
   position: absolute;
+  position-anchor: --tabbed-pane-selected-tab;
   bottom: calc(-1 * var(--sys-size-1));
+  left: anchor(left, 0);
+  width: anchor-size(width, 0);
   background-color: var(--sys-color-primary);
   border-radius: var(--sys-shape-corner-full) var(--sys-shape-corner-full) 0 0;
-  left: 0;
   transform-origin: 0 100%;
-  transition: transform 150ms cubic-bezier(0, 0, 0.2, 1);
-  visibility: hidden;
+  transition: left 150ms cubic-bezier(0, 0, 0.2, 1);
+  pointer-events: none;
 }
 
-@media (-webkit-min-device-pixel-ratio: 1.1) {
+@media (resolution >= 1.5dppx) {
   .tabbed-pane-tab-slider {
-    border-top: none;
+    transform: scaleY(0.75);
   }
 }
 
-.tabbed-pane-tab-slider.enabled {
-  visibility: visible;
+.tabbed-pane-shadow.vertical-tab-layout .tabbed-pane-tab-slider,
+.tabbed-pane-header-contents:not(.has-selected-tab) > .tabbed-pane-tab-slider,
+.tabbed-pane-header-contents:has(.tabbed-pane-header-tab.dragging) > .tabbed-pane-tab-slider {
+  display: none;
 }
 
 .tabbed-pane-header-tab.disabled {
@@ -5703,7 +5719,6 @@ var TabbedPaneBase = Common8.ObjectWrapper.eventMixin(
 var TabbedPane = class extends TabbedPaneBase {
   #headerElement;
   headerContentsElement;
-  tabSlider;
   tabsElement;
   #contentElement;
   #tabs;
@@ -5719,7 +5734,6 @@ var TabbedPane = class extends TabbedPaneBase {
   closeableTabs;
   delegate;
   currentTab;
-  sliderEnabled;
   placeholderElement;
   focusedPlaceholderElement;
   placeholderContainerElement;
@@ -5773,9 +5787,8 @@ var TabbedPane = class extends TabbedPaneBase {
     rightSlot.name = "right";
     rightSlot.classList.add("tabbed-pane-right-toolbar");
     this.#headerElement.appendChild(rightSlot);
-    this.tabSlider = document.createElement("div");
-    this.tabSlider.classList.add("tabbed-pane-tab-slider");
     this.tabsElement = this.headerContentsElement.createChild("div", "tabbed-pane-header-tabs");
+    this.headerContentsElement.createChild("div", "tabbed-pane-tab-slider");
     this.#trailingSlot = document.createElement("slot");
     this.#trailingSlot.name = "trailing-button";
     this.#trailingSlot.classList.add("tabbed-pane-trailing-button");
@@ -5793,7 +5806,6 @@ var TabbedPane = class extends TabbedPaneBase {
     this.triggerDropDownTimeout = null;
     this.dropDownButton = this.createDropDownButton();
     this.currentDevicePixelRatio = window.devicePixelRatio;
-    this.makeTabSlider();
   }
   setAccessibleName(name) {
     setLabel(this.tabsElement, name);
@@ -5829,7 +5841,6 @@ var TabbedPane = class extends TabbedPaneBase {
   }
   makeVerticalTabLayout() {
     this.verticalTabLayout = true;
-    this.setTabSlider(false);
     this.contentElement.classList.add("vertical-tab-layout");
     this.invalidateConstraints();
   }
@@ -6029,7 +6040,6 @@ var TabbedPane = class extends TabbedPaneBase {
       return;
     }
     this.insertBefore(tab, index - 1);
-    this.updateTabSlider();
   }
   moveTabForward(id2, index) {
     const tab = this.tabsById.get(id2);
@@ -6037,7 +6047,6 @@ var TabbedPane = class extends TabbedPaneBase {
       return;
     }
     this.insertBefore(tab, index + 2);
-    this.updateTabSlider();
   }
   lastOpenedTabIds(tabsCount) {
     function tabToTabId(tab) {
@@ -6182,16 +6191,6 @@ var TabbedPane = class extends TabbedPaneBase {
   wasHidden() {
     this.dispatchEventToListeners("PaneVisibilityChanged" /* PaneVisibilityChanged */, { isVisible: false });
   }
-  makeTabSlider() {
-    if (this.verticalTabLayout) {
-      return;
-    }
-    this.setTabSlider(true);
-  }
-  setTabSlider(enable) {
-    this.sliderEnabled = enable;
-    this.tabSlider.classList.toggle("enabled", enable);
-  }
   calculateConstraints() {
     let constraints = super.calculateConstraints();
     const minContentConstraints = new Geometry3.Constraints(new Geometry3.Size(0, 0), new Geometry3.Size(50, 50));
@@ -6263,7 +6262,6 @@ var TabbedPane = class extends TabbedPaneBase {
     const reservedWidth = slottedTrailingWidth ?? (this.measuredDropDownButtonWidth || 0);
     this.updateTabsDropDown(totalWidth, reservedWidth);
     this.#scrollSelectedTabIntoViewIfNeeded();
-    this.updateTabSlider();
   }
   #scrollSelectedTabIntoViewIfNeeded() {
     if (!this.#scrollSelectedTabIntoView) {
@@ -6620,35 +6618,14 @@ var TabbedPane = class extends TabbedPaneBase {
     }
     this.hideTab(this.currentTab);
     delete this.currentTab;
+    this.headerContentsElement.classList.remove("has-selected-tab");
   }
   showTab(tab) {
     tab.tabElement.tabIndex = 0;
     tab.tabElement.classList.add("selected");
     setSelected(tab.tabElement, true);
+    this.headerContentsElement.classList.add("has-selected-tab");
     tab.view.show(this.element);
-    this.updateTabSlider();
-  }
-  updateTabSlider() {
-    if (!this.sliderEnabled) {
-      return;
-    }
-    if (!this.currentTab) {
-      this.tabSlider.style.width = "0";
-      return;
-    }
-    let left = 0;
-    for (let i = 0; i < this.#tabs.length && this.currentTab !== this.#tabs[i]; i++) {
-      if (this.#tabs[i].shown) {
-        left += this.#tabs[i].measuredWidth || 0;
-      }
-    }
-    const sliderWidth = this.currentTab.shown ? this.currentTab.measuredWidth : this.dropDownButton.offsetWidth;
-    const scaleFactor = window.devicePixelRatio >= 1.5 ? " scaleY(0.75)" : "";
-    this.tabSlider.style.transform = "translateX(" + left + "px)" + scaleFactor;
-    this.tabSlider.style.width = sliderWidth + "px";
-    if (this.tabSlider.parentElement !== this.headerContentsElement) {
-      this.headerContentsElement.appendChild(this.tabSlider);
-    }
   }
   hideTab(tab) {
     tab.tabElement.removeAttribute("tabIndex");
@@ -7247,7 +7224,6 @@ var TabbedPaneTab = class {
     if (this.#tabElement) {
       this.#tabElement.classList.add("dragging");
     }
-    this.tabbedPane.tabSlider.remove();
     return true;
   }
   tabDragging(event) {
@@ -7291,7 +7267,6 @@ var TabbedPaneTab = class {
     tabElement.classList.remove("dragging");
     tabElement.style.removeProperty("left");
     delete this.dragStartX;
-    this.tabbedPane.updateTabSlider();
   }
 };
 var tabIcons = /* @__PURE__ */ new WeakMap();
@@ -13362,6 +13337,18 @@ var TextPromptElement = class _TextPromptElement extends HTMLElement {
   constructor() {
     super();
     this.#textPrompt.initialize(this.#willAutoComplete.bind(this));
+    this.addEventListener("click", () => {
+      if (this.#isEditing && !this.#textPrompt.element().hasFocus()) {
+        this.#textPrompt.focus();
+      }
+    });
+  }
+  focus(options) {
+    if (this.#isEditing) {
+      this.#textPrompt.focus();
+      return;
+    }
+    super.focus(options);
   }
   set validator(v) {
     this.#validator = v;
@@ -13496,9 +13483,18 @@ var TextPromptElement = class _TextPromptElement extends HTMLElement {
     proxy.addEventListener("keydown", this.#editingValueKeyDown.bind(this));
     this.#textPrompt.selectAll();
     this.#textPrompt.focus();
+    if (!this.#textPrompt.element().hasFocus()) {
+      queueMicrotask(() => {
+        if (this.isConnected && this.#isEditing && !this.#textPrompt.element().hasFocus()) {
+          this.#textPrompt.selectAll();
+          this.#textPrompt.focus();
+        }
+      });
+    }
   }
   #stopEditing() {
     this.#isEditing = false;
+    this.#internals.setValidity({});
     this.#entrypoint.removeChildren();
     this.#entrypoint.appendChild(this.#slot);
     this.#textPrompt.detach();
@@ -16892,16 +16888,21 @@ var smallBubble_css_default = `/*
  * found in the LICENSE file.
  */
 
+:host {
+  display: inline-flex;
+}
+
 div {
   display: inline-flex;
+  min-width: var(--sys-size-7);
   height: var(--sys-size-7);
   align-items: center;
+  justify-content: center;
   vertical-align: middle;
   white-space: nowrap;
   padding: var(--sys-size-1) var(--sys-size-3);
-  text-align: left;
   font-size: var(--sys-typescale-body5-size);
-  line-height: normal;
+  line-height: 1;
   font-weight: bold;
   text-shadow: none;
   /*
@@ -16909,6 +16910,10 @@ div {
    */
   color: var(--sys-color-inverse-on-surface);
   border-radius: var(--sys-shape-corner-full);
+}
+
+span {
+  text-box: trim-both cap alphabetic;
 }
 
 div.verbose {
@@ -17960,7 +17965,8 @@ var DevToolsSmallBubble = class extends HTMLElement {
     const root = createShadowRootWithCoreStyles(this, { cssFile: smallBubble_css_default });
     this.textElement = root.createChild("div");
     this.textElement.className = "info";
-    this.textElement.createChild("slot");
+    this.textElement.createChild("slot").name = "icon";
+    this.textElement.createChild("span").createChild("slot");
   }
   set type(type) {
     this.textElement.className = type;
@@ -24601,10 +24607,9 @@ ol.tree-outline:not(.hide-selection-when-blurred, .elements-tree-outline) li.sel
 
 .tree-outline.tree-outline-dense li.parent::before {
   top: 0;
-}
-
-.tree-outline.tree-outline-dense ol {
-  padding-left: 10px;
+  /* Center the 20px mask in the 16px slot (4px inset per side) so nested
+   * triangles align with parent text at the 12px .tree-outline ol indent. */
+  mask-position: center;
 }
 
 .tree-outline.hide-selection-when-blurred .selected:focus-visible {

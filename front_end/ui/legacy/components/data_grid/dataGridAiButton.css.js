@@ -16,7 +16,8 @@ export default `/*
   devtools-floating-button {
     position: absolute;
     z-index: 999;
-    margin-left: -17px;
+    /* Matches devtools-floating-button width (--sys-size-8) in floatingButton.css. */
+    margin-left: calc(-1 * var(--sys-size-8));
   }
 }
 

@@ -101,7 +101,6 @@ export default `/*
   .create-breadcrumb-button-container {
     visibility: hidden;
     opacity: 0%;
-    transition: opacity 100ms 250ms;
     display: flex;
     position: absolute;
     top: var(--sys-size-8);
@@ -114,6 +113,7 @@ export default `/*
   .is-breadcrumb-button-visible {
     visibility: visible;
     opacity: 100%;
+    transition: opacity 100ms 250ms, visibility 0ms 250ms;
   }
 
   .create-breadcrumb-button-container.with-screenshots {

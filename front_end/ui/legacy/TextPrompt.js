@@ -79,6 +79,18 @@ export class TextPromptElement extends HTMLElement {
     constructor() {
         super();
         this.#textPrompt.initialize(this.#willAutoComplete.bind(this));
+        this.addEventListener('click', () => {
+            if (this.#isEditing && !this.#textPrompt.element().hasFocus()) {
+                this.#textPrompt.focus();
+            }
+        });
+    }
+    focus(options) {
+        if (this.#isEditing) {
+            this.#textPrompt.focus();
+            return;
+        }
+        super.focus(options);
     }
     set validator(v) {
         this.#validator = v;
@@ -218,9 +230,18 @@ export class TextPromptElement extends HTMLElement {
         proxy.addEventListener('keydown', this.#editingValueKeyDown.bind(this));
         this.#textPrompt.selectAll();
         this.#textPrompt.focus();
+        if (!this.#textPrompt.element().hasFocus()) {
+            queueMicrotask(() => {
+                if (this.isConnected && this.#isEditing && !this.#textPrompt.element().hasFocus()) {
+                    this.#textPrompt.selectAll();
+                    this.#textPrompt.focus();
+                }
+            });
+        }
     }
     #stopEditing() {
         this.#isEditing = false;
+        this.#internals.setValidity({});
         this.#entrypoint.removeChildren();
         this.#entrypoint.appendChild(this.#slot);
         this.#textPrompt.detach();

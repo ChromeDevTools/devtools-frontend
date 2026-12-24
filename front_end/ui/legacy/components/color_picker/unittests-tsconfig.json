@@ -48,6 +48,7 @@
   },
   "files": [
     "../../../../../../../../front_end/ui/legacy/components/color_picker/ColorFormatSpec.test.ts",
+    "../../../../../../../../front_end/ui/legacy/components/color_picker/ContrastDetails.test.ts",
     "../../../../../../../../front_end/ui/legacy/components/color_picker/Spectrum.test.ts",
     "../../../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../../../front_end/global_typings/global_defs.d.ts",
@@ -62,6 +63,9 @@
       "path": "../../../../core/common/bundle-tsconfig.ref.json"
     },
     {
+      "path": "../../../../core/host/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../../../core/sdk/bundle-tsconfig.ref.json"
     },
     {
@@ -69,6 +73,9 @@
     },
     {
       "path": "../../../../testing/testing-tsconfig.ref.json"
+    },
+    {
+      "path": "../../../components/buttons/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../bundle-tsconfig.ref.json"

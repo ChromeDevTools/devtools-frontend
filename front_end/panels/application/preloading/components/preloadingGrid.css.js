@@ -23,12 +23,6 @@ export default `/*
       vertical-align: text-bottom;
     }
   }
-
-  .preloading-header {
-    font-size: 15px;
-    background-color: var(--sys-color-cdt-base-container);
-    padding: var(--sys-size-1) var(--sys-size-3);
-  }
 }
 
 /*# sourceURL=${import.meta.resolve('./preloadingGrid.css')} */`;

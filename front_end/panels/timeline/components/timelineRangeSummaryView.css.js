@@ -29,7 +29,7 @@ export default `/*
   .timeline-details-range-summary {
     display: grid;
     /* Make sure the 3P table is only as large as the range summary at most */
-    grid-template-rows: 1fr minmax(50px, 1fr);
+    grid-template-rows: 1fr minmax(var(--sys-size-16), 1fr);
     gap: var(--sys-size-4);
   }
 
@@ -39,6 +39,12 @@ export default `/*
 
   .timeline-tree-view {
     border-left: none;
+
+    &:not(.is-in-ai-widget) {
+      /* Match .timeline-summary left padding in timelineSummary.css so the
+       * stacked table aligns with the "Range" line above. */
+      padding-left: var(--sys-size-8);
+    }
   }
 }
 

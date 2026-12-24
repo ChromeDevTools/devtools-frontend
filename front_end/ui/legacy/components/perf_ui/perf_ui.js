@@ -5671,7 +5671,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -8287,7 +8287,6 @@ var overviewGrid_css_default = `/*
   .create-breadcrumb-button-container {
     visibility: hidden;
     opacity: 0%;
-    transition: opacity 100ms 250ms;
     display: flex;
     position: absolute;
     top: var(--sys-size-8);
@@ -8300,6 +8299,7 @@ var overviewGrid_css_default = `/*
   .is-breadcrumb-button-visible {
     visibility: visible;
     opacity: 100%;
+    transition: opacity 100ms 250ms, visibility 0ms 250ms;
   }
 
   .create-breadcrumb-button-container.with-screenshots {
@@ -8473,6 +8473,8 @@ var Window = class extends Common4.ObjectWrapper.ObjectWrapper {
   resizerParentOffsetLeft;
   #breadcrumbsEnabled = false;
   #mouseOverGridOverview = false;
+  #dragStartedOnBreadcrumbButton = false;
+  #suppressNextBreadcrumbClick = false;
   constructor(parentElement, dividersLabelBarElement, calculator) {
     super();
     this.parentElement = parentElement;
@@ -8543,6 +8545,10 @@ var Window = class extends Common4.ObjectWrapper.ObjectWrapper {
     this.breadcrumbZoomIcon = createIcon("zoom-in");
     this.createBreadcrumbButton.appendChild(this.breadcrumbZoomIcon);
     this.createBreadcrumbButton.addEventListener("click", () => {
+      if (this.#suppressNextBreadcrumbClick) {
+        this.#suppressNextBreadcrumbClick = false;
+        return;
+      }
       this.#createBreadcrumb();
     });
     this.#breadcrumbsEnabled = true;
@@ -8648,6 +8654,8 @@ var Window = class extends Common4.ObjectWrapper.ObjectWrapper {
     if (!this.resizeEnabled) {
       return false;
     }
+    this.#dragStartedOnBreadcrumbButton = event.target instanceof Node && this.createBreadcrumbButton.contains(event.target);
+    this.#suppressNextBreadcrumbClick = false;
     const mouseEvent = event;
     this.offsetLeft = this.parentElement.getBoundingClientRect().left;
     const position = mouseEvent.x - this.offsetLeft;
@@ -8663,16 +8671,28 @@ var Window = class extends Common4.ObjectWrapper.ObjectWrapper {
     this.overviewWindowSelector.updatePosition(mouseEvent.x - this.offsetLeft);
     event.preventDefault();
   }
+  #isOutsideBreadcrumbButton(event) {
+    const rect = this.createBreadcrumbButton.getBoundingClientRect();
+    return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+  }
   endWindowSelectorDragging(event) {
     if (!this.overviewWindowSelector) {
       return;
     }
     const mouseEvent = event;
     const window2 = this.overviewWindowSelector.close(mouseEvent.x - this.offsetLeft);
+    const dragStartedOnBreadcrumbButton = this.#dragStartedOnBreadcrumbButton;
+    this.#dragStartedOnBreadcrumbButton = false;
+    delete this.overviewWindowSelector;
     if (this.#breadcrumbsEnabled && window2.start === window2.end) {
+      if (dragStartedOnBreadcrumbButton && this.#isOutsideBreadcrumbButton(mouseEvent)) {
+        this.#suppressNextBreadcrumbClick = true;
+      }
       return;
     }
-    delete this.overviewWindowSelector;
+    if (dragStartedOnBreadcrumbButton) {
+      this.#suppressNextBreadcrumbClick = true;
+    }
     const clickThreshold = 3;
     if (window2.end - window2.start < clickThreshold) {
       if (this.clickHandler?.call(null, event)) {

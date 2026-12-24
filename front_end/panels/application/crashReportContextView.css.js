@@ -11,7 +11,6 @@ export default `/*
 
 @scope to (devtools-widget > *) {
   .crash-report-context-view {
-    padding-top: 5px;
     overflow: auto;
   }
 
@@ -29,7 +28,7 @@ export default `/*
     padding: var(--sys-size-4) var(--sys-size-6);
     gap: var(--sys-size-6);
     background-color: var(--sys-color-surface2);
-    border-bottom: 1px solid var(--sys-color-divider);
+    border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   }
 
   .frame-url {

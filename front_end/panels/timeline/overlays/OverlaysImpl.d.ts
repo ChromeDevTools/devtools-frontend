@@ -1,5 +1,7 @@
+import * as AIAssistance from '../../../models/ai_assistance/ai_assistance.js';
 import * as Trace from '../../../models/trace/trace.js';
 import type * as PerfUI from '../../../ui/legacy/components/perf_ui/perf_ui.js';
+import * as Components from './components/components.js';
 /**
  * Represents which flamechart an entry is rendered in.
  * We need to know this because when we place an overlay for an entry we need
@@ -122,6 +124,137 @@ export interface EntryBorderOutlinePosition {
     x: number;
     y: number;
 }
+interface BaseOverlayViewItem<T extends Trace.Types.Overlays.Overlay> {
+    overlay: T;
+    jslogContext: string | null;
+    isVisible: boolean | null;
+}
+export interface EntrySelectedOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.EntrySelected> {
+    type: 'ENTRY_SELECTED';
+    position: EntryBorderOutlinePosition | null;
+    chartName: EntryChartLocation;
+}
+export interface EntryOutlineOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.EntryOutline> {
+    type: 'ENTRY_OUTLINE';
+    outlineReason: Trace.Types.Overlays.EntryOutline['outlineReason'];
+    position: EntryBorderOutlinePosition | null;
+    chartName: EntryChartLocation;
+}
+export interface CommentPinOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.CommentPin> {
+    type: 'COMMENT_PIN';
+    position: EntryBorderOutlinePosition | null;
+    chartName: EntryChartLocation;
+}
+export interface TimeRangeOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.TimeRangeLabel> {
+    type: 'TIME_RANGE';
+    label: string;
+    duration: Trace.Types.Timing.Micro | null;
+    canvasRect: DOMRect | null;
+    left: number | null;
+    width: number | null;
+    overlapClasses: string[];
+}
+export interface EntryLabelOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.EntryLabel> {
+    type: 'ENTRY_LABEL';
+    label: string;
+    shouldDrawBelowEntry: boolean;
+    callTree: AIAssistance.AICallTree.AICallTree | null;
+    entryHighlight: Components.EntryLabelOverlay.EntryHighlight | null;
+    top: number | null;
+    left: number | null;
+    width: number | null;
+    opacity: string | null;
+    zIndex: string | null;
+    bringForward: boolean;
+}
+export interface EntriesLinkOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.EntriesLink> {
+    type: 'ENTRIES_LINK';
+    hasValidEntries: boolean;
+    hasValidFromPosition: boolean;
+    fromEntryCoordinateAndDimensions: Components.EntriesLinkOverlay.EntryDimensionAndCoordinates;
+    toEntryCoordinateAndDimensions: Components.EntriesLinkOverlay.ToEntryDimensionAndCoordinates;
+    linkState: Trace.Types.File.EntriesLinkState;
+    canvasRect: DOMRect | null;
+    hideArrow: boolean;
+    fromEntryIsSource: boolean;
+    toEntryIsSource: boolean;
+    entriesVisibility: {
+        fromEntryVisibility: boolean;
+        toEntryVisibility: boolean;
+    };
+}
+export interface TimespanBreakdownOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.TimespanBreakdown> {
+    type: 'TIMESPAN_BREAKDOWN';
+    positionedByEvent: boolean;
+    isBelowEntry: boolean;
+    canvasRect: DOMRect | null;
+    sections: Trace.Types.Overlays.TimespanBreakdownEntryBreakdown[];
+    left: number | null;
+    width: number | null;
+    widths: Components.TimespanBreakdownOverlay.SectionPosition[] | null;
+    maxHeight: number | null;
+    top: number | null;
+}
+export interface TimestampMarkerOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.TimestampMarker> {
+    type: 'TIMESTAMP_MARKER';
+    left: number | null;
+}
+export interface CandyStripedTimeRangeOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.CandyStripedTimeRange> {
+    type: 'CANDY_STRIPED_TIME_RANGE';
+    left: number | null;
+    top: number | null;
+    width: number | null;
+    height: number | null;
+    cutOffTop: boolean;
+    cutOffBottom: boolean;
+}
+export interface TimingsMarkerEntryViewItem {
+    entry: Trace.Types.Events.PageLoadEvent;
+    title: string;
+    color: string;
+    popoverName: string;
+    fieldResult: Trace.Types.Overlays.TimingsMarkerFieldResult | undefined;
+}
+export interface TimingsMarkerOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.TimingsMarker> {
+    type: 'TIMINGS_MARKER';
+    left: number | null;
+    markerColor: string;
+    adjustedTimestamp: Trace.Types.Timing.Micro;
+    markers: TimingsMarkerEntryViewItem[];
+}
+export interface BottomInfoBarOverlayViewItem extends BaseOverlayViewItem<Trace.Types.Overlays.BottomInfoBar> {
+    type: 'BOTTOM_INFO_BAR';
+    right: string | null;
+}
+export type OverlayViewItem = EntrySelectedOverlayViewItem | EntryOutlineOverlayViewItem | CommentPinOverlayViewItem | TimeRangeOverlayViewItem | EntryLabelOverlayViewItem | EntriesLinkOverlayViewItem | TimespanBreakdownOverlayViewItem | TimestampMarkerOverlayViewItem | CandyStripedTimeRangeOverlayViewItem | TimingsMarkerOverlayViewItem | BottomInfoBarOverlayViewItem;
+export interface ViewInput {
+    allOverlaysDisplayed?: boolean;
+    overlays: readonly OverlayViewItem[];
+    onConsentDialogVisibilityChange: (isVisible: boolean) => void;
+    onEntryLabelRemove: (overlay: Trace.Types.Overlays.EntryLabel) => void;
+    onEntryLabelChange: (overlay: Trace.Types.Overlays.EntryLabel, newLabel: string) => void;
+    onEntryLabelMouseOver: (overlay: Trace.Types.Overlays.EntryLabel) => void;
+    onEntryLabelMouseOut: () => void;
+    onEntryLabelClick: (overlay: Trace.Types.Overlays.EntryLabel) => void;
+    onEntriesLinkStartCreating: (overlay: Trace.Types.Overlays.EntriesLink) => void;
+    onTimeRangeLabelChange: (overlay: Trace.Types.Overlays.TimeRangeLabel, newLabel: string) => void;
+    onTimeRangeRemove: (overlay: Trace.Types.Overlays.TimeRangeLabel) => void;
+    onTimeRangeMouseEnter: (overlay: Trace.Types.Overlays.TimeRangeLabel) => void;
+    onTimeRangeMouseLeave: () => void;
+    onTimingsMarkerClick: (entry: Trace.Types.Events.PageLoadEvent) => void;
+    onTimingsMarkerMouseMove: (adjustedTimestamp: Trace.Types.Timing.Micro, name: string, fieldResult: Trace.Types.Overlays.TimingsMarkerFieldResult | undefined, mouseOffsetX: number, mouseOffsetY: number) => void;
+    onTimingsMarkerMouseOut: () => void;
+}
+export interface ViewOutput {
+    elementForOverlay?: (overlay: Trace.Types.Overlays.Overlay) => HTMLElement | null;
+    enterLabelEditMode?: (overlay: Trace.Types.Overlays.EntryLabel) => void;
+    isEntryLabelEditable?: (overlay: Trace.Types.Overlays.EntryLabel) => boolean;
+    entryLabelInputFieldHeight?: (overlay: Trace.Types.Overlays.EntryLabel) => number | null;
+    updateLabelPositioning?: () => void;
+    showInfobar?: (infobar: Trace.Types.Overlays.BottomInfoBar['infobar'], visiblePixelsOfBanner: number | null) => void;
+}
+export type View = (input: ViewInput, output: ViewOutput, target: HTMLElement) => void;
+export declare const DEFAULT_VIEW: View;
 export declare class EventReferenceClick extends Event {
     event: Trace.Types.Events.Event;
     static readonly eventName = "eventreferenceclick";
@@ -154,7 +287,7 @@ export declare class Overlays extends EventTarget {
         charts: TimelineCharts;
         entryQueries: OverlayEntryQueries;
         container?: HTMLElement;
-    });
+    }, view?: View);
     setContainer(container: HTMLElement): void;
     toggleAllOverlaysDisplayed(allOverlaysDisplayed: boolean): void;
     /**

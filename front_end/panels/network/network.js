@@ -1367,7 +1367,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -7175,7 +7175,8 @@ var dataGridAiButton_css_default = `/*
   devtools-floating-button {
     position: absolute;
     z-index: 999;
-    margin-left: -17px;
+    /* Matches devtools-floating-button width (--sys-size-8) in floatingButton.css. */
+    margin-left: calc(-1 * var(--sys-size-8));
   }
 }
 
@@ -7982,8 +7983,8 @@ var networkLogView_css_default = `/*
   .ad-provenance-tooltip {
     user-select: text;
     white-space: normal;
-    max-width: 400px;
-    max-height: 300px;
+    max-width: var(--sys-size-32);
+    max-height: var(--sys-size-30);
     overflow-y: auto;
     overflow-wrap: anywhere;
   }
@@ -14547,7 +14548,7 @@ var networkPanel_css_default = `/*
   }
 
   .network-throttling-select {
-    max-width: 160px;
+    max-width: var(--sys-size-23);
   }
 
   :scope.panel.network devtools-split-view {
@@ -16958,8 +16959,15 @@ var requestPayloadTree_css_default = `/*
   line-height: var(--sys-size-9);
 }
 
+.tree-outline li.parent::before {
+  /* Dense trees center the arrow with a 4px right inset, so drop the extra
+   * margin from objectPropertiesSection.css. */
+  margin-right: 0;
+}
+
 .tree-outline li:not(.parent) {
-  margin-left: var(--sys-size-5);
+  /* Match the 4px left inset of the centered disclosure triangle. */
+  margin-left: var(--sys-size-3);
   display: block;
 
   &:has(.payload-name) {
@@ -17876,7 +17884,8 @@ var signedExchangeInfoTree_css_default = `/*
 
 .tree-outline li:not(.parent) {
   display: block;
-  margin-left: var(--sys-size-5);
+  /* Match the 4px left inset of the centered disclosure triangle. */
+  margin-left: var(--sys-size-3);
 }
 
 .tree-outline li:not(.parent)::before {

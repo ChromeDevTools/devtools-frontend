@@ -9,16 +9,21 @@ export default `/*
  * found in the LICENSE file.
  */
 
+:host {
+  display: inline-flex;
+}
+
 div {
   display: inline-flex;
+  min-width: var(--sys-size-7);
   height: var(--sys-size-7);
   align-items: center;
+  justify-content: center;
   vertical-align: middle;
   white-space: nowrap;
   padding: var(--sys-size-1) var(--sys-size-3);
-  text-align: left;
   font-size: var(--sys-typescale-body5-size);
-  line-height: normal;
+  line-height: 1;
   font-weight: bold;
   text-shadow: none;
   /*
@@ -26,6 +31,10 @@ div {
    */
   color: var(--sys-color-inverse-on-surface);
   border-radius: var(--sys-shape-corner-full);
+}
+
+span {
+  text-box: trim-both cap alphabetic;
 }
 
 div.verbose {

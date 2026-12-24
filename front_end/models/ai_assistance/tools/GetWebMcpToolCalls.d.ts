@@ -1,19 +1,18 @@
 import * as Host from '../../../core/host/host.js';
 import * as Protocol from '../../../generated/protocol.js';
 import { type BaseToolCapability, type DataHandlerResult, type DataTool, type OriginLockCapability, PermissionPrompt, type StepAction, type TargetCapability, type ToolArgs, ToolName } from './Tool.js';
-export type WebMcpToolCallStatus = Protocol.WebMCP.InvocationStatus | 'InProgress';
+import { type FormattedWebMcpResultFields, type WebMcpToolCallStatus } from './WebMcpUtils.js';
+export type { WebMcpToolCallStatus };
 export interface GetWebMcpToolCallsArgs extends ToolArgs {
     toolId?: string;
     status?: WebMcpToolCallStatus;
+    invocationId?: string;
 }
-export interface WebMcpToolCallEntry {
+export interface WebMcpToolCallEntry extends FormattedWebMcpResultFields {
+    readonly invocationId: string;
     readonly toolId: Protocol.WebMCP.ToolId;
     readonly toolName: string;
-    readonly status: WebMcpToolCallStatus;
     readonly input: string;
-    readonly output?: string;
-    readonly errorText?: string;
-    readonly symbolizedError?: string;
 }
 export interface GetWebMcpToolCallsResult {
     readonly calls: readonly WebMcpToolCallEntry[];

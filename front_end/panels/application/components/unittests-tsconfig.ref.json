@@ -18,6 +18,7 @@
     "../../../../../../../front_end/panels/application/components/BounceTrackingMitigationsView.test.ts",
     "../../../../../../../front_end/panels/application/components/CrashReportContextGrid.test.ts",
     "../../../../../../../front_end/panels/application/components/EndpointsGrid.test.ts",
+    "../../../../../../../front_end/panels/application/components/PermissionsPolicySection.test.ts",
     "../../../../../../../front_end/panels/application/components/ProtocolHandlersView.test.ts",
     "../../../../../../../front_end/panels/application/components/ReportsGrid.test.ts",
     "../../../../../../../front_end/panels/application/components/ServiceWorkerRouterView.test.ts",
@@ -64,6 +65,9 @@
     },
     {
       "path": "../../../ui/legacy/components/utils/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../../ui/lit/bundle-tsconfig.ref.json"
     }
   ]
 }

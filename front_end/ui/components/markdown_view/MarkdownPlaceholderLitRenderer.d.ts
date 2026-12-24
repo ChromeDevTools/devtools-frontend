@@ -1,8 +1,8 @@
-import * as TextUtils from '../../../core/text_utils/text_utils.js';
+import * as TextUtilsMarkdown from '../../../core/text_utils/markdown/markdown.js';
 import type * as Marked from '../../../third_party/marked/marked.js';
 import * as Lit from '../../lit/lit.js';
 import { MarkdownLitRenderer } from './MarkdownView.js';
-export type PlaceholderToken = TextUtils.Markdown.PlaceholderToken;
+export type PlaceholderToken = TextUtilsMarkdown.PlaceholderToken;
 export declare const tokenizeWithPlaceholders: (markdown: string | Marked.Marked.Token[], substitutions?: Map<string, string>) => Marked.Marked.Token[];
 export declare class MarkdownPlaceholderLitRenderer extends MarkdownLitRenderer {
     #private;

@@ -23,7 +23,7 @@ export default `/*
     /* If the element has lots of classes, don't let the label get too wide */
     text-overflow: ellipsis;
     overflow: hidden;
-    max-width: min(100%, 550px);
+    max-width: min(100%, var(--sys-size-35));
 
     &:focus-visible {
       outline-width: unset;

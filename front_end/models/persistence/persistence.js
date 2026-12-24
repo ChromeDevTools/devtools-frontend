@@ -3024,7 +3024,7 @@ var Audits;
     GenericIssueErrorType2["ResponseWasBlockedByORB"] = "ResponseWasBlockedByORB";
     GenericIssueErrorType2["NavigationEntryMarkedSkippable"] = "NavigationEntryMarkedSkippable";
     GenericIssueErrorType2["BackUINavigationWouldSkipAd"] = "BackUINavigationWouldSkipAd";
-    GenericIssueErrorType2["AdScriptMainFrameNavigation"] = "AdScriptMainFrameNavigation";
+    GenericIssueErrorType2["AdScriptMainFrameNavigationWithoutUserGesture"] = "AdScriptMainFrameNavigationWithoutUserGesture";
     GenericIssueErrorType2["AutofillAndManualTextPolicyControlledFeaturesInfo"] = "AutofillAndManualTextPolicyControlledFeaturesInfo";
     GenericIssueErrorType2["AutofillPolicyControlledFeatureInfo"] = "AutofillPolicyControlledFeatureInfo";
     GenericIssueErrorType2["ManualTextPolicyControlledFeatureInfo"] = "ManualTextPolicyControlledFeatureInfo";
@@ -5964,12 +5964,13 @@ var NetworkPersistenceManager = class _NetworkPersistenceManager extends Common9
       return "";
     }
     if (relativePathParts[1] === "longurls" && relativePathParts.length !== 2) {
-      if (relativePathParts[0] === "file:") {
+      const { decodedPath: host } = this.#doubleDecodeEncodedPathString(relativePathParts[0]);
+      if (host === "file:") {
         return "file:///*";
       }
-      return "http?://" + relativePathParts[0] + "/*";
+      return "http?://" + host + "/*";
     }
-    const path = this.#decodeLocalPathToUrlPath(this.#decodeLocalPathToUrlPath(relativePathParts.join("/")));
+    const { decodedPath: path } = this.#doubleDecodeEncodedPathString(Common9.ParsedURL.ParsedURL.join(relativePathParts, "/"));
     if (path.startsWith("file:/")) {
       return "file:///" + path.substring("file:/".length);
     }

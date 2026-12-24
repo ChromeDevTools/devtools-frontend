@@ -50,14 +50,32 @@ var hardwareConcurrencySelector_css_default = `/*
  */
 
 @scope to (devtools-widget > *) {
+  :scope {
+    display: block;
+    margin: 0 var(--sys-size-10);
+  }
+
+  .concurrency-label.disabled {
+    opacity: 38%;
+  }
+
+  .concurrency-subtitle {
+    color: var(--sys-color-token-subtle);
+    white-space: break-spaces;
+  }
+
   .concurrency-details {
-    margin: var(--sys-size-5) var(--sys-size-10);
+    margin: var(--sys-size-5) 0;
     display: flex;
     align-items: center;
   }
 
+  .concurrency-details devtools-checkbox {
+    margin-left: calc(-1 * var(--sys-size-4));
+  }
+
   .concurrency-details input {
-    width: 50px;
+    width: var(--sys-size-17);
     /* Clear out unexpected margin applied to \\'.sensors-view input\\' */
     margin: 0;
   }
@@ -256,16 +274,18 @@ var DEFAULT_HARDWARE_CONCURRENCY_VIEW = (input, _output, target) => {
   };
   render(html`
     <style>${hardwareConcurrencySelector_css_default}</style>
-    <devtools-checkbox
-        title=${i18nString(UIStrings.hardwareConcurrency)}
-        .checked=${input.overrideEnabled}
-        ?disabled=${!input.initialized}
-        .jslogContext=${"hardware-concurrency"}
-        @change=${(e) => input.onToggle(e.target.checked)}>
+    <div class=${Directives.classMap({ "concurrency-label": true, disabled: !input.initialized })}>
       ${i18nString(UIStrings.hardwareConcurrency)}
-      <div class="devtools-checkbox-subtitle">${i18nString(UIStrings.hardwareConcurrencySettingLabel)}</div>
-    </devtools-checkbox>
+      <div class="concurrency-subtitle">${i18nString(UIStrings.hardwareConcurrencySettingLabel)}</div>
+    </div>
     <div class="concurrency-details">
+      <devtools-checkbox
+          title=${i18nString(UIStrings.hardwareConcurrency)}
+          aria-label=${i18nString(UIStrings.hardwareConcurrency)}
+          .checked=${input.overrideEnabled}
+          ?disabled=${!input.initialized}
+          .jslogContext=${"hardware-concurrency"}
+          @change=${(e) => input.onToggle(e.target.checked)}></devtools-checkbox>
       <input
           class="harmony-input"
           type="number"
@@ -1547,9 +1567,7 @@ var throttlingSettingsTab_css_default = `/*
   gap: var(--sys-size-3);
   padding: var(--sys-size-4);
   flex-shrink: 0;
-  /* 80px (--sys-size-19) minus 6px (--sys-size-4) padding step so all
-   * 7 columns (518px) fit inside the 532px card slot without overflow. */
-  width: calc(var(--sys-size-19) - var(--sys-size-4));
+  width: var(--setting-column-width);
 }
 
 .input {
@@ -1655,6 +1673,10 @@ var throttlingSettingsTab_css_default = `/*
 }
 
 .editor-container {
+  /* 80px (--sys-size-19) minus 6px (--sys-size-4) padding step so all
+   * 7 columns (518px) fit inside the 532px card slot without overflow. */
+  --setting-column-width: calc(var(--sys-size-19) - var(--sys-size-4));
+
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -1670,10 +1692,6 @@ var throttlingSettingsTab_css_default = `/*
   align-items: stretch;
 }
 
-.editor-content input {
-  margin-right: 10px;
-}
-
 .editor-content input.error-input {
   background-color: var(--sys-color-cdt-base-container);
 }
@@ -1684,13 +1702,24 @@ var throttlingSettingsTab_css_default = `/*
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
-  padding: 5px;
-  gap: var(--sys-size-6);
+  padding: var(--sys-size-4);
+  /* Match the horizontal gap between adjacent .setting inputs (right padding
+   * of one column plus left padding of the next) so Cancel and Add/Save align
+   * beneath the first two input fields. */
+  gap: calc(2 * var(--sys-size-4));
+
+  devtools-button {
+    /* Match each .setting input's inner width (column width minus left and
+     * right var(--sys-size-4) padding) while letting longer localized labels
+     * grow without clipping. */
+    --override-button-min-width: calc(var(--setting-column-width) - 2 * var(--sys-size-4));
+    --override-button-padding-inline: var(--sys-size-5);
+  }
 }
 
 .list-widget-input-validation-error {
   color: var(--sys-color-error);
-  margin: 0 5px;
+  margin: 0 var(--sys-size-4);
 }
 
 .editor-container ~ .add-conditions-button {

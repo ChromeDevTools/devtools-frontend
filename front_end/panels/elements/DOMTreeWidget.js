@@ -2071,7 +2071,13 @@ export class DOMTreeWidget extends UI.Widget.Widget {
                 this.#nodeToEdit = { node: newNode, isProcessingInstruction: true };
             }
             else if (moveDirection !== 'forward') {
-                this.#nodeToEdit = { node: newNode, isNewAttribute: true };
+                if (!nodeHasVisibleChildren(newNode, this) && DOMTreeElementWidget.canShowInlineText(newNode) &&
+                    DOMTreeElementWidget.canEditTextNode(newNode)) {
+                    this.#nodeToEdit = { node: newNode, isTextNode: true };
+                }
+                else {
+                    this.#nodeToEdit = { node: newNode, isNewAttribute: true };
+                }
             }
             else {
                 const attributes = newNode.attributes();

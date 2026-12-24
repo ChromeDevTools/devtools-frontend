@@ -15,7 +15,7 @@ vars = {
   'build_revision': '8c4a10b215d309effcc20b5427b1b18af1097060',
 
   'buildtools_url': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
-  'buildtools_revision': 'ecb65257e61cd0fd2e61dac99b6a7c45c78b8221',
+  'buildtools_revision': '25201e9238718f26e754f3368b4bafb5abc9b26a',
 
   'depot_tools_url': 'https://chromium.googlesource.com/chromium/tools/depot_tools.git',
   'depot_tools_revision': 'f16280dcfa3b87960a46ddd57f019f0f6a66c683',

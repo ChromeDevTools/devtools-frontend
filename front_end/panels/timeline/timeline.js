@@ -15425,12 +15425,12 @@ var timelineDetailsView_css_default = `/*
     display: flex;
     background-color: var(--sys-color-cdt-base-container);
     flex-direction: column;
-    padding-bottom: 5px;
+    padding-bottom: var(--sys-size-3);
     border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
   }
 
   .timeline-details-view-row {
-    padding-left: 10px;
+    padding-left: var(--sys-size-5);
     min-height: var(--sys-size-9);
     line-height: var(--sys-typescale-body4-line-height); /* Vertically center text within row, important for background-color rows like .timeline-details-warning */
   }
@@ -15472,7 +15472,7 @@ var timelineDetailsView_css_default = `/*
   .timeline-details-view-row-title:not(:empty) {
     color: var(--sys-color-token-subtle);
     overflow: hidden;
-    padding-right: 10px;
+    padding-right: var(--sys-size-5);
     display: inline-block;
     vertical-align: top;
   }

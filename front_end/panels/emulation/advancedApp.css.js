@@ -12,11 +12,12 @@ export default `/*
 @scope to (devtools-widget > *) {
   /* Move the resizer of the root split towards the inspected page when docked to the side. */
   devtools-split-view[data-dock-side="right"]::part(resizer) {
-    transform: translateX(2px);
+    transform: translateX(var(--sys-size-2));
   }
 
   devtools-split-view[data-dock-side="left"]::part(resizer) {
-    transform: translateX(-2px);
+    /* Negate the var(--sys-size-2) resizer offset for the left dock side. */
+    transform: translateX(calc(-1 * var(--sys-size-2)));
   }
 }
 

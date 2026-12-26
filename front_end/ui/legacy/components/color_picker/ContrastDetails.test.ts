@@ -14,8 +14,10 @@ import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
 import {setupSettingsHooks} from '../../../../testing/SettingsHelpers.js';
 import {createViewFunctionStub} from '../../../../testing/ViewFunctionHelpers.js';
 import type * as Buttons from '../../../components/buttons/buttons.js';
+import * as UI from '../../legacy.js';
 
 import * as ColorPicker from './color_picker.js';
+import spectrumStyles from './spectrum.css.js';
 
 const {ContrastDetails, DEFAULT_VIEW, Events} = ColorPicker.ContrastDetails;
 const {ContrastInfo} = ColorPicker.ContrastInfo;
@@ -294,6 +296,23 @@ describe('ContrastDetails', () => {
       assert.isFalse(target.classList.contains('contrast-fail'));
       const labels = Array.from(target.querySelectorAll('.contrast-link-label')).map(el => el.textContent?.trim());
       assert.deepEqual(labels, ['APCA']);
+    });
+
+    it('shows the icon that matches the contrast level', () => {
+      const target = document.createElement('div');
+      UI.DOMUtilities.appendStyle(target, spectrumStyles);
+      renderElementIntoDOM(target);
+      const visibleIcons = (aa: boolean, aaa: boolean): Array<string|null> => {
+        DEFAULT_VIEW(createViewInput({aa: {threshold: 4.5, passes: aa}, aaa: {threshold: 7, passes: aaa}}), undefined,
+                     target);
+        return Array.from(target.querySelectorAll('.contrast-details-value devtools-icon'))
+            .filter(icon => getComputedStyle(icon).display !== 'none')
+            .map(icon => icon.getAttribute('name'));
+      };
+
+      assert.deepEqual(visibleIcons(true, true), ['check-double']);
+      assert.deepEqual(visibleIcons(true, false), ['checkmark']);
+      assert.deepEqual(visibleIcons(false, false), ['clear']);
     });
 
     it('does not toggle the background color picker button on click', () => {

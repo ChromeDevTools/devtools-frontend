@@ -78,4 +78,5 @@ devtools_ui_module("unittests") {
     "../../../components/buttons:bundle",
     "../../../legacy:bundle",
   ]
+  deps = [ ":css_files" ]
 }

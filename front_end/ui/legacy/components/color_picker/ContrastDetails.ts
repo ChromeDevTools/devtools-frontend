@@ -132,9 +132,9 @@ export const DEFAULT_VIEW: View = (input, output, target) => {
             input.contrastRatio === null ? nothing :
                 input.useAPCA ? `${Platform.NumberUtilities.floor(input.contrastRatio, 2)}%` :
                                 Platform.NumberUtilities.floor(input.contrastRatio, 2)}</span>
-          <devtools-icon name="checkmark" @click=${showHelp}></devtools-icon>
-          <devtools-icon name="check-double" @click=${showHelp}></devtools-icon>
-          <devtools-icon name="clear" @click=${showHelp}></devtools-icon>
+          <devtools-icon name="checkmark" class="checkmark" @click=${showHelp}></devtools-icon>
+          <devtools-icon name="check-double" class="check-double" @click=${showHelp}></devtools-icon>
+          <devtools-icon name="clear" class="clear" @click=${showHelp}></devtools-icon>
         </span>
         <devtools-toolbar class="expand">
           <devtools-button

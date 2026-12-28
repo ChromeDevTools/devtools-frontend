@@ -21,7 +21,7 @@ import {
 } from '../../testing/DOMHelpers.js';
 import {createTarget, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {expectCall, expectCalled} from '../../testing/ExpectStubCall.js';
-import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
+import {registerActions, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {dispatchEvent} from '../../testing/MockConnection.js';
@@ -1200,6 +1200,48 @@ describe('ElementsPanel', () => {
     container.style.width = '800px';
     panel.onResize();
     assert.isTrue(splitWidget.isVertical());
+    panel.detach();
+  });
+
+  it('enforces a 100px minimum width on the main pane', () => {
+    universe.settings.resolve(SettingsUI.MainSettings.sidebarPositionSettingDescriptor).set('right');
+    registerActions([{
+      actionId: 'elements.toggle-a11y-tree',
+      category: UI.ActionRegistration.ActionCategory.ELEMENTS,
+      title: () => 'Toggle accessibility tree' as Platform.UIString.LocalizedString,
+      toggleable: true,
+    }]);
+    sinon.stub(Elements.AccessibilityTreeView.AccessibilityTreeView.prototype, 'refreshAccessibilityTree').resolves();
+    const panel =
+        new Elements.ElementsPanel.ElementsPanel(SDK.TargetManager.TargetManager.instance(), universe.settings);
+    const splitWidget = panel.children()[0] as UI.SplitWidget.SplitWidget;
+    renderElementIntoDOM(panel, {includeCommonStyles: true, width: 800, height: 400});
+    assert.instanceOf(panel.element.parentElement, HTMLElement);
+    panel.element.parentElement.style.position = 'relative';
+    panel.doResize();
+
+    assert.isTrue(splitWidget.isVertical());
+
+    const mainWidget = splitWidget.mainWidget();
+    assert.exists(mainWidget);
+    assert.strictEqual(mainWidget.constraints().minimum.width, 100);
+    assert.strictEqual(mainWidget.constraints().minimum.height, 28);
+
+    splitWidget.setSidebarSize(800);
+    assert.strictEqual(splitWidget.sidebarSize(), 700);
+    assert.strictEqual(mainWidget.element.getBoundingClientRect().width, 100);
+
+    panel.toggleAccessibilityTree();
+    const a11yMainWidget = splitWidget.mainWidget();
+    assert.exists(a11yMainWidget);
+    assert.notStrictEqual(a11yMainWidget, mainWidget);
+    assert.strictEqual(a11yMainWidget.constraints().minimum.width, 100);
+    assert.strictEqual(a11yMainWidget.constraints().minimum.height, 28);
+
+    splitWidget.setSidebarSize(400);
+    splitWidget.setSidebarSize(800);
+    assert.strictEqual(splitWidget.sidebarSize(), 700);
+    assert.strictEqual(a11yMainWidget.element.getBoundingClientRect().width, 100);
     panel.detach();
   });
 

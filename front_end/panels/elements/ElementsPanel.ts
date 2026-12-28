@@ -424,7 +424,7 @@ export class ElementsPanel extends UI.Panel.Panel implements UI.SearchableView.S
 
     this.#searchableView = new UI.SearchableView.SearchableView(this, null);
     this.#searchableView.setMinimalSearchQuerySize(0);
-    this.#searchableView.setMinimumSize(25, 28);
+    this.#searchableView.setMinimumSize(100, 28);
     this.#searchableView.setPlaceholder(i18nString(UIStrings.findByStringSelectorOrXpath));
     const stackElement = this.#searchableView.element;
 
@@ -452,6 +452,7 @@ export class ElementsPanel extends UI.Panel.Panel implements UI.SearchableView.S
 
     crumbsContainer.id = 'elements-crumbs';
     this.accessibilityTreeView = new AccessibilityTreeView();
+    this.accessibilityTreeView.setMinimumSize(100, 28);
     this.breadcrumbs = new ElementsComponents.ElementsBreadcrumbs.ElementsBreadcrumbs();
     this.breadcrumbs.element.addEventListener('breadcrumbsnodeselected', event => {
       this.crumbNodeSelected(event);

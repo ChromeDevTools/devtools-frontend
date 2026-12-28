@@ -133,6 +133,10 @@ export class PerformanceInsightFormatter {
     return this.#description().length > 0;
   }
 
+  get emittedCompressedNetworkRequests(): boolean {
+    return this.#traceFormatter.emittedCompressedNetworkRequests;
+  }
+
   getSuggestions(): ConversationSuggestions {
     switch (this.#insight.insightKey) {
       case 'CLSCulprits':

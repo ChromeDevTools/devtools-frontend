@@ -104,6 +104,7 @@ export class PerformanceTraceFormatter {
   #insightSet: Trace.Insights.Types.InsightSet|null;
   #eventsSerializer: Trace.EventsSerializer.EventsSerializer;
   #formattedFunctionCodes = new Set<string>();
+  #emittedCompressedNetworkRequests = false;
   #deviceScope: CrUXManager.DeviceScope|null;
   resolveFunctionCode?:
       (url: Platform.DevToolsPath.UrlString, line: number,
@@ -755,6 +756,10 @@ export class PerformanceTraceFormatter {
     return result;
   }
 
+  get emittedCompressedNetworkRequests(): boolean {
+    return this.#emittedCompressedNetworkRequests;
+  }
+
   formatNetworkRequests(
       requests: readonly Trace.Types.Events.SyntheticNetworkRequest[], options?: NetworkRequestFormatOptions): string {
     if (requests.length === 0) {
@@ -774,6 +779,7 @@ export class PerformanceTraceFormatter {
       return requests.map(request => this.#networkRequestVerbosely(request, options)).join('\n');
     }
 
+    this.#emittedCompressedNetworkRequests = true;
     return this.#networkRequestsArrayCompressed(requests);
   }
 

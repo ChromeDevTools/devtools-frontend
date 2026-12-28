@@ -4,8 +4,10 @@
 
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
+import sinon from 'sinon';
 
 import * as Common from '../core/common/common.js';
+import * as Host from '../core/host/host.js';
 import type * as Platform from '../core/platform/platform.js';
 import * as SDK from '../core/sdk/sdk.js';
 import * as UI from '../ui/legacy/legacy.js';
@@ -40,6 +42,17 @@ describe('GlobalUniverseHelpers', () => {
 
     it('initializes ZoomManager', () => {
       assert.exists(UI.ZoomManager.ZoomManager.instance());
+    });
+
+    it('removes the dock side class from the body on teardown', async () => {
+      sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'setIsDocked');
+      UI.DockController.DockController.instance({forceNew: true, canDock: true})
+          .setDockSide(UI.DockController.DockState.BOTTOM);
+      assert.isTrue(document.body.classList.contains('bottom'));
+
+      await runTestTeardowns();
+
+      assert.isFalse(document.body.classList.contains('bottom'));
     });
 
     it('resets view registrations on teardown', async () => {

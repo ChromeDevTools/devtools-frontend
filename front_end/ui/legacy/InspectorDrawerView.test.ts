@@ -13,6 +13,7 @@ import {getElementWithinComponent, raf, renderElementIntoDOM} from '../../testin
 import {deinitializeGlobalVars, initializeGlobalVars, updateHostConfig} from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
+import {registerTestTeardown} from '../../testing/TestTeardown.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import * as Buttons from '../components/buttons/buttons.js';
 import {html, render} from '../lit/lit.js';
@@ -38,6 +39,9 @@ describe('InspectorDrawerView', () => {
 
   before(async () => await initializeGlobalVars());
   after(async () => await deinitializeGlobalVars());
+  beforeEach(() => {
+    registerTestTeardown(() => LegacyUI.DockController.DockController.removeInstance());
+  });
 
   function createInspectorViewWithDockState(dockState: LegacyUI.DockController.DockState): {
     inspectorView: LegacyUI.InspectorView.InspectorView,

@@ -30,7 +30,7 @@ const UIStrings = {
 } as const;
 const str_ = i18n.i18n.registerUIStrings('ui/legacy/DockController.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
-let dockControllerInstance: DockController;
+let dockControllerInstance: DockController|undefined;
 
 export class DockController extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
   #canDock: boolean;
@@ -82,10 +82,29 @@ export class DockController extends Common.ObjectWrapper.ObjectWrapper<EventType
   } = {forceNew: null, canDock: false}): DockController {
     const {forceNew, canDock} = opts;
     if (!dockControllerInstance || forceNew) {
+      DockController.removeInstance();
       dockControllerInstance = new DockController(canDock);
     }
 
     return dockControllerInstance;
+  }
+
+  static removeInstance(): void {
+    if (dockControllerInstance) {
+      dockControllerInstance.#dispose();
+    }
+    dockControllerInstance = undefined;
+  }
+
+  /**
+   * Removes the dock side class that this controller added to the body, and
+   * stops this controller from reacting to setting changes.
+   */
+  #dispose(): void {
+    if (this.#dockSide !== undefined) {
+      document.body.classList.remove(this.#dockSide);
+    }
+    this.currentDockStateSetting.removeChangeListener(this.dockSideChanged, this);
   }
 
   initialize(): void {

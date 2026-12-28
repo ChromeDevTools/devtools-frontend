@@ -193,6 +193,7 @@ ts_library("unittests") {
   ts_deps = [
     ":testing",
     "../core/common:bundle",
+    "../core/host:bundle",
     "../core/platform:bundle",
     "../core/protocol_client:bundle",
     "../core/sdk:bundle",

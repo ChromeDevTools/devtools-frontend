@@ -19,6 +19,7 @@ import {
 } from '../../testing/EnvironmentHelpers.js';
 import {expectCall} from '../../testing/ExpectStubCall.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
+import {registerTestTeardown} from '../../testing/TestTeardown.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 
@@ -32,6 +33,9 @@ describe('InspectorView', () => {
 
   before(async () => await initializeGlobalVars());
   after(async () => await deinitializeGlobalVars());
+  beforeEach(() => {
+    registerTestTeardown(() => LegacyUI.DockController.DockController.removeInstance());
+  });
 
   function createInspectorViewWithDockState(dockState: LegacyUI.DockController.DockState,
                                             renderOptions?: Parameters<typeof renderElementIntoDOM>[1]): {
@@ -419,6 +423,21 @@ describe('InspectorView', () => {
       assert.isNotEmpty(rootStyle.getPropertyValue('--devtools-window-height'));
       assert.isNotEmpty(rootStyle.getPropertyValue('--devtools-window-left'));
       assert.isNotEmpty(rootStyle.getPropertyValue('--devtools-window-top'));
+    });
+
+    it('removes the --devtools-window-* custom properties from documentElement root when hidden', () => {
+      const {inspectorView} = createInspectorViewWithDockState(DockState.BOTTOM);
+      const rootStyle = inspectorView.element.ownerDocument.documentElement.style;
+      assert.isNotEmpty(rootStyle.getPropertyValue('--devtools-window-width'));
+
+      inspectorView.detach();
+
+      assert.strictEqual(rootStyle.getPropertyValue('--devtools-window-left'), '');
+      assert.strictEqual(rootStyle.getPropertyValue('--devtools-window-right'), '');
+      assert.strictEqual(rootStyle.getPropertyValue('--devtools-window-width'), '');
+      assert.strictEqual(rootStyle.getPropertyValue('--devtools-window-top'), '');
+      assert.strictEqual(rootStyle.getPropertyValue('--devtools-window-bottom'), '');
+      assert.strictEqual(rootStyle.getPropertyValue('--devtools-window-height'), '');
     });
   });
 

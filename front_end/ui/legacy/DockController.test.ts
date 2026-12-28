@@ -77,6 +77,33 @@ describe('DockController', () => {
     assert.strictEqual(dockController.dockSide(), LegacyUI.DockController.DockState.BOTTOM);
   });
 
+  describe('dock side class on the body', () => {
+    const {DockState} = LegacyUI.DockController;
+
+    async function createControllerDockedToBottom(): Promise<void> {
+      await registerDockingSettings('right');
+      sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'setIsDocked');
+      LegacyUI.DockController.DockController.instance({forceNew: true, canDock: true}).setDockSide(DockState.BOTTOM);
+      assert.isTrue(document.body.classList.contains('bottom'));
+    }
+
+    it('is removed when a new instance replaces the controller', async () => {
+      await createControllerDockedToBottom();
+
+      LegacyUI.DockController.DockController.instance({forceNew: true, canDock: true});
+
+      assert.isFalse(document.body.classList.contains('bottom'));
+    });
+
+    it('is removed when the instance is removed', async () => {
+      await createControllerDockedToBottom();
+
+      LegacyUI.DockController.DockController.removeInstance();
+
+      assert.isFalse(document.body.classList.contains('bottom'));
+    });
+  });
+
   describe('AFTER_DOCK_SIDE_CHANGED', () => {
     const {DockState, Events} = LegacyUI.DockController;
 

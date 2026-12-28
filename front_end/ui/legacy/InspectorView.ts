@@ -597,6 +597,16 @@ export class InspectorView extends VBox implements ViewLocationResolver {
     root.style.setProperty('--devtools-window-height', `${rect.height}px`);
   }
 
+  #clearWindowLayoutProperties(): void {
+    const root = this.element.ownerDocument.documentElement;
+    root.style.removeProperty('--devtools-window-left');
+    root.style.removeProperty('--devtools-window-right');
+    root.style.removeProperty('--devtools-window-width');
+    root.style.removeProperty('--devtools-window-top');
+    root.style.removeProperty('--devtools-window-bottom');
+    root.style.removeProperty('--devtools-window-height');
+  }
+
   override wasShown(): void {
     super.wasShown();
     if (this.#needsUpdate) {
@@ -611,6 +621,7 @@ export class InspectorView extends VBox implements ViewLocationResolver {
   override willHide(): void {
     super.willHide();
     this.#resizeObserver.unobserve(this.element);
+    this.#clearWindowLayoutProperties();
     this.element.ownerDocument.removeEventListener('keydown', this.#keyDownBound, false);
   }
 

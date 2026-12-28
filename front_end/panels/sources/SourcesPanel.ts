@@ -353,6 +353,8 @@ export class SourcesPanel extends UI.Panel.Panel implements
   readonly #callstackPane: CallStackSidebarPane;
   #lastModificationTime: number;
   #paused?: boolean;
+  #updateDebuggerButtonsGeneration = 0;
+  #pendingDebuggerPausedEvent = false;
   #switchToPausedTargetTimeout?: number;
   #extensionSidebarPanesContainer?: UI.View.ViewLocation;
   #debuggerSidebarTabbedLocation: UI.View.TabbedViewLocation|null = null;
@@ -639,6 +641,7 @@ export class SourcesPanel extends UI.Panel.Panel implements
       void this.setAsCurrentPanel();
     }
 
+    const previousGeneration = this.#updateDebuggerButtonsGeneration;
     if (UI.Context.Context.instance().flavor(SDK.Target.Target) === debuggerModel.target()) {
       this.#showDebuggerPausedDetails((details as SDK.DebuggerModel.DebuggerPausedDetails));
     } else if (!this.#paused) {
@@ -646,7 +649,11 @@ export class SourcesPanel extends UI.Panel.Panel implements
     }
 
     Badges.UserBadges.instance().recordAction(Badges.BadgeAction.DEBUGGER_PAUSED);
-    window.dispatchEvent(new CustomEvent('DevTools.DebuggerPaused', {bubbles: true, cancelable: true}));
+    if (this.#paused && this.#updateDebuggerButtonsGeneration !== previousGeneration) {
+      this.#pendingDebuggerPausedEvent = true;
+    } else {
+      window.dispatchEvent(new CustomEvent('DevTools.DebuggerPaused', {bubbles: true, cancelable: true}));
+    }
   }
 
   #debugInfoAttached(event: Common.EventTarget.EventTargetEvent<SDK.Script.Script>): void {
@@ -830,15 +837,22 @@ export class SourcesPanel extends UI.Panel.Panel implements
   }
 
   async #updateDebuggerButtonsAndStatus(): Promise<void> {
+    const generation = ++this.#updateDebuggerButtonsGeneration;
     const currentTarget = UI.Context.Context.instance().flavor(SDK.Target.Target);
     const currentDebuggerModel = currentTarget ? currentTarget.model(SDK.DebuggerModel.DebuggerModel) : null;
 
     const paused = this.#paused;
-    const details = currentDebuggerModel ? currentDebuggerModel.debuggerPausedDetails() : null;
+    if (!paused) {
+      this.#pendingDebuggerPausedEvent = false;
+    }
+    const details = paused && currentDebuggerModel ? currentDebuggerModel.debuggerPausedDetails() : null;
     await this.#debuggerPausedMessage.render(details,
                                              Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
                                              Breakpoints.BreakpointManager.BreakpointManager.instance());
     await this.#debuggerPausedMessage.updateComplete;
+    if (generation !== this.#updateDebuggerButtonsGeneration) {
+      return;
+    }
 
     if (!currentDebuggerModel) {
       this.#togglePauseAction.setEnabled(false);
@@ -863,6 +877,10 @@ export class SourcesPanel extends UI.Panel.Panel implements
     }
     if (details) {
       this.updateDebuggerButtonsAndStatusForTest();
+    }
+    if (paused && this.#pendingDebuggerPausedEvent) {
+      this.#pendingDebuggerPausedEvent = false;
+      window.dispatchEvent(new CustomEvent('DevTools.DebuggerPaused', {bubbles: true, cancelable: true}));
     }
   }
 

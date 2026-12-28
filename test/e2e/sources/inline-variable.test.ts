@@ -4,10 +4,12 @@
 
 import {describe, it} from '../conductor/mocha-interface.js';
 import {
+  DEBUGGER_PAUSED_EVENT,
   openSourceCodeEditorForFile,
+  PAUSE_INDICATOR_SELECTOR,
   RESUME_BUTTON,
-  STEP_INTO_BUTTON,
-  STEP_OVER_BUTTON,
+  stepIn,
+  stepOver,
 } from '../helpers/sources-helpers.js';
 import type {DevToolsPage} from '../shared/DevToolsPage.js';
 
@@ -57,11 +59,16 @@ describe('Sources Tab', function() {
       ],
     ];
 
+    await devToolsPage.installEventListener(DEBUGGER_PAUSED_EVENT);
     const scriptEvaluation = inspectedPage.evaluate('testFunction();');
+    await devToolsPage.waitFor(PAUSE_INDICATOR_SELECTOR);
+    await devToolsPage.waitFor(RESUME_BUTTON);
 
-    for (const expected of expectedInlineVariables) {
-      await waitForInlineVariables(devToolsPage, expected);
-      await devToolsPage.click(STEP_OVER_BUTTON);
+    for (let i = 0; i < expectedInlineVariables.length; ++i) {
+      await waitForInlineVariables(devToolsPage, expectedInlineVariables[i]);
+      if (i < expectedInlineVariables.length - 1) {
+        await stepOver(devToolsPage, /* checkLineChange= */ false);
+      }
     }
 
     await devToolsPage.click(RESUME_BUTTON);
@@ -83,11 +90,16 @@ describe('Sources Tab', function() {
          ['sameName = "foo"'],
        ];
 
+       await devToolsPage.installEventListener(DEBUGGER_PAUSED_EVENT);
        const scriptEvaluation = inspectedPage.evaluate('testFunction();');
+       await devToolsPage.waitFor(PAUSE_INDICATOR_SELECTOR);
+       await devToolsPage.waitFor(RESUME_BUTTON);
 
-       for (const expected of expectedInlineVariables) {
-         await waitForInlineVariables(devToolsPage, expected);
-         await devToolsPage.click(STEP_INTO_BUTTON);
+       for (let i = 0; i < expectedInlineVariables.length; ++i) {
+         await waitForInlineVariables(devToolsPage, expectedInlineVariables[i]);
+         if (i < expectedInlineVariables.length - 1) {
+           await stepIn(devToolsPage, /* checkLineChange= */ false);
+         }
        }
 
        await devToolsPage.click(RESUME_BUTTON);

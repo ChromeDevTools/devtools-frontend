@@ -18,6 +18,7 @@ import * as Workspace from '../../models/workspace/workspace.js';
 import {
   assertScreenshot,
   doubleRaf,
+  getEventPromise,
   renderElementIntoDOM,
   setTestUniverseForWidgets,
 } from '../../testing/DOMHelpers.js';
@@ -47,7 +48,7 @@ const {urlString} = Platform.DevToolsPath;
 
 describe('SourcesPanel', () => {
   setupLocaleHooks();
-  setupGlobalTestUniverseHooks();
+  const env = setupGlobalTestUniverseHooks();
   function setUpEnvironment() {
     registerNoopActions([
       'debugger.toggle-pause',
@@ -401,6 +402,296 @@ describe('SourcesPanel', () => {
 
       sinon.assert.calledOnce(renderStub);
       assert.strictEqual(renderStub.firstCall.args[0], pausedDetails);
+    });
+  });
+
+  describe('debugger pause button synchronization', () => {
+    setupRuntimeHooks();
+
+    interface ActionState {
+      toggleToggled: boolean;
+      toggleEnabled: boolean;
+      stepOver: boolean;
+      stepInto: boolean;
+      stepOut: boolean;
+      step: boolean;
+    }
+
+    interface UpdateGate {
+      read: PromiseWithResolvers<void>;
+      complete: PromiseWithResolvers<void>;
+    }
+
+    const PAUSED_ACTION_STATE: ActionState = {
+      toggleToggled: true,
+      toggleEnabled: true,
+      stepOver: true,
+      stepInto: true,
+      stepOut: true,
+      step: true,
+    };
+
+    const RESUMED_ACTION_STATE: ActionState = {
+      toggleToggled: false,
+      toggleEnabled: true,
+      stepOver: false,
+      stepInto: false,
+      stepOut: false,
+      step: false,
+    };
+
+    let panel: Sources.SourcesPanel.SourcesPanel|undefined;
+    let pausedListener: EventListener|undefined;
+
+    afterEach(() => {
+      if (pausedListener) {
+        window.removeEventListener('DevTools.DebuggerPaused', pausedListener);
+        pausedListener = undefined;
+      }
+      if (panel) {
+        window.removeEventListener('beforeunload', panel.handleBeforeUnload, true);
+        panel = undefined;
+      }
+      UI.Context.Context.instance().setFlavor(SDK.Target.Target, null);
+      UI.Context.Context.instance().setFlavor(SDK.DebuggerModel.DebuggerPausedDetails, null);
+    });
+
+    function createPausedDetails(debuggerModel: SDK.DebuggerModel.DebuggerModel):
+        SDK.DebuggerModel.DebuggerPausedDetails {
+      return new SDK.DebuggerModel.DebuggerPausedDetails(debuggerModel, [], Protocol.Debugger.PausedEventReason.Other,
+                                                         undefined, []);
+    }
+
+    async function finishGate(gate: UpdateGate): Promise<void> {
+      await gate.read.promise;
+      const settled = gate.complete.promise.then(function() {});
+      gate.complete.resolve();
+      await settled;
+    }
+
+    async function setUpPauseSync() {
+      setUpEnvironment();
+      registerActions([
+        {
+          actionId: 'debugger.toggle-pause',
+          category: UI.ActionRegistration.ActionCategory.DEBUGGER,
+          toggleable: true,
+          options: [
+            {value: true, title: () => 'Pause script execution' as Platform.UIString.LocalizedString},
+            {value: false, title: () => 'Resume script execution' as Platform.UIString.LocalizedString},
+          ],
+        },
+        {
+          actionId: 'debugger.toggle-breakpoints-active',
+          category: UI.ActionRegistration.ActionCategory.DEBUGGER,
+          toggleable: true,
+          options: [
+            {value: true, title: () => 'Deactivate breakpoints' as Platform.UIString.LocalizedString},
+            {value: false, title: () => 'Activate breakpoints' as Platform.UIString.LocalizedString},
+          ],
+        },
+      ]);
+
+      const actionRegistry = UI.ActionRegistry.ActionRegistry.instance();
+      const togglePause = actionRegistry.getAction('debugger.toggle-pause');
+      const stepOver = actionRegistry.getAction('debugger.step-over');
+      const stepInto = actionRegistry.getAction('debugger.step-into');
+      const stepOut = actionRegistry.getAction('debugger.step-out');
+      const step = actionRegistry.getAction('debugger.step');
+
+      function readActionState(): ActionState {
+        return {
+          toggleToggled: togglePause.toggled(),
+          toggleEnabled: togglePause.enabled(),
+          stepOver: stepOver.enabled(),
+          stepInto: stepInto.enabled(),
+          stepOut: stepOut.enabled(),
+          step: step.enabled(),
+        };
+      }
+
+      const target = env.universe.createTarget();
+      const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+      assert.exists(debuggerModel);
+      const pausedDetailsStub = sinon.stub(debuggerModel, 'debuggerPausedDetails').returns(null);
+      sinon.stub(debuggerModel, 'stepOver').resolves();
+
+      const renderStub = sinon.stub(Sources.DebuggerPausedMessage.DebuggerPausedMessage.prototype, 'render').resolves();
+      const view = createViewFunctionStub(Sources.SourcesPanel.SourcesPanel);
+      const sourcesPanel = new Sources.SourcesPanel.SourcesPanel(view);
+      panel = sourcesPanel;
+
+      UI.Context.Context.instance().setFlavor(SDK.Target.Target, target);
+      if (!togglePause.enabled()) {
+        await togglePause.once(UI.ActionRegistration.Events.ENABLED);
+      }
+      renderStub.resetHistory();
+
+      const updateGates: UpdateGate[] = [];
+      sinon.stub(view.input.debuggerPausedMessage, 'updateComplete').get(function() {
+        const gate = updateGates.shift();
+        if (gate) {
+          gate.read.resolve();
+          return gate.complete.promise;
+        }
+        return Promise.resolve();
+      });
+
+      function enqueueUpdateGate(): UpdateGate {
+        const gate: UpdateGate = {
+          read: Promise.withResolvers<void>(),
+          complete: Promise.withResolvers<void>(),
+        };
+        updateGates.push(gate);
+        return gate;
+      }
+
+      const recordedStates: ActionState[] = [];
+      pausedListener = function() {
+        recordedStates.push(readActionState());
+      };
+      window.addEventListener('DevTools.DebuggerPaused', pausedListener);
+
+      return {
+        panel: sourcesPanel,
+        debuggerModel,
+        pausedDetailsStub,
+        renderStub,
+        enqueueUpdateGate,
+        readActionState,
+        recordedStates,
+      };
+    }
+
+    it('waits for render and updateComplete before enabling step actions and firing DevTools.DebuggerPaused',
+       async () => {
+         const {debuggerModel, pausedDetailsStub, renderStub, enqueueUpdateGate, readActionState, recordedStates} =
+             await setUpPauseSync();
+         const renderDeferred = Promise.withResolvers<void>();
+         renderStub.returns(renderDeferred.promise);
+         const gate = enqueueUpdateGate();
+         const pausedEvent = getEventPromise(window, 'DevTools.DebuggerPaused');
+
+         pausedDetailsStub.returns(createPausedDetails(debuggerModel));
+         debuggerModel.dispatchEventToListeners(SDK.DebuggerModel.Events.DebuggerPaused, debuggerModel);
+
+         assert.lengthOf(recordedStates, 0);
+         assert.deepEqual(readActionState(), RESUMED_ACTION_STATE);
+
+         renderDeferred.resolve();
+         await gate.read.promise;
+
+         assert.lengthOf(recordedStates, 0);
+         assert.deepEqual(readActionState(), RESUMED_ACTION_STATE);
+
+         gate.complete.resolve();
+         await pausedEvent;
+
+         assert.deepEqual(recordedStates, [PAUSED_ACTION_STATE]);
+       });
+
+    it('clears paused details on stepOver and ignores a stale resume update after a newer pause', async () => {
+      const ctx = await setUpPauseSync();
+
+      const firstPausedEvent = getEventPromise(window, 'DevTools.DebuggerPaused');
+      ctx.pausedDetailsStub.returns(createPausedDetails(ctx.debuggerModel));
+      ctx.debuggerModel.dispatchEventToListeners(SDK.DebuggerModel.Events.DebuggerPaused, ctx.debuggerModel);
+      await firstPausedEvent;
+
+      ctx.renderStub.resetHistory();
+      const resumeRender = Promise.withResolvers<void>();
+      const nextPauseRender = Promise.withResolvers<void>();
+      ctx.renderStub.onFirstCall().returns(resumeRender.promise);
+      ctx.renderStub.onSecondCall().returns(nextPauseRender.promise);
+
+      ctx.panel.stepOver();
+      sinon.assert.calledOnce(ctx.renderStub);
+      assert.isNull(ctx.renderStub.firstCall.args[0]);
+
+      const nextDetails = createPausedDetails(ctx.debuggerModel);
+      ctx.pausedDetailsStub.returns(nextDetails);
+      const nextPausedEvent = getEventPromise(window, 'DevTools.DebuggerPaused');
+      ctx.debuggerModel.dispatchEventToListeners(SDK.DebuggerModel.Events.DebuggerPaused, ctx.debuggerModel);
+      sinon.assert.calledTwice(ctx.renderStub);
+      assert.strictEqual(ctx.renderStub.secondCall.args[0], nextDetails);
+
+      nextPauseRender.resolve();
+      await nextPausedEvent;
+      assert.deepEqual(ctx.readActionState(), PAUSED_ACTION_STATE);
+
+      const staleGate = ctx.enqueueUpdateGate();
+      resumeRender.resolve();
+      await finishGate(staleGate);
+
+      assert.deepEqual(ctx.readActionState(), PAUSED_ACTION_STATE);
+      assert.lengthOf(ctx.recordedStates, 2);
+    });
+
+    it('suppresses a pending DevTools.DebuggerPaused event when resuming before render completes', async () => {
+      const ctx = await setUpPauseSync();
+
+      const pauseRender = Promise.withResolvers<void>();
+      const resumeRender = Promise.withResolvers<void>();
+      ctx.renderStub.onFirstCall().returns(pauseRender.promise);
+      ctx.renderStub.onSecondCall().returns(resumeRender.promise);
+
+      ctx.pausedDetailsStub.returns(createPausedDetails(ctx.debuggerModel));
+      ctx.debuggerModel.dispatchEventToListeners(SDK.DebuggerModel.Events.DebuggerPaused, ctx.debuggerModel);
+      ctx.panel.stepOver();
+
+      const resumeGate = ctx.enqueueUpdateGate();
+      resumeRender.resolve();
+      await finishGate(resumeGate);
+
+      const stalePauseGate = ctx.enqueueUpdateGate();
+      pauseRender.resolve();
+      await finishGate(stalePauseGate);
+
+      assert.lengthOf(ctx.recordedStates, 0);
+      assert.deepEqual(ctx.readActionState(), RESUMED_ACTION_STATE);
+    });
+
+    it('fires DevTools.DebuggerPaused once when another paused update supersedes a pending pause', async () => {
+      const {debuggerModel, pausedDetailsStub, renderStub, enqueueUpdateGate, recordedStates} = await setUpPauseSync();
+
+      const firstRender = Promise.withResolvers<void>();
+      const secondRender = Promise.withResolvers<void>();
+      renderStub.onFirstCall().returns(firstRender.promise);
+      renderStub.onSecondCall().returns(secondRender.promise);
+
+      pausedDetailsStub.returns(createPausedDetails(debuggerModel));
+      debuggerModel.dispatchEventToListeners(SDK.DebuggerModel.Events.DebuggerPaused, debuggerModel);
+      Common.Settings.Settings.instance().resolve(SDK.SDKSettings.breakpointsActiveSettingDescriptor).set(false);
+
+      const firstGate = enqueueUpdateGate();
+      firstRender.resolve();
+      await finishGate(firstGate);
+      assert.lengthOf(recordedStates, 0);
+
+      const pausedEvent = getEventPromise(window, 'DevTools.DebuggerPaused');
+      secondRender.resolve();
+      await pausedEvent;
+
+      assert.deepEqual(recordedStates, [PAUSED_ACTION_STATE]);
+    });
+
+    it('fires DevTools.DebuggerPaused immediately when another target pauses while already paused', async () => {
+      const {debuggerModel, pausedDetailsStub, renderStub, recordedStates} = await setUpPauseSync();
+
+      const firstPausedEvent = getEventPromise(window, 'DevTools.DebuggerPaused');
+      pausedDetailsStub.returns(createPausedDetails(debuggerModel));
+      debuggerModel.dispatchEventToListeners(SDK.DebuggerModel.Events.DebuggerPaused, debuggerModel);
+      await firstPausedEvent;
+      renderStub.resetHistory();
+
+      const otherTarget = env.universe.createTarget({id: 'other-target' as Protocol.Target.TargetID});
+      const otherDebuggerModel = otherTarget.model(SDK.DebuggerModel.DebuggerModel);
+      assert.exists(otherDebuggerModel);
+      sinon.stub(otherDebuggerModel, 'debuggerPausedDetails').returns(createPausedDetails(otherDebuggerModel));
+      otherDebuggerModel.dispatchEventToListeners(SDK.DebuggerModel.Events.DebuggerPaused, otherDebuggerModel);
+
+      sinon.assert.notCalled(renderStub);
+      assert.lengthOf(recordedStates, 2);
     });
   });
 

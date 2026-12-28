@@ -336,7 +336,7 @@ function renderLocationSection(input: LocationViewInput, output: ViewOutput): Te
       </devtools-button>
       <fieldset
         id="location-override-section"
-        ?disabled=${!input.locationOverrideEnabled}
+        ?disabled=${!input.locationOverrideEnabled || input.location.unavailable}
       >
         <div class="latlong-group">
           <!-- @ts-ignore -->
@@ -743,12 +743,15 @@ export class SensorsView extends UI.Widget.VBox<ShadowRoot> {
     if (value === NonPresetOptions.NoOverride) {
       this.#locationOverrideEnabled = false;
       this.#location = SDK.EmulationModel.Location.parseSetting('');
-    } else if (value === NonPresetOptions.Custom || value === NonPresetOptions.Unavailable) {
+    } else if (value === NonPresetOptions.Unavailable) {
+      this.#locationOverrideEnabled = true;
+      this.#location =
+          new SDK.EmulationModel.Location(0, 0, '', '', SDK.EmulationModel.Location.DEFAULT_ACCURACY, true);
+    } else if (value === NonPresetOptions.Custom) {
       this.#locationOverrideEnabled = true;
       // Keep the values that are shown in the inputs.
       const {latitude, longitude, timezoneId, locale, accuracy} = this.#location;
-      this.#location = new SDK.EmulationModel.Location(latitude, longitude, timezoneId, locale, accuracy,
-                                                       value === NonPresetOptions.Unavailable);
+      this.#location = new SDK.EmulationModel.Location(latitude, longitude, timezoneId, locale, accuracy, false);
     } else {
       this.#locationOverrideEnabled = true;
       const coordinates = JSON.parse(value);

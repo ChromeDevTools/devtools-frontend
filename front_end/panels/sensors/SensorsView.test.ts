@@ -302,7 +302,6 @@ describe('SensorsView', () => {
 
     it('applies the current input values when "Other…" is selected', async () => {
       await selectLocation('Berlin');
-      await selectLocation('Location unavailable');
       await selectLocation('Other…');
 
       assert.strictEqual(selectedLocationTitle(), 'Other…');
@@ -343,15 +342,27 @@ describe('SensorsView', () => {
       assert.notStrictEqual((select.getRootNode() as ShadowRoot).activeElement, locationInput('latitude'));
     });
 
-    it('emulates an unavailable location', async () => {
+    it('emulates an unavailable location and resets the inputs', async () => {
       await selectLocation('Berlin');
       await selectLocation('Location unavailable');
 
-      assert.isFalse(locationInputsDisabled());
-      assert.deepEqual(locationInputValues(), BERLIN_INPUT_VALUES);
-      assert.strictEqual(locationSetting.get(), '52.52@13.405:Europe/Berlin:de-DE:true:50');
+      assert.isTrue(locationInputsDisabled());
+      assert.deepEqual(locationInputValues(), ['0', '0', '', '', '150']);
+      assert.strictEqual(locationSetting.get(), '0@0:::true:150');
       assert.deepEqual(geolocationOverrides.at(-1), {});
       assert.strictEqual(timezoneOverrides.at(-1), '');
+    });
+
+    it('enables reset inputs when switching from "Location unavailable" to "Other…"', async () => {
+      await selectLocation('Berlin');
+      await selectLocation('Location unavailable');
+      await selectLocation('Other…');
+
+      assert.strictEqual(selectedLocationTitle(), 'Other…');
+      assert.isFalse(locationInputsDisabled());
+      assert.deepEqual(locationInputValues(), ['0', '0', '', '', '150']);
+      assert.strictEqual(locationSetting.get(), '0@0::::150');
+      assert.deepEqual(geolocationOverrides.at(-1), {latitude: 0, longitude: 0, accuracy: 150});
     });
 
     it('clears the override and resets the inputs when "No override" is selected', async () => {
@@ -396,7 +407,7 @@ describe('SensorsView', () => {
       assert.deepEqual(locationInputValues(), ['0', '0', '', '', '150']);
     });
 
-    it('keeps the input values when the list of custom locations changes while unavailable', async () => {
+    it('keeps the inputs reset when the list of custom locations changes while unavailable', async () => {
       await selectLocation('Berlin');
       await selectLocation('Location unavailable');
 
@@ -404,7 +415,8 @@ describe('SensorsView', () => {
       await settled();
 
       assert.strictEqual(selectedLocationTitle(), 'Location unavailable');
-      assert.deepEqual(locationInputValues(), BERLIN_INPUT_VALUES);
+      assert.isTrue(locationInputsDisabled());
+      assert.deepEqual(locationInputValues(), ['0', '0', '', '', '150']);
     });
 
     it('keeps the selected location when the device orientation changes', async () => {
@@ -1253,6 +1265,27 @@ describe('SensorsView presenter', () => {
     assert.isTrue(input.locationOverrideEnabled);
     sinon.assert.calledOnce(output.focusLatitudeInput);
     sinon.assert.notCalled(output.focusAlphaInput);
+  });
+
+  it('resets location fields when "Location unavailable" is selected', async () => {
+    const {view, settings} = await createPresenter();
+    view.input.onLocationSelectChange(JSON.stringify(BERLIN));
+    await view.nextInput;
+
+    view.input.onLocationSelectChange('unavailable');
+    const input = await view.nextInput;
+
+    assert.isTrue(input.locationOverrideEnabled);
+    assert.strictEqual(input.selectedLocationIndex, 3);
+    assert.deepInclude(input.location, {
+      latitude: 0,
+      longitude: 0,
+      timezoneId: '',
+      locale: '',
+      accuracy: SDK.EmulationModel.Location.DEFAULT_ACCURACY,
+      unavailable: true,
+    });
+    assert.strictEqual(settings.createSetting('emulation.location-override', '').get(), '0@0:::true:150');
   });
 
   it('applies an orientation preset that is selected', async () => {

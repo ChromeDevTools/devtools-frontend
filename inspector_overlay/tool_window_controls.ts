@@ -42,6 +42,8 @@ export class WindowControlsOverlay extends Overlay {
     this.linuxToolBar.remove();
     this.macToolbarRight.remove();
     this.macToolbarLeft.remove();
+    this.document.documentElement.style.removeProperty('--wco-theme-color');
+    this.document.documentElement.style.removeProperty('--wco-icon-color');
     super.uninstall();
   }
 

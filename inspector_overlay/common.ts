@@ -100,6 +100,9 @@ export class Overlay {
     for (const style of this.style) {
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter(s => s !== style);
     }
+    if (this.platform) {
+      this.document.body.classList.remove('platform-' + this.platform);
+    }
     this._installed = false;
   }
 

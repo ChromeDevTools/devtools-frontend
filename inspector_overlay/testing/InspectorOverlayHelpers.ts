@@ -56,16 +56,25 @@ function assertElements<T extends Element>(
 }
 
 /**
+ * Adds the grid label styles to the test container, so that they are removed
+ * together with the rest of the test DOM.
+ */
+function addGridLabelStyles(): void {
+  const styleTag = document.createElement('style');
+  styleTag.textContent = gridStyle;
+  renderElementIntoDOM(styleTag, {allowMultipleChildren: true});
+}
+
+/**
  * This does the same as initFrame but also prepares the DOM for testing grid labels.
  */
 export function initFrameForGridLabels(): void {
-  const styleTag = document.createElement('style');
-  styleTag.textContent = gridStyle;
-  document.head.append(styleTag);
+  addGridLabelStyles();
   createGridLabelContainer();
 }
 
 export function initFrameForMultipleGridLabels(numGrids: number): void {
+  addGridLabelStyles();
   for (let i = 1; i <= numGrids; i++) {
     createGridLabelContainer(i);
   }

@@ -91,4 +91,16 @@ describe('WindowControlsOverlay', () => {
     const elementCollection = document.getElementsByClassName('image-group');
     assert.strictEqual(elementCollection.length, 0, 'Expect toolbars to be removed');
   });
+
+  it('removes the theme colors on uninstall', () => {
+    // The icon color is only derived from hex or rgb() theme colors.
+    windowControlsOverlay.drawWindowControlsOverlay({selectedPlatform: 'Mac', themeColor: '#008000'});
+    assert.strictEqual(document.documentElement.style.getPropertyValue('--wco-theme-color'), '#008000');
+    assert.isNotEmpty(document.documentElement.style.getPropertyValue('--wco-icon-color'));
+
+    windowControlsOverlay.uninstall();
+
+    assert.strictEqual(document.documentElement.style.getPropertyValue('--wco-theme-color'), '');
+    assert.strictEqual(document.documentElement.style.getPropertyValue('--wco-icon-color'), '');
+  });
 });

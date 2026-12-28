@@ -8,19 +8,14 @@ import {afterEach, beforeEach, describe, it} from 'mocha';
 import {createElement, createTextChild, Overlay} from './common.js';
 
 describe('common helper', () => {
-  let initialBodyClassName: string;
+  let overlay: Overlay;
 
   beforeEach(() => {
-    initialBodyClassName = document.body.className;
+    overlay = new Overlay(window);
   });
 
   afterEach(() => {
-    // Temporary workaround: Overlay.setPlatform() mutates the shared
-    // document.body, so restore className to keep platform classes from
-    // leaking into subsequent tests in the same shard.
-    // TODO(crbug.com/599407144): Remove once the harness or Overlay.uninstall()
-    // cleans up leaked document.body classes.
-    document.body.className = initialBodyClassName;
+    overlay.uninstall();
   });
 
   it('can create DOM elements', () => {
@@ -48,9 +43,14 @@ describe('common helper', () => {
   });
 
   it('sets the right platform', () => {
-    const overlay = new Overlay(window);
     const platform = 'mac';
     overlay.setPlatform(platform);
     assert.isTrue(document.body.classList.contains(`platform-${platform}`));
+  });
+
+  it('removes the platform class on uninstall', () => {
+    overlay.setPlatform('mac');
+    overlay.uninstall();
+    assert.isFalse(document.body.classList.contains('platform-mac'));
   });
 });

@@ -249,6 +249,85 @@ describe('TreeOutline', () => {
       assert.isTrue(isVisible(scroller, target));
     });
   });
+
+  describe('forced-colors high contrast support', () => {
+    function promoteForcedColorsRules(shadowRoot: ShadowRoot): void {
+      const promoted: string[] = [];
+      for (const styleElement of shadowRoot.querySelectorAll('style')) {
+        const sheet = styleElement.sheet;
+        if (!sheet) {
+          continue;
+        }
+        for (const rule of sheet.cssRules) {
+          if (rule instanceof CSSMediaRule && rule.media.mediaText.includes('forced-colors')) {
+            for (const nestedRule of rule.cssRules) {
+              promoted.push(nestedRule.cssText);
+            }
+          }
+        }
+      }
+      assert.isNotEmpty(promoted, 'Expected forced-colors media rules in treeoutline.css');
+      const simulatedHcStyle = document.createElement('style');
+      simulatedHcStyle.textContent = promoted.join('\n');
+      shadowRoot.append(simulatedHcStyle);
+    }
+
+    function expectedHighlightTextColor(container: HTMLElement): string {
+      const probe = document.createElement('span');
+      probe.style.color = 'HighlightText';
+      container.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    }
+
+    function createFocusedTree(darkTheme = false):
+        {container: HTMLElement, tree: UI.TreeOutline.TreeOutlineInShadow, item: UI.TreeOutline.TreeElement} {
+      const container = document.createElement('div');
+      if (darkTheme) {
+        container.classList.add('theme-with-dark-background');
+      }
+      container.style.setProperty('--sys-color-on-tonal-container', 'rgb(4, 30, 73)');
+      container.style.setProperty('--app-color-navigation-drawer-label-selected', 'rgb(10, 20, 30)');
+      const tree = new UI.TreeOutline.TreeOutlineInShadow(UI.TreeOutline.TreeVariant.NAVIGATION_TREE);
+      container.append(tree.element);
+      renderElementIntoDOM(container);
+
+      const item = new UI.TreeOutline.TreeElement('index.html', false);
+      tree.appendChild(item);
+      item.select(/* omitFocus= */ false, /* selectedByUser= */ true);
+      assert.isTrue(item.listItemElement.hasFocus());
+      return {container, tree, item};
+    }
+
+    it('uses HighlightText for focused selected rows in light forced-colors mode', () => {
+      const {container, tree, item} = createFocusedTree();
+      promoteForcedColorsRules(tree.shadowRoot);
+
+      const highlightText = expectedHighlightTextColor(container);
+      assert.instanceOf(item.titleElement, HTMLElement);
+      assert.strictEqual(getComputedStyle(item.listItemElement).color, highlightText);
+      assert.strictEqual(getComputedStyle(item.titleElement).color, highlightText);
+    });
+
+    it('uses HighlightText for focused selected rows in dark forced-colors mode', () => {
+      const {container, tree, item} = createFocusedTree(/* darkTheme= */ true);
+      promoteForcedColorsRules(tree.shadowRoot);
+
+      const highlightText = expectedHighlightTextColor(container);
+      assert.instanceOf(item.titleElement, HTMLElement);
+      assert.strictEqual(getComputedStyle(item.listItemElement).color, highlightText);
+      assert.strictEqual(getComputedStyle(item.titleElement).color, highlightText);
+    });
+
+    it('preserves normal focused selected row color when forced-colors is inactive', () => {
+      const {item} = createFocusedTree();
+
+      assert.instanceOf(item.titleElement, HTMLElement);
+      assert.strictEqual(getComputedStyle(item.listItemElement).color, 'rgb(4, 30, 73)');
+      assert.strictEqual(getComputedStyle(item.titleElement).color, 'rgb(4, 30, 73)');
+    });
+  });
 });
 
 describe('TreeViewElement', () => {

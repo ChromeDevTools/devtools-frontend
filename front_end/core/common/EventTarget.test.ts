@@ -2,9 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// Important: This code does not actually run any tests but is used to verify
-//            that the type magic of `EventTarget` behaves as expected w.r.t
-//            to the TypeScript compiler.
+// Important: The type assertions below verify that the type magic of `EventTarget`
+//            behaves as expected w.r.t to the TypeScript compiler.
+
+import {assert} from 'chai';
+import {describe, it} from 'mocha';
+import sinon from 'sinon';
 
 import * as Common from './common.js';
 
@@ -164,3 +167,44 @@ const untypedEmitter = new UntypedEventEmitter();
   untypedEmitter.addEventListener(Events.VOID_EVENT, genericListener());
   untypedEmitter.testDispatch();
 })();
+
+describe('DisposableAbortController', () => {
+  it('aborts its signal when exiting a using block', () => {
+    let signal: AbortSignal;
+    {
+      using controller = new Common.EventTarget.DisposableAbortController();
+      signal = controller.signal;
+      assert.instanceOf(controller, AbortController);
+      assert.isFalse(signal.aborted);
+    }
+    assert.isTrue(signal.aborted);
+  });
+
+  it('detaches DOM EventTarget listeners when disposed via DisposableStack', () => {
+    const target = new EventTarget();
+    const listener = sinon.spy();
+    const stack = new DisposableStack();
+    const {signal} = stack.use(new Common.EventTarget.DisposableAbortController());
+    target.addEventListener('ping', listener, {signal});
+
+    target.dispatchEvent(new Event('ping'));
+    sinon.assert.calledOnce(listener);
+
+    stack.dispose();
+    assert.isTrue(signal.aborted);
+
+    target.dispatchEvent(new Event('ping'));
+    sinon.assert.calledOnce(listener);
+  });
+
+  it('is idempotent when disposed multiple times', () => {
+    const controller = new Common.EventTarget.DisposableAbortController();
+    const abortListener = sinon.spy();
+    controller.signal.addEventListener('abort', abortListener);
+
+    controller[Symbol.dispose]();
+    controller[Symbol.dispose]();
+
+    sinon.assert.calledOnce(abortListener);
+  });
+});

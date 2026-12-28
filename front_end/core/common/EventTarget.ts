@@ -45,3 +45,14 @@ export interface EventTargetEvent<T, Events = any> {
   data: T;
   source?: EventTarget<Events>;
 }
+
+/**
+ * An {@link AbortController} that implements {@link Disposable}, aborting its
+ * signal when disposed (for example via `using`, `DisposableStack`, or
+ * `UI.Widget.Widget.prototype.registerMountDisposable`).
+ */
+export class DisposableAbortController extends AbortController implements Disposable {
+  [Symbol.dispose](): void {
+    this.abort();
+  }
+}

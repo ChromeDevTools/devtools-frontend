@@ -41,7 +41,8 @@ It can also be set with the command menu if it has `options` and a `category` (o
 
 `Common.EventTarget.EventDescriptor` implements `Disposable` (`[Symbol.dispose]()`).
 Both `ObjectWrapper.addEventListener(...)` and `Setting.addChangeListener(...)` return
-disposable `EventDescriptor` handles.
+disposable `EventDescriptor` handles. For DOM `EventTarget.addEventListener(..., {signal})`
+and abortable operations, use `new Common.EventTarget.DisposableAbortController()`.
 
 Prefer registering returned descriptors with `using`, a `DisposableStack`,
 `SDKModel.registerDisposable(...)`, or `UI.Widget.Widget.prototype.registerMountDisposable(...)`

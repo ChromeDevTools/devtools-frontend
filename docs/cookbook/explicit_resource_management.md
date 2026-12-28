@@ -13,6 +13,7 @@ the subscription:
 
 *   `Common.ObjectWrapper.ObjectWrapper.prototype.addEventListener(...)` (`EventDescriptor`)
 *   `Common.Settings.Setting.prototype.addChangeListener(...)` (`EventDescriptor`)
+*   `Common.EventTarget.DisposableAbortController` (aborts its `AbortSignal` on `[Symbol.dispose]()` for DOM `addEventListener(..., {signal})` and abortable work)
 *   `SDK.TargetManager.TargetManager.prototype.observeModels(...)`
 *   `SDK.TargetManager.TargetManager.prototype.observeTargets(...)`
 *   `SDK.TargetManager.TargetManager.prototype.addModelListener(...)`

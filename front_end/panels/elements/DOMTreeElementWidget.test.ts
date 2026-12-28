@@ -1520,6 +1520,52 @@ describe('DOMTreeElementWidget in Snapshot Mode', () => {
       sinon.assert.calledOnceWithExactly(getLayoutStub, node.id);
     });
 
+    it('skips requestUpdate when layout adorners do not change', async () => {
+      const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+      const getLayoutStub = cssModel.getLayoutPropertiesFromComputedStyle as sinon.SinonStub;
+      getLayoutStub.resolves({
+        isFlex: false,
+        isGrid: false,
+        isSubgrid: false,
+        isGridLanes: false,
+        isContents: false,
+        hasScroll: false,
+        containerType: undefined,
+        isAnchorPositioned: false,
+      } as SDK.CSSModel.LayoutProperties);
+      (node.attributes as sinon.SinonStub).returns([]);
+
+      const freshWidget = new Elements.DOMTreeElementWidget.DOMTreeElementWidget();
+      freshWidget.node = node;
+      renderElementIntoDOM(freshWidget);
+      await freshWidget.updateComplete;
+
+      const requestUpdateSpy = sinon.spy(freshWidget, 'requestUpdate');
+      freshWidget.updateAdorners();
+      await clock.tickAsync(100);
+      sinon.assert.notCalled(requestUpdateSpy);
+
+      getLayoutStub.resolves({
+        isFlex: true,
+        isGrid: false,
+        isSubgrid: false,
+        isGridLanes: false,
+        isContents: false,
+        hasScroll: false,
+        containerType: undefined,
+        isAnchorPositioned: false,
+      } as SDK.CSSModel.LayoutProperties);
+      freshWidget.updateAdorners();
+      await clock.tickAsync(100);
+      sinon.assert.calledOnce(requestUpdateSpy);
+
+      // Repeating with identical layout flags should not schedule another update.
+      requestUpdateSpy.resetHistory();
+      freshWidget.updateAdorners();
+      await clock.tickAsync(100);
+      sinon.assert.notCalled(requestUpdateSpy);
+    });
+
     it('media adorner click is no-op', async () => {
       widget.updateAdorners();
       widget.requestUpdate();

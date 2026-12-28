@@ -1265,6 +1265,13 @@ function createEditAsHTMLState(initialValue: string, callbacks: EditAsHTMLCallba
   });
 }
 
+function layoutAdornersEqual(a: SDK.CSSModel.LayoutProperties|null, b: SDK.CSSModel.LayoutProperties|null): boolean {
+  return Boolean(a?.isFlex) === Boolean(b?.isFlex) && Boolean(a?.isGrid) === Boolean(b?.isGrid) &&
+      Boolean(a?.isSubgrid) === Boolean(b?.isSubgrid) && Boolean(a?.isGridLanes) === Boolean(b?.isGridLanes) &&
+      Boolean(a?.hasScroll) === Boolean(b?.hasScroll) &&
+      (a?.containerType ?? undefined) === (b?.containerType ?? undefined);
+}
+
 export class DOMTreeElementWidget extends UI.Widget.Widget {
   static override readonly INJECT: readonly[typeof IssuesManager.DOMIssuesManager.DOMIssuesManager,
                                             typeof ChangeTracker.ChangeTracker.ChangeTracker] =
@@ -1980,7 +1987,10 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
     }
     const {DOMNodeEvents} = SDK.DOMModel;
     const node = this.#node;
-    const updateAdorners = (): void => void this.#updateAdorners();
+    const onNodeAdornerFlagChanged = (): void => {
+      this.requestUpdate();
+      void this.#updateAdorners();
+    };
     const setOverlayActive = (kind: OverlayKind) =>
         (event: Common.EventTarget.EventTargetEvent<{enabled: boolean}>) => {
           this.#overlayActive[kind] = event.data.enabled;
@@ -1988,8 +1998,8 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
         };
     this.#nodeEventListeners = [
       node.addEventListener(DOMNodeEvents.TOP_LAYER_INDEX_CHANGED, this.requestUpdate, this),
-      node.addEventListener(DOMNodeEvents.SCROLLABLE_FLAG_UPDATED, updateAdorners),
-      node.addEventListener(DOMNodeEvents.AD_RELATED_STATE_UPDATED, updateAdorners),
+      node.addEventListener(DOMNodeEvents.SCROLLABLE_FLAG_UPDATED, onNodeAdornerFlagChanged),
+      node.addEventListener(DOMNodeEvents.AD_RELATED_STATE_UPDATED, onNodeAdornerFlagChanged),
       node.addEventListener(DOMNodeEvents.CONTAINER_QUERY_OVERLAY_STATE_CHANGED, setOverlayActive('container')),
       node.addEventListener(DOMNodeEvents.FLEX_CONTAINER_OVERLAY_STATE_CHANGED, setOverlayActive('flex')),
       node.addEventListener(DOMNodeEvents.GRID_OVERLAY_STATE_CHANGED, setOverlayActive('grid')),
@@ -2875,18 +2885,28 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
     }
     const node = this.node;
     const nodeId = node.id;
+    let nextLayout: SDK.CSSModel.LayoutProperties|null;
     if (node.nodeType() !== Node.COMMENT_NODE && node.nodeType() !== Node.DOCUMENT_FRAGMENT_NODE &&
         node.nodeType() !== Node.TEXT_NODE && nodeId !== undefined) {
-      this.#layout = await node.domModel().cssModel().getLayoutPropertiesFromComputedStyle(nodeId);
+      nextLayout = await node.domModel().cssModel().getLayoutPropertiesFromComputedStyle(nodeId);
+      if (this.#node !== node || this.#isClosingTag) {
+        return;
+      }
     } else {
-      this.#layout = null;
+      nextLayout = null;
     }
-    if (this.node.attributes().some(attr => attr.name === 'popover')) {
-      this.#implicitAnchorCandidatesPromise = this.node.getImplicitAnchorCandidates();
+    const layoutChanged = !layoutAdornersEqual(this.#layout, nextLayout);
+    this.#layout = nextLayout;
+    const hadImplicitAnchor = this.#implicitAnchorCandidatesPromise !== null;
+    if (node.attributes().some(attr => attr.name === 'popover')) {
+      this.#implicitAnchorCandidatesPromise = node.getImplicitAnchorCandidates();
     } else {
       this.#implicitAnchorCandidatesPromise = null;
     }
-    this.requestUpdate();
+    const implicitAnchorChanged = hadImplicitAnchor !== (this.#implicitAnchorCandidatesPromise !== null);
+    if (layoutChanged || implicitAnchorChanged) {
+      this.requestUpdate();
+    }
   }
 
   async #onPopoverAdornerClick(event: Event): Promise<void> {

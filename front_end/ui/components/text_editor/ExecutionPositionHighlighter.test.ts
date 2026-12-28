@@ -28,7 +28,9 @@ describe('TextEditor', () => {
       }
       extensions = [extensions, positionHighlighter('cm-executionLine', 'cm-executionToken')];
       const state = CodeMirror.EditorState.create({doc, extensions});
-      const parent = renderElementIntoDOM(document.createElement('main'));
+      // Render into a shadow root, as the text editor does. Otherwise CodeMirror
+      // adds its styles to the head of the document that all tests share.
+      const parent = renderElementIntoDOM(document.createElement('main')).attachShadow({mode: 'open'});
       const view = new CodeMirror.EditorView({state, parent});
       views.push(view);
       return view;

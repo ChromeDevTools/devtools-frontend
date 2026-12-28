@@ -1319,7 +1319,10 @@ globalThis.foo = bar + baz;
 
   describe('BreakpointGutterMarker', () => {
     function createView(doc: string, extensions: CodeMirror.Extension = []): CodeMirror.EditorView {
-      return new CodeMirror.EditorView({state: CodeMirror.EditorState.create({doc, extensions})});
+      // Use a shadow root, as the text editor does. Otherwise CodeMirror adds
+      // its styles to the head of the document that all tests share.
+      const root = document.createElement('div').attachShadow({mode: 'open'});
+      return new CodeMirror.EditorView({state: CodeMirror.EditorState.create({doc, extensions}), root});
     }
 
     it('renders the line number of its position', () => {

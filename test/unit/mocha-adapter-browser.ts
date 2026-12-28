@@ -4,6 +4,7 @@
 
 import type * as Mocha from 'mocha';
 
+import {findAssertionError, formatError} from '../../front_end/testing/ErrorFormatting.js';
 import {
   checkForDuplicateTests,
   createTestIdMap,
@@ -65,34 +66,22 @@ mochaConfig.reporter = function() {};
 mocha.setup(mochaConfig);
 installDevtoolsBdd();
 
-const formatError = (error: Error): string => {
-  let {stack} = error;
-  const message = error.message;
-  if (stack) {
-    if (message && !stack.includes(message)) {
-      stack = message + '\n' + stack;
-    }
-    return stack;
-  }
-  return message;
-};
-
-const processAssertionError =
-    (error: Error&{showDiff?: boolean, actual?: unknown, expected?: unknown}): AssertionError|undefined => {
-      if ('showDiff' in error) {
-        const assertionError: AssertionError = {
-          name: error.name,
-          message: error.message,
-          showDiff: Boolean(error.showDiff),
-        };
-        if (error.showDiff && mocha.utils) {
-          assertionError.actual = mocha.utils.stringify(error.actual);
-          assertionError.expected = mocha.utils.stringify(error.expected);
-        }
-        return assertionError;
-      }
-      return undefined;
+const processAssertionError = (error: unknown): AssertionError|undefined => {
+  const assertionErr = findAssertionError(error);
+  if (assertionErr) {
+    const assertionError: AssertionError = {
+      name: assertionErr.name,
+      message: assertionErr.message,
+      showDiff: Boolean(assertionErr.showDiff),
     };
+    if (assertionErr.showDiff && mocha.utils) {
+      assertionError.actual = mocha.utils.stringify(assertionErr.actual);
+      assertionError.expected = mocha.utils.stringify(assertionErr.expected);
+    }
+    return assertionError;
+  }
+  return undefined;
+};
 
 const reportTestResult = (test: TestExt, reReported = false) => {
   const result: KarmaResult = {

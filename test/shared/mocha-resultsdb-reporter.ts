@@ -4,6 +4,7 @@
 
 import * as Mocha from 'mocha';
 
+import {formatError, isSuppressedError} from '../../front_end/testing/ErrorFormatting.js';
 import {ScreenshotError} from '../conductor/screenshot-error.js';
 import {TestConfig} from '../conductor/test_config.js';
 
@@ -120,7 +121,22 @@ export class ResultsDbReporter extends Mocha.reporters.Base {
   }
 
   override epilogue(): void {
+    for (const failure of this.failures) {
+      expandSuppressedErrorsInCauseChain(failure.err);
+    }
     super.epilogue();
     this.#collector.finalize(this.failures.length);
+  }
+}
+
+function expandSuppressedErrorsInCauseChain(error: unknown): void {
+  const visited = new Set<unknown>();
+  let current: unknown = error;
+  while (current !== null && typeof current === 'object' && !visited.has(current)) {
+    visited.add(current);
+    if (isSuppressedError(current)) {
+      current.stack = formatError(current, {includeCause: false});
+    }
+    current = current instanceof Error && 'cause' in current ? current.cause : undefined;
   }
 }

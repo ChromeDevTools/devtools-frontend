@@ -137,6 +137,10 @@ devtools_foundation_module("shuffle") {
   sources = [ "Shuffle.ts" ]
 }
 
+devtools_foundation_module("error_formatting") {
+  sources = [ "ErrorFormatting.ts" ]
+}
+
 devtools_foundation_module("test_id_generation") {
   sources = [ "TestIdGeneration.ts" ]
 }
@@ -155,11 +159,13 @@ devtools_foundation_module("foundation_unittests") {
   testonly = true
 
   sources = [
+    "ErrorFormatting.test.ts",
     "MochaHelpers.test.ts",
     "TestIdGeneration.test.ts",
   ]
 
   ts_deps = [
+    ":error_formatting",
     ":mocha_helpers",
     ":shuffle",
     ":test_id_generation",

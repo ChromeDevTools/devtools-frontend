@@ -29,6 +29,7 @@ ts_library("mocha-adapter-browser") {
   ts_deps = [
     ":browser-globals",
     ":mocha-interface",
+    "../../front_end/testing:error_formatting",
     "../../front_end/testing:mocha_helpers",
   ]
 }

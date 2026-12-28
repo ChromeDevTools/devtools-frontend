@@ -59,6 +59,7 @@ devtools_ui_module("unit_fixtures") {
     "unit/shuffle_order.test.ts",
     "unit/sinon_restore.test.ts",
     "unit/snapshot.test.ts",
+    "unit/suppressed_error.test.ts",
     "unit/unexpected_console_error.test.ts",
     "unit/unit.test.ts",
     "unit/unit_2.test.ts",

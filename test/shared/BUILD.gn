@@ -9,6 +9,7 @@ node_ts_library("resultsdb_collector") {
   sources = [ "resultsdb-collector.ts" ]
 
   ts_deps = [
+    "../../front_end/testing:error_formatting",
     "../../front_end/testing:test_id_generation",
     "../conductor:core",
   ]
@@ -37,6 +38,7 @@ node_ts_library("shared") {
 
   ts_deps = [
     ":resultsdb_collector",
+    "../../front_end/testing:error_formatting",
     "../../front_end/testing:mocha_helpers",
     "../conductor:core",
   ]

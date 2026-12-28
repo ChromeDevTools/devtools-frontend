@@ -5,6 +5,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+import {findAssertionError, formatError} from '../../front_end/testing/ErrorFormatting.js';
 import {formatFailedTestsSummary, generateExactTestId} from '../../front_end/testing/TestIdGeneration.js';
 import * as DiffUtils from '../conductor/diff-utils.js';
 import {GEN_DIR, SOURCE_ROOT} from '../conductor/paths.js';
@@ -43,21 +44,6 @@ export interface RecordSkipInput {
   file: string;
   titlePath: string[];
   runAttempt: number;
-}
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    if (error.cause) {
-      // TypeScript types error.cause as {}, which doesn't allow us to access
-      // properties on it or check for them. So we have to cast it to allow us
-      // to read the `message` property.
-      const cause = error.cause as {message?: string};
-      const causeMessage = cause.message || '';
-      return `${error.message}\n${causeMessage}`;
-    }
-    return error.stack ?? error.message;
-  }
-  return `${error}`;
 }
 
 export class ResultsDbCollector {
@@ -140,8 +126,8 @@ export class ResultsDbCollector {
         testResult.tags?.push({key: 'screenshot_path', value: input.error.screenshotPath});
       }
     } else {
-      const errorMessage = getErrorMessage(input.error);
-      const assertionDiff = DiffUtils.resultAssertionsDiff([input.error]);
+      const errorMessage = formatError(input.error);
+      const assertionDiff = DiffUtils.resultAssertionsDiff([findAssertionError(input.error) ?? input.error]);
       const diffText = DiffUtils.formatDiffText(assertionDiff);
       testResult.summaryHtml = DiffUtils.formatSummary(errorMessage, diffText);
     }

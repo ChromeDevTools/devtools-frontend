@@ -35,7 +35,7 @@ class DevToolsTestHarness(unittest.TestCase):
         finally:
             os.remove(expectations_file)
 
-    def run_test_with_rdb(self, cmd_args):
+    def run_test_with_rdb(self, cmd_args, tr_fields=None):
         cmd = [
             "vpython3", "scripts/tools/dt.py", "rdb", "vpython3",
             "third_party/node/node.py", "--output"
@@ -64,6 +64,8 @@ class DevToolsTestHarness(unittest.TestCase):
             invocation_id = invocation_id[len('invocations/'):]
 
         query_cmd = ["rdb", "query", invocation_id, "-json"]
+        if tr_fields:
+            query_cmd += ["-tr-fields", tr_fields]
         query_process = subprocess.run(query_cmd,
                                        capture_output=True,
                                        text=True)
@@ -123,7 +125,7 @@ class DevToolsTestHarness(unittest.TestCase):
             path_part = os.path.join(self.gen_dir, path_part)
         return os.path.abspath(path_part) + suffix
 
-    def run_unit_test(self, test_file):
+    def run_unit_test(self, test_file, tr_fields=None):
         if isinstance(test_file, str):
             test_files = [test_file]
         else:
@@ -134,13 +136,14 @@ class DevToolsTestHarness(unittest.TestCase):
             "node_modules/karma/bin/karma", "start",
             os.path.join(self.gen_dir, "test/unit/karma.conf.js"), "--"
         ] + abs_test_files
-        return self.run_test_with_rdb(cmd)
+        return self.run_test_with_rdb(cmd, tr_fields=tr_fields)
 
-    def run_node_unit_test(self, test_file):
+    def run_node_unit_test(self, test_file, tr_fields=None):
         abs_test_file = self._resolve_test_file(test_file)
         return self.run_test_with_rdb([
             os.path.join(self.gen_dir, "test/unit/run-mocha.js"), abs_test_file
-        ])
+        ],
+                                      tr_fields=tr_fields)
 
     def run_e2e_test(self, test_file):
         abs_test_file = self._resolve_test_file(test_file)
@@ -1023,6 +1026,56 @@ class DevToolsTestHarness(unittest.TestCase):
                 [node_runner, abs_test_file, "--retries=1"])
             self.assertEqual(exit_code, 0)
             self.assertNotIn("Failed tests", stdout)
+
+    def test_suppressed_error_formatting(self):
+        rel_test_file = "test/harness/unit/suppressed_error.test.ts"
+        abs_test_file = self._resolve_test_file(rel_test_file)
+        karma_conf = os.path.join(self.gen_dir, "test/unit/karma.conf.js")
+        node_runner = os.path.join(self.gen_dir, "test/unit/run-mocha.js")
+
+        with self.subTest(runner="karma", mode="rdb"):
+            results, exit_code = self.run_unit_test(
+                rel_test_file, tr_fields="testId,status,expected,summaryHtml")
+            self.assertEqual(exit_code, 1)
+            self.assertEqual(len(results), 1)
+            summary = results[0].get('summaryHtml', '')
+            self.assertIn('[Suppressed error]:', summary)
+            self.assertIn('original assertion failure', summary)
+            self.assertIn('[Disposal error]:', summary)
+            self.assertIn('disposal cleanup failure', summary)
+
+        with self.subTest(runner="karma", mode="stdout"):
+            stdout, _, exit_code = self.run_test_with_output([
+                "node_modules/karma/bin/karma", "start", karma_conf, "--",
+                abs_test_file
+            ])
+            self.assertEqual(exit_code, 1)
+            self.assertIn('[Suppressed error]:', stdout)
+            self.assertIn('original assertion failure', stdout)
+            self.assertIn('[Disposal error]:', stdout)
+            self.assertIn('disposal cleanup failure', stdout)
+
+        with self.subTest(runner="node", mode="rdb"):
+            results, exit_code = self.run_node_unit_test(
+                rel_test_file, tr_fields="testId,status,expected,summaryHtml")
+            self.assertEqual(exit_code, 1)
+            self.assertEqual(len(results), 1)
+            summary = results[0].get('summaryHtml', '')
+            self.assertIn('[Suppressed error]:', summary)
+            self.assertIn('original assertion failure', summary)
+            self.assertIn('[Disposal error]:', summary)
+            self.assertIn('disposal cleanup failure', summary)
+            self.assertIn('- expected', summary)
+            self.assertIn('+ actual', summary)
+
+        with self.subTest(runner="node", mode="stdout"):
+            stdout, _, exit_code = self.run_test_with_output(
+                [node_runner, abs_test_file])
+            self.assertEqual(exit_code, 1)
+            self.assertIn('[Suppressed error]:', stdout)
+            self.assertIn('original assertion failure', stdout)
+            self.assertIn('[Disposal error]:', stdout)
+            self.assertIn('disposal cleanup failure', stdout)
 
     def test_e2e_failure_summary(self):
         abs_test_file = self._resolve_test_file(

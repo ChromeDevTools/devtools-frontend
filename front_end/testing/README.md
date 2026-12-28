@@ -14,6 +14,14 @@ When running a Karma unit test, the DOM that you create during a test is automat
 
 To ensure you render your component into the test DOM, use the `renderElementIntoDOM` helper, which takes any `HTMLElement` and renders it. By using this helper you ensure that it's cleaned up at the end of the test.
 
+### Changing the document outside of the test container
+
+All tests on a Karma page share one document. The cleanup above only empties the test container. It does not reset the attributes of `document.body` and `document.documentElement` (for example classes and inline styles), the children of `document.head`, or `document.adoptedStyleSheets`.
+
+The test harness takes a snapshot of this state before each test and restores it after the test, so a change cannot reach later tests. If a test that passed left a change behind, the harness fails that test and lists the changes. To fix such a failure, undo the change in the test, in an `afterEach` hook, or with `registerTestTeardown()`.
+
+The harness itself resets the color scheme and the `inactive` class of the body, so tests do not need to.
+
 ### Accessibility audits with axe
 
 `AxeHelpers.ts` bundles axe-core. `getAxeViolations(element)` returns violations for one element. `assertNoAxeViolations(element)` throws with a readable list of violations.

@@ -179,6 +179,7 @@ ts_library("unittests") {
     "AxeHelpers.test.ts",
     "ConsoleHelpers.test.ts",
     "DOMHelpers.test.ts",
+    "DOMHooks.test.ts",
     "GlobalUniverseHelpers.test.ts",
     "MockCDPConnection.test.ts",
     "MockScopeChain.test.ts",

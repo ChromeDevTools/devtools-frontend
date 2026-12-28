@@ -15,7 +15,7 @@ vars = {
   'build_revision': 'a49d36ae22629dc44664522f5884cb2d39223424',
 
   'buildtools_url': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
-  'buildtools_revision': 'cf30836b5e246b30e41df3f5fc263812ef9d338c',
+  'buildtools_revision': '5bca54c8ecce34b3e0aa7e13563b749a74c4354e',
 
   'depot_tools_url': 'https://chromium.googlesource.com/chromium/tools/depot_tools.git',
   'depot_tools_revision': 'f16280dcfa3b87960a46ddd57f019f0f6a66c683',
@@ -27,7 +27,7 @@ vars = {
   'chromium_browser_protocol_revision' : '0adb9653cacf773ca1b3151458401770cf660322',
 
   'clang_format_url': 'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/clang/tools/clang-format.git',
-  'clang_format_revision': 'd1b4bad9388fe37f0cddca3eb7f69c0ec7529640',
+  'clang_format_revision': 'd1df3893e1ac1ae710892f406c34e8d893be7af0',
 
   # GN CIPD package version.
   'gn_version': 'git_revision:3592282f644d1cad80a621d2789de2b6cf6ce16a',

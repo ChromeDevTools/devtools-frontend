@@ -226,6 +226,20 @@ describe('PerformanceTraceFormatter', function() {
     });
   });
 
+  describe('formatLongTasks', () => {
+    it('yahoo-news.json.gz', async function() {
+      const {formatter} = await createFormatter(this, 'yahoo-news.json.gz', cruxManager);
+      const output = formatter.formatTraceLongTasks();
+      snapshotTester.assert(this, output);
+    });
+
+    it('returns empty string when minDurationMicros filters out all tasks', async function() {
+      const {formatter, parsedTrace} = await createFormatter(this, 'yahoo-news.json.gz', cruxManager);
+      const output = formatter.formatLongTasks(parsedTrace.data.Meta.traceBounds, {minDurationMicros: 1_000_000_000});
+      assert.strictEqual(output, '');
+    });
+  });
+
   describe('formatMainThreadBottomUpSummary', () => {
     it('yahoo-news.json.gz', async function() {
       const {formatter} = await createFormatter(this, 'yahoo-news.json.gz', cruxManager);

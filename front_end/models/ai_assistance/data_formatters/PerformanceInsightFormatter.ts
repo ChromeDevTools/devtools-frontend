@@ -597,7 +597,8 @@ The following images could be optimized:\n\n${imageDetails}`;
    * @param insight The LCP Breakdown Model to query.
    * @returns a string formatted for sending to Ask AI.
    */
-  formatLcpBreakdownInsight(insight: Trace.Insights.Models.LCPBreakdown.LCPBreakdownInsightModel): string {
+  formatLcpBreakdownInsight(insight: Trace.Insights.Models.LCPBreakdown.LCPBreakdownInsightModel,
+                            options?: {includeRenderDelayLongTasks?: boolean}): string {
     const {subparts, lcpMs} = insight;
     if (!lcpMs || !subparts) {
       return '';
@@ -616,6 +617,16 @@ The following images could be optimized:\n\n${imageDetails}`;
       subpartBulletPoints.push({name: subpart.label, value: this.#formatMilli(subpartMilli), percentage});
     });
 
+    let longTasksSection = '';
+    if (options?.includeRenderDelayLongTasks) {
+      const navigationId = Trace.Helpers.Trace.navigationIDForEvent(insight.navigation);
+      const renderDelayLongTasks = this.#traceFormatter.formatLongTasks(subparts.renderDelay, {navigationId});
+      if (renderDelayLongTasks) {
+        longTasksSection =
+            `\n\nTop main-thread long tasks (>= 50 ms) during LCP render delay:\n${renderDelayLongTasks}`;
+      }
+    }
+
     return `${this.#lcpMetricSharedContext()}
 
 We can break this time down into the ${subpartBulletPoints.length} subparts that combine to make the LCP time:
@@ -623,7 +634,7 @@ We can break this time down into the ${subpartBulletPoints.length} subparts that
 ${
         subpartBulletPoints
             .map(subpart => `- ${subpart.name}: ${subpart.value} (${subpart.percentage}% of total LCP time)`)
-            .join('\n')}`;
+            .join('\n')}${longTasksSection}`;
   }
 
   /**
@@ -933,8 +944,8 @@ ${requestSummary}`;
    * Pass `{headingLevel: X}` to determine what heading level to use for the
    * titles in the markdown output. The default is 2 (##).
    */
-  formatInsight(opts: {headingLevel: number} = {headingLevel: 2}): string {
-    const header = '#'.repeat(opts.headingLevel);
+  formatInsight(opts: {headingLevel?: number, includeRenderDelayLongTasks?: boolean} = {}): string {
+    const header = '#'.repeat(opts.headingLevel ?? 2);
 
     const {title} = this.#insight;
     return `${header} Insight Title: ${title}
@@ -943,7 +954,7 @@ ${header} Insight Summary:
 ${this.#description()}
 
 ${header} Detailed analysis:
-${this.#details()}
+${this.#details(opts)}
 
 ${header} Estimated savings: ${this.estimatedSavings() || 'none'}
 
@@ -951,7 +962,7 @@ ${header} External resources:
 ${this.#links()}`;
   }
 
-  #details(): string {
+  #details(opts?: {includeRenderDelayLongTasks?: boolean}): string {
     if (Trace.Insights.Models.Cache.isCacheInsight(this.#insight)) {
       return this.formatCacheInsight(this.#insight);
     }
@@ -989,7 +1000,7 @@ ${this.#links()}`;
     }
 
     if (Trace.Insights.Models.LCPBreakdown.isLCPBreakdownInsight(this.#insight)) {
-      return this.formatLcpBreakdownInsight(this.#insight);
+      return this.formatLcpBreakdownInsight(this.#insight, opts);
     }
 
     if (Trace.Insights.Models.LCPDiscovery.isLCPDiscoveryInsight(this.#insight)) {

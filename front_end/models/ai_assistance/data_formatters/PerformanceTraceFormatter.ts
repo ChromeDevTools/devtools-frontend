@@ -506,6 +506,86 @@ export class PerformanceTraceFormatter {
     });
   }
 
+  #formatTopCallFrames(tree: AICallTree, limit = 3): string {
+    const labels: string[] = [];
+    const seen = new Set<string>();
+    for (const frame of tree.topCallFramesBySelfTime(limit)) {
+      const fn = frame.functionName;
+      const url = frame.url;
+      if (!fn && !url) {
+        continue;
+      }
+      const label = fn && url ? `${fn} (${url})` : (url || fn);
+      if (!seen.has(label)) {
+        seen.add(label);
+        labels.push(label);
+      }
+    }
+    return labels.join(', ');
+  }
+
+  #formatTaskLine(tree: AICallTree): string {
+    const time = millis(Trace.Helpers.Timing.microToMilli(tree.rootNode.totalTime));
+    const attribution = this.#formatTopCallFrames(tree, 3);
+    const attributionSuffix = attribution ? `, top scripts: ${attribution}` : '';
+    return `- total time: ${time}, event: ${this.serializeEvent(tree.rootNode.event)}${attributionSuffix}`;
+  }
+
+  /**
+   * Formats top main-thread long tasks within `bounds` with script attribution.
+   */
+  formatLongTasks(
+      bounds: Trace.Types.Timing.TraceWindowMicro,
+      options?: {navigationId?: string, limit?: number, minDurationMicros?: number},
+      ): string {
+    const limit = options?.limit ?? 5;
+    const minDurationMicros = options?.minDurationMicros ?? 50_000;
+    const longestTaskTrees = AIQueries.longestTasks(options?.navigationId, bounds, this.#parsedTrace, limit);
+    if (!longestTaskTrees?.length) {
+      return '';
+    }
+    const longTasks = longestTaskTrees.filter(tree => tree.rootNode.totalTime >= minDurationMicros);
+    if (longTasks.length === 0) {
+      return '';
+    }
+    return longTasks.map(tree => this.#formatTaskLine(tree)).join('\n');
+  }
+
+  /**
+   * Formats top main-thread long tasks across all insight-set main threads in
+   * the trace (falling back to full trace bounds when no insight sets exist).
+   */
+  formatTraceLongTasks(options?: {limit?: number, minDurationMicros?: number}): string {
+    const limit = options?.limit ?? 5;
+    const minDurationMicros = options?.minDurationMicros ?? 50_000;
+    const treesByEvent = new Map<Trace.Types.Events.Event, AICallTree>();
+    const insightSets = this.#parsedTrace.insights?.values();
+    let queriedInsightSet = false;
+    if (insightSets) {
+      for (const insightSet of insightSets) {
+        queriedInsightSet = true;
+        const navigationId = Trace.Helpers.Trace.navigationIDForEvent(insightSet.navigation);
+        const trees = AIQueries.longestTasks(navigationId, insightSet.bounds, this.#parsedTrace, limit);
+        for (const tree of trees ?? []) {
+          if (tree.rootNode.totalTime >= minDurationMicros) {
+            treesByEvent.set(tree.rootNode.event, tree);
+          }
+        }
+      }
+    }
+    if (!queriedInsightSet) {
+      return this.formatLongTasks(this.#parsedTrace.data.Meta.traceBounds, {limit, minDurationMicros});
+    }
+    if (treesByEvent.size === 0) {
+      return '';
+    }
+    return [...treesByEvent.values()]
+        .sort((a, b) => b.rootNode.totalTime - a.rootNode.totalTime)
+        .slice(0, limit)
+        .map(tree => this.#formatTaskLine(tree))
+        .join('\n');
+  }
+
   formatLongestTasks(): Promise<string> {
     const parsedTrace = this.#parsedTrace;
     return this.#formatFactByInsightSet({

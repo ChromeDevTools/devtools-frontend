@@ -7,22 +7,29 @@
 .metrics {
   display: grid;
   align-items: end;
-  grid-template-columns: repeat(3, 1fr) 0.5fr;
-  row-gap: var(--sys-size-3);
+  grid-template-columns: max-content max-content minmax(max-content, 1fr);
+  gap: var(--sys-size-3) var(--sys-size-9);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.metrics--field {
+  grid-template-columns: repeat(3, max-content) minmax(min-content, 1fr);
+  column-gap: var(--sys-size-5);
 }
 
 .row-border {
-  grid-column: 1/5;
+  grid-column: 1 / -1;
   border-top: var(--sys-size-1) solid var(--sys-color-divider);
 }
 
 .row-label {
-  visibility: hidden;
+  display: none;
   font-size: var(--sys-size-7);
 }
 
 .metrics--field .row-label {
-  visibility: visible;
+  display: block;
 }
 
 .metrics-row {

@@ -1507,6 +1507,19 @@ describe('DOMTreeElementWidget in Snapshot Mode', () => {
       sinon.stub(node, 'assignedSlot').value(slot);
     });
 
+    it('fetches layout properties only once when node is set before showing', async () => {
+      const getLayoutStub = cssModel.getLayoutPropertiesFromComputedStyle as sinon.SinonStub;
+      getLayoutStub.resetHistory();
+
+      const freshWidget = new Elements.DOMTreeElementWidget.DOMTreeElementWidget();
+      freshWidget.node = node;
+      sinon.assert.notCalled(getLayoutStub);
+
+      renderElementIntoDOM(freshWidget);
+      await freshWidget.updateComplete;
+      sinon.assert.calledOnceWithExactly(getLayoutStub, node.id);
+    });
+
     it('media adorner click is no-op', async () => {
       widget.updateAdorners();
       widget.requestUpdate();
@@ -2461,6 +2474,7 @@ describe('DOMTreeElementWidget issue management', () => {
         ): Elements.DOMTreeElementWidget.DOMTreeElementWidget {
       const widget = new Elements.DOMTreeElementWidget.DOMTreeElementWidget(undefined, [undefined], view);
       widget.node = node;
+      widget.wasShown();
       return widget;
     }
 

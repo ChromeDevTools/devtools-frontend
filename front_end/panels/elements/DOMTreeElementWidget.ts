@@ -1414,11 +1414,11 @@ export class DOMTreeElementWidget extends UI.Widget.Widget {
     this.#node = node;
     this.#bindEvents();
     if (this.#isBound) {
+      if (!this.#isClosingTag) {
+        void this.#updateAdorners();
+        this.updateDecorations();
+      }
       this.requestUpdate();
-    }
-    if (!this.#isClosingTag) {
-      void this.#updateAdorners();
-      this.updateDecorations();
     }
   }
 

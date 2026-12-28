@@ -1,5 +1,6 @@
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import * as ComputedStyle from '../../models/computed_style/computed_style.js';
 import * as ElementsModel from '../../models/elements/elements.js';
 import type * as Adorners from '../../ui/components/adorners/adorners.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -25,6 +26,39 @@ type RevealAndSelectNodeOptsSelectionAndFocus = {
 type RevealAndSelectNodeOpts = RevealAndSelectNodeOptsSelectionAndFocus & {
     highlightInOverlay?: boolean;
 };
+export interface ComputedTabViewInput {
+    computedStyleModel: ComputedStyle.ComputedStyleModel.ComputedStyleModel;
+    nodeStyle: ComputedStyle.ComputedStyleModel.ComputedStyle | null;
+    matchedStyles: SDK.CSSMatchedStyles.CSSMatchedStyles | null;
+    propertyTraces: Map<string, SDK.CSSProperty.CSSProperty[]> | null;
+    computedFilterText?: string;
+    computedFilterIsRegex?: boolean;
+    onComputedFilterTextChanged?: (filterText: string, isRegex: boolean) => void;
+}
+export interface ComputedTabViewOutput {
+    computedStyleWidget?: ComputedStyleWidget;
+}
+export type ComputedTabView = (input: ComputedTabViewInput, output: ComputedTabViewOutput, target: HTMLElement) => void;
+export interface StylesTabViewInput extends ComputedTabViewInput {
+    showComputedSidebar: boolean;
+    showMetricsInStylesPane: boolean;
+    onShowModeChanged: (showComputedSidebar: boolean) => void;
+    onTextSelectionHackChanged: (active: boolean) => void;
+    onStylesInitialUpdateCompleted: () => void;
+    onStylesUpdateCompleted: (hasMatchedStyles: boolean) => void;
+}
+export interface StylesTabViewOutput extends ComputedTabViewOutput {
+    stylesWidget?: StylesSidebarPane;
+}
+export type StylesTabView = (input: StylesTabViewInput, output: StylesTabViewOutput, target: HTMLElement) => void;
+export declare const DEFAULT_STYLES_TAB_VIEW: StylesTabView;
+export declare const DEFAULT_COMPUTED_TAB_VIEW: ComputedTabView;
+export interface ComputedSidebarToggleViewInput {
+    showComputedSidebar: boolean;
+    onToggle: () => void;
+}
+export type ComputedSidebarToggleView = (input: ComputedSidebarToggleViewInput, output: undefined, target: HTMLElement) => void;
+export declare const DEFAULT_COMPUTED_SIDEBAR_TOGGLE_VIEW: ComputedSidebarToggleView;
 export declare class ElementsPanel extends UI.Panel.Panel implements UI.SearchableView.Searchable, SDK.TargetManager.SDKModelObserver<SDK.DOMModel.DOMModel>, UI.View.ViewLocationResolver {
     #private;
     private splitWidget;

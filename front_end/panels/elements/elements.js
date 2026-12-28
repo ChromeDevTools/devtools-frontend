@@ -2790,6 +2790,9 @@ var ElementsPanel_exports = {};
 __export(ElementsPanel_exports, {
   CSSPropertyRevealer: () => CSSPropertyRevealer,
   ContextMenuProvider: () => ContextMenuProvider,
+  DEFAULT_COMPUTED_SIDEBAR_TOGGLE_VIEW: () => DEFAULT_COMPUTED_SIDEBAR_TOGGLE_VIEW,
+  DEFAULT_COMPUTED_TAB_VIEW: () => DEFAULT_COMPUTED_TAB_VIEW,
+  DEFAULT_STYLES_TAB_VIEW: () => DEFAULT_STYLES_TAB_VIEW,
   DOMNodeRevealer: () => DOMNodeRevealer,
   ElementsActionDelegate: () => ElementsActionDelegate,
   ElementsPanel: () => ElementsPanel,
@@ -2805,7 +2808,9 @@ import * as SDK18 from "../../core/sdk/sdk.js";
 import * as ComputedStyle5 from "../../models/computed_style/computed_style.js";
 import * as ElementsModel from "../../models/elements/elements.js";
 import * as PanelCommon from "../common/common.js";
+import * as Buttons5 from "../../ui/components/buttons/buttons.js";
 import * as UI25 from "../../ui/legacy/legacy.js";
+import { html as html26, nothing as nothing12, render as render19 } from "../../ui/lit/lit.js";
 import * as SettingsUI7 from "../../ui/settings/settings.js";
 import * as VisualLogging17 from "../../ui/visual_logging/visual_logging.js";
 
@@ -9619,35 +9624,35 @@ var StyleEditorWidget = class _StyleEditorWidget extends UI11.Widget.VBox {
       if (!triggerButton) {
         return;
       }
-      const widget10 = _StyleEditorWidget.instance();
+      const widget11 = _StyleEditorWidget.instance();
       if (popoverHelper.isShowing()) {
-        const isSameTrigger = popoverHelper.isShowing(widget10) && widget10.getTriggerKey() === triggerKey;
+        const isSameTrigger = popoverHelper.isShowing(widget11) && widget11.getTriggerKey() === triggerKey;
         popoverHelper.hide(true);
         if (isSameTrigger) {
           return;
         }
       }
-      widget10.setEditor(editorClass);
-      widget10.bindContext(stylesContainer, section5);
-      widget10.setTriggerKey(triggerKey);
-      await widget10.render();
+      widget11.setEditor(editorClass);
+      widget11.bindContext(stylesContainer, section5);
+      widget11.setTriggerKey(triggerKey);
+      await widget11.render();
       if (!triggerButton.isConnected) {
-        widget10.unbindContext();
-        widget10.#clearEditor();
+        widget11.unbindContext();
+        widget11.#clearEditor();
         return;
       }
       const scrollerElement = triggerButton.enclosingNodeOrSelfWithClass("style-panes-wrapper");
       const onScroll = () => {
         popoverHelper.hide(true);
       };
-      const onStylesUpdateCompleted = widget10.requestUpdate.bind(widget10);
+      const onStylesUpdateCompleted = widget11.requestUpdate.bind(widget11);
       stylesContainer.addStyleUpdateListener(onStylesUpdateCompleted);
       stylesContainer.setEditingStyle(true);
-      popoverHelper.show(widget10, triggerButton, () => {
+      popoverHelper.show(widget11, triggerButton, () => {
         stylesContainer.setEditingStyle(false);
-        widget10.#trackChanges();
-        widget10.unbindContext();
-        widget10.#clearEditor();
+        widget11.#trackChanges();
+        widget11.unbindContext();
+        widget11.#clearEditor();
         if (scrollerElement) {
           scrollerElement.removeEventListener("scroll", onScroll);
         }
@@ -14430,17 +14435,17 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   clipboardCopy() {
     Host4.userMetrics.actionTaken(Host4.UserMetrics.Action.StyleRuleCopied);
   }
-  showToolbarPane(widget10, toggle5) {
+  showToolbarPane(widget11, toggle5) {
     if (this.pendingWidgetToggle) {
       this.pendingWidgetToggle.setToggled(false);
     }
     this.pendingWidgetToggle = toggle5;
     if (this.animatedToolbarPane) {
-      this.pendingWidget = widget10;
+      this.pendingWidget = widget11;
     } else {
-      this.startToolbarPaneAnimation(widget10);
+      this.startToolbarPaneAnimation(widget11);
     }
-    if (widget10 && toggle5) {
+    if (widget11 && toggle5) {
       toggle5.setToggled(true);
     }
   }
@@ -14454,15 +14459,15 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
   removeStyleUpdateListener(listener) {
     this.removeEventListener("StylesUpdateCompleted" /* STYLES_UPDATE_COMPLETED */, listener);
   }
-  startToolbarPaneAnimation(widget10) {
-    if (widget10 === this.currentToolbarPane) {
+  startToolbarPaneAnimation(widget11) {
+    if (widget11 === this.currentToolbarPane) {
       return;
     }
-    if (widget10 && this.currentToolbarPane) {
-      this.currentToolbarPane = widget10;
+    if (widget11 && this.currentToolbarPane) {
+      this.currentToolbarPane = widget11;
       this.#toolbarPaneAnimation = null;
       this.#requestViewUpdate();
-      const paneToFocus = widget10;
+      const paneToFocus = widget11;
       void this.updateComplete.then(() => {
         if (this.currentToolbarPane === paneToFocus) {
           paneToFocus.focus();
@@ -14470,10 +14475,10 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
       });
       return;
     }
-    this.animatedToolbarPane = widget10;
+    this.animatedToolbarPane = widget11;
     if (this.currentToolbarPane) {
       this.#toolbarPaneAnimation = TOOLBAR_PANE_SLIDE_OUT_ANIMATION;
-    } else if (widget10) {
+    } else if (widget11) {
       this.#toolbarPaneAnimation = TOOLBAR_PANE_SLIDE_IN_ANIMATION;
     }
     this.#requestViewUpdate();
@@ -23171,9 +23176,9 @@ function getElementsTreeWidgetAndNode(element) {
     if (current.tagName === "LI") {
       const devtoolsWidget = current.querySelector(":scope > devtools-widget, :scope > .tree-element-title > devtools-widget");
       if (devtoolsWidget) {
-        const widget10 = UI21.Widget.Widget.get(devtoolsWidget);
-        if (widget10 instanceof DOMTreeElementWidget) {
-          return { node: widget10.node, widget: widget10 };
+        const widget11 = UI21.Widget.Widget.get(devtoolsWidget);
+        if (widget11 instanceof DOMTreeElementWidget) {
+          return { node: widget11.node, widget: widget11 };
         }
       }
     }
@@ -23401,11 +23406,11 @@ var DOMTreeWidget = class extends UI21.Widget.Widget {
       if (!violatingElement) {
         return null;
       }
-      const { node, widget: widget10 } = getElementsTreeWidgetAndNode(violatingElement);
+      const { node, widget: widget11 } = getElementsTreeWidgetAndNode(violatingElement);
       if (!node) {
         return null;
       }
-      let issues = widget10?.issues ?? [];
+      let issues = widget11?.issues ?? [];
       if (violatingElement.classList.contains("webkit-html-attribute-name")) {
         const attrName = violatingElement.textContent;
         issues = issues.filter((issue) => getElementIssueDetails(issue)?.attribute === attrName);
@@ -26518,6 +26523,122 @@ var SidebarPaneTabId = /* @__PURE__ */ ((SidebarPaneTabId2) => {
   return SidebarPaneTabId2;
 })(SidebarPaneTabId || {});
 var elementsPanelInstance;
+var { widget: widget8, widgetRef: widgetRef2 } = UI25.Widget;
+function startTextSelectionHack(event, onTextSelectionHackChanged) {
+  if (event.button !== 0 || !(event.currentTarget instanceof HTMLElement)) {
+    return;
+  }
+  const el = event.currentTarget;
+  const abortController = new AbortController();
+  const { signal } = abortController;
+  const uninstallHack = () => {
+    abortController.abort();
+    onTextSelectionHackChanged(false);
+    el.style.removeProperty("height");
+    el.style.removeProperty("left");
+    el.style.removeProperty("padding-left");
+    el.style.removeProperty("width");
+    el.style.removeProperty("position");
+  };
+  onTextSelectionHackChanged(true);
+  const largeLength = 1e6;
+  el.style.setProperty("height", `${el.offsetHeight}px`);
+  el.style.setProperty("left", `${-largeLength}px`);
+  el.style.setProperty("padding-left", `${largeLength}px`);
+  el.style.setProperty("width", `calc(100% + ${largeLength}px)`);
+  el.style.setProperty("position", "fixed");
+  const win = el.window();
+  win.addEventListener("blur", uninstallHack, { signal });
+  win.addEventListener("contextmenu", uninstallHack, { capture: true, signal });
+  win.addEventListener("dragstart", uninstallHack, { capture: true, signal });
+  win.addEventListener("mousemove", (e) => {
+    if (e.buttons === 0) {
+      uninstallHack();
+    }
+  }, { capture: true, signal });
+  win.addEventListener("mouseup", uninstallHack, { capture: true, signal });
+  win.document.addEventListener("visibilitychange", uninstallHack, { signal });
+}
+function renderComputedPanes(input, output) {
+  return html26`
+    <div class="vbox flex-auto style-panes-wrapper computed-styles-pane-wrapper"
+        jslog=${VisualLogging17.pane("computed").track({ resize: true })}>
+      ${widget8(MetricsSidebarPane, { sharedModel: input.computedStyleModel })}
+      <devtools-widget
+          class="computed-styles-wrapper"
+          ${widget8(ComputedStyleWidget, {
+    nodeStyle: input.nodeStyle,
+    matchedStyles: input.matchedStyles,
+    propertyTraces: input.propertyTraces,
+    filterText: input.computedFilterText ?? "",
+    filterIsRegex: input.computedFilterIsRegex ?? false,
+    onFilterTextChanged: input.onComputedFilterTextChanged
+  })}
+          ${widgetRef2(ComputedStyleWidget, (computedWidget) => {
+    output.computedStyleWidget = computedWidget;
+  })}></devtools-widget>
+      ${widget8(PlatformFontsWidget, { sharedModel: input.computedStyleModel })}
+    </div>`;
+}
+var DEFAULT_STYLES_TAB_VIEW = (input, output, target) => {
+  let isRendering = true;
+  const onShowModeChanged = (event) => {
+    if (!isRendering && event.target === event.currentTarget && event instanceof CustomEvent) {
+      input.onShowModeChanged(event.detail === UI25.SplitWidget.ShowMode.BOTH);
+    }
+  };
+  if (!input.showComputedSidebar) {
+    output.computedStyleWidget = void 0;
+  }
+  try {
+    render19(html26`
+      <devtools-split-view
+          direction="column"
+          sidebar-position="second"
+          name="elements.styles.sidebar.width"
+          sidebar-initial-size="100"
+          @change=${onShowModeChanged}
+          show=${input.showComputedSidebar ? "both" : "main"}>
+        <div slot="main"
+            class="vbox flex-auto style-panes-wrapper"
+            jslog=${VisualLogging17.pane("styles").track({ resize: true })}
+            @mousedown=${{
+      handleEvent: (event) => startTextSelectionHack(event, input.onTextSelectionHackChanged),
+      capture: true
+    }}>
+          <devtools-widget
+              ${widget8(StylesSidebarPane, {
+      sharedModel: input.computedStyleModel,
+      onInitialUpdateCompleted: input.onStylesInitialUpdateCompleted,
+      onStylesUpdateCompleted: input.onStylesUpdateCompleted
+    })}
+              ${widgetRef2(StylesSidebarPane, (stylesPane) => {
+      output.stylesWidget = stylesPane;
+    })}></devtools-widget>
+          ${!input.showComputedSidebar && input.showMetricsInStylesPane ? widget8(MetricsSidebarPane, { sharedModel: input.computedStyleModel }) : nothing12}
+        </div>
+        <div slot="sidebar" class="vbox flex-auto">
+          ${input.showComputedSidebar ? renderComputedPanes(input, output) : nothing12}
+        </div>
+      </devtools-split-view>`, target);
+  } finally {
+    isRendering = false;
+  }
+};
+var DEFAULT_COMPUTED_TAB_VIEW = (input, output, target) => {
+  render19(renderComputedPanes(input, output), target);
+};
+var DEFAULT_COMPUTED_SIDEBAR_TOGGLE_VIEW = (input, _output, target) => {
+  const title = input.showComputedSidebar ? i18nString19(UIStrings20.hideComputedStylesSidebar) : i18nString19(UIStrings20.showComputedStylesSidebar);
+  render19(html26`
+    <devtools-button
+        .iconName=${input.showComputedSidebar ? "right-panel-close" : "right-panel-open"}
+        .variant=${Buttons5.Button.Variant.ICON}
+        .title=${title}
+        jslog=${VisualLogging17.toggleSubpane().track({ click: true }).context("computed-styles")}
+        @click=${input.onToggle}>
+    </devtools-button>`, target, { container: { classes: ["toolbar-button"] } });
+};
 var ElementsPanel = class _ElementsPanel extends UI25.Panel.Panel {
   splitWidget;
   #searchableView;
@@ -26740,8 +26861,8 @@ var ElementsPanel = class _ElementsPanel extends UI25.Panel.Panel {
   resolveLocation(_locationName) {
     return this.sidebarPaneView || null;
   }
-  showToolbarPane(widget10, toggle5) {
-    this.stylesWidget.showToolbarPane(widget10, toggle5);
+  showToolbarPane(widget11, toggle5) {
+    this.stylesWidget.showToolbarPane(widget11, toggle5);
   }
   modelAdded(domModel) {
     this.setupStyleTracking(domModel.cssModel());
@@ -27857,7 +27978,7 @@ import * as Common18 from "../../core/common/common.js";
 import * as i18n42 from "../../core/i18n/i18n.js";
 import * as SDK20 from "../../core/sdk/sdk.js";
 import * as UI27 from "../../ui/legacy/legacy.js";
-import { html as html26, render as render19 } from "../../ui/lit/lit.js";
+import { html as html27, render as render20 } from "../../ui/lit/lit.js";
 import * as SettingsUI9 from "../../ui/settings/settings.js";
 import * as VisualLogging19 from "../../ui/visual_logging/visual_logging.js";
 import * as EventListeners from "../event_listeners/event_listeners.js";
@@ -27898,10 +28019,10 @@ var UIStrings21 = {
 };
 var str_21 = i18n42.i18n.registerUIStrings("panels/elements/EventListenersWidget.ts", UIStrings21);
 var i18nString20 = i18n42.i18n.getLocalizedString.bind(void 0, str_21);
-var { widget: widget8 } = UI27.Widget;
+var { widget: widget9 } = UI27.Widget;
 var eventListenersWidgetInstance;
 var DEFAULT_VIEW17 = (input, _output, target) => {
-  render19(html26`
+  render20(html27`
     <div jslog=${VisualLogging19.pane("elements.event-listeners").track({ resize: true })}>
       <devtools-toolbar class="event-listener-toolbar" role="presentation">
         <devtools-button ${bindToAction(input.refreshEventListenersActionName)}></devtools-button>
@@ -27914,7 +28035,7 @@ var DEFAULT_VIEW17 = (input, _output, target) => {
           aria-label=${i18nString20(UIStrings21.eventListenersCategory)}
           jslog=${VisualLogging19.filterDropdown().track({ change: true })}
           @change=${(e) => input.onDispatchFilterTypeChange(e.target.value)}>
-          ${input.dispatchFilters.map((filter) => html26`
+          ${input.dispatchFilters.map((filter) => html27`
             <option value=${filter.value} .selected=${filter.value === input.selectedDispatchFilter}>
               ${filter.name}
             </option>`)}
@@ -27924,7 +28045,7 @@ var DEFAULT_VIEW17 = (input, _output, target) => {
           ${i18nString20(UIStrings21.frameworkListeners)}
         </devtools-checkbox>
       </devtools-toolbar>
-      ${widget8(EventListeners.EventListenersView.EventListenersView, {
+      ${widget9(EventListeners.EventListenersView.EventListenersView, {
     objects: input.eventListenerObjects,
     filter: input.filter
   })}
@@ -28077,7 +28198,7 @@ import * as Platform13 from "../../core/platform/platform.js";
 import * as SDK21 from "../../core/sdk/sdk.js";
 import * as ObjectUI from "../../ui/legacy/components/object_ui/object_ui.js";
 import * as UI28 from "../../ui/legacy/legacy.js";
-import { html as html27, nothing as nothing12, render as render20 } from "../../ui/lit/lit.js";
+import { html as html28, nothing as nothing13, render as render21 } from "../../ui/lit/lit.js";
 import * as VisualLogging20 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/propertiesWidget.css.js
@@ -28101,7 +28222,7 @@ var propertiesWidget_css_default = `/*
 // ../../front_end/panels/elements/PropertiesWidget.ts
 var OBJECT_GROUP_NAME = "properties-sidebar-pane";
 var { bindToSetting: bindToSetting4 } = UI28.UIUtils;
-var { widget: widget9, widgetRef: widgetRef2 } = UI28.Widget;
+var { widget: widget10, widgetRef: widgetRef3 } = UI28.Widget;
 var UIStrings22 = {
   /**
    * @description Text on the checkbox in the Properties tab of the Elements panel, which controls whether
@@ -28124,7 +28245,7 @@ var UIStrings22 = {
 var str_22 = i18n44.i18n.registerUIStrings("panels/elements/PropertiesWidget.ts", UIStrings22);
 var i18nString21 = i18n44.i18n.getLocalizedString.bind(void 0, str_22);
 var DEFAULT_VIEW18 = (input, _output, target) => {
-  render20(html27`
+  render21(html28`
     <style>${propertiesWidget_css_default}</style>
     <div jslog=${VisualLogging20.pane("element-properties").track({ resize: true })}>
       <div class="hbox properties-widget-toolbar">
@@ -28141,17 +28262,17 @@ var DEFAULT_VIEW18 = (input, _output, target) => {
           </devtools-checkbox>
         </devtools-toolbar>
       </div>
-      ${input.objectTree && input.allChildrenFiltered ? html27`
+      ${input.objectTree && input.allChildrenFiltered ? html28`
         <div class="gray-info-message">${i18nString21(UIStrings22.noMatchingProperty)}</div>
-      ` : nothing12}
-      <devtools-tree show-selection-on-keyboard-focus .template=${html27`
+      ` : nothing13}
+      <devtools-tree show-selection-on-keyboard-focus .template=${html28`
         <style>${ObjectUI.ObjectPropertiesSection.objectValueStyles}</style>
         <style>${ObjectUI.ObjectPropertiesSection.objectPropertiesSectionStyles}</style>
-        <ul role=tree open class="source-code object-properties-section" ${widget9(ObjectUI.ObjectPropertiesSection.ObjectTreeWidget, {
+        <ul role=tree open class="source-code object-properties-section" ${widget10(ObjectUI.ObjectPropertiesSection.ObjectTreeWidget, {
     objectTree: input.objectTree ?? void 0,
     skipProto: true,
     skipGettersAndSetters: true
-  })} ${widgetRef2(ObjectUI.ObjectPropertiesSection.ObjectTreeWidget, () => {
+  })} ${widgetRef3(ObjectUI.ObjectPropertiesSection.ObjectTreeWidget, () => {
   })}>
         </ul>
       `}></devtools-tree>
@@ -28344,7 +28465,7 @@ import * as i18n46 from "../../core/i18n/i18n.js";
 import * as Platform14 from "../../core/platform/platform.js";
 import * as SDK22 from "../../core/sdk/sdk.js";
 import * as UI29 from "../../ui/legacy/legacy.js";
-import { Directives as Directives10, html as html28, render as render21 } from "../../ui/lit/lit.js";
+import { Directives as Directives10, html as html29, render as render22 } from "../../ui/lit/lit.js";
 import * as VisualLogging21 from "../../ui/visual_logging/visual_logging.js";
 
 // gen/front_end/panels/elements/classesPaneWidget.css.js
@@ -28424,7 +28545,7 @@ var DEFAULT_VIEW19 = (input, output, target) => {
       event.consume(true);
     }
   };
-  render21(html28`
+  render22(html29`
     <style>${classesPaneWidget_css_default}</style>
     <div class="styles-element-classes-pane">
       <div class="title-container" @keydown=${onKeyDown}>
@@ -28433,7 +28554,7 @@ var DEFAULT_VIEW19 = (input, output, target) => {
   })}></div>
       </div>
       <div class="source-code styles-element-classes-container">
-        ${repeat7(input.classes, (item2) => item2.className, (item2) => html28`
+        ${repeat7(input.classes, (item2) => item2.className, (item2) => html29`
           <devtools-checkbox
               class="monospace"
               small
@@ -28735,12 +28856,12 @@ import * as ComputedStyle6 from "../../models/computed_style/computed_style.js";
 import * as InlineEditor4 from "../../ui/legacy/components/inline_editor/inline_editor.js";
 import * as Components7 from "../../ui/legacy/components/utils/utils.js";
 import * as UI30 from "../../ui/legacy/legacy.js";
-import { html as html29, render as render22 } from "../../ui/lit/lit.js";
+import { html as html30, render as render23 } from "../../ui/lit/lit.js";
 import * as SettingsUI10 from "../../ui/settings/settings.js";
 import * as VisualLogging22 from "../../ui/visual_logging/visual_logging.js";
 var DEFAULT_VIEW20 = (input, _output, target) => {
-  render22(
-    html29`
+  render23(
+    html30`
     <style>${stylesSidebarPane_css_default}</style>
     <div class="style-panes-wrapper" jslog=${VisualLogging22.section("standalone-styles").track({
       resize: true

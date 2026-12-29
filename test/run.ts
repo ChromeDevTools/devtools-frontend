@@ -558,10 +558,13 @@ class ForAgentsTests extends Tests {
       } else if (options['debug']) {
         args.push('--inspect');
       }
-      args.push(path.join(this.suite.buildPath, 'run-tests.js'));
+      args.push(path.join(this.suite.buildPath, 'tests', 'run-tests.js'));
     }
-    const isWholeSuite =
-        tests.length === 1 && path.normalize(tests[0].pathPair.buildPath) === path.normalize(this.suite.buildPath);
+    const normalizedTarget = tests.length === 1 ? path.normalize(tests[0].pathPair.buildPath) : undefined;
+    // TODO(b/601466223): Remove the `tests` fallback once the LUCI recipe
+    // passes `for_agents` instead of `for_agents/tests`.
+    const isWholeSuite = normalizedTarget === path.normalize(this.suite.buildPath) ||
+        normalizedTarget === path.normalize(path.join(this.suite.buildPath, 'tests'));
     if (!isWholeSuite) {
       if (tests.some(test => test.subTestId)) {
         args.push(`--isolated-script-test-filter=${tests.map(test => test.toBuildTestId()).join('::')}`);
@@ -662,7 +665,7 @@ function selectSuites(): {activeSuites: TestSuite[], excludedSuites: TestSuite[]
     karmaTests,
     ...(includeFrontendInNode ? [new MochaFrontendTests(path.join(GEN_DIR, 'front_end'))] : []),
     new MochaTests('e2e', path.join(GEN_DIR, 'test/e2e'), 'run_devtools_e2e_tests'),
-    ...(!BUILD_WITH_CHROMIUM ? [new ForAgentsTests(path.join(GEN_DIR, 'for_agents/tests'))] : []),
+    ...(!BUILD_WITH_CHROMIUM ? [new ForAgentsTests(path.join(GEN_DIR, 'for_agents'))] : []),
     new MochaAiEvalsTests('ai-evals', path.join(GEN_DIR, 'test/ai_evals')),
     new MochaTests('perf', path.join(GEN_DIR, 'test/perf')),
     new ScriptTests(firstScriptDir, ...restScriptDirs),

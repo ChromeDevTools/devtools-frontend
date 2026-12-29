@@ -4,7 +4,7 @@ URL: https://github.com/formatjs/formatjs
 Version: 9.8.0
 Revision: 51a665ca0a7c6129c0c93b6b7837603a8e31caa4
 Update Mechanism: Manual
-License: BSD-3-Clause
+License: BSD-3-Clause, 0BSD
 License File: LICENSE
 Security Critical: no
 Shipped: yes
@@ -22,3 +22,4 @@ Local Modifications:
   - Copied package/index.d.ts to package/intl-messageformat.esm.d.ts for type checking.
   - Copied .d.ts files of icu-message-parser and adjusted import paths in intl-messasgeformat .d.ts files
   - Removed //#sourceMappingUrl from intl-messageformat.esm.js because no source map exists
+  - Included the 0BSD license for pre-bundled tslib in LICENSE

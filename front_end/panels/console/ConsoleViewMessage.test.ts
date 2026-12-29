@@ -926,6 +926,144 @@ describe('ConsoleViewMessage', () => {
         linkifier.dispose();
       }
     });
+
+    it('renders expandable object parameters with preview text', async () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      const remoteObject = runtimeModel.createRemoteObject({
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        subtype: Protocol.Runtime.RemoteObjectSubtype.Array,
+        className: 'Array',
+        description: 'Array(6)',
+        objectId: 'array-6' as Protocol.Runtime.RemoteObjectId,
+        preview: {
+          type: Protocol.Runtime.ObjectPreviewType.Object,
+          subtype: Protocol.Runtime.ObjectPreviewSubtype.Array,
+          description: 'Array(6)',
+          overflow: false,
+          properties: [
+            {name: '0', type: Protocol.Runtime.PropertyPreviewType.Number, value: '1'},
+            {name: '3', type: Protocol.Runtime.PropertyPreviewType.Number, value: '2'},
+            {name: '4', type: Protocol.Runtime.PropertyPreviewType.Accessor},
+          ],
+        },
+      });
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          '',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+            parameters: [remoteObject],
+          },
+      );
+      const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
+      const messageElement = message.toMessageElement();
+      renderElementIntoDOM(messageElement);
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      assert.strictEqual(
+          message.toMessageTextString().replace(/\xa0/g, ' '),
+          '(6) [1, empty × 2, 2, (...), empty]',
+      );
+    });
+
+    it('renders Error parameters with linkified URLs and stack frames', async () => {
+      const scriptId = '6' as Protocol.Runtime.ScriptId;
+      const scriptUrl = Platform.DevToolsPath.urlString`test://evaluations/0/console-format-classes.js`;
+      const errorStack = `Error: custom error with link www.chromium.org\n    at ${scriptUrl}:22:9`;
+
+      const connection = new MockCDPConnection([]);
+      connection.setSuccessHandler('Runtime.getExceptionDetails',
+                                   () => ({
+                                     exceptionDetails: {
+                                       exceptionId: 1,
+                                       text: 'Error: custom error with link www.chromium.org',
+                                       lineNumber: 21,
+                                       columnNumber: 8,
+                                       scriptId,
+                                       stackTrace: createStackTrace([`${scriptId}::::${scriptUrl}::21::8`]),
+                                       exception: {
+                                         type: Protocol.Runtime.RemoteObjectType.Object,
+                                         subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+                                         className: 'Error',
+                                         description: errorStack,
+                                         objectId: '-1.2.9' as Protocol.Runtime.RemoteObjectId,
+                                       },
+                                     },
+                                   }));
+      connection.setSuccessHandler('Runtime.getProperties', () => ({result: []}));
+
+      const target = env.universe.createTarget({connection});
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      void env.universe.debuggerWorkspaceBinding;
+      connection.dispatchEvent(
+          'Debugger.scriptParsed',
+          {
+            scriptId,
+            url: scriptUrl,
+            startLine: 0,
+            startColumn: 0,
+            endLine: 36,
+            endColumn: 62,
+            executionContextId: 2 as Protocol.Runtime.ExecutionContextId,
+            hash: '',
+            buildId: '',
+            executionContextAuxData: {isDefault: true, type: 'default', frameId: MAIN_FRAME_ID},
+          },
+          target.sessionId,
+      );
+
+      const errorObject = runtimeModel.createRemoteObject({
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+        className: 'Error',
+        description: errorStack,
+        objectId: '-1.2.1' as Protocol.Runtime.RemoteObjectId,
+      });
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Error,
+          '',
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+            parameters: [errorObject],
+            stackTrace: createStackTrace([`${scriptId}::::${scriptUrl}::31::16`]),
+          },
+      );
+      const linkifier = new Components.Linkifier.Linkifier();
+      try {
+        linkifier.targetAdded(target);
+        const requestResolver = sinon.createStubInstance(Logs.RequestResolver.RequestResolver);
+        const issuesResolver = sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver);
+        const viewMessage = new Console.ConsoleViewMessage.ConsoleViewMessage(rawMessage, linkifier, requestResolver,
+                                                                              issuesResolver, /* onResize */ () => {});
+        const messageEl = viewMessage.toMessageElement();
+        renderElementIntoDOM(messageEl);
+        await viewMessage.formatErrorStackPromiseForTest();
+        await env.universe.debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+        await UI.Widget.Widget.allUpdatesComplete;
+        await raf();
+
+        const anchorLink = messageEl.querySelector<HTMLElement>('.console-message-anchor .devtools-link');
+        assert.strictEqual(anchorLink?.textContent, 'console-format-classes.js:32');
+        const messageText = viewMessage.toMessageTextString();
+        assert.include(messageText, 'Error: custom error with link www.chromium.org');
+        assert.include(messageText, 'console-format-classes.js:22:9');
+        const messageLinks = [...messageEl.querySelectorAll<HTMLElement>('.console-message-text .devtools-link')];
+        assert.deepEqual(
+            messageLinks.map(link => link.textContent),
+            ['www.chromium.org', 'console-format-classes.js:22:9'],
+        );
+      } finally {
+        linkifier.dispose();
+      }
+    });
   });
   describe('console insights', () => {
     const createMessage = (

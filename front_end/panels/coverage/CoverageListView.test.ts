@@ -2,10 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
 import * as Platform from '../../core/platform/platform.js';
-import {assertScreenshot} from '../../testing/DOMHelpers.js';
+import {assertNoAxeViolations} from '../../testing/AxeHelpers.js';
+import {assertScreenshot, doubleRaf} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {
@@ -53,5 +55,32 @@ describe('CoverageListView', () => {
     view.focus();
 
     await assertScreenshot('coverage/basic.png');
+  });
+
+  it('formats per-block JS and CSS rows sorted by unused bytes descending', async () => {
+    const view = new Coverage.CoverageListView.CoverageListView();
+    renderWidgetInVbox(view);
+    view.coverageInfo = [
+      makeItem(urlString`https://example.com/basic-coverage.html`, Coverage.CoverageModel.CoverageType.JAVA_SCRIPT, 51,
+               0),
+      makeItem(urlString`https://example.com/highlight-in-source.css`, Coverage.CoverageModel.CoverageType.CSS, 209,
+               142),
+      makeItem(urlString`https://example.com/coverage.js`, Coverage.CoverageModel.CoverageType.JAVA_SCRIPT, 568, 208),
+    ];
+    await view.updateComplete;
+    await doubleRaf();
+
+    const text = view.element.deepInnerText();
+    assert.match(text, /coverage\.js\s*JS \(per block\)\s*568\s*208\s*36\.6%/);
+    assert.match(text, /highlight-in-source\.css\s*CSS\s*209\s*142\s*67\.9%/);
+    assert.match(text, /basic-coverage\.html\s*JS \(per block\)\s*51\s*0\s*0%/);
+
+    const coverageJsIdx = text.indexOf('coverage.js');
+    const highlightCssIdx = text.indexOf('highlight-in-source.css');
+    const basicHtmlIdx = text.indexOf('basic-coverage.html');
+    assert.isAbove(highlightCssIdx, coverageJsIdx);
+    assert.isAbove(basicHtmlIdx, highlightCssIdx);
+
+    await assertNoAxeViolations(view.element);
   });
 });

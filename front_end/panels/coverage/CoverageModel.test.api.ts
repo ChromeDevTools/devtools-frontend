@@ -73,11 +73,8 @@ notUsed2 {
 const EVAL_SCRIPT_URL = urlString`test://evaluations/0/coverage-export.js`;
 const EVAL_EXPRESSION = `performActions()//# sourceURL=${EVAL_SCRIPT_URL}`;
 
-async function waitForScript(debuggerModel: SDK.DebuggerModel.DebuggerModel, urlSuffix: string): Promise<void> {
-  if (debuggerModel.scripts().some(script => script.sourceURL.endsWith(urlSuffix))) {
-    return;
-  }
-  await new Promise<void>(resolve => {
+function waitForNextScript(debuggerModel: SDK.DebuggerModel.DebuggerModel, urlSuffix: string): Promise<void> {
+  return new Promise<void>(resolve => {
     const onParsed = (event: Common.EventTarget.EventTargetEvent<SDK.Script.Script>): void => {
       if (event.data.sourceURL.endsWith(urlSuffix)) {
         debuggerModel.removeEventListener(SDK.DebuggerModel.Events.ParsedScriptSource, onParsed);
@@ -88,11 +85,15 @@ async function waitForScript(debuggerModel: SDK.DebuggerModel.DebuggerModel, url
   });
 }
 
-async function waitForStyleSheet(cssModel: SDK.CSSModel.CSSModel, urlSuffix: string): Promise<void> {
-  if (cssModel.styleSheetHeaders().some(header => header.sourceURL.endsWith(urlSuffix))) {
+async function waitForScript(debuggerModel: SDK.DebuggerModel.DebuggerModel, urlSuffix: string): Promise<void> {
+  if (debuggerModel.scripts().some(script => script.sourceURL.endsWith(urlSuffix))) {
     return;
   }
-  await new Promise<void>(resolve => {
+  await waitForNextScript(debuggerModel, urlSuffix);
+}
+
+function waitForNextStyleSheet(cssModel: SDK.CSSModel.CSSModel, urlSuffix: string): Promise<void> {
+  return new Promise<void>(resolve => {
     const onAdded = (event: Common.EventTarget.EventTargetEvent<SDK.CSSStyleSheetHeader.CSSStyleSheetHeader>): void => {
       if (event.data.sourceURL.endsWith(urlSuffix)) {
         cssModel.removeEventListener(SDK.CSSModel.Events.StyleSheetAdded, onAdded);
@@ -101,6 +102,13 @@ async function waitForStyleSheet(cssModel: SDK.CSSModel.CSSModel, urlSuffix: str
     };
     cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetAdded, onAdded);
   });
+}
+
+async function waitForStyleSheet(cssModel: SDK.CSSModel.CSSModel, urlSuffix: string): Promise<void> {
+  if (cssModel.styleSheetHeaders().some(header => header.sourceURL.endsWith(urlSuffix))) {
+    return;
+  }
+  await waitForNextStyleSheet(cssModel, urlSuffix);
 }
 
 describe('CoverageModel API Test', () => {
@@ -360,4 +368,135 @@ describe('CoverageModel API Test', () => {
          },
        ]);
      });
+
+  it('reports per-block JS and CSS coverage before and after page reload', async ({inspectedPage, universe}) => {
+    const primaryTarget = universe.targetManager.primaryPageTarget();
+    assert.exists(primaryTarget);
+    const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
+    const cssModel = primaryTarget.model(SDK.CSSModel.CSSModel);
+    const runtimeModel = primaryTarget.model(SDK.RuntimeModel.RuntimeModel);
+    const resourceTreeModel = primaryTarget.model(SDK.ResourceTreeModel.ResourceTreeModel);
+    const coverageModel = primaryTarget.model(CoverageModel);
+    assert.exists(debuggerModel);
+    assert.exists(cssModel);
+    assert.exists(runtimeModel);
+    assert.exists(resourceTreeModel);
+    assert.exists(coverageModel);
+
+    const evaluate = async(executionContext: SDK.RuntimeModel.ExecutionContext, expression: string): Promise<void> => {
+      const result = await executionContext.evaluate({
+        expression,
+        objectGroup: 'test',
+        includeCommandLineAPI: false,
+        silent: false,
+        returnByValue: true,
+        generatePreview: false,
+      },
+                                                     /* userGesture= */ false, /* awaitPromise= */ false);
+      assert.notProperty(result, 'error');
+      if ('exceptionDetails' in result) {
+        assert.isUndefined(result.exceptionDetails);
+      }
+    };
+
+    const getSummary = () => coverageModel.entries()
+                                 .filter(entry => entry.url() !== 'pptr:internal')
+                                 .map(entry => ({
+                                        url: entry.url(),
+                                        type: entry.type(),
+                                        usedSize: entry.usedSize(),
+                                        unusedSize: entry.unusedSize(),
+                                        size: entry.size(),
+                                      }))
+                                 .sort((a, b) => a.url.localeCompare(b.url));
+
+    const resourcesPath = `${inspectedPage.getResourcesPath()}/coverage`;
+    const basicHtmlUrl = urlString`${`${resourcesPath}/basic-coverage.html`}`;
+    const coverageJsUrl = urlString`${`${resourcesPath}/coverage.js`}`;
+    const highlightCssUrl = urlString`${`${resourcesPath}/highlight-in-source.css`}`;
+
+    const initialScriptLoaded = waitForScript(debuggerModel, '/coverage/coverage.js');
+    const initialCssLoaded = waitForStyleSheet(cssModel, '/coverage/highlight-in-source.css');
+    await inspectedPage.goToResource('coverage/basic-coverage.html');
+    await Promise.all([initialScriptLoaded, initialCssLoaded]);
+    if (!runtimeModel.defaultExecutionContext()) {
+      await runtimeModel.once(SDK.RuntimeModel.Events.ExecutionContextCreated);
+    }
+    const initialContext = runtimeModel.defaultExecutionContext();
+    assert.exists(initialContext);
+    await evaluate(initialContext, 'performActions()');
+
+    assert.isTrue(await coverageModel.start(/* jsCoveragePerBlock= */ true));
+    const firstPoll = coverageModel.once(Events.CoverageUpdated);
+    await coverageModel.startPolling();
+    await firstPoll;
+
+    assert.deepEqual(getSummary(), [
+      {
+        url: highlightCssUrl,
+        type: CoverageType.CSS,
+        usedSize: 67,
+        unusedSize: 142,
+        size: 209,
+      },
+    ]);
+
+    const reloadPrimaryPage = resourceTreeModel.once(SDK.ResourceTreeModel.Events.PrimaryPageChanged);
+    const reloadLoad = resourceTreeModel.once(SDK.ResourceTreeModel.Events.Load);
+    const reloadScriptLoaded = waitForNextScript(debuggerModel, '/coverage/coverage.js');
+    const reloadCssLoaded = waitForNextStyleSheet(cssModel, '/coverage/highlight-in-source.css');
+    const reloadContextCreated = new Promise<void>(resolve => {
+      const onCreated = (event: Common.EventTarget.EventTargetEvent<SDK.RuntimeModel.ExecutionContext>): void => {
+        if (event.data.isDefault) {
+          runtimeModel.removeEventListener(SDK.RuntimeModel.Events.ExecutionContextCreated, onCreated);
+          resolve();
+        }
+      };
+      runtimeModel.addEventListener(SDK.RuntimeModel.Events.ExecutionContextCreated, onCreated);
+    });
+    let coverageReset: Promise<void>|undefined;
+    const onPrimaryPageChanged = (): void => {
+      coverageReset = coverageModel.once(Events.CoverageReset);
+      coverageModel.reset();
+      void coverageModel.startPolling();
+    };
+    resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.PrimaryPageChanged, onPrimaryPageChanged);
+    try {
+      resourceTreeModel.reloadPage();
+      await Promise.all([reloadPrimaryPage, reloadScriptLoaded, reloadCssLoaded, reloadLoad, reloadContextCreated]);
+      assert.exists(coverageReset);
+      await coverageReset;
+    } finally {
+      resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.PrimaryPageChanged, onPrimaryPageChanged);
+    }
+
+    const reloadedContext = runtimeModel.defaultExecutionContext();
+    assert.exists(reloadedContext);
+    await evaluate(reloadedContext, 'performActions()');
+    await coverageModel.stop();
+
+    assert.deepEqual(getSummary(), [
+      {
+        url: basicHtmlUrl,
+        type: CoverageType.JAVA_SCRIPT,
+        usedSize: 51,
+        unusedSize: 0,
+        size: 51,
+      },
+      {
+        url: coverageJsUrl,
+        type: CoverageType.JAVA_SCRIPT,
+        usedSize: 360,
+        unusedSize: 208,
+        size: 568,
+      },
+      {
+        url: highlightCssUrl,
+        type: CoverageType.CSS,
+        usedSize: 67,
+        unusedSize: 142,
+        size: 209,
+      },
+    ]);
+  });
 });

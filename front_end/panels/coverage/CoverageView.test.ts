@@ -672,4 +672,132 @@ describe('CoverageView', () => {
     assert.isFalse(exportAction.enabled());
     assert.isTrue(clearedInput.supportsRecordOnReload);
   });
+
+  it('resets model and view on PrimaryPageChanged and updates view on stopRecording', async () => {
+    const {target} = setupTargetAndModels();
+    const coverageModel = target.model(Coverage.CoverageModel.CoverageModel);
+    const cssModel = target.model(SDK.CSSModel.CSSModel);
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+    assert.exists(coverageModel);
+    assert.exists(cssModel);
+    assert.exists(debuggerModel);
+
+    const viewFunction = createViewFunctionStub(Coverage.CoverageView.CoverageView);
+    const view = new Coverage.CoverageView.CoverageView(viewFunction);
+    await view.updateComplete;
+
+    const jsUrl = urlString`http://example.com/devtools/coverage/resources/coverage.js`;
+    const cssUrl = urlString`http://example.com/devtools/coverage/resources/highlight-in-source.css`;
+    const jsScriptId = '1' as Protocol.Runtime.ScriptId;
+    const cssStyleSheetId = '2' as Protocol.DOM.StyleSheetId;
+    const stubScript = sinon.createStubInstance(SDK.Script.Script);
+    stubScript.scriptId = jsScriptId;
+    stubScript.sourceURL = jsUrl;
+    stubScript.contentLength = 568;
+    stubScript.lineOffset = 0;
+    stubScript.columnOffset = 0;
+    stubScript.contentURL.returns(jsUrl);
+    stubScript.isContentScript.returns(false);
+    const cssStyleSheetHeader = new SDK.CSSStyleSheetHeader.CSSStyleSheetHeader(cssModel, {
+      styleSheetId: cssStyleSheetId,
+      frameId: 'frame' as Protocol.Page.FrameId,
+      sourceURL: cssUrl,
+      origin: Protocol.CSS.StyleSheetOrigin.Regular,
+      title: '',
+      disabled: false,
+      isInline: false,
+      isMutable: false,
+      isConstructed: false,
+      loadingFailed: false,
+      startLine: 0,
+      startColumn: 0,
+      length: 209,
+      endLine: 23,
+      endColumn: 1,
+    });
+    sinon.stub(debuggerModel, 'scriptForId').withArgs(jsScriptId).returns(stubScript);
+    sinon.stub(cssModel, 'styleSheetHeaderForId').withArgs(cssStyleSheetId).returns(cssStyleSheetHeader);
+    sinon.stub(cssModel, 'getAllStyleSheetHeaders').returns([cssStyleSheetHeader]);
+
+    const takePreciseCoverageStub = target.profilerAgent().invoke_takePreciseCoverage as sinon.SinonStub;
+    const takeCoverageDeltaStub = cssModel.agent.invoke_takeCoverageDelta as sinon.SinonStub;
+    takeCoverageDeltaStub.resolves({
+      coverage: [{styleSheetId: cssStyleSheetId, startOffset: 0, endOffset: 67, used: true}],
+      timestamp: 100,
+      getError: () => undefined,
+    });
+
+    const toggleAction = UI.ActionRegistry.ActionRegistry.instance().getAction('coverage.toggle-recording');
+    const clearAction = UI.ActionRegistry.ActionRegistry.instance().getAction('coverage.clear');
+    const exportAction = UI.ActionRegistry.ActionRegistry.instance().getAction('coverage.export');
+
+    sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+    const firstPoll = coverageModel.once(Coverage.CoverageModel.Events.CoverageUpdated);
+    await view.startRecording({reload: false, jsCoveragePerBlock: true});
+    await firstPoll;
+    await view.updateComplete;
+
+    const beforeReloadInput = viewFunction.input;
+    assert.strictEqual(beforeReloadInput.statusMessage, '67\u00a0B of 209\u00a0B (32%) used so far, 142\u00a0B unused');
+    assert.deepEqual(
+        beforeReloadInput.coverageInfo?.map(item => ({
+                                              url: item.url,
+                                              type: item.type,
+                                              usedSize: item.usedSize,
+                                              unusedSize: item.unusedSize,
+                                              size: item.size,
+                                            })),
+        [{url: cssUrl, type: Coverage.CoverageModel.CoverageType.CSS, usedSize: 67, unusedSize: 142, size: 209}]);
+    assert.isTrue(toggleAction.toggled());
+    assert.isFalse(clearAction.enabled());
+    assert.isTrue(exportAction.enabled());
+
+    const resetEvent = coverageModel.once(Coverage.CoverageModel.Events.CoverageReset);
+    navigate(getMainFrame(target));
+    await Promise.all([resetEvent, view.updateComplete]);
+    assert.isEmpty(coverageModel.entries());
+    assert.deepEqual(viewFunction.input.coverageInfo, []);
+    assert.isNull(viewFunction.input.needsReload);
+
+    takePreciseCoverageStub.resolves({
+      result: [{
+        scriptId: jsScriptId,
+        url: jsUrl,
+        functions: [
+          {functionName: '', ranges: [{startOffset: 0, endOffset: 568, count: 1}], isBlockCoverage: true},
+          {functionName: 'unused', ranges: [{startOffset: 360, endOffset: 568, count: 0}], isBlockCoverage: true},
+        ],
+      }],
+      timestamp: 200,
+      getError: () => undefined,
+    });
+
+    await view.stopRecording();
+    await view.updateComplete;
+
+    const afterReloadInput = viewFunction.input;
+    assert.isFalse(afterReloadInput.recording);
+    assert.strictEqual(afterReloadInput.statusMessage, '427\u00a0B of 777\u00a0B (55%) used so far, 350\u00a0B unused');
+    assert.deepEqual(
+        afterReloadInput.coverageInfo?.map(item => ({
+                                             url: item.url,
+                                             type: item.type,
+                                             usedSize: item.usedSize,
+                                             unusedSize: item.unusedSize,
+                                             size: item.size,
+                                           })),
+        [
+          {url: cssUrl, type: Coverage.CoverageModel.CoverageType.CSS, usedSize: 67, unusedSize: 142, size: 209},
+          {
+            url: jsUrl,
+            type: Coverage.CoverageModel.CoverageType.JAVA_SCRIPT,
+            usedSize: 360,
+            unusedSize: 208,
+            size: 568,
+          },
+        ]);
+    assert.isFalse(toggleAction.toggled());
+    assert.isTrue(clearAction.enabled());
+    assert.isTrue(exportAction.enabled());
+  });
 });

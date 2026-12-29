@@ -34,6 +34,103 @@ function renderDataGrid<T extends Profiler.HeapSnapshotDataGrids.HeapSnapshotVie
   return dataGrid;
 }
 
+interface SnapshotGraphBuilder {
+  addNode: (typeName: string, name: string, id: number, selfSize: number) => number;
+  addEdge: (fromOrdinal: number, typeName: string, nameOrIndex: string|number, toOrdinal: number) => void;
+}
+
+function buildSnapshotJson(populate: (graph: SnapshotGraphBuilder) => void): string {
+  const nodeTypes = [
+    'hidden',
+    'array',
+    'string',
+    'object',
+    'code',
+    'closure',
+    'regexp',
+    'number',
+    'native',
+    'synthetic',
+    'bigint',
+  ];
+  const edgeTypes = ['context', 'element', 'property', 'internal', 'hidden', 'shortcut', 'weak'];
+  const nodeFieldCount = 7;
+
+  const strings = [''];
+  const stringIds = new Map<string, number>([['', 0]]);
+  const stringIndex = (value: string): number => {
+    const existing = stringIds.get(value);
+    if (existing !== undefined) {
+      return existing;
+    }
+    const index = strings.length;
+    strings.push(value);
+    stringIds.set(value, index);
+    return index;
+  };
+
+  interface SpecEdge {
+    type: number;
+    nameOrIndex: number;
+    toOrdinal: number;
+  }
+  interface SpecNode {
+    type: number;
+    name: number;
+    id: number;
+    selfSize: number;
+    edges: SpecEdge[];
+  }
+  const specNodes: SpecNode[] = [];
+  const addNode = (typeName: string, name: string, id: number, selfSize: number): number => {
+    const ordinal = specNodes.length;
+    specNodes.push({
+      type: nodeTypes.indexOf(typeName),
+      name: stringIndex(name),
+      id,
+      selfSize,
+      edges: [],
+    });
+    return ordinal;
+  };
+  const addEdge = (fromOrdinal: number, typeName: string, nameOrIndex: string|number, toOrdinal: number): void => {
+    specNodes[fromOrdinal].edges.push({
+      type: edgeTypes.indexOf(typeName),
+      nameOrIndex: typeof nameOrIndex === 'string' ? stringIndex(nameOrIndex) : nameOrIndex,
+      toOrdinal,
+    });
+  };
+
+  populate({addNode, addEdge});
+
+  const nodes: number[] = [];
+  const edges: number[] = [];
+  for (const node of specNodes) {
+    nodes.push(node.type, node.name, node.id, node.selfSize, 0, 0, node.edges.length);
+    for (const edge of node.edges) {
+      edges.push(edge.type, edge.nameOrIndex, edge.toOrdinal * nodeFieldCount);
+    }
+  }
+
+  return JSON.stringify({
+    snapshot: {
+      meta: {
+        node_fields: ['type', 'name', 'id', 'self_size', 'retained_size', 'dominator', 'edge_count'],
+        node_types: [nodeTypes, 'string', 'number', 'number', 'number', 'number', 'number'],
+        edge_fields: ['type', 'name_or_index', 'to_node'],
+        edge_types: [edgeTypes, 'string_or_number', 'node'],
+      },
+      node_count: specNodes.length,
+      edge_count: edges.length / 3,
+      extra_native_bytes: 0,
+    },
+    nodes,
+    edges,
+    locations: [],
+    strings,
+  });
+}
+
 describe('HeapSnapshotViewportDataGrid', () => {
   setupLocaleHooks();
 
@@ -131,8 +228,8 @@ describe('HeapSnapshotDiffDataGrid', () => {
     strings: ['', 'A'],
   };
 
-  async function loadSnapshot(uid: number,
-                              snapshotData: object): Promise<HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy> {
+  async function loadSnapshot(
+      uid: number, snapshotData: object|string): Promise<HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy> {
     const worker =
         new HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotWorkerProxy(() => {}, new Common.Console.Console());
     registerTestTeardown(() => {
@@ -140,7 +237,7 @@ describe('HeapSnapshotDiffDataGrid', () => {
     });
     const {promise, resolve} = Promise.withResolvers<HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy>();
     const loader = worker.createLoader(uid, resolve);
-    await loader.write(JSON.stringify(snapshotData));
+    await loader.write(typeof snapshotData === 'string' ? snapshotData : JSON.stringify(snapshotData));
     await loader.close();
     return await promise;
   }
@@ -225,6 +322,107 @@ describe('HeapSnapshotDiffDataGrid', () => {
         ],
     );
   });
+
+  function createComparisonSnapshotJson(instanceCount: number, firstId: number): string {
+    return buildSnapshotJson(({addNode, addEdge}) => {
+      // Root -> (GC roots) -> Window -> instanceCount * (B -> A with self edge A.a -> A).
+      const root = addNode('synthetic', '', 1, 0);
+      const gcRoots = addNode('synthetic', '(GC roots)', 2, 0);
+      const win = addNode('object', 'Window', 3, 0);
+      addEdge(root, 'internal', '(GC roots)', gcRoots);
+      addEdge(gcRoots, 'element', 0, win);
+
+      for (let i = 0; i < instanceCount; ++i) {
+        const nodeB = addNode('object', 'B', firstId + i * 2, 32);
+        const nodeA = addNode('object', 'A', firstId + i * 2 + 1, 16);
+        addEdge(win, 'element', i, nodeB);
+        addEdge(nodeB, 'property', 'a', nodeA);
+        addEdge(nodeA, 'property', 'a', nodeA);
+      }
+    });
+  }
+
+  it('expands all remaining added and deleted nodes when clicking Show all', async () => {
+    const baseSnapshot = await loadSnapshot(10, createComparisonSnapshotJson(55, 100));
+    const targetSnapshot = await loadSnapshot(20, createComparisonSnapshotJson(60, 220));
+
+    const dataGrid = renderDataGrid(
+        new Profiler.HeapSnapshotDataGrids.HeapSnapshotDiffDataGrid(null, createDataDisplayDelegate()),
+        '3500px',
+    );
+    registerTestTeardown(() => dataGrid.disposeAllNodes());
+
+    const sortingComplete =
+        dataGrid.once(Profiler.HeapSnapshotDataGrids.HeapSnapshotSortableDataGridEvents.SortingComplete);
+    await dataGrid.setDataSource(targetSnapshot, 0);
+    dataGrid.setBaseDataSource(baseSnapshot);
+    await sortingComplete;
+
+    const diffNode = dataGrid.topLevelNodes().find(
+        (node): node is Profiler.HeapSnapshotGridNodes.HeapSnapshotDiffNode =>
+            node instanceof Profiler.HeapSnapshotGridNodes.HeapSnapshotDiffNode && node.name === 'A',
+    );
+    assert.isOk(diffNode);
+    assert.strictEqual(diffNode.addedCount, 60);
+    assert.strictEqual(diffNode.removedCount, 55);
+    assert.strictEqual(dataGrid.defaultPopulateCount(), 50);
+
+    const initialPopulate = diffNode.once(Profiler.HeapSnapshotGridNodes.HeapSnapshotGridNode.Events.PopulateComplete);
+    diffNode.expand();
+    await initialPopulate;
+
+    assert.lengthOf(diffNode.allChildren(), 51);
+    const initialInstances = diffNode.allChildren().slice(0, 50);
+    for (const child of initialInstances) {
+      assert.instanceOf(child, Profiler.HeapSnapshotGridNodes.HeapSnapshotInstanceNode);
+      assert.isFalse(child.isDeletedNode);
+    }
+
+    const showMoreNode = diffNode.allChildren()[50];
+    assert.instanceOf(showMoreNode, Profiler.ShowMoreDataGridNode.ShowMoreDataGridNode);
+    const buttons = [...showMoreNode.element().querySelectorAll<HTMLElement>('devtools-button')];
+    assert.deepEqual(buttons.map(button => button.textContent?.trim()),
+                     ['Show 50 before', 'Show all 65', 'Show 50 after']);
+    assert.deepEqual(buttons.map(button => button.hidden), [false, false, false]);
+
+    const expandAllPopulate =
+        diffNode.once(Profiler.HeapSnapshotGridNodes.HeapSnapshotGridNode.Events.PopulateComplete);
+    buttons[1].click();
+    await expandAllPopulate;
+
+    const remainingButtonsNode = diffNode.allChildren().find(
+        child => child instanceof Profiler.ShowMoreDataGridNode.ShowMoreDataGridNode,
+    );
+    assert.isUndefined(remainingButtonsNode);
+    assert.lengthOf(diffNode.allChildren(), 115);
+    assert.lengthOf(diffNode.children, 115);
+
+    const expandedInstances = diffNode.children.map(child => {
+      assert.instanceOf(child, Profiler.HeapSnapshotGridNodes.HeapSnapshotInstanceNode);
+      return child;
+    });
+    const addedNodes = expandedInstances.filter(node => !node.isDeletedNode);
+    const removedNodes = expandedInstances.filter(node => node.isDeletedNode);
+    assert.lengthOf(addedNodes, 60);
+    assert.lengthOf(removedNodes, 55);
+    assert.deepEqual(
+        addedNodes.map(node => node.snapshotNodeId ?? -1).sort((a, b) => a - b),
+        Array.from({length: 60}, (_, i) => 221 + i * 2),
+    );
+    assert.deepEqual(
+        removedNodes.map(node => node.snapshotNodeId ?? -1).sort((a, b) => a - b),
+        Array.from({length: 55}, (_, i) => 101 + i * 2),
+    );
+
+    const rowsTexts = expandedInstances.map(
+        child => Array.from(child.element().querySelectorAll('td'), cell => cell.textContent?.trim() ?? ''),
+    );
+    assert.lengthOf(rowsTexts.filter(cols => cols[1] === '\u2022' && cols[2] === ''), 60);
+    assert.lengthOf(rowsTexts.filter(cols => cols[1] === '' && cols[2] === '\u2022'), 55);
+
+    await Promise.all(expandedInstances.map(child => child.updateHasChildren()));
+    await raf();
+  });
 });
 
 describe('HeapSnapshotConstructorsDataGrid', () => {
@@ -237,103 +435,6 @@ describe('HeapSnapshotConstructorsDataGrid', () => {
       workerProxies.pop()?.dispose();
     }
   });
-
-  interface SnapshotGraphBuilder {
-    addNode: (typeName: string, name: string, id: number, selfSize: number) => number;
-    addEdge: (fromOrdinal: number, typeName: string, nameOrIndex: string|number, toOrdinal: number) => void;
-  }
-
-  function buildSnapshotJson(populate: (graph: SnapshotGraphBuilder) => void): string {
-    const nodeTypes = [
-      'hidden',
-      'array',
-      'string',
-      'object',
-      'code',
-      'closure',
-      'regexp',
-      'number',
-      'native',
-      'synthetic',
-      'bigint',
-    ];
-    const edgeTypes = ['context', 'element', 'property', 'internal', 'hidden', 'shortcut', 'weak'];
-    const nodeFieldCount = 7;
-
-    const strings = [''];
-    const stringIds = new Map<string, number>([['', 0]]);
-    const stringIndex = (value: string): number => {
-      const existing = stringIds.get(value);
-      if (existing !== undefined) {
-        return existing;
-      }
-      const index = strings.length;
-      strings.push(value);
-      stringIds.set(value, index);
-      return index;
-    };
-
-    interface SpecEdge {
-      type: number;
-      nameOrIndex: number;
-      toOrdinal: number;
-    }
-    interface SpecNode {
-      type: number;
-      name: number;
-      id: number;
-      selfSize: number;
-      edges: SpecEdge[];
-    }
-    const specNodes: SpecNode[] = [];
-    const addNode = (typeName: string, name: string, id: number, selfSize: number): number => {
-      const ordinal = specNodes.length;
-      specNodes.push({
-        type: nodeTypes.indexOf(typeName),
-        name: stringIndex(name),
-        id,
-        selfSize,
-        edges: [],
-      });
-      return ordinal;
-    };
-    const addEdge = (fromOrdinal: number, typeName: string, nameOrIndex: string|number, toOrdinal: number): void => {
-      specNodes[fromOrdinal].edges.push({
-        type: edgeTypes.indexOf(typeName),
-        nameOrIndex: typeof nameOrIndex === 'string' ? stringIndex(nameOrIndex) : nameOrIndex,
-        toOrdinal,
-      });
-    };
-
-    populate({addNode, addEdge});
-
-    const nodes: number[] = [];
-    const edges: number[] = [];
-    for (const node of specNodes) {
-      nodes.push(node.type, node.name, node.id, node.selfSize, 0, 0, node.edges.length);
-      for (const edge of node.edges) {
-        edges.push(edge.type, edge.nameOrIndex, edge.toOrdinal * nodeFieldCount);
-      }
-    }
-
-    return JSON.stringify({
-      snapshot: {
-        meta: {
-          node_fields: ['type', 'name', 'id', 'self_size', 'retained_size', 'dominator', 'edge_count'],
-          node_types: [nodeTypes, 'string', 'number', 'number', 'number', 'number', 'number'],
-          edge_fields: ['type', 'name_or_index', 'to_node'],
-          edge_types: [edgeTypes, 'string_or_number', 'node'],
-        },
-        node_count: specNodes.length,
-        edge_count: edges.length / 3,
-        extra_native_bytes: 0,
-      },
-      nodes,
-      edges,
-      locations: [],
-      strings,
-    });
-  }
 
   function createSummarySnapshotJson(): string {
     return buildSnapshotJson(({addNode, addEdge}) => {

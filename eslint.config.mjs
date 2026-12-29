@@ -1477,6 +1477,7 @@ export default defineConfig([
   {
     name: 'for_agents source files',
     files: ['for_agents/src/**/*.ts'],
+    ignores: ['for_agents/src/**/*.test.ts'],
     rules: {
       '@typescript-eslint/explicit-function-return-type': [
         'error',
@@ -1512,6 +1513,7 @@ export default defineConfig([
       'for_agents/src/processors/HeapSnapshotManager.ts',
       'for_agents/src/ToolHandler.ts',
     ],
+    ignores: ['for_agents/src/**/*.test.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
@@ -1539,6 +1541,7 @@ export default defineConfig([
   {
     name: 'for_agents tools definitions',
     files: ['for_agents/src/tools/**/*.ts'],
+    ignores: ['for_agents/src/**/*.test.ts'],
     rules: {
       '@devtools/enforce-zod-schema': 'error',
       '@devtools/max-tool-name-length': 'error',
@@ -1563,7 +1566,7 @@ export default defineConfig([
   },
   {
     name: 'for_agents TypeScript test files',
-    files: ['for_agents/tests/**/*.ts'],
+    files: ['for_agents/tests/**/*.ts', 'for_agents/src/**/*.test.ts'],
     rules: {
       'mocha/no-exclusive-tests': 'error',
       'mocha/no-async-describe': 'error',

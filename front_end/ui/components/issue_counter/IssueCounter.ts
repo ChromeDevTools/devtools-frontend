@@ -41,13 +41,6 @@ export function getIssueKindIconName(issueKind: IssuesManager.Issue.IssueKind): 
   }
 }
 
-function toIconGroup(iconName: string, sizeOverride?: string): IconButton.IconButton.IconWithTextData {
-  if (sizeOverride) {
-    return {iconName, iconWidth: sizeOverride, iconHeight: sizeOverride};
-  }
-  return {iconName};
-}
-
 export const enum DisplayMode {
   OMIT_EMPTY = 'OmitEmpty',
   SHOW_ALWAYS = 'ShowAlways',
@@ -174,21 +167,20 @@ export class IssueCounter extends HTMLElement {
           return kind === mostImportant ? `${count}` : undefined;
       }
     };
-    const iconSize = '2ex';
     const accessibleName = this.#accessibleName ??
         getIssueCountsEnumeration(this.#issuesManager, this.#displayMode !== DisplayMode.SHOW_ALWAYS);
     const data: IconButton.IconButton.IconButtonData = {
       groups: [
         {
-          ...toIconGroup(getIssueKindIconName(IssuesManager.Issue.IssueKind.PAGE_ERROR), iconSize),
+          iconName: getIssueKindIconName(IssuesManager.Issue.IssueKind.PAGE_ERROR),
           text: countToString(IssuesManager.Issue.IssueKind.PAGE_ERROR, this.#counts[0]),
         },
         {
-          ...toIconGroup(getIssueKindIconName(IssuesManager.Issue.IssueKind.BREAKING_CHANGE), iconSize),
+          iconName: getIssueKindIconName(IssuesManager.Issue.IssueKind.BREAKING_CHANGE),
           text: countToString(IssuesManager.Issue.IssueKind.BREAKING_CHANGE, this.#counts[1]),
         },
         {
-          ...toIconGroup(getIssueKindIconName(IssuesManager.Issue.IssueKind.IMPROVEMENT), iconSize),
+          iconName: getIssueKindIconName(IssuesManager.Issue.IssueKind.IMPROVEMENT),
           text: countToString(IssuesManager.Issue.IssueKind.IMPROVEMENT, this.#counts[2]),
         },
       ],

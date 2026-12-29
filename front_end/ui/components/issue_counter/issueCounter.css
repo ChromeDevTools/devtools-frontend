@@ -6,5 +6,6 @@
 
 :host {
   white-space: normal;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
 }

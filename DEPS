@@ -18,7 +18,7 @@ vars = {
   'buildtools_revision': '5bca54c8ecce34b3e0aa7e13563b749a74c4354e',
 
   'depot_tools_url': 'https://chromium.googlesource.com/chromium/tools/depot_tools.git',
-  'depot_tools_revision': 'f16280dcfa3b87960a46ddd57f019f0f6a66c683',
+  'depot_tools_revision': 'e3c9f56cb18a39d0986507614bcd38d33d5aaeba',
 
   'inspector_protocol_url': 'https://chromium.googlesource.com/deps/inspector_protocol',
   'inspector_protocol_revision': 'de3b7f7fae2db7c492c36d1f2bd901a748c28cbb',

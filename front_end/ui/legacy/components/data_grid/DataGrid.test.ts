@@ -355,6 +355,31 @@ describe('DataGrid', () => {
     assert.strictEqual(document.activeElement, dataGrid.element);
   });
 
+  it('moves focus from an editable cell to the data grid on arrow navigation', () => {
+    const columns: DataGrid.DataGrid.ColumnDescriptor[] = [
+      {id: 'key', title: i18n.i18n.lockedString('Key'), editable: true, sortable: false},
+    ];
+    const dataGrid = new DataGrid.DataGrid.DataGridImpl({displayName: 'Test', columns});
+    const token = {token: 'DataGridInternalToken'} as Parameters<typeof dataGrid.setEditCallback>[1];
+    dataGrid.setEditCallback(sinon.stub(), token);
+    container.appendChild(dataGrid.element);
+
+    const node1 = new DataGrid.DataGrid.DataGridNode({key: 'item1'});
+    const node2 = new DataGrid.DataGrid.DataGridNode({key: 'item2'});
+    dataGrid.rootNode().appendChild(node1);
+    dataGrid.rootNode().appendChild(node2);
+
+    node1.select();
+    const cell1 = node1.existingElement()?.querySelector('td');
+    assert.exists(cell1);
+    cell1.focus();
+    assert.strictEqual(document.activeElement, cell1);
+
+    cell1.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}));
+    assert.strictEqual(dataGrid.selectedNode, node2);
+    assert.strictEqual(document.activeElement, dataGrid.element);
+  });
+
   describe('tree operations', () => {
     function dumpDataGrid<T>(
         root: DataGrid.DataGrid.DataGridNode<T>,

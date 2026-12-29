@@ -342,7 +342,7 @@ describe('ViewportDataGrid', () => {
       // Scrolling to the top.
       root.children[0].revealAndSelect();
       dataGrid.updateInstantly();
-      assert.strictEqual(dataGrid.element.classList.value, 'data-grid no-selection striped-data-grid');
+      assert.strictEqual(dataGrid.element.classList.value, 'data-grid striped-data-grid');
       const topVisibleIds = getRenderedVisibleNodeIds(dataGrid);
       assert.deepEqual(topVisibleIds,
                        ['x0', 'x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x8', 'x9', 'x10', 'x11', 'x12', 'x13']);
@@ -359,5 +359,45 @@ describe('ViewportDataGrid', () => {
       assert.strictEqual(dataGrid.element.classList.value, 'data-grid');
       await raf();
     });
+  });
+
+  it('keeps focus on the data grid when scrolling a focused row out of the viewport', () => {
+    const columns = [
+      {id: 'id', title: 'ID column', width: '250px', editable: true, sortable: false},
+    ] as DataGrid.DataGrid.ColumnDescriptor[];
+    const dataGrid = new DataGrid.ViewportDataGrid.ViewportDataGrid<{id: string}>({
+      displayName: 'Test',
+      columns,
+    });
+    const token = {token: 'DataGridInternalToken'} as Parameters<typeof dataGrid.setEditCallback>[1];
+    dataGrid.setEditCallback(() => {}, token);
+    const widget = dataGrid.asWidget();
+    renderElementIntoDOM(widget);
+    dataGrid.element.style.width = '100%';
+    dataGrid.element.style.height = '150px';
+    widget.element.style.width = '100%';
+    widget.element.style.height = '100%';
+
+    const rootNode = dataGrid.rootNode();
+    const nodes: Array<DataGrid.ViewportDataGrid.ViewportDataGridNode<{id: string}>> = [];
+    for (let i = 0; i < 30; i++) {
+      const node = new DataGrid.ViewportDataGrid.ViewportDataGridNode<{id: string}>({id: 'a' + i});
+      rootNode.appendChild(node);
+      nodes.push(node);
+    }
+    dataGrid.updateInstantly();
+
+    nodes[0].select();
+    const cell0 = nodes[0].existingElement()?.querySelector('td');
+    assert.exists(cell0);
+    cell0.focus();
+    assert.strictEqual(document.activeElement, cell0);
+
+    dataGrid.scrollContainer.scrollTop = 200;
+    dataGrid.scrollContainer.dispatchEvent(new Event('scroll'));
+    dataGrid.updateInstantly();
+
+    assert.isFalse(nodes[0].attached());
+    assert.strictEqual(document.activeElement, dataGrid.element);
   });
 });

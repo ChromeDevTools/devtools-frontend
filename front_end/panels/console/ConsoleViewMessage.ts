@@ -72,6 +72,13 @@ import * as Elements from '../elements/elements.js';
 
 import {format, updateStyle} from './ConsoleFormat.js';
 import {ConsoleInsightTeaser, type ConsoleInsightTeaserContext} from './ConsoleInsightTeaser.js';
+import {
+  getLongStringVisibleLength,
+  getMaxTokenizableStringLength,
+  linkifyText,
+  tokenizeAndLinkify,
+  tokenizeMessageText,
+} from './ConsoleLinkifier.js';
 import consoleViewStyles from './consoleView.css.js';
 import type {ConsoleViewportElement} from './ConsoleViewport.js';
 import {PromptBuilder} from './PromptBuilder.js';
@@ -92,56 +99,6 @@ function ensureWidgetCreated(): void {
  * focus to. The value is a `SelectableKind`, or empty for a focusable element.
  */
 const SELECTABLE_ATTRIBUTE = 'data-console-selectable';
-
-function tokenizeMessageText(string: string): Array<{
-  text: string,
-  type?: string,
-}> {
-  const {tokenizerRegexes, tokenizerTypes} = getOrCreateTokenizers();
-  if (string.length > getMaxTokenizableStringLength()) {
-    return [{text: string, type: undefined}];
-  }
-  const results = TextUtils.TextUtils.Utils.splitStringByRegexes(string, tokenizerRegexes);
-  return results.map(result => ({text: result.value, type: tokenizerTypes[result.regexIndex]}));
-}
-
-function tokenizeAndLinkify<T>(string: string,
-                               linkifier: (arg0: string, arg1: Platform.DevToolsPath.UrlString, arg2?: number,
-                                           arg3?: number) => T): Array<T|string> {
-  const nodes: Array<T|string> = [];
-  const tokens = tokenizeMessageText(string);
-  let isBlob = false;
-  for (const token of tokens) {
-    if (!token.text) {
-      continue;
-    }
-    if (isBlob) {
-      token.text = `blob:${token.text}`;
-      isBlob = !isBlob;
-    }
-    if (token.text === '\'blob:' && token === tokens[0]) {
-      isBlob = true;
-      token.text = '\'';
-    }
-    switch (token.type) {
-      case 'url': {
-        const realURL = (token.text.startsWith('www.') ? 'http://' + token.text : token.text);
-        const splitResult = Common.ParsedURL.ParsedURL.splitLineAndColumn(realURL);
-        const sourceURL = Common.ParsedURL.ParsedURL.removeWasmFunctionInfoFromURL(splitResult.url);
-        if (splitResult) {
-          nodes.push(linkifier(token.text, sourceURL, splitResult.lineNumber, splitResult.columnNumber));
-        } else {
-          nodes.push(linkifier(token.text, Platform.DevToolsPath.EmptyUrlString));
-        }
-        break;
-      }
-      default:
-        nodes.push(token.text);
-        break;
-    }
-  }
-  return nodes;
-}
 
 const enum SelectableKind {
   /** The element hosts a widget whose `linkElements` are selectable. */
@@ -605,6 +562,7 @@ export class ConsoleNodeParam extends UI.Widget.Widget {
 interface ErrorParamViewInput {
   error: Bindings.SymbolizedError.SymbolizedError|null;
   ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager;
+  initiatorId?: Components.Linkifier.OpenInNewTabInitiatorIdOrProvider;
 }
 
 type ErrorParamView = (input: ErrorParamViewInput, output: undefined, target: HTMLElement) => void;
@@ -614,8 +572,15 @@ export const ERROR_PARAM_VIEW: ErrorParamView = (input, _output, target) => {
   render(html`<devtools-widget
     data-console-selectable=${SelectableKind.LINKS}
     ${input.error
-      ? widget(SymbolizedErrorWidget, {ignoreListManager: input.ignoreListManager, error: input.error})
-      : widget(SymbolizedErrorWidget, {ignoreListManager: input.ignoreListManager})}
+      ? widget(SymbolizedErrorWidget, {
+          ignoreListManager: input.ignoreListManager,
+          error: input.error,
+          initiatorId: input.initiatorId,
+        })
+      : widget(SymbolizedErrorWidget, {
+          ignoreListManager: input.ignoreListManager,
+          initiatorId: input.initiatorId,
+        })}
     ${widgetRef(SymbolizedErrorWidget, ensureWidgetCreated)}></devtools-widget>`, target);
   // clang-format on
 };
@@ -624,6 +589,7 @@ export const ERROR_PARAM_VIEW: ErrorParamView = (input, _output, target) => {
 export class ConsoleErrorParam extends UI.Widget.Widget {
   #remoteObject: SDK.RemoteObject.RemoteObject|null = null;
   #exceptionDetails?: Protocol.Runtime.ExceptionDetails;
+  #initiatorId?: Components.Linkifier.OpenInNewTabInitiatorIdOrProvider;
   #error: Bindings.SymbolizedError.SymbolizedError|null = null;
   #symbolizeScheduled = false;
   #symbolized: Promise<void> = Promise.resolve();
@@ -649,6 +615,18 @@ export class ConsoleErrorParam extends UI.Widget.Widget {
     }
     this.#exceptionDetails = exceptionDetails;
     this.#scheduleSymbolize();
+  }
+
+  set initiatorId(initiatorId: Components.Linkifier.OpenInNewTabInitiatorIdOrProvider|undefined) {
+    if (this.#initiatorId === initiatorId) {
+      return;
+    }
+    this.#initiatorId = initiatorId;
+    this.requestUpdate();
+  }
+
+  get initiatorId(): Components.Linkifier.OpenInNewTabInitiatorIdOrProvider|undefined {
+    return this.#initiatorId;
   }
 
   /** Resolves once the error is symbolized and rendered. */
@@ -687,7 +665,11 @@ export class ConsoleErrorParam extends UI.Widget.Widget {
   }
 
   override performUpdate(): void {
-    this.#view({error: this.#error, ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager.instance()},
+    this.#view({
+      error: this.#error,
+      ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager.instance(),
+      initiatorId: this.#initiatorId,
+    },
                undefined, this.contentElement);
   }
 }
@@ -1527,7 +1509,6 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     if (messageText.length > getMaxTokenizableStringLength()) {
       return this.linkifyStringAsFragment(messageText);
     }
-    const initiatorId = (): Components.Linkifier.OpenInNewTabInitiatorId|undefined => this.initiatorId();
     const parts = tokenizeAndLinkify(messageText,
                                      (text, url, lineNumber, columnNumber) => url === request.url() ?
                                          renderRequestLink() :
@@ -1535,7 +1516,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
                                            text,
                                            lineNumber,
                                            columnNumber,
-                                           initiatorId,
+                                           initiatorId: this.#initiatorIdProvider,
                                            onRef: link => link.setAttribute(SELECTABLE_ATTRIBUTE, ''),
                                          }));
     return html`${parts}`;
@@ -2138,7 +2119,11 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   private renderSymbolizedError(errorRemoteObject: SDK.RemoteObject.RemoteObject, extraClasses = ''): LitTemplate {
     // clang-format off
     return html`<devtools-widget class=${ifDefined(extraClasses || undefined)}
-      ${widget(ConsoleErrorParam, {exceptionDetails: this.message.exceptionDetails, remoteObject: errorRemoteObject})}
+      ${widget(ConsoleErrorParam, {
+        exceptionDetails: this.message.exceptionDetails,
+        remoteObject: errorRemoteObject,
+        initiatorId: this.#initiatorIdProvider,
+      })}
       ${widgetRef(ConsoleErrorParam, errorParam => {
         this.#formatErrorStackPromiseForTest =
             Promise.all([this.#formatErrorStackPromiseForTest, errorParam.symbolizedForTest]).then(() => {});
@@ -2757,22 +2742,7 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     return this.searchHighlightNodes[index];
   }
 
-  static linkifyWithCustomLinkifier(
-      string: string,
-      linkifier: (arg0: string, arg1: Platform.DevToolsPath.UrlString, arg2?: number, arg3?: number) => Node):
-      DocumentFragment|UI.Widget.Widget {
-    if (string.length > getMaxTokenizableStringLength()) {
-      const propertyValue = new ObjectUI.ObjectPropertiesSection.ExpandableTextPropertyValue();
-      propertyValue.text = string;
-      propertyValue.maxLength = getLongStringVisibleLength();
-      return propertyValue;
-    }
-    const container = document.createDocumentFragment();
-    for (const item of tokenizeAndLinkify(string, linkifier)) {
-      container.appendChild(typeof item === 'string' ? document.createTextNode(item) : item);
-    }
-    return container;
-  }
+  readonly #initiatorIdProvider = (): Components.Linkifier.OpenInNewTabInitiatorId|undefined => this.initiatorId();
 
   /**
    * The frame or worker that this message came from, which the browser attributes opening one of the message's
@@ -2795,19 +2765,10 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
   }
 
   private linkifyStringAsFragment(string: string): LitTemplate {
-    if (string.length > getMaxTokenizableStringLength()) {
-      return html`${widget(ObjectUI.ObjectPropertiesSection.ExpandableTextPropertyValue, {
-        text: string,
-        maxLength: getLongStringVisibleLength(),
-      })}`;
-    }
-    const initiatorId = (): Components.Linkifier.OpenInNewTabInitiatorId|undefined => this.initiatorId();
-    const parts = tokenizeAndLinkify(
-        string,
-        (text, url, lineNumber, columnNumber) => Components.Linkifier.Linkifier.renderLinkifiedUrl(
-            url,
-            {text, lineNumber, columnNumber, initiatorId, onRef: link => link.setAttribute(SELECTABLE_ATTRIBUTE, '')}));
-    return html`${parts}`;
+    return linkifyText(string, {
+      initiatorId: this.#initiatorIdProvider,
+      onRef: link => link.setAttribute(SELECTABLE_ATTRIBUTE, ''),
+    });
   }
 
   groupKey(): string {
@@ -2836,38 +2797,6 @@ export class ConsoleViewMessage implements ConsoleViewportElement {
     }, '');
     return result.replace(/[%]o/g, '');
   }
-}
-
-let tokenizerRegexes: RegExp[]|null = null;
-let tokenizerTypes: string[]|null = null;
-
-function getOrCreateTokenizers(): {
-  tokenizerRegexes: RegExp[],
-  tokenizerTypes: string[],
-} {
-  if (!tokenizerRegexes || !tokenizerTypes) {
-    const controlCodes = '\\u0000-\\u0020\\u007f-\\u009f';
-    const linkStringRegex = new RegExp(
-        '(?:[a-zA-Z][a-zA-Z0-9+.-]{2,}:\\/\\/|data:|www\\.)[^\\s' + controlCodes + '"]{2,}[^\\s' + controlCodes +
-            '"\')}\\],:;.!?]',
-        'u');
-    const pathLineRegex = /(?:\/[\w\.-]*)+\:[\d]+/;
-    const timeRegex = /took [\d]+ms/;
-    const eventRegex = /'\w+' event/;
-    const milestoneRegex = /\sM[6-7]\d/;
-    const autofillRegex = /\(suggested: \"[\w-]+\"\)/;
-    const handlers = new Map<RegExp, string>();
-    handlers.set(linkStringRegex, 'url');
-    handlers.set(pathLineRegex, 'url');
-    handlers.set(timeRegex, 'time');
-    handlers.set(eventRegex, 'event');
-    handlers.set(milestoneRegex, 'milestone');
-    handlers.set(autofillRegex, 'autofill');
-    tokenizerRegexes = Array.from(handlers.keys());
-    tokenizerTypes = Array.from(handlers.values());
-    return {tokenizerRegexes, tokenizerTypes};
-  }
-  return {tokenizerRegexes, tokenizerTypes};
 }
 
 export class ConsoleGroupViewMessage extends ConsoleViewMessage {
@@ -3196,22 +3125,3 @@ export class ConsoleTableMessageView extends ConsoleViewMessage {
  * @constant
  */
 const MaxLengthToIgnoreHighlighter = 10000;
-
-let maxTokenizableStringLength = 10000;
-let longStringVisibleLength = 5000;
-
-export const getMaxTokenizableStringLength = (): number => {
-  return maxTokenizableStringLength;
-};
-
-export const setMaxTokenizableStringLength = (length: number): void => {
-  maxTokenizableStringLength = length;
-};
-
-export const getLongStringVisibleLength = (): number => {
-  return longStringVisibleLength;
-};
-
-export const setLongStringVisibleLength = (length: number): void => {
-  longStringVisibleLength = length;
-};

@@ -2057,8 +2057,9 @@ describe('ConsoleViewMessage', () => {
     const frameId = 'FRAME_ID' as Protocol.Page.FrameId;
     const executionContextId = 1 as Protocol.Runtime.ExecutionContextId;
 
-    function openInNewTabFromMessage(message: Console.ConsoleViewMessage.ConsoleViewMessage): sinon.SinonStub {
-      const link = message.toMessageElement().querySelector('.devtools-link');
+    function openInNewTabFromElement(element: Element,
+                                     selector = '.error-message-text .devtools-link'): sinon.SinonStub {
+      const link = element.querySelector(selector);
       assert.exists(link);
       const info = Components.Linkifier.Linkifier.linkInfo(link);
       assert.exists(info);
@@ -2068,6 +2069,43 @@ describe('ConsoleViewMessage', () => {
       const stub = sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'openInNewTab');
       void action.handler();
       return stub;
+    }
+
+    function openInNewTabFromMessage(message: Console.ConsoleViewMessage.ConsoleViewMessage): sinon.SinonStub {
+      return openInNewTabFromElement(message.toMessageElement(), '.devtools-link');
+    }
+
+    async function renderLoggedErrorMessage():
+        Promise<{element: HTMLElement, runtimeModel: SDK.RuntimeModel.RuntimeModel}> {
+      const connection = new MockCDPConnection([]);
+      mockResourceTree(connection);
+      const target = createTarget({connection});
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+      void env.universe.debuggerWorkspaceBinding;
+      createExecutionContext(runtimeModel);
+
+      const errorText = `Error: see ${url}\n    at fn (http://example.com/a.js:1:1)`;
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel, Common.Console.FrontendMessageSource.ConsoleAPI, Protocol.Log.LogEntryLevel.Error, errorText, {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Error,
+            executionContextId,
+            parameters: [
+              {
+                type: Protocol.Runtime.RemoteObjectType.Object,
+                subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+                className: 'Error',
+                description: errorText,
+              },
+            ],
+          });
+      const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
+      const element = message.toMessageElement();
+      renderElementIntoDOM(element);
+      await message.formatErrorStackPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+      return {element, runtimeModel};
     }
 
     function createExecutionContext(runtimeModel: SDK.RuntimeModel.RuntimeModel): void {
@@ -2155,128 +2193,45 @@ describe('ConsoleViewMessage', () => {
         assert.include(messageElement.deepTextContent(), privilegedUrl);
       }
     });
-  });
 
-  describe('linkifyWithCustomLinkifier', () => {
-    it('linkifies links correctly', () => {
-      const cases = [
-        {text: 'www.chromium.org', expectedUrl: 'http://www.chromium.org'},
-        {
-          text: 'http://www.chromium.org/',
-          expectedUrl: 'http://www.chromium.org/',
-        },
-        {
-          text: 'follow http://www.chromium.org/',
-          expectedUrl: 'http://www.chromium.org/',
-        },
-        {
-          text: 'string http://www.chromium.org/',
-          expectedUrl: 'http://www.chromium.org/',
-        },
-        {
-          text: '123 \'http://www.chromium.org/\'',
-          expectedUrl: 'http://www.chromium.org/',
-        },
-        {
-          text: 'http://www.chromium.org/some?v=114:56:57',
-          expectedUrl: 'http://www.chromium.org/some?v=114',
-          lineNumber: 55,
-          columnNumber: 56,
-        },
-        {
-          text: 'http://www.example.com/düsseldorf?neighbourhood=Lörick',
-          expectedUrl: 'http://www.example.com/düsseldorf?neighbourhood=Lörick',
-        },
-        {text: 'http://👓.ws', expectedUrl: 'http://👓.ws'},
-        {
-          text: 'http:/www.example.com/молодец',
-          expectedUrl: 'http://www.example.com/молодец',
-        },
-        {
-          text: 'http://ar.wikipedia.org/wiki/نجيب_محفوظ/',
-          expectedUrl: 'http://ar.wikipedia.org/wiki/نجيب_محفوظ/',
-        },
-        {
-          text: 'http://example.com/スター・ウォーズ/',
-          expectedUrl: 'http://example.com/スター・ウォーズ/',
-        },
-        {text: 'data:text/plain;a', expectedUrl: 'data:text/plain;a'},
-        {text: '\'www.chromium.org\'', expectedUrl: 'http://www.chromium.org'},
-        {text: '(www.chromium.org)', expectedUrl: 'http://www.chromium.org'},
-        {text: '"www.chromium.org"', expectedUrl: 'http://www.chromium.org'},
-        {text: '{www.chromium.org}', expectedUrl: 'http://www.chromium.org'},
-        {text: '[www.chromium.org]', expectedUrl: 'http://www.chromium.org'},
-        {
-          text: 'www.chromium.org\u00a0',
-          expectedUrl: 'http://www.chromium.org',
-        },
-        {text: 'www.chromium.org~', expectedUrl: 'http://www.chromium.org~'},
-        {text: 'www.chromium.org,', expectedUrl: 'http://www.chromium.org'},
-        {text: 'www.chromium.org:', expectedUrl: 'http://www.chromium.org'},
-        {text: 'www.chromium.org;', expectedUrl: 'http://www.chromium.org'},
-        {text: 'www.chromium.org.', expectedUrl: 'http://www.chromium.org'},
-        {text: 'www.chromium.org...', expectedUrl: 'http://www.chromium.org'},
-        {text: 'www.chromium.org!', expectedUrl: 'http://www.chromium.org'},
-        {text: 'www.chromium.org?', expectedUrl: 'http://www.chromium.org'},
-        {
-          text: 'at triggerError (http://localhost/show/:22:11)',
-          expectedUrl: 'http://localhost/show/',
-          lineNumber: 21,
-          columnNumber: 10,
-        },
-      ];
+    it('attributes opening a URL in a logged Error message to the frame of the message', async () => {
+      const {element} = await renderLoggedErrorMessage();
 
-      for (const {text, expectedUrl, lineNumber, columnNumber} of cases) {
-        let firstExtractedUrl: string|undefined;
-        let firstExtractedLineNumber: number|undefined;
-        let firstExtractedColumnNumber: number|undefined;
-
-        Console.ConsoleViewMessage.ConsoleViewMessage.linkifyWithCustomLinkifier(
-            text,
-            (text, url, line, column) => {
-              if (firstExtractedUrl === undefined) {
-                firstExtractedUrl = url;
-                firstExtractedLineNumber = line;
-                firstExtractedColumnNumber = column;
-              }
-              const element = document.createElement('span');
-              element.textContent = text;
-              return element;
-            },
-        );
-
-        assert.strictEqual(
-            firstExtractedUrl,
-            expectedUrl,
-            `Failed for text: ${text}`,
-        );
-        assert.strictEqual(
-            firstExtractedLineNumber,
-            lineNumber,
-            `Failed for line number in text: ${text}`,
-        );
-        assert.strictEqual(
-            firstExtractedColumnNumber,
-            columnNumber,
-            `Failed for column number in text: ${text}`,
-        );
-      }
+      sinon.assert.calledOnceWithExactly(openInNewTabFromElement(element), url, frameId);
     });
 
-    it('does not bog down the regex with multiple slashes', () => {
-      const linkifier = (text: string) => {
-        const span = document.createElement('span');
-        span.textContent = text;
-        return span;
-      };
-      Console.ConsoleViewMessage.ConsoleViewMessage.linkifyWithCustomLinkifier(
-          '/'.repeat(1000),
-          linkifier,
-      );
-      Console.ConsoleViewMessage.ConsoleViewMessage.linkifyWithCustomLinkifier(
-          '/a/'.repeat(1000),
-          linkifier,
-      );
+    it('does not attribute a URL in a logged Error if the execution context is destroyed after rendering', async () => {
+      const {element, runtimeModel} = await renderLoggedErrorMessage();
+
+      runtimeModel.executionContextDestroyed(executionContextId);
+
+      sinon.assert.calledOnceWithExactly(openInNewTabFromElement(element), url, undefined);
+    });
+  });
+
+  describe('ConsoleErrorParam', () => {
+    it('tracks initiatorId updates and avoids redundant updates when unchanged', async () => {
+      const view = createViewFunctionStub(Console.ConsoleViewMessage.ConsoleErrorParam);
+      const widget = new Console.ConsoleViewMessage.ConsoleErrorParam(undefined, view);
+      renderElementIntoDOM(widget);
+
+      const initiator1 = () => 'FRAME_1' as Protocol.Page.FrameId;
+      widget.initiatorId = initiator1;
+      const firstInput = await view.nextInput;
+      assert.strictEqual(widget.initiatorId, initiator1);
+      assert.strictEqual(firstInput.initiatorId, initiator1);
+      sinon.assert.calledOnce(view);
+
+      widget.initiatorId = initiator1;
+      await UI.Widget.Widget.allUpdatesComplete;
+      sinon.assert.calledOnce(view);
+
+      const initiator2 = () => 'FRAME_2' as Protocol.Page.FrameId;
+      widget.initiatorId = initiator2;
+      const secondInput = await view.nextInput;
+      assert.strictEqual(widget.initiatorId, initiator2);
+      assert.strictEqual(secondInput.initiatorId, initiator2);
+      sinon.assert.calledTwice(view);
     });
   });
 

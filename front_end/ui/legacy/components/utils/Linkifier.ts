@@ -804,7 +804,7 @@ export class Linkifier extends Common.ObjectWrapper.ObjectWrapper<EventTypes> im
     const hashSplit = TextUtils.TextUtils.Utils.splitStringByRegexes(string, [/[a-f0-9]{20,}/g]);
     for (const match of hashSplit) {
       if (match.regexIndex === -1) {
-        UI.UIUtils.createTextChild(link, match.value);
+        UI.UIUtils.createTextChild(link, Platform.StringUtilities.safeEscapeUnicode(match.value));
       } else {
         UI.UIUtils.createTextChild(link, match.value.substring(0, 7));
         Linkifier.appendHiddenText(link, match.value.substring(7));

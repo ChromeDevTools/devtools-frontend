@@ -6,6 +6,7 @@ import './ConsoleContextSelector.js';
 import './ConsoleFilter.js';
 import './ConsoleFormat.js';
 import './ConsoleInsightTeaser.js';
+import './ConsoleLinkifier.js';
 import './ConsolePinPane.js';
 import './ConsoleSidebar.js';
 import './ConsoleViewport.js';
@@ -20,6 +21,7 @@ import * as ConsoleContextSelector from './ConsoleContextSelector.js';
 import * as ConsoleFilter from './ConsoleFilter.js';
 import * as ConsoleFormat from './ConsoleFormat.js';
 import * as ConsoleInsightTeaser from './ConsoleInsightTeaser.js';
+import * as ConsoleLinkifier from './ConsoleLinkifier.js';
 import * as ConsolePanel from './ConsolePanel.js';
 import * as ConsolePinPane from './ConsolePinPane.js';
 import * as ConsolePrompt from './ConsolePrompt.js';
@@ -35,6 +37,7 @@ export {
   ConsoleFilter,
   ConsoleFormat,
   ConsoleInsightTeaser,
+  ConsoleLinkifier,
   ConsolePanel,
   ConsolePinPane,
   ConsolePrompt,

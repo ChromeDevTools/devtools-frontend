@@ -7,8 +7,10 @@ import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
+import * as Host from '../../core/host/host.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
+import type * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import type * as StackTrace from '../../models/stack_trace/stack_trace.js';
 import * as Workspace from '../../models/workspace/workspace.js';
@@ -19,6 +21,8 @@ import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
 import {stubFrame, StubParsedErrorStackTrace} from '../../testing/StackTraceHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
+import * as Components from '../../ui/legacy/components/utils/utils.js';
+import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Console from './console.js';
 import consoleViewStyles from './consoleView.css.js';
@@ -60,6 +64,15 @@ describe('SymbolizedErrorWidget', function() {
     return widget.linkElements.map(el => el.textContent || '');
   }
 
+  it('renders nothing when error is not set', async () => {
+    const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
+    renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
+    await widget.updateComplete;
+
+    assert.strictEqual(widget.contentElement.textContent, '');
+    assert.deepEqual(getLinkTexts(widget), []);
+  });
+
   it('renders an error without a cause', async () => {
     const error = stubSymbolizedError('Error: simple error', [
       {name: 'foo', url: 'http://example.com/a.js', line: 0, column: 0},
@@ -76,6 +89,139 @@ describe('SymbolizedErrorWidget', function() {
     at foo (example.com/a.js:1:1)`;
     assert.strictEqual(actualText, expectedText);
     assert.deepEqual(getLinkTexts(widget), ['example.com/a.js:1:1']);
+  });
+
+  it('linkifies URLs in parsed SymbolizedErrorObject messages before stack frames', async () => {
+    const error = stubSymbolizedError('Error: custom error with link www.chromium.org', [
+      {name: 'foo', url: 'http://example.com/a.js', line: 0, column: 0},
+    ]);
+
+    const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
+    widget.ignoreListManager = universe.ignoreListManager;
+    widget.error = error;
+    renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
+    await widget.updateComplete;
+
+    const messageTextEl = widget.contentElement.querySelector('.error-message-text');
+    assert.exists(messageTextEl);
+    const messageLink = messageTextEl.querySelector('.devtools-link');
+    assert.exists(messageLink);
+    assert.strictEqual(messageLink.textContent, 'www.chromium.org');
+    assert.deepEqual(getLinkTexts(widget), ['www.chromium.org', 'example.com/a.js:1:1']);
+
+    const frameEl = widget.contentElement.querySelector('.formatted-stack-frame');
+    assert.exists(frameEl);
+    assert.isTrue(Boolean(messageLink.compareDocumentPosition(frameEl) & Node.DOCUMENT_POSITION_FOLLOWING));
+  });
+
+  it('escapes bidi characters and renders HTML literally in linkified SymbolizedErrorObject messages', async () => {
+    const error = stubSymbolizedError('Error: <img src=x> \u202Ebidi\u200B https://example.com/\u202Epath', [
+      {name: 'foo', url: 'http://example.com/a.js', line: 0, column: 0},
+    ]);
+
+    const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
+    widget.ignoreListManager = universe.ignoreListManager;
+    widget.error = error;
+    renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
+    await widget.updateComplete;
+
+    assert.isNull(widget.contentElement.querySelector('img'));
+    const messageTextEl = widget.contentElement.querySelector('.error-message-text');
+    assert.exists(messageTextEl);
+    assert.strictEqual(messageTextEl.textContent,
+                       'Error: <img src=x> \\u202Ebidi\u200B https://example.com/\\u202Epath');
+
+    const messageLink = messageTextEl.querySelector<HTMLElement>('.devtools-link');
+    assert.exists(messageLink);
+    assert.strictEqual(messageLink.textContent, 'https://example.com/\\u202Epath');
+    assert.strictEqual(Components.Linkifier.Linkifier.linkInfo(messageLink)?.url,
+                       urlString`https://example.com/\u202Epath`);
+  });
+
+  it('preserves message link DOM elements when SymbolizedError updates', async () => {
+    const symbolized = stubSymbolizedError('Error: see https://example.com/docs', [
+      {name: 'foo', url: 'http://example.com/a.js', line: 0, column: 0},
+    ]);
+    const unparsable =
+        new Bindings.SymbolizedError.UnparsableError('Error: see https://example.com/raw\n    bad', null);
+
+    const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
+    widget.ignoreListManager = universe.ignoreListManager;
+    widget.error = symbolized;
+    renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
+    await widget.updateComplete;
+
+    const initialSymbolizedLink = widget.contentElement.querySelector('.error-message-text .devtools-link');
+    assert.exists(initialSymbolizedLink);
+    symbolized.dispatchEventToListeners(Bindings.SymbolizedError.Events.UPDATED);
+    await widget.updateComplete;
+    assert.strictEqual(widget.contentElement.querySelector('.error-message-text .devtools-link'),
+                       initialSymbolizedLink);
+
+    widget.error = unparsable;
+    await widget.updateComplete;
+    const initialUnparsableLink = widget.contentElement.querySelector('.error-message-text .devtools-link');
+    assert.exists(initialUnparsableLink);
+    unparsable.dispatchEventToListeners(Bindings.SymbolizedError.Events.UPDATED);
+    await widget.updateComplete;
+    assert.strictEqual(widget.contentElement.querySelector('.error-message-text .devtools-link'),
+                       initialUnparsableLink);
+  });
+
+  it('passes initiatorId to links in error messages, causes, and unparsable stacks', async () => {
+    const openInNewTabStub = sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'openInNewTab');
+    async function triggerOpenInNewTab(link: Element|null): Promise<void> {
+      assert.exists(link);
+      const info = Components.Linkifier.Linkifier.linkInfo(link);
+      assert.exists(info);
+      const action =
+          Components.Linkifier.Linkifier.linkActions(info).find(action => action.jslogContext === 'open-in-new-tab');
+      assert.exists(action);
+      await action.handler();
+    }
+
+    const cause = stubSymbolizedError('Error: see https://cause.example/docs', [
+      {name: 'bar', url: 'http://example.com/b.js', line: 0, column: 0},
+    ]);
+    const error = stubSymbolizedError(
+        'Error: see https://main.example/docs',
+        [{name: 'foo', url: 'http://example.com/a.js', line: 0, column: 0}],
+        cause,
+    );
+
+    const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
+    const initialInitiator = 'FRAME_1' as Protocol.Page.FrameId;
+    widget.ignoreListManager = universe.ignoreListManager;
+    widget.initiatorId = initialInitiator;
+    assert.strictEqual(widget.initiatorId, initialInitiator);
+    widget.error = error;
+    renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
+    await widget.updateComplete;
+
+    const links = widget.contentElement.querySelectorAll('.error-message-text .devtools-link');
+    assert.lengthOf(links, 2);
+
+    await triggerOpenInNewTab(links[0]);
+    sinon.assert.calledOnceWithExactly(openInNewTabStub, urlString`https://main.example/docs`, initialInitiator);
+
+    openInNewTabStub.resetHistory();
+    await triggerOpenInNewTab(links[1]);
+    sinon.assert.calledOnceWithExactly(openInNewTabStub, urlString`https://cause.example/docs`, initialInitiator);
+
+    let dynamicInitiator: Components.Linkifier.OpenInNewTabInitiatorId|undefined = 'FRAME_2' as Protocol.Page.FrameId;
+    widget.initiatorId = () => dynamicInitiator;
+    widget.error = new Bindings.SymbolizedError.UnparsableError('Error: see https://raw.example/docs\n    raw', null);
+    await widget.updateComplete;
+
+    const rawLink = widget.contentElement.querySelector('.error-message-text .devtools-link');
+    openInNewTabStub.resetHistory();
+    await triggerOpenInNewTab(rawLink);
+    sinon.assert.calledOnceWithExactly(openInNewTabStub, urlString`https://raw.example/docs`, 'FRAME_2');
+
+    dynamicInitiator = undefined;
+    openInNewTabStub.resetHistory();
+    await triggerOpenInNewTab(rawLink);
+    sinon.assert.calledOnceWithExactly(openInNewTabStub, urlString`https://raw.example/docs`, undefined);
   });
 
   it('renders an error with a cause and various types of frames', async () => {
@@ -161,6 +307,37 @@ Caused by: Error: cause error
     assert.notInclude(widget.contentElement.textContent, '[object Object]');
     assert.exists(widget.contentElement.querySelector('.expandable-text-property-value'));
     assert.exists(widget.contentElement.querySelector('.expandable-inline-button'));
+  });
+
+  it('renders a long SymbolizedErrorObject message as expandable text with syntaxErrorLocation', async () => {
+    const uiLocation = {
+      uiSourceCode: {
+        url: () => 'http://example.com/script.js',
+        mimeType: () => 'text/javascript',
+      },
+      lineNumber: 0,
+      columnNumber: 5,
+      linkText: () => 'script.js:1:6',
+      isIgnoreListed: () => false,
+    } as unknown as Workspace.UISourceCode.UILocation;
+
+    const stackTrace = StubParsedErrorStackTrace.create([]);
+    const message = 'SyntaxError: '.padEnd(10001, 'x');
+    const error = new Bindings.SymbolizedError.SymbolizedErrorObject(message, stackTrace, null);
+    sinon.stub(error, 'syntaxErrorLocation').get(() => uiLocation);
+
+    const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget();
+    widget.ignoreListManager = universe.ignoreListManager;
+    widget.error = error;
+    renderElementIntoDOM(widget, {includeCommonStyles: true, extraStyles: [consoleViewStyles]});
+    await widget.updateComplete;
+
+    const messageTextEl = widget.contentElement.querySelector('.error-message-text');
+    assert.exists(messageTextEl);
+    assert.exists(messageTextEl.querySelector('.expandable-text-property-value'));
+    assert.exists(messageTextEl.querySelector('.expandable-inline-button'));
+    assert.include(messageTextEl.textContent, '(at script.js:1:6)');
+    assert.deepEqual(getLinkTexts(widget), ['script.js:1:6']);
   });
 
   it('renders a SymbolizedErrorObject for a SyntaxError', async () => {
@@ -271,6 +448,29 @@ Caused by: Error: cause error
 
     const input = await view.nextInput;
     assert.strictEqual(input.ignoreListManager, universe.ignoreListManager);
+  });
+
+  it('triggers a re-render only when initiatorId changes', async () => {
+    const error = stubSymbolizedError('Error: simple error', [
+      {name: 'foo', url: 'http://example.com/a.js', line: 0, column: 0},
+    ]);
+    const view = createViewFunctionStub(Console.SymbolizedErrorWidget.SymbolizedErrorWidget);
+    const widget = new Console.SymbolizedErrorWidget.SymbolizedErrorWidget(undefined, view);
+    widget.error = error;
+
+    renderElementIntoDOM(widget);
+    await view.nextInput;  // initial render
+
+    const initiator = () => 'FRAME_ID' as Protocol.Page.FrameId;
+    widget.initiatorId = initiator;
+
+    const input = await view.nextInput;
+    assert.strictEqual(input.initiatorId, initiator);
+    sinon.assert.callCount(view, 2);
+
+    widget.initiatorId = initiator;
+    await UI.Widget.Widget.allUpdatesComplete;
+    sinon.assert.callCount(view, 2);
   });
 
   it('correctly renders aliased frames with spaces', async () => {

@@ -1179,3 +1179,41 @@ describe('ScriptLocationLink', () => {
     assert.strictEqual(view.secondCall.args[0].linkifier, widget.linkifier);
   });
 });
+
+describe('Linkifier unicode escaping and truncation', () => {
+  setupLocaleHooks();
+
+  it('escapes dangerous unicode characters while preserving safe formatting and raw url metadata', () => {
+    const rawUrl = Platform.DevToolsPath.urlString`https://example.com/\u202Ebidi\u200Bpath`;
+    const container = document.createElement('div');
+    render(Components.Linkifier.Linkifier.renderLinkifiedUrl(rawUrl, {text: rawUrl}), container);
+
+    const link = container.querySelector<HTMLElement>('.devtools-link');
+    assert.exists(link);
+    assert.strictEqual(link.textContent, 'https://example.com/\\u202Ebidi\u200Bpath');
+    assert.strictEqual(Components.Linkifier.Linkifier.linkInfo(link)?.url, rawUrl);
+
+    const untrimmedContainer = document.createElement('div');
+    render(Components.Linkifier.Linkifier.renderLinkifiedUrl(rawUrl, {text: rawUrl, bypassURLTrimming: true}),
+           untrimmedContainer);
+    const untrimmedLink = untrimmedContainer.querySelector<HTMLElement>('.devtools-link');
+    assert.exists(untrimmedLink);
+    assert.strictEqual(untrimmedLink.textContent, 'https://example.com/\\u202Ebidi\u200Bpath');
+  });
+
+  it('does not split escaped unicode sequences when truncating long link text', () => {
+    // With maxLength = 20, splitMiddle uses leftIndex = 10 and rightIndex = text.length - 9.
+    // Placing \u202E at index 9 (left side) and index 21 (right side) of a 30-char string puts
+    // both characters right on the truncation boundaries.
+    const rawUrl = Platform.DevToolsPath.urlString`https://a\u202Ebbbbbbbbbbb\u202Ecccccccc`;
+    assert.lengthOf(rawUrl, 30);
+    const container = document.createElement('div');
+    render(Components.Linkifier.Linkifier.renderLinkifiedUrl(rawUrl, {text: rawUrl, maxLength: 20}), container);
+
+    const link = container.querySelector<HTMLElement>('.devtools-link');
+    assert.exists(link);
+    assert.strictEqual(link.textContent, 'https://a\\u202E…\\u202Ecccccccc');
+    assert.notMatch(link.textContent ?? '', /\\u[0-9A-Fa-f]{0,3}…|…[0-9A-Fa-f]{1,3}(?![0-9A-Fa-f])/);
+    assert.strictEqual(Components.Linkifier.Linkifier.linkInfo(link)?.url, rawUrl);
+  });
+});

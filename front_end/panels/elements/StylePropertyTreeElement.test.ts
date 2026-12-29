@@ -2533,11 +2533,18 @@ describe('StylePropertyTreeElement', () => {
   });
 
   describe('LightDarkColorRenderer', () => {
+    function addColorSchemeProperty(value: string) {
+      const property = addProperty('color-scheme', value);
+      property.range = matchedStyles.nodeStyles()[0].range;
+      matchedStyles.resetActiveProperties();
+      return property;
+    }
+
     it('renders light-dark correctly', async () => {
       const colorSchemeSpy =
           sinon.spy(Elements.StylePropertyTreeElement.LightDarkColorRenderer.prototype, 'applyColorScheme');
       const resolvePropertySpy = sinon.spy(SDK.CSSMatchedStyles.CSSMatchedStyles.prototype, 'resolveProperty');
-      const colorSchemeProperty = addProperty('color-scheme', 'light dark');
+      const colorSchemeProperty = addColorSchemeProperty('light dark');
 
       async function check(colorScheme: SDK.CSSModel.ColorScheme, lightText: string, darkText: string) {
         const variableName = (text: string) => text.substring('var('.length, text.length - 1);
@@ -2580,7 +2587,7 @@ describe('StylePropertyTreeElement', () => {
       sinon.stub(stylesSidebarPane, 'cssModel').returns(cssModel);
       cssModel.cachedMatchedCascadeForNode.resolves(null);
       cssModel.colorScheme.resolves(undefined);
-      addProperty('color-scheme', 'light dark');
+      addColorSchemeProperty('light dark');
       const stylePropertyTreeElement = getTreeElement('color', lightDark);
       const colorSchemeSpy =
           sinon.spy(Elements.StylePropertyTreeElement.LightDarkColorRenderer.prototype, 'applyColorScheme');
@@ -2616,7 +2623,7 @@ describe('StylePropertyTreeElement', () => {
 
     it('renders light-dark with undefined vars correctly', async () => {
       const lightDark = 'light-dark(red, var(--undefined))';
-      addProperty('color-scheme', 'light dark');
+      addColorSchemeProperty('light dark');
       const stylePropertyTreeElement = getTreeElement('color', lightDark);
       const colorSchemeSpy =
           sinon.spy(Elements.StylePropertyTreeElement.LightDarkColorRenderer.prototype, 'applyColorScheme');
@@ -2633,7 +2640,7 @@ describe('StylePropertyTreeElement', () => {
     it('connects inner and outer swatches', async () => {
       const colorSchemeSpy =
           sinon.spy(Elements.StylePropertyTreeElement.LightDarkColorRenderer.prototype, 'applyColorScheme');
-      const colorSchemeProperty = addProperty('color-scheme', 'light dark');
+      const colorSchemeProperty = addColorSchemeProperty('light dark');
       for (const colorScheme of [SDK.CSSModel.ColorScheme.LIGHT, SDK.CSSModel.ColorScheme.DARK]) {
         const lightDark = 'light-dark(red, blue)';
         colorSchemeProperty.setLocalValue(colorScheme);
@@ -2656,6 +2663,55 @@ describe('StylePropertyTreeElement', () => {
           assert.strictEqual(outerSwatch.color, newLightColor);
         }
       }
+    });
+
+    it('renders light-dark with !important color-scheme overriding inline style', async () => {
+      const colorSchemeSpy =
+          sinon.spy(Elements.StylePropertyTreeElement.LightDarkColorRenderer.prototype, 'applyColorScheme');
+      const node = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+      node.id = 1 as Protocol.DOM.NodeId;
+      node.nodeType.returns(Node.ELEMENT_NODE);
+      const customMatchedStyles = await getMatchedStyles({
+        connection,
+        cssModel,
+        node,
+        inlinePayload: ruleMatch('', [{name: 'color-scheme', value: 'light'}]).rule.style,
+        matchedPayload: [
+          ruleMatch('.dark',
+                    [
+                      {name: 'color-scheme', value: 'dark', important: true},
+                      {name: 'color', value: 'light-dark(green, blue)'},
+                    ]),
+        ],
+      });
+
+      assert.lengthOf(customMatchedStyles.nodeStyles(), 2);
+      const darkRuleStyle = customMatchedStyles.nodeStyles()[1];
+      const colorProperty = darkRuleStyle.allProperties().find(p => p.name === 'color');
+      assert.exists(colorProperty);
+      const section = new Elements.StylePropertiesSection.StylePropertiesSection(stylesSidebarPane, customMatchedStyles,
+                                                                                 darkRuleStyle, 0, null, null, null);
+      const stylePropertyTreeElement = new Elements.StylePropertyTreeElement.StylePropertyTreeElement({
+        stylesContainer: stylesSidebarPane,
+        section,
+        matchedStyles: customMatchedStyles,
+        property: colorProperty,
+        isShorthand: false,
+        inherited: false,
+        overloaded: false,
+        newProperty: false,
+      });
+
+      await updateTitle(stylePropertyTreeElement);
+      await Promise.all(colorSchemeSpy.returnValues);
+
+      const swatches = stylePropertyTreeElement.valueElement?.querySelectorAll('devtools-color-swatch');
+      assert.exists(swatches);
+      assert.lengthOf(swatches, 3);
+      const [swatch, light, dark] = swatches;
+      assert.strictEqual(swatch.color?.getAuthoredText(), 'blue');
+      assert.exists(light.closest('.inactive-value'));
+      assert.notExists(dark.closest('.inactive-value'));
     });
   });
 

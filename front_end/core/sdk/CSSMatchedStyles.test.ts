@@ -1066,6 +1066,192 @@ describe('CSSMatchedStyles', () => {
       });
       checkResolution(matchedStyles, inlineProperties);
     });
+
+    it('respects !important, disabled, and non-matching rules for explicit inherit on non-inherited properties',
+       async () => {
+         const properties = [
+           {name: 'background-color', value: 'inherit', expectedValue: 'blue'},
+           {name: '--non-inherited-is-inherited', value: 'inherit', expectedValue: 'important-custom'},
+         ];
+         const matchedStyles = await getMatchedStyles({
+           connection,
+           matchedPayload: [ruleMatch('div', properties)],
+           inheritedPayload: [{
+             inlineStyle: ruleMatch('',
+                                    [
+                                      {name: 'color', value: 'black'},
+                                      {name: 'background-color', value: 'red'},
+                                      {name: '--non-inherited-is-inherited', value: 'inline-custom'},
+                                    ])
+                              .rule.style,
+             matchedCSSRules: [
+               ruleMatch('.parent',
+                         [
+                           {name: 'color', value: 'black'},
+                           {name: 'background-color', value: 'blue', important: true},
+                           {name: '--non-inherited-is-inherited', value: 'important-custom', important: true},
+                         ]),
+               ruleMatch('.disabled',
+                         [
+                           {name: 'color', value: 'black'},
+                           {name: 'background-color', value: 'yellow', important: true, disabled: true},
+                           {
+                             name: '--non-inherited-is-inherited',
+                             value: 'disabled-custom',
+                             important: true,
+                             disabled: true,
+                           },
+                         ]),
+               ruleMatch('.non-matching',
+                         [
+                           {name: 'color', value: 'black'},
+                           {name: 'background-color', value: 'purple', important: true},
+                           {name: '--non-inherited-is-inherited', value: 'non-matching-custom', important: true},
+                         ],
+                         {matchingSelectorsIndexes: []}),
+             ],
+           }],
+           cssPropertyRegistrations,
+           node,
+         });
+         checkResolution(matchedStyles, properties);
+       });
+
+    it('respects @layer order for explicit inherit on non-inherited properties', async () => {
+      const properties = [
+        {name: 'background-color', value: 'inherit', expectedValue: 'dark'},
+        {name: 'margin-top', value: 'inherit', expectedValue: '20px'},
+      ];
+      const lowLayer = ruleMatch('.parent', [
+        {name: 'color', value: 'black'},
+        {name: 'background-color', value: 'dark', important: true},
+        {name: 'margin-top', value: '10px'},
+      ]);
+      lowLayer.rule.layers = [{text: 'base'}];
+      const highLayer = ruleMatch('.parent', [
+        {name: 'color', value: 'black'},
+        {name: 'background-color', value: 'light', important: true},
+        {name: 'margin-top', value: '20px'},
+      ]);
+      highLayer.rule.layers = [{text: 'override'}];
+
+      const matchedStyles = await getMatchedStyles({
+        connection,
+        matchedPayload: [ruleMatch('div', properties)],
+        inheritedPayload: [{matchedCSSRules: [lowLayer, highLayer]}],
+        node,
+      });
+      checkResolution(matchedStyles, properties);
+    });
+
+    it('resolves shorthand longhands on parent for explicit inherit on non-inherited properties', async () => {
+      const range = {startLine: 0, startColumn: 0, endLine: 0, endColumn: 30};
+      const properties = [{name: 'background-color', value: 'inherit', expectedValue: 'red'}];
+      const matchedStyles = await getMatchedStyles({
+        connection,
+        matchedPayload: [ruleMatch('div', properties)],
+        inheritedPayload: [{
+          matchedCSSRules: [
+            ruleMatch('.parent',
+                      [
+                        {name: 'color', value: 'black', range},
+                        {
+                          name: 'background',
+                          value: 'red',
+                          important: true,
+                          range,
+                          longhandProperties: [{name: 'background-color', value: 'red'}],
+                        },
+                        // Computed longhand without range in a ranged style is skipped.
+                        {name: 'background-color', value: 'green'},
+                      ],
+                      {range}),
+            ruleMatch('.parent.override',
+                      [
+                        {name: 'color', value: 'black'},
+                        {name: 'background-color', value: 'blue'},
+                      ]),
+          ],
+        }],
+        node,
+      });
+      checkResolution(matchedStyles, properties);
+    });
+
+    it('only checks the direct parent for explicit inherit on non-inherited properties', async () => {
+      const grandparent = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+      grandparent.id = 3 as Protocol.DOM.NodeId;
+      grandparent.nodeType.returns(1);
+      node.parentNode!.parentNode = grandparent;
+
+      const properties = [
+        {name: 'color', value: 'inherit', expectedValue: 'green'},
+        {name: 'background-color', value: 'inherit', expectedValue: undefined},
+        {
+          name: '--non-inherited-is-inherited',
+          value: 'inherit',
+          expectedValue: 'non-inherited-is-inherited-initial',
+        },
+      ];
+      const matchedStyles = await getMatchedStyles({
+        connection,
+        matchedPayload: [ruleMatch('div', properties)],
+        inheritedPayload: [
+          {matchedCSSRules: []},
+          {
+            matchedCSSRules: [ruleMatch('.grandparent',
+                                        [
+                                          {name: 'color', value: 'green'},
+                                          {name: 'background-color', value: 'purple'},
+                                          {name: '--non-inherited-is-inherited', value: 'grandparent-custom'},
+                                        ])],
+          },
+        ],
+        cssPropertyRegistrations,
+        node,
+      });
+      checkResolution(matchedStyles, properties);
+    });
+
+    it('resolves explicit inherit on a pseudo-element against its originating element only', async () => {
+      const beforeNode = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+      beforeNode.id = 3 as Protocol.DOM.NodeId;
+      beforeNode.parentNode = node;
+      node.pseudoElements.returns(new Map([[Protocol.DOM.PseudoType.Before, [beforeNode]]]));
+
+      const matchedStyles = await getMatchedStyles({
+        connection,
+        node,
+        matchedPayload: [ruleMatch('div', [{name: 'background-color', value: 'red'}])],
+        inheritedPayload: [{
+          matchedCSSRules: [ruleMatch('.parent',
+                                      [
+                                        {name: 'color', value: 'green'},
+                                        {name: 'margin-top', value: '10px'},
+                                      ])],
+        }],
+        pseudoPayload: [{
+          pseudoType: Protocol.DOM.PseudoType.Before,
+          matches: [ruleMatch('div::before',
+                              [
+                                {name: 'background-color', value: 'inherit'},
+                                {name: 'margin-top', value: 'inherit'},
+                                {name: 'color', value: 'inherit'},
+                              ])],
+        }],
+      });
+
+      const [beforeStyle] = matchedStyles.pseudoStyles(Protocol.DOM.PseudoType.Before);
+      const bgProp = beforeStyle.allProperties().find(p => p.name === 'background-color')!;
+      const marginProp = beforeStyle.allProperties().find(p => p.name === 'margin-top')!;
+      const colorProp = beforeStyle.allProperties().find(p => p.name === 'color')!;
+
+      assert.strictEqual(matchedStyles.resolveGlobalKeyword(bgProp, SDK.CSSMetadata.CSSWideKeyword.INHERIT)?.value,
+                         'red');
+      assert.isNull(matchedStyles.resolveGlobalKeyword(marginProp, SDK.CSSMetadata.CSSWideKeyword.INHERIT));
+      assert.strictEqual(matchedStyles.resolveGlobalKeyword(colorProp, SDK.CSSMetadata.CSSWideKeyword.INHERIT)?.value,
+                         'green');
+    });
   });
 
   it('can correctly resolve properties by name', async () => {
@@ -1106,6 +1292,222 @@ describe('CSSMatchedStyles', () => {
     assert.strictEqual(matchedStyles.resolveProperty('--f', styles[1])?.value, 'F');
     assert.strictEqual(matchedStyles.resolveProperty('color', styles[0])?.value, 'y');
     assert.isNull(matchedStyles.resolveProperty('background-color', styles[0]));
+  });
+
+  it('resolves !important properties over higher-specificity and inline declarations', async () => {
+    const node = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+    node.id = 1 as Protocol.DOM.NodeId;
+    node.nodeType.returns(1);
+    const parent = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+    parent.id = 2 as Protocol.DOM.NodeId;
+    parent.nodeType.returns(1);
+    node.parentNode = parent;
+
+    const inlinePayload = ruleMatch('', [
+                            {name: 'color-scheme', value: 'light'},
+                            {name: 'font-size', value: '12px'},
+                          ]).rule.style;
+    const matchedPayload = [
+      ruleMatch('.dark',
+                [
+                  {name: 'color-scheme', value: 'dark', important: true},
+                  {name: 'font-size', value: '16px'},
+                ]),
+      ruleMatch('.disabled',
+                [
+                  {name: 'color-scheme', value: 'only light', important: true, disabled: true},
+                ]),
+    ];
+    const inheritedPayload = [{
+      inlineStyle: ruleMatch('', [{name: 'color', value: 'red'}]).rule.style,
+      matchedCSSRules: [
+        ruleMatch('.parent', [{name: 'color', value: 'blue', important: true}]),
+      ],
+    }];
+
+    const matchedStyles = await getMatchedStyles({
+      connection,
+      node,
+      inlinePayload,
+      matchedPayload,
+      inheritedPayload,
+    });
+
+    const styles = matchedStyles.nodeStyles();
+    // !important in a matched rule overrides non-important inline style; disabled !important is ignored.
+    assert.strictEqual(matchedStyles.resolveProperty('color-scheme', styles[0])?.value, 'dark');
+    assert.strictEqual(matchedStyles.resolveProperty('color-scheme', styles[1])?.value, 'dark');
+    // Non-important inline style still overrides non-important matched rule.
+    assert.strictEqual(matchedStyles.resolveProperty('font-size', styles[0])?.value, '12px');
+    // Inherited !important in a matched rule overrides non-important inline style on the parent.
+    assert.strictEqual(matchedStyles.resolveProperty('color', styles[0])?.value, 'blue');
+    // Absent inherited property on an inherited parent style returns null.
+    const parentStyle = matchedStyles.inheritedStyles()[0];
+    assert.isNull(matchedStyles.resolveProperty('color-scheme', parentStyle));
+  });
+
+  it('respects cascade layers with !important when resolving properties', async () => {
+    const node = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+    node.id = 1 as Protocol.DOM.NodeId;
+    node.nodeType.returns(1);
+
+    const lowLayer = ruleMatch('div', [
+      {name: 'color-scheme', value: 'dark', important: true},
+      {name: 'color', value: 'green'},
+    ]);
+    lowLayer.rule.layers = [{text: 'base'}];
+    const highLayer = ruleMatch('div', [
+      {name: 'color-scheme', value: 'light', important: true},
+      {name: 'color', value: 'blue'},
+    ]);
+    highLayer.rule.layers = [{text: 'override'}];
+
+    const matchedStyles = await getMatchedStyles({
+      connection,
+      node,
+      matchedPayload: [lowLayer, highLayer],
+    });
+
+    const styles = matchedStyles.nodeStyles();
+    // For !important declarations, lower layers win over higher layers.
+    assert.strictEqual(matchedStyles.resolveProperty('color-scheme', styles[0])?.value, 'dark');
+    // For normal declarations, higher layers win over lower layers.
+    assert.strictEqual(matchedStyles.resolveProperty('color', styles[0])?.value, 'blue');
+  });
+
+  it('inherits non-inherited standard properties along the highlight pseudo chain', async () => {
+    const node = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+    node.id = 1 as Protocol.DOM.NodeId;
+    node.nodeType.returns(1);
+    const parent = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+    parent.id = 2 as Protocol.DOM.NodeId;
+    parent.nodeType.returns(1);
+    const grandparent = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+    grandparent.id = 3 as Protocol.DOM.NodeId;
+    grandparent.nodeType.returns(1);
+    node.parentNode = parent;
+    parent.parentNode = grandparent;
+    node.pseudoElements.returns(new Map());
+
+    const matchedStyles = await getMatchedStyles({
+      connection,
+      node,
+      matchedPayload: [ruleMatch('div',
+                                 [
+                                   {name: 'background-color', value: 'red'},
+                                   {name: 'outline-color', value: 'pink'},
+                                 ])],
+      pseudoPayload: [{
+        pseudoType: Protocol.DOM.PseudoType.Selection,
+        matches: [ruleMatch('div::selection',
+                            [
+                              {name: 'color', value: 'white'},
+                              {name: 'text-decoration-color', value: 'unset'},
+                            ])],
+      }],
+      inheritedPseudoPayload: [
+        {
+          pseudoElements: [{
+            pseudoType: Protocol.DOM.PseudoType.Selection,
+            matches: [ruleMatch('.parent::selection', [{name: 'background-color', value: 'yellow'}])],
+          }],
+        },
+        {
+          pseudoElements: [{
+            pseudoType: Protocol.DOM.PseudoType.Selection,
+            matches: [ruleMatch('.grandparent::selection', [{name: 'text-decoration-color', value: 'cyan'}])],
+          }],
+        },
+      ],
+    });
+
+    const [selectionStyle] = matchedStyles.pseudoStyles(Protocol.DOM.PseudoType.Selection);
+    assert.strictEqual(matchedStyles.resolveProperty('background-color', selectionStyle)?.value, 'yellow');
+    assert.isNull(matchedStyles.resolveProperty('outline-color', selectionStyle));
+
+    const textDecorationProp = selectionStyle.allProperties().find(p => p.name === 'text-decoration-color')!;
+    assert.strictEqual(
+        matchedStyles.resolveGlobalKeyword(textDecorationProp, SDK.CSSMetadata.CSSWideKeyword.UNSET)?.value, 'cyan');
+  });
+
+  it('inherits custom properties including inherits: false from originating element on highlight pseudos', async () => {
+    const node = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+    node.id = 1 as Protocol.DOM.NodeId;
+    node.nodeType.returns(1);
+    const parent = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+    parent.id = 2 as Protocol.DOM.NodeId;
+    parent.nodeType.returns(1);
+    node.parentNode = parent;
+    node.pseudoElements.returns(new Map());
+
+    const matchedStyles = await getMatchedStyles({
+      connection,
+      node,
+      matchedPayload: [ruleMatch('div',
+                                 [
+                                   {name: '--non-inherited', value: 'originating-non-inh'},
+                                   {name: '--unset-non-inherited', value: 'originating-unset'},
+                                 ])],
+      inheritedPayload: [{
+        matchedCSSRules: [ruleMatch('.parent',
+                                    [
+                                      {name: '--inherited', value: 'parent-inh'},
+                                      {name: '--non-inherited', value: 'parent-non-inh'},
+                                      {name: '--parent-only-non-inherited', value: 'parent-only'},
+                                    ])],
+      }],
+      cssPropertyRegistrations: [
+        {
+          propertyName: '--non-inherited',
+          syntax: '*',
+          initialValue: {text: 'non-inh-init'},
+          inherits: false,
+        },
+        {
+          propertyName: '--unset-non-inherited',
+          syntax: '*',
+          initialValue: {text: 'unset-init'},
+          inherits: false,
+        },
+        {
+          propertyName: '--parent-only-non-inherited',
+          syntax: '*',
+          initialValue: {text: 'parent-only-init'},
+          inherits: false,
+        },
+      ],
+      pseudoPayload: [{
+        pseudoType: Protocol.DOM.PseudoType.Selection,
+        matches: [ruleMatch('div::selection',
+                            [
+                              {name: 'color', value: 'white'},
+                              {name: '--unset-non-inherited', value: 'unset'},
+                              {name: '--parent-only-non-inherited', value: 'unset'},
+                            ])],
+      }],
+      inheritedPseudoPayload: [{
+        pseudoElements: [{
+          pseudoType: Protocol.DOM.PseudoType.Selection,
+          matches: [ruleMatch('.parent::selection',
+                              [
+                                {name: '--non-inherited', value: 'parent-sel-non-inh'},
+                                {name: '--inherited', value: 'parent-sel-inh'},
+                              ])],
+        }],
+      }],
+    });
+
+    const [selectionStyle] = matchedStyles.pseudoStyles(Protocol.DOM.PseudoType.Selection);
+    assert.strictEqual(matchedStyles.resolveProperty('--non-inherited', selectionStyle)?.value, 'originating-non-inh');
+    assert.strictEqual(matchedStyles.resolveProperty('--inherited', selectionStyle)?.value, 'parent-inh');
+
+    const unsetProp = selectionStyle.allProperties().find(p => p.name === '--unset-non-inherited')!;
+    assert.strictEqual(matchedStyles.resolveGlobalKeyword(unsetProp, SDK.CSSMetadata.CSSWideKeyword.UNSET)?.value,
+                       'originating-unset');
+
+    const parentOnlyProp = selectionStyle.allProperties().find(p => p.name === '--parent-only-non-inherited')!;
+    assert.strictEqual(matchedStyles.resolveGlobalKeyword(parentOnlyProp, SDK.CSSMetadata.CSSWideKeyword.UNSET)?.value,
+                       'parent-only-init');
   });
 
   it('reads attributes from the parent node of a pseudo-element', async () => {

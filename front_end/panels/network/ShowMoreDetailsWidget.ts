@@ -30,29 +30,33 @@ type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 const MAX_LENGTH = 3000;
 
 export const DEFAULT_VIEW: View = (input, output, target) => {
-  const onContextMenuShowMore = (event: Event): void => {
+  const isTruncated = !input.showMore && input.text.length > MAX_LENGTH;
+  const onContextMenu = (event: Event): void => {
+    if (!input.copy && !isTruncated) {
+      return;
+    }
     const contextMenu = new UI.ContextMenu.ContextMenu(event);
     if (input.copy) {
       contextMenu.clipboardSection().appendItem(i18nString(UIStrings.copy), input.copy, {jslogContext: 'copy'});
     }
-    if (!input.showMore && input.text.length > MAX_LENGTH) {
+    if (isTruncated) {
       contextMenu.newSection().appendItem(i18nString(UIStrings.showMore), input.onToggle, {jslogContext: 'show-more'});
     }
     void contextMenu.show();
   };
 
   render(html`<span
-            @contextmenu=${onContextMenuShowMore}
+            @contextmenu=${onContextMenu}
             >${input.showMore ? input.text : input.text.substr(0, MAX_LENGTH)}</span>
           ${
-          !input.showMore && input.text.length > MAX_LENGTH ? html`<devtools-button
+             isTruncated ? html`<devtools-button
             .variant=${Buttons.Button.Variant.OUTLINED}
             .jslogContext=${'show-more'}
             @click=${input.onToggle}>
             ${i18nString(UIStrings.showMore)}
           </devtools-button>` :
-                                                              Lit.nothing}`,
-      target);
+                           Lit.nothing}`,
+         target);
 };
 
 export class ShowMoreDetailsWidget extends UI.Widget.Widget {

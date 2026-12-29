@@ -14,19 +14,24 @@ import * as UI from '../../ui/legacy/legacy.js';
 
 import * as Network from './network.js';
 
-function renderAndOpenContextMenu(text: string): string[] {
+function renderAndOpenContextMenu(
+    text: string,
+    {copy = null, showMore = false}: {copy?: (() => void)|null, showMore?: boolean} = {},
+    ): {appendedItems: string[], contextMenuShown: boolean} {
   const container = document.createElement('div');
   renderElementIntoDOM(container);
-  Network.ShowMoreDetailsWidget.DEFAULT_VIEW({text, showMore: false, onToggle: () => {}, copy: null}, undefined,
-                                             container);
+  Network.ShowMoreDetailsWidget.DEFAULT_VIEW({text, showMore, onToggle: () => {}, copy}, undefined, container);
 
   const sourceText = container.querySelector('span');
   assert.exists(sourceText);
-  sinon.stub(UI.ContextMenu.ContextMenu.prototype, 'show').resolves();
+  const showStub = sinon.stub(UI.ContextMenu.ContextMenu.prototype, 'show').resolves();
   const appendItemSpy = sinon.spy(UI.ContextMenu.Section.prototype, 'appendItem');
   sourceText.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}));
 
-  return appendItemSpy.getCalls().map(call => String(call.args[0]));
+  return {
+    appendedItems: appendItemSpy.getCalls().map(call => String(call.args[0])),
+    contextMenuShown: showStub.called,
+  };
 }
 
 describe('ShowMoreDetailsWidget', () => {
@@ -53,15 +58,33 @@ describe('ShowMoreDetailsWidget', () => {
     assert.strictEqual(input.copy, copyHandler);
   });
 
-  it('does not offer to show more when the text is not truncated', async () => {
-    const appendedItems = renderAndOpenContextMenu('some text');
+  it('does not show an empty context menu when the text is not truncated and no copy handler is provided', () => {
+    const {appendedItems, contextMenuShown} = renderAndOpenContextMenu('some text');
 
+    assert.isFalse(contextMenuShown);
+    assert.isEmpty(appendedItems);
+  });
+
+  it('does not show an empty context menu when truncated text is already expanded and no copy handler is provided',
+     () => {
+       const {appendedItems, contextMenuShown} = renderAndOpenContextMenu('A'.repeat(3010), {showMore: true});
+
+       assert.isFalse(contextMenuShown);
+       assert.isEmpty(appendedItems);
+     });
+
+  it('offers to copy when a copy handler is provided', () => {
+    const {appendedItems, contextMenuShown} = renderAndOpenContextMenu('some text', {copy: () => {}});
+
+    assert.isTrue(contextMenuShown);
+    assert.include(appendedItems, 'Copy');
     assert.notInclude(appendedItems, 'Show more');
   });
 
-  it('offers to show more when the text is truncated', async () => {
-    const appendedItems = renderAndOpenContextMenu('A'.repeat(3010));
+  it('offers to show more when the text is truncated', () => {
+    const {appendedItems, contextMenuShown} = renderAndOpenContextMenu('A'.repeat(3010));
 
+    assert.isTrue(contextMenuShown);
     assert.include(appendedItems, 'Show more');
   });
 

@@ -13,6 +13,7 @@ import * as Workspace from '../workspace/workspace.js';
 
 // eslint-disable-next-line @devtools/es-modules-import
 import {waitForNetworkUISourceCode, waitUntil} from './ApiTestHelpers.js';
+import * as Bindings from './bindings.js';
 
 describe('ResourceMapping', () => {
   it('maps multiple inline scripts in an HTML resource to exact UI and raw locations',
@@ -150,5 +151,43 @@ describe('ResourceMapping', () => {
        assert.strictEqual(uiSourceCode.project().type(), Workspace.Workspace.projectTypes.Network);
        assert.strictEqual(uiSourceCode.contentType(), Common.ResourceType.resourceTypes.Document);
        assert.strictEqual(uiSourceCode.mimeType(), 'text/html');
+     });
+
+  it('creates a Network UISourceCode on a child frame target for a cross-origin iframe',
+     async ({inspectedPage, universe}) => {
+       const primaryTarget = universe.targetManager.primaryPageTarget();
+       assert.isNotNull(primaryTarget);
+
+       const url = Platform.DevToolsPath.urlString`${inspectedPage.getOopifResourcesPath()}/empty.html`;
+
+       const childTargetManager = new SDK.ChildTargetManager.ChildTargetManager(primaryTarget);
+       const pendingListeners = new Set<Common.EventTarget.EventDescriptor>();
+       let uiSourceCode: Workspace.UISourceCode.UISourceCode;
+       try {
+         await childTargetManager.getTargetInfo();
+         const uiSourceCodePromise = waitForNetworkUISourceCode(universe.workspace, url, pendingListeners);
+         await inspectedPage.evaluate(iframeUrl => {
+           const iframe = document.createElement('iframe');
+           iframe.src = iframeUrl;
+           document.body.appendChild(iframe);
+         }, url);
+         uiSourceCode = await uiSourceCodePromise;
+
+         assert.strictEqual(uiSourceCode.url(), url);
+         assert.strictEqual(uiSourceCode.project().type(), Workspace.Workspace.projectTypes.Network);
+         assert.strictEqual(uiSourceCode.contentType(), Common.ResourceType.resourceTypes.Document);
+         assert.strictEqual(uiSourceCode.mimeType(), 'text/html');
+
+         const ownerTarget = Bindings.NetworkProject.NetworkProject.targetForUISourceCode(uiSourceCode);
+         assert.isNotNull(ownerTarget);
+         assert.notStrictEqual(ownerTarget, primaryTarget);
+         assert.strictEqual(ownerTarget.type(), SDK.Target.Type.FRAME);
+         assert.strictEqual(ownerTarget.parentTarget(), primaryTarget);
+         assert.strictEqual(ownerTarget.model(SDK.ResourceTreeModel.ResourceTreeModel)?.mainFrame?.url, url);
+       } finally {
+         Common.EventTarget.removeEventListeners([...pendingListeners]);
+         pendingListeners.clear();
+         childTargetManager[Symbol.dispose]();
+       }
      });
 });

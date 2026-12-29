@@ -19,7 +19,7 @@ import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
-import {createFileSystemUISourceCode} from '../../testing/UISourceCodeHelpers.js';
+import {createContentProviderUISourceCode, createFileSystemUISourceCode} from '../../testing/UISourceCodeHelpers.js';
 
 import * as Sources from './sources.js';
 
@@ -105,6 +105,44 @@ describe('UISourceCodeFrame', () => {
       renderElementIntoDOM(frame);
 
       assert.isTrue(frame.canEditSource());
+    });
+
+    it('returns true for Network UISourceCodes when Local Overrides are enabled', () => {
+      const {backend} = setup();
+      sinon.stub(backend.universe.networkPersistenceManager, 'active').returns(true);
+      const {uiSourceCode} = createContentProviderUISourceCode({
+        url: urlString`http://localhost:8000/devtools/resources/cross-origin-iframe.html`,
+        mimeType: 'text/html',
+        projectType: Workspace.Workspace.projectTypes.Network,
+        universe: backend.universe,
+      });
+
+      const frame = new UISourceCodeFrame(uiSourceCode);
+      try {
+        renderElementIntoDOM(frame);
+        assert.isTrue(frame.canEditSource());
+      } finally {
+        frame.dispose();
+      }
+    });
+
+    it('returns false for Network UISourceCodes when Local Overrides are disabled', () => {
+      const {backend} = setup();
+      sinon.stub(backend.universe.networkPersistenceManager, 'active').returns(false);
+      const {uiSourceCode} = createContentProviderUISourceCode({
+        url: urlString`http://localhost:8000/devtools/resources/cross-origin-iframe.html`,
+        mimeType: 'text/html',
+        projectType: Workspace.Workspace.projectTypes.Network,
+        universe: backend.universe,
+      });
+
+      const frame = new UISourceCodeFrame(uiSourceCode);
+      try {
+        renderElementIntoDOM(frame);
+        assert.isFalse(frame.canEditSource());
+      } finally {
+        frame.dispose();
+      }
     });
   });
 

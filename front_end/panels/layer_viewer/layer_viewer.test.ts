@@ -7,7 +7,8 @@ import {describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
-import {assertScreenshot, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import * as SDK from '../../core/sdk/sdk.js';
+import {assertScreenshot, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import * as UI from '../../ui/legacy/legacy.js';
@@ -81,6 +82,91 @@ describe('LayerViewer', () => {
     showInternalLayersSetting.set(!showInternalLayersSetting.get());
     sinon.assert.notCalled(updateData);
     sinon.assert.notCalled(resetTextures);
+  });
+
+  it('Layers3DView hits and selects root layers at z = 0', async () => {
+    const layerViewHost = new LayerViewer.LayerViewHost.LayerViewHost();
+    const hoverSpy = sinon.spy(layerViewHost, 'hoverObject');
+    const selectSpy = sinon.spy(layerViewHost, 'selectObject');
+
+    const rootLayer: SDK.LayerTreeBase.Layer = {
+      id: () => 'root',
+      parentId: () => null,
+      parent: () => null,
+      isRoot: () => true,
+      children: () => [],
+      addChild: () => {},
+      node: () => null,
+      nodeForSelfOrAncestor: () => null,
+      offsetX: () => 0,
+      offsetY: () => 0,
+      width: () => 200,
+      height: () => 200,
+      transform: () => null,
+      quad: () => [0, 0, 200, 0, 200, 200, 0, 200],
+      anchorPoint: () => [0, 0, 0],
+      invisible: () => false,
+      paintCount: () => 0,
+      lastPaintRect: () => null,
+      scrollRects: () => [],
+      stickyPositionConstraint: () => null,
+      gpuMemoryUsage: () => 0,
+      requestCompositingReasons: async () => [],
+      requestCompositingReasonIds: async () => [],
+      drawsContent: () => true,
+      snapshots: () => [],
+    };
+
+    const layerTree = new SDK.LayerTreeBase.LayerTreeBase(null);
+    layerTree.setViewportSize({width: 200, height: 200});
+    layerTree.setRoot(rootLayer);
+    layerTree.setContentRoot(rootLayer);
+    layerTree.layersById.set(rootLayer.id(), rootLayer);
+
+    const canvas = document.createElement('canvas');
+    canvas.style.display = 'block';
+    canvas.style.width = '200px';
+    canvas.style.height = '200px';
+    const glStub = sinon.createStubInstance(WebGLRenderingContext);
+    Object.defineProperty(glStub, 'canvas', {
+      value: canvas,
+      configurable: true,
+    });
+    glStub.createProgram.callsFake(() => ({}));
+    glStub.createShader.callsFake(() => ({}));
+    glStub.createBuffer.callsFake(() => ({}));
+    glStub.createTexture.callsFake(() => ({}));
+    glStub.getUniformLocation.callsFake(() => ({}));
+    glStub.getAttribLocation.returns(0);
+    Object.defineProperty(canvas, 'getContext', {
+      value: (contextId: string): RenderingContext | null => (contextId === 'webgl' ? glStub : null),
+    });
+
+    let viewInput: LayerViewer.Layers3DView.ViewInput|undefined;
+    const view = new LayerViewer.Layers3DView.Layers3DView(layerViewHost, (input, output, target) => {
+      viewInput = input;
+      output.canvasElement = canvas;
+      if (!canvas.parentElement) {
+        target.append(canvas);
+      }
+    });
+    renderElementIntoDOM(view, {width: 200, height: 200});
+    layerViewHost.setLayerTree(layerTree);
+    await doubleRaf();
+
+    const {left, top, width, height} = canvas.getBoundingClientRect();
+    const centerPoint = {clientX: left + width / 2, clientY: top + height / 2};
+
+    assert.exists(viewInput);
+    viewInput.onMouseMove(new MouseEvent('mousemove', {...centerPoint, button: -1}));
+    sinon.assert.calledOnce(hoverSpy);
+    assert.strictEqual(hoverSpy.lastCall.args[0]?.layer()?.id(), 'root');
+
+    viewInput.onMouseDown(new MouseEvent('mousedown', centerPoint));
+    viewInput.onMouseUp(new MouseEvent('mouseup', centerPoint));
+    sinon.assert.calledOnce(selectSpy);
+    assert.strictEqual(selectSpy.lastCall.args[0]?.layer()?.id(), 'root');
+    assert.strictEqual(layerViewHost.selection()?.layer()?.id(), 'root');
   });
 });
 

@@ -886,7 +886,7 @@ export class Layers3DView extends Layers3DViewBase
         return;
       }
       const t = rect.intersectWithLine(projectionMatrix, x0, y0);
-      if (t && t < closestIntersectionPoint) {
+      if (t !== undefined && t < closestIntersectionPoint) {
         closestIntersectionPoint = t;
         closestObject = rect.relatedObject;
       }

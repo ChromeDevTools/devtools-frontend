@@ -1760,7 +1760,7 @@ export class NavigatorView extends NavigatorViewBase implements SDK.TargetManage
   }
 
   async #renameShortcut(): Promise<boolean> {
-    if (!(this.#selectedNode instanceof NavigatorUISourceCodeTreeNode) ||
+    if (this.isRenaming() || !(this.#selectedNode instanceof NavigatorUISourceCodeTreeNode) ||
         !this.#selectedNode.uiSourceCode().canRename()) {
       return false;
     }
@@ -2438,7 +2438,7 @@ export class NavigatorUISourceCodeTreeNode extends NavigatorTreeNode {
   }
 
   rename(callback?: ((committed: boolean) => void)): void {
-    if (this.isDisposed()) {
+    if (this.isDisposed() || this.isEditing) {
       return;
     }
     this.#renameCallback = callback;

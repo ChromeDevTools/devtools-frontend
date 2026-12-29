@@ -1579,6 +1579,43 @@ describe('NavigatorView', () => {
       project.removeProject();
     });
 
+    it('removes newly created file when rename is re-triggered while editing and then canceled', async () => {
+      const addShortcutListenerSpy = sinon.spy(UI.ShortcutRegistry.ShortcutRegistry.instance(), 'addShortcutListener');
+      const {project, navigatorView} = await setupSourceNode();
+      const removeSpy = sinon.spy();
+      const newUrl = urlString`http://example.com/new-script.js`;
+      const createdUISourceCode = project.createUISourceCode(newUrl, Common.ResourceType.resourceTypes.Script);
+      project.addUISourceCode(createdUISourceCode);
+      sinon.stub(createdUISourceCode, 'remove').callsFake(() => {
+        removeSpy();
+        project.removeUISourceCode(newUrl);
+      });
+
+      sinon.stub(project, 'createFile').resolves(createdUISourceCode);
+      const renameSpy = sinon.spy(navigatorView, 'rename');
+
+      await navigatorView.create(project, 'new-script.js' as Platform.DevToolsPath.EncodedPathString);
+      await navigatorView.updateComplete;
+
+      const [node] = renameSpy.firstCall.args;
+      assert.isTrue(node.isEditing);
+
+      // Re-triggering rename via shortcut or direct call while editing must be ignored.
+      const shortcutHandlers = addShortcutListenerSpy.firstCall.args[1];
+      assert.isFalse(await shortcutHandlers['sources.rename']());
+      navigatorView.rename(node, false);
+
+      const prompt = getPrompt(node);
+      assert.exists(prompt);
+
+      prompt.dispatchEvent(new UI.TextPrompt.TextPromptElement.CancelEvent());
+      await navigatorView.updateComplete;
+
+      sinon.assert.calledOnce(removeSpy);
+      assert.isFalse(node.isEditing);
+      project.removeProject();
+    });
+
     it('cancels rename and clears renaming state when UISourceCode is removed during rename', async () => {
       const {project, uiSourceCode, navigatorView, node} = await setupSourceNode({mount: false});
       assert.exists(node);

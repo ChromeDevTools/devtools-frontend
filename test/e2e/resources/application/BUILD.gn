@@ -12,6 +12,7 @@ copy_to_gen("application") {
     "dedicated-worker.js",
     "frame-tree.html",
     "iframe.html",
+    "indexeddb-in-iframe.html",
     "js-oopif.html",
     "main-frame.html",
     "main.css",

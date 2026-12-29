@@ -1501,3 +1501,83 @@ describe('ApplicationPanelSidebar accessibility', () => {
     await assertNoAxeViolations(sidebarElement);
   });
 });
+
+describe('ApplicationPanelSidebar iframe IndexedDB', () => {
+  setupLocaleHooks();
+  setupGlobalTestUniverseHooks();
+  setupRuntimeHooks();
+
+  const MAIN_STORAGE_KEY = 'http://127.0.0.1:8000/';
+  const IFRAME_STORAGE_KEY = 'http://devtools.oopif.test:8000/';
+
+  let mainTarget: SDK.Target.Target;
+  let tabTarget: SDK.Target.Target;
+  let indexedDBTreeElement: Application.ApplicationPanelSidebar.IndexedDBTreeElement;
+
+  function addDatabase(
+      model: Application.IndexedDBModel.IndexedDBModel,
+      storageKey: string,
+      name: string,
+      objectStoreNames: string[],
+      ): void {
+    const databaseId = new Application.IndexedDBModel.DatabaseId({storageKey}, name);
+    model.dispatchEventToListeners(Application.IndexedDBModel.Events.DatabaseAdded, {databaseId, model});
+    const database = new Application.IndexedDBModel.Database(databaseId, 1);
+    for (const storeName of objectStoreNames) {
+      database.objectStores.set(storeName, new Application.IndexedDBModel.ObjectStore(storeName, null, false));
+    }
+    model.dispatchEventToListeners(Application.IndexedDBModel.Events.DatabaseLoaded,
+                                   {database, model, entriesUpdated: false});
+  }
+
+  function serializeIndexedDBTree(): Array<string|Record<string, string[]>> {
+    return indexedDBTreeElement.children().map(dbElement => {
+      const stores = dbElement.children().map(storeElement => storeElement.titleAsText());
+      return stores.length > 0 ? {[dbElement.titleAsText()]: stores} : dbElement.titleAsText();
+    });
+  }
+
+  beforeEach(async () => {
+    SDK.ChildTargetManager.ChildTargetManager.install();
+    const connection = new MockCDPConnection();
+    mockResourceTree(connection);
+    tabTarget = createTarget({type: SDK.Target.Type.TAB, connection});
+    mainTarget = createTarget({parentTarget: tabTarget});
+    SDK.TargetManager.TargetManager.instance().setScopeTarget(mainTarget);
+    sinon.stub(UI.ViewManager.ViewManager.instance(), 'showView').resolves();
+    Application.ResourcesPanel.ResourcesPanel.instance({forceNew: true});
+    const sidebar = await Application.ResourcesPanel.ResourcesPanel.showAndGetSidebar();
+    indexedDBTreeElement = sidebar.indexedDBListTreeElement;
+  });
+
+  afterEach(() => {
+    tabTarget.dispose('afterEach');
+  });
+
+  it('removes and re-adds iframe databases when the child target is disposed and recreated', () => {
+    const mainModel = mainTarget.model(Application.IndexedDBModel.IndexedDBModel);
+    assert.exists(mainModel);
+    sinon.stub(mainModel, 'refreshDatabase');
+
+    const iframeTarget1 = createTarget({parentTarget: mainTarget, type: SDK.Target.Type.FRAME});
+    const iframeModel1 = iframeTarget1.model(Application.IndexedDBModel.IndexedDBModel);
+    assert.exists(iframeModel1);
+    sinon.stub(iframeModel1, 'refreshDatabase');
+
+    addDatabase(iframeModel1, IFRAME_STORAGE_KEY, 'Database-iframe', ['Database-iframe']);
+    addDatabase(mainModel, MAIN_STORAGE_KEY, 'Database-main-frame', []);
+    assert.deepEqual(serializeIndexedDBTree(), [{'Database-iframe': ['Database-iframe']}, 'Database-main-frame']);
+
+    // Dispose directly to exercise IndexedDBTreeElement.removeIndexedDBForModel on target removal.
+    iframeTarget1.dispose('iframe removed');
+    assert.deepEqual(serializeIndexedDBTree(), ['Database-main-frame']);
+
+    const iframeTarget2 = createTarget({parentTarget: mainTarget, type: SDK.Target.Type.FRAME});
+    const iframeModel2 = iframeTarget2.model(Application.IndexedDBModel.IndexedDBModel);
+    assert.exists(iframeModel2);
+    sinon.stub(iframeModel2, 'refreshDatabase');
+
+    addDatabase(iframeModel2, IFRAME_STORAGE_KEY, 'Database-iframe', ['Database-iframe']);
+    assert.deepEqual(serializeIndexedDBTree(), ['Database-main-frame', {'Database-iframe': ['Database-iframe']}]);
+  });
+});

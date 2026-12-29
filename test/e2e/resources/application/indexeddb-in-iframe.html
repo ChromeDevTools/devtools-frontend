@@ -1,0 +1,32 @@
+<!--
+  Copyright 2026 The Chromium Authors
+  Use of this source code is governed by a BSD-style license that can be
+  found in the LICENSE file.
+-->
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>IndexedDB in OOPIF</title>
+<script>
+  function makeDB() {
+    return new Promise((resolve, reject) => {
+      const openRequest = indexedDB.open('Database-iframe');
+      openRequest.onerror = () => reject(openRequest.error);
+      openRequest.onupgradeneeded = event => {
+        const db = event.target.result;
+        const objectStore = db.createObjectStore('Database-iframe');
+        const addRequest = objectStore.add(940123, 'key');
+        addRequest.onerror = () => reject(addRequest.error);
+      };
+      openRequest.onsuccess = event => {
+        const db = event.target.result;
+        db.close();
+        resolve();
+      };
+    });
+  }
+
+  window.addEventListener('load', async () => {
+    await makeDB();
+    window.parent.postMessage('indexeddb-iframe-ready', '*');
+  });
+</script>

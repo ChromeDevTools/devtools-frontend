@@ -4,6 +4,7 @@
 
 import {assert} from 'chai';
 
+import {expectError} from '../../conductor/events.js';
 import {describe, it, setup} from '../conductor/mocha-interface.js';
 import {
   getPieChartLegendRows,
@@ -20,6 +21,8 @@ import type {InspectedPage} from '../shared/InspectedPage.js';
 // The parent suffix makes sure we wait for the Cookies item to have children before trying to click it.
 const CLEAR_SITE_DATA_BUTTON_SELECTOR = '#storage-view-clear-button';
 const INDEXEDDB_TREE_ITEM_SELECTOR = '[aria-label="IndexedDB"]';
+const FRAMES_TREE_ITEM_SELECTOR = '[aria-label="Resources Section"]';
+const IFRAME_FRAME_LABEL = 'indexeddb-in-iframe.html';
 
 async function ensureTreeItemExpanded(devToolsPage: DevToolsPage, selector: string): Promise<void> {
   const item = await devToolsPage.waitFor(selector);
@@ -31,12 +34,12 @@ async function ensureTreeItemExpanded(devToolsPage: DevToolsPage, selector: stri
   }
 }
 
-async function getIndexedDBTreeLabels(devToolsPage: DevToolsPage): Promise<string[]> {
-  const idbTreeItem = await devToolsPage.$(INDEXEDDB_TREE_ITEM_SELECTOR);
-  if (!idbTreeItem) {
+async function getExpandedSubtreeLabels(devToolsPage: DevToolsPage, rootSelector: string): Promise<string[]> {
+  const rootItem = await devToolsPage.$(rootSelector);
+  if (!rootItem) {
     return [];
   }
-  return await idbTreeItem.evaluate(item => {
+  return await rootItem.evaluate(item => {
     if (!item.classList.contains('parent')) {
       return [];
     }
@@ -49,6 +52,74 @@ async function getIndexedDBTreeLabels(devToolsPage: DevToolsPage): Promise<strin
         .map(child =>
                  child.querySelector('.tree-element-title')?.textContent ?? child.getAttribute('aria-label') ?? '');
   });
+}
+
+async function getIndexedDBTreeLabels(devToolsPage: DevToolsPage): Promise<string[]> {
+  return await getExpandedSubtreeLabels(devToolsPage, INDEXEDDB_TREE_ITEM_SELECTOR);
+}
+
+async function waitForStorageOrigins(
+    devToolsPage: DevToolsPage,
+    storageName: string,
+    expectedOrigins: string[],
+    ): Promise<string[]> {
+  const storageSelector = `[aria-label="${storageName}"].parent`;
+  await ensureTreeItemExpanded(devToolsPage, storageSelector);
+  const sortedExpected = [...expectedOrigins].sort();
+  return await devToolsPage.waitForFunction(async () => {
+    const childItems = await devToolsPage.$$(`${storageSelector} + ol > li[role="treeitem"]`);
+    const labels = await Promise.all(childItems.map(item => item.evaluate(el => el.getAttribute('aria-label') ?? '')));
+    labels.sort();
+    if (labels.length === sortedExpected.length && labels.every((label, index) => label === sortedExpected[index])) {
+      return labels;
+    }
+    return undefined;
+  });
+}
+
+async function waitForFramesTreeLabels(
+    devToolsPage: DevToolsPage,
+    expectedLabels: string[],
+    ): Promise<string[]> {
+  await ensureTreeItemExpanded(devToolsPage, FRAMES_TREE_ITEM_SELECTOR);
+  const topSelector = `${FRAMES_TREE_ITEM_SELECTOR} + ol > li[aria-label="top"]`;
+  await ensureTreeItemExpanded(devToolsPage, topSelector);
+  return await devToolsPage.waitForFunction(async () => {
+    const iframeSelector = `${topSelector} + ol > li[aria-label="${IFRAME_FRAME_LABEL}"].parent`;
+    const iframeNode = await devToolsPage.$(iframeSelector);
+    if (iframeNode) {
+      const isExpanded = await iframeNode.evaluate(el => el.getAttribute('aria-expanded') === 'true');
+      if (!isExpanded) {
+        await devToolsPage.click(iframeSelector);
+        await devToolsPage.pressKey('ArrowRight');
+      }
+    }
+    const labels = (await getExpandedSubtreeLabels(devToolsPage, FRAMES_TREE_ITEM_SELECTOR))
+                       .filter(label => label !== 'Other' && label !== 'favicon.ico');
+    if (labels.length === expectedLabels.length && labels.every((label, index) => label === expectedLabels[index])) {
+      return labels;
+    }
+    return undefined;
+  });
+}
+
+async function appendOopifIframe(inspectedPage: InspectedPage, iframeUrl: string): Promise<void> {
+  await inspectedPage.evaluate(async url => {
+    await new Promise<void>(resolve => {
+      const onMessage = (event: MessageEvent): void => {
+        if (event.data === 'indexeddb-iframe-ready') {
+          window.removeEventListener('message', onMessage);
+          resolve();
+        }
+      };
+      window.addEventListener('message', onMessage);
+      const iframe = document.createElement('iframe');
+      iframe.id = 'indexeddb_page';
+      iframe.src = url;
+      // eslint-disable-next-line @devtools/no-document-body-mutation
+      document.body.appendChild(iframe);
+    });
+  }, iframeUrl);
 }
 
 async function navigateToAppStorage(devToolsPage: DevToolsPage, inspectedPage: InspectedPage) {
@@ -203,6 +274,88 @@ describe('The Application Tab', () => {
 
          await openSoftContextMenuAndClickOnItem(devToolsPage, INDEXEDDB_TREE_ITEM_SELECTOR, 'Refresh IndexedDB');
          assert.deepEqual(await waitForEmptyIndexedDBTree(devToolsPage), []);
+       });
+
+    it('tracks storages, IndexedDB, cookies, and frames across OOPIF iframe add, remove, and re-add',
+       async ({devToolsPage, inspectedPage}) => {
+         // Removing an OOPIF can race an in-flight CacheStorage.requestCacheNames call (crbug.com/466779634).
+         expectError('Request CacheStorage.requestCacheNames failed. ' +
+                     '{"code":-32602,"message":"No frame found for given storage key"}');
+         const mainOrigin = inspectedPage.domain();
+         const iframeOrigin = inspectedPage.domain('devtools.oopif.test');
+         const bothOrigins = [mainOrigin, iframeOrigin].sort();
+         const iframeUrl = `${inspectedPage.getOopifResourcesPath()}/application/indexeddb-in-iframe.html`;
+
+         await inspectedPage.goToResource('application/storage-quota.html');
+         await devToolsPage.click('#tab-resources');
+         await devToolsPage.click(INDEXEDDB_TREE_ITEM_SELECTOR);
+         assert.deepEqual(await waitForEmptyIndexedDBTree(devToolsPage), []);
+
+         // 1. Add OOPIF iframe creating Database-iframe before the main frame creates Database-main-frame.
+         await appendOopifIframe(inspectedPage, iframeUrl);
+         await openSoftContextMenuAndClickOnItem(devToolsPage, INDEXEDDB_TREE_ITEM_SELECTOR, 'Refresh IndexedDB');
+         await devToolsPage.waitFor(`${INDEXEDDB_TREE_ITEM_SELECTOR}.parent`);
+         await ensureTreeItemExpanded(devToolsPage, INDEXEDDB_TREE_ITEM_SELECTOR);
+         const iframeDbSelector = `${INDEXEDDB_TREE_ITEM_SELECTOR} + ol > li[aria-label="Database-iframe"]`;
+         await devToolsPage.waitFor(`${iframeDbSelector}.parent`);
+         await ensureTreeItemExpanded(devToolsPage, iframeDbSelector);
+         await devToolsPage.waitForFunction(async () => {
+           const labels = await getIndexedDBTreeLabels(devToolsPage);
+           return labels.length === 2 && labels[0] === 'Database-iframe' && labels[1] === 'Database-iframe';
+         });
+
+         await inspectedPage.evaluate(async () => {
+           // @ts-expect-error Defined in storage-quota.html
+           await new Promise(resolve => createDatabase(resolve, 'Database-main-frame'));
+         });
+         await openSoftContextMenuAndClickOnItem(devToolsPage, INDEXEDDB_TREE_ITEM_SELECTOR, 'Refresh IndexedDB');
+         await devToolsPage.waitFor(`${iframeDbSelector}.parent`);
+         await ensureTreeItemExpanded(devToolsPage, iframeDbSelector);
+         const initialIdbLabels = await devToolsPage.waitForFunction(async () => {
+           const labels = await getIndexedDBTreeLabels(devToolsPage);
+           return labels.length === 3 ? labels : undefined;
+         });
+         assert.deepEqual(initialIdbLabels, ['Database-iframe', 'Database-iframe', 'Database-main-frame']);
+         assert.deepEqual(await waitForStorageOrigins(devToolsPage, 'Local storage', bothOrigins), bothOrigins);
+         assert.deepEqual(await waitForStorageOrigins(devToolsPage, 'Session storage', bothOrigins), bothOrigins);
+         assert.deepEqual(await waitForStorageOrigins(devToolsPage, 'Cookies', bothOrigins), bothOrigins);
+         assert.deepEqual(
+             await waitForFramesTreeLabels(
+                 devToolsPage, ['top', IFRAME_FRAME_LABEL, 'indexeddb-in-iframe.html', 'storage-quota.html']),
+             ['top', IFRAME_FRAME_LABEL, 'indexeddb-in-iframe.html', 'storage-quota.html']);
+
+         // 2. Remove iframe: DOMStorage, IndexedDB, and Frames drop iframe entries while Cookies retain both origins.
+         await inspectedPage.evaluate(() => {
+           document.getElementById('indexeddb_page')?.remove();
+         });
+         const afterRemoveIdbLabels = await devToolsPage.waitForFunction(async () => {
+           const labels = await getIndexedDBTreeLabels(devToolsPage);
+           return labels.length === 1 ? labels : undefined;
+         });
+         assert.deepEqual(afterRemoveIdbLabels, ['Database-main-frame']);
+         assert.deepEqual(await waitForStorageOrigins(devToolsPage, 'Local storage', [mainOrigin]), [mainOrigin]);
+         assert.deepEqual(await waitForStorageOrigins(devToolsPage, 'Session storage', [mainOrigin]), [mainOrigin]);
+         assert.deepEqual(await waitForStorageOrigins(devToolsPage, 'Cookies', bothOrigins), bothOrigins);
+         assert.deepEqual(await waitForFramesTreeLabels(devToolsPage, ['top', 'storage-quota.html']),
+                          ['top', 'storage-quota.html']);
+
+         // 3. Re-add iframe: DOMStorage, IndexedDB, and Frames repopulate with iframe data.
+         await appendOopifIframe(inspectedPage, iframeUrl);
+         await openSoftContextMenuAndClickOnItem(devToolsPage, INDEXEDDB_TREE_ITEM_SELECTOR, 'Refresh IndexedDB');
+         await devToolsPage.waitFor(`${iframeDbSelector}.parent`);
+         await ensureTreeItemExpanded(devToolsPage, iframeDbSelector);
+         const afterReaddIdbLabels = await devToolsPage.waitForFunction(async () => {
+           const labels = await getIndexedDBTreeLabels(devToolsPage);
+           return labels.length === 3 ? labels : undefined;
+         });
+         assert.deepEqual(afterReaddIdbLabels, ['Database-main-frame', 'Database-iframe', 'Database-iframe']);
+         assert.deepEqual(await waitForStorageOrigins(devToolsPage, 'Local storage', bothOrigins), bothOrigins);
+         assert.deepEqual(await waitForStorageOrigins(devToolsPage, 'Session storage', bothOrigins), bothOrigins);
+         assert.deepEqual(await waitForStorageOrigins(devToolsPage, 'Cookies', bothOrigins), bothOrigins);
+         assert.deepEqual(
+             await waitForFramesTreeLabels(
+                 devToolsPage, ['top', IFRAME_FRAME_LABEL, 'indexeddb-in-iframe.html', 'storage-quota.html']),
+             ['top', IFRAME_FRAME_LABEL, 'indexeddb-in-iframe.html', 'storage-quota.html']);
        });
   });
 });

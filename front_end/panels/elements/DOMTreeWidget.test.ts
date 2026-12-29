@@ -7768,4 +7768,388 @@ describe('DOMTreeWidget', () => {
          }
        });
   });
+
+  describe('DocumentUpdated', () => {
+    it('resets selection and expansion on DocumentUpdated', async () => {
+      const {domTree, domModel} = setupDOMTreeWidget(target);
+      try {
+        const doc = createTestDOMTree(domModel, {
+                      nodeId: 1,
+                      nodeType: Node.DOCUMENT_NODE,
+                      nodeName: '#document',
+                      children: [
+                        {
+                          nodeId: 2,
+                          nodeName: 'HTML',
+                          children: [
+                            {
+                              nodeId: 3,
+                              nodeName: 'BODY',
+                              children: [
+                                {
+                                  nodeId: 4,
+                                  nodeName: 'DIV',
+                                  children: [{nodeId: 5, nodeName: 'SPAN'}],
+                                },
+                              ],
+                            },
+                          ],
+                        },
+                      ],
+                    }) as SDK.DOMModel.DOMDocument;
+        sinon.stub(domModel, 'existingDocument').returns(doc);
+        const body = doc.children()![0].children()![0];
+        const div = body.children()![0];
+        const span = div.children()![0];
+
+        domTree.rootDOMNode = doc;
+        domTree.selectDOMNode(span);
+        domTree.setNodeExpanded(body, true);
+        domTree.setNodeExpanded(div, true);
+        domTree.performUpdate();
+        await waitForTreeUpdates();
+
+        assert.strictEqual(domTree.selectedDOMNode(), span);
+        assert.isTrue(domTree.isNodeExpanded(body));
+        assert.isTrue(domTree.isNodeExpanded(div));
+
+        domModel.dispatchEventToListeners(SDK.DOMModel.Events.DocumentUpdated, domModel);
+        domTree.performUpdate();
+        await waitForTreeUpdates();
+
+        assert.isNull(domTree.selectedDOMNode());
+        assert.isFalse(domTree.isNodeExpanded(body));
+        assert.isFalse(domTree.isNodeExpanded(div));
+        assert.strictEqual(domTree.rootDOMNode, doc);
+        assert.isFalse(domTree.empty());
+      } finally {
+        domTree.detach();
+      }
+    });
+  });
+
+  describe('OOPIF child DOMModel', () => {
+    function makeProtocolNode(
+        nodeId: number,
+        nodeName: string,
+        {
+          parentId,
+          backendNodeId = nodeId + 1000,
+          nodeType = nodeName === '#text' ? Node.TEXT_NODE :
+              nodeName === '#document'    ? Node.DOCUMENT_NODE :
+                                            Node.ELEMENT_NODE,
+          attributes,
+          nodeValue = '',
+          documentURL,
+          frameId,
+          children,
+        }: {
+          parentId?: number,
+          backendNodeId?: number,
+          nodeType?: number,
+          attributes?: string[],
+          nodeValue?: string,
+          documentURL?: string,
+          frameId?: string,
+          children?: Protocol.DOM.Node[],
+        } = {},
+        ): Protocol.DOM.Node {
+      return {
+        nodeId: nodeId as Protocol.DOM.NodeId,
+        parentId: parentId as Protocol.DOM.NodeId | undefined,
+        backendNodeId: backendNodeId as Protocol.DOM.BackendNodeId,
+        nodeType,
+        nodeName,
+        localName: nodeType === Node.TEXT_NODE || nodeType === Node.DOCUMENT_NODE ? '' : nodeName.toLowerCase(),
+        nodeValue,
+        attributes,
+        documentURL,
+        frameId: frameId as Protocol.Page.FrameId | undefined,
+        childNodeCount: children?.length ?? 0,
+        children,
+      };
+    }
+
+    function makeFramePayload(id: string, url: string, parentId?: string): Protocol.Page.Frame {
+      const parsed = new URL(url);
+      return {
+        id: id as Protocol.Page.FrameId,
+        parentId: parentId as Protocol.Page.FrameId | undefined,
+        loaderId: 'LOADER_ID' as Protocol.Network.LoaderId,
+        url,
+        domainAndRegistry: parsed.hostname,
+        securityOrigin: parsed.origin,
+        mimeType: 'text/html',
+        secureContextType: Protocol.Page.SecureContextType.Secure,
+        crossOriginIsolatedContextType: Protocol.Page.CrossOriginIsolatedContextType.Isolated,
+        gatedAPIFeatures: [],
+      };
+    }
+
+    const pageUrl = 'http://127.0.0.1:8000/devtools/oopif/resources/page.html';
+    const childUrl = 'http://devtools.oopif.test:8000/devtools/oopif/resources/iframe.html';
+
+    async function setupParentAndChildModels(): Promise<{
+      domTree: Elements.DOMTreeWidget.DOMTreeWidget,
+      rootDoc: SDK.DOMModel.DOMDocument,
+      pageDomModel: SDK.DOMModel.DOMModel,
+      childDomModel: SDK.DOMModel.DOMModel,
+      childTarget: SDK.Target.Target,
+      childDocumentRequested: Promise<void>,
+      releaseChildDocument: () => void,
+    }> {
+      const pageFrameId = 'FRAME_PAGE';
+      const childFrameId = 'FRAME_PAGE_IFRAME';
+      const childSessionId = 'oopif-child';
+
+      const pageDocument = makeProtocolNode(1, '#document', {
+        documentURL: pageUrl,
+        frameId: pageFrameId,
+        children: [
+          makeProtocolNode(2, 'HTML', {
+            parentId: 1,
+            children: [
+              makeProtocolNode(3, 'HEAD', {parentId: 2}),
+              makeProtocolNode(4, 'BODY', {
+                parentId: 2,
+                children: [
+                  makeProtocolNode(5, 'DIV', {
+                    parentId: 4,
+                    children: [
+                      makeProtocolNode(6, 'IFRAME', {
+                        parentId: 5,
+                        attributes: ['id', 'page-iframe', 'src', childUrl],
+                        frameId: childFrameId,
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          }),
+        ],
+      });
+
+      const childDocument = makeProtocolNode(1, '#document', {
+        documentURL: childUrl,
+        frameId: childFrameId,
+        children: [
+          makeProtocolNode(2, 'HTML', {
+            parentId: 1,
+            children: [
+              makeProtocolNode(3, 'HEAD', {parentId: 2}),
+              makeProtocolNode(4, 'BODY', {
+                parentId: 2,
+                children: [
+                  makeProtocolNode(5, '#text', {parentId: 4, nodeValue: 'IFRAME'}),
+                ],
+              }),
+            ],
+          }),
+        ],
+      });
+
+      const childDocRequested = Promise.withResolvers<void>();
+      const childDocGate = Promise.withResolvers<void>();
+
+      const connection = new MockCDPConnection();
+      connection.setSuccessHandler('Page.enable', () => ({}));
+      connection.setSuccessHandler('DOM.enable', () => ({}));
+      connection.setSuccessHandler('DOM.requestChildNodes', () => ({}));
+      connection.setSuccessHandler('Page.getResourceTree', (_params, sessionId) => {
+        if (sessionId === childSessionId) {
+          return {frameTree: {frame: makeFramePayload(childFrameId, childUrl, pageFrameId), resources: []}};
+        }
+        return {frameTree: {frame: makeFramePayload(pageFrameId, pageUrl), resources: []}};
+      });
+      connection.setSuccessHandler('DOM.getDocument', async (_params, sessionId) => {
+        if (sessionId === childSessionId) {
+          childDocRequested.resolve();
+          await childDocGate.promise;
+          return {root: childDocument};
+        }
+        return {root: pageDocument};
+      });
+      connection.setSuccessHandler('DOM.getFrameOwner', (params, sessionId) => {
+        if (!sessionId && params.frameId === childFrameId) {
+          return {nodeId: 6 as Protocol.DOM.NodeId, backendNodeId: 1006 as Protocol.DOM.BackendNodeId};
+        }
+        throw new Error(`Unexpected getFrameOwner(${params.frameId}) on session ${sessionId}`);
+      });
+
+      const pageTarget = createTarget({
+        id: 'page-parent' as Protocol.Target.TargetID,
+        url: pageUrl,
+        connection,
+      });
+      const childTarget = createTarget({
+        id: childSessionId as Protocol.Target.TargetID,
+        parentTarget: pageTarget,
+        url: childUrl,
+      });
+
+      const waitForResources = (frameTarget: SDK.Target.Target): Promise<unknown> => {
+        const model = frameTarget.model(SDK.ResourceTreeModel.ResourceTreeModel)!;
+        return model.cachedResourcesLoaded() ? Promise.resolve() :
+                                               model.once(SDK.ResourceTreeModel.Events.CachedResourcesLoaded);
+      };
+      await Promise.all([waitForResources(pageTarget), waitForResources(childTarget)]);
+
+      const pageDomModel = pageTarget.model(SDK.DOMModel.DOMModel)!;
+      const childDomModel = childTarget.model(SDK.DOMModel.DOMModel)!;
+
+      const domTree = new Elements.DOMTreeWidget.DOMTreeWidget();
+      domTree.markAsRoot();
+      renderElementIntoDOM(domTree);
+      domTree.performUpdate();
+      assert.isTrue(domTree.empty());
+
+      domTree.modelAdded(pageDomModel);
+      await pageDomModel.requestDocument();
+      domTree.modelAdded(childDomModel);
+
+      const rootDoc = pageDomModel.existingDocument()!;
+      assert.strictEqual(domTree.rootDOMNode, rootDoc);
+      assert.isFalse(domTree.empty());
+      await waitForTreeUpdates();
+
+      return {
+        domTree,
+        rootDoc,
+        pageDomModel,
+        childDomModel,
+        childTarget,
+        childDocumentRequested: childDocRequested.promise,
+        releaseChildDocument: () => childDocGate.resolve(),
+      };
+    }
+
+    it('renders a late cross-model contentDocument attached via NodeInserted', async () => {
+      const {
+        domTree,
+        pageDomModel,
+        childDomModel,
+        childTarget,
+        childDocumentRequested,
+        releaseChildDocument,
+      } = await setupParentAndChildModels();
+      try {
+        await childDocumentRequested;
+
+        const pageHtml = pageDomModel.nodeForId(2 as Protocol.DOM.NodeId)!;
+        const pageBody = pageDomModel.nodeForId(4 as Protocol.DOM.NodeId)!;
+        const pageDiv = pageDomModel.nodeForId(5 as Protocol.DOM.NodeId)!;
+        const pageIframe = pageDomModel.nodeForId(6 as Protocol.DOM.NodeId)!;
+
+        domTree.selectDOMNode(pageHtml);
+        domTree.expand();
+        domTree.setNodeExpanded(pageBody, true);
+        domTree.setNodeExpanded(pageDiv, true);
+        domTree.setNodeExpanded(pageIframe, true);
+        domTree.performUpdate();
+        await waitForTreeUpdates();
+
+        assert.isNull(pageIframe.contentDocument());
+        assert.deepEqual(describeChildren(requireTreeElement(domTree, pageIframe)), ['</iframe>']);
+
+        const nodeInsertedPromise = childDomModel.once(SDK.DOMModel.Events.NodeInserted);
+        releaseChildDocument();
+        const insertedNode = await nodeInsertedPromise;
+        const childDoc = childDomModel.existingDocument()!;
+        assert.strictEqual(insertedNode, childDoc);
+        assert.strictEqual(pageIframe.contentDocument(), childDoc);
+
+        domTree.updateModifiedNodes();
+        await waitForTreeUpdates();
+
+        assert.deepEqual(describeChildren(requireTreeElement(domTree, pageIframe)), ['#document', '</iframe>']);
+        assert.strictEqual(widgetText(findElementsTreeWidget(domTree, childDoc)), `#document (${childUrl})`);
+      } finally {
+        releaseChildDocument();
+        domTree.detach();
+        childTarget.dispose('test cleanup');
+      }
+    });
+
+    it('awaits childDocumentPromiseForTesting in expandRecursively and renders cross-model contentDocument',
+       async () => {
+         const {
+           domTree,
+           rootDoc,
+           pageDomModel,
+           childDomModel,
+           childTarget,
+           childDocumentRequested,
+           releaseChildDocument,
+         } = await setupParentAndChildModels();
+         try {
+           await childDocumentRequested;
+
+           const pageIframe = pageDomModel.nodeForId(6 as Protocol.DOM.NodeId)!;
+           assert.exists(pageIframe.childDocumentPromiseForTesting);
+           assert.isNull(pageIframe.contentDocument());
+
+           let expandFinished = false;
+           const expandPromise = domTree.expandRecursively(rootDoc).then(() => {
+             expandFinished = true;
+           });
+           await Promise.resolve();
+           await Promise.resolve();
+           assert.isFalse(expandFinished);
+
+           releaseChildDocument();
+           await expandPromise;
+           await waitForTreeUpdates();
+
+           const childDoc = childDomModel.existingDocument()!;
+           const childHtml = childDomModel.nodeForId(2 as Protocol.DOM.NodeId)!;
+           const childBody = childDomModel.nodeForId(4 as Protocol.DOM.NodeId)!;
+           assert.strictEqual(pageIframe.contentDocument(), childDoc);
+           assert.deepEqual(describeChildren(requireTreeElement(domTree, pageIframe)), ['#document', '</iframe>']);
+           assert.strictEqual(widgetText(findElementsTreeWidget(domTree, childDoc)), `#document (${childUrl})`);
+           assert.deepEqual(describeChildren(requireTreeElement(domTree, childDoc)), ['<html>']);
+           assert.deepEqual(describeChildren(requireTreeElement(domTree, childHtml)), ['<head>', '<body>', '</html>']);
+           assert.isFalse(requireTreeElement(domTree, childBody).isExpandable());
+           assert.strictEqual(findElementsTreeWidget(domTree, childBody)
+                                  ?.contentElement.querySelector('.webkit-html-text-node')
+                                  ?.textContent,
+                              'IFRAME');
+         } finally {
+           releaseChildDocument();
+           domTree.detach();
+           childTarget.dispose('test cleanup');
+         }
+       });
+
+    it('preserves root tree on child modelRemoved and clears it on root modelRemoved', async () => {
+      const {
+        domTree,
+        rootDoc,
+        pageDomModel,
+        childDomModel,
+        childTarget,
+        childDocumentRequested,
+        releaseChildDocument,
+      } = await setupParentAndChildModels();
+      try {
+        await childDocumentRequested;
+        releaseChildDocument();
+        await childDomModel.requestDocument();
+
+        // Removing the child OOPIF DOMModel must not clear the root document.
+        domTree.modelRemoved(childDomModel);
+        assert.strictEqual(domTree.rootDOMNode, rootDoc);
+        assert.isFalse(domTree.empty());
+
+        // Removing the root DOMModel clears the tree.
+        domTree.modelRemoved(pageDomModel);
+        assert.isNull(domTree.rootDOMNode);
+        assert.isTrue(domTree.empty());
+      } finally {
+        releaseChildDocument();
+        domTree.detach();
+        childTarget.dispose('test cleanup');
+      }
+    });
+  });
 });

@@ -1364,3 +1364,147 @@ describe('DOMModel inspected shadow DOM nodes', () => {
        );
      });
 });
+
+describe('DOMModel OOPIF nesting', () => {
+  async function resolveIframeDocument(iframe: SDK.DOMModel.DOMNode): Promise<SDK.DOMModel.DOMDocument> {
+    if (iframe.childDocumentPromiseForTesting) {
+      await iframe.childDocumentPromiseForTesting;
+    }
+    const contentDoc = iframe.contentDocument();
+    assert.isNotNull(contentDoc, `Expected contentDocument for iframe #${iframe.getAttribute('id')}`);
+    await contentDoc.getSubtree(10, true);
+    return contentDoc;
+  }
+
+  function directChildByTag(parent: SDK.DOMModel.DOMNode, tagName: string): SDK.DOMModel.DOMNode {
+    const child = parent.children()?.find(node => node.nodeName() === tagName);
+    const actual = parent.children()?.map(node => node.nodeName()).join(', ') ?? '<unloaded>';
+    assert.exists(child, `Expected <${tagName.toLowerCase()}> child under ${parent.nodeName()} (got: ${actual})`);
+    return child;
+  }
+
+  function assertStyleDocumentStructure(doc: SDK.DOMModel.DOMDocument, expectedUrl: string): {
+    firstIframe: SDK.DOMModel.DOMNode,
+    secondIframe: SDK.DOMModel.DOMNode,
+  } {
+    assert.strictEqual(doc.documentURL, expectedUrl);
+    const html = directChildByTag(doc, 'HTML');
+    const head = directChildByTag(html, 'HEAD');
+    const style = directChildByTag(head, 'STYLE');
+    assert.deepEqual(style.children()?.map(n => n.nodeValue()), [' * { overflow: hidden; } ']);
+    const body = directChildByTag(html, 'BODY');
+    const divs = body.children()?.filter(n => n.nodeName() === 'DIV') ?? [];
+    assert.lengthOf(divs, 2);
+    const firstIframe = directChildByTag(divs[0], 'IFRAME');
+    const secondIframe = directChildByTag(divs[1], 'IFRAME');
+    return {firstIframe, secondIframe};
+  }
+
+  function assertInnerLeafDocument(doc: SDK.DOMModel.DOMDocument, expectedUrl: string): void {
+    assert.strictEqual(doc.documentURL, expectedUrl);
+    const html = directChildByTag(doc, 'HTML');
+    const head = directChildByTag(html, 'HEAD');
+    assert.isEmpty(head.children() ?? []);
+    const body = directChildByTag(html, 'BODY');
+    assert.deepEqual(body.children()?.map(n => ({name: n.nodeName(), value: n.nodeValue()})),
+                     [{name: '#text', value: 'IFRAME\n'}]);
+  }
+
+  it('links two-level nested same-origin and OOPIF iframe documents across real targets',
+     async ({inspectedPage, universe}) => {
+       const primaryTarget = universe.targetManager.primaryPageTarget();
+       assert.isNotNull(primaryTarget);
+       const pageDomModel = primaryTarget.model(SDK.DOMModel.DOMModel);
+       assert.isNotNull(pageDomModel);
+
+       const childTargetManager = new SDK.ChildTargetManager.ChildTargetManager(primaryTarget);
+       await childTargetManager.getTargetInfo();
+
+       // ChildTargetManager.install() does not run in TargetUniverse, so attach
+       // one to each child FRAME target to auto-attach grandchild OOPIFs.
+       const targetObserver: SDK.TargetManager.Observer = {
+         targetAdded(target: SDK.Target.Target): void {
+           if (target !== primaryTarget && target.type() === SDK.Target.Type.FRAME) {
+             new SDK.ChildTargetManager.ChildTargetManager(target);
+           }
+         },
+         targetRemoved(): void{},
+       };
+       universe.targetManager.observeTargets(targetObserver);
+
+       const origin127 = inspectedPage.domain('127.0.0.1');
+       const originOopif = inspectedPage.domain('devtools.oopif.test');
+       const pageUrl = `${origin127}/test/e2e/resources/elements/oopif-nesting-page.html`;
+       const iframeFirstUrl = `${origin127}/test/e2e/resources/elements/oopif-nesting-iframe.html?first`;
+       const iframeSecondUrl = `${originOopif}/test/e2e/resources/elements/oopif-nesting-iframe.html?second`;
+       const innerFirstUrl = `${origin127}/test/e2e/resources/elements/oopif-nesting-inner-iframe.html?first`;
+       const innerSecondUrl = `${originOopif}/test/e2e/resources/elements/oopif-nesting-inner-iframe.html?second`;
+
+       try {
+         await inspectedPage.goTo(pageUrl, {waitUntil: 'load'});
+
+         const pageDoc = await pageDomModel.requestDocument();
+         assert.isNotNull(pageDoc);
+         await pageDoc.getSubtree(10, true);
+
+         const {firstIframe: pageIframe1, secondIframe: pageIframe2} = assertStyleDocumentStructure(pageDoc, pageUrl);
+         assert.strictEqual(pageIframe1.getAttribute('id'), 'page-iframe1');
+         assert.strictEqual(pageIframe1.getAttribute('src'), iframeFirstUrl);
+         assert.strictEqual(pageIframe2.getAttribute('id'), 'page-iframe2');
+         assert.strictEqual(pageIframe2.getAttribute('src'), iframeSecondUrl);
+
+         // Level 1, same-origin (#page-iframe1).
+         const pageIframe1Doc = await resolveIframeDocument(pageIframe1);
+         assert.strictEqual(pageIframe1Doc.domModel(), pageDomModel);
+         assert.strictEqual(pageIframe1Doc.parentNode, pageIframe1);
+         const {firstIframe: innerSameIframe, secondIframe: innerOopifFromSame} =
+             assertStyleDocumentStructure(pageIframe1Doc, iframeFirstUrl);
+         assert.strictEqual(innerSameIframe.getAttribute('id'), 'iframe-iframe1');
+         assert.strictEqual(innerSameIframe.getAttribute('src'), innerFirstUrl);
+         assert.strictEqual(innerOopifFromSame.getAttribute('id'), 'iframe-iframe2');
+         assert.strictEqual(innerOopifFromSame.getAttribute('src'), innerSecondUrl);
+
+         // Level 2, same-origin inside same-origin (A -> A -> A).
+         const innerSameDoc = await resolveIframeDocument(innerSameIframe);
+         assert.strictEqual(innerSameDoc.domModel(), pageDomModel);
+         assert.strictEqual(innerSameDoc.parentNode, innerSameIframe);
+         assertInnerLeafDocument(innerSameDoc, innerFirstUrl);
+
+         // Level 2, OOPIF inside same-origin (A -> A -> B).
+         const innerOopifFromSameDoc = await resolveIframeDocument(innerOopifFromSame);
+         assert.notStrictEqual(innerOopifFromSameDoc.domModel(), pageDomModel);
+         assert.strictEqual(innerOopifFromSameDoc.domModel().parentModel(), pageDomModel);
+         assert.strictEqual(innerOopifFromSameDoc.parentNode, innerOopifFromSame);
+         assertInnerLeafDocument(innerOopifFromSameDoc, innerSecondUrl);
+
+         // Level 1, OOPIF (#page-iframe2, A -> B).
+         const pageIframe2Doc = await resolveIframeDocument(pageIframe2);
+         const pageIframe2DomModel = pageIframe2Doc.domModel();
+         assert.notStrictEqual(pageIframe2DomModel, pageDomModel);
+         assert.strictEqual(pageIframe2DomModel.parentModel(), pageDomModel);
+         assert.strictEqual(pageIframe2Doc.parentNode, pageIframe2);
+         const {firstIframe: innerOopifFromOopif, secondIframe: innerSameFromOopif} =
+             assertStyleDocumentStructure(pageIframe2Doc, iframeSecondUrl);
+         assert.strictEqual(innerOopifFromOopif.getAttribute('id'), 'iframe-iframe1');
+         assert.strictEqual(innerOopifFromOopif.getAttribute('src'), innerFirstUrl);
+         assert.strictEqual(innerSameFromOopif.getAttribute('id'), 'iframe-iframe2');
+         assert.strictEqual(innerSameFromOopif.getAttribute('src'), innerSecondUrl);
+
+         // Level 2, OOPIF back to site A inside OOPIF (A -> B -> A).
+         const innerOopifFromOopifDoc = await resolveIframeDocument(innerOopifFromOopif);
+         assert.notStrictEqual(innerOopifFromOopifDoc.domModel(), pageIframe2DomModel);
+         assert.notStrictEqual(innerOopifFromOopifDoc.domModel(), pageDomModel);
+         assert.strictEqual(innerOopifFromOopifDoc.domModel().parentModel(), pageIframe2DomModel);
+         assert.strictEqual(innerOopifFromOopifDoc.parentNode, innerOopifFromOopif);
+         assertInnerLeafDocument(innerOopifFromOopifDoc, innerFirstUrl);
+
+         // Level 2, same-origin inside OOPIF (A -> B -> B).
+         const innerSameFromOopifDoc = await resolveIframeDocument(innerSameFromOopif);
+         assert.strictEqual(innerSameFromOopifDoc.domModel(), pageIframe2DomModel);
+         assert.strictEqual(innerSameFromOopifDoc.parentNode, innerSameFromOopif);
+         assertInnerLeafDocument(innerSameFromOopifDoc, innerSecondUrl);
+       } finally {
+         universe.targetManager.unobserveTargets(targetObserver);
+       }
+     });
+});

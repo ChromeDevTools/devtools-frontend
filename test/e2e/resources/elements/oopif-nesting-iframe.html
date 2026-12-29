@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<style> * { overflow: hidden; } </style>
+<body>
+    <div>
+        <iframe id="iframe-iframe1"></iframe>
+    </div>
+    <div>
+        <iframe id="iframe-iframe2"></iframe>
+    </div>
+    <script>
+        document.getElementById('iframe-iframe1').src =
+            `https://127.0.0.1:${document.location.port}/test/e2e/resources/elements/oopif-nesting-inner-iframe.html?first`;
+        document.getElementById('iframe-iframe2').src =
+            `https://devtools.oopif.test:${document.location.port}/test/e2e/resources/elements/oopif-nesting-inner-iframe.html?second`;
+    </script>
+</body>

@@ -514,6 +514,13 @@ interface Manifest {
 }
 /* eslint-enable @typescript-eslint/naming-convention */
 
+function validObjectEntries<T>(items: T[]|undefined): T[] {
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  return items.filter((item): item is T => Boolean(item) && typeof item === 'object' && !Array.isArray(item));
+}
+
 interface IdentitySectionData {
   name: string;
   shortName: string;
@@ -1398,7 +1405,7 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
   parseSizes(
       sizes: string, resourceName: Platform.UIString.LocalizedString, imageUrl: string,
       imageResourceErrors: Platform.UIString.LocalizedString[]): ParsedSize[] {
-    const rawSizeArray = sizes ? sizes.split(/\s+/) : [];
+    const rawSizeArray = typeof sizes === 'string' && sizes ? sizes.split(/\s+/) : [];
     const parsedSizes: ParsedSize[] = [];
     for (const size of rawSizeArray) {
       if (size === 'any') {
@@ -1464,7 +1471,8 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
                               isScreenshot: boolean): Promise<ProcessedImageResource> {
     const imageResourceErrors: Platform.UIString.LocalizedString[] = [];
     const resourceName = isScreenshot ? i18nString(UIStrings.screenshot) : i18nString(UIStrings.icon);
-    if (!imageResource.src) {
+    if (!imageResource || typeof imageResource !== 'object' || typeof imageResource.src !== 'string' ||
+        !imageResource.src) {
       imageResourceErrors.push(i18nString(UIStrings.sSrcIsNotSet, {PH1: resourceName}));
       return {imageResourceErrors};
     }
@@ -1567,7 +1575,7 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
   }
 
   async #processIcons(parsedManifest: Manifest, url: Platform.DevToolsPath.UrlString): Promise<IconsSectionData> {
-    const icons = parsedManifest['icons'] || [];
+    const icons = validObjectEntries(parsedManifest['icons']);
     const imageErrors: Platform.UIString.LocalizedString[] = [];
     const processedIcons: ProcessedImageResource[] = [];
     let squareSizedIconAvailable = false;
@@ -1595,7 +1603,7 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
 
   async #processShortcuts(parsedManifest: Manifest,
                           url: Platform.DevToolsPath.UrlString): Promise<ShortcutsSectionData> {
-    const shortcuts = parsedManifest['shortcuts'] || [];
+    const shortcuts = validObjectEntries(parsedManifest['shortcuts']);
     const processedShortcuts: ProcessedShortcut[] = [];
 
     const warnings: Platform.UIString.LocalizedString[] = [];
@@ -1607,8 +1615,11 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
 
     let shortcutIndex = 1;
     for (const shortcut of shortcuts) {
-      const shortcutUrl = Common.ParsedURL.ParsedURL.completeURL(url, shortcut.url) as Platform.DevToolsPath.UrlString;
-      const shortcutIcons = shortcut.icons || [];
+      const shortcutRawUrl = typeof shortcut.url === 'string' ? shortcut.url : '';
+      const shortcutUrl =
+          (typeof shortcut.url === 'string' ? Common.ParsedURL.ParsedURL.completeURL(url, shortcut.url) :
+                                              Platform.DevToolsPath.EmptyUrlString) as Platform.DevToolsPath.UrlString;
+      const shortcutIcons = validObjectEntries(shortcut.icons);
       const processedIcons: ProcessedImageResource[] = [];
       let hasShortcutIconLargeEnough = false;
 
@@ -1617,7 +1628,7 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
         processedIcons.push(result);
         imageErrors.push(...result.imageResourceErrors);
 
-        if (!hasShortcutIconLargeEnough && shortcutIcon.sizes) {
+        if (!hasShortcutIconLargeEnough && typeof shortcutIcon.sizes === 'string') {
           const shortcutIconSize = shortcutIcon.sizes.match(/^(\d+)x(\d+)$/);
           if (shortcutIconSize && Number(shortcutIconSize[1]) >= 96 && Number(shortcutIconSize[2]) >= 96) {
             hasShortcutIconLargeEnough = true;
@@ -1634,7 +1645,7 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
         name: shortcut.name,
         shortName: shortcut.short_name,
         description: shortcut.description,
-        url: shortcut.url,
+        url: shortcutRawUrl,
         shortcutUrl,
         icons: iconsByTitle,
       });
@@ -1649,7 +1660,7 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
 
   async #processScreenshots(parsedManifest: Manifest,
                             url: Platform.DevToolsPath.UrlString): Promise<ScreenshotsSectionData> {
-    const screenshots: Screenshot[] = parsedManifest['screenshots'] || [];
+    const screenshots: Screenshot[] = validObjectEntries(parsedManifest['screenshots']);
     const processedScreenshots: ProcessedScreenshot[] = [];
 
     const warnings: Platform.UIString.LocalizedString[] = [];
@@ -1747,7 +1758,7 @@ export class AppManifestView extends AppManifestViewBase implements SDK.TargetMa
   #processProtocolHandlers(parsedManifest: Manifest,
                            url: Platform.DevToolsPath.UrlString): ProtocolHandlersSectionData {
     return {
-      protocolHandlers: parsedManifest['protocol_handlers'] || [],
+      protocolHandlers: validObjectEntries(parsedManifest['protocol_handlers']),
       manifestLink: url,
     };
   }

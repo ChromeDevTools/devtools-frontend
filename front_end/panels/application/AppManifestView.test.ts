@@ -190,6 +190,28 @@ describe('AppManifestView', () => {
     assert.deepEqual(actual, expected);
   });
 
+  it('ignores invalid entries in icons, shortcuts, screenshots, and protocol_handlers arrays', async () => {
+    const actual = await renderWithWarnings(`{
+        "name": "Demo",
+        "icons": [null, {"src": 123}, {"src": "${FIXTURES_96X96_URL}", "sizes": 456}],
+        "shortcuts": [
+          null,
+          {},
+          {
+            "name": "Home",
+            "url": "/home",
+            "icons": [null, {}]
+          }
+        ],
+        "screenshots": [null],
+        "protocol_handlers": [null]
+      }`);
+    assert.strictEqual(viewFunction.input.identityData?.name, 'Demo');
+    assert.lengthOf(viewFunction.input.shortcutsData?.shortcuts ?? [], 2);
+    assert.deepEqual(viewFunction.input.protocolHandlersData?.protocolHandlers, []);
+    assert.include(actual, 'Icon \'src\' isn’t set');
+  });
+
   it('displays warnings for too many mobile screenshots', async () => {
     const actual = await renderWithWarnings(`{
         "screenshots": [

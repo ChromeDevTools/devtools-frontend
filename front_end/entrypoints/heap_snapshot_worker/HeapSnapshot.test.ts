@@ -1480,6 +1480,65 @@ describe('HeapSnapshot', () => {
     }
   });
 
+  it('ignores weak-only orphan nodes and shortcut links when calculating retained sizes', async () => {
+    const builder = new HeapSnapshotBuilder();
+    const rootNode = builder.rootNode;
+
+    const gcRootsNode = new HeapNode('(GC roots)');
+    rootNode.linkNode(gcRootsNode, 'element');
+
+    const windowNode = new HeapNode('Window', 10);
+    rootNode.linkNode(windowNode, 'shortcut');
+    gcRootsNode.linkNode(windowNode, 'element');
+
+    const orphanNode = new HeapNode('Orphan', 2000);
+    windowNode.linkNode(orphanNode, 'weak', 'weak_ref');
+
+    const orphanChildNode = new HeapNode('OrphanChild', 2000);
+    orphanNode.linkNode(orphanChildNode, 'property', 'child');
+
+    const aNode = new HeapNode('A', 300);
+    windowNode.linkNode(aNode, 'property', 'a');
+
+    const bNode = new HeapNode('B', 300);
+    aNode.linkNode(bNode, 'property', 'b');
+    orphanChildNode.linkNode(bNode, 'property', 'b');
+
+    // Shortcut links should not affect retained sizes.
+    rootNode.linkNode(windowNode, 'shortcut', 'w');
+    rootNode.linkNode(aNode, 'shortcut', 'a');
+    rootNode.linkNode(bNode, 'shortcut', 'b');
+    rootNode.linkNode(orphanNode, 'shortcut', 'o');
+
+    const snapshot = await builder.createJSHeapSnapshot();
+    const statistics = snapshot.getStatistics();
+    assert.strictEqual(statistics.total, 4610);
+    assert.strictEqual(statistics.v8heap.total, 4610);
+
+    const nodeFilter = new HeapSnapshotModel.HeapSnapshotModel.NodeFilter();
+    const aggregates = snapshot.aggregatesWithFilter(nodeFilter);
+    const expectedRows = [
+      {name: 'A', count: 1, retainedSize: 300, selfSize: 300},
+      {name: 'B', count: 1, retainedSize: 300, selfSize: 300},
+      {name: 'Orphan', count: 1, retainedSize: 4000, selfSize: 2000},
+      {name: 'OrphanChild', count: 1, retainedSize: 2000, selfSize: 2000},
+    ];
+    for (const expected of expectedRows) {
+      const entry = Object.entries(aggregates).find(([, aggregate]) => aggregate.name === expected.name);
+      assert.exists(entry, `"${expected.name}" row`);
+      const [classKey, aggregate] = entry;
+      assert.strictEqual(aggregate.count, expected.count, `${expected.name} count`);
+      assert.strictEqual(aggregate.maxRet, expected.retainedSize, `${expected.name} aggregate retainedSize`);
+      assert.strictEqual(aggregate.self, expected.selfSize, `${expected.name} aggregate selfSize`);
+
+      const instances = snapshot.createNodesProviderForClass(classKey, nodeFilter).serializeItemsRange(0, 100).items as
+          HeapSnapshotModel.HeapSnapshotModel.Node[];
+      assert.lengthOf(instances, expected.count, `${expected.name} instances`);
+      assert.strictEqual(instances[0].retainedSize, expected.retainedSize, `${expected.name} retainedSize`);
+      assert.strictEqual(instances[0].selfSize, expected.selfSize, `${expected.name} selfSize`);
+    }
+  });
+
   describe('getDuplicateStrings', () => {
     it('finds duplicate strings and groups them', async () => {
       const builder = new HeapSnapshotBuilder();

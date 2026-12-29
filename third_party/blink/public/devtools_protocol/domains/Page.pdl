@@ -163,7 +163,7 @@ domain Page
       sub-apps
       summarizer
       sync-xhr
-      tools
+      tool-composition
       translator
       unbounded-element
       unload

@@ -186,6 +186,22 @@ describe('RemoteObjectPreviewFormatter', () => {
         },
         expected: 'Array {}',
       },
+      {
+        name: 'object-with-functions-overflow',
+        preview: {
+          type: Protocol.Runtime.ObjectPreviewType.Object,
+          description: 'Object',
+          overflow: true,
+          properties: [
+            {name: 'func0', type: Protocol.Runtime.PropertyPreviewType.Function, value: ''},
+            {name: 'func1', type: Protocol.Runtime.PropertyPreviewType.Function, value: ''},
+            {name: 'func2', type: Protocol.Runtime.PropertyPreviewType.Function, value: ''},
+            {name: 'func3', type: Protocol.Runtime.PropertyPreviewType.Function, value: ''},
+            {name: 'func4', type: Protocol.Runtime.PropertyPreviewType.Function, value: ''},
+          ],
+        },
+        expected: '{func0: ƒ, func1: ƒ, func2: ƒ, func3: ƒ, func4: ƒ, …}',
+      },
     ];
 
     for (const {name, preview, expected} of scenarios) {

@@ -2188,6 +2188,41 @@ describe('ConsoleViewMessage', () => {
 
       assert.isNotNull(messageElement.querySelector('.console-view-object-properties-section'));
     });
+
+    it('formats named and anonymous functions via formatObjectAsFunction', async () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+      assert.exists(runtimeModel);
+      assert.exists(debuggerModel);
+      const detailsStub = sinon.stub(debuggerModel, 'functionDetailsPromise');
+      detailsStub.onFirstCall().resolves({functionName: 'simple', location: null});
+      detailsStub.onSecondCall().resolves({functionName: '', location: null});
+
+      const container = document.createElement('div');
+      renderElementIntoDOM(container);
+      const renderDirFunction = async(objectId: string, description: string): Promise<string> => {
+        const messageDetails = {
+          type: Protocol.Runtime.ConsoleAPICalledEventType.Dir,
+          parameters: [{
+            type: Protocol.Runtime.RemoteObjectType.Function,
+            objectId: objectId as Protocol.Runtime.RemoteObjectId,
+            description,
+          }],
+        };
+        const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+            runtimeModel, Common.Console.FrontendMessageSource.ConsoleAPI, /* level */ null, '', messageDetails);
+        const {message} = createConsoleViewMessageWithStubDeps(rawMessage);
+        container.appendChild(message.toMessageElement());
+        await UI.Widget.Widget.allUpdatesComplete;
+        await raf();
+        return message.toMessageTextString();
+      };
+
+      assert.strictEqual(await renderDirFunction('fn-simple', 'function simple() {}'), 'ƒ simple()');
+      assert.strictEqual(await renderDirFunction('fn-anon', 'function(){}'), 'ƒ ()');
+      sinon.assert.calledTwice(detailsStub);
+    });
   });
 
   describe('opening links in a new tab', () => {

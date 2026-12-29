@@ -98,5 +98,6 @@ devtools_ui_module("unittests") {
     "../../../../testing",
     "../../../legacy:bundle",
     "../../../lit:bundle",
+    "../utils:bundle",
   ]
 }

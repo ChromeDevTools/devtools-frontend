@@ -26,6 +26,7 @@ import {setupRuntimeHooks} from '../../../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../../../testing/SettingsHelpers.js';
 import {html, render} from '../../../lit/lit.js';
 import * as UI from '../../legacy.js';
+import * as Components from '../utils/utils.js';
 
 import * as ObjectUI from './object_ui.js';
 
@@ -2969,5 +2970,158 @@ describe('defaultObjectPresentation', () => {
     assert.strictEqual(getComputedStyle(booleanEl).color, 'rgb(153, 128, 255)');
 
     await assertScreenshot('object_ui/default_object_presentation_dark.png');
+  });
+});
+
+describe('function formatting', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  setupGlobalTestUniverseHooks();
+
+  function renderFunctionElement(description: string, includePreview?: boolean, defaultName?: string): HTMLElement {
+    const fragment = document.createDocumentFragment();
+    render(
+        ObjectUI.ObjectPropertiesSection.valueElementForFunctionDescription(description, includePreview, defaultName),
+        fragment,
+    );
+    assert.instanceOf(fragment.firstElementChild, HTMLElement);
+    return fragment.firstElementChild;
+  }
+
+  it('formats all function kinds with and without previews', () => {
+    const cases: Array<{description: string, withPreview: string, withoutPreview: string, withAnonymous?: string}> = [
+      {description: 'function simple() {}', withPreview: 'ƒ simple() {}', withoutPreview: 'ƒ simple()'},
+      {
+        description: 'async function asyncSimple() {}',
+        withPreview: 'async ƒ asyncSimple() {}',
+        withoutPreview: 'async ƒ asyncSimple()',
+      },
+      {description: 'function* genSimple() {}', withPreview: 'ƒ* genSimple() {}', withoutPreview: 'ƒ* genSimple()'},
+      {description: 'function(){}', withPreview: 'ƒ (){}', withoutPreview: 'ƒ ()', withAnonymous: 'ƒ anonymous()'},
+      {
+        description: 'function(x, y){}',
+        withPreview: 'ƒ (x, y){}',
+        withoutPreview: 'ƒ (x, y)',
+        withAnonymous: 'ƒ anonymous(x, y)',
+      },
+      {description: 'function namedArgs(x) {}', withPreview: 'ƒ namedArgs(x) {}', withoutPreview: 'ƒ namedArgs(x)'},
+      {
+        description: 'function namedArgs2(x, y) {}',
+        withPreview: 'ƒ namedArgs2(x, y) {}',
+        withoutPreview: 'ƒ namedArgs2(x, y)',
+      },
+      {
+        description: 'function ({}) {}',
+        withPreview: 'ƒ ({}) {}',
+        withoutPreview: 'ƒ ({})',
+        withAnonymous: 'ƒ anonymous({})',
+      },
+      {
+        description: 'function   *    whitespace   (  x  )    {   }',
+        withPreview: 'ƒ *    whitespace   (  x  )    {   }',
+        withoutPreview: 'ƒ *    whitespace(  x  )',
+      },
+      {
+        description: 'async    function    whitespace2   (  x  ,  y  ,  z  )    {   }',
+        withPreview: 'async ƒ whitespace2   (  x  ,  y  ,  z  )    {   }',
+        withoutPreview: 'async ƒ whitespace2(  x  ,  y  ,  z  )',
+      },
+    ];
+
+    for (const {description, withPreview, withoutPreview} of cases) {
+      const previewEl = renderFunctionElement(description, true);
+      assert.strictEqual(previewEl.textContent, withPreview, `preview for ${description}`);
+      assert.strictEqual(previewEl.getAttribute('title'), description);
+
+      const compactEl = renderFunctionElement(description, false);
+      assert.strictEqual(compactEl.textContent, withoutPreview, `compact for ${description}`);
+      assert.strictEqual(compactEl.getAttribute('title'), description);
+    }
+
+    const anonymousCases = cases.filter(
+        (entry): entry is {description: string, withPreview: string, withoutPreview: string, withAnonymous: string} =>
+            entry.withAnonymous !== undefined,
+    );
+    assert.lengthOf(anonymousCases, 3);
+    for (const {description, withAnonymous} of anonymousCases) {
+      const anonEl = renderFunctionElement(description, false, 'anonymous');
+      assert.strictEqual(anonEl.textContent, withAnonymous, `anonymous fallback for ${description}`);
+    }
+  });
+
+  it('formats RemoteObject functions via formatObjectAsFunction and linkifies locations', async () => {
+    const target = createTarget();
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+    assert.exists(runtimeModel);
+    assert.exists(debuggerModel);
+    const location = new SDK.DebuggerModel.Location(debuggerModel, '1' as Protocol.Runtime.ScriptId, 14, 4);
+    const detailsStub = sinon.stub(debuggerModel, 'functionDetailsPromise');
+    detailsStub.onCall(0).resolves({functionName: 'simple', location});
+    detailsStub.onCall(1).resolves({functionName: '', location});
+    detailsStub.onCall(2).resolves(null);
+    const revealStub = sinon.stub(Common.Revealer.RevealerRegistry.instance(), 'reveal').resolves();
+
+    const renderFormatted = async(objectId: string, description: string, linkify: boolean): Promise<HTMLElement> => {
+      const remoteObject = runtimeModel.createRemoteObject({
+        type: Protocol.Runtime.RemoteObjectType.Function,
+        objectId: objectId as Protocol.Runtime.RemoteObjectId,
+        description,
+      });
+      const fragment = document.createDocumentFragment();
+      render(await ObjectUI.ObjectPropertiesSection.formatObjectAsFunction(remoteObject, linkify, false), fragment);
+      assert.instanceOf(fragment.firstElementChild, HTMLElement);
+      return fragment.firstElementChild;
+    };
+
+    const linkedSimple = await renderFormatted('fn-simple', 'function simple() {}', true);
+    assert.strictEqual(linkedSimple.textContent, 'ƒ simple()');
+    assert.isTrue(linkedSimple.classList.contains('linkified'));
+    dispatchClickEvent(linkedSimple);
+    sinon.assert.calledOnceWithExactly(revealStub, location, false);
+
+    const emptyNameAnon = await renderFormatted('fn-empty', 'function(){}', false);
+    assert.strictEqual(emptyNameAnon.textContent, 'ƒ ()');
+    assert.isFalse(emptyNameAnon.classList.contains('linkified'));
+
+    const missingDetailsAnon = await renderFormatted('fn-null', 'function(){}', false);
+    assert.strictEqual(missingDetailsAnon.textContent, 'ƒ anonymous()');
+  });
+
+  it('renders internal [[FunctionLocation]] values with and without a linkifier', () => {
+    const target = createTarget();
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+    assert.exists(runtimeModel);
+    assert.exists(debuggerModel);
+    const rawLocation = new SDK.DebuggerModel.Location(debuggerModel, '42' as Protocol.Runtime.ScriptId, 14, 0);
+    const createLocationStub = sinon.stub(debuggerModel, 'createRawLocationByScriptId').returns(rawLocation);
+    const locationObject = runtimeModel.createRemoteObject({
+      type: Protocol.Runtime.RemoteObjectType.Object,
+      subtype: 'internal#location' as Protocol.Runtime.RemoteObjectSubtype,
+      description: 'Object',
+      value: {scriptId: '42', lineNumber: 14, columnNumber: 0},
+    });
+
+    const unlinkedFragment = document.createDocumentFragment();
+    render(ObjectUI.ObjectPropertiesSection.renderPropertyValue(locationObject, false, false), unlinkedFragment);
+    assert.strictEqual(unlinkedFragment.textContent, '<unknown>');
+
+    const linkElement = document.createElement('button');
+    linkElement.textContent = 'console-functions.js:15';
+    const linkifier = sinon.createStubInstance(Components.Linkifier.Linkifier);
+    linkifier.linkifyRawLocation.returns(linkElement);
+    const valueRef = sinon.spy();
+
+    const linkedFragment = document.createDocumentFragment();
+    render(
+        ObjectUI.ObjectPropertiesSection.renderPropertyValue(locationObject, false, false, linkifier, false, undefined,
+                                                             undefined, false, valueRef),
+        linkedFragment,
+    );
+    assert.strictEqual(linkedFragment.firstElementChild, linkElement);
+    assert.strictEqual(linkedFragment.textContent, 'console-functions.js:15');
+    sinon.assert.calledTwice(createLocationStub);
+    sinon.assert.calledOnceWithExactly(valueRef, linkElement);
   });
 });

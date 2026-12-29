@@ -13,10 +13,13 @@ import {renderElementIntoDOM, setColorScheme} from '../../../../testing/DOMHelpe
 import {createFakeSetting} from '../../../../testing/EnvironmentHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../../../testing/LocaleHelpers.js';
+import * as Lit from '../../../lit/lit.js';
 import * as SettingsUI from '../../../settings/settings.js';
 import * as UI from '../../legacy.js';
 
 import * as QuickOpen from './quick_open.js';
+
+const {html} = Lit;
 
 function createCommandMenuProvider(inputs: string[]) {
   const setting = createFakeSetting<boolean>('test-setting', false);
@@ -174,6 +177,50 @@ describe('FilteredListWidget', () => {
     await testMatch(['^[]{}()\\.$*+?|', '0123456789abcdef'], '^[]{}()\\.$*+?|', 0, [0]);
   });
 
+  it('announces full item text when search highlights are present', async () => {
+    const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+    const provider = createCommandMenuProvider(['FilteredListWidget.ts']);
+    sinon.stub(provider, 'attach');
+    const filteredListWidget = new QuickOpen.FilteredListWidget.FilteredListWidget(provider, [], () => undefined);
+    renderElementIntoDOM(filteredListWidget, {width: 400, height: 200, auditA11y: true});
+    const alertSpy = sinon.spy(UI.ARIAUtils.LiveAnnouncer, 'alert');
+
+    await filteredListWidget.setQuery('FlW');
+    await clock.tickAsync(0);
+    // Wait for <devtools-highlight> microtask to wrap matched characters in <span class="highlight">.
+    await Promise.resolve();
+
+    const selectedItem = filteredListWidget.contentElement.querySelector('.filtered-list-widget-item.selected');
+    assert.exists(selectedItem);
+    assert.lengthOf(selectedItem.querySelectorAll('span.highlight'), 3);
+
+    filteredListWidget.contentElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown'}));
+    sinon.assert.calledOnceWithExactly(alertSpy, 'FilteredListWidget.ts, Appearance, item 1 of 1');
+  });
+
+  it('skips style elements and announces new badges for selected items', async () => {
+    const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+    class TestProvider extends QuickOpen.FilteredListWidget.Provider {
+      override itemCount(): number {
+        return 1;
+      }
+      override renderItem(): Lit.TemplateResult {
+        return html`
+          <style>.ignored { color: red; }</style>
+          <div><span>Item</span><div class="new-badge">New</div></div>`;
+      }
+    }
+    const provider = new TestProvider();
+    const filteredListWidget = new QuickOpen.FilteredListWidget.FilteredListWidget(provider, [], () => undefined);
+    renderElementIntoDOM(filteredListWidget, {width: 400, height: 200, auditA11y: true});
+    const alertSpy = sinon.spy(UI.ARIAUtils.LiveAnnouncer, 'alert');
+
+    await filteredListWidget.setQuery('');
+    await clock.tickAsync(0);
+
+    filteredListWidget.contentElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown'}));
+    sinon.assert.calledOnceWithExactly(alertSpy, 'Item, New feature, item 1 of 1');
+  });
 });
 
 describe('QuickOpen dialog accessibility', () => {

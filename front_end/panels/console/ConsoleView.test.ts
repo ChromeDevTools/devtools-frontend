@@ -664,6 +664,43 @@ describe('ConsoleView', () => {
     return [...messagesElement.querySelectorAll('.console-message-text')].map(e => (e as HTMLElement).innerText);
   }
 
+  function dispatchEvaluatedException(target: SDK.Target.Target): SDK.ConsoleModel.ConsoleMessage {
+    const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+    assert.exists(consoleModel);
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    assert.exists(runtimeModel);
+    SDK.ConsoleModel.ConsoleModel.requestClearMessages(universe.targetManager);
+
+    const commandMessage =
+        createConsoleMessage(target, 'localObj.func()', SDK.ConsoleModel.FrontendMessageType.Command);
+    consoleModel.addMessage(commandMessage);
+
+    const exception: Protocol.Runtime.RemoteObject = {
+      type: Protocol.Runtime.RemoteObjectType.Object,
+      subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+      className: 'Error',
+      description: [
+        'Error: localObj.func',
+        '    at Object.func (test.js:12:19)',
+        '    at eval (eval at testFunction (test.js:15:11), <anonymous>:1:10)',
+        '    at testFunction (test.js:15:11)',
+      ].join('\n'),
+    };
+    consoleModel.dispatchEventToListeners(SDK.ConsoleModel.Events.CommandEvaluated, {
+      result: runtimeModel.createRemoteObject(exception),
+      commandMessage,
+      exceptionDetails: {
+        exceptionId: 1,
+        text: 'Uncaught',
+        lineNumber: 0,
+        columnNumber: 9,
+        url: 'test.js',
+        exception,
+      },
+    });
+    return commandMessage;
+  }
+
   const messageTests = (inScope: boolean) => () => {
     let target: SDK.Target.Target;
 
@@ -699,6 +736,54 @@ describe('ConsoleView', () => {
       const messages = await getConsoleMessages();
       assert.deepEqual(messages, inScope ? ['42'] : []);
     });
+
+    if (inScope) {
+      it('prints exception results from evaluated commands', async () => {
+        const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+        assert.exists(consoleModel);
+        const commandMessage = dispatchEvaluatedException(target);
+
+        await consoleView.getScheduledRefreshPromiseForTest();
+        const messageView = consoleView.itemElement(1);
+        assert.instanceOf(messageView, Console.ConsoleViewMessage.ConsoleViewMessage);
+        await messageView.formatErrorStackPromiseForTest();
+        await UI.Widget.Widget.allUpdatesComplete;
+
+        const wrappers = consoleView.element.querySelectorAll('#console-messages .console-message-wrapper');
+        assert.lengthOf(wrappers, 2);
+        assert.strictEqual(wrappers[0].querySelector('.console-user-command .source-code')?.textContent,
+                           'localObj.func()');
+        assert.isTrue(wrappers[1].classList.contains('console-error-level'));
+        assert.isTrue(wrappers[1].classList.contains('console-adjacent-user-command-result'));
+        const messageText = wrappers[1].querySelector('.console-message-text');
+        assert.instanceOf(messageText, HTMLElement);
+        assert.strictEqual(
+            messageText.innerText,
+            [
+              'Uncaught Error: localObj.func',
+              '    at Object.func (test.js:12:19)',
+              '    at eval (eval at testFunction (test.js:15:11), <anonymous>:1:10)',
+              '    at testFunction (test.js:15:11)',
+            ].join('\n'),
+        );
+        assert.strictEqual(consoleModel.errors(), 1);
+        const resultMessage = consoleModel.messages().at(-1);
+        assert.exists(resultMessage);
+        assert.strictEqual(resultMessage.type, SDK.ConsoleModel.FrontendMessageType.Result);
+        assert.strictEqual(resultMessage.level, Protocol.Log.LogEntryLevel.Error);
+        assert.strictEqual(resultMessage.originatingMessage(), commandMessage);
+      });
+    } else {
+      it('ignores exception results from evaluated commands', async () => {
+        const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+        assert.exists(consoleModel);
+        const commandMessage = dispatchEvaluatedException(target);
+
+        assert.deepEqual(await getConsoleMessages(), []);
+        assert.strictEqual(consoleModel.errors(), 0);
+        assert.deepEqual(consoleModel.messages(), [commandMessage]);
+      });
+    }
   };
 
   describe('in scope', messageTests(true));

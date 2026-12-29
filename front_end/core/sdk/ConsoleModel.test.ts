@@ -293,6 +293,58 @@ describe('ConsoleMessage', () => {
     assert.strictEqual(consoleModel.errors(), 0);
   });
 
+  it('creates an error message from exceptionDetails and tracks its originating command', () => {
+    const target = universe.createTarget();
+    const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+    assert.exists(consoleModel);
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    assert.exists(runtimeModel);
+
+    const executionContextId = 1 as Protocol.Runtime.ExecutionContextId;
+    const executionContext = new SDK.RuntimeModel.ExecutionContext(
+        runtimeModel,
+        executionContextId,
+        'ctx-1',
+        '',
+        urlString`http://example.com`,
+        true,
+    );
+    const commandMessage = consoleModel.addCommandMessage(executionContext, 'localObj.func()');
+    const description = [
+      'Error: localObj.func',
+      '    at Object.func (test.js:12:19)',
+      '    at eval (eval at testFunction (test.js:15:11), <anonymous>:1:10)',
+      '    at testFunction (test.js:15:11)',
+    ].join('\n');
+    const exceptionDetails: Protocol.Runtime.ExceptionDetails = {
+      exceptionId: 1,
+      text: 'Uncaught',
+      lineNumber: 0,
+      columnNumber: 9,
+      scriptId: scriptId2,
+      url: 'test.js',
+      exception: {
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+        className: 'Error',
+        description,
+      },
+    };
+
+    const errorMessage = SDK.ConsoleModel.ConsoleMessage.fromException(runtimeModel, exceptionDetails,
+                                                                       SDK.ConsoleModel.FrontendMessageType.Result);
+    errorMessage.setOriginatingMessage(commandMessage);
+
+    assert.strictEqual(errorMessage.level, Protocol.Log.LogEntryLevel.Error);
+    assert.strictEqual(errorMessage.messageText, 'Uncaught Error: localObj.func');
+    assert.strictEqual(errorMessage.originatingMessage(), commandMessage);
+    assert.strictEqual(errorMessage.getExecutionContextId(), executionContextId);
+    assert.exists(errorMessage.parameters);
+    assert.lengthOf(errorMessage.parameters, 2);
+    assert.strictEqual((errorMessage.parameters[0] as SDK.RemoteObject.RemoteObject).value, 'Uncaught');
+    assert.strictEqual((errorMessage.parameters[1] as Protocol.Runtime.RemoteObject).description, description);
+  });
+
   describe('evaluateCommandInConsole', () => {
     function setup() {
       const target = universe.createTarget();
@@ -375,5 +427,123 @@ describe('ConsoleMessage', () => {
       assert.strictEqual(result.value, 3);
       assert.isUndefined(exceptionDetails);
     });
+
+    it('routes paused command evaluation through Debugger.evaluateOnCallFrame and forwards exceptionDetails',
+       async () => {
+         const connection = new MockCDPConnection();
+         const description = [
+           'Error: localObj.func',
+           '    at Object.func (test.js:12:19)',
+           '    at eval (eval at testFunction (test.js:15:11), <anonymous>:1:10)',
+           '    at testFunction (test.js:15:11)',
+         ].join('\n');
+         const exception: Protocol.Runtime.RemoteObject = {
+           type: Protocol.Runtime.RemoteObjectType.Object,
+           subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+           className: 'Error',
+           description,
+         };
+         const returnedExceptionDetails: Protocol.Runtime.ExceptionDetails = {
+           exceptionId: 1,
+           text: 'Uncaught',
+           lineNumber: 0,
+           columnNumber: 9,
+           scriptId: scriptId2,
+           url: 'test.js',
+           exception,
+         };
+         let capturedRequest: Protocol.Debugger.EvaluateOnCallFrameRequest|undefined;
+         connection.setSuccessHandler('Debugger.evaluateOnCallFrame', request => {
+           capturedRequest = request;
+           return {
+             result: exception,
+             exceptionDetails: returnedExceptionDetails,
+           };
+         });
+         const runtimeEvaluate = sinon.stub();
+         connection.setSuccessHandler('Runtime.evaluate', runtimeEvaluate);
+
+         const target = universe.createTarget({connection});
+         const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+         assert.exists(consoleModel);
+         const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+         assert.exists(runtimeModel);
+         const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+         assert.exists(debuggerModel);
+
+         connection.dispatchEvent(
+             'Debugger.scriptParsed',
+             {
+               scriptId: scriptId1,
+               url: 'test.js',
+               startLine: 0,
+               startColumn: 0,
+               endLine: 20,
+               endColumn: 0,
+               executionContextId: 1 as Protocol.Runtime.ExecutionContextId,
+               hash: 'hash-1',
+               buildId: '',
+             },
+             target.sessionId,
+         );
+         connection.dispatchEvent(
+             'Runtime.executionContextCreated',
+             {
+               context: {
+                 id: 1 as Protocol.Runtime.ExecutionContextId,
+                 origin: 'http://example.com',
+                 name: '',
+                 uniqueId: 'ctx-1',
+                 auxData: {isDefault: true, type: 'default'},
+               },
+             },
+             target.sessionId,
+         );
+
+         const callFrameSelected = debuggerModel.once(SDK.DebuggerModel.Events.CallFrameSelected);
+         connection.dispatchEvent(
+             'Debugger.paused',
+             {
+               callFrames: [{
+                 callFrameId: 'frame-0' as Protocol.Debugger.CallFrameId,
+                 functionName: 'testFunction',
+                 location: {scriptId: scriptId1, lineNumber: 14, columnNumber: 10},
+                 url: 'test.js',
+                 scopeChain: [],
+                 this: {type: Protocol.Runtime.RemoteObjectType.Object},
+               }],
+               reason: Protocol.Debugger.PausedEventReason.Other,
+             },
+             target.sessionId,
+         );
+         await callFrameSelected;
+
+         const executionContext = runtimeModel.executionContext(1);
+         assert.exists(executionContext);
+         const commandMessage = consoleModel.addCommandMessage(executionContext, 'localObj.func()');
+
+         const commandEvaluated = consoleModel.once(SDK.ConsoleModel.Events.CommandEvaluated);
+         await consoleModel.evaluateCommandInConsole(executionContext, commandMessage, 'localObj.func()', true);
+         const {result, commandMessage: evaluatedMessage, exceptionDetails} = await commandEvaluated;
+
+         sinon.assert.notCalled(runtimeEvaluate);
+         assert.deepEqual(capturedRequest, {
+           callFrameId: 'frame-0' as Protocol.Debugger.CallFrameId,
+           expression: 'localObj.func()',
+           objectGroup: 'console',
+           includeCommandLineAPI: true,
+           silent: false,
+           returnByValue: false,
+           generatePreview: true,
+           throwOnSideEffect: undefined,
+           timeout: undefined,
+           scopeNumber: undefined,
+         });
+         assert.strictEqual(evaluatedMessage, commandMessage);
+         assert.strictEqual(result.subtype, Protocol.Runtime.RemoteObjectSubtype.Error);
+         assert.strictEqual(result.description, description);
+         assert.exists(exceptionDetails);
+         assert.strictEqual(exceptionDetails.text, 'Uncaught');
+       });
   });
 });

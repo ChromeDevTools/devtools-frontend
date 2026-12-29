@@ -17,7 +17,7 @@ import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as MobileThrottling from '../mobile_throttling/mobile_throttling.js';
 
 class AutoWidthSelectDirective extends Directive.Directive {
-  static itemWidthCache = new Map<string, string>();
+  #itemWidthCache = new Map<string, string>();
 
   constructor(partInfo: Directive.PartInfo) {
     super(partInfo);
@@ -29,7 +29,7 @@ class AutoWidthSelectDirective extends Directive.Directive {
   override update(part: Directive.ElementPart, [text]: [string]): unknown {
     const select = part.element as HTMLSelectElement;
 
-    let widthPx = AutoWidthSelectDirective.itemWidthCache.get(text);
+    let widthPx = this.#itemWidthCache.get(text);
     if (!widthPx) {
       // eslint-disable-next-line @devtools/no-imperative-dom-api
       const measuringElement = document.createElement('select');
@@ -49,7 +49,7 @@ class AutoWidthSelectDirective extends Directive.Directive {
 
       widthPx = width ? `${width}px` : '';
       if (width > 0) {
-        AutoWidthSelectDirective.itemWidthCache.set(text, widthPx);
+        this.#itemWidthCache.set(text, widthPx);
       }
     }
 

@@ -8,6 +8,7 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
+import * as EmulationModel from '../../models/emulation/emulation.js';
 import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
@@ -317,6 +318,16 @@ describe('AdvancedApp docking', () => {
 
     respondToSetIsDocked();
     sinon.assert.called(setInspectedPageBounds);
+  });
+
+  it('does not set the inspected page bounds before device mode is initialized', () => {
+    EmulationModel.DeviceModeModel.DeviceModeModel.instance().enabledSetting().set(true);
+    const setInspectedPageBounds =
+        sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'setInspectedPageBounds');
+
+    presentApp();
+
+    sinon.assert.notCalled(setInspectedPageBounds);
   });
 
   it('focuses the inspector view when presented', () => {

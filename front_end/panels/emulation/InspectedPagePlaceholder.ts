@@ -79,9 +79,10 @@ export class InspectedPagePlaceholder extends InspectedPagePlaceholderBase {
 
   update(force?: boolean): void {
     // The placeholder is temporarily detached while its owner re-renders (e.g. when device mode is toggled)
-    // or while it moves between the DevTools and the toolbox documents. A detached element measures as 0x0,
-    // which would resize the inspected page to 1x1, so wait until it is attached again.
-    if (!this.element.isConnected) {
+    // or while it moves between the DevTools and the toolbox documents, and hidden before device mode
+    // lays out the page area. A detached or hidden element measures as 0x0, which would resize the inspected
+    // page to 1x1, so wait until it is visible.
+    if (!this.element.checkVisibility()) {
       return;
     }
     const rect = this.#dipPageRect();

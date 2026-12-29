@@ -76,7 +76,7 @@ describe('InspectedPagePlaceholder', () => {
     sinon.assert.calledOnce(view);
   });
 
-  it('does not report bounds while detached from the document', () => {
+  it('does not report bounds while detached or hidden', () => {
     const view = createViewFunctionStub(Emulation.InspectedPagePlaceholder.InspectedPagePlaceholder);
     placeholder = new Emulation.InspectedPagePlaceholder.InspectedPagePlaceholder(undefined, view);
     const onUpdate = sinon.spy();
@@ -87,6 +87,11 @@ describe('InspectedPagePlaceholder', () => {
     sinon.assert.notCalled(onUpdate);
 
     renderElementIntoDOM(placeholder, {includeCommonStyles: true, width: 800, height: 600});
+    placeholder.element.hidden = true;
+    placeholder.update();
+    sinon.assert.notCalled(onUpdate);
+
+    placeholder.element.hidden = false;
     placeholder.update();
     sinon.assert.calledOnce(onUpdate);
     assert.deepEqual(onUpdate.firstCall.args[0].data, {x: 0, y: 0, width: 800, height: 600});

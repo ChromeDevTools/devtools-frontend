@@ -1279,4 +1279,42 @@ describe('DeviceModeModel', () => {
       sinon.assert.calledOnce(revokeLastScreenshotUrlSpy);
     });
   });
+
+  it('keeps page rects empty and retains pending page-scale reset until setAvailableSize', () => {
+    const em = target.model(SDK.EmulationModel.EmulationModel);
+    assert.exists(em);
+    const resetPageScaleFactorSpy = sinon.spy(em, 'resetPageScaleFactor');
+
+    deviceModeModel.emulate(EmulationModel.DeviceModeModel.Type.Responsive, null, null);
+    assert.strictEqual(deviceModeModel.visiblePageRect().width, 0);
+    assert.strictEqual(deviceModeModel.visiblePageRect().height, 0);
+    sinon.assert.calledOnce(resetPageScaleFactorSpy);
+
+    // First setAvailableSize after emulate must still reset page scale factor.
+    resetPageScaleFactorSpy.resetHistory();
+    deviceModeModel.setAvailableSize(new Platform.Size(800, 600), new Platform.Size(760, 580));
+    assert.isAbove(deviceModeModel.visiblePageRect().width, 1);
+    assert.isAbove(deviceModeModel.visiblePageRect().height, 1);
+    sinon.assert.calledOnce(resetPageScaleFactorSpy);
+
+    // Subsequent resizes after initialization must not reset page scale factor again.
+    resetPageScaleFactorSpy.resetHistory();
+    deviceModeModel.setAvailableSize(new Platform.Size(700, 500), new Platform.Size(660, 480));
+    sinon.assert.notCalled(resetPageScaleFactorSpy);
+
+    // Resizes before the emulation model attaches must also preserve a pending reset.
+    const unattachedModel = new EmulationModel.DeviceModeModel.DeviceModeModel(
+        universe.targetManager, universe.settings, universe.multitargetNetworkManager);
+    try {
+      unattachedModel.modelRemoved(em);
+      resetPageScaleFactorSpy.resetHistory();
+      unattachedModel.emulate(EmulationModel.DeviceModeModel.Type.Responsive, null, null);
+      unattachedModel.setAvailableSize(new Platform.Size(800, 600), new Platform.Size(760, 580));
+      unattachedModel.setAvailableSize(new Platform.Size(780, 600), new Platform.Size(740, 580));
+      unattachedModel.modelAdded(em);
+      sinon.assert.calledOnce(resetPageScaleFactorSpy);
+    } finally {
+      unattachedModel.dispose();
+    }
+  });
 });

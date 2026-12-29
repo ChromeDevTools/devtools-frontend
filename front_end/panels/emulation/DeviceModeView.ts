@@ -224,6 +224,7 @@ export const DEFAULT_VIEW: View = (
             <div></div>
           </div>
           <div class="device-mode-page-area"
+               ?hidden=${!input.cachedCssVisiblePageRect?.width || !input.cachedCssVisiblePageRect?.height}
                style=${styleMap(input.cachedCssVisiblePageRect ? {
                  left: `${input.cachedCssVisiblePageRect.left}px`,
                  top: `${input.cachedCssVisiblePageRect.top}px`,
@@ -352,6 +353,13 @@ export class DeviceModeView extends UI.Widget.VBox {
       this.model.exitHingeMode();
     }
     this.requestUpdate();
+    if (this.#showDeviceModeSetting.get()) {
+      void this.updateComplete.then(() => {
+        if (this.isShowing() && this.#showDeviceModeSetting.get()) {
+          this.contentAreaResized();
+        }
+      });
+    }
   }
 
   override performUpdate(): void {
@@ -550,7 +558,7 @@ export class DeviceModeView extends UI.Widget.VBox {
 
   private contentAreaResized(): void {
     const measurements = this.#viewOutput.measureContentArea?.();
-    if (!measurements) {
+    if (!measurements || !measurements.rect.width || !measurements.rect.height) {
       return;
     }
     const {rect, handleWidth, handleHeight} = measurements;

@@ -44,8 +44,8 @@ this.model.setWidthAndScaleToFit(width);
 
 The embedder draws the page at the bounds that `AdvancedApp` sends with
 `setInspectedPageBounds()`. Leave that call to `AdvancedApp`. It skips updates while the dock
-side changes. `InspectedPagePlaceholder.update()` skips updates while it is detached, because
-a 0x0 rect would shrink the page to 1x1.
+side changes. `InspectedPagePlaceholder.update()` skips updates while it is detached or hidden
+(`checkVisibility()`), because a 0x0 rect would shrink the page to 1x1.
 
 ```ts
 // ❌ BAD: DeviceModeView measures and sends bounds itself, even mid dock change.

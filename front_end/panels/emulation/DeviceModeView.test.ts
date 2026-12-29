@@ -334,6 +334,26 @@ describe('DeviceModeView', () => {
         );
       });
 
+      it('ignores zero-sized content area measurements on resize', () => {
+        const measureContentArea = sinon.stub().returns({
+          rect: new DOMRect(0, 0, 0, 0),
+          handleWidth: 20,
+          handleHeight: 20,
+        });
+        const viewStub = createViewFunctionStub(Emulation.DeviceModeView.DeviceModeView, {
+          measureContentArea,
+        });
+        const widget = new Emulation.DeviceModeView.DeviceModeView(undefined, viewStub);
+        renderElementIntoDOM(widget);
+
+        const setAvailableSizeSpy = sinon.spy(deviceModeModel, 'setAvailableSize');
+        measureContentArea.resetHistory();
+        widget.onResize();
+
+        sinon.assert.calledOnce(measureContentArea);
+        sinon.assert.notCalled(setAvailableSizeSpy);
+      });
+
       it('populates measureContentArea in DEFAULT_VIEW', () => {
         const target = document.createElement('div');
         renderElementIntoDOM(target);
@@ -457,6 +477,62 @@ describe('DeviceModeView', () => {
       assert.isNotEmpty(updates);
       for (const {connected, bounds} of updates) {
         assert.isTrue(connected);
+        assert.isAbove(bounds.width, 1);
+        assert.isAbove(bounds.height, 1);
+      }
+    });
+
+    it('does not report 1x1 placeholder bounds when responsive emulation starts before setAvailableSize', async () => {
+      const parent = new UI.Widget.VBox();
+      renderElementIntoDOM(parent, {includeCommonStyles: true, width: 800, height: 600});
+      const view = new Emulation.DeviceModeView.DeviceModeView();
+      view.show(parent.contentElement);
+
+      const placeholder = Emulation.InspectedPagePlaceholder.InspectedPagePlaceholder.instance();
+      const updates: Emulation.InspectedPagePlaceholder.Bounds[] = [];
+      placeholder.addEventListener(Emulation.InspectedPagePlaceholder.Events.UPDATE, ({data}) => {
+        updates.push(data);
+      });
+
+      const model = EmulationModel.DeviceModeModel.DeviceModeModel.instance();
+      model.enabledSetting().set(true);
+      model.emulate(EmulationModel.DeviceModeModel.Type.Responsive, null, null);
+      await UI.Widget.Widget.allUpdatesComplete;
+      await UI.Widget.Widget.allUpdatesComplete;
+      await view.updateComplete;
+
+      assert.isNotEmpty(updates);
+      for (const bounds of updates) {
+        assert.isAbove(bounds.width, 1);
+        assert.isAbove(bounds.height, 1);
+      }
+    });
+
+    it('measures the content area when device mode turns on after a hidden model update', async () => {
+      const view = new Emulation.DeviceModeView.DeviceModeView();
+      renderElementIntoDOM(view, {includeCommonStyles: true, width: 800, height: 600});
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const model = EmulationModel.DeviceModeModel.DeviceModeModel.instance();
+      model.dispatchEventToListeners(EmulationModel.DeviceModeModel.Events.UPDATED);
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const placeholder = Emulation.InspectedPagePlaceholder.InspectedPagePlaceholder.instance();
+      const updates: Emulation.InspectedPagePlaceholder.Bounds[] = [];
+      placeholder.addEventListener(Emulation.InspectedPagePlaceholder.Events.UPDATE, ({data}) => {
+        updates.push(data);
+      });
+
+      model.enabledSetting().set(true);
+      await UI.Widget.Widget.allUpdatesComplete;
+      await UI.Widget.Widget.allUpdatesComplete;
+      await view.updateComplete;
+
+      const pageArea = view.contentElement.querySelector<HTMLElement>('.device-mode-page-area');
+      assert.instanceOf(pageArea, HTMLElement);
+      assert.isFalse(pageArea.hidden);
+      assert.isNotEmpty(updates);
+      for (const bounds of updates) {
         assert.isAbove(bounds.width, 1);
         assert.isAbove(bounds.height, 1);
       }

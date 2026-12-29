@@ -101,6 +101,7 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
   #availableSize: Platform.Size;
   #preferredSize: Platform.Size;
   #initialized: boolean;
+  #pendingResetPageScaleFactor = false;
   #autoFitScaleOnInitialize: boolean;
   #appliedDeviceSize: Platform.Size;
   #appliedDeviceScaleFactor: number;
@@ -138,8 +139,8 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     this.#targetManager = targetManager;
     this.#settings = settings;
     this.#multitargetNetworkManager = multitargetNetworkManager;
-    this.#screenRect = new Rect(0, 0, 1, 1);
-    this.#visiblePageRect = new Rect(0, 0, 1, 1);
+    this.#screenRect = new Rect(0, 0, 0, 0);
+    this.#visiblePageRect = new Rect(0, 0, 0, 0);
     this.#availableSize = new Platform.Size(1, 1);
     this.#preferredSize = new Platform.Size(1, 1);
     this.#initialized = false;
@@ -714,8 +715,11 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
   }
 
   #calculateAndEmulate(resetPageScaleFactor: boolean): void {
+    if (resetPageScaleFactor) {
+      this.#pendingResetPageScaleFactor = true;
+    }
     if (!this.#emulationModel) {
-      this.#onModelAvailable = this.#calculateAndEmulate.bind(this, resetPageScaleFactor);
+      this.#onModelAvailable = this.#calculateAndEmulate.bind(this, false);
     }
     const mobile = this.isMobile();
     const overlayModel = this.#emulationModel ? this.#emulationModel.overlayModel() : null;
@@ -731,14 +735,13 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
         this.#appliedUserAgentType = this.#device.touch() ? UA.DESKTOP_TOUCH : UA.DESKTOP;
       }
       this.#applyDeviceMetrics(new Platform.Size(orientation.width, orientation.height), this.#scaleSetting.get(),
-                               this.#device.deviceScaleFactor, mobile, this.#getScreenOrientationType(),
-                               resetPageScaleFactor);
+                               this.#device.deviceScaleFactor, mobile, this.#getScreenOrientationType());
       this.#applyUserAgent(this.#device.userAgent, this.#device.userAgentMetadata);
       this.#applyTouch(this.#device.touch(), mobile);
     } else if (this.#type === Type.None) {
       this.#fitScale = this.#calculateFitScale(this.#availableSize.width, this.#availableSize.height);
       this.#appliedUserAgentType = UA.DESKTOP;
-      this.#applyDeviceMetrics(this.#availableSize, 1, 0, mobile, null, resetPageScaleFactor);
+      this.#applyDeviceMetrics(this.#availableSize, 1, 0, mobile, null);
       this.#applyUserAgent('', null);
       this.#applyTouch(false, false);
     } else if (this.#type === Type.Responsive) {
@@ -756,8 +759,7 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
       this.#applyDeviceMetrics(new Platform.Size(screenWidth, screenHeight), this.#scaleSetting.get(),
                                this.#deviceScaleFactorSetting.get() || defaultDeviceScaleFactor, mobile,
                                screenHeight >= screenWidth ? Protocol.Emulation.ScreenOrientationType.PortraitPrimary :
-                                                             Protocol.Emulation.ScreenOrientationType.LandscapePrimary,
-                               resetPageScaleFactor);
+                                                             Protocol.Emulation.ScreenOrientationType.LandscapePrimary);
       this.#applyUserAgent(mobile ? DeviceModeModel.defaultMobileUserAgent() : '',
                            mobile ? DeviceModeModel.defaultMobileUserAgentMetadata() : null);
       this.#applyTouch(this.#uaSetting.get() === UA.DESKTOP_TOUCH || this.#uaSetting.get() === UA.MOBILE,
@@ -792,8 +794,7 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
   }
 
   #applyDeviceMetrics(screenSize: Platform.Size, scale: number, deviceScaleFactor: number, mobile: boolean,
-                      screenOrientation: Protocol.Emulation.ScreenOrientationType|null,
-                      resetPageScaleFactor: boolean): void {
+                      screenOrientation: Protocol.Emulation.ScreenOrientationType|null): void {
     screenSize.width = Math.max(1, Math.floor(screenSize.width));
     screenSize.height = Math.max(1, Math.floor(screenSize.height));
 
@@ -807,12 +808,17 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
 
     this.#appliedDeviceSize = screenSize;
     this.#appliedDeviceScaleFactor = deviceScaleFactor || Platform.HostRuntime.HOST_RUNTIME.getDevicePixelRatio();
-    this.#screenRect = new Rect(Math.max(0, (this.#availableSize.width - screenSize.width * scale) / 2), 0,
-                                screenSize.width * scale, screenSize.height * scale);
-    this.#visiblePageRect = new Rect(
-        positionX * scale, positionY * scale,
-        Math.min(pageWidth * scale, this.#availableSize.width - this.#screenRect.left - positionX * scale),
-        Math.min(pageHeight * scale, this.#availableSize.height - this.#screenRect.top - positionY * scale));
+    if (this.#initialized) {
+      this.#screenRect = new Rect(Math.max(0, (this.#availableSize.width - screenSize.width * scale) / 2), 0,
+                                  screenSize.width * scale, screenSize.height * scale);
+      this.#visiblePageRect =
+          new Rect(positionX * scale, positionY * scale,
+                   Math.min(pageWidth * scale, this.#availableSize.width - this.#screenRect.left - positionX * scale),
+                   Math.min(pageHeight * scale, this.#availableSize.height - this.#screenRect.top - positionY * scale));
+    } else {
+      this.#screenRect = new Rect(0, 0, 0, 0);
+      this.#visiblePageRect = new Rect(0, 0, 0, 0);
+    }
     this.#scale = scale;
     const displayFeature = this.#getDisplayFeature();
     if (!displayFeature) {
@@ -835,7 +841,10 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
       return;
     }
 
-    if (resetPageScaleFactor) {
+    if (this.#pendingResetPageScaleFactor) {
+      if (this.#initialized) {
+        this.#pendingResetPageScaleFactor = false;
+      }
       void this.#emulationModel.resetPageScaleFactor();
     }
     if (pageWidth || pageHeight || mobile || deviceScaleFactor || scale !== 1 || screenOrientation || displayFeature) {

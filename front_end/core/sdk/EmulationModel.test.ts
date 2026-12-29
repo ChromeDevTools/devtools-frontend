@@ -211,4 +211,34 @@ describe('EmulationModel', () => {
     dataSaverSetting.set(SDK.EmulationModel.DataSaverOverride.ENABLED);
     sinon.assert.notCalled(spySetDataSaverOverride);
   });
+
+  it('forwards no-preference CSS media feature overrides to Emulation.setEmulatedMedia', () => {
+    const universe = new TestUniverse();
+    const parentTarget = universe.createTarget();
+    const target = universe.createTarget({parentTarget});
+    target.model(SDK.EmulationModel.EmulationModel);
+    const spySetEmulatedMedia = sinon.stub(target.emulationAgent(), 'invoke_setEmulatedMedia');
+
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersContrastSettingDescriptor)
+        .set('no-preference');
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedDataSettingDescriptor)
+        .set('no-preference');
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedMotionSettingDescriptor)
+        .set('no-preference');
+    universe.settings.resolve(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedTransparencySettingDescriptor)
+        .set('no-preference');
+
+    sinon.assert.calledWithExactly(spySetEmulatedMedia.lastCall, {
+      media: '',
+      features: [
+        {name: 'color-gamut', value: ''},
+        {name: 'prefers-color-scheme', value: ''},
+        {name: 'forced-colors', value: ''},
+        {name: 'prefers-contrast', value: 'no-preference'},
+        {name: 'prefers-reduced-data', value: 'no-preference'},
+        {name: 'prefers-reduced-motion', value: 'no-preference'},
+        {name: 'prefers-reduced-transparency', value: 'no-preference'},
+      ],
+    });
+  });
 });

@@ -69,6 +69,7 @@ const RENDERING_UI_DESCRIPTORS: Array<{
           ['more', 'prefers-contrast: more'],
           ['less', 'prefers-contrast: less'],
           ['custom', 'prefers-contrast: custom'],
+          ['no-preference', 'prefers-contrast: no-preference'],
         ],
       },
       {
@@ -77,6 +78,7 @@ const RENDERING_UI_DESCRIPTORS: Array<{
         options: [
           ['', 'No emulation'],
           ['reduce', 'prefers-reduced-motion: reduce'],
+          ['no-preference', 'prefers-reduced-motion: no-preference'],
         ],
       },
       {
@@ -85,6 +87,7 @@ const RENDERING_UI_DESCRIPTORS: Array<{
         options: [
           ['', 'No emulation'],
           ['reduce', 'prefers-reduced-data: reduce'],
+          ['no-preference', 'prefers-reduced-data: no-preference'],
         ],
       },
       {
@@ -93,6 +96,7 @@ const RENDERING_UI_DESCRIPTORS: Array<{
         options: [
           ['', 'No emulation'],
           ['reduce', 'prefers-reduced-transparency: reduce'],
+          ['no-preference', 'prefers-reduced-transparency: no-preference'],
         ],
       },
       {

@@ -58,9 +58,31 @@ describe('Rendering pane', () => {
       'prefers-contrast: more',
       'prefers-contrast: less',
       'prefers-contrast: custom',
+      'prefers-contrast: no-preference',
     ].join('');
     assert.deepEqual(actual, expected);
   });
+
+  it('includes UI for emulating prefers-reduced-motion and prefers-reduced-transparency with no-preference',
+     async ({devToolsPage}) => {
+       await openPanelViaMoreTools(devToolsPage, 'Rendering');
+
+       const motionSelect =
+           await devToolsPage.waitFor('select[aria-label="Emulate CSS media feature prefers-reduced-motion"]');
+       assert.strictEqual(await motionSelect.evaluate(select => select.textContent), [
+         'No emulation',
+         'prefers-reduced-motion: reduce',
+         'prefers-reduced-motion: no-preference',
+       ].join(''));
+
+       const transparencySelect =
+           await devToolsPage.waitFor('select[aria-label="Emulate CSS media feature prefers-reduced-transparency"]');
+       assert.strictEqual(await transparencySelect.evaluate(select => select.textContent), [
+         'No emulation',
+         'prefers-reduced-transparency: reduce',
+         'prefers-reduced-transparency: no-preference',
+       ].join(''));
+     });
 
   it('includes UI for emulating auto dark mode', async ({devToolsPage}) => {
     await openPanelViaMoreTools(devToolsPage, 'Rendering');

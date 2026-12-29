@@ -673,6 +673,11 @@ registerRenderingSetting(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedMo
       text: i18n.i18n.lockedLazyString('prefers-reduced-motion: reduce'),
       value: 'reduce',
     },
+    {
+      title: i18nLazyString(UIStrings.emulateCss, {PH1: 'prefers-reduced-motion: no-preference'}),
+      text: i18n.i18n.lockedLazyString('prefers-reduced-motion: no-preference'),
+      value: 'no-preference',
+    },
   ],
   tags: [
     i18nLazyString(UIStrings.query),
@@ -702,6 +707,11 @@ registerRenderingSetting(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersContrastS
       text: i18n.i18n.lockedLazyString('prefers-contrast: custom'),
       value: 'custom',
     },
+    {
+      title: i18nLazyString(UIStrings.emulateCss, {PH1: 'prefers-contrast: no-preference'}),
+      text: i18n.i18n.lockedLazyString('prefers-contrast: no-preference'),
+      value: 'no-preference',
+    },
   ],
   tags: [
     i18nLazyString(UIStrings.query),
@@ -721,6 +731,11 @@ registerRenderingSetting(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedDa
       text: i18n.i18n.lockedLazyString('prefers-reduced-data: reduce'),
       value: 'reduce',
     },
+    {
+      title: i18nLazyString(UIStrings.emulateCss, {PH1: 'prefers-reduced-data: no-preference'}),
+      text: i18n.i18n.lockedLazyString('prefers-reduced-data: no-preference'),
+      value: 'no-preference',
+    },
   ],
   tags: [
     i18nLazyString(UIStrings.query),
@@ -739,6 +754,11 @@ registerRenderingSetting(SDK.SDKSettings.emulatedCSSMediaFeaturePrefersReducedTr
       title: i18nLazyString(UIStrings.emulateCss, {PH1: 'prefers-reduced-transparency: reduce'}),
       text: i18n.i18n.lockedLazyString('prefers-reduced-transparency: reduce'),
       value: 'reduce',
+    },
+    {
+      title: i18nLazyString(UIStrings.emulateCss, {PH1: 'prefers-reduced-transparency: no-preference'}),
+      text: i18n.i18n.lockedLazyString('prefers-reduced-transparency: no-preference'),
+      value: 'no-preference',
     },
   ],
   tags: [

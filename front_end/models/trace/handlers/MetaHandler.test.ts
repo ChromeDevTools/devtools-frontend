@@ -1073,4 +1073,133 @@ describe('MetaHandler', function() {
        assert.strictEqual(data.mainFrameURL, 'https://victim.example/page.html');
        assert.isTrue(data.mainFrameIsOpaqueOrigin);
      });
+
+  it('preserves parent and main-frame flags across CommitLoad events', async () => {
+    Trace.Handlers.ModelHandlers.Meta.reset();
+    const mainPid = Trace.Types.Events.ProcessID(100);
+    const oopifPid = Trace.Types.Events.ProcessID(200);
+    const startedEvent: Trace.Types.Events.TracingStartedInBrowser = {
+      ...defaultTraceEvent,
+      name: Trace.Types.Events.Name.TRACING_STARTED_IN_BROWSER,
+      ph: Trace.Types.Events.Phase.INSTANT,
+      s: Trace.Types.Events.Scope.THREAD,
+      ts: Trace.Types.Timing.Micro(100),
+      args: {
+        data: {
+          frameTreeNodeId: 1,
+          persistentIds: true,
+          frames: [
+            {
+              frame: 'MAIN_FRAME',
+              name: '',
+              processId: mainPid,
+              url: 'https://example.com/',
+              isOutermostMainFrame: true,
+              isInPrimaryMainFrame: true,
+            },
+            {
+              frame: 'CHILD_FRAME',
+              name: 'child',
+              processId: oopifPid,
+              parent: 'MAIN_FRAME',
+              url: 'about:blank',
+              isOutermostMainFrame: false,
+              isInPrimaryMainFrame: false,
+            },
+          ],
+        },
+      },
+    };
+    const mainCommitLoad: Trace.Types.Events.CommitLoad = {
+      ...defaultTraceEvent,
+      name: 'CommitLoad',
+      ph: Trace.Types.Events.Phase.INSTANT,
+      s: Trace.Types.Events.Scope.THREAD,
+      pid: mainPid,
+      ts: Trace.Types.Timing.Micro(200),
+      args: {
+        data: {
+          frame: 'MAIN_FRAME',
+          isMainFrame: true,
+          name: '',
+          page: 'MAIN_FRAME',
+          url: 'https://example.com/loaded',
+        },
+      },
+    };
+    const childCommitLoad: Trace.Types.Events.CommitLoad = {
+      ...defaultTraceEvent,
+      name: 'CommitLoad',
+      ph: Trace.Types.Events.Phase.INSTANT,
+      s: Trace.Types.Events.Scope.THREAD,
+      pid: oopifPid,
+      ts: Trace.Types.Timing.Micro(300),
+      args: {
+        data: {
+          frame: 'CHILD_FRAME',
+          isMainFrame: false,
+          name: 'child',
+          page: 'MAIN_FRAME',
+          url: 'https://iframe.example/',
+        },
+      },
+    };
+    const commitLoadOnlyFrame: Trace.Types.Events.CommitLoad = {
+      ...defaultTraceEvent,
+      name: 'CommitLoad',
+      ph: Trace.Types.Events.Phase.INSTANT,
+      s: Trace.Types.Events.Scope.THREAD,
+      pid: oopifPid,
+      ts: Trace.Types.Timing.Micro(400),
+      args: {
+        data: {
+          frame: 'GRANDCHILD_FRAME',
+          isMainFrame: false,
+          isOutermostMainFrame: false,
+          name: 'grandchild',
+          page: 'MAIN_FRAME',
+          parent: 'CHILD_FRAME',
+          url: 'https://iframe.example/nested',
+        },
+      },
+    };
+
+    Trace.Handlers.ModelHandlers.Meta.handleEvent(startedEvent);
+    Trace.Handlers.ModelHandlers.Meta.handleEvent(mainCommitLoad);
+    Trace.Handlers.ModelHandlers.Meta.handleEvent(childCommitLoad);
+    Trace.Handlers.ModelHandlers.Meta.handleEvent(commitLoadOnlyFrame);
+    await Trace.Handlers.ModelHandlers.Meta.finalize();
+    const data = Trace.Handlers.ModelHandlers.Meta.data();
+
+    const mainFrame = data.frameByProcessId.get(mainPid)?.get('MAIN_FRAME');
+    assert.deepEqual(mainFrame, {
+      frame: 'MAIN_FRAME',
+      name: '',
+      processId: mainPid,
+      url: 'https://example.com/loaded',
+      isOutermostMainFrame: true,
+      isInPrimaryMainFrame: true,
+    });
+
+    const childFrame = data.frameByProcessId.get(oopifPid)?.get('CHILD_FRAME');
+    assert.deepEqual(childFrame, {
+      frame: 'CHILD_FRAME',
+      name: 'child',
+      processId: oopifPid,
+      parent: 'MAIN_FRAME',
+      url: 'https://iframe.example/',
+      isOutermostMainFrame: false,
+      isInPrimaryMainFrame: false,
+    });
+
+    const grandchildFrame = data.frameByProcessId.get(oopifPid)?.get('GRANDCHILD_FRAME');
+    assert.deepEqual(grandchildFrame, {
+      frame: 'GRANDCHILD_FRAME',
+      name: 'grandchild',
+      processId: oopifPid,
+      parent: 'CHILD_FRAME',
+      url: 'https://iframe.example/nested',
+      isOutermostMainFrame: false,
+    });
+  });
 });

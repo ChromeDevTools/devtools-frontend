@@ -342,13 +342,22 @@ describe('StylesSidebarPane', () => {
         Elements.StylesSidebarPane.DEFAULT_VIEW(
             createViewInput({
               sectionBlocks: [
-                {key: mainKey, title: null, expandable: false, expanded: false, hidden: false, sections: []},
+                {
+                  key: mainKey,
+                  title: null,
+                  expandable: false,
+                  expanded: false,
+                  hidden: false,
+                  layerFilterMatch: false,
+                  sections: [],
+                },
                 {
                   key: pseudoKey,
                   title: {text: 'Pseudo ::before element', jslogContext: 'pseudotype'},
                   expandable: false,
                   expanded: false,
                   hidden: false,
+                  layerFilterMatch: false,
                   sections: [],
                 },
                 {
@@ -357,6 +366,7 @@ describe('StylesSidebarPane', () => {
                   expandable: true,
                   expanded: false,
                   hidden: false,
+                  layerFilterMatch: false,
                   sections: [],
                 },
               ],
@@ -384,6 +394,7 @@ describe('StylesSidebarPane', () => {
                   expandable: false,
                   expanded: false,
                   hidden: true,
+                  layerFilterMatch: false,
                   sections: [],
                 },
               ],
@@ -1200,6 +1211,178 @@ describe('StylesSidebarPane', () => {
         assert.isFalse(inheritedStyleSections[0].element.hidden);
         assert.isFalse(inheritedBlock.isHidden());
         assert.isFalse(layerBlock.isHidden());
+      });
+
+      it('filters and highlights CSS @layer names', async () => {
+        const stylesSidebarPane =
+            new Elements.StylesSidebarPane.StylesSidebarPane(new ComputedStyle.ComputedStyleModel.ComputedStyleModel());
+        renderElementIntoDOM(stylesSidebarPane);
+        await stylesSidebarPane.updateComplete;
+
+        const targetNode = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+        targetNode.nodeName.returns('div');
+        targetNode.id = 1 as Protocol.DOM.NodeId;
+        const parentNode = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+        targetNode.parentNode = parentNode;
+        parentNode.nodeName.returns('body');
+        parentNode.id = 2 as Protocol.DOM.NodeId;
+
+        const layeredRule = (selector: string, properties: Record<string, string>, layers: string[]) => {
+          const match = ruleMatch(selector, properties);
+          return {
+            ...match,
+            rule: {
+              ...match.rule,
+              layers: layers.map(text => ({text})),
+            },
+          };
+        };
+
+        const uaMatch = ruleMatch('div', {'box-sizing': 'border-box'});
+        const matchedStyles = await getMatchedStyles({
+          connection,
+          cssModel: stylesSidebarPane.cssModel() as SDK.CSSModel.CSSModel,
+          node: targetNode,
+          // CDP matchedCSSRules are ordered lowest-to-highest cascade priority.
+          matchedPayload: [
+            {
+              ...uaMatch,
+              rule: {
+                ...uaMatch.rule,
+                origin: Protocol.CSS.StyleSheetOrigin.UserAgent,
+                layers: [],
+              },
+            },
+            layeredRule('.box', {display: 'block'}, ['']),
+            layeredRule('.box', {'font-size': '20px'}, ['outer', 'inner']),
+            layeredRule('.box', {background: 'gold'}, ['base']),
+            layeredRule('.box', {color: 'red'}, ['theme']),
+            ruleMatch('.box', {margin: '4px'}),
+          ],
+          inheritedPayload: [{
+            matchedCSSRules: [layeredRule('body', {'font-family': 'sans-serif'}, ['mylayer'])],
+          }],
+        });
+
+        const sectionBlocks = await stylesSidebarPane.rebuildSectionsForMatchedStyleRulesForTest(
+            matchedStyles, new Map(), new Map(), null);
+        stylesSidebarPane.sectionBlocks = sectionBlocks;
+
+        const [mainBlock,
+               themeBlock,
+               baseBlock,
+               nestedBlock,
+               anonymousBlock,
+               uaLayerBlock,
+               inheritedBlock,
+               inheritedLayerBlock,
+        ] = sectionBlocks;
+        const matchedLayerButtons = () => Array
+                                              .from(stylesSidebarPane.contentElement.querySelectorAll(
+                                                  '.layer-separator:not([hidden]) button.link.filter-match'))
+                                              .map(el => el.textContent?.trim());
+
+        // Filter by plain layer name.
+        stylesSidebarPane.setFilter(/theme/i);
+        await stylesSidebarPane.updateComplete;
+        assert.isTrue(mainBlock.sections[0].element.hidden);
+        assert.isTrue(uaLayerBlock.isHidden());
+        assert.isFalse(themeBlock.isHidden());
+        assert.isFalse(themeBlock.sections[0].element.hidden);
+        assert.isTrue(baseBlock.isHidden());
+        assert.isTrue(nestedBlock.isHidden());
+        assert.isTrue(anonymousBlock.isHidden());
+        assert.isTrue(inheritedBlock.isHidden());
+        assert.deepEqual(matchedLayerButtons(), ['theme']);
+
+        // Filter by nested layer segment, full nested path, and @layer prefix.
+        stylesSidebarPane.setFilter(/inner/i);
+        await stylesSidebarPane.updateComplete;
+        assert.isTrue(themeBlock.isHidden());
+        assert.isFalse(nestedBlock.isHidden());
+        assert.isFalse(nestedBlock.sections[0].element.hidden);
+        assert.deepEqual(matchedLayerButtons(), ['outer.inner']);
+
+        stylesSidebarPane.setFilter(/@layer outer\.inner/i);
+        await stylesSidebarPane.updateComplete;
+        assert.isTrue(themeBlock.isHidden());
+        assert.isFalse(nestedBlock.isHidden());
+        assert.deepEqual(matchedLayerButtons(), ['outer.inner']);
+
+        stylesSidebarPane.setFilter(/@layer theme/i);
+        await stylesSidebarPane.updateComplete;
+        assert.isFalse(themeBlock.isHidden());
+        assert.isTrue(nestedBlock.isHidden());
+        assert.deepEqual(matchedLayerButtons(), ['theme']);
+
+        // Bare @layer matches all revealable named layers, but not the non-revealable UA separator.
+        stylesSidebarPane.setFilter(/@layer/i);
+        await stylesSidebarPane.updateComplete;
+        assert.isTrue(uaLayerBlock.isHidden());
+        assert.deepEqual(matchedLayerButtons(), ['theme', 'base', 'outer.inner', '<anonymous>', 'mylayer']);
+
+        // Queries matching only the synthetic "@layer " prefix do not match or highlight unrelated layers.
+        stylesSidebarPane.setFilter(/layer/i);
+        await stylesSidebarPane.updateComplete;
+        assert.isTrue(themeBlock.isHidden());
+        assert.isTrue(baseBlock.isHidden());
+        assert.isTrue(nestedBlock.isHidden());
+        assert.isTrue(anonymousBlock.isHidden());
+        assert.isFalse(inheritedLayerBlock.isHidden());
+        assert.deepEqual(matchedLayerButtons(), ['mylayer']);
+
+        stylesSidebarPane.setFilter(/a/i);
+        await stylesSidebarPane.updateComplete;
+        assert.isTrue(themeBlock.isHidden());
+        assert.isTrue(nestedBlock.isHidden());
+        assert.deepEqual(matchedLayerButtons(), ['base', '<anonymous>', 'mylayer']);
+
+        stylesSidebarPane.setFilter(/ /i);
+        await stylesSidebarPane.updateComplete;
+        assert.isEmpty(matchedLayerButtons());
+
+        stylesSidebarPane.setFilter(/[^@a-z]/i);
+        await stylesSidebarPane.updateComplete;
+        assert.deepEqual(matchedLayerButtons(), ['outer.inner', '<anonymous>']);
+
+        stylesSidebarPane.setFilter(/@|\s/i);
+        await stylesSidebarPane.updateComplete;
+        assert.isEmpty(matchedLayerButtons());
+
+        // Filter by anonymous layer name.
+        stylesSidebarPane.setFilter(/anonymous/i);
+        await stylesSidebarPane.updateComplete;
+        assert.isFalse(anonymousBlock.isHidden());
+        assert.isTrue(themeBlock.isHidden());
+        assert.deepEqual(matchedLayerButtons(), ['<anonymous>']);
+
+        // Filter by inherited layer name keeps parent inherited block visible.
+        stylesSidebarPane.setFilter(/mylayer/i);
+        await stylesSidebarPane.updateComplete;
+        assert.isFalse(inheritedBlock.isHidden());
+        assert.isFalse(inheritedLayerBlock.isHidden());
+        assert.isFalse(inheritedLayerBlock.sections[0].element.hidden);
+        assert.deepEqual(matchedLayerButtons(), ['mylayer']);
+
+        // Filter by property inside a layer shows the layer without highlighting its name.
+        stylesSidebarPane.setFilter(/color/i);
+        await stylesSidebarPane.updateComplete;
+        assert.isFalse(themeBlock.isHidden());
+        assert.isEmpty(matchedLayerButtons());
+
+        // Clearing filter restores all sections and clears highlights.
+        stylesSidebarPane.setFilter(null);
+        await stylesSidebarPane.updateComplete;
+        assert.isFalse(mainBlock.sections[0].element.hidden);
+        assert.isFalse(uaLayerBlock.isHidden());
+        assert.isFalse(themeBlock.isHidden());
+        assert.isFalse(baseBlock.isHidden());
+        assert.isFalse(nestedBlock.isHidden());
+        assert.isFalse(anonymousBlock.isHidden());
+        assert.isFalse(inheritedLayerBlock.isHidden());
+        assert.isEmpty(matchedLayerButtons());
+
+        stylesSidebarPane.detach();
       });
 
       it('hides sidebar separators when filtering results', async () => {

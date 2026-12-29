@@ -11,6 +11,7 @@ import * as Root from '../root/root.js';
 import * as TextUtils from '../text_utils/text_utils.js';
 
 import {CSSFontFace} from './CSSFontFace.js';
+import type {CSSLayer} from './CSSLayer.js';
 import {CSSLocation} from './CSSLocation.js';
 import {CSSMatchedStyles} from './CSSMatchedStyles.js';
 import {CSSMedia} from './CSSMedia.js';
@@ -215,6 +216,10 @@ export class CSSModel extends SDKModel<EventTypes> {
 
   static readableLayerName(text: string): string {
     return text || '<anonymous>';
+  }
+
+  static formatLayerName(layers: readonly CSSLayer[]): string {
+    return layers.map(layer => CSSModel.readableLayerName(layer.text)).join('.');
   }
 
   static trimSourceURL(text: string): string {

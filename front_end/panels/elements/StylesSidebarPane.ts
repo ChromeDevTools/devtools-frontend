@@ -72,6 +72,7 @@ import {
   FunctionRuleSection,
   HighlightPseudoStylePropertiesSection,
   KeyframePropertiesSection,
+  matchesLayerFilter,
   PositionTryRuleSection,
   RegisteredPropertiesSection,
   StylePropertiesSection,
@@ -229,6 +230,7 @@ export interface SectionBlockViewInput {
   expandable: boolean;
   expanded: boolean;
   hidden: boolean;
+  layerFilterMatch: boolean;
   sections: SectionViewInput[];
 }
 
@@ -282,7 +284,8 @@ function renderSectionBlockTitleContent(
     return html`
       <div>${title.text}</div>
       ${title.canRevealLayer ? html`
-        <button class="link" title=${i18nString(UIStrings.clickToRevealLayer)}
+        <button class=${classMap({link: true, 'filter-match': block.layerFilterMatch})}
+            title=${i18nString(UIStrings.clickToRevealLayer)}
             jslog=${VisualLogging.action('css-layers').track({click: true})}
             @click=${() => onRevealLayer(title.layerName ?? '')}>
           ${title.layerName}
@@ -632,6 +635,9 @@ export class StylesSidebarPane extends StylesSidebarPaneBase implements StylesCo
           expandable: block.expandable,
           expanded: block.expanded,
           hidden: block.isHidden(),
+          layerFilterMatch:
+              Boolean(!block.isHidden() && this.#filterRegex && block.title?.canRevealLayer && block.title.layerName &&
+                      matchesLayerFilter(block.title.layerName, this.#filterRegex)),
           sections: block.sections.map(section => ({
                                          key: section,
                                          mount: renderElement => {
@@ -2415,7 +2421,7 @@ export class SectionBlock {
           {text: i18nString(UIStrings.layer), jslogContext: 'layer', layerName: name, canRevealLayer: false}, false,
           false, `layer:${parentBlockId}:${name}`);
     }
-    const name = layers.map(layer => SDK.CSSModel.CSSModel.readableLayerName(layer.text)).join('.');
+    const name = SDK.CSSModel.CSSModel.formatLayerName(layers);
     return new SectionBlock(
         {text: i18nString(UIStrings.layer), jslogContext: 'layer', layerName: name, canRevealLayer: true}, false, false,
         `layer:${parentBlockId}:${name}`);

@@ -79,12 +79,14 @@ devtools_ui_module("unittests") {
 
   sources = [
     "LayerTreeOutline.test.ts",
+    "Layers3DView.test.ts",
     "layer_viewer.test.ts",
   ]
 
   ts_deps = [
     ":bundle",
     "../../core/common:bundle",
+    "../../core/i18n:bundle",
     "../../core/sdk:bundle",
     "../../testing",
     "../../ui/legacy:bundle",

@@ -12,6 +12,7 @@ export declare class DockController extends Common.ObjectWrapper.ObjectWrapper<E
         forceNew: boolean | null;
         canDock: boolean;
     }): DockController;
+    static removeInstance(): void;
     initialize(): void;
     private dockSideChanged;
     dockSide(): DockState | undefined;

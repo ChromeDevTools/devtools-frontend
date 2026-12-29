@@ -62,6 +62,9 @@
       "path": "resultsdb_collector-tsconfig.ref.json"
     },
     {
+      "path": "../../front_end/testing/error_formatting-tsconfig.ref.json"
+    },
+    {
       "path": "../../front_end/testing/mocha_helpers-tsconfig.ref.json"
     },
     {

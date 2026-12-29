@@ -472,6 +472,7 @@
   "../shared/css_coverage-tsconfig.json",
   "../e2e/shared/shared-tsconfig.json",
   "../e2e/conductor/implementation-tsconfig.json",
+  "../../front_end/testing/error_formatting-tsconfig.json",
   "../shared/resultsdb_collector-tsconfig.json",
   "../../front_end/testing/mocha_helpers-tsconfig.json",
   "../shared/shared-tsconfig.json",

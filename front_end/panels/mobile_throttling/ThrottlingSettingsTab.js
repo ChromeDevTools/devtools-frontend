@@ -311,7 +311,6 @@ export const CPU_THROTTLING_CARD_DEFAULT_VIEW = (input, _output, target) => {
 export class CPUThrottlingCard extends UI.Widget.Widget {
     #setting;
     #computePressurePromise;
-    #computePressureAbortController;
     #controller;
     #state = 'cta';
     #warnings = [];
@@ -324,18 +323,18 @@ export class CPUThrottlingCard extends UI.Widget.Widget {
     }
     wasShown() {
         super.wasShown();
-        if (!this.#computePressureAbortController) {
-            this.#computePressureAbortController = new AbortController();
-            this.#computePressurePromise = createComputePressurePromise(this.#computePressureAbortController.signal);
+        if (!this.#computePressurePromise) {
+            const abortController = this.registerMountDisposable(new Common.EventTarget.DisposableAbortController());
+            this.#computePressurePromise = createComputePressurePromise(abortController.signal);
+            this.registerMountDeferred(() => {
+                this.#computePressurePromise = undefined;
+            });
         }
         this.#state = 'cta';
         this.performUpdate();
     }
     willHide() {
         super.willHide();
-        this.#computePressureAbortController?.abort();
-        this.#computePressureAbortController = undefined;
-        this.#computePressurePromise = undefined;
         if (this.#controller) {
             this.#controller.abort();
         }

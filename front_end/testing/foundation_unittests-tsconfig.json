@@ -47,6 +47,7 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
+    "../../../../../front_end/testing/ErrorFormatting.test.ts",
     "../../../../../front_end/testing/MochaHelpers.test.ts",
     "../../../../../front_end/testing/TestIdGeneration.test.ts",
     "../../../../../front_end/legacy/legacy-defs.d.ts",
@@ -55,6 +56,9 @@
     "../../../../../node_modules/@types/filewriter/index.d.ts"
   ],
   "references": [
+    {
+      "path": "error_formatting-tsconfig.ref.json"
+    },
     {
       "path": "mocha_helpers-tsconfig.ref.json"
     },

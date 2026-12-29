@@ -59,6 +59,9 @@
     },
     {
       "path": "../../../core/platform/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../../testing/testing-tsconfig.ref.json"
     }
   ]
 }

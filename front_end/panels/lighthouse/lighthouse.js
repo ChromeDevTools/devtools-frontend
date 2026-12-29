@@ -5524,11 +5524,6 @@ var lighthouseDialog_css_default = `/*
   100% { width: 99%; }
 }
 
-.lighthouse-report-error {
-  display: block;
-  margin-top: 5px;
-}
-
 .lighthouse-action-buttons {
   justify-content: space-between;
   align-self: end;

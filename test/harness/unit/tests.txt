@@ -14,6 +14,7 @@ screenshot_retry.test.js
 shuffle_order.test.js
 sinon_restore.test.js
 snapshot.test.js
+suppressed_error.test.js
 unexpected_console_error.test.js
 unit.test.js
 unit_2.test.js

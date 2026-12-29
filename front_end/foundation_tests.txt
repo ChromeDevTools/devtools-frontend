@@ -396,6 +396,7 @@ models/workspace/SearchConfig.test.js
 models/workspace/UISourceCode.test.js
 models/workspace/WorkspaceImpl.test.js
 models/workspace_diff/WorkspaceDiff.test.js
+testing/ErrorFormatting.test.js
 testing/MochaHelpers.test.js
 testing/TestIdGeneration.test.js
 core/common/ColorConverter.property.test.js

@@ -22,6 +22,7 @@ export function resetGlobalUISingletons() {
     UI.ViewManager.ViewManager.removeInstance();
     UI.ViewManager.resetViewRegistration();
     UI.InspectorView.InspectorView.removeInstance();
+    UI.DockController.DockController.removeInstance();
     UI.ZoomManager.ZoomManager.removeInstance();
     UI.ShortcutRegistry.ShortcutRegistry.removeInstance();
     UI.ActionRegistry.ActionRegistry.reset();

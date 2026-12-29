@@ -49,6 +49,10 @@ export default `/*
     height: var(--sys-size-6);
     color: var(--icon-primary);
   }
+
+  > span {
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 .adorner-with-icon *:not(:last-child) {

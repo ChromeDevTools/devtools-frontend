@@ -28,16 +28,19 @@ var adorner_css_default = `/*
 }
 
 slot {
-  display: inline-flex;
+  display: inline-block;
+  align-content: center;
   box-sizing: border-box;
   height: var(--sys-size-7);
-  line-height: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
   padding: 0 var(--sys-size-4);
-  font-size: var(--override-adorner-font-size, 8.5px);
+  font-size: var(--override-adorner-font-size, var(--sys-typescale-label-size));
   color: var(--override-adorner-text-color, var(--sys-color-primary));
   background-color: var(--override-adorner-background-color, var(--sys-color-cdt-base-container));
   border: var(--sys-size-1) solid var(--override-adorner-border-color, var(--sys-color-tonal-outline));
-  border-radius: 10px;
+  border-radius: var(--sys-shape-corner-full);
   position: relative;
 
   &:hover::after,
@@ -78,10 +81,6 @@ slot {
   &:active::before {
     background-color: var(--sys-color-state-ripple-primary);
   }
-}
-
-::slotted(*) {
-  height: 10px;
 }
 
 /*# sourceURL=${import.meta.resolve("./adorner.css")} */`;

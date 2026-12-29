@@ -8,6 +8,7 @@ import { raf, removeChildren, setColorScheme, TEST_CONTAINER_ID } from './DOMHel
 import { TestUniverse } from './TestUniverse.js';
 const documentBodyElements = new Set();
 let customTestUniverse = new TestUniverse();
+let globalDOMStateBeforeTest = null;
 export function setTestUniverseForWidgets(universe) {
     customTestUniverse = universe;
 }
@@ -76,6 +77,167 @@ export const cleanTestDOM = (testName = '') => {
         }
     }
 };
+function attributesOf(element) {
+    return new Map(Array.from(element.attributes, attribute => [attribute.name, attribute.value]));
+}
+function sameElements(a, b) {
+    return a.length === b.length && b.every((item, index) => a[index] === item);
+}
+function classesOf(attributes) {
+    return new Set((attributes.get('class') ?? '').split(/\s+/).filter(Boolean));
+}
+/**
+ * Setting and then clearing an inline style leaves an empty `style` attribute
+ * behind. It has no effect, so treat it as if the attribute was absent.
+ */
+function attributeValue(attributes, name) {
+    const value = attributes.get(name);
+    return name === 'style' && value?.trim() === '' ? undefined : value;
+}
+function describeAttributeChanges(tag, before, element) {
+    const after = attributesOf(element);
+    const changes = [];
+    const oldClasses = classesOf(before);
+    const newClasses = classesOf(after);
+    for (const className of newClasses.difference(oldClasses)) {
+        changes.push(`${tag} has the new class "${className}"`);
+    }
+    for (const className of oldClasses.difference(newClasses)) {
+        changes.push(`${tag} lost the class "${className}"`);
+    }
+    for (const name of new Set([...before.keys(), ...after.keys()])) {
+        if (name === 'class') {
+            continue;
+        }
+        const oldValue = attributeValue(before, name);
+        const newValue = attributeValue(after, name);
+        if (oldValue === newValue) {
+            continue;
+        }
+        if (oldValue === undefined) {
+            changes.push(`${tag} has the new attribute ${name}="${newValue}"`);
+        }
+        else if (newValue === undefined) {
+            changes.push(`${tag} lost the attribute ${name}="${oldValue}"`);
+        }
+        else {
+            changes.push(`${tag} attribute ${name} changed from "${oldValue}" to "${newValue}"`);
+        }
+    }
+    return changes;
+}
+function describeHeadChanges(before) {
+    const oldChildren = new Set(before);
+    const newChildren = new Set(document.head.children);
+    const changes = [
+        ...[...newChildren.difference(oldChildren)].map(element => `<head> has a new <${element.localName}> element`),
+        ...[...oldChildren.difference(newChildren)].map(element => `<head> lost a <${element.localName}> element`),
+    ];
+    if (changes.length === 0 && !sameElements(document.head.children, before)) {
+        changes.push('<head> children changed order');
+    }
+    return changes;
+}
+function describeStyleSheetChanges(before) {
+    // eslint-disable-next-line @devtools/no-adopted-style-sheets
+    const current = document.adoptedStyleSheets;
+    const oldSheets = new Set(before);
+    const newSheets = new Set(current);
+    const added = newSheets.difference(oldSheets).size;
+    const removed = oldSheets.difference(newSheets).size;
+    const changes = [];
+    if (added > 0) {
+        changes.push(`document.adoptedStyleSheets has ${added} new style ${added === 1 ? 'sheet' : 'sheets'}`);
+    }
+    if (removed > 0) {
+        changes.push(`document.adoptedStyleSheets lost ${removed} style ${removed === 1 ? 'sheet' : 'sheets'}`);
+    }
+    if (changes.length === 0 && !sameElements(current, before)) {
+        changes.push('document.adoptedStyleSheets changed order or duplicates');
+    }
+    return changes;
+}
+function restoreAttributes(element, before) {
+    for (const { name } of [...element.attributes]) {
+        if (!before.has(name)) {
+            element.removeAttribute(name);
+        }
+    }
+    for (const [name, value] of before) {
+        if (element.getAttribute(name) !== value) {
+            element.setAttribute(name, value);
+        }
+    }
+}
+/**
+ * Resets the state of the shared document that the harness owns, so that tests
+ * do not have to and cannot leak it.
+ */
+function resetHarnessOwnedDOMState() {
+    // Tests are run in light mode by default.
+    setColorScheme('light');
+    // `UI.UIUtils.initializeUIUtils()` marks the body as inactive when the window
+    // has no focus. Whether it has focus depends on the tests that ran before.
+    document.body.classList.remove('inactive');
+}
+/**
+ * Remembers the state of the shared document that emptying the test container
+ * does not reset. Call this once the document is ready for the test.
+ *
+ * This first resets the state that the harness owns, so that the snapshot never
+ * has it. `restoreGlobalDOMStateAfterTest()` resets that state before it
+ * compares, and would otherwise report it as lost.
+ **/
+export const snapshotGlobalDOMState = () => {
+    resetHarnessOwnedDOMState();
+    globalDOMStateBeforeTest = {
+        bodyAttributes: attributesOf(document.body),
+        rootAttributes: attributesOf(document.documentElement),
+        headChildren: [...document.head.children],
+        // eslint-disable-next-line @devtools/no-adopted-style-sheets
+        adoptedSheets: [...document.adoptedStyleSheets],
+    };
+};
+/**
+ * Puts the shared document back into the state that `snapshotGlobalDOMState()`
+ * remembered, leaving unchanged elements and style sheets alone so style sheets
+ * are not loaded or parsed again.
+ *
+ * @returns a description of each change that the test left behind.
+ **/
+export const restoreGlobalDOMStateAfterTest = () => {
+    const before = globalDOMStateBeforeTest;
+    globalDOMStateBeforeTest = null;
+    if (!before) {
+        return [];
+    }
+    resetHarnessOwnedDOMState();
+    const changes = [
+        ...describeAttributeChanges('<body>', before.bodyAttributes, document.body),
+        ...describeAttributeChanges('<html>', before.rootAttributes, document.documentElement),
+        ...describeHeadChanges(before.headChildren),
+        ...describeStyleSheetChanges(before.adoptedSheets),
+    ];
+    restoreAttributes(document.body, before.bodyAttributes);
+    restoreAttributes(document.documentElement, before.rootAttributes);
+    const oldChildren = new Set(before.headChildren);
+    for (const element of [...document.head.children]) {
+        if (!oldChildren.has(element)) {
+            element.remove();
+        }
+    }
+    for (const [index, element] of before.headChildren.entries()) {
+        if (document.head.children[index] !== element) {
+            document.head.insertBefore(element, document.head.children[index] ?? null);
+        }
+    }
+    // eslint-disable-next-line @devtools/no-adopted-style-sheets
+    if (!sameElements(document.adoptedStyleSheets, before.adoptedSheets)) {
+        // eslint-disable-next-line @devtools/no-adopted-style-sheets
+        document.adoptedStyleSheets = [...before.adoptedSheets];
+    }
+    return changes;
+};
 /**
  * Sets up the DOM for testing,
  * If not clean logs an error and cleans itself
@@ -93,8 +255,7 @@ export const setupTestDOM = async () => {
         cleanTestDOM();
         await raf();
     }
-    // Tests are run in light mode by default.
-    setColorScheme('light');
+    resetHarnessOwnedDOMState();
     const newContainer = document.createElement('div');
     newContainer.id = TEST_CONTAINER_ID;
     newContainer.addEventListener(UI.UniverseRequestEvent.UniverseRequestEvent.eventName, (event) => {

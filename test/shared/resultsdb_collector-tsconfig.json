@@ -56,6 +56,9 @@
   ],
   "references": [
     {
+      "path": "../../front_end/testing/error_formatting-tsconfig.ref.json"
+    },
+    {
       "path": "../../front_end/testing/test_id_generation-tsconfig.ref.json"
     },
     {

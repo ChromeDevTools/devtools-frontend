@@ -40,6 +40,22 @@ li.object-properties-section  {
     margin-right: var(--sys-size-2);
     align-self: flex-start;
   }
+
+  &.parent::before {
+    /* Align the chevron center to 0.5ex above the first line's baseline
+       (matching braces and lowercase text across fonts) instead of the
+       font-box center, while fitting inside the 16px row. */
+    align-self: first baseline;
+    height: var(--sys-size-6);
+    align-content: center;
+    text-box: trim-both ex alphabetic;
+  }
+
+  &.parent > .tree-element-title {
+    align-self: first baseline;
+    min-height: var(--sys-size-8);
+    align-content: center;
+  }
 }
 
 .tree-outline ol.title-less-mode {

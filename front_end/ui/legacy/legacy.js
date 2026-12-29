@@ -1723,9 +1723,26 @@ var DockController = class _DockController extends Common4.ObjectWrapper.ObjectW
   static instance(opts = { forceNew: null, canDock: false }) {
     const { forceNew, canDock } = opts;
     if (!dockControllerInstance || forceNew) {
+      _DockController.removeInstance();
       dockControllerInstance = new _DockController(canDock);
     }
     return dockControllerInstance;
+  }
+  static removeInstance() {
+    if (dockControllerInstance) {
+      dockControllerInstance.#dispose();
+    }
+    dockControllerInstance = void 0;
+  }
+  /**
+   * Removes the dock side class that this controller added to the body, and
+   * stops this controller from reacting to setting changes.
+   */
+  #dispose() {
+    if (this.#dockSide !== void 0) {
+      document.body.classList.remove(this.#dockSide);
+    }
+    this.currentDockStateSetting.removeChangeListener(this.dockSideChanged, this);
   }
   initialize() {
     if (!this.#canDock) {
@@ -9846,6 +9863,15 @@ var InspectorView = class _InspectorView extends VBox {
     root.style.setProperty("--devtools-window-bottom", `${window.innerHeight - rect.bottom}px`);
     root.style.setProperty("--devtools-window-height", `${rect.height}px`);
   }
+  #clearWindowLayoutProperties() {
+    const root = this.element.ownerDocument.documentElement;
+    root.style.removeProperty("--devtools-window-left");
+    root.style.removeProperty("--devtools-window-right");
+    root.style.removeProperty("--devtools-window-width");
+    root.style.removeProperty("--devtools-window-top");
+    root.style.removeProperty("--devtools-window-bottom");
+    root.style.removeProperty("--devtools-window-height");
+  }
   wasShown() {
     super.wasShown();
     if (this.#needsUpdate) {
@@ -9859,6 +9885,7 @@ var InspectorView = class _InspectorView extends VBox {
   willHide() {
     super.willHide();
     this.#resizeObserver.unobserve(this.element);
+    this.#clearWindowLayoutProperties();
     this.element.ownerDocument.removeEventListener("keydown", this.#keyDownBound, false);
   }
   #rememberDrawerStateBeforeDockSideChange() {

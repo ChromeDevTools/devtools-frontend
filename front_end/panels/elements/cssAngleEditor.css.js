@@ -11,7 +11,7 @@ export default `/*
 
 :host {
   --override-dial-color: var(--sys-color-neutral-outline);
-  --clock-dial-length: 6px;
+  --clock-dial-length: var(--sys-size-4);
 
   position: fixed;
   z-index: 2;

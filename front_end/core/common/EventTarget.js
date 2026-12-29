@@ -8,4 +8,14 @@ export function removeEventListeners(eventList) {
     // Do not hold references on unused event descriptors.
     eventList.splice(0);
 }
+/**
+ * An {@link AbortController} that implements {@link Disposable}, aborting its
+ * signal when disposed (for example via `using`, `DisposableStack`, or
+ * `UI.Widget.Widget.prototype.registerMountDisposable`).
+ */
+export class DisposableAbortController extends AbortController {
+    [Symbol.dispose]() {
+        this.abort();
+    }
+}
 //# sourceMappingURL=EventTarget.js.map

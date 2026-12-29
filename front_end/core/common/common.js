@@ -3219,6 +3219,7 @@ function disableTestOverride() {
 // ../../front_end/core/common/EventTarget.ts
 var EventTarget_exports = {};
 __export(EventTarget_exports, {
+  DisposableAbortController: () => DisposableAbortController,
   removeEventListeners: () => removeEventListeners
 });
 function removeEventListeners(eventList) {
@@ -3227,6 +3228,11 @@ function removeEventListeners(eventList) {
   }
   eventList.splice(0);
 }
+var DisposableAbortController = class extends AbortController {
+  [Symbol.dispose]() {
+    this.abort();
+  }
+};
 
 // ../../front_end/core/common/Gzip.ts
 var Gzip_exports = {};

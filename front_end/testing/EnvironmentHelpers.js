@@ -104,6 +104,7 @@ export async function deinitializeGlobalVars() {
         UI.ViewManager.resetViewRegistration();
         UI.Context.Context.removeInstance();
         UI.InspectorView.InspectorView.removeInstance();
+        UI.DockController.DockController.removeInstance();
         UI.ActionRegistry.ActionRegistry.reset();
     }
     // We must dynamically import the highlighting module because evaluating

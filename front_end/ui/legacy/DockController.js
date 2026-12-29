@@ -63,9 +63,26 @@ export class DockController extends Common.ObjectWrapper.ObjectWrapper {
     static instance(opts = { forceNew: null, canDock: false }) {
         const { forceNew, canDock } = opts;
         if (!dockControllerInstance || forceNew) {
+            DockController.removeInstance();
             dockControllerInstance = new DockController(canDock);
         }
         return dockControllerInstance;
+    }
+    static removeInstance() {
+        if (dockControllerInstance) {
+            dockControllerInstance.#dispose();
+        }
+        dockControllerInstance = undefined;
+    }
+    /**
+     * Removes the dock side class that this controller added to the body, and
+     * stops this controller from reacting to setting changes.
+     */
+    #dispose() {
+        if (this.#dockSide !== undefined) {
+            document.body.classList.remove(this.#dockSide);
+        }
+        this.currentDockStateSetting.removeChangeListener(this.dockSideChanged, this);
     }
     initialize() {
         if (!this.#canDock) {

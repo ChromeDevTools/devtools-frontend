@@ -396,6 +396,7 @@ models/workspace/SearchConfig.test.js
 models/workspace/UISourceCode.test.js
 models/workspace/WorkspaceImpl.test.js
 models/workspace_diff/WorkspaceDiff.test.js
+testing/ErrorFormatting.test.js
 testing/MochaHelpers.test.js
 testing/TestIdGeneration.test.js
 core/platform/browser/HostRuntime.test.js
@@ -848,6 +849,7 @@ services/tracing/TracingManager.test.js
 testing/AxeHelpers.test.js
 testing/ConsoleHelpers.test.js
 testing/DOMHelpers.test.js
+testing/DOMHooks.test.js
 testing/GlobalUniverseHelpers.test.js
 testing/MockCDPConnection.test.js
 testing/MockScopeChain.test.js

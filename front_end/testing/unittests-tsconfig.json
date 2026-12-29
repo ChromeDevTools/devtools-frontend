@@ -50,6 +50,7 @@
     "../../../../../front_end/testing/AxeHelpers.test.ts",
     "../../../../../front_end/testing/ConsoleHelpers.test.ts",
     "../../../../../front_end/testing/DOMHelpers.test.ts",
+    "../../../../../front_end/testing/DOMHooks.test.ts",
     "../../../../../front_end/testing/GlobalUniverseHelpers.test.ts",
     "../../../../../front_end/testing/MockCDPConnection.test.ts",
     "../../../../../front_end/testing/MockScopeChain.test.ts",
@@ -68,6 +69,9 @@
     },
     {
       "path": "../core/common/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../core/host/bundle-tsconfig.ref.json"
     },
     {
       "path": "../core/platform/bundle-tsconfig.ref.json"

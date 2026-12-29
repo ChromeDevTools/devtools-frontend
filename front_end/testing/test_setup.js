@@ -16,7 +16,7 @@ import * as UI from '../ui/legacy/legacy.js';
 import * as ThemeSupport from '../ui/legacy/theme_support/theme_support.js';
 import { isA11yAuditEnabled, takeRequestedA11yAudit } from './AxeHelpers.js';
 import { assertTestDOMIsAccessible } from './DOMHelpers.js';
-import { cleanTestDOM, setupTestDOM } from './DOMHooks.js';
+import { cleanTestDOM, restoreGlobalDOMStateAfterTest, setupTestDOM, snapshotGlobalDOMState } from './DOMHooks.js';
 import { createFakeSetting, resetHostConfig } from './EnvironmentHelpers.js';
 import { hasPendingTestTeardowns, runTestTeardowns, setRootTeardownRunnerRegistered } from './TestTeardown.js';
 import { TraceLoader } from './TraceLoader.js';
@@ -77,6 +77,8 @@ beforeEach(async function () {
     // Run this in a beforeEach in case an individual test overrides it.
     const setting = createFakeSetting('ui-theme', 'default');
     ThemeSupport.ThemeSupport.instance({ forceNew: true, setting });
+    // Take this snapshot last, so that it includes everything that this hook sets up.
+    snapshotGlobalDOMState();
     startTrackingAsyncActivity();
     startTrackingConsoleLogs();
 });
@@ -139,6 +141,15 @@ afterEach(async function () {
     // the order in the root beforeEach.
     await run(() => sinon.restore());
     await run(() => stopTrackingAsyncActivity());
+    // All tests share one document. Undo what this test left on it, and report it if the test completed
+    // normally. A failed or timed-out test stops before its own cleanup runs. Do this after `sinon.restore()`,
+    // so that a DOM method that the test stubbed cannot get in the way.
+    await run(() => {
+        const leftBehind = restoreGlobalDOMStateAfterTest();
+        if (leftBehind.length > 0 && this.currentTest?.state === 'passed') {
+            throw new Error(`The test "${title}" changed the document that all tests share and did not undo it:\n${leftBehind.join('\n')}\nUndo the change in the test or in a teardown, see front_end/testing/README.md.`);
+        }
+    });
     if (this.currentTest?.state === 'passed') {
         await run(() => checkForUnexpectedConsoleLogs(title));
     }

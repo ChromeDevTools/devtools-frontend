@@ -14,7 +14,7 @@ export default `/*
     position: relative;
     background-color: var(--sys-color-cdt-base-container);
     border-bottom: var(--sys-size-1) solid var(--sys-color-divider);
-    padding-right: 10px;
+    padding-right: var(--sys-size-5);
   }
 
   .cache-preview-panel-resizer {
@@ -24,9 +24,10 @@ export default `/*
   }
 
   .cache-storage-summary-bar {
-    flex: 0 0 27px;
-    line-height: 27px;
-    padding-left: 5px;
+    flex: 0 0 var(--sys-size-11);
+    align-content: center;
+    line-height: var(--sys-typescale-body4-line-height);
+    padding-left: var(--sys-size-3);
     background-color: var(--sys-color-cdt-base-container);
     border-top: var(--sys-size-1) solid var(--sys-color-divider);
     white-space: nowrap;

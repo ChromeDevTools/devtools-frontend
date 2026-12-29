@@ -33,12 +33,15 @@ export default `/*
     align-items: center;
 
     & > [aria-controls="form-container"] {
+      display: flex;
+      align-items: flex-start;
       margin-left: var(--sys-size-2);
       padding-right: var(--sys-size-3);
 
       & > [name="triangle-right"],
       & > [name="triangle-down"] {
-        vertical-align: bottom;
+        /* Center the triangle icon (--sys-size-7) on the first line of the title. */
+        margin-top: calc((1lh - var(--sys-size-7)) / 2);
       }
 
       &[aria-expanded="true"] > [name="triangle-right"] {
@@ -55,8 +58,10 @@ export default `/*
     display: grid;
     grid-template-columns: 1fr 1fr 1fr auto;
     align-items: center;
-    gap: var(--sys-size-5) 10px;
-    padding: 0 10px;
+    gap: var(--sys-size-5);
+    /* Align with the toggle title text: toggle margin-left (--sys-size-2) plus
+     * the triangle icon width (--sys-size-7 in icon.css). */
+    padding: 0 var(--sys-size-3) 0 calc(var(--sys-size-2) + var(--sys-size-7));
   }
 
   .full-row {
@@ -66,7 +71,11 @@ export default `/*
   .form-factors-checkbox-group {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: var(--sys-size-4) 10px;
+    gap: var(--sys-size-4) var(--sys-size-5);
+  }
+
+  .form-factor-checkbox-label {
+    margin-left: calc(-1 * var(--sys-size-4));
   }
 
   hr.section-separator {
@@ -84,14 +93,15 @@ export default `/*
   }
 
   .input-field {
+    box-sizing: border-box;
     color: var(--sys-color-on-surface);
-    padding: 3px var(--sys-size-4);
+    padding: var(--sys-size-2) var(--sys-size-4);
     border-radius: var(--sys-size-2);
     border: var(--sys-size-1) solid var(--sys-color-neutral-outline);
     background-color: var(--sys-color-cdt-base-container);
     font-family: inherit;
     font-size: inherit;
-    height: 18px;
+    height: var(--sys-size-11);
   }
 
   .input-field::placeholder {
@@ -108,16 +118,16 @@ export default `/*
     display: flex;
     align-items: center;
     gap: var(--sys-size-4);
-  }
 
-  .add-icon {
-    margin-right: 5px;
+    & > devtools-icon {
+      margin-left: calc(-1 * var(--sys-size-2));
+    }
   }
 
   .brand-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--sys-size-5);
     justify-content: space-between;
   }
 
@@ -126,7 +136,7 @@ export default `/*
   }
 
   .info-icon {
-    margin-left: 5px;
+    margin-left: var(--sys-size-3);
     margin-right: var(--sys-size-1);
     height: var(--sys-size-8);
     width: var(--sys-size-8);
@@ -152,7 +162,7 @@ export default `/*
   .input-field-label-container {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--sys-size-5);
   }
 
   @media (forced-colors: active) {

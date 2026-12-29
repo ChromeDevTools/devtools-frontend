@@ -336,6 +336,172 @@ describe('NetworkNavigatorView', () => {
     assert.deepEqual(await dumpNavigatorTree(navigatorView), [expectedTopNode()]);
   });
 
+  it('updates tree when an attached frame navigates', async () => {
+    sinon.stub(Bindings.NetworkProject.NetworkProjectManager, 'instance')
+        .returns(backend.universe.networkProjectManager);
+    void backend.universe.cssWorkspaceBinding;
+    void backend.universe.debuggerWorkspaceBinding;
+
+    const domain = '127.0.0.1:8000';
+    const securityOrigin = `http://${domain}`;
+    const inspectedPageFolder = 'devtools/resources';
+    const magicFrameFolder = 'devtools/bindings/resources';
+    const emptyFrameFolder = 'devtools/bindings/resource';
+    const inspectedPageUrl = urlString`${securityOrigin}/${inspectedPageFolder}/inspected-page.html`;
+    const magicFrameUrl = urlString`${securityOrigin}/${magicFrameFolder}/magic-frame.html`;
+    const magicScriptUrl = urlString`${securityOrigin}/${magicFrameFolder}/magic-script.js`;
+    const magicStyleUrl = urlString`${securityOrigin}/${magicFrameFolder}/magic-style.css`;
+    const emptyFrameUrl = urlString`${securityOrigin}/${emptyFrameFolder}/empty-frame.html`;
+    const frameId = 'frame' as Protocol.Page.FrameId;
+    const styleSheetId = 'style-1' as Protocol.DOM.StyleSheetId;
+    const executionContextId = 2;
+
+    backend.cdpConnection.setSuccessHandler('Page.getResourceTree',
+                                            () => ({
+                                              frameTree: {
+                                                frame: getEffectivePayload(MAIN_FRAME_ID, FRAME, {
+                                                  loaderId: 'main-loader' as Protocol.Network.LoaderId,
+                                                  url: inspectedPageUrl,
+                                                  secureContextType: Protocol.Page.SecureContextType.SecureLocalhost,
+                                                }),
+                                                resources: [],
+                                              },
+                                            }));
+
+    const target = backend.createTarget();
+    await getInitializedResourceTreeModel(target);
+    const navigatorView = await createNetworkNavigatorView();
+
+    const expectedTopNode = (childFrames: DumpedTreeNode[] = []): DumpedTreeNode => ({
+      title: 'top',
+      children: [
+        {
+          title: domain,
+          children: [{
+            title: inspectedPageFolder,
+            children: [{title: 'inspected-page.html'}],
+          }],
+        },
+        ...childFrames,
+      ],
+    });
+
+    assert.deepEqual(await dumpNavigatorTree(navigatorView), [expectedTopNode()]);
+
+    backend.cdpConnection.dispatchEvent(
+        'Page.frameAttached',
+        {frameId, parentFrameId: MAIN_FRAME_ID},
+        target.sessionId,
+    );
+    backend.cdpConnection.dispatchEvent(
+        'Page.frameNavigated',
+        {
+          frame: getEffectivePayload(frameId, FRAME, {
+            parentId: MAIN_FRAME_ID,
+            loaderId: 'frame-loader-1' as Protocol.Network.LoaderId,
+            name: 'frame',
+            url: magicFrameUrl,
+            secureContextType: Protocol.Page.SecureContextType.SecureLocalhost,
+          }),
+          type: Protocol.Page.NavigationType.Navigation,
+        },
+        target.sessionId,
+    );
+    backend.cdpConnection.dispatchEvent(
+        'Runtime.executionContextCreated',
+        {
+          context: {
+            id: executionContextId as Protocol.Runtime.ExecutionContextId,
+            origin: securityOrigin,
+            name: '',
+            uniqueId: 'ctx-frame-1',
+            auxData: {isDefault: true, type: 'default', frameId},
+          },
+        },
+        target.sessionId,
+    );
+    await backend.addScript(target, {
+      url: magicScriptUrl,
+      content: 'console.log(\'magic script loaded\');',
+      executionContextId,
+      hasSourceURL: false,
+    },
+                            null);
+    backend.cdpConnection.dispatchEvent(
+        'CSS.styleSheetAdded',
+        {
+          header: {
+            styleSheetId,
+            frameId,
+            sourceURL: magicStyleUrl,
+            origin: Protocol.CSS.StyleSheetOrigin.Regular,
+            title: '',
+            disabled: false,
+            isInline: false,
+            isMutable: false,
+            isConstructed: false,
+            loadingFailed: false,
+            startLine: 0,
+            startColumn: 0,
+            endLine: 0,
+            endColumn: 0,
+            length: 0,
+          },
+        },
+        target.sessionId,
+    );
+
+    assert.deepEqual(await dumpNavigatorTree(navigatorView), [expectedTopNode([{
+                       title: 'frame (magic-frame.html)',
+                       children: [{
+                         title: domain,
+                         children: [{
+                           title: magicFrameFolder,
+                           children: [
+                             {title: 'magic-frame.html'},
+                             {title: 'magic-script.js'},
+                             {title: 'magic-style.css'},
+                           ],
+                         }],
+                       }],
+                     }])]);
+
+    backend.cdpConnection.dispatchEvent(
+        'Runtime.executionContextDestroyed',
+        {
+          executionContextId: executionContextId as Protocol.Runtime.ExecutionContextId,
+          executionContextUniqueId: 'ctx-frame-1',
+        },
+        target.sessionId,
+    );
+    backend.cdpConnection.dispatchEvent('CSS.styleSheetRemoved', {styleSheetId}, target.sessionId);
+    backend.cdpConnection.dispatchEvent(
+        'Page.frameNavigated',
+        {
+          frame: getEffectivePayload(frameId, FRAME, {
+            parentId: MAIN_FRAME_ID,
+            loaderId: 'frame-loader-2' as Protocol.Network.LoaderId,
+            name: 'frame',
+            url: emptyFrameUrl,
+            secureContextType: Protocol.Page.SecureContextType.SecureLocalhost,
+          }),
+          type: Protocol.Page.NavigationType.Navigation,
+        },
+        target.sessionId,
+    );
+
+    assert.deepEqual(await dumpNavigatorTree(navigatorView), [expectedTopNode([{
+                       title: 'frame (empty-frame.html)',
+                       children: [{
+                         title: domain,
+                         children: [{
+                           title: emptyFrameFolder,
+                           children: [{title: 'empty-frame.html'}],
+                         }],
+                       }],
+                     }])]);
+  });
+
   it('retains shared Shadow DOM stylesheets until the last shadow host detaches', async () => {
     sinon.stub(Bindings.NetworkProject.NetworkProjectManager, 'instance')
         .returns(backend.universe.networkProjectManager);

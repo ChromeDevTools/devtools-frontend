@@ -7,7 +7,8 @@ import {beforeEach, describe, it} from 'mocha';
 
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
-import {renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {getAllRows, getHeaderCells} from '../../testing/DataGridHelpers.js';
+import {assertScreenshot, raf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
@@ -142,34 +143,80 @@ describe('DetachedElementsProfileView', () => {
   describe('default view', () => {
     async function renderView(detachedElements: Protocol.DOM.DetachedElementInfo[]|null) {
       const widget = new DetachedElementsProfileView(dataDisplayDelegate, createProfile(detachedElements));
-      renderElementIntoDOM(widget);
+      renderElementIntoDOM(widget, {includeCommonStyles: true, width: 600, height: 240});
       await widget.updateComplete;
 
       const dataGrid = widget.contentElement.querySelector('devtools-data-grid');
       assert.isNotNull(dataGrid);
-      return dataGrid;
+      dataGrid.flushPendingMutationsForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      const shadowRoot = dataGrid.shadowRoot;
+      assert.isNotNull(shadowRoot);
+      return shadowRoot;
     }
 
     it('renders a DOM tree widget and the node count for each detached element', async () => {
-      const dataGrid = await renderView([createDetachedElementInfo(), createNestedDetachedElementInfo()]);
+      const shadowRoot = await renderView([createDetachedElementInfo(), createNestedDetachedElementInfo()]);
 
-      const rows = dataGrid.querySelectorAll('tr');
-      assert.lengthOf(rows, 3);  // Header row + 2 data rows
+      const rows = getAllRows(shadowRoot);
+      assert.lengthOf(rows, 2);
 
-      const cells = rows[1].querySelectorAll('td');
-      assert.lengthOf(cells, 2);
-      const widgetElement = cells[0].querySelector('devtools-widget');
-      assert.isNotNull(widgetElement);
-      assert.instanceOf(UI.Widget.Widget.get(widgetElement), Elements.DOMTreeWidget.DOMTreeWidget);
-      assert.strictEqual(cells[1].textContent, '2');
+      const expectedCounts = ['2', '4'];
+      for (const [index, row] of rows.entries()) {
+        const cells = row.querySelectorAll('td:not(.corner)');
+        assert.lengthOf(cells, 2);
+        const widgetElement = cells[0].querySelector('devtools-widget');
+        assert.isNotNull(widgetElement);
+        assert.instanceOf(UI.Widget.Widget.get(widgetElement), Elements.DOMTreeWidget.DOMTreeWidget);
+        assert.lengthOf(widgetElement.querySelectorAll('.elements-disclosure'), 1);
+        assert.strictEqual(cells[1].textContent, expectedCounts[index]);
+      }
 
-      assert.strictEqual(rows[2].querySelectorAll('td')[1].textContent, '4');
+      await assertScreenshot('profiler/detached_elements_view.png');
     });
 
     it('renders only the header row if there are no detached elements', async () => {
-      const dataGrid = await renderView([]);
+      const shadowRoot = await renderView([]);
 
-      assert.lengthOf(dataGrid.querySelectorAll('tr'), 1);
+      assert.lengthOf(getHeaderCells(shadowRoot), 2);
+      assert.lengthOf(getAllRows(shadowRoot), 0);
+    });
+
+    it('preserves DOMTreeWidget instances across re-renders', async () => {
+      const widget = new DetachedElementsProfileView(
+          dataDisplayDelegate, createProfile([createDetachedElementInfo(), createNestedDetachedElementInfo()]));
+      renderElementIntoDOM(widget, {includeCommonStyles: true, width: 600, height: 240});
+      await widget.updateComplete;
+
+      const dataGrid = widget.contentElement.querySelector('devtools-data-grid');
+      assert.isNotNull(dataGrid);
+      dataGrid.flushPendingMutationsForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      const shadowRoot = dataGrid.shadowRoot;
+      assert.isNotNull(shadowRoot);
+      const getRowWidgets = () => getAllRows(shadowRoot).map(row => {
+        const widgetElement = row.querySelector('devtools-widget');
+        assert.isNotNull(widgetElement);
+        return UI.Widget.Widget.get(widgetElement);
+      });
+      const initialWidgets = getRowWidgets();
+      assert.lengthOf(initialWidgets, 2);
+
+      widget.wasShown();
+      await widget.updateComplete;
+      dataGrid.flushPendingMutationsForTesting();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      const updatedWidgets = getRowWidgets();
+      assert.lengthOf(updatedWidgets, 2);
+      for (const [index, rowWidget] of updatedWidgets.entries()) {
+        assert.strictEqual(rowWidget, initialWidgets[index]);
+      }
     });
   });
 });

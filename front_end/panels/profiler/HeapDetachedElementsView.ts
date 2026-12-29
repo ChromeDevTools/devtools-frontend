@@ -20,7 +20,7 @@ import {
   ProfileType,
 } from './ProfileHeader.js';
 
-const {html, render} = Lit;
+const {html, render, Directives: {repeat}} = Lit;
 const {widget} = UI.Widget;
 
 const UIStrings = {
@@ -68,19 +68,27 @@ export interface ViewInput {
 }
 
 export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLElement): void => {
+  // Pass the table via `.template` instead of light-DOM children so
+  // DOMTreeWidget mounts once in the grid's shadow DOM instead of twice, and
+  // stringify `jslog` so re-renders do not trigger attribute mutations that
+  // recreate row widgets.
   // clang-format off
   render(html`
     <style>${heapProfilerStyles}</style>
-    <devtools-data-grid striped class="flex-auto" name=${i18nString(UIStrings.detachedElementsList)}>
-      <table>
-        <tr>
-          <th id="detached-node">${i18nString(UIStrings.detachedNodes)}</th>
-          <th id="detached-node-count">${i18nString(UIStrings.nodeSize)}</th>
-        </tr>
-        ${input.parsedElements.map(parsed => html`
-          <tr jslog=${VisualLogging.tableRow('detached-element')}>
-            <td>
-              <devtools-widget
+    <devtools-data-grid
+      row-height="auto"
+      striped
+      class="flex-auto"
+      name=${i18nString(UIStrings.detachedElementsList)}
+      .template=${html`
+        <table>
+          <tr>
+            <th id="detached-node">${i18nString(UIStrings.detachedNodes)}</th>
+            <th id="detached-node-count">${i18nString(UIStrings.nodeSize)}</th>
+          </tr>
+          ${repeat(input.parsedElements, parsed => parsed.node, parsed => html`
+            <tr jslog=${VisualLogging.tableRow('detached-element').toString()}>
+              <td>
                 ${widget(Elements.DOMTreeWidget.DOMTreeWidget, {
                   omitRootDOMNode: false,
                   selectEnabled: true,
@@ -88,14 +96,15 @@ export const DEFAULT_VIEW = (input: ViewInput, _output: undefined, target: HTMLE
                   rootDOMNode: parsed.node,
                   showSelectionOnKeyboardFocus: true,
                   deindentSingleNode: true,
+                  wrap: true,
                 })}
-              ></devtools-widget>
-            </td>
-            <td>${parsed.nodeCount}</td>
-          </tr>
-        `)}
-      </table>
-    </devtools-data-grid>
+              </td>
+              <td>${parsed.nodeCount}</td>
+            </tr>
+          `)}
+        </table>
+      `}
+    ></devtools-data-grid>
   `, target, {container: {classes: ['detached-elements-view']}});
   // clang-format on
 };

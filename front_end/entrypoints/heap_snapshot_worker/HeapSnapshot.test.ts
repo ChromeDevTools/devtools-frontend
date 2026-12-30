@@ -3014,4 +3014,29 @@ describe('HeapSnapshot', () => {
     const deletedIds = (deletedRange.items as HeapSnapshotModel.HeapSnapshotModel.Node[]).map(item => item.id);
     assert.deepEqual({totalLength: deletedRange.totalLength, ids: deletedIds}, {totalLength: 1, ids: [40]});
   });
+
+  describe('search', () => {
+    it('matches node names case-insensitively and returns empty for missing queries', async () => {
+      const builder = new HeapSnapshotBuilder();
+      const rootNode = builder.rootNode;
+      const gcRootsNode = new HeapNode('(GC roots)');
+      rootNode.linkNode(gcRootsNode, 'element');
+      const windowNode = new HeapNode('Window', 20, 'object', 5);
+      rootNode.linkNode(windowNode, 'shortcut');
+      gcRootsNode.linkNode(windowNode, 'element');
+      const itemNode = new HeapNode('Item', 10, 'object', 7);
+      windowNode.linkNode(itemNode, 'property', 'item');
+      const snapshot = await builder.createJSHeapSnapshot();
+      const nodeFilter = new HeapSnapshotModel.HeapSnapshotModel.NodeFilter();
+
+      assert.deepEqual(snapshot.search(new HeapSnapshotModel.HeapSnapshotModel.SearchConfig('window', false, false,
+                                                                                            false, true, false),
+                                       nodeFilter),
+                       [5]);
+      assert.deepEqual(
+          snapshot.search(new HeapSnapshotModel.HeapSnapshotModel.SearchConfig('foo', false, false, false, true, false),
+                          nodeFilter),
+          []);
+    });
+  });
 });

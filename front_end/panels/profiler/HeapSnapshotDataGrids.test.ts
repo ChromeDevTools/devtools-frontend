@@ -989,4 +989,57 @@ describe('HeapSnapshotConstructorsDataGrid', () => {
     await Promise.all(instanceChildren.map(child => child.updateHasChildren()));
     await raf();
   });
+
+  it('expands a single Window instance row and reveals it by heap snapshot ID', async () => {
+    const snapshotJson = buildSnapshotJson(({addNode, addEdge}) => {
+      const root = addNode('synthetic', 'root', 1, 0);
+      const gcRoots = addNode('synthetic', '(GC roots)', 3, 0);
+      const win = addNode('object', 'Window', 5, 20);
+      const child = addNode('object', 'Child', 7, 16);
+      addEdge(root, 'element', 0, gcRoots);
+      addEdge(root, 'shortcut', 'window', win);
+      addEdge(gcRoots, 'element', 0, win);
+      addEdge(win, 'property', 'child', child);
+    });
+    const {dataGrid, populate} = await createMountedSummaryGrid(snapshotJson);
+    await populate();
+
+    const windowConstructor = dataGrid.topLevelNodes().find(
+        (node): node is Profiler.HeapSnapshotGridNodes.HeapSnapshotConstructorNode =>
+            node instanceof Profiler.HeapSnapshotGridNodes.HeapSnapshotConstructorNode && node.name === 'Window',
+    );
+    assert.exists(windowConstructor);
+    assert.strictEqual(windowConstructor.count, 1);
+
+    const windowPopulateComplete =
+        windowConstructor.once(Profiler.HeapSnapshotGridNodes.HeapSnapshotGridNode.Events.PopulateComplete);
+    windowConstructor.expand();
+    await windowPopulateComplete;
+
+    assert.lengthOf(windowConstructor.children, 1);
+    const windowInstance = windowConstructor.children[0];
+    assert.instanceOf(windowInstance, Profiler.HeapSnapshotGridNodes.HeapSnapshotInstanceNode);
+    assert.strictEqual(windowInstance.snapshotNodeId, 5);
+
+    await windowInstance.updateHasChildren();
+    const childPopulateComplete =
+        windowInstance.once(Profiler.HeapSnapshotGridNodes.HeapSnapshotGridNode.Events.PopulateComplete);
+    windowInstance.expand();
+    await childPopulateComplete;
+    assert.isTrue(windowInstance.expanded);
+    assert.lengthOf(windowInstance.children, 1);
+
+    // Collapse and verify revealObjectByHeapSnapshotId expands back to Window@5.
+    windowConstructor.collapse();
+    assert.isFalse(windowConstructor.expanded);
+    const revealedNode = await dataGrid.revealObjectByHeapSnapshotId('5');
+    assert.instanceOf(revealedNode, Profiler.HeapSnapshotGridNodes.HeapSnapshotInstanceNode);
+    assert.strictEqual(revealedNode.snapshotNodeId, 5);
+    assert.strictEqual(revealedNode.parent, windowConstructor);
+    assert.isTrue(windowConstructor.expanded);
+
+    // Drain pending HeapSnapshotInstanceNode.updateHasChildren() worker RPCs before teardown.
+    await (revealedNode as Profiler.HeapSnapshotGridNodes.HeapSnapshotInstanceNode).updateHasChildren();
+    await raf();
+  });
 });

@@ -585,6 +585,72 @@ describe('HeapSnapshotView', () => {
       presenter.detach();
       presenter.dispose();
     });
+
+    it('searches snapshot proxy, updates match counts, and reveals matching result', async () => {
+      const nodeFilter = new HeapSnapshotModel.HeapSnapshotModel.NodeFilter();
+      const getNodeFilter = sinon.stub().withArgs(PerspectiveType.SUMMARY).returns(nodeFilter);
+      const revealedNode = sinon.createStubInstance(Profiler.HeapSnapshotGridNodes.HeapSnapshotGridNode);
+      const revealObjectById = sinon.stub().withArgs(PerspectiveType.SUMMARY, '5').resolves(revealedNode);
+      const {presenter, profile, view} = createStubbedPresenter({
+        output: {
+          getNodeFilter,
+          revealObjectById,
+        },
+      });
+      await view.nextInput;
+
+      const snapshotProxy = sinon.createStubInstance(HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy);
+      const searchConfig =
+          new HeapSnapshotModel.HeapSnapshotModel.SearchConfig('window', false, false, false, true, false);
+      snapshotProxy.search.withArgs(searchConfig, nodeFilter).resolves([5]);
+      profile.snapshotProxy = snapshotProxy;
+
+      const searchableView = sinon.createStubInstance(UI.SearchableView.SearchableView);
+      presenter.setSearchableView(searchableView);
+
+      await presenter.performSearchInternal(searchConfig);
+
+      sinon.assert.calledOnceWithExactly(snapshotProxy.search, searchConfig, nodeFilter);
+      sinon.assert.calledOnceWithExactly(searchableView.updateSearchMatchesCount, 1);
+      sinon.assert.calledOnceWithExactly(searchableView.updateCurrentMatchIndex, 0);
+      sinon.assert.calledOnceWithExactly(revealObjectById, PerspectiveType.SUMMARY, '5');
+      sinon.assert.calledOnce(revealedNode.select);
+
+      presenter.detach();
+      presenter.dispose();
+    });
+
+    it('reports zero matches and does not reveal a node when search returns no results', async () => {
+      const nodeFilter = new HeapSnapshotModel.HeapSnapshotModel.NodeFilter();
+      const getNodeFilter = sinon.stub().withArgs(PerspectiveType.SUMMARY).returns(nodeFilter);
+      const revealObjectById = sinon.stub();
+      const {presenter, profile, view} = createStubbedPresenter({
+        output: {
+          getNodeFilter,
+          revealObjectById,
+        },
+      });
+      await view.nextInput;
+
+      const snapshotProxy = sinon.createStubInstance(HeapSnapshotModel.HeapSnapshotProxy.HeapSnapshotProxy);
+      const searchConfig =
+          new HeapSnapshotModel.HeapSnapshotModel.SearchConfig('foo', false, false, false, true, false);
+      snapshotProxy.search.withArgs(searchConfig, nodeFilter).resolves([]);
+      profile.snapshotProxy = snapshotProxy;
+
+      const searchableView = sinon.createStubInstance(UI.SearchableView.SearchableView);
+      presenter.setSearchableView(searchableView);
+
+      await presenter.performSearchInternal(searchConfig);
+
+      sinon.assert.calledOnceWithExactly(snapshotProxy.search, searchConfig, nodeFilter);
+      sinon.assert.calledOnceWithExactly(searchableView.updateSearchMatchesCount, 0);
+      sinon.assert.calledOnceWithExactly(searchableView.updateCurrentMatchIndex, -1);
+      sinon.assert.notCalled(revealObjectById);
+
+      presenter.detach();
+      presenter.dispose();
+    });
   });
 
   describe('view', () => {

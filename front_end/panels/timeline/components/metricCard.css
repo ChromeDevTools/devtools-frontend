@@ -174,6 +174,7 @@ details.environment-recs[open] > summary::before {
   display: grid;
   column-gap: var(--sys-size-3);
   white-space: nowrap;
+  user-select: text;
 }
 
 .subpart-table-row {

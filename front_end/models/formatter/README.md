@@ -23,19 +23,19 @@ to `for_agents/*`, alongside selected models, UI components, panels, and tests.
 
 ## Local Invariants & Anti-Patterns
 
-### 1. Tear down the shared pool with `removeInstance()`, not `dispose()`
+### 1. Tear down the shared pool with `removeInstance()`, not `[Symbol.dispose]()`
 
 Live formatter workers keep the Node.js event loop alive, so tests hang if
-workers are not terminated. `dispose()` kills the workers, but leaves the dead
+workers are not terminated. `[Symbol.dispose]()` kills the workers, but leaves the dead
 pool cached as the global singleton. Later callers of `formatterWorkerPool()` or
 `ScriptFormatter` then post to terminated workers and hang. Call
-`FormatterWorkerPool.removeInstance()` for the shared pool, and call
-`pool.dispose()` only on a local `new FormatterWorkerPool()`.
+`FormatterWorkerPool.removeInstance()` for the shared pool, and use `using pool = new FormatterWorkerPool()`
+(or `pool[Symbol.dispose]()`) only on a local instance.
 
 ```ts
 // ❌ BAD: terminates workers but leaves the disposed pool cached.
 after(() => {
-  Formatter.FormatterWorkerPool.formatterWorkerPool().dispose();
+  Formatter.FormatterWorkerPool.formatterWorkerPool()[Symbol.dispose]();
 });
 ```
 

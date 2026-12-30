@@ -114,7 +114,7 @@ describe('Universe API Test', () => {
            try {
              const universeDisposeSpy = sandbox.spy(targetUniverse.universe, 'dispose');
              const workerPool = Formatter.FormatterWorkerPool.FormatterWorkerPool.instance();
-             const workerPoolDisposeSpy = sandbox.spy(workerPool, 'dispose');
+             const workerPoolDisposeSpy = sandbox.spy(workerPool, Symbol.dispose);
 
              assert.isFalse(targetUniverse.target.isDisposed());
              assert.isNotEmpty(targetUniverse.universe.targetManager.targets());

@@ -14,7 +14,7 @@ export {
 
 let formatterWorkerPoolInstance: FormatterWorkerPool|undefined;
 
-export class FormatterWorkerPool {
+export class FormatterWorkerPool implements Disposable {
   #taskQueue: Task[];
   #workerTasks: Map<Platform.HostRuntime.Worker, Task|null>;
   #entrypointURL: string;
@@ -34,19 +34,22 @@ export class FormatterWorkerPool {
     return formatterWorkerPoolInstance;
   }
 
-  dispose(): void {
-    for (const task of this.#taskQueue) {
+  [Symbol.dispose](): void {
+    const taskQueue = this.#taskQueue.splice(0);
+    const workerTasks = [...this.#workerTasks.entries()];
+    this.#workerTasks.clear();
+    for (const task of taskQueue) {
       console.error('rejecting task');
       task.errorCallback(new Event('Worker terminated'));
     }
-    for (const [worker, task] of this.#workerTasks.entries()) {
+    for (const [worker, task] of workerTasks) {
       task?.errorCallback(new Event('Worker terminated'));
       worker.terminate(/* immediately=*/ true);
     }
   }
 
   static removeInstance(): void {
-    formatterWorkerPoolInstance?.dispose();
+    formatterWorkerPoolInstance?.[Symbol.dispose]();
     formatterWorkerPoolInstance = undefined;
   }
 

@@ -13,7 +13,7 @@ import {createTarget} from '../../testing/EnvironmentHelpers.js';
 import {expectCalled} from '../../testing/ExpectStubCall.js';
 import {setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
-import type * as UI from '../../ui/legacy/legacy.js';
+import * as UI from '../../ui/legacy/legacy.js';
 
 import type * as WebauthnModule from './webauthn.js';
 
@@ -460,5 +460,52 @@ describe('WebAuthn pane', () => {
                      'No authenticator set up');
     assert.deepEqual(emptyWidget.shadowRoot!.querySelector('.empty-state-description > span')?.textContent,
                      'Use WebAuthn for phishing-resistant authentication');
+  });
+
+  it('renders an authenticator at a narrow panel width', async () => {
+    const authenticatorId = '83e9c8d0-8070-4b1c-94be-39c07d4747a1' as Protocol.WebAuthn.AuthenticatorId;
+    const options: Protocol.WebAuthn.VirtualAuthenticatorOptions = {
+      protocol: Protocol.WebAuthn.AuthenticatorProtocol.Ctap2,
+      ctap2Version: Protocol.WebAuthn.Ctap2Version.Ctap2_1,
+      transport: Protocol.WebAuthn.AuthenticatorTransport.Usb,
+      hasResidentKey: false,
+      hasUserVerification: false,
+      hasLargeBlob: false,
+      automaticPresenceSimulation: true,
+      isUserVerified: true,
+    };
+    const widget = renderElementIntoDOM(new UI.Widget.VBox(), {
+      includeCommonStyles: true,
+      width: 360,
+      height: 400,
+    });
+    Webauthn.WebauthnPane.DEFAULT_VIEW(
+        {
+          enabled: true,
+          onToggleEnabled: sinon.stub(),
+          authenticators: new Map([[authenticatorId, {name: '747a1', options, credentials: []}]]),
+          activeAuthenticatorId: authenticatorId,
+          editingAuthenticatorId: null,
+          newAuthenticatorOptions: options,
+          internalTransportAvailable: true,
+          updateNewAuthenticatorOptions: sinon.stub(),
+          addAuthenticator: sinon.stub(),
+          onActivateAuthenticator: sinon.stub(),
+          onEditName: sinon.stub(),
+          onSaveName: sinon.stub(),
+          onRemoveAuthenticator: sinon.stub(),
+          onExportCredential: sinon.stub(),
+          onRemoveCredential: sinon.stub(),
+        },
+        {revealSection: new Map()},
+        widget.contentElement,
+    );
+    await UI.Widget.Widget.allUpdatesComplete;
+    for (const animation of widget.contentElement.getAnimations({subtree: true})) {
+      animation.finish();
+    }
+    await doubleRaf();
+
+    await assertScreenshot('webauthn/webauthn_pane_authenticator_narrow.png');
   });
 });

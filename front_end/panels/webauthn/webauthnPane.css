@@ -95,12 +95,15 @@
     margin: var(--sys-size-4) 0 var(--sys-size-5) calc(var(--sys-size-5) * -1);
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
+    align-items: center;
+    gap: var(--sys-size-4);
   }
 
   .authenticator-section-title {
     line-height: var(--sys-typescale-body1-line-height);
     display: inline-flex;
+    align-items: center;
+    min-width: 0;
   }
 
   .authenticator-section-title .authenticator-name-field {
@@ -109,6 +112,7 @@
     animation: save-flash 0.2s;
     text-overflow: ellipsis;
     font: var(--sys-typescale-headline5);
+    min-width: 0;
   }
 
   .authenticator-field-value {
@@ -140,13 +144,14 @@
   }
 
   .active-button-container {
-    display: inline-block;
-    min-width: var(--sys-size-12);
-  }
+    display: flex;
+    align-items: center;
+    flex: none;
+    white-space: nowrap;
 
-  .edit-name-toolbar {
-    display: inline-block;
-    vertical-align: middle;
+    input[type="radio"] {
+      margin-bottom: 0;
+    }
   }
 
   @keyframes save-flash {

@@ -429,7 +429,7 @@ function renderAuthenticatorSection(
           ${ref(e => { output.revealSection.set(authenticatorId, revealSection.bind(null, e));})}>
       <div class="authenticator-section-header">
         <div class="authenticator-section-title" role="heading" aria-level="2">
-          <devtools-toolbar class="edit-name-toolbar">
+          <devtools-toolbar>
             <devtools-button title=${i18nString(UIStrings.editName)}
                 class=${classMap({hidden: editing})}
                 @click=${onEditName}
@@ -453,13 +453,12 @@ function renderAuthenticatorSection(
                 }
               }}>
         </div>
-        <div class="active-button-container">
-          <label title=${i18nString(UIStrings.setSAsTheActiveAuthenticator, {PH1: authenticator.name})}>
-            <input type="radio" .checked=${active} @change=${(e:Event) => { if ((e.target as HTMLInputElement).checked) { onActivate(); }}}
-                  jslog=${VisualLogging.toggle('webauthn.active-authenticator').track({change: true})}>
-            ${i18nString(UIStrings.active)}
-          </label>
-        </div>
+        <label class="active-button-container"
+            title=${i18nString(UIStrings.setSAsTheActiveAuthenticator, {PH1: authenticator.name})}>
+          <input type="radio" .checked=${active} @change=${(e:Event) => { if ((e.target as HTMLInputElement).checked) { onActivate(); }}}
+                jslog=${VisualLogging.toggle('webauthn.active-authenticator').track({change: true})}>
+          ${i18nString(UIStrings.active)}
+        </label>
         <button class="text-button" @click=${onRemove}
             jslog=${VisualLogging.action('webauthn.remove-authenticator').track({click: true})}>
           ${i18nString(UIStrings.remove)}

@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Ce cookie est autorisé par l'API Storage Access. En savoir plus : goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Ce cookie est autorisé par l'API Storage Access de premier niveau. En savoir plus : goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Ce cookie est autorisé par les préférences de l'utilisateur"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Principale"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Attribution Reporting est obsolète et va être supprimée. Pour en savoir plus, consultez https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "L'autorisation ne sera pas couverte par le caractère générique (*) dans la gestion Access-Control-Allow-Headers de CORS."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "La fonctionnalité speechSynthesis.speak() sans activation de l'utilisateur est obsolète et sera supprimée."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "L'API Topics est obsolète et sera supprimée dans une prochaine version."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Les écouteurs d'événements de déchargement sont obsolètes et seront supprimés."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Effacer les discussions locales"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "En fonction de votre région, il est possible que Google ne collecte pas de données"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "En fonction de la gestion de votre compte Google et/ou de votre région, il est possible que Google ne collecte pas de données"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Activer l'Assistance IA"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Gérer dans les paramètres"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Vous pouvez désactiver l'Assistance IA à tout moment dans les paramètres des Outils de développement"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Ces fonctionnalités utilisent l'IA générative et peuvent fournir des informations inexactes ou choquantes qui ne représentent pas l'opinion de Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Pour générer des explications, les messages de chat, les données accessibles pour ce site via les panneaux d'Outils de développement et les API Web, ainsi que les éléments que vous sélectionnez (requêtes réseau, fichiers, traces des performances, etc.), sont envoyés à Google et peuvent être consultés par des réviseurs humains afin d'améliorer cette fonctionnalité. Il s'agit d'une fonctionnalité d'IA expérimentale qui n'est pas infaillible."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Pour générer des explications, les messages de chat, les données accessibles pour ce site via les panneaux d'Outils de développement et les API Web, ainsi que les éléments que vous sélectionnez (requêtes réseau, fichiers, traces des performances, etc.) sont envoyés à Google. Le contenu que vous envoyez et qui est généré par cette fonctionnalité ne sera pas utilisé pour améliorer les modèles d'IA de Google. Il s'agit d'une fonctionnalité d'IA expérimentale qui n'est pas infaillible."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "L'utilisation de ces fonctionnalités est soumise aux {PH1} et à l’{PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Supprimer la discussion locale"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Aucune conversation passée"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Règles de confidentialité de Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Réponse copiée dans le presse-papiers"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Paramètres"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Conditions d'utilisation de Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Assistance IA"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Afficher l'élément de contexte sélectionné dans les outils de développement"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Vous devez valider votre compte avant de réessayer. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Valider votre compte Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "L'Assistance IA n'est pas disponible en mode navigation privée ni en mode Invité"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Associé à la carte source : {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Échec du chargement des données"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Aucun élément à prévisualiser"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Cache désactivé"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Personnalisé"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Désactiver les remplacements locaux"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Émuler la caractéristique média CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Activer le mode sombre automatique"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Activer le cache"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript est désactivé"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Remplacements ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Afficher plus"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Réseau ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Rendu ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Tout réinitialiser"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Réinitialiser"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Réinitialiser la limitation de bande passante réseau"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Réinitialiser le rendu"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Réinitialiser l'user-agent"
@@ -7065,7 +7125,7 @@
     "message": "Évaluer rapidement le texte dans l'invite"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "Ex. : /eventd/ -cdn url:a.com"
+    "message": "Ex. : /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Erreurs"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Ouvrir dans le panneau \"Sources\""
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Ouvrir l'éditeur d'ombre"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Remplacée par des styles d'animation. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(texte)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Développer"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Dense"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Activez les {PH1} pour utiliser l'assistance IA afin de comprendre et de traiter les erreurs et avertissements de la console"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Vous devez valider votre compte avant de réessayer. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Valider votre compte Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Comprendre les messages de la console grâce à l'IA"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Erreur CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Origine du script d'annonce créateur"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Erreur Cross-Origin Resource Sharing : {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(échec)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Règle de liste de filtres"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Terminé"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(cache mémoire)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Aucune donnée de provenance n'est disponible"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Non bloquante"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "La requête provient de la console"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Règle de liste de filtres pour le script racine"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + requête préliminaire"
@@ -10932,7 +11004,7 @@
     "message": "Déposer les fichiers HAR ici"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Apportez les modifications souhaitées, puis appuyez sur ENTRÉE pour renvoyer"
+    "message": "Apportez les modifications souhaitées, puis appuyez sur ENTRÉE pour renvoyer"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Modifier et renvoyer en tant qu'extraction"
@@ -10980,7 +11052,7 @@
     "message": "Afficher uniquement les requêtes dont l'origine est différente de celle de la page"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Appel d'origine depuis le contexte {PH1}"
+    "message": "Appel d'origine depuis le contexte {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Ignorer les en-têtes"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} transféré(s)"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Pour renvoyer à partir du même contexte d'exécution, sélectionnez-le dans la barre d'outils de la console"
+    "message": "Pour renvoyer à partir du même contexte d'exécution, sélectionnez-le dans la barre d'outils de la console"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Afficher uniquement/Masquer les requêtes"
@@ -11700,7 +11772,7 @@
     "message": "Bloc Direct Socket"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Filtrer avec une expression régulière, par exemple (direct)?socket)"
+    "message": "Filtrer avec une expression régulière (ex. : (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Durée"
@@ -13980,7 +14052,7 @@
     "message": "Obtenir une aide contextuelle sur la page inspectée"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "Pour générer des explications, les messages de chat, les données accessibles pour ce site via les panneaux d'outils de développement et les API Web, ainsi que les éléments que vous sélectionnez (requêtes réseau, fichiers, traces des performances, etc.), sont envoyés à Google et peuvent être consultés par des réviseurs humains afin d'améliorer cette fonctionnalité. Il s'agit d'une fonctionnalité d'IA expérimentale qui n'est pas infaillible."
+    "message": "Pour générer des explications, les messages de chat, les données accessibles pour ce site via les panneaux d'Outils de développement et les API Web, ainsi que les éléments que vous sélectionnez (requêtes réseau, fichiers, traces des performances, etc.), sont envoyés à Google et peuvent être consultés par des réviseurs humains afin d'améliorer cette fonctionnalité. Il s'agit d'une fonctionnalité d'IA expérimentale qui n'est pas infaillible."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
     "message": "Pour générer des explications, les messages de chat, les données accessibles pour ce site via les panneaux d'Outils de développement et les API Web, ainsi que les éléments que vous sélectionnez (requêtes réseau, fichiers, traces des performances, etc.) sont envoyés à Google. Le contenu que vous envoyez et qui est généré par cette fonctionnalité ne sera pas utilisé pour améliorer les modèles d'IA de Google. Il s'agit d'une fonctionnalité d'IA expérimentale qui n'est pas infaillible."
@@ -14016,7 +14088,7 @@
     "message": "En fonction de votre région, il est possible que Google ne collecte pas de données"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "Il est possible que Google ne collecte pas de données en fonction de la gestion de votre compte Google et/ou de votre région"
+    "message": "En fonction de la gestion de votre compte Google et/ou de votre région, il est possible que Google ne collecte pas de données"
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "Dans la console ou les sources, décrivez le code dont vous avez besoin dans un commentaire, puis appuyez sur Ctrl+I pour le générer"
@@ -14103,7 +14175,7 @@
     "message": "Conditions d'utilisation de Google"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "L'utilisation de ces fonctionnalités est soumise aux {PH1} et à l''{PH2}"
+    "message": "L'utilisation de ces fonctionnalités est soumise aux {PH1} et à l’{PH2}"
   },
   "panels/settings/AISettingsTab.ts | thingsToConsider": {
     "message": "Éléments à prendre en compte"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Inclure les cartes sources de script"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "En savoir plus : {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Inclut le contenu complet de tous les HTML, CSS et scripts chargés (sauf les extensions)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Sous-partie"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Afficher les informations relatives à la carte"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Votre valeur {PH1} locale de {PH2} est élevée, mais offre une expérience nettement supérieure à celle de vos utilisateurs"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Vidéo et documentation"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "En savoir plus"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Envoyez-nous vos commentaires"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Envoyer des commentaires"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Cliquez pour ouvrir le panneau Réseau et afficher la requête pour l'URL : {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Tous"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "Ex. : /small[d]+/ url:a.com/b"
+    "message": "Ex. : /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filtrer"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Colonne triable. Appuyer sur Entrée pour trier."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Tout afficher ({PH1})"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Afficher {PH1} après"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Afficher {PH1} avant"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Double-cliquer pour supprimer"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Rechercher"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Échec du chargement des données"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Aucun élément à prévisualiser"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Rechercher"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Afficher les frames de la liste des éléments à ignorer"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Trace de la pile"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Auto"

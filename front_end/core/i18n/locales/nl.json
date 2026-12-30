@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Deze cookie wordt toegestaan door de Storage Access API. Meer informatie: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Deze cookie wordt toegestaan door de Storage Access API op het hoogste niveau. Meer informatie: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Deze cookie wordt toegestaan op basis van gebruikersvoorkeur"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Algemeen"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Attributierapportage is beëindigd en wordt verwijderd. Ga naar https://goo.gle/ps-status voor meer informatie."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Autorisatie wordt niet gedekt door het jokerteken (*) voor het gebruik van Access-Control-Allow-Headers in CORS."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() zonder gebruikersactivering is beëindigd en wordt verwijderd."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "De Topics API is beëindigd en wordt in een toekomstige release verwijderd."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Unload-event-listeners zijn beëindigd en worden verwijderd."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Lokale chats wissen"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Afhankelijk van je regio kan Google besluiten de gegevensverzameling te stoppen"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Afhankelijk van je Google-accountbeheer en/of regio kan Google besluiten de gegevensverzameling te stoppen"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI-ondersteuning aanzetten"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Beheren via instellingen"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Je kunt AI-assistentie op elk moment uitzetten in de DevTools-instellingen"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Deze functies gebruiken generatieve AI en kunnen onnauwkeurige of aanstootgevende informatie opleveren die niet de mening van Google vertegenwoordigt"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Voor het genereren van uitleg worden chatberichten, gegevens die toegankelijk zijn voor deze site via DevTools-deelvensters en web-API's, en items die je selecteert, zoals netwerkverzoeken, bestanden en prestatietraceringen, naar Google gestuurd. Deze items kunnen door menselijke reviewers worden bekeken om deze functie te verbeteren. Dit is een experimentele AI-functie die het niet altijd juist heeft."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Voor het genereren van uitleg worden chatberichten, gegevens die toegankelijk zijn voor deze site via DevTools-deelvensters en web-API's, en items die je selecteert, zoals netwerkverzoeken, bestanden en prestatietraceringen, naar Google gestuurd. De content die je indient en die door deze functie wordt gegenereerd, wordt niet gebruikt om de AI-modellen van Google te verbeteren. Dit is een experimentele AI-functie die het niet altijd juist heeft."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Op het gebruik van deze functies zijn de {PH1} en {PH2} van toepassing"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Lokale chat verwijderen"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Geen eerdere gesprekken"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Privacybeleid van Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Reactie naar klembord gekopieerd"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Instellingen"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Servicevoorwaarden van Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI-ondersteuning"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Het geselecteerde contextitem in DevTools tonen"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Accountverificatie is vereist voordat je het opnieuw probeert. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Uw Google-account verifiëren"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "AI-ondersteuning is niet beschikbaar in de incognitomodus of gastmodus"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Gekoppeld aan bronmap: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Datagebruik kan niet worden geladen"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Geen voorbeeld om weer te geven"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Cache uitgezet"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Aangepast"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Lokale overschrijvingen uitzetten"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Css-mediafunctie {PH1} emuleren"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Automatische donkere modus aanzetten"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Cachegeheugen aanzetten"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript uitgeschakeld"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Overschrijvingen ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Meer tonen"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Netwerk ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Weergave ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Alles resetten"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Resetten"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Netwerkbeperking resetten"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Rendering resetten"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "User-agent resetten"
@@ -7065,7 +7125,7 @@
     "message": "Tekst in de prompt proactief evalueren"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "bijv. /eventd/ -cdn url:a.com"
+    "message": "bijv. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Fouten"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Openen in deelvenster Bronnen"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Schaduw-editor openen"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Overschreven door animatiestijlen. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(tekst)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Uitvouwen"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Dicht"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Zet {PH1} aan om AI-ondersteuning te gebruiken voor het begrijpen en oplossen van waarschuwingen en fouten in de console"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Accountverificatie is vereist voordat je het opnieuw probeert. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Uw Google-account verifiëren"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Consoleberichten begrijpen met AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS-fout"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Afstamming van advertentiescript voor creators"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Fout bij delen van resources van verschillende bronnen: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(mislukt)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Regel voor filterlijst"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Afgerond"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(geheugencache)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Er zijn geen herkomstgegevens beschikbaar"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Niet-blokkerend"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Verzoek afkomstig van de console"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Regel voor filterlijst voor rootscript"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + Pre-flight"
@@ -10932,7 +11004,7 @@
     "message": "HAR-bestanden hier neerzetten"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Breng wijzigingen aan en druk op ENTER om opnieuw te sturen"
+    "message": "Breng wijzigingen aan en druk op ENTER om opnieuw te sturen"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Bewerken en opnieuw sturen als fetch"
@@ -10980,7 +11052,7 @@
     "message": "Alleen verzoeken tonen waarvan de oorsprong verschilt van de oorsprong van de pagina"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Oorspronkelijk aangeroepen vanuit de context {PH1}"
+    "message": "Oorspronkelijk aangeroepen vanuit de context {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Headers overschrijven"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} overgezet"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Als je opnieuw wilt sturen vanuit dezelfde uitvoeringscontext, selecteer je deze in de werkbalk van de console"
+    "message": "Als je opnieuw wilt sturen vanuit dezelfde uitvoeringscontext, selecteer je deze in de werkbalk van de console"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Alleen verzoeken tonen/verbergen"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Scriptbronkaarten opnemen"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Meer informatie: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Bevat de volledige content van alle geladen HTML, css en scripts (behalve extensies)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Subonderdeel"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Kaartgegevens bekijken"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Je lokale {PH1}-waarde van {PH2} is goed en is aanzienlijk beter dan de beleving van je gebruikers"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video en documentatie"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Meer informatie"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Stuur ons je feedback"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Feedback sturen"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Klik om het deelvenster Netwerk te openen en het verzoek te tonen voor de URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Alle"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "bijvoorbeeld /small[d]+/ url:a.com/b"
+    "message": "bijvoorbeeld /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filter"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Sorteerbare kolom. Druk op Enter om te sorteren."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Alle {PH1} tonen"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "{PH1} tonen na"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "{PH1} hiervoor tonen"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Dubbelklik om te verwijderen"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Zoeken"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Datagebruik kan niet worden geladen"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Geen voorbeeld om weer te geven"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Zoeken"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Frames op negeerlijst tonen"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Stacktrace"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automatisch"

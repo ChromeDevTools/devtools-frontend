@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Гэты файл cookie дазволены Storage Access API. Даведайцеся больш: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Гэты файл cookie дазволены Storage Access API верхняга ўзроўню. Даведайцеся больш: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Гэты файл cookie дазволены ў карыстальніцкіх наладах"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Галоўная"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Справаздачы па атрыбуцыі больш не падтрымліваюцца. Гэта функцыя будзе выдалена. Дадатковая інфармацыя размешчана на старонцы https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "На аўтарызацыю пры апрацоўцы CORS Access-Control-Allow-Headers не будзе распаўсюджвацца дзеянне сімвала падстаноўкі (*)."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() без актывацыі карыстальнікам не падтрымліваецца. Гэта магчымасць пазней будзе выдалена."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Падтрымка Topics API спынена. Гэта функцыя будзе выдалена ў адным з наступных выпускаў."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Слухачы падзей выгрузкі больш не падтрымліваюцца і будуць выдалены."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Ачысціць лакальныя чаты"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "У залежнасці ад рэгіёна Google можа не збіраць даныя"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "У залежнасці ад асаблівасцей кіравання вашым Уліковым запісам Google і (або) вашага рэгіёна кампанія Google можа не збіраць даныя"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Уключыце дапамогу AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Змяніць параметры ў наладах"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Выключыць дапамогу AI можна ў любы час у наладах DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Гэтыя функцыі выкарыстоўваюць генератыўны штучны інтэлект і могуць даваць недакладную ці абразлівую інфармацыю, якая не адпавядае поглядам Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Каб генерыраваць тлумачэнні, у Google адпраўляюцца паведамленні ў чаце, даныя, даступныя для гэтага сайта праз панэлі інструментаў распрацоўшчыка і Web API, а таксама выбраныя вамі элементы, у прыватнасці сеткавыя запыты, файлы і даныя трасіроўкі прадукцыйнасці. Для паляпшэння гэтай функцыі іх могуць праглядаць спецыялісты. Гэта эксперыментальная функцыя на аснове AI, якая не заўсёды працуе бездакорна."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Каб генерыраваць тлумачэнні, у Google адпраўляюцца паведамленні ў чаце, даныя, даступныя для гэтага сайта праз панэлі інструментаў распрацоўшчыка і Web API, а таксама выбраныя вамі элементы, у прыватнасці сеткавыя запыты, файлы і даныя трасіроўкі прадукцыйнасці. Змесціва, якое вы адпраўляеце і якое гэта функцыя генерыруе, не будзе выкарыстоўвацца для паляпшэння мадэлей штучнага інтэлекту ад Google. Гэта эксперыментальная функцыя на аснове AI, якая не заўсёды працуе бездакорна."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Гэтыя функцыі выкарыстоўваюцца ў адпаведнасці з наступнымі дакументамі: {PH1} і {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Выдаліць лакальны чат"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Мінулых размоў няма"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Палітыка прыватнасці Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Адказ скапіраваны ў буфер абмену"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Налады"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Умовы выкарыстання Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Дапамога AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Паказаць выбраны кантэкстны элемент у інструментах распрацоўшчыка"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Перш чым паўтарыць спробу, трэба спраўдзіць уліковы запіс. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Спраўдзіце свой Уліковы запіс Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Дапамога AI не працуе ў рэжыме інкогніта і гасцявым рэжыме"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Звязана з зыходнай картай: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Не атрымалася загрузіць даныя"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Для перадпрагляду нічога няма"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Кэш адключаны"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Карыстальніцкі"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Адключыць лакальныя перавызначэнні"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Эмуляваць медыяфункцыю CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Уключыць аўтаматычны цёмны рэжым"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Уключыць кэш"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "Функцыя JavaScript адключаны"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Перавызначэнні ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Паказаць больш"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Сетка ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Візуалізацыя ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Скінуць усе"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Скінуць"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Скінуць рэгуляванне нагрузкі на сетку"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Скінуць візуалізацыю"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Скінуць агента карыстальніка"
@@ -7065,7 +7125,7 @@
     "message": "Папераджальна выконваць тэкст у падказцы"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "напрыклад, /eventd/ -cdn url:a.com"
+    "message": "напрыклад, /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Памылкі"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Адкрыць на панэлі \"Крыніцы\""
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Адкрыць рэдактар ценяў"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Перавызначана стылямі анімацыі. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(тэкст)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Разгарнуць"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Шчыльнае"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Уключыце функцыю \"{PH1}\", каб з дапамогай штучнага інтэлекту лепш разумець папярэджанні і памылкі кансолі і ўстараняць іх"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Перш чым паўтарыць спробу, трэба спраўдзіць уліковы запіс. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Спраўдзіце свой Уліковы запіс Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Генерыраваць тлумачэнні паведамленняў у кансолі з дапамогай штучнага інтэлекту"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Памылка CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Паходжанне сцэнарыя аб’явы для стваральнікаў"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Памылка сумеснага выкарыстання рэсурсаў, якія паходзяць з іншых крыніц (CORS): {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(памылка)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Правіла фільтрацыі спіса"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Завершана"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(кэш у памяці)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Даныя аб паходжанні адсутнічаюць"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Не блакіруецца"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Запыт паступіў з кансолі"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Правіла фільтрацыі спіса са сцэнарыем каранёвага ўзроўню"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + падрыхтоўка"
@@ -10932,7 +11004,7 @@
     "message": "Перацягніце файлы HAR сюды"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Унясіце змяненні і націсніце УВОД, каб адправіць зноў"
+    "message": "Унясіце змяненні і націсніце УВОД, каб адправіць зноў"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Змяніць і адправіць як fetch"
@@ -10980,7 +11052,7 @@
     "message": "Паказваць толькі запыты, паходжанне якіх адрозніваецца ад паходжання старонкі"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Першапачаткова выклікана з кантэксту {PH1}"
+    "message": "Першапачаткова выклікана з кантэксту {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Перавызначыць загалоўкі"
@@ -11037,7 +11109,7 @@
     "message": "Перанесена: {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Каб адправіць з таго ж кантэксту выканання, выберыце яго на панэлі інструментаў кансолі"
+    "message": "Каб адправіць з таго ж кантэксту выканання, выберыце яго на панэлі інструментаў кансолі"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Паказваць толькі запыты або схаваць запыты"
@@ -11700,7 +11772,7 @@
     "message": "Блок DirectSocket"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Адфільтраваць з дапамогай рэгулярнага выразу (напрыклад: (direct)?socket))"
+    "message": "Адфільтраваць з дапамогай рэгулярнага выразу (напрыклад: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Даўжыня"
@@ -11721,7 +11793,7 @@
     "message": "Бесперапыннае кадраванне"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Адфільтраваць з выкарыстаннем рэгулярнага выразу (напрыклад: (web)?socket)"
+    "message": "Адфільтраваць з дапамогай рэгулярнага выразу (напрыклад: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "–"
@@ -14016,7 +14088,7 @@
     "message": "У залежнасці ад рэгіёна Google можа не збіраць даныя"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "У залежнасці ад асаблівасцей кіравання вашым уліковым запісам Google і (або) вашага рэгіёна кампанія Google можа не збіраць даныя"
+    "message": "У залежнасці ад асаблівасцей кіравання вашым Уліковым запісам Google і (або) вашага рэгіёна кампанія Google можа не збіраць даныя"
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "На кансолі ці ў раздзеле \"Крыніцы\" апішыце ў каментарыі код, які вам патрэбны, затым націсніце Ctrl + I, каб згенерыраваць яго"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Уключыць карты крыніц сцэнарыяў"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Дадатковая інфармацыя: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Будзе ўключана поўнае змесціва ўсіх загружаных HTML, CSS і сцэнарыяў (акрамя пашырэнняў)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Частка"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Паглядзець звесткі карткі"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "У вас добры лакальны паказчык {PH1} ({PH2}), ён значна лепшы за паказчык у вашых карыстальнікаў"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Відэа і дакументацыя"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Даведацца больш"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Адправіць водгук"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Адправіць водгук"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Націсніце, каб адкрыць панэль \"Сетка\" з запытам для наступнага URL-адраса: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Усе"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "напрыклад, /small[d]+/ url:a.com/b"
+    "message": "напрыклад, /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Фільтр"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Слупок з магчымасцю сартавання. Націсніце Увод, каб адсартаваць."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Паказаць усе {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Паказаць {PH1} пасля"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Паказаць {PH1} перад"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Каб выдаліць, націсніце двойчы"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Пошук"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Не атрымалася загрузіць даныя"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Для перадпрагляду нічога няма"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Пошук"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Паказаць занесеныя ў спіс ігнаравання фрэймы"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Трасіроўка стэка"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Аўта"

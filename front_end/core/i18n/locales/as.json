@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Storage Access APIএ এই কুকিটোক অনুমতি দিছে। অধিক জানক: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "উচ্চ স্তৰৰ Storage Access APIএ এই কুকিটোক অনুমতি দিছে। অধিক জানক: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "ব্যৱহাৰকাৰীৰ অগ্ৰাধিকাৰে এই কুকিটোক অনুমতি দিছে"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "মুখ্য"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "এট্ৰিবিউশ্বন ৰিপ’ৰ্টিং অপ্ৰচলিত হৈছে আৰু এইটো আঁতৰোৱা হ’ব। সবিশেষৰ বাবে https://goo.gle/ps-status চাওক।"
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS Access-Control-Allow-Headersৰ নিয়ন্ত্ৰণত ৱাইল্ডকাৰ্ড চিহ্নৰ (*) দ্বাৰা কৰ্তৃত্ব প্ৰদান সামৰি লোৱা নহ’ব।"
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "ব্যৱহাৰকাৰীৰ সক্ৰিয়কৰণ অবিহনে speechSynthesis.speak() অপ্ৰচলিত আৰু এইটো আঁতৰোৱা হ’ব।"
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "বিষয়বস্তুৰ API অপ্ৰচলিত হৈছে আৰু ভৱিষ্যতে এইটো আঁতৰোৱা হ’ব।"
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "অনুষ্ঠান শুনোতাক আপল’ড কৰাটো অপ্ৰচলিত হৈছে আৰু সেয়া আঁতৰোৱা হ’ব।"
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "স্থানীয় চাট মচক"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "আপোনাৰ অঞ্চলটোৰ ওপৰত নিৰ্ভৰ কৰি, Google ডেটা সংগ্ৰহৰ পৰা বিৰত থাকিব পাৰে"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Googleএ আপোনাৰ Google একাউণ্টৰ পৰিচালনা আৰু/বা অঞ্চলৰ ওপৰত ভিত্তি কৰি ডেটা সংগ্ৰহৰ পৰা বিৰত থাকিব পাৰে"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI এছিষ্টেন্স অন কৰক"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "ছেটিঙত পৰিচালনা কৰক"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "আপুনি যিকোনো সময়তে বিকাশকৰ্তাৰ সঁজুলিৰ ছেটিঙত AI এছিষ্টেন্স অফ কৰিব পাৰে"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "এই সুবিধাসমূহে Generative AI ব্যৱহাৰ কৰে আৰু ভুল বা আপত্তিজনক তথ্য প্ৰদান কৰিব পাৰে যিয়ে Googleৰ দৃষ্টিভংগীক প্ৰতিনিধিত্ব নকৰে"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "ব্যাখ্যা সৃষ্টি কৰিবলৈ, চাট বাৰ্তা, বিকাশকৰ্তাৰ সঁজুলিৰ পেনেল আৰু ৱেব APIৰ জৰিয়তে এই ছাইটটোৰ বাবে এক্সেছ কৰিব পৰা ডেটা আৰু আপুনি বাছনি কৰা বস্তুসমূহ যেনে - নেটৱৰ্কৰ অনুৰোধ, ফাইল আৰু কাৰ্যদক্ষতাৰ ট্ৰে’চসমূহ Googleলৈ পঠিওৱা হয় আৰু এই সুবিধাটো উন্নত কৰিবলৈ সেয়া মানৱ পৰ্যালোচকে চাব পাৰে। এইটো এটা পৰীক্ষামূলক AI সুবিধা আৰু এইটোৱে সদায়েই শুদ্ধ ফলাফল নিদিয়ে।"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "ব্যাখ্যা সৃষ্টি কৰিবলৈ, চাটৰ বাৰ্তা, বিকাশকৰ্তাৰ সঁজুলিৰ পেনেল আৰু ৱেব APIৰ জৰিয়তে এই ছাইটটোৰ বাবে এক্সেছ কৰিব পৰা ডেটা আৰু আপুনি বাছনি কৰা বিষয়সমূহ যেনে- নেটৱৰ্কৰ অনুৰোধ, ফাইল আৰু কাৰ্যদক্ষতাৰ ট্ৰে’চসমূহ Googleলৈ পঠিওৱা হয়। আপুনি দাখিল কৰা আৰু এই সুবিধাটোৱে সৃষ্টি কৰা সমল Googleৰ AI মডেলসমূহ উন্নত কৰিবলৈ ব্যৱহাৰ কৰা নহ’ব। এইটো এটা পৰীক্ষামূলক AI সুবিধা আৰু এইটোৱে সদায়েই শুদ্ধ ফলাফল নিদিয়ে।"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "এই সুবিধাসমূহৰ ব্যৱহাৰ {PH1} আৰু {PH2}ৰ অধীন"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "স্থানীয় চাট মচক"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "কোনো পূৰ্বৰ বাৰ্তালাপ নাই"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Googleৰ গোপনীয়তাৰ নীতি"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "সঁহাৰি ক্লিপব’ৰ্ডলৈ প্ৰতিলিপি কৰা হৈছে"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "ছেটিং"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Googleৰ সেৱাৰ চৰ্তাৱলী"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI এছিষ্টেন্স"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "বিকাশকৰ্তাৰ সঁজুলিত নিৰ্বাচিত প্ৰসংগ বস্তু প্ৰকাশ কৰক"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "পুনৰ চেষ্টা কৰাৰ আগতে একাউণ্ট সত্যাপন কৰাৰ প্ৰয়োজন। {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "আপোনাৰ Google একাউণ্ট সত্যাপন কৰক"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "AI এছিষ্টেন্স ইনক’গনিট’ ম’ড বা অতিথি ম’ডত উপলব্ধ নহয়"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "উৎসৰ মেপৰ সৈতে লিংক কৰা হৈছে: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "ডেটা ল’ড কৰিব পৰা নগ’ল"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "পূৰ্বদৰ্শনৰ বাবে একো নাই"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "কেশ্ব অক্ষম কৰা হৈছে"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "কাষ্টম"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "স্থানীয় অ’ভাৰৰাইড অক্ষম কৰক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS মিডিয়াৰ সুবিধা {PH1} এমুলে’ট কৰক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "স্বয়ংক্ৰিয় গাঢ় ম’ড সক্ষম কৰক"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "কেশ্ব সক্ষম কৰক"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript অক্ষম কৰা হৈছে"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "অ’ভাৰৰাইড ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "অধিক দেখুৱাওক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "নেটৱৰ্ক ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "ৰেণ্ডাৰ কৰি থকা হৈছে ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "আটাইবোৰ ৰিছেট কৰক"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "ৰিছেট কৰক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "নেটৱৰ্ক থ্ৰ’টলিং ৰিছেট কৰক"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "ৰেণ্ডাৰিং ৰিছেট কৰক"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "ব্যৱহাৰকাৰীৰ এজেণ্ট ৰিছেট কৰক"
@@ -7065,7 +7125,7 @@
     "message": "প্ৰ’ম্পট্‌টোত থকা পাঠ আগ্ৰহেৰে মূল্যাংকন কৰক"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "যেনে /eventd/ -cdn url:a.com"
+    "message": "যেনে /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "আসোঁৱাহ"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "উৎস পেনেলত খোলক"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "শ্বেড’ এডিটৰ খোলক"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "এনিমেশ্বনৰ শৈলীয়ে অ’ভাৰৰাইড কৰিছে। {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(পাঠ)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "বিস্তাৰ কৰক"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "ঘন"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "কনছ’লৰ সকীয়নি আৰু আসোঁৱাহ বুজাত আৰু সেয়া সমাধান কৰাৰ বাবে AI এছিষ্টেন্স লাভ কৰিবলৈ {PH1} অন কৰক"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "পুনৰ চেষ্টা কৰাৰ আগতে একাউণ্ট সত্যাপন কৰাৰ প্ৰয়োজন। {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "আপোনাৰ Google একাউণ্ট সত্যাপন কৰক"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "AIৰ জৰিয়তে কনছ’ল বাৰ্তা বুজি পাওক"
@@ -10431,7 +10491,7 @@
     "message": "অনুষ্ঠানৰ উৎস"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "regex (উদাহৰণ: https?) ব্যৱহাৰ কৰি ফিল্টাৰ কৰক"
+    "message": "regex ব্যৱহাৰ কৰি ফিল্টাৰ কৰক (উদাহৰণস্বৰূপে: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "আইডি"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORSৰ আসোঁৱাহ"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "সৃষ্টিকৰ্তাৰ বিজ্ঞাপনৰ স্ক্ৰিপ্টৰ এনচেষ্ট্ৰী"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "ক্ৰছ-অৰিজিন উৎস শ্বেয়াৰ কৰাৰ আসোঁৱাহ: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(বিফল হৈছে)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "সূচীৰ নিয়ম ফিল্টাৰ কৰক"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "সম্পূৰ্ণ হৈছে"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(মেম’ৰী কেশ্ব)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "কোনো প্ৰ’ভেনেঞ্চ ডেটা উপলব্ধ নহয়"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "অৱৰোধ নকৰা"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Consoleৰ পৰা অনুৰোধ কৰা হৈছে"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "ৰুট স্ক্ৰিপ্টৰ ফিল্টাৰ সূচীৰ নিয়ম"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + প্ৰিফ্লাইট"
@@ -10932,7 +11004,7 @@
     "message": "ইয়াত HAR ফাইল ৰাখক"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// যিকোনো সম্পাদনা কৰক, তাৰ পাছত পুনৰ পঠিয়াবলৈ এণ্টাৰ টিপক"
+    "message": "যিকোনো সম্পাদনা কৰক, তাৰ পাছত পুনৰ পঠিয়াবলৈ এণ্টাৰ টিপক"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "সম্পাদনা কৰক আৰু আহৰণ হিচাপে পুনৰ পঠিয়াওক"
@@ -10980,7 +11052,7 @@
     "message": "কেৱল পৃষ্ঠাৰ উৎসৰ পৰা পৃথক উৎসৰ সৈতে অনুৰোধ প্ৰদৰ্শন কৰক"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// মূলতে {PH1}ৰ প্ৰসংগৰ পৰা কল কৰা হৈছে"
+    "message": "মূলতে {PH1}ৰ প্ৰসংগৰ পৰা কল কৰা হৈছে"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "হে’ডাৰ অ’ভাৰৰাইড কৰক"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} স্থানান্তৰ কৰা হৈছে"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// একেটা কাৰ্যকৰীকৰণ প্ৰসংগৰ পৰা পুনৰ পঠিয়াবলৈ, কনছ’লৰ টুলবাৰত এইটো বাছনি কৰক"
+    "message": "একেটা কাৰ্যকৰীকৰণ প্ৰসংগৰ পৰা পুনৰ পঠিয়াবলৈ, কনছ’লৰ টুলবাৰত এইটো বাছনি কৰক"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "কেৱল দেখুৱাওক/অনুৰোধ লুকুৱাওক"
@@ -11721,7 +11793,7 @@
     "message": "নিৰৱচ্ছিন্ন ফ্ৰে’ম"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "regex (উদাহৰণ: (ৱেব)?ছকেট) ব্যৱহাৰ কৰি ফিল্টাৰ কৰক"
+    "message": "regex ব্যৱহাৰ কৰি ফিল্টাৰ কৰক (উদাহৰণস্বৰূপে: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "উপলব্ধ নহয়"
@@ -13980,7 +14052,7 @@
     "message": "নিৰীক্ষণ কৰা পৃষ্ঠাত প্ৰসংগ-সচেতন সহায় লাভ কৰক"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "ব্যাখ্যা সৃষ্টি কৰিবলৈ, চাট বাৰ্তা, বিকাশকৰ্তাৰ সঁজুলিৰ পেনেল আৰু ৱেব APIৰ জৰিয়তে এই ছাইটটোৰ বাবে এক্সেছ কৰিব পৰা ডেটা আৰু আপুনি বাছনি কৰা বস্তুসমূহ যেনে- নেটৱৰ্কৰ অনুৰোধ, ফাইল আৰু কাৰ্যদক্ষতাৰ ট্ৰে’চসমূহ Googleলৈ পঠিওৱা হয় আৰু এই সুবিধাটো উন্নত কৰিবলৈ সেয়া মানৱ পৰ্যালোচকে চাব পাৰে। এইটো এটা পৰীক্ষামূলক AI সুবিধা আৰু এইটোৱে সদায়েই শুদ্ধ ফলাফল নিদিয়ে।"
+    "message": "ব্যাখ্যা সৃষ্টি কৰিবলৈ, চাট বাৰ্তা, বিকাশকৰ্তাৰ সঁজুলিৰ পেনেল আৰু ৱেব APIৰ জৰিয়তে এই ছাইটটোৰ বাবে এক্সেছ কৰিব পৰা ডেটা আৰু আপুনি বাছনি কৰা বস্তুসমূহ যেনে - নেটৱৰ্কৰ অনুৰোধ, ফাইল আৰু কাৰ্যদক্ষতাৰ ট্ৰে’চসমূহ Googleলৈ পঠিওৱা হয় আৰু এই সুবিধাটো উন্নত কৰিবলৈ সেয়া মানৱ পৰ্যালোচকে চাব পাৰে। এইটো এটা পৰীক্ষামূলক AI সুবিধা আৰু এইটোৱে সদায়েই শুদ্ধ ফলাফল নিদিয়ে।"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
     "message": "ব্যাখ্যা সৃষ্টি কৰিবলৈ, চাটৰ বাৰ্তা, বিকাশকৰ্তাৰ সঁজুলিৰ পেনেল আৰু ৱেব APIৰ জৰিয়তে এই ছাইটটোৰ বাবে এক্সেছ কৰিব পৰা ডেটা আৰু আপুনি বাছনি কৰা বিষয়সমূহ যেনে- নেটৱৰ্কৰ অনুৰোধ, ফাইল আৰু কাৰ্যদক্ষতাৰ ট্ৰে’চসমূহ Googleলৈ পঠিওৱা হয়। আপুনি দাখিল কৰা আৰু এই সুবিধাটোৱে সৃষ্টি কৰা সমল Googleৰ AI মডেলসমূহ উন্নত কৰিবলৈ ব্যৱহাৰ কৰা নহ’ব। এইটো এটা পৰীক্ষামূলক AI সুবিধা আৰু এইটোৱে সদায়েই শুদ্ধ ফলাফল নিদিয়ে।"
@@ -14016,7 +14088,7 @@
     "message": "আপোনাৰ অঞ্চলটোৰ ওপৰত নিৰ্ভৰ কৰি, Google ডেটা সংগ্ৰহৰ পৰা বিৰত থাকিব পাৰে"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "আপোনাৰ Google একাউণ্টৰ পৰিচালনা আৰু/বা অঞ্চলৰ ওপৰত ভিত্তি কৰি Google ডেটা সংগ্ৰহৰ পৰা বিৰত থাকিব পাৰে"
+    "message": "Googleএ আপোনাৰ Google একাউণ্টৰ পৰিচালনা আৰু/বা অঞ্চলৰ ওপৰত ভিত্তি কৰি ডেটা সংগ্ৰহৰ পৰা বিৰত থাকিব পাৰে"
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "কনছ’ল বা উৎসত, আপোনাক প্ৰয়োজন হোৱা ক’ডটো এটা মন্তব্যত বৰ্ণনা কৰক, তাৰ পাছত সেইটো সৃষ্টি কৰিবলৈ Ctrl+I টিপক"
@@ -14037,7 +14109,7 @@
     "message": "Console insights সক্ষম কৰক"
   },
   "panels/settings/AISettingsTab.ts | experimentalFeatures": {
-    "message": "এই সুবিধাসমূহে জেনেৰেটিভ AI ব্যৱহাৰ কৰে আৰু ভুল বা আপত্তিজনক তথ্য প্ৰদান কৰিব পাৰে যিয়ে Googleৰ দৃষ্টিভংগীক প্ৰতিনিধিত্ব নকৰে"
+    "message": "এই সুবিধাসমূহে Generative AI ব্যৱহাৰ কৰে আৰু ভুল বা আপত্তিজনক তথ্য প্ৰদান কৰিব পাৰে যিয়ে Googleৰ দৃষ্টিভংগীক প্ৰতিনিধিত্ব নকৰে"
   },
   "panels/settings/AISettingsTab.ts | explainConsole": {
     "message": "কনছ’লৰ সকীয়নি আৰু আসোঁৱাহৰ বাবে ব্যাখ্যা লাভ কৰক"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "স্ক্ৰিপ্টৰ উৎসৰ মেপ অন্তৰ্ভুক্ত কৰক"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "অধিক তথ্য: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ল’ড কৰা আটাইবোৰ HTML, CSS আৰু স্ক্ৰিপ্টৰ (এক্সটেনশ্বনক বাদ দি) সম্পূৰ্ণ সমল অন্তৰ্ভুক্ত কৰে"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "উপ-অংশ"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "কাৰ্ডৰ সবিশেষ চাওক"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "আপোনাৰ স্থানীয় {PH2}ৰ {PH1} মান ভাল, কিন্তু সেইটো আপোনাৰ ব্যৱহাৰকাৰীৰ অভিজ্ঞতাতকৈ উল্লেখযোগ্যভাৱে উন্নত"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "ভিডিঅ’ আৰু নথি"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "অধিক জানক"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "আমালৈ আপোনাৰ মতামত পঠিয়াওক"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "মতামত পঠিয়াওক"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "নেটৱৰ্ক পেনেলটো খুলিবলৈ ক্লিক কৰক আৰু এই URLটোৰ বাবে থকা অনুৰোধ দেখুৱাওক: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "আটাইবোৰ"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "যেনে- /small[d]+/ url:a.com/b"
+    "message": "যেনে- /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "ফিল্টাৰ"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "ক্ৰম অনুসৰি সজাব পৰা স্তম্ভ। সজাবলৈ এণ্টাৰ টিপক।"
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "আটাইবোৰ দেখুৱাওক {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "ইয়াৰ পাছত {PH1} দেখুৱাওক"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "{PH1}ৰ পূৰ্বে দেখুৱাওক"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "মচিবলৈ দুবাৰ ক্লিক কৰক"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "বিচাৰক"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "ডেটা ল’ড কৰিব পৰা নগ’ল"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "পূৰ্বদৰ্শনৰ বাবে একো নাই"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "বিচাৰক"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "উপেক্ষা সূচীত অন্তৰ্ভুক্ত ফ্ৰে’ম দেখুৱাওক"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "ষ্টেক ট্ৰে’চ"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "স্বয়ংক্ৰিয়"

@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Leli khukhi livunyelwe i-Storage Access API. Funda kabanzi: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Leli khukhi livunyelwe i-API yezinga eliphezulu le-Storage Access API. Funda kabanzi: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Leli khukhi livunyelwe okuthandwa umsebenzisi"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Okuyinhloko"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Ukubika Kwesibaluli kuhoxisiwe futhi kuzosuswa. Bheka okuthi https://goo.gle/ps-status ukuze uthole imininingwane."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Ukugunyazwa ngeke kumbozwe uphawu lwe-wildcard (*) esibambini se-CORSAccess-Control-Allow-Headers."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "I-speechSynthesis.speak() ngaphandle kokwenza kusebenze komsebenzisi ihoxisiwe futhi iuzosuswa."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "I-API Yezihloko ihoxisiwe futhi izosuswa ekukhululweni okuzayo."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Abalaleli bomcimbi abehlisiwe bahoxisiwe futhi bazosuswa."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Sula ukuxoxa kwendawo"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Kuye ngesifunda okuso, iGoogle ingase ikugweme ukuqoqa idatha"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Kuye ngokuphathwa kwe-akhawunti yakho yeGoogle noma isifunda, iGoogle ingase ikugweme ukuqoqa idatha"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Vula usizo lwe-AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Lawula kumasethingi"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Ungavala umsizi we-AI noma nini kumasethingi weDevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Lezi zakhi zisebenzisa i-AI ekhiqizayo futhi zingase zinikeze imininingwane enganembile noma ehlaselayo engameleli imibono yeGoogle"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Ukuze kukhiqizwe izincazelo, imilayezo yengxoxo, idatha efinyeleleka kuleli sayithi ngamaphaneli Amathuluzi Kanjiniyela nama-API eWebhu, nezinto ozikhethayo njengezicelo zenethiwekhi, amafayela, nokulandelelwa kokusebenza kuthunyelwa kuGoogle futhi kungase kubonwe ababuyekezi abangabantu ukuze kuthuthukiswe lesi sakhi. Lesi yisakhi se-AI esihlolwayo futhi ngeke senze kahle ngaso sonke isikhathi."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Ukuze kwenziwe izincazelo, imilayezo yengxoxo, idatha efinyelelekayo yale sayithi ngamaphaneli Amathuluzi Kanjiniyela nama-API Ewebhu, nezinto ozikhethayo njengezicelo zenethiwekhi, amafayela, nokulandelelwa kokusebenza kuthunyelwa kuGoogle. Ikhontenti oyithumelayo nokukhiqizwa yilesi sakhi ngeke kusetshenziselwe ukuthuthukisa amamodeli e-AI YeGoogle. Lesi yisakhi se-AI esihlolwayo futhi ngeke senze kahle ngaso sonke isikhathi."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Ukusebenzisa lezi zakhi kungaphansi nokuthi {PH1} nokuthi {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Sula ingxoxo yendawo"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Azikho izingxoxo zangaphambili"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Inqubomgomo yobumfihlo yeGoogle"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Impendulo ikopishelwe kubhodi lokunamathisela"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Amasethingi"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Imigomo Yesevisi YeGoogle"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Usizo lwe-AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Yembula into ehambisana nomongo okhethiwe kuDevTools"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Ukuqinisekiswa kwe-akhawunti kuyadingeka ngaphambi kokuba uzame futhi. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Qinisekisa iGoogle account yakho"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Umsizi we-AI akatholakali kumodi ye-Incognito noma Kumodi Yesivakashi"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Kuxhunywe kumephu engumthombo: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Yehlulekile ukulayisha idatha"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Akukho okokubukwa kuqala"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Inqolobane ivaliwe"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Okomuntu ngamunye"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Vala ukukhishwa kwendawo"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Lingisa isakhi semidiya se-CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Nika amandla imodi emnyama"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Vula inqolobane"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "I-JavaScript ivaliwe"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Ukukhipha ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Bonisa okuningi"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Inethiwekhi ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Ukunikezela ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Setha kabusha konke"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Setha kabusha"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Setha kabusha i-throttling yenethiwekhi"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Setha kabusha ukunikezela"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Setha kabusha ithuluzi lomsebenzisi"
@@ -7065,7 +7125,7 @@
     "message": "Hlola ngentshiseko umbhalo ngokushesha"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "isb./eventd/ -cdn url:a.com"
+    "message": "isb./event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Amaphutha"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Vula kuphaneli Yemithombo"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Vula umhleli wesithunzi"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Kukhanselwe yizitayela zopopayi. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(umbhalo)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Nweba"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Kuminyene"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Vula okuthi {PH1} ukuze usebenzise Umsizi we-AI yokuqonda nokuxazulula izixwayiso namaphutha ekhonsoli"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Ukuqinisekiswa kwe-akhawunti kuyadingeka ngaphambi kokuba uzame futhi. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Qinisekisa iGoogle account yakho"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Qonda imilayezo yekhonsoli nge-AI"
@@ -10431,7 +10491,7 @@
     "message": "Umthombo womcimbi"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Hlunga usebenzisa i-regex (isibonelo: i-https?)"
+    "message": "Hlunga usebenzisa i-regex (isibonelo: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Iphutha le-CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Umsuka wesikripthi sesikhangiso somenzi"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Iphutha lokwabelana nensiza yendabuko ehlukene: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(yehlulekile)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Isimiso sohlu lwezihlungi"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Iqedile"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(inqolobane yememori)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Ayikho idatha yomsuka etholakalayo"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Ayivimbeli"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Isicelo sivela kuConsole"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Umthetho wohlu lokuhlunga isikripthi esiwumsuka"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "I-{PH1} + Preflight"
@@ -10932,7 +11004,7 @@
     "message": "Dedela amafayela e-HAR lapha"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Yenza konke ukuhlela, bese uthi ENTER ukuthumela"
+    "message": "Yenza noma yikuphi ukuhlela, bese uthi ENTER ukuze uthumele kabusha"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Hlela futhi uthumele kabusha njengokulanda"
@@ -10980,7 +11052,7 @@
     "message": "Ibonisa kuphela izicelo ezinomsuka ohlukile kowekhasi"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Ekuqaleni kuthathwe kumongo we-{PH1}"
+    "message": "Ekuqaleni kuthathwe kumongo we-{PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Khipha onhlokweni"
@@ -11037,7 +11109,7 @@
     "message": "okudlulisiwe {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Ukuze uthumele kabusha umongo ofanayo wokuqalisa, kukhethe kubha yamathuluzi eConsole"
+    "message": "Ukuze uthumele kabusha umongo ofanayo wokuqalisa, kukhethe kubha yamathuluzi eConsole"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Bonisa kuphela/fihla izicelo"
@@ -11721,7 +11793,7 @@
     "message": "Uhlaka lokuqhubeka"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Hlunga usebenzisa i-regex (isibonelo: (iwebhu)?isokhethi)"
+    "message": "Hlunga usebenzisa i-regex (isibonelo: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "Akusebenzi"
@@ -13983,7 +14055,7 @@
     "message": "Ukuze kukhiqizwe izincazelo, imilayezo yengxoxo, idatha efinyeleleka kuleli sayithi ngamaphaneli Amathuluzi Kanjiniyela nama-API eWebhu, nezinto ozikhethayo njengezicelo zenethiwekhi, amafayela, nokulandelelwa kokusebenza kuthunyelwa kuGoogle futhi kungase kubonwe ababuyekezi abangabantu ukuze kuthuthukiswe lesi sakhi. Lesi yisakhi se-AI esihlolwayo futhi ngeke senze kahle ngaso sonke isikhathi."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "Ukuze kwenziwe izincazelo, imilayezo yengxoxo, idatha efinyelelekayo yale sayithi ngamaphaneli Amathuluzi Kanjiniyela nama-API Ewebhu, nezinto ozikhethayo njengezicelo zenethiwekhi, amafayela, nokulandelelwa kokusebenza kuthunyelwa kuGoogle. Ikhontenti oyithumelayo nokukhiqizwa yilesi sakhi ngeke kusetshenziselwe ukuthuthukisa amamodeli e-AI yeGoogle. Le yisakhi se-AI esihlolwayo futhi ngeke senze kahle ngaso sonke isikhathi."
+    "message": "Ukuze kwenziwe izincazelo, imilayezo yengxoxo, idatha efinyelelekayo yale sayithi ngamaphaneli Amathuluzi Kanjiniyela nama-API Ewebhu, nezinto ozikhethayo njengezicelo zenethiwekhi, amafayela, nokulandelelwa kokusebenza kuthunyelwa kuGoogle. Ikhontenti oyithumelayo nokukhiqizwa yilesi sakhi ngeke kusetshenziselwe ukuthuthukisa amamodeli e-AI YeGoogle. Lesi yisakhi se-AI esihlolwayo futhi ngeke senze kahle ngaso sonke isikhathi."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "Ukwenza isitayela sokususa iphutha lesitayela, lenethiwekhi, lokusebenza, lekhodi yomthombo, lokufinyeleleka nezinkinga zesitoreji ngosizo Lwamathuluzi Kanjiniyela"
@@ -14016,7 +14088,7 @@
     "message": "Kuye ngesifunda okuso, iGoogle ingase ikugweme ukuqoqa idatha"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "Kuye ngokuphathwa kwe-akhawunti yakho yeGoogle kanye/noma isifunda, iGoogle ingase ikugweme ukuqoqa idatha"
+    "message": "Kuye ngokuphathwa kwe-akhawunti yakho yeGoogle noma isifunda, iGoogle ingase ikugweme ukuqoqa idatha"
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "KuConsole noma Emithonjeni, chaza ikhodi oyidingayo ekuphawuleni, bese ucindezela elithi Ctrl+I ukuze uyikhiqize"
@@ -14076,7 +14148,7 @@
     "message": "Leli sethingi liphethwe umlawuli wakho"
   },
   "panels/settings/AISettingsTab.ts | privacyNotice": {
-    "message": "Inqubomgomo Yobumfihlo YeGoogle"
+    "message": "Inqubomgomo yobumfihlo yeGoogle"
   },
   "panels/settings/AISettingsTab.ts | receiveSuggestions": {
     "message": "Thola iziphakamiso namasampula ekhodi ukuze ulungise lezi zinkinga"
@@ -14100,7 +14172,7 @@
     "message": "Bonisa okwengeziwe kwe-{PH1}"
   },
   "panels/settings/AISettingsTab.ts | termsOfService": {
-    "message": "Imigomo Yesevisi yeGoogle"
+    "message": "Imigomo Yesevisi YeGoogle"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
     "message": "Ukusebenzisa lezi zakhi kungaphansi nokuthi {PH1} nokuthi {PH2}"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Faka namamephu omthombo weskripthi"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Imininingwane eyengeziwe: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Kuhlanganisa nekhontenti egcwele yawo wonke ama-HTML, i-CSS, namaskripthi alayishiwe (ngaphandle kwezandiso)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Ingxenye encane"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Buka imininingwane yekhadi"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Inani lakho lendawo engu-{PH1} le-{PH2} lihle, kodwa lingcono kakhulu kunokwenzeke kubasebenzisi bakho"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Ividiyo nedokhumenti"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Funda kabanzi"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Sithumelele impendulo yakho"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Thumela impendulo"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Chofoza ukuze uvule iphaneli Yenethiwekhi futhi ubonise isicelo se-URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Konke"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "isb. /small[d]+/ url:a.com/b"
+    "message": "isb. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Isihlungi"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Ikholomu ehlungekayo. Cindezela u-enter ukuze uhlele."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Bonisa konke okungu-{PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Bonisa i-{PH1} ngemuva"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Bonisa i-{PH1} ngaphambilini"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Chofoza kabili ukuze usule"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Thola"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Yehlulekile ukulayisha idatha"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Akukho okokubukwa kuqala"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Thola"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Bonisa amafremu asohlwini likuzitshiwe"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Ukulandelela istaki"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Okuzenzakalelayo"

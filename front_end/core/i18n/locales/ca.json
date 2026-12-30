@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "L'API Storage Access permet aquesta galeta. Més informació: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "L'API Storage Access de nivell superior permet aquesta galeta. Més informació: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "La preferència de l'usuari permet aquesta galeta"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Principal"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "La funció Attribution Reporting està obsoleta i se suprimirà. Consulta https://goo.gle/ps-status per obtenir més informació."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "El símbol del comodí (*) no cobrirà l'autorització a la gestió de la capçalera Access-Control-Allow-Headers a CORS."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() sense l'activació de l'usuari està obsoleta i se suprimirà."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "L'API Topics està obsoleta i se suprimirà en una versió futura."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Els detectors d'esdeveniments unload estan obsolets i se suprimiran."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Esborra els xats locals"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "En funció de la teva regió, pot ser que Google s'abstingui de recollir dades"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "És possible que Google s'abstingui de recollir dades en funció de la gestió del teu Compte de Google o de la regió"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Activa l'assistència d'IA"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Gestiona a la configuració"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Pots desactivar l'assistència d'IA en qualsevol moment a la configuració de DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Aquestes funcions utilitzen la IA generativa i és possible que proporcionin informació imprecisa o ofensiva que no representa l'opinió de Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Per generar explicacions, s'envien a Google els missatges de xat, les dades accessibles per a aquest lloc web mitjançant els taulers de DevTools i les API web, i els elements que selecciones, com ara les sol·licituds de xarxa, els fitxers i les traces de rendiment. És possible que els vegin revisors humans a fi de millorar aquesta funció. Aquesta funció d'IA és experimental i el resultat no sempre serà correcte."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Per generar explicacions, s'envien a Google els missatges de xat, les dades accessibles per a aquest lloc web mitjançant els taulers de DevTools i les API web, i els elements que selecciones, com ara les sol·licituds de xarxa, els fitxers i les traces de rendiment. El contingut que enviïs i el que generi aquesta funció no s'utilitzaran per millorar els models d'IA de Google. Aquesta funció d'IA és experimental i el resultat no sempre serà correcte."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "L'ús d'aquestes funcions està subjecte a les {PH1} i a l’{PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Suprimeix el xat local"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "No hi ha converses anteriors"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Política de privadesa de Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "La resposta s'ha copiat al porta-retalls"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Configuració"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Condicions del servei de Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Assistència d'IA"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Mostra l'element de context seleccionat a les DevTools"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Cal verificar el compte abans de tornar-ho a provar. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Verifica el teu Compte de Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "L'assistència d'IA no està disponible en mode d'incògnit ni en mode de convidat"
@@ -6870,7 +6900,7 @@
     "message": "política de privadesa"
   },
   "panels/common/GdpSignUpDialog.ts | signUp": {
-    "message": "Registra't"
+    "message": "Registra'm"
   },
   "panels/common/GdpSignUpDialog.ts | signUpFailed": {
     "message": "No s'ha pogut crear el Perfil de desenvolupador de Google. Torna-ho a provar més tard."
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "S'ha enllaçat al mapa d'origen: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "No s'han pogut carregar les dades"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "No hi ha res per previsualitzar"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "S'ha desactivat la memòria cau"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Personalitza"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Desactiva les anul·lacions locals"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Emula la funció multimèdia CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Activa el mode fosc automàtic"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Activa la memòria cau"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript s'ha desactivat"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Anul·lacions ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Mostra'n més"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Xarxa ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Renderització ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Reinicia-ho tot"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Restableix"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Restableix la limitació de xarxa"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Restableix la renderització"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Restableix l'agent d'usuari"
@@ -7065,7 +7125,7 @@
     "message": "Avalua de manera estricta el text de la sol·licitud"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "per exemple, /eventd/ -cdn url:a.com"
+    "message": "per exemple, /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Errors"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Obre al tauler Fonts"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Obre l'editor d'ombres"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Anul·lada pels estils d'animació. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(text)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Desplega"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Dens"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Activa {PH1} per utilitzar assistència d'IA a fi d'entendre i corregir els advertiments i els errors de la consola"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Cal verificar el compte abans de tornar-ho a provar. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Verifica el teu Compte de Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Entén els missatges de la consola amb IA"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Error de CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Orígens de l'script de l'anunci creador"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Error en compartir recursos de diversos orígens: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(ha fallat)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Regla de la llista de filtres"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Finalitzat"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(memòria cau)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "No hi ha dades de procedència disponibles"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "No bloquejador"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "La sol·licitud s'ha originat a la consola"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Regla de la llista de filtres de l'script arrel"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + comprovació preliminar"
@@ -10932,7 +11004,7 @@
     "message": "Deixa anar els fitxers HAR aquí"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Fes els canvis que vulguis i, a continuació, prem RETORN per tornar a fer l'enviament"
+    "message": "Fes els canvis que vulguis i, a continuació, prem RETORN per tornar a fer l'enviament"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Edita i torna a enviar com a recollida"
@@ -10980,7 +11052,7 @@
     "message": "Només mostra les sol·licituds amb un origen diferent de l'origen de la pàgina"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// La crida s'ha fet originalment des del context {PH1}"
+    "message": "La crida s'ha fet originalment des del context {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Anul·la les capçaleres"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} transferits"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Per tornar a fer l'enviament des del mateix context d'execució, selecciona'l a la barra d'eines de la consola"
+    "message": "Per tornar a fer l'enviament des del mateix context d'execució, selecciona'l a la barra d'eines de la consola"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Mostra només / Amaga les sol·licituds"
@@ -11700,7 +11772,7 @@
     "message": "Fragment de sòcol directe"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Filtra mitjançant una expressió regular, com ara (direct)?socket)"
+    "message": "Filtra mitjançant una expressió regular (exemple: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Llargada"
@@ -14103,7 +14175,7 @@
     "message": "Condicions del servei de Google"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "L'ús d'aquestes funcions està subjecte a les {PH1} i a l''{PH2}"
+    "message": "L'ús d'aquestes funcions està subjecte a les {PH1} i a l’{PH2}"
   },
   "panels/settings/AISettingsTab.ts | thingsToConsider": {
     "message": "Aspectes que cal tenir en compte"
@@ -14385,7 +14457,7 @@
     "message": "Dades rellevants"
   },
   "panels/settings/components/SyncSection.ts | signUp": {
-    "message": "Registra't"
+    "message": "Registra'm"
   },
   "panels/settings/components/SyncSection.ts | signedIn": {
     "message": "Has iniciat la sessió a Chrome com a:"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Inclou els mapes d'origen de l'script"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Més informació: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Inclou tot el contingut de tots els fitxers HTML, CSS i scripts carregats (excepte les extensions)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Subpart"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Mostra els detalls de la targeta"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "El valor {PH1} local de {PH2} és bo, però és significativament millor que l'experiència dels usuaris"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Vídeo i documentació"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Més informació"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Envia'ns els teus comentaris"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Envia comentaris"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Fes clic per obrir el tauler Xarxa i veure la sol·licitud de l'URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Tot"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "per exemple, /small[d]+/ url:a.com/b"
+    "message": "per exemple, /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filtra"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Columna ordenable. Prem Retorn per ordenar."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Mostra les {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Mostra'n {PH1} més tard"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Mostra {PH1} abans"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Fes doble clic per suprimir"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Cerca"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "No s'han pogut carregar les dades"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "No hi ha res per previsualitzar"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Cerca"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Mostra els marcs de la llista d'elements ignorats"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Traça de la pila"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automàtic"

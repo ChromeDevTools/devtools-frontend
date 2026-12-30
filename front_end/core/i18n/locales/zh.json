@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Storage Access API 允许使用此 Cookie。如需了解详情，请访问：goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "顶级 Storage Access API 允许使用此 Cookie。如需了解详情，请访问：goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "用户偏好设置允许使用此 Cookie"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "主要"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Attribution Reporting 已弃用并将移除。如需了解详情，请访问 https://goo.gle/ps-status。"
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "处理 CORS Access-Control-Allow-Headers 时，授权将不在通配符 (*) 的涵盖范围内。"
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "无需用户激活的 speechSynthesis.speak() 已被弃用，并将被移除。"
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API 已弃用，将在未来版本中移除。"
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "卸载事件监听器已被弃用，并且将被移除。"
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "清除本地聊天记录"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Google 可能会根据您所在的区域停止收集数据"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google 可能会根据您的 Google 账号管理方式和/或所在区域停止收集数据"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "开启 AI 辅助功能"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "前往“设置”页面进行管理"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "您随时可以在开发者工具设置中关闭 AI 辅助功能"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "这些功能使用生成式 AI，可能会提供不准确或令人反感的信息，这些信息并不代表 Google 的观点"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "为了生成说明，系统会将对话消息、可通过开发者工具面板和 Web API 访问的此网站数据，以及您选择的网络请求、文件和性能跟踪记录等内容发送给 Google，并且人工审核员可能会查看这些内容，以改进此功能。这是一项实验性 AI 功能，并非始终准确无误。"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "为了生成说明，系统会将对话消息、可通过开发者工具面板和 Web API 访问的此网站数据，以及您选择的网络请求、文件和性能跟踪记录等内容发送给 Google。您提交的内容和此功能生成的内容不会用于改进 Google AI 模型。这是一项实验性 AI 功能，并非始终准确无误。"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "使用这些功能时需遵守《{PH1}》和《{PH2}》"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "删除本地聊天记录"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "没有过往对话"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google 隐私政策"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "回答已复制到剪贴板"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "设置"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google 服务条款"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI 辅助"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "在开发者工具中显示所选上下文项"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "请先验证账号，然后再重试。{PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "验证 Google 账号"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "在无痕模式或访客模式下无法使用 AI 辅助功能"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "已链接到来源映射的网址：{PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "未能加载数据"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "没有可预览的内容"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "已停用缓存"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "自定义"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "停用本地替换功能"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "模拟 CSS 媒体功能 {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "启用自动深色模式"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "启用缓存"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript 已停用"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "替换项 ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "展开"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "网络 ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "渲染 ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "全部重置"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "重置"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "重置网络节流"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "重置渲染设置"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "重置用户代理"
@@ -7065,7 +7125,7 @@
     "message": "及早评估提示文字"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "如：/eventd/ -cdn url:a.com"
+    "message": "如：/event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "错误"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "在“来源”面板中打开"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "打开阴影编辑器"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "已被动画样式覆盖。{PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "（文本）"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "展开"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "紧凑"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "开启{PH1}即可使用 AI 辅助功能，以便理解和解决控制台警告和错误"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "请先验证账号，然后再重试。{PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "验证 Google 账号"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "利用 AI 了解控制台消息"
@@ -10431,7 +10491,7 @@
     "message": "事件来源"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "使用正则表达式进行过滤（例如：https?）"
+    "message": "使用正则表达式过滤，例如：https?"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS 错误"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "创建者广告脚本调用链"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "跨域资源共享错误：{PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "（失败）"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "过滤条件列表规则"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "已完成"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "（内存缓存）"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "没有可用的出处数据"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "非阻塞"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "请求来自控制台"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "根脚本过滤条件列表规则"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + 预检"
@@ -10932,7 +11004,7 @@
     "message": "将 HAR 文件拖放到此处"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// 进行任何修改，然后按 ENTER 键重新发送"
+    "message": "按需修改，然后按 ENTER 键重新发送"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "修改并以 fetch 格式重新发送"
@@ -10980,7 +11052,7 @@
     "message": "仅显示不是由页面源发出的请求"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// 最初是从{PH1}上下文中调用的"
+    "message": "最初从 {PH1} 上下文调用"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "替换标头"
@@ -11037,7 +11109,7 @@
     "message": "已传输 {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// 如需在同一执行上下文中重新发送，请在控制台工具栏中进行选择"
+    "message": "如需在同一执行上下文中重新发送，请在控制台工具栏中选择该上下文"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "仅显示/隐藏请求"
@@ -11700,7 +11772,7 @@
     "message": "直接套接字块"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "使用正则表达式进行过滤，例如：(direct)?socket)"
+    "message": "使用正则表达式过滤，例如：(direct)?socket"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "长度"
@@ -11721,7 +11793,7 @@
     "message": "延续帧"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "使用正则表达式进行过滤，例如：(web)?socket"
+    "message": "使用正则表达式过滤，例如：(web)?socket"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "不适用"
@@ -14076,7 +14148,7 @@
     "message": "此设置由您的管理员管理"
   },
   "panels/settings/AISettingsTab.ts | privacyNotice": {
-    "message": "Google 隐私权政策"
+    "message": "Google 隐私政策"
   },
   "panels/settings/AISettingsTab.ts | receiveSuggestions": {
     "message": "接收建议和代码示例，以解决这些问题"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "包含脚本源代码映射"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "更多信息：{PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "包含所有已加载 HTML、CSS 和脚本（扩展程序除外）的完整内容"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "子部分"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "查看卡片详细信息"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "您本地的 {PH1} 值为 {PH2}，表现良好，远高于实际的用户体验"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "视频和文档"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "了解详情"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "向我们发送反馈"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "发送反馈"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "点击即可打开“网络”面板并显示网址请求：{url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "全部"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "例如 /small[d]+/ url:a.com/b"
+    "message": "例如 /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "过滤"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "可排序的列。按 Enter 键可排序。"
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "显示全部 {PH1} 项"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "显示后 {PH1} 项"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "显示前 {PH1} 项"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "双击即可删除"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "查找"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "未能加载数据"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "没有可预览的内容"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "查找"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "显示已列入忽略列表的帧"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "堆栈轨迹"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "自动"

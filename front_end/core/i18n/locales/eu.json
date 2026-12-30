@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Storage Access APIak eman du cookie hau erabiltzeko baimena. Lortu informazio gehiago: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Goi-mailako Storage Access APIak eman du cookie hau erabiltzeko baimena. Lortu informazio gehiago: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Erabiltzailearen hobespenek eman dute cookie hau erabiltzeko baimena"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Nagusia"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Attribution Reporting zaharkituta dago eta kendu egingo da. Xehetasunak lortzeko, joan https://goo.gle/ps-status helbidera."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORSeko Access-Control-Allow-Headers kudeatzean komodinaren ikurrak (*) ez du estaliko baimena."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Erabiltzailearen aktibaziorik gabe speechSynthesis.speak() metodoari deitzeko aukera zaharkituta dago eta kendu egingo da."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics APIa zaharkituta dago eta etorkizuneko kaleratze batean kenduko da."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Deskargatze-gertaeren hautemaileak zaharkituta daude eta kendu egingo dira."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Garbitu gailuko txatak"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Zure lurraldearen arabera, baliteke Google-k daturik ez biltzea"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Zure Google-ko kontuaren kudeaketaren eta/edo lurraldearen arabera, baliteke Google-k daturik ez biltzea"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Aktibatu AA bidezko laguntza"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Kudeatu ezarpenetan"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "AA bidezko laguntza desaktibatzeko, joan DevTools-en ezarpenetara"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Eginbide hauek AA generatiboa darabilte, eta baliteke Google-ren ikuspuntuarekin bat ez datorren informazio okerra edo iraingarria ematea"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Azalpenak sortzeko, txateko mezuak, webgune honetarako garatzaileentzako tresnen paneletatik eta sareko APIetatik atzi daitezkeen datuak eta hautatzen dituzun elementuak (adibidez, sareko eskaerak, fitxategiak eta errendimenduaren arrastoak) Google-ra bidaltzen dira, eta baliteke gizakiak diren berrikusleek ikustea, eginbidea hobetzeko. AA bidezko eginbide esperimental bat da hau, eta dena ez du ongi egingo beti."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Azalpenak sortzeko, txat-mezuak, webgune honek garatzaileentzako tresnen paneletatik eta sareko APIetatik atzi ditzakeen datuak eta hautatzen dituzun elementuak (adibidez, sareko eskaerak, fitxategiak eta errendimenduaren arrastoak) Google-ra bidaltzen dira. Bidaltzen duzun edukia eta eginbide honek sortzen duena ez dira erabiliko Google-ren AAko ereduak hobetzeko. AA bidezko eginbide esperimental bat da hau, eta dena ez du ongi egingo beti."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Eginbide hauen erabilera {PH1} eta {PH2} dokumentuek arautzen dute"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Ezabatu gailuko txata"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Ez dago iraganeko elkarrizketarik"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google-ren Pribatutasun-gidalerroak"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Kopiatu da erantzuna arbelean"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Ezarpenak"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google-ren Zerbitzu-baldintzak"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AA bidezko laguntza"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Erakutsi hautatutako testuinguru-elementua garatzaileentzako tresnetan"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Berriro saiatu aurretik, kontua egiaztatu behar da. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Egiaztatu Google-ko kontua"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "AA bidezko laguntza ez dago erabilgarri ezkutuko moduan edo gonbidatu moduan"
@@ -3144,7 +3174,7 @@
     "message": "AA bidezko laguntza aplikazioaren eta Lighthouse-ren paneletan integratu da, eta datu-iturburuetako testuingurua aldi berean ateratzen du"
   },
   "panels/ai_assistance/components/OptInChangeDialog.ts | manageSettings": {
-    "message": "Kudea ezazu ezarpenetan"
+    "message": "Kudeatu ezarpenetan"
   },
   "panels/ai_assistance/components/OptInChangeDialog.ts | privacyDisclaimer": {
     "message": "Txat-mezuak, webgune honetarako garatzaileentzako tresnen paneletatik eta sareko APIetatik atzi daitezkeen datuak eta hautatzen dituzun elementuak (adibidez, sareko eskaerak, fitxategiak eta errendimenduaren arrastoak) Google-ra bidaltzen dira, eta baliteke gizakiak diren berrikusleek ikustea, eginbidea hobetzeko. AA bidezko eginbide esperimental bat da hau, eta dena ez du ongi egingo beti."
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Iturburu-maparekin lotuta: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Ezin izan dira kargatu datuak"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Ez dago aurreikusteko ezer"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Cachea desgaituta dago"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Pertsonalizatua"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Desgaitu ordezkapen lokalak"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Emulatu CSSaren multimedia-edukiaren {PH1} eginbidea"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Gaitu modu ilun automatikoa"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Gaitu cachea"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript desgaituta dago"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Ordezkapenak ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Erakutsi gehiago"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Sarea ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Errendatzea ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Berrezarri guztiak"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Berrezarri"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Berrezarri sarea moteltzeko aukera"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Berrezarri errendatze-ezarpenak"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Berrezarri erabiltzaile-agentea"
@@ -7065,7 +7125,7 @@
     "message": "Ebaluatu aktiboki onarpen-mezuko testua"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "adib., /eventd/ -cdn url:a.com"
+    "message": "adib., /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Erroreak"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Ireki iturburuen panelean"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Ireki itzalen editorea"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Animazio-estiloek gainidatzi dute. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(testua)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Zabaldu"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Trinkoa"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Aktibatu {PH1} AAk kontsolako abisuak eta erroreak ulertzen eta kudeatzen lagun diezazun"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Berriro saiatu aurretik, kontua egiaztatu behar da. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Egiaztatu Google-ko kontua"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Ulertu kontsolako mezuak hobeto AAri esker"
@@ -10431,7 +10491,7 @@
     "message": "Gertaeraren iturburua"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Iragazi adierazpen erregularren bidez; adibidez: https?"
+    "message": "Iragazi adierazpen erregularrak erabilita (adibidez: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "Identifikatzailea"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORSaren errorea"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Sortzailearen iragarkiaren scriptaren jatorria"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Errore bat gertatu da jatorri anitzeko baliabideak partekatzean: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(huts egin du)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Iragazketa-zerrendaren araua"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Amaitu dugu"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(memoria-cachea)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Ez dago jatorriari buruzko daturik erabilgarri"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Ez-blokeatzailea"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Kontsolatik sortu da eskaera"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Erroko scriptaren iragazketa-zerrendaren araua"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + hasierako proba-eskaera"
@@ -10932,7 +11004,7 @@
     "message": "Jaregin HAR fitxategiak hemen"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Egin aldaketak eta sakatu SARTU berriro bidaltzeko"
+    "message": "Egin nahi dituzun aldaketak eta, gero, sakatu SARTU berriro bidaltzeko"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Editatu eta bidali berriro eskuratzeko ekintza gisa"
@@ -10980,7 +11052,7 @@
     "message": "Erakutsi orriaren jatorrikoak ez diren jatorrietako eskaerak soilik"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Jatorriz {PH1} testuingurutik bidali da"
+    "message": "Jatorriz {PH1} testuingurutik egin da deia"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Ordeztu goiburuak"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} transferitu dira"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Exekuzio-testuinguru beretik berriro bidaltzeko, hauta ezazu kontsolaren tresna-barran"
+    "message": "Exekuzio-testuinguru beretik berriro bidaltzeko, hautatu testuinguru hori kontsolaren tresna-barran"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Erakutsi soilik / Ezkutatu eskaerak"
@@ -11700,7 +11772,7 @@
     "message": "Zuzeneko socket-aren zatia"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Iragazi adierazpen erregularrak erabilita (adibidez: (direct)?socket))"
+    "message": "Iragazi adierazpen erregularrak erabilita (adibidez: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Luzera"
@@ -11721,7 +11793,7 @@
     "message": "Etengabeko enkoadraketa"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Iragazi adierazpen erregularren bidez; adibidez: (web)?socket"
+    "message": "Iragazi adierazpen erregularrak erabilita (adibidez: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "E.a."
@@ -13980,7 +14052,7 @@
     "message": "Lortu testuinguruaren araberako laguntza ikuskatutako orrian"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "Azalpenak sortzeko, txat-mezuak, webgune honetarako garatzaileentzako tresnen paneletatik eta sareko APIetatik atzi daitezkeen datuak eta hautatzen dituzun elementuak (adibidez, sareko eskaerak, fitxategiak eta errendimenduaren arrastoak) Google-ra bidaltzen dira, eta baliteke gizakiak diren berrikusleek ikustea, eginbidea hobetzeko. AA bidezko eginbide esperimental bat da hau, eta dena ez du ongi egingo beti."
+    "message": "Azalpenak sortzeko, txateko mezuak, webgune honetarako garatzaileentzako tresnen paneletatik eta sareko APIetatik atzi daitezkeen datuak eta hautatzen dituzun elementuak (adibidez, sareko eskaerak, fitxategiak eta errendimenduaren arrastoak) Google-ra bidaltzen dira, eta baliteke gizakiak diren berrikusleek ikustea, eginbidea hobetzeko. AA bidezko eginbide esperimental bat da hau, eta dena ez du ongi egingo beti."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
     "message": "Azalpenak sortzeko, txat-mezuak, webgune honek garatzaileentzako tresnen paneletatik eta sareko APIetatik atzi ditzakeen datuak eta hautatzen dituzun elementuak (adibidez, sareko eskaerak, fitxategiak eta errendimenduaren arrastoak) Google-ra bidaltzen dira. Bidaltzen duzun edukia eta eginbide honek sortzen duena ez dira erabiliko Google-ren AAko ereduak hobetzeko. AA bidezko eginbide esperimental bat da hau, eta dena ez du ongi egingo beti."
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Sartu scriptaren iturburu-mapak"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Informazio gehiago: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Kargatutako HTML, CSS eta script guztien eduki osoa sartzen da (luzapenena izan ezik)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Azpizatia"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Ikusi txartelaren xehetasunak"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Zure tokiko {PH1} zerbitzuaren balioa ({PH2}) ona da, eta zure erabiltzaileena baino nabarmen hobeagoa da"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Bideoa eta dokumentazioa"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Lortu informazio gehiago"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Bidali oharrak"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Bidali oharrak"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Egin klik sare-panela irekitzeko, {url} URLaren eskaera erakuts dadin"
   },
@@ -18045,7 +18108,7 @@
     "message": "Guztiak"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "adib., /small[d]+/ url:a.com/b"
+    "message": "adib., /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Iragazi"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Ordena daitekeen zutabea. Ordenatzeko, sakatu Sartu."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Erakutsi guztiak ({PH1})"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Erakutsi ondorengo {PH1} elementuak"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Erakutsi aurreko {PH1} elementuak"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Ezabatzeko, sakatu birritan"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Bilatu"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Ezin izan dira kargatu datuak"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Ez dago aurreikusteko ezer"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Bilatu"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Bistaratu ez ikusi egitekoen zerrendan dauden markoak"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Pilaren arrastoa"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automatikoa"

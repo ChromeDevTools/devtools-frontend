@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "이 쿠키는 Storage Access API에 의해 허용됩니다. 자세히 알아보기: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "이 쿠키는 최상위 Storage Access API에 의해 허용됩니다. 자세히 알아보기: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "이 쿠키는 사용자 환경설정에 의해 허용됩니다."
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "기본"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "기여 분석 보고서는 지원 중단되었으며 삭제될 예정입니다. 자세한 내용은 https://goo.gle/ps-status를 참고하세요."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS Access-Control-Allow-Headers 처리 시 와일드 카드 기호(*)를 사용하면 승인되지 않습니다."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "사용자 활성화를 포함하지 않은 speechSynthesis.speak()는 지원 중단되었으며 삭제될 예정입니다."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API는 지원 중단되었으며 향후 출시 버전에서 삭제될 예정입니다."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "로드 취소 이벤트 리스너는 지원 중단되었으며 삭제될 예정입니다."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "로컬 채팅 삭제"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "거주 지역에 따라 Google에서 데이터를 수집하지 않을 수 있습니다"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google 계정 관리 또는 지역에 따라 Google에서 데이터를 수집하지 않을 수 있습니다"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI 어시스턴스 사용 설정"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "설정에서 관리"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "DevTools 설정에서 언제든지 AI 어시스턴스를 사용 중지할 수 있습니다"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "이 기능은 생성형 AI를 사용하며 Google의 관점을 반영하지 않는 부정확하거나 불쾌감을 주는 정보를 제공할 수 있습니다"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "설명을 생성하기 위해 채팅 메시지는 물론 DevTools 패널 및 웹 API를 통해 이 사이트에서 액세스할 수 있는 데이터, 그리고 사용자가 선택한 항목(예: 네트워크 요청, 파일, 성능 트레이스)이 Google로 전송되며, 이 기능의 개선을 위해 인적 검토자가 이를 확인할 수 있습니다. 실험용 AI 기능이므로 정확하지 않을 수 있습니다."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "설명을 생성하기 위해 채팅 메시지는 물론 DevTools 패널 및 웹 API를 통해 이 사이트에서 액세스할 수 있는 데이터, 그리고 사용자가 선택한 항목(예: 네트워크 요청, 파일, 성능 트레이스)이 Google로 전송됩니다. 사용자가 제출하고 이 기능으로 생성된 콘텐츠는 Google AI 모델을 개선하는 데 사용되지 않습니다. 실험용 AI 기능이므로 정확하지 않을 수 있습니다."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "이 기능을 사용하면 {PH1} 및 {PH2}이(가) 적용됩니다"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "로컬 채팅 삭제"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "이전 대화 없음"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google 개인정보처리방침"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "응답이 클립보드에 복사됨"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "설정"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google 서비스 약관"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI 어시스턴스"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "DevTools에서 선택한 컨텍스트 항목 표시"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "다시 시도하기 전에 계정 인증이 필요합니다. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Google 계정 인증"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "AI 어시스턴스는 시크릿 모드 또는 게스트 모드에서 사용할 수 없습니다."
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "소스 맵에 연결됨: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "데이터를 로드할 수 없습니다."
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "미리 볼 항목 없음"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "캐시 사용 중지됨"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "맞춤"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "로컬 재정의 사용 중지"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS 미디어 기능 {PH1} 에뮬레이션"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "자동 어두운 모드 사용 설정"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "캐시 사용 설정"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript 사용 중지됨"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "재정의({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "더보기"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "네트워크({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "렌더링({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "모두 재설정"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "재설정"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "네트워크 제한 재설정"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "렌더링 재설정"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "사용자 에이전트 재설정"
@@ -7065,7 +7125,7 @@
     "message": "메시지의 텍스트 적극 평가"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "예: /eventd/ -cdn url:a.com"
+    "message": "예: /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "오류"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "소스 패널에서 열기"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "섀도우 편집기 열기"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "애니메이션 스타일로 재정의되었습니다. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(텍스트)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "펼치기"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "밀집"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "{PH1}를 사용 설정하여 콘솔 경고 및 오류를 이해하고 해결하는 데 도움이 되는 AI 어시스턴스를 사용하세요"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "다시 시도하기 전에 계정 인증이 필요합니다. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Google 계정 인증"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "AI로 콘솔 메시지 이해하기"
@@ -10431,7 +10491,7 @@
     "message": "이벤트 소스"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "정규식을 사용한 필터링(예: https?)"
+    "message": "정규식을 사용하여 필터링(예: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS 오류"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "생성자 광고 스크립트 상위 항목"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "교차 출처 리소스 공유 오류: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(실패함)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "필터 목록 규칙"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "완료됨"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(메모리 캐시)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "출처 데이터를 사용할 수 없음"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "차단되지 않음"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "콘솔에서 발생한 요청"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "루트 스크립트 필터 목록 규칙"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + 프리플라이트"
@@ -10932,7 +11004,7 @@
     "message": "여기에 HAR 파일 드롭"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// 수정 후 ENTER를 눌러 다시 전송"
+    "message": "수정 후 ENTER를 눌러 다시 전송하세요"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "수정하여 가져오기로 다시 보내기"
@@ -10980,7 +11052,7 @@
     "message": "출처가 페이지 출처와 다른 요청만 표시"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// 원래 {PH1} 컨텍스트에서 호출되었습니다."
+    "message": "원래 {PH1} 컨텍스트에서 호출되었습니다"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "헤더 재정의"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} 전송됨"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// 동일한 실행 컨텍스트에서 다시 전송하려면 콘솔의 툴바에서 선택하세요."
+    "message": "동일한 실행 컨텍스트에서 다시 전송하려면 콘솔의 툴바에서 선택하세요"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "요청만 표시/숨기기"
@@ -14016,7 +14088,7 @@
     "message": "거주 지역에 따라 Google에서 데이터를 수집하지 않을 수 있습니다"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "Google은 Google 계정 관리 또는 지역에 따라 데이터를 수집하지 않을 수 있습니다"
+    "message": "Google 계정 관리 또는 지역에 따라 Google에서 데이터를 수집하지 않을 수 있습니다"
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "콘솔 또는 소스에서 필요한 코드를 댓글로 설명한 후 Ctrl+I를 눌러 생성하세요."
@@ -14103,7 +14175,7 @@
     "message": "Google 서비스 약관"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "이 기능을 사용하면 {PH1} 및 {PH2}가 적용됩니다."
+    "message": "이 기능을 사용하면 {PH1} 및 {PH2}이(가) 적용됩니다"
   },
   "panels/settings/AISettingsTab.ts | thingsToConsider": {
     "message": "고려사항"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "스크립트 소스 맵 포함"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "추가 정보: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "로드된 모든 HTML, CSS, 스크립트(확장 프로그램 제외)의 전체 콘텐츠가 포함됩니다."
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "하위 파트"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "카드 세부정보 보기"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "로컬 {PH1} 값 {PH2}이(가) 양호하며 사용자 환경보다 훨씬 낫습니다."
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "동영상 및 문서"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "자세히 알아보기"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "의견 보내기"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "의견 보내기"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "클릭하여 Network 패널을 열고 URL 요청 표시: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "모두"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "예: /small[d]+/ url:a.com/b"
+    "message": "예: /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "필터"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "정렬 가능한 열입니다. 정렬하려면 Enter 키를 누르세요."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "{PH1} 모두 표시"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "다음 후에 {PH1} 표시"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "다음 전에 {PH1} 표시"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "더블클릭하여 삭제"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "찾기"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "데이터를 로드할 수 없습니다."
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "미리 볼 항목 없음"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "찾기"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "무시 목록에 포함된 프레임 표시"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "스택 트레이스"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "자동"

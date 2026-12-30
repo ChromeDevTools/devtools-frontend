@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "ეს ქუქი-ჩანაწერი დაშვებულია Storage Access API-ს მიერ. შეიტყვეთ მეტი: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "ეს ქუქი-ჩანაწერი დაშვებულია ზედა დონის Storage Access API-ს მიერ. შეიტყვეთ მეტი: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "ეს ქუქი-ჩანაწერი დაშვებულია მომხმარებლის პრეფერენციების მიხედვით"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "მთავარი"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "ატრიბუციის ანგარიშგება მოძველებულია და გაუქმდება. დეტალებისთვის იხილეთ https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS-ის მიერ Access-Control-Allow-Headers-ის დამუშავებისას ჩანაცვლების ნიშანი (*) არ მოიცავს ავტორიზაციას."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "მომხმარებლის აქტივაციის გარეშე speechSynthesis.speak()-ის გამოყენების შესაძლებლობა მოძველდა და მომავალში გაუქმდება."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API მოძველებულია და ამოიშლება მომავალ გამოშვებაში."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "მოვლენათა მსმენელების განტვირთვის შესაძლებლობა მოძველდა და მალე გაუქმდება."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "ლოკალური ჩეთების გასუფთავება"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "თქვენი რეგიონის მიხედვით, Google-მა შეიძლება თავი შეიკავოს მონაცემების შეგროვებისგან"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "თქვენი Google ანგარიშის მართვის პარამეტრებიდან ან/და რეგიონიდან გამომდინარე, Google-მა შეიძლება თავი შეიკავოს მონაცემთა შეგროვებისგან"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI დახმარების ჩართვა"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "პარამეტრებში მართვა"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "AI დახმარების გამორთვა ნებისმიერ დროს შეგიძლიათ DevTools-ის პარამეტრებიდან"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "ეს ფუნქციები იყენებს გენერაციულ ხელოვნურ ინტელექტს, რამაც შეიძლება განაპირობოს არაზუსტი ან შეურაცხმყოფელი ინფორმაციის გენერირება, რაც არ წარმოადგენს Google-ის ხედვას"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "განმარტებების გენერირებისთვის Google-ს ეგზავნება ჩეთის შეტყობინებები, მონაცემები, რომლებზეც ამ საიტს წვდომა DevTools არეებისა და ვებ-API-ების მეშვეობით აქვს, და თქვენ მიერ არჩეული ერთეულები, როგორებიცაა ქსელის მოთხოვნები, ფაილები და ეფექტურობის კვალი; ამ ფუნქციის გაუმჯობესების მიზნით, აღნიშნული ინფორმაცია შეიძლება ნახონ ადამიანმა მიმომხილველებმა. ეს ხელოვნური ინტელექტის ექსპერიმენტული ფუნქციაა და ის ყოველთვის არ იქნება ზუსტი."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "განმარტებების გენერირებისთვის Google-ს ეგზავნება ჩეთის შეტყობინებები, მონაცემები, რომლებზეც ამ საიტს წვდომა DevTools არეებისა და ვებ-API-ების მეშვეობით აქვს, და თქვენ მიერ არჩეული ერთეულები, როგორებიცაა ქსელის მოთხოვნები, ფაილები და ეფექტურობის კვალი. თქვენ მიერ გაგზავნილი და ამ ფუნქციის მიერ გენერირებული კონტენტი არ იქნება გამოყენებული Google-ის AI მოდელების გასაუმჯობესებლად. ეს ხელოვნური ინტელექტის ექსპერიმენტული ფუნქციაა და ის ყოველთვის არ იქნება ზუსტი."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "ამ ფუნქციების გამოყენებაზე ვრცელდება {PH1} და {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "ლოკალური ჩეთის წაშლა"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "წარსული საუბრები არ არის"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google-ის კონფიდენციალურობის დებულება"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "პასუხი კოპირებულია გაცვლის ბუფერი"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "პარამეტრები"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google-ის მომსახურების პირობები"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI დახმარება"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "არჩეული კონტექსტური ერთეულის გამჟღავნება DevTools-ში"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "დაადასტურეთ ანგარიში, სანამ ხელახლა ცდით. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "თქვენი Google ანგარიშის დადასტურება"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "AI დახმარება მიუწვდომელია ინკოგნიტო რეჟიმსა და სტუმრის რეჟიმში"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "მიბმულია წყაროს რუკასთან: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "მონაცემთა ჩატვირთვა ვერ მოხერხდა"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "გადასახედი არაფერია"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "ქეში გათიშულია"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "მორგებული"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "ადგილობრივი უგულებელყოფის გათიშვა"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS მედია ფუნქციის ემულაცია {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "ავტომატური მუქი რეჟიმის ჩართვა"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "ქეშის ჩართვა"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript გათიშულია"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "უგულებელყოფა ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "მეტის ჩვენება"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "ქსელი ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "რენდერი ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "ყველას გადაყენება"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "გადაყენება"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "ქსელის რეგულირების გადაყენება"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "რენდერის გადაყენება"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "მომხმარებლის აგენტის გადაყენება"
@@ -7065,7 +7125,7 @@
     "message": "მოთხოვნის ტექსტის საგულდაგულოდ შეფასება"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "მაგ. /eventd/ -cdn url:a.com"
+    "message": "მაგ. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "შეცდომები"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "წყაროების პანელში გახსნა"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "ჩრდილთა რედაქტორის გახსნა"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "გადაფარულია ანიმაციის სტილებით. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(ტექსტი)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "გაშლა"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "კომპაქტური"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "ჩართეთ {PH1}, რომ ისარგებლოთ ხელოვნური ინტელექტის დახმარებით კონსოლის გაფრთხილებებისა და შეცდომების გაანალიზებისა და მოგვარებისას"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "დაადასტურეთ ანგარიში, სანამ ხელახლა ცდით. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "თქვენი Google ანგარიშის დადასტურება"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "კონსოლის შეტყობინებებში გარკვევა ხელოვნური ინტელექტით"
@@ -10431,7 +10491,7 @@
     "message": "მოვლენის წყარო"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "გაფილტვრა რეგულარული გამოსახულებით (მაგალითად: https?)"
+    "message": "გაფილტვრა რეგულარული გამოსახულებით (მაგალითი: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS შეცდომა"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "შემქმნელის რეკლამის სცენარის წარმომავლობა"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "ჯვარედინი წარმოშობის რესურსების გაზიარების შეცდომა: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(ვერ შესრულდა)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "სიის გაფილტვრის წესი"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "დასრულებული"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(მეხსიერების ქეში)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "წარმომავლობის მონაცემები არ არის ხელმისაწვდომი"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "არაბლოკირებადი"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "მოთხოვნა ინიციირებულია კონსოლიდან"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "ძირითადი სცენარის ფილტრაციის წესი"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + წინასწარი გაშვება"
@@ -10932,7 +11004,7 @@
     "message": "გადმოიტანეთ HAR ფაილები აქ"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// შეიტანეთ ცვლილებები, შემდეგ დააჭირეთ ENTER-ს ხელახლა გასაგზავნად"
+    "message": "შეიტანეთ სასურველი ცვლილებები და ხელახლა გასაგზავნად დააჭირეთ ENTER-ს"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "რედაქტირება და ხელახლა გაგზავნა, როგორც მოძიება"
@@ -10980,7 +11052,7 @@
     "message": "მხოლოდ იმ მოთხოვნების ჩვენება, რომელთა წყაროც განსხვავდება გვერდის წყაროსგან"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// თავდაპირველად გამოძახებულია {PH1} კონტექსტიდან"
+    "message": "თავდაპირველად გამოძახებული {PH1} კონტექსტიდან"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "ჰედერების უგულებელყოფა"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} გადაცემულია"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// ხელახლა გასაგზავნად იმავე შესრულების კონტექსტიდან, აირჩიეთ ის კონსოლის ხელსაწყოთა ზოლში"
+    "message": "იმავე შესრულების კონტექსტიდან ხელახლა გასაგზავნად, აირჩიეთ ის კონსოლის ხელსაწყოთა ზოლში"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "მოთხოვნების მხოლოდ ჩვენება/დამალვა"
@@ -11700,7 +11772,7 @@
     "message": "Direct socket-ის ფრაგმენტი"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "ფილტრი რეგულარული გამოსახულების გამოყენებით (მაგალითი: (direct)?socket)"
+    "message": "გაფილტვრა რეგულარული გამოსახულებით (მაგალითი: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "სიგრძე"
@@ -11721,7 +11793,7 @@
     "message": "გაგრძელების ფრეიმი"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "ფილტრები რეგულარული გამოსახულებით (მაგალითად: (web)?socket)"
+    "message": "გაფილტვრა რეგულარული გამოსახულებით (მაგალითი: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "არ მიესადაგება"
@@ -13980,10 +14052,10 @@
     "message": "მიიღეთ კონტექსტური დახმარება შემოწმებულ გვერდზე"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "განმარტებების გენერირებისთვის, ჩეთის შეტყობინებები, მონაცემები, რომლებზეც წვდომა ამ საიტს აქვს DevTools პანელებისა და ვებ API-ების მეშვეობით და თქვენ მიერ არჩეული ერთეულები, როგორიცაა ქსელის მოთხოვნები, ფაილები და ეფექტურობის კვალი, ეგზავნება Google-ს და შეიძლება ნახონ ადამიანმა მიმომხილველებმა, ამ ფუნქციის გაუმჯობესების მიზნით. ეს ხელოვნური ინტელექტის ექსპერიმენტული ფუნქციაა და ის ყოველთვის არ იქნება ზუსტი."
+    "message": "განმარტებების გენერირებისთვის Google-ს ეგზავნება ჩეთის შეტყობინებები, მონაცემები, რომლებზეც ამ საიტს წვდომა DevTools არეებისა და ვებ-API-ების მეშვეობით აქვს, და თქვენ მიერ არჩეული ერთეულები, როგორებიცაა ქსელის მოთხოვნები, ფაილები და ეფექტურობის კვალი; ამ ფუნქციის გაუმჯობესების მიზნით, აღნიშნული ინფორმაცია შეიძლება ნახონ ადამიანმა მიმომხილველებმა. ეს ხელოვნური ინტელექტის ექსპერიმენტული ფუნქციაა და ის ყოველთვის არ იქნება ზუსტი."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "განმარტებების გენერირებისთვის Google-ს ეგზავნება ჩეთის შეტყობინებები, მონაცემები, რომლებზეც ამ საიტს წვდომა DevTools არეებისა და ვებ-API-ების მეშვეობით აქვს, და თქვენ მიერ არჩეული ერთეულები, როგორიცაა ქსელის მოთხოვნები, ფაილები და ეფექტურობის კვალი. თქვენ მიერ გაგზავნილი და ამ ფუნქციის მიერ გენერირებული კონტენტი არ იქნება გამოყენებული Google-ის AI მოდელების გასაუმჯობესებლად. ეს ხელოვნური ინტელექტის ექსპერიმენტული ფუნქციაა და ის ყოველთვის არ იქნება ზუსტი."
+    "message": "განმარტებების გენერირებისთვის Google-ს ეგზავნება ჩეთის შეტყობინებები, მონაცემები, რომლებზეც ამ საიტს წვდომა DevTools არეებისა და ვებ-API-ების მეშვეობით აქვს, და თქვენ მიერ არჩეული ერთეულები, როგორებიცაა ქსელის მოთხოვნები, ფაილები და ეფექტურობის კვალი. თქვენ მიერ გაგზავნილი და ამ ფუნქციის მიერ გენერირებული კონტენტი არ იქნება გამოყენებული Google-ის AI მოდელების გასაუმჯობესებლად. ეს ხელოვნური ინტელექტის ექსპერიმენტული ფუნქციაა და ის ყოველთვის არ იქნება ზუსტი."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "DevTools-ის AI-ს დახმარებით შეცდომების გამართვა სტილის, ქსელის, ეფექტურობის, საწყისი კოდის, ხელმისაწვდომობისა და მეხსიერების პრობლემებთან დაკავშირებით"
@@ -14016,7 +14088,7 @@
     "message": "თქვენი რეგიონის მიხედვით, Google-მა შეიძლება თავი შეიკავოს მონაცემების შეგროვებისგან"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "თქვენი Google ანგარიშის მართვის ან/და რეგიონის მიხედვით, Google-მა შეიძლება თავი შეიკავოს მონაცემთა შეგროვებისგან"
+    "message": "თქვენი Google ანგარიშის მართვის პარამეტრებიდან ან/და რეგიონიდან გამომდინარე, Google-მა შეიძლება თავი შეიკავოს მონაცემთა შეგროვებისგან"
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "კონსოლში ან წყაროებში აღწერეთ კოდი, რომელიც კომენტარში გჭირდებათ, შემდეგ დააჭირეთ Ctrl+I მის დასაგენერირებლად"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "სკრიპტის წყაროს რუკების ჩართვა"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "დამატებითი ინფორმაცია: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "მოიცავს ყველა ჩატვირთული HTML-ის, CSS-ისა და სცენარის (გაფართოებების გარდა) სრულ კონტენტს"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "ქვენაწილი"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "ბარათის დეტალების ნახვა"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "თქვენი ლოკალური ინდიკატორის {PH2}-დან {PH1} მნიშვნელობა კარგია, მაგრამ ის თქვენი მომხმარებლების გამოცდილებაზე მნიშვნელოვნად უკეთესია"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "ვიდეო და დოკუმენტი"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "შეიტყვეთ მეტი"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "გამოგვიგზავნეთ გამოხმაურება"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "გამოხმაურება"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "დააწკაპუნეთ, რომ გახსნათ ქსელის პანელი და გამოაჩინოთ მოთხოვნა შემდეგი URL-ისთვის: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "ყველა"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "მაგ. /small[d]+/ url:a.com/b"
+    "message": "მაგ. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "ფილტრი"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "სვეტი, რომელიც ექვემდებარება დალაგებას. დასალაგებლად დააჭირეთ შეყვანას."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "{PH1}-ვეს ჩვენება"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "{PH1} შემდეგის ჩვენება"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "{PH1} მანამდელის ჩვენება"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "წასაშლელად ორჯერ დააწკაპუნეთ"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "პოვნა"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "მონაცემთა ჩატვირთვა ვერ მოხერხდა"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "გადასახედი არაფერია"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "პოვნა"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "იგნორირებულთა სიაში არსებული ყველა ფრეიმის ჩვენება"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "სტეკის ტრასირება"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "ავტომატური"

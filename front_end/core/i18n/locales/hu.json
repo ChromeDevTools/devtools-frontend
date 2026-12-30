@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Ezt a cookie-t a Storage Access API engedélyezte. További információ: goo.gle/saa."
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Ezt a cookie-t a legfelső szintű Storage Access API engedélyezte. További információ: goo.gle/saa-top."
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Ezt a cookie-t egy felhasználói beállítás engedélyezte"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Elsődleges"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "A hozzárendelési jelentéskészítés elavult, és el lesz távolítva. Részletek: https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "A CORS Access-Control-Allow-Headers kezelésében a hitelesítést nem fogja fedni a helyettesítő karakter (*)."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "A felhasználói aktiválási nélküli speechSynthesis.speak() függvényt megszüntettük, és el fogjuk távolítani."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "A Topics API elavult, és egy későbbi kiadásban el lesz távolítva."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "A kiürítési eseményfigyelők elavultak, és el lesznek távolítva."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Helyi csevegések törlése"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "A régiótól függően a Google eltekinthet az adatgyűjtéstől."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "A Google-fiókja kezelésétől és/vagy a régiótól függően a Google eltekinthet az adatgyűjtéstől."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI-támogatás bekapcsolása"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "A Beállítások között kezelheti"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Az AI-támogatást bármikor kikapcsolhatja a DevTools beállításaiban"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Ezek a funkciók generatív AI-t használnak, és előfordulhat, hogy olyan pontatlan vagy sértő információkat jelenítenek meg, amelyek nem tükrözik a Google nézeteit"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "A magyarázatok generálásához a rendszer elküldi a Google-nak a csevegőüzeneteket, a DevTools-paneleken és a webes API-kon keresztül az ezen webhely számára hozzáférhető adatokat, valamint az Ön által kiválasztott elemeket (például hálózati kérelmeket, fájlokat és teljesítménynyomokat), és előfordulhat, hogy a funkció továbbfejlesztése érdekében felülvizsgálatot végző emberek is láthatják őket. Ez egy kísérleti AI-funkció, amely nem mindig működik megfelelően."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "A magyarázatok generálásához a rendszer elküldi a Google-nak a csevegőüzeneteket, a DevTools-paneleken és a webes API-kon keresztül az ezen webhely számára hozzáférhető adatokat, valamint az Ön által kiválasztott elemeket (például hálózati kérelmeket, fájlokat és teljesítménynyomokat). Az Ön által beküldött és a funkció által generált tartalmakat nem használjuk fel a Google AI-modelljeinek továbbfejlesztésére. Ez egy kísérleti AI-funkció, amely nem mindig működik megfelelően."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "A funkciók használatára a következők vonatkoznak: {PH1} és {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Helyi csevegés törlése"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Nincsenek korábbi beszélgetések"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google Adatvédelmi irányelvek"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "A válasz a vágólapra másolva"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Beállítások"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google Általános Szerződési Feltételek"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI-támogatás"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "A kiválasztott kontextuselem megjelenítése a DevToolsban"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Az újrapróbálkozás előtt igazolnia kell a fiókját. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Google-fiók igazolása"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Az AI-támogatás nem áll rendelkezésre inkognitó módban vagy vendég módban"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "A következő forrás-hozzárendeléssel összekapcsolva: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Nem sikerült betölteni az adatokat"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Nincs megjeleníthető előnézet"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Gyorsítótár letiltva"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Egyéni"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Helyi felülbírálások letiltása"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "A(z) {PH1} CSS-médiafüggvény emulálása"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Automatikus sötét mód bekapcsolása"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Gyorsítótár engedélyezése"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript letiltva"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Felülbírálások ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Több megjelenítése"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Hálózat ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Renderelés ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Az összes visszaállítása"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Visszaállítás"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Sávszélesség-korlátozás visszaállítása"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Renderelés visszaállítása"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Felhasználói ügynök visszaállítása"
@@ -7065,7 +7125,7 @@
     "message": "Az értesítésben szereplő szöveg korai értékelése"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "pl. /eventd/ -cdn url:a.com"
+    "message": "pl. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Hibák"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Megnyitás a Források panelen"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Árnyékszerkesztő megnyitása"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Animációs stílusok által felülbírálva. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(szöveg)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Kibontás"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Sűrű"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "A következő bekapcsolásával használhatja az AI-támogatást a konzol figyelmeztetéseinek és hibáinak megértéséhez és megoldásához: {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Az újrapróbálkozás előtt igazolnia kell a fiókját. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Google-fiók igazolása"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "A konzolüzenetek értelmezése AI segítségével"
@@ -10431,7 +10491,7 @@
     "message": "Eseményforrás"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Szűrés reguláris kifejezéssel; például: https?"
+    "message": "Szűrés reguláris kifejezéssel (például: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "Azonosító"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS-hiba"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Létrehozó hirdetésszkriptősök"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Eredeteken átívelőerőforrás-megosztási hiba: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(sikertelen)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Szűrőlistaszabály"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Befejezve"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(memória-gyorsítótár)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Nem áll rendelkezésre eredetiségadat"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Nem letiltó"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "A kérelem a konzolról származik"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Gyökérszkript szűrőlistaszabálya"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + előzetes"
@@ -10932,7 +11004,7 @@
     "message": "HAR-fájlok ejtése ide"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Végezze el a módosításokat, majd nyomja meg az ENTER billentyűt az újraküldéshez"
+    "message": "Végezze el a módosításokat, majd nyomja meg az ENTER billentyűt az újraküldéshez"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Szerkesztés és újraküldés lekérésként"
@@ -10980,7 +11052,7 @@
     "message": "Csak az oldal eredetétől eltérő eredetű kérelmek megjelenítése"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Eredetileg a(z) {PH1} kontextusból hívva"
+    "message": "Eredetileg a(z) {PH1} kontextusból hívva"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Fejlécek felülbírálása"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} átvitele kész"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Ha ugyanabból a végrehajtási környezetből szeretné újra elküldeni, válassza ki a Console eszköztárán"
+    "message": "Ha ugyanabból a végrehajtási környezetből szeretné újra elküldeni, válassza ki a Console eszköztárán"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Csak a kérések megjelenítése/elrejtése"
@@ -11721,7 +11793,7 @@
     "message": "Képkivágás folyamatos változtatása"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Szűrés reguláris kifejezéssel; például: (web)?socket"
+    "message": "Szűrés reguláris kifejezéssel (például: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "N/A"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Szkriptforrás-hozzárendelések belefoglalása"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "További információ: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Tartalmazza az összes betöltött HTML-, CSS- és szkriptfájl teljes tartalmát (a bővítmények kivételével)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Alrész"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Kártyaadatok megtekintése"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "A helyi {PH1} értéke ({PH2}) jó, és jelentősen jobb, mint a felhasználói élmény"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Videó és dokumentáció"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "További információ"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Küldjön visszajelzést nekünk"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Visszajelzés küldése"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Kattintson a Hálózat panel megnyitásához és a következő URL-hez tartozó kérelem megjelenítéséhez: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Összes"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "pl. /small[d]+/ url:a.com/b"
+    "message": "pl. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Szűrő"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Rendezhető oszlop. A rendezéshez nyomja meg az Enter billentyűt."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Az összes ({PH1}) megjelenítése"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "{PH1} megjelenítése a következő után:"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "{PH1} megjelenítése a következő előtt:"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Kattintson duplán a törléshez"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Keresés"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Nem sikerült betölteni az adatokat"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Nincs megjeleníthető előnézet"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Keresés"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Mellőzési listára tett keretek megjelenítése"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Veremkivonat"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automatikus"

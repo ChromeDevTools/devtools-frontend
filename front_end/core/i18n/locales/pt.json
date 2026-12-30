@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Esse cookie é permitido pela API Storage Access. Saiba mais: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Esse cookie é permitido pela API Storage Access de nível superior. Saiba mais: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Esse cookie é permitido conforme a preferência do usuário"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Principal"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Os Relatórios de Atribuição foram descontinuados e serão removidos. Saiba mais em https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "A autorização não será coberta pelo caractere curinga (*) no gerenciamento do CORS de Access-Control-Allow-Headers."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "A API speechSynthesis.speak() sem a ativação do usuário foi descontinuada e será removida."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "A API Topics foi descontinuada e será removida em uma versão futura."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Os listeners de eventos de descarregamento foram descontinuados e serão removidos."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Limpar chats locais"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Dependendo da sua região, o Google pode se abster da coleta de dados"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Dependendo do gerenciamento da sua Conta do Google e/ou da sua região, o Google pode se abster da coleta de dados"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Ativar a Assistência de IA no Chrome DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Gerenciar nas configurações"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Você pode desativar a Assistência de IA a qualquer momento nas configurações do DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Esses recursos usam IA generativa e podem fornecer informações incorretas ou ofensivas que não representam as opiniões do Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Para gerar explicações, o Google recebe mensagens do chat, dados acessíveis para este site pelos painéis do DevTools e APIs da web, além de itens selecionados, como solicitações de rede, arquivos e rastros de desempenho, que podem ser analisados por revisores humanos para aprimorar esse recurso. Esse é um recurso de IA experimental, e o resultado nem sempre está correto."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Para gerar explicações, o Google recebe mensagens do chat, dados acessíveis para este site pelos painéis do DevTools e APIs da web, além de itens selecionados, como solicitações de rede, arquivos e rastros de desempenho. O conteúdo enviado e gerado por esse recurso não será usado para melhorar os modelos de IA do Google. Esse é um recurso de IA experimental, e o resultado nem sempre está correto."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "O uso desses recursos está sujeito aos {PH1} e à {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Excluir chat local"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Nenhuma conversa anterior"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Política de Privacidade do Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Resposta copiada para a área de transferência"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Configurações"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Termos de Serviço do Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Assistência de IA no Chrome DevTools"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Exibir o item de contexto selecionado no DevTools"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "É necessário confirmar a conta antes de tentar de novo. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Confirme sua Conta do Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "A Assistência de IA não está disponível no modo de navegação anônima nem no modo visitante"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Vinculado ao mapa de origem: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Falha ao carregar os dados"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Nada para visualizar"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Cache desativado"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Personalizado"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Desativar substituições locais"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Emular o recurso de mídia CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Ativar modo escuro automático"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Ativar cache"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript desativado"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Substituições ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Mostrar mais"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Rede ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Renderização ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Redefinir tudo"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Redefinir"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Redefinir limitação de rede"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Redefinir renderização"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Redefinir user agent"
@@ -7065,7 +7125,7 @@
     "message": "Avaliação estrita do texto no cursor"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "Exemplo: /eventd/ -cdn url:a.com"
+    "message": "Exemplo: /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Erros"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Abrir o painel Origens"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Abrir o editor de sombras"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Substituída por estilos de animação. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(texto)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Abrir"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Denso"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Ative os {PH1} para usar a assistência de IA para entender e resolver avisos e erros do console"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "É necessário confirmar a conta antes de tentar de novo. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Confirme sua Conta do Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Noções básicas sobre as mensagens do console com a IA"
@@ -9624,7 +9684,7 @@
     "message": "SEO"
   },
   "panels/lighthouse/LighthouseController.ts | simulateASlowerPageLoadBasedOn": {
-    "message": "A limitação simulada modela uma rede e uma CPU mais lentas de uma carga sem limitação. A limitação do DevTools desacelera a rede e a CPU em tempo real usando as predefinições do Lighthouse (ignorando as configurações dos painéis \"Rede\" e \"Performance\")."
+    "message": "A limitação simulada usa os dados de um carregamento sem restrições para estimar o desempenho com uma rede e uma CPU mais lentas. Já a limitação do DevTools reduz a velocidade da rede e da CPU em tempo real, usando as predefinições do Lighthouse (sem considerar as configurações dos painéis \"Rede\" e \"Performance\")."
   },
   "panels/lighthouse/LighthouseController.ts | simulatedThrottling": {
     "message": "Limitação simulada (padrão)"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Erro de CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Origem do script para o anúncio do criador"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Erro do Compartilhamento de recursos entre origens: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(falha)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Regra da lista de filtros"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Concluído"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(cache de memória)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Não há procedência de dados disponível"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Sem bloqueio"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Solicitação originada do console"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Regra da lista de filtros do script raiz"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + Simulação"
@@ -10932,7 +11004,7 @@
     "message": "Solte os arquivos HAR aqui"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Faça as edições e pressione ENTER para reenviar"
+    "message": "Faça as edições e pressione ENTER para reenviar"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Editar e reenviar como busca"
@@ -10980,7 +11052,7 @@
     "message": "Mostra apenas solicitações com uma origem diferente da origem da página"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Chamado originalmente do contexto {PH1}"
+    "message": "Chamado originalmente do contexto {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Substituir cabeçalhos"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} transferidos"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Para reenviar do mesmo contexto de execução, selecione-o na barra de ferramentas do Console"
+    "message": "Para reenviar do mesmo contexto de execução, selecione-o na barra de ferramentas do Console"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Mostrar apenas/ocultar solicitações"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Incluir mapas de origem do script"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Mais informações: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Inclui o conteúdo completo de todos os scripts, CSS e HTML carregados (exceto extensões)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Subparte"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Mais detalhes do cartão"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Seu valor de {PH2} para {PH1} local está bom e muito acima da experiência dos usuários"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Vídeo e documentação"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Saiba mais"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Envie seu feedback"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Enviar feedback"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Clique para abrir o painel Network e exibir a solicitação do URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Todos"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "Exemplo: /small[d]+/ url:a.com/b"
+    "message": "Exemplo: /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filtro"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Coluna ordenável. Pressione Enter para ordenar."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Mostrar todas as {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Exibir {PH1} após"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Mostrar {PH1} antes"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Clique duas vezes para excluir"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Localizar"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Falha ao carregar os dados"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Nada para visualizar"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Localizar"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Mostrar frames na lista de ignorados"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Stack trace"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automático"

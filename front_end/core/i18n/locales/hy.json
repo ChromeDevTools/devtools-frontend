@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Այս քուքի ֆայլը թույլատրված է Storage Access API-ի կողմից։ Իմանալ ավելին՝ goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Այս քուքի ֆայլը թույլատրված է վերին մակարդակի Storage Access API-ի կողմից։ Իմանալ ավելին՝ goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Այս քուքի ֆայլը թույլատրված է օգտատիրոջ կարգավորումներում"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Հիմնական"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Վերագրման հաշվետվությունն այլևս չի աջակցվում և հեռացվելու է։ Մանրամասների համար անցեք https://goo.gle/ps-status էջ։"
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Լիազորումը չի կատարվի, եթե CORS Access-Control-Allow-Headers վերնագրում նշված լինի դերանշան (*)։"
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Առանց օգտատիրոջ ակտիվացման speechSynthesis.speak() մեթոդն այլևս չի աջակցվում, և այդ գործառույթը կհեռացվի։"
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API-ն այլևս չի աջակցվում և կհեռացվի հետագա թողարկումներում։"
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Ապաբեռնման իրադարձության ունկնդիրներն այլևս չեն աջակցվում և կհեռացվեն։"
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Ջնջել զրույցների պատմությունը սարքում"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Կախված ձեր տարածաշրջանից՝ Google-ը կարող է ձեռնպահ մնալ տվյալների հավաքումից"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Ձեր Google հաշվի կառավարումից և/կամ տարածաշրջանից կախված՝ Google-ը կարող է ձեռնպահ մնալ տվյալների հավաքումից"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "ԱԲ օգնության միացում"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Կառավարել կարգավորումներում"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Ցանկացած պահի կարող եք անջատել ԱԲ օգնականը DevTools-ի կարգավորումներում"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Այս գործառույթները օգտագործում են գեներատիվ արհեստական բանականություն և կարող են տրամադրել ոչ ճշգրիտ կամ վիրավորական տեղեկություններ, որոնք չեն ներկայացնում Google-ի տեսակետները"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Բացատրություններ գեներացնելու համար զրույցի հաղորդագրությունները, տվյալները, որոնք հասանելի են այս կայքին ծրագրավորողի գործիքների վահանակների և վեբ API-ների միջոցով, և ձեր ընտրած տարրերը, օրինակ՝ ցանցի հարցումները, ֆայլերը և արտադրողականության հետագծումները, ուղարկվում են Google-ին և կարող են ստուգվել մասնագետների կողմից՝ այս գործառույթը բարելավելու համար։ Սա փորձնական ԱԲ գործառույթ է և երբեմն կարող է սխալներով աշխատել։"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Բացատրություններ գեներացնելու համար զրույցի հաղորդագրությունները, տվյալները, որոնք հասանելի են այս կայքին ծրագրավորողի գործիքների վահանակների և վեբ API-ների միջոցով, և ձեր ընտրած տարրերը, օրինակ՝ ցանցի հարցումները, ֆայլերը և արտադրողականության հետագծումները, ուղարկվում են Google-ին։ Ձեր ուղարկած և այս գործառույթի կողմից գեներացված բովանդակությունը չի օգտագործվի Google-ի ԱԲ մոդելները բարելավելու համար։ Սա փորձնական ԱԲ գործառույթ է և երբեմն կարող է սխալներով աշխատել։"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Այս գործառույթների օգտագործումը կարգավորվում է {PH1} և {PH2} փաստաթղթերի դրույթներով"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Ջնջել զրույցը սարքում"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Անցած զրույցներ չկան"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google-ի գաղտնիության քաղաքականություն"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Պատասխանը պատճենվեց սեղմատախտակին"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Կարգավորումներ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google-ի օգտագործման պայմաններ"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "ԱԲ օգնություն"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Ցույց տալ ընտրված կոնտեքստային տարրը ծրագրավորողի գործիքներում"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Նախքան նորից փորձելը անհրաժեշտ է հաստատել հաշիվը։ {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Հաստատել Google հաշիվը"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "ԱԲ օգնությունը հասանելի չէ ինկոգնիտո կամ հյուրի ռեժիմում"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Կապված է աղբյուրի քարտեզի հետ՝ {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Չհաջողվեց բեռնել տվյալները"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Ոչինչ չկա ցուցադրելու համար"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Քեշն անջատված է"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Հատուկ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Անջատել լոկալ փոխարինումները"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Էմուլացնել CSS {PH1} մեդիա գործառույթը"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Միացնել ավտոմատ մուգ ռեժիմը"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Միացնել քեշը"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript-ն անջատված է"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Փոխարինումներ ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Ցույց տալ ավելին"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Ցանց ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Արտապատկերում ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Զրոյացնել բոլորը"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Զրոյացնել"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Զրոյացնել ցանցի թողունակության սահմանափակումը"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Զրոյացնել արտապատկերումը"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Վերակայել գործակալ ծրագիրը"
@@ -7065,7 +7125,7 @@
     "message": "Հարցման տեքստում օպերատորների անմիջական հայտնաբերում"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "օր․՝ /eventd/ -cdn url:a.com"
+    "message": "օր․՝ /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Սխալներ"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Բացել «Աղբյուրներ» վահանակում"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Ցուցադրել շողքերի խմբագրիչը"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Չեղարկվել է շարժանկարի ոճերով։ {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(տեքստ)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Ծավալել"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Խիտ"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Միացրեք {PH1}, որպեսզի ԱԲ օգնություն ստանաք վահանակի զգուշացումների և սխալների վերլուծության և լուծման ժամանակ։"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Նախքան նորից փորձելը անհրաժեշտ է հաստատել հաշիվը։ {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Հաստատել Google հաշիվը"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Հասկացեք վահանակի հաղորդագրությունները AI-ի օգնությամբ"
@@ -10431,7 +10491,7 @@
     "message": "Իրադարձության աղբյուր"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Զտել կանոնավոր արտահայտությունների միջոցով (օրինակ՝ https?)"
+    "message": "Զտեք՝ օգտագործելով կանոնավոր արտահայտություններ (օրինակ՝ https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS սխալ"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Ստեղծման համար օգտագործված գովազդային սկրիպտների հղումներ"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Տարբեր աղբյուրների ռեսուրսների ուղարկման սխալ՝ {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(ձախողվեց)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Զտիչների ցանկի կանոն"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Ավարտված է"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(հիշողության քեշ)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Ծագման մասին տվյալներ չկան"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Ոչ արգելափակող"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Հարցումն ուղարկվել է վահանակից"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Արմատային սկրիպտի զտիչների ցանկի կանոն"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + նախապատրաստում"
@@ -10932,7 +11004,7 @@
     "message": "HAR ֆայլերը գցեք այստեղ"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Կատարեք փոփոխություններ, այնուհետև սեղմեք ENTER՝ նորից ուղարկելու համար"
+    "message": "Կատարեք փոփոխություններ, այնուհետև սեղմեք ENTER՝ նորից ուղարկելու համար"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Փոփոխել և նորից ուղարկել որպես առբերման հարցում"
@@ -10980,7 +11052,7 @@
     "message": "Ցուցադրել միայն էջի աղբյուրից տարբերվող աղբյուրներով հարցումները"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Սկզբնապես կանչվել է {PH1} համատեքստից"
+    "message": "Սկզբնապես կանչվել է {PH1} համատեքստից"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Փոխարինել վերնագրերը"
@@ -11037,7 +11109,7 @@
     "message": "Փոխանցվել է {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Նույն կատարման համատեքստից նորից ուղարկելու համար ընտրեք այն վահանակի գործիքագոտում"
+    "message": "Նույն կատարման համատեքստից նորից ուղարկելու համար ընտրեք այն վահանակի գործիքագոտում"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Ցուցադրել միայն/թաքցնել հարցումները"
@@ -11700,7 +11772,7 @@
     "message": "DirectSocket-ի հատված"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Զտել կանոնավոր արտահայտությունների միջոցով (օրինակ՝ (direct)?socket)"
+    "message": "Զտեք՝ օգտագործելով կանոնավոր արտահայտություններ (օրինակ՝ (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Երկարությունը"
@@ -11721,7 +11793,7 @@
     "message": "Շարունակական կադրավորում"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Զտել կանոնավոր արտահայտության միջոցով (օրինակ՝ (web)?socket)"
+    "message": "Զտեք՝ օգտագործելով կանոնավոր արտահայտություններ (օրինակ՝ (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "Կիրառելի չէ"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Ավելացնել սկրիպտների սկզբնական կոդերի քարտեզները"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Լրացուցիչ տեղեկություններ՝ {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Ներառում է բոլոր բեռնված HTML և CSS ռեսուրսների, ինչպես նաև սկրիպտների (բացառությամբ ընդլայնումների) ամբողջ բովանդակությունը"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Ենթամաս"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Դիտել քարտի տվյալները"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Ձեր տեղական {PH1} ցուցանիշը ({PH2}) բարձր է և զգալիորեն ավելի լավն է, քան ձեր օգտատերերի ընկալումը"
@@ -17919,19 +17991,10 @@
     "message": "Մեր թիմն ակտիվորեն աշխատում է այս գործառույթի վրա, և մեզ հետաքրքիր է ձեր կարծիքը"
   },
   "ui/components/panel_feedback/PanelFeedback.ts | previewTextFeedbackLink": {
-    "message": "Հայտնեք ձեր կարծիքը"
+    "message": "Կարծիք հայտնել"
   },
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Տեսանյութ և փաստաթղթեր"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Իմանալ ավելին"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Հայտնեք ձեր կարծիքը"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Կարծիք հայտնել"
   },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Սեղմեք՝ «Ցանց» վահանակը բացելու և հետևյալ URL-ի հարցումը ցուցադրելու համար՝ {url}"
@@ -18045,7 +18108,7 @@
     "message": "Բոլորը"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "օր․՝ /small[d]+/ url:a.com/b"
+    "message": "օր․՝ /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Զտիչ"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Տեսակավորվող սյունակ։ Սեղմեք Enter՝ տեսակավորելու համար։"
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Ցուցադրել բոլոր {PH1}-ը"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Ցույց տալ հետո՝ {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Ցուցադրել նախորդ {PH1}-ը"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Ջնջելու համար կրկնակի սեղմեք"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Որոնեք"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Չհաջողվեց բեռնել տվյալները"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Ոչինչ չկա ցուցադրելու համար"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Որոնեք"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Ցույց տալ անտեսվածների ցանկի շրջանակները"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Սթեքի ժամանակագրություն"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Ավտոմատ"

@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Тази „бисквитка“ е разрешена от API за достъп до хранилището. Научете повече на адрес goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Тази „бисквитка“ е разрешена от API за достъп до хранилището от първо ниво. Научете повече на адрес goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Тази „бисквитка“ е разрешена от предпочитание на потребителя"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Основна връзка"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Функцията за отчети за приписването е оттеглена и ще бъде премахната. За подробности вижте https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Заместващият знак (*) няма да обхваща заглавката Authorization при обработване на Access-Control-Allow-Headers в CORS."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Възможността за използване на speechSynthesis.speak() без активиране от потребител е оттеглена и ще бъде премахната."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "API за теми е оттеглен и ще бъде премахнат в бъдеща версия."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Приемателите на събития unload са оттеглени и ще бъдат премахнати."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Изчистване на локалните разговори"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "В зависимост от региона ви е възможно Google да не събира данни"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "В зависимост от настройките за управление на профила ви в Google и/или региона ви е възможно да не събираме данни"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Включване на „Помощ от AI“"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Управление от настройките"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Можете да изключите „Помощ от AI“ по всяко време от настройките на DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Тези функции използват генеративен AI и може да предоставят неточна или обидна информация, която не отразява възгледите на Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "За да бъдат генерирани обяснения, до Google се изпращат съобщенията в чата, данните, достъпни за съответния сайт чрез уеб API и панелите на DevTools, и избраните от вас елементи, като например заявки в мрежата, файлове и трасирания на ефективността. Данните може да бъдат видени от проверяващи лица с цел подобряване на тази функция. Това е експериментална функция с AI и понякога греши."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "За да бъдат генерирани обяснения, до Google се изпращат съобщенията в чата, данните, достъпни за съответния сайт чрез уеб API и панелите на DevTools, и избраните от вас елементи, като например мрежови заявки, файлове и трасирания на ефективността. Съдържанието, което изпращате и което се генерира от тази функция, няма да се използва за подобряване на моделите на AI на Google. Това е експериментална функция с AI и понякога греши."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Използването на тези функции е предмет на {PH1} и {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Изтриване на локалния разговор"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Няма минали разговори"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Декларацията за поверителност на Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Отговорът е копиран в буферната памет"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Настройки"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Общите условия на Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Помощ от AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Показване на избрания контекстен елемент в DevTools"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Преди да опитате отново, трябва да потвърдите профила си. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Потвърждаване на профила ви в Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Помощта от AI не е налице в режим „инкогнито“, нито в този на гост"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Свързано с картата на изходния код: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Зареждането на данните не бе успешно"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Няма нищо за визуализация"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Кешът е деактивиран"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Персонализирано"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Деактивиране на локалните замени"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Емулиране на медийната функция {PH1} на CSS"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Активиране на автоматичния тъмен режим"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Активиране на кеша"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript е деактивиран"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Замени ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Показване на още"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Мрежа ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Рендериране ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Нулиране на всички"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Нулиране"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Нулиране на ограничаването на мрежата"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Нулиране на рендерирането"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Нулиране на потребителския агент"
@@ -7065,7 +7125,7 @@
     "message": "Незабавен анализ на текста в командния ред"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "напр. /eventd/ -cdn url:a.com"
+    "message": "напр. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Грешки"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Отваряне в панела „Източници“"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Отваряне на редактора на сенки"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Заменено от стиловете на анимацията. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(текст)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Разгъване"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Гъсто"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Включете {PH1}, за да използвате помощ от AI за разбиране и отстраняване на предупрежденията и грешките в конзолата"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Преди да опитате отново, трябва да потвърдите профила си. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Потвърждаване на профила ви в Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Обяснение на съобщенията в конзолата с помощта на AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Грешка в CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Родословие на рекламните скриптове, генерирали елемента"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "При споделянето на ресурси от външен източник възникна грешка: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(неуспешно)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Правило за списък с филтри"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Завършено"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(кеш на паметта)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Няма данни за произхода"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Без блокиране"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Заявката е изпратена от конзолата"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Правило за списък с филтри за основния скрипт"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + предстартов процес"
@@ -10932,7 +11004,7 @@
     "message": "Преместете HAR файлове тук"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Направете необходимите редакции и натиснете ENTER, за да изпратите отново"
+    "message": "Направете необходимите редакции и натиснете ENTER, за да изпратите отново"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Редактиране и повторно изпращане като извличане"
@@ -10980,7 +11052,7 @@
     "message": "Показване само на заявките, чиито произход е различен от този на страницата"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Първоначално извикано от контекста на {PH1}"
+    "message": "Първоначално извикано от контекста на {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Замяна на заглавки"
@@ -11037,7 +11109,7 @@
     "message": "Успешно прехвърляне на {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// За да изпратите отново от същия контекст на изпълнение, изберете го в лентата с инструменти на конзолата"
+    "message": "За да изпратите отново от същия контекст на изпълнение, изберете го в лентата с инструменти на конзолата"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Показване само/скриване на заявките"
@@ -14100,7 +14172,7 @@
     "message": "Показване на още от {PH1}"
   },
   "panels/settings/AISettingsTab.ts | termsOfService": {
-    "message": "Общите условия на Google"
+    "message": "Общи условия на Google"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
     "message": "Използването на тези функции е предмет на {PH1} и {PH2}"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Включване на изходния код на скрипта"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Още информация: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Включва пълното съдържание на всички заредени HTML, CSS и скриптове (с изключение на разширенията)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Подчаст"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Преглед на данните за картата"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Локалната стойност на показателя {PH1} ({PH2}) е добра. Тя е значително по-добра от измерената за реалните ви потребители"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Видеоклип и документация"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Научете повече"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Изпратете ни отзивите си"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Изпращане на отзиви"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Кликнете, за да се отвори панелът за мрежата и да се покаже заявката за URL адреса {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Всички"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "напр. /small[d]+/ url:a.com/b"
+    "message": "напр. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Филтър"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Колона с възможност за сортиране. Натиснете Enter за сортиране."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Показване на всички {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Показване на {PH1} след"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Показване на предишните {PH1}"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Кликнете два пъти, за да изтриете"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Търсене"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Зареждането на данните не бе успешно"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Няма нищо за визуализация"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Търсене"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Показване на рамките, добавени в списъка за пренебрегване"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Трасиране на стека"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Автоматично"

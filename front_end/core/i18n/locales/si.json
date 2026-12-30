@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "මෙම කුකිය හට ගබඩාව ප්‍රවේශ API විසින් ඉඩ දෙනු ලැබේ. තව දැන ගන්න: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "මෙම කුකිය සඳහා ඉහළ මට්ටමේ ගබඩා ප්‍රවේශ API විසින් ඉඩ දෙනු ලැබිණි. තව දැන ගන්න: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "පරිශීලක මනාපය මගින් මෙම කුකියට ඉඩ දෙනු ලැබේ"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "මූලික"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "උපලක්ෂණ වාර්තා කිරීම අත්හැර ඇති අතර ඉවත් කරනු ඇත. විස්තර සඳහා https://goo.gle/ps-status බලන්න."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS Access-Control-Allow-Headers හැසිරවීමේදී ආදේශක සංකේතය (*) මගින් අවසරය ආවරණය නොවනු ඇත."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "පරිශීලක සක්‍රිය කිරීමෙන් තොරව speechSynthesis.speak() අත්හරින අතර ඉවත් කරනු ඇත."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "මාතෘකා API අත්හරින ලද අතර අනාගත නිකුතුවක දී ඉවත් කරනු ලැබේ."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "සිදුවීම් අසන්නන් ඉවත් කර ඇති අතර ඉවත් කරනු ලැබේ."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "දේශීය කතාබස් හිස් කරන්න"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "ඔබේ කලාපය අනුව, Google දත්ත රැස් කිරීමෙන් වැළකී සිටිය හැක"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "ඔබේ Google ගිණුම් කළමනාකරණය සහ/හෝ කලාපය මත පදනම්ව, Google දත්ත රැස්කිරීමෙන් වැළකී සිටිය හැක"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI සහාය ක්‍රියාත්මක කරන්න"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "සැකසීම් තුළ කළමනාකරණය කරන්න"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "ඔබට DevTools සැකසීම් තුළ ඕනෑම වේලාවක AI සහාය ක්‍රියා විරහිත කළ හැක"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "මෙම විශේෂාංග උත්පාදක AI භාවිත කරන අතර Google හි අදහස් නියෝජනය නොකරන සාවද්‍ය හෝ අහිතකර තොරතුරු සැපයිය හැක"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "පැහැදිලි කිරීම් ජනනය කිරීම සඳහා, කතාබස් පණිවිඩ, DevTools පැනල සහ වෙබ් API හරහා මෙම වෙබ් අඩවියට ප්‍රවේශ විය හැකි දත්ත, සහ ඔබ ජාල ඉල්ලීම්, ගොනු සහ කාර්ය සාධන සලකුණු වැනි අයිතම Google වෙත යවනු ලබන අතර මෙම විශේෂාංගය වැඩි දියුණු කිරීම සඳහා මානව සමාලෝචකයින් විසින් දැකිය හැක. මෙය පර්යේෂණාත්මක AI විශේෂාංගයක් වන අතර එය සැම විට නිවැරදි නොවේ."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "පැහැදිලි කිරීම් ජනනය කිරීම සඳහා, කතාබස් පණිවිඩ, DevTools පැනල සහ වෙබ් API හරහා මෙම වෙබ් අඩවියට ප්‍රවේශ විය හැකි දත්ත, සහ ඔබ ජාල ඉල්ලීම්, ගොනු සහ කාර්ය සාධන සලකුණු වැනි අයිතම Google වෙත යවනු ලැබේ. ඔබ ඉදිරිපත් කරන සහ මෙම විශේෂාංගය මගින් ජනනය කරන අන්තර්ගතය Google හි AI ආකෘති වැඩි දියුණු කිරීමට භාවිතා නොකරනු ඇත. මෙය පර්යේෂණාත්මක AI විශේෂාංගයක් වන අතර එය සැම විට නිවැරදි නොවේ."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "මෙම විශේෂාංග භාවිතය {PH1} සහ {PH2} වලට යටත් වේ"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "ස්ථානීය කතාබහ මකන්න"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "අතීත සංවාද නැත"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google හි පෞද්ගලිකත්ව ප්‍රතිපත්තිය"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "ප්‍රතිචාරය පසුරු පුවරුවට පිටපත් කරන ලදි"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "සැකසීම්"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google සේවා නියම"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI සහය"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "DevTools තුළ තෝරාගත් සන්දර්භ අයිතමය හෙළි කරන්න"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "නැවත උත්සාහ කිරීමට පෙර ගිණුම් සත්‍යාපනය අවශ්‍ය වේ. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "ඔබේ Google ගිණුම සත්‍යාපනය කරන්න"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "අප්‍රසිද්ධ ප්‍රකාරය හෝ ආගන්තුක ප්‍රකාරය තුළ AI සහායක ලබා ගත නොහැක"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "මූලාශ්‍ර සිතියමට සබැඳි කරන ලදි: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "දත්ත පූරණය කිරීමට අසමත් විය"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "පෙරදසුන් කිරීමට කිසිවක් නැත"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "හැඹිලිය අබල කර ඇත"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "අභිරුචි"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "දේශීය ප්‍රතික්‍ෂේප කිරීම් අබල කරන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS මාධ්‍ය විශේෂාංගය {PH1} අනුකරණය කරන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "ස්වයංක්‍රිය අඳුරු ප්‍රකාරය සබල කරන්න"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "හැඹිලිය සබල කරන්න"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript අබල කර ඇත"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "අධිස්ථාපන ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "තව පෙන්වන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "ජාලය ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "විදහීම ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "සියල්ල යළි සකසන්න"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "යළි සකසන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "ජාල තෙරපුම යළි සකසන්න"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "විදහීම යළි සකසන්න"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "පරිශීලක නියෝජිතයා යළි සකසන්න"
@@ -7065,7 +7125,7 @@
     "message": "ප්‍රේරකයෙහි පෙළ උනන්දුවෙන් ඇගයීමට ලක් කරන්න"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "උදා. /eventd/ -cdn url:a.com"
+    "message": "උදා. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "දෝෂ"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "මූලාශ්‍ර පැනලය තුළ විවෘත කරන්න"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "සෙවනැලි සංස්කාරක විවෘත කරන්න"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "සජීවීකරණ විලාසයන් මගින් අභිබවා ඇත. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(පෙළ)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "දිග හරින්න"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "ඝන"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "කොන්සෝල අනතුරු ඇඟවීම් සහ දෝෂ තේරුම් ගැනීමට සහ ඒවා විසඳා ගැනීමට AI සහාය ලබා ගැනීමට {PH1} ක්‍රියාත්මක කරන්න"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "නැවත උත්සාහ කිරීමට පෙර ගිණුම් සත්‍යාපනය අවශ්‍ය වේ. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "ඔබේ Google ගිණුම සත්‍යාපනය කරන්න"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "AI සමග කොන්සෝල පණිවිඩ වටහා ගන්න"
@@ -10431,7 +10491,7 @@
     "message": "සිදුවීම් මූලාශ්‍රය"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "නිත්‍ය ප්‍රකාශනය භාවිත කර පෙරන්න (උදාහරණය: https?)"
+    "message": "නිත්‍ය ප්‍රකාශනය භාවිතයෙන් පෙරහන් කරන්න (උදාහරණය: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS දෝෂය"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "නිර්මාණකරු දැන්වීම් ස්ක්‍රිප්ට් පරම්පරාව"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "හරස්-මූලාරම්භ සම්පත් බෙදා ගැනීමේ දෝෂයකි: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(අසාර්ථක විය)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "පෙරහන් ලැයිස්තු රීතිය"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "අවසන් කළ"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(මතක හැඹිලිය)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "මූලාරම්භ දත්ත නොමැත"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "අවහිර නොකිරීම"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "ඉල්ලීම කොන්සෝලයෙන් ආරම්භ විය"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "මූල ස්ක්‍රිප්ට් පෙරහන් ලැයිස්තු රීතිය"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + Preflight"
@@ -10932,7 +11004,7 @@
     "message": "මෙහි HAR ගොනු හෙළන්න"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// ඕනෑම සංස්කරණයක් කරන්න, පසුව නැවත යැවීමට ENTER කරන්න"
+    "message": "ඕනෑම සංස්කරණයක් කරන්න, පසුව නැවත යැවීමට ENTER කරන්න"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "සංස්කරණය කර ලබා ගැනීම ලෙස නැවත යවන්න"
@@ -10980,7 +11052,7 @@
     "message": "පිටු මූලාරම්භයට වඩා වෙනස් මූලාරම්භයක් ඇති ඉල්ලීම් පමණක් පෙන්වන්න"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// මුලින් {PH1} සන්දර්භයෙන් කැඳවන ලදි"
+    "message": "මුලින් {PH1} සන්දර්භයෙන් කැඳවන ලදි"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "ශීර්ෂයන් අභිබවා යන්න"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} මාරු කරන ලදි"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// එකම ක්‍රියාත්මක කිරීමේ සන්දර්භයෙන් නැවත යැවීමට, එය කොන්සෝලයේ මෙවලම් තීරුවෙන් තෝරන්න"
+    "message": "එකම ක්‍රියාත්මක කිරීමේ සන්දර්භයෙන් නැවත යැවීමට, එය කොන්සෝලයේ මෙවලම් තීරුවෙන් තෝරන්න"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "ඉල්ලීම් පමණක් පෙන්වන්න / සඟවන්න"
@@ -11700,7 +11772,7 @@
     "message": "සෘජු සොකට් කැබැල්ල"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "නිත්‍ය ප්‍රකාශනය භාවිත කර පෙරන්න (උදාහරණය: (direct)?socket)"
+    "message": "නිත්‍ය ප්‍රකාශනය භාවිතයෙන් පෙරහන් කරන්න (උදාහරණය: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "දිග"
@@ -11721,7 +11793,7 @@
     "message": "අඛණ්ඩ රාමුව"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "නිත්‍ය ප්‍රකාශනය භාවිත කර පෙරන්න (උදාහරණය: (වෙබය)?කෙවෙනිය)"
+    "message": "නිත්‍ය ප්‍රකාශනය භාවිතයෙන් පෙරහන් කරන්න (උදාහරණය: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "අ/නැ"
@@ -14076,7 +14148,7 @@
     "message": "මෙම සැකසීම ඔබගේ පරිපාලක විසින් කළමනාකරණය කෙරේ"
   },
   "panels/settings/AISettingsTab.ts | privacyNotice": {
-    "message": "Google රහස්‍යතා ප්‍රතිපත්තිය"
+    "message": "Google හි පෞද්ගලිකත්ව ප්‍රතිපත්තිය"
   },
   "panels/settings/AISettingsTab.ts | receiveSuggestions": {
     "message": "මෙම ගැටලු විසඳීම සඳහා යෝජනා සහ කේත සාම්පල ලබන්න"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "ස්ක්‍රිප්ට් මූලාශ්‍ර සිතියම් ඇතුළත් කරන්න"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "වැඩිදුර තොරතුරු: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "පූරණය කරන ලද සියලුම HTML, CSS සහ ස්ක්‍රිප්ට්වල සම්පූර්ණ අන්තර්ගතය මෙයට ඇතුළත් වේ (දිගු හැර)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "උප කොටස"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "කාඩ්පත් විස්තර බලන්න"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "{PH2} හි ඔබේ දේශීය {PH1} අගය හොඳයි, නමුත් ඔබේ පරිශීලකයන්ගේ අත්දැකීමට වඩා සැලකිය යුතු ලෙස හොඳය"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "වීඩියෝ සහ ලේඛනය"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "තව දැන ගන්න"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "ඔබේ ප්‍රතිපෝෂණය අප වෙත එවන්න"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "ප්‍රතිපෝෂණය යවන්න"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "ජාල පැනලය විවෘත කර මෙම URL සඳහා වන ඉල්ලීම බැලීමට ක්ලික් කරන්න: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "සියල්ල"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "උදා. /small[d]+/ url:a.com/b"
+    "message": "උදා. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "පෙරහන"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "වර්ග කළ හැකි තීරුව. වර්ග කිරීමට enter ඔබන්න."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "සියල්ල පෙන්වන්න {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "පසුව {PH1} පෙන්වන්න"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "පෙර {PH1} පෙන්වන්න"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "මැකීමට දෙවරක් ක්ලික් කරන්න"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "සොයන්න"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "දත්ත පූරණය කිරීමට අසමත් විය"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "පෙරදසුන් කිරීමට කිසිවක් නැත"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "සොයන්න"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "නොසලකා හරින ලද ලැයිස්තුවේ රාමු පෙන්වන්න"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "ඇමතුම් අට්ටි අනුසාරය"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "ස්වයං"

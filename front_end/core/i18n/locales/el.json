@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Το συγκεκριμένο cookie επιτρέπεται από το Storage Access API. Μάθετε περισσότερα: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Το συγκεκριμένο cookie επιτρέπεται από το Storage Access API ανώτατου επιπέδου. Μάθετε περισσότερα: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Το συγκεκριμένο cookie επιτρέπεται από την προτίμηση χρήστη"
   },
@@ -567,7 +564,7 @@
     "message": "Προσομοίωση εστιασμένης σελίδας"
   },
   "entrypoints/inspector_main/RenderingOptions.ts | emulateAutoDarkMode": {
-    "message": "Ενεργοποίηση λειτουργίας χαμηλού φωτισμού"
+    "message": "Ενεργοποίηση αυτόματης λειτουργίας χαμηλού φωτισμού"
   },
   "entrypoints/inspector_main/RenderingOptions.ts | emulatesAFocusedPage": {
     "message": "Διατηρήστε τη σελίδα εστιασμένη. Χρησιμοποιείται συχνά για την αποσφαλμάτωση σχετικά με στοιχεία που εξαφανίζονται."
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Κύρια"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Οι αναφορές απόδοσης καταργήθηκαν και θα αφαιρεθούν. Ανατρέξτε στη διεύθυνση https://goo.gle/ps-status για λεπτομέρειες."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Authorization will not be covered by the wildcard symbol (*) in CORS Access-Control-Allow-Headers handling."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Το speechSynthesis.speak() χωρίς ενεργοποίηση χρήστη καταργήθηκε και θα αποσυρθεί."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Το Topics API έχει καταργηθεί και θα αφαιρεθεί σε μελλοντική κυκλοφορία."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Οι λειτουργίες αναμονής συμβάντος unload έχουν καταργηθεί και θα αφαιρεθούν."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Διαγραφή τοπικών συζητήσεων"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Ανάλογα με την περιοχή σας, η Google ενδέχεται να απέχει από τη συλλογή δεδομένων"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Ανάλογα με τη διαχείριση του Λογαριασμού σας Google ή/και την περιοχή σας, η Google ενδέχεται να απέχει από τη συλλογή δεδομένων"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Ενεργοποίηση βοήθειας AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Διαχείριση στις ρυθμίσεις"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Μπορείτε να απενεργοποιήσετε τη βοήθεια AI ανά πάσα στιγμή στις ρυθμίσεις των Εργαλείων για προγραμματιστές"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Αυτές οι λειτουργίες χρησιμοποιούν παραγωγικό AI και ενδέχεται να παρέχουν ανακριβείς ή προσβλητικές πληροφορίες που δεν αντιπροσωπεύουν τις απόψεις της Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Για τη δημιουργία επεξηγήσεων, τα μηνύματα συνομιλίας, τα δεδομένα που είναι προσβάσιμα για αυτόν τον ιστότοπο μέσω των πλαισίων των Εργαλείων για προγραμματιστές και των Web API, καθώς και τα στοιχεία που επιλέγετε, όπως αιτήματα δικτύου, αρχεία και ίχνη απόδοσης, αποστέλλονται στην Google και ενδέχεται να ελεγχθούν από αναθεωρητές για τη βελτίωση αυτής της λειτουργίας. Αυτή είναι μια πειραματική λειτουργία AI η οποία δεν λειτουργεί πάντα σωστά."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Για τη δημιουργία επεξηγήσεων, τα μηνύματα συνομιλίας, τα δεδομένα που είναι προσβάσιμα για αυτόν τον ιστότοπο μέσω των πλαισίων των Εργαλείων για προγραμματιστές και των Web API, καθώς και τα στοιχεία που επιλέγετε, όπως αιτήματα δικτύου, αρχεία και ίχνη απόδοσης αποστέλλονται στην Google. Το περιεχόμενο που υποβάλλετε και το οποίο δημιουργείται από αυτή τη λειτουργία δεν θα χρησιμοποιείται για τη βελτίωση των μοντέλων AI της Google. Αυτή είναι μια πειραματική λειτουργία AI η οποία δεν λειτουργεί πάντα σωστά."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Η χρήση αυτών των λειτουργιών υπόκειται στους {PH1} και στην {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Διαγραφή τοπικής συζήτησης"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Δεν υπάρχουν προηγούμενες συνομιλίες"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Πολιτική απορρήτου της Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Η απάντηση αντιγράφηκε στο πρόχειρο"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Ρυθμίσεις"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Όρους παροχής υπηρεσιών της Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Βοήθεια AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Αποκάλυψη του επιλεγμένου στοιχείου περιβάλλοντος στα Εργαλεία για προγραμματιστές"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Απαιτείται επαλήθευση λογαριασμού πριν δοκιμάσετε ξανά. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Επαληθεύστε τον Λογαριασμό σας Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Η βοήθεια AI δεν είναι διαθέσιμη στην Κατάσταση ανώνυμης περιήγησης ή στη Λειτουργία επισκέπτη"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Με σύνδεση στην αντιστοίχιση πηγών: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Αποτυχία φόρτωσης δεδομένων"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Δεν υπάρχει κάτι για προεπισκόπηση"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Η κρυφή μνήμη απενεργοποιήθηκε"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Προσαρμογή"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Απενεργοποίηση τοπικών παρακάμψεων"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Προσομοίωση λειτουργίας μέσων CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Ενεργοποίηση αυτόματης λειτουργίας χαμηλού φωτισμού"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Ενεργοποίηση κρυφής μνήμης"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "Απενεργοποιημένη JavaScript"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Παρακάμψεις ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Εμφάνιση περισσότερων"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Δίκτυο ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Απόδοση ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Επαναφορά όλων"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Επαναφορά"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Επαναφορά περιορισμού δικτύου"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Επαναφορά απόδοσης"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Επαναφορά παράγοντα χρήστη"
@@ -7065,7 +7125,7 @@
     "message": "Πρόθυμη αξιολόγηση του κειμένου στο μήνυμα προτροπής"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "π.χ. /eventd/ -cdn url:a.com"
+    "message": "π.χ. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Σφάλματα"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Άνοιγμα στο πλαίσιο Πηγές"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Άνοιγμα προγράμματος επεξεργασίας σκιών"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Παρακάμπτεται από τα στιλ κινούμενης εικόνας. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(κείμενο)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Ανάπτυξη"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Συμπαγές"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Ενεργοποιήστε το {PH1} για να χρησιμοποιήσετε τη βοήθεια AI για την κατανόηση και την αντιμετώπιση ειδοποιήσεων και σφαλμάτων κονσόλας"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Απαιτείται επαλήθευση λογαριασμού πριν δοκιμάσετε ξανά. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Επαληθεύστε τον Λογαριασμό σας Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Κατανόηση των μηνυμάτων κονσόλας με AI"
@@ -10431,7 +10491,7 @@
     "message": "Πηγή συμβάντος"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Φιλτράρισμα με χρήση regex, για παράδειγμα: https?"
+    "message": "Φιλτράρισμα με χρήση regex (παράδειγμα: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "Αναγνωριστικό"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Σφάλμα CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Προέλευση σεναρίου διαφήμισης δημιουργού"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Σφάλμα κοινοποίησης πόρων διασταυρούμενων προελεύσεων: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(απέτυχε)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Κανόνας λίστας φίλτρων"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Ολοκληρώθηκε"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(κρυφή μνήμη)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Δεν υπάρχουν διαθέσιμα δεδομένα προέλευσης"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Χωρίς αποκλεισμό"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Το αίτημα προήλθε από την Κονσόλα"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Κανόνας λίστας φίλτρων σεναρίου ρίζας"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + προληπτική εκτέλεση"
@@ -10932,7 +11004,7 @@
     "message": "Απόθεση αρχείων HAR εδώ"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Κάντε τυχόν αλλαγές και, στη συνέχεια, πατήστε ENTER για επαναποστολή"
+    "message": "Κάντε τυχόν αλλαγές και, στη συνέχεια, πατήστε ENTER για επαναποστολή"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Επεξεργασία και επαναποστολή ως λήψη"
@@ -10980,7 +11052,7 @@
     "message": "Εμφανίζονται μόνο αιτήματα με προέλευση διαφορετική από την προέλευση της σελίδας"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Αρχικά κλήθηκε από το περιβάλλον {PH1}"
+    "message": "Αρχικά κλήθηκε από το περιβάλλον {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Παράκαμψη κεφαλίδων"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} μεταφέρθηκε"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Για να επαναλάβετε την αποστολή από το ίδιο περιβάλλον εκτέλεσης, επιλέξτε το στη γραμμή εργαλείων της Κονσόλας"
+    "message": "Για να επαναλάβετε την αποστολή από το ίδιο περιβάλλον εκτέλεσης, επιλέξτε το στη γραμμή εργαλείων της Κονσόλας"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Εμφάνιση μόνο/απόκρυψη αιτημάτων"
@@ -11700,7 +11772,7 @@
     "message": "Τμήμα Direct Socket"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Φιλτράρισμα με χρήση regex (παράδειγμα: (direct)?socket))"
+    "message": "Φιλτράρισμα με χρήση regex (παράδειγμα: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Μήκος"
@@ -11721,7 +11793,7 @@
     "message": "Πλαίσιο συνέχισης"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Φιλτράρισμα με χρήση regex, για παράδειγμα: (web)?socket"
+    "message": "Φιλτράρισμα με χρήση regex (παράδειγμα: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "Δ/Ι"
@@ -14013,10 +14085,10 @@
     "message": "Για τη δημιουργία επεξηγήσεων, το μήνυμα κονσόλας, η σχετική ιχνηλάτηση στοίβας, ο σχετικός πηγαίος κώδικας και οι σχετικές κεφαλίδες δικτύου αποστέλλονται στην Google Αυτά τα δεδομένα δεν θα χρησιμοποιηθούν για τη βελτίωση των μοντέλων AI της Google. Ο οργανισμός σας μπορεί να αλλάξει αυτές τις ρυθμίσεις ανά πάσα στιγμή."
   },
   "panels/settings/AISettingsTab.ts | dataCollection": {
-    "message": "Ανάλογα με την περιοχή σας, η Google ενδέχεται να μην συλλέγει δεδομένα"
+    "message": "Ανάλογα με την περιοχή σας, η Google ενδέχεται να απέχει από τη συλλογή δεδομένων"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "Ανάλογα με τη διαχείριση ή/και την περιοχή του Λογαριασμού σας Google, η Google ενδέχεται να μην συλλέγει δεδομένα"
+    "message": "Ανάλογα με τη διαχείριση του Λογαριασμού σας Google ή/και την περιοχή σας, η Google ενδέχεται να απέχει από τη συλλογή δεδομένων"
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "Στην Κονσόλα ή στις Πηγές, περιγράψτε τον κώδικα που χρειάζεστε σε ένα σχόλιο και, στη συνέχεια, πατήστε Ctrl+I για να τον δημιουργήσετε"
@@ -14100,10 +14172,10 @@
     "message": "Εμφάνιση περισσότερων από το ακορντεόν {PH1}"
   },
   "panels/settings/AISettingsTab.ts | termsOfService": {
-    "message": "Όροι παροχής υπηρεσιών της Google"
+    "message": "Όρους παροχής υπηρεσιών της Google"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "Η χρήση αυτών των λειτουργιών υπόκειται στους {PH1} και στη {PH2}"
+    "message": "Η χρήση αυτών των λειτουργιών υπόκειται στους {PH1} και στην {PH2}"
   },
   "panels/settings/AISettingsTab.ts | thingsToConsider": {
     "message": "Πράγματα που πρέπει να λάβετε υπόψη"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Συμπερίληψη αντιστοιχίσεων πηγής σεναρίου"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Περισσότερες πληροφορίες: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Περιλαμβάνει το πλήρες περιεχόμενο όλων των HTML, CSS και σεναρίων που έχουν φορτωθεί (εκτός από τις επεκτάσεις)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Επιμέρους τμήμα"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Προβολή στοιχείων κάρτας"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Η τοπική τιμή {PH1} ύψους {PH2} είναι καλή, αλλά είναι σημαντικά καλύτερη από την εμπειρία των χρηστών σας"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Βίντεο και τεκμηρίωση"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Μάθετε περισσότερα"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Στείλτε μας τα σχόλιά σας"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Αποστολή σχολίων"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Κάντε κλικ για να ανοίξετε το Πλαίσιο δικτύου και να εμφανίσετε το αίτημα για το URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Όλα"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "π.χ. /small[d]+/ url:a.com/b"
+    "message": "π.χ. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Φίλτρο"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Στήλη με δυνατότητα ταξινόμησης. Πατήστε Enter για ταξινόμηση."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Εμφάνιση όλων των {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Εμφάνιση {PH1} μετά"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Εμφάνιση {PH1} πριν"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Κάντε διπλό κλικ για διαγραφή"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Εύρεση"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Αποτυχία φόρτωσης δεδομένων"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Δεν υπάρχει κάτι για προεπισκόπηση"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Εύρεση"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Εμφάνιση πλαισίων που βρίσκονται στη λίστα παράβλεψης"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Ιχνηλάτηση στοίβας"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Αυτόματα"

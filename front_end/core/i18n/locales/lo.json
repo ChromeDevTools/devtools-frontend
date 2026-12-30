@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "ຄຸກກີ້ນີ້ໄດ້ຮັບອະນຸຍາດໂດຍ Storage Access API. ສຶກສາເພີ່ມເຕີມ: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "ຄຸກກີ້ນີ້ໄດ້ຮັບອະນຸຍາດໂດຍ Storage Access API ລະດັບເທິງສຸດ. ສຶກສາເພີ່ມເຕີມ: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "ຄຸກກີ້ນີ້ໄດ້ຮັບອະນຸຍາດຈາກຄ່າກຳນົດຂອງຜູ້ໃຊ້"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "ຫຼັກ"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "ເຊົາສະໜັບສະໜຸນການລາຍງານການລະບຸແຫຼ່ງທີ່ມາແລ້ວ ແລະ ຈະຖືກລຶບອອກ. ເບິ່ງລາຍລະອຽດໄດ້ຢູ່ https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "ການມອບສິດຈະບໍ່ຄອບຄຸມໂດຍສັນຍາລັກດອກຈັນ (*) ໃນການຈັດການ CORS Access-Control-Allow-Headers."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "ສິ້ນສຸດການສະໜັບສະໜຸນ speechSynthesis.speak() ໂດຍບໍ່ມີການເປີດໃຊ້ຈາກຜູ້ໃຊ້ແລ້ວ ແລະ ຈະຖືກລຶບອອກ."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "ເຊົາສະໜັບສະໜຸນ Topics API ແລ້ວ ແລະ ຈະຖືກລຶບອອກໃນການເຜີຍແຜ່ໃນອະນາຄົດ."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "ເຊົາສະໜັບສະໜຸນ listener ເຫດການທີ່ຍົກເລີກການໂຫຼດຂໍ້ມູນແລ້ວ ແລະ ຈະຖືກລຶບອອກ."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "ລຶບລ້າງການສົນທະນາໃນເຄື່ອງ"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "ໂດຍຂຶ້ນກັບພາກພື້ນຂອງທ່ານ, Google ອາດບໍ່ເກັບຮວບຮວມຂໍ້ມູນ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google ອາດບໍ່ເກັບຮວບຮວມຂໍ້ມູນ, ໂດຍຂຶ້ນຢູ່ກັບການຈັດການບັນຊີ Google ແລະ/ຫຼື ພາກພື້ນຂອງທ່ານ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "ເປີດໃຊ້ຄວາມຊ່ວຍເຫຼືອຈາກ AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "ຈັດການໃນການຕັ້ງຄ່າ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "ທ່ານສາມາດປິດຄວາມຊ່ວຍເຫຼືອຈາກ AI ໄດ້ທຸກເວລາໃນການຕັ້ງຄ່າ DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "ຄຸນສົມບັດເຫຼົ່ານີ້ໃຊ້ AI ສ້າງເນື້ອຫາ ແລະ ອາດໃຫ້ຂໍ້ມູນທີ່ບໍ່ຖືກຕ້ອງ ຫຼື ບໍ່ເໝາະສົມເຊິ່ງບໍ່ໄດ້ສະທ້ອນມຸມມອງຂອງ Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "ເພື່ອສ້າງຄຳອະທິບາຍ, ລະບົບຈະສົ່ງຂໍ້ຄວາມການສົນທະນາ, ຂໍ້ມູນທີ່ເຂົ້າເຖິງໄດ້ສຳລັບເວັບໄຊນີ້ຜ່ານແຜງ DevTools ແລະ Web API ຮວມທັງລາຍການທີ່ທ່ານເລືອກ ເຊັ່ນ: ຄຳຮ້ອງຂໍເຄືອຂ່າຍ, ໄຟລ໌ ແລະ ການຕິດຕາມປະສິດທິພາບໄປຫາ Google ແລະ ທີມງານກວດສອບອາດເຫັນຂໍ້ມູນດັ່ງກ່າວເພື່ອນຳໄປໃຊ້ປັບປຸງຄຸນສົມບັດນີ້. ຄຸນສົມບັດ AI ນີ້ຢູ່ໃນຂັ້ນທົດລອງ ແລະ ອາດເຮັດວຽກໄດ້ບໍ່ຖືກຕ້ອງສະເໝີໄປ."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "ເພື່ອສ້າງການອະທິບາຍ, ລະບົບຈະສົ່ງຂໍ້ຄວາມສົນທະນາ, ຂໍ້ມູນທີ່ເຂົ້າເຖິງໄດ້ສຳລັບເວັບໄຊນີ້ຜ່ານແຜງ DevTools ແລະ Web API, ຮວມທັງລາຍການທີ່ທ່ານເລືອກ ເຊັ່ນ: ຄຳຮ້ອງຂໍເຄືອຂ່າຍ, ໄຟລ໌ ແລະ ການຕິດຕາມປະສິດທິພາບໄປຫາ Google. ລະບົບຈະບໍ່ນຳເນື້ອຫາທີ່ທ່ານສົ່ງ ແລະ ເນື້ອຫາທີ່ຄຸນສົມບັດນີ້ສ້າງຂຶ້ນໄປໃຊ້ໃນການປັບປຸງໂມເດວ AI ຂອງ Google. ຄຸນສົມບັດ AI ນີ້ຢູ່ໃນຂັ້ນທົດລອງ ແລະ ອາດເຮັດວຽກໄດ້ບໍ່ຖືກຕ້ອງສະເໝີໄປ."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "ການໃຊ້ຄຸນສົມບັດເຫຼົ່ານີ້ຕ້ອງເປັນໄປຕາມ {PH1} ແລະ {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "ລຶບການສົນທະນາໃນເຄື່ອງ"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "ບໍ່ມີການສົນທະນາທີ່ຜ່ານມາ"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "ນະໂຍບາຍຄວາມເປັນສ່ວນຕົວຂອງ Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "ສຳເນົາຄຳຕອບໄປໃສ່ຄລິບບອດແລ້ວ"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "ການຕັ້ງຄ່າ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "ຂໍ້ກຳນົດບໍລິການຂອງ Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "ຄວາມຊ່ວຍເຫຼືອຈາກ AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "ເປີດເຜີຍລາຍການບໍລິບົດທີ່ເລືອກໃນ DevTools"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "ຕ້ອງມີການຢັ້ງຢືນບັນຊີກ່ອນທີ່ຈະລອງໃໝ່. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "ຢັ້ງຢືນບັນຊີ Google ຂອງທ່ານ"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "ຄວາມຊ່ວຍເຫຼືອຈາກ AI ບໍ່ພ້ອມນຳໃຊ້ໃນໂໝດບໍ່ເປີດເຜີຍຕົວຕົນ ຫຼື ໂໝດແຂກ"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ເຊື່ອມໂຍງກັບແຜນທີ່ແຫຼ່ງທີ່ມາ: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "ໂຫຼດຂໍ້ມູນບໍ່ສຳເລັດ"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "ບໍ່ມີຕົວຢ່າງ"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "ປິດການນຳໃຊ້ແຄສແລ້ວ"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "ກຳນົດເອງ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "ປິດການນຳໃຊ້ການຍົກເລີກໃນເຄື່ອງ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "ຈຳລອງຄຸນສົມບັດມີເດຍ CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "ເປີດການນຳໃຊ້ໂໝດມືດອັດຕະໂນມັດ"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "ເປີດການນຳໃຊ້ແຄສ"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "ປິດການນຳໃຊ້ JavaScript ແລ້ວ"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "ການຍົກເລີກ ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "ສະແດງເພີ່ມເຕີມ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "ເຄືອຂ່າຍ ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "ການສະແດງພາບ ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "ຣິເຊັດທັງໝົດ"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "ຣີເຊັດ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "ຣີເຊັດການຈຳກັດຄວາມໄວເຄືອຂ່າຍ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "ຣີເຊັດການສະແດງພາບ"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "ຣີເຊັດໂປຣແກຣມຜູ້ໃຊ້"
@@ -7065,7 +7125,7 @@
     "message": "ປະເມີນຂໍ້ຄວາມໃນຂໍ້ຄວາມແຈ້ງຢ່າງຕັ້ງໃຈ"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "ເຊັ່ນ: /eventd/ -cdn url:a.com"
+    "message": "ເຊັ່ນ: /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "ຂໍ້ຜິດພາດ"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "ເປີດໃນແຜງແຫຼ່ງຂໍ້ມູນ"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "ເປີດຕົວແກ້ໄຂເງົາ"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "ຂຽນທັບໂດຍຮູບແບບອະນິເມຊັນ. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(ຂໍ້ຄວາມ)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "ຂະຫຍາຍ"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "ໜາແໜ້ນ"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "ເປີດ {PH1} ເພື່ອໃຊ້ຄວາມຊ່ວຍເຫຼືອຈາກ AI ໃນການສ້າງຄວາມເຂົ້າໃຈ ແລະ ແກ້ໄຂຄຳເຕືອນ ແລະ ຂໍ້ຜິດພາດຂອງຄອນໂຊ"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "ຕ້ອງມີການຢັ້ງຢືນບັນຊີກ່ອນທີ່ຈະລອງໃໝ່. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "ຢັ້ງຢືນບັນຊີ Google ຂອງທ່ານ"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "ສ້າງຄວາມເຂົ້າໃຈກ່ຽວກັບຂໍ້ຄວາມໃນຄອນໂຊດ້ວຍ AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "ຂໍ້ຜິດພາດ CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "ລຳດັບສະຄຣິບໂຄສະນາຂອງຜູ້ສ້າງ"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "ຂໍ້ຜິດພາດກົນໄກການແບ່ງປັນຊັບພະຍາກອນຂ້າມໂດເມນ: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(ບໍ່ສຳເລັດ)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "ກົດລະບຽບລາຍຊື່ຕົວກັ່ນຕອງ"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "ແລ້ວໆ"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(ແຄສໜ່ວຍຄວາມຈຳ)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "ບໍ່ມີຂໍ້ມູນແຫຼ່ງທີ່ມາ"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "ບໍ່ບລັອກ"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "ຄຳຮ້ອງຂໍມາຈາກຄອນໂຊ"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "ກົດລະບຽບລາຍຊື່ຕົວກັ່ນຕອງສະຄຣິບ root"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + ການກວດສອບລ່ວງໜ້າ"
@@ -10932,7 +11004,7 @@
     "message": "ວາງໄຟລ໌ HAR ບ່ອນນີ້"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// ແກ້ໄຂ, ແລ້ວກົດ ENTER ເພື່ອສົ່ງຄືນໃໝ່"
+    "message": "ແກ້ໄຂຕາມຕ້ອງການ, ແລ້ວກົດ ENTER ເພື່ອສົ່ງໃໝ່"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "ແກ້ໄຂ ແລະ ສົ່ງຄືນໃໝ່ເປັນການດຶງຂໍ້ມູນ"
@@ -10980,7 +11052,7 @@
     "message": "ສະແດງຄຳຮ້ອງຂໍທີ່ມີຕົ້ນທາງແຕກຕ່າງຈາກຕົ້ນທາງຂອງໜ້າເທົ່ານັ້ນ"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// ຕົ້ນທາງເອີ້ນຈາກບໍລິບົດ {PH1}"
+    "message": "ເດີມຖືກເອີ້ນໃຊ້ຈາກບໍລິບົດ {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "ຍົກເລີກສ່ວນຫົວ"
@@ -11037,7 +11109,7 @@
     "message": "ໂອນຍ້າຍ {PH1} ແລ້ວ"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// ເພື່ອສົ່ງຄືນໃໝ່ຈາກບໍລິບົດການດຳເນີນການດຽວກັນ, ໃຫ້ເລືອກໃນແຖບເຄື່ອງມືຂອງຄອນໂຊ"
+    "message": "ເພື່ອສົ່ງຄືນໃໝ່ຈາກບໍລິບົດການດຳເນີນການດຽວກັນ, ໃຫ້ເລືອກໃນແຖບເຄື່ອງມືຂອງຄອນໂຊ"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "ສະແດງສະເພາະ/ເຊື່ອງຄຳຮ້ອງຂໍ"
@@ -11700,7 +11772,7 @@
     "message": "ພາກສ່ວນຂໍ້ມູນຂອງຊັອກເກັດຄຳສັ່ງ"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "ການກັ່ນຕອງໂດຍໃຊ້ regex (ຕົວຢ່າງ: (direct)?socket)"
+    "message": "ກັ່ນຕອງໂດຍໃຊ້ regex (ຕົວຢ່າງ: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "ຄວາມຍາວ"
@@ -14076,7 +14148,7 @@
     "message": "ການຕັ້ງຄ່ານີ້ຈັດການໂດຍຜູ້ເບິ່ງແຍງລະບົບຂອງທ່ານ"
   },
   "panels/settings/AISettingsTab.ts | privacyNotice": {
-    "message": "ນະໂຍບາຍຄວາມເປັນສ່ວນຕົວ Google"
+    "message": "ນະໂຍບາຍຄວາມເປັນສ່ວນຕົວຂອງ Google"
   },
   "panels/settings/AISettingsTab.ts | receiveSuggestions": {
     "message": "ຮັບຄຳແນະນຳ ແລະ ຕົວຢ່າງລະຫັດເພື່ອແກ້ໄຂບັນຫາເຫຼົ່ານີ້"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "ຮວມແຜນທີ່ຂອງທີ່ມາສະຄຣິບ"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "ຂໍ້ມູນເພີ່ມເຕີມ: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ຮວມເນື້ອຫາທັງໝົດຂອງທຸກ HTML, CSS ແລະ ສະຄຣິບທີ່ໂຫຼດ (ຍົກເວັ້ນສ່ວນຂະຫຍາຍ)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "ສ່ວນຍ່ອຍ"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "ເບິ່ງລາຍລະອຽດບັດ"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "ຄ່າ {PH1} ທີ່ໃຊ້ເວລາ {PH2} ໃນເຄື່ອງຂອງທ່ານຖືວ່າໄວ, ແຕ່ໄວກວ່າຫຼາຍເມື່ອທຽບກັບປະສົບການຂອງຜູ້ໃຊ້ຂອງທ່ານ"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "ວິດີໂອ ແລະ ເອກະສານ"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "ສຶກສາເພີ່ມເຕີມ"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "ສົ່ງຄຳຕິຊົມຂອງທ່ານຫາພວກເຮົາ"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "ສົ່ງຄຳຕິຊົມ"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "ຄລິກເພື່ອເປີດແຜງເຄືອຂ່າຍ ແລະ ສະແດງຄຳຮ້ອງຂໍສຳລັບ URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "ທັງໝົດ"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "ຕົວຢ່າງ: /small[d]+/ url:a.com/b"
+    "message": "ຕົວຢ່າງ: /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "ຕົວກັ່ນຕອງ"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "ຖັນທີ່ຈັດຮຽງໄດ້. ກົດ Enter ເພື່ອຈັດຮຽງ."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "ສະແດງທັງໝົດ {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "ສະແດງ {PH1} ຫຼັງຈາກ"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "ສະແດງ {PH1} ກ່ອນ"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "ຄລິກສອງເທື່ອເພື່ອລຶບ"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "ຊອກຫາ"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "ໂຫຼດຂໍ້ມູນບໍ່ສຳເລັດ"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "ບໍ່ມີຕົວຢ່າງ"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "ຊອກຫາ"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "ສະແດງເຟຣມທີ່ຢູ່ໃນລາຍຊື່ຍົກເວັ້ນ"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "ການຕິດຕາມແບບຊ້ອນກັນ"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "ອັດຕະໂນມັດ"

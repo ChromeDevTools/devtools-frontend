@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Kidakuzi hiki kimeruhusiwa na Storage Access API. Pata maelezo zaidi: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Kidakuzi hiki kimeruhusiwa na Storage Access API ya kiwango cha juu. Pata maelezo zaidi: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Kidakuzi hiki kimeruhusiwa na mapendeleo ya mtumiaji"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Kuu"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Mchakato wa Kuripoti Hatua Walizochukua Wateja ili Kushawishika umeacha kuendesha huduma na utaondolewa. Angalia https://goo.gle/ps-status ili upate maelezo."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Uidhinishaji hautaangaziwa kwa ishara ya herufi wakilishi (*) kwenye ushughulikiaji wa Access-Control-Allow-Headers ya CORS."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() ambayo haijawezeshwa na mtumiaji imeacha kuendesha huduma na itaondolewa."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API imeacha kuendesha huduma na itaondolewa katika toleo la baadaye."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Kipengele cha wasikilizaji wa tukio la kuondoa kimeacha kutumika na kitaondolewa."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Futa magumzo yaliyohifadhiwa kwenye kifaa"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Kulingana na eneo uliko, huenda Google isikusanye data"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Kulingana na usimamizi wa akaunti yako ya Google na/au eneo uliko, huenda Google isikusanye data"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Washa kipengele cha usaidizi wa AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Dhibiti katika mipangilio"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Unaweza kuzima usaidizi wa AI wakati wowote katika mipangilio ya DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Vipengele hivi vinatumia AI zalishi na huenda vikatoa maelezo ya kukera au yasiyo sahihi ambayo hayawakilishi maoni ya Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Ili kutayarisha ufafanuzi, ujumbe wa gumzo, data inayoweza kufikiwa na tovuti hii kupitia vidirisha vya Zana za Wasanidi Programu na Web API pamoja na vipengee unavyochagua kama vile maombi ya mtandao, faili na ufuatiliaji wa utendaji hutumwa kwa Google na huenda wahakiki wanadamu wakaviona ili kuboresha kipengele hiki. Hiki ni kipengele cha AI kinachofanyiwa majaribio na hakitakupa majibu sahihi kila wakati."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Ujumbe wa gumzo, data inayoweza kufikiwa na tovuti hii kupitia vidirisha vya Zana za Wasanidi Programu na Web API pamoja na vipengee unavyochagua kama vile maombi ya mtandao, faili na ufuatiliaji wa utendaji hutumwa kwa Google ili kutayarisha ufafanuzi. Maudhui unayotuma na yanayotayarishwa na kipengele hiki hayatatumiwa kuboresha mifumo ya AI ya Google. Hiki ni kipengele cha AI kinachofanyiwa majaribio na hakitakupa majibu sahihi kila wakati."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Tumia vipengele hivi kulingana na {PH1} na {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Futa gumzo lililohifadhiwa kwenye kifaa"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Hakuna mazungumzo ya zamani"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Sera ya Faragha ya Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Jibu limenakiliwa kwenye ubao wa kunakili"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Mipangilio"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Sheria na Masharti ya Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Usaidizi wa AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Onyesha kipengee cha muktadha uliochagua kwenye Zana za Wasanidi Programu"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Unahitaji kuthibitisha akaunti kabla ya kujaribu tena. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Thibitisha akaunti yako ya Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Usaidizi wa AI haupatikani katika Hali ya faraghani au Matumizi ya wageni"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Imeunganishwa kwenye ramani chanzo: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Imeshindwa kupakia data"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Hakuna maudhui ya kukagua"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Akiba imezimwa"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Maalum"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Zima mbinu za kubatilisha zilizowekwa kwenye kifaa"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Iga kipengele cha maudhui cha CSS cha {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Washa hali nyeusi ya kiotomatiki"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Washa akiba"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript imezimwa"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Ubatilishaji ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Onyesha zaidi"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Mtandao ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Utekelezaji ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Badilisha yote"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Weka upya"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Weka upya mipangilio ya kupunguza kasi ya mtandao"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Weka upya utekelezaji"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Weka upya ala ya mtumiaji"
@@ -7065,7 +7125,7 @@
     "message": "Tathmini maandishi papo hapo kwenye kidokezo"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "k.m. /eventd/ -cdn url:a.com"
+    "message": "k.m. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Hitilafu"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Fungua katika kidirisha cha Vyanzo"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Fungua kihariri cha kivuli"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Imebatilishwa na miundo ya uhuishaji. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(maandishi)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Panua"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Kilichosongamana"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Washa {PH1} ili utumie usaidizi wa AI kuelewa na kushughulikia hitilafu na tahadhari za dashibodi"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Unahitaji kuthibitisha akaunti kabla ya kujaribu tena. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Thibitisha akaunti yako ya Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Kuelewa ujumbe wa kidhibiti ukitumia AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Hitilafu ya CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Asili ya hati ya matangazo ya mtayarishi"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Hitilafu ya Kushiriki Nyenzo kutoka Asili Mbalimbali: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(haijafaulu)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Amri ya kuchuja orodha"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Imemaliza"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(akiba ya hifadhi)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Hakuna data ya asili inayopatikana"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Isiyozuia"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Ombi limetoka kwenye Dashibodi"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Kanuni ya orodha ya vichujio vya hati asili"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} pamoja na Ukaguzi kabla ya uchapishaji"
@@ -10932,7 +11004,7 @@
     "message": "Dondosha faili za HAR hapa"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Fanya mabadiliko yoyote, kisha ubonyeze ENTER ili utume tena"
+    "message": "Fanya mabadiliko yoyote, kisha ubonyeze ENTER ili utume tena"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Badilisha kisha utume tena kama ombi la kuchukua data"
@@ -10980,7 +11052,7 @@
     "message": "Huonyesha tu maombi yenye asili tofauti na asili ya ukurasa"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Hapo awali ilitekelezwa kutoka kwenye muktadha wa {PH1}"
+    "message": "Hapo awali ulitekelezwa kutoka kwenye muktadha wa {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Kubatilisha vichwa"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} imehamishwa."
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Ili utume tena kutoka kwenye muktadha sawa wa utekelezaji, ichague katika upau wa vidhibiti wa Dashibodi"
+    "message": "Ili utume tena kutoka kwenye muktadha ule ule wa utekelezaji, uchague katika upau wa vidhibiti wa Dashibodi"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Onyesha tu au ficha maombi"
@@ -11721,7 +11793,7 @@
     "message": "Fremu ya mwendelezo"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Chuja ukitumia kauli ya kawaida (kwa mfano: (wavuti)?soketi)"
+    "message": "Chuja ukitumia kauli ya kawaida (mfano: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "Haitumiki"
@@ -13980,7 +14052,7 @@
     "message": "Pata usaidizi wa kimuktadha kwenye ukurasa unaokaguliwa"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "Ili kutayarisha ufafanuzi, ujumbe wa gumzo, data inayoweza kufikiwa na tovuti hii kupitia vidirisha vya Zana za Wasanidi Programu na Web API pamoja na vipengee unavyochagua kama vile maombi ya mtandao, faili na ufuatiliaji wa utendaji hutumwa kwa Google na huenda vikaonwa na wahakiki wanadamu ili kuboresha kipengele hiki. Hiki ni kipengele cha AI kinachofanyiwa majaribio na hakitakupa majibu sahihi kila wakati."
+    "message": "Ili kutayarisha ufafanuzi, ujumbe wa gumzo, data inayoweza kufikiwa na tovuti hii kupitia vidirisha vya Zana za Wasanidi Programu na Web API pamoja na vipengee unavyochagua kama vile maombi ya mtandao, faili na ufuatiliaji wa utendaji hutumwa kwa Google na huenda wahakiki wanadamu wakaviona ili kuboresha kipengele hiki. Hiki ni kipengele cha AI kinachofanyiwa majaribio na hakitakupa majibu sahihi kila wakati."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
     "message": "Ujumbe wa gumzo, data inayoweza kufikiwa na tovuti hii kupitia vidirisha vya Zana za Wasanidi Programu na Web API pamoja na vipengee unavyochagua kama vile maombi ya mtandao, faili na ufuatiliaji wa utendaji hutumwa kwa Google ili kutayarisha ufafanuzi. Maudhui unayotuma na yanayotayarishwa na kipengele hiki hayatatumiwa kuboresha mifumo ya AI ya Google. Hiki ni kipengele cha AI kinachofanyiwa majaribio na hakitakupa majibu sahihi kila wakati."
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Jumuisha ramani za vyanzo vya hati"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Maelezo zaidi: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Inajumuisha maudhui kamili ya HTML, CSS na hati zote zilizopakiwa (isipokuwa viendelezi)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Sehemu ndogo"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Angalia maelezo ya kadi"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Thamani ya {PH1} ya {PH2} ya kifaa chako ni nzuri, lakini ni bora zaidi kuliko hali ya utumiaji ya wanaotembelea tovuti yako"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video na hati"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Pata maelezo zaidi"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Tutumie maoni yako"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Tuma maoni"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Bofya ili ufungue dashibodi ya mtandao na uonyeshe ombi la URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Zote"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "k.m. /small[d]+/ url:a.com/b"
+    "message": "k.m. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Kichujio"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Safu wima inayoweza kupangwa. Bonyeza Enter ili upange."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Onyesha zote {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Onyesha {PH1} baadaye"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Onyesha {PH1} kabla"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Bofya mara mbili ili ufute"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Tafuta"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Imeshindwa kupakia data"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Hakuna maudhui ya kukagua"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Tafuta"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Onyesha fremu zilizo kwenye orodha ya vipengele vilivyopuuzwa"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Ufuatiliaji wa rafu"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Otomatiki"

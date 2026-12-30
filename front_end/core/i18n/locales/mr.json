@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "या कुकीला Storage Access API द्वारे अनुमती आहे. अधिक जाणून घ्या: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "या कुकीला उच्च पातळीच्या Storage Access API द्वारे अनुमती आहे. अधिक जाणून घ्या: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "या कुकीला वापरकर्ता प्राधान्याद्वारे अनुमती आहे"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "मुख्य"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "ॲट्रिब्यूशन अहवाल डेप्रिकेट केला असून, तो काढून टाकला जाईल. तपशिलांसाठी https://goo.gle/ps-status पहा."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS Access-Control-Allow-Headers हाताळणीमध्ये वाइल्डकार्ड चिन्हाने (*) ऑथोरायझेशन कव्हर केले जाणार नाही."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "वापरकर्ता अ‍ॅक्टिव्हेशनशिवाय speechSynthesis.speak() डेप्रिकेट केले गेले आहे आणे ते काढून टाकले जाईल."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API डेप्रिकेट केले आहे आणि भविष्यातील रिलीझमध्ये ते काढून टाकले जाईल."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "अनलोड इव्हेंटचे श्रोते हे डेप्रिकेट करून काढून टाकले जातील."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "स्थानिक चॅट साफ करा"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "तुमच्या प्रदेशानुसार Google हे डेटा गोळा करणे टाळू शकते"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "तुमचे Google खाते व्यवस्थापन आणि/किंवा प्रदेश यांनुसार Google हे डेटा गोळा करणे टाळू शकते"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI साहाय्य सुरू करा"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "सेटिंग्जमध्ये व्यवस्थापित करा"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "तुम्ही DevTools सेटिंग्जमध्ये कधीही AI असिस्टन्स बंद करू शकता"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "ही वैशिष्ट्ये जनरेटिव्ह AI वापरतात आणि चुकीची किंवा आक्षेपार्ह माहिती देऊ शकतात, जी Google च्या मतांचे प्रतिनिधित्व करत नाही"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "स्पष्टीकरणे जनरेट करण्यासाठी, चॅट मेसेज, DevTools पॅनल आणि वेब APIs यांद्वारे या साइटचा अ‍ॅक्सेस करण्यायोग्य डेटा व तुम्ही निवडलेल्या नेटवर्क विनंत्या, फाइल आणि परफॉर्मन्स ट्रेस यांसारखे आयटम Google कडे पाठवले जातात व या वैशिष्ट्यामध्ये सुधारणा करण्यासाठी मानवी परीक्षणकर्ते ते पाहू शकतात. हे AI वैशिष्ट्य प्रायोगिक आहे आणि ते नेहमीच बरोबर असेल असे नाही."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "स्पष्टीकरणे जनरेट करण्यासाठी, चॅट मेसेज, DevTools पॅनल आणि वेब APIs यांद्वारे या साइटचा अ‍ॅक्सेस करण्यायोग्य डेटा व तुम्ही निवडलेल्या नेटवर्क विनंत्या, फाइल आणि परफॉर्मन्स ट्रेस यांसारखे आयटम Google कडे पाठवले जातात. तुम्ही सबमिट केलेला आणि या वैशिष्ट्याद्वारे जनरेट केलेला आशय Google च्या AI मॉडेलमध्ये सुधारणा करण्यासाठी वापरला जाणार नाही. हे AI वैशिष्ट्य प्रायोगिक आहे आणि ते नेहमीच बरोबर असेल असे नाही."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "या वैशिष्ट्यांचा वापर {PH1} आणि {PH2} यांच्या अधीन आहे"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "स्थानिक चॅट हटवा"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "कोणतीही मागील संभाषणे नाहीत"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google गोपनीयता धोरण"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "प्रतिसाद क्लिपबोर्डवर कॉपी केला आहे"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "सेटिंग्ज"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google सेवा अटी"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI साहाय्य"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "DevTools मध्ये निवडलेला संदर्भित आयटम दाखवा"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "पुन्हा प्रयत्न करण्यापूर्वी खाते पडताळणी आवश्यक आहे. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "तुमच्या Google खात्याची पडताळणी करा"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "गुप्त मोडमध्ये किंवा अतिथी मोडमध्ये AI साहाय्य उपलब्ध नाही"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "स्रोत नकाशाशी लिंक केले: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "डेटा लोड करता आला नाही"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "पूर्वावलोकन करण्यासाठी काहीही नाही"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "कॅशे बंद केला आहे"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "कस्टम"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "स्थानिक ओव्हरराइड बंद करा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS मीडिया वैशिष्ट्याचे {PH1} अनुकरण करा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "ऑटोमॅटिक गडद मोड सुरू करा"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "कॅशे सुरू करा"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript बंद केले आहे"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "ओव्हरराइड ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "आणखी दाखवा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "नेटवर्क ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "रेंडरिंग ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "सर्व रीसेट करा"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "रीसेट करा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "नेटवर्क थ्रॉटलिंग रीसेट करा"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "रेंडरिंग रीसेट करा"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "वापरकर्ता एजंट रीसेट करा"
@@ -7065,7 +7125,7 @@
     "message": "सूचनेमधील मजकुराचे उत्सुकतेने मूल्यांकन करा"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "उदा. /eventd/ -cdn url:a.com"
+    "message": "उदा. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "एरर"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "स्रोत पॅनलमध्ये उघडा"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "शॅडो संपादक उघडा"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "ॲनिमेशन शैलींद्वारे ओव्हरराइड केले आहे. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(मजकूर)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "विस्तार करा"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "घनदाट"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "कन्सोल चेतावण्या आणि एरर समजून घेण्यासाठी व त्यांचे निराकरण करण्यासाठी AI साहाय्य वापरण्याकरिता {PH1} सुरू करा"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "पुन्हा प्रयत्न करण्यापूर्वी खाते पडताळणी आवश्यक आहे. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "तुमच्या Google खात्याची पडताळणी करा"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "AI सह कन्सोल मेसेज समजून घ्या"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS एरर"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "निर्माणकर्ता जाहिरात स्क्रिप्टचे मूळ"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "क्रॉस-ओरिजिन स्रोत शेअरिंग एरर: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(अयशस्वी झाले)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "फिल्टर सूची नियम"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "पूर्ण झाले"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(मेमरी कॅशे)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "कोणताही मूळ डेटा उपलब्ध नाही"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "ब्लॉक न करणारा"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "कन्सोल वरून विनंती केली आहे"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "रूट स्क्रिप्ट फिल्टर सूची नियम"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + प्रीफ्लाइट"
@@ -10932,7 +11004,7 @@
     "message": "HAR फाइल येथे ड्रॉप करा"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// कोणतीही संपादने करा, त्यानंतर पुन्हा पाठवण्यासाठी एंटर करा"
+    "message": "कोणतीही संपादने करा, त्यानंतर पुन्हा पाठवण्यासाठी एंटर करा"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "संपादित करा आणि फेच म्हणून पुन्हा पाठवा"
@@ -10980,7 +11052,7 @@
     "message": "फक्त पेज ओरिजिनपेक्षा वेगळ्या ओरिजिनमधील विनंत्या दाखवा"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// मूळतः {PH1} संदर्भावरून कॉल केले आहे"
+    "message": "मूलतः {PH1} संदर्भावरून कॉल केले आहे"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "हेडर ओव्हरराइड करा"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} ट्रान्सफर केले"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// त्याच एक्झिक्युशन संदर्भातून पुन्हा पाठवण्यासाठी, ते कन्सोलच्या टूलबारमध्ये निवडा"
+    "message": "त्याच एक्झिक्युशन संदर्भातून पुन्हा पाठवण्यासाठी, ते कन्सोलच्या टूलबारमध्ये निवडा"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "विनंत्या फक्त दाखवा/लपवा"
@@ -11721,7 +11793,7 @@
     "message": "कंटिन्युएशन फ्रेम"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "रेगेक्स वापरून फिल्टर करा (उदाहरणार्थ: (वेब)?सॉकेट)"
+    "message": "रेगेक्स वापरून फिल्टर करा (उदाहरणार्थ: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "N/A"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "स्क्रिप्ट स्रोत नकाशांचा समावेश करा"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "अधिक माहिती: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "(एक्स्टेंशन वगळता) लोड केलेल्या सर्व HTML, CSS आणि स्क्रिप्टचा संपूर्ण आशय समाविष्ट आहे"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "सबपार्ट"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "कार्डचे तपशील पहा"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "तुमच्या {PH2} चे स्थानिक {PH1} मूल्य चांगले आहे, पण ते तुमच्या वापरकर्त्यांच्या अनुभवापेक्षा लक्षणीयरीत्या चांगले आहे"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "व्हिडिओ आणि दस्तऐवजीकरण"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "अधिक जाणून घ्या"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "आम्हाला तुमचा फीडबॅक पाठवा"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "फीडबॅक पाठवा"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "नेटवर्क पॅनल उघडण्यासाठी क्लिक करा आणि URL साठी विनंती दाखवा: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "सर्व"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "उदा. /small[d]+/ url:a.com/b"
+    "message": "उदा. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "फिल्टर करा"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "क्रमाने लावता येणारे स्तंभ. क्रमाने लावण्यासाठी एंटर प्रेस करा."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "सर्व {PH1} दाखवा"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "यानंतरचा {PH1} दाखवा"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "आधीचे {PH1} दाखवा"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "हटवण्यासाठी डबल-क्लिक करा"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "शोधा"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "डेटा लोड करता आला नाही"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "पूर्वावलोकन करण्यासाठी काहीही नाही"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "शोधा"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "दुर्लक्ष करा सूचीमधील फ्रेम दाखवा"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "स्टॅक ट्रेस"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "ऑटोमॅटिक"

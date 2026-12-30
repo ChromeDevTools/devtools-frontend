@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Šo sīkfailu atļauj Storage Access API. Uzziniet vairāk: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Šo sīkfailu atļauj augšējā līmeņa Storage Access API. Uzziniet vairāk: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Šo sīkfailu atļauj lietotāja preference."
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Galvenais"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Attiecinājuma pārskati vairs netiek atbalstīti un tiks noņemti. Plašāku informāciju skatiet vietnē https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Authorization will not be covered by the wildcard symbol (*) in CORS Access-Control-Allow-Headers handling."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Metode speechSynthesis.speak() bez lietotāja aktivizācijas vairs netiek izmantota un tiks noņemta."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Saskarne Topics API ir novecojusi, un kādā no turpmākajiem laidieniem tā tiks noņemta."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Ielādes atcelšanas notikumu uztvērēju darbība ir pārtraukta, un tie tiks noņemti."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Notīrīt lokālos tērzēšanas ziņojumus"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Atkarībā no jūsu reģiona Google var atturēties no datu vākšanas."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Atkarībā no jūsu Google konta pārziņa sniegtajām atļaujām un/vai reģiona Google var atturēties no datu vākšanas."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "MI palīdzības ieslēgšana"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Pārvaldīt iestatījumos"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "MI palīdzību jebkurā laikā varat izslēgt Izstrādātāja rīku iestatījumos."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Šīs funkcijas izmanto ģeneratīvo MI un var sniegt neprecīzu vai aizvainojošu informāciju, kas neatspoguļo Google viedokli."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Lai ģenerētu skaidrojumus, Google serveriem tiek nosūtīti tērzēšanas ziņojumi, dati, kas ir pieejami šai vietnei, izmantojot Izstrādātāja rīku paneļus un tīmekļa saskarnes API, kā arī jūsu atlasītie vienumi, piemēram, tīkla pieprasījumi, faili un veiktspējas izsekošanas dati, un tos var skatīt pārskatītāji, lai uzlabotu šo funkciju. Šī MI funkcija ir eksperimentāla un ne vienmēr darbojas pareizi."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Lai ģenerētu skaidrojumus, Google serveriem tiek nosūtīti tērzēšanas ziņojumi, dati, kas ir pieejami šai vietnei, izmantojot Izstrādātāja rīku paneļus un tīmekļa saskarnes API, kā arī jūsu atlasītie vienumi, piemēram, tīkla pieprasījumi, faili un veiktspējas izsekošanas dati. Jūsu iesniegtais saturs un šīs funkcijas ģenerētais saturs netiks izmantots, lai uzlabotu Google MI modeļus. Šī MI funkcija ir eksperimentāla un ne vienmēr darbojas pareizi."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Uz šo funkciju izmantošanu attiecas {PH1} un {PH2}."
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Dzēst lokālās tērzēšanas sarunas"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Nav iepriekšēju sarunu"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google konfidencialitātes politika"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Atbilde tika kopēta starpliktuvē"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Iestatījumi"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google pakalpojumu sniegšanas noteikumi"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "MI palīdzība"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Parādīt atlasīto konteksta vienumu izstrādātāja rīkos"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Pirms mēģināt vēlreiz, ir jāveic konta verifikācija. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Google konta verifikācija"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "MI palīdzība nav pieejama inkognito režīmā vai viesa režīmā."
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Saistīts ar avota karti: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Neizdevās ielādēt datus"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Nav ko priekšskatīt"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Kešatmiņa ir atspējota"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Pielāgots"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Atspējot lokālo ignorēšanu"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Emulēt CSS multivides funkciju {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Iespējot automātisku tumšo režīmu"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Iespējot kešatmiņu"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "Valoda JavaScript ir atspējota"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Ignorēšanas gadījumi ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Rādīt vairāk"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Tīkls ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Atveidošana ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Atiestatīt visu"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Atiestatīt"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Atiestatīt tīkla ierobežošanu"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Atiestatīt atveidošanu"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Atiestatīt lietotāja aģentu"
@@ -7065,7 +7125,7 @@
     "message": "Tūlīt izvērtēt uzvednes tekstu"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "piem., /eventd/ -cdn url:a.com"
+    "message": "piem., /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Kļūdas"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Atvērt panelī Avoti"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Atvērt ēnu redaktoru"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Animācijas stili ir ignorēti. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(teksts)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Izvērst"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Blīvs"
@@ -8922,13 +8976,19 @@
     "message": "Pierakstieties, lai varētu izmantot šo funkciju"
   },
   "panels/explain/components/ConsoleInsight.ts | stackTrace": {
-    "message": "Steka trasēšana"
+    "message": "Steka trasējums"
   },
   "panels/explain/components/ConsoleInsight.ts | timedOut": {
     "message": "Atbildes ģenerēšanai bija nepieciešams pārāk ilgs laiks. Lūdzu, mēģiniet vēlreiz."
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Ieslēdziet iestatījumu “{PH1}”, lai izmantotu MI palīdzību ar konsoli saistītu brīdinājumu un kļūdu izprašanai un novēršanai."
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Pirms mēģināt vēlreiz, ir jāveic konta verifikācija. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Google konta verifikācija"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Konsoles ziņojumu skaidrojums, izmantojot MI"
@@ -10431,7 +10491,7 @@
     "message": "Notikuma avots"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Lietojiet filtrus, izmantojot regulāro izteiksmi (piemērs: “https?”)"
+    "message": "Filtrēt, izmantojot regulāro izteiksmi (piemērs: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS kļūda"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Satura veidotāja reklāmas skripta priekštece"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Kļūda ar citas izcelsmes resursu kopīgošanu: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(neizdevās)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Saraksta filtrēšanas kārtula"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Pabeigts"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(kešatmiņa)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Nav pieejami izcelsmes dati"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Nav bloķējošs"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Pieprasījums tika sākts konsolē."
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Saknes piekļuves skripta saraksta filtrēšanas kārtula"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} un pirms rādīšanas laika"
@@ -10932,7 +11004,7 @@
     "message": "Nometiet HAR failus šeit"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Veiciet labojumus un pēc tam nospiediet taustiņu ENTER, lai nosūtītu vēlreiz"
+    "message": "Veiciet labojumus un pēc tam nospiediet taustiņu ENTER, lai nosūtītu vēlreiz."
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Rediģēt un atkārtoti nosūtīt kā ieneses pieprasījumu"
@@ -10980,7 +11052,7 @@
     "message": "Tiek rādīti tikai tie pieprasījumi, kuru izcelsme atšķiras no lapas izcelsmes"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Sākotnēji izsaukts no {PH1} konteksta"
+    "message": "Sākotnēji izsaukts no {PH1} konteksta."
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Ignorēt galvenes"
@@ -11037,7 +11109,7 @@
     "message": "Pārsūtīto datu apjoms: {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Lai atkārtoti nosūtītu no tā paša izpildes konteksta, atlasiet to konsoles rīkjoslā."
+    "message": "Lai atkārtoti nosūtītu no tā paša izpildes konteksta, atlasiet to konsoles rīkjoslā."
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Rādīt tikai/slēpt pieprasījumus"
@@ -11721,7 +11793,7 @@
     "message": "Nepārtraukta kadrēšana"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Filtrēt, izmantojot regulāro izteiksmi (piemērs: “(web)?socket”)"
+    "message": "Filtrēt, izmantojot regulāro izteiksmi (piemērs: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "Nav"
@@ -13980,10 +14052,10 @@
     "message": "Saņemiet kontekstam atbilstošu palīdzību pārbaudītā lapā"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "Lai ģenerētu skaidrojumus, Google serveriem tiek nosūtīti tērzēšanas ziņojumi, dati, kas ir pieejami šai vietnei, izmantojot rīku DevTools paneļus un tīmekļa API, kā arī jūsu atlasītie vienumi, piemēram, tīkla pieprasījumi, faili un veiktspējas izsekošanas dati, un tos var skatīt pārskatītāji, lai uzlabotu šo funkciju. Šī MI funkcija ir eksperimentāla un ne vienmēr darbojas pareizi."
+    "message": "Lai ģenerētu skaidrojumus, Google serveriem tiek nosūtīti tērzēšanas ziņojumi, dati, kas ir pieejami šai vietnei, izmantojot Izstrādātāja rīku paneļus un tīmekļa saskarnes API, kā arī jūsu atlasītie vienumi, piemēram, tīkla pieprasījumi, faili un veiktspējas izsekošanas dati, un tos var skatīt pārskatītāji, lai uzlabotu šo funkciju. Šī MI funkcija ir eksperimentāla un ne vienmēr darbojas pareizi."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "Lai ģenerētu skaidrojumus, Google serveriem tiek nosūtīti tērzēšanas ziņojumi, dati, kas ir pieejami šai vietnei, izmantojot rīku DevTools paneļus un tīmekļa API, kā arī jūsu atlasītie vienumi, piemēram, tīkla pieprasījumi, faili un veiktspējas izsekošanas dati. Jūsu iesniegtais saturs un šīs funkcijas ģenerētais saturs netiks izmantots, lai uzlabotu Google MI modeļus. Šī MI funkcija ir eksperimentāla un ne vienmēr darbojas pareizi."
+    "message": "Lai ģenerētu skaidrojumus, Google serveriem tiek nosūtīti tērzēšanas ziņojumi, dati, kas ir pieejami šai vietnei, izmantojot Izstrādātāja rīku paneļus un tīmekļa saskarnes API, kā arī jūsu atlasītie vienumi, piemēram, tīkla pieprasījumi, faili un veiktspējas izsekošanas dati. Jūsu iesniegtais saturs un šīs funkcijas ģenerētais saturs netiks izmantots, lai uzlabotu Google MI modeļus. Šī MI funkcija ir eksperimentāla un ne vienmēr darbojas pareizi."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "Atkļūdojiet ar stilu, tīklu, veiktspēju, pirmkodu, pieejamību un krātuvi saistītas problēmas, izmantojot DevTools MI palīdzību"
@@ -14013,10 +14085,10 @@
     "message": "Lai ģenerētu skaidrojumus, konsoles ziņojums, saistītais steka trasējums, pirmkods un tīkla galvenes tiek nosūtītas uzņēmumam Google. Šie dati netiks izmantoti, lai uzlabotu Google MI modeļus. Jūsu organizācija var jebkurā laikā mainīt šos iestatījumus."
   },
   "panels/settings/AISettingsTab.ts | dataCollection": {
-    "message": "Atkarībā no jūsu reģiona Google var atturēties no datu vākšanas"
+    "message": "Atkarībā no jūsu reģiona Google var atturēties no datu vākšanas."
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "Atkarībā no jūsu Google konta pārziņa sniegtajām atļaujām un/vai reģiona Google var atturēties no datu vākšanas"
+    "message": "Atkarībā no jūsu Google konta pārziņa sniegtajām atļaujām un/vai reģiona Google var atturēties no datu vākšanas."
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "Atveriet konsoli vai avotu paneli, komentārā aprakstiet nepieciešamo kodu un pēc tam nospiediet taustiņu kombināciju Ctrl+I, lai to ģenerētu."
@@ -14103,7 +14175,7 @@
     "message": "Google pakalpojumu sniegšanas noteikumi"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "Uz šo funkciju izmantošanu attiecas šādi noteikumi: “{PH1}” un “{PH2}”."
+    "message": "Uz šo funkciju izmantošanu attiecas {PH1} un {PH2}."
   },
   "panels/settings/AISettingsTab.ts | thingsToConsider": {
     "message": "Svarīgi apsvērumi"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Iekļaut skriptu avotu kartes"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Plašāka informācija: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Ietver visu ielādēto HTML, CSS un skriptu saturu (izņemot paplašinājumus)."
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Apakšdaļa"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Skatīt kartes informāciju"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Lokālā {PH1} vērtība ({PH2}) ir laba. Tā arī ir ievērojami labāka par lietotāju ierīcēs noteikto vērtību."
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video un dokumentācija"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Uzzināt vairāk"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Nosūtīt atsauksmes"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Sūtīt atsauksmes"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Noklikšķiniet, lai atvērtu paneli Tīkls un rādītu URL pieprasījumu: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Visi"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "piem., /small[d]+/ url:a.com/b"
+    "message": "piem., /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filtrēt"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Kārtojama sleja. Lai kārtotu, nospiediet taustiņu Enter."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Rādīt visas (kopā {PH1})"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Rādīt {PH1} nākamos"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Rādīt {PH1} iepriekšējos"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Veiciet dubultklikšķi, lai dzēstu."
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Atrast"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Neizdevās ielādēt datus"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Nav ko priekšskatīt"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Atrast"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Rādīt ignorēšanas sarakstā iekļautos ietvarus"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Steka trasējums"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automātiski"

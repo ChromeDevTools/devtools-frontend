@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "ဤကွတ်ကီးကို Storage Access API က ခွင့်ပြုသည်။ ပိုမိုလေ့လာရန်- goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "ဤကွတ်ကီးကို ထိပ်တန်းအဆင့် Storage Access API က ခွင့်ပြုသည်။ ပိုမိုလေ့လာရန်- goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "ဤကွတ်ကီးကို အသုံးပြုသူ သတ်မှတ်ချက်ကြောင့် ခွင့်ပြုသည်"
   },
@@ -717,7 +714,7 @@
     "message": "CSS {PH1} ကို ပုံတူထုတ်လုပ်မည်"
   },
   "entrypoints/inspector_main/inspector_main-meta.ts | emulateCssMediaFeature": {
-    "message": "CSS မီဒီယာ ဝန်ဆောင်မှု {PH1} ကို ပုံတူထုတ်လုပ်မည်"
+    "message": "CSS မီဒီယာ အင်္ဂါရပ် {PH1} ကို ပုံတူထုတ်လုပ်မည်"
   },
   "entrypoints/inspector_main/inspector_main-meta.ts | emulateCssMediaType": {
     "message": "CSS မီဒီယာအမျိုးအစားကို ပုံတူထုတ်လုပ်မည်"
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "အဓိက"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "‘အကျိုးသက်ရောက်မှု အစီရင်ခံခြင်း’ ကို ရပ်ဆိုင်းထားပြီး ဖယ်ရှားပါမည်။ အသေးစိတ်အတွက် https://goo.gle/ps-status ကို ကြည့်ပါ။"
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS Access-Control-Allow-Headers ဆောင်ရွက်ရာတွင် ခွင့်ပြုချက်ကို ကိုယ်စားပြုသင်္ကေတ (*) ဖြင့် ပြသမည်မဟုတ်ပါ။"
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "အသုံးပြုသူက စတင်မှုမရှိသော speechSynthesis.speak() ကို ရပ်ဆိုင်းထားပြီး ဖယ်ရှားပါမည်။"
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "‘အကြောင်းအရာများ API’ ကို ရပ်ဆိုင်းထားပြီး နောင်လာမည့် ဗားရှင်းတွင် ဖယ်ရှားပါမည်။"
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "ဖြစ်ရပ်ဖယ်ရှားခြင်း နားထောင်စနစ်များကို ဆက်မသုံးတော့ဘဲ ဖယ်ရှားပါမည်။"
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "စက်တွင်းချတ်များ ရှင်းပါ"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "သင့်ဒေသပေါ်မူတည်၍ Google သည် ဒေတာစုဆောင်းမှုကို မပြုလုပ်ဘဲ နေနိုင်သည်"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "သင်၏ Google အကောင့်စီမံခန့်ခွဲမှု နှင့်/သို့မဟုတ် ဒေသပေါ်မူတည်၍ Google သည် ဒေတာစုဆောင်းမှုကို မပြုလုပ်ဘဲ နေနိုင်သည်"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI အကူအညီ ဖွင့်ရန်"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "ဆက်တင်များတွင် စီမံရန်"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "AI အကူအညီကို DevTools ဆက်တင်များတွင် အချိန်မရွေး ပိတ်နိုင်သည်"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "ဤအင်္ဂါရပ်များက Generative AI ကို အသုံးပြုသဖြင့် တိကျမှန်ကန်မှုမရှိသော (သို့) စိတ်အနှောင့်အယှက်ဖြစ်စေသော အချက်အလက်များကို ပေးနိုင်ပြီး ၎င်းတို့သည် Google ၏ အမြင်ကို ကိုယ်စားမပြုပါ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "ရှင်းပြချက်များ ထုတ်လုပ်ရန်အတွက် ချတ်မက်ဆေ့ဂျ်များ၊ DevTools အကန့်များနှင့် ‘ဝဘ် API များ’ မှတစ်ဆင့် ဤဝဘ်ဆိုက်အတွက် ရယူနိုင်သော ဒေတာ၊ သင်ရွေးချယ်ထားသည့် ကွန်ရက်တောင်းဆိုချက်များ၊ ဖိုင်များနှင့် စွမ်းဆောင်ရည် လုပ်ဆောင်ချက်မှတ်တမ်းများကဲ့သို့ အချက်အလက်များကို Google သို့ ပို့သည်။ ဤအင်္ဂါရပ်ကို ပိုကောင်းအောင်လုပ်ရန် ပြန်စစ်သည့် ပုဂ္ဂိုလ်များက ၎င်းတို့ကို ကြည့်နိုင်သည်။ ၎င်းသည် စမ်းသပ်ဆဲ AI အင်္ဂါရပ်ဖြစ်ပြီး အမြဲတမ်း မှန်မည်မဟုတ်ပါ။"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "ရှင်းပြချက်များ ထုတ်လုပ်ရန်အတွက် ချတ်မက်ဆေ့ဂျ်များ၊ DevTools အကန့်များနှင့် ‘ဝဘ် API များ’ မှတစ်ဆင့် ဤဝဘ်ဆိုက်အတွက် ရယူနိုင်သော ဒေတာ၊ သင်ရွေးချယ်ထားသည့် ကွန်ရက်တောင်းဆိုချက်များ၊ ဖိုင်များနှင့် စွမ်းဆောင်ရည် လုပ်ဆောင်ချက်မှတ်တမ်းများကဲ့သို့ အချက်အလက်များကို Google သို့ ပို့သည်။ သင် ပေးပို့သော အကြောင်းအရာနှင့် ဤအင်္ဂါရပ်က ထုတ်လုပ်သော အကြောင်းအရာများကို Google ၏ AI မိုဒယ်များ ပိုကောင်းလာစေရန် သုံးမည်မဟုတ်ပါ။ ၎င်းသည် စမ်းသပ်ဆဲ AI အင်္ဂါရပ်ဖြစ်ပြီး အမြဲတမ်း မှန်မည်မဟုတ်ပါ။"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "ဤအင်္ဂါရပ်များ အသုံးပြုမှုသည် {PH1} နှင့် {PH2} ကို လိုက်နာရမည်"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "စက်တွင်းချတ် ဖျက်ရန်"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "ယခင် စကားဝိုင်းများ မရှိပါ"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google ကိုယ်ရေးအချက်အလက်လုံခြုံမှုဆိုင်ရာ မူဝါဒ"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "တုံ့ပြန်ချက်ကို ကလစ်ဘုတ်သို့ မိတ္တူကူးလိုက်သည်"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "ဆက်တင်များ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google ဝန်ဆောင်မှုစည်းမျဉ်းများ"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI အကူအညီ"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "‘ဆောဖ့်ဝဲတူးလ်များ’ ရှိ ရွေးထားသော ဆက်စပ်အကြောင်းအရာဖိုင်ကို ပြပါ"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "ထပ်မစမ်းမီ အကောင့်စိစစ်ခြင်း လိုအပ်သည်။ {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "သင့် Google Account ကို အတည်ပြုပါ"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "‘ရုပ်ဖျက်မုဒ်’ (သို့) ‘ဧည့်သည်မုဒ်’ တွင် AI အကူအညီကို မရနိုင်ပါ"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ရင်းမြစ်မြေပုံသို့ လင့်ခ်ချိတ်ထားသည်- {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "ဒေတာ ဖွင့်၍မရပါ"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "အစမ်းကြည့်ရန် မရှိပါ"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "ကက်ရှ် ပိတ်ထားသည်"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "စိတ်ကြိုက်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "စက်တွင်း အစားထိုးခြင်းများကို ပိတ်ရန်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS မီဒီယာ အင်္ဂါရပ် {PH1} ကို ပုံတူထုတ်လုပ်မည်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "အလိုအလျောက် အမှောင်မုဒ် ဖွင့်ရန်"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "ကက်ရှ်ဖွင့်ရန်"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript ပိတ်ထားသည်"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "အစားထိုးမှုများ ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "ပိုပြပါ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "ကွန်ရက် ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "ပုံဖော်ခြင်း ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "အားလုံး ပြင်ဆင်သတ်မှတ်ရန်"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "ပြင်ဆင်သတ်မှတ်ရန်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "ကွန်ရက် မြန်နှုန်းထိန်းချုပ်ခြင်းကို ပြင်ဆင်သတ်မှတ်ရန်"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "ပုံဖော်ခြင်းကို ပြင်ဆင်သတ်မှတ်ရန်"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "အသုံးပြုသူ အေးဂျင့်ကို ပြင်ဆင်သတ်မှတ်ရန်"
@@ -7065,7 +7125,7 @@
     "message": "အတည်ပြုစနစ်ပါ စာသားကို အသေးစိတ် အကဲဖြတ်ရန်"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "ဥပမာ /eventd/ -cdn url:a.com"
+    "message": "ဥပမာ /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "အမှားများ"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "‘ရင်းမြစ်များ’ အကန့်တွင် ဖွင့်ရန်"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "အရိပ်တည်းဖြတ်စနစ် ဖွင့်ရန်"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "လှုပ်ရှားသက်ဝင်ပုံ ပုံစံများဖြင့် အစားထိုးထားသည်။ {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(စာသား)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "ချဲ့ရန်"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "သိပ်သည်း"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "ကွန်ဆိုးလ် သတိပေးချက်များနှင့် အမှားများကို နားလည်ရန်နှင့် ဖြေရှင်းရန်အတွက် AI အကူအညီကို အသုံးပြုရန် {PH1} ဖွင့်ပါ"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "ထပ်မစမ်းမီ အကောင့်စိစစ်ခြင်း လိုအပ်သည်။ {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "သင့် Google Account ကို အတည်ပြုပါ"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "AI သုံး၍ ကွန်ဆိုးလ်မက်ဆေ့ဂျ်များကို နားလည်အောင်လုပ်ခြင်း"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS အမှား"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "ဖန်တီးသူ၏ ကြော်ငြာ Script ဇာစ်မြစ်"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "ဇာစ်မြစ်အမျိုးမျိုးတွင် ရင်းမြစ်မျှဝေခြင်း အမှား- {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(မအောင်မြင်ပါ)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "စစ်ထုတ်စာရင်း စည်းမျဉ်း"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "ပြီးပြီ"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(မှတ်ဉာဏ် ကက်ရှ်)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "ဇာစ်မြစ်ဒေတာ မရနိုင်ပါ"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "ပိတ်မထားခြင်း"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "တောင်းဆိုချက်ကို ကွန်ဆိုးလ်မှ စတင်ထားသည်"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Root Script စစ်ထုတ်စာရင်း စည်းမျဉ်း"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + မထွက်မီစစ်ဆေးမှု"
@@ -10932,7 +11004,7 @@
     "message": "HAR ဖိုင်များကို ဤနေရာတွင် ချရန်"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// တည်းဖြတ်ပြီး ပြန်ပို့ရန် ENTER ခလုတ်ကို နှိပ်ပါ"
+    "message": "တည်းဖြတ်ပြီး ပြန်ပို့ရန် ENTER ခလုတ်ကို နှိပ်ပါ"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "တည်းဖြတ်ပြီး ရယူမှုအဖြစ် ပြန်ပို့ရန်"
@@ -10980,7 +11052,7 @@
     "message": "ဇာစ်မြစ်သည် စာမျက်နှာဇာစ်မြစ်နှင့် မတူသော တောင်းဆိုချက်များကိုသာ ပြရန်"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// မူလက {PH1} ဆက်စပ်အကြောင်းအရာမှ ခေါ်ယူထားခြင်းဖြစ်သည်"
+    "message": "မူလက {PH1} ဆက်စပ်အကြောင်းအရာမှ ခေါ်ယူထားခြင်းဖြစ်သည်"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "ခေါင်းစီးများ အစားထိုးရန်"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} လွှဲပြောင်းထားသည်"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// တူညီသော စီမံဆောင်ရွက်မှု ဆက်စပ်အကြောင်းအရာမှ ပြန်ပို့ရန် ကွန်ဆိုးလ်ကိရိယာဘားတွင် ၎င်းကို ရွေးပါ"
+    "message": "တူညီသော စီမံဆောင်ရွက်မှု ဆက်စပ်အကြောင်းအရာမှ ပြန်ပို့ရန် ကွန်ဆိုးလ်ကိရိယာဘားတွင် ၎င်းကို ရွေးပါ"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "တောင်းဆိုချက်များကို သီးသန့်ပြရန်/ဖျောက်ရန်"
@@ -13980,10 +14052,10 @@
     "message": "စစ်ဆေးထားသော စာမျက်နှာတွင် ဆက်စပ်အခြေအနေသိရှိမှု အကူအညီ ရယူပါ"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "ရှင်းပြချက်များ ထုတ်လုပ်ရန်အတွက် ချတ်မက်ဆေ့ဂျ်များ၊ ‘ဆောဖ့်ဝဲတူးလ်များ’ အကန့်နှင့် ‘ဝဘ် API များ’ မှတစ်ဆင့် ဤဝဘ်ဆိုက်အတွက် သုံးနိုင်သော ဒေတာ၊ ကွန်ရက်တောင်းဆိုချက်များ၊ ဖိုင်များ၊ စွမ်းဆောင်ရည် လုပ်ဆောင်ချက်မှတ်တမ်းများကဲ့သို့သော သင်ရွေးထားသည့် ဖိုင်များကို Google သို့ ပို့သည်။ ဤတူးလ်ပိုကောင်းအောင်လုပ်ရန် ပြန်စစ်သည့် ပုဂ္ဂိုလ်များက ၎င်းတို့ကို ကြည့်နိုင်သည်။ ၎င်းသည် စမ်းသပ်ဆဲ AI အင်္ဂါရပ်ဖြစ်ပြီး အမြဲတမ်း မှန်မည်မဟုတ်ပါ။"
+    "message": "ရှင်းပြချက်များ ထုတ်လုပ်ရန်အတွက် ချတ်မက်ဆေ့ဂျ်များ၊ DevTools အကန့်များနှင့် ‘ဝဘ် API များ’ မှတစ်ဆင့် ဤဝဘ်ဆိုက်အတွက် ရယူနိုင်သော ဒေတာ၊ သင်ရွေးချယ်ထားသည့် ကွန်ရက်တောင်းဆိုချက်များ၊ ဖိုင်များနှင့် စွမ်းဆောင်ရည် လုပ်ဆောင်ချက်မှတ်တမ်းများကဲ့သို့ အချက်အလက်များကို Google သို့ ပို့သည်။ ဤအင်္ဂါရပ်ကို ပိုကောင်းအောင်လုပ်ရန် ပြန်စစ်သည့် ပုဂ္ဂိုလ်များက ၎င်းတို့ကို ကြည့်နိုင်သည်။ ၎င်းသည် စမ်းသပ်ဆဲ AI အင်္ဂါရပ်ဖြစ်ပြီး အမြဲတမ်း မှန်မည်မဟုတ်ပါ။"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "ရှင်းပြချက်များ ထုတ်လုပ်ရန်အတွက် ချတ်မက်ဆေ့ဂျ်များ၊ DevTools အကန့်နှင့် Web API များမှတစ်ဆင့် ဤဝဘ်ဆိုက်အတွက် သုံးနိုင်သော ဒေတာ၊ သင်ရွေးချယ်ထားသော ကွန်ရက် တောင်းဆိုချက်များ၊ ဖိုင်များနှင့် စွမ်းဆောင်ရည် ခြေရာခံမှုများ ကဲ့သို့သော အရာများကို Google သို့ ပို့ပေးသည်။ သင် ပေးပို့သော အကြောင်းအရာနှင့် ဤအင်္ဂါရပ်က ထုတ်လုပ်သော အကြောင်းအရာများကို Google ၏ AI မိုဒယ်များ ပိုကောင်းလာစေရန် သုံးမည်မဟုတ်ပါ။ ၎င်းသည် စမ်းသပ်ဆဲ AI အင်္ဂါရပ်ဖြစ်ပြီး အမြဲတမ်း မှန်မည်မဟုတ်ပါ။"
+    "message": "ရှင်းပြချက်များ ထုတ်လုပ်ရန်အတွက် ချတ်မက်ဆေ့ဂျ်များ၊ DevTools အကန့်များနှင့် ‘ဝဘ် API များ’ မှတစ်ဆင့် ဤဝဘ်ဆိုက်အတွက် ရယူနိုင်သော ဒေတာ၊ သင်ရွေးချယ်ထားသည့် ကွန်ရက်တောင်းဆိုချက်များ၊ ဖိုင်များနှင့် စွမ်းဆောင်ရည် လုပ်ဆောင်ချက်မှတ်တမ်းများကဲ့သို့ အချက်အလက်များကို Google သို့ ပို့သည်။ သင် ပေးပို့သော အကြောင်းအရာနှင့် ဤအင်္ဂါရပ်က ထုတ်လုပ်သော အကြောင်းအရာများကို Google ၏ AI မိုဒယ်များ ပိုကောင်းလာစေရန် သုံးမည်မဟုတ်ပါ။ ၎င်းသည် စမ်းသပ်ဆဲ AI အင်္ဂါရပ်ဖြစ်ပြီး အမြဲတမ်း မှန်မည်မဟုတ်ပါ။"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "‘ဆောဖ့်ဝဲတူးလ်များ’ AI အကူအညီဖြင့် ပုံစံထည့်သွင်းခြင်း၊ ကွန်ရက်၊ စွမ်းဆောင်ရည်၊ ရင်းမြစ်ကုဒ်၊ သုံးနိုင်မှုနှင့် သိုလှောင်ခန်းဆိုင်ရာ ပြဿနာများကို အမှားရှာပြင်နိုင်သည်"
@@ -14013,10 +14085,10 @@
     "message": "ရှင်းပြချက်များ ထုတ်လုပ်ရန် ကွန်ဆိုးလ်မက်ဆေ့ဂျ်၊ သက်ဆိုင်သော သုံးနည်းမှတ်တမ်း၊ ဆက်စပ်ရင်းမြစ်ကုဒ်၊ သက်ဆိုင်သော ကွန်ရက်ခေါင်းစီးတို့ကို Google သို့ ပို့ပေးသည်။ ဤဒေတာကို Google AI မိုဒယ်များ ပိုကောင်းမွန်စေရန် သုံးမည်မဟုတ်ပါ။ သင့်အဖွဲ့အစည်းက ဤဆက်တင်များကို အချိန်မရွေး ပြောင်းနိုင်သည်။"
   },
   "panels/settings/AISettingsTab.ts | dataCollection": {
-    "message": "သင့်ဒေသပေါ်မူတည်၍ Google သည် ဒေတာစုဆောင်းမှုကို ရှောင်ကြဉ်နိုင်သည်"
+    "message": "သင့်ဒေသပေါ်မူတည်၍ Google သည် ဒေတာစုဆောင်းမှုကို မပြုလုပ်ဘဲ နေနိုင်သည်"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "သင့် Google အကောင့်စီမံခန့်ခွဲမှု နှင့်/သို့မဟုတ် ဒေသပေါ်မူတည်၍ Google သည် ဒေတာစုဆောင်းမှုကို ရှောင်ကြဉ်နိုင်သည်"
+    "message": "သင်၏ Google အကောင့်စီမံခန့်ခွဲမှု နှင့်/သို့မဟုတ် ဒေသပေါ်မူတည်၍ Google သည် ဒေတာစုဆောင်းမှုကို မပြုလုပ်ဘဲ နေနိုင်သည်"
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "ကွန်ဆိုးလ် (သို့) ရင်းမြစ်များ တွင် သင်လိုချင်သည့် ကုဒ်အကြောင်းကို မှတ်ချက်ရေးပြီး ဖော်ပြပါ။ ထို့နောက် ၎င်းကို ထုတ်ယူရန် Ctrl+I ကို နှိပ်ပါ"
@@ -14037,7 +14109,7 @@
     "message": "Console insights ဖွင့်ရန်"
   },
   "panels/settings/AISettingsTab.ts | experimentalFeatures": {
-    "message": "ဤတူးလ်များက Generative AI ကို အသုံးပြုပြီး Google ၏ အမြင်ကို ကိုယ်စားမပြုသည့် တိကျမှန်ကန်မှုမရှိသော (သို့) စိတ်အနှောင့်အယှက်ဖြစ်စေသော အချက်အလက်များကို ပေးနိုင်သည်"
+    "message": "ဤအင်္ဂါရပ်များက Generative AI ကို အသုံးပြုသဖြင့် တိကျမှန်ကန်မှုမရှိသော (သို့) စိတ်အနှောင့်အယှက်ဖြစ်စေသော အချက်အလက်များကို ပေးနိုင်ပြီး ၎င်းတို့သည် Google ၏ အမြင်ကို ကိုယ်စားမပြုပါ"
   },
   "panels/settings/AISettingsTab.ts | explainConsole": {
     "message": "ကွန်ဆိုးလ် သတိပေးချက်နှင့် အမှားများအတွက် ရှင်းပြချက်များ ရယူနိုင်သည်"
@@ -14103,7 +14175,7 @@
     "message": "Google ဝန်ဆောင်မှုစည်းမျဉ်းများ"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "ဤတူးလ်များ အသုံးပြုမှုသည် {PH1} နှင့် {PH2} ကို လိုက်နာရမည်"
+    "message": "ဤအင်္ဂါရပ်များ အသုံးပြုမှုသည် {PH1} နှင့် {PH2} ကို လိုက်နာရမည်"
   },
   "panels/settings/AISettingsTab.ts | thingsToConsider": {
     "message": "စဉ်းစားရန် အချက်များ"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Script ရင်းမြစ်မြေပုံများ ထည့်ရန်"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "နောက်ထပ်အချက်အလက်- {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ဖွင့်ထားသော HTML၊ CSS နှင့် Script အားလုံး၏ အကြောင်းအရာအပြည့်အစုံ ပါဝင်သည် (နောက်ဆက်တွဲများမှလွဲ၍)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "အစိတ်အပိုင်းခွဲ"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "ကတ်အသေးစိတ် ကြည့်ရန်"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "သင့်စက်တွင်း {PH1} {PH2} တန်ဖိုးသည် ကောင်းမွန်သော်လည်း အသုံးပြုသူများ၏ စောင့်ဆိုင်းချိန်ထက် သိသာထင်ရှားစွာ ပိုမိုကောင်းမွန်သည်"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "ဗီဒီယိုနှင့် မှတ်တမ်း"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "ပိုလေ့လာရန်"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "အကြံပြုချက် ပို့ရန်"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "အကြံပြုချက် ပို့ရန်"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "‘ကွန်ရက်’ အကန့်ကို ဖွင့်ပြီး URL- {url} အတွက် တောင်းဆိုချက်ကို ပြရန် နှိပ်ပါ"
   },
@@ -18045,7 +18108,7 @@
     "message": "အားလုံး"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "ဥပမာ- /small[d]+/ url:a.com/b"
+    "message": "ဥပမာ- /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "စစ်ထုတ်ရန်"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "စီနိုင်သော ကော်လံ။ စီရန် Enter ခလုတ်နှိပ်ပါ။"
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "{PH1} ခုစလုံး ပြပါ"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "ပြီးလျှင် {PH1} ခု ပြရန်"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "{PH1} ကို အရင်ပြရန်"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "ဖျက်ရန် နှစ်ချက်နှိပ်ပါ"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "ရှာရန်"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "ဒေတာ ဖွင့်၍မရပါ"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "အစမ်းကြည့်ရန် မရှိပါ"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "ရှာရန်"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "လျစ်လျူရှုရန်စာရင်းဝင် ဖရိမ်များ ပြပါ"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "ဖြစ်စဉ်မှတ်တမ်း"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "အော်တို"

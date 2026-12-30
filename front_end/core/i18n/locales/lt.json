@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Šį slapuką leidžia saugyklos prieigos API. Sužinokite daugiau: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Šį slapuką leidžia aukščiausio lygio saugyklos prieigos API. Sužinokite daugiau: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Šis slapukas leidžiamas pagal naudotojo nuostatą"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Pagrindinis"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Priskyrimo ataskaitų teikimas nutrauktas ir jos bus pašalintos. Išsamios informacijos žr. https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Prieigos teisė nebus įtraukta naudojant pakaitos simbolį (*) vykdant CORS funkcijos „Access-Control-Allow-Headers“ apdorojimą."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Funkcijos „speechSynthesis.speak()“ be naudotojo suaktyvinimo teikimas nutrauktas ir ji bus pašalinta."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Temų API teikimas nutrauktas ir bus pašalinta būsimame leidime."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Iškėlimo įvykių apdorojimo priemonių teikimas nutrauktas ir jos bus pašalintos."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Išvalyti vietinius pokalbius"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Atsižvelgiant į jūsų regioną, „Google“ gali nerinkti duomenų"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Atsižvelgiant į jūsų „Google“ paskyros valdymą ir (arba) regioną, „Google“ gali nerinkti duomenų"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Įjungti DI pagalbą"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Tvarkyti skiltyje „Nustatymai“"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Galite bet kada išjungti DI pagalbą „DevTools“ nustatymuose"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Šios funkcijos naudoja generatyvinį DI ir gali pateikti netikslios arba įžeidžiančios informacijos, kuri neatspindi „Google“ požiūrio"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Siekiant sugeneruoti paaiškinimus, pokalbių pranešimai, duomenys, pasiekiami šioje svetainėje per kūrėjo įrankių skydelius ir žiniatinklio API, ir jūsų pasirinkti elementai, pvz., tinklo užklausos, failai ir našumo pėdsakai, siunčiami „Google“ ir gali būti peržiūrimi tikrinančių žmonių, siekiant patobulinti šią funkciją. Tai yra eksperimentinė DI funkcija ir ji ne visada pateikia tinkamus atsakymus."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Siekiant sugeneruoti paaiškinimus, pokalbių pranešimai, duomenys, pasiekiami šioje svetainėje naudojant kūrėjo įrankių skydelius ir žiniatinklio API, ir jūsų pasirinkti elementai, pvz., tinklo užklausos, failai ir našumo pėdsakai, siunčiami „Google“. Jūsų pateiktas ir šios funkcijos sugeneruotas turinys nebus naudojamas „Google“ DI modeliams tobulinti. Tai yra eksperimentinė DI funkcija ir ji ne visada pateikia tinkamus atsakymus."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Naudojant šias funkcijas taikomos {PH1} ir {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Ištrinti vietinį pokalbį"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Nėra jokių ankstesnių pokalbių"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "„Google“ privatumo politika"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Atsakymas nukopijuotas į iškarpinę"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Nustatymai"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "„Google“ paslaugų teikimo sąlygos"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "DI pagalba"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Rodyti pasirinktą konteksto elementą kūrėjo įrankiuose"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Prieš bandant dar kartą, reikia patvirtinti paskyrą. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Patvirtinkite „Google“ paskyrą"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "DI pagalba nepasiekiama inkognito arba svečio režimu"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Susieta su šaltinio žemėlapiu: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Nepavyko įkelti duomenų"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Nėra ką peržiūrėti"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Talpykla išjungta"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Tinkinta"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Išjungti vietinius nepaisymus"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Imituoti CSS medijos funkciją {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Įgalinti automatinį tamsų režimą"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Įgalinti talpyklą"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "„JavaScript“ išjungtas"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Nepaisomi elementai ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Rodyti daugiau"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Tinklas ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Pateikimas ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Nustatyti viską iš naujo"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Nustatyti iš naujo"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Iš naujo nustatyti tinklo pralaidumo ribojimą"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Iš naujo nustatyti pateikimą"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Iš naujo nustatyti naudotojo priemonę"
@@ -7065,7 +7125,7 @@
     "message": "Atidžiai įvertinti raginimo tekstą"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "pvz., „/eventd/ -cdn url:a.com“"
+    "message": "pvz., „/event\\d/ -cdn url:a.com“"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Klaidos"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Atidaryti šaltinių skydelyje"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Atidaryti šešėlių redagavimo priemonę"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Nepaisoma animacijos stilių. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(tekstas)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Išskleisti"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Tankus"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Įjunkite „{PH1}“, kad galėtumėte naudotis DI pagalba, norėdami suprasti ir spręsti pulto perspėjimus bei klaidas"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Prieš bandant dar kartą, reikia patvirtinti paskyrą. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Patvirtinkite „Google“ paskyrą"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Pulto pranešimų paaiškinimas naudojant DI"
@@ -10431,7 +10491,7 @@
     "message": "Įvykio šaltinis"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Filtruoti naudojant reguliarųjį reiškinį (pvz., „https?“)"
+    "message": "Filtruokite naudodami reguliarųjį reiškinį (pvz., „https?“)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS klaida"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Kūrėjo skelbimo scenarijaus kilmė"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Kelių šaltinių bendrinimo klaida: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(nepavyko)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Filtro sąrašo taisyklė"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Baigta"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(atminties talpykla)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Nėra pasiekiamų kilmės duomenų"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Neblokuojantis"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Užklausa pateikta iš pulto"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Šakninio scenarijaus filtrų sąrašo taisyklė"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + išankstinis"
@@ -10932,7 +11004,7 @@
     "message": "Nuvilkite HAR failus čia"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Redaguokite, tada paspauskite ENTER, kad išsiųstumėte iš naujo"
+    "message": "Redaguokite, tada paspauskite ENTER, kad išsiųstumėte iš naujo"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Redaguoti ir siųsti iš naujo kaip gavimą"
@@ -10980,7 +11052,7 @@
     "message": "Rodomos tik užklausos, kurių šaltinis skiriasi nuo puslapio šaltinio"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Iš pradžių iškviesta iš {PH1} konteksto"
+    "message": "Iš pradžių iškviesta iš {PH1} konteksto"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Nepaisyti antraščių"
@@ -11037,7 +11109,7 @@
     "message": "Perkelta: {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Jei norite iš naujo siųsti iš to paties vykdymo konteksto, pasirinkite jį „Console“ įrankių juostoje"
+    "message": "Jei norite iš naujo siųsti iš to paties vykdymo konteksto, pasirinkite jį „Console“ įrankių juostoje"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Tik rodyti ir (arba) slėpti užklausas"
@@ -11700,7 +11772,7 @@
     "message": "Tiesioginis lizdo fragmentas"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Filtruoti naudojant reguliarųjį reiškinį (pvz., „(direct)?socket)“)"
+    "message": "Filtruokite naudodami reguliarųjį reiškinį (pvz., „(direct)?socket“)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Ilgis"
@@ -11721,7 +11793,7 @@
     "message": "Tęstinis rėmelis"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Filtruoti naudojant reguliarųjį reiškinį (pvz., „(web)?socket“)"
+    "message": "Filtruokite naudodami reguliarųjį reiškinį (pvz., „(web)?socket“)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "Netaikoma"
@@ -13983,7 +14055,7 @@
     "message": "Siekiant sugeneruoti paaiškinimus, pokalbių pranešimai, duomenys, pasiekiami šioje svetainėje per kūrėjo įrankių skydelius ir žiniatinklio API, ir jūsų pasirinkti elementai, pvz., tinklo užklausos, failai ir našumo pėdsakai, siunčiami „Google“ ir gali būti peržiūrimi tikrinančių žmonių, siekiant patobulinti šią funkciją. Tai yra eksperimentinė DI funkcija ir ji ne visada pateikia tinkamus atsakymus."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "Siekiant sugeneruoti paaiškinimus, pokalbių pranešimai, duomenys, pasiekiami šioje svetainėje naudojant kūrėjo įrankių skydelius ir žiniatinklio API, ir jūsų pasirinkti elementai, pvz., tinklo užklausos, failai ir našumo pėdsakai, siunčiami „Google“. Jūsų pateiktas ir šios funkcijos sugeneruotas turinys nebus naudojamas „Google“ DI modeliams tobulinti. Tai yra eksperimentinė DI funkcija, ir ji ne visada pateikia tinkamus atsakymus."
+    "message": "Siekiant sugeneruoti paaiškinimus, pokalbių pranešimai, duomenys, pasiekiami šioje svetainėje naudojant kūrėjo įrankių skydelius ir žiniatinklio API, ir jūsų pasirinkti elementai, pvz., tinklo užklausos, failai ir našumo pėdsakai, siunčiami „Google“. Jūsų pateiktas ir šios funkcijos sugeneruotas turinys nebus naudojamas „Google“ DI modeliams tobulinti. Tai yra eksperimentinė DI funkcija ir ji ne visada pateikia tinkamus atsakymus."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "Derinkite stiliaus, tinklo, našumo, šaltinio kodo, pritaikomumo ir saugyklos problemas naudodami kūrėjo įrankių DI pagalbą"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Įtraukti scenarijų šaltinio žemėlapius"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Daugiau informacijos: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Apima visą įkeltų HTML, CSS ir scenarijų (išskyrus plėtinius) turinį"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Antrinė dalis"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Peržiūrėkite išsamią kortelės informaciją"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Jūsų vietinė {PH1} vertė ({PH2}) yra gera, bet gerokai geresnė nei naudotojų patirtis"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Vaizdo įrašai ir dokumentai"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Sužinokite daugiau"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Atsiųskite mums atsiliepimą"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Siųsti atsiliepimą"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Spustelėkite, kad atidarytumėte tinklo skydelį ir peržiūrėtumėte URL užklausą: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Visi"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "pvz., /small[d]+/ url:a.com/b"
+    "message": "pvz., /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filtruoti"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Rūšiuojamas stulpelis. Paspauskite „Enter“, kad rūšiuotumėte."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Rodyti viską ({PH1})"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Rodyti {PH1} po"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Rodyti prieš {PH1}"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Dukart spustelėkite, kad ištrintumėte"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Rasti"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Nepavyko įkelti duomenų"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Nėra ką peržiūrėti"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Rasti"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Rodyti į nepaisomų elementų sąrašą įtrauktus kadrus"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Dėklo pėdsakas"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automatinis"

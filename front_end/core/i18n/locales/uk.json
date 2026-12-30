@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Цей файл cookie дозволено завдяки Storage Access API. Докладніше: goo.gle/saa."
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Цей файл cookie дозволено завдяки Storage Access API вищого рівня. Докладніше: goo.gle/saa-top."
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Цей файл cookie дозволено налаштуваннями користувача"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Основне"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Звіти про атрибуцію не підтримуються, і їх буде вилучено. Щоб дізнатися більше, перегляньте сторінку https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "На авторизацію під час обробки CORS Access-Control-Allow-Headers не поширюватиметься символ підстановки (*)."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Виклик speechSynthesis.speak() без активації користувача не підтримується, і цю функцію буде вилучено."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Інтерфейс Topics API не підтримується, і в майбутньому його буде вилучено."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Вивантаження блоків прослуховування подій не підтримується, і їх буде вилучено."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Очистити локальні чати"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Google може не збирати дані для деяких регіонів"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google може не збирати дані для деяких керованих облікових записів Google і/або регіонів"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Увімкнути функцію \"Допомога ШІ\""
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Відкрити налаштування"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Ви можете будь-коли вимкнути допомогу ШІ в налаштуваннях Інструментів розробника"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Ці функції використовують генеративний ШІ, тому можуть надавати неточну або образливу інформацію, яка не відображає погляди Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Щоб створювати пояснення, у Google надсилаються повідомлення в чаті, дані, доступні для цього сайту через панелі Інструментів розробника й API вебсервісів, а також вибрані вами елементи, зокрема запити мережі, файли й трасування показників ефективності. Наші спеціалісти можуть переглядати дані, щоб покращувати цю функцію. Це експериментальна функція на основі ШІ, тому вона не завжди працює правильно."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Щоб створювати пояснення, у Google надсилаються повідомлення в чаті, дані, доступні для цього сайту через панелі Інструментів розробника й API вебсервісів, а також вибрані вами елементи, зокрема запити мережі, файли й трасування показників ефективності. Контент, надісланий вами й створений за допомогою цієї функції, не використовуватиметься для покращення моделей ШІ від Google. Це експериментальна функція на основі ШІ, тому вона не завжди працює правильно."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Використання цих функцій регулюється такими документами: {PH1} і {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Видалити локальний чат"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Немає минулих чатів"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Політика конфіденційності Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Відповідь скопійовано в буфер обміну"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Налаштування"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Загальні положення й умови Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Допомога ШІ"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Показати вибраний контекстний об’єкт в Інструментах розробника"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Перш ніж повторити спробу, потрібно підтвердити обліковий запис. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Підтвердьте свій обліковий запис Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Допомога ШІ недоступна в анонімному режимі або режимі гостя"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Пов'язано з картою джерела: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Не вдалося завантажити дані"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Немає даних для попереднього перегляду"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Кеш вимкнено"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Спеціальний"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Вимкнути локальні перевизначення"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Створити емуляцію функції CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Увімкнути автоматичний темний режим"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Увімкнути кеш"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript вимкнено"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Перевизначення ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Показати більше"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Мережа ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Візуалізація ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Скинути всі"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Скинути"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Скинути обмеження пропускної спроможності мережі"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Скинути налаштування візуалізації"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Скинути агент користувача"
@@ -7065,7 +7125,7 @@
     "message": "Увімкнути негайне обчислення результату для командного рядка"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "наприклад, /eventd/ -cdn url:a.com"
+    "message": "наприклад, /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Помилки"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Відкрити на панелі \"Джерела\""
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Відкрити редактор тіней"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Перевизначено стилями анімації. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(текст)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Розгорнути"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Компактний"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Увімкніть {PH1}, щоб отримувати від ШІ допомогу з аналізом і усуненням попереджень та помилок у консолі"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Перш ніж повторити спробу, потрібно підтвердити обліковий запис. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Підтвердьте свій обліковий запис Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Аналізувати повідомлення в консолі за допомогою ШІ"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Помилка CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Походження вихідного скрипту оголошень"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Помилка Cross-Origin Resource Sharing: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(помилка)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Правило списку фільтрів"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Завершено"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(кеш пам'яті)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Немає даних про походження"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Без блокування"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Запит надійшов із консолі"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Правило списку фільтрів кореневих скриптів"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + Підготовка"
@@ -10932,7 +11004,7 @@
     "message": "Перемістіть файли HAR сюди"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Внесіть зміни й натисніть ENTER, щоб надіслати знову"
+    "message": "Внесіть зміни й натисніть ENTER, щоб надіслати знову"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Змінити й надіслати як запит"
@@ -10980,7 +11052,7 @@
     "message": "Показати лише запити, джерело яких відрізняється від джерела сторінки"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Викликано з контексту {PH1}"
+    "message": "Викликано з контексту {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Перевизначити заголовки"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} перенесено"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Щоб повторно надіслати з того самого контексту виконання, виберіть його на панелі інструментів Консолі"
+    "message": "Щоб повторно надіслати з того самого контексту виконання, виберіть його на панелі інструментів Консолі"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Показати лише/сховати запити"
@@ -11700,7 +11772,7 @@
     "message": "Прямий сокетний сегмент"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Фільтрувати за допомогою регулярного виразу (наприклад, (direct)?socket))"
+    "message": "Фільтрувати за допомогою регулярного виразу (наприклад, (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Довжина"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Включити карти джерел скриптів"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Докладніше: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Включає контент усіх завантажених файлів HTML, CSS і скриптів (крім розширень)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Етап"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Переглянути дані картки"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "{PH2} – це високе значення для локального показника {PH1}, і воно значно вище за показники реальних користувачів"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Відео та документація"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Докладніше"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Надішліть нам відгук"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Надіслати відгук"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Натисніть, щоб відкрити панель \"Мережа\" й показати запит для URL-адреси {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Усі"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "наприклад, /small[d]+/ url:a.com/b"
+    "message": "наприклад, /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Фільтр"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Стовпець із можливістю сортування. Щоб відсортувати, натисніть клавішу Enter."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Показати всі {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Показати наступні {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Показати попередні {PH1}"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Двічі натисніть, щоб видалити"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Пошук"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Не вдалося завантажити дані"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Немає даних для попереднього перегляду"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Пошук"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Показувати фрейми зі списку ігнорування"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Трасування стека"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Авто"

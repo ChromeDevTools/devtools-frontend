@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Selle küpsisefaili lubas Storage Access API. Lisateave: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Selle küpsisefaili lubas ülataseme Storage Access API. Lisateave: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Selle küpsisefaili lubas kasutaja eelistus"
   },
@@ -567,7 +564,7 @@
     "message": "Emuleeri esiletõstetud lehte"
   },
   "entrypoints/inspector_main/RenderingOptions.ts | emulateAutoDarkMode": {
-    "message": "Luba automaatne tume režiim"
+    "message": "Luba automaatne tume režiim."
   },
   "entrypoints/inspector_main/RenderingOptions.ts | emulatesAFocusedPage": {
     "message": "Leht hoitakse fookuses. Seda kasutatakse tavaliselt elementide kadumise probleemide silumiseks."
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Peamine"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Omistamisaruandluse tugi on katkestatud ja see eemaldatakse. Lisateavet leiate aadressilt https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Metamärk (*) CORS-i API Access-Control-Allow-Headers töötlemisel volitamise puhul ei kehti."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "API speechSynthesis.speak() kutsumise tugi ilma kasutajapoolse aktiveerimiseta on katkestatud ja see funktsioon eemaldatakse."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API tugi on katkestatud ja see eemaldatakse tulevases versioonis."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Mahalaadimissündmuse kuulajate tugi on katkestatud ja need eemaldatakse."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Kustuta kohalikud vestlused"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Olenevalt teie piirkonnast võib Google andmete kogumisest loobuda."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Olenevalt teie Google’i konto haldusest ja/või piirkonnast võib Google andmete kogumisest loobuda."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI-abi sisselülitamine"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Halda seadetes"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Saate AI-abi igal ajal DevToolsi seadetes välja lülitada."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Need funktsioonid kasutavad generatiivset AI-d ja võivad pakkuda ebatäpset või solvavat teavet, mis ei esinda Google’i vaateid."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Selgituste genereerimiseks saadetakse Google’ile vestlussõnumid, andmed, millele see sait pääseb juurde arendaja tööriistade paneelide ja veebi-API-de kaudu, ning teie valitud üksused, nagu võrgupäringud, failid ja toimivusjäljed. Ülevaatajad võivad neid vaadata, et seda funktsiooni täiustada. See on katsejärgus AI-funktsioon ega paku alati õigeid tulemusi."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Selgituste genereerimiseks saadetakse Google’ile vestlussõnumid, arendaja tööriistade paneelide ja veebi-API-de kaudu juurdepääsetavad saidi andmed ning teie valitud üksused, nagu võrgupäringud, failid ja toimivusjäljed. Teie esitatud ja selle funktsiooni genereeritud sisu ei kasutata Google’i AI-mudelite täiustamiseks. See on katsejärgus AI-funktsioon ega paku alati õigeid tulemusi."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Nende funktsioonide kasutamisel kehtivad {PH1} ja {PH2}."
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Kohaliku vestluse kustutamine"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Varasemaid vestlusi pole"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google’i privaatsuseeskirjad"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Vastus kopeeriti lõikelauale"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Seaded"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google’i teenusetingimused"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI-abi"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Näita valitud kontekstiüksust arendaja tööriistades"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Enne uuesti proovimist on vaja konto kinnitada. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Google'i konto kinnitamine"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "AI-abi pole inkognito režiimis ega külalisrežiimis saadaval"
@@ -3144,7 +3174,7 @@
     "message": "AI-abi on nüüd integreeritud paneelidega Rakendus ja Lighthouse ning tõmbab konteksti andmeallikatest samaaegselt."
   },
   "panels/ai_assistance/components/OptInChangeDialog.ts | manageSettings": {
-    "message": "Seadetes haldamine"
+    "message": "Halda seadetes"
   },
   "panels/ai_assistance/components/OptInChangeDialog.ts | privacyDisclaimer": {
     "message": "Google'ile saadetakse vestlussõnumid, andmed, millele see sait pääseb juurde arendaja tööriistade paneelide ja veebi-API-de kaudu, ning teie valitud üksused, nagu võrgupäringud, failid ja toimivusjäljed. Ülevaatajad võivad neid vaadata, et seda funktsiooni täiustada. See on katsejärgus AI-funktsioon ega paku alati õigeid tulemusi."
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Lingitud allika kaardiga: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Andmete laadimine ebaõnnestus"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Eelvaatena kuvatav üksus puudub."
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Vahemälu on keelatud"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Kohandatud"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Keela kohalikud alistamised"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS-i meediafunktsiooni {PH1} emuleerimine"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Automaatse tumeda režiimi lubamine"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Luba vahemälu"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript on keelatud"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Alistamised ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Kuva rohkem"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Võrk ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Renderdamine ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Lähtesta kõik"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Lähtesta"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Lähtesta võrgu piiramine"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Lähtesta renderdamine"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Lähtesta kasutaja-agent"
@@ -7065,7 +7125,7 @@
     "message": "Hinda viibas olevat teksti innukalt"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "nt /eventd/ -cdn url:a.com"
+    "message": "nt /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Vead"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Ava allikate paneelil"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Ava varjuredaktor"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Alistatud animatsioonistiilidega. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(tekst)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Laienda"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Tihe"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Lülitage sisse {PH1}, et kasutada konsooli hoiatuste ja veateadete mõistmiseks ning lahendamiseks AI-abi."
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Enne uuesti proovimist on vaja konto kinnitada. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Google'i konto kinnitamine"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "AI abil konsooli sõnumite mõistmine"
@@ -10431,7 +10491,7 @@
     "message": "Sündmuse allikas"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Filtreeri regulaaravaldisega (näide: https?)"
+    "message": "Filtreerige regulaaravaldise abil (näide: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS-i viga"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Sisulooja reklaamiskripti päritolu"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Mitme lähtekohaga ressursi jagamise viga: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(ebaõnnestus)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Filtriloendi reegel"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Lõpetatud"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(vahemälu)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Päritoluteave pole saadaval"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Mitteblokeeriv"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Taotlus pärines Console'ist"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Juurskripti filtriloendi reegel"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + esituseelne"
@@ -10932,7 +11004,7 @@
     "message": "Pukseerige HAR-failid siia"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Tehke muudatused ja vajutage uuesti saatmiseks sisestusklahvi"
+    "message": "Tehke muudatused ja vajutage uuesti saatmiseks sisestusklahvi."
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Muuda ja saada uuesti toomisena"
@@ -10980,7 +11052,7 @@
     "message": "Kuva ainult taotlusi, mille päritolu erineb lehe päritolust"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Algselt kutsutud kontekstist {PH1}"
+    "message": "Algselt kutsutud kontekstist {PH1}."
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Päiste alistamine"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} on üle kantud"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Samast täitmiskontekstist uuesti saatmiseks valige see konsooli tööriistaribal"
+    "message": "Samast täitmiskontekstist uuesti saatmiseks valige see konsooli tööriistaribal."
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Kuva ainult/peida taotlused"
@@ -11721,7 +11793,7 @@
     "message": "Jätkamisraam"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Filtreeri regulaaravaldisega (näide: (web)?socket)"
+    "message": "Filtreerige regulaaravaldise abil (näide: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "Puudub"
@@ -13980,10 +14052,10 @@
     "message": "Kontekstiteadlik abi inspekteeritaval lehel"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "Selgituste genereerimiseks saadetakse Google'ile vestlussõnumid, andmed, millele see sait pääseb juurde arendaja tööriistade paneelide ja veebi-API-de kaudu, ning teie valitud üksused, nagu võrgupäringud, failid ja toimivusjäljed. Ülevaatajad võivad neid vaadata, et seda funktsiooni täiustada. See on katsejärgus AI-funktsioon ega paku alati õigeid tulemusi."
+    "message": "Selgituste genereerimiseks saadetakse Google’ile vestlussõnumid, andmed, millele see sait pääseb juurde arendaja tööriistade paneelide ja veebi-API-de kaudu, ning teie valitud üksused, nagu võrgupäringud, failid ja toimivusjäljed. Ülevaatajad võivad neid vaadata, et seda funktsiooni täiustada. See on katsejärgus AI-funktsioon ega paku alati õigeid tulemusi."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "Selgituste genereerimiseks saadetakse Google'ile vestlussõnumid, arendaja tööriistade paneelide ja veebi-API-de kaudu juurdepääsetavad saidi andmed ning teie valitud üksused, nagu võrgupäringud, failid ja toimivusjäljed. Teie esitatud ja selle funktsiooni genereeritud sisu ei kasutata Google'i AI-mudelite täiustamiseks. See on katsejärgus AI-funktsioon ega paku alati õigeid tulemusi."
+    "message": "Selgituste genereerimiseks saadetakse Google’ile vestlussõnumid, arendaja tööriistade paneelide ja veebi-API-de kaudu juurdepääsetavad saidi andmed ning teie valitud üksused, nagu võrgupäringud, failid ja toimivusjäljed. Teie esitatud ja selle funktsiooni genereeritud sisu ei kasutata Google’i AI-mudelite täiustamiseks. See on katsejärgus AI-funktsioon ega paku alati õigeid tulemusi."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "Siluge arendaja tööriistade AI-abi abil stiili, võrgu, toimivuse, lähtekoodi, juurdepääsetavuse ja salvestusruumi probleeme."
@@ -14013,10 +14085,10 @@
     "message": "Selgituste genereerimiseks saadetakse konsooli sõnum, seotud virnajälg, seotud lähtekood ja seotud võrgupäised Google'ile. Neid andmeid ei kasutata Google'i AI-mudelite täiustamiseks. Teie organisatsioon saab neid seadeid igal ajal muuta."
   },
   "panels/settings/AISettingsTab.ts | dataCollection": {
-    "message": "Olenevalt teie piirkonnast võib Google andmete kogumisest loobuda"
+    "message": "Olenevalt teie piirkonnast võib Google andmete kogumisest loobuda."
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "Olenevalt teie Google’i konto haldusest ja/või piirkonnast võib Google andmete kogumisest loobuda"
+    "message": "Olenevalt teie Google’i konto haldusest ja/või piirkonnast võib Google andmete kogumisest loobuda."
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "Kirjeldage konsoolis või allikates vajalikku koodi kommentaarina, seejärel vajutage selle genereerimiseks klahvikombinatsiooni Ctrl+I"
@@ -14037,7 +14109,7 @@
     "message": "Luba Console insights"
   },
   "panels/settings/AISettingsTab.ts | experimentalFeatures": {
-    "message": "Need funktsioonid kasutavad generatiivset AI-d ja võivad pakkuda ebatäpset või solvavat teavet, mis ei esinda Google'i vaateid"
+    "message": "Need funktsioonid kasutavad generatiivset AI-d ja võivad pakkuda ebatäpset või solvavat teavet, mis ei esinda Google’i vaateid."
   },
   "panels/settings/AISettingsTab.ts | explainConsole": {
     "message": "Hankige konsooliga seotud hoiatuste ja vigade kohta selgitusi"
@@ -14076,7 +14148,7 @@
     "message": "Seda seadet haldab administraator"
   },
   "panels/settings/AISettingsTab.ts | privacyNotice": {
-    "message": "Google'i privaatsuseeskirjad"
+    "message": "Google’i privaatsuseeskirjad"
   },
   "panels/settings/AISettingsTab.ts | receiveSuggestions": {
     "message": "Nende probleemide lahendamiseks esitatakse soovitusi ja koodinäidiseid"
@@ -14103,7 +14175,7 @@
     "message": "Google’i teenusetingimused"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "Nende funktsioonide kasutamisel kehtivad {PH1} ja {PH2}"
+    "message": "Nende funktsioonide kasutamisel kehtivad {PH1} ja {PH2}."
   },
   "panels/settings/AISettingsTab.ts | thingsToConsider": {
     "message": "Olulised aspektid"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Kaasa skripti lähtekoodi kaardid"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Lisateave: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Hõlmab kõigi laaditud HTML-i, CSS-i ja skriptide (v.a laienduste) täielikku sisu"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Alajagu"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Kuva kaardi üksikasjad"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Teie kohaliku mõõdiku {PH1} väärtus {PH2} on hea, kuid see on oluliselt parem kui teie kasutajate kogemus"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video ja dokumendid"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Lisateave"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Saatke meile tagasisidet"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Tagasiside saatmine"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Klõpsake, et avada võrgupaneel ja kuvada URL-i ({url}) taotlus"
   },
@@ -18045,7 +18108,7 @@
     "message": "Kõik"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "nt /small[d]+/ url:a.com/b"
+    "message": "nt /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filtreerimine"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Sorditav veerg. Sortimiseks vajutage sisestusklahvi."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Kuva kõik {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Kuva {PH1} pärast"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Kuva {PH1} enne"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Kustutamiseks topeltklõpsake"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Otsige"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Andmete laadimine ebaõnnestus"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Eelvaatena kuvatav üksus puudub."
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Otsige"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Kuva eiramisloendisse lisatud raamid"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Virna jälg"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automaatne"

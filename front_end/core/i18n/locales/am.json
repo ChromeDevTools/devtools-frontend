@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "ይህ ኩኪ የተፈቀደው በማከማቻ መዳረሻ ኤፒአዩ ነው። የበለጠ ለመረዳት፦ goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "ይህ ኩኪ በከፍተኛ-ደረጃ ማከማቻ መዳረሻ ኤፒአይ ይፈቀዳል። የበለጠ ለመረዳት፦ goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "ይህ ኩኪ በተጠቃሚ ምርጫ የተፈቀደ ነው"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "ዋና"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "የባለቤትነት ሪፖርት ማድረግ ተቋርጧል እና ይወገዳል። ለዝርዝሮች https://goo.gle/ps-status ላይ ይመልከቱ።"
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "ፈቃድ በCORS Access-Control-Allow-Headers አያያዝ ውስጥ ባለው ልዩ ምልክት (*) አይሸፈንም።"
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() ን ያለተጠቃሚ ማግበር የተቋረጠ ሲሆን፣ ይወገዳል።"
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "የርዕሶች ኤፒአይ ተቋርጧል እና ወደፊት በሚለቀቅበት ጊዜ ይወገዳል።"
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "የክስተት አድማጮችን ማውረድ ተቋርጠዋል እና ይወገዳሉ።"
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "በውስጥ የተከማቹ ውይይቶችን አጽዳ"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "በእርስዎ ክልል ላይ በመመሥረት Google ከውሂብ መሰብሰብ ሊቆጠብ ይችላል"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "በእርስዎ የGoogle መለያ አስተዳደር እና/ወይም ክልል ላይ በመመሥረት Google ከውሂብ መሰብሰብ ሊቆጠብ ይችላል"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "ሰው ሠራሽ አስተውሎት ረዳትን ያብሩ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "በቅንብሮች ውስጥ አስተዳድር"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "በDevTools ቅንብሮች ውስጥ በማንኛውም ጊዜ የሰው ሠራሽ አስተውሎት እርዳታን ማጥፋት ይችላሉ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "እነዚህ ባህሪያት ሰው ሠራሽ አስተውሎት አመንጪ ይጠቀማሉ እና የGoogle ዕይታዎችን የማይወክል ትክክል ያልሆነ ወይም አጸያፊ መረጃ ሊያቀርቡ ይችላሉ።"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "ማብራሪያዎችን ለማመንጨት የውይይት መልዕክቶች፣ በDevTools ፓነሎች እና በድር ኤፒአዮች በኩል ለዚህ ጣቢያ ተደራሽ የሆነ ውሂብ እና እንደ የአውታረ መረብ ጥያቄዎች፣ ፋይሎች እና የአፈጻጸም መከታተያዎች ያሉ እርስዎ የሚመርጧቸው ንጥሎች ወደ Google ይላካሉ እና ይህን ባህሪ ለማሻሻል በሰው ገምጋሚዎች ሊታዩ ይችላሉ። ይህ የሙከራ ሰው ሠራሽ አስተውሎት ባህሪ ነው እና ሁልጊዜ ትክክል አይሆንም።"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "ማብራሪያዎችን ለማመንጨት የውይይት መልዕክቶች፣ በDevTools ፓነሎች እና በድር ኤፒአዮች በኩል ለዚህ ጣቢያ ተደራሽ የሆነ ውሂብ እና እንደ የአውታረ መረብ ጥያቄዎች፣ ፋይሎች እና የአፈጻጸም መከታተያዎች ያሉ እርስዎ የሚመርጧቸው ንጥሎች ወደ Google ይላካሉ። የሚያስገቡት እና በዚህ ባህሪ የመነጨው ይዘት የGoogle ሰው ሠራሽ አስተውሎት ሞዴሎችን ለማሻሻል ጥቅም ላይ አይውልም። ይህ የሙከራ ሰው ሠራሽ አስተውሎት ባህሪ ነው እና ሁልጊዜ ትክክል አይሆንም።"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "የእነዚህ ባህሪያት አጠቃቀም በ{PH1} እና {PH2} ተገዢ ነው"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "በውስጥ የተከማቸ ውይይትን ሰርዝ"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "ምንም የቀድሞ ውይይቶች የሉም"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "የGoogle የግላዊነት መመሪያ"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "ምላሽ ወደ ቅንጥብ ሰሌዳ ተቀድቷል"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "ቅንብሮች"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "የGoogle አገልግሎት ውል"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "ሰው ሠራሽ አስተውሎት እርዳታ"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "DevTools ውስጥ የተመረጠውን የዓውድ ንጥል ግለጥ"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "እንደገና ከመሞከርዎ በፊት መለያ ማረጋገጫ ያስፈልጋል። {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Google መለያዎን ያረጋግጡ"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "የሰው ሠራሽ አስተውሎት እርዳታ ማንነት የማያሳውቅ ሁነታ ወይም የእንግዳ ሁነታ ውስጥ አይገኝም"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ከምንጭ ካርታ ጋር ተገናኝቷል፦ {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "ውሂብ መጫን አልተሳካም"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "በቅድመ-ዕይታ የሚታይ ምንም ነገር የለም"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "መሸጎጫ ተሰናክሏል"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "ብጁ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "አካባቢያዊ መሻሮችን አሰናክል"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "የCSS ሚዲያ ባህሪን {PH1} አስመስል"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "ራስ-ሰር የጨለማ ሁነታን አንቃ"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "መሸጎጫን አንቃ"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "ጃቫስክሪፕት ተሰናክሏል"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "መሻሮች ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "ተጨማሪ አሳይ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "አውታረ መረብ ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "ምስልን በመሥራት ላይ ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "ሁሉንም ዳግም አስጀምር"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "ዳግም አስጀምር"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "የአውታረ መረብ ማፈንን ዳግም አስጀምር"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "ምስል መሥራትን ዳግም አስጀምር"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "የተጠቃሚ ወኪልን ዳግም አስጀምር"
@@ -7065,7 +7125,7 @@
     "message": "በፍጥነት ውስጥ ጽሑፍን በጉጉት ይገምግሙ"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "ለምሳሌ፡ /eventd/ -cdn url:a.com"
+    "message": "ለምሳሌ፡ /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "ስህተቶች"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "በምንጮች ፓነል ውስጥ ክፈት"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "የጥላ አርታዒን ይክፈቱ"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "በእነማ ቅጦች ተሽሯል። {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(ጽሁፍ)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "ዘርጋ"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "የተጨናነቀ"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "የኮንሶል ማስጠንቀቂያዎችን እና ስህተቶችን ለመረዳት እና ለመፍታት የሰው ሠራሽ አስተውሎት እርዳታን ለመጠቀም {PH1}ን ያብሩ"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "እንደገና ከመሞከርዎ በፊት መለያ ማረጋገጫ ያስፈልጋል። {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Google መለያዎን ያረጋግጡ"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "የኮንሶል መልዕክቶችን በAI ይረዱ"
@@ -10431,7 +10491,7 @@
     "message": "የክስተት ምንጭ"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "መደበኛን በመጠቀም አጣራ (ለምሳሌ፦ https?)"
+    "message": "መደበኛን በመጠቀም ያጣሩ (ለምሳሌ፦ https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "መታወቂያ"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "የCORS ስህተት"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "የፈጣሪ ማስታወቂያ ስክሪፕት የዘር ሐረግ"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "ምንጨ-ተቋራጭ ግብዓት ስህተት፦ {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(አልተሳካም)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "የማጣሪያ ዝርዝር ደንብ"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "ተጠናቅቋል"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(የማህደረ ትውስታ መሸጎጫ)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "ምንም የመነሻ ውሂብ አይገኝም"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "አጋጅ ያልሆነ"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "ጥያቄው ከConsole የመጣ ነው"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "የስር ስክሪፕት ማጣሪያ ዝርዝር ደንብ"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + ቅድመ በረራ"
@@ -10932,7 +11004,7 @@
     "message": "የHAR ፋይሎችን እዚህ ጣል ያድርጉ"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// ማናቸውንም አርትዖቶች ያድርጉ፣ ከዚያ እንደገና ለመላክ አስገባን ይጫኑ"
+    "message": "ማናቸውንም አርትዖቶች ያድርጉ፣ ከዚያ እንደገና ለመላክ አስገባን ይጫኑ"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "አርትዕ እና እንደ ሰርስሮ ማውጣት ዳግም ላክ"
@@ -10980,7 +11052,7 @@
     "message": "ከገፅ መነሻ የተለየ መነሻ ያላቸውን ጥያቄዎች ብቻ ያሳያል"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// በመጀመሪያ ከ{PH1} ዓውድ የተጠራ"
+    "message": "በመጀመሪያ ከ{PH1} ዓውድ የተጠራ"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "ራስጌዎችን ሻር"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} ተላልፏል"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// ከአንድ ዓይነት የማስፈጸሚያ ዓውድ እንደገና ለመላክ፣ በኮንሶሉ የመሣሪያ አሞሌ ላይ ይምረጡት"
+    "message": "ከተመሳሳይ የማስፈጸሚያ ዓውድ እንደገና ለመላክ በኮንሶሉ የመሣሪያ አሞሌ ውስጥ ይምረጡት"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "ማየት ብቻ/ጥያቄዎችን ደብቅ"
@@ -11700,7 +11772,7 @@
     "message": "የቀጥታ ሶኬት ጥርቅም"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "መደበኛ በመጠቀም ያጣሩ (ምሳሌ፦ (direct)?socket)"
+    "message": "መደበኛን በመጠቀም ያጣሩ (ለምሳሌ፦ (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "ርዝመት"
@@ -11721,7 +11793,7 @@
     "message": "ክፈፍ በቀጣይነት መስራት"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "መደበኛን በመጠቀም አጣራ (ለለምሳሌ፦ (web)?socket)"
+    "message": "መደበኛን በመጠቀም ያጣሩ (ለምሳሌ፦ (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "የለም"
@@ -14100,7 +14172,7 @@
     "message": "ተጨማሪ {PH1} አሳይ"
   },
   "panels/settings/AISettingsTab.ts | termsOfService": {
-    "message": "የGoogle የአገልግሎት ውል"
+    "message": "የGoogle አገልግሎት ውል"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
     "message": "የእነዚህ ባህሪያት አጠቃቀም በ{PH1} እና {PH2} ተገዢ ነው"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "የስክሪፕት ምንጭ ካርታዎችን ያካትቱ"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "ተጨማሪ መረጃ፦ {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "የሁሉም የተጫኑ HTML፣ ሲኤስኤስ እና ስክሪፕቶች (ከቅጥያዎች በስተቀር) ሙሉ ይዘትን ያካትታል"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "ንዑስ ክፍል"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "የካርድ ዝርዝሮችን አሳይ"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "የእርስዎ አካባቢ {PH1} የ{PH2} እሴት ጥሩ ነው ነገር ግን ከእርስዎ የተጠቃሚዎች ተሞክሮ ጉልህ በሆነ መልኩ የተሻለ ነው"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "ቪዲዮ እና ሰነዳ"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "የበለጠ ለመረዳት"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "ግብረመልስዎን ይላኩልን"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "ግብረመልስ ላክ"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "የአውታረ መረብ ፓነሉን ለመክፈት እና የዩአርኤልን ጥያቄ ለማሳየት ጠቅ ያድርጉ፦ {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "ሁሉም"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "ለምሳሌ፦ /small[d]+/ url:a.com/bቁ"
+    "message": "ለምሳሌ፦ /small[\\d]+/ url:a.com/bቁ"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "ማጣሪያ"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "ሊደረደር የሚችል ዓምድ። ለመደርደር አስገባን ይጫኑ።"
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "ሁሉንም {PH1} አሳይ"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "ከዚህ በኋላ {PH1} አሳይ፦"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "መጀመሪያ {PH1} አሳይ"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "ለመሰረዝ ድርብ ጠቅ ያድርጉ"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "ያግኙ"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "ውሂብ መጫን አልተሳካም"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "በቅድመ-ዕይታ የሚታይ ምንም ነገር የለም"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "ያግኙ"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "ችላ የተባሉ-የተዘረዘሩ ክፈፎችን ያሳዩ"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "የመከታተያ ቁልል"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "ራስ-ሰር"

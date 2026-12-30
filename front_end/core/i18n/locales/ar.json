@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "تم السماح بملف تعريف الارتباط هذا من خلال واجهة برمجة التطبيقات Storage Access. لمزيد من المعلومات، يمكنك الانتقال إلى الرابط التالي: goo.gle/saa."
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "تم السماح بملف تعريف الارتباط هذا من خلال واجهة برمجة التطبيقات Storage Access ذات المستوى الأعلى. لمزيد من المعلومات، يمكنك الانتقال إلى الرابط التالي: goo.gle/saa-top."
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "تم السماح بملف تعريف الارتباط هذا وفقًا للإعدادات المفضّلة للمستخدِم"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "الاتصال الرئيسي"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "تم إيقاف \"تقارير تحديد المصدر\" نهائيًا وستتم إزالتها. لمزيد من التفاصيل، يُرجى الانتقال إلى الرابط https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "لن يشمل رمز حرف البدل (*) الإذن في معالجة العنوان Access-Control-Allow-Headers في سياسة Cross-Origin Resource Sharing ‏(CORS)."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "إنّ ميزة تنفيذ الإجراء speechSynthesis.speak() بدون تفعيل المستخدِم متوقفة نهائيًا وستتم إزالتها."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "تم إيقاف Topics API نهائيًا وستتم إزالتها في إصدار مستقبلي."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "تم نهائيًا إيقاف أدوات معالجة الأحداث التي تم إلغاء تحميلها، وستتم إزالتها."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "محو المحادثات المحلية"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "قد تمتنع Google عن جمع البيانات استنادًا إلى المنطقة"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "قد تمتنع Google عن جمع البيانات استنادًا إلى إدارة حسابك على Google و/أو المنطقة"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "تفعيل \"الدعم الذكي\""
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "الإدارة في الإعدادات"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "يمكنك إيقاف \"الدعم الذكي\" في أي وقت من خلال إعدادات \"أدوات مطوّري البرامج\""
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "تستخدم هذه الميزات الذكاء الاصطناعي التوليدي وقد تقدِّم معلومات مسيئة أو غير دقيقة لا تمثِّل وجهات نظر Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "لتقديم التفسيرات، تُرسَل إلى Google رسائل محادثاتك، والبيانات المتاح الوصول إليها لهذا الموقع الإلكتروني من خلال لوحات \"أدوات مطوّري البرامج\" وواجهات برمجة تطبيقات الويب، والبيانات التي يتم اختيارها من قِبلك، مثل طلبات الشبكة والملفات وبيانات تتبُّع الأداء، وقد يطّلع عليها فريق من المراجعين لتحسين هذه الميزة. هذه ميزة تجريبية تستخدم الذكاء الاصطناعي وقد توفِّر نتائج غير دقيقة في بعض الأحيان."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "لتقديم التفسيرات، تُرسَل إلى Google رسائل محادثاتك والبيانات المتاح الوصول إليها لهذا الموقع الإلكتروني من خلال لوحات \"أدوات مطوّري البرامج\" وواجهات برمجة تطبيقات الويب، والبيانات التي يتم اختيارها من قِبلك، مثل طلبات الشبكة والملفات وبيانات تتبُّع الأداء. ولن يتم استخدام المحتوى الذي ترسله، والمحتوى الذي تنشئه هذه الميزة، في تحسين نماذج ذكاء Google الاصطناعي. هذه ميزة تجريبية تستخدم الذكاء الاصطناعي وقد توفِّر نتائج غير دقيقة في بعض الأحيان."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "يخضع استخدام هذه الميزات لكلٍ من \"{PH1}\" و\"{PH2}\""
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "حذف المحادثات المحلية"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "ما مِن محادثات سابقة"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "سياسة خصوصية Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "تم نسخ الردّ إلى الحافظة"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "الإعدادات"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "بنود خدمة Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "الدعم الذكي"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "يظهر هذا الزر عنصر السياق المحدد في \"أدوات مطوري البرامج\""
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "يجب تأكيد الحساب قبل إعادة المحاولة. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "يجب تأكيد حسابك على Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "لا يتوفّر \"الدعم الذكي\" في \"وضع التصفّح المتخفي\" أو \"وضع الضيف\""
@@ -3144,7 +3174,7 @@
     "message": "يتوفر \"الدعم الذكي\" الآن في لوحتَي \"التطبيق\" وLighthouse، كما يستخلص السياق من عدة مصادر بيانات في آنٍ واحد"
   },
   "panels/ai_assistance/components/OptInChangeDialog.ts | manageSettings": {
-    "message": "إدارة الخيارات في الإعدادات"
+    "message": "الإدارة في الإعدادات"
   },
   "panels/ai_assistance/components/OptInChangeDialog.ts | privacyDisclaimer": {
     "message": "تُرسَل إلى Google رسائل محادثاتك والبيانات المتاح الوصول إليها لهذا الموقع الإلكتروني من خلال لوحات \"أدوات مطوّري البرامج\" وواجهات برمجة تطبيقات الويب، والبيانات التي يتم اختيارها من قِبلك، مثل طلبات الشبكة والملفات وبيانات تتبُّع الأداء، وقد يطّلع عليها فريق من المراجعين لتحسين هذه الميزة. هذه ميزة تجريبية تستخدم الذكاء الاصطناعي وقد توفِّر نتائج غير دقيقة في بعض الأحيان."
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "تم الربط بخريطة المصدر: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "تعذَّر تحميل البيانات"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "ما مِن محتوى لمعاينته"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "تم إيقاف ذاكرة التخزين المؤقت"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "مخصَّص"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "إيقاف عمليات التجاوز على الشبكة المحلية"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "محاكاة ميزة وسائط {PH1} لصفحات الأنماط المتتالية (CSS)"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "تفعيل الوضع الداكن التلقائي"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "تفعيل ذاكرة التخزين المؤقت"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "تم إيقاف JavaScript"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "عمليات التجاوز ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "عرض المزيد"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "الشبكة ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "عرض ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "إعادة ضبط الكل"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "إعادة الضبط"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "إعادة ضبط الحد الأقصى المسموح لعرض نطاق الشبكة"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "إعادة ضبط العرض"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "إعادة ضبط وكيل المستخدم"
@@ -7065,7 +7125,7 @@
     "message": "تقييم نتيجة الأمر فور كتابته في موجّه الأوامر"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "مثال: /eventd/ -cdn url:a.com"
+    "message": "مثال: /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "الأخطاء"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "الفتح في لوحة \"المصادر\""
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "فتح أداة تعديل خصائص التظليل"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "تم إلغاء هذا الإعداد بسبب أنماط الصور المتحركة. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(نص)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "توسيع"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "كثيف"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "يمكنك تفعيل ميزة \"{PH1}\" لاستخدام \"الدعم الذكي\" لفهم التحذيرات والأخطاء في وحدة التحكّم ومعالجتها"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "يجب تأكيد الحساب قبل إعادة المحاولة. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "يجب تأكيد حسابك على Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "فهم الرسائل في وحدة التحكّم باستخدام الذكاء الاصطناعي (AI)"
@@ -10431,7 +10491,7 @@
     "message": "مصدر الحدث"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "الفلترة باستخدام تعبير عادي (مثال: ?https)"
+    "message": "الفلترة باستخدام التعبير النمطي (مثال: ‎https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "المعرّف"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "خطأ في CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "أصل النص البرمجي لإنشاء الإعلان"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "خطأ في مشاركة مورد عناوين URL التابعة للنطاق نفسه: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(تعذّر تنفيذ الإجراء)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "قاعدة قائمة الفلاتر"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "تم تنفيذ الإجراء."
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(ذاكرة التخزين المؤقت)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "لا تتوفّر بيانات عن المصدر"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "لا يسبب الحظر"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "تم إرسال الطلب من \"وحدة التحكّم\""
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "قاعدة قائمة الفلترة للنص البرمجي الأصلي"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + الاختبار المبدئي"
@@ -10932,7 +11004,7 @@
     "message": "إفلات ملفات HAR هنا"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// يمكنك إجراء أي تعديلات، ثم الضغط على ENTER لإعادة الإرسال"
+    "message": "يمكنك إجراء أي تعديلات، ثم الضغط على ENTER لإعادة الإرسال"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "تعديل وإعادة إرسال كطلب استرجاع"
@@ -10980,7 +11052,7 @@
     "message": "لا يعرض هذا الفلتر سوى الطلبات التي تتضمّن مصدرًا يختلف عن مصدر الصفحة."
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// تم الاتصال في الأصل من سياق {PH1}"
+    "message": "تم الاستدعاء في الأصل من سياق {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "تجاوز العناوين"
@@ -11037,7 +11109,7 @@
     "message": "تم نقل {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// لإعادة الإرسال من سياق التنفيذ نفسه، عليك اختياره في شريط أدوات \"وحدة التحكّم\""
+    "message": "لإعادة الإرسال من سياق التنفيذ نفسه، يمكنك اختياره في شريط أدوات \"وحدة التحكّم\""
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "إظهار/إخفاء الطلبات فقط"
@@ -11700,7 +11772,7 @@
     "message": "أجزاء البيانات المنقولة عبر المقابس المباشرة"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "الفلترة باستخدام التعبير العادي (مثال: (direct)?socket)"
+    "message": "الفلترة باستخدام التعبير النمطي (مثال: ‎(direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "المدة"
@@ -11721,7 +11793,7 @@
     "message": "إطار المتابعة"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "الفلترة باستخدام التعبير العادي (مثال: ‎(web)?socket)"
+    "message": "الفلترة باستخدام التعبير النمطي (مثال: ‎(web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "لا ينطبق"
@@ -14013,10 +14085,10 @@
     "message": "للحصول على تفسيرات، نرسل إلى Google كلاً من رسالة وحدة التحكّم وما يرتبط بها من عمليات تتبُّع لتسلسل استدعاء الدوال البرمجية ورمز المصدر المرتبط بها ورؤوس الشبكة المرتبطة بها. ولن يتم استخدام هذه البيانات لتحسين نماذج ذكاء Google الاصطناعي. وقد تغيّر مؤسستك هذه الإعدادات في أي وقت."
   },
   "panels/settings/AISettingsTab.ts | dataCollection": {
-    "message": "قد تمتنع Google عن جمع البيانات استنادًا إلى المنطقة التي تقيم فيها"
+    "message": "قد تمتنع Google عن جمع البيانات استنادًا إلى المنطقة"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "قد تمتنع Google عن جمع البيانات استنادًا إلى إدارة حسابك على Google و/أو المنطقة التي تقيم فيها"
+    "message": "قد تمتنع Google عن جمع البيانات استنادًا إلى إدارة حسابك على Google و/أو المنطقة"
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "في \"وحدة التحكّم\" أو \"المصادر\"، يمكنك وصف الرمز البرمجي المطلوب في تعليق، ثم الضغط على Ctrl+I لإنشائه"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "تضمين خرائط مصدر النص البرمجي"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "مزيد من المعلومات: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "يتم تضمين المحتوى الكامل لجميع ملفات HTML وCSS والنصوص البرمجية التي تم تحميلها (باستثناء الإضافات)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "جزء فرعي"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "عرض تفاصيل البطاقة"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "قيمة {PH1} على نظامك المحلي البالغة {PH2} جيدة، وهي أفضل بكثير من تجارب المستخدمِين"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "الفيديو والوثائق"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "مزيد من المعلومات"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "إرسال ملاحظاتك إلينا"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "إرسال ملاحظات"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "يُرجى النقر لفتح \"لوحة الشبكة\" وعرض الطلب الخاص بعنوان URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "الكل"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "مثال: /small[d]+/ url:a.com/b"
+    "message": "مثال: /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "فلترة"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "هذا العمود قابل للترتيب، ويمكن الضغط على Enter لبدء ترتيب محتواه."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "عرض كل الصفوف البالغ عددها {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "عرض {PH1} بعد"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "عرض {PH1} السابقة"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "يُرجى النقر مرّتين للحذف"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "بحث"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "تعذَّر تحميل البيانات"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "ما مِن محتوى لمعاينته"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "بحث"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "عرض الإطارات المُدرَجة بقائمة التجاهل"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "تتبُّع تسلسل استدعاء الدوال البرمجية"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "تلقائي"

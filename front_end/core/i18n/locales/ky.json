@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Бул cookie файлына Storage Access API тарабынан уруксат берилген. Кеңири маалымат: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Бул cookie файлына жогорку деңгээлдеги Storage Access API тарабынан уруксат берилген. Кеңири маалымат: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Бул cookie файлына колдонуучу параметрлеринде уруксат берилген"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Негизги"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Атрибуция отчету эскирген, андыктан өчүрүлөт. Кеңири маалымат алуу үчүн https://goo.gle/ps-status баракчасын караңыз."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Авторизация CORS Access-Control-Allow-Headers иштетүүдө атайын символ (*) менен корголбойт."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Колдонуучулар иштетпеген speechSynthesis.speak() жактырылган жок жана өчүрүлөт."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API эскирген, андыктан келечектеги чыгарылышта өчүрүлөт."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Чыгарып алынган окуяларды угуу блоктору эскирип калды жана алар өчүрүлөт."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Компьютердеги чаттарды өчүрүү"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Аймакка жараша Google маалымат чогултпашы мүмкүн"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google аккаунтун башкаруу параметрине жана/же аймакка жараша Google маалымат чогултпашы мүмкүн"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "ЖИ жардамчысын күйгүзүү"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Параметрлерден тескөө"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "ЖИ жардамын каалаган убакта DevTools параметрлеринен өчүрө аласыз"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Бул функциялар генеративдик жасалма интеллектти колдонгондуктан, так эмес же орунсуз маалыматты бериши мүмкүн. Ал Google’дун көз карашын чагылдырбайт"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Түшүндүрмөлөрдү түзүү үчүн чат билдирүүлөрү, Иштеп чыгуучунун куралдарынын панелдери жана Web API'лери аркылуу бул сайт үчүн жеткиликтүү маалымат жана тармак сурамдары, файлдар жана майнаптуулук маалыматы сыяктуу сиз тандаган нерселер Google'га жөнөтүлөт жана бул функцияны жакшыртуу үчүн адистер тарабынан каралышы мүмкүн. Бул ЖИ функциясы сыноодон өтүп жаткандыктан, кээде туура эмес иштеши мүмкүн."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Түшүндүрмөлөрдү түзүү үчүн маектеги билдирүүлөр, Иштеп чыгуучунун куралдарынын панелдери жана Web API'лери аркылуу бул сайтта жеткиликтүү болгон маалымат жана тармак сурамдары, файлдар жана майнаптуулук маалыматы сыяктуу сиз тандаган нерселер Google'га жөнөтүлөт. Сиз тапшырган жана бул функция тарабынан түзүлгөн контент Google'дун ЖИ үлгүлөрүн жакшыртуу үчүн колдонулбайт. Бул ЖИ функциясы сыноодон өтүп жаткандыктан, кээде туура эмес иштеши мүмкүн."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Бул функцияларды {PH1} жана {PH2} ылайык колдоносуз"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Компьютердеги чатты өчүрүү"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Мурадагы сүйлөшүүлөр жок"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google'дун купуялык эрежелери"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Жооп алмашуу буферине көчүрүлдү"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Параметрлер"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google'дун Тейлөө шарттары"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "ЖИ жардамы"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Иштеп чыгуучунун куралдарында тандалган контексттик объектти көрсөтүү"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Кайра аракет кылуудан мурда аккаунтту ырастоо талап кылынат. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Google аккаунтуңузду ырастаңыз"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Жашыруун же Конок режиминде ЖИден жардам алууга болбойт"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Баштапкы картага байланыштырылды: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Маалымат жүктөлбөй калды"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Алдын ала көрө турган эч нерсе жок"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Кеш өчүрүлдү"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Ыңгайлаштырылган"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Жергиликтүү өзгөртүүлөрдү өчүрүү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "{PH1} CSS медиа функциясын эмуляциялоо"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Автоматтык караңгы теманы иштетүү"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Кешти иштетүү"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript өчүрүлдү"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Өзгөртүүлөр ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Көбүрөөк көрсөтүү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Тармак ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Визуализация ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Баарын баштапкы абалга келтирүү"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Баштапкы абалга келтирүү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Тармак ылдамдыгын чектөөнү баштапкы абалга келтирүү"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Визуализацияны баштапкы абалга келтирүү"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Колдонуучу агентти баштапкы абалга келтирүү"
@@ -7065,7 +7125,7 @@
     "message": "Сурам текстин баалаңыз"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "мисалы: /eventd/ -cdn url:a.com"
+    "message": "мисалы: /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Каталар"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Булактар панелинен ачуу"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Көлөкө түзөтүүчүсүн ачуу"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Анимация стилдери тарабынан өзгөртүлдү. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(текст)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Жайып көрсөтүү"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Тыгыз"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Консолдогу эскертүүлөрдү жана каталарды аныктап жана оңдоодо ЖИден жардам алуу үчүн {PH1} күйгүзүңүз"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Кайра аракет кылуудан мурда аккаунтту ырастоо талап кылынат. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Google аккаунтуңузду ырастаңыз"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Консолдогу билдирүүлөрдү ЖИнин жардамы менен түшүнүү"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS катасы"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Түзүү үчүн колдонулган жарнама скриптинин шилтемеси"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Түрдүү булактарды бөлүшүү катасы: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(аткарылган жок)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Чыпкалардын тизмесинин эрежеси"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Бүттү"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(эстутум кэши)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Келип чыгышы тууралуу маалымат жок"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Бөгөттөлбөйт"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Сурам Консолдон келип чыкты"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Баштапкы скрипт менен тизмени чыпкалоо эрежеси"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + баштаганга чейин"
@@ -10932,7 +11004,7 @@
     "message": "HAR файлдарын бул жерге сүйрөп келиңиз"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Каалаган түзөтүүлөрдү киргизип, кайра жөнөтүү үчүн ENTER баскычын басыңыз"
+    "message": "Каалаган түзөтүүлөрдү киргизип, кайра жөнөтүү үчүн ENTER баскычын басыңыз"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Түзөтүп, кайра жөнөтүү"
@@ -10980,7 +11052,7 @@
     "message": "Барактын булагынан башка булактан келген сурамдарды гана көрсөтүү"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Башында {PH1} контекстинен чалынган"
+    "message": "Башында {PH1} контекстинен чалынган"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Аталыштарды өзгөртүп коюу"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} өткөрүлдү"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Ошол эле аткаруу контекстинен кайра жөнөтүү үчүн аны Консолдун куралдар тилкесинен тандаңыз"
+    "message": "Ошол эле аткаруу контекстинен кайра жөнөтүү үчүн аны Консолдун куралдар тилкесинен тандаңыз"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Сурамдарды гана көрсөтүү/жашыруу"
@@ -11721,7 +11793,7 @@
     "message": "Көз салуучу режим"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Кадимки сөз айкашы аркылуу чыпкалоо (мисалы: (Интернет)?сокет)"
+    "message": "Кадимки сөз айкашы аркылуу чыпкалоо (мисалы: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "Жок"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Скрипттердин булак кодунун карталарын кошуу"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Кеңири маалымат: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Бардык жүктөлгөн HTML, CSS жана скрипттердеги контент (кеңейтүүлөрдөн башка) толугу менен камтылат"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Бөлүмчө"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Картанын чоо-жайын көрүү"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Жергиликтүү {PH1} мааниси ({PH2}) жакшы, бирок колдонуучунун тажрыйбасына караганда бир топ жакшы"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Видео жана документтер"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Кененирээк"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Пикириңизди билдириңиз"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Пикир билдирүү"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Тармак панелин ачып, {url} URL дареги үчүн сурамды көрсөтүү үчүн чыкылдатыңыз"
   },
@@ -18045,7 +18108,7 @@
     "message": "Баары"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "мисалы: /small[d]+/ url:a.com/b"
+    "message": "мисалы: /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Чыпка"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Иреттелүүчү тилке. Иреттөө үчүн Enter баскычын басыңыз."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Баарын көрүү ({PH1})"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "{PH1} төмөнкүдөн кийин көрүнсүн:"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "{PH1} төмөнкүдөн мурун көрүнсүн:"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Өчүрүү үчүн эки жолу чыкылдатыңыз"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Табуу"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Маалымат жүктөлбөй калды"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Алдын ала көрө турган эч нерсе жок"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Табуу"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Четке кагылган кадрларды көрсөтүү"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Стекти трассирлөө"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Авто"

@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Этот файл cookie разрешен Storage Access API. Подробнее: goo.gle/saa."
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Этот файл cookie разрешен Storage Access API высшего уровня. Подробнее: goo.gle/saa-top."
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Этот файл cookie разрешен в настройках пользователя"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Основное"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Отчеты об атрибуции больше не поддерживаются и будут удалены. Подробнее: https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Авторизация не будет выполняться, если в заголовке CORS Access-Control-Allow-Headers вместо необходимых данных указан подстановочный знак (*)."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Вызов метода speechSynthesis.speak() без активации пользователем не поддерживается. В дальнейшем эта возможность будет удалена."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API больше не поддерживается и будет удален."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Прослушиватели событий выгрузки устарели и будут удалены."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Очистить историю чатов на устройстве"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "В зависимости от региона Google может не собирать данные."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "В зависимости от региона и/или типа управления аккаунтом Google мы можем не собирать данные."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Включение Помощи от ИИ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Открыть настройки"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Отключить помощь от ИИ можно в любой момент в настройках инструментов разработчика."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Эти функции используют генеративный искусственный интеллект и могут предоставлять недостоверную или неприемлемую информацию, которая не отражает взгляды Google."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Ваши сообщения в чате, данные, доступные для этого сайта через панели инструментов разработчика и веб-API, а также выбранные вами элементы (например, сетевые запросы, файлы и трассировки производительности) передаются в Google для генерации интерпретаций. Наши специалисты могут просматривать такие сведения, чтобы улучшать функцию. Это экспериментальная ИИ-функция, которая не всегда работает корректно."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Ваши сообщения в чате, данные, доступные для этого сайта через панели инструментов разработчика и веб-API, а также выбранные вами элементы (например, сетевые запросы, файлы и трассировки производительности) передаются в Google для генерации интерпретаций. Контент, который вы предоставляете этой функции, а также созданные ею результаты не будут использоваться для обучения ИИ-моделей Google. Это экспериментальная ИИ-функция, которая не всегда работает корректно."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "На использование этих функций распространяются правила: {PH1} и {PH2}."
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Удалить чат на устройстве"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Обсуждения не найдены"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Политика конфиденциальности Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Ответ скопирован в буфер обмена."
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Настройки"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Условия использования Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Помощь от ИИ"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Показать выбранный контекстный объект в инструментах разработчика"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Прежде чем повторить попытку, нужно подтвердить аккаунт. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Подтвердите аккаунт Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Помощь от ИИ недоступна в режиме инкогнито и гостевом режиме."
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Связано с картой исходного кода: {PH1}."
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Не удалось загрузить данные."
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Нет объектов для предварительного просмотра."
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Кеширование отключено"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Свой вариант"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Отключить локальные переопределения"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Эмулировать медиафункцию CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Автоматически включать тёмную тему"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Включить кеширование"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript отключен"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Переопределения ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Показать больше"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Сеть ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Отрисовка ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Сбросить все"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Сбросить"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Сбросить ограничение пропускной способности сети"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Сбросить настройки отрисовки"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Сбросить настройки агента пользователя"
@@ -7065,7 +7125,7 @@
     "message": "Энергичное вычисление операторов в тексте запроса"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "Например, /eventd/ -cdn url:a.com"
+    "message": "Например, /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Ошибки"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Открыть на панели \"Источники\""
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Открыть редактор теней"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Переопределено стилями анимации. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(текст)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Развернуть"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Компактный"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Включите функцию \"{PH1}\", чтобы использовать ИИ при анализе и устранении предупреждений и ошибок консоли."
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Прежде чем повторить попытку, нужно подтвердить аккаунт. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Подтвердите аккаунт Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Генерировать пояснения к сообщениям в консоли с помощью ИИ"
@@ -10431,7 +10491,7 @@
     "message": "Источник события"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Фильтр на основе регулярного выражения, пример: \"https?\""
+    "message": "Фильтр на основе регулярного выражения, например: https?"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Ошибка CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Иерархия рекламных скриптов, инициировавших запрос"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Ошибка совместного использования ресурсов между разными источниками: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(ошибка)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Правило списка фильтров"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Завершено"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(кеш памяти)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Нет данных о происхождении"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Неблокирующий"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Запрос отправлен из консоли"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Правило списка фильтров для корневого скрипта"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + подготовка"
@@ -10932,7 +11004,7 @@
     "message": "Перетащите HAR-файлы сюда"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Внесите изменения и нажмите ВВОД, чтобы отправить повторно"
+    "message": "Сделайте изменения и нажмите ВВОД, чтобы отправить повторно."
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Изменить и отправить как fetch"
@@ -10980,7 +11052,7 @@
     "message": "Показывать только те запросы, источники которых отличаются от источника страницы"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Изначально вызвано из контекста {PH1}"
+    "message": "Изначально вызвано из контекста {PH1}."
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Переопределить заголовки"
@@ -11037,7 +11109,7 @@
     "message": "Перенесено: {PH1}."
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Выберите контекст выполнения на панели инструментов консоли, чтобы повторно отправить запрос из него."
+    "message": "Чтобы повторно отправить запрос из того же контекста выполнения, выберите этот контекст на панели инструментов консоли."
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Показать только/скрыть запросы"
@@ -11700,7 +11772,7 @@
     "message": "Фрагмент DirectSocket"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Фильтр на основе регулярного выражения, например \"(direct)?socket)\""
+    "message": "Фильтр на основе регулярного выражения, например: (direct)?socket"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Длина"
@@ -11721,7 +11793,7 @@
     "message": "Фрейм продолжения"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Фильтр на основе регулярного выражения, пример: \"(web)?socket\""
+    "message": "Фильтр на основе регулярного выражения, например: (web)?socket"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "Н/Д"
@@ -13980,10 +14052,10 @@
     "message": "Получайте контекстно-зависимые подсказки по просматриваемой странице"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "Для генерации интерпретаций ваши сообщения из чата, данные, доступные для этого сайта через панели инструментов разработчика и веб-API, а также выбранные вами элементы (например, сетевые запросы, файлы и трассировки производительности) передаются в Google. Наши специалисты могут просматривать такие сведения, чтобы улучшать функцию. Это экспериментальная ИИ-функция, которая не всегда работает корректно."
+    "message": "Ваши сообщения в чате, данные, доступные для этого сайта через панели инструментов разработчика и веб-API, а также выбранные вами элементы (например, сетевые запросы, файлы и трассировки производительности) передаются в Google для генерации интерпретаций. Наши специалисты могут просматривать такие сведения, чтобы улучшать функцию. Это экспериментальная ИИ-функция, которая не всегда работает корректно."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "Ваши сообщения в чате, данные, доступные для этого сайта через панели инструментов разработчика и веб-API, а также выбранные вами элементы (например, сетевые запросы, файлы и трассировки производительности) передаются в Google для генерации интерпретаций. Ваш контент, в том числе созданный этой функцией, не будет использоваться для обучения ИИ-моделей Google. Это экспериментальная ИИ-функция, которая не всегда работает корректно."
+    "message": "Ваши сообщения в чате, данные, доступные для этого сайта через панели инструментов разработчика и веб-API, а также выбранные вами элементы (например, сетевые запросы, файлы и трассировки производительности) передаются в Google для генерации интерпретаций. Контент, который вы предоставляете этой функции, а также созданные ею результаты не будут использоваться для обучения ИИ-моделей Google. Это экспериментальная ИИ-функция, которая не всегда работает корректно."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "Устраняйте проблемы со стилями интерфейсов, сетью, производительностью, исходным кодом, доступностью и хранилищем в инструментах разработчика с помощью от ИИ."
@@ -14013,10 +14085,10 @@
     "message": "Сообщение консоли и связанные с ним данные (трассировка стека, исходный код и сетевые заголовки) передаются в Google для генерации интерпретаций. Эти данные не будут использоваться для обучения ИИ-моделей Google. Ваша организация может изменить эти настройки в любой момент."
   },
   "panels/settings/AISettingsTab.ts | dataCollection": {
-    "message": "Google может не собирать данные в некоторых регионах."
+    "message": "В зависимости от региона Google может не собирать данные."
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "Google может не собирать данные из некоторых регионов и управляемых аккаунтов Google."
+    "message": "В зависимости от региона и/или типа управления аккаунтом Google мы можем не собирать данные."
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "Чтобы сгенерировать код, откройте панель \"Источники\" или консоль, опишите его в комментарии и нажмите Ctrl + I."
@@ -14037,7 +14109,7 @@
     "message": "Включить Console insights"
   },
   "panels/settings/AISettingsTab.ts | experimentalFeatures": {
-    "message": "Эти функции используют генеративный ИИ и могут предоставлять недостоверную или неприемлемую информацию, которая не отражает взгляды Google."
+    "message": "Эти функции используют генеративный искусственный интеллект и могут предоставлять недостоверную или неприемлемую информацию, которая не отражает взгляды Google."
   },
   "panels/settings/AISettingsTab.ts | explainConsole": {
     "message": "Получайте интерпретации для предупреждений и ошибок из консоли."
@@ -14103,7 +14175,7 @@
     "message": "Условия использования Google"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "На использование этих функций распространяются правила: {PH1} и {PH2}"
+    "message": "На использование этих функций распространяются правила: {PH1} и {PH2}."
   },
   "panels/settings/AISettingsTab.ts | thingsToConsider": {
     "message": "Важная информация"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Добавить карты исходного кода скриптов"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Дополнительная информация: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Включает полное содержимое всех загруженных HTML- и CSS-ресурсов, а также скриптов, кроме расширений"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Этап"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Посмотреть реквизиты карты"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Локальное значение показателя {PH1} хорошее — {PH2}, но его фактическое значение у пользователей значительно ниже."
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Видео и документация"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Подробнее…"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Отправить отзыв"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Отправить отзыв"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Нажмите, чтобы открыть панель \"Сеть\" и показать запрос для следующего URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Все"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "например, /small[d]+/ url:a.com/b"
+    "message": "например, /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Фильтр"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Сортируемый столбец. Для сортировки нажмите Ввод."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Показать все {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Показать после: {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Показать {PH1} предыдущих"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Нажмите дважды, чтобы удалить"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Поиск"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Не удалось загрузить данные."
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Нет объектов для предварительного просмотра."
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Поиск"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Показать фреймы из списка игнорирования"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Трассировка стека"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Авто"

@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "اس کوکی کو اسٹوریج تک رسائی API کے ذریعے اجازت دی گئی ہے۔ مزید جانیں: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "اس کوکی کو اعلی درجے کی اسٹوریج تک رسائی API کے ذریعہ اجازت دی گئی ہے۔ مزید جانیں: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "صارف کی ترجیح کے لحاظ سے اس کوکی کی اجازت ہے"
   },
@@ -717,7 +714,7 @@
     "message": "CSS {PH1} کو ایمولیٹ کریں"
   },
   "entrypoints/inspector_main/inspector_main-meta.ts | emulateCssMediaFeature": {
-    "message": "CSS میڈیا کی خصوصیت {PH1} کو ایمولیٹ کریں"
+    "message": "‫CSS میڈیا کی خصوصیت {PH1} کو ایمولیٹ کریں"
   },
   "entrypoints/inspector_main/inspector_main-meta.ts | emulateCssMediaType": {
     "message": "CSS میڈیا کی قسم کو ایمولیٹ کریں"
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "اصل"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "انتساب کی رپورٹنگ فرسودہ ہو چکی ہے اور اسے ہٹا دیا جائے گا۔ تفصیلات کے لیے https://goo.gle/ps-status دیکھیں۔"
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS Access-Control-Allow-Headers ہینڈلنگ میں اجازت وائلڈ کارڈ کی علامت (*) سے کور نہیں ہوگی۔"
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "صارف کی فعالیت کے بغیر speechSynthesis.speak() پرانا ہو چکا ہے اور اسے ہٹا دیا جائے گا۔"
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "موضوعات کا API فرسودہ ہو گیا ہے اور اسے مستقبل کی ریلیز میں ہٹا دیا جائے گا۔"
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "ان لوڈ ایونٹ لسنرز پرانے ہو چکے ہیں اور انہیں ہٹا دیا جائے گا۔"
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "مقامی چیٹس صاف کریں"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "آپ کے علاقے کے لحاظ سے، Google ڈیٹا کی جمع آوری سے گریز کر سکتا ہے"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "آپ کے Google اکاؤنٹ کے نظم و نسق اور/یا علاقے کی بنیاد پر، Google ڈیٹا کی جمع آوری سے گریز کر سکتا ہے"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "‫AI اسسٹنٹ آن کریں"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "ترتیبات میں نظم کریں"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "‫DevTools کی ترتیبات میں آپ کسی بھی وقت AI کی مدد کو آف کر سکتے ہیں"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "یہ خصوصیات تخلیق کر سکنے والا AI استعمال کرتی ہیں اور ایسی غلط یا جارحانہ معلومات فراہم کر سکتی ہیں جو Google کے نظریات کی نمائندگی نہیں کرتی ہیں"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "وضاحتیں تخلیق کرنے کے لیے، چیٹ پیغامات، DevTools پینلز اور ویب APIs کے ذریعے اس سائٹ کے لیے قابل رسائی ڈیٹا اور آپ کے منتخب کردہ آئٹمز جیسے نیٹ ورک کی درخواستیں، فائلز اور کارکردگی کے ٹریسز Google کو بھیجے جاتے ہیں اور اس خصوصیت کو بہتر بنانے کے لیے انسانی جائزہ کاران دیکھ سکتے ہیں۔ یہ ایک تجرباتی AI خصوصیت ہے اور یہ ہمیشہ درست نہیں ہوگی۔"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "وضاحتیں تخلیق کرنے کے لیے، چیٹ پیغامات، DevTools پینلز اور ویب APIs کے ذریعے اس سائٹ کے لیے قابل رسائی ڈیٹا اور آپ کے منتخب کردہ آئٹمز جیسے نیٹ ورک کی درخواستیں، فائلز اور کارکردگی کے ٹریسز Google کو بھیجے جاتے ہیں۔ آپ کے جمع کرائے گئے مواد اور اس خصوصیت کے ذریعے تخلیق کردہ مواد کو Google کے AI ماڈلز کو بہتر بنانے کے لیے استعمال نہیں کیا جائے گا۔ یہ ایک تجرباتی AI خصوصیت ہے اور یہ ہمیشہ درست نہیں ہوگی۔"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "ان خصوصیات کا استعمال {PH1} اور {PH2} کے ساتھ مشروط ہے"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "مقامی چیٹ کو حذف کریں"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "کوئی بھی گزشتہ گفتگو نہیں"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "‫Google کی رازداری کی پالیسی"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "جواب کلپ بورڈ پر کاپی ہو گیا"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "ترتیبات"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "‫Google کی سروس کی شرائط"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "‫AI کی مدد"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "‫DevTools میں منتخب سیاق و سباق کے آئٹم کو ظاہر کریں"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "دوبارہ کوشش کرنے سے پہلے اکاؤنٹ کی توثیق درکار ہے۔ {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "اپنے Google اکاؤنٹ کی توثیق کریں"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "‫AI کی مدد پوشیدگی وضع یا مہمان وضع میں دستیاب نہیں ہے"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ماخذ کے نقشہ سے لنک ہے: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "ڈیٹا لوڈ کرنے میں ناکامی"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "پیش منظر کے لیے کچھ نہیں ہے"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "کیش غیر فعال ہے"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "حسب ضرورت"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "مقامی اوور رائیڈز کو غیر فعال کریں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "‫CSS میڈیا کی خصوصیت {PH1} کو ایمولیٹ کریں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "خودکار تاریک وضع کو فعال کریں"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "‫cache فعال کریں"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "‫JavaScript غیر فعال ہے"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "اوور رائیڈز ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "مزید دکھائیں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "نیٹ ورک ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "رینڈرنگ ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "تمام کو ری سیٹ کریں"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "ری سیٹ کریں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "نیٹ ورک تھروٹلنگ ری سیٹ کریں"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "رینڈرنگ کو ری سیٹ کریں"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "صارف کے ایجنٹ کو ری سیٹ کریں"
@@ -7065,7 +7125,7 @@
     "message": "پرامپٹ میں پابندی سے ٹیکسٹ کا جائزہ لیں"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "مثلاً /eventd/ -cdn url:a.com"
+    "message": "مثلاً /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "خرابیاں"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "ماخذات کے پینل میں کھولیں"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "شیڈو ایڈیٹر کھولیں"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "اینیمیشن اسٹائلز کے ذریعے اوور رائیڈ کیا گیا۔ {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(ٹیکسٹ)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "پھیلائیں"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "گھنا"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "کنسول وارننگز اور خرابیوں کو سمجھنے اور ان سے نمٹنے کے لیے AI مدد استعمال کرنے کے لیے {PH1} آن کریں"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "دوبارہ کوشش کرنے سے پہلے اکاؤنٹ کی توثیق درکار ہے۔ {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "اپنے Google اکاؤنٹ کی توثیق کریں"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "AI کی مدد سے کونسول پیغامات کو سمجھیں"
@@ -10431,7 +10491,7 @@
     "message": "ایونٹ کا ماخذ"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "ریج ایکس کا استعمال کر کے فلٹر کریں (مثال: https؟)"
+    "message": "ریج ایکس کا استعمال کرتے ہوئے فلٹر کریں (مثال: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS خرابی"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "اشتہار کیلئے تخلیق کار کی اسکرپٹ کی پوری تاریخ"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "کراس اوریجن کے وسیلے کا اشتراک کرنے میں خرابی: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(ناکام)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "فہرست کے اصول کو فلٹر کریں"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "مکمل ہو گیا"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(میموری کیش)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "کوئی ماخذ کا ڈیٹا دستیاب نہیں ہے"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "غیر مسدود"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "کونسول سے درخواست شروع ہوئی"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "روٹ اسکرپٹ فلٹر کی فہرست کا اصول"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + پری فلائٹ"
@@ -10932,7 +11004,7 @@
     "message": "HAR فائلز کو یہاں ڈراپ کریں"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// کوئی بھی ترمیم کریں، پھر دوبارہ بھیجنے کے لیے ENTER دبائیں"
+    "message": "کوئی بھی ترمیم کریں پھر دوبارہ بھیجنے کے لیے ENTER دبائیں"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "ترمیم کریں اور بطور بازیافت دوبارہ بھیجیں"
@@ -10980,7 +11052,7 @@
     "message": "صرف ایسی اوریجن والی درخواستیں دکھائیں جو صفحے کے اوریجن سے مختلف ہیں"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "‫// اصل میں {PH1} سیاق و سباق سے کال کی گئی"
+    "message": "اصل میں {PH1} سیاق و سباق سے کال کی گئی"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "اوور رائیڈ ہیڈرز"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} کو منتقل کر دیا گیا"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "‫// اسی ایگزیکیوشن سیاق و سباق سے دوبارہ بھیجنے کے لیے، اسے کونسول کے ٹول بار میں منتخب کریں"
+    "message": "اسی ایگزیکیوشن سیاق و سباق سے دوبارہ بھیجنے کے لیے، اسے کونسول کے ٹول بار میں منتخب کریں"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "صرف دکھائیں/درخواستیں چھپائیں"
@@ -11700,7 +11772,7 @@
     "message": "ڈائریکٹ ساکٹ چنک"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "ریج ایکس کا استعمال کرتے ہوئے فلٹر کریں مثال: (direct)?socket)"
+    "message": "ریج ایکس کا استعمال کرتے ہوئے فلٹر کریں (مثال: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "لمبائی"
@@ -11721,7 +11793,7 @@
     "message": "تسلسل کا فریم"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "ریج ایکس کا استعمال کر کے فلٹر کریں (مثال: (ویب)؟ ساکٹ)"
+    "message": "ریج ایکس کا استعمال کرتے ہوئے فلٹر کریں (مثال: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "ناقابل اطلاق"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "اسکرپٹ سورس نقشے شامل کریں"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "مزید معلومات: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "اس میں تمام لوڈ کردہ HTML، ‏CSS اور اسکرپٹس کا مکمل مواد شامل ہوتا ہے (ایکسٹینشنز کے علاوہ)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "ذیلی حصہ"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "کارڈ کی تفصیلات دیکھیں"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "آپ کی {PH2} مقامی قدر {PH1} اچھی ہے، لیکن آپ کے صارفین کے تجربے سے نمایاں طور پر بہتر ہے"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "ویڈیو اور دستاویزات"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "مزید جانیں"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "ہمیں اپنے تاثرات بھیجیں"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "تاثرات بھیجیں"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "نیٹ ورک پینل کھولنے کے لیے کلک کریں اور URL کے لیے درخواست دکھائیں: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "سبھی"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "مثلاً /small[d]+/ url:a.com/b"
+    "message": "مثلاً /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "فلٹر"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "قابل ترتیب کالم۔ ترتیب دینے کے لیے Enter دبائیں۔"
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "سبھی {PH1} دکھائیں"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "{PH1} کو بعد میں دکھائيں"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "پہلے {PH1} دکھائیں"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "حذف کرنے کے لیے دو بار کلک کریں"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "تلاش کریں"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "ڈیٹا لوڈ کرنے میں ناکامی"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "پیش منظر کے لیے کچھ نہیں ہے"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "تلاش کریں"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "نظر انداز فہرست شدہ فریمز دکھائیں"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "اسٹیک ٹریس"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "خودکار"

@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "സ്‌റ്റോറേജ് ആക്‌സസ് API വഴിയാണ് ഈ കുക്കി അനുവദിച്ചിരിക്കുന്നത്. കൂടുതലറിയുക: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "ടോപ്പ് ലെവൽ സ്റ്റോറേജ് ആക്‌സസ് API വഴിയാണ് ഈ കുക്കി അനുവദിച്ചിരിക്കുന്നത്. കൂടുതലറിയുക: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "ഉപയോക്തൃ മുൻഗണന പ്രകാരമാണ് ഈ കുക്കി അനുവദിച്ചിരിക്കുന്നത്"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "പ്രധാനപ്പെട്ടത്"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "ആട്രിബ്യൂഷൻ റിപ്പോർട്ടിംഗ് അവസാനിപ്പിച്ചു, ഇത് നീക്കം ചെയ്യുന്നതുമാണ്. വിശദാംശങ്ങൾക്ക് https://goo.gle/ps-status കാണുക."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "അംഗീകാരത്തെ CORS Access-Control-Allow-Headers ഹാൻഡ്‌ലിംഗിൽ വൈൽഡ്‌കാർഡ് ചിഹ്നം (*) പരിഗണിക്കില്ല."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "ഉപയോക്തൃ സജീവമാക്കൽ ഇല്ലാതെയുള്ള speechSynthesis.speak() അവസാനിപ്പിച്ചു, ഇത് നീക്കം ചെയ്യുന്നതുമാണ്."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API അവസാനിപ്പിച്ചു, ഭാവിയിലെ റിലീസിൽ ഇത് നീക്കം ചെയ്യും."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "അൺലോഡ് ചെയ്യുന്ന ഇവന്റ് ലിസണറുകൾ അവസാനിപ്പിച്ചു, അത് നീക്കം ചെയ്യും."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "ലോക്കൽ ചാറ്റുകൾ മായ്ക്കുക"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "നിങ്ങളുടെ പ്രദേശത്തെ ആശ്രയിച്ച് Google ഡാറ്റാ ശേഖരണത്തിൽ നിന്ന് വിട്ടുനിന്നേക്കാം"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "നിങ്ങളുടെ Google Account മാനേജ് ചെയ്യലിനെയോ അല്ലെങ്കിൽ പ്രദേശത്തെയോ ആശ്രയിച്ച് Google ഡാറ്റാ ശേഖരണത്തിൽ നിന്ന് വിട്ടുനിന്നേക്കാം"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI സഹായം ഓണാക്കുക"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "ക്രമീകരണത്തിൽ മാനേജ് ചെയ്യുക"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "DevTools ക്രമീകരണത്തിൽ നിങ്ങൾക്ക് ഏതുസമയത്തും AI സഹായം ഓഫാക്കാം"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "ഈ ഫീച്ചറുകൾ ജനറേറ്റീവ് AI ഉപയോഗിക്കുന്നു, ഇവ Google-ന്റെ കാഴ്ചപ്പാടുകളെ പ്രതിനിധീകരിക്കാത്ത കൃത്യമല്ലാത്ത അല്ലെങ്കിൽ നിന്ദ്യമായ വിവരങ്ങൾ നൽകിയേക്കാം"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "വിശദീകരണങ്ങൾ ജനറേറ്റ് ചെയ്യാൻ, ചാറ്റ് സന്ദേശങ്ങൾ, DevTools പാനലുകളും വെബ് API-കളും വഴി ഈ സൈറ്റിന് ആക്‌സസ് ചെയ്യാൻ കഴിയുന്ന ഡാറ്റ, നെറ്റ്‌വർക്ക് അഭ്യർത്ഥനകളും ഫയലുകളും പ്രകടന ട്രെയ്‌സുകളും പോലെ നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ഇനങ്ങൾ എന്നിവ Google-ലേക്ക് അയയ്ക്കുന്നു, ഈ ഫീച്ചർ മെച്ചപ്പെടുത്താൻ റിവ്യൂവർമാർ ഈ ഡാറ്റ കണ്ടേക്കാം. ഇതൊരു പരീക്ഷണാത്മക AI ഫീച്ചറാണ്, എല്ലായ്‌പ്പോഴും ശരിയായിരിക്കണമെന്നില്ല."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "വിശദീകരണങ്ങൾ ജനറേറ്റ് ചെയ്യാൻ, ചാറ്റ് സന്ദേശങ്ങൾ, DevTools പാനലുകളും വെബ് API-കളും വഴി ഈ സൈറ്റിന് ആക്‌സസ് ചെയ്യാൻ കഴിയുന്ന ഡാറ്റ, നെറ്റ്‌വർക്ക് അഭ്യർത്ഥനകളും ഫയലുകളും പ്രകടന ട്രെയ്‌സുകളും പോലെ നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ഇനങ്ങൾ എന്നിവ Google-ലേക്ക് അയയ്ക്കുന്നു. നിങ്ങൾ സമർപ്പിക്കുന്ന ഉള്ളടക്കവും ഈ ഫീച്ചർ ജനറേറ്റ് ചെയ്യുന്ന ഉള്ളടക്കവും Google-ന്റെ AI മോഡലുകൾ മെച്ചപ്പെടുത്താൻ ഉപയോഗിക്കില്ല. ഇതൊരു പരീക്ഷണാത്മക AI ഫീച്ചറാണ്, എല്ലായ്‌പ്പോഴും ശരിയായിരിക്കണമെന്നില്ല."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "ഈ ഫീച്ചറുകളുടെ ഉപയോഗം {PH1}, {PH2} എന്നിവയ്‌ക്ക് വിധേയമാണ്"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "ലോക്കൽ ചാറ്റ് ഇല്ലാതാക്കുക"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "മുമ്പ് നടത്തിയ സംഭാഷണങ്ങളൊന്നുമില്ല"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google സ്വകാര്യതാ നയം"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "പ്രതികരണം ക്ലിപ്പ്ബോർഡിലേക്ക് പകർത്തി"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "ക്രമീകരണം"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google സേവന നിബന്ധനകൾ"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI സഹായം"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "DevTools-ൽ തിരഞ്ഞെടുത്ത സന്ദർഭ ഇനം വെളിപ്പെടുത്തുക"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് അക്കൗണ്ട് പരിശോധിച്ചുറപ്പിക്കേണ്ടതുണ്ട്. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "നിങ്ങളുടെ Google Account പരിശോധിച്ചുറപ്പിക്കുക"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "അദൃശ്യ മോഡിലോ അതിഥി മോഡിലോ AI സഹായം ലഭ്യമല്ല"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "സോഴ്‌സ് മാപ്പുമായി ലിങ്ക് ചെയ്‌തിരിക്കുന്നു: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "ഡാറ്റ ലോഡ് ചെയ്യാനായില്ല"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "പ്രിവ്യൂ ചെയ്യാൻ ഒന്നുമില്ല"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "കാഷെ പ്രവർത്തനരഹിതമാക്കി"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "ഇഷ്ടാനുസൃതം"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "പ്രാദേശിക അസാധുവാക്കലുകൾ പ്രവർത്തനരഹിതമാക്കുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS മീഡിയ ഫീച്ചർ {PH1} അനുകരിക്കുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "സ്വയമേവയുള്ള ഡാർക്ക് മോഡ് പ്രവർത്തനക്ഷമമാക്കുക"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "കാഷെ പ്രവർത്തനക്ഷമമാക്കുക"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript പ്രവർത്തനരഹിതമാക്കി"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "അസാധുവാക്കലുകൾ ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "കൂടുതൽ കാണിക്കുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "നെറ്റ്‌വർക്ക് ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "റെൻഡറിംഗ് ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "എല്ലാം റീസെറ്റ് ചെയ്യുക"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "റീസെറ്റ് ചെയ്യുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "നെറ്റ്‌വർക്ക് ത്രോട്ടിലിംഗ് റീസെറ്റ് ചെയ്യുക"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "റെൻഡറിംഗ് റീസെറ്റ് ചെയ്യുക"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "ഉപയോക്തൃ ഏജന്റ് റീസെറ്റ് ചെയ്യുക"
@@ -7065,7 +7125,7 @@
     "message": "പ്രോംപ്റ്റിലെ ടെക്‌സ്റ്റ് ശ്രദ്ധാപൂർവ്വം വിലയിരുത്തുക"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "ഉദാ. /eventd/ -cdn url:a.com"
+    "message": "ഉദാ. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "പിശകുകൾ"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "ഉറവിടങ്ങളുടെ പാനലിൽ തുറക്കുക"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "ഷാഡോ എഡിറ്റർ തുറക്കുക"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "ആനിമേഷൻ സ്റ്റൈലുകളാൽ അസാധുവാക്കപ്പെട്ടു. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(ടെക്‌സ്റ്റ്)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "വികസിപ്പിക്കുക"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "ഡെൻസ്"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "കൺസോൾ മുന്നറിയിപ്പുകളും പിശകുകളും മനസ്സിലാക്കുന്നതിനും പരിഹരിക്കുന്നതിനും AI പിന്തുണ ഉപയോഗിക്കാൻ {PH1} ഓണാക്കുക"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് അക്കൗണ്ട് പരിശോധിച്ചുറപ്പിക്കേണ്ടതുണ്ട്. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "നിങ്ങളുടെ Google Account പരിശോധിച്ചുറപ്പിക്കുക"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "AI ഉപയോഗിച്ച് കൺസോൾ സന്ദേശങ്ങൾ മനസ്സിലാക്കുക"
@@ -10431,7 +10491,7 @@
     "message": "ഇവന്റ് ഉറവിടം"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "റെഗുലർ എക്‌സ്‌പ്രഷനുകൾ ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യുക (ഉദാഹരണത്തിന്: https?)"
+    "message": "റെഗുലർ എക്‌സ്‌പ്രഷനുകൾ ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യുക (ഉദാഹരണം: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ഐഡി"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS പിശക്"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "സ്രഷ്ടാവിന്റെ പരസ്യ സ്ക്രിപ്റ്റ് ഉറവിടം"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "ക്രോസ്-ഒറിജിൻ ഉറവിട പങ്കിടൽ പിശക്: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(പരാജയപ്പെട്ടു)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "ഫിൽട്ടർ ലിസ്റ്റ് നയം"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "പൂർത്തിയായി"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(മെമ്മറി കാഷെ)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "ഉറവിട ഡാറ്റ ലഭ്യമല്ല"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "നോൺ-ബ്ലോക്കിംഗ്"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "കൺസോളിൽ നിന്നാണ് അഭ്യർത്ഥനയുടെ ഉറവിടം"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "റൂട്ട് സ്ക്രിപ്റ്റ് ഫിൽട്ടർ ലിസ്റ്റ് നയം"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + പ്രീഫ്ലൈറ്റ്"
@@ -10932,7 +11004,7 @@
     "message": "HAR ഫയലുകൾ ഇവിടെ വലിച്ചിടുക"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// എന്തെങ്കിലും എഡിറ്റുകൾ വരുത്തിയ ശേഷം, വീണ്ടും അയയ്ക്കാൻ ENTER അമർത്തുക"
+    "message": "എന്തെങ്കിലും എഡിറ്റുകൾ വരുത്തിയ ശേഷം, വീണ്ടും അയയ്ക്കാൻ ENTER അമർത്തുക"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "എഡിറ്റ് ചെയ്ത് വീണ്ടും അയയ്ക്കുക"
@@ -10980,7 +11052,7 @@
     "message": "പേജ് ഒറിജിനിൽ നിന്ന് വ്യത്യസ്‌തമായ ഒറിജിനുള്ള അഭ്യർത്ഥനകൾ മാത്രം കാണിക്കുന്നു"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// ആദ്യമായി {PH1} കോൺടെക്സ്റ്റിൽ നിന്നാണ് കോൾ ചെയ്തത്"
+    "message": "ആദ്യമായി {PH1} കോൺടെക്സ്റ്റിൽ നിന്നാണ് കോൾ ചെയ്തത്"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "അസാധുവാക്കൽ ഹെഡ്ഡറുകൾ"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} കൈമാറി"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// ഒരേ എക്സിക്യൂഷൻ കോൺടെക്സ്റ്റിൽ നിന്ന് വീണ്ടും അയയ്ക്കാൻ, കൺസോളിന്റെ ടൂൾബാറിൽ അത് തിരഞ്ഞെടുക്കുക"
+    "message": "ഒരേ എക്സിക്യൂഷൻ കോൺടെക്സ്റ്റിൽ നിന്ന് വീണ്ടും അയയ്ക്കാൻ, കൺസോളിന്റെ ടൂൾബാറിൽ അത് തിരഞ്ഞെടുക്കുക"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "കാണിക്കുക മാത്രം ചെയ്യുക/അഭ്യർത്ഥനകൾ മറയ്‌ക്കുക"
@@ -11700,7 +11772,7 @@
     "message": "ഡയറക്റ്റ് സോക്കറ്റ് ചങ്ക്"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "റെഗുലർ എക്‌സ്‌പ്രഷനുകൾ ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യുക (ഉദാഹരണം: (direct)?socket)"
+    "message": "റെഗുലർ എക്‌സ്‌പ്രഷനുകൾ ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യുക (ഉദാഹരണം: (direct)?socket"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "ദൈർഘ്യം"
@@ -11721,7 +11793,7 @@
     "message": "തുടർച്ചയായ ഫ്രെയിം"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "റെഗുലർ എക്‌സ്‌പ്രഷനുകൾ ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യുക (ഉദാഹരണത്തിന്: (വെബ്)?സോക്കറ്റ്)"
+    "message": "റെഗുലർ എക്‌സ്‌പ്രഷനുകൾ ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യുക (ഉദാഹരണം: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "N/A"
@@ -14016,7 +14088,7 @@
     "message": "നിങ്ങളുടെ പ്രദേശത്തെ ആശ്രയിച്ച് Google ഡാറ്റാ ശേഖരണത്തിൽ നിന്ന് വിട്ടുനിന്നേക്കാം"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "നിങ്ങളുടെ Google Account മാനേജ്‌മെന്റിനെ ഒപ്പം/അല്ലെങ്കിൽ പ്രദേശത്തെ ആശ്രയിച്ച് Google ഡാറ്റാ ശേഖരണത്തിൽ നിന്ന് വിട്ടുനിന്നേക്കാം"
+    "message": "നിങ്ങളുടെ Google Account മാനേജ് ചെയ്യലിനെയോ അല്ലെങ്കിൽ പ്രദേശത്തെയോ ആശ്രയിച്ച് Google ഡാറ്റാ ശേഖരണത്തിൽ നിന്ന് വിട്ടുനിന്നേക്കാം"
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "കൺസോളിലോ ഉറവിടങ്ങളിലോ, നിങ്ങൾക്ക് ആവശ്യമുള്ള കോഡ് ഒരു കമന്റിൽ വിവരിക്കുക, തുടർന്ന് അത് ജനറേറ്റ് ചെയ്യാൻ Ctrl+I അമർത്തുക"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "സ്ക്രിപ്റ്റ് സോഴ്‌സ് മാപ്പുകൾ ഉൾപ്പെടുത്തുക"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "കൂടുതൽ വിവരങ്ങൾ: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ലോഡ് ചെയ്ത എല്ലാ HTML, CSS, സ്ക്രിപ്റ്റുകളുടെയും മുഴുവൻ ഉള്ളടക്കവും ഉൾപ്പെടുന്നു (വിപുലീകരണങ്ങൾ ഒഴികെ)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "ഉപഭാഗം"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "കാർഡ് വിശദാംശങ്ങൾ കാണുക"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "നിങ്ങളുടെ ലോക്കൽ {PH1} മൂല്യമായ {PH2} നല്ലതാണ്, എന്നാൽ നിങ്ങളുടെ ഉപയോക്താക്കളുടെ അനുഭവത്തേക്കാൾ മികച്ചതാണത്"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "വീഡിയോയും ഡോക്യുമെന്റേഷനും"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "കൂടുതലറിയുക"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "നിങ്ങളുടെ ഫീഡ്‌ബാക്ക് ഞങ്ങൾക്ക് അയയ്ക്കുക"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "ഫീഡ്ബാക്ക് അയയ്ക്കുക"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "നെറ്റ്‌വർക്ക് പാനൽ തുറന്ന് URL-നായുള്ള അഭ്യർത്ഥന കാണിക്കാൻ ക്ലിക്ക് ചെയ്യുക: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "എല്ലാം"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "ഉദാ. /small[d]+/ url:a.com/b"
+    "message": "ഉദാ. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "ഫിൽട്ടർ"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "അടുക്കാവുന്ന കോളം. അടുക്കാൻ Enter അമർത്തുക."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "എല്ലാ {PH1} എണ്ണവും കാണിക്കുക"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "{PH1} എണ്ണത്തിന് ശേഷം കാണിക്കുക"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "മുമ്പത്തെ {PH1} എണ്ണം കാണിക്കുക"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "ഇല്ലാതാക്കാൻ ഡബിൾ ക്ലിക്ക് ചെയ്യുക"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "കണ്ടെത്തുക"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "ഡാറ്റ ലോഡ് ചെയ്യാനായില്ല"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "പ്രിവ്യൂ ചെയ്യാൻ ഒന്നുമില്ല"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "കണ്ടെത്തുക"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "അവഗണിക്കാവുന്നവയുടെ ലിസ്റ്റിലുള്ള ഫ്രെയിമുകൾ കാണിക്കുക"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "സ്റ്റാക്ക് ട്രെയ്സ്"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "സ്വയമേവ"

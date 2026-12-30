@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "API Truy cập bộ nhớ cho phép sử dụng cookie này. Tìm hiểu thêm: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "API Truy cập bộ nhớ cấp cao nhất cho phép sử dụng cookie này. Tìm hiểu thêm: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Lựa chọn ưu tiên của người dùng cho phép sử dụng cookie này"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Chính"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Báo cáo phân bổ không được dùng nữa nên sẽ bị xoá. Hãy truy cập https://goo.gle/ps-status để xem thông tin chi tiết."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Ký tự đại diện (*) sẽ không bao gồm việc uỷ quyền khi xử lýAccess-Control-Allow-Headers CORS."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Khi không có hoạt động của người dùng, speechSynthesis.speak() không được dùng nữa và sẽ được loại bỏ."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API không được dùng nữa nên sẽ bị xoá trong bản phát hành sau này."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Trình nghe sự kiện huỷ tải không dùng được nữa và sẽ bị loại bỏ."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Xoá cuộc trò chuyện trên thiết bị"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Tuỳ vào khu vực của bạn, Google có thể không thu thập dữ liệu"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google có thể không thu thập dữ liệu tuỳ vào chế độ quản lý tài khoản Google và/hoặc khu vực của bạn"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Bật bộ công cụ trợ giúp AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Quản lý trong phần cài đặt"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Bạn có thể tắt bộ công cụ trợ giúp AI bất cứ lúc nào trong phần cài đặt DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Những tính năng này sử dụng AI tạo sinh và có thể đưa ra thông tin phản cảm, không chính xác và không thể hiện quan điểm của Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Để tạo nội dung giải thích, hệ thống sẽ gửi cho Google các tin nhắn trò chuyện, dữ liệu liên quan đến trang web này mà có thể truy cập qua bảng điều khiển DevTools và API web cũng như các mục bạn chọn, chẳng hạn như yêu cầu mạng, tệp và dấu vết hiệu suất. Ngoài ra, nhân viên đánh giá có thể xem xét các thông tin đó để cải thiện tính năng này. Đây là tính năng AI thử nghiệm và không phải lúc nào cũng chính xác."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Để tạo nội dung giải thích, hệ thống sẽ gửi cho Google các tin nhắn trò chuyện, dữ liệu liên quan đến trang web này mà có thể truy cập qua bảng điều khiển DevTools và API web cũng như các mục bạn chọn, chẳng hạn như yêu cầu mạng, tệp và dấu vết hiệu suất. Nội dung bạn gửi và nội dung do tính năng này tạo ra sẽ không được dùng để cải thiện các mô hình AI của Google. Đây là tính năng AI thử nghiệm và không phải lúc nào cũng chính xác."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Việc sử dụng các tính năng này phải tuân thủ {PH1} và {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Xoá cuộc trò chuyện trên thiết bị"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Không có cuộc trò chuyện trước đây"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Chính sách quyền riêng tư của Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Đã sao chép câu trả lời vào bảng nhớ tạm"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Cài đặt"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Điều khoản dịch vụ của Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Trợ giúp AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Hiện mục ngữ cảnh đã chọn trong Công cụ cho nhà phát triển"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Bạn cần xác minh tài khoản trước khi thử lại. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Xác minh Tài khoản Google của bạn"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Chế độ ẩn danh hoặc Chế độ khách không hỗ trợ bộ công cụ trợ giúp AI"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Đã liên kết với bản đồ nguồn: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Không tải được dữ liệu"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Không có thông tin nào để xem trước"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Bộ nhớ đệm đã bị tắt"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Tuỳ chỉnh"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Tắt tính năng ghi đè cục bộ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Mô phỏng tính năng đa phương tiện {PH1} của CSS"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Bật chế độ tối tự động"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Bật bộ nhớ đệm"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript đã bị tắt"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Ghi đè ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Hiện thêm"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Mạng ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Kết xuất ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Đặt lại tất cả"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Đặt lại"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Đặt lại chế độ hạn chế băng thông mạng"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Đặt lại cài đặt kết xuất"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Đặt lại tác nhân người dùng"
@@ -7065,7 +7125,7 @@
     "message": "Đánh giá nghiêm ngặt văn bản trong lời nhắc"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "Ví dụ: /eventd/ -cdn url:a.com"
+    "message": "Ví dụ: /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Lỗi"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Mở trong bảng điều khiển Nguồn"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Mở trình chỉnh sửa bóng"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Bị kiểu hiệu ứng động ghi đè. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(văn bản)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Mở rộng"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Dense"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Bật {PH1} để sử dụng bộ công cụ trợ giúp AI nhằm hiểu rõ và xử lý các cảnh báo cũng như lỗi trên bảng điều khiển"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Bạn cần xác minh tài khoản trước khi thử lại. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Xác minh Tài khoản Google của bạn"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Tìm hiểu về thông báo trên bảng điều khiển bằng AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Lỗi CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Nguồn gốc tập lệnh quảng cáo tạo ra phần tử này"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Lỗi chia sẻ tài nguyên trên nhiều nguồn gốc: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(không thành công)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Quy tắc danh sách bộ lọc"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Đã hoàn tất"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(bộ nhớ đệm của bộ nhớ)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Không có dữ liệu về nguồn gốc"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Không chặn"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Yêu cầu xuất phát từ Bảng điều khiển"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Quy tắc danh sách bộ lọc cho tập lệnh gốc"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + Kiểm tra"
@@ -10932,7 +11004,7 @@
     "message": "Thả tệp HAR vào đây"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Chỉnh sửa, rồi nhấn ENTER để gửi lại"
+    "message": "Thực hiện chỉnh sửa bất kỳ, sau đó nhấn ENTER để gửi lại"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Chỉnh sửa và gửi lại dưới dạng tìm nạp"
@@ -10980,7 +11052,7 @@
     "message": "Chỉ hiển thị các yêu cầu có nguồn gốc khác với nguồn gốc của trang"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Ban đầu được gọi từ ngữ cảnh {PH1}"
+    "message": "Ban đầu được gọi từ ngữ cảnh {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Ghi đè tiêu đề"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} đã được chuyển"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Để gửi lại từ cùng một ngữ cảnh thực thi, hãy chọn ngữ cảnh đó trong thanh công cụ của Bảng điều khiển"
+    "message": "Để gửi lại từ cùng một ngữ cảnh thực thi, hãy chọn ngữ cảnh đó trong thanh công cụ của Bảng điều khiển"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Chỉ hiện/ẩn yêu cầu"
@@ -13980,10 +14052,10 @@
     "message": "Nhận trợ giúp phù hợp với bối cảnh trên trang đã kiểm tra"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "Để tạo nội dung giải thích, hệ thống sẽ gửi cho Google các tin nhắn trò chuyện, dữ liệu có thể truy cập qua bảng điều khiển Công cụ cho nhà phát triển về trang web này và API web cũng như các mục bạn chọn, chẳng hạn như yêu cầu về mạng, tệp và dấu vết hiệu suất. Ngoài ra, nhân viên đánh giá có thể xem xét các thông tin đó để cải thiện tính năng này. Đây là tính năng AI thử nghiệm và không phải lúc nào cũng chính xác."
+    "message": "Để tạo nội dung giải thích, hệ thống sẽ gửi cho Google các tin nhắn trò chuyện, dữ liệu liên quan đến trang web này mà có thể truy cập qua bảng điều khiển DevTools và API web cũng như các mục bạn chọn, chẳng hạn như yêu cầu mạng, tệp và dấu vết hiệu suất. Ngoài ra, nhân viên đánh giá có thể xem xét các thông tin đó để cải thiện tính năng này. Đây là tính năng AI thử nghiệm và không phải lúc nào cũng chính xác."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "Để tạo nội dung giải thích, các tin nhắn trò chuyện, dữ liệu của trang web này mà các bảng điều khiển DevTools và API web có thể truy cập, cùng với những mục bạn chọn như yêu cầu mạng, tệp và dấu vết hiệu suất sẽ được gửi đến Google. Nội dung bạn gửi và nội dung do tính năng này tạo ra sẽ không được dùng để cải thiện các mô hình AI của Google. Đây là tính năng AI thử nghiệm và không phải lúc nào cũng chính xác."
+    "message": "Để tạo nội dung giải thích, hệ thống sẽ gửi cho Google các tin nhắn trò chuyện, dữ liệu liên quan đến trang web này mà có thể truy cập qua bảng điều khiển DevTools và API web cũng như các mục bạn chọn, chẳng hạn như yêu cầu mạng, tệp và dấu vết hiệu suất. Nội dung bạn gửi và nội dung do tính năng này tạo ra sẽ không được dùng để cải thiện các mô hình AI của Google. Đây là tính năng AI thử nghiệm và không phải lúc nào cũng chính xác."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "Trợ lý AI trong Công cụ cho nhà phát triển giúp bạn gỡ lỗi các vấn đề về định kiểu, mạng, hiệu suất, mã nguồn, khả năng tiếp cận và bộ nhớ"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Bao gồm bản đồ nguồn của tập lệnh"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Thông tin khác: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Bao gồm toàn bộ nội dung của tất cả HTML, CSS và tập lệnh đã tải (ngoại trừ tiện ích)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Phần phụ"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Xem thông tin chi tiết về thẻ"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Giá trị {PH1} cục bộ của bạn là {PH2}, nằm ở mức tốt nhưng tốt hơn đáng kể so với trải nghiệm người dùng"
@@ -17919,19 +17991,10 @@
     "message": "Nhóm chúng tôi đang tích cực phát triển tính năng này và chúng tôi muốn biết suy nghĩ của bạn"
   },
   "ui/components/panel_feedback/PanelFeedback.ts | previewTextFeedbackLink": {
-    "message": "Gửi phản hồi của bạn cho chúng tôi"
+    "message": "Gửi ý kiến phản hồi của bạn cho chúng tôi"
   },
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video và tài liệu"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Tìm hiểu thêm"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Gửi phản hồi của bạn cho chúng tôi"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Gửi ý kiến phản hồi"
   },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Nhấp để mở Bảng điều khiển mạng và hiển thị yêu cầu cho URL: {url}"
@@ -18045,7 +18108,7 @@
     "message": "Tất cả"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "Ví dụ: /small[d]+/ url:a.com/b"
+    "message": "Ví dụ: /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Lọc"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Cột có thể sắp xếp. Nhấn phím Enter để sắp xếp."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Hiện tất cả {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Hiển thị {PH1} sau"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Hiển thị {PH1} mục đầu"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Nhấp đúp để xoá"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Tìm"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Không tải được dữ liệu"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Không có thông tin nào để xem trước"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Tìm"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Hiện các khung có trong danh sách bỏ qua"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Dấu vết ngăn xếp"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Tự động"

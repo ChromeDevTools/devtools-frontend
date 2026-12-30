@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Kuki ini dibenarkan oleh Storage Access API. Ketahui lebih lanjut: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Kuki ini dibenarkan oleh Storage Access API tahap teratas. Ketahui lebih lanjut: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Kuki ini dibenarkan oleh pilihan pengguna"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Utama"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Pelaporan Atribusi telah ditamatkan dan akan dialih keluar. Lihat https://goo.gle/ps-status untuk mendapatkan butiran."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Keizinan tidak akan diliputi dengan simbol kad bebas (*) dalam pemegang Access-Control-Allow-Headers CORS."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() tanpa pengaktifan pengguna telah ditamatkan dan akan dialih keluar."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API telah ditamatkan dan akan dialih keluar dalam keluaran masa hadapan."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Nyahmuat pendengar peristiwa ditamatkan dan akan dialih keluar."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Kosongkan sembang setempat"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Bergantung pada rantau anda, Google boleh berhenti daripada pengumpulan data"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Bergantung pada pengurusan Google Account dan/atau rantau anda, Google boleh berhenti daripada pengumpulan data"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Hidupkan Bantuan AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Urus dalam tetapan"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Anda boleh mematikan Bantuan AI pada bila-bila masa dalam tetapan Alatan Pembangun"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Ciri ini menggunakan AI generatif dan mungkin menyediakan maklumat yang tidak tepat atau menyinggung yang tidak mewakili pendapat Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Untuk menjana penjelasan, mesej sembang, data yang boleh diakses untuk laman ini melalui panel Alatan Pembangun dan API Web serta item yang anda pilih seperti permintaan rangkaian, fail dan penyurihan prestasi akan dihantar kepada Google dan mungkin dilihat oleh jurusemak untuk meningkatkan ciri ini. Ciri ini merupakan ciri AI percubaan dan tidak sentiasa betul."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Untuk menjana penjelasan, mesej sembang, data yang boleh diakses untuk laman ini melalui panel Alatan Pembangun dan API Web serta item yang anda pilih seperti permintaan rangkaian, fail dan penyurihan prestasi akan dihantar kepada Google. Kandungan yang anda serahkan dan yang dijana oleh ciri ini tidak akan digunakan untuk meningkatkan model AI Google. Ciri ini merupakan ciri AI percubaan dan tidak sentiasa betul."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Penggunaan ciri ini tertakluk pada {PH1} dan {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Padamkan sembang setempat"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Tiada perbualan lalu"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Dasar Privasi Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Respons disalin kepada papan keratan"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Tetapan"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Syarat Perkhidmatan Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Bantuan AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Dedahkan item konteks terpilih dalam Alatan Pembangun"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Pengesahan akaun diperlukan sebelum mencuba lagi. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Sahkan Google Account anda"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Bantuan AI tidak tersedia dalam Mod inkognito atau Mod tetamu"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Dipautkan kepada peta sumber: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Gagal memuatkan data"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Tiada apa-apa untuk dipratonton"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Cache dilumpuhkan"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Tersuai"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Lumpuhkan penggantian setempat"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Emulasikan {PH1} ciri media CSS"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Dayakan mod gelap automatik"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Dayakan cache"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript dilumpuhkan"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Penggantian ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Tunjukkan lagi"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Rangkaian ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Pemaparan ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Tetapkan semula semua"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Tetapkan semula"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Tetapkan semula pendikitan rangkaian"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Tetapkan semula pemaparan"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Tetapkan semula ejen pengguna"
@@ -7065,7 +7125,7 @@
     "message": "Nilaikan terus teks dalam gesaan"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "mis.: /eventd/ -cdn url:a.com"
+    "message": "mis.: /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Ralat"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Buka dalam panel Sumber"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Buka editor bebayang"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Digantikan oleh gaya animasi. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(teks)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Kembangkan"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Padat"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Hidupkan {PH1} untuk menggunakan bantuan AI bagi memahami dan menangani amaran dan ralat konsol"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Pengesahan akaun diperlukan sebelum mencuba lagi. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Sahkan Google Account anda"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Fahami mesej konsol dengan AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Ralat CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Keturunan skrip iklan pencipta"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Ralat Perkongsian Sumber Rentas Asalan: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(gagal)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Peraturan senarai penapis"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Selesai"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(cache memori)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Tiada data provenans tersedia"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Tidak menyekat"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Permintaan berasal daripada Konsol"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Peraturan senarai penapis skrip akar"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + Prapelancaran"
@@ -10932,7 +11004,7 @@
     "message": "Lepaskan fail HAR di sini"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Buat sebarang pengeditan, kemudian tekan ENTER untuk menghantar semula"
+    "message": "Buat sebarang pengeditan, kemudian tekan ENTER untuk menghantar semula"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Edit dan hantar semula sebagai pengambilan"
@@ -10980,7 +11052,7 @@
     "message": "Memaparkan permintaan dengan asalan yang berbeza daripada asalan halaman sahaja"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Pada asalnya dipanggil daripada konteks {PH1}"
+    "message": "Pada asalnya dipanggil daripada konteks {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Penggantian pengepala"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} dipindahkan"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Untuk menghantar semula daripada konteks pelaksanaan yang sama, pilih konteks tersebut dalam bar alat Konsol"
+    "message": "Untuk menghantar semula daripada konteks pelaksanaan yang sama, pilih konteks tersebut dalam bar alat Konsol"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Tunjukkan hanya/sembunyikan permintaan"
@@ -11721,7 +11793,7 @@
     "message": "Bingkai berterusan"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Tapis menggunakan regex (contohnya: (web)?soket)c"
+    "message": "Tapis menggunakan regex (contoh: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "T/B"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Sertakan peta sumber skrip"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Maklumat lanjut: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Termasuk kandungan penuh semua HTML, CSS dan skrip yang dimuatkan (kecuali sambungan)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Subbahagian"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Lihat butiran kad"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Nilai {PH1} {PH2} setempat anda adalah baik tetapi jauh lebih baik daripada pengalaman pengguna anda"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video dan dokumentasi"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Ketahui lebih lanjut"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Hantar maklum balas anda kepada kami"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Hantar maklum balas"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Klik untuk membuka panel Rangkaian dan memaparkan permintaan untuk URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Semua"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "mis. /small[d]+/ url:a.com/b"
+    "message": "mis. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Tapis"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Lajur yang boleh diisih. Tekan enter untuk isih."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Paparkan semua {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Paparkan {PH1} selepas itu"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Paparkan {PH1} sebelum"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Klik dua kali untuk memadamkan"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Cari"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Gagal memuatkan data"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Tiada apa-apa untuk dipratonton"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Cari"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Paparkan bingkai yang dimasukkan dalam senarai abai"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Surih tindanan"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Auto"

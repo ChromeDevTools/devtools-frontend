@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Storage Access API tillader denne cookie. Få flere oplysninger: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Storage Access API på øverste niveau tillader denne cookie. Få flere oplysninger: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Denne cookie er tilladt i henhold til en brugerpræference"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Primær"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Tilskrivningsrapportering er udfaset og fjernes. Få flere oplysninger på https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Godkendelse dækkes ikke af jokertegnet (*) ved behandling af CORS Access-Control-Allow-Headers."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() uden brugeraktivering er udfaset og vil blive fjernet."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API er udfaset og fjernes i en senere udgivelse."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Unload af hændelsesfunktioner er udfaset og vil blive fjernet."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Ryd lokale chatsamtaler"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Google kan undlade at indsamle data afhængigt af din region"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google kan undlade at indsamle data afhængigt af din Google-kontoadministration og/eller region"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Aktivér AI-hjælp"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Administrer under Indstillinger"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Du kan til enhver tid deaktivere AI-hjælp i indstillingerne for DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Disse funktioner anvender generativ AI og kan levere unøjagtige eller stødende oplysninger, som ikke afspejler Googles synspunkter"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "For at generere forklaringer sendes chatbeskeder, data, der er tilgængelige for dette website via paneler i Udviklerværktøjer og web-API'er, og de elementer, du vælger, f.eks. netværksanmodninger, filer og effektivitetssporinger, til Google og kan blive gennemgået af menneskelige kontrollanter med henblik på at forbedre denne funktion. Dette er en eksperimentel AI-funktion, som ikke altid rammer plet."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "For at generere forklaringer sendes chatbeskeder, data, der er tilgængelige for dette website via paneler i Udviklerværktøjer og web-API'er, og de elementer, du vælger, f.eks. netværksanmodninger, filer og effektivitetssporinger, til Google. Det indhold, du indsender, og som genereres af denne funktion, bruges ikke til at forbedre Google AI-modeller. Dette er en eksperimentel AI-funktion, som ikke altid rammer plet."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Brug af disse funktioner er underlagt {PH1} og {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Slet lokal chat"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Der er ingen tidligere samtaler"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Googles privatlivspolitik"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Svaret er kopieret til udklipsholderen"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Indstillinger"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Googles servicevilkår"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI-hjælp"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Vis det valgte kontekstelement i Udviklerværktøjer"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Kontoverificering er påkrævet, før du kan prøve igen. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Verificer din Google-konto"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "AI-hjælp er ikke tilgængelig i inkognitotilstand eller gæstetilstand"
@@ -3144,7 +3174,7 @@
     "message": "AI-hjælp er nu integreret med panelerne Program og Lighthouse og henter samtidig kontekst fra datakilder"
   },
   "panels/ai_assistance/components/OptInChangeDialog.ts | manageSettings": {
-    "message": "Administrer i Indstillinger"
+    "message": "Administrer under Indstillinger"
   },
   "panels/ai_assistance/components/OptInChangeDialog.ts | privacyDisclaimer": {
     "message": "Chatbeskeder, data, der er tilgængelige for dette website via paneler i Udviklerværktøjer og web-API'er, og de elementer, du vælger, f.eks. netværksanmodninger, filer og effektivitetssporinger, sendes til Google og kan blive gennemgået af menneskelige kontrollanter med henblik på at forbedre denne funktion. Dette er en eksperimentel AI-funktion, som ikke altid rammer plet."
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Knyttet til kildekort: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Indlæsning af data mislykkedes"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Der er intet at forhåndsvise"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Cache er deaktiveret"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Tilpasset"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Deaktiver lokale tilsidesættelser"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Emuler CSS-mediefunktionen {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Aktivér automatisk mørk tilstand"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Aktivér cache"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript er deaktiveret"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Tilsidesættelser ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Vis mere"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Netværk ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Rendering ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Nulstil alle"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Nulstil"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Nulstil netværksbegrænsning"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Nulstil rendering"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Nulstil brugeragent"
@@ -7065,7 +7125,7 @@
     "message": "Evaluer ivrigt teksten i denne meddelelsestekst"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "f.eks. /eventd/ -cdn url:a.com"
+    "message": "f.eks. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Fejl"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Åbn i panelet Kilder"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Åbn skyggeredigeringsværktøj"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Tilsidesat af animationsstile. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(tekst)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Udvid"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Tæt"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Aktivér {PH1} for at få AI-hjælp til at forstå og løse problemer med konsoladvarsler og -fejl"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Kontoverificering er påkrævet, før du kan prøve igen. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Verificer din Google-konto"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Om konsolbeskeder med AI"
@@ -10431,7 +10491,7 @@
     "message": "Hændelseskilde"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Filtrér ved hjælp af regex (f.eks. https?)"
+    "message": "Filtrér ved hjælp af regex (eksempel: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "Id"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS-fejl"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Oprindelsen af skaberens annoncescript"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Fejl i ressourcedeling på tværs af oprindelse (CORS): {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(mislykket)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Regel for filterliste"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Udført"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(hukommelsescache)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Der er ingen tilgængelige oprindelsesdata"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Ikke-blokerende"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Anmodningen stammer fra konsollen"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Regel for filterliste for rodscript"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + Preflight"
@@ -10932,7 +11004,7 @@
     "message": "Slip HAR-filer her"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Foretag eventuelle ændringer, og tryk derefter på ENTER for at sende igen"
+    "message": "Foretag eventuelle ændringer, og tryk derefter på ENTER for at sende igen"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Rediger, og send igen som hentet"
@@ -10980,7 +11052,7 @@
     "message": "Vis kun anmodninger med en oprindelse, der adskiller sig fra sidens oprindelse"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Oprindeligt kaldt fra konteksten {PH1}"
+    "message": "Oprindeligt kaldt fra konteksten {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Tilsidesæt headers"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} blev overført"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Hvis du vil sende igen fra den samme udførelseskontekst, skal du vælge den på værktøjslinjen i Konsol"
+    "message": "Hvis du vil sende igen fra den samme udførelseskontekst, skal du vælge den på værktøjslinjen i Konsol"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Vis kun/skjul anmodninger"
@@ -11700,7 +11772,7 @@
     "message": "Direct Socket Chunk"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Filtrér ved hjælp af regex (eksempel: (direct)?socket))"
+    "message": "Filtrér ved hjælp af regex (eksempel: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Længde"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Inkluder scriptkildekort"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Flere oplysninger: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Omfatter alt indhold i alle indlæste HTML-elementer, CSS-elementer og scripts (undtagen udvidelser)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Underdel"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Se kortoplysninger"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Din lokale {PH1}-værdi på {PH2} er god, men betydeligt bedre end dine brugeres oplevelse"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video og dokumentation"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Få flere oplysninger"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Send os din feedback"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Send feedback"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Klik for at åbne Netværkspanel og vise anmodningen om webadressen: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Alle"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "f.eks. /small[d]+/ url:a.com/b"
+    "message": "f.eks. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filtrér"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Sorterbar kolonne. Tryk på Enter for at sortere."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Vis alle {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Vis {PH1} efter"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Vis {PH1} før"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Dobbeltklik for at slette"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Find"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Indlæsning af data mislykkedes"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Der er intet at forhåndsvise"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Find"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Vis rammer på listen over ignorerede"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Staksporing"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automatisk"

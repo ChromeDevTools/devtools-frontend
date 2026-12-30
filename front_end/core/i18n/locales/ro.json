@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Acest cookie este permis de API-ul Storage Access. Află mai multe: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Acest cookie este permis de API-ul Storage Access de nivel superior. Află mai multe: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Acest cookie este permis de preferința utilizatorului"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Principal"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Raportarea atribuirii este învechită și va fi eliminată. Consultă https://goo.gle/ps-status pentru detalii."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Autorizarea nu va fi acoperită de simbolul pentru metacaracter (*) în cadrul gestionării Access-Control-Allow-Headers prin CORS."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Apelarea speechSynthesis.speak() fără activarea utilizatorului este învechită și va fi eliminată."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "API-ul Topics este învechit și va fi eliminat într-o versiune viitoare."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Funcțiile de procesare a evenimentelor unload sunt învechite și vor fi eliminate."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Șterge chaturile locale"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "În funcție de regiune, Google poate să nu colecteze date"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "În funcție de gestionarea Contului Google și/sau de regiune, este posibil ca Google să nu colecteze date"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Activează asistența AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Gestionează în setări"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Poți dezactiva oricând asistența AI din setările DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Aceste funcții folosesc AI generativ și pot oferi informații incorecte sau jignitoare, care nu reprezintă opiniile Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Pentru a genera explicații, mesajele din chat, datele accesibile pentru acest site prin panourile DevTools și API-urile web și elementele pe care le selectezi, cum ar fi solicitările din rețea, fișierele și monitorizările performanței, sunt trimise la Google și pot fi văzute de evaluatori umani pentru a îmbunătăți această funcție. Aceasta este o funcție AI experimentală și nu va răspunde întotdeauna corect."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Pentru a genera explicații, mesajele din chat, datele accesibile pentru acest site prin panourile DevTools și API-urile web și elementele pe care le selectezi, cum ar fi solicitările din rețea, fișierele și monitorizările performanței, sunt trimise la Google. Conținutul pe care îl trimiți și care este generat de această funcție nu va fi folosit pentru a îmbunătăți modelele Google AI. Aceasta este o funcție AI experimentală și nu va răspunde întotdeauna corect."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Folosirea acestor funcții trebuie să respecte {PH1} și {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Șterge chatul local"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Nicio conversație anterioară"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Politica de confidențialitate Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Răspunsul a fost copiat în clipboard"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Setări"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Termenii și condițiile Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Asistență AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Afișează elementul contextual selectat în DevTools"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Este necesar să-ți confirmi contul înainte să încerci din nou. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Confirmă-ți Contul Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Asistența AI nu este disponibilă în modul incognito sau în Modul pentru invitați"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Legat la harta sursă: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Datele nu au fost încărcate"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Nimic de previzualizat"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Memoria cache este dezactivată"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Personalizate"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Dezactivează modificările locale"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Simulează funcția media {PH1} CSS"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Activează modul întunecat automat"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Activează stocarea în memoria cache"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "Limbajul JavaScript este dezactivat"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Modificări ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Afișează mai multe"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Rețea ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Se randează ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Resetează-le pe toate"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Resetează"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Resetează limitarea rețelei"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Resetează redarea"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Resetează user agentul"
@@ -7065,7 +7125,7 @@
     "message": "Fă o evaluare strictă a textului solicitării"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "De ex., /eventd/ -cdn url:a.com"
+    "message": "De ex., /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Erori"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Deschide în panoul Surse"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Deschide editorul de proprietăți neafișate"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Suprascris de stilurile de animație. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(text)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Extinde"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Densă"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Activează {PH1} pentru a primi asistență AI spre a înțelege și a remedia avertismentele și erorile de pe consolă"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Este necesar să-ți confirmi contul înainte să încerci din nou. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Confirmă-ți Contul Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Despre mesajele din consolă cu AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Eroare CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Arborele scriptului de anunț pentru creatori"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Eroare la distribuirea de resurse între origini multiple: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(nereușit)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Regulă pentru lista de filtre"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Finalizat"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(memoria cache)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Nu sunt disponibile date despre proveniență"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Fără blocare"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Solicitarea a fost inițiată din consolă"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Regulă pentru lista de filtre a scriptului rădăcină"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + solicitare preflight"
@@ -10932,7 +11004,7 @@
     "message": "Plasează fișierele HAR aici"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Fă modificările dorite, apoi apasă pe ENTER pentru a retrimite"
+    "message": "Fă modificările dorite, apoi apasă pe ENTER pentru a retrimite"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Editează și retrimite ca preluare"
@@ -10980,7 +11052,7 @@
     "message": "Afișează numai solicitări cu origine diferită de originea paginii"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Apelat inițial din contextul {PH1}"
+    "message": "Apelat inițial din contextul {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Modifică anteturile"
@@ -11037,7 +11109,7 @@
     "message": "S-a transferat {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Pentru a retrimite din același context de execuție, selectează-l în bara de instrumente a consolei"
+    "message": "Pentru a retrimite din același context de execuție, selectează-l în bara de instrumente a consolei"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Afișează numai / ascunde solicitările"
@@ -11700,7 +11772,7 @@
     "message": "Direct socket chunk"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Filtrează folosind regex (de exemplu: (direct)?socket))"
+    "message": "Filtrează folosind regex (de exemplu: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Lungime"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Include hărți pentru sursele de scripturi"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Mai multe informații: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Include conținutul complet al tuturor fișierelor HTML, CSS și scripturilor încărcate (cu excepția extensiilor)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Secțiune"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Vezi detaliile cardului"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Valoarea {PH1} locală de {PH2} este bună, dar este semnificativ mai bună decât experiența utilizatorilor"
@@ -17919,19 +17991,10 @@
     "message": "Echipa noastră lucrează la această funcție și ne-ar face plăcere să știm ce părere ai"
   },
   "ui/components/panel_feedback/PanelFeedback.ts | previewTextFeedbackLink": {
-    "message": "Trimite-ne feedback"
+    "message": "Oferă feedback"
   },
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video și documentație"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Află mai multe"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Trimite-ne feedback"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Trimite feedback"
   },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Dă clic pentru a deschide Panoul de rețea și pentru a afișa solicitarea pentru adresa URL: {url}"
@@ -18045,7 +18108,7 @@
     "message": "Toate"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "de ex., /small[d]+/ url:a.com/b"
+    "message": "de ex., /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filtru"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Coloană care poate fi sortată. Apasă pe Enter pentru a sorta."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Afișează-le pe toate {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Afișează {PH1} după"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Afișează {PH1} precedente"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Dă dublu clic pentru a șterge"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Caută"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Datele nu au fost încărcate"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Nimic de previzualizat"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Caută"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Afișează cadrele din lista de ignorări"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Urmărirea stivei"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Auto"

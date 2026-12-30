@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Caniateir y cwci hwn gan yr API Storage Access. Dysgu rhagor: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Caniateir y cwci hwn gan yr API Storage Access lefel uchaf. Dysgu rhagor: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Caniateir y cwci hwn yn ôl dewis y defnyddiwr"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Prif"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Mae Adrodd Priodolaeth wedi'i annghymeradwyo a bydd yn cael ei dynnu. Gweler https://goo.gle/ps-status am fanylion."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Ni fydd awdurdodiad yn cael ei gynnwys gan y symbol nodchwiliwr (*) wrth drin Access-Control-Allow-Headers â CORS."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Mae speechSynthesis.speak() heb weithredu defnyddiwr wedi'i anghymeradwyo a bydd yn cael ei dynnu."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Mae'r API Pynciau wedi'i anghymeradwyo a bydd yn cael ei dynnu mewn fersiwn yn y dyfodol."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Mae gwrandawyr digwyddiadau dadlwytho yn anghymeradwy a byddant yn cael eu tynnu."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Clirio sgyrsiau lleol"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Yn dibynnu ar eich rhanbarth, mae'n bosib y bydd Google yn ymatal rhag casglu data"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Yn dibynnu ar eich rheolaeth cyfrif Google a/neu ranbarth, mae'n bosib y bydd Google yn ymatal rhag casglu data"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Troi cymorth AI ymlaen"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Rheoli yn y gosodiadau"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Gallwch ddiffodd cymorth AI unrhyw bryd yng ngosodiadau DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Mae'r nodweddion hyn yn defnyddio AI cynhyrchiol a gallant ddarparu gwybodaeth anghywir neu sarhaus nad yw'n cynrychioli barn Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "I gynhyrchu esboniadau, anfonir negeseuon sgwrsio, data sydd ar gael ar gyfer y wefan hon trwy baneli DevTools ac API Gwe, ac eitemau rydych yn eu dewis megis ceisiadau rhwydwaith, ffeiliau, ac olion perfformiad at Google a gall adolygwyr dynol eu gweld i wella'r nodwedd hon. Mae hon yn nodwedd AI arbrofol ac ni fydd bob amser yn ei chael yn iawn."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "I gynhyrchu esboniadau, anfonir negeseuon sgwrsio, data sydd ar gael ar gyfer y wefan hon trwy baneli DevTools ac API Gwe, ac eitemau rydych yn eu dewis megis ceisiadau rhwydwaith, ffeiliau, ac olion perfformiad at Google. Ni fydd y cynnwys a gyflwynwch ac sy'n cael ei gynhyrchu gan y nodwedd hon yn cael ei ddefnyddio i wella modelau AI Google. Mae hon yn nodwedd AI arbrofol ac ni fydd bob amser yn ei chael yn iawn."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Mae defnyddio'r nodweddion hyn yn amodol ar yr {PH1} a'r {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Dileu sgwrs leol"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Dim sgyrsiau yn y gorffennol"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Polisi Preifatrwydd Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Ymateb wedi'i gopïo i'r clipfwrdd"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Gosodiadau"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Telerau Gwasanaeth Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Cymorth AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Datgelwch yr eitem cyd-destun a ddewiswyd yn DevTools"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Mae angen dilysu cyfrif cyn rhoi cynnig arall arni. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Dilyswch eich cyfrif Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Nid yw cymorth AI ar gael yn y modd Anhysbys na'r modd Gwestai"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Yn gysylltiedig â'r map ffynhonnell: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Wedi methu llwytho data"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Dim i'w ragolygu"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Storfa dros dro wedi'i hanalluogi"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Personol"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Analluogi diystyriadau lleol"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Efelychu nodwedd cyfryngau CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Galluogi'r modd tywyll awtomatig"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Galluogi storfa dros dro"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript wedi'i analluogi"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Diystyriadau ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Dangos rhagor"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Rhwydwaith ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Wrthi'n rendro ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Ailosod popeth"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Ailosod"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Ailosod throtlo rhwydwaith"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Ailosod rendro"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Ailosod asiant defnyddiwr"
@@ -7065,7 +7125,7 @@
     "message": "Gwerthuswch destun yn eiddgar yn yr anogwr"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "e.e. /eventd/ -cdn url:a.com"
+    "message": "e.e. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Gwallau"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Agor mewn panel Ffynonellau"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Dangos golygydd cysgod"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Wedi'i ddiystyru gan arddulliau animeiddio. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(testun)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Ehangu"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Trwchus"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Trowch {PH1} ymlaen i ddefnyddio cymorth AI ar gyfer deall a mynd i'r afael â rhybuddion a gwallau panel"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Mae angen dilysu cyfrif cyn rhoi cynnig arall arni. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Dilyswch eich cyfrif Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Deall negeseuon consol gydag AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Gwall CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Llinach y sgript hysbyseb crëwr"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Gwall Rhannu Adnoddau Traws-darddiad: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(methwyd)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Rheol rhestr hidlydd"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Wedi gorffen"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(storfa cof)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Nid oes unrhyw ddata tarddiad ar gael"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Adnodd di-rwystr"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Cais yn tarddu o'r Panel"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Rheol hidlo rhestr sgript gwraidd"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + Lansio ymlaen llaw"
@@ -10932,7 +11004,7 @@
     "message": "Gollyngwch ffeiliau HAR yma"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Gwnewch unrhyw olygiadau, yna pwyswch ENTER i ailanfon"
+    "message": "Gwnewch unrhyw olygiadau, yna pwyswch ENTER i ailanfon"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Golygu ac ailanfon fel nôl"
@@ -10980,7 +11052,7 @@
     "message": "Dangos dim ond ceisiadau â tharddiad sy'n wahanol i darddiad tudalen"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Wedi'i alw'n wreiddiol o gyd-destun {PH1}"
+    "message": "Wedi'i alw'n wreiddiol o gyd-destun {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Diystyru penynnau"
@@ -11037,7 +11109,7 @@
     "message": "Mae {PH1} wedi'i drosglwyddo"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// I ailanfon o'r un cyd-destun gweithredu, dewiswch ef ym mar offer y Consol"
+    "message": "I ailanfon o'r un cyd-destun gweithredu, dewiswch ef ym mar offer y Consol"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Dangos yn unig/cuddio ceisiadau"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Cynnwys mapiau ffynhonnell sgript"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Rhagor o wybodaeth: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Yn cynnwys deunydd llawn yr holl HTML, CSS, a sgriptiau a lwythwyd (ac eithrio estyniadau)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Is-ran"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Gweld manylion cerdyn"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Mae eich gwerth {PH1} lleol o {PH2} yn dda, ond yn sylweddol well na phrofiad eich defnyddwyr"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Fideo a dogfennaeth"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Dysgu rhagor"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Anfonwch eich adborth atom"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Anfon adborth"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Cliciwch i agor y panel Rhwydwaith ac i ddangos cais ar gyfer yr URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Pob math"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "e.e. /small[d]+/ url:a.com/b"
+    "message": "e.e. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Hidlo"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Colofn y gellir ei threfnu. Pwyswch Enter i drefnu."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Dangos pob {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Dangos {PH1} ar ôl"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Dangos {PH1} cyn"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Cliciwch ddwywaith i ddileu"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Chwilio"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Wedi methu llwytho data"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Dim i'w ragolygu"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Chwilio"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Dangos fframiau sydd wedi'u rhoi ar y rhestr anwybyddu"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Ôl pentwr"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Awtomatig"

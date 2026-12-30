@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "ఈ కుక్కీ స్టోరేజ్ యాక్సెస్ API ద్వారా అనుమతించబడింది. మరింత తెలుసుకోండి: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "ఈ కుక్కీ టాప్-లెవెల్ స్టోరేజ్ యాక్సెస్ API ద్వారా అనుమతించబడుతుంది. మరింత తెలుసుకోండి: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "యూజర్ ప్రాధాన్యత ఆధారంగా ఈ కుక్కీకి అనుమతి లభించింది"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "ప్రధానమైనది"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "అట్రిబ్యూషన్ రిపోర్టింగ్ విస్మరించబడింది, అలాగే అది తీసివేయబడుతుంది. వివరాల కోసం https://goo.gle/ps-status లింక్‌లో చూడండి."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS Access-Control-Allow-Headers హ్యాండ్లింగ్‌లో ప్రామాణీకరణ వైల్డ్ కార్డ్ చిహ్నం (*) ద్వారా కవర్ కాదు."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "యూజర్ యాక్టివేషన్ లేని speechSynthesis.speak() విస్మరించబడింది, అలాగే తీసివేయబడుతుంది."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API విస్మరించబడింది, భవిష్యత్తు రిలీజ్‌లో అది తీసివేయబడుతుంది."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "అన్‌లోడ్ ఈవెంట్ లిజనర్లు విస్మరించబడ్డాయి, తీసివేయబడతాయి."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "లోకల్ చాట్‌లను క్లియర్ చేయండి"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "మీ ప్రాంతాన్ని బట్టి, Google, డేటాను కలెక్ట్ చేయకపోవచ్చు"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "మీ Google ఖాతా మేనేజ్‌మెంట్ మరియు/లేదా ప్రాంతాన్ని బట్టి, Google, డేటాను కలెక్ట్ చేయకపోవచ్చు"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI సహాయాన్ని ఆన్ చేయండి"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "సెట్టింగ్‌లలో మేనేజ్ చేయండి"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "మీరు DevTools సెట్టింగ్‌లలో ఎప్పుడైనా AI సహాయాన్ని ఆఫ్ చేయవచ్చు"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "ఈ ఫీచర్‌లు జెనరేటివ్ AIని ఉపయోగిస్తాయి, ఇవి అందించే సమాచారం తప్పుగా ఉండవచ్చు లేదా అభ్యంతరకరంగా ఉండవచ్చు, ఇంకా ఇవి Google అభిప్రాయాలకు ప్రాతినిధ్యం వహించవు."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "వివరణలను జెనరేట్ చేయడానికి, చాట్ మెసేజ్‌లను, DevTools ప్యానెల్స్, వెబ్ APIల ద్వారా ఈ సైట్‌లో యాక్సెస్ చేయదగిన డేటాను, నెట్‌వర్క్ రిక్వెస్ట్‌లు, ఫైల్స్, పనితీరు ట్రేస్‌ల వంటి మీరు ఎంచుకునే ఐటెమ్‌లు Googleకు పంపబడతాయి, ఈ ఫీచర్‌ను మెరుగుపరచడం కోసం రివ్యూవర్లు వీటిని చూసే అవకాశం ఉంది. ఇది ప్రయోగాత్మక AI ఫీచర్, ఇది ఇచ్చే సమాధానాలన్నీ నూటికి నూరు శాతం సరైనవే అని చెప్పలేము."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "వివరణలను జెనరేట్ చేయడానికి, చాట్ మెసేజ్‌లు, DevTools ప్యానెల్స్, వెబ్ APIల ద్వారా ఈ సైట్‌లో యాక్సెస్ చేయగల డేటా, అలాగే నెట్‌వర్క్ రిక్వెస్ట్‌లు, ఫైళ్లు, పనితీరు ట్రేస్‌ల వంటి మీరు ఎంచుకునే ఐటెమ్‌లను Googleకు పంపడం జరుగుతుంది. మీరు సమర్పించే కంటెంట్‌ను, ఈ ఫీచర్ జెనరేట్ చేసే కంటెంట్‌ను Google AI మోడల్‌ను మెరుగుపరచడానికి ఉపయోగించరు. ఇది ప్రయోగాత్మక AI ఫీచర్, ఇది ఇచ్చే సమాధానాలన్నీ నూటికి నూరు శాతం సరైనవే అని చెప్పలేము."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "ఈ ఫీచర్ తాలూకు ఉపయోగం {PH1}కు, {PH2}కు లోబడి ఉంటుంది"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "లోకల్ చాట్‌ను తొలగించండి"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "పాత సంభాషణలు ఏవీ లేవు"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google గోప్యతా పాలసీ"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "సమాధానం క్లిప్‌బోర్డ్‌కు కాపీ అయ్యింది"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "సెట్టింగ్స్"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google సర్వీస్ నియమాలు"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI సహాయం"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "DevToolsలో ఎంచుకున్న సందర్భోచిత ఐటెమ్‌ను డిస్‌ప్లే చేయండి"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "మళ్లీ ట్రై చేసే ముందు ఖాతా వెరిఫికేషన్ అవసరం. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "మీ Google ఖాతాను వెరిఫై చేయండి"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "అజ్ఞాత మోడ్‌లో లేదా గెస్ట్ మోడ్‌లో AI సహాయం అందుబాటులో ఉండదు"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "సోర్స్ మ్యాప్‌కు లింక్ చేయబడింది: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "డేటాను లోడ్ చేయడం విఫలమైంది"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "ప్రివ్యూ చేయడానికి ఏమీ లేదు"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "కాష్ డిజేబుల్ అయింది"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "అనుకూలం"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "లోకల్ ఓవర్‌రైడ్‌లను డిజేబుల్ చేయండి"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS మీడియా ఫీచర్ {PH1}ను అనుకరించండి"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "ఆటోమేటిక్ డార్క్ మోడ్‌ను ఎనేబుల్ చేయండి"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "కాష్‌ను ఎనేబుల్ చేయండి"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript డిజేబుల్ చేయబడింది"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "ఓవర్‌రైడ్‌లు ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "మరిన్ని చూడండి"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "నెట్‌వర్క్ ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "రెండరింగ్ ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "అన్నింటినీ రీసెట్ చేయండి"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "రీసెట్ చేయండి"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "నెట్‌వర్క్ త్రోట్లింగ్‌ను రీసెట్ చేయండి"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "రెండరింగ్‌ను రీసెట్ చేయండి"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "యూజర్ ఏజెంట్‌ను రీసెట్ చేయండి"
@@ -7065,7 +7125,7 @@
     "message": "ప్రాంప్ట్‌లోని టెక్స్ట్‌ను ఆసక్తిగా పరిశీలిస్తుంది"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "ఉదా./eventd/ -cdn url:a.com"
+    "message": "ఉదా./event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "ఎర్రర్లు"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "సోర్స్‌ల ప్యానెల్‌లో తెరవండి"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "ఛాయా ఎడిటర్‌ను తెరవండి"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "యానిమేషన్ స్టయిల్స్ ఓవర్‌రైడ్ చేశాయి. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(టెక్స్ట్)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "విస్తరించండి"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "దట్టమైన"
@@ -8922,13 +8976,19 @@
     "message": "ఈ ఫీచర్‌ను ఉపయోగించడానికి సైన్ ఇన్ చేయండి"
   },
   "panels/explain/components/ConsoleInsight.ts | stackTrace": {
-    "message": "స్టాక్ ట్రేస్"
+    "message": "స్ట్యాక్ ట్రేస్"
   },
   "panels/explain/components/ConsoleInsight.ts | timedOut": {
     "message": "సమాధానాన్ని జెనరేట్ చేయడానికి చాలా సమయం పట్టింది. దయచేసి మళ్లీ ట్రై చేయండి."
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "కన్సోల్ హెచ్చరికలను, ఎర్రర్‌లను అర్థం చేసుకోవడానికి, పరిష్కరించడానికి AI సహాయం పొందండి, ఇందుకోసం {PH1}‌ను ఆన్ చేయండి"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "మళ్లీ ట్రై చేసే ముందు ఖాతా వెరిఫికేషన్ అవసరం. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "మీ Google ఖాతాను వెరిఫై చేయండి"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "AIతో కన్సోల్ మెసేజ్‌లను అర్థం చేసుకోండి"
@@ -10431,7 +10491,7 @@
     "message": "ఈవెంట్ సోర్స్"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "రెగ్యులర్ ఎక్స్‌ప్రెషన్‌ను ఉపయోగించి ఫిల్టర్ చేయండి (ఉదాహరణ: https?)"
+    "message": "రెగ్యులర్ ఎక్స్‌ప్రెషన్‌ను ఉపయోగిస్తున్న ఫిల్టర్ (ఉదాహరణ: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS ఎర్రర్"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "క్రియేటర్ యాడ్ స్క్రిప్ట్ మూలం"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "క్రాస్-ఆరిజిన్ రిసోర్స్ షేరింగ్ ఎర్రర్: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(విఫలమైంది)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "లిస్ట్ నియమాన్ని ఫిల్టర్ చేయండి"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "పూర్తయింది"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(మెమరీ కాష్)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "డేటా మూలానికి ఏదీ అందుబాటులో లేదు"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "నాన్-బ్లాకింగ్"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "కన్సోల్ నుండి రిక్వెస్ట్ పంపారు"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "రూట్ స్క్రిప్ట్ ఫిల్టర్‌లిస్ట్ నియమం"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + Preflight"
@@ -10932,7 +11004,7 @@
     "message": "HAR ఫైళ్లను ఇక్కడ డ్రాప్ చేయండి"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// ఏవైనా ఎడిట్‌లు చేసి, ఆపై మళ్లీ పంపడానికి ENTER నొక్కండి"
+    "message": "ఏవైనా ఎడిట్‌లు చేసి, ఆపై మళ్లీ పంపడానికి ENTER నొక్కండి"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "ఎడిట్ చేసి, ఫెచ్‌గా మళ్లీ పంపండి"
@@ -10980,7 +11052,7 @@
     "message": "పేజీ ఆరిజిన్ నుండి భిన్నంగా ఉన్న ఆరిజిన్‌ను కలిగి ఉండే రిక్వెస్ట్‌లను మాత్రమే చూడండి"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// ఒరిజినల్‌గా {PH1} కాంటెక్స్ట్ నుండి కాల్ వెళ్లింది"
+    "message": "అసలైన కాల్ {PH1} కాంటెక్స్ట్ నుండి వచ్చింది"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "హెడర్‌లను ఓవర్‌రైడ్ చేయండి"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} బదిలీ చేయబడింది"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// అదే ఎగ్జిక్యూషన్ కాంటెక్స్ట్ నుండి మళ్లీ పంపడానికి, కన్సోల్ టూల్‌బార్‌లో దాన్ని ఎంచుకోండి"
+    "message": "అదే ఎగ్జిక్యూషన్ కాంటెక్స్ట్ నుండి మళ్లీ పంపడానికి, కన్సోల్ టూల్‌బార్‌లో దాన్ని ఎంచుకోండి"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "మాత్రమే చూపండి/రిక్వెస్ట్‌లను దాచండి"
@@ -11721,7 +11793,7 @@
     "message": "నిరంతర ఫ్రేమ్"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "రెగ్యులర్ ఎక్స్‌ప్రెషన్‌ను ఉపయోగించి ఫిల్టర్ చేయండి (ఉదాహరణ: (web)?socket)"
+    "message": "రెగ్యులర్ ఎక్స్‌ప్రెషన్‌ను ఉపయోగిస్తున్న ఫిల్టర్ (ఉదాహరణ: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "N/A"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "స్క్రిప్ట్ సోర్స్ మ్యాప్‌లను చేర్చండి"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "మరింత సమాచారం: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ఎక్స్‌టెన్షన్‌లు తప్ప లోడ్ అయిన అన్ని HTML, CSS, & స్క్రిప్ట్‌ల ఫుల్ కంటెంట్ ఇందులో ఉంటుంది"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "సబ్‌పార్ట్"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "కార్డ్ వివరాలను చూడండి"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "మీ లోకల్ {PH2}కు సంబంధించిన {PH1} విలువ బాగుంది, అది మీ యూజర్‌ల ఎక్స్‌పీరియన్స్ కంటే గణనీయంగా మెరుగ్గా ఉంది"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "వీడియో, డాక్యుమెంటేషన్"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "మరింత తెలుసుకోండి"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "మీ ఫీడ్‌బ్యాక్‌ను మాకు పంపండి"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "ఫీడ్‌బ్యాక్‌ను పంపండి"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "నెట్‌వర్క్ ప్యానెల్‌ను ఓపెన్ చేసి, ఈ URL రిక్వెస్ట్‌ను చూపించడానికి క్లిక్ చేయండి: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "అన్నీ"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "ఉదా./small[d]+/ url:a.com/b"
+    "message": "ఉదా./small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "ఫిల్టర్ చేయండి"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "క్రమపద్ధతిలో అమర్చదగిన నిలువు వరుస. క్రమపద్ధతిలో అమర్చడానికి enterను నొక్కండి."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "మొత్తం {PH1} చూడండి"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "{PH1} తర్వాత చూపించు"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "{PH1} ముందు చూపించు"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "తొలగించడానికి డబుల్-క్లిక్ చేయండి"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "కనుగొనండి"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "డేటాను లోడ్ చేయడం విఫలమైంది"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "ప్రివ్యూ చేయడానికి ఏమీ లేదు"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "కనుగొనండి"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "విస్మరించదగిన వాటిలో లిస్ట్ చేసిన ఫ్రేమ్‌లను చూడండి"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "స్ట్యాక్ ట్రేస్"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "ఆటో"

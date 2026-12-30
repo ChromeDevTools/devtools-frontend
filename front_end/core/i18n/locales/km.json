@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "ខូគីនេះ​ត្រូវបាន​អនុញ្ញាត​ដោយ Storage Access API។ ស្វែងយល់​បន្ថែម៖ goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "ខូគីនេះ​ត្រូវបាន​អនុញ្ញាត​ដោយ Storage Access API កម្រិតកំពូល។ ស្វែងយល់​បន្ថែម៖ goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "ខូគីនេះ​ត្រូវបាន​អនុញ្ញាត​ដោយ​ចំណូលចិត្ត​អ្នកប្រើប្រាស់"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "ចម្បង"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "ការរាយការណ៍​អំពី​ការបញ្ជាក់ប្រភព​ត្រូវបាន​បញ្ឈប់ ហើយនឹង​ត្រូវបាន​ដកចេញ។ សូមមើល https://goo.gle/ps-status ដើម្បី​ទទួលបាន​ព័ត៌មាន​លម្អិត។"
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "ការ​អនុញ្ញាតនឹងមិនត្រូវបានគ្របដណ្តប់ដោយនិមិត្តសញ្ញាជំនួស (*) នៅក្នុងការចាត់ចែង Access-Control-Allow-Headers CORS ឡើយ។"
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() ដែលគ្មានការបើកដំណើរការដោយអ្នកប្រើប្រាស់ត្រូវបានបញ្ឈប់ ហើយនឹងត្រូវបានដកចេញ។"
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API ត្រូវបាន​បញ្ឈប់ ហើយនឹង​ត្រូវបាន​ដកចេញ​នៅក្នុង​កំណែ​ចេញផ្សាយ​នាពេល​អនាគត។"
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "មុខងារស្ដាប់ព្រឹត្តិការណ៍ឈប់ផ្ទុកត្រូវបានបញ្ឈប់ ហើយនឹងត្រូវបានដកចេញ។"
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "សម្អាត​ការជជែក​ក្នុងមូលដ្ឋាន"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "អាស្រ័យលើ​តំបន់​របស់អ្នក Google អាច​ជៀសវាង​ការប្រមូល​ទិន្នន័យ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "អាស្រ័យលើការគ្រប់គ្រងគណនី Google និង/ឬតំបន់របស់អ្នក Google អាចជៀសវាងការប្រមូលទិន្នន័យ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "បើក​ជំនួយ AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "គ្រប់គ្រង​នៅ​ក្នុង​ការកំណត់"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "អ្នកអាចបិទជំនួយ AI បានគ្រប់ពេលនៅក្នុងការកំណត់ឧបករណ៍អ្នកអភិវឌ្ឍន៍"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "មុខងារ​ទាំងនេះ​ប្រើ AI ដែលមាន​សមត្ថភាព​បង្កើត និង​អាចផ្ដល់​ព័ត៌មាន​មិនត្រឹមត្រូវ ឬ​ប៉ះពាល់អារម្មណ៍​ដែលមិន​តំណាងឱ្យ​ទស្សនៈរបស់ Google ទេ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "ដើម្បី​បង្កើត​ការពន្យល់ សារជជែក ទិន្នន័យ​ដែលអាច​ចូលប្រើបាន​សម្រាប់​គេហទំព័រនេះ​តាមរយៈ​ផ្ទាំង​ឧបករណ៍អ្នកអភិវឌ្ឍន៍ និង Web API ព្រមទាំង​ធាតុ​ដែលអ្នក​ជ្រើសរើស ដូចជា​សំណើ​បណ្ដាញ ឯកសារ និង​ដានប្រតិបត្តិការ ត្រូវបាន​បញ្ជូនទៅ Google ហើយ​ប្រហែល​ត្រូវអ្នក​ត្រួតពិនិត្យ​ជាមនុស្ស​មើលឃើញ​ក្នុងការ​កែលម្អ​មុខងារនេះ។ នេះគឺជា​មុខងារ AI ដែលស្ថិត​ក្នុងដំណាក់កាល​ពិសោធន៍ ហើយនឹង​មិនដំណើរការ​បានត្រឹមត្រូវ​ជានិច្ច​នោះទេ។"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "ដើម្បី​បង្កើត​ការពន្យល់ សារជជែក ទិន្នន័យ​ដែលអាច​ចូលប្រើបាន​សម្រាប់​គេហទំព័រនេះ​តាមរយៈ​ផ្ទាំង​ឧបករណ៍អ្នកអភិវឌ្ឍន៍ និង Web API ព្រមទាំង​ធាតុ​ដែលអ្នក​ជ្រើសរើស ដូចជា​សំណើ​បណ្ដាញ ឯកសារ និង​ដានប្រតិបត្តិការ ត្រូវបាន​បញ្ជូនទៅ Google។ ខ្លឹមសារ​ដែលអ្នក​ដាក់បញ្ជូន និង​ដែល​ត្រូវបាន​បង្កើត​ដោយ​មុខងារនេះ​នឹង​មិនត្រូវបាន​ប្រើ ដើម្បី​កែលម្អ​គំរូ Google AI ទេ។ នេះគឺជា​មុខងារ AI ដែលស្ថិត​ក្នុងដំណាក់កាល​ពិសោធន៍ ហើយនឹង​មិនដំណើរការ​បានត្រឹមត្រូវ​ជានិច្ច​នោះទេ។"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "ការប្រើប្រាស់​មុខងារ​ទាំងនេះ​គឺអនុលោម​តាម{PH1} និង{PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "លុប​ការជជែក​ក្នុង​មូលដ្ឋាន"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "គ្មាន​ការសន្ទនា​មុនៗទេ"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "គោលការណ៍ឯកជនភាព Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "បានចម្លង​ការឆ្លើយតប​ទៅ​ឃ្លីបបត"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "ការកំណត់"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "លក្ខខណ្ឌប្រើប្រាស់ Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "ជំនួយ AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "បង្ហាញ​ធាតុក្នុង​បរិបទ​ដែលបាន​ជ្រើសរើស​នៅក្នុង​ឧបករណ៍អ្នកអភិវឌ្ឍន៍"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "តម្រូវឱ្យផ្ទៀងផ្ទាត់គណនី មុនពេលព្យាយាមម្ដងទៀត។ {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "ផ្ទៀងផ្ទាត់គណនី Google របស់អ្នក"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "មិនអាចប្រើ​ជំនួយ AI នៅក្នុង​មុខងារ​ឯកជន ឬ​មុខងារភ្ញៀវ​បានទេ"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "បានភ្ជាប់ទៅ​ផែនទីប្រភព៖ {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "មិន​អាច​ផ្ទុក​ទិន្នន័យ​បាន​ទេ"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "គ្មានអ្វីត្រូវមើលសាកល្បងទេ"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "បានបិទ​ឃ្លាំងបម្រុង"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "ផ្ទាល់ខ្លួន"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "បិទ​ការលុបពីលើ​ក្នុងឧបករណ៍"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "ត្រាប់តាមមុខងារមេឌៀ CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "បើក​មុខងារងងឹត​ស្វ័យប្រវត្តិ"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "បើក​ឃ្លាំង​បម្រុង"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "បានបិទ JavaScript"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "ការលុបពីលើ ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "បង្ហាញ​ច្រើនទៀត"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "បណ្ដាញ ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "កំពុង​បំប្លែង ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "កំណត់ទាំងអស់ឡើងវិញ"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "កំណត់​ឡើងវិញ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "កំណត់​ការពន្យឺត​បណ្ដាញ​ឡើងវិញ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "កំណត់ការបំប្លែងឡើងវិញ"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "កំណត់​ភ្នាក់ងារ​អ្នក​ប្រើប្រាស់​ឡើងវិញ"
@@ -7065,7 +7125,7 @@
     "message": "វាយតម្លៃអត្ថបទយ៉ាងសកម្មនៅក្នុងសារ"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "ឧ. /eventd/ -cdn url:a.com"
+    "message": "ឧ. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "បញ្ហា"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "បើក​នៅក្នុង​ផ្ទាំង​ប្រភព"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "បើក​កម្មវិធីកែ​ស្រមោល"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "បានលុបពីលើដោយរចនាបថរូបមានចលនា។ {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(អត្ថបទ)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "ពង្រីក"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "ក្រាស់"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "បើក {PH1} ដើម្បីប្រើជំនួយ AI សម្រាប់យល់ដឹង និងដោះស្រាយសារប្រុងប្រយ័ត្ន និងបញ្ហាលើកុងសូល"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "តម្រូវឱ្យផ្ទៀងផ្ទាត់គណនី មុនពេលព្យាយាមម្ដងទៀត។ {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "ផ្ទៀងផ្ទាត់គណនី Google របស់អ្នក"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "យល់ដឹងអំពី​សារ​កុងសូល​ដោយប្រើ AI"
@@ -10431,7 +10491,7 @@
     "message": "ប្រភពព្រឹត្តិការណ៍"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "ត្រងដោយប្រើកន្សោម​ធម្មតា (ឧទាហរណ៍៖ https?)"
+    "message": "ត្រង​ដោយប្រើ​កន្សោម​ធម្មតា (ឧទាហរណ៍៖ https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "លេខកូដសម្គាល់"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "បញ្ហា CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "ខ្សែស្រឡាយស្គ្រីប​ផ្សាយ​ពាណិជ្ជកម្ម​សម្រាប់​អ្នកបង្កើត"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "មានបញ្ហាក្នុងការចែករំលែកធនធានដែលមានប្រភពដើមផ្សេង៖ {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(មិនបានសម្រេច)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "វិធាន​បញ្ជី​តម្រង"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "បានបញ្ចប់"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(ឃ្លាំងបម្រុង​អង្គចងចាំ)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "មិនមាន​ទិន្នន័យ​ប្រភពដើម​ទេ"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "មិនទប់ស្កាត់"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "សំណើដែលបានចាប់ផ្ដើមពីកុងសូល"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "វិធាន​បញ្ជីតម្រង​ស្គ្រីប​គោល"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + មុនការហោះហើរ"
@@ -10932,7 +11004,7 @@
     "message": "ទម្លាក់ឯកសារ HAR នៅទីនេះ"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// ធ្វើការកែ រួចចុច ENTER ដើម្បីផ្ញើឡើងវិញ"
+    "message": "ធ្វើការកែ រួចចុច ENTER ដើម្បីផ្ញើឡើងវិញ"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "កែ រួចផ្ញើ​ឡើងវិញ​ជាការទាញយក"
@@ -10980,7 +11052,7 @@
     "message": "បង្ហាញតែ​សំណើ​ដែលមាន​ប្រភពដើម​ខុសពី​ប្រភពដើម​ទំព័រប៉ុណ្ណោះ"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// បានហៅ​ដំបូងពី​បរិបទ {PH1}"
+    "message": "បានហៅ​ដំបូងពី​បរិបទ {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "លុបពីលើផ្នែកក្បាល"
@@ -11037,7 +11109,7 @@
     "message": "បានផ្ទេរ {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// ដើម្បីផ្ញើឡើងវិញពីបរិបទប្រតិបត្តិដូចគ្នា សូមជ្រើសរើសវានៅក្នុងរបារឧបករណ៍របស់កុងសូល"
+    "message": "ដើម្បីផ្ញើឡើងវិញពីបរិបទប្រតិបត្តិដូចគ្នា សូមជ្រើសរើសវានៅក្នុងរបារឧបករណ៍របស់កុងសូល"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "បង្ហាញ​តែ/លាក់​សំណើ"
@@ -11721,7 +11793,7 @@
     "message": "ហ្វ្រេមបន្ត"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "ត្រងដោយប្រើកន្សោម​ធម្មតា (ឧទាហរណ៍៖ (web)?socket)"
+    "message": "ត្រង​ដោយប្រើ​កន្សោម​ធម្មតា (ឧទាហរណ៍៖ (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "គ្មាន"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "រួមបញ្ចូល​ផែនទី​ប្រភព​ស្គ្រីប"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "ព័ត៌មានបន្ថែម៖ {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "រួមបញ្ចូល​ខ្លឹមសារ​ពេញលេញ​នៃស្គ្រីប, CSS និង HTML ទាំងអស់​ដែលបាន​ផ្ទុក (លើកលែងតែ​កម្មវិធីបន្ថែម)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "ផ្នែករង"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "មើល​ព័ត៌មាន​លម្អិត​អំពី​កាត"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "តម្លៃ {PH1} លើម៉ាស៊ីន​របស់អ្នក {PH2} គឺល្អ ប៉ុន្តែល្អប្រសើរជាងបទ​ពិសោធអ្នកប្រើប្រាស់របស់អ្នកយ៉ាងខ្លាំង"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "វីដេអូ និងឯកសារ"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "ស្វែងយល់បន្ថែម"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "ផ្ញើមតិកែលម្អ​របស់អ្នកមកយើង"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "ផ្ញើ​មតិ​កែ​លម្អ"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "ចុចដើម្បីបើកផ្ទាំងបណ្ដាញ និងបង្ហាញសំណើសម្រាប់ URL៖ {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "ទាំងអស់"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "ឧ. /small[d]+/ url:a.com/b"
+    "message": "ឧ. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "តម្រង"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "ជួរ​ឈរដែលអាច​តម្រៀប​បាន។ ចុច enter ដើម្បីតម្រៀប។"
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "បង្ហាញ​ទាំង {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "បង្ហាញ {PH1} បន្ទាប់"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "បង្ហាញ {PH1} មុន"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "ចុចពីរដង ដើម្បីលុប"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "ស្វែងរក"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "មិន​អាច​ផ្ទុក​ទិន្នន័យ​បាន​ទេ"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "គ្មានអ្វីត្រូវមើលសាកល្បងទេ"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "ស្វែងរក"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "បង្ហាញហ្វ្រេម​ក្នុងបញ្ជី​មិនអើពើ"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "ដានបង្គរ"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "ស្វ័យប្រវត្តិ"

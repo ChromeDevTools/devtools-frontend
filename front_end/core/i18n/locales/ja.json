@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "この Cookie は Storage Access API で許可されています。詳細: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "この Cookie は、トップレベルの Storage Access API で許可されています。詳細: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "この Cookie はユーザー設定で許可されています"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "メイン"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "アトリビューション レポートはサポートを終了し、削除される予定です。詳しくは、https://goo.gle/ps-status をご覧ください。"
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS の Access-Control-Allow-Headers の処理では、Authorization はワイルドカード記号（*）で表されなくなります。"
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "ユーザー アクティベーションのない speechSynthesis.speak() は非推奨であり、削除される予定です。"
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API はサポートを終了し、今後のリリースで削除される予定です。"
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "unload イベント リスナーはサポートが終了したため、今後削除されます。"
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "ローカルのチャットをクリア"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "地域によっては、データの収集が行われない場合があります"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google アカウントの管理状況や地域によっては、データの収集が行われない場合があります"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI アシスタンスをオンにする"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "設定で管理"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "AI アシスタンスは DevTools の設定でいつでもオフにできます"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "これらの機能は生成 AI を使用しており、不正確または不適切な情報を生成する可能性がありますが、Google の見解を表すものではありません"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "説明を生成するため、チャット メッセージ、DevTools パネルと Web API を介してこのサイトからアクセスできるデータ、選択したアイテム（ネットワーク リクエスト、ファイル、パフォーマンス トレースなど）が Google に送信されます。データは、この機能を改善する目的で人間のレビュアーが確認する場合があります。これは試験運用版の AI 機能であり、常に適切な結果が得られるとは限りません。"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "説明を生成するため、チャット メッセージ、DevTools パネルと Web API を介してこのサイトからアクセスできるデータ、選択したアイテム（ネットワーク リクエスト、ファイル、パフォーマンス トレースなど）が Google に送信されます。この機能によって送信または生成されたコンテンツは、Google AI モデルの改善には使用されません。これは試験運用版の AI 機能であり、常に適切な結果が得られるとは限りません。"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "これらの機能の使用には、{PH1} と {PH2} が適用されます"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "ローカルのチャットを削除"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "過去の会話はありません"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google プライバシー ポリシー"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "回答をクリップボードにコピーしました"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "設定"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google 利用規約"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI アシスタンス"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "DevTools で選択したコンテキスト アイテムを表示します"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "もう一度お試しになる前に、アカウントの確認が必要です。{PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Google アカウントを確認"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "AI アシスタンスはシークレット モードまたはゲストモードでは使用できません"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ソースマップにリンク: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "データを読み込めませんでした"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "プレビューするものはありません"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "キャッシュが無効になっています"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "カスタム"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "ローカルのオーバーライドを無効にする"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS メディア特性 {PH1} をエミュレートする"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "自動ダークモードを有効にする"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "キャッシュを有効にする"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript が無効になっています"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "オーバーライド（{PH1}）"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "さらに表示"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "ネットワーク（{PH1}）"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "レンダリング（{PH1}）"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "すべてリセット"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "リセット"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "ネットワーク スロットリングをリセット"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "レンダリングをリセット"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "ユーザー エージェントをリセット"
@@ -7065,7 +7125,7 @@
     "message": "プロンプト内のテキストを先行評価します"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "例: /eventd/ -cdn url:a.com"
+    "message": "例: /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "エラー"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "[ソース] パネルで開く"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "シャドウ エディタを開きます"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "アニメーション スタイルでオーバーライドされます。{PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "（テキスト）"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "開く"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "高密度"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "{PH1} をオンにすると、コンソールの警告とエラーを理解して対処するために AI アシスタンスを活用できます"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "もう一度お試しになる前に、アカウントの確認が必要です。{PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Google アカウントを確認"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "AI を使用してコンソール メッセージを分析"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS エラー"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "作成元の広告スクリプトの祖先"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "クロスオリジン リソース シェアリング エラー: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "（失敗）"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "フィルタリスト ルール"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "終了"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "（メモリ キャッシュ）"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "来歴データがありません"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "非ブロック"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "コンソールから送信されたリクエスト"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "ルート スクリプトのフィルタリスト ルール"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + プリフライト"
@@ -10932,7 +11004,7 @@
     "message": "HAR ファイルをこちらにドロップ"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// 再送信するには、編集を行ってから ENTER キーを押します"
+    "message": "再送信するには、編集を行ってから Enter キーを押します"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "フェッチとして編集して再送信"
@@ -10980,7 +11052,7 @@
     "message": "ページと異なるオリジンのリクエストのみを表示します"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// 元のリクエストは {PH1} コンテキストから呼び出されました"
+    "message": "元のリクエストは {PH1} コンテキストから呼び出されました"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "ヘッダーをオーバーライド"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} を転送しました"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// 同じ実行コンテキストから再送信するには、コンソールのツールバーで選択します"
+    "message": "同じ実行コンテキストから再送信するには、コンソールのツールバーで選択します"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "リクエストのみを表示または非表示にする"
@@ -11700,7 +11772,7 @@
     "message": "Direct Socket チャンク"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "正規表現を使用してフィルタ（例: (direct)?socket)"
+    "message": "正規表現を使用してフィルタ（例: (direct)?socket）"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "長さ"
@@ -11721,7 +11793,7 @@
     "message": "継続フレーム"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "正規表現を使用してフィルタ（例:(web)?socket）"
+    "message": "正規表現を使用してフィルタ（例: (web)?socket）"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "なし"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "スクリプトのソースマップを含める"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "詳細: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "読み込まれたすべての HTML、CSS、スクリプト（拡張機能を除く）のコンテンツ全体を含めます"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "サブパート"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "カード情報を表示"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "ローカルの {PH1} 値（{PH2}）は「良好」ですが、サイトユーザーのエクスペリエンスを大幅に上回っています"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "動画とドキュメント"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "詳細"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "フィードバックをお寄せください"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "フィードバックを送信"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "ネットワーク パネルをクリックして開き、URL「{url}」のリクエストを表示します"
   },
@@ -18045,7 +18108,7 @@
     "message": "すべて"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "例: /small[d]+/ url:a.com/b"
+    "message": "例: /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "フィルタ"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "並べ替え可能な列。並べ替えるには Enter キーを押します。"
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "{PH1} 件をすべて表示"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "後で {PH1} を表示"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "以前の {PH1} 件を表示"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "ダブルクリックして削除"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "検索"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "データを読み込めませんでした"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "プレビューするものはありません"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "検索"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "無視リストのフレームを表示"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "スタック トレース"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "自動"

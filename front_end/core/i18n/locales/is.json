@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Þessi fótspor eru leyfð af forritaskilum geymsluaðgangs. Nánar: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Þessi fótspor eru leyfð af forritaskilum geymsluaðgangs á hæsta stigi. Nánar: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Þessi fótspor eru leyfð af kjörstillingum notanda"
   },
@@ -567,7 +564,7 @@
     "message": "Líkja eftir síðu í fókus"
   },
   "entrypoints/inspector_main/RenderingOptions.ts | emulateAutoDarkMode": {
-    "message": "Kveikja sjálfkrafa á dökkri stillingu"
+    "message": "Kveikja á sjálfvirkri dökkri stillingu"
   },
   "entrypoints/inspector_main/RenderingOptions.ts | emulatesAFocusedPage": {
     "message": "Halda síðu í fókus. Oft notað til að villuleita þætti sem hverfa."
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Aðalmark"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Eignunarskýrslur eru úreltar og verða fjarlægðar. Sjá frekari upplýsingar á https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Authorization will not be covered by the wildcard symbol (*) in CORS Access-Control-Allow-Headers handling."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() án virkjunar notanda er úrelt og verður fjarlægt."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Forritaskil umfjöllunarefna eru úrelt og verða fjarlægð í komandi útgáfu."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Hlustendur fjarlægingartilvika eru úreltir og verða fjarlægðir."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Hreinsa staðbundið spjall"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Það veltur á svæðinu þínu hvort Google safni gögnum eða ekki"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Það veltur á stjórnun Google-reikningsins þíns og/eða svæðinu þínu hvort Google safni gögnum eða ekki"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Kveikja á gervigreindarhjálpara"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Stjórna í stillingum"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Þú getur slökkt á gervigreindarhjálp hvenær sem er í stillingum DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Þessir eiginleikar nota skapandi gervigreind og kunna að veita rangar eða móðgandi upplýsingar sem endurspegla ekki viðhorf Google."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Til að búa til útskýringar eru spjallskilaboð, gögn sem eru aðgengileg fyrir þetta vefsvæði í gegnum DevTools-svæði og vefforritaskil og atriði sem þú velur, s.s. netkerfisbeiðnir, skrár og afkastaspor, send til Google og mannlegir yfirlesarar kunna að fara yfir þau til að bæta þennan eiginleika. Þetta er gervigreindareiginleiki á tilraunastigi sem getur gert villur."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Til að búa til útskýringar eru spjallskilaboð, gögn sem eru aðgengileg á þessu vefsvæði í gegnum DevTools-svæði og vefforritaskil og atriði sem þú velur, s.s. netkerfisbeiðnir, skrár og afkastaspor, send til Google. Efnið sem þú sendir inn og er búið til með þessum eiginleika verður ekki notað til að bæta gervigreindarlíkön Google. Þetta er gervigreindareiginleiki á tilraunastigi sem getur gert villur."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "{PH1} og {PH2} gilda um notkun þessara eiginleika"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Eyða staðbundnu spjalli"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Engin fyrri samtöl"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Persónuverndarstefna Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Svar afritað á klippiborð"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Stillingar"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Þjónustuskilmálar Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Gervigreindaraðstoð"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Afhjúpa valið samhengisatriði í DevTools"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Staðfesta þarf reikninginn áður en reynt er aftur. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Staðfestu Google-reikninginn þinn"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Gervigreindarhjálp er hvorki í boði í huliðsstillingu né gestastillingu"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Tengt við kóðavörpun: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Ekki tókst að hlaða gögn"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Ekkert til að forskoða"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Slökkt á skyndiminni"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Sérsnið"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Slökkva á staðbundnum hnekkingum"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Líkja eftir CSS-efniseiginleikanum {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Kveikja á sjálfvirkri dökkri stillingu"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Virkja skyndiminni"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript óvirkt"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Hnekkingar ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Sýna meira"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Netkerfi ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Teiknun ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Endurstilla allt"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Endurstilla"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Endurstilla bandvíddartakmörkun"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Endurstilla myndvinnslu"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Endurstilla aðgangsbúnað"
@@ -7065,7 +7125,7 @@
     "message": "Keyra strax texta sem sleginn er inn í skipanalínu"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "t.d. /eventd/ -cdn url:a.com"
+    "message": "t.d. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Villur"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Opna í tilfangaglugga"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Opna skuggaritil"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Hnekkt af hreyfimyndastílum. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(texti)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Stækka"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Þéttur"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Kveiktu á {PH1} til að nota aðstoð gervigreindar við að öðlast skilning á og bregðast við viðvörunum og villum á stjórnborði"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Staðfesta þarf reikninginn áður en reynt er aftur. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Staðfestu Google-reikninginn þinn"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Kynntu þér stjórnborðsskilaboð með gervigreind"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS-villa"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Uppruni auglýsingaskriftu höfundar"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Villa í deilingu efnis þvert á uppruna: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(mistókst)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Síunarlistaregla"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Lokið"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(skyndiminni)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Engin upprunagögn eru til staðar"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Ekki útilokandi"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Beiðni kom frá stjórnborði"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Síunarlistaregla fyrir rótarskriftu"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + undirbúningur"
@@ -10932,7 +11004,7 @@
     "message": "Slepptu HAR-skrám hér"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Gerðu breytingar og ýttu síðan á ENTER til að senda aftur"
+    "message": "Gerðu breytingar og ýttu síðan á ENTER til að senda aftur"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Breyta og senda aftur sem „sækja“"
@@ -10980,7 +11052,7 @@
     "message": "Sýna eingöngu beiðnir af öðrum uppruna en uppruni síðu"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Upphaflega kallað úr samhengi {PH1}"
+    "message": "Upphaflega kallað úr samhengi {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Hnekkja hausum"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} flutt"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Til að senda aftur úr sama keyrslusamhengi skaltu velja það á tækjastiku stjórnborðsins"
+    "message": "Til að senda aftur úr sama keyrslusamhengi skaltu velja það á tækjastiku stjórnborðsins"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Sýna aðeins / fela beiðnir"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Hafa skriftuuppsprettukort með"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Nánari upplýsingar: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Inniheldur allt efni allra hlaðinna HTML, CSS og skrifta (fyrir utan viðbætur)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Undirhluti"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Skoða kortaupplýsingar"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Staðbundna {PH1}-gildið „{PH2}“ er gott en mun betra en upplifun notenda þinna"
@@ -17919,19 +17991,10 @@
     "message": "Starfsfólk okkar er að vinna í þessum eiginleika eins og stendur og við viljum fá ábendingar frá þér"
   },
   "ui/components/panel_feedback/PanelFeedback.ts | previewTextFeedbackLink": {
-    "message": "Sendu okkur ábendingu"
+    "message": "Senda okkur ábendingu"
   },
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Myndskeið og upplýsingaefni"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Frekari upplýsingar"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Sendu okkur ábendingu"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Senda ábendingu"
   },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Smelltu til að opna Network-svæði og sýna beiðni fyrir vefslóð: {url}"
@@ -18045,7 +18108,7 @@
     "message": "Allt"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "t.d. /small[d]+/ url:a.com/b"
+    "message": "t.d. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Sía"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Dálkur sem hægt er að raða. Ýttu á færslulykil til að raða."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Sýna allt {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Sýna {PH1} á eftir"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Sýna {PH1} á undan"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Tvísmelltu til að eyða"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Finna"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Ekki tókst að hlaða gögn"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Ekkert til að forskoða"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Finna"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Sýna ramma á hunsunarlista"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Staflaröð"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Sjálfvirkt"

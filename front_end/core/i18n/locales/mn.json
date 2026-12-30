@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Энэ күүкиг Storage Access API-с зөвшөөрсөн. Дараахаас нэмэлт мэдээлэл авна уу: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Энэ күүкиг дээд түвшний Storage Access API-с зөвшөөрсөн. Дараахаас нэмэлт мэдээлэл авна уу: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Энэ күүкиг хэрэглэгчийн сонголтоос зөвшөөрсөн"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Үндсэн"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Атрибутын тайланг зогсоосон бөгөөд хасна. Дэлгэрэнгүй мэдээллийг https://goo.gle/ps-status дээрээс харна уу."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS Access-Control-Allow-Headers-н боловсруулалтад зөвшөөрлийг төлөөлөх тэмдгээр (*) далдлахгүй."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Хэрэглэгчийн идэвхжүүлэлтгүйгээр speechSynthesis.speak()-г зогсоосон бөгөөд хасна."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API-г зогсоосон бөгөөд ирээдүйн хувилбараас хасна."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Ачаалахаа болих үйл явдлын сонсогчдыг зогсоосон бөгөөд хасна."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Дотоод чатыг арилгах"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Танай бүс нутгаас хамаарч Google өгөгдөл цуглуулахаас татгалзаж магадгүй"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Таны Google бүртгэлийн удирдлага, бүс нутгаас хамааран Google өгөгдөл цуглуулахаас татгалзаж магадгүй"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "ХОУ-ы тусламжийг асаах"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Тохиргооноос удирдах"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Та Хөгжүүлэгчийн хэрэгслийн тохиргооноос ХОУ-ы тусламжийг хүссэн үедээ унтраах боломжтой"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Эдгээр онцлог үүсгэгч ХОУ ашигладаг бөгөөд Google-н харах өнцгийг эс төлөөлөх оновчгүй, доромжилсон мэдээллээр хангаж болно"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Тайлбар үүсгэхийн тулд чатын мессеж, DevTools-н түр зуурын самбар, Web API-р дамжуулан энэ сайтын хандах боломжтой өгөгдөл ба сүлжээний хүсэлт, файл, гүйцэтгэлийн ул мөр зэрэг таны сонгосон зүйлсийг Google-д илгээдэг бөгөөд энэ онцлогийг сайжруулахын тулд хянагч хүмүүс харж магадгүй. Энэ нь туршилтын ХОУ-ы онцлог бөгөөд заримдаа алдаа гаргана."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Тайлбар үүсгэхийн тулд чатын мессеж, DevTools-н түр зуурын самбар, Web API-р дамжуулан энэ сайтын хандах боломжтой өгөгдөл ба сүлжээний хүсэлт, файл, гүйцэтгэлийн ул мөр зэрэг таны сонгосон зүйлсийг Google-д илгээдэг. Таны илгээсэн болон энэ онцлогийн үүсгэсэн контентыг Google-н ХОУ-ы загваруудыг сайжруулахад ашиглахгүй. Энэ нь туршилтын ХОУ-ы онцлог бөгөөд заримдаа алдаа гаргана."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Эдгээр онцлогийн ашиглалт {PH1}, {PH2}-д хамаарна"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Дотоод чатыг устгах"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Ямар ч өмнөх харилцан яриа байхгүй"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google-н Нууцлалын бодлого"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Хариултыг түр санах ойд хуулсан"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Тохиргоо"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google-н Үйлчилгээний нөхцөл"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "ХОУ-ы тусламж"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "DevTools-н сонгосон хам сэдвийн зүйлийг ил болгох"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Дахин оролдохоос өмнө бүртгэлийг баталгаажуулах шаардлагатай. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Google бүртгэлээ баталгаажуулна уу"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "ХОУ-ы тусламжийг Нууцлалын горим, Зочны горимд ашиглах боломжгүй"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Эх газрын зурагтай холбосон: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Өгөгдлийг ачаалж чадсангүй"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Урьдчилан үзэх юу ч байхгүй байна"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Завсрын санах ойг идэвхгүй болгосон"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Захиалгат"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Дотооддоо дарахыг идэвхгүй болгох"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS медиа онцлогийн {PH1}-г эмуляц хийх"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Автомат бараан загварыг идэвхжүүлэх"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Завсрын санах ойг идэвхжүүлэх"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript-г идэвхгүй болгосон"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Дарах ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Дэлгэрэнгүй харуулах"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Сүлжээ ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Рэндэрлэж байна ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Бүгдийг шинэчлэх"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Шинэчлэх"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Сүлжээний удаашруулалтыг шинэчлэх"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Рэндэрлэхийг шинэчлэх"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Хэрэглэгчийн агентыг шинэчлэх"
@@ -7065,7 +7125,7 @@
     "message": "Сануулга дахь текстийг эрчимтэйгээр үнэлнэ үү"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "ж.нь: /eventd/ -cdn url:a.com"
+    "message": "ж.нь: /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Алдаа"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Эх сурвалжийн түр зуурын самбарт нээх"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Сүүдэр засварлагчийг нээх"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Анимацийн хэв маягаар дарсан. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(текст)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Дэлгэх"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Нягт"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Консолын сануулга, алдаануудыг ойлгох, шийдвэрлэхэд ХОУ-ы тусламжийг ашиглахын тулд {PH1}-г асаана уу"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Дахин оролдохоос өмнө бүртгэлийг баталгаажуулах шаардлагатай. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Google бүртгэлээ баталгаажуулна уу"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "ХОУ-аар консолын мессежийг ойлгох"
@@ -10431,7 +10491,7 @@
     "message": "Үйл явдлын эх сурвалж"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Энгийн илэрхийллийг ашиглан шүүх (жишээ нь: https?)"
+    "message": "Энгийн илэрхийлэл ашиглан шүүх (жишээ нь: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Хөндлөнгийн эхээс нөөц хуваалцах (CORS) алдаа"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Бүтээгчийн зарын скриптийн угсаа"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Хөндлөнгийн эхээс нөөц хуваалцах алдаа: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(амжилтгүй)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Шүүлтүүрийн жагсаалтын дүрэм"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Дууссан"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(завсрын санах ой)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Гарал үүслийн өгөгдөл байхгүй байна"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Блоклохгүй"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Хүсэлтийг консолоос эхлүүлсэн"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Үндсэн скриптийн шүүлтүүрийн жагсаалтын дүрэм"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + Урьдчилсан хүсэлт"
@@ -10932,7 +11004,7 @@
     "message": "HAR файлыг энд буулгана уу"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Ямар нэгэн засвар хийгээд, дахин илгээхийн тулд ENTER дарна уу"
+    "message": "Ямар нэгэн засвар хийгээд, дахин илгээхийн тулд ENTER дарна уу"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Дуудлагаар засаж, дахин илгээх"
@@ -10980,7 +11052,7 @@
     "message": "Зөвхөн хуудасны эхээс өөр эхтэй хүсэлтүүдийг харуулна уу"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Анх {PH1} хам сэдвээс дуудсан"
+    "message": "Анх {PH1} хам сэдвээс дуудсан"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Толгой хэсгүүдийг дарах"
@@ -11037,7 +11109,7 @@
     "message": "{PH1}-г дамжуулсан"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Ижил гүйцэтгэлийн хам сэдвээс дахин илгээхийн тулд үүнийг Консолын хэрэгслийн мөрөөс сонгоно уу"
+    "message": "Ижил гүйцэтгэлийн хам сэдвээс дахин илгээхийн тулд үүнийг Консолын хэрэгслийн мөрөөс сонгоно уу"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Зөвхөн/нуух хүсэлтүүдийг харуулах"
@@ -11721,7 +11793,7 @@
     "message": "Үргэлжилсэн фрейм"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Энгийн илэрхийллийг ашиглан шүүх (жишээ нь: (web)?socket)"
+    "message": "Энгийн илэрхийлэл ашиглан шүүх (жишээ нь: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "N/A"
@@ -14100,10 +14172,10 @@
     "message": "{PH1}-н талаар их харуулах"
   },
   "panels/settings/AISettingsTab.ts | termsOfService": {
-    "message": "Google-н үйлчилгээний нөхцөл"
+    "message": "Google-н Үйлчилгээний нөхцөл"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "Эдгээр онцлогийн ашиглалт {PH1} болон {PH2}-д хамаарна"
+    "message": "Эдгээр онцлогийн ашиглалт {PH1}, {PH2}-д хамаарна"
   },
   "panels/settings/AISettingsTab.ts | thingsToConsider": {
     "message": "Анхаарч үзэх зүйлс"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Скриптийн эх сурвалжийн газрын зургийг оруулах"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Нэмэлт мэдээлэл: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Ачаалсан бүх HTML, CSS, скриптийн бүтэн агуулга багтана (өргөтгөлөөс бусад)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Дэд хэсэг"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Картын дэлгэрэнгүйг үзэх"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Таны дотоод {PH1}-н утга болох {PH2} сайн байгаа хэдий ч хэрэглэгчдийн туршлагаас тань нэлээд сайн байна"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Видео болон баримтжуулалт"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Нэмэлт мэдээлэл авах"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Бидэнд санал хүсэлтээ илгээнэ үү"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Санал хүсэлт илгээх"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Сүлжээний самбарыг нээж, дараах URL-н хүсэлтийг харуулахын тулд товшино уу: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Бүгд"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "ж.нь: /small[d]+/ url:a.com/b"
+    "message": "ж.нь: /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Шүүлтүүр"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Эрэмбэлэх боломжтой багана. Эрэмбэлэхийн тулд enter дээр дарна уу."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Бүх {PH1}-г харуулах"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "{PH1}-н дараахыг харуулах"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "{PH1}-г өмнө нь харуулах"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Устгахын тулд 2 товшино уу"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Олох"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Өгөгдлийг ачаалж чадсангүй"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Урьдчилан үзэх юу ч байхгүй байна"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Олох"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Үл хэрэгсэхээр жагсаасан фреймийг харуулах"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Стекийн мөр"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Автомат"

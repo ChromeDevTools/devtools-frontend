@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Storage Access API 允許這個 Cookie。瞭解詳情：goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "頂層 Storage Access API 允許這個 Cookie。瞭解詳情：goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "根據使用者偏好設定，這是可使用的 Cookie"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "主要"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "歸因報表已淘汰，將於日後移除。詳情請參閱 https://goo.gle/ps-status。"
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS Access-Control-Allow-Headers 處理作業中無法使用萬用字元符號 (*) 標示授權。"
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "無須使用者啟用即可呼叫 speechSynthesis.speak() 的功能已遭淘汰，日後將予以移除。"
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API 已淘汰，後續版本將會移除。"
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "卸載事件監聽器已淘汰，並將於日後移除。"
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "清除本機對話記錄"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Google 可能會停止收集資料，具體情況視所在區域而定"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google 可能會停止收集資料，具體情況視 Google 帳戶管理和/或所在區域而定"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "啟用 AI 輔助"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "前往「設定」管理"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "你隨時可以前往「開發人員工具」設定關閉 AI 輔助功能"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "這些功能採用生成式 AI，提供的資訊可能會不準確或令人反感，但這並不代表 Google 的立場"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "為生成說明，系統會將對話訊息、此網站可存取的資料 (透過開發人員工具面板和 Web API)，以及所選項目 (例如網路要求、檔案和效能追蹤記錄) 傳送給 Google。人工審查員也可能會查看這些資料，以改善這項功能。這項 AI 功能仍在實驗階段，提供的建議不一定符合需求。"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "為生成說明，系統會將對話訊息、此網站可存取的資料 (透過開發人員工具面板和 Web API)，以及所選項目 (例如網路要求、檔案和效能追蹤記錄) 傳送給 Google。你所提交以及這項功能生成的內容，都不會用於提升 Google AI 模型品質。這項 AI 功能仍在實驗階段，提供的建議不一定符合需求。"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "使用這些功能時必須遵守《{PH1}》和《{PH2}》的規定"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "刪除本機對話記錄"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "沒有過去的對話"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google 隱私權政策"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "回覆已複製到剪貼簿"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "設定"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google 服務條款"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI 輔助功能"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "在開發人員工具中顯示所選內容項目"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "請先驗證帳戶，然後再試一次。{PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "驗證 Google 帳戶"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "無痕模式或訪客模式下無法使用 AI 輔助工具"
@@ -3144,7 +3174,7 @@
     "message": "AI 輔助工具現在已整合到「應用程式」和「Lighthouse」面板，並同時從多個資料來源擷取脈絡資訊"
   },
   "panels/ai_assistance/components/OptInChangeDialog.ts | manageSettings": {
-    "message": "你可以在「設定」中管理這項功能"
+    "message": "前往「設定」管理"
   },
   "panels/ai_assistance/components/OptInChangeDialog.ts | privacyDisclaimer": {
     "message": "系統會將對話訊息、此網站可存取的資料 (透過開發人員工具面板和 Web API)，以及所選項目 (例如網路要求、檔案和效能追蹤記錄) 傳送給 Google。人工審查員也可能會查看這些資料，以改善這項功能。這項 AI 功能仍在實驗階段，提供的建議不一定符合需求。"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "已連結到來源對應：{PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "無法載入資料"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "沒有可預覽的內容"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "已停用快取"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "自訂"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "停用本機覆寫"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "模擬 CSS {PH1} 媒體功能"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "啟用自動深色模式"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "啟用快取"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "已停用 JavaScript"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "覆寫 ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "顯示更多"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "網路 ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "轉譯 ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "全部重設"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "重設"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "重設網路節流"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "重設轉譯設定"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "重設使用者代理程式"
@@ -7065,7 +7125,7 @@
     "message": "積極評估命令提示字元中的文字"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "例如：/eventd/ -cdn url:a.com"
+    "message": "例如：/event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "錯誤"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "在「來源」面板開啟"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "開啟陰影編輯器"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "已改為動畫樣式。{PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(文字)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "展開"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "密集"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "開啟「{PH1}」即可使用 AI 輔助功能，協助瞭解及解決控制台警告和錯誤"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "請先驗證帳戶，然後再試一次。{PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "驗證 Google 帳戶"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "運用 AI 瞭解控制台訊息"
@@ -10431,7 +10491,7 @@
     "message": "事件來源"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "使用規則運算式 (例如：https?) 進行篩選"
+    "message": "使用規則運算式篩選 (例如：https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS 錯誤"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "創作者廣告指令碼祖系"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "跨來源資源共享錯誤：{PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(失敗)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "篩選器清單規則"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "已完成"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(記憶體快取)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "無法提供來源資料"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "非阻斷"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "要求來自主控台"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "根指令碼篩選器清單規則"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + 預檢"
@@ -10932,7 +11004,7 @@
     "message": "將 HAR 檔案拖放到這裡"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// 視需要編輯，然後按 ENTER 鍵重新傳送"
+    "message": "請視需要編輯，再按下 Enter 鍵重新傳送"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "編輯並以 fetch 形式重新傳送"
@@ -10980,7 +11052,7 @@
     "message": "僅顯示來源與頁面來源不同的要求"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// 原本是由 {PH1} 執行環境呼叫"
+    "message": "原本是由 {PH1} 執行環境呼叫"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "覆寫標頭"
@@ -11037,7 +11109,7 @@
     "message": "已轉移 {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// 如要從相同的執行環境重新傳送，請在控制台工具列中選取該環境"
+    "message": "如要從相同的執行環境重新傳送，請在控制台工具列選取該環境"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "僅顯示/隱藏要求"
@@ -11700,7 +11772,7 @@
     "message": "Direct Socket Chunk"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "使用規則運算式 (例如：(direct)?socket)) 篩選"
+    "message": "使用規則運算式篩選 (例如：(direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "長度"
@@ -11721,7 +11793,7 @@
     "message": "延續訊框"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "使用規則運算式 (例如 (web)?socket) 進行篩選"
+    "message": "使用規則運算式篩選 (例如：(web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "不適用"
@@ -13983,7 +14055,7 @@
     "message": "為生成說明，系統會將對話訊息、此網站可存取的資料 (透過開發人員工具面板和 Web API)，以及所選項目 (例如網路要求、檔案和效能追蹤記錄) 傳送給 Google。人工審查員也可能會查看這些資料，以改善這項功能。這項 AI 功能仍在實驗階段，提供的建議不一定符合需求。"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "為生成說明，系統會將對話訊息、此網站可存取的資料 (透過開發人員工具面板和 Web API)，以及所選項目 (例如網路要求、檔案和效能追蹤記錄) 傳送給 Google。你所提交以及這項功能產生的內容，都不會用於提升 Google AI 模型品質。這項 AI 功能仍在實驗階段，提供的建議不一定符合需求。"
+    "message": "為生成說明，系統會將對話訊息、此網站可存取的資料 (透過開發人員工具面板和 Web API)，以及所選項目 (例如網路要求、檔案和效能追蹤記錄) 傳送給 Google。你所提交以及這項功能生成的內容，都不會用於提升 Google AI 模型品質。這項 AI 功能仍在實驗階段，提供的建議不一定符合需求。"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "使用開發人員工具的 AI 輔助工具，排解樣式、網路、效能、原始碼、無障礙功能和儲存空間問題"
@@ -14103,7 +14175,7 @@
     "message": "Google 服務條款"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "使用這些功能時必須遵守《{PH1}》和《{PH2}》"
+    "message": "使用這些功能時必須遵守《{PH1}》和《{PH2}》的規定"
   },
   "panels/settings/AISettingsTab.ts | thingsToConsider": {
     "message": "注意事項"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "加入指令碼來源對應"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "更多資訊：{PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "納入所有已載入 HTML、CSS 和指令碼的完整內容 (擴充功能除外)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "子部分"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "查看卡片資料"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "你的本機 {PH1} 值 ({PH2}) 表現良好，明顯優於使用者體驗"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "影片與說明文件"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "瞭解詳情"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "提供意見回饋"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "提供意見"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "點選即可開啟「網路」面板，並顯示以下網址的要求：{url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "全部"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "例如：/small[d]+/ url:a.com/b"
+    "message": "例如：/small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "篩選"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "可排序的資料欄。按下 Enter 鍵即可排序。"
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "顯示全部 ({PH1})"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "顯示以下時間之後的 {PH1}："
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "顯示前 {PH1} 個"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "按兩下即可刪除"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "尋找"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "無法載入資料"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "沒有可預覽的內容"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "尋找"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "顯示忽略清單中的頁框"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "堆疊追蹤"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "自動"

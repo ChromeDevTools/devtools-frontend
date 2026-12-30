@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Denne informasjonskapselen tillates av Storage Access API. Finn ut mer: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Denne informasjonskapselen tillates av Storage Access API på øverste nivå. Finn ut mer: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Denne informasjonskapselen tillates av brukerinnstillingene"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Hoved"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Attribusjonsrapportering er avviklet og skal fjernes. Gå til https://goo.gle/ps-status for å få mer informasjon."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Autorisasjon kommer ikke til å bli dekket av jokertegnet (*) ved håndtering av CORS-hodet Access-Control-Allow-Headers."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() uten brukeraktivering er avviklet og kommer til å bli fjernet."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API er avviklet og fjernes i en fremtidig utgave."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "«unload»-hendelseslyttere er avviklet og kommer til å bli fjernet."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Slett lokale chatter"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Google kan avstå fra datainnsamling, avhengig av regionen du er i"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google kan avstå fra datainnsamling, avhengig av Google-kontoadministrasjonen din og/eller regionen du er i"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Slå på AI-hjelp"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Administrer i innstillingene"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Du kan når som helst slå av AI-hjelp i innstillingene for utviklerverktøy"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Disse funksjonene bruker generativ AI og kan gi unøyaktig eller støtende informasjon som ikke representerer Googles synspunkter"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "For å generere forklaringer sendes chatmeldinger, data som er tilgjengelige for dette nettstedet via Utviklerverktøy-paneler og Web API-er, og elementer du velger, for eksempel nettverksforespørsler, filer og ytelsesspor, til Google. Dataene kan bli gjennomgått av mennesker for å forbedre denne funksjonen. Dette er en AI-funksjon på forsøksstadiet. Det kan hende at den gjør feil."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "For å generere forklaringer sendes chatmeldinger, data som er tilgjengelige for dette nettstedet via utviklerverktøy-paneler og Web API-er, og elementer du velger, for eksempel nettverksforespørsler, filer og ytelsesspor, til Google. Innholdet du sender inn, og innholdet som genereres av denne funksjonen, brukes ikke til å forbedre AI-modeller fra Google. Dette er en AI-funksjon på forsøksstadiet. Det kan hende at den gjør feil."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Bruk av disse funksjonene er underlagt {PH1} og {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Slett lokal chat"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Ingen tidligere samtaler"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Googles personvernregler"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Svaret er kopiert til utklippstavlen"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Innstillinger"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Googles vilkår for bruk"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI-hjelp"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Vis det valgte kontekstelementet i utviklerverktøyene"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Du må bekrefte kontoen før du prøver på nytt. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Bekreft Google-kontoen din"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "AI-hjelp er ikke tilgjengelig i inkognitomodus eller gjestemodus"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Knyttet til kildekart: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Kunne ikke laste inn data"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Ingenting å forhåndsvise"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Bufferen er deaktivert"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Egendefinert"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Deaktiver lokale overstyringer"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Emuler CSS-mediefunksjonen {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Aktiver automatisk mørk modus"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Aktiver buffer"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript deaktivert"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Overstyringer ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Vis mer"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Nettverk ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Gjengivelse ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Tilbakest. alt"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Tilbakestill"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Tilbakestill struping av nettverkshastighet"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Tilbakestill gjengivelsen"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Tilbakestill brukeragenten"
@@ -7065,7 +7125,7 @@
     "message": "Evaluer ledeteksten ivrig"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "f.eks. /eventd/ -cdn url:a.com"
+    "message": "f.eks. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Feil"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Åpne i Kilde-panel"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Åpne skyggeredigering"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Overstyrt av animasjonsstiler. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(tekst)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Vis"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Kompakt"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Slå på {PH1} for å få hjelp av AI til å forstå og løse konsolladvarsler og -feil"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Du må bekrefte kontoen før du prøver på nytt. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Bekreft Google-kontoen din"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Forstå konsollmeldinger med AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS-feil"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Overordnet annonseskript"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Feil ved opphavsuavhengig ressursdeling: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(mislykket)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Regel for filtrering av liste"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Ferdig"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(minnebuffer)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Ingen opphavsdata er tilgjengelige"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Ikke-blokkerende"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Forespørselen kom fra konsollen"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Filterlisteregel for rotskript"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + forhåndskontroll"
@@ -10932,7 +11004,7 @@
     "message": "Slipp HAR-filer her"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Gjør eventuelle endringer, og trykk på ENTER for å sende på nytt"
+    "message": "Endre det du vil, og trykk på ENTER for å sende på nytt"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Rediger og send på nytt som henting"
@@ -10980,7 +11052,7 @@
     "message": "Viser bare forespørsler fra andre opphav enn sideopphavet"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Opprinnelig kalt fra {PH1}-konteksten"
+    "message": "Opprinnelig kalt fra {PH1}-konteksten"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Overstyr hoder"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} er overført"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// For å sende på nytt fra samme kjøringskontekst, velger du den på verktøylinjen i konsollen"
+    "message": "For å sende på nytt fra samme kjøringskontekst, velg den på verktøylinjen i konsollen"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Bare vis/skjul forespørsler"
@@ -13980,10 +14052,10 @@
     "message": "Få kontekstsensitiv hjelp på den inspiserte siden"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "For å generere forklaringer sendes chatmeldinger, data som er tilgjengelige for dette nettstedet via Utviklerverktøy-paneler og Web API-er, og elementer du velger, for eksempel nettverksforespørsler, filer og ytelsesspor, til Google. Dataene kan bli gjennomgått av mennesker for å forbedre denne funksjonen. Dette er en AI-funksjon på forsøksstadiet. Den kan gjøre feil."
+    "message": "For å generere forklaringer sendes chatmeldinger, data som er tilgjengelige for dette nettstedet via Utviklerverktøy-paneler og Web API-er, og elementer du velger, for eksempel nettverksforespørsler, filer og ytelsesspor, til Google. Dataene kan bli gjennomgått av mennesker for å forbedre denne funksjonen. Dette er en AI-funksjon på forsøksstadiet. Det kan hende at den gjør feil."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "For å generere forklaringer sendes chatmeldinger, data som er tilgjengelige for dette nettstedet via utviklerverktøy-paneler og Web API-er, og elementer du velger, for eksempel nettverksforespørsler, filer og ytelsesspor, til Google. Innholdet du sender inn, og innholdet som genereres av denne funksjonen, brukes ikke til å forbedre AI-modeller fra Google. Dette er en AI-funksjon på forsøksstadiet. Den kan gjøre feil."
+    "message": "For å generere forklaringer sendes chatmeldinger, data som er tilgjengelige for dette nettstedet via utviklerverktøy-paneler og Web API-er, og elementer du velger, for eksempel nettverksforespørsler, filer og ytelsesspor, til Google. Innholdet du sender inn, og innholdet som genereres av denne funksjonen, brukes ikke til å forbedre AI-modeller fra Google. Dette er en AI-funksjon på forsøksstadiet. Det kan hende at den gjør feil."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "Feilsøk problemer med stiler, nettverk, ytelse, kildekode, tilgjengelighet og lagring med AI-hjelp i utviklerverktøy"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Ta med kildekart for skript"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Mer informasjon: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Inkluderer alt innholdet i alle innlastede HTML-filer, CSS-filer og skript (unntatt utvidelser)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Underdel"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Se kortinformasjon"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Den lokale {PH1}-verdien på {PH2} er god, men betydelig bedre enn brukernes opplevelse"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video og dokumentasjon"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Finn ut mer"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Send oss en tilbakemelding"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Send tilbakemelding"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Klikk for å åpne nettverkspanelet og vis forespørselen for nettadressen: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Alle"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "f.eks. /small[d]+/ url:a.com/b"
+    "message": "f.eks. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filter"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Sorterbar kolonne. Trykk på Enter for å sortere."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Vis alle {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Vis {PH1} etter"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Vis {PH1} før"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Dobbeltklikk for å slette"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Finn"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Kunne ikke laste inn data"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Ingenting å forhåndsvise"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Finn"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Vis rammer på ignorert-liste"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Stabelspor"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automatisk"

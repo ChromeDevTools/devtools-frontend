@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Storage Access API sallii tämän evästeen. Lue lisää: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Ylätason Storage Access API sallii tämän evästeen. Lue lisää: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Käyttäjän asetus sallii tämän evästeen"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Ensisijainen"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Attribuutioraportointi on poistettu käytöstä. Lue lisää täältä: https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Jokerimerkki (*) CORS Access-Control-Allow-Headers ‑käsittelyssä ei kata valtuutusta."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() ilman käyttäjän aktivointia on poistettu käytöstä ja poistetaan kokonaan."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API on poistettu käytöstä, ja se poistetaan kokonaan tulevasta versiosta."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Unload-tapahtumaseuraimet on poistettu käytöstä ja ne poistetaan selaimesta"
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Tyhjennä paikalliset chatit"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Alueestasi riippuen Google voi jättää datan keräämättä"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google voi jättää datan keräämättä riippuen Google-tilisi hallinnoinnista tai alueesta"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Laita tekoälyavustaja päälle"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Muuta asetuksista"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Voit laittaa tekoälyavustajan pois päältä milloin tahansa DevToolsin asetuksista"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Ominaisuudet käyttävät generatiivista tekoälyä ja voivat tarjota epätarkkoja tai loukkaavia tietoja, jotka eivät edusta Googlen näkemyksiä"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Selitysten luomista varten Googlelle lähetetään chat-viestit, DevTools-paneelien ja verkko-APIen kautta saatavilla oleva data sekä valitsemasi kohteet, kuten verkkopyynnöt, tiedostot ja suorituskyvyn jäljitykset. Tarkastajat voivat nähdä ne ominaisuuden parantamiseksi. Tämä on kokeellinen tekoälyominaisuus, joka ei ehkä osu aina oikeaan."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Selitysten luomista varten Googlelle lähetetään chat-viestit, DevTools-paneelien ja verkko-APIen kautta saatavilla oleva data sekä valitsemasi kohteet, kuten verkkopyynnöt, tiedostot ja suorituskyvyn jäljitykset. Lähettämääsi ja ominaisuuden luomaa sisältöä ei käytetä Googlen tekoälymallien parantamiseen. Tämä on kokeellinen tekoälyominaisuus, joka ei ehkä osu aina oikeaan."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Ominaisuuden käyttöä koskevat seuraavat: {PH1} ja {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Poista paikallinen chat"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Ei aiempia keskusteluja"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Googlen tietosuojakäytäntö"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Vastaus kopioitu leikepöydälle"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Asetukset"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Googlen käyttöehdot"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Tekoälyavustaja"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Näytä valittu kontekstikohta DevToolsissa"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Tili on vahvistettava ennen kuin voit yrittää uudelleen. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Vahvista Google-tili"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Tekoälyavustaja ei ole käytettävissä incognito- tai vierastilassa"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Linkitetty lähdekarttaan {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Datan lataaminen epäonnistui"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Ei esikatseltavaa"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Välimuisti poistettu käytöstä"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Oma"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Poista paikalliset ohitukset käytöstä"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Emuloi CSS-mediaominaisuus {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Ota automaattinen tumma tila käyttöön"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Ota välimuisti käyttöön"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript poistettu käytöstä"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Ohitukset ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Näytä lisää"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Verkko ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Renderöinti ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Nollaa kaikki"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Palauta"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Nollaa verkon hidastaminen"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Nollaa renderöinti"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Nollaa käyttäjäagentti"
@@ -7065,7 +7125,7 @@
     "message": "Tee datapohjainen suoritus kehotteen tekstille"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "esim. /eventd/ -cdn url:a.com"
+    "message": "esim. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Virheet"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Avaa lähdepaneelissa"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Näytä varjoeditori"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Ohitettu animaatiotyyleillä. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(teksti)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Laajenna"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Tiivis"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Laita {PH1} päälle, niin voit käyttää tekoälyapua konsolin varoitusten ja virheiden ymmärtämiseen ja korjaamiseen"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Tili on vahvistettava ennen kuin voit yrittää uudelleen. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Vahvista Google-tili"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Konsoliviestien tulkitseminen tekoälyn avulla"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Eri lähteistä peräisin olevien resurssien jakamisvirhe"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Tekijä-mainosskriptin edeltäjä"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Eri lähteistä peräisin olevien resurssien jakamisvirhe: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(epäonnistui)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Suodatinlistan sääntö"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Valmis"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(välimuisti)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Alkuperädataa ei ole saatavilla"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Ei-estävä"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Pyyntö on peräisin Consolesta"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Skriptin suodatinlistan sääntö"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + valmistelu"
@@ -10932,7 +11004,7 @@
     "message": "Pudota HAR-tiedostot tähän"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Tee haluamasi muutokset ja lähetä uudelleen painamalla ENTER"
+    "message": "Tee haluamasi muutokset ja lähetä uudelleen painamalla ENTER"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Muokkaa ja lähetä uudelleen noutona"
@@ -10980,7 +11052,7 @@
     "message": "Näytä vain pyyntöjä, joiden alkuperä eroaa sivun alkuperästä"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Alun perin kutsuttu kontekstista {PH1}"
+    "message": "Alun perin kutsuttu kontekstista: {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Ohita otsikot"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} siirretty"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Jos haluat lähettää uudelleen samasta suorituskontekstista, valitse se Consolen yläpalkista"
+    "message": "Jos haluat lähettää uudelleen samasta suorituskontekstista, valitse se Consolen yläpalkista"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Näytä vain / piilota pyynnöt"
@@ -11700,7 +11772,7 @@
     "message": "Direct Socket -lohko"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Suodata säännöllisen lausekkeen avulla (esim. (direct)?socket))"
+    "message": "Suodata säännöllisen lausekkeen avulla (esim. (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Pituus"
@@ -13743,7 +13815,7 @@
     "message": "Pituus"
   },
   "panels/sensors/LocationsSettingsTab.ts | longitude": {
-    "message": "Pituuspiiri"
+    "message": "Pituusaste"
   },
   "panels/sensors/LocationsSettingsTab.ts | longitudeMustBeANumber": {
     "message": "Pituusarvon on oltava numero"
@@ -13830,7 +13902,7 @@
     "message": "Sijainti ei saatavilla"
   },
   "panels/sensors/SensorsView.ts | longitude": {
-    "message": "Pituuspiiri"
+    "message": "Pituusaste"
   },
   "panels/sensors/SensorsView.ts | manage": {
     "message": "Hallinnoi"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Sisällytä skriptin lähdekartat"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Lisätietoja: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Sisältää kaiken ladatun HTML-, CSS- ja skriptisisällön (paitsi laajennukset)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Alakohta"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Katso kortin tiedot"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Paikallinen {PH1}-arvo {PH2} on hyvä, mutta se on huomattavasti käyttäjien kokemusta parempi"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video ja dokumentaatio"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Lue lisää"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Lähetä meille palautetta"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Lähetä palautetta"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Klikkaa avataksesi Verkko-paneelin ja näyttääksesi tämän URL-osoitteen pyynnön: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Kaikki"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "esim. /small[d]+/ url:a.com/b"
+    "message": "esim. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Suodata"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Lajiteltava sarake. Lajittele painamalla Enter."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Näytä kaikki {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Näytä {PH1} muuta"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Näytä {PH1} aiempaa"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Poista kaksoisklikkaamalla"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Hae"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Datan lataaminen epäonnistui"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Ei esikatseltavaa"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Hae"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Näytä ohitettujen luetteloon lisätyt kehykset"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Jäljityslista"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automaattinen"

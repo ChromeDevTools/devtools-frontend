@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Kolačić je dozvoljen Storage Access API-jem. Saznajte više na goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Kolačić je dozvoljen Storage Access API-jem na najvišem nivou. Saznajte više na goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Kolačić je dozvoljen u skladu s korisničkim postavkama"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Glavno"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Izvještavanje o atribuciji je zastarjelo i uklonit će se. Za detalje pogledajte https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Autorizaciju neće pokriti zamjenski znak (*) u odgovoru Access-Control-Allow-Headers CORS-a."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Metoda speechSynthesis.speak() bez aktivacije korisnika je zastarjela i bit će uklonjena."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API je zastario i uklonit će se u budućem izdanju."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Uklanjanje slušalaca događaja je zastarjelo i uklonit će se."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Obriši lokalne chatove"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Ovisno o vašoj regiji, Google može odustati od prikupljanja podataka"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Ovisno o upravljanju vašim Google računom i/ili regiji, Google može odustati od prikupljanja podataka"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Uključivanje AI pomoći"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Upravljajte opcijom u postavkama"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Možete isključiti AI pomoć bilo kada u postavkama programerskog alata"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Ove funkcije koriste generativni AI i mogu pružiti netačne ili uvredljive informacije koje ne predstavljaju Googleove stavove"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Da generiramo objašnjenja, poruke u chatu, podaci dostupni za ovu web lokaciju putem ploča programerskih alata i Web API-ja te stavke koje odaberete, kao što su zahtjevi mreže, fajlovi i tragovi performansi, šalju se Googleu i možda će ih vidjeti osobe koje vrše pregled radi poboljšanja ove funkcije. Ovo je eksperimentalna AI funkcija i ponekad može pogriješiti."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Da generiramo objašnjenja, poruke u chatu, podaci dostupni za ovu web lokaciju putem ploča programerskih alata i Web API-ja te stavke koje odaberete, kao što su zahtjevi mreže, fajlovi i tragovi performansi, šalju se Googleu. Sadržaj koji pošaljete i koji generira ova funkcija se neće koristiti za poboljšanje Google AI modela. Ovo je eksperimentalna AI funkcija i ponekad može pogriješiti."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Korištenje ovih funkcija je podložno dokumentima {PH1} i {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Izbriši lokalni chat"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Nema prethodnih razgovora"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Googleova Pravila privatnosti"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Odgovor je kopiran u međumemoriju"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Postavke"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Googleovi Uslovi korištenja usluge"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI pomoć"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Otkrij odabranu kontekstualnu stavku u alatima za programere"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Prije ponovnog pokušaja potrebno je potvrditi račun. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Potvrdite svoj Google račun"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "AI pomoć nije dostupna u anonimnom načinu rada ni Načinu rada za gosta"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Povezano s mapom izvora: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Učitavanje podataka nije uspjelo"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Nema sadržaja za pregled"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Keš memorija je onemogućena"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Prilagođeno"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Onemogućavanje lokalnih nadjačavanja"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Emuliraj funkciju CSS medija {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Omogući automatski tamni način rada"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Omogućavanje keš memorije"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript je onemogućen"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Nadjačavanja ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Prikaz više opcija"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Mreža ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Renderovanje ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Vraćanje svega na zadano"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Vrati na zadano"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Poništavanje prigušivanja mreže"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Poništi renderovanje"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Vraćanje korisničkog agenta na zadano"
@@ -7065,7 +7125,7 @@
     "message": "Pažljivo procijenite tekst u upitu"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "npr. /eventd/ -cdn url:a.com"
+    "message": "npr. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Greške"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Otvori na ploči Izvori"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Otvorite uređivač sjenki"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Nadjačano je stilovima animacije. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(tekst)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Proširivanje"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Gusto"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Uključite funkciju {PH1} da koristite AI pomoć za razumijevanje i rješavanje upozorenja i grešaka konzole"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Prije ponovnog pokušaja potrebno je potvrditi račun. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Potvrdite svoj Google račun"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Saznajte više o porukama konzole uz AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Greška CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Porijeklo skripte oglasa kreatora"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Greška dijeljenja izvora s više izvora: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(neuspješno)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Pravilo liste za filtriranje"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Završeno"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(keš memorija)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Podaci o porijeklu nisu dostupni"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Nije blokirajuće"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Zahtjev je potekao s konzole"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Pravilo liste za filtriranje korijenske skripte"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + pripremna radnja"
@@ -10932,7 +11004,7 @@
     "message": "Ubaci HAR fajlove ovdje"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Unesite izmjene, a zatim pritisnite ENTER da ponovo pošaljete"
+    "message": "Unesite izmjene, a zatim pritisnite ENTER da ponovo pošaljete"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Uredi i ponovo pošalji kao dohvatanje"
@@ -10980,7 +11052,7 @@
     "message": "Prikaži isključivo zahtjeve koji nemaju isto porijeklo kao i stranica"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Prvobitno je pokrenuto iz konteksta {PH1}"
+    "message": "Prvobitno je pokrenuto iz konteksta {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Zaobiđi zaglavlja"
@@ -11037,7 +11109,7 @@
     "message": "Preneseno: {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Za ponovno slanje iz istog konteksta izvršavanja, odaberite ga na alatnoj traci Konzole"
+    "message": "Za ponovno slanje iz istog konteksta izvršavanja, odaberite ga na alatnoj traci Konzole"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Zahtjevi za Prikaži samo/sakrij"
@@ -13980,7 +14052,7 @@
     "message": "Primajte kontekstualnu pomoć na pregledanoj stranici"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "Da generiramo objašnjenja, poruke u chatu, podaci dostupni za ovu web lokaciju putem ploča alata za programere i Web API-ja te stavke koje odaberete, kao što su zahtjevi mreže, fajlovi i tragovi performansi, šalju se Googleu i možda će ih vidjeti osobe koje vrše pregled radi poboljšanja ove funkcije. Ovo je eksperimentalna AI funkcija i ponekad može pogriješiti."
+    "message": "Da generiramo objašnjenja, poruke u chatu, podaci dostupni za ovu web lokaciju putem ploča programerskih alata i Web API-ja te stavke koje odaberete, kao što su zahtjevi mreže, fajlovi i tragovi performansi, šalju se Googleu i možda će ih vidjeti osobe koje vrše pregled radi poboljšanja ove funkcije. Ovo je eksperimentalna AI funkcija i ponekad može pogriješiti."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
     "message": "Da generiramo objašnjenja, poruke u chatu, podaci dostupni za ovu web lokaciju putem ploča programerskih alata i Web API-ja te stavke koje odaberete, kao što su zahtjevi mreže, fajlovi i tragovi performansi, šalju se Googleu. Sadržaj koji pošaljete i koji generira ova funkcija se neće koristiti za poboljšanje Google AI modela. Ovo je eksperimentalna AI funkcija i ponekad može pogriješiti."
@@ -14016,7 +14088,7 @@
     "message": "Ovisno o vašoj regiji, Google može odustati od prikupljanja podataka"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "Ovisno o upravljanju Google računom i/ili regiji, Google može odustati od prikupljanja podataka"
+    "message": "Ovisno o upravljanju vašim Google računom i/ili regiji, Google može odustati od prikupljanja podataka"
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "U konzoli ili izvorima opišite kôd koji vam treba u komentaru, a zatim pritisnite Ctrl+I da ga generirate"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Uključi izvorne mape skripte"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Više informacija: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Uključuje potpun sadržaj svih učitanih HTML-ova, CSS-ova i skripti (izuzev ekstenzija)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Pododjeljak"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Prikaz detalja o kartici"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Vrijednost lokalnog okruženja {PH1} od {PH2} je dobra i znatno bolja od iskustva vaših korisnika"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Videozapis i dokumentacija"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Saznajte više"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Pošaljite nam povratne informacije"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Pošaljite povratne informacije"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Kliknite da otvorite ploču mreže i vidite zahtjev za URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Sve"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "npr. /small[d]+/ url:a.com/b"
+    "message": "npr. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filter"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Kolona čije se stavke mogu poredati. Pritisnite Enter da poredate."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Prikaži sve: {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Prikaži {PH1} poslije"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Prikaži {PH1} prije"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Brisanje dvostrukim klikom"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Pronađi"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Učitavanje podataka nije uspjelo"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Nema sadržaja za pregled"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Pronađi"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Prikaži okvire koji su na listi zanemarivanja"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Stanje stoga"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automatski"

@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "આ કુકીને Storage Access API દ્વારા મંજૂરી આપવામાં આવી છે. વધુ જાણો: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "આ કુકીને ટોપ લેવલના Storage Access API દ્વારા મંજૂરી આપવામાં આવી છે. વધુ જાણો: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "આ કુકીને વપરાશકર્તાની પસંદગી મુજબ મંજૂરી આપવામાં આવી છે"
   },
@@ -567,7 +564,7 @@
     "message": "ફોકસ કરેલા કોઈ પેજને એમ્યુલેટ કરો"
   },
   "entrypoints/inspector_main/RenderingOptions.ts | emulateAutoDarkMode": {
-    "message": "ઑટોમૅટિક ઘેરો મોડ ચાલુ કરો"
+    "message": "ઑટોમૅટિક ડાર્ક મોડ ચાલુ કરો"
   },
   "entrypoints/inspector_main/RenderingOptions.ts | emulatesAFocusedPage": {
     "message": "પેજને ફોકસમાં રાખો. સામાન્ય રીતે અદ્રશ્ય થતા એલિમેન્ટના ડિબગીંગ માટે ઉપયોગમાં લેવાય છે."
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "મુખ્ય"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "એટ્રિબ્યુશન રિપોર્ટિંગ કાયમ માટે બંધ કરવામાં આવ્યું છે અને તે કાઢી નાખવામાં આવશે. વિગતો માટે https://goo.gle/ps-status જુઓ."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS Access-Control-Allow-Headers હૅન્ડલ કરવામાં વાઇલ્ડ કાર્ડ પ્રતીક (*) દ્વારા અધિકરણ કવર કરવામાં આવશે નહીં."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "વપરાશકર્તા દ્વારા સક્રિય કર્યા વિના speechSynthesis.speak()નો ઉપયોગ ટાળવામાં આવ્યો છે અને તેને કાઢી નાખવામાં આવશે."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API કાયમ માટે બંધ કરવામાં આવ્યું છે અને ભવિષ્યની રિલીઝમાં તે કાઢી નાખવામાં આવશે."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "અનલોડ ઇવેન્ટના લિન્સરને કાયમ માટે બંધ કરવામાં આવ્યા છે અને તેમને કાઢી નાખવામાં આવશે."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "સ્થાનિક ચૅટ સાફ કરો"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "તમારા પ્રદેશના આધારે, Google ડેટાનો સંગ્રહ કરવાનું ટાળી શકે છે"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "તમારા Google એકાઉન્ટ મેનેજમેન્ટ અને/અથવા પ્રદેશના આધારે, Google ડેટાનો સંગ્રહ કરવાનું ટાળી શકે છે"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI સહાયતા ચાલુ કરો"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "સેટિંગમાં મેનેજ કરો"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "તમે DevToolsના સેટિંગમાં જઈને કોઈપણ સમયે AI સહાયતા બંધ કરી શકો છો"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "આ સુવિધાઓ જનરેટિવ AIનો ઉપયોગ કરે છે અને તે એવી અચોક્કસ કે અપમાનજનક માહિતી આપી શકે છે, જે Googleના અભિપ્રાયોનું પ્રતિનિધિત્વ ન કરતી હોય"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "સ્પષ્ટતાઓ, ચૅટ મેસેજ જનરેટ કરવા માટે, DevTools પૅનલ અને વેબ APIs મારફતે આ સાઇટ માટે ઍક્સેસ કરી શકાતો ડેટા અને તમે પસંદ કરેલી આઇટમ જેમ કે નેટવર્કની વિનંતીઓ, ફાઇલો અને પર્ફોર્મન્સ ટ્રેસ Googleને મોકલવામાં આવે છે અને આ સુવિધાને બહેતર બનાવવા માટે માનવ રિવ્યૂઅર દ્વારા જોવામાં આવે એમ બની શકે છે. આ એક પ્રાયોગિક AI સુવિધા છે અને તે હંમેશાં સચોટ ન હોઈ શકે."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "સ્પષ્ટતાઓ, ચૅટ મેસેજ જનરેટ કરવા માટે, DevTools પૅનલ અને વેબ APIs મારફતે આ સાઇટ માટે ઍક્સેસ કરી શકાતો ડેટા અને તમે પસંદ કરેલી આઇટમ જેમ કે નેટવર્કની વિનંતીઓ, ફાઇલો અને પર્ફોર્મન્સ ટ્રેસ Googleને મોકલવામાં આવે છે. તમે સબમિટ કરો છો તે કન્ટેન્ટ અને આ સુવિધા દ્વારા જનરેટ કરવામાં આવેલું કન્ટેન્ટ Googleના AI મૉડલને બહેતર બનાવવા માટે ઉપયોગમાં લેવામાં આવશે નહીં. આ એક પ્રાયોગિક AI સુવિધા છે અને તે હંમેશાં સચોટ ન હોઈ શકે."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "આ સુવિધાઓનો ઉપયોગ {PH1} અને {PH2}ને આધીન છે"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "સ્થાનિક ચૅટ ડિલીટ કરો"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "પાછલી કોઈ વાતચીત નથી"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google પ્રાઇવસી પૉલિસી"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "જવાબ ક્લિપબોર્ડ પર કૉપિ કર્યો"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "સેટિંગ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google સેવાની શરતો"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI સહાયતા"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "DevToolsમાં પસંદ કરેલા સંદર્ભની આઇટમ જાહેર કરો"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "ફરી પ્રયાસ કરતા પહેલાં એકાઉન્ટની ચકાસણી કરવી જરૂરી છે. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "તમારું Google એકાઉન્ટ ચકાસો"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "છૂપા મોડ અથવા અતિથિ મોડમાં AI સહાયતા ઉપલબ્ધ નથી"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "સૉર્સના નકશા સાથે લિંક કર્યું છે: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "ડેટા લોડ કરવામાં નિષ્ફળ થયા"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "પ્રીવ્યૂ માટે કંઈ નથી"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "કૅશ મેમરી બંધ કરી"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "કસ્ટમ"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "સ્થાનિક ઓવરરાઇડ બંધ કરો"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS મીડિયા સુવિધા {PH1}ને એમ્યુલેટ કરો"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "ઑટોમૅટિક ડાર્ક મોડ ચાલુ કરો"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "કૅશ મેમરી ચાલુ કરો"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript બંધ છે"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "ઓવરરાઇડ ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "વધુ બતાવો"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "નેટવર્ક ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "રેન્ડરિંગ ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "બધા રીસેટ કરો"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "રીસેટ કરો"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "નેટવર્ક થ્રોટલિંગ રીસેટ કરો"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "રેન્ડરિંગ રીસેટ કરો"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "વપરાશકર્તા એજન્ટને રીસેટ કરો"
@@ -7065,7 +7125,7 @@
     "message": "સંકેતમાં બતાવેલી ટેક્સ્ટનું સખત મૂલ્યાંકન કરો"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "દા.ત. /eventd/ -cdn url:a.com"
+    "message": "દા.ત. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "ભૂલ"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "સૉર્સ પૅનલમાં ખોલો"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "શૅડો એડિટર ખોલો"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "ઍનિમેશનની શૈલીઓ દ્વારા ઓવરરાઇડ કરવામાં આવ્યું. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(ટેક્સ્ટ)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "મોટું કરો"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "ગાઢ"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "કન્સોલ સંબંધિત ચેતવણીઓ અને ભૂલો સમજવા તથા તેનું નિરાકરણ કરવામાં AI સહાયતાનો ઉપયોગ કરવા માટે {PH1} ચાલુ કરો"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "ફરી પ્રયાસ કરતા પહેલાં એકાઉન્ટની ચકાસણી કરવી જરૂરી છે. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "તમારું Google એકાઉન્ટ ચકાસો"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "AI વડે કન્સોલ મેસેજ સમજો"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS સંબંધિત ભૂલ"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "નિર્માતા જાહેરાત સ્ક્રિપ્ટનો વંશવેલો"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "ક્રોસ-ઑરિજિન સંસાધન શેર કરવામાં ભૂલ: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(નિષ્ફળ થયું)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "ફિલ્ટરની સૂચિનો નિયમ"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "સમાપ્ત"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(કૅશ મેમરી)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "કોઈ મૂળ ડેટા ઉપલબ્ધ નથી"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "નૉન-બ્લૉકિંગ"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "કન્સોલમાંથી વિનંતીની શરૂઆત થઈ છે"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "રૂટ સ્ક્રિપ્ટ ફિલ્ટર સૂચિનો નિયમ"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + પ્રીફ્લાઇટ"
@@ -10932,7 +11004,7 @@
     "message": "HAR ફાઇલોને અહીં મૂકો"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// કોઈપણ ફેરફાર કરો, પછી ફરીથી મોકલવા માટે ENTER દબાવો"
+    "message": "કોઈપણ ફેરફાર કરો, પછી ફરીથી મોકલવા માટે ENTER દબાવો"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "ફેરફાર કરો અને ફેચ તરીકે ફરીથી મોકલો"
@@ -10980,7 +11052,7 @@
     "message": "પેજ ઑરિજિનથી અલગ હોય માત્ર એવા ઑરિજિનવાળી વિનંતીઓ બતાવો"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// ઑરિજિનલ રીતે {PH1} સંદર્ભમાંથી કૉલ કરવામાં આવ્યો"
+    "message": "ઑરિજિનલ રીતે {PH1} સંદર્ભમાંથી કૉલ કરવામાં આવ્યો"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "ઓવરરાઇડ હેડર"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} ટ્રાન્સફર કર્યું"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// એ જ અમલીકરણ સંદર્ભમાંથી ફરીથી મોકલવા માટે, તેને કન્સોલના ટૂલબારમાં પસંદ કરો"
+    "message": "એ જ અમલીકરણ સંદર્ભમાંથી ફરીથી મોકલવા માટે, તેને કન્સોલના ટૂલબારમાં પસંદ કરો"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "માત્ર વિનંતીઓ બતાવો/છુપાવો"
@@ -11721,7 +11793,7 @@
     "message": "આગળની ફ્રેમ"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "સામાન્ય બોલચાલના શબ્દો (ઉદાહરણ: (વેબ)?સૉકેટ)નો ઉપયોગ કરીને ફિલ્ટર કરો"
+    "message": "સામાન્ય બોલચાલના શબ્દોનો ઉપયોગ કરીને ફિલ્ટર કરો (ઉદાહરણ: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "N/A"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "સ્ક્રિપ્ટ સૉર્સ નકશા શામેલ કરો"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "વધુ માહિતી: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "લોડ કરેલી બધી HTML, CSS અને સ્ક્રિપ્ટ (એક્સ્ટેન્શન સિવાય)નું સંપૂર્ણ કન્ટેન્ટ શામેલ હોય છે"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "સબપાર્ટ"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "કાર્ડની વિગતો જુઓ"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "તમારૂં સ્થાનિક {PH1}નું મૂલ્ય {PH2} સારું છે, પરંતુ તે તમારા વપરાશકર્તાઓના અનુભવ કરતાં ખૂબ જ વધારે બહેતર છે"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "વીડિયો અને દસ્તાવેજીકરણ"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "વધુ જાણો"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "અમને તમારો પ્રતિસાદ મોકલો"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "પ્રતિસાદ મોકલો"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "નેટવર્ક પૅનલ ખોલવા અને URL માટે વિનંતી બતાવવા માટે ક્લિક કરો: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "બધા"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "દા.ત. /small[d]+/ url:a.com/b"
+    "message": "દા.ત. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "ફિલ્ટર"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "સૉર્ટ કરી શકાય તેવી કૉલમ. સૉર્ટ કરવા માટે Enter કી દબાવો."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "બધા {PH1} બતાવો"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "આના પછી {PH1} બતાવો"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "{PH1}ને આના પહેલાં બતાવો"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "ડિલીટ કરવા માટે બે વાર ક્લિક કરો"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "શોધો"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "ડેટા લોડ કરવામાં નિષ્ફળ થયા"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "પ્રીવ્યૂ માટે કંઈ નથી"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "શોધો"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "અવગણવાની સૂચિમાં શામેલ ફ્રેમ બતાવો"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "સ્ટૅક ટ્રેસ"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "ઑટો"

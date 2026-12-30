@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "این کوکی را «میانای برنامه‌سازی کاربردی دسترسی به فضای ذخیره‌سازی» مجاز کرده است. اطلاعات بیشتر: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "این کوکی را «میانای برنامه‌سازی کاربردی دسترسی به فضای ذخیره‌سازی» سطح بالا مجاز کرده است. اطلاعات بیشتر: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "این کوکی را اولویت کاربر مجاز کرده است"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "اصلی"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "‫Attribution Reporting منسوخ شده است و برداشته خواهد شد. برای اطلاع از جزئیات، به https://goo.gle/ps-status مراجعه کنید."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "صدور مجوز ازطریق نماد نویسه عام (*) در مدیریت Access-Control-Allow-Headers CORS تحت‌پوشش قرار نخواهد گرفت."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() بدون فعال‌سازی کاربر منسوخ شده است و برداشته خواهد شد."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "‫Topics API منسوخ شده است و در نسخهٔ پخش آتی برداشته خواهد شد."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "شنوندگان رویداد تخلیه منسوخ شده است و برداشته خواهد شد."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "پاک کردن گپ‌های محلی"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "بسته به منطقه شما، ممکن است Google از گردآوری داده‌ها خودداری کند"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "باتوجه‌به تنظیمات مدیر حساب Google و/یا منطقه شما، Google ممکن است از گردآوری داده‌ها خودداری کند"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "روشن کردن کمک هوشواره‌ای"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "مدیریت در تنظیمات"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "هرزمان بخواهید می‌توانید کمک هوشواره‌ای را در تنظیمات DevTools خاموش کنید"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "این ویژگی‌ها از هوشواره زایا استفاده می‌کنند و ممکن است اطلاعات نادرست یا توهین‌آمیزی ارائه دهند که نشان‌دهنده دیدگاه‌های Google نیست"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "پیام‌های گپ، داده‌های دردسترس برای این سایت ازطریق پانل‌های DevTools و «میاناهای برنامه‌سازی کاربردی وب»، و مواردی که انتخاب می‌کنید مانند درخواست‌های شبکه، فایل‌ها، و ردپاهای عملکرد برای تولید توضیحات به Google ارسال می‌شوند و افراد بازبین ممکن است آن‌ها را برای بهبود این ویژگی ببینند. این ویژگی هوشواره‌ای آزمایشی است و همیشه درست عمل نمی‌کند."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "پیام‌های گپ، داده‌های دردسترس این سایت ازطریق پانل‌های DevTools و «میاناهای برنامه‌سازی کاربردی وب»، و مواردی که انتخاب می‌کنید مانند درخواست‌های شبکه، فایل‌ها، و ردپاهای عملکرد، برای تولید توضیحات به Google ارسال می‌شوند. محتوایی که ارسال می‌کنید و محتوایی که توسط این ویژگی تولید می‌شود، برای بهبود مدل‌های هوشواره‌ای Google استفاده نخواهد شد. این ویژگی هوشواره‌ای آزمایشی است و همیشه درست عمل نمی‌کند."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "استفاده از این ویژگی‌ها تابع{PH1} و {PH2} است"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "حذف گپ محلی"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "مکالمه‌ای ازقبل وجود ندارد"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "خط‌مشی رازداری Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "پاسخ در بریده‌دان کپی شد"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "تنظیمات"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "شرایط خدمات Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "کمک هوشواره‌ای"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "نشان دادن مورد انتخاب‌شده از بافت در DevTools"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "پیش‌از امتحان مجدد، درستی‌سنجی حساب لازم است. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "«حساب Google» خود را درستی‌سنجی کنید"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "کمک هوشواره‌ای در «حالت ناشناس» یا «حالت مهمان» دردسترس نیست"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "پیوندشده به نقشه منبع: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "داده بار نشد"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "موردی برای پیش‌دید کردن موجود نیست"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "حافظه نهان غیرفعال است"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "سفارشی"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "غیرفعال کردن جایگزینی‌های محلی"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "شبیه‌سازی ویژگی {PH1} در رسانه CSS"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "فعال کردن حالت تاریک خودکار"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "فعال کردن حافظه نهان"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "جاوا اسکریپت غیرفعال شد"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "ملغی کردن ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "بیشتر نشان دادن"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "شبکه ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "درحال پرداز زدن ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "بازنشانی همه"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "بازنشانی"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "بازنشانی محدود کردن شبکه"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "بازنشانی کردن پرداز"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "بازنشانی کردن نماینده کاربر"
@@ -7065,7 +7125,7 @@
     "message": "ارزیابی مشتاقانه نوشتار درون درخواست"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "به‌عنوان مثال «/eventd/ -cdn url:a.com»"
+    "message": "به‌عنوان مثال «/event\\d/ -cdn url:a.com»"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "خطاها"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "باز کردن در پانل «منابع»"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "باز کردن ویرایشگر سایه"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "سبک‌های پویانمایی آن را ملغی کرده است. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(نوشتار)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "ازهم باز کردن"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "انبوه"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "گزینه {PH1} را روشن کنید تا از کمک هوشواره‌ای برای درک و برطرف کردن هشدارها و خطاهای کنسول استفاده کنید"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "پیش‌از امتحان مجدد، درستی‌سنجی حساب لازم است. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "«حساب Google» خود را درستی‌سنجی کنید"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "درک پیام‌های کنسول با هوش مصنوعی"
@@ -10431,7 +10491,7 @@
     "message": "منبع رویداد"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "فیلتر کردن بااستفاده از عبارت باقاعده (مثلاً https?‎)"
+    "message": "فیلتر کردن بااستفاده از عبارت باقاعده (مثلاً: ‎https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "شناسه"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "خطای CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "منشأ متن آگهی محتواساز"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "خطای هم‌رسانی منبع بین‌مبدائی: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(ناموفق)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "قانون فهرست فیلتر"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "تمام شد"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(حافظه پنهان)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "هیچ داده‌ای درباره منشأ دردسترس نیست"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "غیرمسدودکننده"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "درخواست از «کنسول» آغاز شده است"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "قانون فهرست فیلتر دستورگان ریشه"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + پیش‌پرواز"
@@ -10932,7 +11004,7 @@
     "message": "فایل‌های HAR را اینجا رها کنید"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// ویرایش‌های لازم را انجام دهید، سپس برای ارسال مجدد، کلید «ورود» را فشار دهید"
+    "message": "ویرایش‌های لازم را انجام دهید، سپس برای ارسال مجدد، «کلید Enter» را فشار دهید"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "ویرایش و ارسال مجدد به‌عنوان واکشی"
@@ -10980,7 +11052,7 @@
     "message": "فقط درخواست‌هایی که مبدأ آن‌ها با مبدأ صفحه متفاوت است نشان داده می‌شود"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "‫// دراصل از بافت {PH1} فراخوانی شده است"
+    "message": "در اصل از بافت {PH1} فراخوانی شده است"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "ابطال سرصفحه‌ها"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} منتقل شد"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// برای ارسال مجدد از همان بافت اجرا، آن را در نوارابزار «کنسول» انتخاب کنید"
+    "message": "برای ارسال مجدد از همان بافت اجرا، آن را در نوارابزار «کنسول» انتخاب کنید"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "درخواست‌های فقط نمایش/ پنهان کردن"
@@ -11721,7 +11793,7 @@
     "message": "قاب ادامه"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "فیلتر کردن بااستفاده از عبارت باقاعده (مثلاً ‎(web)?socket)"
+    "message": "فیلتر کردن بااستفاده از عبارت باقاعده (مثلاً: ‎(web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "موجود نیست"
@@ -13980,10 +14052,10 @@
     "message": "دریافت راهنمای متناسب با بافتار در صفحه بازرسی‌شده"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "پیام‌های گپ، داده‌های دردسترس برای این سایت ازطریق پانل‌های DevTools و «میاناهای برنامه‌سازی کاربردی وب»، و مواردی که انتخاب می‌کنید مانند درخواست‌های شبکه، فایل‌ها، و ردپاهای عملکرد برای تولید توضیحات به Google ارسال می‌شوند و افراد بازبین ممکن است آن‌ها را برای بهبود این ویژگی ببینند. این یک ویژگی هوشواره‌ای آزمایشی است و همیشه درست عمل نمی‌کند."
+    "message": "پیام‌های گپ، داده‌های دردسترس برای این سایت ازطریق پانل‌های DevTools و «میاناهای برنامه‌سازی کاربردی وب»، و مواردی که انتخاب می‌کنید مانند درخواست‌های شبکه، فایل‌ها، و ردپاهای عملکرد برای تولید توضیحات به Google ارسال می‌شوند و افراد بازبین ممکن است آن‌ها را برای بهبود این ویژگی ببینند. این ویژگی هوشواره‌ای آزمایشی است و همیشه درست عمل نمی‌کند."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "پیام‌های گپ، داده‌های دردسترس این سایت ازطریق پانل‌های DevTools و «میاناهای برنامه‌سازی کاربردی وب»، و مواردی که انتخاب می‌کنید مانند درخواست‌های شبکه، فایل‌ها، و ردپاهای عملکرد، برای تولید توضیحات به Google ارسال می‌شوند. محتوایی که ارسال می‌کنید و محتوایی که توسط این ویژگی تولید می‌شود، برای بهبود مدل‌های هوشواره‌ای Google استفاده نخواهد شد. این یک ویژگی هوشواره‌ای آزمایشی است و همیشه درست عمل نمی‌کند."
+    "message": "پیام‌های گپ، داده‌های دردسترس این سایت ازطریق پانل‌های DevTools و «میاناهای برنامه‌سازی کاربردی وب»، و مواردی که انتخاب می‌کنید مانند درخواست‌های شبکه، فایل‌ها، و ردپاهای عملکرد، برای تولید توضیحات به Google ارسال می‌شوند. محتوایی که ارسال می‌کنید و محتوایی که توسط این ویژگی تولید می‌شود، برای بهبود مدل‌های هوشواره‌ای Google استفاده نخواهد شد. این ویژگی هوشواره‌ای آزمایشی است و همیشه درست عمل نمی‌کند."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "اشکال‌زدایی سبک‌بندی، شبکه، عملکرد، کد منبع، دسترس‌پذیری و مشکلات فضای ذخیره‌سازی با کمک هوشواره‌ای DevTools"
@@ -14013,10 +14085,10 @@
     "message": "برای تولید توضیحات، پیام کنسول، ردیابی پشته‌ای منسوب، کد منبع مرتبط، و سرایند‌های شبکه منسوب به Google ارسال می‌شوند. از این داده‌ها برای بهبود «مدل‌های هوشواره Google» استفاده نخواهد شد. سازمان شما هرزمان بخواهد می‌تواند این تنظیمات را تغییر دهد."
   },
   "panels/settings/AISettingsTab.ts | dataCollection": {
-    "message": "بسته به منطقه شما، ممکن است Google داده‌ای جمع‌آوری نکند"
+    "message": "بسته به منطقه شما، ممکن است Google از گردآوری داده‌ها خودداری کند"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "باتوجه‌به تنظیمات مدیر حساب Google و/یا منطقه شما، Google ممکن است داده‌ای جمع‌آوری نکند"
+    "message": "باتوجه‌به تنظیمات مدیر حساب Google و/یا منطقه شما، Google ممکن است از گردآوری داده‌ها خودداری کند"
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "در «کنسول» یا «منابع»، کد موردنیازتان را در یک نظر شرح دهید، سپس برای تولید آن، Ctrl+I را فشار دهید"
@@ -14037,7 +14109,7 @@
     "message": "فعال کردن Console insights"
   },
   "panels/settings/AISettingsTab.ts | experimentalFeatures": {
-    "message": "این ویژگی‌ها از هوش مصنوعی زایا استفاده می‌کنند و ممکن است اطلاعات نادرست یا توهین‌آمیزی ارائه دهند که نشان‌دهنده دیدگاه‌های Google نیست"
+    "message": "این ویژگی‌ها از هوشواره زایا استفاده می‌کنند و ممکن است اطلاعات نادرست یا توهین‌آمیزی ارائه دهند که نشان‌دهنده دیدگاه‌های Google نیست"
   },
   "panels/settings/AISettingsTab.ts | explainConsole": {
     "message": "توضیحاتی درباره هشدارها و خطاهای کنسول دریافت می‌کنید"
@@ -14103,7 +14175,7 @@
     "message": "شرایط خدمات Google"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "استفاده از این ویژگی‌ها مشمول {PH1} و {PH2} است"
+    "message": "استفاده از این ویژگی‌ها تابع{PH1} و {PH2} است"
   },
   "panels/settings/AISettingsTab.ts | thingsToConsider": {
     "message": "مواردی که باید درنظر داشت"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "گنجاندن نقشه‌های منبع دستورگان"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "اطلاعات بیشتر: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "شامل محتوای کامل تمام فایل‌های بارگیری‌شده HTML، سرویس مقایسه قیمت و دستورگان‌ها(به‌جز افزونه‌ها) می‌شود."
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "بخش فرعی"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "مشاهده کردن جزئیات کارت"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "مقدار {PH1} محلی {PH2} خوب است، اما به‌طور قابل‌توجهی بهتر از تجربه کاربرانتان است"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "ویدیو و مستندات"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "بیشتر بدانید"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "بازخوردتان را برای ما ارسال کنید"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "ارسال بازخورد"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "جهت باز کردن پانل «شبکه» و نمایش درخواست برای نشانی وب {url}، کلیک کنید"
   },
@@ -18045,7 +18108,7 @@
     "message": "همه"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "به‌عنوان مثال «/small[d]+/ url:a.com/b»"
+    "message": "به‌عنوان مثال «/small[\\d]+/ url:a.com/b»"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "فیلتر کردن"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "ستون مرتب‌شدنی. برای مرتب کردن، کلید Enter را فشار دهید."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "نشان دادن همه {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "نمایش {PH1} بعداز"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "نمایش {PH1} مورد قبلی"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "برای حذف کردن، دوکلیک کنید"
   },
@@ -18777,7 +18831,7 @@
     "message": "هیچ فرمانی پیدا نشد"
   },
   "ui/legacy/components/quick_open/CommandMenu.ts | run": {
-    "message": "اجرا"
+    "message": "اجرا کردن"
   },
   "ui/legacy/components/quick_open/CommandMenu.ts | runCommand": {
     "message": "اجرای فرمان"
@@ -18856,12 +18910,6 @@
   },
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "یافتن"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "داده بار نشد"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "موردی برای پیش‌دید کردن موجود نیست"
   },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "یافتن"
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "نشان دادن قاب‌های فهرست استثناها"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "ردیابی پشته‌ای"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "خودکار"

@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "השימוש בקובץ ה-Cookie הזה מותר במסגרת Storage Access API. מידע נוסף זמין בכתובת: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "השימוש בקובץ ה-Cookie הזה מותר במסגרת Storage Access API ברמה העליונה. מידע נוסף זמין בכתובת: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "העדפת המשתמש מאפשרת להשתמש בקובץ ה-Cookie הזה"
   },
@@ -717,7 +714,7 @@
     "message": "יצירת אמולציה של {PH1} של CSS"
   },
   "entrypoints/inspector_main/inspector_main-meta.ts | emulateCssMediaFeature": {
-    "message": "יצירת אמולציה של מדיה של CSS עם {PH1}"
+    "message": "אמולציה של מאפיין המדיה {PH1} ב-CSS"
   },
   "entrypoints/inspector_main/inspector_main-meta.ts | emulateCssMediaType": {
     "message": "יצירת אמולציה לסוג מדיה CSS"
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "ראשי"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "דוחות השיוך הוצאו משימוש ויוסרו. פרטים נוספים זמינים בכתובת ‏https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "ההרשאה לא תיכלל עם השימוש בסמל של התו הכללי לחיפוש (*) בהגדרות לטיפול ב-Access-Control-Allow-Headers של CORS."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "האפשרות של speechSynthesis.speak() ללא הפעלת משתמש הוצאה משימוש ותוסר."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "ממשק Topics API הוצא משימוש ויוסר בגרסה עתידית."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "פונקציות event listener להסרת הנתונים שנטענו הוצאו משימוש ויוסרו."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "ניקוי הצ'אטים המקומיים"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "יכול להיות ש-Google לא תאסוף נתונים בהתאם לאזור שלך"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "יכול להיות ש-Google לא תאסוף נתונים, בהתאם לאזור או לאופן הניהול של חשבון Google שלך."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "הפעלת כלים מבוססי-AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "ניהול דרך ההגדרות"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "תמיד אפשר להשבית כלים מבוססי-AI בהגדרות של כלי פיתוח"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "התכונות האלה משתמשות ב-AI גנרטיבי ויכול להיות שהן יציגו מידע לא מדויק או פוגעני שלא מייצג את הדעות של Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "כדי ליצור הסברים, נשלחים ל-Google הנתונים הבאים: ההודעות בצ'אט, הנתונים שאפשר לגשת אליהם באתר הזה דרך חלוניות כלי הפיתוח וממשקי Web API, והפריטים שבחרת – כמו בקשות רשת, קבצים ומעקב ביצועים. בחלק מהמקרים, הנתונים האלה עוברים גם בדיקה אנושית כדי לשפר את התכונה הזו. זוהי תכונת AI ניסיונית והתוצאות שלה לא תמיד מדויקות."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "כדי ליצור הסברים, נשלחים ל-Google הנתונים הבאים: ההודעות בצ'אט, הנתונים שאפשר לגשת אליהם באתר הזה דרך חלוניות כלי הפיתוח וממשקי Web API, והפריטים שבחרת – כמו בקשות רשת, קבצים ומעקב ביצועים. ‫Google לא תשפר מודלים של AI באמצעות התוכן ששלחת והתוכן שהתכונה הזו תיצור. זוהי תכונת AI ניסיונית והתוצאות שלה לא תמיד מדויקות."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "השימוש בתכונות האלה כפוף ל{PH1} ול{PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "מחיקת הצ'אט המקומי"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "אין שיחות קודמות"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "מדיניות הפרטיות של Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "התשובה הועתקה ללוח"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "הגדרות"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "תנאים וההגבלות של Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "כלים מבוססי-AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "הצגת פריט ההקשר שנבחר בכלי הפיתוח"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "צריך לאמת את החשבון ורק אחר כך לנסות שוב. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "עליך לאמת חשבון Google שלך"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "אי אפשר להשתמש בכלים מבוססי-AI במצב פרטי או במצב אורח"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "מקושר למפת מקור: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "לא הצלחנו לטעון את הנתונים"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "אין מה להציג בתצוגה מקדימה"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "המטמון מושבת"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "בהתאמה אישית"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "השבתת שינויים מקומיים מברירת המחדל"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "אמולציה של מאפיין המדיה {PH1} ב-CSS"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "הפעלה אוטומטית של מצב כהה"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "הפעלת המטמון"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "‫JavaScript מושבת"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "שינויים מברירת המחדל ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "עוד פריטים"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "רשת ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "הגדרות רינדור ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "איפוס של הכול"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "איפוס"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "איפוס הגבלת רוחב הפס"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "איפוס הרינדור"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "איפוס של סוכן המשתמש"
@@ -7065,7 +7125,7 @@
     "message": "הערכה יזומה של טקסט בהודעה"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "למשל: /eventd/ -cdn url:a.com"
+    "message": "למשל: /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "שגיאות"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "פתיחה בחלונית \"מקורות\""
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "פתיחת עורך הצלליות (shadow editor)"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "סגנונות האנימציה החליפו את התכונה. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(טקסט)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "הרחבה"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "צפוף"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "כדי להבין אזהרות ושגיאות במסוף ולטפל בהן בעזרת כלים מבוססי-AI, צריך להפעיל את {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "צריך לאמת את החשבון ורק אחר כך לנסות שוב. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "עליך לאמת חשבון Google שלך"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "הסבר על הודעות במסוף באמצעות AI"
@@ -10431,7 +10491,7 @@
     "message": "מקור אירועים"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "סינון לפי ביטוי רגולרי (לדוגמה: https?‎)"
+    "message": "סינון באמצעות ביטוי רגולרי (לדוגמה: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "מזהה"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "שגיאת CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "ישות האם של סקריפט המודעה שיצר את האלמנט"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "שגיאה בשיתוף משאבים בין מקורות: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(נכשל)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "כלל של רשימת מסננים"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "הסתיים"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(מטמון הזיכרון)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "אין נתוני מקור"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "משאב לא חוסם"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "הבקשה הגיעה מהמסוף"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "הכלל של רשימת המסננים של סקריפט השורש"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + קדם-הפעלה"
@@ -10932,7 +11004,7 @@
     "message": "כאן יש לשחרר קובצי HAR"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "‫// עורכים לפי הצורך, ואז לוחצים על ENTER לשליחה מחדש"
+    "message": "אפשר לערוך את הפקודה ואז ללחוץ על Enter כדי לשלוח מחדש"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "עריכה ושליחה מחדש בתור fetch"
@@ -10980,7 +11052,7 @@
     "message": "הצגת רק בקשות עם מקור השונה ממקור הדף"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "‫// הקריאה בוצעה במקור מההקשר {PH1}"
+    "message": "הקריאה נשלחה במקור מההקשר {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "שינוי כותרות"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} הועבר"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "‫// כדי לשלוח מחדש מאותו הקשר הרצה, צריך לבחור אותו בסרגל הכלים של המסוף"
+    "message": "כדי לשלוח מחדש את הבקשה מאותו הקשר הרצה, צריך ללחוץ עליו בסרגל הכלים של המסוף"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "הצגה בלבד/הסתרה של בקשות"
@@ -11700,7 +11772,7 @@
     "message": "Direct socket chunk"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "סינון באמצעות ביטוי רגולרי (regex) (לדוגמה: (direct)?socket)"
+    "message": "סינון באמצעות ביטוי רגולרי (לדוגמה: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "אורך"
@@ -11721,7 +11793,7 @@
     "message": "מסגרת המשך"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "סינון באמצעות ביטוי רגולרי (לדוגמה: (שקע)?אינטרנט)"
+    "message": "סינון באמצעות ביטוי רגולרי (לדוגמה: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "לא זמין"
@@ -13983,7 +14055,7 @@
     "message": "כדי ליצור הסברים, נשלחים ל-Google הנתונים הבאים: ההודעות בצ'אט, הנתונים שאפשר לגשת אליהם באתר הזה דרך חלוניות כלי הפיתוח וממשקי Web API, והפריטים שבחרת – כמו בקשות רשת, קבצים ומעקב ביצועים. בחלק מהמקרים, הנתונים האלה עוברים גם בדיקה אנושית כדי לשפר את התכונה הזו. זוהי תכונת AI ניסיונית והתוצאות שלה לא תמיד מדויקות."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "כדי ליצור הסברים, הנתונים הבאים נשלחים ל-Google: ההודעות בצ'אט, הנתונים שאפשר לגשת אליהם באתר הזה דרך חלוניות כלי הפיתוח וממשקי Web API, והפריטים שבחרת – כמו בקשות לאחזור מהרשת, קבצים ומעקב ביצועים. ‫Google לא תשתמש בתוכן ששלחת ובתוכן שהתכונה הזו תיצור כדי לשפר מודלים של AI. זוהי תכונת AI ניסיונית והתוצאות שלה לא תמיד מדויקות."
+    "message": "כדי ליצור הסברים, נשלחים ל-Google הנתונים הבאים: ההודעות בצ'אט, הנתונים שאפשר לגשת אליהם באתר הזה דרך חלוניות כלי הפיתוח וממשקי Web API, והפריטים שבחרת – כמו בקשות רשת, קבצים ומעקב ביצועים. ‫Google לא תשפר מודלים של AI באמצעות התוכן ששלחת והתוכן שהתכונה הזו תיצור. זוהי תכונת AI ניסיונית והתוצאות שלה לא תמיד מדויקות."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "כלי פיתוח מבוססי-AI עוזרים לך לנפות באגים בעיצוב, ברשת, בביצועים, בקוד המקור, בנגישות ובבעיות אחסון"
@@ -14013,10 +14085,10 @@
     "message": "כדי ש-Google תוכל ליצור הסברים, ההודעה במסוף, דוח הקריסות המשויך, קוד המקור הרלוונטי והכותרות המשויכות של הרשת נשלחים אליה. Google לא תשתמש בנתונים האלה כדי לשפר את המודלים של AI שלה. הארגון שלך יכול לשנות את ההגדרות האלה בכל שלב."
   },
   "panels/settings/AISettingsTab.ts | dataCollection": {
-    "message": "‫Google עשויה להימנע מאיסוף נתונים בהתאם לאזור שלך"
+    "message": "יכול להיות ש-Google לא תאסוף נתונים בהתאם לאזור שלך"
   },
   "panels/settings/AISettingsTab.ts | dataCollectionNoLogging": {
-    "message": "‫Google עשויה להימנע מאיסוף נתונים בהתאם לאופן ניהול החשבון שלך ב-Google ולאזור"
+    "message": "יכול להיות ש-Google לא תאסוף נתונים, בהתאם לאזור או לאופן הניהול של חשבון Google שלך."
   },
   "panels/settings/AISettingsTab.ts | describeCodeInComment": {
     "message": "במסוף או במקורות, מתארים בהערה את הקוד שצריכים ואז לוחצים על Ctrl+I כדי ליצור אותו"
@@ -14037,7 +14109,7 @@
     "message": "הפעלת Console insights"
   },
   "panels/settings/AISettingsTab.ts | experimentalFeatures": {
-    "message": "התכונות האלה משתמשות ב-AI גנרטיבי ועשויות לספק מידע לא מדויק או מידע פוגעני שלא מייצג את הדעות של Google"
+    "message": "התכונות האלה משתמשות ב-AI גנרטיבי ויכול להיות שהן יציגו מידע לא מדויק או פוגעני שלא מייצג את הדעות של Google"
   },
   "panels/settings/AISettingsTab.ts | explainConsole": {
     "message": "קבלת הסברים לגבי אזהרות ושגיאות במסוף"
@@ -14100,7 +14172,7 @@
     "message": "הרחבת ההגדרה {PH1}"
   },
   "panels/settings/AISettingsTab.ts | termsOfService": {
-    "message": "התנאים וההגבלות של Google"
+    "message": "תנאים וההגבלות של Google"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
     "message": "השימוש בתכונות האלה כפוף ל{PH1} ול{PH2}"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "כולל מפות מקור של סקריפטים"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "מידע נוסף: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "כולל את כל התוכן של כל ה-HTML, ה-CSS והסקריפטים שנטענו (חוץ מתוספים)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "תת חלק"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "הצגת פרטי הכרטיס"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "הערך של {PH1} ברמה המקומית הוא טוב ({PH2}), אבל אצל המשתמשים שלך הוא הרבה פחות טוב"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "סרטונים ותיעוד"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "מידע נוסף"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "נשמח לקבל ממך משוב"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "שליחת משוב"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "פתיחת החלונית \"רשת\" והצגת הבקשה של כתובת ה-URL:‏ {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "הכול"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "למשל: /small[d]+/ url:a.com/b"
+    "message": "למשל: /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "מסנן"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "עמודה שניתנת למיון. כדי למיין, צריך ללחוץ על Enter."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "כל {PH1} השורות"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "הצגת {PH1} לאחר מכן"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "הצגת {PH1} לפני"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "כדי למחוק, צריך ללחוץ לחיצה כפולה"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "חיפוש"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "לא הצלחנו לטעון את הנתונים"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "אין מה להציג בתצוגה מקדימה"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "חיפוש"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "הצגת פריימים שכלולים ברשימת קטעי הקוד להתעלמות"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "דוח קריסות"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "מצב אוטומטי"

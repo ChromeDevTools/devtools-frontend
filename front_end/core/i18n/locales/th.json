@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "คุกกี้นี้ได้รับอนุญาตจาก Storage Access API ดูข้อมูลเพิ่มเติมที่ goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "คุกกี้นี้ได้รับอนุญาตจาก Storage Access API ระดับบนสุด ดูข้อมูลเพิ่มเติมที่ goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "คุกกี้นี้ได้รับอนุญาตจากค่ากำหนดของผู้ใช้"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "หลัก"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "เลิกใช้งานการรายงานการระบุแหล่งที่มาแล้วและจะถูกนำออก ดูรายละเอียดได้ที่ https://goo.gle/ps-status"
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "สัญลักษณ์ไวลด์การ์ด (*) จะไม่ครอบคลุมการให้สิทธิ์ในการใช้งาน Access-Control-Allow-Headers สำหรับ CORS"
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() แบบไม่ต้องมีการเปิดใช้งานของผู้ใช้เลิกใช้งานแล้วและจะถูกนำออก"
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API เลิกใช้งานแล้วและจะถูกนำออกในรุ่นต่อๆ ไป"
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "เลิกใช้งาน Listener เหตุการณ์ที่ยกเลิกการโหลดแล้วและจะถูกนำออก"
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "ล้างแชทในเครื่อง"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Google อาจไม่เก็บรวบรวมข้อมูล ทั้งนี้ขึ้นอยู่กับภูมิภาคของคุณ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google อาจไม่เก็บรวบรวมข้อมูล ทั้งนี้ขึ้นอยู่กับภูมิภาคและ/หรือการจัดการบัญชี Google ของคุณ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "เปิดความช่วยเหลือจาก AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "จัดการในการตั้งค่า"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "คุณปิดความช่วยเหลือจาก AI ได้ทุกเมื่อในการตั้งค่าเครื่องมือสำหรับนักพัฒนาเว็บ"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "ฟีเจอร์เหล่านี้ใช้ Generative AI และอาจให้ข้อมูลที่ไม่ถูกต้องหรือไม่เหมาะสม ซึ่งไม่ได้แสดงถึงมุมมองของ Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "ระบบจะส่งข้อความแชท ข้อมูลของเว็บไซต์นี้ที่เข้าถึงได้ผ่านแผงเครื่องมือสำหรับนักพัฒนาเว็บและ Web API รวมถึงรายการที่คุณเลือก เช่น คำขอเครือข่าย ไฟล์ และการติดตามประสิทธิภาพไปยัง Google เพื่อสร้างคำอธิบาย และเจ้าหน้าที่ตรวจสอบอาจเห็นข้อมูลดังกล่าวเพื่อนำไปใช้ปรับปรุงฟีเจอร์นี้ ฟีเจอร์ AI นี้อยู่ในขั้นทดลองและอาจไม่ได้ให้ข้อมูลที่ถูกต้องเสมอไป"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "ระบบจะส่งข้อความแชท ข้อมูลที่เข้าถึงได้สำหรับเว็บไซต์นี้ผ่านแผงเครื่องมือสำหรับนักพัฒนาเว็บและ Web API รวมถึงรายการที่คุณเลือก เช่น คำขอเครือข่าย ไฟล์ และการติดตามประสิทธิภาพไปยัง Google เพื่อสร้างคำอธิบาย ระบบจะไม่นำเนื้อหาที่คุณส่งและเนื้อหาที่ฟีเจอร์นี้สร้างขึ้นไปใช้ปรับปรุงโมเดล AI ของ Google ฟีเจอร์ AI นี้อยู่ในขั้นทดลองและอาจไม่ได้ให้ข้อมูลที่ถูกต้องเสมอไป"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "การใช้งานฟีเจอร์เหล่านี้ต้องเป็นไปตาม{PH1} และ{PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "ลบแชทในเครื่อง"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "ไม่มีการสนทนาที่ผ่านมา"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "นโยบายความเป็นส่วนตัวของ Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "คัดลอกคำตอบไปยังคลิปบอร์ดแล้ว"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "การตั้งค่า"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "ข้อกำหนดในการให้บริการของ Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "ความช่วยเหลือจาก AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "แสดงรายการตามบริบทที่เลือกในเครื่องมือสำหรับนักพัฒนาเว็บ"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "ต้องยืนยันบัญชีก่อนจึงจะลองอีกครั้งได้ {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "ยืนยันบัญชี Google ของคุณ"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "ความช่วยเหลือจาก AI ไม่พร้อมใช้งานในโหมดไม่ระบุตัวตนหรือโหมดผู้มาเยือน"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "ลิงก์กับการแมปแหล่งที่มา: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "โหลดข้อมูลไม่สำเร็จ"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "ไม่มีตัวอย่าง"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "ปิดใช้แคชแล้ว"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "กำหนดเอง"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "ปิดใช้การลบล้างในเครื่อง"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "จำลองฟีเจอร์สื่อ CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "เปิดใช้โหมดมืดอัตโนมัติ"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "เปิดใช้แคช"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "ปิดใช้ JavaScript อยู่"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "การลบล้าง ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "แสดงเพิ่มเติม"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "เครือข่าย ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "การแสดงผล ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "รีเซ็ตทั้งหมด"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "รีเซ็ต"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "รีเซ็ตการควบคุมเครือข่าย"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "รีเซ็ตการแสดงผล"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "รีเซ็ต User Agent"
@@ -7065,7 +7125,7 @@
     "message": "ประเมินข้อความในข้อความแจ้งอย่างตั้งใจ"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "เช่น /eventd/ -cdn url:a.com"
+    "message": "เช่น /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "ข้อผิดพลาด"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "เปิดในแผงแหล่งที่มา"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "เปิดตัวแก้ไขเงา"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "ลบล้างโดยรูปแบบภาพเคลื่อนไหว {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(ข้อความ)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "ขยาย"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "หนาแน่น"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "เปิด{PH1}เพื่อใช้ความช่วยเหลือจาก AI ในการทำความเข้าใจและแก้ไขคำเตือนและข้อผิดพลาดของคอนโซล"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "ต้องยืนยันบัญชีก่อนจึงจะลองอีกครั้งได้ {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "ยืนยันบัญชี Google ของคุณ"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "ทำความเข้าใจข้อความในคอนโซลด้วย AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "ข้อผิดพลาด CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "ลำดับสคริปต์โฆษณาของครีเอเตอร์"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "ข้อผิดพลาดกลไกการแชร์ทรัพยากรข้ามโดเมน: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(ไม่สำเร็จ)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "กฎรายการตัวกรอง"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "เสร็จแล้ว"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(แคชหน่วยความจำ)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "ไม่มีข้อมูลแหล่งที่มา"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "ไม่บล็อก"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "คำขอมาจากคอนโซล"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "กฎรายการตัวกรองสคริปต์รูท"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + การตรวจสอบล่วงหน้า"
@@ -10932,7 +11004,7 @@
     "message": "วางไฟล์ HAR ที่นี่"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// แก้ไข แล้วกด ENTER เพื่อส่งอีกครั้ง"
+    "message": "แก้ไข แล้วกด ENTER เพื่อส่งอีกครั้ง"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "แก้ไขและส่งอีกครั้งเป็นการดึงข้อมูล"
@@ -10980,7 +11052,7 @@
     "message": "แสดงเฉพาะคำขอที่มีต้นทางต่างจากต้นทางของหน้า"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// ต้นทางเรียกจากบริบท {PH1}"
+    "message": "ต้นทางเรียกจากบริบท {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "ลบล้างส่วนหัว"
@@ -11037,7 +11109,7 @@
     "message": "โอน {PH1} แล้ว"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// หากต้องการส่งอีกครั้งจากบริบทการดำเนินการเดียวกัน ให้เลือกในแถบเครื่องมือของคอนโซล"
+    "message": "หากต้องการส่งอีกครั้งจากบริบทการดำเนินการเดียวกัน ให้เลือกในแถบเครื่องมือของคอนโซล"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "แสดงเฉพาะ/ซ่อนคำขอ"
@@ -13980,10 +14052,10 @@
     "message": "รับความช่วยเหลือแบบคำนึงถึงบริบทในหน้าเว็บที่ตรวจสอบ"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "ระบบจะส่งข้อความแชท ข้อมูลที่เข้าถึงได้สำหรับเว็บไซต์นี้ผ่านแผงเครื่องมือสำหรับนักพัฒนาเว็บและ Web API รวมถึงรายการที่คุณเลือก เช่น คำขอเครือข่าย ไฟล์ และการติดตามประสิทธิภาพไปยัง Google เพื่อสร้างคำอธิบาย และเจ้าหน้าที่ตรวจสอบอาจเห็นข้อมูลดังกล่าวเพื่อนำไปใช้ปรับปรุงฟีเจอร์นี้ ฟีเจอร์ AI นี้อยู่ในขั้นทดลองและอาจไม่ได้ทำงานถูกต้องเสมอไป"
+    "message": "ระบบจะส่งข้อความแชท ข้อมูลของเว็บไซต์นี้ที่เข้าถึงได้ผ่านแผงเครื่องมือสำหรับนักพัฒนาเว็บและ Web API รวมถึงรายการที่คุณเลือก เช่น คำขอเครือข่าย ไฟล์ และการติดตามประสิทธิภาพไปยัง Google เพื่อสร้างคำอธิบาย และเจ้าหน้าที่ตรวจสอบอาจเห็นข้อมูลดังกล่าวเพื่อนำไปใช้ปรับปรุงฟีเจอร์นี้ ฟีเจอร์ AI นี้อยู่ในขั้นทดลองและอาจไม่ได้ให้ข้อมูลที่ถูกต้องเสมอไป"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "ระบบจะส่งข้อความแชท ข้อมูลที่เข้าถึงได้สำหรับเว็บไซต์นี้ผ่านแผงเครื่องมือสำหรับนักพัฒนาเว็บและ Web API รวมถึงรายการที่คุณเลือก เช่น คำขอเครือข่าย ไฟล์ และการติดตามประสิทธิภาพไปยัง Google เพื่อสร้างคำอธิบาย ระบบจะไม่นำเนื้อหาที่คุณส่งและเนื้อหาที่ฟีเจอร์นี้สร้างขึ้นไปใช้ปรับปรุงโมเดล AI ของ Google ฟีเจอร์ AI นี้อยู่ในขั้นทดลองและอาจไม่ได้ทำงานถูกต้องเสมอไป"
+    "message": "ระบบจะส่งข้อความแชท ข้อมูลที่เข้าถึงได้สำหรับเว็บไซต์นี้ผ่านแผงเครื่องมือสำหรับนักพัฒนาเว็บและ Web API รวมถึงรายการที่คุณเลือก เช่น คำขอเครือข่าย ไฟล์ และการติดตามประสิทธิภาพไปยัง Google เพื่อสร้างคำอธิบาย ระบบจะไม่นำเนื้อหาที่คุณส่งและเนื้อหาที่ฟีเจอร์นี้สร้างขึ้นไปใช้ปรับปรุงโมเดล AI ของ Google ฟีเจอร์ AI นี้อยู่ในขั้นทดลองและอาจไม่ได้ให้ข้อมูลที่ถูกต้องเสมอไป"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "แก้ไขข้อบกพร่องด้านการจัดรูปแบบ เครือข่าย ประสิทธิภาพ ซอร์สโค้ด การช่วยเหลือพิเศษ และพื้นที่เก็บข้อมูลด้วยความช่วยเหลือจาก AI ของเครื่องมือสำหรับนักพัฒนาเว็บ"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "รวมการแมปแหล่งที่มาของสคริปต์"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "ข้อมูลเพิ่มเติม: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "รวมเนื้อหาทั้งหมดของทุก HTML, CSS และสคริปต์ที่โหลด (ยกเว้นส่วนขยาย)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "ส่วนย่อย"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "ดูรายละเอียดการ์ด"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "ค่า {PH1} ที่ {PH2} ในเครื่องของคุณถือว่าเร็ว แต่เร็วกว่ามากเมื่อเทียบกับประสบการณ์ของผู้ใช้"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "วิดีโอและเอกสารประกอบ"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "ดูข้อมูลเพิ่มเติม"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "ส่งความคิดเห็นถึงเรา"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "ส่งความคิดเห็น"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "คลิกเพื่อเปิดแผงเครือข่ายและแสดงคำขอสำหรับ URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "ทั้งหมด"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "เช่น /small[d]+/ url:a.com/b"
+    "message": "เช่น /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "ตัวกรอง"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "คอลัมน์ที่จัดเรียงได้ กด Enter เพื่อจัดเรียง"
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "แสดงทั้ง {PH1} แถว"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "แสดง {PH1} รายการหลัง"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "แสดง {PH1} รายการก่อนหน้า"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "ดับเบิลคลิกเพื่อลบ"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "ค้นหา"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "โหลดข้อมูลไม่สำเร็จ"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "ไม่มีตัวอย่าง"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "ค้นหา"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "แสดงเฟรมที่อยู่ในรายการละเว้น"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "สแต็กเทรซ"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "อัตโนมัติ"

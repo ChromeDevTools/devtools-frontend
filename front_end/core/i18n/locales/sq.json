@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Ky kuki lejohet nga Storage Access API. Mëso më shumë: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Ky kuki lejohet nga Storage Access API i nivelit të lartë. Mëso më shumë: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Ky kuki lejohet sipas preferencës së përdoruesit"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Kryesore"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "\"Raportimi i atribuimit\" është zhvlerësuar dhe do të hiqet. Shiko https://goo.gle/ps-status për detaje."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Autorizimi nuk do të mbulohet nga simboli gjithëpërfshirës (*) në trajtimin e CORS Access-Control-Allow-Headers."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() pa aktivizimin e përdoruesit është zhvlerësuar dhe do të hiqet."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API është zhvlerësuar dhe do të hiqet në një publikim të ardhshëm."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Dëgjuesit e ngjarjes së shkarkimit janë zhvlerësuar dhe do të hiqen."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Pastro bisedat lokale"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Në varësi të rajonit tënd, Google mund të mos mbledhë të dhëna"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Në varësi të menaxhimit të \"Llogarisë sate të Google\" dhe/ose rajonit të saj, Google mund të mos mbledhë të dhëna"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Aktivizo ndihmën e IA-së"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Menaxho te cilësimet"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Mund ta çaktivizosh ndihmën e IA-së në çdo kohë te cilësimet e DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Këto veçori përdorin IA-në gjeneruese dhe mund të japin informacione të pasakta ose fyese që nuk përfaqësojnë pikëpamjet e Google."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Për të gjeneruar shpjegimet, mesazhet e bisedës, të dhënat e qasshme për këtë sajt nëpërmjet paneleve të DevTools dhe API-ve të uebit, si dhe artikujt që zgjedh ti, si p.sh. kërkesat e rrjetit, skedarët dhe gjurmimet e performancës, dërgohen te Google dhe mund të shikohen nga shqyrtues njerëzorë për të përmirësuar këtë veçori. Kjo është një veçori eksperimentale nga IA-ja dhe nuk do të jetë gjithmonë e saktë."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Për të gjeneruar shpjegimet, mesazhet e bisedës, të dhënat e qasshme për këtë sajt nëpërmjet paneleve të DevTools dhe API-ve të uebit, si dhe artikujt që zgjedh ti, si p.sh. kërkesat e rrjetit, skedarët dhe gjurmimet e performancës, dërgohen te Google. Përmbajtjet që dërgon ti dhe që gjenerohen nga kjo veçori nuk do të përdoren për të përmirësuar modelet IA të Google. Kjo është një veçori eksperimentale nga IA-ja dhe nuk do të jetë gjithmonë e saktë."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Përdorimi i këtyre veçorive është objekt i \"{PH1}\" dhe \"{PH2}\""
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Fshi bisedën lokale"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Nuk ka biseda të kaluara"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Politika e privatësisë e Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Përgjigjja u kopjua te kujtesa e fragmenteve"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Cilësimet"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "\"Kushtet e shërbimit\" të Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Ndihma e IA-së"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Zbulo artikullin e zgjedhur të kontekstit në DevTools"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Kërkohet verifikimi i llogarisë para se të provosh përsëri. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Verifiko \"Llogarinë tënde të Google\""
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Ndihma e IA-së nuk ofrohet në modalitetin \"I fshehtë\" ose në modalitetin \"Vizitor\""
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Lidhur me hartën e burimit: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Ngarkimi i të dhënave dështoi"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Asgjë për t'u shfaqur paraprakisht"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Memoria specifike është çaktivizuar"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "I personalizuar"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Çaktivizo anulimet lokale"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Imito veçorinë e medias së CSS-së: {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Aktivizo modalitetin e errët automatik"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Aktivizo memorien specifike"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript është çaktivizuar"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Anulimet ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Shfaq më shumë"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Rrjeti ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Paraqitja ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Rivendos të gjitha"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Rivendos"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Rivendos kufizimin e rrjetit"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Rivendos paraqitjen"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Rivendos agjentin e përdoruesit"
@@ -7065,7 +7125,7 @@
     "message": "Vlerëso saktë tekstin në kërkesë"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "p.sh. /eventd/ -cdn url:a.com"
+    "message": "p.sh. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Gabimet"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Hap në panelin e \"Burimeve\""
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Hap modifikuesin e hijeve"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Anashkalohet nga stilet e animacionit. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(tekst)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Zgjero"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "E dendur"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Aktivizo {PH1} për të përdorur ndihmën e IA-së për të kuptuar dhe menaxhuar paralajmërimet dhe gabimet e panelit"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Kërkohet verifikimi i llogarisë para se të provosh përsëri. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Verifiko \"Llogarinë tënde të Google\""
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Kupto mesazhet e konsolës me inteligjencën artificiale"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Gabim i CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Trashëgimia e skripteve të reklamave të krijuesit"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Gabim i \"Ndarjes së burimeve me origjinë të ndërthurur\": {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(dështoi)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Rregulli i listës së filtrave"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Përfunduar!"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(memoria specifike)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Nuk ofrohen të dhëna të origjinës"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Jobllokuese"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Kërkesa ka origjinën nga \"Paneli komandues\""
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Rregulli për listën e filtrave për skriptin rrënjë"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + kontrolli përfundimtar"
@@ -10932,7 +11004,7 @@
     "message": "Hidh skedarët HAR këtu"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Bëj çdo modifikim dhe më pas shtyp ENTER për ta ridërguar"
+    "message": "Bëj çdo modifikim dhe më pas shtyp ENTER për ta ridërguar"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Modifiko dhe ridërgo si marrje"
@@ -10980,7 +11052,7 @@
     "message": "Trego vetëm kërkesat me origjinë të ndryshme nga origjina e faqes"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Thirrur fillimisht nga konteksti i {PH1}"
+    "message": "Thirrur fillimisht nga konteksti i {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Anulo kokat"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} u transferua"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Për ta ridërguar nga i njëjti kontekst ekzekutimi, zgjidhe atë te shiriti i veglave të \"Panelit komandues\""
+    "message": "Për ta ridërguar nga i njëjti kontekst ekzekutimi, zgjidhe atë te shiriti i veglave të \"Panelit komandues\""
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Shfaq vetëm/fshih kërkesat"
@@ -13983,7 +14055,7 @@
     "message": "Për të gjeneruar shpjegimet, mesazhet e bisedës, të dhënat e qasshme për këtë sajt nëpërmjet paneleve të DevTools dhe API-ve të uebit, si dhe artikujt që zgjedh ti, si p.sh. kërkesat e rrjetit, skedarët dhe gjurmimet e performancës, dërgohen te Google dhe mund të shikohen nga shqyrtues njerëzorë për të përmirësuar këtë veçori. Kjo është një veçori eksperimentale nga IA-ja dhe nuk do të jetë gjithmonë e saktë."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "Për të gjeneruar shpjegimet, mesazhet e bisedës, të dhënat e qasshme për këtë sajt nëpërmjet paneleve të DevTools dhe API-ve të uebit, si dhe artikujt që zgjedh ti, si p.sh. kërkesat e rrjetit, skedarët dhe gjurmimet e performancës, dërgohen te Google. Përmbajtjet që dërgon ti dhe që gjenerohen nga kjo veçori nuk do të përdoren për të përmirësuar modelet e IA-së së Google. Kjo është një veçori eksperimentale nga IA-ja dhe nuk do të jetë gjithmonë e saktë."
+    "message": "Për të gjeneruar shpjegimet, mesazhet e bisedës, të dhënat e qasshme për këtë sajt nëpërmjet paneleve të DevTools dhe API-ve të uebit, si dhe artikujt që zgjedh ti, si p.sh. kërkesat e rrjetit, skedarët dhe gjurmimet e performancës, dërgohen te Google. Përmbajtjet që dërgon ti dhe që gjenerohen nga kjo veçori nuk do të përdoren për të përmirësuar modelet IA të Google. Kjo është një veçori eksperimentale nga IA-ja dhe nuk do të jetë gjithmonë e saktë."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "Korrigjo problemet e stilit, rrjetit, performancës, kodit burimor, qasshmërisë dhe të hapësirës ruajtëse me \"Ndihmën e IA-së\" të DevTools"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Përfshi hartat e burimit të skriptit"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Më shumë informacione: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Përfshin përmbajtjen e plotë të të gjitha HTML-ve, CSS-ve dhe skripteve të ngarkuara (përveç shtesave)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Nënpjesa"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Shiko detajet e kartës"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Vlera lokale {PH1} me {PH2} është e mirë, por është mjaft më e mirë se përvoja e përdoruesve"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Videoja dhe dokumentacioni"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Mëso më shumë"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Na dërgo komentet e tua"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Dërgo komentet"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Kliko për të hapur \"Panelin e rrjetit\" dhe për të shfaqur kërkesën për URL-në: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Të gjitha"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "p.sh. /small[d]+/ url:a.com/b"
+    "message": "p.sh. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filtro"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Kolonë që mund të renditet. Shtyp \"Enter\" për të renditur."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Shfaqi të gjitha: {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Shfaq {PH1} pas"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Shfaq {PH1} përpara"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Kliko dy herë për të fshirë"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Gjej"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Ngarkimi i të dhënave dështoi"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Asgjë për t'u shfaqur paraprakisht"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Gjej"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Shfaq kuadrot e listës së shpërfilljeve"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Gjurmimi i stivës"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automatike"

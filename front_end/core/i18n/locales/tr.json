@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Bu çereze Storage Access API tarafından izin veriliyor. Daha fazla bilgi: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Bu çereze üst düzey Storage Access API tarafından izin veriliyor. Daha fazla bilgi: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Bu çereze kullanıcı tercihi tarafından izin veriliyor"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Ana"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "İlişkilendirme raporunun desteği sonlandırıldı ve kaldırılacak. Ayrıntılar için https://goo.gle/ps-status adresini ziyaret edin."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS Access-Control-Allow-Headers işlemlerinde kimlik doğrulama, joker karakter (*) simgesinin kapsamına girmeyecektir."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Kullanıcı etkinliği olmadan speechSynthesis.speak() çağırma işlevi artık kullanılmıyor olup kaldırılacaktır."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API desteği sonlandırıldı ve gelecekteki bir sürümde kaldırılacak."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Kaldırma etkinliği işleyicileri desteği sonlandırılmıştır ve kaldırılacaktır."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Yerel sohbetleri temizle"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Google, bulunduğunuz bölgeye bağlı olarak veri toplamayabilir"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google, Google Hesabınızın yönetimine ve/veya bölgenize bağlı olarak veri toplamayabilir"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Yapay Zeka Desteği'ni etkinleştir"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Ayarlarda yönet"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Yapay Zeka Desteği'ni istediğiniz zaman Geliştirici Araçları ayarlarından kapatabilirsiniz."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Üretken yapay zekayı kullanan bu özellikler Google'ın görüşlerini yansıtmayan hatalı veya rahatsız edici bilgiler gösterebilir"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Sohbet mesajları, Geliştirici Araçları panelleri ve web API'leri aracılığıyla bu site için erişilebilen veriler ile ağ istekleri, dosyalar ve performans izleri gibi seçtiğiniz öğeler açıklama üretmek için Google'a gönderilir ve bu özelliğin daha iyi hale getirilmesi için inceleme uzmanları tarafından görülebilir. Bu, deneysel bir yapay zeka özelliği olduğundan her zaman düzgün çalışmayabilir."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Sohbet mesajları, Geliştirici Araçları panelleri ve web API'leri aracılığıyla bu site için erişilebilen veriler ile ağ istekleri, dosyalar ve performans izleri gibi seçtiğiniz öğeler açıklama üretmek için Google'a gönderilir. Gönderdiğiniz ve bu özellik tarafından üretilen içerikler, Google'ın yapay zeka modellerini daha iyi hale getirmek için kullanılmaz. Bu, deneysel bir yapay zeka özelliği olduğundan her zaman düzgün çalışmayabilir."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Bu özelliklerin kullanımı {PH1} ve {PH2} hükümlerine tabidir"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Yerel sohbeti sil"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Eski görüşme yok"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google Gizlilik Politikası"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Yanıt, panoya kopyalandı"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Ayarlar"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google Hizmet Şartları"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Yapay Zeka Desteği"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Seçili bağlam öğesini Geliştirici Araçları'nda göster"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Tekrar denemeden önce hesap doğrulaması gerekiyor. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Google Hesabınızı doğrulayın"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Yapay Zeka Desteği, Gizli mod veya Misafir Modu'nda kullanılamaz"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Kaynak eşlemesiyle bağlantılı: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Veriler yüklenemedi"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Önizlenecek bir şey yok"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Önbellek devre dışı"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Özel"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Yerel geçersiz kılmayı devre dışı bırak"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "CSS {PH1} medya özelliği emülasyonu"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Otomatik koyu temayı etkinleştir"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Önbelleği etkinleştir"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript devre dışı"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Geçersiz kılmalar ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Daha fazla göster"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Ağ ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Değiştirilen oluşturma ayarı sayısı ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Hepsini sıfırla"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Sıfırla"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Ağ sınırlamayı sıfırla"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Oluşturmayı sıfırla"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Kullanıcı ajanını sıfırla"
@@ -7065,7 +7125,7 @@
     "message": "İstek metni için eager değerlendirme yürüt"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "örnek: /eventd/ -cdn url:a.com"
+    "message": "örnek: /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Hatalar"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Kaynak panelinde aç"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Gölge düzenleyiciyi açar"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Animasyon stilleri tarafından geçersiz kılındı. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(metin)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Genişlet"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Yoğun"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Konsol uyarılarını ve hatalarını anlayıp gidermek için yapay zeka desteğinden yararlanmak istiyorsanız {PH1} etkinleştirilmelidir"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Tekrar denemeden önce hesap doğrulaması gerekiyor. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Google Hesabınızı doğrulayın"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Yapay zeka ile konsol mesajları hakkında daha fazla bilgi edinin"
@@ -10431,7 +10491,7 @@
     "message": "Etkinlik kaynağı"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Normal ifade kullanarak filtrele (örneğin: https?)"
+    "message": "Normal ifade kullanarak filtrele (örnek: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "Kimlik"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS hatası"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "İçerik üretici reklam komut dosyası üst öğesi"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Merkezler Arası Kaynak Paylaşımı hatası: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(başarısız)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Liste filtreleme kuralı"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Tamamlandı"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(önbellek)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Kaynak verisi yok"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Engellemeyen"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "İstek, Konsol'dan gönderildi"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Kök komut dosyası filtre listesi kuralı"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + Yayın öncesi"
@@ -10932,7 +11004,7 @@
     "message": "HAR dosyalarını buraya bırakın"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Gerekli düzenlemeleri yapın, ardından ENTER tuşuna basarak yeniden gönderin"
+    "message": "Gerekli düzenlemeleri yapın, ardından ENTER tuşuna basarak yeniden gönderin"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Düzenle ve fetch olarak yeniden gönder"
@@ -10980,7 +11052,7 @@
     "message": "Yalnızca sayfa kaynağından farklı kaynağa sahip istekleri göster"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Aslen {PH1} bağlamından çağrıldı"
+    "message": "İlk olarak {PH1} bağlamından çağrıldı"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Üstbilgileri geçersiz kılın"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} aktarıldı."
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Aynı yürütme bağlamından yeniden göndermek için Console'un araç çubuğunda bu bağlamı seçin"
+    "message": "Aynı yürütme bağlamından yeniden göndermek için Console'un araç çubuğunda bu bağlamı seçin"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Yalnızca istekleri göster/gizle"
@@ -11700,7 +11772,7 @@
     "message": "Direct socket chunk"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Normal ifade kullanarak filtrele (örnek: (direct)?socket))"
+    "message": "Normal ifade kullanarak filtrele (örnek: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Uzunluk"
@@ -11721,7 +11793,7 @@
     "message": "Devam karesi"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Normal ifade kullanarak filtrele (örneğin: (web)?socket)"
+    "message": "Normal ifade kullanarak filtrele (örnek: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "Yok"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Komut dosyası kaynak haritalarını dahil edin"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Daha fazla bilgi: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Yüklenen tüm HTML, CSS ve komut dosyalarının (uzantılar hariç) tam içeriği yer alır"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Alt bölüm"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Kart bilgilerini görüntüle"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Yerel {PH1} değeriniz ({PH2}) iyi durumda ve kullanıcılarınızın deneyimine kıyasla önemli ölçüde daha iyi"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video ve dokümanlar"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Daha fazla bilgi"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Geri bildiriminizi gönderin"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Geri bildirim gönder"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Ağ panelini açıp URL isteğini göstermek için tıklayın: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Tümü"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "örnek: /small[d]+/ url:a.com/b"
+    "message": "örnek: /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filtre"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Sıralanabilir sütun. Sıralamak için Enter tuşuna basın."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "{PH1} teklifin tümünü göster"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Sonra {PH1} göster"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Önce {PH1} düğüm göster"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Silmek için çift tıklayın"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Bul"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Veriler yüklenemedi"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Önizlenecek bir şey yok"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Bul"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Yoksayılanlar listesindeki çerçeveleri göster"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Yığın izleme (stack trace)"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Otomatik"

@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Tento soubor cookie je povolen rozhraním Storage Access API. Další informace: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Tento soubor cookie je povolen rozhraním Storage Access API nejvyšší úrovně. Další informace: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Tento soubor cookie je povolen uživatelským nastavením"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Hlavní"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Rozhraní Attribution Reporting API je zastaralé a bude odstraněno. Podrobnosti najdete na adrese https://goo.gle/ps-status."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Zástupný symbol (*) se při zpracování záhlaví Access-Control-Allow-Headers pro CORS nevztahuje na záhlaví Authorization."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Volání metody speechSynthesis.speak() bez aktivace ze strany uživatele je zastaralé a bude odstraněno."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Rozhraní Topics API je zastaralé a v budoucím vydání bude odstraněno."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Posluchače události „unload“ jsou zastaralé a budou odstraněny."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Vymazat místní chaty"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "V závislosti na vaší oblasti může společnost Google od shromažďování dat upustit"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "V závislosti na vaší správě účtu Google a/nebo oblasti může společnost Google od shromažďování dat upustit"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Zapnout pomoc AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Spravovat v nastavení"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Pomoc AI můžete v nastavení Nástrojů pro vývojáře kdykoli vypnout"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Tyto funkce využívají generativní umělou inteligenci a mohou poskytovat nepřesné nebo nevhodné informace, které nereprezentují názory společnosti Google."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "K vygenerování vysvětlení se chatové zprávy, data přístupná u tohoto webu prostřednictvím panelů Nástrojů pro vývojáře a webových rozhraní API a vámi vybrané položky, jako jsou síťové požadavky, soubory a trasování výkonu, odesílají do Googlu. Mohou je vidět kontroloři, kteří pomáhají s vylepšováním této funkce. Toto je experimentální funkce založená na umělé inteligenci a nemusí vždy fungovat správně."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "K vygenerování vysvětlení se chatové zprávy, data přístupná u tohoto webu prostřednictvím panelů Nástrojů pro vývojáře a webových rozhraní API a vámi vybrané položky, jako jsou síťové požadavky, soubory a trasování výkonu, odesílají do Googlu. Obsah, který odešlete nebo který tato funkce vygeneruje, se nepoužívá k vylepšování modelů umělé inteligence od Googlu. Toto je experimentální funkce založená na umělé inteligenci a nemusí vždy fungovat správně."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Na používání těchto funkcí se vztahují dokumenty {PH1} a {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Smazat místní chat"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Žádné předchozí konverzace"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Zásady ochrany soukromí Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Odpověď byla zkopírována do schránky"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Nastavení"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Smluvní podmínky společnosti Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Pomoc AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Zobrazit vybranou kontextovou položku v Nástrojích pro vývojáře"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Než to zkusíte znovu, je nutné ověřit účet. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Ověřte svůj účet Google"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Pomoc AI není k dispozici v anonymním režimu ani v režimu hosta"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Propojeno se zdrojovou mapou: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Data se nepodařilo načíst"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Není k dispozici nic k náhledu"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Mezipaměť je zakázána"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Vlastní"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Zakázat místní přepsání"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Emulovat funkci média CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Povolit automatický tmavý režim"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Povolit mezipaměť"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript deaktivován"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Přepsání ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Zobrazit více"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Síť ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Vykreslování ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Resetovat vše"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Resetovat"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Resetovat omezení sítě"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Resetovat vykreslování"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Resetovat identifikátor user-agenta"
@@ -7065,7 +7125,7 @@
     "message": "Okamžitě vyhodnocovat text na promptu"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "např. /eventd/ -cdn url:a.com"
+    "message": "např. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Chyby"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Otevřít na panelu Zdroje"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Otevřít editor stínů"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Přepsáno styly animace. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(text)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Rozbalit"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Husté"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Pokud chcete získat vysvětlení upozornění a chyb v konzoli a návrhy jejich řešení od AI, zapněte funkci {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Než to zkusíte znovu, je nutné ověřit účet. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Ověřte svůj účet Google"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Nechte si zprávy v konzoli vysvětlit od AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Chyba CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Původce vytvoření tohoto reklamního skriptu"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Chyba sdílení zdrojů mezi doménami: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(nezdařilo se)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Pravidlo seznamu filtrů"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Dokončeno"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(mezipaměť paměti)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Údaje o původu nejsou k dispozici"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Neblokující"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Požadavek pochází z konzole"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Pravidlo seznamu filtrů kořenového skriptu"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + předběžné spuštění"
@@ -10932,7 +11004,7 @@
     "message": "Sem přetáhněte soubory HAR"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Proveďte úpravy a stisknutím klávesy ENTER požadavek znovu odešlete"
+    "message": "Proveďte úpravy a stisknutím klávesy ENTER požadavek znovu odešlete"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Upravit a odeslat znovu pomocí příkazu fetch"
@@ -10980,7 +11052,7 @@
     "message": "Zobrazit pouze žádosti s jiným původem, než je původ stránky"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Původně voláno z kontextu {PH1}"
+    "message": "Původně voláno z kontextu {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Přepsat záhlaví"
@@ -11037,7 +11109,7 @@
     "message": "Přeneseno: {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Pokud chcete požadavek odeslat znovu ze stejného kontextu spuštění, vyberte ho na liště konzole"
+    "message": "Pokud chcete požadavek odeslat znovu ze stejného kontextu spuštění, vyberte ho na liště konzole"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Zobrazit pouze / skrýt požadavky"
@@ -14100,7 +14172,7 @@
     "message": "Zobrazit více: {PH1}"
   },
   "panels/settings/AISettingsTab.ts | termsOfService": {
-    "message": "smluvní podmínky společnosti Google"
+    "message": "Smluvní podmínky společnosti Google"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
     "message": "Na používání těchto funkcí se vztahují dokumenty {PH1} a {PH2}"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Zahrnout mapy zdrojů skriptů"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Další informace: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Zahrnuje veškerý načtený obsah HTML, CSS i skripty (kromě rozšíření)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Podčást"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Zobrazit podrobnosti karty"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Místní hodnota metriky {PH1} {PH2} je dobrá, ale je výrazně lepší než u uživatelů"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video a dokumentace"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Další informace"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Pošlete nám svůj názor"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Odeslat zpětnou vazbu"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Kliknutím otevřete panel Síť a zobrazíte žádost pro adresu URL: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Vše"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "např. /small[d]+/ url:a.com/b"
+    "message": "např. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filtrovat"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Seřaditelný sloupec. Stisknutím klávesy Enter seřadíte."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Zobrazit vše (celkem {PH1})"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Zobrazit {PH1} za"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Zobrazit {PH1} před"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Dvojitým kliknutím smažete"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Najít"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Data se nepodařilo načíst"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Není k dispozici nic k náhledu"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Najít"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Zobrazit rámce na seznamu ignorovaných"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Trasování zásobníku"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Automaticky"

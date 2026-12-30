@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Pinapahintulutan ng Storage Access API ang cookie na ito. Matuto pa: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Pinapahintulutan ng top-level na Storage Access API ang cookie na ito. Matuto pa: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Pinapahintulutan ng preference ng user ang cookie na ito"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Pangunahin"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Hindi na ginagamit at aalisin na ang Pag-uulat sa Attribution. Tingnan ang https://goo.gle/ps-status para sa mga detalye."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Hindi sasaklawin ang pagpapahintulot ng simbolong wildcard (*) sa pangangasiwa ng Access-Control-Allow-Headers sa CORS."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "Hindi na ginagamit at aalisin ang speechSynthesis.speak() nang walang pag-activate ng user."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Hindi na ginagamit ang Topics API at aalisin na ito sa release sa hinaharap."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Hindi na ginagamit at aalisin na ang mag-unload ng mga event listener."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "I-clear ang mga lokal na chat"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Posibleng hindi mangolekta ng data ang Google depende sa iyong rehiyon"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Posibleng hindi mangolekta ng data ang Google depende sa iyong pamamahala sa Google account at/o rehiyon"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "I-on ang tulong ng AI"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Pamahalaan sa mga setting"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Puwede mong i-off ang tulong ng AI anumang oras sa mga setting ng DevTools"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Gumagamit ang mga feature na ito ng generative AI at posibleng magbigay ang mga ito ng hindi tumpak o nakakapanakit na impormasyon na hindi kumakatawan sa mga pananaw ng Google"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Para bumuo ng mga paliwanag, ipinapadala sa Google ang mga chat message, data na naa-access para sa site na ito sa pamamagitan ng mga panel ng DevTools at Web API, at mga item na pipiliin mo gaya ng mga network request, file, at trace ng performance at posibleng makita ng mga taong tagasuri para mapahusay ang feature na ito. Isa itong pang-eksperimentong feature ng AI at hindi ito palaging tama."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Para bumuo ng mga paliwanag, ipinapadala sa Google ang mga chat message, data na naa-access para sa site na ito sa pamamagitan ng mga panel ng DevTools at Web API, at mga item na pipiliin mo gaya ng mga network request, file, at trace ng performance. Hindi gagamitin ang content na isusumite mo at bubuuin ng feature na ito para pahusayin ang mga model ng Google AI. Isa itong pang-eksperimentong feature ng AI at hindi ito palaging tama."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Napapailalim sa {PH1} at {PH2} ang paggamit sa mga feature na ito"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "I-delete ang lokal na chat"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Walang nakaraang pag-uusap"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Patakaran sa Privacy ng Google"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Nakopya ang sagot sa clipboard"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Mga Setting"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Mga Tuntunin ng Serbisyo ng Google"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "Tulong ng AI"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Ipakita ang napiling item ng konteksto sa DevTools"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Nire-require ang pag-verify ng account bago subukan ulit. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "I-verify ang iyong Google account"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "Hindi available ang tulong ng AI sa Incognito mode o Guest mode"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Naka-link sa mapa ng source: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Hindi na-load ang data"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Walang ipi-preview"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Naka-disable ang cache"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Custom"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "I-disable ang mga lokal na pag-override"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "I-emulate ang feature ng media ng CSS {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "I-enable ang automatic dark mode"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "I-enable ang cache"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "Naka-disable ang JavaScript"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Mga Pag-override ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Magpakita pa"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Network ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Pag-render ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "I-reset lahat"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "I-reset"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "I-reset ang network throttling"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "I-reset ang pag-render"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "I-reset ang user agent"
@@ -7065,7 +7125,7 @@
     "message": "Masigasig na suriin ang text sa prompt"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "hal. /eventd/ -cdn url:a.com"
+    "message": "hal. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Mga Error"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Buksan sa panel na Mga Source"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Buksan ang editor ng shadow"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Na-override ng mga istilo ng animation. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(text)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "I-expand"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Makapal"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "I-on ang {PH1} para makatanggap ng tulong ng AI para sa pag-unawa at pagtugon sa mga babala at error sa console"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Nire-require ang pag-verify ng account bago subukan ulit. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "I-verify ang iyong Google account"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Maunawaan ang mga mensahe sa console gamit ang AI"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "Error sa CORS"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Ancestry ng script ng creator ad"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Error sa Pagbabahagi ng Cross-Origin Resource: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(hindi naisagawa)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Panuntunan sa listahan ng filter"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Tapos na"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(cache ng memory)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Walang available na data ng provenance"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Hindi nagba-block"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Nagmula ang request sa Console"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Panuntunan sa listahan ng filter ng root script"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + Preflight"
@@ -10932,7 +11004,7 @@
     "message": "I-drop ang mga HAR file dito"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Gumawa ng anumang pag-edit, pagkatapos ay ENTER para ipadala ulit"
+    "message": "Gumawa ng anumang pag-edit, pagkatapos ay ENTER para ipadala ulit"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "I-edit at ipadala ulit bilang pag-fetch"
@@ -10980,7 +11052,7 @@
     "message": "Ipakita lang ang mga request na may origin na iba sa origin ng page"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Orihinal na na-call mula sa kontekstong {PH1}"
+    "message": "Orihinal na tinawagan mula sa kontekstong {PH1}"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Mag-override ng mga header"
@@ -11037,7 +11109,7 @@
     "message": "Inilipat ang {PH1}"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Para ipadala ulit mula sa parehong konteksto ng pag-execute, piliin ito sa toolbar ng Console"
+    "message": "Para ipadala ulit mula sa parehong konteksto ng pag-execute, piliin ito sa toolbar ng Console"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Ipakita lang/i-hide ang mga request"
@@ -11700,7 +11772,7 @@
     "message": "Direct socket chunk"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | filterUsingRegex": {
-    "message": "Mag-filter gamit ang regex (halimbawa: (direct)?socket))"
+    "message": "Mag-filter gamit ang regex (halimbawa: (direct)?socket)"
   },
   "panels/network/ResourceDirectSocketChunkView.ts | length": {
     "message": "Haba"
@@ -13980,7 +14052,7 @@
     "message": "Makakuha ng tulong na may kaalaman sa konteksto sa sinuring page"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "Para bumuo ng mga paliwanag, ipinapadala sa Google ang mga mensahe sa chat, data na naa-access para sa site na ito sa pamamagitan ng mga panel ng DevTools at Web API, at mga item na pipiliin mo gaya ng mga request sa network, file, at trace ng performance at posibleng makita ng mga taong tagasuri para mapahusay ang feature na ito. Isa itong pang-eksperimentong feature ng AI at hindi ito palaging tama."
+    "message": "Para bumuo ng mga paliwanag, ipinapadala sa Google ang mga chat message, data na naa-access para sa site na ito sa pamamagitan ng mga panel ng DevTools at Web API, at mga item na pipiliin mo gaya ng mga network request, file, at trace ng performance at posibleng makita ng mga taong tagasuri para mapahusay ang feature na ito. Isa itong pang-eksperimentong feature ng AI at hindi ito palaging tama."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
     "message": "Para bumuo ng mga paliwanag, ipinapadala sa Google ang mga chat message, data na naa-access para sa site na ito sa pamamagitan ng mga panel ng DevTools at Web API, at mga item na pipiliin mo gaya ng mga network request, file, at trace ng performance. Hindi gagamitin ang content na isusumite mo at bubuuin ng feature na ito para pahusayin ang mga model ng Google AI. Isa itong pang-eksperimentong feature ng AI at hindi ito palaging tama."
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Isama ang mga source map ng script"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Higit pang impormasyon: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Kasama ang buong content ng lahat ng naka-load na HTML, CSS, at script (maliban sa mga extension)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Subpart"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Tingnan ang mga detalye ng card"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Maganda ang iyong lokal na value ng {PH1} na {PH2}, pero lubos na mas maganda ito kaysa sa experience ng mga user mo"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video at dokumentasyon"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Matuto pa"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Ipadala sa amin ang iyong feedback"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Magpadala ng feedback"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "I-click para buksan ang Network panel at ipakita ang request para sa URL na: {url}"
   },
@@ -18045,7 +18108,7 @@
     "message": "Lahat"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "hal. /small[d]+/ url:a.com/b"
+    "message": "hal. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filter"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Napagbubukod-bukod na column. Pindutin ang enter para pagbukud-bukurin."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Ipakita ang lahat ng {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Ipakita ang {PH1} pagkatapos ng"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Ipakita ang {PH1} bago ang"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "I-double click para i-delete"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Maghanap"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Hindi na-load ang data"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Walang ipi-preview"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Maghanap"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Ipakita ang mga frame na nakalistang babalewalain"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Stack trace"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Awtomatiko"

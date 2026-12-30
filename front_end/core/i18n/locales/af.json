@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "Hierdie webkoekie word toegelaat deur die Storage Access API. Meer inligting: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "Hierdie webkoekie word toegelaat deur die topvlak-Storage Access API. Meer inligting: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "Hierdie webkoekie word toegelaat deur gebruikervoorkeur"
   },
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "Hoof"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Toeskrywingverslaggewing is opgeskort en sal verwyder word. Sien https://goo.gle/ps-status vir besonderhede."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "Magtiging sal nie deur die wisselkaartsimbool (*) in CORS Access-Control-Allow-Headers-hantering gedek word nie."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "speechSynthesis.speak() sonder gebruikeraktivering is opgeskort en sal verwyder word."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Die Onderwerpe-API is opgeskort en sal in ’n toekomstige vrystelling verwyder word."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "Ontlaaigebeurtenisluisteraars is opgeskort en sal verwyder word."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "Vee plaaslike kletse uit"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "Google kan moontlik nie data insamel nie, afhangende van jou streek"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "Google kan moontlik nie data insamel nie, afhangende van jou Google-rekeningbestuur en/of streek"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "Skakel KI-bystand aan"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "Bestuur in instellings"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "Jy kan KI-bystand enige tyd in Ontwikkelaarnutsgoed-instellings afskakel"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "Hierdie kenmerke gebruik generatiewe KI en kan onakkurate of aanstootlike inligting verskaf wat nie Google se sienings verteenwoordig nie"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "Om verduidelikings te genereer, word kletsboodskappe, data wat vir hierdie werf toeganklik is via Ontwikkelaarnutsgoed-panele en Web-API’s, en items wat jy kies, soos netwerkversoeke, lêers en werkverrigtingspore, na Google toe gestuur en kan deur mense wat kontrolering uitvoer gesien word om hierdie kenmerk te verbeter. Dit is ’n eksperimentele KI-kenmerk en sal dit nie altyd regkry nie."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "Om verduidelikings te genereer, word kletsboodskappe, data wat vir hierdie werf toeganklik is via Ontwikkelaarnutsgoed-panele en Web-API’s, en items wat jy kies, soos netwerkversoeke, lêers en werkverrigtingspore, na Google toe gestuur. Die inhoud wat jy indien en wat deur hierdie kenmerk gegenereer word, sal nie gebruik word om Google se KI-modelle te verbeter nie. Dit is ’n eksperimentele KI-kenmerk en sal dit nie altyd regkry nie."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "Die gebruik van hierdie kenmerke is onderhewig aan {PH1} en {PH2}"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "Vee plaaslike klets uit"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "Geen vorige gesprekke nie"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google se privaatheidsbeleid"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "Antwoord is na knipbord gekopieer"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "Instellings"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google se diensbepalings"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "KI-bystand"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "Wys die gekose konteksitem in Ontwikkelaarnutsgoed"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "Rekeningverifikasie word vereis voordat jy weer probeer. {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "Verifieer jou Google-rekening"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "KI-bystand is nie in Incognitomodus of Gasmodus beskikbaar nie"
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "Gekoppel aan bronkaart: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "Kon nie data laai nie"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "Niks om te voorbeskou nie"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "Kasgeheue is gedeaktiveer"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "Gepasmaak"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "Deaktiveer plaaslike tersydestellings"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "Emuleer CSS-mediakenmerk {PH1}"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "Aktiveer outomatiese donkermodus"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "Aktiveer kasgeheue"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript is gedeaktiveer"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "Tersydestellings ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "Wys meer"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "Netwerk ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "Lewer tans ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "Stel alles terug"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "Stel terug"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "Stel netwerkregulering terug"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "Stel lewering terug"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "Stel gebruikeragent terug"
@@ -7065,7 +7125,7 @@
     "message": "Evalueer teks streng in die porboodskap"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "bv. /eventd/ -cdn url:a.com"
+    "message": "bv. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "Foute"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "Maak in Bronnepaneel oop"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "Maak skaduredigeerder oop"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "Tersyde gestel deur animasiestyle. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(teks)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "Vou uit"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "Dig"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "Skakel {PH1} aan om KI-bystand te gebruik om konsolewaarskuwings en -foute te verstaan en aandag daaraan te skenk"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "Rekeningverifikasie word vereis voordat jy weer probeer. {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "Verifieer jou Google-rekening"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "Verstaan konsoleboodskappe met KI"
@@ -10431,7 +10491,7 @@
     "message": "Gevalbron"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "Filtreer deur reguliere uitdrukking te gebruik (byvoorbeeld: https?)"
+    "message": "Filtreer deur reguliere uitdrukking te gebruik (voorbeeld: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ID"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS-fout"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "Afkoms van skepper se advertensieskrip"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "Kruisoorspronghulpbrondeling-fout: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(misluk)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "Filterlysreël"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "Klaar"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(geheuekas)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "Geen oorsprongdata is beskikbaar nie"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "Nieblokkerend"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "Versoek het in Konsole ontstaan"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "Kernskripfilterlysreël"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} en kontrolering"
@@ -10932,7 +11004,7 @@
     "message": "Los HAR-lêers hier"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// Bring enige wysigings aan en druk dan ENTER om weer te stuur"
+    "message": "Bring enige wysigings aan en druk dan ENTER om weer te stuur"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "Wysig en stuur weer as ophaalopdrag"
@@ -10980,7 +11052,7 @@
     "message": "Wys net versoeke met ’n oorsprong wat verskil van bladsy-oorsprong"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// Oorspronklik vanaf {PH1}-konteks opgeroep"
+    "message": "Oorspronklik vanaf {PH1}-konteks opgeroep"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "Stel opskrifte ter syde"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} oorgedra"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// Om weer vanaf dieselfde uitvoeringkonteks te stuur, moet jy dit in die konsole se nutsbalk kies"
+    "message": "Om weer vanaf dieselfde uitvoeringkonteks te stuur, moet jy dit in die konsole se nutsbalk kies"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "Wys slegs/versteek versoeke"
@@ -11721,7 +11793,7 @@
     "message": "Deurlopende raam"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "Filtreer deur reguliere uitdrukking te gebruik (voorbeeld: (web)?sok)"
+    "message": "Filtreer deur reguliere uitdrukking te gebruik (voorbeeld: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "NVT"
@@ -13980,10 +14052,10 @@
     "message": "Kry konteksbewuste hulp op die nagegane bladsy"
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsider": {
-    "message": "Om verduidelikings te genereer, word kletsboodskappe, data wat vir hierdie werf toeganklik is via ontwikkelaarnutsgoedpanele en Web-API’s, en items wat jy kies, soos netwerkversoeke, lêers en werkverrigtingspore, na Google gestuur en kan deur mense wat kontrolering uitvoer gesien word om hierdie kenmerk te verbeter. Dit is ’n eksperimentele KI-kenmerk en sal soms verkeerd wees."
+    "message": "Om verduidelikings te genereer, word kletsboodskappe, data wat vir hierdie werf toeganklik is via Ontwikkelaarnutsgoed-panele en Web-API’s, en items wat jy kies, soos netwerkversoeke, lêers en werkverrigtingspore, na Google toe gestuur en kan deur mense wat kontrolering uitvoer gesien word om hierdie kenmerk te verbeter. Dit is ’n eksperimentele KI-kenmerk en sal dit nie altyd regkry nie."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "Om verduidelikings te genereer, word kletsboodskappe, data wat vir hierdie werf toeganklik is via ontwikkelaarnutsgoedpanele en Web-API’s, en items wat jy kies, soos netwerkversoeke, lêers en werkverrigtingspore, na Google toe gestuur. Die inhoud wat jy indien en wat deur hierdie kenmerk gegenereer word, sal nie gebruik word om Google se KI-modelle te verbeter nie. Dit is ’n eksperimentele KI-kenmerk en sal dit nie altyd regkry nie."
+    "message": "Om verduidelikings te genereer, word kletsboodskappe, data wat vir hierdie werf toeganklik is via Ontwikkelaarnutsgoed-panele en Web-API’s, en items wat jy kies, soos netwerkversoeke, lêers en werkverrigtingspore, na Google toe gestuur. Die inhoud wat jy indien en wat deur hierdie kenmerk gegenereer word, sal nie gebruik word om Google se KI-modelle te verbeter nie. Dit is ’n eksperimentele KI-kenmerk en sal dit nie altyd regkry nie."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "Ontfout stilering-, netwerk-, prestasie-, bronkode-, toeganklikheid- en bergingkwessies met KI-bystand vir ontwikkelaarnutsgoed"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "Sluit skripbronkaarte in"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "Meer inligting: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "Sluit die volle inhoud van alle gelaaide HTML, CSS en skripte in (behalwe uitbreidings)"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "Onderdeel"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "Bekyk kaartbesonderhede"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "Jou plaaslike {PH1}-waarde van {PH2} is goed, maar is heelwat beter as jou gebruikers se ervaring"
@@ -17924,15 +17996,6 @@
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "Video en dokumentasie"
   },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "Meer inligting"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "Stuur vir ons jou terugvoer"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "Stuur terugvoer"
-  },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "Klik om die netwerkpaneel oop te maak en versoek vir URL: {url} te wys"
   },
@@ -18045,7 +18108,7 @@
     "message": "Alles"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "bv. /small[d]+/ url:a.com/b"
+    "message": "bv. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "Filtreer"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "Sorteerbare kolom. Druk Enter om te sorteer."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "Wys al {PH1}"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "Wys {PH1} ná"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "Wys {PH1} voor"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "Dubbelklik om uit te vee"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "Soek"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "Kon nie data laai nie"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "Niks om te voorbeskou nie"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "Soek"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "Wys rame op ignoreerlys"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "Stapelspoor"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "Outo"

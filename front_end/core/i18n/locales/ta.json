@@ -374,9 +374,6 @@
   "core/sdk/NetworkRequest.ts | exemptionReasonStorageAccessAPI": {
     "message": "இந்தக் குக்கீயை Storage Access API அனுமதித்துள்ளது. மேலும் தெரிந்துகொள்ளுங்கள்: goo.gle/saa"
   },
-  "core/sdk/NetworkRequest.ts | exemptionReasonTopLevelStorageAccessAPI": {
-    "message": "இந்தக் குக்கீயை முதல் நிலை Storage Access API அனுமதித்துள்ளது. மேலும் தெரிந்துகொள்ளுங்கள்: goo.gle/saa-top"
-  },
   "core/sdk/NetworkRequest.ts | exemptionReasonUserSetting": {
     "message": "பயனர் விருப்பத்தேர்வு காரணமாக இந்தக் குக்கீ அனுமதிக்கப்பட்டுள்ளது"
   },
@@ -567,7 +564,7 @@
     "message": "ஃபோகஸ் செய்யப்பட்ட பக்கத்தின் மாதிரி இயக்கம்"
   },
   "entrypoints/inspector_main/RenderingOptions.ts | emulateAutoDarkMode": {
-    "message": "தானியங்கு டார்க் பயன்முறையை இயக்கு"
+    "message": "தானியங்கு டார்க் மோடை ஆன் செய்"
   },
   "entrypoints/inspector_main/RenderingOptions.ts | emulatesAFocusedPage": {
     "message": "பக்கத்தை ஃபோகஸில் வைத்திருக்கும். இது பொதுவாக, உறுப்புகள் காட்டப்படாமல் போவதைப் பிழைதிருத்த உதவுகிறது."
@@ -1169,9 +1166,6 @@
   "entrypoints/worker_app/WorkerMain.ts | main": {
     "message": "முதன்மை"
   },
-  "generated/Deprecation.ts | AttributionReporting": {
-    "message": "Attribution Reporting நிறுத்தப்பட்டது, விரைவில் அது அகற்றப்படும். விவரங்களுக்கு https://goo.gle/ps-status தளத்தைப் பார்க்கவும்."
-  },
   "generated/Deprecation.ts | AuthorizationCoveredByWildcard": {
     "message": "CORS Access-Control-Allow-Headersஸைக் கையாளும்போது வைல்டுகார்டு குறியீட்டில் (*) அங்கீகரிப்பு சேர்க்கப்படாது."
   },
@@ -1351,9 +1345,6 @@
   },
   "generated/Deprecation.ts | TextToSpeech_DisallowedByAutoplay": {
     "message": "பயனரைச் செயல்படுத்தாமல் speechSynthesis.speak() செயல்பாட்டை அழைக்கும் வசதி நிறுத்தப்பட்டது, அது விரைவில் அகற்றப்படும்."
-  },
-  "generated/Deprecation.ts | Topics": {
-    "message": "Topics API நிறுத்தப்பட்டது, எதிர்கால வெளியீட்டில் அது அகற்றப்படும்."
   },
   "generated/Deprecation.ts | UnloadHandler": {
     "message": "அன்லோடு ஈவண்ட் லிசனர்கள் நிறுத்தப்பட்டன, அவை விரைவில் அகற்றப்படும்."
@@ -3038,6 +3029,33 @@
   "panels/ai_assistance/AiAssistancePanel.ts | clearChatHistory": {
     "message": "லோக்கல் பதிவுகளை அழி"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollection": {
+    "message": "உங்கள் பிராந்தியத்தைப் பொறுத்து தரவுச் சேகரிப்பை Google தவிர்க்கக்கூடும்"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDataCollectionNoLogging": {
+    "message": "உங்கள் Google கணக்கு நிர்வாகம் மற்றும்/அல்லது பிராந்தியத்தைப் பொறுத்து தரவுச் சேகரிப்பை Google தவிர்க்கக்கூடும்"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogHeader": {
+    "message": "AI அசிஸ்டண்ட்டை ஆன் செய்தல்"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDialogManageSettingsButton": {
+    "message": "அமைப்புகளில் நிர்வகியுங்கள்"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentDisableAnytime": {
+    "message": "DevTools அமைப்புகளில் எப்போது வேண்டுமானாலும் AI உதவியை ஆஃப் செய்யலாம்"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentExperimentalFeatures": {
+    "message": "இந்த அம்சங்கள் ஜெனரேட்டிவ் AIயைப் பயன்படுத்துகின்றன. இவை Googleளின் கருத்துகளைப் பிரதிபலிக்காத, துல்லியமற்ற, மனதைப் புண்படுத்தக்கூடிய தகவல்களைக் காட்டக்கூடும்."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsData": {
+    "message": "விளக்கங்களை உருவாக்க, உரையாடல் மெசேஜ்கள், டெவெலப்பர் கருவிகளின் பேனல்கள் மற்றும் Web APIகள் மூலம் இந்தத் தளத்திற்கு அணுகக்கூடிய தரவு, நெட்வொர்க் கோரிக்கைகள், ஃபைல்கள், செயல்திறன் டிரேஸ்கள் போன்ற நீங்கள் தேர்ந்தெடுக்கும் விஷயங்கள் Googleளுக்கு அனுப்பப்படும். மேலும், இந்த அம்சத்தை மேம்படுத்தும் வகையில் மதிப்பாய்வாளர்களுக்கு அவை காட்டப்படக்கூடும். இது பரிசோதனை நிலையில் உள்ள AI அம்சம் என்பதால் சில சமயங்களில் சரியாகச் செயல்படாமல் போகலாம்."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentSendsDataNoLogging": {
+    "message": "விளக்கங்களை உருவாக்குவதற்காக, நெட்வொர்க் கோரிக்கைகள், ஃபைல்கள், செயல்திறன் டிரேஸ்கள் போன்று நீங்கள் தேர்ந்தெடுப்பவையும், உரையாடல் மெசேஜ்களும், டெவெலப்பர் கருவிகளின் பேனல்கள் மற்றும் Web APIகள் மூலம் இந்தத் தளத்தில் அணுகக்கூடிய தரவும் Googleளுக்கு அனுப்பப்படும். நீங்கள் சமர்ப்பிக்கும் உள்ளடக்கமும் இந்த அம்சத்தின் மூலம் உருவாக்கப்படும் உள்ளடக்கமும் Google AI மாடல்களை மேம்படுத்தப் பயன்படுத்தப்படாது. இது பரிசோதனை நிலையில் உள்ள AI அம்சம் என்பதால் சில சமயங்களில் சரியாகச் செயல்படாமல் போகலாம்."
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | consentTermsOfServicePrivacyNotice": {
+    "message": "இந்த அம்சங்களைப் பயன்படுத்துவது {PH1}, {PH2} ஆகியவற்றுக்கு உட்பட்டது"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | deleteChat": {
     "message": "லோக்கல் பதிவுகளை நீக்கு"
   },
@@ -3062,6 +3080,9 @@
   "panels/ai_assistance/AiAssistancePanel.ts | noPastConversations": {
     "message": "முந்தைய உரையாடல்கள் எதுவும் இல்லை"
   },
+  "panels/ai_assistance/AiAssistancePanel.ts | privacyNotice": {
+    "message": "Google தனியுரிமைக் கொள்கை"
+  },
   "panels/ai_assistance/AiAssistancePanel.ts | responseCopiedToClipboard": {
     "message": "பதில் கிளிப்போர்டுக்கு நகலெடுக்கப்பட்டது"
   },
@@ -3070,6 +3091,9 @@
   },
   "panels/ai_assistance/AiAssistancePanel.ts | settings": {
     "message": "அமைப்புகள்"
+  },
+  "panels/ai_assistance/AiAssistancePanel.ts | termsOfService": {
+    "message": "Google சேவை விதிமுறைகள்"
   },
   "panels/ai_assistance/ai_assistance-meta.ts | aiAssistance": {
     "message": "AI உதவி"
@@ -3088,6 +3112,12 @@
   },
   "panels/ai_assistance/components/ChatInput.ts | revealContextDescription": {
     "message": "தேர்ந்தெடுக்கப்பட்டதை டெவெலப்பர் கருவிகளில் காட்டு"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | validationRequiredError": {
+    "message": "மீண்டும் முயற்சிக்கும் முன் கணக்கைச் சரிபார்க்க வேண்டும். {PH1}"
+  },
+  "panels/ai_assistance/components/ChatMessage.ts | verifyAccount": {
+    "message": "உங்கள் Google கணக்கை உறுதிப்படுத்துங்கள்"
   },
   "panels/ai_assistance/components/DisabledWidget.ts | notAvailableInIncognitoMode": {
     "message": "மறைநிலை மோட்/கெஸ்ட் மோடில் AI உதவி கிடைக்காது"
@@ -3144,7 +3174,7 @@
     "message": "AI உதவி இப்போது ஆப்ஸ் மற்றும் Lighthouse பேனல்களுடன் ஒருங்கிணைக்கப்பட்டுள்ளது. மேலும் தரவு மூலங்களில் இருந்து ஒரே நேரத்தில் சூழலை பெறுகிறது."
   },
   "panels/ai_assistance/components/OptInChangeDialog.ts | manageSettings": {
-    "message": "அமைப்புகளில் நிர்வகிக்கலாம்"
+    "message": "அமைப்புகளில் நிர்வகியுங்கள்"
   },
   "panels/ai_assistance/components/OptInChangeDialog.ts | privacyDisclaimer": {
     "message": "உரையாடல் மெசேஜ்கள், டெவெலப்பர் கருவிகளின் பேனல்கள் மற்றும் Web APIகள் மூலம் இந்தத் தளத்திற்கு அணுகக்கூடிய தரவு, நெட்வொர்க் கோரிக்கைகள், ஃபைல்கள், செயல்திறன் டிரேஸ்கள் போன்ற நீங்கள் தேர்ந்தெடுக்கும் விஷயங்கள் Googleளுக்கு அனுப்பப்படும். மேலும், இந்த அம்சத்தை மேம்படுத்தும் வகையில் மதிப்பாய்வாளர்களுக்கு அவை காட்டப்படக்கூடும். இது பரிசோதனை நிலையில் உள்ள AI அம்சம் என்பதால் சில சமயங்களில் சரியாகச் செயல்படாமல் போகலாம்."
@@ -6893,6 +6923,12 @@
   "panels/common/PersistenceUtils.ts | linkedToSourceMapS": {
     "message": "சோர்ஸ் மேப்புடன் இணைக்கப்பட்டுள்ளது: {PH1}"
   },
+  "panels/common/PreviewFactory.ts | failedToLoadData": {
+    "message": "தரவைக் காட்ட முடியவில்லை"
+  },
+  "panels/common/PreviewFactory.ts | nothingToPreview": {
+    "message": "மாதிரிக்காட்சிக்கு எதுவுமில்லை"
+  },
   "panels/common/StateChangesStatusBarPills.ts | cacheDisabled": {
     "message": "தற்காலிகச் சேமிப்பு முடக்கப்பட்டுள்ளது"
   },
@@ -6901,6 +6937,15 @@
   },
   "panels/common/StateChangesStatusBarPills.ts | customUserAgent": {
     "message": "பிரத்தியேகம்"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | disableLocalOverrides": {
+    "message": "லோக்கல் ஓவர்ரைடுகளை ஆஃப் செய்யும்"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | emulateCssMediaFeature": {
+    "message": "{PH1} என்ற CSS மீடியா அம்சத்தைச் செயல்படுத்து"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | enableAutoDarkMode": {
+    "message": "தானியங்கு டார்க் மோடை ஆன் செய்"
   },
   "panels/common/StateChangesStatusBarPills.ts | enableCache": {
     "message": "தற்காலிகச் சேமிப்பை இயக்கும்"
@@ -6914,14 +6959,29 @@
   "panels/common/StateChangesStatusBarPills.ts | javaScriptDisabled": {
     "message": "JavaScript முடக்கப்பட்டுள்ளது"
   },
+  "panels/common/StateChangesStatusBarPills.ts | localOverrides": {
+    "message": "மீறிச் செயல்படுபவை ({PH1})"
+  },
   "panels/common/StateChangesStatusBarPills.ts | morePills": {
     "message": "மேலும் காட்டும்"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | networkThrottling": {
+    "message": "நெட்வொர்க் ({PH1})"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | rendering": {
+    "message": "ரெண்டரிங் ({PH1})"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetAll": {
     "message": "எல்லாம் மீட்டமைக்கும்"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetMenuItem": {
     "message": "மீட்டமை"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetNetworkThrottling": {
+    "message": "நெட்வொர்க் த்ராட்லிங்கை மீட்டமைக்கும்"
+  },
+  "panels/common/StateChangesStatusBarPills.ts | resetRendering": {
+    "message": "ரெண்டரிங்கை மீட்டமைக்கும்"
   },
   "panels/common/StateChangesStatusBarPills.ts | resetUserAgent": {
     "message": "பயனர் ஏஜெண்ட்டை மீட்டமைக்கும்"
@@ -7065,7 +7125,7 @@
     "message": "அறிவிப்பில் உள்ள உரையை ’ஈகர் எவால்யூவேஷன்’ முறையில் மதிப்பிடும்"
   },
   "panels/console/ConsoleView.ts | egEventdCdnUrlacom": {
-    "message": "எ.கா. /eventd/ -cdn url:a.com"
+    "message": "எ.கா. /event\\d/ -cdn url:a.com"
   },
   "panels/console/ConsoleView.ts | errors": {
     "message": "பிழைகள்"
@@ -8393,9 +8453,6 @@
   "panels/elements/StylePropertyTreeElement.ts | openInSourcesPanel": {
     "message": "ஆதாரங்கள் பேனலில் திற"
   },
-  "panels/elements/StylePropertyTreeElement.ts | openShadowEditor": {
-    "message": "ஷேடோ எடிட்டரைத் திறக்கும்"
-  },
   "panels/elements/StylePropertyTreeElement.ts | overriddenByAnimation": {
     "message": "அனிமேஷன் ஸ்டைல்களால் மாற்றப்பட்டது. {PH1}"
   },
@@ -8509,9 +8566,6 @@
   },
   "panels/elements/components/ElementsBreadcrumbsUtils.ts | text": {
     "message": "(உரை)"
-  },
-  "panels/elements/components/ElementsTreeExpandButton.ts | expand": {
-    "message": "விரிவாக்கும்"
   },
   "panels/elements/components/StylePropertyEditor.ts | denseLabel": {
     "message": "அடர்த்தியானது"
@@ -8929,6 +8983,12 @@
   },
   "panels/explain/components/ConsoleInsight.ts | turnOnInSettings": {
     "message": "கன்சோல் எச்சரிக்கைகள் மற்றும் பிழைகளைப் புரிந்துகொண்டு அவற்றைச் சரிசெய்ய AI உதவியைப் பெற {PH1} அம்சத்தை ஆன் செய்யுங்கள்"
+  },
+  "panels/explain/components/ConsoleInsight.ts | validationRequiredError": {
+    "message": "மீண்டும் முயற்சிக்கும் முன் கணக்கைச் சரிபார்க்க வேண்டும். {PH1}"
+  },
+  "panels/explain/components/ConsoleInsight.ts | verifyAccount": {
+    "message": "உங்கள் Google கணக்கை உறுதிப்படுத்துங்கள்"
   },
   "panels/explain/explain-meta.ts | enableConsoleInsights": {
     "message": "AI மூலம் கன்சோல் மெசேஜ்களைப் புரிந்துகொள்ளுதல்"
@@ -10431,7 +10491,7 @@
     "message": "நிகழ்வு ஆதாரம்"
   },
   "panels/network/EventSourceMessagesView.ts | filterByRegex": {
-    "message": "ரிஜெக்ஸை (எ.கா. https?) பயன்படுத்தி ஃபில்டர் செய்யுங்கள்"
+    "message": "ரிஜெக்ஸைப் பயன்படுத்தி ஃபில்டர் செய்யுங்கள் (எ.கா: https?)"
   },
   "panels/network/EventSourceMessagesView.ts | id": {
     "message": "ஐடி"
@@ -10580,6 +10640,9 @@
   "panels/network/NetworkDataGridNode.ts | corsError": {
     "message": "CORS பிழை"
   },
+  "panels/network/NetworkDataGridNode.ts | creatorAdScriptAncestry": {
+    "message": "கிரியேட்டர் விளம்பர ஸ்கிரிப்ட்டின் ஆன்செஸ்ட்ரி"
+  },
   "panels/network/NetworkDataGridNode.ts | crossoriginResourceSharingErrorS": {
     "message": "கிராஸ் ஆரிஜின் ஆதாரத்தைப் பகிர்வதில் பிழை: {PH1}"
   },
@@ -10606,6 +10669,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | failed": {
     "message": "(தோல்வியடைந்தது)"
+  },
+  "panels/network/NetworkDataGridNode.ts | filterListRule": {
+    "message": "ஃபில்டர் பட்டியல் விதி"
   },
   "panels/network/NetworkDataGridNode.ts | finished": {
     "message": "முடிந்தது"
@@ -10636,6 +10702,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | memoryCache": {
     "message": "(தற்காலிக நினைவகம்)"
+  },
+  "panels/network/NetworkDataGridNode.ts | noProvenanceAvailable": {
+    "message": "ஆதாரத் தரவு இல்லை"
   },
   "panels/network/NetworkDataGridNode.ts | nonBlocking": {
     "message": "தடுக்காதது"
@@ -10681,6 +10750,9 @@
   },
   "panels/network/NetworkDataGridNode.ts | requestOriginatedFromConsole": {
     "message": "கன்சோலில் இருந்து கோரிக்கை அனுப்பப்பட்டது"
+  },
+  "panels/network/NetworkDataGridNode.ts | rootScriptFilterListRule": {
+    "message": "ரூட் ஸ்கிரிப்ட் ஃபில்டர் பட்டியல் விதி"
   },
   "panels/network/NetworkDataGridNode.ts | sPreflight": {
     "message": "{PH1} + ப்ரீஃப்ளைட்"
@@ -10932,7 +11004,7 @@
     "message": "HAR கோப்புகளை இங்கே இழுத்துவிடவும்"
   },
   "panels/network/NetworkLogView.ts | editAndEnterToResend": {
-    "message": "// ஏதேனும் திருத்தங்களைச் செய்து, மீண்டும் அனுப்ப ENTER பட்டனை அழுத்தவும்"
+    "message": "ஏதேனும் திருத்தங்களைச் செய்து, மீண்டும் அனுப்ப ENTER பட்டனை அழுத்தவும்"
   },
   "panels/network/NetworkLogView.ts | editAndResendAsFetch": {
     "message": "திருத்தி மீண்டும் அனுப்பு (மீட்டெடுப்பு)"
@@ -10980,7 +11052,7 @@
     "message": "பக்க ஆரிஜினிலிருந்து மாறுபட்ட ஆரிஜினைக் கொண்ட கோரிக்கைகளை மட்டுமே காட்டும்"
   },
   "panels/network/NetworkLogView.ts | originallyCalledFromContext": {
-    "message": "// முதலில் {PH1} சூழலில் இருந்து அழைக்கப்பட்டது"
+    "message": "முதலில் {PH1} சூழலில் இருந்து அழைக்கப்பட்டது"
   },
   "panels/network/NetworkLogView.ts | overrideHeaders": {
     "message": "தலைப்புகளுக்கான ஓவர்-ரைடு"
@@ -11037,7 +11109,7 @@
     "message": "{PH1} மாற்றப்பட்டது"
   },
   "panels/network/NetworkLogView.ts | selectExecutionContextInConsole": {
-    "message": "// அதே செயல்படுத்தல் சூழலில் இருந்து மீண்டும் அனுப்ப, கன்சோலின் கருவிப்பட்டியில் அதைத் தேர்ந்தெடுங்கள்"
+    "message": "அதே செயல்படுத்தல் சூழலில் இருந்து மீண்டும் அனுப்ப, கன்சோலின் கருவிப்பட்டியில் அதைத் தேர்ந்தெடுங்கள்"
   },
   "panels/network/NetworkLogView.ts | showOnlyHideRequests": {
     "message": "மறைக்கப்பட்ட கோரிக்கைகளை மட்டும் காட்டும்"
@@ -11721,7 +11793,7 @@
     "message": "தொடர்ச்சியான ஃபிரேம்"
   },
   "panels/network/ResourceWebSocketFrameView.ts | filterUsingRegex": {
-    "message": "ரிஜெக்ஸை (எ.கா. (web)?socket) பயன்படுத்தி ஃபில்டர் செய்யுங்கள்"
+    "message": "ரிஜெக்ஸைப் பயன்படுத்தி ஃபில்டர் செய்யுங்கள் (எ.கா: (web)?socket)"
   },
   "panels/network/ResourceWebSocketFrameView.ts | na": {
     "message": "பொருந்தாது"
@@ -13983,7 +14055,7 @@
     "message": "விளக்கங்களை உருவாக்க, உரையாடல் மெசேஜ்கள், டெவெலப்பர் கருவிகளின் பேனல்கள் மற்றும் Web APIகள் மூலம் இந்தத் தளத்திற்கு அணுகக்கூடிய தரவு, நெட்வொர்க் கோரிக்கைகள், ஃபைல்கள், செயல்திறன் டிரேஸ்கள் போன்ற நீங்கள் தேர்ந்தெடுக்கும் விஷயங்கள் Googleளுக்கு அனுப்பப்படும். மேலும், இந்த அம்சத்தை மேம்படுத்தும் வகையில் மதிப்பாய்வாளர்களுக்கு அவை காட்டப்படக்கூடும். இது பரிசோதனை நிலையில் உள்ள AI அம்சம் என்பதால் சில சமயங்களில் சரியாகச் செயல்படாமல் போகலாம்."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceThingsToConsiderNoLogging": {
-    "message": "விளக்கங்களை உருவாக்குவதற்காக, நெட்வொர்க் கோரிக்கைகள், ஃபைல்கள், செயல்திறன் டிரேஸ்கள் போன்று நீங்கள் தேர்ந்தெடுப்பவையும், உரையாடல் மெசேஜ்களும், டெவெலப்பர் கருவிகளின் பேனல்கள் மற்றும் Web APIகள் மூலம் இந்தத் தளத்தில் அணுகக்கூடிய தரவும் Googleளுக்கு அனுப்பப்படும். நீங்கள் சமர்ப்பிக்கும் உள்ளடக்கமும் இந்த அம்சத்தின் மூலம் உருவாக்கப்படும் உள்ளடக்கமும் Google AI மாடல்களை மேம்படுத்தப் பயன்படுத்தப்படாது. இது பரிசோதனை நிலையில் உள்ள AI அம்சம் என்பதால் சில நேரங்களில் சரியாகச் செயல்படாமல் போகலாம்."
+    "message": "விளக்கங்களை உருவாக்குவதற்காக, நெட்வொர்க் கோரிக்கைகள், ஃபைல்கள், செயல்திறன் டிரேஸ்கள் போன்று நீங்கள் தேர்ந்தெடுப்பவையும், உரையாடல் மெசேஜ்களும், டெவெலப்பர் கருவிகளின் பேனல்கள் மற்றும் Web APIகள் மூலம் இந்தத் தளத்தில் அணுகக்கூடிய தரவும் Googleளுக்கு அனுப்பப்படும். நீங்கள் சமர்ப்பிக்கும் உள்ளடக்கமும் இந்த அம்சத்தின் மூலம் உருவாக்கப்படும் உள்ளடக்கமும் Google AI மாடல்களை மேம்படுத்தப் பயன்படுத்தப்படாது. இது பரிசோதனை நிலையில் உள்ள AI அம்சம் என்பதால் சில சமயங்களில் சரியாகச் செயல்படாமல் போகலாம்."
   },
   "panels/settings/AISettingsTab.ts | aiAssistanceWhenOnItem1": {
     "message": "டெவெலப்பர் கருவிகள் AI உதவியுடன் ஸ்டைலிங், நெட்வொர்க், செயல்திறன், சோர்ஸ் குறியீடு, மாற்றுத்திறன் வசதி, சேமிப்பகம் ஆகியவற்றில் உள்ள சிக்கல்களைப் பிழைதிருத்தலாம்"
@@ -14103,7 +14175,7 @@
     "message": "Google சேவை விதிமுறைகள்"
   },
   "panels/settings/AISettingsTab.ts | termsOfServicePrivacyNotice": {
-    "message": "இந்த அம்சங்களைப் பயன்படுத்துவது {PH1}, {PH2} ஆகியவற்றுக்கு உட்பட்டதாகும்"
+    "message": "இந்த அம்சங்களைப் பயன்படுத்துவது {PH1}, {PH2} ஆகியவற்றுக்கு உட்பட்டது"
   },
   "panels/settings/AISettingsTab.ts | thingsToConsider": {
     "message": "கருத்தில்கொள்ள வேண்டியவை"
@@ -16841,6 +16913,9 @@
   "panels/timeline/components/ExportTraceOptions.ts | includeSourcemap": {
     "message": "ஸ்கிரிப்ட் சோர்ஸ் மேப்களைச் சேர்"
   },
+  "panels/timeline/components/ExportTraceOptions.ts | moreInfoWithDescription": {
+    "message": "கூடுதல் தகவல்கள்: {PH1}"
+  },
   "panels/timeline/components/ExportTraceOptions.ts | resourceContentPrivacyInfo": {
     "message": "ஏற்றப்பட்ட HTML, CSS, ஸ்கிரிப்ட்டுகள் (நீட்டிப்புகள் தவிர) ஆகியவற்றின் முழு உள்ளடக்கத்தையும் சேர்க்கும்"
   },
@@ -17224,9 +17299,6 @@
   },
   "panels/timeline/components/MetricCard.ts | subpart": {
     "message": "துணைப்பிரிவு"
-  },
-  "panels/timeline/components/MetricCard.ts | viewCardDetails": {
-    "message": "கார்டு விவரங்களைக் காட்டும்"
   },
   "panels/timeline/components/MetricCompareStrings.ts | goodBetterCompare": {
     "message": "{PH2} என்ற உங்களின் லோக்கல் {PH1} மதிப்பு நன்றாக உள்ளது. ஆனால், இது உங்கள் பயனரின் அனுபவத்தைக் காட்டிலும் குறிப்பிடத்தக்க வகையில் சிறப்பாக உள்ளது."
@@ -17919,19 +17991,10 @@
     "message": "இந்த அம்சத்தை மேம்படுத்த எங்கள் குழு முனைப்புடன் செயல்பட்டு வருகிறது, மேலும் உங்கள் கருத்தைத் தெரிந்துகொள்ள விரும்புகிறோம்"
   },
   "ui/components/panel_feedback/PanelFeedback.ts | previewTextFeedbackLink": {
-    "message": "கருத்து வழங்குக"
+    "message": "கருத்து வழங்குங்கள்"
   },
   "ui/components/panel_feedback/PanelFeedback.ts | videoAndDocumentation": {
     "message": "வீடியோ & ஆவணங்கள்"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | learnMoreLink": {
-    "message": "மேலும் தெரிந்துகொள்ளுங்கள்"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | previewTextFeedbackLink": {
-    "message": "கருத்து வழங்குக"
-  },
-  "ui/components/panel_feedback/PreviewToggle.ts | shortFeedbackLink": {
-    "message": "கருத்து வழங்குக"
   },
   "ui/components/request_link_icon/RequestLinkIcon.ts | clickToShowRequestInTheNetwork": {
     "message": "நெட்வொர்க் பேனலைத் திறந்து, URLக்கான கோரிக்கையைப் பார்க்க இங்கே கிளிக் செய்க: {url}"
@@ -18045,7 +18108,7 @@
     "message": "எல்லாம்"
   },
   "ui/legacy/FilterBar.ts | egSmalldUrlacomb": {
-    "message": "எ.கா. /small[d]+/ url:a.com/b"
+    "message": "எ.கா. /small[\\d]+/ url:a.com/b"
   },
   "ui/legacy/FilterBar.ts | filter": {
     "message": "ஃபில்டர் செய்யும்"
@@ -18548,15 +18611,6 @@
   "ui/legacy/components/data_grid/DataGrid.ts | sortableColumn": {
     "message": "வரிசைப்படுத்தக்கூடிய நெடுவரிசை. வரிசைப்படுத்த Enter அழுத்தவும்."
   },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showAllD": {
-    "message": "{PH1} அனைத்தையும் காட்டு"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDAfter": {
-    "message": "{PH1}க்குப் பின் காட்டு"
-  },
-  "ui/legacy/components/data_grid/ShowMoreDataGridNode.ts | showDBefore": {
-    "message": "முந்தைய {PH1}ஐக் காட்டு"
-  },
   "ui/legacy/components/inline_editor/AnimationTimingUI.ts | doubleClickToDelete": {
     "message": "நீக்க இருமுறை கிளிக் செய்யுங்கள்"
   },
@@ -18857,12 +18911,6 @@
   "ui/legacy/components/source_frame/JSONView.ts | find": {
     "message": "தேடு"
   },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | failedToLoadData": {
-    "message": "தரவைக் காட்ட முடியவில்லை"
-  },
-  "ui/legacy/components/source_frame/PreviewFactory.ts | nothingToPreview": {
-    "message": "மாதிரிக்காட்சிக்கு எதுவுமில்லை"
-  },
   "ui/legacy/components/source_frame/ResourceSourceFrame.ts | find": {
     "message": "தேடு"
   },
@@ -18973,6 +19021,9 @@
   },
   "ui/legacy/components/utils/JSPresentationUtils.ts | showMoreFrames": {
     "message": "தவிர்க்க வேண்டியவற்றின் பட்டியலில் உள்ள ஃபிரேம்களைக் காட்டு"
+  },
+  "ui/legacy/components/utils/JSPresentationUtils.ts | stackTrace": {
+    "message": "ஸ்டாக் டிரேஸ்"
   },
   "ui/legacy/components/utils/Linkifier.ts | auto": {
     "message": "தானியங்கு"

@@ -6,6 +6,7 @@ import {assert} from 'chai';
 import {after, before, describe, it} from 'mocha';
 import sinon from 'sinon';
 
+import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
@@ -191,4 +192,124 @@ describe('ConsoleSidebar', () => {
       warning: {count: 0, urls: {}},
     });
   });
+
+  it('excludes fetch and XHR 4xx errors from counts when the setting is disabled', async () => {
+    const view = createViewFunctionStub(Console.ConsoleSidebar.ConsoleSidebar);
+    const sidebar = new Console.ConsoleSidebar.ConsoleSidebar(undefined, view);
+    const setting =
+        Common.Settings.Settings.instance().resolve(SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor);
+
+    const makeViewMessage = (text: string, category?: Protocol.Log.LogEntryCategory) => {
+      const message = new SDK.ConsoleModel.ConsoleMessage(null, Protocol.Log.LogEntrySource.Network,
+                                                          Protocol.Log.LogEntryLevel.Error, text,
+                                                          {url: urlString`https://www.example.com/a.html`, category});
+      return new Console.ConsoleViewMessage.ConsoleViewMessage(
+          message, sinon.createStubInstance(Components.Linkifier.Linkifier),
+          sinon.createStubInstance(Logs.RequestResolver.RequestResolver),
+          sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver), () => {});
+    };
+
+    try {
+      setting.set(false);
+      sidebar.onMessageAdded(makeViewMessage('fetch 404', Protocol.Log.LogEntryCategory.Fetch4xx));
+      sidebar.onMessageAdded(makeViewMessage('xhr 404', Protocol.Log.LogEntryCategory.Xhr4xx));
+      sidebar.onMessageAdded(makeViewMessage('script error'));
+      assert.deepEqual(await getGroups(view), {
+        error: {count: 1, urls: {'https://www.example.com/a.html': 1}},
+        info: {count: 0, urls: {}},
+        message: {count: 1, urls: {'https://www.example.com/a.html': 1}},
+        'user message': {count: 0, urls: {}},
+        verbose: {count: 0, urls: {}},
+        warning: {count: 0, urls: {}},
+      });
+
+      setting.set(true);
+      sidebar.rebuild([
+        makeViewMessage('fetch 404', Protocol.Log.LogEntryCategory.Fetch4xx),
+        makeViewMessage('xhr 404', Protocol.Log.LogEntryCategory.Xhr4xx),
+        makeViewMessage('script error'),
+      ]);
+      assert.deepEqual(await getGroups(view), {
+        error: {count: 3, urls: {'https://www.example.com/a.html': 3}},
+        info: {count: 0, urls: {}},
+        message: {count: 3, urls: {'https://www.example.com/a.html': 3}},
+        'user message': {count: 0, urls: {}},
+        verbose: {count: 0, urls: {}},
+        warning: {count: 0, urls: {}},
+      });
+    } finally {
+      setting.set(false);
+    }
+  });
+
+  it('keeps selected URL filter in sync across rebuild and falls back to parent group when URL disappears',
+     async () => {
+       const view = createViewFunctionStub(Console.ConsoleSidebar.ConsoleSidebar);
+       const sidebar = new Console.ConsoleSidebar.ConsoleSidebar(undefined, view);
+       const setting = Common.Settings.Settings.instance().resolve(
+           SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor);
+
+       const makeViewMessage =
+           (text: string, url: Platform.DevToolsPath.UrlString, category?: Protocol.Log.LogEntryCategory) => {
+             const message = new SDK.ConsoleModel.ConsoleMessage(
+                 null, Protocol.Log.LogEntrySource.Network, Protocol.Log.LogEntryLevel.Error, text, {url, category});
+             return new Console.ConsoleViewMessage.ConsoleViewMessage(
+                 message, sinon.createStubInstance(Components.Linkifier.Linkifier),
+                 sinon.createStubInstance(Logs.RequestResolver.RequestResolver),
+                 sinon.createStubInstance(IssuesManager.IssueResolver.IssueResolver), () => {});
+           };
+
+       const urlA = urlString`https://www.example.com/a.html`;
+       const urlB = urlString`https://www.example.com/b.html`;
+       const regularErrorA = makeViewMessage('script error', urlA);
+       const fetchErrorA = makeViewMessage('fetch 404 A', urlA, Protocol.Log.LogEntryCategory.Fetch4xx);
+       const fetchErrorB = makeViewMessage('fetch 404 B', urlB, Protocol.Log.LogEntryCategory.Fetch4xx);
+       const messages = [regularErrorA, fetchErrorA, fetchErrorB];
+
+       try {
+         setting.set(true);
+         sidebar.rebuild(messages);
+         let input = await view.nextInput;
+
+         // Select URL filter a.html under Errors; toggling off should keep a.html selected with the updated filter
+         // instance.
+         const errorGroup = input.groups.find(group => group.name === 'error');
+         assert.exists(errorGroup);
+         const urlFilterA = errorGroup.urlGroups.get(urlA)?.filter;
+         assert.exists(urlFilterA);
+         input.onSelectionChanged(urlFilterA);
+
+         setting.set(false);
+         sidebar.rebuild(messages);
+         input = await view.nextInput;
+         const updatedErrorGroup = input.groups.find(group => group.name === 'error');
+         assert.exists(updatedErrorGroup);
+         const updatedUrlFilterA = updatedErrorGroup.urlGroups.get(urlA)?.filter;
+         assert.exists(updatedUrlFilterA);
+         assert.strictEqual(input.selectedFilter, updatedUrlFilterA);
+         assert.isTrue(sidebar.shouldBeVisible(regularErrorA));
+
+         // Toggle back on, select b.html (which only has a fetch-4xx error), then toggle off:
+         // b.html disappears so selection falls back to the parent Errors group.
+         setting.set(true);
+         sidebar.rebuild(messages);
+         input = await view.nextInput;
+         const urlFilterB = input.groups.find(group => group.name === 'error')?.urlGroups.get(urlB)?.filter;
+         assert.exists(urlFilterB);
+         input.onSelectionChanged(urlFilterB);
+         assert.isFalse(sidebar.shouldBeVisible(regularErrorA));
+
+         setting.set(false);
+         sidebar.rebuild(messages);
+         input = await view.nextInput;
+         const fallbackErrorGroup = input.groups.find(group => group.name === 'error');
+         assert.exists(fallbackErrorGroup);
+         assert.isUndefined(fallbackErrorGroup.urlGroups.get(urlB));
+         assert.strictEqual(input.selectedFilter, fallbackErrorGroup.filter);
+         assert.isTrue(sidebar.shouldBeVisible(regularErrorA));
+       } finally {
+         setting.set(false);
+         Common.Settings.Settings.instance().settingForTest('console.sidebar-selected-filter').set(null);
+       }
+     });
 });

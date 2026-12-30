@@ -9,12 +9,14 @@ import {
   getStructuredConsoleMessages,
   navigateToConsoleTab,
   STACK_PREVIEW_CONTAINER,
+  toggleShowFetchAndXhr4xxErrors,
 } from '../helpers/console-helpers.js';
 
 describe('The Console Tab', () => {
   it('logs asynchronous call stacks for a failed XHR network initiator', async ({devToolsPage, inspectedPage}) => {
     await inspectedPage.goToResource('empty.html');
     await navigateToConsoleTab(devToolsPage);
+    await toggleShowFetchAndXhr4xxErrors(devToolsPage);
 
     await inspectedPage.evaluate(() => {
       eval([

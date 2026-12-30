@@ -126,6 +126,18 @@ const UIStrings = {
   /**
    * @description Title of a setting under the Console category in Settings.
    */
+  fetchAndXhr4xxErrorsInConsole: '`fetch()` and XHR 4xx errors in console',
+  /**
+   * @description Title of an option under the Console category that can be invoked through the command menu.
+   */
+  showFetchAndXhr4xxErrorsInConsole: 'Show `fetch()` and XHR 4xx errors in console',
+  /**
+   * @description Title of an option under the Console category that can be invoked through the command menu.
+   */
+  doNotShowFetchAndXhr4xxErrorsInConsole: 'Don’t show `fetch()` and XHR 4xx errors in console',
+  /**
+   * @description Title of a setting under the Console category in Settings.
+   */
   eagerEvaluation: 'Eager evaluation',
   /**
    * @description Title of a setting under the Console category that can be invoked through the command menu.
@@ -371,6 +383,21 @@ SettingsUI.SettingUIRegistration.register(SettingsUI.ConsoleSettings.consoleShow
     {
       value: false,
       title: i18nLazyString(UIStrings.doNotShowCorsErrorsIn),
+    },
+  ],
+});
+
+SettingsUI.SettingUIRegistration.register(SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor, {
+  category: Common.Settings.SettingCategory.CONSOLE,
+  title: i18nLazyString(UIStrings.fetchAndXhr4xxErrorsInConsole),
+  options: [
+    {
+      value: true,
+      title: i18nLazyString(UIStrings.showFetchAndXhr4xxErrorsInConsole),
+    },
+    {
+      value: false,
+      title: i18nLazyString(UIStrings.doNotShowFetchAndXhr4xxErrorsInConsole),
     },
   ],
 });

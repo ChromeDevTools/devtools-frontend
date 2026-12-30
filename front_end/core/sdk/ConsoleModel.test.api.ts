@@ -1001,6 +1001,7 @@ function assertMissingXhrMessages(
     ): void {
   assert.strictEqual(messages[0].source, Protocol.Log.LogEntrySource.Network);
   assert.strictEqual(messages[0].level, Protocol.Log.LogEntryLevel.Error);
+  assert.strictEqual(messages[0].category, Protocol.Log.LogEntryCategory.Xhr4xx);
   assert.strictEqual(
       messages[0].messageText,
       'Failed to load resource: the server responded with a status of 404 (Not Found)',
@@ -1060,7 +1061,8 @@ describe('ConsoleModel XHR logging API Test', () => {
     assertSendingConsoleMessage(ctx, existsMessages[0], 'GET', existsUrl);
     assertXhrStatusMessage(existsMessages[1], 'finished', 'GET', existsUrl);
 
-    const missingMessages = await runSyncXhrAndCollectMessages(ctx, universe.targetManager, 'GET', missingUrl, 3, 1);
+    // XHR 4xx errors are still emitted as messages but excluded from errors() by default.
+    const missingMessages = await runSyncXhrAndCollectMessages(ctx, universe.targetManager, 'GET', missingUrl, 3, 0);
     assertMissingXhrMessages(ctx, missingMessages, missingUrl, true);
 
     const postMessages = await runSyncXhrAndCollectMessages(ctx, universe.targetManager, 'POST', postUrl, 2, 0);
@@ -1086,7 +1088,8 @@ describe('ConsoleModel XHR logging API Test', () => {
        const existsMessages = await runSyncXhrAndCollectMessages(ctx, universe.targetManager, 'GET', existsUrl, 1, 0);
        assertSendingConsoleMessage(ctx, existsMessages[0], 'GET', existsUrl);
 
-       const missingMessages = await runSyncXhrAndCollectMessages(ctx, universe.targetManager, 'GET', missingUrl, 2, 1);
+       // XHR 4xx errors are still emitted as messages but excluded from errors() by default.
+       const missingMessages = await runSyncXhrAndCollectMessages(ctx, universe.targetManager, 'GET', missingUrl, 2, 0);
        assertMissingXhrMessages(ctx, missingMessages, missingUrl, false);
 
        const postMessages = await runSyncXhrAndCollectMessages(ctx, universe.targetManager, 'POST', postUrl, 1, 0);

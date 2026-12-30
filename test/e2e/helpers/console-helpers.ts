@@ -42,6 +42,7 @@ export const CONSOLE_SELECTOR = '.console-user-command-result';
 export const CONSOLE_SETTINGS_SELECTOR = '[aria-label^="Console settings"]';
 export const AUTOCOMPLETE_FROM_HISTORY_SELECTOR = '[title="Autocomplete from history"]';
 export const SHOW_CORS_ERRORS_SELECTOR = '[title="CORS errors in console"]';
+export const SHOW_FETCH_AND_XHR_4XX_ERRORS_SELECTOR = '[title="fetch() and XHR 4xx errors in console"]';
 export const LOG_XML_HTTP_REQUESTS_SELECTOR = '[title="Log XMLHttpRequests"]';
 export const CONSOLE_CREATE_LIVE_EXPRESSION_SELECTOR = '[aria-label^="Create live expression"]';
 export const CONSOLE_SIDEBAR_SELECTOR = '.console-view [slot="sidebar"]:not(.hidden)';
@@ -386,6 +387,18 @@ export async function toggleShowCorsErrors(devToolsPage: DevToolsPage): Promise<
                        await veRoot(devToolsPage));
 }
 
+export async function toggleShowFetchAndXhr4xxErrors(devToolsPage: DevToolsPage): Promise<void> {
+  await devToolsPage.click(CONSOLE_SETTINGS_SELECTOR);
+  await devToolsPage.click(SHOW_FETCH_AND_XHR_4XX_ERRORS_SELECTOR);
+  await expectVeEvents(devToolsPage,
+                       [
+                         veClick('Toolbar > ToggleSubpane: console-settings'),
+                         ...veImpressionsForConsoleSettings(),
+                         veChange('Toggle: console-shows-fetch-xhr-4xx-errors'),
+                       ],
+                       await veRoot(devToolsPage));
+}
+
 export async function toggleShowLogXmlHttpRequests(devToolsPage: DevToolsPage): Promise<void> {
   await devToolsPage.click(CONSOLE_SETTINGS_SELECTOR);
   await devToolsPage.click(LOG_XML_HTTP_REQUESTS_SELECTOR);
@@ -488,6 +501,7 @@ function veImpressionsForConsoleSettings() {
     veImpression('Toggle', 'console-group-similar'),
     veImpression('Toggle', 'console-history-autocomplete'),
     veImpression('Toggle', 'console-shows-cors-errors'),
+    veImpression('Toggle', 'console-shows-fetch-xhr-4xx-errors'),
     veImpression('Toggle', 'console-user-activation-eval'),
     veImpression('Toggle', 'network-messages'),
     veImpression('Toggle', 'monitoring-xhr-enabled'),

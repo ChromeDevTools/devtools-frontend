@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Protocol from '../../generated/protocol.js';
@@ -72,6 +73,13 @@ export class ConsoleFilter {
     }
 
     if (message.level && !this.levelsMask[message.level as string]) {
+      return false;
+    }
+
+    if (message.isFetchOrXhr4xx() &&
+        !Common.Settings.Settings.instance()
+             .resolve(SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor)
+             .get()) {
       return false;
     }
 

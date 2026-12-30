@@ -76,6 +76,8 @@ export class PresentationSourceFrameMessageManager implements
 
 export class PresentationConsoleMessageManager {
   #sourceFrameMessageManager: PresentationSourceFrameMessageManager;
+  readonly #targetManager: SDK.TargetManager.TargetManager;
+  readonly #showFetchAndXhr4xxErrorsSetting: Common.Settings.Setting<boolean>;
 
   constructor(
       targetManager: SDK.TargetManager.TargetManager,
@@ -83,6 +85,9 @@ export class PresentationConsoleMessageManager {
       debuggerWorkspaceBinding: DebuggerWorkspaceBinding,
       cssWorkspaceBinding: CSSWorkspaceBinding,
   ) {
+    this.#targetManager = targetManager;
+    this.#showFetchAndXhr4xxErrorsSetting =
+        targetManager.settings.resolve(SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor);
     this.#sourceFrameMessageManager = new PresentationSourceFrameMessageManager(
         targetManager,
         workspace,
@@ -94,16 +99,23 @@ export class PresentationConsoleMessageManager {
     SDK.ConsoleModel.ConsoleModel.allMessagesUnordered(targetManager).forEach(this.#consoleMessageAdded, this);
     targetManager.addModelListener(SDK.ConsoleModel.ConsoleModel, SDK.ConsoleModel.Events.ConsoleCleared,
                                    () => this.#sourceFrameMessageManager.clear());
+    this.#showFetchAndXhr4xxErrorsSetting.addChangeListener(this.#onShowFetchAndXhr4xxErrorsChanged, this);
   }
 
   enable(): void {
     this.#sourceFrameMessageManager.enable();
   }
 
+  #onShowFetchAndXhr4xxErrorsChanged(): void {
+    this.#sourceFrameMessageManager.clear();
+    SDK.ConsoleModel.ConsoleModel.allMessagesUnordered(this.#targetManager).forEach(this.#consoleMessageAdded, this);
+  }
+
   #consoleMessageAdded(consoleMessage: SDK.ConsoleModel.ConsoleMessage): void {
     const runtimeModel = consoleMessage.runtimeModel();
-    if (!consoleMessage.isErrorOrWarning() || !consoleMessage.runtimeModel() ||
-        consoleMessage.source === Protocol.Log.LogEntrySource.Violation || !runtimeModel) {
+    if (!consoleMessage.isErrorOrWarning() || !runtimeModel ||
+        consoleMessage.source === Protocol.Log.LogEntrySource.Violation ||
+        (consoleMessage.isFetchOrXhr4xx() && !this.#showFetchAndXhr4xxErrorsSetting.get())) {
       return;
     }
     const level = consoleMessage.level === Protocol.Log.LogEntryLevel.Error ?
@@ -117,6 +129,7 @@ export class PresentationConsoleMessageManager {
 export class PresentationSourceFrameMessageHelper {
   #debuggerModel?: SDK.DebuggerModel.DebuggerModel;
   #cssModel?: SDK.CSSModel.CSSModel;
+  #clearGeneration = 0;
   #presentationMessages = new Map<Platform.DevToolsPath.UrlString, Array<{
                                     source: MessageSource,
                                     presentation: PresentationSourceFrameMessage,
@@ -160,11 +173,16 @@ export class PresentationSourceFrameMessageHelper {
   }
 
   async addMessage(message: Workspace.UISourceCode.Message, source: MessageSource): Promise<void> {
+    const generation = this.#clearGeneration;
     const presentation = new PresentationSourceFrameMessage(message, this.#locationPool, this.#debuggerWorkspaceBinding,
                                                             this.#cssWorkspaceBinding);
     const location = this.#rawLocation(source) ?? this.#cssLocation(source) ?? this.#uiLocation(source);
     if (location) {
       await presentation.updateLocationSource(location);
+    }
+    if (this.#clearGeneration !== generation) {
+      presentation.dispose();
+      return;
     }
     if (source.url) {
       let messages = this.#presentationMessages.get(source.url);
@@ -270,6 +288,7 @@ export class PresentationSourceFrameMessageHelper {
   }
 
   #debuggerReset(): void {
+    this.#clearGeneration++;
     const presentations = Array.from(this.#presentationMessages.values()).flat();
     for (const {presentation} of presentations) {
       presentation.dispose();

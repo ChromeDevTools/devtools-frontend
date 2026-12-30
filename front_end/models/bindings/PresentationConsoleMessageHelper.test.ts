@@ -474,4 +474,58 @@ describe('PresentationConsoleMessageManager', () => {
     assertWorkspaceMessages([]);
     assert.isEmpty(SDK.ConsoleModel.ConsoleModel.allMessagesUnordered(universe.targetManager));
   });
+
+  it('skips fetch and XHR 4xx errors by default and updates UISourceCode messages live when toggled', async () => {
+    const target = universe.createTarget({
+      id: 'main-target' as Protocol.Target.TargetID,
+      type: SDK.Target.Type.FRAME,
+      connection,
+      url: MAIN_ERROR_URL,
+    });
+    const uiSourceCode =
+        await addErrorHtmlAndConsoleError(target, MAIN_ERROR_URL, 'main-script' as Protocol.Runtime.ScriptId);
+    const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    assert.exists(consoleModel);
+    assert.exists(runtimeModel);
+
+    const setting = universe.settings.resolve(SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor);
+    assert.isFalse(setting.get());
+
+    const stackTrace: Protocol.Runtime.StackTrace = {
+      callFrames: [{
+        functionName: '',
+        scriptId: 'main-script' as Protocol.Runtime.ScriptId,
+        url: MAIN_ERROR_URL,
+        lineNumber: ERROR_LINE,
+        columnNumber: ERROR_COLUMN,
+      }],
+    };
+    consoleModel.addMessage(new SDK.ConsoleModel.ConsoleMessage(
+        runtimeModel, Protocol.Log.LogEntrySource.Network, Protocol.Log.LogEntryLevel.Error, 'Fetch 404',
+        {url: MAIN_ERROR_URL, stackTrace, category: Protocol.Log.LogEntryCategory.Fetch4xx}));
+    consoleModel.addMessage(new SDK.ConsoleModel.ConsoleMessage(
+        runtimeModel, Protocol.Log.LogEntrySource.Network, Protocol.Log.LogEntryLevel.Error, 'XHR 404',
+        {url: MAIN_ERROR_URL, stackTrace, category: Protocol.Log.LogEntryCategory.Xhr4xx}));
+    await universe.debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+
+    assert.deepEqual(Array.from(uiSourceCode.messages(), m => m.text()), [ERROR_MESSAGE]);
+
+    setting.set(true);
+    await universe.debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+
+    assert.sameMembers(Array.from(uiSourceCode.messages(), m => m.text()), [ERROR_MESSAGE, 'Fetch 404', 'XHR 404']);
+
+    setting.set(false);
+    await universe.debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+
+    assert.deepEqual(Array.from(uiSourceCode.messages(), m => m.text()), [ERROR_MESSAGE]);
+
+    // Rapid on/off toggle before updateLocationSource resolves must not leave stale entries attached.
+    setting.set(true);
+    setting.set(false);
+    await universe.debuggerWorkspaceBinding.pendingLiveLocationChangesPromise();
+
+    assert.deepEqual(Array.from(uiSourceCode.messages(), m => m.text()), [ERROR_MESSAGE]);
+  });
 });

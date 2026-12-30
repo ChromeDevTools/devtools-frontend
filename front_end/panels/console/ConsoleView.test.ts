@@ -174,7 +174,7 @@ describe('ConsoleView', () => {
   it('adds a title to every checkbox label in the settings view', async () => {
     const consoleSettingsCheckboxes =
         consoleView.element.querySelector('.console-settings-pane')!.querySelectorAll('devtools-checkbox');
-    assert.lengthOf(consoleSettingsCheckboxes, 9);
+    assert.lengthOf(consoleSettingsCheckboxes, 10);
     for (const checkbox of consoleSettingsCheckboxes) {
       assert.isTrue(checkbox.shadowRoot?.querySelector('.devtools-checkbox-text')?.hasAttribute('title'));
     }
@@ -2924,6 +2924,9 @@ describe('ConsoleView', () => {
           .resolve(Settings.ConsoleSettings.consoleShowsCorsErrorsSettingDescriptor)
           .set(false);
       Common.Settings.Settings.instance()
+          .resolve(SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor)
+          .set(true);
+      Common.Settings.Settings.instance()
           .resolve(Settings.ConsoleSettings.selectedContextFilterEnabledSettingDescriptor)
           .set(true);
       Common.Settings.Settings.instance().createSetting('console-show-settings-toolbar', false).set(true);
@@ -3041,6 +3044,200 @@ describe('ConsoleView', () => {
       assert.strictEqual(hiddenStatus.textContent.trim(), '1 hidden');
       assert.strictEqual(messageCount.getAttribute('aria-label'), '1 messages in console');
     });
+
+    it('hides fetch and XHR 4xx errors by default without counting them as hidden and toggles live', async () => {
+      const target = createTarget();
+      SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+      const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(consoleModel);
+      assert.exists(runtimeModel);
+      renderElementIntoDOM(consoleView, {width: 800, height: 600});
+
+      const setting = Common.Settings.Settings.instance().resolve(
+          SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor);
+      assert.isFalse(setting.get());
+
+      try {
+        consoleModel.addMessage(new SDK.ConsoleModel.ConsoleMessage(
+            runtimeModel, Protocol.Log.LogEntrySource.Network, Protocol.Log.LogEntryLevel.Error, 'Fetch 404',
+            {category: Protocol.Log.LogEntryCategory.Fetch4xx}));
+        consoleModel.addMessage(new SDK.ConsoleModel.ConsoleMessage(runtimeModel, Protocol.Log.LogEntrySource.Network,
+                                                                    Protocol.Log.LogEntryLevel.Error, 'XHR 404',
+                                                                    {category: Protocol.Log.LogEntryCategory.Xhr4xx}));
+        consoleModel.addMessage(new SDK.ConsoleModel.ConsoleMessage(
+            runtimeModel, Protocol.Log.LogEntrySource.Javascript, Protocol.Log.LogEntryLevel.Error, 'Uncaught Error'));
+        await consoleView.getScheduledRefreshPromiseForTest();
+        await consoleView.updateComplete;
+
+        const hiddenStatus =
+            consoleView.element.querySelector<HTMLElement>('.console-main-toolbar .toolbar-text.dimmed');
+        const messageCount = consoleView.element.querySelector<HTMLElement>('.message-count');
+        assert.exists(hiddenStatus);
+        assert.exists(messageCount);
+        assert.strictEqual(consoleView.itemCount(), 1);
+        assert.isTrue(hiddenStatus.hidden);
+        assert.strictEqual(messageCount.getAttribute('aria-label'), '1 messages in console');
+
+        setting.set(true);
+        await doubleRaf();
+        await consoleView.getScheduledRefreshPromiseForTest();
+        await consoleView.updateComplete;
+
+        assert.strictEqual(consoleView.itemCount(), 3);
+        assert.isTrue(hiddenStatus.hidden);
+        assert.strictEqual(messageCount.getAttribute('aria-label'), '3 messages in console');
+
+        setting.set(false);
+        await doubleRaf();
+        await consoleView.getScheduledRefreshPromiseForTest();
+        await consoleView.updateComplete;
+
+        assert.strictEqual(consoleView.itemCount(), 1);
+        assert.isTrue(hiddenStatus.hidden);
+        assert.strictEqual(messageCount.getAttribute('aria-label'), '1 messages in console');
+      } finally {
+        setting.set(false);
+      }
+    });
+
+    it('does not leak hidden fetch 4xx errors inside matching console groups', async () => {
+      const target = createTarget();
+      SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+      const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(consoleModel);
+      assert.exists(runtimeModel);
+      renderElementIntoDOM(consoleView, {width: 800, height: 600});
+
+      const setting = Common.Settings.Settings.instance().resolve(
+          SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor);
+
+      try {
+        consoleModel.addMessage(new SDK.ConsoleModel.ConsoleMessage(
+            runtimeModel, Protocol.Log.LogEntrySource.Javascript, Protocol.Log.LogEntryLevel.Info, 'fetch group',
+            {type: Protocol.Runtime.ConsoleAPICalledEventType.StartGroup}));
+        consoleModel.addMessage(new SDK.ConsoleModel.ConsoleMessage(
+            runtimeModel, Protocol.Log.LogEntrySource.Network, Protocol.Log.LogEntryLevel.Error, 'Fetch 404 in group',
+            {category: Protocol.Log.LogEntryCategory.Fetch4xx}));
+        consoleModel.addMessage(new SDK.ConsoleModel.ConsoleMessage(
+            runtimeModel, Protocol.Log.LogEntrySource.Javascript, Protocol.Log.LogEntryLevel.Info, '',
+            {type: Protocol.Runtime.ConsoleAPICalledEventType.EndGroup}));
+
+        const filterInput =
+            consoleView.element.querySelector<HTMLElement>('.console-main-toolbar .toolbar-input-prompt');
+        assert.exists(filterInput);
+        filterInput.textContent = 'fetch';
+        filterInput.dispatchEvent(new Event('input', {bubbles: true}));
+
+        await consoleView.getScheduledRefreshPromiseForTest();
+        await consoleView.updateComplete;
+
+        const textsWhenHidden =
+            Array.from(consoleView.element.querySelectorAll('.console-message-text'), el => el.textContent);
+        assert.notInclude(textsWhenHidden, 'Fetch 404 in group');
+
+        setting.set(true);
+        await doubleRaf();
+        await consoleView.getScheduledRefreshPromiseForTest();
+        await consoleView.updateComplete;
+
+        const textsWhenShown =
+            Array.from(consoleView.element.querySelectorAll('.console-message-text'), el => el.textContent);
+        assert.include(textsWhenShown, 'Fetch 404 in group');
+      } finally {
+        setting.set(false);
+      }
+    });
+
+    it('rebuilds ConsoleSidebar counts live on toggle and across close and reopen without double-counting',
+       async () => {
+         const target = createTarget();
+         SDK.TargetManager.TargetManager.instance().setScopeTarget(target);
+         const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+         const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+         assert.exists(consoleModel);
+         assert.exists(runtimeModel);
+         renderElementIntoDOM(consoleView, {width: 800, height: 600});
+
+         const setting = Common.Settings.Settings.instance().resolve(
+             SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor);
+
+         const readSidebarTexts = async(): Promise<string[]> => {
+           await consoleView.getScheduledRefreshPromiseForTest();
+           await consoleView.updateComplete;
+           await UI.Widget.Widget.allUpdatesComplete;
+           await doubleRaf();
+           const sidebarElement = consoleView.element.querySelector('[slot="sidebar"]');
+           assert.exists(sidebarElement?.shadowRoot);
+           const tree = sidebarElement.shadowRoot.querySelector('devtools-tree');
+           assert.exists(tree);
+           tree.flushPendingUpdatesForTesting();
+           assert.exists(tree.shadowRoot);
+           return Array.from(tree.shadowRoot.querySelectorAll('li'), li => li.innerText.split('\n')[0].trim());
+         };
+
+         const assertSidebarHasItem = (texts: string[], label: string): void => {
+           assert.include(texts, label);
+         };
+
+         try {
+           consoleModel.addMessage(new SDK.ConsoleModel.ConsoleMessage(
+               runtimeModel, Protocol.Log.LogEntrySource.Network, Protocol.Log.LogEntryLevel.Error, 'Fetch 404',
+               {category: Protocol.Log.LogEntryCategory.Fetch4xx}));
+           consoleModel.addMessage(new SDK.ConsoleModel.ConsoleMessage(
+               runtimeModel, Protocol.Log.LogEntrySource.Network, Protocol.Log.LogEntryLevel.Error, 'XHR 404',
+               {category: Protocol.Log.LogEntryCategory.Xhr4xx}));
+           consoleModel.addMessage(
+               new SDK.ConsoleModel.ConsoleMessage(runtimeModel, Protocol.Log.LogEntrySource.Javascript,
+                                                   Protocol.Log.LogEntryLevel.Error, 'Uncaught Error'));
+           await consoleView.getScheduledRefreshPromiseForTest();
+           await consoleView.updateComplete;
+
+           const sidebarButton =
+               consoleView.element.querySelector<Buttons.Button.Button>('devtools-button[jslog*="console-sidebar"]');
+           assert.exists(sidebarButton);
+           sidebarButton.click();
+
+           let sidebarTexts = await readSidebarTexts();
+           assertSidebarHasItem(sidebarTexts, '1 message');
+           assertSidebarHasItem(sidebarTexts, '1 error');
+
+           setting.set(true);
+           sidebarTexts = await readSidebarTexts();
+           assertSidebarHasItem(sidebarTexts, '3 messages');
+           assertSidebarHasItem(sidebarTexts, '3 errors');
+
+           sidebarButton.click();
+           await consoleView.updateComplete;
+
+           consoleModel.addMessage(new SDK.ConsoleModel.ConsoleMessage(
+               runtimeModel, Protocol.Log.LogEntrySource.Network, Protocol.Log.LogEntryLevel.Error, 'Second Fetch 404',
+               {category: Protocol.Log.LogEntryCategory.Fetch4xx}));
+           setting.set(false);
+           await consoleView.getScheduledRefreshPromiseForTest();
+
+           sidebarButton.click();
+
+           sidebarTexts = await readSidebarTexts();
+           assertSidebarHasItem(sidebarTexts, '1 message');
+           assertSidebarHasItem(sidebarTexts, '1 error');
+
+           sidebarButton.click();
+           await consoleView.updateComplete;
+
+           setting.set(true);
+           await consoleView.getScheduledRefreshPromiseForTest();
+
+           sidebarButton.click();
+
+           sidebarTexts = await readSidebarTexts();
+           assertSidebarHasItem(sidebarTexts, '4 messages');
+           assertSidebarHasItem(sidebarTexts, '4 errors');
+         } finally {
+           setting.set(false);
+         }
+       });
 
     it('updates issue counter title and data and skips redundant updates when unchanged', async () => {
       renderElementIntoDOM(consoleView);

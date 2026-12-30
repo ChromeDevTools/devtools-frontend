@@ -345,6 +345,53 @@ describe('ConsoleMessage', () => {
     assert.strictEqual((errorMessage.parameters[1] as Protocol.Runtime.RemoteObject).description, description);
   });
 
+  it('tracks fetch and XHR 4xx error counts separately and updates errors() dynamically', () => {
+    const target = universe.createTarget({type: SDK.Target.Type.FRAME});
+    const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+    assert.exists(consoleModel);
+    const setting = universe.settings.resolve(SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor);
+    assert.isFalse(setting.get());
+
+    const fetch4xxMessage =
+        new SDK.ConsoleModel.ConsoleMessage(null, Protocol.Log.LogEntrySource.Network, Protocol.Log.LogEntryLevel.Error,
+                                            'Fetch 404', {category: Protocol.Log.LogEntryCategory.Fetch4xx});
+    const xhr4xxMessage =
+        new SDK.ConsoleModel.ConsoleMessage(null, Protocol.Log.LogEntrySource.Network, Protocol.Log.LogEntryLevel.Error,
+                                            'XHR 404', {category: Protocol.Log.LogEntryCategory.Xhr4xx});
+    const corsMessage =
+        new SDK.ConsoleModel.ConsoleMessage(null, Protocol.Log.LogEntrySource.Network, Protocol.Log.LogEntryLevel.Error,
+                                            'CORS error', {category: Protocol.Log.LogEntryCategory.Cors});
+    const uncaughtMessage = new SDK.ConsoleModel.ConsoleMessage(null, Protocol.Log.LogEntrySource.Javascript,
+                                                                Protocol.Log.LogEntryLevel.Error, 'TypeError');
+
+    assert.isTrue(fetch4xxMessage.isFetchOrXhr4xx());
+    assert.isTrue(xhr4xxMessage.isFetchOrXhr4xx());
+    assert.isFalse(corsMessage.isFetchOrXhr4xx());
+    assert.isFalse(uncaughtMessage.isFetchOrXhr4xx());
+
+    consoleModel.addMessage(fetch4xxMessage);
+    consoleModel.addMessage(xhr4xxMessage);
+    consoleModel.addMessage(corsMessage);
+    consoleModel.addMessage(uncaughtMessage);
+
+    assert.strictEqual(consoleModel.errors(), 2);
+    assert.strictEqual(SDK.ConsoleModel.ConsoleModel.allErrors(universe.targetManager), 2);
+
+    setting.set(true);
+    assert.strictEqual(consoleModel.errors(), 4);
+    assert.strictEqual(SDK.ConsoleModel.ConsoleModel.allErrors(universe.targetManager), 4);
+
+    setting.set(false);
+    assert.strictEqual(consoleModel.errors(), 2);
+    assert.strictEqual(SDK.ConsoleModel.ConsoleModel.allErrors(universe.targetManager), 2);
+
+    SDK.ConsoleModel.ConsoleModel.requestClearMessages(universe.targetManager);
+    assert.strictEqual(consoleModel.errors(), 0);
+    setting.set(true);
+    assert.strictEqual(consoleModel.errors(), 0);
+    assert.strictEqual(SDK.ConsoleModel.ConsoleModel.allErrors(universe.targetManager), 0);
+  });
+
   describe('evaluateCommandInConsole', () => {
     function setup() {
       const target = universe.createTarget();

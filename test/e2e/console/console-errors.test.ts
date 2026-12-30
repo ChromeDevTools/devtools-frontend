@@ -11,6 +11,7 @@ import {
   navigateToConsoleTab,
   showVerboseMessages,
   STACK_PREVIEW_CONTAINER,
+  toggleShowFetchAndXhr4xxErrors,
   waitForConsoleMessagesToBeNonEmpty,
 } from '../helpers/console-helpers.js';
 import {
@@ -63,6 +64,51 @@ describe('The Console\'s errors', function() {
     await inspectedPage.goToResource('console/resource-errors.html');
     await navigateToConsoleTab(devToolsPage);
     await showVerboseMessages(devToolsPage);
+    await waitForConsoleMessagesToBeNonEmpty(devToolsPage, 4);
+    const defaultMessages = await getStructuredConsoleMessages(devToolsPage);
+    defaultMessages.sort((m1, m2) => (m1.message as string).localeCompare(m2.message as string));
+    assert.deepEqual(defaultMessages, [
+      {
+        message: `GET https://localhost:${
+            inspectedPage.serverPort}/test/e2e/resources/missing.css net::ERR_ABORTED 404 (Not Found)`,
+        messageClasses: 'console-message',
+        repeatCount: null,
+        source: 'resource-errors-iframe.html:3',
+        stackPreview: null,
+        wrapperClasses: 'console-message-wrapper console-error-level',
+      },
+      {
+        message: `GET https://localhost:${
+            inspectedPage.serverPort}/test/e2e/resources/non-existent-iframe.html 404 (Not Found)`,
+        messageClasses: 'console-message',
+        repeatCount: null,
+        source: 'resource-errors-iframe.html:8',
+        stackPreview: null,
+        wrapperClasses: 'console-message-wrapper console-error-level',
+      },
+      {
+        message: `GET https://localhost:${
+            inspectedPage.serverPort}/test/e2e/resources/non-existent-script.js net::ERR_ABORTED 404 (Not Found)`,
+        messageClasses: 'console-message',
+        repeatCount: null,
+        source: 'resource-errors-iframe.html:4',
+        stackPreview: null,
+        wrapperClasses: 'console-message-wrapper console-error-level',
+      },
+      {
+        message: 'GET unknown-scheme://foo net::ERR_UNKNOWN_URL_SCHEME',
+        messageClasses: 'console-message',
+        repeatCount: null,
+        source: 'unknown-scheme://foo:1',
+        stackPreview: `
+Image
+performActions @ resource-errors.html:8
+(anonymous) @ resource-errors.html:30`,
+        wrapperClasses: 'console-message-wrapper console-error-level',
+      },
+    ]);
+
+    await toggleShowFetchAndXhr4xxErrors(devToolsPage);
     await waitForConsoleMessagesToBeNonEmpty(devToolsPage, 5);
     const messages = await getStructuredConsoleMessages(devToolsPage);
     messages.sort((m1, m2) => (m1.message as string).localeCompare(m2.message as string));

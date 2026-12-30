@@ -119,6 +119,7 @@ export class WarningErrorCounterWidget extends UI.Widget.Widget {
   readonly #throttler: Common.Throttler.Throttler;
   readonly #setVisibility: (visible: boolean) => void;
   readonly #view: View;
+  readonly #fetchAndXhr4xxSetting: Common.Settings.Setting<boolean>;
   updatingForTest?: boolean;
   static instanceForTest: WarningErrorCounterWidget|null = null;
 
@@ -138,8 +139,22 @@ export class WarningErrorCounterWidget extends UI.Widget.Widget {
     const issuesManager = IssuesManager.IssuesManager.IssuesManager.instance();
     issuesManager.addEventListener(IssuesManager.IssuesManager.Events.ISSUES_COUNT_UPDATED, this.#update, this);
 
+    this.#fetchAndXhr4xxSetting =
+        Common.Settings.Settings.instance().resolve(SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor);
+    this.#fetchAndXhr4xxSetting.addChangeListener(this.#update, this);
+
     this.#update();
     WarningErrorCounterWidget.instanceForTest = this;
+  }
+
+  override detach(overrideHideOnDetach?: boolean): void {
+    this.#fetchAndXhr4xxSetting.removeChangeListener(this.#update, this);
+    super.detach(overrideHideOnDetach);
+  }
+
+  override onDetach(): void {
+    this.#fetchAndXhr4xxSetting.removeChangeListener(this.#update, this);
+    super.onDetach();
   }
 
   private updatedForTest(): void {

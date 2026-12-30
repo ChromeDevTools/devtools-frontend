@@ -193,9 +193,18 @@ describe('ChangeManager', () => {
   });
 
   it('disposes targetManager and cssModel listeners on dispose', async () => {
+    const targetListenerDispose = sinon.spy();
+    const cssModelListenerDispose = sinon.spy();
     const targetManager = sinon.createStubInstance(SDK.TargetManager.TargetManager);
+    targetManager.addModelListener.returns({[Symbol.dispose]: targetListenerDispose});
     const changeManager = new AiAssistanceModel.ChangeManager.ChangeManager(targetManager);
     const cssModel = createModel();
+    cssModel.addEventListener.returns({
+      eventTarget: cssModel,
+      eventType: SDK.CSSModel.Events.ModelDisposed,
+      listener: () => {},
+      [Symbol.dispose]: cssModelListenerDispose,
+    });
     await changeManager.addChange(cssModel, frameId, {
       groupId: agentId,
       selector: 'div',
@@ -205,20 +214,9 @@ describe('ChangeManager', () => {
       },
     });
 
-    changeManager.dispose();
+    changeManager[Symbol.dispose]();
 
-    sinon.assert.calledWith(
-        targetManager.removeModelListener,
-        SDK.ResourceTreeModel.ResourceTreeModel,
-        sinon.match(SDK.ResourceTreeModel.Events.PrimaryPageChanged),
-        changeManager.clear,
-        changeManager,
-    );
-    sinon.assert.calledWith(
-        cssModel.removeEventListener,
-        SDK.CSSModel.Events.ModelDisposed,
-        sinon.match.func,
-        changeManager,
-    );
+    sinon.assert.calledOnce(targetListenerDispose);
+    sinon.assert.calledOnce(cssModelListenerDispose);
   });
 });
